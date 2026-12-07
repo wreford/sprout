@@ -43,7 +43,15 @@ export const joinedSteps = (l, d, s) => !d.items.length ? like(l, s.names) : s.k
 // a gene's word (a word joined onto the words cells answer, written outside a literal- cell's own) reading a field the cell lacks
 export const needs = (word, w, cell) => { const fs = [...cell.f.keys()].filter(k => typeof k === 'string' && k[0] !== '#');
   return `${word ? word + ' ' : 'this word '}needs a ${w} field; this cell has ${fs.length ? fs.slice(0, 10).join(', ') + (fs.length > 10 ? ', …' : '') : 'none'}` };
-export const unordered = 'this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)';
+// := (or a method's change going back, back) to a name that isn't there; or, from a held step (worked out when read), to
+// a name outside its cell, which it may never change
+export const noName = (path, t, back, near, held) => held ? `${back ? `${t.w ?? 'this'} changes ${path[0]}` : `${path.join(' ')} := … changes ${path[0]}`}, a name outside this cell, but a step in [ ] is held (worked out when it is read), so it never changes a name outside it. Make the change a step of its own before the cell, or run it now with ( … ): (${path.join(' ')} := …)`
+  : back ? `${t.w ?? 'this'} changes ${path[0]}, which is made outside this cell: a cell that takes a message never changes a name made outside it, so change ${path[0]} where it is made`
+  : `${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)${near ? `; did you mean ${near}?` : ''}`;
+// a held step read while it is being worked out (square brackets hold: c : [a : c a] reads a through c)
+export const reads = it => it.name !== undefined ? `${it.name} reads itself: working out ${it.name} (${it.text}) needs ${it.name} again, through a name that leads back to it. Give ${it.name} a value that doesn't read it, as in ${it.name} : 0`
+  : `this step reads itself: working out ${it.text} needs its own value again, through a name that leads back to it`;
+export const unordered ='this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)';
 // an input missing: what the cell takes, and how to send it
 export function missing(d, name, sent) {
   const who = d.word ?? 'this cell', ins = d.inputs.map(x => x.name);
@@ -101,7 +109,29 @@ function tokens(src, u, line = 1) {
 }
 
 // ---- Tokens to cells. One pass, left to right; only ':', ':=' and '|' look back at the words before them. ----
-export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); return d }
+export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); heldEffects(d); return d }
+// An effect written in a step of a cell that is made ([ ] as a value, or the right side of ..) would wait until the step is
+// read, so it might never happen: an error when the page is read. Known effects: the host's, and a cell with | or a method
+// of this page whose steps send one (found to a fixed point). A page's tests cell runs its steps with every effect stood
+// in, so it may call update; an effect reached through anything else is the same error when it is first reached (hold.js).
+export const EFFECTS = ['save', 'swap', 'notify', 'later', 'wait', 'ask', 'print', 'records-or', 'begun-with'];
+export const heldEffect = (w, it) => `${w} waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … ${w} …, then use r), or into round brackets where the run reaches it: ${it?.text ?? ''}`;
+function heldEffects(d) {
+  // a step's words: any of them may be a host's effect sent to a value (r save); a word of this page sends only when it is
+  // called, first in its chain (figures [s, x], not start price, a field that happens to share the name)
+  const host = new Set(EFFECTS), sends = new Set(), words = (ts, o = { any: new Set(), heads: new Set() }) => { if (ts[0]?.w !== undefined) o.heads.add(ts[0].w);
+    for (const t of ts) { if (t.w !== undefined) o.any.add(t.w); if (t.chain) words(t.chain, o); if (t.bang) words([t.bang], o); if (t.parts) t.parts.forEach((q, k) => k % 2 && words(q, o)); if (t.c) { t.c.items.forEach(i => words(i.chain, o)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, o)) } } return o };
+  const sent = o => [...o.any].find(w => host.has(w)) ?? [...o.heads].find(w => sends.has(w));
+  const defs = []; (function collect(c) { for (const it of c.items) { const t = it.chain; if (it.name !== undefined && t.length === 1 && t[0].c && !t[0].run && (t[0].c.inputs.length || t[0].c.method)) defs.push([String(it.name), words([t[0]])]);
+    for (const x of t) { if (x.c) collect(x.c); if (x.chain) collect({ items: [{ chain: x.chain }] }) } } })(d);
+  for (let grew = true; grew;) { grew = false; for (const [n, ws] of defs) if (!sends.has(n) && sent(ws)) { sends.add(n); grew = true } }
+  const walk = (c, held) => { for (const it of c.items) { if (c === d && it.name === 'tests') continue; const ts = it.chain, def = ts.length === 1 && ts[0].c && !ts[0].run;
+      if (held && !def) { const w = sent(words(ts)); if (w) fail(heldEffect(w, it), it) }
+      chain(ts) } };
+  const chain = ts => ts.forEach((t, i) => { if (t.chain) chain(t.chain); if (t.bang) chain([t.bang]); if (t.parts) t.parts.forEach((q, k) => k % 2 && chain(q));
+    if (t.c) walk(t.c, !t.run && !t.c.inputs.length && (ts[i - 1]?.w === '..' || (i === 0 && !t.c.method))) });   // made: written as a value, or the right side of .. (whose := are changes to the left's)
+  walk(d, false);
+}
 function cell(p, open) {   // the steps up to the matching ] or )
   const d = { inputs: [], items: [], u: p.t[0]?.u }; let raw = [], cur = [], lhs = null, op = null, bar = false, t;
   const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) fail(`nothing after ${op}`, f); raw.push({ lhs, op, chain: wrap(cur, p), line: f.line, u: f.u, col: f.col, at: f.at }) } cur = []; lhs = op = null };
@@ -116,6 +146,7 @@ function cell(p, open) {   // the steps up to the matching ] or )
   end(); const last = p.t[p.i - 2];
   for (const it of raw) d.items.push(step(it, p, last));
   d.text = '[' + p.src.slice(open && !open.ind ? open.end : open ? open.at : 0, t ? t.at : p.src.length).trim().replace(/\s+/g, ' ') + ']';
+  if (open && open.k !== '(' && !d.inputs.length) for (const it of d.items) if (it.lazy) fail(`~${it.name} : ~ on a field adds nothing now: every field of a cell is worked out when it is read, and follows a copy's changes. Write ${it.name} : ${it.text} (~ still holds a name in a run, [x | ~y : …], and an input, [~b | …])`, it);
   const own = new Set();   // a cell without | that changes a name it doesn't own is a method: it runs when sent, inside the cell that got it
   d.method = !d.inputs.length && d.items.some(it => { if (it.name !== undefined) own.add(it.name); return it.change && !own.has(it.change[0]) });
   return d;
@@ -153,7 +184,9 @@ function parse(p, t) {
   if (t.k === 'w') return { w: t.v, ...here };
   if (t.k === 'n') return { n: t.v, ...here };
   if (t.k === 's') return { s: t.v, ...here };
-  if (t.k === '~') { const n = p.t[p.i++]; if (n?.k !== 'w') fail('~ goes before a name', t); return { w: n.v, held: true, ...here, end: n.end } }
+  if (t.k === '~') { const n = p.t[p.i++];   // ~( … ) holds what ( … ) would run: it is [ … ] (the trial: ! and ~ are inverses)
+    if (n?.k === '(') { const c = cell(p, n); return { c, run: false, tilde: true, ...here, end: p.t[p.i - 1]?.end } }
+    if (n?.k !== 'w') fail(`~ goes before a name or round brackets: ~x passes a held input on, ~( … ) holds what ( … ) would run`, t); return { w: n.v, held: true, ...here, end: n.end } }
   if (t.k === '[' || t.k === '(') { const c = cell(p, t); return { c, run: t.k === '(', ...here, end: p.t[p.i - 1]?.end } }
   if (t.k === 'i') return { parts: t.v.map((s, k) => k % 2 ? inner(s, t) : s), ...here };
   fail(`${t.k} can't start a step`, t);

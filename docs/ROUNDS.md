@@ -73,7 +73,7 @@ lookup on a record with no such field is flagged with a did-you-mean.
 ## The queue: big improvements not to forget (06DEC2026)
 The owner: don't forget these huge improvement opportunities. In order (the assistant's order, agreed):
 1. Genes, found by duck typing (building).
-2. The held-brackets trial: `[ ]! = ( )`, `~( ) = [ ]`, one memo rule with versions, effects at most once a turn.
+2. The held-brackets trial: `[ ]! = ( )`, `~( ) = [ ]`, one memo rule with versions, effects at most once a turn (built on trial: round 27; the owner judges it).
 3. Queries instead of loading everything: indexes on the fields that matter (project, status, due, who has the ball);
    the cell words over stored records (keep, sort-by, count-by, sum-by, group, find, index-by, unique, totals by tag)
    with SQL copies held to the Sprout by tests; PULSE's reports as one query each. (Was 4. The lab, 06DEC2026: at
@@ -283,3 +283,4 @@ Each round's entry is its own file in `rounds/`, one line each here, in round or
 - [Round 24](rounds/24-pulse-revision-2-chat.md): PULSE, revision 2: a chat that reads well (06DEC2026)
 - [Round 25](rounds/25-blocks-revision-2.md): blocks, revision 2: amazing, measured (06DEC2026)
 - [Round 26](rounds/26-time-machine.md): the time machine, undo, as of a date and what changed since, for every app (06DEC2026)
+- [Round 27](rounds/27-held-brackets-trial.md): square brackets always hold, the trial; every field follows a copy; holding made less naive (06DEC2026)

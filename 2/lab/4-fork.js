@@ -13,7 +13,7 @@ export async function run(say) {
   await import('../sprout/wasm.js'); C.choose({ numbers: 'wasm' });   // as 2.0's worker runs the schedule
   // PATH's page, read as it is, over the host's views (its tests run as it loads): its effects (later, save) answered by doing nothing, as no loop is here
   const view = C.scope(C.exec(C.load(await text('2/host/view.sp'), 'view'), up).cell, up);
-  const quiet = C.scope(C.exec(C.load('literal-cell : literal-cell .. [~later : cell, ~save : cell]\nliteral-text : literal-text .. [save : [r | r]]'), view).cell, view);
+  const quiet = C.scope(C.exec(C.load('literal-cell : literal-cell .. [later : cell, save : cell]\nliteral-text : literal-text .. [save : [r | r]]'), view).cell, view);
   const path = C.exec(C.load(await text('2/apps/path.sp'), 'path.sp'), quiet).cell;
   // what PATH works out on a change, as a word over its own: the open items, then hedged, the critical path and the runs
   const said = C.exec(C.load(`said : [s kinds |

@@ -214,7 +214,7 @@ applied :
   risks : t risks drop (s risks count)
   items : t open keep [i | was : (s open keep [x | x id = (i id)]) 1, i date != (was date)]
   kept : items each [i | (s kinds get (i kind) keep [r | r id = (i id)]) 1 with ["expected", i date]]
-  go : [acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)]]
+  go : (acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)])
   ids : (acts each [a | a id]) .. (risks each [r | r id]) .. (items each [i | i id])
   d : [id : "decision" next-id (s decisions), project : project-for (s view), title : "What-if applied: {f name}", by : s who, on : s today, why : s why words join " ", links : ids join ", "]
   saved : "decisions" save d

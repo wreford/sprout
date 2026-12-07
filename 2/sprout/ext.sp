@@ -1,35 +1,29 @@
 #note : "Sprout's extended library (ring 2): general extras. It runs inside the standard library's cell (lib.sp), so it sees every name there and nothing above; ring 3 (batteries.sp) runs inside this file's cell. Each word's #note ends with an example and what it gives, and the suite runs every one."
 
-#units : "A small example of units (after Frink): a quantity is an amount in metres and its power (1 a length, 2 an area). Sending a unit multiplies by it, so 3.6 m * 2.4 m (read left to right: (3.6 m * 2.4) m) is an area. Adding different powers is an error."
+#units : "A small example of units (after Frink): a quantity is an amount in metres and its power (1 a length, 2 an area). A unit makes a length from a number, and * multiplies, so 3.6 m * (2.4 m) is an area. Adding different powers is an error."
 #measure : "measure [amount, power]: a quantity of that amount in metres to that power. Example: (measure [2, 1] + (3 m)) amount gives 5"
-measure : [amount power |
-  [
-    #kind : "quantity"
-    amount : amount
-    power : power
-    ~m : measure [amount, power + 1]
-    ~cm : measure [amount / 100, power + 1]
-    ~mm : measure [amount / 1000, power + 1]
-    * : [b | measure [amount * (b amount), power + (b power)]]
-    + : [b | if (b power = power) [measure [amount + (b amount), power], fail "can't add {b amount} (power {b power}) to {amount} (power {power})"]]
-  ]
+measure : [amount power | [#kind : "quantity", amount : amount, power : power]]
+#quantities : "the words a quantity answers (a gene, joined onto the words cells answer below): * multiplies two, + adds two of one power. Reads amount and power. Example: (2 m * (3 m)) power gives 2"
+quantities : [
+  * : [b | measure [amount * (b amount), power + (b power)]]
+  + : [b | if (b power = power) [measure [amount + (b amount), power], fail "can't add {b amount} (power {b power}) to {amount} (power {power})"]]
 ]
 #quantity : "quantity [number, scale]: a length of number times scale metres. Example: quantity [3, 0.01] amount gives 0.03"
 quantity : [number scale | measure [number * scale, 1]]
 
 literal-number : literal-number .. [
   #amount : "a plain number is its own amount, so it multiplies a quantity. Example: (2 m * 3) amount gives 6"
-  ~amount : number
+  amount : number
   #power : "a plain number has power 0. Example: 5 power gives 0"
   power : 0
-  #m : "metres: a length. Example: (3 m * 2 m) power gives 2"
-  ~m : quantity [number, 1]
+  #m : "metres: a length. Example: (3 m * (2 m)) power gives 2"
+  m : quantity [number, 1]
   #cm : "centimetres. Example: 250 cm amount gives 2.5"
-  ~cm : quantity [number, 0.01]
+  cm : quantity [number, 0.01]
   #mm : "millimetres. Example: 200 mm amount gives 0.2"
-  ~mm : quantity [number, 0.001]
+  mm : quantity [number, 0.001]
   #date : "the date of a day number (days since 01JAN1970), kept as a text like 2026-12-05: day-number the other way (after Howard Hinnant's civil_from_days, public domain). Example: 20792 date gives 2026-12-05"
-  ~date : (
+  date : (
     z : number + 719468, era : z / 146097 floor, doe : z - (era * 146097)
     yoe : doe - (doe / 1460 floor) + (doe / 36524 floor) - (doe / 146096 floor) / 365 floor
     doy : doe - (365 * yoe + (yoe / 4 floor) - (yoe / 100 floor)), mp : 5 * doy + 2 / 153 floor
@@ -37,13 +31,13 @@ literal-number : literal-number .. [
     "{y}-{if (m < 10) ["0", ""]}{m}-{if (d < 10) ["0", ""]}{d}"
   )
   #exp : "e to the power of this number (halved down by ln 2, then a series). Example: 1 exp * 1000000 floor gives 2718281"
-  ~exp : (
+  exp : (
     k : number / 0.6931471805599453 + 0.5 floor, r : number - (k * 0.6931471805599453)
     s : 18 times [i | i] fold [[1, 1], [t i | [t 1 * r / i, t 2 + (t 1 * r / i)]]] 2
     (if (k < 0) [0 - k, k]) times [i | if (k < 0) [0.5, 2]] fold [s, [a x | a * x]]
   )
   #ln : "the natural logarithm of a number above 0 (halved or doubled into 1 to 2, then a series). Example: 2 ln * 1000000 floor gives 693147"
-  ~ln : (
+  ln : (
     up : [x e | if (x >= 2) [up [x / 2, e + 1], if (x < 1) [up [x * 2, e - 1], [x, e]]]]
     me : if (number > 0) [up [number, 0], fail "ln of {number}: only of a number above 0"]
     z : me 1 - 1 / (me 1 + 1)
@@ -52,14 +46,14 @@ literal-number : literal-number .. [
   #raised-to : "raised-to y: this number to the power y (0 or more for a base of 0; power is a quantity's). Example: 2 raised-to 0.5 * 1000000 floor gives 1414213"
   raised-to : [y | if (number = 0) [if (y = 0) [1, 0], number ln * y exp]]
   #grouped : "the whole number with a comma every three digits (the Canadian format). Example: 1234567 grouped gives 1,234,567"
-  ~grouped : (w : number floor, if (w < 1000) ["{w}", (r : w mod 1000, "{w / 1000 floor grouped},{if (r < 10) ["00", if (r < 100) ["0", ""]]}{r}")])
+  grouped : (w : number floor, if (w < 1000) ["{w}", (r : w mod 1000, "{w / 1000 floor grouped},{if (r < 10) ["00", if (r < 100) ["0", ""]]}{r}")])
   #dollars : "the amount as dollars and cents in the Canadian format, a minus sign first for a credit. Example: [4850 dollars, -1310.5 dollars] gives [\"$4,850.00\", \"-$1,310.50\"]"
-  ~dollars : (cents : (number * 100 max (0 - (number * 100))) + 0.5 floor, c : cents mod 100, "{if (number < 0) ["-", ""]}${cents / 100 floor grouped}.{if (c < 10) ["0", ""]}{c}")
+  dollars : (cents : (number * 100 max (0 - (number * 100))) + 0.5 floor, c : cents mod 100, "{if (number < 0) ["-", ""]}${cents / 100 floor grouped}.{if (c < 10) ["0", ""]}{c}")
   #to-the-100 : "a forecast amount as dollars to the nearest $100, with no cents (a forecast isn't an invoice; 1.0's way). Example: 512537 to-the-100 gives $512,500"
-  ~to-the-100 : (h : (number max (0 - number)) / 100 + 0.5 floor * 100, "{if (number < 0) ["-", ""]}${h grouped}")
+  to-the-100 : (h : (number max (0 - number)) / 100 + 0.5 floor * 100, "{if (number < 0) ["-", ""]}${h grouped}")
 ]
 
-literal-cell : literal-cell .. [
+literal-cell : literal-cell .. quantities .. [
   #percentile : "percentile q: the item at place q times how many there are (its whole part) plus 1, the items sorted from least (the last, when that's past the end); 1.0's forecast reads its P50 and P80 this way. Example: [5, 1, 4, 2, 3] percentile 0.8 gives 5"
   percentile : [q | s : cell sort [a b | a < b], s ((q * (s count) floor + 1) min (s count))]
   #quantiles : "quantiles qs: for each q, the percentile (as percentile gives it, the items sorted once) and how sure of it so many items make it: half the width of its 95% interval, as 1.0's forecast works it out (the order statistic's). Example: [5, 1, 4, 2, 3] quantiles [0.8] 1 at gives 5"
@@ -81,27 +75,27 @@ letters : 26 times [i | ["ABCDEFGHIJKLMNOPQRSTUVWXYZ" split "" i, "abcdefghijklm
 #dates-are-texts :"A date is kept as a text like 2026-12-05 (year, month, day: so dates sort as texts and compare with < and >), and shown as 05DEC2026. These words read such a text; they don't check it's a real day."
 literal-text : literal-text .. [
   #small : "the text with its capitals made small (A to Z), so a search for duct finds Duct. Example: \"Duct B2-14\" small gives duct b2-14"
-  ~small : (to : letters from-pairs, text split "" fold ["", [a c | l : to get c, a .. (if (l = none) [c, l])]])
+  small : (to : letters from-pairs, text split "" fold ["", [a c | l : to get c, a .. (if (l = none) [c, l])]])
   #capitalized : "the text with its first letter made a capital (a field's name as a label). Example: \"cost impact\" capitalized gives Cost impact"
-  ~capitalized : (to : letters each [p | [p 2, p 1]] from-pairs, cs : text split "", if (cs count = 0) [text, (u : to get (cs 1), (if (u = none) [cs 1, u]) .. ((cs drop 1) join ""))])
+  capitalized : (to : letters each [p | [p 2, p 1]] from-pairs, cs : text split "", if (cs count = 0) [text, (u : to get (cs 1), (if (u = none) [cs 1, u]) .. ((cs drop 1) join ""))])
   #as-id : "the text as a word in an id (a person's name in their own record's id): small, its words joined by -; someone for an empty text. Example: [\"Priya Raman\" as-id, \"\" as-id] gives [\"priya-raman\", \"someone\"]"
-  ~as-id : if (text words count = 0) ["someone", text small words join "-"]
+  as-id : if (text words count = 0) ["someone", text small words join "-"]
   #includes : "includes part: true when the text has that part in it, anywhere. Example: \"Issued for tender\" includes \"for t\" gives true"
   includes : [part | text split part count > 1]
   #starts-with : "starts-with t: true when the text begins with t (what's typed so far, for completion). Example: [\"/rfi raise\" starts-with \"/rf\", \"rfi\" starts-with \"rfi-\"] gives [true, false]"
   starts-with : [t | n : t count, text count >= n and ((text split "" take n join "") = t)]
   #digits : "the whole number the text's digits spell; anything that isn't a digit counts as 0. Example: \"0207\" digits gives 207"
-  ~digits : text split "" fold [0, [n d | n * 10 + (if (d >= "0" and (d <= "9")) [["1", "2", "3", "4", "5", "6", "7", "8", "9"] keep [c | c <= d] count, 0])]]
+  digits : text split "" fold [0, [n d | n * 10 + (if (d >= "0" and (d <= "9")) [["1", "2", "3", "4", "5", "6", "7", "8", "9"] keep [c | c <= d] count, 0])]]
   #day-number : "a date's day number: days since 01JAN1970, as 1.0's engine counts them (its dayOf), so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end. Example: \"2026-12-05\" day-number gives 20792"
-  ~day-number : (p : text split "-" each [t | t digits], y : p 1 - (if (p 2 <= 2) [1, 0]), y * 365 + (y / 4 floor) - (y / 100 floor) + (y / 400 floor) + ((153 * (p 2 + (if (p 2 > 2) [-3, 9])) + 2) / 5 floor) + (p 3) - 719469)
+  day-number : (p : text split "-" each [t | t digits], y : p 1 - (if (p 2 <= 2) [1, 0]), y * 365 + (y / 4 floor) - (y / 100 floor) + (y / 400 floor) + ((153 * (p 2 + (if (p 2 > 2) [-3, 9])) + 2) / 5 floor) + (p 3) - 719469)
   #days-to : "days-to date: the days from this date to that one (calendar days; less than 0 when that one comes first). Example: \"2026-12-03\" days-to \"2027-01-08\" gives 36"
   days-to : [d | d day-number - (text day-number)]
   #weekday : "the day of the week a date falls on. Example: \"2026-12-05\" weekday gives Saturday"
-  ~weekday : ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"] (text day-number mod 7 + 1)
+  weekday : ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"] (text day-number mod 7 + 1)
   #ddmmmyyyy : "the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is. Example: \"2026-12-05\" ddmmmyyyy gives 05DEC2026"
-  ~ddmmmyyyy : (p : text split "-", if (p count < 3) [text, (m : p 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, "?"], "{p 3}{m}{p 1}")])
+  ddmmmyyyy : (p : text split "-", if (p count < 3) [text, (m : p 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, "?"], "{p 3}{m}{p 1}")])
   #ddmmmyyyy-time : "a date and time (2027-04-19 14:05, as the change log and messages keep them) as it's shown; nothing for an empty text. Example: \"2027-04-19 14:05\" ddmmmyyyy-time gives 19APR2027 14:05"
-  ~ddmmmyyyy-time : (p : text words, if (p count = 0) ["", "{p 1 ddmmmyyyy}{if (p count > 1) [" " .. (p 2), ""]}"])
+  ddmmmyyyy-time : (p : text words, if (p count = 0) ["", "{p 1 ddmmmyyyy}{if (p count > 1) [" " .. (p 2), ""]}"])
   #numbered : "numbered [n, width]: an id from a word and a number, width digits at least (3 unless given), so ids sort as texts. Example: [\"rfi\" numbered [5], \"action\" numbered [23, 2]] gives [\"rfi-005\", \"action-23\"]"
   numbered : [n width : 3 | d : "{n}", text .. "-" .. ((width - (d count)) max 0 times [i | "0"] fold ["", [a z | a .. z]]) .. d]
   #next-id : "next-id ids: the id after the highest one of this word's among ids (word-digits), at the width they're written (3 when there are none), so CORE's numbering carries on. Example: [\"action\" next-id [\"action-07\", \"action-22\", \"rfi-030\"], \"potential-change\" next-id [\"potential-change-05\", \"change-order-004\"], \"rfi\" next-id []] gives [\"action-23\", \"potential-change-06\", \"rfi-001\"]"

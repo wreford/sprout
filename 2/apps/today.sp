@@ -36,7 +36,8 @@ opened :
   s e |
   ps : e get "pages"
   s1 : s .. [today := e today, who := e who, view := e project view-of, begin := e, pages := if (ps = none) [[], ps], laters := "later" records keep [x | x who = (e who)], looks := "looked" records keep [x | x who = (e who)]]
-  s1 .. [cards := (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]
+  cs : (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)
+  s1 .. [cards := cs]
 cards-of :
   s a |
   found : needing [a, in-view [a kind records, s view], s today]

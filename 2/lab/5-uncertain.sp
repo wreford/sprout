@@ -13,7 +13,7 @@ literal-number : literal-number .. [
   #± : "± spread: the number as the likeliest, as far either side as spread. Example: (12 ± 3) high gives 15"
   ± : [s | [low : number - s, likely : number, high : number + s]]
   #samples : "a plain number in every run: it's certain, so it mixes with uncertain ones (on the right). Example: 4 samples count gives 2000"
-  ~samples : runs times [r | number]
+  samples : runs times [r | number]
 ]
 #tri : "tri [low, likely, high]: a spread that isn't the same either side. Example: tri [10, 12, 20] high gives 20"
 tri : [lo m hi | [low : lo, likely : m, high : hi]]
@@ -29,12 +29,11 @@ spread-of : [xs | [
   - : [b | spread-of (runs times [i | xs i - (b samples i)])]
   * : [b | spread-of (runs times [i | xs i * (b samples i)])]
   max : [b | spread-of (runs times [i | xs i max (b samples i)])]
-  #whole : "each run rounded to whole days, 1 at least (as the schedule counts an activity's days)"
-  ~whole : spread-of (xs each [x | x + 0.5 floor max 1])
   p : [q | xs percentile q]
-  ~p50 : xs percentile 0.5
-  ~p80 : xs percentile 0.8
 ]]
+#uncertainty : "what an uncertain number answers (a gene on this page's cells, so a spread stays plain data that shows whole): whole, each run rounded to whole days, 1 at least (as the schedule counts an activity's days); its P50 and P80"
+uncertainty : [whole : spread-of (samples each [x | x + 0.5 floor max 1]), p50 : samples percentile 0.5, p80 : samples percentile 0.8]
+literal-cell : literal-cell .. uncertainty
 
 #the-example : "a small slab: dig, then forms and services side by side, then the pour; the crew and equipment cost a day, and the concrete. Days and cost are uncertain because their inputs are"
 example : [go |

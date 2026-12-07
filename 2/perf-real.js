@@ -7,7 +7,7 @@ const median = async (f, k = 5) => { await f(-1); const ms = []; let v; for (let
 const within = ms => ms <= RESPONSE ? `within the ${RESPONSE} ms a response has` : `over the ${RESPONSE} ms a response has`;
 
 // ---- 1. a notebook keystroke: a 200-line page, one number changed, every value worked out again
-const block2 = (k, a) => `a-${k} : ${a} mod 50 + 1\nb-${k} : a-${k} * 2 + 3\np-${k} : [w : a-${k}, h : b-${k} / 2, ~area : w * h]
+const block2 = (k, a) => `a-${k} : ${a} mod 50 + 1\nb-${k} : a-${k} * 2 + 3\np-${k} : [w : a-${k}, h : b-${k} / 2, area : w * h]
 f-${k} : [x y | if (x > y) ["big", "small"]]\nxs-${k} : 10 times [n | n * a-${k}]\ns-${k} : xs-${k} fold [0, [t n | t + n]]\nr-${k} : p-${k} .. [w := 5]
 msg-${k} : "area {r-${k} area} and {f-${k} [s-${k}, 10]}"\nc-${k} : true match [s-${k} < 0, "neg", s-${k} = 0, "zero", any, "pos"]\n#about-${k} : "block ${k}: numbers, a cell, a copy, a choice"`;
 const block1 = (k, a) => `a-${k} : ${a} % 50 + 1\nb-${k} : a-${k} * 2 + 3\np-${k} :\n  w : a-${k}\n  h : b-${k} / 2\n  area : [left w * (left h)]
