@@ -214,11 +214,11 @@ function hold(s, it) {
   const ts = it.chain, t = ts[0]; let kept = null, p;
   if (ts.length === 1 && !(it.change?.length > 1)) {
     if (t.n !== undefined || t.s !== undefined) kept = { v: t.n ?? t.s };
-    else if (t.c && !t.run && (t.c.inputs.length || t.c.method || !usesAny(wordsOf(t.c), s.names))) kept = { v: make(t.c, t.c.inputs.length || t.c.method ? s : s.up.blank ??= blank(s)) };   // blank: in the cell's place, none of its names
+    else if (t.c && !t.run && (t.c.inputs.length || t.c.method || !usesAny(wordsOf(t.c), s.names))) kept = { v: make(t.c, t.c.inputs.length || t.c.method ? s : s.up.blank ??= blank(s.up)) };   // blank: in the cell's place, none of its names
     else if (t.w !== undefined && !t.held && !s.names.has(t.w) && (p = plainName(s.up, t.w))) kept = 'name' }
   if (kept === 'name' && found.mut && !found.mut.has(t.w)) kept = { v: p.v };   // a name its run never changes: its value, plain
   let h = null;
-  if (!kept && use.held === 'early' && !it.change && !(s.join ? usesAny(stepWords(it), s.names) : it.reads ??= usesAny(stepWords(it), s.names))) kept = quick(it, s.up.blank ??= blank(s), s);   // reads: (made, not joined) the names above it are the same every time   // reads no name of its cell: worked out in the names outside, as a plain value where nothing it read can change
+  if (!kept && use.held === 'early' && !it.change && !(s.join ? usesAny(stepWords(it), s.names) : it.reads ??= usesAny(stepWords(it), s.names))) kept = quick(it, s.up.blank ??= blank(s.up), s.up, s.names, s.pos);   // reads: (made, not joined) the names above it are the same every time   // reads no name of its cell: worked out in the names outside, as a plain value where nothing it read can change
   if (!kept && use.held === 'early') { const old = it.change && s.names.get(it.change[0]); h = new Held(it, s.up, s.names, s.pos, old ? slotOf(old) : s.pos, old || undefined); const r = firm(h); if (r !== h) kept = r }
   const k = place(s, it, kept === 'name' ? null : kept, (pos, slot, prev) => h ?? new Held(it, s.up, s.names, pos, slot, prev));
   if (kept === 'name') named(k, p, found, t.w);
@@ -229,12 +229,12 @@ function hold(s, it) {
 // read names above it in its cell, so a copy that changes one works it out again; else held, letting go of what it read
 // once that is final
 const frames = [];   // quick's frames, one a level, used again
-const blank = s => ({ names: NONE, up: s.up, depth: s.depth, fixed: true, blank: null, kup: use.kinds === 'skip' ? s.up.kup ?? s.up : null });   // the cell's place with none of its names (kinds found further out)
-function quick(it, sc, s) {
+const blank = up => ({ names: NONE, up, depth: up.depth, fixed: true, blank: null, kup: use.kinds === 'skip' ? up.kup ?? up : null });   // the cell's place with none of its names (kinds found further out)
+function quick(it, sc, up, f, pos) {   // up, f, pos: the cell's outside, its fields and the step's place (for a held step)
   const F = H.FR, was = H.EARLY, fr = frames[frames.n = (frames.n ?? 0) + 1] ??= { box: null }; fr.names = fr.own = fr.held = NOTHING; fr.fx = false; fr.b0 = H.BIRTH; H.FR = fr; H.EARLY = true;
   try { let v = runChain(it.chain, sc); if (v?.t) v = force(v); hooks.watch?.(it, v, sc); made.early++;
     if (fr.names === NOTHING && fr.held === NOTHING) return { v, slot: 0 };
-    const h = new Held(it, s.up, s.names, s.pos, s.pos, undefined); h.memo = { v, names: fr.names, own: null, held: fr.held, fx: -1 }; h.ok = H.VER; settle(h); return h }   // it read a name that can still change: held, with what it read
+    const h = new Held(it, up, f, pos, pos, undefined); h.memo = { v, names: fr.names, own: null, held: fr.held, fx: -1 }; h.ok = H.VER; settle(h); return h }   // it read a name that can still change: held, with what it read
   catch (e) { if (e === ABORT || e instanceof Fail || e instanceof RangeError) return null; throw e } finally { H.FR = F; H.EARLY = was; frames.n-- }
 }
 function firm(h) {
@@ -258,22 +258,26 @@ const planOf = d => { const seen = new Set(); return d.items.map(it => { const t
   else if (one && t.c && !t.run) k = usesAny(wordsOf(t.c), seen) ? 0 : 4;
   else if (!usesAny(stepWords(it), seen)) k = 2;
   if (it.name !== undefined) seen.add(it.name); return k }) };
-function made1(d, s) {
-  const p = d.planE === E ? d.plan : (d.planE = E, d.plan = planOf(d)), f = s.names, its = d.items;
+// (the cell's place, the scope s, is made only when a step needs it: a [ ] with | closes over it; the holding code uses it)
+function made1(d, sc) {
+  const p = d.planE === E ? d.plan : (d.planE = E, d.plan = planOf(d)), f = new Fields(), its = d.items; let s = null, key;
+  const place = i => { if (s) s.pos = i; else s = scopeOf(d, sc, f, i); return s }, b = () => sc.blank ??= blank(sc);
   for (let i = 0; i < its.length; i++) { const it = its[i], k = p[i]; let r;
     if (k === 1) r = { v: it.chain[0].n ?? it.chain[0].s, slot: i };
-    else if (k === 3) r = { v: make(it.chain[0].c, s), slot: i };
-    else if (k === 4) r = { v: make(it.chain[0].c, s.up.blank ??= blank(s)), slot: i };
-    else if (k === 2 && (r = quick(it, s.up.blank ??= blank(s), s))) r.slot = i;
-    else { hold(s, it); continue }
-    s.pos++; made.straight++;
-    if (it.name !== undefined) { f.set(it.name, r); s.key = it.name } else { f.set(f.n + 1, r); s.key = undefined } }
+    else if (k === 3) r = { v: make(it.chain[0].c, place(i)), slot: i };
+    else if (k === 4) r = { v: make(it.chain[0].c, b()), slot: i };
+    else if (k === 2 && (r = quick(it, b(), sc, f, i))) r.slot = i;
+    else { hold(place(i), it); key = s.key; continue }
+    made.straight++;
+    if (it.name !== undefined) { f.set(it.name, r); key = it.name } else { f.set(f.n + 1, r); key = undefined } }
+  return key === undefined ? { f } : { f, last: key };
 }
+const scopeOf = (d, sc, f, pos) => ({ names: f, up: sc, depth: sc.depth, held: true, fixed: true, pos, blank: null, kup: use.kinds === 'skip' && (d.plain ??= !d.items.some(x => String(x.name).startsWith('literal-'))) ? sc.kup ?? sc : null });
 function make(d, sc) {   // a [ ] written as a value: a cell with | (sent a message), a method, or a cell whose steps are held
   if (d.inputs.length) return { fn: d, env: sc };
   if (d.method) return { m: d, env: sc };
-  const s = { names: new Fields(), up: sc, depth: sc.depth, held: true, fixed: true, pos: 0, blank: null, kup: use.kinds === 'skip' && (d.plain ??= !d.items.some(x => String(x.name).startsWith('literal-'))) ? sc.kup ?? sc : null };
-  if (use.held === 'early') made1(d, s); else steps(d, s); return s.key === undefined ? { f: s.names } : { f: s.names, last: s.key };   // x! gives its last step
+  if (use.held === 'early') return made1(d, sc);
+  const s = scopeOf(d, sc, new Fields(), 0); steps(d, s); return s.key === undefined ? { f: s.names } : { f: s.names, last: s.key };   // x! gives its last step
 }
 function bang(v, t, sc) {   // x! : a cell's value, its last step's (a value step's: its last numbered field); a cell with |, sent no message
   if (v?.t) v = force(v);
