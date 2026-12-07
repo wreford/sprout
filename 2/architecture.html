@@ -45,6 +45,10 @@
 </ol>
 
 <h2>Journal</h2>
+<h3>07DEC2026</h3>
+<ul>
+<li><strong>A cell made from its plan.</strong> Each cell definition is planned once when its code is read: literals, <code>[ ]</code>, steps worked out straight (they read no name above them), and the few held ones; only those meet the holding code. A method that changes its receiver is known when its code is read, so a cell made before <code>rfi close</code> follows it. Effects stay in runs: five pages moved theirs out of cells.</li>
+</ul>
 <h3>06DEC2026</h3>
 <ul>
 <li><strong>Holding, not naive.</strong> The compiler keeps a worked-out step as a plain value when nothing it read can change (a run's names are final when it ends; only names a run changes with <code>:=</code> carry versions); a step that read its cell's names keeps only its step and the outside names it uses, and a copy's change reworks exactly what read it. Memory back to before; time not yet.</li>

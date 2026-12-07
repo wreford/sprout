@@ -16,6 +16,9 @@
 <p>The interesting ideas and changes in TaskIAP 2.0 and Sprout 2.0, newest first, a few lines a round. The details are in the repository's docs/ROUNDS.md and docs/DECISIONS.md.</p>
 
 <!-- each round adds its lines at the top of this list of days -->
+<h2>07DEC2026</h2>
+<p>Holding, nearly free: each kind of cell is now made from a plan worked out once when its code is read, so only the few steps that need holding pay for it; a page is 5 to 8% slower than before the trial, with the memory where it was. A method that changes the cell it's sent to (close an RFI) is now followed by a cell made before it, as the rule says.</p>
+<p>What holding really costs is in the writing: five pages from other rounds did something with an effect inside a cell, which ran at once before and now runs only when read. The page refuses it when drawn; one that is never read fails silently, so the editor should flag it.</p>
 <h2>06DEC2026</h2>
 <p>Holding, made less naive: a value worked out as its cell is made is kept as just a value when nothing it read can change, and only the names a run really changes are watched. The memory is back to what it was before the trial; the time isn't yet (a page is 5 to 20% slower), because every step still passes through the holding code. Next, each kind of cell compiled once into straight code.</p>
 <p>Every field now follows a copy: change the quantity in a copy of an order and its cost changes with it, with nothing to mark. So there is one kind of field, and the tilde that used to mark a field worked out on demand is gone from fields. The compiler now works each step out as it is made unless that would fail or send something, which takes back most of the time holding cost (a keystroke, an RFI page and PATH's forecast within 7 to 34% of before); the memory isn't back yet.</p>

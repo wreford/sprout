@@ -113,4 +113,35 @@
 - **One gap** (the assistant's call, in NOTES 13a): a name changed by a method's change going back (`rfi close`, no
   `:=` written) isn't known when the run is compiled, so a cell made earlier in that run keeps what it read; the
   referee would follow. No test or app has the case.
-- Next: a cell definition compiled once into straight code; then the owner's ruling.
+- **Straight code per definition (07DEC2026).** The owner: keep going, simple semantics is worth it. The deploy branch
+  merged in twice (the report, PULSE's redesign, blocks, the home, TODAY, the grid, the time machine; rounds in their
+  own files). Five of its pages called something with an effect (a page's first open, which saves or sends `later`)
+  inside a joined cell's step, written for eager cells: PATH's Apply (its saves never ran), TODAY, the project home, the
+  monthly report (each refused by draw, which now reads its whole view under its refusal, the time bar's included),
+  and the daily report earlier; each is now a step of its run. `~` came off two more fields (ball, as-id) and the lab's
+  uncertain spread became plain data with its words a gene. A cell is made from its definition's **plan**, decided
+  once when it's compiled: each step a literal, a `[ ]` made, a step worked out straight (it reads no name above it),
+  or, for the few others, the holding code; a cell that needs no holding makes no scope, and its straight steps are
+  worked out in one blank place per outside. A step worked out straight that read a name that can still change becomes
+  held with what it read (not worked out twice: that had run 90 schedule runs twice). A run's names carry only what can
+  change and who waits on them.
+- **The method gap closed.** A method that changes the cell that gets it is known when the code defining it is read
+  (`METHODS`: a cell without `|` that changes a name it doesn't make, or one with `|` that changes a name that isn't its
+  own), so a run that sends one (`rfi close`, no `:=`) keeps that name with versions and a cell made earlier in it
+  follows, as the referee does. A method arriving some other way is watched from its first change on (what was read
+  before it isn't). Tests: a fixed case in a run, one on a page, and 100 random programs of cells made before methods
+  (bump, by k) change what they read, on both engines and every strategy set.
+- **Before → this pass** ("before" is the deploy branch without the trial). CPU time, all versions in one process, 60 to
+  300 runs each, interleaved (the machine is shared; CPU time and the tenth percentile are what other work disturbs
+  least): a 200-line notebook keystroke 6.3 → 6.8 ms at the tenth percentile, 13.8 → 13.5 median; an RFI page draw 4.0
+  → 4.2 and 6.1 → 6.5; PATH's forecast 126 → 134 and 148 → 158. So +5 to 8% (the keystroke's median even), where the last
+  report had +4 to 21%. The first eight keystrokes in a fresh process: 39 → 48 ms median (+22%; new code paths warming,
+  and library words made into words on first use). Memory kept (three runs each): the notebook 391 to 397 → 401 to 410
+  KB; the RFI draw 36 to 38 → 41 to 42 KB; PATH's state 65 to 80 → 81 to 82 KB. Chromium, headless, software (two runs,
+  medians of three, mostly warming): keystroke 12.2/10.7 → 19.5/20.5 ms; RFI 4.3/4.6 → 7.9/5.7 ms; PATH 140/146 →
+  111/113 ms. Not within 5% everywhere, and Chromium's short runs are worse; the memory stays where it was.
+- **Tests:** `node 2/sprout/tests.js` 377 passed; site suite 431 ok, and the three lines about generated files out of date in a working tree (source/files.json twice, the home page's section), which publishing rebuilds.
+- **What it taught.** The trial's real cost isn't speed now but writing: five pages from other rounds put effects in
+  cells' steps, which eager cells ran and held ones don't until read. Draw's refusal catches the ones read; one that
+  is never read (PATH's Apply) fails silently. Worth an editor check: a step in `[ ]` that would send an effect.
+- Next: that check in the editor; then the owner's ruling.
