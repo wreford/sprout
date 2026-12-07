@@ -28,23 +28,19 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-hei
 a{color:inherit}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
 .bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
-.bar .iap{color:#19c6dc;font-weight:inherit}.part .iap{color:var(--hv);font-weight:inherit}.part .exp{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.3px;color:var(--ink);margin:-4px 0 6px}
+.bar .iap{color:#19c6dc;font-weight:inherit}
 @media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
 .bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
 .bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
 main{padding:22px 16px 40px}
-.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
-.sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
-.chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
-button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
+.sec{font-size:28px;border-bottom:1px solid var(--line);padding-bottom:8px;margin:36px 0 12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
 .btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
 :focus-visible{outline:3px solid var(--hv);outline-offset:2px}
-svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
 footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .hero{padding:10px 0 4px}
-.hero h1{font-size:44px;line-height:1;margin:8px 0 12px}
+.hero h1{font-size:44px;line-height:1;margin:6px 0 12px}
 .hero p{font-size:18px;line-height:1.55;margin:0 0 12px;max-width:60ch}
 .hero .acts{margin:16px 0 12px}
 .hero .note{font-size:15px;color:var(--mut);margin:0}
@@ -56,8 +52,8 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .app span{display:block;font-size:14.5px;line-height:1.45;color:var(--mut)}
 .two p{margin:0 0 12px}.two .split{font-size:17.5px}
 .two h3{font-size:22px;margin:22px 0 8px}.two h4{font:700 15px Atkinson Hyperlegible,sans-serif;margin:18px 0 6px}
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
-.figs div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px;margin:0 0 14px}
+.figs div{border-top:1px solid var(--line);padding:8px 0}
 .figs dt{font-size:13px;color:var(--mut);line-height:1.3}.figs dd{margin:2px 0 0;font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .figs small{font:600 15px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
 .areas{border-top:1px solid var(--line)}
@@ -90,9 +86,8 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Field notes</a></nav></header>
 <main>
 <section class="hero">
-<span class="brand">TaskIAP · planning tools for construction</span>
 <h1>A project's records, its model and its schedule, linked</h1>
-<p>Free tools I build to make large projects easier to reason about. 1.0 is the live site; 2.0 is being rebuilt beside it.</p>
+<p>Free tools I build to make large projects easier to reason about.</p>
 <div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="#two">Where 2.0 stands</a></div>
 <p class="note">A demonstration on fictional projects, not production software.</p>
 </section>
@@ -101,7 +96,7 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <h2 class="sec" id="two-h">1.0 and 2.0</h2>
 <p class="split">1.0 is the live site: the apps below work today. 2.0 is being rebuilt beside it, one feature at a time. Of 1.0's 62 features, 20 are started in 2.0 and 2 are at 1.0's level; 11 things are only in 2.0.</p>
 <dl class="figs"><div><dt>Started in 2.0</dt><dd>20<small> of 62</small></dd></div><div><dt>At 1.0's level</dt><dd>2</dd></div><div><dt>Better than 1.0</dt><dd>0</dd></div><div><dt>Only in 2.0</dt><dd>11</dd></div></dl>
-<p>2.0 keeps one store with 1.0: the same SQLite database in the browser, so the two can't drift apart. Each app is a Sprout page, compiled to JavaScript in the browser, and the editor opens over any app with its live records as the preview. PULSE, the project's chat, is the way in: a question, a command or a record starts there. Why: fewer lines to keep true, in one language people and language models can both read.</p>
+<p>2.0 works on the same project data as 1.0, so you can use either and nothing has to be copied across. Each app is a short page you can open and change over the running app, and see the result on your own project as you type. PULSE, the project's chat, is where you start: ask a question, give an instruction or open an item from there. The aim is less to keep up to date, written so that people and language models can both read it. How it fits together is on the <a href="/2/architecture.html">architecture page</a>.</p>
 <h3>Feature by feature</h3>
 <div class="areas">
 <details><summary><b>Field and records</b><span>8 of 27 started, 5 only in 2.0</span></summary>
@@ -194,19 +189,19 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 </tbody></table></details>
 </div>
 <h3>Where 2.0 stands now</h3>
-<p class="beta"><b>The Sprout beta checklist: 2 of 29 ticked.</b> <a href="/source/#docs/SPROUT-BETA.md">What done means</a></p>
+<p class="beta"><b>Sprout, the language 2.0 is written in: 2 of 29 items on its beta checklist ticked.</b> <a href="/source/#docs/SPROUT-BETA.md">The checklist</a></p>
 <table class="parts-done"><tbody><tr><td>Language decisions</td><td>2 of 4</td></tr><tr><td>Library</td><td>0 of 3</td></tr><tr><td>Checks before a page runs</td><td>0 of 9</td></tr><tr><td>Errors</td><td>0 of 3</td></tr><tr><td>Language models</td><td>0 of 3</td></tr><tr><td>Speed</td><td>0 of 4</td></tr><tr><td>Proof</td><td>0 of 3</td></tr></tbody></table>
 <h4>Latest in the log, 06DEC2026</h4>
 <ul class="log"><li>Every app has a time machine underneath it now.</li><li>What changed since you last looked reads as sentences: rfi-012 closed by Marc Tremblay, Gravel pad: 2 more working days.</li><li>The site's home page now shows 1.0 and 2.0 side by side.</li></ul>
 <div class="shots"><figure><a href="/2/log/06dec2026-time-undo.jpg"><img src="/2/log/06dec2026-time-undo.jpg" alt="The punch list on a phone: punch-05 marked Done, and at the bottom the time bar saying Saved at 22:40: punch-05 done by Rui Costa, with When and Undo buttons" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>After a change: what was saved, and Undo</figcaption></figure><figure><a href="/2/log/06dec2026-time-back.jpg"><img src="/2/log/06dec2026-time-back.jpg" alt="The RFIs on a phone as of 06APR2027, tinted like old paper: rfi-005 still open, and a band at the bottom saying As of 06APR2027, looking back, with Now, a slider and a date box" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>The RFIs as they were on 06APR2027, read-only</figcaption></figure><figure><a href="/2/log/06dec2026-time-since.jpg"><img src="/2/log/06dec2026-time-since.jpg" alt="The time bar opened on the RFIs: Changed since a date, 10APR2027, then one sentence a record, such as rfi-002 added by Luc Gagnon" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>What changed since a date, in sentences</figcaption></figure></div>
 <h4>Measured</h4>
-<dl class="nums"><div><dt>A key typed in the monthly report, to the view drawn</dt><dd><b>153 ms at the median, 669 ms at worst (were 239 and 2,036)</b><small>Chromium on a cloud machine, software graphics, phone size, 06DEC2026 · <a href="/source/#docs/rounds/23-monthly-report-revision-1.md">source</a></small></dd></div><div><dt>A change to a what-if in PATH, answered with both forecasts</dt><dd><b>89 to 149 ms (two schedules, 2 × 2,000 runs)</b><small>Chromium on a cloud machine, software graphics, 06DEC2026 · <a href="/source/#docs/rounds/20-path-revision-3-what-if.md">source</a></small></dd></div><div><dt>A project's open <abbr title="request for information">RFI</abbr>s as of a date, over 100,000 changes</dt><dd><b>28 ms (one RFI as of a date: 0.1 ms)</b><small>Chromium on a cloud machine, 06DEC2026 · <a href="/source/#2/lab/index.html">source</a></small></dd></div><div><dt>The blocks palette, from a tap to drawn</dt><dd><b>6 to 28 ms (was 52 to 266)</b><small>Chromium on a cloud machine, iPhone 13 emulated, 06DEC2026 · <a href="/source/#docs/rounds/25-blocks-revision-2.md">source</a></small></dd></div><div><dt>A small write to the store 2.0 shares with 1.0, kept open</dt><dd><b>0.39 to 0.43 ms (2.5 to 3.1 ms opened each time)</b><small>The owner's iPhone, 03DEC2026 · <a href="/source/#docs/DECISIONS.md">source</a></small></dd></div></dl>
-<p class="note">As measured, not measured again on your device. Most are from Chromium on a cloud machine with software graphics, not a phone; the one that says so is from the owner's iPhone. <a href="/2/lab/perf.html">Measure on this device</a>.</p>
+<dl class="nums"><div><dt>A key typed in the monthly report, until the screen shows it</dt><dd><b>153 ms at the median, 669 ms at worst (were 239 and 2,036)</b><small>A browser on a cloud computer, at a phone's size, 06DEC2026 · <a href="/source/#docs/rounds/23-monthly-report-revision-1.md">source</a></small></dd></div><div><dt>A change to a what-if in PATH, answered with both forecasts</dt><dd><b>89 to 149 ms (the real schedule and the what-if, 2,000 runs each)</b><small>A browser on a cloud computer, 06DEC2026 · <a href="/source/#docs/rounds/20-path-revision-3-what-if.md">source</a></small></dd></div><div><dt>A project's open <abbr title="request for information">RFI</abbr>s as of a date, over 100,000 changes</dt><dd><b>28 ms (one RFI as of a date: 0.1 ms)</b><small>A browser on a cloud computer, 06DEC2026 · <a href="/source/#2/lab/index.html">source</a></small></dd></div><div><dt>The blocks palette, from a tap until it shows</dt><dd><b>6 to 28 ms (was 52 to 266)</b><small>A browser on a cloud computer, imitating an iPhone 13, 06DEC2026 · <a href="/source/#docs/rounds/25-blocks-revision-2.md">source</a></small></dd></div><div><dt>Saving a small change to the project data 1.0 and 2.0 share</dt><dd><b>0.39 to 0.43 ms</b><small>The owner's iPhone, 03DEC2026 · <a href="/source/#docs/DECISIONS.md">source</a></small></dd></div></dl>
+<p class="note">Numbers as they were measured, not on your device. Most come from a browser on a cloud computer, not a phone; the one that says so comes from the owner's iPhone. <a href="/2/lab/perf.html">Measure on this device</a>.</p>
 <p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/architecture.html">Architecture</a><a href="/2/log.html">The log</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
-<p class="from">Written from <a href="/source/#2/progress.json">2/progress.json</a>, <a href="/source/#docs/SPROUT-BETA.md">docs/SPROUT-BETA.md</a>, <a href="/source/#2/log.html">2/log.html</a> and <a href="/source/#2/measured.json">2/measured.json</a> each time the site is published.</p>
+<p class="from">Updated each time the site is published.</p>
 </section>
 <!--/two-->
-<h2 class="sec">The apps, 1.0</h2>
+<h2 class="sec">1.0's apps, live today</h2>
 <div class="apps">
 <a class="app" href="/pulse/"><img src="/icons/pulse-180.png" alt="" width="44" height="44"><div><b>PULSE</b><span>The field app: time, photos and site reports from a phone, with GPS.</span></div></a>
 <a class="app" href="/workspace/"><img src="/icons/core-180.png" alt="" width="44" height="44"><div><b>CORE</b><span>The schedule, RFIs, risks and every other record, linked to each other and to the model.</span></div></a>
