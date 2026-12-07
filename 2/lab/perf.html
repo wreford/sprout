@@ -95,9 +95,8 @@ async function editor() {   // the editor itself, opened cold in a frame (its wo
     add('   SQLite ready', s.sqlite, 1, 'in the worker, on the private file system when the browser allows it');
     add('   Sprout ready', s.sprout, 1, 'the library and the view words read and compiled');
     add('   first draw', s.draw, 1, 'its pages checked, the editor run and drawn');
-    const d = f.contentDocument; await until(() => d.body.dataset.idle === '1');   // a click while the editor is still starting can be lost: wait, and click again until a card opens
-    let last = 0; await until(() => { if (d.querySelector('.v-card.focus textarea') && d.body.dataset.idle === '1') return true; if (performance.now() - last > 1000) { last = performance.now(); d.querySelector('.v-card .v-code-view')?.click() } });
-    const ta = d.querySelector('.v-card.focus textarea'), views = +d.body.dataset.views, k = performance.now(); ta.value += ' '; ta.dispatchEvent(new Event('input'));
+    const d = f.contentDocument; await until(() => d.body.dataset.idle === '1' && d.querySelector('.code-ta'));
+    const ta = d.querySelector('.code-ta'), views = +d.body.dataset.views, k = performance.now(); ta.value += ' '; ta.dispatchEvent(new Event('input'));
     await until(() => +d.body.dataset.views > views && d.body.dataset.idle === '1'); const ms = performance.now() - k;
     add('1. The editor as it is: a keystroke to its page redrawn', ms, 1, `its own page, not the 200 lines; ${ms <= 100 ? 'within' : 'over'} the 100 ms a response has`);
   } catch (e) { add('6. The editor opened cold', 0, 1, `not measured: ${e.message}`, 'note') }

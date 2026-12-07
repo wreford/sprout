@@ -1,9 +1,11 @@
 /* The host's views: light and dark, a phone first. Code is a text area over its own colouring, the same font and size. */
 :root { --bg: #fbfaf7; --fg: #1d1c1a; --muted: #6d6a63; --line: #dcd8cf; --card: #fff; --code: #f4f2ec; --accent: #2457c5; --on: #fff;
   --bad: #b3261e; --badbg: #fbe9e7; --str: #7a5a2e; --num: #2f5aa8; --name: #1d1c1a; --word: #6a4a9c; --soft: #f1efe9; --past: #fbf0d0; --pastline: #a8841c;
+  --surface: #fffefb; --gutter: #a8a49b; --ghost: #8f8b82; --raised: #fff; --rule: #ebe8e1;
   --tint: color-mix(in srgb, var(--accent) 11%, transparent); --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --quick: 160ms; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --bg: #151514; --fg: #ebe8e1; --muted: #9c988f; --line: #3a3934; --card: #1e1e1c; --code: #1b1b19;
   --accent: #7da4ff; --on: #111; --bad: #ff8a80; --badbg: #3b1e1c; --str: #cdb48f; --num: #9fb6e6; --name: #ebe8e1; --word: #b9a6e0; --soft: #262624; --past: #352c14; --pastline: #d8b65a;
+  --surface: #1a1a18; --gutter: #66635d; --ghost: #85817a; --raised: #363531; --rule: #2a2927;
   --tint: color-mix(in srgb, var(--accent) 16%, transparent); color-scheme: dark; } }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone otherwise enlarges text in wide blocks */
@@ -17,17 +19,9 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 #notes p { color: var(--bad); font-size: 14px; margin: 6px 0 0; }
 .v-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .v-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
-.v-split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.v-pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.tabs { display: none; }
-/* the editor over an app (Edit): its cells beside the app, live; on a phone the app stays on top (a third of the screen) and the cells scroll under it */
 .top #edit { margin-left: auto; min-height: 32px; padding: 3px 14px; }
 body[data-mode="edit"] .top #edit { background: var(--accent); color: var(--on); border-color: var(--accent); }
-.v-split.live > .v-pane[data-name="app"] { position: sticky; top: 0; max-height: 100vh; overflow: auto; }
 .console .v-text-box { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-@media (max-width: 760px) { .v-split { display: block; } .v-pane:not(.on) { display: none; } .tabs { display: flex; }
-  .v-split.live { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 12px; }
-  .v-split.live > .v-pane[data-name="app"] { max-height: 36vh; z-index: 2; background: var(--bg); border-bottom: 2px solid var(--accent); padding-bottom: 6px; } }
 .v-heading { font-size: 1.3rem; margin: 0; }
 .v-para p { margin: 0 0 .5em; max-width: 70ch; }
 .v-label { font-weight: 600; font-size: 14px; }
@@ -46,45 +40,10 @@ body[data-mode="edit"] .top #edit { background: var(--accent); color: var(--on);
 .v-label.bar { font: 12px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow: hidden; color: var(--accent); font-weight: 400; }   /* a Gantt line: 40 places */
 .v-para.quiet p { color: var(--muted); font-size: 14px; margin: 0; }
 .v-frame { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; background: var(--card); }
-.v-code-edit, .v-code-view { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--code); margin: 0; }
-.code-in { position: relative; display: inline-block; min-width: 100%; vertical-align: top; }
-.code-hl, .code-ta, .v-code-view { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; tab-size: 2; white-space: pre; }   /* no wrapping: a long line scrolls sideways */
-.code-hl, .code-ta { margin: 0; padding: 8px 12px 8px 3.4em; letter-spacing: 0; }
-.v-code-view { padding: 8px 12px 8px 3.4em; }
-.code-ta { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; overflow: hidden; background: transparent;
-  color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--fg); }
-.code-ta::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-@media (pointer: coarse) { .code-hl, .code-ta, .v-code-view { font-size: 13.5px; } }   /* small enough for real lines on a phone (the page stops iPhone zooming into the text box)*/
-.ln { position: relative; min-height: 1.5em; }
-.ln::before { content: attr(data-n); position: absolute; left: -3.1em; width: 2.4em; text-align: right; color: var(--muted); font-size: 12px; }
-.ln.bad { background: var(--badbg); }
-.val { color: var(--muted); }
-.err { color: var(--bad); }
-.v-code-view .err { display: block; white-space: pre-wrap; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 2px 0 4px; }   /* a mistake's words under its line, wrapped */
-.v-code-view.more, .v-code-edit.more { -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }   /* lines go on past the right edge: they fade there (scroll to see them) */
 ::placeholder { color: var(--muted); opacity: 1; }
-.code-hl i, .v-code-view i { font-style: normal; }
 i.c { color: var(--muted); font-style: normal; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); }
 i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }
-@media (max-width: 760px) { .err { display: none; } .val { font-size: 12px; } }   /* on a phone: errors mark the line and their words show below; a value sits beside its line, smaller (the code box scrolls sideways to it) */
-.code-errs p { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
-@media (min-width: 761px) { .code-errs { display: none; } }   /* on a wide screen the words sit beside the line */
 .v-para.note p { color: var(--muted); font-size: 14px; margin: 0; }
-/* the notebook: a card a cell, its value under its code; the one being edited outlined; stale cells faded; a cell that just ran pulses once */
-.cells { gap: 12px; }
-.v-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
-.v-card.focus { border-color: var(--accent); cursor: auto; }
-.v-card.note { background: transparent; border-style: dashed; }
-.v-card.error { border-left: 3px solid var(--bad); }
-.v-card.stale { background: transparent; border-color: color-mix(in srgb, var(--line) 55%, transparent); }   /* dimmed by its frame only: its words keep their contrast, and stale isn't a mistake, so no red */
-.v-row.banner { position: sticky; top: 0; z-index: 3; flex-wrap: nowrap; padding: 8px 10px; background: var(--badbg); border: 1px solid var(--bad); border-radius: 10px; }   /* a page that doesn't read: said once, on top */
-.v-split.live .v-row.banner { position: static; }   /* over an app the app keeps the top; the key bar says the mistake while typing */
-.v-row.banner .v-para { flex: 1 1 auto; min-width: 0; } .v-row.banner .v-button { flex: none; }
-.v-card.pulse { animation: pulse .7s ease-out; } .v-card.pulse2 { animation: pulse2 .7s ease-out; }   /* two names: a new pulse starts without a layout */
-@keyframes pulse { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
-@keyframes pulse2 { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
-@media (prefers-reduced-motion: reduce) { .v-card.pulse, .v-card.pulse2 { animation: none; } }
-.v-card .v-code-view, .v-card .v-code-edit { border: 0; border-radius: 0; background: transparent; }   /* the card is the frame: no box inside it */
 .v-para.fault p { color: var(--bad); font-size: 14px; margin: 0; }
 .v-nothing { display: none; }
 .tools .v-button { min-height: 44px; }
@@ -107,15 +66,6 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .keybar button { font: 16px ui-monospace, "SF Mono", Menlo, monospace; min-width: 40px; min-height: 40px; padding: 0 8px; color: var(--fg); background: var(--code); border: 1px solid var(--line); border-radius: 8px; }
 .keybar .chips button { font-size: 14px; color: var(--accent); }
 .keybar[hidden] { display: none; }
-.keybar .hint { font: 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); white-space: pre; overflow: hidden; text-overflow: ellipsis; margin: 0 2px 4px; }
-.keybar .hint:empty { display: none; }
-/* completion on a wide screen: the names that fit, under the code, each with its example or value; Tab takes the first */
-.code-hints { display: flex; flex-direction: column; }
-.code-hints button { display: flex; gap: 10px; align-items: baseline; text-align: left; font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--fg); background: none; border: 0; border-top: 1px solid var(--line); padding: 3px 12px; cursor: pointer; white-space: pre; overflow: hidden; }
-.code-hints button b { font-weight: 600; color: var(--accent); }
-.code-hints button span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-.code-hints button.first { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-@media (pointer: coarse) { body:has(.keybar:not([hidden])) .page { padding-bottom: 120px; } }
 /* conversation (view words sides, message, day-divider, prose, text-area, pill): Slack's channels and threads, a chat's
    reading column; calm: the accent only for what's new, chosen or a link, grey avatars, small quick motion, nothing bounces */
 .v-image { display: block; max-width: 100%; max-height: 60vh; border-radius: 8px; }
@@ -166,7 +116,6 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-label.divider::before, .v-label.divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .v-label.divider.new { color: var(--accent); } .v-label.divider.new::before, .v-label.divider.new::after { border-color: var(--accent); }
 .v-code-view.bare { padding: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; max-width: 68ch; }
-.v-code-view.bare .ln { min-height: 0; } .v-code-view.bare .ln::before { display: none; }
 .v-column.box.record { gap: 4px; max-width: 520px; padding: 6px 10px; border-left: 3px solid var(--line); font-size: 14px; }
 .box.record > .v-row > .v-button { min-height: 0; padding: 1px 6px; font: 12.5px/1.4 var(--mono); color: var(--accent); background: var(--tint); border: 0; border-radius: 6px; }
 .box.record .v-label { font-weight: 400; }
@@ -374,7 +323,6 @@ a.found .v-label.quiet { font-weight: 400; }
   .v-button.figure { border: 0; padding: 0 12px 0 0; min-height: 0; background: none; color: #000; font-size: 10pt; }
   .v-column.box { border: 0; padding: 0; break-inside: avoid; } .v-column.why { border-left: 1px solid #999; }
 }
-.keybar .hint.bad { color: var(--bad); white-space: normal; }
 /* the time machine under every app: in thumb reach at the bottom; looking back, a band in the colour of old paper, and the app under it tinted the same */
 .v-frame.timebar { position: sticky; bottom: 0; z-index: 3; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
 .v-column.time { gap: 8px; }
@@ -384,3 +332,114 @@ a.found .v-label.quiet { font-weight: 400; }
 .v-column.past > :first-child { background: var(--past); border-radius: 12px; padding: 8px; }
 .v-column.time .v-row > .v-text-box { flex: 0 1 10em; }
 .v-slider { flex: 1 1 9em; min-height: 40px; min-width: 0; accent-color: var(--accent); }
+/* ---- code: one surface. A slim gutter (line numbers, a red dot on a line with a mistake), the code typed into a text
+   area over its own colouring, each line's value quiet at its end (cut off at the edge: the inspector has it whole), a
+   mistake's spot underlined and its words, with the fix, in one strip under the code. No wrapping: a long line scrolls
+   sideways inside the code, never the page. */
+.v-code-view { overflow-x: auto; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: 14px/1.5 var(--mono); tab-size: 2; white-space: pre; }
+.v-code-view.more, .code-scroll.more { -webkit-mask-image: linear-gradient(to left, transparent, #000 28px); mask-image: linear-gradient(to left, transparent, #000 28px); }   /* lines go on past the right edge: they fade there */
+.v-code-view.bare .ln { display: block; }
+.v-code-edit { --lh: 21px; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; background: var(--surface); font: 14px/var(--lh) var(--mono); }
+@media (pointer: coarse) { .v-code-edit { --lh: 20px; font-size: 13.5px; } }   /* real lines on a phone (the page stops iPhone zooming into the text box) */
+.code-gut { min-width: 3.4em; padding: 8px 10px 8px 14px; text-align: right; color: var(--gutter); font-size: 12px; font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+.code-gut div { position: relative; height: var(--lh); line-height: var(--lh); }
+.code-gut div.bad { color: var(--bad); }
+.code-gut div.bad::before { content: ""; position: absolute; left: -10px; top: calc(var(--lh) / 2 - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--bad); }
+.code-scroll { overflow-x: auto; overflow-y: hidden; min-width: 0; }
+.code-in { position: relative; display: inline-block; min-width: 100%; vertical-align: top; }
+.code-hl, .code-ta { margin: 0; padding: 8px 16px 8px 4px; font: inherit; line-height: var(--lh); tab-size: 2; white-space: pre; letter-spacing: 0; }
+.code-ta { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; overflow: hidden; background: transparent;
+  color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--fg); }
+.code-ta::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.ln { position: relative; display: flex; min-height: var(--lh); }
+.ln .tx { flex: none; }
+.gh { flex: 1 1 0; min-width: 0; contain: inline-size; margin-left: 4ch; overflow: hidden; text-overflow: ellipsis; color: var(--ghost); font-size: .9em; }   /* a line's value: it never widens the code */
+.gh.err { color: var(--bad); }
+.ln.bad { background: color-mix(in srgb, var(--bad) 6%, transparent); }
+.sq { position: absolute; top: 0; white-space: pre; color: transparent; pointer-events: none; text-decoration: underline wavy var(--bad); text-decoration-skip-ink: none; text-underline-offset: 4px; }   /* the mistake's spot */
+.v-code-edit.stale .gh:not(.err), .v-code-edit.waiting .gh:not(.err) { opacity: .45; }   /* the last answer's values, while the page doesn't read or the next is worked out */
+i { font-style: normal; }
+i.c { color: var(--muted); } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); font-weight: 600; }
+i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }
+.code-errs { grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px 6px 14px; background: var(--badbg); border-top: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.code-errs:empty { display: none; }
+.code-errs p { flex: 1 1 18em; min-width: 0; margin: 0; } .code-errs b { color: var(--bad); margin-right: 4px; }
+.code-errs .v-button { min-height: 32px; padding: 2px 10px; font-size: 14px; }
+.v-button.fix, .keybar .fix { background: var(--accent); color: var(--on); border-color: var(--accent); font-weight: 600; }
+/* completion at a desk: the names that fit, just under the caret, each with its example or value; Tab takes the first */
+.code-hints { position: absolute; z-index: 5; display: flex; flex-direction: column; min-width: 16em; max-width: 40em; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / .14); }
+.code-hints:empty { display: none; }
+.code-hints button { display: flex; gap: 10px; align-items: baseline; text-align: left; font: 13px/1.4 var(--mono); color: var(--fg); background: none; border: 0; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.code-hints button b { font-weight: 600; color: var(--accent); }
+.code-hints button span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.code-hints button.first { background: var(--tint); }
+/* the key row on a phone's keyboard: what the caret's line says (and its fix), the names that fit, Sprout's symbols */
+.keybar .said { display: flex; align-items: center; gap: 6px; margin: 0 2px 4px; }
+.keybar .said .fix { font: 600 14px system-ui, sans-serif; min-height: 34px; flex: none; }
+.keybar .hint { flex: 1 1 auto; min-width: 0; font: 12px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.keybar .hint.bad { color: var(--bad); white-space: normal; }
+.keybar .said:has(.hint:empty) { display: none; }
+/* a button's key, beside its words at a desk */
+@media (min-width: 900px) and (hover: hover) { .v-button[data-show]::after { content: attr(data-show); margin-left: 7px; font: 11.5px var(--mono); color: var(--muted); }
+  .v-button.on[data-show]::after { color: inherit; opacity: .7; } }
+/* the tool's bar, its menus and the segmented switch (view words top-bar, menu, segments) */
+.v-row.top-bar { position: sticky; top: 0; z-index: 6; flex-wrap: nowrap; gap: 2px; padding: 6px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top-bar .v-button { min-height: 34px; padding: 3px 10px; font-size: 14px; border-color: transparent; background: none; white-space: nowrap; }
+.top-bar .v-button:hover { background: var(--soft); }
+.top-bar .v-button.on { background: var(--accent); color: var(--on); }
+.top-bar > .v-label.quiet { flex: 0 1 auto; min-width: 0; margin: 0 auto 0 4px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-bar .name { font-weight: 650; font-size: 15px; }
+.top-bar > .v-label.name { padding: 0 10px; }
+.v-column.pop-menu { position: relative; flex: none; gap: 0; }
+.pop-menu > .v-column.pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; width: max-content; min-width: 240px; max-width: min(92vw, 440px); max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; padding: 6px; gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .16); }
+.top-bar > .pop-menu ~ .pop-menu > .pop { left: auto; right: 0; }
+.pop .v-column { gap: 2px; }
+.pop .v-button { display: flex; justify-content: flex-start; width: 100%; text-align: left; border: 0; background: none; min-height: 34px; }
+.pop .v-button:hover { background: var(--soft); }
+.pop .v-button.on { background: var(--tint); color: var(--fg); }
+.pop .v-text-box { flex: none; min-height: 36px; margin: 4px 0; }
+.pop .history > .v-column { padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
+.pop .history .v-para.quiet p { padding: 0 12px; font-size: 13px; }
+.v-row.segments { flex-wrap: nowrap; gap: 2px; padding: 3px; background: var(--soft); border-radius: 11px; }
+.segments .v-button { flex: 1 1 0; min-height: 40px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 14px; }
+.segments .v-button.on { background: var(--raised); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .14); }
+/* ---- the editor (2/editor/, and every app's Edit with the app as its preview) */
+.v-column.ide { gap: 0; }
+.ide .told { gap: 2px; padding: 4px 0; }
+.ide .told:not(:has(> :not(.v-nothing))) { display: none; }
+.ide .told .v-para p { margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: none; }
+.ide .told .v-row.draft { flex-wrap: nowrap; gap: 6px; } .ide .told .draft .v-para { flex: 1 1 auto; min-width: 0; } .ide .told .draft .v-button { min-height: 32px; padding: 2px 10px; font-size: 14px; }
+.ide > .v-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ide > .v-split > .code { gap: 0; border-top: 1px solid var(--line); }
+.ide > .v-split > .side { padding: 12px 0; }
+.ide > .v-split > .inspector { gap: 10px; padding: 12px 0; font-size: 14px; }
+.inspector > .v-column { gap: 6px; } .inspector .v-output { max-height: 32vh; overflow: auto; }
+.console .v-text-box { font: 14px/1.5 var(--mono); }
+.ide .side .preview > .v-label.quiet { font-weight: 400; font-size: 13px; }
+@media (max-width: 899px) {
+  .wide { display: none !important; }
+  .top-bar .v-button.name::after { content: " ▾"; color: var(--muted); }
+  .pop-menu > .v-column.pop, .top-bar > .pop-menu ~ .pop-menu > .pop { position: fixed; top: 8px; left: 8px; right: 8px; width: auto; max-width: none; max-height: 80vh; }
+  .ide > .v-split > .code { margin: 0 -16px; border-top: 0; }   /* the code from edge to edge */
+  .ide:not(.show-code) > .v-split > .code, .ide:not(.show-preview):not(.show-blocks) > .v-split > .side, .ide:not(.show-inspect) > .v-split > .inspector { display: none; }
+  .ide > .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; margin: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--bg); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+  body:has(.ide) .page { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body:has(.keybar:not([hidden])) .ide > .dock { display: none; }   /* typing: the key row takes the bottom */
+  body:has(.keybar:not([hidden])) .page { padding-bottom: 140px; }
+  .ide .code-errs { bottom: calc(57px + env(safe-area-inset-bottom)); }
+  body:has(.keybar:not([hidden])) .ide .code-errs { bottom: 0; }
+}
+@media (min-width: 900px) {   /* at a desk the editor fills the window: the bars, then code and preview side by side, each scrolling on its own */
+  body.ide-page .page, body[data-mode="edit"] .page { max-width: none; height: 100dvh; display: flex; flex-direction: column; padding: 8px 16px 0; }
+  body.ide-page #app, body[data-mode="edit"] #app { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  body.ide-page footer, body[data-mode="edit"] footer { margin: 0; padding: 5px 0 7px; border-top: 1px solid var(--line); font-size: 12px; }
+  body.ide-page footer p, body[data-mode="edit"] footer p { display: inline; margin: 0 1em 0 0; }
+  #app > .ide { flex: 1 1 auto; min-height: 0; }
+  .ide > .v-split { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(280px, var(--left, 1.15fr)) minmax(280px, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "code side" "insp side"; column-gap: 9px; cursor: col-resize; }
+  .ide > .v-split > * { min-height: 0; overflow: auto; cursor: auto; }
+  .ide > .v-split > .code { grid-area: code; border: 1px solid var(--line); border-radius: 0 0 0 0; border-top: 0; }
+  .ide > .v-split > .side { grid-area: side; padding: 12px 4px 16px 6px; }
+  .ide > .v-split > .inspector { grid-area: insp; display: none; max-height: 42vh; padding: 10px 12px; border: 1px solid var(--line); border-top: 2px solid var(--line); background: var(--card); }
+  .ide.inspect > .v-split > .inspector { display: flex; }
+  .ide > .dock { display: none; }
+}

@@ -15,7 +15,7 @@
 <h1>2.0 architecture</h1>
 <p>How TaskIAP 2.0 fits together now, kept up to date every round, then a journal of how it changed, newest first. The reasons are in the repository's docs/DECISIONS.md; the plain-words log of everything is <a href="log.html">the 2.0 log</a>.</p>
 
-<h2>How it fits together now (06DEC2026)</h2>
+<h2>How it fits together now (07DEC2026)</h2>
 <ol>
 <li><strong>One store.</strong> 1.0's SQLite store in the browser's private file system, shared by 1.0 and 2.0: <code>records</code> holds each record's current values and <code>changes</code> is the log, only ever added to, naming who made each change and which turn. Tables are numbered by shape, so an older database is set aside, never deleted. One demonstration seed, written once by whichever version opens first. Tabs share it through a lock; in a private window it runs in memory.</li>
 <li><strong>The loop in SQLite, in a worker.</strong> A dedicated worker per tab holds the store and Sprout; the tab only draws. Events, turns and waits are tables: a turn is all or nothing, in one transaction with its event. Budgets are recorded, never enforced by stopping; only a run past 5 s is stopped as one that never ends. Long work, such as refining a forecast, goes in slices between turns.</li>
@@ -31,7 +31,7 @@
 <li><strong>Joining is writing.</strong> <code>[x, y]</code> is exactly <code>[x] .. [y]</code>: the right side's steps run after the left's and see its names, so a changed copy says <code>:=</code> (<code>s .. [note := ""]</code>) and a typo is an error, not a new field.</li>
 <li><strong>A time machine under every app, from the log.</strong> The host draws it, with no code in any app: Undo takes back your last change as a new change (the log only grows); a date shows the app as it was then, read-only, its records each one's last version by then (the log's own number orders it, never the clock); and what changed since you last looked reads as sentences. The demonstration's seed carries a made-up past, so there is something to look back at.</li>
 <li><strong>A what-if is a fork in the page's state.</strong> Its changes, in order, over the records the app already holds (cells never change, so nothing is copied and nothing real can be touched); worked out against the real schedule with the same dice; nothing reaches the store until a person applies it, in one turn, with a decision record saying who and why.</li>
-<li><strong>The editor is in every app.</strong> Loaded only when Edit is tapped, over the running app, with its live state as the preview. Edits are drafts in SQLite until Saved as a version.</li>
+<li><strong>The editor is in every app.</strong> Loaded only when Edit is tapped, over the running app, with its live state as the preview. A page is one code surface (the view word <code>code-edit</code>: a gutter, each line's value at its end, a mistake underlined with its fix), the preview beside it at a desk and one tab away on a phone. Edits are drafts in SQLite until Saved as a version.</li>
 </ol>
 
 <h2>Next, in order</h2>
@@ -47,6 +47,7 @@
 <h2>Journal</h2>
 <h3>07DEC2026</h3>
 <ul>
+<li><strong>The editor is one surface, not a stack of cards.</strong> The page is one text; its cells are its top-level fields, found by the check as before, so the card logic (focus, kept cards, move, add, delete) went. New shared view words for any tool: <code>top-bar</code>, <code>menu</code>, <code>segments</code>; <code>split</code> panes share the width by a dragged line; a button's <code>key</code> is both its shortcut and the key shown beside it. <code>code-edit</code> grew a gutter, ghost values, a mistake's spot and its one-tap fix (from the message's did-you-mean, until the error catalogue gives fixes as fields), <code>caret</code> and <code>jump</code>; the tab paints only the lines a key changed. The <code>card</code> and <code>pane</code> view words are gone.</li>
 <li><strong>A cell made from its plan.</strong> Each cell definition is planned once when its code is read: literals, <code>[ ]</code>, steps worked out straight (they read no name above them), and the few held ones; only those meet the holding code. A method that changes its receiver is known when its code is read, so a cell made before <code>rfi close</code> follows it. Effects stay in runs: five pages moved theirs out of cells.</li>
 </ul>
 <h3>06DEC2026</h3>
