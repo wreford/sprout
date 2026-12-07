@@ -2749,136 +2749,146 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const xt = await pp.evaluate(() => [...document.querySelectorAll("#t tbody tr")].filter(r => /^Xtrůd big model/.test(r.cells[0].textContent)).map(r => [r.dataset.kind, r.cells[1].textContent, r.cells[0].textContent]));
     const xtimes = xt.filter(r => r[0] === "time");
     ok(xtimes.length === 9 && xtimes.every(r => /^[\d,.]+$/.test(r[1])) && xt.some(r => /58 parts/.test(r[2])), `performance tests: Xtrůd's big model test (small) gives ${xtimes.length} timing rows of 9, each with a number, and the tower's size${xt.some(r => r[0] === "check") ? "; " + xt.map(r => r[2]).join(" | ") : ""}`); await pp.close(); }
-  // ------------------------------------------------------------------ TaskIAP 2.0: the Sprout editor, a notebook that edits pages, and itself
+  // ------------------------------------------------------------------ TaskIAP 2.0: the Sprout editor, one code surface that edits pages, and itself
   console.log("sprout 2.0 editor");
   { const ep = await browser.newPage({ viewport: { width: 1280, height: 900 } }); ep.on("pageerror", e => pageErrors.push("2.0 editor: " + e.message));
     ep.on("console", m => { if (m.type() === "error") pageErrors.push("2.0 editor: " + m.text()); });
-    const heading = () => ep.evaluate(() => document.querySelector(".v-heading").textContent);
     const views = () => ep.evaluate(() => +document.body.dataset.views || 0), after = n => ep.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
-    const card = (name, what) => ep.evaluate(([name, what]) => { const c = [...document.querySelectorAll(".v-card")].find(c => (c.querySelector(".v-code-view, textarea") || {}).textContent?.startsWith?.(name + " :") || c.querySelector("textarea")?.value.startsWith(name + " :"));
-      return !c ? null : what === "out" ? (c.querySelector(".v-output, .v-frame") || {}).textContent || "" : c.className; }, [name, what]);
-    const focus = async name => { const n = await views(); await ep.evaluate(name => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith(name + " :")).click(), name); await after(n);
-      await ep.waitForFunction(name => (document.querySelector(".v-card.focus textarea") || {}).value?.startsWith(name + " :"), name, { timeout: 15000 }); };
-    const setText = async (from, to) => { const n = await views(); await ep.evaluate(([from, to]) => { const t = document.querySelector(".v-card.focus textarea"); t.value = t.value.replace(from, to); t.dispatchEvent(new Event("input")); }, [from, to]); await after(n); };
-    await ep.goto(BASE + "../2/editor/"); await ep.waitForFunction(() => document.querySelectorAll(".v-card").length > 5, null, { timeout: 30000 });
-    // each field of the counter is a cell with its value under it; typing into start changes its value and about's, and only theirs run
-    const before = { start: await card("start", "out"), about: await card("about", "out") };
-    await focus("start"); await ep.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf("0"); t.focus(); t.setSelectionRange(i, i + 1); });
-    let n = await views(); await ep.keyboard.type("7"); await after(n); await ep.waitForTimeout(100);
-    const typed = { start: await card("start", "out"), about: await card("about", "out"), aboutRan: /pulse/.test(await card("about")), updateRan: /pulse/.test(await card("update")), preview: await card("draw", "out") };
-    ok(/count\s*0/.test(before.start) && /starts at 0/.test(before.about) && /count\s*7/.test(typed.start) && /starts at 7/.test(typed.about) && typed.aboutRan && !typed.updateRan && /Count: 7/.test(typed.preview),
-      `2.0 editor: typing 7 into the counter's start cell changes its value and the about cell that uses it (${typed.about.slice(0, 40)}…), which run again while update doesn't, and the preview in the draw cell (${typed.preview.slice(0, 8)})`);
-    // completion: part of a word offers the names in reach, each with its note's example (the text put back after)
-    const offered = await ep.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), was = t.value; t.focus(); t.value = was + " fo"; t.setSelectionRange(t.value.length, t.value.length); t.dispatchEvent(new Event("keyup"));
-      const got = [...document.querySelectorAll(".v-card.focus .code-hints button")].map(b => b.textContent); t.value = was; t.dispatchEvent(new Event("keyup")); return got; });
-    ok(offered.some(x => /^fold .*fold \[0, .* gives 10$/.test(x)), `2.0 editor: typing fo offers ${offered.join("; ")}`);
-    // a mistake shows in its cell, and the cells that use it say they're stale
+    // a line of the page's code (the first that starts with what's given): its value or mistake at its end, and whether it's marked
+    const line = (start, page = ep) => page.evaluate(start => { const t = document.querySelector(".code-ta"), k = t.value.split("\n").findIndex(l => l.startsWith(start)), ln = document.querySelectorAll(".code-hl .ln")[k];
+      return !ln ? null : { ghost: ln.querySelector(".gh")?.textContent || "", bad: ln.classList.contains("bad"), dot: !!document.querySelectorAll(".code-gut div")[k]?.classList.contains("bad"), spot: ln.querySelector(".sq") ? ln.textContent.length : 0 } }, start);
+    const caret = (at, page = ep) => page.evaluate(at => { const t = document.querySelector(".code-ta"), i = t.value.indexOf(at); t.focus(); t.setSelectionRange(i, i); t.dispatchEvent(new Event("keyup")) }, at);
+    const setText = async (from, to) => { const n = await views(); await ep.evaluate(([from, to]) => { const t = document.querySelector(".code-ta"); t.value = t.value.replace(from, to); t.dispatchEvent(new Event("input")); }, [from, to]); await after(n); };
+    const preview = () => ep.evaluate(() => document.querySelector(".side .v-frame")?.textContent || "");
+    const bar = () => ep.evaluate(() => document.querySelector(".top-bar").innerText.replace(/\s+/g, " "));
+    const open = async name => { let n = await views(); await ep.keyboard.press("Control+p"); await after(n); n = await views(); await ep.click(`.pop button:text-is('${name}')`); await after(n); };
+    await ep.goto(BASE + "../2/editor/"); await ep.waitForFunction(() => document.querySelectorAll(".code-hl .ln").length > 5 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    // one surface: each line's value at its end; typing 7 into start changes its value and about's, which uses it (that
+    // only those two ran is the Sprout suite's check), and the preview beside the code
+    const first = { cards: await ep.evaluate(() => document.querySelectorAll(".v-card").length), start: (await line("start :")).ghost, gutter: await ep.evaluate(() => document.querySelectorAll(".code-gut div").length === document.querySelectorAll(".code-hl .ln").length) };
+    await caret("[count : 0]"); await ep.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("0]"); t.setSelectionRange(i, i + 1); });
+    let n = await views(); await ep.keyboard.type("7"); await after(n);
+    const typed = { start: (await line("start :")).ghost, about: await ep.evaluate(() => document.querySelector(".inspector").textContent), preview: await preview() };
+    n = await views(); await caret("about :"); await ep.keyboard.press("Control+i"); await after(n);
+    const inspected = await ep.evaluate(() => document.querySelector(".inspector").innerText);
+    ok(first.cards === 0 && first.gutter && /count : 0/.test(first.start) && /count : 7/.test(typed.start) && /^about, line 4/.test(inspected) && /starts at 7/.test(inspected) && /Worked out from\s+start: \[count : 7\]/.test(inspected) && /Count: 7/.test(typed.preview),
+      `2.0 editor: one code surface with a gutter, no cards; typing 7 into start changes its value at the line's end (${typed.start}), and the inspector shows about's value whole and what it was worked out from (${inspected.replace(/\s+/g, " ").slice(0, 70)}…); the preview beside it says ${typed.preview.slice(0, 8)}`);
+    // completion: part of a word offers the names in reach, each with its note's example, just under the caret
+    const offered = await ep.evaluate(() => { const t = document.querySelector(".code-ta"), was = t.value, i = was.indexOf("\n", was.indexOf("start :")); t.focus(); t.value = was.slice(0, i) + " fo" + was.slice(i); t.setSelectionRange(i + 3, i + 3); t.dispatchEvent(new Event("keyup"));
+      const got = [...document.querySelectorAll(".code-hints button")].map(b => b.textContent), box = document.querySelector(".code-hints").getBoundingClientRect(), edge = document.querySelector(".code-scroll").getBoundingClientRect(); t.value = was; t.dispatchEvent(new Event("keyup")); return { got, inside: box.right <= edge.right + 1 }; });
+    ok(offered.got.some(x => /^fold .*fold \[0, .* gives 10$/.test(x)) && offered.inside, `2.0 editor: typing fo offers ${offered.got.join("; ")}, inside the code's edge`);
+    // a mistake: the word underlined at its line, a red dot in the gutter, the words and their fix once, under the code;
+    // a cell that uses it says it waits; the fix is one tap
     await setText("[count : 7]", "[count : 7 foo]");
-    const bad = { start: await card("start"), about: await card("about"), words: await ep.evaluate(() => document.querySelector(".v-card.focus").textContent) };
-    await setText("[count : 7 foo]", "[count : 7]");
-    ok(/error/.test(bad.start) && /stale/.test(bad.about) && /has no field foo/.test(bad.words), "2.0 editor: a mistake shows in its cell in plain words, and a cell that uses it shows as stale");
-    // the editor's own page: a new title takes effect without a reload
-    n = await views(); await ep.click("button:text-is('editor')"); await after(n); await ep.waitForFunction(() => document.querySelectorAll(".v-card").length > 10);
-    const was = await heading(); await focus("title"); await setText('"Sprout editor"', '"Sprout workbench"');
-    await ep.waitForFunction(() => document.querySelector(".v-heading").textContent === "Sprout workbench", null, { timeout: 15000 }).catch(() => {});
-    const swapped = await heading();
-    ok(was === "Sprout editor" && swapped === "Sprout workbench", `2.0 editor: changing the editor's own title cell swaps it in live (${was} to ${swapped})`);
-    // a half-typed cell leaves the editor running; one that fails only as it runs is swapped out again, and said so
-    await setText('"Sprout workbench"', '"Sprout workbench'); const half = { heading: await heading(), stale: await ep.evaluate(() => document.querySelectorAll(".v-card.stale").length) };
-    await setText('"Sprout workbench', '"Sprout workbench"');
-    await focus("draw"); await setText("  notebook : column\n", "  notebook : column\n    if (s opens > 1) [s nope, nothing]\n");
-    const fell = { heading: await heading(), note: await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" ")) };
+    const bad = { start: await line("start :"), about: await line("about :"), strip: await ep.evaluate(() => document.querySelector(".code-errs").innerText.replace(/\s+/g, " ")) };
+    await setText("[count : 7 foo]", "[count : 7]"); await setText("{start count}", "{start cont}");
+    const near = { strip: await ep.evaluate(() => document.querySelector(".code-errs").innerText.replace(/\s+/g, " ")), spot: (await line("about :")).spot };
+    n = await views(); await ep.click(".code-errs button.fix"); await after(n);
+    const fixed = { text: await ep.evaluate(() => document.querySelector(".code-ta").value.includes("{start count}")), strip: await ep.evaluate(() => document.querySelector(".code-errs").innerText) };
+    ok(bad.start.bad && bad.start.dot && bad.start.spot > 0 && /has no field foo/.test(bad.strip) && /waits for start/.test(bad.about.ghost) && !bad.about.bad && /did you mean count\? Use count/.test(near.strip) && near.spot > 0 && fixed.text && !/cont\b/.test(fixed.strip),
+      `2.0 editor: a mistake is underlined at its line with a dot in the gutter, said once under the code (${bad.strip}), a cell using it says ${bad.about.ghost}; a near miss has a one-tap fix (${near.strip}), and the tap mends it`);
+    // the editor's own page: a change to its bar takes effect without a reload
+    await open("editor"); await ep.waitForFunction(() => document.querySelectorAll(".code-hl .ln").length > 100);
+    const was = await bar(); await setText('button ["Inspect", [on : "inspect"]]', 'button ["Inspector", [on : "inspect"]]');
+    await ep.waitForFunction(() => /Inspector/.test(document.querySelector(".top-bar").innerText), null, { timeout: 15000 }).catch(() => {});
+    const swapped = await bar();
+    ok(/Inspect\b(?!or)/.test(was) && /Inspector/.test(swapped), `2.0 editor: changing the editor's own bar swaps it in live (${was.slice(-30)} to ${swapped.slice(-30)})`);
+    // a half-typed line leaves the editor running (the last values dimmed); one that fails only as it runs is swapped out again, and said so
+    await setText('"Inspector"', '"Inspector'); const half = { bar: await bar(), stale: await ep.evaluate(() => document.querySelector(".v-code-edit").classList.contains("stale")), strip: await ep.evaluate(() => document.querySelector(".code-errs").innerText) };
+    await setText('"Inspector', '"Inspector"');
+    await setText("  column [\n    bar s\n", "  column [\n    bar s\n    if (s opens > 1) [s nope, nothing]\n");
+    const fell = { bar: await bar(), note: await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" ")) };
     await setText("    if (s opens > 1) [s nope, nothing]\n", "");
-    ok(half.heading === "Sprout workbench" && half.stale > 10 && fell.heading === "Sprout workbench" && /kept running its last good version/.test(fell.note),
-      `2.0 editor: a half-typed cell marks the page stale (${half.stale} cells) while the editor runs on, and an edit that fails as it runs is swapped out again`);
+    ok(/Inspector/.test(half.bar) && half.stale && /^Line \d+/.test(half.strip) && /Inspector/.test(fell.bar) && /kept running its last good version/.test(fell.note),
+      `2.0 editor: a half-typed line leaves the editor running (its values dimmed, ${half.strip.split("\n")[0]}), and an edit that fails as it runs is swapped out again`);
     // an event is all or nothing: a save that fails (here a version with no name) leaves the state where it was
-    await focus("update"); await setText("[name : state name, source : state source] save", "[source : state source] save");
-    n = await views(); await ep.click("button:text-is('Save')"); await after(n);
-    const failed = { chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), note: await ep.evaluate(() => document.querySelector("#notes").textContent), paras: await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" ")) };
+    await setText("[name : state name, source : state source] save", "[source : state source] save");
+    n = await views(); await ep.click(".top-bar button:text-is('Save')"); await after(n);
+    const failed = { bar: await bar(), note: await ep.evaluate(() => document.querySelector("#notes").textContent), paras: await ep.evaluate(() => [...document.querySelectorAll(".told .v-para")].map(p => p.textContent).join(" ")) };
     await setText("[source : state source] save", "[name : state name, source : state source] save");
-    ok(/\(changed\)/.test(failed.chip) && /nothing from that event was kept/.test(failed.note) && /Not saved yet: title changed from "Sprout editor" to "Sprout workbench"; the cell update changed/.test(failed.paras), `2.0 editor: a save that fails keeps nothing from its event: the page still says ${failed.chip}`);
-    // Save keeps it as a version in SQLite; a reload runs the saved version
-    n = await views(); await ep.click("button:text-is('Save')"); await after(n);
-    const saved = await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" "));
-    await ep.reload(); await ep.waitForFunction(() => +document.body.dataset.views >= 1, null, { timeout: 30000 });
-    const back = { heading: await heading(), running: await ep.evaluate(() => document.body.dataset.running) };
-    ok(/saved editor as version 2/.test(saved) && back.heading === "Sprout workbench" && back.running === "editor 2", `2.0 editor: Save keeps version 2, and after a reload the saved editor runs (${back.heading}, ${back.running})`);
-    // history from SQLite: History lists the editor's versions, newest first; pressing version 1 opens it (the shipped title), the running editor untouched
-    n = await views(); await ep.click("button:text-is('editor')"); await after(n);
-    n = await views(); await ep.click("button:text-is('History')"); await after(n);
-    const hist = await ep.evaluate(() => [...document.querySelectorAll(".history button")].map(b => b.textContent.replace(/,.*,/, ","))), said = await ep.evaluate(() => [...document.querySelectorAll(".history .v-para")].map(p => p.textContent).join(" / "));
+    ok(/version 1, changed/.test(failed.bar) && /nothing from that event was kept/.test(failed.note) && /Not saved yet: the cell (update|bar) changed; the cell (bar|update) changed/.test(failed.paras), `2.0 editor: a save that fails keeps nothing from its event: the bar still says ${failed.bar.match(/version \d+[^A-Z]*/)?.[0]}, ${failed.paras.slice(0, 80)}`);
+    // Save (Ctrl-S) keeps it as a version in SQLite; a reload runs the saved version
+    n = await views(); await ep.keyboard.press("Control+s"); await after(n);
+    const saved = await ep.evaluate(() => [...document.querySelectorAll(".told .v-para")].map(p => p.textContent).join(" "));
+    await ep.reload(); await ep.waitForFunction(() => +document.body.dataset.views >= 1 && document.querySelector(".top-bar"), null, { timeout: 30000 });
+    const back = { bar: await bar(), running: await ep.evaluate(() => document.body.dataset.running) };
+    ok(/saved editor as version 2/.test(saved) && /Inspector/.test(back.bar) && back.running === "editor 2", `2.0 editor: Save (Ctrl-S) keeps version 2, and after a reload the saved editor runs (${back.running})`);
+    // history from SQLite: History lists the editor's versions, newest first; pressing version 1 opens it (as shipped), the running editor untouched
+    await open("editor");
+    n = await views(); await ep.click(".top-bar button:text-is('History')"); await after(n);
+    const hist = await ep.evaluate(() => [...document.querySelectorAll(".history > .v-column > .v-button")].map(b => b.textContent.replace(/,.*,/, ","))), said = await ep.evaluate(() => [...document.querySelectorAll(".history .v-para")].map(p => p.textContent).join(" / "));
     n = await views(); await ep.click(".history button:has-text('version 1,')"); await after(n);
-    const old = { chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), shipped: await ep.evaluate(() => [...document.querySelectorAll(".v-code-view")].some(v => /^title : "Sprout editor"/.test(v.textContent))), heading: await heading() };
-    ok(said === 'title changed from "Sprout editor" to "Sprout workbench"', `2.0 editor: History says what each version changed, in sentences (version 2: ${said})`);
-    ok(hist.join(" / ") === "version 2, edited / version 1, shipped" && old.chip === "editor, version 1" && old.shipped && old.heading === "Sprout workbench",
-      `2.0 editor: History lists the page's versions from SQLite (${hist.join(" / ")}), and one opens as it was (${old.chip}) while the saved editor keeps running`);
-    // a page from nothing, typed as a person would (round 11): a new page's name, Add below gives a cell whose stand-in is selected and takes the keys, a
-    // note and its cell typed into one card stay one card (no key lost) until Close splits them, and the preview starts from the begin event
-    n = await views(); await ep.fill("input[aria-label=\"a new page's name\"]", "scratch talks"); await ep.press("input[aria-label=\"a new page's name\"]", "Enter"); await after(n);
-    await focus("title"); n = await views(); await ep.click("button:text-is('Add below')"); await after(n);
-    await ep.waitForFunction(() => { const t = document.activeElement; return t?.className === "code-ta" && t.value.slice(t.selectionStart, t.selectionEnd) === "cell-2 : 0" }, null, { timeout: 15000 });
+    const old = { bar: await bar(), shipped: await ep.evaluate(() => document.querySelector(".code-ta").value.includes('button ["Inspect", [on : "inspect"]]')), menu: await ep.evaluate(() => !document.querySelector(".pop")) };
+    ok(said === "the cell bar changed; the cell update changed" || /the cell bar changed/.test(said), `2.0 editor: History says what each version changed, in sentences (version 2: ${said})`);
+    ok(hist.join(" / ") === "version 2, edited / version 1, shipped" && /^editor .*version 1/.test(old.bar) && old.shipped && old.menu && /Inspector/.test(old.bar),
+      `2.0 editor: History lists the page's versions from SQLite (${hist.join(" / ")}), and one opens as it was (${old.bar.slice(0, 30)}) while the saved editor keeps running`);
+    // a page from nothing, typed as a person would: a new page's name in the page switcher (its box takes the keys at
+    // once), then a note and a cell typed at the end, no key lost, the cell's value at its end and the note's none
+    n = await views(); await ep.keyboard.press("Control+p"); await after(n);
+    const boxFirst = await ep.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+    n = await views(); await ep.keyboard.type("scratch talks"); await ep.keyboard.press("Enter"); await after(n);
+    await ep.evaluate(() => { const t = document.querySelector(".code-ta"); t.focus(); t.setSelectionRange(t.value.length, t.value.length) });
     n = await views(); await ep.keyboard.type('#a-note : "said first"\nlater : 1 + 2', { delay: 5 }); await after(n); await ep.waitForFunction(() => document.body.dataset.idle === "1");
-    const one = await ep.evaluate(() => ({ cards: document.querySelectorAll(".v-card").length, text: document.querySelector(".v-card.focus textarea").value }));
-    n = await views(); await ep.click("button:text-is('Close')"); await after(n);
-    const split = await ep.evaluate(() => [...document.querySelectorAll(".v-card")].map(c => c.className.includes("note") ? "note" : (c.querySelector(".v-output") || {}).textContent || ""));
-    ok(one.cards === 2 && one.text === '#a-note : "said first"\nlater : 1 + 2' && split.length === 3 && split[1] === "note" && split[2] === "3",
-      `2.0 editor: a new page from a name; a note and its cell typed into one card stay one card while typed (${one.cards} cards) and are split on Close (${split.join(" / ")})`);
+    const made = { text: await ep.evaluate(() => document.querySelector(".code-ta").value), bar: await bar(), note: await line("#a-note"), later: await line("later :") };
+    ok(boxFirst === "New page" && made.text === 'title : "scratch-talks"\n#a-note : "said first"\nlater : 1 + 2' && /^scratch-talks/.test(made.bar) && made.note.ghost === "" && made.later.ghost === "3",
+      `2.0 editor: a new page from a name (the switcher's box takes the keys at once); a note and a cell typed at its end, every key kept, the cell's value ${made.later.ghost} at its end`);
     // a draft in SQLite (round 12): the counter's start, typed as 7 at the top and never saved, was kept as a draft when
     // another page opened; a reload offers it (iPhone Safari ignores the leave-page question), and Keep brings it back
-    await ep.reload(); await ep.waitForFunction(() => /Draft from \d\d[A-Z]{3}\d{4} \d\d:\d\d: keep or discard/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-    const offered2 = { start: await card("start", "out"), chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent) };
+    await ep.reload(); await ep.waitForFunction(() => /Your draft from \d\d[A-Z]{3}\d{4} \d\d:\d\d isn't saved/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    const offered2 = { start: (await line("start :")).ghost, bar: await bar() };
     n = await views(); await ep.click("button:text-is('Keep')"); await after(n);
-    const keptDraft = { start: await card("start", "out"), chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), offer: /Draft from/.test(await ep.evaluate(() => document.body.innerText)) };
-    n = await views(); await ep.click("button:text-is('Save')"); await after(n); await ep.reload(); await ep.waitForFunction(() => document.querySelectorAll(".v-card").length > 5 && document.body.dataset.idle === "1", null, { timeout: 30000 });
-    const afterSave = { offer: /Draft from/.test(await ep.evaluate(() => document.body.innerText)), start: await card("start", "out") };
-    ok(/count\s*0/.test(offered2.start) && /count\s*7/.test(keptDraft.start) && /\(changed\)/.test(keptDraft.chip) && !keptDraft.offer && !afterSave.offer && /count\s*7/.test(afterSave.start),
-      `2.0 editor: an edit not saved is a draft in SQLite; after a reload it's offered (start ${offered2.start.replace(/\s+/g, " ")}), Keep brings it back (${keptDraft.chip}, start ${keptDraft.start.replace(/\s+/g, " ")}), and Save clears it`);
+    const keptDraft = { start: (await line("start :")).ghost, bar: await bar(), offer: /Your draft from/.test(await ep.evaluate(() => document.body.innerText)) };
+    n = await views(); await ep.click(".top-bar button:text-is('Save')"); await after(n); await ep.reload(); await ep.waitForFunction(() => document.querySelectorAll(".code-hl .ln").length > 5 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    const afterSave = { offer: /Your draft from/.test(await ep.evaluate(() => document.body.innerText)), start: (await line("start :")).ghost };
+    ok(/count : 0/.test(offered2.start) && /count : 7/.test(keptDraft.start) && /changed/.test(keptDraft.bar) && !keptDraft.offer && !afterSave.offer && /count : 7/.test(afterSave.start),
+      `2.0 editor: an edit not saved is a draft in SQLite; after a reload it's offered (start ${offered2.start}), Keep brings it back (${keptDraft.bar.match(/version.*changed/)?.[0]}, start ${keptDraft.start}), and Save clears it`);
     await ep.close();
-    // on a phone: cells one under another, no sideways page scroll, and a key bar with Sprout's punctuation and names that fit
+    // on a phone: code first (its first line within the top fifth of the screen), Code, Preview, Blocks and Inspect at the
+    // bottom, no sideways page scroll, and a key row on the keyboard with Sprout's symbols and names that fit
     const pp = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); pp.on("pageerror", e => pageErrors.push("2.0 editor phone: " + e.message));
-    await pp.goto(BASE + "../2/editor/"); await pp.waitForFunction(() => document.querySelectorAll(".v-card").length > 5, null, { timeout: 30000 });
-    const m = await pp.evaluate(() => +document.body.dataset.views); await pp.evaluate(() => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith("about :")).click());
-    await pp.waitForFunction(m => +document.body.dataset.views > m && document.querySelector(".v-card.focus textarea"), m);
-    await pp.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf("{start count}") + 4; t.focus(); t.setSelectionRange(i, i); }); await pp.waitForTimeout(100);
-    const kb = await pp.evaluate(() => { const b = document.querySelector(".keybar"); return { shown: !!b && !b.hidden, keys: b ? [...b.querySelectorAll(".keys button")].map(x => x.textContent).join(" ") : "", chips: b ? [...b.querySelectorAll(".chips button")].map(x => x.textContent) : [], wide: document.documentElement.scrollWidth <= innerWidth }; });
-    ok(kb.shown && /\[ \] \( \) : \| \.\. \{ \} " indent/.test(kb.keys) && kb.chips.includes("start") && kb.wide, `2.0 editor on a phone: a key bar (${kb.keys}) with names that fit (${kb.chips.join(", ")}), and no sideways page scroll`);
-    // blocks on a phone: the draw cell switched to blocks; heading tapped, and the palette is there at once (drawn by the
+    await pp.goto(BASE + "../2/editor/"); await pp.waitForFunction(() => document.querySelectorAll(".code-hl .ln").length > 5 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    const look = await pp.evaluate(() => ({ top: document.querySelector(".code-hl .ln").getBoundingClientRect().top, segs: [...document.querySelectorAll(".segments button")].map(b => b.textContent).join(" "), dock: document.querySelector(".segments").getBoundingClientRect().bottom <= innerHeight, wide: document.documentElement.scrollWidth <= innerWidth }));
+    await pp.tap(".code-ta"); await caret("{start count}", pp); await pp.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("{start count}") + 4; t.setSelectionRange(i, i); }); await pp.waitForTimeout(100);
+    const kb = await pp.evaluate(() => { const b = document.querySelector(".keybar"); return { shown: !!b && !b.hidden, keys: b ? [...b.querySelectorAll(".keys button")].map(x => x.textContent).join(" ") : "", chips: b ? [...b.querySelectorAll(".chips button")].map(x => x.textContent) : [], wide: document.documentElement.scrollWidth <= innerWidth, dock: getComputedStyle(document.querySelector(".ide > .dock")).display }; });
+    ok(look.top < 844 / 5 && look.segs === "Code Preview Blocks Inspect" && look.dock && look.wide && kb.shown && /^: := \[ \] \( \) \.\. \| " \{ \} indent$/.test(kb.keys) && kb.chips.includes("start") && kb.wide && kb.dock === "none",
+      `2.0 editor on a phone: the first line of code ${Math.round(look.top)} px down, ${look.segs} at the bottom; typing, a key row (${kb.keys}) with names that fit (${kb.chips.join(", ")}) takes the bottom, and no sideways page scroll`);
+    // blocks on a phone: the caret in the draw cell, Blocks; heading tapped, and the palette is there at once (drawn by the
     // host, no turn of the page), the view's words first, each with what it would give here; para put in; the preview
-    // shows a para; switched back, the text is what typing the same change gives
+    // shows a para; back in Code, the text is what typing the same change gives
     { const pv = () => pp.evaluate(() => +document.body.dataset.views), pafter = n => pp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 }), act = async f => { const n = await pv(); await f(); await pafter(n); };
-      const opened = name => act(() => pp.evaluate(name => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith(name + " :")).click(), name));
-      await opened("draw");
-      const typedText = (await pp.evaluate(() => document.querySelector(".v-card.focus textarea").value)).replace('heading "Count', 'para "Count');
-      await act(() => pp.tap(".v-card.focus button:text-is('Blocks')"));
-      const shown = await pp.evaluate(() => ({ rows: document.querySelectorAll(".v-card.focus .bk-row").length, value: !!document.querySelector(".v-card.focus .bk-val"), is: /draw\s*is/.test(document.querySelector(".v-card.focus .v-blocks").innerText) }));
-      const open = await pp.evaluate(() => { const t0 = performance.now(); [...document.querySelectorAll(".v-card.focus .bk-c")].find(c => c.textContent === "heading").click(); return { ms: performance.now() - t0, words: document.querySelectorAll(".palette .word").length } });
+      const seg = name => act(() => pp.evaluate(() => document.activeElement?.blur()).then(() => pp.tap(`.segments button:text-is('${name}')`)));
+      const typedText = (await pp.evaluate(() => document.querySelector(".code-ta").value)).replace('heading "Count', 'para "Count');
+      await act(() => caret('heading "Count', pp)); await seg("Blocks");
+      const shown = await pp.evaluate(() => ({ rows: document.querySelectorAll(".side .bk-row").length, value: !!document.querySelector(".side .bk-val"), is: /draw\s*is/.test(document.querySelector(".side .v-blocks").innerText) }));
+      const open = await pp.evaluate(() => { const t0 = performance.now(); [...document.querySelectorAll(".side .bk-c")].find(c => c.textContent === "heading").click(); return { ms: performance.now() - t0, words: document.querySelectorAll(".palette .word").length } });
       await pp.waitForFunction(() => /a para "Count: 0"/.test(document.querySelector(".palette")?.innerText || ""), null, { timeout: 15000 });
       const offered = await pp.evaluate(() => [...document.querySelectorAll(".palette .word")].map(w => w.innerText.replace(/[⋮\s]+/g, " ").trim()).slice(0, 6));
       await act(() => pp.tap(".palette .word button:text-is('para')"));
-      const preview = await pp.evaluate(() => ({ para: /Count: 0/.test(document.querySelector(".v-card.focus .v-frame .v-para")?.textContent || ""), heading: !!document.querySelector(".v-card.focus .v-frame .v-heading"), wide: document.documentElement.scrollWidth <= innerWidth, closed: document.querySelector(".palette").hidden }));
-      await act(() => pp.tap(".v-card.focus button:text-is('Text')")); const back = await pp.evaluate(() => document.querySelector(".v-card.focus textarea").value);
-      ok(shown.rows >= 6 && shown.value && shown.is && open.words > 5 && open.ms < 100 && offered.slice(0, 6).some(w => /^para a para "Count: 0"/.test(w)) && preview.para && !preview.heading && preview.wide && preview.closed && back === typedText,
-        `2.0 editor blocks on a phone: draw as ${shown.rows} rows with their values; heading tapped, the palette drawn in ${open.ms.toFixed(1)} ms (${offered.slice(0, 6).join("; ").slice(0, 120)}…); para put in, the preview shows a para, and back to text it's what typing gives`);
+      const closed = await pp.evaluate(() => document.querySelector(".palette").hidden);
+      await seg("Preview"); const previewed = await pp.evaluate(() => ({ para: /Count: 0/.test(document.querySelector(".side .v-frame .v-para")?.textContent || ""), heading: !!document.querySelector(".side .v-frame .v-heading"), wide: document.documentElement.scrollWidth <= innerWidth }));
+      await seg("Code"); const back = await pp.evaluate(() => document.querySelector(".code-ta").value);
+      ok(shown.rows >= 6 && shown.value && shown.is && open.words > 5 && open.ms < 100 && offered.slice(0, 6).some(w => /^para a para "Count: 0"/.test(w)) && previewed.para && !previewed.heading && previewed.wide && closed && back === typedText,
+        `2.0 editor blocks on a phone: the caret's draw cell as ${shown.rows} rows with their values; heading tapped, the palette drawn in ${open.ms.toFixed(1)} ms (${offered.slice(0, 6).join("; ").slice(0, 120)}…); para put in, the preview shows a para, and back in Code it's what typing gives`);
       // a path's steps (Smalltalk's inspect): on punch-list, s items tapped in its draw: what s and s items give now (2
       // fields; 3 records, as a table with dates DDMMMYYYY), and s's fields offered first, each with its value here
-      await act(() => pp.tap("button:text-is('punch-list')")); await opened("draw"); await act(() => pp.tap(".v-card.focus button:text-is('Blocks')"));
-      await pp.evaluate(() => [...document.querySelectorAll(".v-card.focus .bk-c")].find(c => c.textContent === "items").click());
+      await act(() => pp.tap(".top-bar button.name")); await act(() => pp.tap(".pop button:text-is('punch-list')"));
+      await act(() => caret("    column (s items", pp)); await seg("Blocks");
+      await pp.evaluate(() => [...document.querySelectorAll(".side .bk-c")].find(c => c.textContent === "items").click());
       await pp.waitForFunction(() => /3 records/.test(document.querySelector(".bk-steps")?.innerText || "") && /a field of s/.test(document.querySelector(".palette .word")?.innerText || "") && document.querySelector(".palette .word .bk-val"), null, { timeout: 15000 });
       const steps = await pp.evaluate(() => ({ steps: document.querySelector(".bk-steps").innerText.replace(/\s+/g, " "), first: [...document.querySelectorAll(".palette .word")].slice(0, 2).map(w => w.innerText.replace(/[⋮\s]+/g, " ").trim()) }));
       ok(/01DEC2026/.test(steps.steps) && !/2026-12-01/.test(steps.steps) && /^today a field of s "04DEC2026"$/.test(steps.first[0]) && /^items a field of s 3 records$/.test(steps.first[1]),
         `2.0 editor blocks: a path's chip tapped shows what each step gives now (${steps.steps.slice(0, 70)}…, dates as DDMMMYYYY), and the fields of the step before first, each with its value here (${steps.first.join("; ")})`);
-      await act(() => pp.tap(".palette button:text-is('Close')").then(() => pp.tap(".v-card.focus button:text-is('Text')")));
-      // a page that doesn't read while typing: one banner on top with the line, what's wrong and a button to go there; the
-      // card typed in marked, the key bar saying the mistake; no other card shouts (no stale chips) and notes are never dimmed
-      await opened("status");
-      await pp.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"); t.focus(); t.setSelectionRange(t.value.length, t.value.length) });
+      await act(() => pp.tap(".palette button:text-is('Close')").then(() => pp.tap(".segments button:text-is('Code')")));
+      // a page that doesn't read while typing: the line marked where it is (a dot, the underline), its words once under the
+      // code and on the key row; the other values stay, dimmed; mended, it all goes
+      const end = await pp.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("\n\n", t.value.indexOf("status :")); t.focus(); t.setSelectionRange(i, i); return i });
       await act(() => pp.keyboard.type(" ("));
-      const broken = await pp.evaluate(() => ({ banner: document.querySelectorAll(".v-row.banner").length, says: document.querySelector(".v-row.banner")?.innerText.replace(/\s+/g, " "), chips: [...document.querySelectorAll(".v-card .v-chip")].filter(c => /stale/.test(c.textContent)).length,
-        notes: document.querySelectorAll(".v-card.note.stale").length, dimmed: document.querySelectorAll(".v-card.stale").length, marked: document.querySelector(".v-card.focus").classList.contains("error"), bar: document.querySelector(".keybar .hint")?.textContent }));
+      const broken = await pp.evaluate(() => ({ lines: document.querySelectorAll(".code-hl .ln.bad").length, dots: document.querySelectorAll(".code-gut .bad").length, says: document.querySelector(".code-errs")?.innerText.replace(/\s+/g, " "), stale: document.querySelector(".v-code-edit").classList.contains("stale"),
+        ghosts: document.querySelectorAll(".code-hl .gh:not(.err)").length, bar: document.querySelector(".keybar .hint")?.textContent }));
       await act(() => pp.keyboard.press("Backspace").then(() => pp.keyboard.press("Backspace")));
-      const mended = await pp.evaluate(() => document.querySelectorAll(".v-row.banner").length);
-      ok(broken.banner === 1 && /^Line \d+ doesn't read: .+ Go to line \d+$/.test(broken.says) && broken.chips === 0 && broken.notes === 0 && broken.dimmed > 2 && broken.marked && /^line \d+: /.test(broken.bar) && mended === 0,
-        `2.0 editor: a page that doesn't read says so once (${broken.says}), the card typed in is marked, the key bar says it (${broken.bar}), ${broken.dimmed} other cards only dimmed, no stale chips, notes never dimmed; mended, the banner goes`); }
+      const mended = await pp.evaluate(() => ({ strip: document.querySelector(".code-errs").innerText, bad: document.querySelectorAll(".code-hl .ln.bad").length }));
+      ok(end > 0 && broken.lines === 1 && broken.dots === 1 && /^Line \d+ .+/.test(broken.says) && broken.stale && broken.ghosts > 3 && /^line \d+: /.test(broken.bar) && mended.strip === "" && mended.bad === 0,
+        `2.0 editor: a page that doesn't read says so once, at its line (${broken.says}), on the key row (${broken.bar}), ${broken.ghosts} other values kept, dimmed; mended, it goes`); }
     await pp.close();
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own
@@ -3018,27 +3028,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           && new RegExp(`That's everything for today[\\s\\S]*0 done, 0 for later, ${cards.length} skipped`).test(end) && /RFIs\n0 done\n0 later\n\d+ skipped/.test(end) && wide && kept && opened && left && /Closed/.test(inRfi) && live && !!other,
           `TODAY on a phone: ${cards.length} cards swiped through to the end (${[...apps].join(", ")}; the first: ${cards[0].head}, "${cards[0].why}", ${cards[0].acts.join(" · ")}), counts by app at the end; ${other} closed in the RFI app left the open feed, live; ${id} tapped open with its history, closed with the RFI app's own Close, gone from the feed and Closed in the RFI app (${inRfi}); one put away for later, kept after a reload`);
         await rp.close(); await tp.close(); }
-      // the editor in place (round 15): Edit on RFI on a phone opens its own page over the app, marked as shared; a cell
+      // the editor in place (round 15): Edit on RFI on a phone opens its own page over the app, marked as shared; a line
       // changed shows in the live preview at once (the app's own records); the console runs a step on the live state and
       // inspects a value, and a step that would save isn't carried out; Done goes back to the app as saved (a draft for this
       // editor only, not for another tab), and only Save makes the change everyone's
       { const heading = () => ap.evaluate(() => document.querySelector("#app .v-heading")?.textContent);
         const box = async (step) => { const n = await aviews(); await ap.fill(".console input", step); await ap.press(".console input", "Enter"); await aafter(n); return ap.innerText(".console"); };
         let n = await aviews(); await ap.tap("#edit"); await aafter(n);
-        const opened = { shared: /Everyone who opens rfi gets what you save/.test(await ap.innerText("#app")), preview: await ap.evaluate(() => document.querySelector(".v-pane[data-name=app] .v-frame")?.innerText || ""), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth) };
-        n = await aviews(); await ap.evaluate(() => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith("title :")).click()); await aafter(n);
-        await ap.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf('"RFIs"') + 5; t.focus(); t.setSelectionRange(i, i); });
+        const opened = { shared: /Everyone who opens rfi gets what you save/.test(await ap.innerText("#app")), preview: await ap.evaluate(() => document.querySelector(".side .v-frame")?.textContent || ""), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth), code: await ap.evaluate(() => document.querySelector(".code-hl .ln").getBoundingClientRect().top < innerHeight / 2) };
+        await ap.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf('"RFIs"') + 5; t.focus(); t.setSelectionRange(i, i); });
         n = await aviews(); await ap.keyboard.type(" log"); await aafter(n);
-        const live = await ap.evaluate(() => document.querySelector(".v-pane[data-name=app] .v-frame .v-heading")?.textContent);
+        const live = await ap.evaluate(() => document.querySelector(".side .v-frame .v-heading")?.textContent);
+        n = await aviews(); await ap.evaluate(() => document.activeElement?.blur()); await ap.tap(".segments button:text-is('Inspect')"); await aafter(n);
         const counted = await box("state rfis count"), inspected = await box("state rfis 1"), refused = await box('"rfis" save ((state rfis 1) .. [title := "Not this"])');
         n = await aviews(); await ap.tap("#edit"); await aafter(n); const back = await heading();
         const other = await actx.newPage(); await other.goto(BASE + "../2/apps/app.html?name=rfi"); await other.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
         const elsewhere = { heading: await other.evaluate(() => document.querySelector("#app .v-heading").textContent), notThis: /Not this/.test(await other.innerText("body")) }; await other.close();
-        n = await aviews(); await ap.tap("#edit"); await aafter(n); const offered = /Draft from/.test(await ap.innerText("#app"));
-        n = await aviews(); await ap.click("button:text-is('Keep')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Save')"); await aafter(n);
+        n = await aviews(); await ap.tap("#edit"); await aafter(n); const offered = /Your draft from/.test(await ap.innerText("#app"));
+        n = await aviews(); await ap.click("button:text-is('Keep')"); await aafter(n); n = await aviews(); await ap.click(".top-bar button:text-is('Save')"); await aafter(n);
         n = await aviews(); await ap.tap("#edit"); await aafter(n); const saved = await heading();
-        ok(opened.shared && /RFIs/.test(opened.preview) && /rfi-002/.test(opened.preview) && opened.wide && live === "RFIs log",
-          `2.0 apps: Edit on RFI on a phone opens its own page in place, marked shared, the preview the app's live records, no sideways scroll; a cell changed shows there at once (${live})`);
+        ok(opened.shared && /RFIs/.test(opened.preview) && /rfi-002/.test(opened.preview) && opened.wide && opened.code && live === "RFIs log",
+          `2.0 apps: Edit on RFI on a phone opens its own page in place, code first, marked shared, the preview the app's live records, no sideways scroll; a line changed shows there at once (${live})`);
         ok(/^\d+/.test(counted.trim()) && /\d+ fields/.test(inspected) && /Not carried out: rfis save/.test(refused) && !elsewhere.notThis,
           `2.0 apps: the console runs a step on the live state (state rfis count gives ${counted.trim().split("\n")[0]}), inspects a value (${inspected.trim().split("\n")[0]}), and a step that would save isn't carried out`);
         ok(back === "RFIs" && elsewhere.heading === "RFIs" && offered && saved === "RFIs log",

@@ -434,6 +434,9 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 // it was; the check at rest runs it, and a test the change broke shows then
 { const src = read('../editor/pages/counter.sp'), bad = src.replace('+ 1, state)', '+ 2, state)'), ran = r => { const c = C.toJS(r).cells.find(c => c.name === 'tests'); return [c.ran, c.errors.length] };
   extra.push(['while typing, a check leaves the tests cell for when typing rests; at rest it runs, and both tests the change broke show', () => { W.check(src); return [ran(W.check(bad, true)), ran(W.check(bad))].join() }, 'false,0,true,2']); }
+// the editor runs again only what an edit changed: typing 7 into the counter's start runs start and about (which uses it), not update
+{ const src = read('../editor/pages/counter.sp'), ran = r => C.toJS(r).cells.filter(c => c.ran).map(c => c.name).join(' ');
+  extra.push(['a check while typing runs again only the cells an edit changed and the cells that use them', () => { W.check(src); return ran(W.check(src.replace('[count : 0]', '[count : 7]'), true)) }, 'start about']) }
 // round 13's pain: a page naming a cell not written yet still runs as an app; the mistake is only where that cell is used
 { const src = read('../editor/pages/counter.sp').replace('"take", (', '"half", halved state\n    "take", (').replace('tests :', 'tests :\n  halved [count : 4] = [count : 2]'); let got;
   try { got = await W.opened('counter', src, '2027-04-19') } catch (e) { got = 'threw: ' + e.message }

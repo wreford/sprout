@@ -1,6 +1,5 @@
 title : "Counter"
 kind : "app"
-requires : []
 start : [count : 0]
 about : "A number you add to and take from. It starts at {start count}: change start and the preview starts again from there."
 

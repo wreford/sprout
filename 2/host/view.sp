@@ -1,16 +1,16 @@
 #note : "Views: what a page's draw gives back. Each is a cell with a tag (and its kids as parts); the tab turns it into the page's elements, and sends back the on of whatever is pressed or typed into, as the page's next event."
 column : [kids | [tag : "column"] .. kids]
 row : [kids | [tag : "row"] .. kids]
-#split-on-a-phone : "side by side on a wide screen; one at a time on a phone"
+#split-panes : "split kids: panes side by side on a wide screen, the line after the first dragged to share the width (kept in this browser); on a phone the page shows one at a time (its own choice, as segments). Example: split [column [], column []] tag gives \"split\""
 split : [kids | [tag : "split"] .. kids]
-pane : [n kids | [tag : "pane", name : n] .. kids]
 heading : [t | [tag : "heading", text : t]]
 #para-paragraphs : "prose: a blank line starts a paragraph"
 para : [t | [tag : "para", text : t]]
 label : [t | [tag : "label", text : t]]
 chip : [t | [tag : "chip", text : t]]
+#button-key : "a button's key (as button [\"Save\", [on : \"save\"]] .. [key : \"Mod-s\"]): the shortcut that presses it, shown beside its words on a wide screen; Mod is ⌘ on a Mac, Ctrl elsewhere; Escape, Enter and letters as written"
 button : [t on | [tag : "button", text : t, on : on]]
-#code-edit-fields : "text, key, on, values, errors: code you type into"
+#code-edit-fields : "text, key, on, rest, values, errors, stale, words, caret, jump: a page's code to type into, one surface with a gutter (line numbers, a dot on a line with a mistake). text shows when key changes (another page); on comes back with text as typed, rest when typing pauses; values ([line, text]) as quiet text at each line's end, dimmed when stale; errors ([line, message]) underlined at the spot with the message and its one-tap fix; words for completion; caret comes back with line when the caret moves to another line; jump [line, n] puts the caret on a line (a new n each time)"
 code-edit : [c | [tag : "code-edit"] .. c]
 #code-view-fields : "text, line, values: code shown in colour"
 code-view : [c | [tag : "code-view"] .. c]
@@ -23,10 +23,14 @@ nothing : [tag : "nothing"]
 text-box : [c | [tag : "text-box"] .. c]
 #dock-kids : "controls kept at the bottom of a phone's screen, in thumb reach, as the page scrolls under them (a message being written, Apply and Discard): a box of its kids. Example: dock [button [\"Send\", [on : \"send\"]]] class gives box dock"
 dock : [kids | [tag : "column", class : "box dock"] .. kids]
+#top-bar-kids : "top-bar kids: a tool's compact bar along the top (an editor's page, version, Run, History, Save), one line kept in view as the page scrolls; a kid with class wide is left out on a phone. Example: top-bar [label \"x\"] class gives \"top-bar\""
+top-bar : [kids | row kids .. [class : "top-bar"]]
+#menu-fields : "menu [button, open, kids]: a button that opens a short list over what's under it (a page switcher, a page's history), the button lit while it's open; the page closes it (a Close button with key Escape). Example: menu [button [\"Pages\", [on : \"pages\"]], false, []] count gives 1"
+menu : [b open kids | column ([b .. [active : open]] .. (if (open) [[column kids .. [class : "pop"]], []])) .. [class : "pop-menu"]]
+#segments-fields : "segments [options, chosen, on]: a segmented control, one of a few things shown at a time (Code, Preview, Blocks on a phone): a button for each option, each [value, what it says], the chosen one lit; pressing one sends on with is : its value. Example: segments [[[\"code\", \"Code\"]], \"code\", [on : \"show\"]] 1 on is gives \"code\""
+segments : [options chosen on | row (options each [o | button [o 2, on .. [is : o 1]] .. [active : chosen = (o 1)]]) .. [class : "segments"]]
 #box-kids : "an app's record or form, framed: its kids one under another"
 box : [kids | [tag : "column", class : "box"] .. kids]
-#card-fields : "name, uses (the names it reads), status, pulse, focus, on: one cell of a notebook"
-card : [c | [tag : "card"] .. c]
 #output-shape : "a value as the host describes it: a number, text, a table or a tree"
 output : [o | [tag : "output", out : o]]
 #due-chip : "due-chip [date, late]: a chip with the due date shown DDMMMYYYY, marked late (red) when late is true"
