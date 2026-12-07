@@ -8,11 +8,11 @@ Local-first software is a set of aims that fit this. The person's own device hol
 
 ## 2. Where it came from
 
-Operational transformation, the older technique behind early collaborative editors, needs a central server to order operations. Marc Shapiro, Nuno Preguiça, Carlos Baquero and Marek Zawirski formalized CRDTs in Conflict-free Replicated Data Types (SSS 2011) and a longer INRIA research report the same year (from memory). Their key condition: if updates commute (or states form a join semilattice), replicas that have seen the same updates agree, without coordination.
+Operational transformation, the older technique behind early collaborative editors, needs a central server to order operations. Marc Shapiro, Nuno Preguiça, Carlos Baquero and Marek Zawirski formalized CRDTs in Conflict-free Replicated Data Types (SSS 2011) and a longer INRIA research report the same year, A comprehensive study of Convergent and Commutative Replicated Data Types (RR-7506, January 2011). Their key condition: if updates commute (or states form a join semilattice), replicas that have seen the same updates agree, without coordination.
 
-Martin Kleppmann, Adam Wiggins, Peter van Hardenberg and Mark McGranaghan published Local-first software: you own your data, in spite of the cloud at Onward! 2019 (from memory; Ink and Switch). It names seven ideals: fast, multi-device, offline, collaboration, longevity, privacy, and user control. The paper uses CRDTs, with Automerge as its example library.
+Martin Kleppmann, Adam Wiggins, Peter van Hardenberg and Mark McGranaghan published Local-first software: you own your data, in spite of the cloud at Onward! 2019 (October 2019, pages 154 to 178; Ink and Switch). It names seven ideals: fast, multi-device, offline, collaboration, longevity, privacy, and user control. The paper uses CRDTs, with Automerge as its example library.
 
-Implementations and products around this, with licences that must be confirmed before any use: Automerge (Kleppmann and collaborators; believed MIT); Yjs (Kevin Jahns; believed MIT); cr-sqlite (vlcn.io, Matt Wonlaw), which adds CRDT merge to SQLite tables as a loadable extension; Litestream (Ben Johnson), which streams SQLite's WAL to object storage as a continuous backup, not a merge system (believed Apache 2.0); Replicache (Rocicorp), a client-side sync framework with a server that decides order; PowerSync, which syncs a server database into on-device SQLite; and ElectricSQL, which syncs Postgres data to clients. We did not read any of their code, and we do not port from any of them.
+Implementations and products around this, with licences as the projects' own pages state them (checked by search 07DEC2026): Automerge (Kleppmann and collaborators; MIT, per its npm package); Yjs (Kevin Jahns; MIT, per its documentation); cr-sqlite (vlcn.io, Matt Wonlaw; MIT on the repository by one index, Apache 2.0 on its npm package by another, so unresolved), which adds CRDT merge to SQLite tables as a loadable extension; Litestream (Ben Johnson), which streams SQLite's WAL to object storage as a continuous backup, not a merge system (Apache 2.0 now; versions up to 0.3.3 were GPL 3); Replicache (Rocicorp), a client-side sync framework with a server that decides order (now in maintenance mode and free of charge, with its team's focus on Zero; its licence was not confirmed); PowerSync, which syncs a server database into on-device SQLite (client SDKs Apache 2.0 and MIT; the server is source-available under the Functional Source License, which is not open source, though one release note says it moved to Apache 2.0, unconfirmed); and ElectricSQL, which syncs Postgres data to clients (Apache 2.0). We did not read any of their code, and we do not port from any of them.
 
 ## 3. How it works
 
@@ -70,12 +70,12 @@ This is not replication. It is one database with taking turns, between tabs of o
 
 ## 7. Sources
 
-Not opened in this session (no outside network); from memory, to be checked before use. Licences are leads to confirm.
+Checked by search 07DEC2026 where marked; the rest is as we remember it, unchecked. Licences are from the projects' own pages as seen in search results; the LICENSE file must still be read before any use.
 
-- Kleppmann, Wiggins, van Hardenberg, McGranaghan, Local-first software, Onward! 2019: https://www.inkandswitch.com/essay/local-first/
-- Shapiro, Preguiça, Baquero, Zawirski, Conflict-free Replicated Data Types, SSS 2011; and A comprehensive study of CRDTs, INRIA RR-7506, 2011: https://inria.hal.science/inria-00555588
+- Kleppmann, Wiggins, van Hardenberg, McGranaghan, Local-first software, Onward! 2019: https://www.inkandswitch.com/essay/local-first/ (checked by search 07DEC2026; DOI 10.1145/3359591.3359737)
+- Shapiro, Preguiça, Baquero, Zawirski, Conflict-free Replicated Data Types, SSS 2011; and A comprehensive study of Convergent and Commutative Replicated Data Types, INRIA RR-7506, 2011 (the longer report titled Conflict-free Replicated Data Types is RR-7686): https://inria.hal.science/inria-00555588 (address given from memory)
 - Automerge: https://automerge.org/ ; Yjs: https://yjs.dev/ ; cr-sqlite: https://github.com/vlcn-io/cr-sqlite
-- Litestream: https://litestream.io/ ; Replicache: https://replicache.dev/ ; PowerSync: https://www.powersync.com/ ; ElectricSQL: https://electric-sql.com/
+- Litestream: https://litestream.io/ (Apache 2.0, checked by search 07DEC2026) ; Replicache: https://replicache.dev/ ; PowerSync: https://www.powersync.com/ ; ElectricSQL: https://electric-sql.com/
 - In the repo: `docs/SYNC.md`; `docs/EVENT-LOOP.md` rules 5, 7, 15; `docs/DECISIONS.md` 41, 55, 60, 82; `engine/store-worker.js`; `engine/store.js`.
 
 Previous: [Chapter 3](02-03-immutable-bitemporal.md). Next: [Chapter 5](02-05-derived-data.md).

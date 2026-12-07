@@ -8,9 +8,9 @@ The appeal for a project is plain. A log keeps the order of events, so you can a
 
 ## 2. Where it came from
 
-The ideas are older than the names. Double-entry bookkeeping is an append-only ledger with balances derived from it, and database write-ahead logs have always been logs from which state is rebuilt. In software, Martin Fowler wrote up Event Sourcing on his site in 2005 (from memory), and his bliki entry on CQRS in 2011 refers to Greg Young, who named and promoted CQRS in talks and in his CQRS documents around 2010. Eric Evans' domain-driven design (2003) is the context both grew from. Bertrand Meyer's command-query separation, a rule for single methods, is the older relative of the name.
+The ideas are older than the names. Double-entry bookkeeping is an append-only ledger with balances derived from it, and database write-ahead logs have always been logs from which state is rebuilt. In software, Martin Fowler wrote up Event Sourcing on his site in the mid-2000s (2005 as we remember it; the year was not confirmed), and his bliki entry on CQRS refers to Greg Young, who named and promoted CQRS in talks and in his CQRS documents around 2010. Eric Evans' domain-driven design (2003) is the context both grew from. Bertrand Meyer's command-query separation, a rule for single methods, is the older relative of the name.
 
-The log as a general tool for data systems was argued by Jay Kreps in The Log: What every software engineer should know about real-time data's unifying abstraction (LinkedIn Engineering, 2013, from memory), which led to Apache Kafka as a distributed log. Martin Kleppmann's talk Turning the database inside out with Apache Samza (Strange Loop, 2014, from memory) argued that a database's replication log is its real centre and tables, caches and search indexes are views of it. His book Designing Data-Intensive Applications (O'Reilly, 2017) puts event sourcing, change data capture and log-based replication in one frame, and also lists the problems.
+The log as a general tool for data systems was argued by Jay Kreps in The Log: What every software engineer should know about real-time data's unifying abstraction (LinkedIn Engineering, December 2013, reported), which led to Apache Kafka as a distributed log. Martin Kleppmann's talk Turning the database inside out with Apache Samza (Strange Loop, September 2014) argued that a database's replication log is its real centre and tables, caches and search indexes are views of it. His book Designing Data-Intensive Applications (O'Reilly, 2017) puts event sourcing, change data capture and log-based replication in one frame, and also lists the problems.
 
 ## 3. How it works
 
@@ -78,13 +78,13 @@ One writer function, `keep`, writes the record row, the log row and the search-i
 
 ## 7. Sources
 
-Not opened in this session (no outside network); from memory, to be checked before use.
+Checked by search 07DEC2026 where marked; the rest is as we remember it, unchecked.
 
-- Martin Fowler, Event Sourcing: https://martinfowler.com/eaaDev/EventSourcing.html
+- Martin Fowler, Event Sourcing: https://martinfowler.com/eaaDev/EventSourcing.html (checked by search 07DEC2026)
 - Martin Fowler, CQRS: https://martinfowler.com/bliki/CQRS.html
 - Greg Young, CQRS Documents (2010), and his talks on event sourcing; a stable URL was not confirmed.
 - Jay Kreps, The Log: https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying
-- Martin Kleppmann, Turning the database inside out with Apache Samza (Strange Loop 2014): https://martin.kleppmann.com/2015/03/04/turning-the-database-inside-out.html
+- Martin Kleppmann, Turning the database inside out with Apache Samza (Strange Loop 2014): https://martin.kleppmann.com/2015/03/04/turning-the-database-inside-out.html (checked by search 07DEC2026)
 - Martin Kleppmann, Designing Data-Intensive Applications, O'Reilly, 2017: https://dataintensive.net/
 - In the repo: `docs/EVENT-LOOP.md`; `docs/DECISIONS.md` 49, 59, 77, 78, 80; `engine/store-worker.js`; `2/host/loop.js`; `2/host/worker.js`.
 

@@ -8,11 +8,11 @@ Three ideas sit together. Columnar storage keeps each field of many records toge
 
 ## 2. Where it came from
 
-Column-oriented databases go back to the 1970s and 1980s as a research idea, and became a product category in the 2000s with C-Store (Stonebraker and colleagues, VLDB 2005; from memory), commercialized as Vertica, and MonetDB from CWI in Amsterdam. DuckDB, from CWI (Mark Raasveldt and Hannes Mühleisen; from memory), brought a columnar, vectorized engine in a library, as SQLite does for rows. Game programming popularized structure of arrays under the name data-oriented design; Mike Acton's CppCon 2014 talk is the usual reference (from memory).
+Column-oriented databases go back to the 1970s and 1980s as a research idea, and became a product category in the 2000s with C-Store (Stonebraker and colleagues, VLDB 2005, pp. 553 to 564), commercialized as Vertica, and MonetDB from CWI in Amsterdam. DuckDB, from CWI (Mark Raasveldt and Hannes Mühleisen; as we remember it, unchecked), brought a columnar, vectorized engine in a library, as SQLite does for rows. Game programming popularized structure of arrays under the name data-oriented design; Mike Acton's CppCon 2014 talk is the usual reference (as we remember it, unchecked).
 
-Apache Arrow (started 2015 and 2016, with Wes McKinney among its founders; from memory; Apache 2.0) is a specification for a columnar in-memory format, so that tools in different languages can share the same buffers without copying or converting. Its main points: each column is a contiguous buffer of fixed-width values; nulls are a separate bit map; strings are an offsets buffer plus a data buffer; buffers are aligned for the processor. Parquet is the related on-disk columnar file format (from memory), which compresses columns.
+Apache Arrow (the project dates its start to February 2016 and its first release, 0.1.0, to October 2016; Wes McKinney is the top committer on that release; an Apache project, so Apache 2.0, as we remember it, unchecked) is a specification for a columnar in-memory format, so that tools in different languages can share the same buffers without copying or converting. Its main points: each column is a contiguous buffer of fixed-width values; nulls are a separate bit map; strings are an offsets buffer plus a data buffer; buffers are aligned for the processor. Parquet is the related on-disk columnar file format (as we remember it, unchecked), which compresses columns.
 
-SIMD, single instruction multiple data, is the hardware feature that uses this. WebAssembly's fixed-width 128-bit SIMD proposal shipped in the major browsers from about 2021 to 2023 (from memory; check each browser). Four 32-bit floats, or four 32-bit integers, are added, compared or multiplied by one instruction. SQLite itself is a C library, and it allows extensions as C functions registered in SQL; a C function called by SQLite stays inside the engine and avoids calling back into JavaScript for each row.
+SIMD, single instruction multiple data, is the hardware feature that uses this. WebAssembly's fixed-width 128-bit SIMD proposal shipped in Chrome 91 (May 2021), Firefox 89 (June 2021) and Safari 16.4 (March 2023). Four 32-bit floats, or four 32-bit integers, are added, compared or multiplied by one instruction. SQLite itself is a C library, and it allows extensions as C functions registered in SQL; a C function called by SQLite stays inside the engine and avoids calling back into JavaScript for each row.
 
 ## 3. How it works
 
@@ -65,13 +65,13 @@ Checked in the repo on 07DEC2026. The honest summary: we measured these ideas, k
 
 ## 7. Sources
 
-Not opened in this session (no outside network); from memory, to be checked before use.
+Checked by search 07DEC2026 where marked; the rest is as we remember it, unchecked.
 
 - Apache Arrow, Columnar format: https://arrow.apache.org/docs/format/Columnar.html
 - Apache Parquet: https://parquet.apache.org/
-- Stonebraker et al., C-Store: A Column-oriented DBMS, VLDB 2005.
+- Stonebraker et al., C-Store: A Column-oriented DBMS, VLDB 2005 (checked by search 07DEC2026).
 - DuckDB: https://duckdb.org/
-- WebAssembly SIMD proposal: https://github.com/WebAssembly/simd ; feature status: https://webassembly.org/features/
+- WebAssembly SIMD proposal: https://github.com/WebAssembly/simd ; feature status: https://webassembly.org/features/ ; browser dates: https://caniuse.com/wasm-simd (checked by search 07DEC2026)
 - SQLite, Run-Time Loadable Extensions and application-defined functions: https://www.sqlite.org/loadext.html
 - Mike Acton, Data-Oriented Design and C++, CppCon 2014.
 - In the repo: `docs/DECISIONS.md` 48, 62, 87; `docs/ROUNDS.md` queue; `tools/wasm/README.md`; `2/lab/2-in-place.html`; `engine/fmc.js`.
