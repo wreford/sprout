@@ -7,7 +7,9 @@ const PICKED = 'taskiap.workspace.project', LOOKED = 'taskiap.looked.';   // the
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WORDS = new Set(['if', 'match', 'any', 'and', 'or', 'not', 'true', 'false', 'left', 'right', 'save', 'read', 'swap', 'check', 'guard', 'print']);
 const TOKEN = /(#[^\s[\]():,|"~{}]*)|("(?:[^"\\]|\\.)*"?)|(-?\b\d+(?:\.\d+)?\b)|([^\s[\]():,|"~{}]+)|([[\]()|~])/g, OPS = /^(\+|-|\*|\/|<|>|<=|>=|=|!=|\.\.|@)$/;
-export function colour(line) {   // one line of Sprout, in colour: the same characters, so the text area above lines up
+const hues = new Map();   // each line's colouring, kept: a keystroke colours only the line it changed
+export function colour(line) { let h = hues.get(line); if (h === undefined) { if (hues.size > 20000) hues.clear(); hues.set(line, h = colouring(line)) } return h }
+function colouring(line) {   // one line of Sprout, in colour: the same characters, so the text area above lines up
   if (/^\s*#\S* :/.test(line)) return `<i class="c">${esc(line)}</i>`;   // a #name field: a note, by convention
   let out = '', at = 0, m; TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(line))) {
@@ -18,9 +20,25 @@ export function colour(line) {   // one line of Sprout, in colour: the same char
   }
   return out + esc(line.slice(at));
 }
-const lines = (text, from, values, errors) => { const val = new Map(values || []), err = new Map((errors || []).map(e => [e.line, e.message]));
-  return text.split('\n').map((l, k) => { const n = from + k, e = err.get(n), v = val.get(n);
-    return `<div class="ln${e ? ' bad' : ''}" data-n="${n}">${colour(l)}${e ? `<span class="err">  ${esc(e.replace(/^line \d+: /, ''))}</span>` : v !== undefined ? `<span class="val">  ${esc(v)}</span>` : ''}</div>` }).join('') + '\n' };
+// ---- a mistake's spot and its one-tap fix, from the message's own words (did you mean…; write a - 1, with spaces; write
+// 40, without quotes): the text the message names on its line, and what to put there. Until the error catalogue
+// (docs/SPROUT-IMPROVEMENTS.md) gives them as fields, the sentences are the contract (tests.js holds them).
+const plainOf = m => String(m).replace(/^(\S+ )?line \d+: /, '');
+const errsOf = n => (n.errors || []).map(e => Array.isArray(e) ? { line: e[0], message: plainOf(e[1]) } : { line: e.line, message: plainOf(e.message) });
+const EDGE = '[\\s[\\]():,|"~{}]', SPOTS = [/("[^"]*") has no field \S+: "[^"]*" is a text/, /unknown name (\S+?)(?=:|$)/, /has no field (\S+?)(?=:|$)/, /^(\S+) isn't a name of this cell/],
+  FIXES = [/did you mean (\S+?)\?/, /so write (.+), with spaces/, /; write (\S+), without quotes/];
+export function spotOf(message, line) {   // { at, end, put }: where on the line it is, and the fix ('' when there's none)
+  const put = FIXES.map(re => re.exec(message)?.[1]).find(Boolean) || '';
+  for (const re of SPOTS) { const m = re.exec(message); if (!m) continue;
+    const at = new RegExp(`(^|${EDGE})(${m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?=$|${EDGE})`).exec(line);
+    if (at) return { at: at.index + at[1].length, end: at.index + at[1].length + m[1].length, put } }
+  const at = line.search(/\S/); return { at: Math.max(0, at), end: at < 0 ? 0 : line.trimEnd().length, put: '' };   // no word named: the line, and no fix (it would replace the wrong text)
+}
+// a line of code: its colours, then its value (or its mistake) quiet at its end, the mistake's spot underlined
+const lineHTML = (l, v, e) => { const sq = e && spotOf(e, l);
+  return `<div class="ln${e ? ' bad' : ''}"><span class="tx">${colour(l)}</span>${e ? `<span class="gh err">${esc(e)}</span>` : v !== undefined ? `<span class="gh">${esc(dmy(v))}</span>` : ''}${sq && sq.end > sq.at ? `<i class="sq" style="left:${sq.at}ch">${' '.repeat(sq.end - sq.at)}</i>` : ''}</div>` };
+const lines = (text, from, values, errors) => { const val = new Map(values || []), err = new Map(errsOf({ errors }).map(e => [e.line, e.message]));
+  return text.split('\n').map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k))).join('') };
 
 // ---- what an ask button asks the phone for: a photo (the camera or a picture, made at most 640 px, as a JPEG data
 // address) or the place (latitude, longitude and how sure); "" when it gives none
@@ -45,7 +63,7 @@ function send(event) {   // events go in the order made; while one is worked out
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div' };
+const TAGS = { slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -53,13 +71,14 @@ function patch(el, n) {
   if (!el || el._tag !== tag) { const fresh = document.createElement(TAGS[tag]); fresh._tag = tag; fresh.className = 'v-' + tag; if (el) el.replaceWith(fresh); el = fresh; make(el, tag) }
   el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
   el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
-  if (tag === 'pane') el.dataset.name = n.name;
   if (tag === 'link') el.href = n.go ?? '';
   if (n.anchor || el.id) el.id = n.anchor || '';   // what a pill jumps to
+  if (n.class === 'pop' && !el._shown) { el._shown = 1; if (!matchMedia('(pointer: coarse)').matches) requestAnimationFrame(() => el.querySelector('input')?.focus()) }   // a menu just opened (⌃P): its box takes the keys
+  if (n.key) { el.dataset.key = n.key; el.dataset.show = keyShown(n.key) } else if (el.dataset.key) { delete el.dataset.key; delete el.dataset.show }   // a button's key: pressed by it, shown beside it
   if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
   if (tag === 'para') { const h = prose(n); if (el._h !== h) el.innerHTML = el._h = h }
-  if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1); requestAnimationFrame(() => edge(el)) } }   // coloured again only when it changed
+  if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors); requestAnimationFrame(() => edge(el)) } }   // coloured again only when it changed
   if (tag === 'code-edit') edit(el, n);
   if (tag === 'grid' || tag === 'board') sheet(el, n, tag, on => send(eventFor(el, on)));
   if (tag === 'blocks') redraw(el);
@@ -73,9 +92,7 @@ function patch(el, n) {
   if (tag === 'image' && el.getAttribute('src') !== String(n.src ?? '')) { el.src = n.src ?? ''; el.alt = n.hint || '' }
   if (tag === 'ask') { el.textContent = n.text ?? ''; el._ask = n.ask }
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) { el.innerHTML = el._h = h; if (n.class === 'open') el.querySelector('details')?.setAttribute('open', '') } }   // open: its fields shown at once (the console's inspector)
-  if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
-    if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
-  if (['card', 'column', 'row', 'split', 'pane', 'frame', 'link'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
+  if (['column', 'row', 'split', 'frame', 'link'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
     for (let i = kids.length; i < have.length; i++) have[i].remove();
     if (n.follow !== undefined && (el._follow !== n.follow || kids.length > el._count)) requestAnimationFrame(() => { let p = el; while ((p = p.parentElement) && !/auto|scroll/.test(getComputedStyle(p).overflowY)); (p || document.scrollingElement).scrollTop = 1e9 });   // the newest kept in view: what scrolls it goes to its end
@@ -92,30 +109,11 @@ function make(el, tag) {
   if (tag === 'ask') el.onclick = () => ask(el._ask).then(text => text && send(eventFor(el, { ...el._on, text })));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'slider') el.onchange = () => send(eventFor(el, { ...el._on, is: +el.value }));   // sent when let go
-  if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
   if (tag === 'column') swiping(el);
-  if (tag === 'code-view' || tag === 'code-edit') el.addEventListener('scroll', () => edge(el), { passive: true });
+  if (tag === 'code-view') el.addEventListener('scroll', () => edge(el), { passive: true });
+  if (tag === 'split') return splitting(el);
   if (tag === 'blocks') return blocking(el);
-  if (tag !== 'code-edit') return;
-  el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-hints"></div><div class="code-errs" role="status"></div>';
-  const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, el._n.line || 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
-    el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
-  el._paint = () => { paint(); edge(el) };
-  ta.addEventListener('input', () => { paint(); stale(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value }));
-    clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
-  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { bar(ta); hints(el) });
-  ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = '' }, 150));
-  el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
-  ta.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (el._n.save) send(eventFor(el, el._n.save)) }
-    const first = e.key === 'Tab' && !e.shiftKey && suggest(ta, el._n).list[0];   // Tab after part of a word takes the first name offered
-    if (first) { e.preventDefault(); return put(ta, first.rest) }
-    const b = ta.selectionStart, from = ta.value.lastIndexOf('\n', b - 1) + 1;   // Backspace in a line's leading spaces takes one indent (two spaces) back
-    if (e.key === 'Backspace' && b === ta.selectionEnd && b - from >= 2 && /^ +$/.test(ta.value.slice(from, b))) { e.preventDefault(); ta.setRangeText('', b - 2 + (b - from) % 2, b, 'end'); return ta.dispatchEvent(new Event('input')) }
-    const indent = e.key === 'Tab' ? '  ' : e.key === 'Enter' && !e.isComposing ? '\n' + ta.value.slice(ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1).match(/^ */)[0] : null;
-    if (indent === null || e.shiftKey || e.altKey) return;
-    e.preventDefault(); ta.setRangeText(indent, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
-  });
+  if (tag === 'code-edit') coding(el);
 }
 // a swipe column (TODAY's card): dragged sideways it follows the finger, and let go past a quarter of its width it sends
 // left or right (else it springs back); a tap that isn't on a button or a box sends tap
@@ -126,11 +124,81 @@ function swiping(el) { let x0 = null, y0 = 0, dx = 0;
   el.addEventListener('pointerup', () => { if (x0 === null) return; x0 = null; el.style.transform = '';
     const on = Math.abs(dx) > el.offsetWidth / 4 ? (dx < 0 ? el._n.left : el._n.right) : Math.abs(dx) < 8 ? el._n.tap : null; if (on?.on) send(eventFor(el, on)) }) }
 const edge = el => el.classList.toggle('more', el.scrollWidth - el.scrollLeft - el.clientWidth > 2);   // more of a line past the right edge
-function edit(el, n) {   // the text area keeps what's typed; the worker's copy replaces it only when another page (key) opens
-  const ta = el.querySelector('textarea'); el._n = n;
-  if (el._key !== n.key) { el._key = n.key; ta.value = String(n.text ?? '');   // a card just opened: its code takes the keys, and a new cell's stand-in text is selected, so typing replaces it
-    setTimeout(() => { if (!ta.isConnected || document.activeElement === ta) return; el.closest('.v-card')?.scrollIntoView({ block: 'nearest' }); ta.focus({ preventScroll: true }); if (/^cell-\d+ : 0$/.test(ta.value)) ta.select() }) }
-  el._paint(); if (document.activeElement === ta) bar(ta);   // the page's answer (a mistake, values) reaches the key bar too
+// ---- a button's key (view word button's key): pressed by it anywhere on the page, shown beside its words at a desk
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+const keyShown = k => k.split('-').map(p => p === 'Mod' ? (MAC ? '⌘' : 'Ctrl') : p === 'Enter' ? '↵' : p === 'Escape' ? 'Esc' : p.toUpperCase()).join(MAC ? '' : '-');
+const keyOf = e => { const k = e.key === 'Enter' || e.key === 'Escape' ? e.key : e.key?.length === 1 ? e.key.toLowerCase() : '';
+  return !k || e.altKey ? '' : e.metaKey || e.ctrlKey ? 'Mod-' + k : k === 'Escape' ? k : '' };
+// ---- the code surface (code-edit): a gutter of line numbers (a dot on a line with a mistake); the code typed into a
+// native text area over its colouring (the phone's own keyboard, selection and undo); each line's value, or its mistake,
+// quiet at its end, the mistake's spot underlined; under it one strip with the caret's mistake (or the first) and its
+// fix. A keystroke paints only the lines that changed.
+function coding(el) {
+  el.innerHTML = '<div class="code-gut" aria-hidden="true"></div><div class="code-scroll"><div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea><div class="code-hints"></div></div></div><div class="code-errs" role="status"></div>';
+  const ta = el.querySelector('textarea'), scroll = el.querySelector('.code-scroll'); el._rows = [];
+  scroll.addEventListener('scroll', () => edge(scroll), { passive: true });
+  ta.addEventListener('input', () => { el.classList.add('waiting'); paint(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value }));   // waiting: the values shown are the last answer's until the next comes
+    clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
+  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { moved(el); bar(ta); hints(el) });
+  ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = '' }, 150));
+  el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
+  el.querySelector('.code-errs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.dataset.go ? goLine(el, +b.dataset.go) : fix(el, b.dataset) });
+  ta.addEventListener('keydown', e => {
+    const first = e.key === 'Tab' && !e.shiftKey && suggest(ta, el._n).list[0];   // Tab after part of a word takes the first name offered
+    if (first) { e.preventDefault(); return put(ta, first.rest) }
+    const b = ta.selectionStart, from = ta.value.lastIndexOf('\n', b - 1) + 1;   // Backspace in a line's leading spaces takes one indent (two spaces) back
+    if (e.key === 'Backspace' && b === ta.selectionEnd && b - from >= 2 && /^ +$/.test(ta.value.slice(from, b))) { e.preventDefault(); ta.setRangeText('', b - 2 + (b - from) % 2, b, 'end'); return ta.dispatchEvent(new Event('input')) }
+    const indent = e.key === 'Tab' ? '  ' : e.key === 'Enter' && !e.isComposing ? '\n' + ta.value.slice(from).match(/^ */)[0] : null;   // Enter keeps the line's indent
+    if (indent === null || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); ta.setRangeText(indent, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
+  });
+}
+const lineStart = (t, k) => { let i = 0; for (let j = 0; j < k; j++) { const n = t.indexOf('\n', i); if (n < 0) return t.length; i = n + 1 } return i };
+const caretLine = el => { const ta = el.querySelector('textarea'); let n = el._n.line || 1; for (let i = ta.value.indexOf('\n'); i >= 0 && i < ta.selectionStart; i = ta.value.indexOf('\n', i + 1)) n++; return n };
+function moved(el) {   // the caret on another line: the strip says that line's mistake, and the page is told (its inspector, its blocks)
+  const l = caretLine(el); if (l === el._caret) return; el._caret = l; strip(el);
+  if (el._n.caret) send(eventFor(el, { ...el._n.caret, line: l }));
+}
+function paint(el) {
+  const n = el._n, ta = el.querySelector('textarea'), from = n.line || 1, ls = ta.value.split('\n'), val = new Map(n.values || []), err = new Map();
+  for (const e of errsOf(n)) if (!err.has(e.line)) err.set(e.line, e.message);
+  const rows = ls.map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k))), pre = el.querySelector('pre'), old = el._rows;
+  if (rows.length !== old.length) pre.innerHTML = rows.join('');
+  else for (let k = 0; k < rows.length; k++) if (rows[k] !== old[k]) pre.children[k].outerHTML = rows[k];
+  el._rows = rows;
+  const gut = ls.length + ' ' + [...err.keys()].join(' ');   // the gutter drawn again only when the lines or the mistakes' lines change
+  if (el._gut !== gut) { el._gut = gut; el.querySelector('.code-gut').innerHTML = ls.map((_, k) => `<div${err.has(from + k) ? ' class="bad"' : ''}>${from + k}</div>`).join('') }
+  el.classList.toggle('stale', !!n.stale); strip(el); requestAnimationFrame(() => edge(el.querySelector('.code-scroll')));
+}
+function strip(el) {   // the caret's line's mistake, else the first: its words, its fix (Use …), and the other lines with one
+  const errs = errsOf(el._n), box = el.querySelector('.code-errs'), here = errs.find(e => e.line === el._caret) || errs[0];
+  const text = here ? el.querySelector('textarea').value.split('\n')[here.line - (el._n.line || 1)] ?? '' : '', sp = here && spotOf(here.message, text), others = [...new Set(errs.map(e => e.line))].filter(l => l !== here?.line);
+  const h = !here ? '' : `<p><b>Line ${here.line}</b> ${esc(dmy(here.message))}</p>${sp.put ? `<button class="v-button fix" data-line="${here.line}" data-at="${sp.at}" data-end="${sp.end}" data-put="${esc(sp.put)}">Use ${esc(sp.put)}</button>` : ''}`
+    + `${here.line !== el._caret ? `<button class="v-button" data-go="${here.line}">Go to line ${here.line}</button>` : ''}${others.slice(0, 3).map(l => `<button class="v-button quiet" data-go="${l}">Line ${l}</button>`).join('')}`;
+  if (el._strip !== h) box.innerHTML = el._strip = h;
+}
+function fix(el, d) {   // a one-tap fix: the spot replaced, as typing it would (so Undo takes it back)
+  const ta = el.querySelector('textarea'), at = lineStart(ta.value, +d.line - (el._n.line || 1));
+  ta.focus({ preventScroll: true }); ta.setSelectionRange(at + +d.at, at + +d.end); put(ta, d.put);
+}
+function goLine(el, line) {   // the caret to a line's start, the line in view (the keyboard opened only by a tap on the code)
+  const ta = el.querySelector('textarea'), k = line - (el._n.line || 1), at = lineStart(ta.value, k);
+  if (!matchMedia('(pointer: coarse)').matches) ta.focus({ preventScroll: true }); ta.setSelectionRange(at, at);
+  el.querySelector('pre').children[k]?.scrollIntoView({ block: 'center' }); moved(el);
+}
+function edit(el, n) {   // the text area keeps what's typed; the worker's copy replaces it only when the key changes (another page, an edit made with blocks)
+  const ta = el.querySelector('textarea'); el._n = n; el.classList.remove('waiting');
+  if (el._key !== n.key) { const first = el._key === undefined, at = ta.selectionStart; el._key = n.key; ta.value = String(n.text ?? ''); ta.setSelectionRange(Math.min(at, ta.value.length), Math.min(at, ta.value.length)); el._caret = 0;
+    if (first && !matchMedia('(pointer: coarse)').matches) setTimeout(() => { if (ta.isConnected && document.activeElement === document.body) ta.focus({ preventScroll: true }) }) }   // at a desk the code takes the keys at once
+  const j = JSON.stringify(n.jump ?? null); if (el._jump !== j) { const first = el._jump === undefined; el._jump = j; if (!first && n.jump?.[0] > 0) requestAnimationFrame(() => goLine(el, n.jump[0])) }
+  paint(el); if (document.activeElement === ta) bar(ta);   // the page's answer (a mistake, values) reaches the key bar too
+}
+function splitting(el) {   // at a desk the line between the first pane and the next, dragged, shares the width (kept in this browser)
+  try { const w = localStorage.getItem('taskiap.split'); if (w) el.style.setProperty('--left', w) } catch (e) {}
+  el.addEventListener('pointerdown', e => { if (e.target !== el || innerWidth < 900) return; e.preventDefault(); const x0 = el.getBoundingClientRect().left;
+    const move = m => el.style.setProperty('--left', Math.round(Math.max(280, Math.min(m.clientX - x0, el.clientWidth - 280))) + 'px');
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); try { localStorage.setItem('taskiap.split', el.style.getPropertyValue('--left')) } catch (e) {} };
+    addEventListener('pointermove', move); addEventListener('pointerup', up) });
 }
 
 // ---- a cell as blocks (blocks.js gives the tree, from the reader's). A row a step: its value now beside it, its mistake
@@ -315,12 +383,6 @@ function output(o) {
   const rows = [...fields.map(([k, v]) => `<li><b>${esc(k)}</b> ${output(v)}</li>`), ...parts.map((v, i) => `<li><b>${i + 1}</b> ${output(v)}</li>`)].join('');
   return `<details class="out-tree"${n <= 6 ? ' open' : ''}><summary>${fields.length ? fields.length + (fields.length === 1 ? ' field' : ' fields') : ''}${fields.length && parts.length ? ', ' : ''}${parts.length ? parts.length + (parts.length === 1 ? ' part' : ' parts') : ''}</summary><ul>${rows}</ul>${more}</details>`;
 }
-// ---- while the worker works, the card being typed in and every card that uses it (all the way down) shows as stale
-function stale(el) {
-  const card = el.closest('.v-card'); if (!card) return; const all = [...root.querySelectorAll('.v-card')], gone = new Set([card._name]);
-  card.classList.add('stale');
-  for (let grew = true; grew;) { grew = false; for (const c of all) if (!gone.has(c._name) && c._uses.some(n => gone.has(n))) { gone.add(c._name); c.classList.add('stale'); grew = true } }
-}
 // ---- completion: as a word is typed, the names in reach that start with it: the cell's own (its inputs and the names it
 // makes), the page's cells, the rings' words, and, after a page cell whose value is known, its fields and its kind's words
 // first. Each shows what it is: a word's note's example, or a cell's value now.
@@ -336,26 +398,31 @@ function suggest(ta, n) {
     : [...[...own].filter(w => w && !/^-?\d/.test(w)).map(w => reach.find(x => x.w === w && !x.of) || { w, hint: 'a name in this cell' }), ...reach.filter(x => !x.of), ...kinds];
   const seen = new Set(); return { word, list: list.filter(x => x.w.startsWith(word) && x.w !== word && !seen.has(x.w) && seen.add(x.w)).slice(0, 6).map(x => ({ ...x, rest: x.w.slice(word.length) })) };
 }
-function hints(el) {   // on a wide screen, under the code
+function hints(el) {   // at a desk, just under the caret
   if (matchMedia('(pointer: coarse)').matches) return; const ta = el.querySelector('textarea'), { list } = suggest(ta, el._n), h = el.querySelector('.code-hints');
+  const before = ta.value.slice(0, ta.selectionStart), k = before.split('\n').length; h.style.top = `calc(${k} * var(--lh) + 8px)`; h.style.left = `calc(${before.length - before.lastIndexOf('\n') - 1}ch + 4px)`;
   h.innerHTML = list.map((x, i) => `<button data-rest="${esc(x.rest)}"${i ? '' : ' class="first"'}><b>${esc(x.w)}</b> <span>${esc(x.hint || '')}</span></button>`).join('');
+  const over = list.length && h.getBoundingClientRect().right - el.querySelector('.code-scroll').getBoundingClientRect().right + 8; if (over > 0) h.style.left = `calc(${h.style.left.slice(5, -1)} - ${over}px)`;   // kept inside the code's edge
 }
-// ---- on a touch screen, a bar above the keyboard: Sprout's punctuation, an indent, and the names in scope that fit the word being typed
-const KEYS = ['[', ']', '(', ')', ':', '|', '..', '{', '}', '"', 'Tab'];
+// ---- on a touch screen, a row on the keyboard: Sprout's symbols, an indent, the names in scope that fit the word being
+// typed, and above them the first name's example, else the caret's line's mistake (with its fix), else its value
+const KEYS = [':', ':=', '[', ']', '(', ')', '..', '|', '"', '{', '}', 'Tab'];
 let keybar = null;
 function bar(ta) {
   if (!matchMedia('(pointer: coarse)').matches) return;
   if (!keybar) { keybar = document.createElement('div'); keybar.className = 'keybar'; document.body.appendChild(keybar);
     keybar.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || !keybar._ta) return; e.preventDefault(); const t = keybar._ta;
+      if (b.dataset.put !== undefined) return fix(t.closest('.v-code-edit'), b.dataset);
       const put = b.dataset.k === 'Tab' ? '  ' : b.dataset.rest ?? b.dataset.k; t.setRangeText(put, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')) });
     const place = () => { const v = visualViewport; keybar.style.bottom = Math.max(0, innerHeight - v.height - v.offsetTop) + 'px' };
     visualViewport?.addEventListener('resize', place); visualViewport?.addEventListener('scroll', place); keybar._place = place;
     document.addEventListener('selectionchange', () => { if (keybar._ta && document.activeElement === keybar._ta) bar(keybar._ta) }) }
   keybar._ta = ta; keybar.hidden = !ta; if (!ta) return; keybar._place?.();
   const el = ta.closest('.v-code-edit'), { list } = suggest(ta, el?._n), line = (el?._n?.line || 1) + ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
-  const errs = el?._n?.errors || [], e = errs.find(e => e.line === line) || errs[0];
-  const said = list[0] ? `${list[0].w}: ${list[0].hint || ''}` : e ? `line ${e.line}: ${String(e.message).replace(/^line \d+: /, '')}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));   // the first name's example, else the mistake (the caret's line's first), else the caret's line's value
-  keybar.innerHTML = `<div class="hint${!list[0] && e ? ' bad' : ''}">${esc(said)}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
+  const errs = el?._n ? errsOf(el._n) : [], e = errs.find(e => e.line === line) || errs[0], sp = !list[0] && e && spotOf(e.message, ta.value.split('\n')[e.line - (el._n.line || 1)] ?? '');
+  const said = list[0] ? `${list[0].w}: ${list[0].hint || ''}` : e ? `line ${e.line}: ${e.message}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));
+  const fixer = sp?.put ? `<button class="fix" data-line="${e.line}" data-at="${sp.at}" data-end="${sp.end}" data-put="${esc(sp.put)}">Use ${esc(sp.put)}</button>` : '';
+  keybar.innerHTML = `<div class="said"><div class="hint${!list[0] && e ? ' bad' : ''}">${esc(dmy(said))}</div>${fixer}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
 // ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's
@@ -378,6 +445,8 @@ export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') do
 export function start(boot, place = document.querySelector('#app')) {
   root = place;
   addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.shiftKey) { e.preventDefault(); switcher(!!finder?.hidden || !finder) } });
+  addEventListener('keydown', e => { const k = !e.defaultPrevented && !e.isComposing && !e.shiftKey && keyOf(e), b = k && [...root.querySelectorAll('[data-key]')].find(b => b.dataset.key === k && b.getClientRects().length);   // a button's key, if it's on screen
+    if (b) { e.preventDefault(); b.click() } });
   const top = document.querySelector('.top'); if (top) top.insertBefore(Object.assign(document.createElement('button'), { id: 'find', className: 'v-button', textContent: 'Find', title: 'Find an app, a record or a person (Ctrl-K or ⌘-K)', onclick: () => switcher(true) }), top.querySelector('#edit'));
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
   worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });

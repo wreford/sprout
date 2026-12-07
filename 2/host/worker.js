@@ -99,7 +99,8 @@ function describe(v, depth = 0) {   // a value as an output: a number, text, a t
 }
 // a line's values: its steps' that sit least deep (a line with two steps shows both; a step inside a [ ] on the line, none)
 const shown = v => { try { return describe(v) } catch (e) { if (!(e instanceof S.Fail)) throw e; return { t: 'num', s: '…' } } };   // a held step that fails shows as … (its mistake is on its own line)
-const brief = v => { const s = shown(v).s ?? S.show(v, 1, 0, 1); return s.length > 60 ? s.slice(0, 59) + '…' : s };
+const viewSaid = v => { const t = v.f.get('tag')?.v, x = v.f.get('text')?.v; return typeof t === 'string' ? `a ${t}${typeof x === 'string' ? ` "${x.length > 40 ? x.slice(0, 39) + '…' : x}"` : ''}` : null };   // a view: what it draws (the preview shows it whole)
+const brief = v => { const s = (S.isCell(v) && viewSaid(v)) || (shown(v).s ?? S.show(v, 1, 0, 1)); return s.length > 60 ? s.slice(0, 59) + '…' : s };
 function onLines(values, deep, from, to) {
   const at = new Map(); for (const [it, v] of values) if (it.line >= from && it.line <= to) (at.get(it.line) ?? at.set(it.line, []).get(it.line)).push([it, v]);
   return [...at].map(([l, xs]) => { const d = Math.min(...xs.map(([it]) => deep.get(it))); return [l, xs.filter(([it]) => deep.get(it) === d).sort((a, b) => a[0].col - b[0].col).map(([, v]) => brief(v)).join('   ')] });
@@ -342,8 +343,8 @@ function viewOf(v, at, was, now) {
 // an effect met while drawing: a step held in [ ] that sends one ran when draw first read it, outside its turn
 const drawing = e => S.fail(`${e.effect} was sent while the page was drawn, so it was not carried out: a step written in [ ] runs when it is first read, and draw read this one. Make it a step of the update's own run, where it runs in its turn, as in found : "daily" records-or samples, then reports := found`);
 function draw(t0) {
-  const was = S.hooks.effect; S.hooks.effect = drawing; const now = new Map(), [v, errs] = quietly(() => { const v = viewOf(S.call(app.code.draw, state, up, drawing), '', drawnAt, now);   // an app's view, and under it the time machine's (not the editor's)
-    return parked ? v : { tag: 'column', class: time.back ? 'past' : '', $: [v, { tag: 'frame', class: 'timebar', on: { host: 'time' }, $: [viewOf(S.call(timeBar, cellJS(timeNow()), up, drawing), 'time', drawnAt, now)] }] } }); S.hooks.effect = was;   // the view read whole under draw's refusal
+  const was = S.hooks.effect; S.hooks.effect = drawing; const now = new Map(), [v, errs] = quietly(() => { const v = viewOf(S.call(app.code.draw, state, up, drawing), '', drawnAt, now);   // an app's view, and under it the time machine's (not the editor's: it edits pages, not records)
+    return parked || app.name === 'editor' ? v : { tag: 'column', class: time.back ? 'past' : '', $: [v, { tag: 'frame', class: 'timebar', on: { host: 'time' }, $: [viewOf(S.call(timeBar, cellJS(timeNow()), up, drawing), 'time', drawnAt, now)] }] } }); S.hooks.effect = was;   // the view read whole under draw's refusal
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), stages); stages = null;
