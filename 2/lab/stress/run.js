@@ -17,7 +17,7 @@ for (const suite of pick.length ? pick : SUITES) {
   console.log(`\n== ${suite}: ${m.about}`);
   if (m.inProcess) { rows.push(...await m.inProcess(console.log)) }
   else for (const [name, args = {}, o = {}] of m.plan) {
-    if (only && !name.includes(only)) continue;
+    if (only && !(m.plan.some(([n]) => only.split('|').includes(n)) ? only.split('|').includes(name) : name.includes(only))) continue;   // --only=a|b: those names exactly, else a part of a name
     const r = child(suite, name, args, o); rows.push({ name, ...r });
     console.log(`  ${name}: ${m.line ? m.line(r) : r.hang || r.crash ? r.error : JSON.stringify(r)}  (${ms(r.wall)} wall)`);
   }
