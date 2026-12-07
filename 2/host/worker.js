@@ -334,7 +334,7 @@ function viewOf(v, at, was, now) {
 // an effect met while drawing: a step held in [ ] that sends one ran when draw first read it, outside its turn
 const drawing = e => S.fail(`${e.effect} was sent while the page was drawn, so it was not carried out: a step written in [ ] runs when it is first read, and draw read this one. Make it a step of the update's own run, where it runs in its turn, as in found : "daily" records-or samples, then reports := found`);
 function draw(t0) {
-  const now = new Map(), [v, errs] = quietly(() => viewOf(S.call(app.code.draw, state, up, drawing), '', drawnAt, now));
+  const was = S.hooks.effect; S.hooks.effect = drawing; const now = new Map(), [v, errs] = quietly(() => viewOf(S.call(app.code.draw, state, up, drawing), '', drawnAt, now)); S.hooks.effect = was;   // the view read whole under the same refusal
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), stages); stages = null;

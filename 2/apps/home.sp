@@ -22,7 +22,7 @@ opened :
   s e |
   mark : "seen" records keep [x | x id = (looked-id (e who))]
   refreshed (s .. [today := e today, who := e who, view := e project view-of, begin := e, apps := if (e get "apps" = none) [[], e apps], looked := if (mark count = 0) [0, mark 1 n]])
-refreshed : [s | s .. [tiles := s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]], log := changes-since (s looked)]]
+refreshed : [s | ts : s apps each [x | f : figures [s, x name], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]
 
 #seen : "the changes marked read: the reader's mark kept (the log's number now), and the list empties"
 seen : [s | "seen" save [id : looked-id (s who), who : s who, n : s log last], s .. [looked := s log last, log := s log .. [changes := [], more := 0]]]
