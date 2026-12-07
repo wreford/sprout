@@ -8,7 +8,7 @@ Two pieces of the idea matter most for a forecast. First, readiness is a propert
 
 ## 2. Where it came from
 
-LPS grew out of lean production thinking applied to construction. Lauri Koskela's 1992 report from Stanford's Center for Integrated Facility Engineering, *Application of the New Production Philosophy to Construction*, is the usual starting point for lean construction as an idea (cited from memory; not opened). Glenn Ballard and Gregory Howell developed the Last Planner System through the early 1990s, and they co-founded the Lean Construction Institute (LCI) in 1997. Ballard's doctoral thesis at the University of Birmingham, *The Last Planner System of Production Control* (2000), is the standard full description (from memory; not opened). The Institute and the International Group for Lean Construction (whose annual conference proceedings are free to read) carry most of the literature.
+LPS grew out of lean production thinking applied to construction. Lauri Koskela's 1992 report from Stanford's Center for Integrated Facility Engineering, *Application of the New Production Philosophy to Construction*, is the usual starting point for lean construction as an idea (Stanford's repository lists it as technical report TR072 by Lauri Koskela, September 1992; a copy elsewhere shows August 1992; not opened). Glenn Ballard and Gregory Howell developed the Last Planner System from the early 1990s onward (as we recall), and they co-founded the Lean Construction Institute (LCI) in 1997. Ballard's doctoral thesis at the University of Birmingham, *The Last Planner System of Production Control* (May 2000), is the standard full description (listed in the university's repository; not opened). The Institute and the International Group for Lean Construction (whose annual conference proceedings are free to read) carry most of the literature.
 
 LPS is described in the literature as a production control system for the project's operations, which sits beside the project's contract and cost control. It was not invented by a software company, and it has no single copyright holder for the method. LCI offers training and its own descriptions; we have not read those for this chapter.
 
@@ -81,9 +81,9 @@ The point of this is that a forecast that updates needs a way to say when a thin
 
 ## 7. Sources
 
-- Ballard, G., *The Last Planner System of Production Control*, PhD thesis, University of Birmingham, 2000: cited from memory; not opened.
-- Ballard, G. and Howell, G., *Implementing Lean Construction* (the 1994 papers in the International Group for Lean Construction proceedings): from memory; not opened.
-- Koskela, L., *Application of the New Production Philosophy to Construction*, CIFE Technical Report 72, Stanford, 1992: from memory; not opened.
+- Ballard, G., *The Last Planner System of Production Control*, PhD thesis, University of Birmingham, 2000: https://etheses.bham.ac.uk/4789/ (checked by search 07DEC2026; not opened).
+- Ballard, G. and Howell, G., *Implementing Lean Construction* (1990s papers by the two authors; exact titles and years not checked, as we remember it, not opened).
+- Koskela, L., *Application of the New Production Philosophy to Construction*, CIFE Technical Report 72, Stanford, 1992: https://purl.stanford.edu/kh328xt3298 (checked by search 07DEC2026; not opened).
 - Lean Construction Institute: https://www.leanconstruction.org/ (not read for this chapter).
 - International Group for Lean Construction proceedings: https://iglc.net/ (not read for this chapter).
 - In this repository: `whitepaper/index.html` (chapter 6, The Last Planner), `workspace/control.js`, `workspace/sop-docs.js`, `notes/keep-two-weeks-of-ready-work.html`, `notes/the-cost-of-not-acting.html`, `docs/DECISIONS.md` (14, 22 to 27, 29, 38, 84), `2/sprout/batteries.sp` (`holds-work`, `open-items`).

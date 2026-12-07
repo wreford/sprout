@@ -4,7 +4,7 @@
 
 TaskIAP's core, FMC, exists to answer two questions that every project has and few can answer well: when should each thing be done, and how much money should be spent on it. The owner's aim (in `CLAUDE.md`) is that ten people, with some help from language models, should be able to run a very large project, so the data has to be very manageable and the calculations very large. This part is the theory under that aim: what the construction industry has already worked out about schedules, risk, estimating, production planning, earned value, scope, contracts, field documents, models and money, who worked it out, what it got right and where it stops.
 
-It is written for a newcomer. A construction project manager who has not met Sprout can read it to see where our ideas sit among the ones they know. A programmer who has never been on a site can read it to learn what the words mean. Each chapter has the same seven sections: the idea, where it came from, how it works, what it got right and where it falls short, what TaskIAP took or changed or left alone, three exercises, and sources.
+It is written for a newcomer. A construction project manager who has not met Sprout can read it to see where our ideas sit among the ones they know. A programr who has never been on a site can read it to learn what the words mean. Each chapter has the same seven sections: the idea, where it came from, how it works, what it got right and where it falls short, what TaskIAP took or changed or left alone, three exercises, and sources.
 
 ## The twelve chapters
 
