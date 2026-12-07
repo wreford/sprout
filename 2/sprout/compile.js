@@ -230,7 +230,7 @@ function hold(s, it) {
 const frames = [];   // quick's frames, one a level, used again
 const blank = up => ({ names: NONE, up, depth: up.depth, fixed: true, blank: null, kup: use.kinds === 'skip' ? up.kup ?? up : null });   // the cell's place with none of its names (kinds found further out)
 function quick(it, sc, up, f, pos) {   // up, f, pos: the cell's outside, its fields and the step's place (for a held step)
-  const F = H.FR, was = H.EARLY, fr = frames[frames.n = (frames.n ?? 0) + 1] ??= { box: null }; fr.names = fr.own = fr.held = NOTHING; fr.fx = false; fr.b0 = H.BIRTH; H.FR = fr; H.EARLY = true; const C = H.CELL; H.CELL = it;
+  const F = H.FR, was = H.EARLY, fr = frames[frames.n = (frames.n ?? 0) + 1] ??= { box: null }; fr.names = fr.own = fr.held = NOTHING; fr.fx = false; fr.b0 = H.BIRTH; H.FR = fr; H.EARLY = true; const C = H.CELL; if (!it.free) H.CELL = it;
   try { let v = runChain(it.chain, sc); if (v?.t) v = force(v); hooks.watch?.(it, v, sc); made.early++;
     if (fr.names === NOTHING && fr.held === NOTHING) return { v, slot: 0 };
     const h = new Held(it, up, f, pos, pos, undefined); h.memo = { v, names: fr.names, own: null, held: fr.held, fx: -1 }; h.ok = H.VER; settle(h); return h }   // it read a name that can still change: held, with what it read

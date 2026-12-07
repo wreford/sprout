@@ -272,6 +272,10 @@ extra.push(['an effect reached in a held step through a name (a cell with | pass
   const w = world({ go: ['go : [m |\n  h : [x | x notify]\n  k : [f | c : [a : f [id : 1]], c a]\n  k h]', 'go'] }); w.loop.push('go', {}, { retries: 0 }); w.run();
   return [w.q('select count(*) from events where kind = \'notify\''), w.fails[0]].join(' | ') },
   '0 | line 3: notify waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … notify …, then use r), or into round brackets where the run reaches it: f [id : 1]']);
+// …while a message's steps ([a, b] sent to a cell with |) are read by what they're sent to, so an effect there runs, in its turn
+extra.push(['an effect in a step of a message ([…] sent to a cell with |) runs in its turn (PULSE posts, the editor saves)', () => {
+  const w = world({ go: ['go : [m |\n  both : [a b | b]\n  both [1, "rfis" save [id : "1", status : "Open"]]\n  "ok"]', 'go'] }); w.loop.push('go', {}, { retries: 0 }); w.run();
+  return [w.q('select count(*) from records'), w.fails.length].join() }, '1,0']);
 // five of the six pages that had an effect in a held step (written for cells made at once), in their old forms: each stops at load; the sixth (the report) reached it only through another page, so only when reached, in a turn (the test above, through a name)
 extra.push(['the pages that put an effect in a cell\'s step, as they were written before: each stops when it is read, at the step', () => [
   ['../apps/daily.sp', 'found : "daily" records-or samples, s .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := found]', 's .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := "daily" records-or samples]'],
