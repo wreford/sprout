@@ -1,5 +1,7 @@
 # Chapter 6: Budgets, deadlines and runaway protection
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 Two different failures look alike from the outside: a program that is slow, and a program that never ends. A slow program is a nuisance. One that never ends, inside a system that does one thing at a time, takes everything else with it. A page that stops responding because one calculation has not returned is the everyday form of this. The protection has two parts. A deadline stops work that has run too long. A budget slices long but legitimate work into pieces small enough that the rest of the system keeps moving between them.

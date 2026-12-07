@@ -1,5 +1,7 @@
 # Chapter 2: Event sourcing and CQRS
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 An ordinary database keeps the current state: the RFI is Answered, the budget line says 40,000. When a value changes, the old one is gone unless someone built a history table. Event sourcing turns this around. The truth is a log of things that happened (RFI raised, RFI answered, budget line changed), only ever added to. The current state is what you get by reading the log from the start, and can be thrown away and rebuilt. CQRS, command query responsibility segregation, is the companion idea: the model you use to change things (commands) need not be the model you use to ask questions (queries). A query side can be a different table, index or store, kept in step with the log.

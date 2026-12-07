@@ -1,5 +1,7 @@
 # Chapter 4: Random numbers and reproducibility
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A Monte Carlo forecast needs random numbers, and a computer has none. What it has is a pseudorandom number generator (PRNG): a deterministic recipe that produces a sequence that looks random to every statistical test we know how to apply. Because it is a recipe, starting it from the same seed gives the same sequence again. That is a feature. A forecast that gives a different finish date each time it is opened, with no change to the project, is useless to a person who has to explain it to an owner. The rule we want, stated in the field note Introducing Full Monte Carlo (25NOV2026), is: same inputs, same answer, on anyone's computer.

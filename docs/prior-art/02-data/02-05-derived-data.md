@@ -1,5 +1,7 @@
 # Chapter 5: Derived data, triggers and incremental computation
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 Most of what a project shows on screen is not stored; it is worked out. The total of approved change orders, the list of RFIs where the ball is with the designer, the critical path, the forecast. Each is a function of stored facts. Two questions follow. When a fact changes, how much has to be worked out again? And who is allowed to decide how, and where does that logic live?

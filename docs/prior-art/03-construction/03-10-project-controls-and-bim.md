@@ -1,5 +1,7 @@
 # Chapter 10: Project controls and BIM
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A building information model (BIM) is a set of data about a building, most of it geometry and most of the rest properties: a wall, its layers, its fire rating, its level. The model is useful to project controls for three reasons. It is where quantities come from (take them off the model, not the drawing). It gives each piece of work a place, so a schedule activity can point to the things it builds (4D, the model with time). And it gives each piece a cost, so the budget can follow the model (5D, the model with cost). Around the model sits the question of where the information lives and who may change it: the common data environment.

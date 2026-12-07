@@ -1,5 +1,7 @@
 # Part 5: The runtime: speed, scale and trust
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 A construction project is a very large pile of small facts: tens of thousands of activities, links between them, costs, risks, dates, calendars with holidays. The owner's aim for TaskIAP (CLAUDE.md, 04DEC2026) is that ten people, with some help from language models, can run a project of that size. That puts two demands on the software underneath. It has to be fast enough that nobody waits, and it has to be trustworthy enough that nobody has to check its arithmetic by hand.
 
 This part is about the layer that delivers both: the runtime. It covers how Sprout 2.0 is turned into running code, how that code is checked against a slower and simpler twin, how it uses WebAssembly and (in benchmarks) the graphics processor, how its random numbers are made repeatable, how it limits depth and time, how it treats numbers, money and dates, how we build trust in software that decides how money is spent, how it works with no network, and how we measure any of it without fooling ourselves.

@@ -1,5 +1,7 @@
 # Chapter 8: Auditability and who did what
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 An audit log answers three questions after the fact: what changed, who changed it, and when. A good one adds a fourth: can I trust that the log itself has not been edited since? The first three are bookkeeping. The fourth is a property of how the log is built. A log in an ordinary table can be edited by anyone with write access, including by the person it would embarrass. Tamper evidence means the log is built so that an edit, a removal or a reordering shows up when someone checks, even if it cannot be prevented.

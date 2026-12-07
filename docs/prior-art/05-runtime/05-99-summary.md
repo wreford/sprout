@@ -1,5 +1,7 @@
 # Part 5 summary: what the whole part teaches
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 **Speed is the easy half; sameness is the hard half.** The project's aim is a giga project run by ten people. That needs calculation on an enormous scale, and it needs every answer to be the same however it was reached. Almost everything in this part serves the second need.
 
 1. **A slow, plain twin makes a fast engine trustworthy** (Chapter 1). Sprout 2.0 compiles to JavaScript in the page and keeps a referee that defines it; 6,000 random programs, run 27 ways each (162,000 runs), agreed on every value. That finding is real, and it is narrow: it covered what the generator produced, and the stress test found the limits of the language elsewhere.

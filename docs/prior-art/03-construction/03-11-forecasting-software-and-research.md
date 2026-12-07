@@ -1,5 +1,7 @@
 # Chapter 11: Forecasting software and research that uses data
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 There are two ways to ask a computer to help with a schedule beyond arithmetic. One is to learn from many past projects: if you have thousands of schedules and know how each one ended, you can estimate how a new activity of that type is likely to run, and put those estimates in place of a planner's guess. The other is to search: given a set of constraints, try many orders and crew choices and look for sequences that finish sooner or cost less than the one a planner would draw. The first is a forecasting idea and the second an optimization idea. Both are active, both have commercial products, and both are described mostly in the companies' own words.

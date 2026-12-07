@@ -1,5 +1,7 @@
 # Chapter 9: Documents and field processes
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A construction project runs on a small set of recurring documents, each of which is really a process: a question is asked, a person has to answer, and the answer changes something. Seven of them cover most of the daily traffic: the request for information (RFI), the submittal, the meeting minutes, the daily report, the change order, the punch list and the toolbox talk. Each has the same bones. Something is raised by one party. Somebody else has to act. A date is attached. When the action is done the item closes, and the record of how long it took is the useful by-product.

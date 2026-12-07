@@ -1,5 +1,7 @@
 # Chapter 4: Conflict-free replicated data and local-first software
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 Two people edit the same project while one of them is in a basement with no signal. Later both copies must become one, with nobody's work silently lost. There are three broad ways to get there. Lock: only one person may edit at a time, so there is nothing to merge. Server decides: every change goes to one server that puts changes in order and rejects or rewrites the losers. Merge by design: make the data type itself so that any two copies merge to the same result in any order. The third is the idea behind conflict-free replicated data types (CRDTs).

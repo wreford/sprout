@@ -1,5 +1,7 @@
 # Chapter 9: Spreadsheets, reactive and dataflow languages
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 In a spreadsheet you do not tell the machine what to do next. You write what each cell is: `C3 = A3 * B3`. When A3 changes, C3 is recomputed, and so is everything that reads C3. The program is a set of definitions, and the machine keeps them true. This is the most widely used programming model in the world.

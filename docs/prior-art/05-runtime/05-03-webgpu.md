@@ -1,5 +1,7 @@
 # Chapter 3: WebGPU and parallel work
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A graphics processor (GPU) is a chip with thousands of small arithmetic units that all run the same program on different data at the same moment. It was built to colour pixels, and it turned out to be just as good at any job that can be cut into many independent pieces. A Monte Carlo schedule forecast is that kind of job: run the schedule ten thousand times, each time with its own random durations, and nothing in one run depends on another.

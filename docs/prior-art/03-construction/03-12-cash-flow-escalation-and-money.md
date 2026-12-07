@@ -1,5 +1,7 @@
 # Chapter 12: Cash flow, escalation and money
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A project has a budget, and it also has a cash flow, which is a different thing. The budget says how much will be spent. The cash flow says when money goes out and when it comes in, and the gap between the two is what a contractor finances and what an owner must have ready. A project can be on budget and still run out of cash in month seven, because the owner pays 28 days after a proper invoice, 10 percent of every invoice is held back until long after the work, and the subcontractors and suppliers have been paid already.

@@ -1,5 +1,7 @@
 # Chapter 11: Accessibility and phones in the field
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 An interface is accessible when the people who need to use it can. That includes people with low vision or none, people who cannot hold a finger steady, people who cannot hear, people who use a keyboard or voice instead of a pointer, and people who are temporarily limited: one hand full, bright sun on the glass, a cold morning, a poor signal. The last group is large on a construction site, so the work on accessibility and the work on field use are mostly the same work.

@@ -1,5 +1,7 @@
 # Chapter 1: Smalltalk and Self
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 In Smalltalk everything is an object and the only thing you ever do is send an object a message. There are no function calls in the usual sense. You write `3 + 4` and mean: send the message `+` with the argument 4 to the object 3. You write `xs sort` and mean: ask the thing called `xs` to sort itself. The object decides what the message means. The language also lived inside a running system, the image, in which every object, class and method could be inspected and changed while the programmer worked.

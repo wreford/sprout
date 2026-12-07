@@ -1,5 +1,7 @@
 # Chapter 5: Recursion, tail calls and limits
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A function that calls itself is recursion. Each call needs somewhere to keep its own variables and the place to return to, and the usual place is the call stack, a region of memory of fixed size. A recursion that goes deep enough fills it, and the program fails. How deep is deep enough depends on the machine, the engine, the size of each call's frame, and what ran before. The same program can work on one computer and fail on another.

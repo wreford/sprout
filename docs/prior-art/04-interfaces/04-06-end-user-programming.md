@@ -1,5 +1,7 @@
 # Chapter 6: HyperCard, Smalltalk and end-user programming
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 Most people who write programs do not call themselves programmers. An estimator writes formulas in a spreadsheet. A scheduler builds a macro. A superintendent sets up a shortcut on a phone. This is end-user programming: people who know their own work building the tools for it, with the tools of their own trade and no separate career in software.

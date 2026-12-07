@@ -1,5 +1,7 @@
 # Chapter 1: Chat as an interface to apps
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A chat box is the oldest interface most people still use every day: you type a line, someone or something answers. For about fifteen years programmers have been putting software behind that box. Instead of opening a deployment tool, you type a command in the room where the team is already talking, and a bot runs it, and everyone in the room sees what was asked and what happened. That practice has a name, ChatOps. The same idea sits under Slack slash commands, Microsoft Teams bots, and the assistants that sit in front of tools and answer questions in plain language.

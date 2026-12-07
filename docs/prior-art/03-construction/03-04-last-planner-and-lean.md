@@ -1,5 +1,7 @@
 # Chapter 4: The Last Planner System and lean construction
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A master schedule says what should happen in the next year. A foreman decides what will happen on Monday. Between the two sits a gap where plans become wishes: the schedule says the framing starts on the 14th, but the drawings are not issued, the lumber is not in, and the area is still full of another trade's stuff. The Last Planner System (LPS) is a way of closing that gap. It makes the people who control the work (the last planners: foremen, superintendents, trade leads) the ones who commit to what will be done, and it lets work into the next week's plan only when it is ready: nothing it needs is missing. It then measures how often the promises were kept.

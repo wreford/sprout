@@ -1,5 +1,7 @@
 # Chapter 7: Code editors
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A code editor is where text becomes a program. The oldest ones were line editors, where you addressed a line by number. Screen editors let you move around a page. Modern editors do a good deal more while you type: they colour the words, finish names for you, underline mistakes, jump to a definition, and increasingly show what the code does right beside it.

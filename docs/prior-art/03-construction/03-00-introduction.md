@@ -1,5 +1,7 @@
 # Part 3: Construction theory: when to do what and how much to spend
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## What this part is for
 
 TaskIAP's core, FMC, exists to answer two questions that every project has and few can answer well: when should each thing be done, and how much money should be spent on it. The owner's aim (in `CLAUDE.md`) is that ten people, with some help from language models, should be able to run a very large project, so the data has to be very manageable and the calculations very large. This part is the theory under that aim: what the construction industry has already worked out about schedules, risk, estimating, production planning, earned value, scope, contracts, field documents, models and money, who worked it out, what it got right and where it stops.

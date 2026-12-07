@@ -1,5 +1,7 @@
 # Chapter 9: Notifications, calendars and the day
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A project is a long list of dates, and a person lives it one day at a time. Three interfaces bridge the two. A calendar shows the dates laid out so that you can see what is on a day, a week or a month. A notification tells you something has happened without your asking. And a daily meeting, which on a building site is called a huddle, brings the people who do the work together for a few minutes at the start of the shift.
