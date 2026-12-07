@@ -10,6 +10,7 @@ Every document in `docs/`, one line each, with its status: **current** (true now
 |---|---|---|
 | [REVIEW-SPROUT-2.md](REVIEW-SPROUT-2.md) | Sprout 2.0's rules: the review, the owner's rulings and the questions still open | current (the rules; never invent one) |
 | [SPROUT-LIBRARY.md](SPROUT-LIBRARY.md) | Sprout's library: four rings, nine rules | current |
+| [prior-art/README.md](prior-art/README.md) | A textbook of prior art for TaskIAP and Sprout: 5 parts, 60 chapters; outside facts not yet checked | proposal (draft) |
 | [SPROUT-BETA.md](SPROUT-BETA.md) | The beta checklist: what done means for Sprout 2.0 | current |
 | [ROUNDS.md](ROUNDS.md) | The fifty rounds: the plan, how a round works, the queue, the fifty apps, and an index of the rounds | current |
 | [rounds/](rounds/) | One file a round, `NN-name.md`: what each round did, its numbers, questions and reflection | historical (one each) |
