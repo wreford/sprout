@@ -1,5 +1,7 @@
 # Chapter 10: Design critiques of AI-era interfaces
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A critique is a way of looking at a screen that does not depend on liking it. Over several decades designers and researchers have written down tests a screen can be held against. A test is useful when two people can apply it and agree. Does this element show a state, an order or the next action? Can a person tell what the system is doing? Would the real user say it this way?

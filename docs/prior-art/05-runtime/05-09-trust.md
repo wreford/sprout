@@ -1,5 +1,7 @@
 # Chapter 9: Building trust in software that decides money
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A forecast says the project will finish on 08MAY2029 with eighty per cent confidence, and a person spends money because of it. What would make that person right to rely on the software?

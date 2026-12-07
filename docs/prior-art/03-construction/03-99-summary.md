@@ -1,5 +1,7 @@
 # What the whole of Part 3 teaches
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## The short version
 
 A project needs to know two things: when each piece of work will be done and how much money it will cost. The industry's tools answer each with one number, and each number is too exact. The critical path says when, if every duration is right. An estimate says how much, if every rate and quantity is right. Earned value says how the project has done, which is the past. The standard repairs (Monte Carlo, estimate classes, last planner, earned schedule) each add part of the missing honesty, but they are usually done by different people, at different times, from different files.

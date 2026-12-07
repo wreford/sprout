@@ -1,5 +1,7 @@
 # Part 1 summary: what the whole part teaches
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## The shape of the answer
 
 Sprout is a set of borrowings held together by a few rules of its own. Read side by side, the thirteen chapters give one pattern: each borrowed idea was kept because it removes something a person or a model would otherwise have to remember, and each was changed where keeping it whole would add a rule.

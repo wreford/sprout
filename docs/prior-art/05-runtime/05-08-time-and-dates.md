@@ -1,5 +1,7 @@
 # Chapter 8: Time and dates
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A schedule is made of dates, and dates are harder than they look. A day is not always 24 hours. A year is not always 365 days. The same instant has different clock times in different places. The same clock time can occur twice (when clocks go back) or not at all (when they go forward). A written date such as 03/04/2027 means 3 April in some countries and 4 March in others. A project's working calendar skips weekends and holidays, and the holidays depend on the province.

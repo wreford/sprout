@@ -1,5 +1,7 @@
 # Chapter 5: Erlang, Elixir and the actor model
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 An actor is a small independent process that owns its own state and does only three things: receive a message from its mailbox, decide what to do, and send messages to other actors. Actors share nothing. They cannot reach into one another, so they cannot corrupt one another, and a failure inside one need not take down the others.

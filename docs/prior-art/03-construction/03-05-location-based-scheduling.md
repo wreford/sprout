@@ -1,5 +1,7 @@
 # Chapter 5: Location-based scheduling
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A tower has forty floors and a crew for each trade. The framers do floor 1, then floor 2, and so on; the electricians follow them, a few floors behind; then drywall, then paint. On a bar chart that is four hundred bars, each with a link to the one before and one to the trade ahead. It reads like a wall of tiles and says nothing about the thing the superintendent cares about: does each crew keep moving, or does one wait for another?

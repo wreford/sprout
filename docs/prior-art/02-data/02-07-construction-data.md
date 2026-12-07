@@ -1,5 +1,7 @@
 # Chapter 7: Data in the construction industry
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A building project is produced by many firms, each with its own software, and the data between them moves in a small number of ways: someone attaches a file, someone exports a spreadsheet, someone opens a portal run by another party, or two systems exchange messages in an agreed format. The industry has also built standards for the harder cases: a standard for a shared project information space, standards for the structure of a building model, and shared vocabularies for what things are called. This chapter describes what each does, in plain terms, and what licence it comes with, because a project tool must be able to exchange files with all of them and must not copy the code of those that are copyleft.

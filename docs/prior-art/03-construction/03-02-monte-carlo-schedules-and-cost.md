@@ -1,5 +1,7 @@
 # Chapter 2: Monte Carlo for schedules and cost
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 When a question cannot be solved with a formula, roll the dice many times and look at the pile. For a schedule, that means giving each activity a range of possible lengths, working the network out once with a random length drawn for each, writing down the finish date, and repeating a few thousand times. The pile of finish dates is the forecast: not one date but a shape, from which one reads P50 (a date the project beats half the time) and P80 (four times in five). Add a cost for each run and the same pile gives a spread of final costs, and the two together say how likely it is to finish by a date and under a budget at once.

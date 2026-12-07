@@ -1,5 +1,7 @@
 # Chapter 2: WebAssembly and SIMD
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 WebAssembly (Wasm) is a compact binary format for programs, designed to run in the browser at close to the speed of the machine, in a sandbox, next to JavaScript. It is not a language people usually write by hand. It is a target: a compiler for C, Rust or another language produces it. A Wasm module is a list of typed functions that work on numbers (32- and 64-bit integers and floats), on a block of memory the module owns, and, in recent versions, on references to structures and arrays.

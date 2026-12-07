@@ -1,5 +1,7 @@
 # Chapter 4: Outlook, email and the inbox
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 For most people who run a project, the inbox is the to-do list, whether they chose that or not. Things arrive, each one asks for something, and the list of things that ask is the day's work. That has good and bad sides. It is good because requests reach you without anyone having to learn a new tool. It is bad because the inbox is ordered by arrival, not by what matters; a request for a decision sits between a newsletter and a lunch invitation, and the sender's urgency becomes your priority.

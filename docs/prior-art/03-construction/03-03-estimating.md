@@ -1,5 +1,7 @@
 # Chapter 3: Estimating
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 An estimate is a prediction of what work will cost, made before the work is done. It has a fixed shape in construction: take the quantities (how much concrete, how many metres of pipe), multiply each by a unit rate (dollars per cubic metre, hours per metre and a wage), add the costs that depend on time (site supervision, hired equipment), add the owner's and contractor's mark-ups, and then add an allowance for what you do not know. The last part is the hard one, and it is where a number gets dressed up as more certain than it is.

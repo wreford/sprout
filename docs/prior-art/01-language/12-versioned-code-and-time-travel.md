@@ -1,5 +1,7 @@
 # Chapter 12: Content-addressed and versioned code, and time-travel debugging
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 Two questions sit side by side. First: what is the identity of a piece of code? A file name and a line number change when you edit, rename or move; a content address, a hash of what the code says, does not. If identity is a hash, two definitions with the same meaning are the same thing, a definition can never change under you, and you can ask for exactly the version that was approved.

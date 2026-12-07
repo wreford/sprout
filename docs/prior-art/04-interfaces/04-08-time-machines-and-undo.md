@@ -1,5 +1,7 @@
 # Chapter 8: Time machines and undo
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 Every tool people trust with their work lets them go back. The ways differ in what going back means. Undo takes back the last thing you did. A history lets you look at an earlier state and perhaps return to it. A time machine shows the whole thing as it was on a given day. A debugger that records every step lets you move through a program's past to find where it went wrong.

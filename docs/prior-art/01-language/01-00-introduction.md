@@ -1,5 +1,7 @@
 # Part 1: The language, ideas Sprout stands on
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 This part is about Sprout, the language TaskIAP 2.0 is written in. Sprout is small on purpose. The owner's aim is ten people, with some help from language models, running a very large project, so everything the project knows has to be readable by a person in the site trailer and by a model in a chat. That aim explains most of the choices in this part: few rules, one way to say each thing, errors that explain themselves, and examples that run.
 
 Nearly every idea in Sprout has an earlier home. The honest account of Sprout is not a list of inventions. It is a list of borrowings, each with a reason, and a short list of rules that are specifically ours. This part walks through thirteen families of prior art and, in each chapter, says plainly what we took, what we changed and what we left alone.

@@ -1,5 +1,7 @@
 # Chapter 99: What the whole of Part 4 teaches
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## The lessons
 
 1. **Make the commands findable where the work is.** Chat bots without menus fail on discovery. TaskIAP's answer is to read the commands from the apps' own pages, so a new app's buttons appear in the chat and on TODAY's cards with no extra work (chapters 1 and 4, decisions 85 and 89). The cost of that choice is that an app's page is now a contract.

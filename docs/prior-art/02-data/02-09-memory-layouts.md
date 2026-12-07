@@ -1,5 +1,7 @@
 # Chapter 9: Scale and memory layouts
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A computer does arithmetic far faster than it fetches data from memory, so how data is laid out often matters more than which algorithm runs over it. Take a thousand RFIs, each with a due date. Stored as a thousand separate objects scattered through memory, finding the late ones means chasing a thousand pointers, each likely to miss the processor's cache. Stored as one column of a thousand dates side by side, the same check is a straight read through memory that the hardware can run ahead of, and can be done several dates at a time with one instruction.

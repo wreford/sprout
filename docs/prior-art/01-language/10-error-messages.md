@@ -1,5 +1,7 @@
 # Chapter 10: Error messages
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 An error message is the language's one chance to teach, and it is read at the worst moment: the person is stuck. Most compilers treat messages as an afterthought, written by the compiler's author for the compiler's author. A small number of languages and research groups treat the message as a designed part of the product: written in plain words, pointing at the exact place, saying why, and offering a fix.

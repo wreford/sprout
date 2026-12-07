@@ -1,5 +1,7 @@
 # Chapter 1: SQLite as file format and engine, and in the browser
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 Most programs need to keep structured data between runs. The usual choices are a pile of files in a format the program invents, or a database server the program talks to over a network. SQLite is a third option: a database engine that is a library, with the whole database in one ordinary file. There is no server to install, start or secure. A program opens the file, runs SQL against it, and closes it. Because the file format is stable, documented and the same on every machine, the file itself can be the document a program saves, which is what the SQLite project calls using it as an application file format.

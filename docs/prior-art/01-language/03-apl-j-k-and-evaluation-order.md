@@ -1,5 +1,7 @@
 # Chapter 3: APL, J and K, and the question of order
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 School arithmetic teaches a table: multiplication before addition, and so on. Programming languages inherit the table and add dozens of levels of their own. A small group of languages said that the table is a burden and replaced it with one rule about direction.

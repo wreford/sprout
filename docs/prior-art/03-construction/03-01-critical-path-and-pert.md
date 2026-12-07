@@ -1,5 +1,7 @@
 # Chapter 1: The critical path method and PERT
 
+> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+
 ## 1. The idea
 
 A construction schedule is a set of jobs with an order between them: the walls cannot go up before the slab is poured. The critical path method (CPM) treats those jobs as a network, gives each one a length in working days, and asks one question: what is the longest chain of jobs from the start to the finish? That chain sets the earliest the whole project can end. Any job on it that slips by a day moves the finish by a day. Any job off it has float: time it can use up without moving the finish.
