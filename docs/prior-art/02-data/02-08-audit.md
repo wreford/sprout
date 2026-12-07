@@ -8,9 +8,9 @@ It helps to separate three claims that get run together. Integrity: this log has
 
 ## 2. Where it came from
 
-Hash chains and signatures are the tools. A cryptographic hash (SHA-256 is the common one) turns any text into a fixed-size fingerprint; changing one character changes the fingerprint. Haber and Stornetta described chaining timestamped documents by hashes in 1991 (from memory). Ralph Merkle published hash trees in 1979 (from memory): hash the entries in pairs, then hash the pairs, up to one root. Changing any entry changes the root, and a short proof (the sibling hashes along the path) shows that an entry is in a tree with a given root. Bruce Schneier and John Kelsey wrote on secure audit logs on untrusted machines in 1999 (from memory), the problem where the machine holding the log may be compromised.
+Hash chains and signatures are the tools. A cryptographic hash (SHA-256 is the common one) turns any text into a fixed-size fingerprint; changing one character changes the fingerprint. Haber and Stornetta described chaining timestamped documents by hashes in 1991 (Journal of Cryptology 3(2), pp. 99 to 111; an earlier version was at CRYPTO 1990). Ralph Merkle published hash trees in 1979 (his Stanford thesis; the CRYPTO 1989 paper A certified digital signature develops the scheme): hash the entries in pairs, then hash the pairs, up to one root. Changing any entry changes the root, and a short proof (the sibling hashes along the path) shows that an entry is in a tree with a given root. Bruce Schneier and John Kelsey wrote on secure audit logs on untrusted machines in 1999 (the paper is listed on Schneier's site as ACM TISSEC volume 1, issue 3), the problem where the machine holding the log may be compromised.
 
-Two systems made the ideas familiar. Git (2005) names each commit by a hash of its content and its parents' hashes, so history is a chain: change an old commit and every later name changes. Certificate Transparency, from Ben Laurie, Adam Langley and Emilia Kasper at Google (RFC 6962, 2013; revised as RFC 9162, 2021; from memory), keeps public append-only logs of issued web certificates as Merkle trees. Auditors and monitors check two proofs: that a given certificate is in the log (inclusion), and that a newer log head extends an older one without rewriting it (consistency). The log keeps its signed head, so a log that shows different histories to different people can be caught if the heads are compared. This is the property that a lone hash chain does not give you.
+Two systems made the ideas familiar. Git (2005) names each commit by a hash of its content and its parents' hashes, so history is a chain: change an old commit and every later name changes. Certificate Transparency, from Ben Laurie, Adam Langley and Emilia Kasper at Google (RFC 6962, June 2013; replaced by RFC 9162, December 2021, whose authors are Laurie, Messeri and Stradling), keeps public append-only logs of issued web certificates as Merkle trees. Auditors and monitors check two proofs: that a given certificate is in the log (inclusion), and that a newer log head extends an older one without rewriting it (consistency). The log keeps its signed head, so a log that shows different histories to different people can be caught if the heads are compared. This is the property that a lone hash chain does not give you.
 
 ## 3. How it works
 
@@ -82,12 +82,12 @@ What is true and useful: a change has a name and a turn on it, a turn names the 
 
 ## 7. Sources
 
-Not opened in this session (no outside network); from memory, to be checked before use.
+Checked by search 07DEC2026 where marked; the rest is as we remember it, unchecked.
 
-- B. Laurie, A. Langley, E. Kasper, Certificate Transparency, RFC 6962 (2013): https://www.rfc-editor.org/rfc/rfc6962 ; revised: RFC 9162 (2021): https://www.rfc-editor.org/rfc/rfc9162
-- R. C. Merkle, Secrecy, authentication, and public key systems, PhD thesis, Stanford, 1979; and A certified digital signature, CRYPTO 1989.
-- S. Haber and W. S. Stornetta, How to time-stamp a digital document, Journal of Cryptology 3(2), 1991.
-- B. Schneier and J. Kelsey, Secure audit logs to support computer forensics, ACM TISSEC 2(2), 1999.
+- B. Laurie, A. Langley, E. Kasper, Certificate Transparency, RFC 6962 (2013): https://www.rfc-editor.org/rfc/rfc6962 ; replaced by RFC 9162 (2021): https://www.rfc-editor.org/rfc/rfc9162 (both checked by search 07DEC2026)
+- R. C. Merkle, Secrecy, authentication, and public key systems, PhD thesis, Stanford, 1979; and A certified digital signature, CRYPTO 1989, LNCS 435, pp. 218-238 (checked by search 07DEC2026).
+- S. Haber and W. S. Stornetta, How to time-stamp a digital document, Journal of Cryptology 3(2), 1991, DOI 10.1007/BF00196791 (checked by search 07DEC2026).
+- B. Schneier and J. Kelsey, Secure audit logs to support computer forensics, ACM TISSEC 1(3), 1999, pp. 159-176 (checked by search 07DEC2026; the chapter first said 2(2)).
 - Git internals, objects: https://git-scm.com/book/en/v2/Git-Internals-Git-Objects
 - NIST FIPS 180-4, Secure Hash Standard: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
 - In the repo: `engine/trust.js`; `whitepaper/index.html` (chapter 6); `docs/DECISIONS.md` 7, 19, 59, 80; `docs/ARCHITECTURE.md`.

@@ -8,13 +8,13 @@ A full-text index is an inverted index: for each word, a list of the documents t
 
 ## 2. Where it came from
 
-Inverted indexes are older than the web; the idea runs through library science and early information retrieval. Ranking by term statistics was developed in the 1970s and 1980s: the tf-idf family, and BM25, from Stephen Robertson, Karen Spärck Jones and colleagues (the Okapi system, 1990s; from memory). Lucene, started by Doug Cutting in 1999 (from memory) and now an Apache project under the Apache 2.0 licence, made a library for indexing and searching that Solr and Elasticsearch are built on. Its vocabulary is the vocabulary of the field: an analyzer turns text into tokens (lower-casing, removing accents, stemming), an index maps tokens to documents, and a scorer ranks.
+Inverted indexes are older than the web; the idea runs through library science and early information retrieval. Ranking by term statistics was developed in the 1970s and 1980s: the tf-idf family, and BM25, from Stephen Robertson, Karen Spärck Jones and colleagues (the Okapi system, 1990s; as we remember it, unchecked). Lucene, written by Doug Cutting (Wikipedia says 1999, the Apache Software Foundation dates its first development earlier, so we give no single year; it joined Apache in 2001) and now an Apache project under the Apache 2.0 licence, made a library for indexing and searching that Solr and Elasticsearch are built on. Its vocabulary is the vocabulary of the field: an analyzer turns text into tokens (lower-casing, removing accents, stemming), an index maps tokens to documents, and a scorer ranks.
 
-SQL began as SEQUEL at IBM in the 1970s (Chamberlin and Boyce, 1974; from memory) from Edgar Codd's relational model (1970). SQLite's FTS5, the fifth full-text extension, arrived in version 3.9.0 in 2015 (from memory), and is included in the official wasm build.
+SQL began as SEQUEL at IBM in the 1970s (Chamberlin and Boyce, 1974; as we remember it, unchecked) from Edgar Codd's relational model (1970). SQLite's FTS5, the fifth full-text extension, arrived in version 3.9.0 on 14OCT2015 (the release log), and is included in the official wasm build.
 
 ## 3. How it works
 
-**Tokens and stems.** The text of a record is split into words, lower-cased, and with accents dropped (Xtrůd becomes xtrud). A stemmer cuts words to a root so cranes and crane match; the Porter stemmer, by Martin Porter (1980; from memory), is the common simple one.
+**Tokens and stems.** The text of a record is split into words, lower-cased, and with accents dropped (Xtrůd becomes xtrud). A stemmer cuts words to a root so cranes and crane match; the Porter stemmer, by Martin Porter (1980; Program 14(3), pp. 130-137), is the common simple one.
 
 **The index.** Each token points to the records containing it, with positions for phrase searches.
 
@@ -67,12 +67,12 @@ Checked in the repo on 07DEC2026.
 
 ## 7. Sources
 
-Not opened in this session (no outside network); from memory, to be checked before use.
+Checked by search 07DEC2026 where marked; the rest is as we remember it, unchecked.
 
-- SQLite FTS5: https://www.sqlite.org/fts5.html
+- SQLite FTS5: https://www.sqlite.org/fts5.html (checked by search 07DEC2026)
 - Apache Lucene: https://lucene.apache.org/ ; documentation of analyzers in the Lucene core docs.
-- S. Robertson and H. Zaragoza, The Probabilistic Relevance Framework: BM25 and Beyond, Foundations and Trends in Information Retrieval, 2009.
-- M. F. Porter, An algorithm for suffix stripping, Program 14(3), 1980.
+- S. Robertson and H. Zaragoza, The Probabilistic Relevance Framework: BM25 and Beyond, Foundations and Trends in Information Retrieval 3(4), 333-389, 2009 (checked by search 07DEC2026).
+- M. F. Porter, An algorithm for suffix stripping, Program 14(3), 130-137, 1980 (checked by search 07DEC2026).
 - E. F. Codd, A relational model of data for large shared data banks, CACM 1970.
 - In the repo: `docs/DECISIONS.md` 41, 44, 46, 51, 87; `docs/ROUNDS.md` queue; `docs/rounds/28-stress-test.md`; `2/lab/1-queries.html`; `2/sprout/lib.sp`; `engine/store-worker.js`.
 
