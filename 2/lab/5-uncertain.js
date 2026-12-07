@@ -7,7 +7,7 @@ export const about = `A spread is written as Sprout reads it: 12 ± 3, or tri [8
 const PCT = [0.1, 0.5, 0.8, 0.9];
 
 export async function run(say) {
-  const { C, up } = await sprout(), src = await text('2/experiments/lab/5-uncertain.sp');
+  const { C, up } = await sprout(), src = await text('2/lab/5-uncertain.sp');
   const [tl, page] = await once(() => C.exec(C.load(src, '5-uncertain.sp'), up).cell), w = k => C.get(page, k, up);
   say('The genes', `${src.split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).length} lines of Sprout, read in ${ms(tl)}`);
   const [te, ex] = await once(() => C.toJS(C.call(w('example'), 1, up))), [tm, mc] = await once(() => C.toJS(C.call(w('ring-3'), 1, up)));
@@ -21,7 +21,7 @@ export async function run(say) {
   say('Run by run', same ? `the same days in all ${K(mc.length)} runs` : `differ in ${K(ex.whole.samples.filter((d, i) => d !== mc[i]).length)} runs`);
   say('Time', `the example (six inputs drawn, days, cost and the whole days) ${ms(te)} · ring 3's Monte Carlo (four activities) ${ms(tm)}`);
   // as 2.0's worker runs Sprout: numbers in WebAssembly where the compiler can take them
-  await import('../../sprout/wasm.js'); const was = { ...C.use }; C.choose({ numbers: 'wasm' });
+  await import('../sprout/wasm.js'); const was = { ...C.use }; C.choose({ numbers: 'wasm' });
   try { const [tw, w2] = await once(() => C.toJS(C.call(w('example'), 1, up))), [tw3, m2] = await once(() => C.toJS(C.call(w('ring-3'), 1, up)));
     say('Time, numbers in WebAssembly', `the example ${ms(tw)} · ring 3's Monte Carlo ${ms(tw3)}${w2.whole.samples.join() === ex.whole.samples.join() && m2.join() === mc.join() ? '' : ' (DIFFERENT answers)'}`) } finally { C.choose(was) }
 }

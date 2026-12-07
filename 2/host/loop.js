@@ -14,7 +14,9 @@ create table if not exists code(hash text primary key, source text not null) wit
 create table if not exists listeners(kind text not null, page text not null, word text not null, primary key (kind, page, word)) without rowid;
 create table if not exists waits(id integer primary key, kind text not null, hash text not null, word text not null, message text not null, log text not null, state text not null default 'waiting');
 create table if not exists turns(id integer primary key, event integer not null, who text not null, page text, hash text, grant_by text, at real not null);
-create table if not exists requires(page text not null, hash text not null, effect text not null);`;
+create table if not exists requires(page text not null, hash text not null, effect text not null);
+create index if not exists changes_by_turn on changes(turn) where turn is not null;
+create index if not exists changes_by_who on changes(who, n) where turn is not null;`;
 // The tables' shape, kept in pragma user_version: one more each time a table here or in the worker changes shape. On a
 // database of another number, a table whose columns differ (an older version's) is renamed aside, never deleted, and
 // made again; the triggers (logic, not data) are made again too. Shape 2: the records are 1.0's (decision 80).
@@ -60,10 +62,17 @@ export function makeLoop(db, o) {
     from: 'delete from now', now: 'insert into now values (?, ?)', deep: 'select max(depth) from events where cause = ?',
     turn: 'insert into turns(event, who, page, hash, grant_by, at) values (?, ?, ?, ?, ?, ?)' };
   const counter = kind => sql.counter(kind) ?? 0;
+  // as of a moment: the log up to its last change made by then. The log's own number orders it, never the device's
+  // clock: the moment's place is just before the first change logged after it, so a change logged later with an earlier
+  // clock (a phone's clock set back) still comes after (2/lab/, experiment 3)
+  const AS_OF = `select c.id, c.data from (select id, max(n) n from changes where kind = ?1 and n <= ?2 group by id) l join changes c on c.n = l.n
+    left join records r on r.kind = ?1 and r.id = c.id where c.data is not null order by coalesce(r.pos, 1e9), c.n`;
   let current = null, hand = null;   // hand: a person's event with nothing ahead of it, not yet a row: it becomes one in its turn's transaction
   const put = (ev, state, tries = 0) => { sql.add(ev.kind, ev.data, 0, ev.priority, ev.retries, state, tries); ev.id = db.selectValue('select last_insert_rowid()') };
   const L = {
     use(d) { if (d !== db) { db = d; made = {} } },
+    cut: null,   // looking back: the log's number the records are read as of (null: now); nothing is kept meanwhile
+    place: when => db.selectValue('select coalesce((select n from changes where at > ? order by n limit 1), (select coalesce(max(n), 0) + 1 from changes)) - 1', [when]),
     // an event from outside a turn (a person, a timer, the host); with now, when nothing waits, it's held and written with its turn (one commit, not two)
     push(kind, data, { due = 0, priority = 0, retries = 2, now = false } = {}) {
       const ev = { id: null, kind, data: JSON.stringify(data), depth: 0, priority, retries };
@@ -112,18 +121,21 @@ export function makeLoop(db, o) {
     // safety rule and for was), "rfis" was r (a record as this run first read it, before a wait), history, wait
     words: {
       records: S.word('records', kind => { const r = current; if (r && !r.reads.has(kind)) r.reads.set(kind, counter(kind));
-        const rows = db.selectObjects('select id, data from records where kind = ? order by pos', [kind]);
+        const rows = L.cut === null ? db.selectObjects('select id, data from records where kind = ? order by pos', [kind]) : db.selectObjects(AS_OF, [kind, L.cut]);
         return S.list(rows.map(x => { if (r) r.was[kind + '/' + x.id] ??= x.data; return fromRecord(x.data, o.fields?.(kind)) })) }, { now: true }),
       was: S.word('was', (kind, rec) => { const t = current?.was[kind + '/' + S.get(rec, 'id', o.up)]; return t ? fromRecord(t, o.fields?.(kind)) : rec }),
       // "submittals" history: every version of a kind's records in the log, oldest first (a record's earlier revisions), each
       // with when it was logged (logged: 2027-04-19 14:05, this device's time) and who (logged-by: "" for CORE's seed), for ring 3's history-of
       history: S.word('history', kind => { const r = current; if (r && !r.reads.has(kind)) r.reads.set(kind, counter(kind));
-        return S.list(db.selectObjects('select data, at, who from changes where kind = ? and data is not null order by n', [kind]).map(c => fromRecord(JSON.stringify({ ...JSON.parse(c.data), logged: logged(c.at), 'logged-by': c.who ?? '' }), o.fields?.(kind)))) }, { now: true }),
+        return S.list(db.selectObjects('select data, at, who from changes where kind = ? and data is not null and n <= ? order by n', [kind, L.cut ?? 9e15]).map(c => fromRecord(JSON.stringify({ ...JSON.parse(c.data), logged: logged(c.at), 'logged-by': c.who ?? '' }), o.fields?.(kind)))) }, { now: true }),
       wait: S.word('wait', (l, m) => S.effect({ effect: 'wait', cell: m })),
     },
     // a record kept, logged with who and this turn (only inside a turn's carry): a new one at the end of its list, a changed one in its place
     store(kind, cell, r) { const id = String(S.get(cell, 'id', o.up)), pos = db.selectValue('select pos from records where kind = ? and id = ?', [kind, id]) ?? db.selectValue('select coalesce(max(pos), -1) + 1 from records where kind = ?', [kind]);
       keep(db, [[kind, id, toRecord(cell, o.fields?.(kind)), pos]], [], o.who ?? null, r?.turn ?? null) },
+    // a version from the log kept again, as it was (its JSON; null: the record taken out): an undo's door
+    restore(kind, id, data, r) { const pos = db.selectValue('select pos from records where kind = ? and id = ?', [kind, id]) ?? db.selectValue('select coalesce(max(pos), -1) + 1 from records where kind = ?', [kind]);
+      keep(db, data === null ? [] : [[kind, id, data, pos]], data === null ? [[kind, id]] : [], o.who ?? null, r?.turn ?? null) },
     exists: (kind, id) => !!db.selectValue('select 1 from records where kind = ? and id = ?', [kind, id]),
   };
   function answer(r, e) {   // an effect's result: from the log when a woken run gets back to it; else given now and the effect held

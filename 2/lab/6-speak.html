@@ -6,13 +6,13 @@
 <title>Speaking to PULSE</title>
 <meta name="description" content="An experiment in TaskIAP 2.0's lab: a spoken sentence turned into PULSE's command and shown back before it applies.">
 <link rel="icon" href="/icons/home-180.png">
-<link rel="stylesheet" href="../../host/tab.css">
+<link rel="stylesheet" href="../host/tab.css">
 <style>#out li { margin: 6px 0; overflow-wrap: anywhere; } #said { width: 100%; } #mic.on { background: var(--bad); color: var(--on); border-color: var(--bad); }
   .back { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 12px 0; } .back code { font-size: 15px; overflow-wrap: anywhere; }</style>
 </head>
 <body>
 <div class="page">
-<div class="top"><a href="../../">TaskIAP 2.0</a><a href="./">The lab</a></div>
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">The lab</a></div>
 <h1>Speaking to PULSE</h1>
 <p class="experiment">An experiment, with made-up data; a demonstration only. Nothing here changes a record: the command is shown back, and PULSE applies it only when you send it there.</p>
 <p id="about"></p>
@@ -37,7 +37,7 @@ const show = t => { const h = t.trim() ? H.heard(t) : null; command = h?.command
 $('#said').oninput = () => show($('#said').value);
 // applying is PULSE's: the command copied, and PULSE opened to paste it and send
 $('#apply').onclick = async () => { try { await navigator.clipboard.writeText(command); $('#state').textContent = 'Copied. Paste it into PULSE and send it.' } catch (e) { $('#state').textContent = 'Copy it by hand: ' + command }
-  window.open('../../apps/app.html?name=pulse', '_blank') };
+  window.open('../apps/app.html?name=pulse', '_blank') };
 if (!R) { $('#mic').disabled = true; $('#state').textContent = 'This browser has no speech recognition: type what you would say.' }
 else { let rec = null;
   $('#mic').onclick = () => { if (rec) { rec.stop(); return }

@@ -1164,7 +1164,7 @@ unchanged, and nothing reaches anyone else except through Save.
 ## 87. The lab reorders the queue: queries and undo before our SQLite build (06DEC2026)
 
 **Decided (the assistant's, from six experiments the owner asked for; the owner may overturn any of it).** The lab
-(`2/experiments/lab/`, one page and one script each, on today's engines unchanged, made-up data) measured three of the
+(`2/lab/`, one page and one script each, on today's engines unchanged, made-up data) measured three of the
 queue's items and three of Sprout's ideas, each to a verdict. Queries instead of loading (keep, sooner): at 10,000 RFIs
 reading the kind into cells takes 122 ms in Chromium, an index a question answers in 1 to 7 ms, the same answers.
 Undo and as-of from the change log (keep, sooner): a few queries over `changes` and its index as they are. Both need
@@ -1274,6 +1274,58 @@ look); cached in the editor's state per page (still a turn per tap and per lette
 (a type system for three sentences).
 
 **Why.** Looking stays instant and only changing goes through the page; one completion, not two.
+
+## 93. 2.0's front page in five parts; the lab in one folder; where 2.0 stands against 1.0 in one file; the docs indexed (06DEC2026)
+
+**Decided (the owner asked; the layout is the assistant's).** `2/index.html` is a front page in five parts (use it,
+build with it, how it works, what's happening, the lab), one line a link. The measuring pages and the lab's
+experiments live in `2/lab/` (`perf.html`, `wasm-bench.js`, `wasm-probe.js` and the six experiments that were in
+`2/experiments/lab/`); `2/perf.html` stays as a page that sends on to `2/lab/perf.html`. The split of features between
+1.0 and 2.0 is one file, `2/progress.json` (a row a feature: its 1.0 place, its 2.0 place, a status in plain words),
+drawn on the front page as a table (cards on a phone); each round updates the rows it touched, and the site suite
+opens every link in it. `docs/README.md` indexes the docs with their status; each round's entry is its own file in
+`docs/rounds/`, with one line in ROUNDS.md's index.
+
+**Alternatives.** The progress written into the page's HTML (a second place to keep true); worked out from the code (no
+honest way to read "at 1.0's level" from code); a Sprout page for it (more than a list needs). `schedule-parity.js`,
+`perf-real.js` and `2/experiments/` stay where they are for now: `2/sprout/tests.js` reads them by path.
+
+## 94. The time machine: undo, as of a date and what changed since, for every app, from the change log (06DEC2026)
+
+**Decided (the assistant's, from the owner's queue item 4 and the lab's experiment 3).** The host draws a time bar under
+every 2.0 app (the view word `time-bar`; its events framed as the host's, never the app's): no app has code for it.
+**Undo** takes back the last change you made (the newest turn whose changes name you): a turn of its own, routed like
+any event, whose changes keep each record's version before that turn again; the log only grows, the undo's event holds
+the turn it undid, and an undo is undone the same way. It is refused, saying why, when a record changed again since.
+**As of a date**: the loop reads records as they were (each one's last version up to the log's place for that date, by
+the changes index), the app's today is that day, and nothing is kept meanwhile (a save says why and what to do).
+The log's own number orders it, never the clock: a date's place is just before the first change logged after it.
+**What changed since** you last looked (the log's end when the app last opened in this browser) or since a date: the
+records of the app's kinds in the project in view, a sentence each (ring 3's `change-said`). **The demonstration's
+past**: CORE's seed logs each record's earlier versions, dated in the demonstration's own calendar (`workspace/demo.js`
+`past`), so looking back shows something; the last version of each is the record as seeded.
+
+**Alternatives.** Per-app Undo buttons and as-of code (fifty copies); undo by deleting the change (the log is only
+added to); as of by the device's clock (a clock set back would reorder the past); a separate history table (the log
+already is one); clocking people's changes in the demonstration's calendar (CORE's writes keep the real time).
+
+**Why.** One place gives every app the receipt and Undo the RFI parity list asked for, and a past to look at, for a few
+queries over the log and two partial indexes (by turn, by who).
+## 95. The home page's 1.0 and 2.0 section is written at publish from the files that keep it true (06DEC2026)
+
+**Decided (the owner asked for the section; the build is the assistant's).** `tools/home/build.mjs` writes the section
+between `<!--two ...-->` and `<!--/two-->` in `index.html` from `2/progress.json` (each row now has an `area`: field
+and records, schedule and FMC, model, money, the platform), `docs/SPROUT-BETA.md` (ticked of total, by part),
+`2/log.html` (the newest day's first three lines, each its first sentence, and its first three phone screenshots that
+aren't of the home page), `2/measured.json` (a few numbers as measured, with where, when and the source) and the
+glossary in `workspace/apps.js` (acronyms with their full term on hover). The publish runs it before the other
+generated files (`tools/publish/vp.sh`); the site suite runs it with `--check`. The old card that fetched
+`progress.json` at run time (and was hidden in the one-file download) is gone.
+
+**Alternatives.** Fetching at run time (nothing to rebuild, but empty offline and a flash while it loads); copying the
+numbers by hand (stale by the next round); measuring live on the home page (slow for every visitor, and a cloud
+machine's numbers aren't a phone's). The measured numbers are the one hand-kept part: each row cites where it came from,
+and a round that measures again replaces its row.
 
 ## Next candidates (01DEC2026)
 

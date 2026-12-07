@@ -34,7 +34,7 @@ rings 2 and 3; ring 4 comes only when a page names it.
 
 ## How it is built (05DEC2026, the structure)
 - One loader, `2/sprout/rings.js`: `library(engine, read, specialty)` gives the scope with rings 1 to 3 (both engines,
-  the worker, `2/perf.html`, the tests and the experiments use it). Rings 2 and 3 load at start, not on first use: on
+  the worker, `2/lab/perf.html`, the tests and the experiments use it). Rings 2 and 3 load at start, not on first use: on
   first use would need both engines to load a file when a name is missing. Ring 4 for now is a JavaScript-side option:
   the names of the specialty files, each run inside ring 3's cell.
 - The ring check runs before anything loads: a file may not name a word (a top-level name, or one it adds to a kind)

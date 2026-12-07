@@ -310,8 +310,8 @@ const W = await import('../host/worker.js'); await W.prepare(async u => readFile
 extra.push(['every shipped page reads in the editor, with no mistakes', () => ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]
   .map(f => { const r = C.toJS(W.check(read(f))); return r.loads && r.ok ? '' : `${f}: ${r.errors[0]?.line}: ${r.errors[0]?.message}` }).filter(Boolean).join(' | ') || 'all read', 'all read']);
 // CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
-const { seedRows } = await import('../../workspace/demo.js');
-E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true });
+const { seedRows, past } = await import('../../workspace/demo.js');
+{ const rows = seedRows(null); E.write(W.store(), { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }) }
 { const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
   extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
 { const d = W.store(), kept = E.write(d, { put: [['notes-test', 'n-1', '{}', 0]] }), st = d.selectValues("select state from events where kind = 'changed' and data->>'kind' = 'notes-test'").join(); let refused = '';
@@ -353,6 +353,47 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 { const src = read('../editor/pages/counter.sp').replace('"take", (', '"half", halved state\n    "take", (').replace('tests :', 'tests :\n  halved [count : 4] = [count : 2]'); let got;
   try { got = await W.opened('counter', src, '2027-04-19') } catch (e) { got = 'threw: ' + e.message }
   extra.push(['a page with a cell not written yet (halved) still runs as an app, from its start', () => got, '[count : 0]']) }
+// The time machine (decision 94), for every app at once: as of a date is the log replayed to then; undo is a reverse change
+// (and undo of undo the change again); the log is never edited, only added to; looking back keeps nothing
+{ const d = W.store(), L = W.looper(), day = s => { const [y, m, n] = s.split('-').map(Number); return new Date(y, m - 1, n + 1).getTime() - 1 };
+  const replay = (kind, until) => { const m = new Map(); for (const [id, x] of d.selectArrays('select id, data from changes where kind = ? and n <= ? order by n', [kind, L.place(until)])) x === null ? m.delete(id) : m.set(id, JSON.parse(x)); return m };
+  const asOf = (kind, date) => { L.cut = L.place(day(date)); try { return new Map(C.toJS(L.words.records.host(kind)).map(r => [r.id, r])) } finally { L.cut = null } };
+  const same = (kind, date) => { const a = asOf(kind, date), b = replay(kind, day(date)), keep = o => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null)));
+    return a.size === b.size && [...b].every(([id, x]) => a.has(id) && keep(a.get(id)) === keep(x)) ? `${a.size}` : `DIFFERENT: ${a.size} against ${b.size}` };
+  extra.push(['as of a date is the change log replayed to then (the demonstration\'s past: RFIs, punch items, activities on four days)', () =>
+    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 0 7 55 | 7 7 55 | 18 7 55']);
+  extra.push(['as of a date, a record is as it was: rfi-012 open on 31MAR2027, answered by Aiko Tanaka on 06APR2027, closed on 08APR2027; the gravel pad slipped on 08APR2027', () =>
+    [['2027-03-31', 'rfi-012', 'status'], ['2027-04-06', 'rfi-012', 'status'], ['2027-04-08', 'rfi-012', 'status'], ['2027-04-07', 'activity-pad', 'finish'], ['2027-04-08', 'activity-pad', 'finish']].map(([t, id, f]) => asOf(id.startsWith('rfi') ? 'rfis' : 'activities', t).get(id)[f]).join(), 'Open,Answered,Closed,2027-04-09,2027-04-13']);
+  const punch = read('../apps/punch.sp'), status = () => JSON.parse(d.selectValue("select data from records where kind = 'punch' and id = 'punch-05'")).status;
+  const log = () => d.selectValue("select count(*) || ' ' || sum(length(coalesce(data, '')) + n + at) from changes where n <= ?", [n0]);
+  let n0, before, got = [];
+  try { await W.opened('punch', punch, '2027-04-19'); n0 = d.selectValue('select max(n) from changes'); before = log();
+    got.push(status()); await W.sent({ on: 'set', id: 'punch-05', part: 'status', is: 'Done' }); got.push(status());
+    const turn = d.selectValue("select turn from changes where id = 'punch-05' order by n desc limit 1");
+    await W.sent({ host: 'time', event: { on: 'undo' } }); got.push(status(), d.selectValue("select e.data->>'turn' from turns t join events e on e.id = t.event where t.page = 'undo' order by t.id desc limit 1") === turn);
+    await W.sent({ host: 'time', event: { on: 'undo' } }); got.push(status(), d.selectValue('select max(n) from changes') - n0, log() === before) }
+  catch (e) { got.push('threw: ' + e.message) }
+  extra.push(['undo is a reverse change, through the loop: punch-05 Done, undone (the undo\'s event names the turn it undid), and the undo undone; three changes added, none before them edited', () => got.join(), 'Open,Done,Open,true,Done,3,true']);
+  let back = [];
+  try { const s = await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } }); back.push(s.today === '2027-03-01');
+    const said = []; const was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
+    try { await W.sent({ on: 'set', id: 'punch-05', part: 'status', is: 'Closed' }) } finally { globalThis.postMessage = was }
+    back.push(status(), said.flatMap(m => m.notes || []).some(n => /you're looking back at 01MAR2027, so punch-05 wasn't saved: what was is only read\. Tap Now/.test(n)));
+    await W.sent({ host: 'time', event: { on: 'now' } }); back.push(L.cut) }
+  catch (e) { back.push('threw: ' + e.message) }
+  extra.push(['looking back keeps nothing: the app\'s today is that day, a save says why it wasn\'t kept and what to do; Now comes back', () => back.join(), 'true,Done,true,']);
+  // every app at once, with no code of its own: each opens as of 01MAR2027 (its today that day, its records as they were) and draws
+  for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3); let r;
+    try { await W.opened(name, read(f), '2027-04-19'); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
+      try { r = JSON.stringify(await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } })).includes('"2027-03-01"') + ',' + JSON.stringify(said.at(-1)?.view ?? {}).includes('As of 01MAR2027 — looking back') } finally { globalThis.postMessage = was }
+      await W.sent({ host: 'time', event: { on: 'now' } }) } catch (e) { r = 'threw: ' + e.message }
+    extra.push([`the app ${name} as of 01MAR2027: its today that day, and the time bar says so`, () => r, 'true,true']) }
+  // what changed since, as sentences, for the RFI app's kinds and the project in view
+  let since = '';
+  try { await W.opened('rfi', read('../apps/rfi.sp'), '2027-04-19'); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
+    try { await W.sent({ host: 'time', event: { on: 'open' } }); await W.sent({ host: 'time', event: { on: 'since', text: '2027-04-01' } }) } finally { globalThis.postMessage = was }
+    const all = JSON.stringify(said.at(-1).view); since = ['rfi-001 answered by Rui Costa', 'rfi-012 closed by Marc Tremblay', 'rfi-004 added by Priya Raman', 'rfi-007'].map(s => all.includes(s)).join() } catch (e) { since = 'threw: ' + e.message }
+  extra.push(['what changed since 01APR2027, in sentences (change-said), the project in view only (rfi-007 is another project\'s)', () => since, 'true,true,true,false']) }
 // the host's words for the pages, on the referee (the worker runs compiled code): check gives the worker's check, as values
 const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
 const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }), 'check-typed': S.word('check-typed', (l, m) => { const r = S.fromJS(C.toJS(W.check(m, true))); S.define(r, 'page', S.fields({})); return r }),

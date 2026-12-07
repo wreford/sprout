@@ -1,8 +1,8 @@
 // The lab's shared pieces: the same in Node and in a browser. Each experiment (1-queries.js …) exports title, about
-// and run(say), and runs from its page (a button) or from Node: node --expose-gc 2/experiments/lab/1-queries.js
+// and run(say), and runs from its page (a button) or from Node: node --expose-gc 2/lab/1-queries.js
 // Made-up data only: the demonstration project, and RFIs made here from a fixed seed.
 export const node = typeof process !== 'undefined' && !!process.versions?.node;
-export const root = new URL('../../../', import.meta.url);   // the site's root
+export const root = new URL('../../', import.meta.url);   // the site's root
 const fs = node ? await import('node:fs') : null;
 if (node) { const f0 = globalThis.fetch;   // Node's fetch has no file: (SQLite's start fetches its .wasm)
   globalThis.fetch = async (u, o) => String(u).startsWith('file:') ? new Response(fs.readFileSync(new URL(String(u))), { headers: { 'content-type': String(u).endsWith('.wasm') ? 'application/wasm' : 'text/plain' } }) : f0(u, o) }
@@ -23,27 +23,27 @@ export const where = () => node ? `Node ${process.versions.node}, the cloud mach
 export function seeded(s) { return () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 // Sprout 2.0: the compiler and the three rings, read-only
 export async function sprout() {
-  const C = await import('../../sprout/compile.js'), { library, files } = await import('../../sprout/rings.js'), texts = {};
+  const C = await import('../sprout/compile.js'), { library, files } = await import('../sprout/rings.js'), texts = {};
   for (const f of files()) texts[f] = await text('2/sprout/' + f);
   return { C, up: library(C, f => texts[f]).up };
 }
 // SQLite's official build, or ours (engine/sqlite-taskiap.js: the store's candidate, its C functions on every connection)
 export async function sqlite(ours = false) {
   const warn = console.warn; console.warn = () => {};   // in Node, SQLite says at length that there's no OPFS
-  try { return ours ? await (await import('../../../engine/sqlite-taskiap.js')).default(node ? await bytes('engine/vendor/sqlite/sqlite3-taskiap.wasm') : undefined)
-    : await (await import('../../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {} }) } finally { console.warn = warn }
+  try { return ours ? await (await import('../../engine/sqlite-taskiap.js')).default(node ? await bytes('engine/vendor/sqlite/sqlite3-taskiap.wasm') : undefined)
+    : await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {} }) } finally { console.warn = warn }
 }
 // 1.0's store in memory, made by the engine's own store-worker.js (its schema, triggers, search index and writes), with
 // the demonstration written in once. Never the visitor's own store: no OPFS, no IndexedDB copy is read or saved.
 export async function store(ours = false) {
-  const E = await import('../../../engine/store-worker.js'), { seedRows } = await import('../../../workspace/demo.js'), S = await sqlite(ours);
+  const E = await import('../../engine/store-worker.js'), { seedRows } = await import('../../workspace/demo.js'), S = await sqlite(ours);
   const db = new S.oo1.DB(':memory:'); E.ready(db);
   E.write(db, { put: seedRows(null).map(([k, id, d, pos]) => [k, id, JSON.stringify(d), pos]), seed: true });
   return { S, db, E };
 }
 // 2.0's reading of a record (2/host/loop.js's fromRecord) and the fields CORE lists for each kind
 export async function reader() {
-  const { fromRecord } = await import('../../host/loop.js'), { APPS } = await import('../../../workspace/apps.js');
+  const { fromRecord } = await import('../host/loop.js'), { APPS } = await import('../../workspace/apps.js');
   const FIELDS = Object.fromEntries(APPS.filter(a => a.data && a.fields).map(a => [a.data, ['id', ...a.fields.map(f => f.k)]]));
   return { fromRecord, FIELDS };
 }

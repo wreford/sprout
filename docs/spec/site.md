@@ -40,19 +40,24 @@ root, but no site page sets it, so CORE's own theme choice does not carry over t
 ### 2.1 Home page (`/index.html`)
 
 - **What a visitor can do**
-  - Read the pitch: "A project's records, its model and its schedule, linked"; open CORE, or walk through a model in Xtrůd.
-  - Read the note: a demonstration on fictional projects; links to Download and the manual.
-  - Pick one of six cards: PULSE, CORE, Xtrůd, TaskIAP Interactive Planning (`/parametricIDE/plan.html#demo`), the lab
+  - Read the pitch: "A project's records, its model and its schedule, linked"; open CORE, or jump to where 2.0 stands.
+  - Read the note: a demonstration on fictional projects (Download and the manual are in the footer).
+  - Read 1.0 and 2.0 (06DEC2026): the split in a sentence and four figures, every feature by area with its 1.0 and 2.0
+    status and links, what 2.0 is, the Sprout beta checklist, the newest 2.0 log lines and screenshots, a few measured
+    numbers with their sources, and links to 2.0's front page, architecture, log and lab.
+  - Pick one of six apps (a list, one link each): PULSE, CORE, Xtrůd, TaskIAP Interactive Planning (`/parametricIDE/plan.html#demo`), the lab
     (`/workspace/#/lab`, "Fifty experiments"), Bootcamp (`/pmp-field-drill/`).
   - Open the pinned post (a Pinned heading above the latest list).
   - Open one of the three latest posts, or All posts.
-- **Content and data**: hand-written HTML. The pinned block sits between `<!--pinned-->` comments, the latest list between
+- **Content and data**: hand-written HTML, except the 1.0 and 2.0 section, written between `<!--two ...-->` and
+  `<!--/two-->` by `tools/home/build.mjs` at publish (decision 94). The pinned block sits between `<!--pinned-->` comments, the latest list between
   `<!--latest-->` and `<!--/latest-->` (both edited by hand or by an agent when a post is added). Share image
   `/notes/img/_site.png` (1200 × 630). RSS discovery link to `/feed.xml`. Icons from `/icons/`.
 - **Rules**: copyright line and "Practice and opinion, not professional, legal or safety advice. Everything here is an
   experiment." in the footer. Dates DDMMMYYYY. Focus rings visible (`:focus-visible`), 48 px buttons.
-- **Tests**: only indirectly. The single-file test opens the file's first page (the home page) and checks its title has
-  TaskIAP and it links to the workspace. The live home page is never loaded by the suite.
+- **Tests**: the single-file test opens the file's first page (the home page) and checks its title has TaskIAP and it
+  links to the workspace. On a phone, the suite checks the 1.0 and 2.0 section: current with its files, five areas, every
+  feature, the beta count, log lines, screenshots and numbers, above the apps, nothing green, no sideways scroll.
 - **Black hat**
   - The lab count (fifty) is typed into the page; the test holds the lab at exactly 50, so they agree today, by hand.
   - The home footer has Manual, Source code and the perf icon; no other page's footer does. Three footer variants overall.

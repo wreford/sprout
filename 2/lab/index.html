@@ -4,17 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The 2.0 lab</title>
-<meta name="description" content="Six small experiments for TaskIAP 2.0 and Sprout 2.0, each measured and ending in a verdict: keep, change or drop.">
+<meta name="description" content="The TaskIAP 2.0 lab: real work measured, and small experiments for TaskIAP 2.0 and Sprout 2.0, each measured and ending in a verdict: keep, change or drop.">
 <link rel="icon" href="/icons/home-180.png">
-<link rel="stylesheet" href="../../host/tab.css">
+<link rel="stylesheet" href="../host/tab.css">
 <style>.page h2 { margin-top: 28px; } .page li { margin: 4px 0; } .verdict { border-left: 3px solid var(--accent); padding-left: 10px; }</style>
 </head>
 <body>
 <div class="page">
-<div class="top"><a href="../../">TaskIAP 2.0</a></div>
+<div class="top"><a href="../">TaskIAP 2.0</a></div>
 <h1>The 2.0 lab</h1>
 <p class="experiment">Experiments with made-up data; a demonstration only. Measured 06DEC2026 in Chromium on the cloud machine, not a phone, and in Node where it says so. Each page runs again on the device that opens it.</p>
 <p>Six small experiments for the queue in docs/ROUNDS.md and the ideas in docs/SPROUT-IDEAS.md, each on today's engines, unchanged, and each ending in a verdict.</p>
+
+<h2>Measuring</h2>
+<ul>
+<li><a href="perf.html">Real work, measured</a>: a notebook keystroke, a punch list tap, a procedure, a stair, a critical path and start-up, in 2.0, in 1.0 and in plain JavaScript, timed on this device; the compiler's strategies side by side; what this browser's WebAssembly can do.</li>
+<li><a href="/source/#2/experiments/REPORT.md">Twenty experiments in Sprout 2.0</a>: real TaskIAP work as Sprout programs, compiled and through the referee (<code>node 2/experiments/run.js</code>).</li>
+</ul>
 
 <h2>1. <a href="1-queries.html">Queries instead of loading</a> (the queue's 4, now 3)</h2>
 <p>1.0's store in memory with the demonstration, then made-up RFIs to 10,000 and 100,000. Three questions (one project's late RFIs, its RFIs by status, the days of schedule impact by project) asked today's way, every RFI read into Sprout cells and then keep, count-by and sum-by, and as SQL with an index for each question on the JSON's project and status, due or days. The answers were the same every time.</p>

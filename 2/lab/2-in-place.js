@@ -40,7 +40,7 @@ export async function run(say) {
   const twenty = async f => { const [t, v] = await median(() => { let v; for (let i = 0; i < 20; i++) v = f(); return v }, 9); return [t / 20, v] };
   const [tD, cD] = await twenty(() => { const dv = new DataView(mem.buffer), u8 = new Uint8Array(mem.buffer); let c = 0;
     for (let i = 0, p = at; i < n; i++, p += 40) { const d = dv.getInt32(p + 16, true); if (d >= 0 && d < today && !(MASK >> u8[p + 6] & 1)) c++ } return c });
-  const k = (await WebAssembly.instantiate(await bytes('2/experiments/lab/late.wasm'), { env: { memory: mem } })).instance.exports;
+  const k = (await WebAssembly.instantiate(await bytes('2/lab/late.wasm'), { env: { memory: mem } })).instance.exports;
   const [tK, cK] = await twenty(() => k.count_late(at, n, today, MASK));
   const same = cS === cO && cO === cD && cD === cK;
   say('Late, in Sprout over the cells', `${ms(tS)} (${K(cS)} late)`);

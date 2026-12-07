@@ -2888,6 +2888,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const notice = () => ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth, late: document.querySelectorAll(".box .v-chip.late").length }));
       const idsOf = re => ap.evaluate(re => [...document.querySelectorAll(".box")].map(b => (b.innerText.match(new RegExp(re)) || [])[0]).filter(Boolean).join(" "), re);
       const pickProject = async id => { const n = await aviews(); await ap.selectOption("select[aria-label=Project]", id); await aafter(n); };
+      // the 2.0 front page: its sections, and the split of features between 1.0 and 2.0 (2/progress.json), every link in the table working
+      { await ap.goto(BASE + "../2/"); await ap.waitForSelector("#features[data-done]", { timeout: 20000 });
+        const fp = await ap.evaluate(() => ({ heads: [...document.querySelectorAll(".sections h2")].map(h => h.textContent).join(" · "), counts: document.querySelector("#counts").textContent, rows: document.querySelectorAll("#features tbody tr").length,
+          wide: document.documentElement.scrollWidth <= innerWidth, notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText),
+          links: [...new Set([...document.querySelectorAll("#features a")].map(a => a.href))] }));
+        const apps1 = new Set([...fs.readFileSync(path.join(__dirname, "../workspace/apps.js"), "utf8").matchAll(/\{ id: "([^"]+)"/g)].map(m => m[1])), broken = [];
+        for (const u of fp.links) { const url = new URL(u), r = await ap.request.get(url.origin + url.pathname); if (!r.ok()) broken.push(u + " " + r.status());
+          const app1 = url.pathname === "/workspace/" && url.hash.match(/^#\/([\w-]+)$/), app2 = url.pathname.endsWith("/2/apps/app.html") && url.searchParams.get("name");
+          if (app1 && !apps1.has(app1[1])) broken.push(u + " (no such 1.0 app)"); if (app2 && !fs.existsSync(path.join(__dirname, "../2/apps/" + app2 + ".sp"))) broken.push(u + " (no such 2.0 app)"); }
+        ok(fp.heads === "Use it · Build with it · How it works · What's happening · The lab" && /^\S+ of 1\.0's \d+ features started in 2\.0, \S+ at 1\.0's level/.test(fp.counts) && fp.rows > 60 && fp.links.length > 20 && !broken.length && fp.wide && fp.notice,
+          `2.0's front page: five sections, the 1.0-to-2.0 table (${fp.rows} rows, ${fp.links.length} links, all working${broken.length ? "; broken: " + broken.join(", ") : ""}): ${fp.counts}`); }
+      { await ap.goto(BASE + "../"); await ap.waitForSelector("#two .areas details", { timeout: 20000 });   // and the site's home page: the 1.0 and 2.0 section, written into the page by tools/home/build.mjs (no fetch, so the one-file download has it too)
+        const want = JSON.parse(fs.readFileSync(path.join(__dirname, "../2/progress.json"), "utf8")).rows, check = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "../tools/home/build.mjs"), "--check"], { encoding: "utf8" });
+        const hp = await ap.evaluate(() => ({ split: document.querySelector("#two .split").textContent, areas: document.querySelectorAll("#two .areas details").length, rows: document.querySelectorAll("#two .areas tbody tr").length,
+          beta: document.querySelector("#two .beta").textContent, log: document.querySelectorAll("#two .log li").length, shots: document.querySelectorAll("#two .shots img").length, nums: document.querySelectorAll("#two .nums > div").length,
+          links: [...document.querySelectorAll("#two .more a")].map(a => a.getAttribute("href")).join(" "), before: !!(document.querySelector("#two").compareDocumentPosition(document.querySelector(".apps")) & 4),
+          apps: document.querySelectorAll(".apps a.app").length, wide: document.documentElement.scrollWidth <= innerWidth, pinned: !!document.querySelector(".latest.pinned + .latest"),
+          green: [...document.querySelectorAll("#two *")].some(e => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return g > r + 60 && g > b + 60; }) }));
+        ok(check.status === 0 && /^1\.0 is the live site.+Of 1\.0's \d+ features, \d+ are started in 2\.0/.test(hp.split) && hp.areas === 5 && hp.rows === want.length && /\d+ of \d+ ticked/.test(hp.beta) && hp.log >= 1 && hp.shots >= 1 && hp.nums >= 3
+          && hp.links === "/2/ /2/architecture.html /2/log.html /2/lab/ /2/#progress" && hp.before && hp.apps === 6 && hp.wide && hp.pinned && !hp.green,
+          `the home page's 1.0 and 2.0 section, above the apps and current with its files (${check.stdout.trim()}): ${hp.areas} areas, ${hp.rows} features, ${hp.beta.split(".")[0]}, ${hp.log} log lines, ${hp.shots} screenshots, ${hp.nums} numbers; nothing green; no sideways scroll on a phone`); }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('Apps')"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector("select[aria-label=Project]").value, today: /today 19APR2027/.test(document.body.innerText) }));
@@ -3079,6 +3100,34 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const s = await sheetTest(dp, false); await dctx.close();
         ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 RFIs/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.to && s.landed === s.to,
           `2.0 apps: the RFIs as a grid on a desktop: a cell edited in place, three rows pasted (${s.plan.split("\n")[0]}), and as a board ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
+      // the time machine (decision 94), under every app with no code of the app's: a change's receipt and Undo (a reverse
+      // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
+      { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");
+        const settle = re => ap.waitForFunction(re => new RegExp(re).test(document.body.innerText) && document.body.dataset.idle === "1", re, { timeout: 15000 });
+        const day = async (nth, d) => { const n = await aviews(); await ap.evaluate(([k, d]) => { const i = document.querySelectorAll(".timebar input[type=date]")[k]; i.value = d; i.dispatchEvent(new Event("change")); }, [nth, d]); await aafter(n); };
+        await ap.reload(); await settle("punch-06");
+        const id = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => [...b.querySelectorAll("button")].some(x => x.textContent === "Done"))?.innerText.match(/punch-\d+/)[0]);   // an open item
+        n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
+        const receipt = await tb(), done = await item(id);
+        n = await aviews(); await ap.click(".timebar button:text-is('Undo')"); await aafter(n); await settle("Undone at");
+        await ap.waitForFunction(id => /Open/.test([...document.querySelectorAll(".box")].find(b => b.innerText.includes(id))?.innerText || "") && document.body.dataset.idle === "1", id, { timeout: 15000 });
+        const undone = await tb(), reopened = await item(id);
+        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
+        await day(0, "2027-03-01"); await settle("looking back");
+        const past = { band: await ap.innerText(".timebar .v-row"), today: /today 01MAR2027/.test(await ap.innerText("#app")), added: /punch-08/.test(await ap.innerText("#app")),
+          reach: await ap.evaluate(() => { const r = document.querySelector(".timebar").getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top > innerHeight / 3; }), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth) };
+        n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
+        const refused = await ap.innerText("#notes");
+        n = await aviews(); await ap.click(".timebar button:text-is('Now')"); await aafter(n); await settle("today 19APR2027");
+        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n); n = await aviews(); await ap.click(".timebar button:text-is('a date')"); await aafter(n);
+        await day(1, "2027-04-01"); const since = (await tb()).split("Changed since")[1] || "";
+        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
+        ok(new RegExp(`Saved at \\d\\d:\\d\\d: ${id} done`).test(receipt) && /Done/.test(done) && new RegExp(`Undone at \\d\\d:\\d\\d: ${id} open`).test(undone) && /Open/.test(reopened),
+          `2.0 apps, the time machine: after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
+        ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && !/looking back/.test(await tb()),
+          `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back`);
+        ok(/I last looked/.test(since) && /punch-08 added/.test(since) && !/no change/.test(since),
+          `2.0 apps, the time machine: what changed since 01APR2027 in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Submittals')");
       await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -3247,8 +3296,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(rfirst.notice && rfirst.wide && /Worked out from/.test(rwhy) && /rfi-0\d\d/.test(rwhy) && /^As of 19APR2027, Approved changes: \$[\d,.]+;/m.test(rcard) && /issued, frozen/.test(rissued.text) && /the stair waits for its revised design/.test(rissued.text) && /As of 19APR2027, Approved changes/.test(rissued.text) && rissued.boxes === 0 && rlive && rissued.fig === r0,
           `2.0 apps: the monthly report opens from the list on a phone with the notice, no sideways scroll; a figure opens what it was worked out from (${rwhy.split("\n").filter(Boolean)[2]}); the narrative written and the assistant's cost paragraph applied, issued, kept frozen after a reload (${rissued.fig}), while an RFI raised in the RFI app moves the live draft to ${r1}`); }
       await actx.close(); }
-    // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
-    const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
+    // real work, measured (2/lab/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
+    const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/lab/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
       return { checks: rows.filter(r => r.dataset.kind === "check").map(r => /passed/.test(tx(r))), times: rows.filter(r => r.dataset.kind === "time").map(r => r.cells[1].textContent),
         responses: rows.filter(r => /^[123]\. .*, 2\.0/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))),
