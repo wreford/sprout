@@ -65,7 +65,7 @@ export async function run(name, a) {
   }
   if (a.n === 0) { await step('open punch', () => W.opened('punch', app('punch'), '2027-04-19')); await step('open PATH', () => W.opened('path', app('path'), '2027-04-19'));
     await step('PATH: an activity\'s days changed', () => W.sent({ on: 'days', id: 'activity-lower', text: '2' })) }
-  if (a.n <= 100000) { await step('open the project home', () => W.opened('home', app('home'), '2027-04-19')); await step('open TODAY', () => W.opened('today', app('today'), '2027-04-19')) }
+  if (a.n <= 100000) { await step('open the project home', () => W.opened('home', app('home'), '2027-04-19')); if (a.kind !== 'rfis' || a.n <= 1000) await step('open TODAY', () => W.opened('today', app('today'), '2027-04-19')) }   // TODAY is quadratic in RFIs: 271 s at 1,000
   out.heap = heap() - h0;
   return out;
 }

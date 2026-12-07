@@ -34,19 +34,19 @@ export async function world(pages = {}, extra = {}) {
 }
 export async function run(name, a) {
   if (name.startsWith('a long run')) {   // a turn's run paused at every chance (a budget of 0 ms), against the same run unpaused
-    const src = 'go : [m | xs : 2000 times [i | i * 3], ys : xs each [x | x mod 7], zs : ys keep [x | x > 2], t : zs fold [0, [a b | a + b]], n : 0, k : 300 times [i | n := n + i], [t, n, k count]]';
+    const src = 'go : [m | xs : 2000 times [i | i * 3], ys : xs each [x | x mod 7], zs : ys keep [x | x > 2], t : zs fold [0, [a b | a + b]], k : 300 times [i | i * i] fold [0, [a b | a + b]], [t, k]]';
     const a1 = await world({ go: [src, 'go'] }), a2 = await world({ go: [src, 'go'] }); let pauses = 0;
     a1.loop.push('go', {}); const [whole] = timed(() => a1.run()); a2.loop.push('go', {}); const [paused] = timed(() => a2.run(0, () => pauses++));
     // the referee paused before every step, a long program: the same answer?
     const { S, up } = await both(), prog = 'f : [n | if (n < 2) [n, (f (n - 1)) + (f (n - 2))]]\n[f 16, 400 times [i | i * i] fold [0, [a b | a + b]]]';
     const [alone, v1] = timed(() => S.show(S.exec(S.load(prog), up.S).last, 1)); let steps = 0; S.hooks.pause = () => true;
     let v2; const [stepped] = timed(() => { const [, g] = S.start(S.load(prog), up.S); let r; while (!(r = g.next()).done) steps++; v2 = S.show(r.value, 1) }); S.hooks.pause = null;
-    return { same: a1.results.join() === a2.results.join(), result: a1.results.join(), whole, paused, pauses, refereeSame: v1 === v2, refereeSteps: steps, refereeAlone: alone, refereeStepped: stepped };
+    return { same: a1.results.join() === a2.results.join(), result: a1.results.join() || a1.fails.join(), whole, paused, pauses, refereeSame: v1 === v2, refereeSteps: steps, refereeAlone: alone, refereeStepped: stepped };
   }
   if (name.endsWith('events queued')) {   // n events pushed, then run: the time per turn as the queue drains, and the queue's own query
     const w = await world({ tick: ['go : [m | m n * 2]', 'go'] });
     const [push] = timed(() => w.db.transaction(() => { for (let i = 0; i < a.n; i++) w.loop.push('tick', { n: i }) }));
-    const [nextOne] = timed(() => w.loop.next()), plan = w.q("explain query plan select id, kind, data, depth from events where state = 'waiting' and due <= 1 and tries <= retries order by priority desc, due, id limit 1");
+    const [nextOne] = timed(() => w.loop.next()), plan = w.db.selectArrays("explain query plan select id, kind, data, depth from events where state = 'waiting' and due <= 1 and tries <= retries order by priority desc, due, id limit 1").map(r => r.at(-1)).join('; ');
     const marks = []; let k = 0; const t0 = performance.now();
     for (let ev; (ev = w.loop.next());) { const r = w.loop.begin(ev); while (!w.loop.step(r)); if (++k % Math.max(1, a.n / 10) === 0) marks.push(performance.now() - t0) }
     const all = performance.now() - t0;
@@ -55,7 +55,7 @@ export async function run(name, a) {
   if (name.endsWith('open waits')) {   // n runs each waiting for its own kind; then one event wakes one, and one wakes nothing
     const w = await world({ go: ['go : [m | got : wait [for : "approval-{m k}"], "rfis" save [id : "r{m k}", by : got who], got who]', 'go'] });
     const [open] = timed(() => { for (let i = 0; i < a.n; i++) { w.loop.push('go', { k: i }); w.run() } });
-    const waiting = +w.q("select count(*) from waits where state = 'waiting'"), plan = w.q("explain query plan select * from waits where state = 'waiting' and kind = 'x' order by id limit 1");
+    const waiting = +w.q("select count(*) from waits where state = 'waiting'"), plan = w.db.selectArrays("explain query plan select * from waits where state = 'waiting' and kind = 'x' order by id limit 1").map(r => r.at(-1)).join('; ');
     w.loop.push(`approval-${a.n - 1}`, { who: 'ann' }); const [wake] = timed(() => w.run());
     w.loop.push('nobody', {}); const [none] = timed(() => w.run());
     // a run woken: one at the front of the list of waits and one at the end

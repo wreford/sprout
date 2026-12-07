@@ -14,7 +14,7 @@ export async function inProcess(say) {
     browser = await chromium.launch({ args: ['--js-flags=--expose-gc'] });
     const page = await browser.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto(`http://localhost:${port}/2/lab/stress/index.html`); await page.click('#go');
-    await page.waitForFunction(() => document.body.dataset.done !== undefined || /Error/.test(document.body.textContent), null, { timeout: 900000, polling: 1000 });
+    await page.waitForFunction(() => document.body.dataset.done !== undefined, null, { timeout: 900000, polling: 1000 });
     const rows = await page.$$eval('#t tbody tr', trs => trs.map(tr => ({ bad: tr.className === 'bad', cells: [...tr.cells].map(td => td.textContent) })));
     const ua = await page.evaluate(() => navigator.userAgent);
     say(`  ${ua} (headless, software rendering, the cloud machine)`);
