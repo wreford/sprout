@@ -129,7 +129,9 @@ function heldEffects(d) {
       if (held && !def) { const w = sent(words(ts)); if (w) fail(heldEffect(w, it), it) }
       chain(ts) } };
   const chain = ts => ts.forEach((t, i) => { if (t.chain) chain(t.chain); if (t.bang) chain([t.bang]); if (t.parts) t.parts.forEach((q, k) => k % 2 && chain(q));
-    if (t.c) walk(t.c, !t.run && !t.c.inputs.length && (ts[i - 1]?.w === '..' || (i === 0 && !t.c.method))) });   // made: written as a value, or the right side of .. (whose := are changes to the left's)
+    if (t.c) { const made = !t.run && !t.c.inputs.length && (ts[i - 1]?.w === '..' || (i === 0 && !t.c.method));   // made: written as a value, or the right side of .. (whose := are changes to the left's)
+      if (!made && !t.run && !t.c.inputs.length) for (const it of t.c.items) it.free = true;   // a message ([a, b] sent to a cell with |, if's and match's results): read by what it's sent to, so its steps may send effects
+      walk(t.c, made) } });
   walk(d, false);
 }
 function cell(p, open) {   // the steps up to the matching ] or )

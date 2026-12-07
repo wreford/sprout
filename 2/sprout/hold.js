@@ -57,7 +57,7 @@ export function memo(box, go, it) {   // box: a held step (or a lazy name as one
   if (m && (m.fx === H.TURN || fresh(m, box))) { if (F) { if (live(m)) add(F, 'held', box, m); if (m.fx >= 0) F.fx = true } return m.v }
   if (box.busy) fail(reads(it), it);
   const fr = { names: NONE, own: NONE, held: NONE, fx: false, b0: H.BIRTH, box }; H.FR = fr; box.busy = true; reworked.n++; let v;   // NONE until something is read
-  const C = H.CELL; if (box instanceof Hold) H.CELL = box.it;
+  const C = H.CELL; if (box instanceof Hold && !box.it.free) H.CELL = box.it;   // free: a step of a message (read.js)
   try { v = go ? go() : box.work() } finally { H.FR = F; box.busy = false; H.CELL = C }
   for (let i = 1; i < fr.own.length; i += 3) if (fr.own[i] instanceof Hold) fr.own[i + 1] = fr.own[i].memo;
   box.memo = { v, names: fr.names, own: fr.own.length ? fr.own : null, held: fr.held, fx: fr.fx ? H.TURN : -1 }; box.ok = H.VER;
