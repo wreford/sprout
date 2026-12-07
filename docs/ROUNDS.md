@@ -38,6 +38,30 @@ notebook for reports (prose with live cells that recalculate); Excel's grid (edi
 column, fill down, paste from a spreadsheet, numbers right-aligned, keyboard first, a formula is a Sprout cell);
 Outlook's triage, follow-up flags, calendar and email in and out for records (an RFI or a transmittal by email).
 
+### No UI smells (the checklist)
+The owner, 07DEC2026, after the guide "LLM UI Smells & How to Avoid Them" (its best parts, in our words). Before a
+screen ships, check each:
+- Motivated: every flourish shows a state, an order (what matters most) or the next action; otherwise it goes.
+- No eyebrows: no monospace or tracked capitals above a heading.
+- No leaks: the screen never explains how it's built or the brief it came from (a worker, the loop, a record kept,
+  found from its page, plain rules, a decision's number, a field's internal name, the server's state); say what it
+  means for the person.
+- Badges only for what's unusual: no chip for a normal or permanent state (0 late, today); nothing pulses unless
+  work is in flight.
+- No cards in cards: separate with space, rules and type.
+- No emoji or symbols in controls and headings.
+- Literal, humble copy: no slogans or jokes in warnings, no hint that repeats its button, no disabled button labelled
+  with an instruction.
+- One deliberate accent (blue: chosen, a link, the next action); red only for late or wrong; green only for a
+  satisfied constraint; no decorative gradients.
+The audit of 07DEC2026 (every 2.0 screen, phone and desktop) found 34: 10 leaks (the time bar's "Saved: seen-someone
+added" and the demonstration's records shown as your change, on every app; plain rules and no model connected in
+PULSE's name, its answers and the report; Saved as decision-N; a worker and SQLite in the editor's, the apps' and the
+front page's intros; "Worked out or kept as it is"), 16 badges for normal states (today on 11 screens, 0 late on 4,
+$0.00 rejected), 2 nested boxes (code inside a notebook card; the 1.0-to-2.0 table's cards), 2 tracked labels (day
+divider, avatar), 1 symbol in a control (✓ Seen it), 2 of copy (Here be dragons, in red; a vague "costs") and a
+second accent (purple for 2.0 only). All fixed in shared places: the view words today-label and counts, the time bar's query, tab.css.
+
 ## Paths in the editor
 The owner, 06DEC2026: no dots in Sprout (x y z, not x.y.z), so this is where syntax highlighting and editor hints come
 in: x y z is shown as one path. The assistant's reading for the next IDE round: where the compiler knows a run of
