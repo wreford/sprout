@@ -4,7 +4,7 @@
 // The evaluator is written as generators: before each step (one compound expression) it yields, so a host can pause a run
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null, effect: null };   // pause: may the run stop before this step?
-import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
+import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, byZero } from './read.js';
 import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, named, ended, usesAny, turn, made, reworked } from './hold.js';
 export { Fail, fail, load };
 
@@ -243,7 +243,7 @@ export const word = (name, fn, o = {}) => ({ host: fn, name, ...o });
 const num = (m, t, w) => typeof m === 'number' ? m : fail(`${w} takes a number, not ${brief(m)}`, t);
 const txt = (m, t, w) => typeof m === 'string' ? m : fail(`${w} takes a text, not ${brief(m)}`, t);
 const cellOf = (m, t, w) => isCell(m) && !m.fn ? m : fail(`${w} takes a cell, not ${brief(m)}`, t);
-const cmp = (w, ok, f) => word(w, (l, m, t) => f(l, ok(m, t, w)));
+const cmp = (w, ok, f) => word(w, (l, m, t) => f(l, ok(m, t, w), t));
 const eq = { '=': word('=', (l, m) => same(l, m)), '!=': word('!=', (l, m) => !same(l, m)) };
 const order = ok => Object.fromEntries([['<', (a, b) => a < b], ['>', (a, b) => a > b], ['<=', (a, b) => a <= b], ['>=', (a, b) => a >= b]].map(([w, f]) => [w, cmp(w, ok, f)]));
 export const fields = o => ({ f: new Map(Object.entries(o).map(([k, v]) => [k, { v }])) });
@@ -259,7 +259,7 @@ const joinCells = (l, m, t) => { const r = cellOf(m, t, '..'), n = count(l.f), k
 export const join = word('..', function (l, m, t) { cellOf(typeof l === 'string' ? {f: new Map()} : l, t, '..'); return typeof l === 'string' ? (m?.t ? (function* () { return l + show(yield force(m)) })() : l + show(m)) : m?.t ? joinHeld(l, m, t, this?.of) : joinCells(l, m, t) });   // a text: what's on the right shown after it
 join.host.held = true;   // takes its message held
 const kinds = {
-  number: { ...eq, ...order(num), ...Object.fromEntries([['+', (a, b) => a + b], ['-', (a, b) => a - b], ['*', (a, b) => a * b], ['/', (a, b) => a / b]].map(([w, f]) => [w, cmp(w, num, f)])),
+  number: { ...eq, ...order(num), ...Object.fromEntries([['+', (a, b) => a + b], ['-', (a, b) => a - b], ['*', (a, b) => a * b], ['/', (a, b, t) => b === 0 ? fail(byZero(show(a)), t) : a / b]].map(([w, f]) => [w, cmp(w, num, f)])),
     floor: word('floor', l => Math.floor(l), { now: true }), sqrt: word('sqrt', l => Math.sqrt(l), { now: true }) },
   text: { ...eq, ...order(txt), '..': join, count: word('count', l => l.length, { now: true }),
     split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },

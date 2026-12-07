@@ -158,6 +158,16 @@ const tests = [
   ['a method sent from inside a cell that takes a message can\'t change a name made outside it', 'rfi : [status : "open", close : [status := "closed"]]\nclose-it : [note | rfi close]\nclose-it "done"', 'stopped: line 2: close changes rfi, which is made outside this cell: a cell that takes a message never changes a name made outside it, so change rfi where it is made'],
   ['after = the next word is a field of the answer: the same error from both engines', '1 = 2 count', 'stopped: line 1: false has no field count'],
   ['… and after >= (a sum needs round brackets)', 'x : 1\nx >= 0.1 / 2', 'stopped: line 2: true has no field /'],
+  // dividing by zero is an error, never a silent Infinity or NaN (the owner, 07DEC2026; stress test K15's division part)
+  ['dividing by zero is an error that says what, where, the values and a fix', 'cost : 120\ndays : 0\ncost / days', 'stopped: line 3: 120 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
+  ['… zero by zero too', '[0 / 0]', 'stopped: line 1: 0 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
+  ['… minus zero is zero', 'x : 0 - 0\n1 / (x * -1)', 'stopped: line 2: 1 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
+  ['… inside a cell that takes a message, at the line of its step', 'rate : [cost days |\n  cost / days]\nrate [120, 0]', 'stopped: line 2: 120 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
+  ['… inside a library word\'s step, at the writer\'s line', '[1, 2] fold [0, [a b |\n  a + (b / 0)]]', 'stopped: line 2: 1 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
+  ['… and checked first, it gives the answer asked for', 'rate : [cost days | if (days = 0) [none, cost / days]]\n[rate [120, 4], rate [120, 0] = none]', '[30, true]'],
+  ['mod 0 is an error too, with its own message at the writer\'s line', 'n : 0\n17 mod n', 'stopped: line 2: 17 mod 0: dividing by zero has no answer. Check the divisor first: if (n = 0) [none, x mod n]'],
+  ['… from inside a cell', 'f : [n | 3 times [i | n mod (i - 1)]]\nf 5', 'stopped: line 1: 5 mod 0: dividing by zero has no answer. Check the divisor first: if (n = 0) [none, x mod n]'],
+  ['a percent never divides by zero; PERT\'s table of no width is empty', '[0 %, pert-table [2, 2, 2]]', '[0, []]'],
   ['… while a name that is there is still sent', 'f : [~x | x]\nn : 3\n[f n, true n]', 'stopped: line 3: true and false pick a field of the cell sent to them: send [this, that]'],
   ['if with one branch, false', 'if (0 > 1) ["big"]', 'stopped: line 1: false picks field 2, and this cell has 1: give it [when true, when false]'],
   // ---- reading text
@@ -691,7 +701,11 @@ extra.push(['the numbers strategy wasm gives the referee\'s results: 300 random 
   let same = 0, differ = '', errors = 0; const tally = [0, 0, 0];
   for (let t = 0; t < 300; t++) { const p = numProgram(rand), a = go(p), [b, k] = inWasm(() => goC(p)); k.forEach((x, j) => tally[j] += x);
     if (a === b) same++; else differ ||= `${p}\n    referee: ${a}\n    wasm:    ${b}`; if (/stopped/.test(a)) errors++ }
-  return differ || `${same} same, ${errors} of them errors; ${tally[0]} ran in WebAssembly, ${tally[1]} stopped there, ${tally[2]} declined` }, '300 same, 113 of them errors; 96 ran in WebAssembly, 51 stopped there, 70 declined']);
+  return differ || `${same} same, ${errors} of them errors; ${tally[0]} ran in WebAssembly, ${tally[1]} stopped there, ${tally[2]} declined` }, '300 same, 119 of them errors; 93 ran in WebAssembly, 54 stopped there, 70 declined']);
+extra.push(['the numbers strategy wasm: dividing by zero and mod 0 stop in WebAssembly, and JavaScript gives the referee\'s error at its line', () =>
+  ['go : [xs n |\n  t : xs fold [0, [a b | a + b]]\n  t / n\n]\ngo [[1, 2], 0]', 'go : [xs n |\n  xs each [x | x mod n]\n]\ngo [[1, 2], 0]'].map(p => { const a = go(p), [b, k] = inWasm(() => goC(p));
+    return a === b && k[1] === 1 ? a : `referee: ${a} · wasm: ${b} · ${k}` }).join(' | '),
+  'stopped: line 3: 3 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days] | stopped: line 2: 1 mod 0: dividing by zero has no answer. Check the divisor first: if (n = 0) [none, x mod n]']);
 const W5 = await import('../perf-real.js'), works = [
   ['the forward pass, 200 activities', W5.cpm2, 'acts', JSON.stringify(W5.activities(200)).replace(/"(\w+)":/g, '$1 : ').replace(/[{}]/g, m => m === '{' ? '[' : ']')],
   ['02\'s forward pass, inside a cell', read('../experiments/02-critical-path.sp').split('\n#forward')[0].replace('n : 2000', 'n : 200') + '\ngo : [ps | ef : activities fold [[], [acc a | acc .. [(max-of [a preds each [p | acc p], 0]) + (a dur)]]], ef fold [0, [m x | m max x]]]\ngo 1'],

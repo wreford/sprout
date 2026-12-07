@@ -18,9 +18,11 @@ export const outOfStack = e => { if (!(e instanceof RangeError)) return e; try {
 // (across: where a step of the writer's sends to the library), with the word's example when the message isn't the word's own.
 export function across(e, d, t) {
   if (!(e instanceof Fail) || !e.unit?.lib) return e;
-  const msg = `${d.word && !e.msg.startsWith(d.word + ' ') ? d.word + ': ' : ''}${e.msg}${!e.said && !e.late && d.example ? ` (as in ${d.example})` : ''}`;
+  const msg = `${d.word && !e.msg.startsWith(d.word + ' ') && e.msg.split(' ')[1] !== d.word ? d.word + ': ' : ''}${e.msg}${!e.said && !e.late && d.example ? ` (as in ${d.example})` : ''}`;
   return Object.assign(new Fail(`${where(t)}: ${msg}`), { line: t.line, unit: t.u, msg, said: e.said, late: e.late });   // late: stopped by the time limit
 }
+// dividing by zero is an error, never a silent Infinity or NaN (the owner, 07DEC2026); a: the number divided, shown
+export const byZero = a => `${a} / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]`;
 const apart = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: n + 1 }, (_, j) => j);   // edits between two names
   for (let i = 1; i <= m; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= n; j++) { const q = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q } } return d[n] };
 export function near(w, names) {   // the name w was most likely meant to be: one or two letters off (one for short names)

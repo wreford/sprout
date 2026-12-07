@@ -3,6 +3,8 @@
 // move each into tests.js once it passes. Run: node 2/lab/stress/known-failures.js [words in a name]  (prints each, and
 // how many still fail). Each runs in this process; the slow ones are timed against a budget, not waited on forever.
 // Fixed and moved into tests.js: K1 to K8, K18 and K19 (round 29: the depth rule, decision 96; a turn's time limit).
+// K15's division part (1 / 0 gave Infinity, 5 mod 0 NaN, silently) is an error now (the owner, 07DEC2026; round 30), in
+// tests.js; what is left of K15 is the canonical text of very large and very small numbers.
 import { both, runOn, said, timed } from './kit.js';
 const e = await both(), C = src => said(runOn(e, 'C', src)), S = src => said(runOn(e, 'S', src));
 const within = (budget, f) => { const [t] = timed(f); return t < budget ? 'in time' : `took ${Math.round(t)} ms (budget ${budget})` };

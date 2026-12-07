@@ -3,7 +3,7 @@
 // A run started by the loop can stop between its own steps (one level deep) and go on in a later turn: open() and
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position goes no deeper on JavaScript's stack, but counts toward the depth limit (decision 96).
-import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
+import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, byZero } from './read.js';
 import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, changed, wordsOf, early, settle, ended, named, DEAD, mutableOf, methodsIn, slotOf, stepWords, usesAny, readsAny, cellReadsAny, NOTHING, ABORT, turn, made, reworked } from './hold.js';
 export { turn, made, reworked };
 export { Fail, fail, load };
@@ -103,7 +103,7 @@ let epoch = 0;   // a kind made again anywhere: the kinds each scope found are l
 const setName = (names, k, f) => { if (typeof k === 'string' && k.startsWith('literal-')) epoch++; names.set(k, f) };
 
 // ---- the code: a step's chain as a JavaScript function (s: the scope, tail: is this send the run's last)
-const OPS = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
+const OPS = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b, t) => b === 0 ? fail(byZero(show(a)), t) : a / b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
 let code = new WeakMap();
 const single = c => !c.inputs.length && c.items.length === 1 && c.items[0].name === undefined && !c.items[0].change;   // ( one step ): worked out in place
 function compile(ts) {   // strictly left to right; a plain sum or comparison is worked out straight, when the word in scope is the core's
@@ -477,7 +477,7 @@ const R = {
   name(s, t) { const [f, o] = look(s, t); if (!f) { const m = missingIn(s, t.w); fail(m ?? unknown(t.w, inReach(s)), t, !!m) } if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); return 'v' in f ? f.v : read(f, o, t, s.depth) },
   head(s, t) { const [f, o] = look(s, t); if (!f) { const m = missingIn(s, t.w); fail(m ?? unknown(t.w, inReach(s)), t, !!m) } return 'v' in f ? f.v : f.h ?? read(f, o, t, s.depth) },   // a held input stays held as a receiver
   plain(v, w, s) { if (v?.t || (isCell(v) && v.f.has(w))) return false; const kc = kindCell(v, s), f = kc.f.get(w); return !!f && valOf(f) === CORE[kindOf(v)]?.[w] && CORE[kindOf(v)]?.[w] !== undefined },
-  op(w, a, b, t) { if (w === '=') return same(a, b); if (w === '!=') return !same(a, b); if (typeof b !== typeof a) fail(`${w} takes a ${typeof a === 'number' ? 'number' : 'text'}, not ${brief(b)}`, t); return OPS[w](a, b) },
+  op(w, a, b, t) { if (w === '=') return same(a, b); if (w === '!=') return !same(a, b); if (typeof b !== typeof a) fail(`${w} takes a ${typeof a === 'number' ? 'number' : 'text'}, not ${brief(b)}`, t); return OPS[w](a, b, t) },
 };
 
 // ---- the library's words for cells and numbers, faster underneath: each result made once, never grown by .. a field at a
@@ -563,7 +563,7 @@ export const word = (name, fn, o = {}) => ({ host: fn, name, ...o });
 const num = (m, t, w) => typeof m === 'number' ? m : fail(`${w} takes a number, not ${brief(m)}`, t);
 const txt = (m, t, w) => typeof m === 'string' ? m : fail(`${w} takes a text, not ${brief(m)}`, t);
 const cellOf = (m, t, w) => isCell(m) && !m.fn ? m : fail(`${w} takes a cell, not ${brief(m)}`, t);
-const cmp = (w, ok, f) => word(w, (l, m, t) => f(l, ok(m, t, w)));
+const cmp = (w, ok, f) => word(w, (l, m, t) => f(l, ok(m, t, w), t));
 const eq = { '=': word('=', (l, m) => same(l, m)), '!=': word('!=', (l, m) => !same(l, m)) };
 const order = ok => Object.fromEntries([['<', (a, b) => a < b], ['>', (a, b) => a > b], ['<=', (a, b) => a <= b], ['>=', (a, b) => a >= b]].map(([w, f]) => [w, cmp(w, ok, f)]));
 export const fields = o => { const f = new Fields(); for (const k in o) f.set(k, { v: o[k] }); return { f } };

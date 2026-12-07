@@ -13,7 +13,7 @@
 //            fold, each, count, last and ..; if (test) [a, b]; sqrt
 //   inputs   as values above, or a cell with | (inlined where it is sent its message, as one found outside)
 // Each word must be the one the library or the core gives (by its text, as compile.js's faster words check); a page's
-// own + or fold is done in JavaScript. A field asked for that isn't there, a number that isn't whole, times sent
+// own + or fold is done in JavaScript. A field asked for that isn't there, a division by zero, a number that isn't whole, times sent
 // something that isn't finite: the module stops (a trap) and the run is done again in JavaScript, which gives the error
 // with its line. Nothing in the subset has an effect, so running again is safe.
 import * as C from './compile.js';
@@ -32,7 +32,7 @@ const at8 = (p, i) => [...op.get(p), ...op.get(i), ...i32c(3), ...op.shl, ...op.
 const F = { '+': 0xa0, '-': 0xa1, '*': 0xa2, '/': 0xa3, '<': 0x63, '>': 0x64, '<=': 0x65, '>=': 0x66 };
 
 // ---- the library's and the core's words, as found where the run is: the subset takes only these
-const LIB = { max: '[n | if (number > n) [number, n]]', min: '[n | if (number < n) [number, n]]', mod: '[n | number - (n * (number / n floor))]', times: '[f | spread [1, number, [i | v : f i, [v]]]]',
+const LIB = { max: '[n | if (number > n) [number, n]]', min: '[n | if (number < n) [number, n]]', mod: '[n | if (n = 0) [fail "{number} mod 0: dividing by zero has no answer. Check the divisor first: if (n = 0) [none, x mod n]", number - (n * (number / n floor))]]', times: '[f | spread [1, number, [i | v : f i, [v]]]]',
   fold: '[start f | go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]', each: '[f | spread [1, cell #count, [i | v : f (cell i), [v]]]]' };
 const LAZY = { count: 'cell #count', last: 'cell (cell #count)' };
 const core = (k, w) => G.names.get('literal-' + k).v.f.get(w)?.v;
@@ -113,9 +113,11 @@ class Gen {
       if (w === 'times') { set(this.loop(v, null, lambda(ts[i + 1], 1), fr, 'times')); return i + 1 }
       if (!(w in F) && !(w in LIB)) no();
       const a = this.term(ts[i + 1], fr); if (a.t !== NUM) no();
+      const zero = y => [...op.get(y), ...f64c(0), 0x61, 0x04, 0x40, ...op.trap, 0x0b];   // dividing by zero: stop, and JavaScript gives the error with its line
+      if (w === '/') { const y = this.local(F64); set({ t: NUM, c: [...v.c, ...a.c, ...op.set(y), ...zero(y), ...op.get(y), F[w]] }); return i + 1 }
       if (F[w]) { set({ t: '<><=>='.includes(w) ? BOOL : NUM, c: [...v.c, ...a.c, F[w]] }); return i + 1 }
       const x = this.local(F64), y = this.local(F64), gx = op.get(x), gy = op.get(y);
-      const c = w === 'mod' ? [...gx, ...gy, ...gx, ...gy, F['/'], ...op.floor, F['*'], F['-']] : [...gx, ...gy, ...gx, ...gy, F[w === 'max' ? '>' : '<'], 0x1b];
+      const c = w === 'mod' ? [...zero(y), ...gx, ...gy, ...gx, ...gy, F['/'], ...op.floor, F['*'], F['-']] : [...gx, ...gy, ...gx, ...gy, F[w === 'max' ? '>' : '<'], 0x1b];
       set({ t: NUM, c: [...v.c, ...op.set(x), ...a.c, ...op.set(y), ...c] }); return i + 1;
     }
     if (k === 'bool') {   // [a, b] sent to true or false: the field it picks, worked out alone

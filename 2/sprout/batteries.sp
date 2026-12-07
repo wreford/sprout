@@ -162,7 +162,7 @@ schedule : [net |
 triangular : [a m b u | if (b <= a) [m, if (u < (m - a / (b - a))) [a + (u * (b - a) * (m - a) sqrt), b - (1 - u * (b - a) * (b - m) sqrt)]]]
 #pert-table : "pert-table [low, likely, high]: PERT's curve (a beta, weighted four to one toward likely) as its cumulative turned round, at 101 evenly spaced points from low to high, for from-table: worked out once, so a draw is two numbers and the straight line between them. Example: pert-table [2, 4, 8] 51 * 1000 floor gives 4254"
 pert-table : [lo m hi |
-  g : 200, al : 4 * (m - lo) / (hi - lo), be : 4 * (hi - m) / (hi - lo)
+  g : 200, w : if (hi > lo) [hi - lo, 1], al : 4 * (m - lo) / w, be : 4 * (hi - m) / w
   dens : g times [i | x : i - 0.5 / g, x ln * al + (1 - x ln * be) exp]
   cum : dens fold [[0], [c d | c .. [c last + d]]], total : cum last
   find : [u a b | mid : a + b / 2 floor, if (a >= b) [a, if (cum (mid + 1) / total < u) [find [u, mid + 1, b], find [u, a, mid]]]]

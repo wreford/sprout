@@ -89,8 +89,8 @@ literal-number : literal-number .. [
   match : [~pairs | match-in [number, ~pairs]]
   #% : "a number's percent. Example: 15 % gives 0.15"
   % : number / 100
-  #mod : "mod n: the remainder; its sign follows the divisor. Example: [17 mod 5, -1 mod 5] gives [2, 4]"
-  mod : [n | number - (n * (number / n floor))]
+  #mod : "mod n: the remainder; its sign follows the divisor; mod 0 is an error, as dividing by zero is. Example: [17 mod 5, -1 mod 5] gives [2, 4]"
+  mod : [n | if (n = 0) [fail "{number} mod 0: dividing by zero has no answer. Check the divisor first: if (n = 0) [none, x mod n]", number - (n * (number / n floor))]]
   #times : "n times f: [f 1, …, f n]. Example: 3 times [i | i * i] gives [1, 4, 9]"
   times : [f | spread [1, number, [i | v : f i, [v]]]]
   #max : "the larger of the two. Example: 3 max 5 gives 5"
