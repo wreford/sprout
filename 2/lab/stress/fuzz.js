@@ -5,20 +5,21 @@
 // shrunk to the smallest program that still shows it.
 import { both, runOn, said, seeded } from './kit.js';
 export const about = 'random programs on the referee and compiled under the strategy sets; disagreements shrunk';
-export const plan = [['fuzz', { n: 3000, seed: 20261207, combos: 16 }, { limit: 1800000, mb: 3072 }]];
+export const plan = [['fuzz', { n: 3000, seed: 20261207, combos: 16 }, { limit: 1800000, mb: 3072 }], ['fuzz, a second seed', { n: 3000, seed: 7, combos: 16 }, { limit: 1800000, mb: 3072 }]];
 
 // ---- the generator: a program is lines; names known so far are what an expression may read
 export function program(rand, size = 8) {
   const r = n => Math.floor(rand() * n), p = a => a[r(a.length)], ch = x => rand() < x;
   const w = s => /^[a-z0-9."{}-]+$/i.test(s) || /^\(.*\)$/.test(s) && balanced(s.slice(1, -1)) ? s : `(${s})`;   // an operand: bracketed unless one word
   const lines = ['a : 3', 'b : 2', 'p : [x : 5, s : "Open"]', 'xs : [4, 1, 3]', 'skip : [~v | 0]', 'twice : [~v | v + v]',
-    'gene : [~double : n * 2, ~half : n / 2]', 'literal-cell : literal-cell .. gene'];
+    'gene : [~double : n * 2, ~half : n / 2]', 'literal-cell : literal-cell .. gene',
+    'fact : [n | if (n < 2) [1, n * (fact (n - 1))]]', 'mk : [g | [y | y + g]]', 'rs : [[n : 1, s : "Open"], [n : 2, s : "Closed"]]'];
   const N = ['a', 'b', 'p x', 'xs 2', 'xs count'], T = ['p s'], L = ['xs'], fns = [];
   let k = 0;
   const num = d => {   // a number, mostly
     if (d > 2 || ch(.25)) return ch(.004) ? 'q' : ch(.55) ? p(N) : p(['0', '1', '2', '3', '7', '10', '0.5', '-2', '100']);
     const x = () => num(d + 1);
-    switch (r(24)) {
+    switch (r(34)) {
       case 0: case 1: case 2: return `${w(x())} ${p(['+', '-', '*', 'max', 'min', '+'])} ${w(x())}`;
       case 3: return `${w(x())} ${p(['/', 'mod'])} ${w(x())}`;   // a zero now and then
       case 4: return `if ${w(bool(d + 1))} [${x()}, ${x()}]`;
@@ -40,6 +41,16 @@ export function program(rand, size = 8) {
       case 20: return `(p x := ${x()}, p x)`;   // a path changed inside round brackets, then read
       case 21: return `${w(txt(d + 1))} count`;
       case 22: return `(${list(d + 1)} with [${p(['1', '2'])}, ${x()}]) ${p(['1', '2', 'count'])}`;
+      case 24: return `fact ((${x()}) mod 8)`;   // a little recursion, not tail
+      case 25: return `mk ${w(x())} ${w(x())}`;   // a cell made by a call keeps what it saw
+      case 26: return `(rs keep [r | r s = ${p(['"Open"', '"Closed"', '(p s)'])}]) count`;
+      case 27: return `(rs each [r | r .. [n := r n + ${w(x())}]]) ${p(['1', '2'])} n`;
+      case 28: { const j = k++; return `(c${j} : [n : 1, add : [g | n := n + g, n * 10]], o${j} : c${j} add ${w(x())}, o${j} + (c${j} n))` }   // a method's change and its value
+      case 29: return `([a : ${x()}, ~h : a + 1] .. [a := ${x()}]) h`;
+      case 30: return `([1] .. [a : ${x()}])!`;
+      case 31: return `(${w(txt(d + 1))} match ["Open", 1, "a", 2, any, ${x()}])`;
+      case 32: return `"x{"y{${x()}}"}" count`;
+      case 33: return `(rs 1 s := ${w(txt(d + 1))}, rs 1 n)`;
       default: return `[x : ${x()}, y : "t"] x`;
     }
   };
@@ -80,7 +91,8 @@ function groups(s) {   // [from, to] of each bracketed group, outermost first
   return out.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]));
 }
 export function shrink(src, bad, budget = 3000) {
-  let best = src, tries = 0; const ok = s => { if (s === best || tries++ > budget) return false; try { return bad(s) } catch (e) { return false } };
+  let best = src, tries = 0; const glued = /\d[a-z]|[a-z0-9]"|"[a-z0-9]|[a-z0-9]: |[^ \n]:=|\d \d/;   // a candidate whose words run together reads, but no one would write it
+  const ok = s => { if (s === best || tries++ > budget || glued.test(s.replace(/"[^"]*"/g, '""'))) return false; try { return bad(s) } catch (e) { return false } };
   for (let again = true; again && tries < budget;) { again = false;
     const ls = best.split('\n');   // whole lines out (one, then two together)
     for (let i = 0; i < ls.length && ls.length > 1; i++) { const t = [...ls.slice(0, i), ...ls.slice(i + 1)].join('\n'); if (ok(t)) { best = t; again = true; break } }
@@ -93,7 +105,7 @@ export function shrink(src, bad, budget = 3000) {
       if (again) break;
     }
     if (again) continue;
-    const words = [...best.matchAll(/-?\d+(\.\d+)?|"[^"]*"|[a-z][a-z0-9-]*/g)];   // a word or number as 1, or as a smaller number
+    const words = [...best.matchAll(/(?<![\w#~-])(-?\d+(\.\d+)?|"[^"{}]*"|[a-z][a-z0-9-]*)(?![\w-])/g)].filter(m => !/^(if|match|any|true|false)$/.test(m[0]));   // a word or number as 1, or as a smaller number
     for (const m of words) for (const rep of ['1', '0', '"a"']) { if (m[0] === rep) continue; const s = best.slice(0, m.index) + rep + best.slice(m.index + m[0].length); if (ok(s)) { best = s; again = true; break } }
   }
   return best;

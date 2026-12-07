@@ -3,6 +3,7 @@
 // move each into tests.js once it passes. Run: node 2/lab/stress/known-failures.js [words in a name]  (prints each, and
 // how many still fail). Each runs in this process; the slow ones are timed against a budget, not waited on forever.
 import { both, runOn, said, timed } from './kit.js';
+import { spawnSync } from 'node:child_process';
 const e = await both(), C = src => said(runOn(e, 'C', src)), S = src => said(runOn(e, 'S', src));
 const eight = (k, src) => [...new Set(Array.from({ length: 8 }, () => runOn(e, k, src).last))].join(' / ');
 const within = (budget, f) => { const [t] = timed(f); return t < budget ? 'in time' : `took ${Math.round(t)} ms (budget ${budget})` };
@@ -15,6 +16,15 @@ export const KNOWN = [
   ['K4 referee: 1 + (f …) 350 deep, under the 400-call limit, runs (it stops at about 290: the generators run out of JavaScript\'s stack)', () => S(deepPlus(350)), '350'],
   ['K5 recursion through match, 150 deep, under the 400-call limit, runs on both (the referee stops at about 78)', () => [C(deepMatch(150)), S(deepMatch(150))].join(' / '), '0 / 0'],
   ['K6 a tail call: compiled and referee agree (compiled runs 1,000 deep, the referee stops)', () => { const p = 'f : [n acc | if (n = 0) [acc, f [n - 1, acc + 1]]]\nf [1000, 0]'; return C(p) === S(p) ? 'agree' : `compiled ${C(p)} / referee ${S(p).slice(0, 60)}` }, 'agree'],
+  ['K18 an app\'s update that tail-calls itself for ever is stopped (as the editor\'s check stops it after 5 s): today the worker never answers again (its pump has no deadline; a tail call never counts toward the depth)', () => {
+    const W = new URL('../../host/worker.js', import.meta.url).href, Q = new URL('./code.js', import.meta.url).href, P = new URL('../../editor/pages/counter.sp', import.meta.url);
+    const js = `import { readFileSync } from 'node:fs'; import { sqlite } from '${Q}'; globalThis.onmessage ??= null; globalThis.postMessage = () => {};
+      const W = await import('${W}'), sq = await sqlite(); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), new sq.oo1.DB(':memory:'));
+      await W.opened('counter', readFileSync(new URL('${P.href}'), 'utf8').replace('"add", (state count := state count + 1, state)', '"add", (f : [n | f n], f 1)'), '2027-04-19');
+      await W.sent('add'); console.log('answered')`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', js], { encoding: 'utf8', timeout: 20000, killSignal: 'SIGKILL' });
+    return r.stdout.includes('answered') ? 'answered' : 'no answer in 20 s' }, 'answered'],
+  ['K19 the depth error names the line where the recursion is (line 4), not line 1, on both engines', () => { const p = 'x : 1\n\n\nf : [n | n match [0, 0, any, f n]]\nf 1'; return [C(p), S(p)].map(s => (s.match(/line (\d+)/) || [])[1]).join(' / ') }, '4 / 4'],
   ['K7 a 1,500-deep literal cell (no calls at all) is not reported as deeper than 400 calls', () => C('x : ' + '[a : '.repeat(1500) + '1' + ']'.repeat(1500) + '\nx' + ' a'.repeat(1500)), '1'],
   // ---- the reader
   ['K8 5,000 brackets deep: the reader says so in Sprout\'s words (not JavaScript\'s RangeError)', () => C('('.repeat(5000) + '1' + ')'.repeat(5000)).replace(/^stopped: .*/, 'a Sprout error'), 'a Sprout error'],
