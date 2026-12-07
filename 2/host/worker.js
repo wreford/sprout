@@ -108,7 +108,10 @@ function depths(d, n = 0, out = new Map()) {   // how deep in [ ] each step is w
   const terms = (ts, n) => { for (const t of ts) { if (t.c) depths(t.c, n + 1, out); if (t.chain) terms(t.chain, n); if (t.bang) terms([t.bang], n); if (t.parts) t.parts.forEach((p, k) => k % 2 && terms(p, n)) } };
   for (const it of d.items) { out.set(it, n); terms(it.chain, n) } for (const x of d.inputs) if (x.dflt) terms(x.dflt, n); return out;
 }
-function check(src, typing = false) {
+// a check: effects are stand-ins throughout, also for a held step first worked out after the run (a value shown, a word's
+// hint), as when a run that ran out of time left steps held
+function check(src, typing = false) { const was = S.hooks.effect; try { return checking(src, typing) } finally { S.hooks.effect = was } }
+function checking(src, typing) {
   let d; try { d = S.load(src) } catch (e) { const r = cellJS({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], words: NAMES, kind: '' }); S.define(r, 'page', false); return r }
   const u = d.items[0]?.u, lines = src.split('\n'), its = d.items, nameOf = it => it.name ?? it.change?.[0] ?? '';
   const names = new Set(its.map(nameOf).filter(n => n !== '')), key = [...names].map(String).sort().join(' ');
@@ -141,7 +144,7 @@ function check(src, typing = false) {
   }, short ? KEY : RUNAWAY);
   const late = [...errors, ...(s?.errors || []).map(x => x[1])].filter(e => e.late); stuck = late.length > 0;
   if (short) for (const e of late) e.message = `line ${e.line}: still running after ${KEY} ms. The last check ran ${RUNAWAY / 1000} s without finishing, so while you type it is given ${KEY} ms, and ${RUNAWAY / 1000} s again when you stop: does a cell go through far more items than meant, or call itself with the same message?`;
-  Object.assign(S.hooks, was);
+  Object.assign(S.hooks, was, { effect: standIn });
   const errs = [...(s?.errors || []).map(([it, e]) => ({ line: e.unit === u && e.line ? e.line : it?.line ?? last, message: plain(e.message) })), ...errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) }))];
   const fresh = new Map(), same = cells.every(c => prev.has(c.key));
   if (on >= 0) spent[on] += performance.now() - t0;
