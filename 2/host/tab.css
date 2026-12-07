@@ -24,7 +24,6 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .top #edit { margin-left: auto; min-height: 32px; padding: 3px 14px; }
 body[data-mode="edit"] .top #edit { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .v-split.live > .v-pane[data-name="app"] { position: sticky; top: 0; max-height: 100vh; overflow: auto; }
-.v-para.dragons p { color: var(--bad); font-size: 14px; margin: 0; }
 .console .v-text-box { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 @media (max-width: 760px) { .v-split { display: block; } .v-pane:not(.on) { display: none; } .tabs { display: flex; }
   .v-split.live { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 12px; }
@@ -78,7 +77,6 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-card.note { background: transparent; border-style: dashed; }
 .v-card.error { border-left: 3px solid var(--bad); }
 .v-card.stale { background: transparent; border-color: color-mix(in srgb, var(--line) 55%, transparent); }   /* dimmed by its frame only: its words keep their contrast, and stale isn't a mistake, so no red */
-.v-card.stale .v-code-view { background: transparent; }
 .v-row.banner { position: sticky; top: 0; z-index: 3; flex-wrap: nowrap; padding: 8px 10px; background: var(--badbg); border: 1px solid var(--bad); border-radius: 10px; }   /* a page that doesn't read: said once, on top */
 .v-split.live .v-row.banner { position: static; }   /* over an app the app keeps the top; the key bar says the mistake while typing */
 .v-row.banner .v-para { flex: 1 1 auto; min-width: 0; } .v-row.banner .v-button { flex: none; }
@@ -86,7 +84,7 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 @keyframes pulse { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
 @keyframes pulse2 { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .v-card.pulse, .v-card.pulse2 { animation: none; } }
-.v-card .v-code-view, .v-card .v-code-edit { border: 0; border-radius: 8px; }
+.v-card .v-code-view, .v-card .v-code-edit { border: 0; border-radius: 0; background: transparent; }   /* the card is the frame: no box inside it */
 .v-para.fault p { color: var(--bad); font-size: 14px; margin: 0; }
 .v-nothing { display: none; }
 .tools .v-button { min-height: 44px; }
@@ -153,7 +151,7 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-row.message { flex-wrap: nowrap; align-items: flex-start; gap: 10px; padding: 8px 0 2px; scroll-margin-bottom: 180px; animation: arrive var(--quick) ease-out; }
 .v-row.message.more { padding-top: 2px; }
 .message > .said { flex: 1; gap: 6px; }
-.v-chip.avatar { flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: .03em; }
+.v-chip.avatar { flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .message .gutter { flex: none; width: 34px; padding-top: 3px; font-size: 11px; font-weight: 400; color: var(--muted); text-align: right; visibility: hidden; }
 .message.more:hover .gutter { visibility: visible; }
 .said-by { gap: 8px; align-items: baseline; }
@@ -164,7 +162,7 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .prose mark { background: var(--tint); color: var(--accent); border-radius: 4px; padding: 0 2px; }
 .prose .cite, .v-button.cite { font: 12.5px/1.4 var(--mono); color: var(--accent); background: var(--tint); border: 0; border-radius: 6px; padding: 1px 6px; min-height: 0; cursor: pointer; }
 .prose .cite:hover, .v-button.cite:hover { text-decoration: underline; }
-.v-label.divider { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+.v-label.divider { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; font-size: 12px; color: var(--muted); }
 .v-label.divider::before, .v-label.divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .v-label.divider.new { color: var(--accent); } .v-label.divider.new::before, .v-label.divider.new::after { border-color: var(--accent); }
 .v-code-view.bare { padding: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; max-width: 68ch; }

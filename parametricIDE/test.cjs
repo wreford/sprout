@@ -2974,7 +2974,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         for (const q of ["? show me all resources named Steve", "? less detail", "? add DOB"]) await say(q, `${q.slice(2)}[\\s\\S]*Changed the report|${q.slice(2)}[\\s\\S]*Here is the report`);
         await say("? show Stephens too", "Stephens too[\\s\\S]*3 found");
         const report = await txt(), wide = await pu.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        await pu.goto(BASE + "../2/apps/app.html?name=rfi"); await pu.waitForFunction(() => /\d+ late/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        await pu.goto(BASE + "../2/apps/app.html?name=rfi"); await pu.waitForFunction(() => /\d+ open/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
         const app = +(await txt()).match(/(\d+) late/)[1];
         await pu.selectOption("select[aria-label=Project]", "riverside-tower-site-offices"); await pu.waitForFunction(() => localStorage.getItem("taskiap.workspace.project") === "riverside-tower-site-offices" && document.body.dataset.idle === "1");   // the pick back, for the apps after
         ok(hint && inRfi && /Open|Draft/.test(before) && liveCard && late === app && late > 0 && cited === late && wide,
@@ -2995,7 +2995,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const end = await tp.innerText("#app"), wide = await tp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         await tp.click("button:text-is('Go through the skipped ones')"); await tp.waitForSelector(".swipe"); await idle();
         const toClose = async () => { while (!(await tp.$(".thumbs button:text-is('Close')")) && await tp.$(".swipe")) await tp.click(".thumbs button:text-is('Skip')").then(() => idle()); return (await head()).split(" ")[0] };
-        const rp = await actx.newPage(); await rp.goto(BASE + "../2/apps/app.html?name=rfi"); await rp.waitForFunction(() => /\d+ late/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const rp = await actx.newPage(); await rp.goto(BASE + "../2/apps/app.html?name=rfi"); await rp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
         const other = await toClose(); await rp.locator(".box", { hasText: other }).first().locator("button:text-is('Close')").click();
         const live = await tp.waitForFunction(o => !((document.querySelector(".swipe h2") || {}).textContent || "").startsWith(o) && document.body.dataset.idle === "1", other, { timeout: 15000 }).then(() => true, () => false);
         const id = await toClose(), b = await tp.locator(".swipe .why").boundingBox(); await tp.mouse.click(b.x + b.width / 2, b.y + 10);
@@ -3018,7 +3018,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       { const heading = () => ap.evaluate(() => document.querySelector("#app .v-heading")?.textContent);
         const box = async (step) => { const n = await aviews(); await ap.fill(".console input", step); await ap.press(".console input", "Enter"); await aafter(n); return ap.innerText(".console"); };
         let n = await aviews(); await ap.tap("#edit"); await aafter(n);
-        const opened = { dragons: /Here be dragons: rfi is shared/.test(await ap.innerText("#app")), preview: await ap.evaluate(() => document.querySelector(".v-pane[data-name=app] .v-frame")?.innerText || ""), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth) };
+        const opened = { shared: /Everyone who opens rfi gets what you save/.test(await ap.innerText("#app")), preview: await ap.evaluate(() => document.querySelector(".v-pane[data-name=app] .v-frame")?.innerText || ""), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth) };
         n = await aviews(); await ap.evaluate(() => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith("title :")).click()); await aafter(n);
         await ap.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf('"RFIs"') + 5; t.focus(); t.setSelectionRange(i, i); });
         n = await aviews(); await ap.keyboard.type(" log"); await aafter(n);
@@ -3030,7 +3030,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         n = await aviews(); await ap.tap("#edit"); await aafter(n); const offered = /Draft from/.test(await ap.innerText("#app"));
         n = await aviews(); await ap.click("button:text-is('Keep')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Save')"); await aafter(n);
         n = await aviews(); await ap.tap("#edit"); await aafter(n); const saved = await heading();
-        ok(opened.dragons && /RFIs/.test(opened.preview) && /rfi-002/.test(opened.preview) && opened.wide && live === "RFIs log",
+        ok(opened.shared && /RFIs/.test(opened.preview) && /rfi-002/.test(opened.preview) && opened.wide && live === "RFIs log",
           `2.0 apps: Edit on RFI on a phone opens its own page in place, marked shared, the preview the app's live records, no sideways scroll; a cell changed shows there at once (${live})`);
         ok(/^\d+/.test(counted.trim()) && /\d+ fields/.test(inspected) && /Not carried out: rfis save/.test(refused) && !elsewhere.notThis,
           `2.0 apps: the console runs a step on the live state (state rfis count gives ${counted.trim().split("\n")[0]}), inspects a value (${inspected.trim().split("\n")[0]}), and a step that would save isn't carried out`);
@@ -3229,7 +3229,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await ap.reload(); await gsettle(); const wf0 = await gfin(), w1 = await wtry();
         await ap.reload(); await gsettle(); const wf1 = await gfin(), w2 = await wtry();
         let n = await aviews(); await ap.fill("input[aria-label='Why apply it']", "The electricians are short a hand"); await aafter(n);
-        n = await aviews(); await ap.click("button:text-is('Apply')"); await aafter(n); const wnote = await ap.evaluate(() => /Applied What-if 1: .* Saved as decision-\d+, with who and why\./.test(document.body.innerText)), wf2 = await gfin();
+        n = await aviews(); await ap.click("button:text-is('Apply')"); await aafter(n); const wnote = await ap.evaluate(() => /Applied What-if 1: .* Kept with your name and why as decision-\d+\./.test(document.body.innerText)), wf2 = await gfin();
         await ap.reload(); await gsettle(); const wf3 = await gfin();
         ok(w1.said.includes(gname) && /moves the finish/.test(w1.said) && w1.real === wf0 && w1.fork !== wf0 && w1.bars > 5 && w1.wide && w1.docked && wf1 === wf0 && w2.fork === w1.fork && wnote && wf2 === w1.fork && wf3 === w1.fork,
           `WHAT-IF on a phone: "${w1.said}"; real ${w1.real} beside the what-if's ${w1.fork}, ${w1.bars} what-if bars under the real ones, Apply docked in thumb reach, no sideways scroll; after a reload the finish is still ${wf1} (nothing reached the store); applied with a why it's ${wf2}, and ${wf3} after a reload`); }
@@ -3272,13 +3272,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const rfirst = await notice(), r0 = await rfig();
         n = await aviews(); await ap.click("button.figure:has-text('Open RFIs:')"); await aafter(n); const rwhy = await ap.locator(".why").innerText();
         const rbox = ap.locator("textarea[aria-label='What to tell the owner: Progress against PATH']");
-        await rbox.fill("The offices open on 03MAY2027; the stair waits for its revised design."); await rbox.blur(); await rwait("draft, live");
+        await rbox.fill("The offices open on 03MAY2027; the stair waits for its revised design."); await rbox.blur(); await rwait("Draft, figures as they are now");
         await ap.locator(".box", { hasText: "Cost" }).locator("button:text-is('Propose a paragraph')").click(); await rwait("The assistant proposes");
         const rcard = await ap.locator(".box.no-print").innerText();
         await ap.click("button:text-is('Apply')"); await ap.waitForFunction(() => !document.querySelector(".box.no-print") && document.body.dataset.idle === "1");
-        await ap.click("button:has-text('Issue as of')"); await rwait("issued, frozen");
+        await ap.click("button:has-text('Issue as of')"); await rwait("Issued, figures as they were then");
         await ap.reload(); await rwait("Open RFIs: \\d+");
-        await ap.click("button:has-text('Issued 19APR2027')"); await rwait("issued, frozen");
+        await ap.click("button:has-text('Issued 19APR2027')"); await rwait("Issued, figures as they were then");
         const rissued = { text: await ap.innerText("#app"), boxes: await ap.locator("textarea").count(), fig: await rfig() };
         const other = await actx.newPage(); await other.goto(BASE + "../2/apps/app.html?name=rfi"); await other.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
         let m = await other.evaluate(() => +document.body.dataset.views); await other.click("button:text-is('Add')"); await other.waitForFunction(m => +document.body.dataset.views > m && document.body.dataset.idle === "1", m);

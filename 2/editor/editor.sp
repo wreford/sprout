@@ -224,8 +224,8 @@ draw :
   live : s live-of != "" and (s name = (s live-of)) and (s preview != false)
   notebook : column
     row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}", button ["History", [on : "history"]] .. [active : s history count > 0], button ["Save", [on : "save"]] .. [active : changed]] .. [unsaved : changed]
-    #here-be-dragons : "a page that came with the site is everyone's: said plainly, every time it's open"
-    if (s shared) [para "Here be dragons: {s name} is shared. Everyone who opens it gets what you Save; until then your changes are a draft, seen only here." .. [class : "dragons"], nothing]
+    #shared-said : "a page that came with the site is everyone's: said plainly and quietly, every time it's open"
+    if (s shared) [para "Everyone who opens {s name} gets what you save. Until you save, your changes are a draft only you see." .. [class : "quiet"], nothing]
     if (s draft = false) [nothing, row [para "Draft from {s draft at}: keep or discard", button ["Keep", [on : "keep-draft"]], button ["Discard", [on : "discard-draft"]]] .. [class : "draft"]]
     if (changed and (s name != "")) [said [s saved changes-to (s source), "Not saved yet: "], nothing]
     if (s history count = 0) [nothing, column (s history each [v | column [button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : v version = (s version)], said [v changes, ""]]]) .. [class : "history"]]
