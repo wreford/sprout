@@ -31,7 +31,7 @@ Four ideas make up the money half of project controls. The S-curve describes how
 
 ### A worked example
 
-A job bills $200,000 a month for five months: $1,000,000. Holdback is 10 percent, so each payment is $180,000, and the holdback totals $100,000. Payment arrives about a month after the invoice (28 days plus mail time). In month 5, the contractor has billed $1,000,000 and received $540,000 (the first three months' net payments); $360,000 is still to come in the next two months, and $100,000 is still held. If the contractor has paid its own costs as they were incurred, the position at the end of month 5 is: cost out, say $850,000 on a job that makes 15 percent; cash in $540,000; so the contractor is $310,000 out of pocket, and the $100,000 holdback is a part of that for months more. The profit margin, $150,000, is mostly in the part not yet paid. That is why a field note says that for many trades the holdback is most of the profit on the job (`notes/holdback-is-a-schedule-item.html`).
+A job bills $200,000 a month for five months: $1,000,000. Holdback is 10 percent, so each payment is $180,000, and the holdback totals $100,000. Payment arrives about a month after the invoice (28 days plus mail time). At the end of month 5 the contractor has billed $1,000,000 but has received only the first four months' net payments: 4 times $180,000 = $720,000. Still to come are month 5's $180,000 (a month later) and the $100,000 holdback (months later still). If the contractor has paid its own costs as they were incurred, say $850,000 on a job that makes 15 percent, the position is cash in $720,000 against cost out $850,000: $130,000 out of pocket, though the job is fully billed. Of the $150,000 margin, $100,000 sits in the holdback. That is why a field note says that for many trades the holdback is most of the profit on the job (`notes/holdback-is-a-schedule-item.html`).
 
 ### Present value, NPV and IRR
 
@@ -83,7 +83,7 @@ A line has a base cost of $100,000 at the estimate date of 01JAN2027, spent on 0
 
 ## 6. Exercises
 
-1. **Explain.** In the five-month example, why is the contractor $310,000 out of pocket at the end of month 5 though the job is 100 percent billed? Which two items account for the gap?
+1. **Explain.** In the five-month example, why is the contractor $130,000 out of pocket at the end of month 5 though the job is 100 percent billed? Which two items account for the gap (hint: the payment lag and the holdback)?
 2. **Try.** In a spreadsheet, take the 07-funding-gate idea: ten activities with a cost and a start and finish month, spread evenly, and a funding release of your choice. Plot spending to date against funding to date. Then spread one large activity as a single payment in its first month and see what changes.
 3. **Argue.** The experiment log cut an S-curve from the activities because the budget was not loaded on them. A colleague says an invented S-curve is better than none because owners need something to plan funding. Argue both sides. What would make the curve honest?
 
