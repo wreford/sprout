@@ -189,7 +189,7 @@ part-box :
     live-figures [figs keep [f | f part = (sec key)], s why, [on : "why"]]
     if (live) [prose-box [text : if (text = none) ["", text], on : [on : "write", part : sec key], hint : "What to tell the owner: {sec title}"], nothing]
     if (text = none or (text = "")) [if (live) [nothing, para "Nothing written." .. [class : "quiet"]], para text .. [class : if (live) ["printed", ""]]]
-    if (live and (card)) [box [label "The assistant proposes (plain rules, no model connected)", para (s proposal text), row [button ["Apply", [on : "apply"]], button ["Dismiss", [on : "dismiss"]]]] .. [class := "box no-print"], nothing]
+    if (live and (card)) [box [label "The assistant proposes", para (s proposal text), row [button ["Apply", [on : "apply"]], button ["Dismiss", [on : "dismiss"]]]] .. [class := "box no-print"], nothing]
     if (live) [row [button ["Propose a paragraph", [on : "propose", part : sec key]]] .. [class : "no-print"], nothing]
 
 draw :
@@ -200,7 +200,7 @@ draw :
   asof : if (live) [s asof, r asof]
   issued : s reports keep [x | x project = (project-for (s view)) and (x status = "Issued")]
   column
-    row [heading title, chip (if (live) ["draft, live", "issued, frozen"]), chip "as of {asof ddmmmyyyy}"]
+    row [heading title, chip (if (live) ["Draft, figures as they are now", "Issued, figures as they were then"]), chip "as of {asof ddmmmyyyy}"]
     para "{project-title [s, if (live) [s view project, r project]]}{if (live) ["", ". Issued {r issued ddmmmyyyy}{if (r by = "") ["", " by {r by}"]}: its figures as they were then"]}"
     column [project-pick (s view), row ([label "As of", text-box [text : s asof, on : [on : "asof"], hint : "As of", kind : "date"], button ["Draft", [on : "show", is : ""]] .. [active : live]] .. (issued each [x | button ["Issued {x asof ddmmmyyyy}", [on : "show", is : x id]] .. [active : s showing = (x id)]]))] .. [class : "no-print"]
     if (s note = "") [nothing, para (s note) .. [class : "no-print"]]
@@ -224,6 +224,6 @@ tests :
   (update [for-tests, [on : "why", is : "known"]]) why = "known"
   [num 3, num "5", num ""] = [3, 5, 0]
   (figures (for-tests .. [records := examples .. [risks := [[id : "risk-09", project : "riverside-tower-site-offices", title : "Crane mats sink", p : "5", i : "", cost : 30000, status : "Open"]]]]) keep [f | f key = "risks"]) 1 value = "1, 0 high"
-  (draw (for-tests .. [figs := figures for-tests])) 1 2 text = "draft, live"
+  (draw (for-tests .. [figs := figures for-tests])) 1 2 text = "Draft, figures as they are now"
   controls (draw (update [for-tests .. [figs := figures for-tests], [on : "propose", part : "rfis"]])) keep [c | c text = "Apply"] count = 1
-  (draw (update [for-tests .. [figs := figures for-tests], [on : "issue"]])) 1 2 text = "issued, frozen"
+  (draw (update [for-tests .. [figs := figures for-tests], [on : "issue"]])) 1 2 text = "Issued, figures as they were then"

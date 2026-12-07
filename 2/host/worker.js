@@ -371,7 +371,9 @@ const said = cs => cs.filter(([, , a, b]) => a !== b).slice(0, 12).map(([, id, a
 function timeNow() {
   time.first ||= isoOf(db.selectValue('select min(at) from changes') ?? dayMs(TODAY));
   if (time.seen === null) { time.seen = db.selectValue('select coalesce(max(n), 0) from changes'); time.looked = boot.looked ?? time.seen }   // since you last looked: the log's end when this app last opened here
-  const t = db.selectValue('select turn from changes where who = ? and turn is not null order by n desc limit 1', [boot.who || 'unknown']);   // the last change you made
+  // the last change you made: not a read mark, nor the demonstration's records an app keeps when it first opens
+  const t = db.selectValue(`select c.turn from changes c join turns t on t.id = c.turn join events e on e.id = t.event where c.who = ? and c.kind not in ('seen', 'meta')
+    and e.kind not in ('seed') and coalesce(json_extract(e.data, '$.on'), '') != 'begin' order by c.n desc limit 1`, [boot.who || 'unknown']);
   const ev = t != null && db.selectObject('select e.kind, t.at from turns t join events e on e.id = t.event where t.id = ?', [t]);
   const mine = ev ? { turn: t, undo: ev.kind === 'undo', when: `at ${stamp(new Date(ev.at)).slice(-5)}`, items: said(turnChanges(t)) } : {};
   time.mine = mine.turn ?? null;

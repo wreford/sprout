@@ -103,8 +103,10 @@ change-box :
       "Pending", row [label "Owner", button ["Approved", [on : "decide", id : c id, result : "Approved"]], button ["Rejected", [on : "decide", id : c id, result : "Rejected"]]]
       any, nothing
 
+#rejected-chip : "what was rejected, in dollars; nothing when none was"
+rejected-chip : [r | if (r = 0) [nothing, chip "{r dollars} rejected"]]
 #totals : "the top line: approved, pending and rejected, in dollars, for the project in view"
-totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{total (mine keep [c | c status = "Approved"]) dollars} approved", chip "{total (mine keep [c | pending c]) dollars} pending", chip "{total (mine keep [c | c status = "Rejected"]) dollars} rejected", chip "today {s today ddmmmyyyy}"]]
+totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{total (mine keep [c | c status = "Approved"]) dollars} approved", chip "{total (mine keep [c | pending c]) dollars} pending", rejected-chip (total (mine keep [c | c status = "Rejected"])), today-label (s today)]]
 
 #summary : "the changes of the project in view in a few figures, for the project's home: approved and pending, in dollars"
 summary : [s | mine : in-view [s changes, s view], [[total (mine keep [c | c status = "Approved"]) dollars, "approved"], [total (mine keep [c | pending c]) dollars, "pending"]]]

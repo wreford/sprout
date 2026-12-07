@@ -137,7 +137,7 @@ draw :
   s |
   w : waiting s
   column
-    row [heading "TODAY", chip "today {s today ddmmmyyyy}"]
+    row [heading "TODAY", today-label (s today)]
     project-pick (s view)
     if (s note = "") [nothing, para (s note) .. [class : "quiet"]]
     if (w count = 0) [the-end s, card-view [s, w 1, w count]]

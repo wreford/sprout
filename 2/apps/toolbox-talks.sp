@@ -74,7 +74,7 @@ draw :
   s |
   mine : in-view [s talks, s view]
   column
-    row [heading title, chip "{mine count} talks", chip "today {s today ddmmmyyyy}"]
+    row [heading title, chip "{mine count} talks", today-label (s today)]
     project-pick (s view)
     if (s note = "") [nothing, para (s note)]
     row [button ["Add a talk", [on : "open", is : if (s open = "add") ["", "add"]]] .. [active : s open = "add"]]

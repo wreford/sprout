@@ -23,18 +23,18 @@
 .front td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .front td a { font-weight: 400; }
 .st { white-space: nowrap; color: var(--accent); }
-.st.not { color: var(--muted); } .st.level { color: var(--fg); font-weight: 600; } .st.only { color: var(--word); }
+.st.not { color: var(--muted); } .st.level, .st.only { color: var(--fg); }
 @media (max-width: 759px) { .front table, .front tbody, .front tr, .front td { display: block; } .front thead { display: none; }
-  .front tr { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 8px 12px; margin: 0 0 8px; }
+  .front tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
   .front td { border: 0; padding: 1px 0; } .front td:first-child { font-weight: 600; }
-  .front td[data-k] { display: inline-block; margin-right: 16px; } .front td[data-k]::before { content: attr(data-k) ": "; color: var(--muted); } }
+  .front td.at { display: inline-block; margin-right: 16px; } .front td.at:empty { display: none; } }
 </style>
 </head>
 <body>
 <div class="page front">
 <div class="top"><a href="/">TaskIAP</a><span>2.0</span></div>
 <h1>TaskIAP 2.0</h1>
-<p class="lede">TaskIAP and Sprout, rebuilt: each app a Sprout page, its records in SQLite in this browser.</p>
+<p class="lede">TaskIAP and its language, Sprout, rebuilt: the apps, the editor, and how it's going.</p>
 <p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
 <div class="sections">
 <section>
@@ -92,7 +92,7 @@
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>
 <script>
-// the split of features between 1.0 and 2.0, from 2/progress.json: counts in words, then a row (a card on a phone) each
+// the split of features between 1.0 and 2.0, from 2/progress.json: counts in words, then a row each (its cells stacked on a phone)
 (async () => {
   const { rows } = await (await fetch('progress.json', { cache: 'no-cache' })).json();
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -100,8 +100,8 @@
   const level = old.filter(r => r.status === "at 1.0's level").length, better = old.filter(r => r.status === 'better than 1.0').length, only = rows.length - old.length;
   document.getElementById('counts').textContent = `${started} of 1.0's ${old.length} features started in 2.0, ${level} at 1.0's level${better ? `, ${better} better than 1.0` : ''}; ${only} things only 2.0 has.`;
   const kind = s => s === 'not started' ? 'not' : s === "at 1.0's level" || s === 'better than 1.0' ? 'level' : s === '2.0 only' ? 'only' : '';
-  const place = (u, what) => u ? `<a href="${esc(u)}">${what}</a>` : 'none';
-  document.querySelector('#features tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.name)}</td><td data-k="1.0">${place(r.one, 'open in 1.0')}</td><td data-k="2.0">${place(r.two, 'open in 2.0')}</td><td class="st ${kind(r.status)}">${esc(r.status)}</td></tr>`).join('');
+  const place = (u, what) => u ? `<a href="${esc(u)}">${what}</a>` : '';
+  document.querySelector('#features tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.name)}</td><td class="at">${place(r.one, 'Open in 1.0')}</td><td class="at">${place(r.two, 'Open in 2.0')}</td><td class="st ${kind(r.status)}">${esc(r.status)}</td></tr>`).join('');
   document.getElementById('features').dataset.done = 1;
 })();
 </script>
