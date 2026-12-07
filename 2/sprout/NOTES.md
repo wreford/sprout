@@ -63,7 +63,7 @@ does what is written until the owner says otherwise. Most important first.
     the new x; a field that this way needs itself is the "reads itself" error. `~` on a field is an error with the fix:
     there is one kind of field. `~` stays for a name in a run (`[x | ~y : …]`, whose steps run in order) and a held input
     (`[~b | …]`). The input could go (a caller writes `f [b]` and the cell reads `b!`), but every `or`, `and` and library
-    word taking one would need brackets at each call, so it stays. `print` counts as an effect (at most once a turn). A
+    word taking one would need brackets at each call, so it stays. `print` counts as an effect, and (coordinator for the owner, 07DEC2026) an effect in a held step of a cell is an error, never silent: the reader stops the page at the step when it can see one (the host's, or a word of the page that sends one, called), and a turn stops when one is first reached any other way; a page's tests cell runs with effects stood in, so it may call update. (A lazy name in a run may still send one, at most once a turn.) A
     name's version is its binding: versions per field wait for a measurement that asks (none did). Made straight away: a
     literal, a `[ ]` that reads no name above it, a plain name outside; the compiler (strategy held: early) works every
     other step out as it is made unless that would fail or send an effect, keeping its meaning held. `each` and `times`

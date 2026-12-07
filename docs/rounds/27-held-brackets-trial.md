@@ -145,3 +145,14 @@
   cells' steps, which eager cells ran and held ones don't until read. Draw's refusal catches the ones read; one that
   is never read (PATH's Apply) fails silently. Worth an editor check: a step in `[ ]` that would send an effect.
 - Next: that check in the editor; then the owner's ruling.
+- **Effects never wait in a cell (07DEC2026, for the owner).** An effect written in a step of a made cell is an error
+  when the page is read, at that step: "save waits until this cell is read, so it might never happen: … Move it into
+  the run, as a step of update …". The reader sees the host's effects anywhere in the step, and a word of the page that
+  sends one when it's called; one reached any other way (a cell with `|` passed in, another page) stops the turn when
+  first reached, never silently. A page's tests cell runs with effects stood in, so it may call update (the one
+  exception, the assistant's: tests call update, which saves). Five of the six pages fixed earlier now stop at load in
+  their old forms; the monthly report's reached its effect only through another page, so it would stop in its turn.
+  PULSE's command menu had one more (another app's commands worked out in a cell): now in round brackets. Tests: 382
+  passed (the old forms, an effect through a name in a real turn, 100 random pages stopping exactly at their first held
+  effect; the identities' random programs no longer print). Timing: no change measurable (CPU, interleaved, tenth
+  percentile: keystroke 7.4 → 7.3 ms, RFI draw 4.1 → 4.0, PATH 145 → 146; cold keystroke median 47.9 → 45.0).
