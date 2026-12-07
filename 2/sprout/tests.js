@@ -133,6 +133,7 @@ const tests = [
   ['a name the left has already is the error a name made twice is, with the line to write', 'rfi : [status : "Open"]\nrfi .. [status : "Closed"]', 'stopped: line 2: status is a field of rfi already: to change it, write status := "Closed"'],
   ['… and between two cells already made', 'a : [x : 1]\nb : [x : 2]\na .. b', 'stopped: line 3: x is in both: change it in the second with x := …, or leave one out'],
   ['… a typo in a change is caught, not added', 'r : [status : "Open"]\nr .. [stauts := "Closed"]', 'stopped: line 2: stauts isn\'t a name of this cell: := changes a name that exists here (: makes a new one); did you mean status?'],
+  ['… and along a path, with the field meant', 'r : [status : "Open"]\nr stauts := "Closed"', 'stopped: line 2: [status : "Open"] has no field stauts to change: did you mean status?'],
   // ---- defined by the language
   ['functions are equal by content', '[[x | x] = [x | x], [x | x] = [y | y]]', '[true, false]'],
   ['brackets written more than 100 deep are a mistake the reader names, not a crash (stress test K8, K7)', '('.repeat(5000) + '1' + ')'.repeat(5000), 'stopped: line 1: this is written more than 100 brackets deep, a cell inside a cell: give the inner cells names of their own, as in inner : [a : 1] then outer : [b : inner]'],
@@ -176,8 +177,16 @@ const tests = [
   ['interpolation; \\{ writes a brace; square brackets in text are plain', 'p : [x : 7]\n"score {p x}, set \\{1\\} [a]"', 'score 7, set {1} [a]'],
 ];
 
+// Sprout beside Python and JavaScript (2/sprout-beside.html): each Sprout example gives what the page shows under it, on
+// both engines; the script beside them runs the Python and JavaScript too and checks the page shows each as it is
+const BESIDE = '../lab/beside/', besidePage = read('../sprout-beside.html'), unesc = h => h.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+for (const f of readdirSync(new URL(BESIDE, import.meta.url)).filter(f => f.endsWith('.sp'))) {
+  const [, out = '', err] = new RegExp(`<pre class="out" data-of="${f}">([^]*?)(?:\\n?<span class="stopped">([^]*?)</span>)?</pre>`).exec(besidePage) ?? [];
+  tests.push([`the page beside Python and JavaScript shows what ${f} gives`, read(BESIDE + f), [...(out ? unesc(out).split('\n') : []), ...(err ? ['stopped: ' + unesc(err)] : [])].join(' | ')]) }
+
 let failed = 0, ran = 0;
 const extra = [];
+extra.push(['the page beside Python and JavaScript shows each program as it is, what it prints and the counts measured', () => spawnSync('node', [new URL(BESIDE + 'check.js', import.meta.url).pathname], { encoding: 'utf8' }).stdout.trim(), 'all match']);
 // the rings (docs/SPROUT-LIBRARY.md): loading fails when a ring's file names a word made only in a higher ring
 const misread = (f, more) => g => read(g) + (g === f ? more : '');
 const loading = r => { try { library(S, r); return 'loaded' } catch (e) { return e.message } };

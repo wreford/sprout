@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sprout beside Python and JavaScript</title>
+<meta name="description" content="Ten small jobs from TaskIAP's own work, each written in Sprout, Python and JavaScript, chosen where Sprout does well, each run and checked.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="host/tab.css">
+<style>
+.beside { max-width: 1180px; }
+.beside > p, .beside section > p { max-width: 72ch; }
+.beside section { margin-top: 30px; padding-top: 4px; border-top: 1px solid var(--line); }
+.beside h2 { font-size: 1.15rem; margin: 14px 0 4px; }
+.three { display: grid; gap: 14px; margin: 12px 0 6px; }
+@media (min-width: 900px) { .three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.three figure { margin: 0; min-width: 0; }
+.three figcaption { font-weight: 600; font-size: 14px; margin: 0 0 4px; }
+.three pre { font: 13px/1.45 var(--mono); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.three i { font-style: normal; }   /* Sprout coloured as the editor colours it */
+.three pre.code { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.three pre.out { margin-top: 6px; padding: 2px 0 2px 10px; border-left: 3px solid var(--line); }
+.three .stopped { color: var(--bad); }   /* where it stopped: an error, in each language's own words */
+.counted { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<div class="page beside">
+<div class="top"><a href="./">TaskIAP 2.0</a></div>
+<h1>Sprout beside Python and JavaScript</h1>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<p>Ten small jobs from TaskIAP's own work, each written three ways: in Sprout, the language TaskIAP 2.0 is written in, in Python and in JavaScript, with a line or two on what Sprout does better.</p>
+<p>They are cherry-picked: each was chosen because Sprout does well at it. Where it does badly is in <a href="/source/#docs/rounds/28-stress-test.md">the stress test's findings</a>: the apps slow down past a few hundred records, and plain JavaScript is far faster at raw speed (<a href="lab/perf.html">real work, measured</a>). Nothing here compares speed. Not every edge is covered either: the square root of a negative number still gives NaN in Sprout, where dividing by zero is now an error.</p>
+<p>Each program is the whole program, and what's under it is what it really prints: a script runs all thirty on this site's machine (Sprout on both its engines, <!-- beside versions -->Python 3.11 and Node 22<!-- /beside -->), and the suite fails if the page and the programs part ways. Python's file paths are cut to the file's name. The Python and JavaScript are written as a good programmer would, with only what comes with them (no numpy, no libraries to install). The same script counts the lines that aren't blank and the tokens (each word, number or mark of punctuation, by one rule for all three).</p>
+
+<section id="typo">
+<h2>A typo in a changed copy</h2>
+<p>RFI 18 is answered: a copy of it with its status changed, the field's name mistyped.</p>
+<!-- beside 01-typo -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">rfi</i> : <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-12&quot;</i><i class="p">]</i>
+<i class="m">answered</i> : rfi
+answered stauts :<i class="o">=</i> <i class="s">&quot;Answered&quot;</i></pre><pre class="out" data-of="01-typo.sp"><span class="stopped">line 3: [id : "rfi-018", status : "Open", due : "2027-04-12"] has no field stauts to change: did you mean status?</span></pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">rfi = {"id": "rfi-018", "status": "Open", "due": "2027-04-12"}
+answered = {**rfi, "stauts": "Answered"}
+print(answered)</pre><pre class="out" data-of="01-typo.py">{'id': 'rfi-018', 'status': 'Open', 'due': '2027-04-12', 'stauts': 'Answered'}</pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">const rfi = { id: "rfi-018", status: "Open", due: "2027-04-12" };
+const answered = { ...rfi, stauts: "Answered" };
+console.log(answered);</pre><pre class="out" data-of="01-typo.js">{
+  id: 'rfi-018',
+  status: 'Open',
+  due: '2027-04-12',
+  stauts: 'Answered'
+}</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 3 lines, 37 tokens; Python 3 lines, 52 tokens; JavaScript 3 lines, 52 tokens.</p>
+<!-- /beside -->
+<p>Sprout stops at the line, says the field isn't there and offers the one meant. Python's dict and JavaScript's spread add a new key, stauts, and the RFI stays Open without a word. A Python dataclass with replace, or TypeScript, would catch it too; records read from a store usually arrive as plain dicts and objects.</p>
+</section>
+
+<section id="divide">
+<h2>A crew's cost per day, with no days yet</h2>
+<p>A crew's cost spread over its days, when the days haven't been entered.</p>
+<!-- beside 02-divide -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">crew</i> : <i class="p">[</i>cost : <i class="n">4800</i>, days : <i class="n">0</i><i class="p">]</i>
+<i class="m">per-day</i> : crew cost <i class="o">/</i> <i class="p">(</i>crew days<i class="p">)</i>
+per-day <i class="o">*</i> <i class="n">5</i></pre><pre class="out" data-of="02-divide.sp"><span class="stopped">line 2: 4800 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]</span></pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">crew = {"cost": 4800, "days": 0}
+per_day = crew["cost"] / crew["days"]
+print(per_day * 5)</pre><pre class="out" data-of="02-divide.py"><span class="stopped">Traceback (most recent call last):
+  File "02-divide.py", line 2, in &lt;module&gt;
+    per_day = crew["cost"] / crew["days"]
+              ~~~~~~~~~~~~~^~~~~~~~~~~~~~
+ZeroDivisionError: division by zero</span></pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">const crew = { cost: 4800, days: 0 };
+const perDay = crew.cost / crew.days;
+console.log(perDay * 5);</pre><pre class="out" data-of="02-divide.js">Infinity</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 3 lines, 27 tokens; Python 3 lines, 36 tokens; JavaScript 3 lines, 33 tokens.</p>
+<!-- /beside -->
+<p>Sprout stops with the line, the values and the check to write first. Python stops too, with its trace and a bare division by zero; JavaScript carries on with Infinity, which ends up in every total it touches.</p>
+</section>
+
+<section id="left-to-right">
+<h2>The next two open RFIs</h2>
+<p>The open RFIs, soonest due first, the first two, their ids.</p>
+<!-- beside 03-left-to-right -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">rfis</i> : <i class="p">[</i>
+  <i class="p">[</i>id : <i class="s">&quot;rfi-016&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-21&quot;</i><i class="p">]</i>
+  <i class="p">[</i>id : <i class="s">&quot;rfi-017&quot;</i>, status : <i class="s">&quot;Closed&quot;</i>, due : <i class="s">&quot;2027-04-09&quot;</i><i class="p">]</i>
+  <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-12&quot;</i><i class="p">]</i>
+  <i class="p">[</i>id : <i class="s">&quot;rfi-019&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-30&quot;</i><i class="p">]</i>
+<i class="p">]</i>
+rfis keep <i class="p">[</i>r <i class="p">|</i> r status <i class="o">=</i> <i class="s">&quot;Open&quot;</i><i class="p">]</i> sort <i class="p">[</i>a b <i class="p">|</i> a due <i class="o">&lt;</i> <i class="p">(</i>b due<i class="p">)</i><i class="p">]</i> take <i class="n">2</i> each <i class="p">[</i>r <i class="p">|</i> r id<i class="p">]</i></pre><pre class="out" data-of="03-left-to-right.sp">["rfi-018", "rfi-016"]</pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">rfis = [
+    {"id": "rfi-016", "status": "Open", "due": "2027-04-21"},
+    {"id": "rfi-017", "status": "Closed", "due": "2027-04-09"},
+    {"id": "rfi-018", "status": "Open", "due": "2027-04-12"},
+    {"id": "rfi-019", "status": "Open", "due": "2027-04-30"},
+]
+open_rfis = sorted((r for r in rfis if r["status"] == "Open"), key=lambda r: r["due"])
+print([r["id"] for r in open_rfis[:2]])</pre><pre class="out" data-of="03-left-to-right.py">['rfi-018', 'rfi-016']</pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">const rfis = [
+  { id: "rfi-016", status: "Open", due: "2027-04-21" },
+  { id: "rfi-017", status: "Closed", due: "2027-04-09" },
+  { id: "rfi-018", status: "Open", due: "2027-04-12" },
+  { id: "rfi-019", status: "Open", due: "2027-04-30" },
+];
+console.log(rfis.filter(r =&gt; r.status === "Open").sort((a, b) =&gt; a.due.localeCompare(b.due)).slice(0, 2).map(r =&gt; r.id));</pre><pre class="out" data-of="03-left-to-right.js">[ 'rfi-018', 'rfi-016' ]</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 7 lines, 138 tokens; Python 8 lines, 187 tokens; JavaScript 7 lines, 171 tokens.</p>
+<!-- /beside -->
+<p>A Sprout line reads left to right, one message after another, in the order it's said: keep the open ones, sort by due date, take two, their ids. Python's reads from the inside out. JavaScript's chain reads left to right as well, so the win here is over Python. The price: Sprout has no order of precedence, so 2 + 3 * 4 is 20, and comparing two fields needs round brackets, as in a due &lt; (b due).</p>
+</section>
+
+<section id="follow">
+<h2>An order's cost when the quantity changes</h2>
+<p>A copy of an order with more in it: its cost should follow.</p>
+<!-- beside 04-follow -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">order</i> : <i class="p">[</i>quantity : <i class="n">40</i>, rate : <i class="n">125</i>, cost : quantity <i class="o">*</i> rate<i class="p">]</i>
+<i class="m">more</i> : order
+more quantity :<i class="o">=</i> <i class="n">50</i>
+<i class="p">[</i>order cost, more cost<i class="p">]</i></pre><pre class="out" data-of="04-follow.sp">[5000, 6250]</pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">from dataclasses import dataclass, replace
+
+
+@dataclass(frozen=True)
+class Order:
+    quantity: int
+    rate: int
+
+    @property
+    def cost(self):
+        return self.quantity * self.rate
+
+
+order = Order(quantity=40, rate=125)
+more = replace(order, quantity=50)
+print([order.cost, more.cost])</pre><pre class="out" data-of="04-follow.py">[5000, 6250]</pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">class Order {
+  constructor({ quantity, rate }) {
+    this.quantity = quantity;
+    this.rate = rate;
+  }
+  get cost() {
+    return this.quantity * this.rate;
+  }
+}
+const order = new Order({ quantity: 40, rate: 125 });
+const more = new Order({ ...order, quantity: 50 });
+console.log([order.cost, more.cost]);</pre><pre class="out" data-of="04-follow.js">[ 5000, 6250 ]</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 4 lines, 32 tokens; Python 11 lines, 72 tokens; JavaScript 12 lines, 91 tokens.</p>
+<!-- /beside -->
+<p>Every Sprout field follows a copy: change the quantity and the cost follows, with nothing to mark. Python and JavaScript get it right with a class and a property; with a plain dict, or an object copied with a spread, the cost would stay at 5,000.</p>
+</section>
+
+<section id="genes">
+<h2>Late, whatever the record</h2>
+<p>Which records are late, an RFI and a punch item alike; then a photo, which has no due date.</p>
+<!-- beside 05-genes -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">today</i> : <i class="s">&quot;2027-04-19&quot;</i>
+<i class="m">rfi</i> : <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-12&quot;</i><i class="p">]</i>
+<i class="m">punch</i> : <i class="p">[</i>id : <i class="s">&quot;punch-07&quot;</i>, trade : <i class="s">&quot;Painting&quot;</i>, status : <i class="s">&quot;Done&quot;</i>, due : <i class="s">&quot;2027-04-02&quot;</i><i class="p">]</i>
+<i class="m">photo</i> : <i class="p">[</i>id : <i class="s">&quot;photo-31&quot;</i>, status : <i class="s">&quot;Open&quot;</i><i class="p">]</i>
+<i class="k">print</i> <i class="p">(</i><i class="p">[</i>rfi, punch<i class="p">]</i> keep <i class="p">[</i>r <i class="p">|</i> r is-late today<i class="p">]</i> each <i class="p">[</i>r <i class="p">|</i> r id<i class="p">]</i><i class="p">)</i>
+photo is-late today</pre><pre class="out" data-of="05-genes.sp">["rfi-018"]
+<span class="stopped">line 6: is-late needs a due field; this cell has id, status</span></pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">CLOSED = {"Closed", "Done", "Answered", "Validated", "Approved", "Approved as noted", "Rejected", "Resolved", "Issued", "Met"}
+
+
+def is_late(r, today):
+    return r["due"] != "" and r["due"] &lt; today and r["status"] not in CLOSED
+
+
+today = "2027-04-19"
+rfi = {"id": "rfi-018", "status": "Open", "due": "2027-04-12"}
+punch = {"id": "punch-07", "trade": "Painting", "status": "Done", "due": "2027-04-02"}
+photo = {"id": "photo-31", "status": "Open"}
+print([r["id"] for r in [rfi, punch] if is_late(r, today)])
+print(is_late(photo, today))</pre><pre class="out" data-of="05-genes.py">['rfi-018']
+<span class="stopped">Traceback (most recent call last):
+  File "05-genes.py", line 13, in &lt;module&gt;
+    print(is_late(photo, today))
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "05-genes.py", line 5, in is_late
+    return r["due"] != "" and r["due"] &lt; today and r["status"] not in CLOSED
+           ~^^^^^^^
+KeyError: 'due'</span></pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">const CLOSED = ["Closed", "Done", "Answered", "Validated", "Approved", "Approved as noted", "Rejected", "Resolved", "Issued", "Met"];
+const isLate = (r, today) =&gt; r.due !== "" &amp;&amp; r.due &lt; today &amp;&amp; !CLOSED.includes(r.status);
+
+const today = "2027-04-19";
+const rfi = { id: "rfi-018", status: "Open", due: "2027-04-12" };
+const punch = { id: "punch-07", trade: "Painting", status: "Done", due: "2027-04-02" };
+const photo = { id: "photo-31", status: "Open" };
+console.log([rfi, punch].filter(r =&gt; isLate(r, today)).map(r =&gt; r.id));
+console.log(isLate(photo, today));</pre><pre class="out" data-of="05-genes.js">[ 'rfi-018' ]
+false</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 6 lines, 116 tokens; Python 9 lines, 222 tokens; JavaScript 8 lines, 224 tokens.</p>
+<!-- /beside -->
+<p>is-late works on any record with a due date and a status, with no class or helper for each kind of record: it is ring 3's, written once, where the Python and JavaScript carry their own. Asked of a record without a due date, Sprout names the field it needs and the fields the record has. Python stops with KeyError: 'due'; JavaScript says false, not late, without a word.</p>
+</section>
+
+<section id="history">
+<h2>An RFI's history</h2>
+<p>What changed in RFI 18, newest first, in plain words.</p>
+<!-- beside 06-history -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">versions</i> : <i class="p">[</i>
+  <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;&quot;</i>, logged : <i class="s">&quot;2027-04-12 09:30&quot;</i>, logged-by : <i class="s">&quot;Aiko Tanaka&quot;</i><i class="p">]</i>
+  <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Answered&quot;</i>, due : <i class="s">&quot;2027-04-26&quot;</i>, logged : <i class="s">&quot;2027-04-16 14:05&quot;</i>, logged-by : <i class="s">&quot;Rui Costa&quot;</i><i class="p">]</i>
+<i class="p">]</i>
+history-of <i class="p">[</i>versions, <i class="p">[</i><i class="p">]</i><i class="p">]</i></pre><pre class="out" data-of="06-history.sp">[[when : "16APR2027 14:05", who : "Rui Costa", what : ["Due: — → 2027-04-26", "Status: Open → Answered"]], [when : "12APR2027 09:30", who : "Aiko Tanaka", what : ["Added"]]]</pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">from datetime import datetime
+
+versions = [
+    {"id": "rfi-018", "status": "Open", "due": "", "logged": "2027-04-12 09:30", "logged-by": "Aiko Tanaka"},
+    {"id": "rfi-018", "status": "Answered", "due": "2027-04-26", "logged": "2027-04-16 14:05", "logged-by": "Rui Costa"},
+]
+
+
+def changed_fields(a, b):
+    shown = lambda v: "—" if v in (None, "") else v
+    return [f"{k.capitalize()}: {shown(a.get(k))} → {shown(b[k])}"
+            for k in sorted(b) if k not in ("logged", "logged-by") and a.get(k) != b[k]]
+
+
+def history_of(versions):
+    out = []
+    for i, v in enumerate(versions):
+        when = datetime.strptime(v["logged"], "%Y-%m-%d %H:%M").strftime("%d%b%Y %H:%M").upper()
+        what = ["Added"] if i == 0 else changed_fields(versions[i - 1], v)
+        out.append({"when": when, "who": v["logged-by"], "what": what})
+    return out[::-1]
+
+
+print(history_of(versions))</pre><pre class="out" data-of="06-history.py">[{'when': '16APR2027 14:05', 'who': 'Rui Costa', 'what': ['Due: — → 2027-04-26', 'Status: Open → Answered']}, {'when': '12APR2027 09:30', 'who': 'Aiko Tanaka', 'what': ['Added']}]</pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">const versions = [
+  { id: "rfi-018", status: "Open", due: "", logged: "2027-04-12 09:30", "logged-by": "Aiko Tanaka" },
+  { id: "rfi-018", status: "Answered", due: "2027-04-26", logged: "2027-04-16 14:05", "logged-by": "Rui Costa" },
+];
+
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const shown = v =&gt; v === undefined || v === "" ? "—" : v;
+const dmy = t =&gt; { const [y, m, d] = t.slice(0, 10).split("-"); return `${d}${MONTHS[m - 1]}${y}${t.slice(10)}`; };
+
+const changedFields = (a, b) =&gt; Object.keys(b).sort()
+  .filter(k =&gt; k !== "logged" &amp;&amp; k !== "logged-by" &amp;&amp; a[k] !== b[k])
+  .map(k =&gt; `${k[0].toUpperCase()}${k.slice(1)}: ${shown(a[k])} → ${shown(b[k])}`);
+
+const historyOf = versions =&gt; versions.map((v, i) =&gt; ({
+  when: dmy(v.logged),
+  who: v["logged-by"],
+  what: i === 0 ? ["Added"] : changedFields(versions[i - 1], v),
+})).reverse();
+
+console.log(historyOf(versions));</pre><pre class="out" data-of="06-history.js">[
+  {
+    when: '16APR2027 14:05',
+    who: 'Rui Costa',
+    what: [ 'Due: — → 2027-04-26', 'Status: Open → Answered' ]
+  },
+  { when: '12APR2027 09:30', who: 'Aiko Tanaka', what: [ 'Added' ] }
+]</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 5 lines, 102 tokens; Python 17 lines, 356 tokens; JavaScript 16 lines, 437 tokens.</p>
+<!-- /beside -->
+<p>history-of is ring 3's: the library, not the language. In the apps, the versions come from the change log, so no app writes any of this; it says what changed in CORE's words. Python and JavaScript could have such a word, but they don't come with one, so here it is written out.</p>
+</section>
+
+<section id="what-if">
+<h2>A what-if on the schedule</h2>
+<p>What if curing takes 10 days, not 7? The plan itself must stay as it is.</p>
+<!-- beside 07-what-if -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">plan</i> : <i class="p">[</i>activities : <i class="p">[</i><i class="p">[</i>id : <i class="s">&quot;pour&quot;</i>, days : <i class="n">3</i><i class="p">]</i>, <i class="p">[</i>id : <i class="s">&quot;cure&quot;</i>, days : <i class="n">7</i><i class="p">]</i><i class="p">]</i><i class="p">]</i>
+<i class="m">what-if</i> : plan
+what-if activities <i class="n">2</i> days :<i class="o">=</i> <i class="n">10</i>
+<i class="p">[</i>plan activities <i class="n">2</i> days, what-if activities <i class="n">2</i> days<i class="p">]</i></pre><pre class="out" data-of="07-what-if.sp">[7, 10]</pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">from copy import deepcopy
+
+plan = {"activities": [{"id": "pour", "days": 3}, {"id": "cure", "days": 7}]}
+what_if = deepcopy(plan)
+what_if["activities"][1]["days"] = 10
+print([plan["activities"][1]["days"], what_if["activities"][1]["days"]])</pre><pre class="out" data-of="07-what-if.py">[7, 10]</pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">const plan = { activities: [{ id: "pour", days: 3 }, { id: "cure", days: 7 }] };
+const whatIf = structuredClone(plan);
+whatIf.activities[1].days = 10;
+console.log([plan.activities[1].days, whatIf.activities[1].days]);</pre><pre class="out" data-of="07-what-if.js">[ 7, 10 ]</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 4 lines, 58 tokens; Python 5 lines, 101 tokens; JavaScript 4 lines, 77 tokens.</p>
+<!-- /beside -->
+<p>A Sprout cell never changes, so a what-if is a new name and a change: there is no copy to write or to forget, and the plan stays as it was. Python and JavaScript need the deep copy; leave it out, or copy only the top (copy.copy, a spread), and the real plan changes with the what-if.</p>
+</section>
+
+<section id="example">
+<h2>A word's example is a test</h2>
+<p>A word from the library, with the note that says what it does.</p>
+<!-- beside 08-example -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="c">#risk-chance : &quot;risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast). Example: risk-chance 3 gives 0.5&quot;</i>
+<i class="m">risk-chance</i> : <i class="p">[</i>p <i class="p">|</i> p <i class="k">match</i> <i class="p">[</i><i class="n">1</i>, <i class="n">0.1</i>, <i class="n">2</i>, <i class="n">0.3</i>, <i class="n">3</i>, <i class="n">0.5</i>, <i class="n">4</i>, <i class="n">0.7</i>, <i class="n">5</i>, <i class="n">0.9</i>, <i class="k">any</i>, <i class="n">0</i><i class="p">]</i><i class="p">]</i>
+risk-chance <i class="n">4</i></pre><pre class="out" data-of="08-example.sp">0.7</pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">def risk_chance(likelihood):
+    """A risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast).
+
+    &gt;&gt;&gt; risk_chance(3)
+    0.5
+    """
+    return {1: 0.1, 2: 0.3, 3: 0.5, 4: 0.7, 5: 0.9}.get(likelihood, 0)
+
+
+if __name__ == "__main__":
+    print(risk_chance(4))</pre><pre class="out" data-of="08-example.py">0.7</pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">/**
+ * A risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast).
+ * @example riskChance(3) // 0.5
+ */
+const riskChance = likelihood =&gt; ({ 1: 0.1, 2: 0.3, 3: 0.5, 4: 0.7, 5: 0.9 })[likelihood] ?? 0;
+
+console.log(riskChance(4));</pre><pre class="out" data-of="08-example.js">0.7</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 3 lines, 110 tokens; Python 8 lines, 115 tokens; JavaScript 6 lines, 113 tokens.</p>
+<!-- /beside -->
+<p>Every word in Sprout's library ends its note with an example, and the suite runs every one on both engines and fails a word without one, so a note can't drift from its word. Python's doctest is the same idea and as good when it's run (the script runs this one, and it passes); Sprout's lead is only that it's required. JavaScript's @example is only read.</p>
+</section>
+
+<section id="critical-path">
+<h2>The critical path</h2>
+<p>Four activities, each after the ones it waits for: the finish, and each one's float in working days.</p>
+<!-- beside 09-critical-path -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">acts</i> : <i class="p">[</i>
+  <i class="p">[</i>id : <i class="s">&quot;excavate&quot;</i>, start : <i class="s">&quot;2027-04-12&quot;</i>, days : <i class="n">5</i><i class="p">]</i>
+  <i class="p">[</i>id : <i class="s">&quot;footings&quot;</i>, start : <i class="s">&quot;2027-04-12&quot;</i>, days : <i class="n">4</i>, after : <i class="p">[</i><i class="s">&quot;excavate&quot;</i><i class="p">]</i><i class="p">]</i>
+  <i class="p">[</i>id : <i class="s">&quot;underground&quot;</i>, start : <i class="s">&quot;2027-04-12&quot;</i>, days : <i class="n">2</i>, after : <i class="p">[</i><i class="s">&quot;excavate&quot;</i><i class="p">]</i><i class="p">]</i>
+  <i class="p">[</i>id : <i class="s">&quot;slab&quot;</i>, start : <i class="s">&quot;2027-04-12&quot;</i>, days : <i class="n">3</i>, after : <i class="p">[</i><i class="s">&quot;footings&quot;</i>, <i class="s">&quot;underground&quot;</i><i class="p">]</i><i class="p">]</i>
+<i class="p">]</i>
+<i class="m">s</i> : schedule <i class="p">(</i>network <i class="p">[</i>acts, weekdays, <i class="s">&quot;2027-04-12&quot;</i><i class="p">]</i><i class="p">)</i>
+<i class="p">[</i>s finish, s activities each <i class="p">[</i>a <i class="p">|</i> <i class="s">&quot;<b>{a id}</b> <b>{a float}</b>&quot;</i><i class="p">]</i><i class="p">]</i></pre><pre class="out" data-of="09-critical-path.sp">["2027-04-27", ["excavate 0", "footings 0", "underground 2", "slab 0"]]</pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">from datetime import date, timedelta
+from graphlib import TopologicalSorter
+
+acts = [
+    {"id": "excavate", "days": 5, "after": []},
+    {"id": "footings", "days": 4, "after": ["excavate"]},
+    {"id": "underground", "days": 2, "after": ["excavate"]},
+    {"id": "slab", "days": 3, "after": ["footings", "underground"]},
+]
+start = date(2027, 4, 12)
+
+
+def add_working_days(d, n):
+    while n &gt; 0:
+        d += timedelta(days=1)
+        if d.weekday() &lt; 5:
+            n -= 1
+    return d
+
+
+by_id = {a["id"]: a for a in acts}
+order = list(TopologicalSorter({a["id"]: a["after"] for a in acts}).static_order())
+early = {}
+for i in order:
+    early[i] = max((early[p] + by_id[p]["days"] for p in by_id[i]["after"]), default=0)
+end = max(early[i] + by_id[i]["days"] for i in order)
+late = {}
+for i in reversed(order):
+    after_it = [b["id"] for b in acts if i in b["after"]]
+    late[i] = min((late[b] for b in after_it), default=end) - by_id[i]["days"]
+finish = add_working_days(start, end - 1)
+print([finish.isoformat(), [f"{a['id']} {late[a['id']] - early[a['id']]}" for a in acts]])</pre><pre class="out" data-of="09-critical-path.py">['2027-04-27', ['excavate 0', 'footings 0', 'underground 2', 'slab 0']]</pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">const acts = [
+  { id: "excavate", days: 5, after: [] },
+  { id: "footings", days: 4, after: ["excavate"] },
+  { id: "underground", days: 2, after: ["excavate"] },
+  { id: "slab", days: 3, after: ["footings", "underground"] },
+];
+const start = new Date(Date.UTC(2027, 3, 12));
+
+const addWorkingDays = (d, n) =&gt; {
+  d = new Date(d);
+  while (n &gt; 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() % 6 !== 0) n--;
+  }
+  return d;
+};
+
+const byId = Object.fromEntries(acts.map(a =&gt; [a.id, a]));
+const order = [], seen = new Set();
+const visit = id =&gt; {
+  if (seen.has(id)) return;
+  seen.add(id);
+  byId[id].after.forEach(visit);
+  order.push(id);
+};
+acts.forEach(a =&gt; visit(a.id));
+
+const early = {}, late = {};
+for (const id of order) early[id] = Math.max(0, ...byId[id].after.map(p =&gt; early[p] + byId[p].days));
+const end = Math.max(...order.map(id =&gt; early[id] + byId[id].days));
+for (const id of [...order].reverse()) {
+  const afterIt = acts.filter(b =&gt; b.after.includes(id)).map(b =&gt; late[b.id]);
+  late[id] = Math.min(end, ...afterIt) - byId[id].days;
+}
+const finish = addWorkingDays(start, end - 1).toISOString().slice(0, 10);
+console.log([finish, acts.map(a =&gt; `${a.id} ${late[a.id] - early[a.id]}`)]);</pre><pre class="out" data-of="09-critical-path.js">[
+  '2027-04-27',
+  [ 'excavate 0', 'footings 0', 'underground 2', 'slab 0' ]
+]</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 8 lines, 157 tokens; Python 27 lines, 411 tokens; JavaScript 33 lines, 495 tokens.</p>
+<!-- /beside -->
+<p>schedule and network are ring 3's, matched to 1.0's engine: they also handle planned starts, activities that start together, lags, Ontario's holidays and work already done, none of which the Python and JavaScript here do. With only what comes with them (graphlib's sort in Python, nothing in JavaScript), the forward and backward passes are written out. Python with a scheduling library would be shorter; this page uses none.</p>
+</section>
+
+<section id="units">
+<h2>Adding an area to a length</h2>
+<p>A wall's area, then a slip: a height added to it.</p>
+<!-- beside 10-units -->
+<div class="three">
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">wall</i> : <i class="n">3.6</i> m <i class="o">*</i> <i class="p">(</i><i class="n">2.4</i> m<i class="p">)</i>
+<i class="k">print</i> <i class="p">(</i>wall amount<i class="p">)</i>
+wall <i class="o">+</i> <i class="p">(</i><i class="n">2.4</i> m<i class="p">)</i></pre><pre class="out" data-of="10-units.sp">8.64
+<span class="stopped">line 3: +: can't add 2.4 (power 1) to 8.64 (power 2)</span></pre></figure>
+<figure><figcaption>Python</figcaption><pre class="code">wall = 3.6 * 2.4
+print(wall)
+print(wall + 2.4)</pre><pre class="out" data-of="10-units.py">8.64
+11.040000000000001</pre></figure>
+<figure><figcaption>JavaScript</figcaption><pre class="code">const wall = 3.6 * 2.4;
+console.log(wall);
+console.log(wall + 2.4);</pre><pre class="out" data-of="10-units.js">8.64
+11.040000000000001</pre></figure>
+</div>
+<p class="counted">Counted: Sprout 3 lines, 26 tokens; Python 3 lines, 21 tokens; JavaScript 3 lines, 29 tokens.</p>
+<!-- /beside -->
+<p>A Sprout quantity keeps its power of metres (power 2 is square metres), so adding an area to a length is an error at the line. Plain numbers carry no units: Python and JavaScript add them and print a number that means nothing, a little off in its last digit too. Python's pint library does what Sprout does; this page uses no libraries.</p>
+</section>
+
+<p>Two of Sprout's strengths aren't here because no program this small shows them: a turn's effects happen once, all or nothing, however often it is paused or run again (the stress test checks it), and a setting changed with := reaches everything that read it, and only that (the order's cost above is the small case).</p>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
+</div>
+</body>
+</html>
