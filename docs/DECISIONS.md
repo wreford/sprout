@@ -1311,6 +1311,7 @@ already is one); clocking people's changes in the demonstration's calendar (CORE
 
 **Why.** One place gives every app the receipt and Undo the RFI parity list asked for, and a past to look at, for a few
 queries over the log and two partial indexes (by turn, by who).
+
 ## 95. The home page's 1.0 and 2.0 section is written at publish from the files that keep it true (06DEC2026)
 
 **Decided (the owner asked for the section; the build is the assistant's).** `tools/home/build.mjs` writes the section

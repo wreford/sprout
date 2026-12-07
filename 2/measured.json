@@ -1,9 +1,9 @@
 {
 "about": "A few of 2.0's measured numbers, each as it was measured, where, when and with its source: the home page (index.html, built by tools/home/build.mjs) shows them. A round that measures again replaces its row; where is the owner's iPhone only when it was.",
 "rows": [
-  {"what": "A key typed in the monthly report, to the view drawn", "value": "153 ms at the median, 669 ms at worst (were 239 and 2,036)", "where": "Chromium on a cloud machine, software graphics, phone size", "date": "06DEC2026", "source": "docs/rounds/23-monthly-report-revision-1.md"},
-  {"what": "A change to a what-if in PATH, answered with both forecasts", "value": "89 to 149 ms (two schedules, 2 × 2,000 runs)", "where": "Chromium on a cloud machine, software graphics", "date": "06DEC2026", "source": "docs/rounds/20-path-revision-3-what-if.md"},
-  {"what": "A project's open RFIs as of a date, over 100,000 changes", "value": "28 ms (one RFI as of a date: 0.1 ms)", "where": "Chromium on a cloud machine", "date": "06DEC2026", "source": "2/lab/index.html"},
-  {"what": "The blocks palette, from a tap to drawn", "value": "6 to 28 ms (was 52 to 266)", "where": "Chromium on a cloud machine, iPhone 13 emulated", "date": "06DEC2026", "source": "docs/rounds/25-blocks-revision-2.md"},
-  {"what": "A small write to the store 2.0 shares with 1.0, kept open", "value": "0.39 to 0.43 ms (2.5 to 3.1 ms opened each time)", "where": "the owner's iPhone", "phone": true, "date": "03DEC2026", "source": "docs/DECISIONS.md"}
+  {"what": "A key typed in the monthly report, until the screen shows it", "value": "153 ms at the median, 669 ms at worst (were 239 and 2,036)", "where": "a browser on a cloud computer, at a phone's size", "date": "06DEC2026", "source": "docs/rounds/23-monthly-report-revision-1.md"},
+  {"what": "A change to a what-if in PATH, answered with both forecasts", "value": "89 to 149 ms (the real schedule and the what-if, 2,000 runs each)", "where": "a browser on a cloud computer", "date": "06DEC2026", "source": "docs/rounds/20-path-revision-3-what-if.md"},
+  {"what": "A project's open RFIs as of a date, over 100,000 changes", "value": "28 ms (one RFI as of a date: 0.1 ms)", "where": "a browser on a cloud computer", "date": "06DEC2026", "source": "2/lab/index.html"},
+  {"what": "The blocks palette, from a tap until it shows", "value": "6 to 28 ms (was 52 to 266)", "where": "a browser on a cloud computer, imitating an iPhone 13", "date": "06DEC2026", "source": "docs/rounds/25-blocks-revision-2.md"},
+  {"what": "Saving a small change to the project data 1.0 and 2.0 share", "value": "0.39 to 0.43 ms", "where": "the owner's iPhone", "phone": true, "date": "03DEC2026", "source": "docs/DECISIONS.md"}
 ]}

@@ -46,22 +46,22 @@ const body = `<section class="two" id="two" aria-labelledby="two-h">
 <h2 class="sec" id="two-h">1.0 and 2.0</h2>
 <p class="split">1.0 is the live site: the apps below work today. 2.0 is being rebuilt beside it, one feature at a time. Of 1.0's ${old.length} features, ${started.length} are started in 2.0 and ${n(level.length + better.length, "is", "are")} at 1.0's level${better.length ? ` (${better.length} better)` : ""}; ${n(only.length, "thing is", "things are")} only in 2.0.</p>
 <dl class="figs"><div><dt>Started in 2.0</dt><dd>${started.length}<small> of ${old.length}</small></dd></div><div><dt>At 1.0's level</dt><dd>${level.length}</dd></div><div><dt>Better than 1.0</dt><dd>${better.length}</dd></div><div><dt>Only in 2.0</dt><dd>${only.length}</dd></div></dl>
-<p>2.0 keeps one store with 1.0: the same SQLite database in the browser, so the two can't drift apart. Each app is a Sprout page, compiled to JavaScript in the browser, and the editor opens over any app with its live records as the preview. PULSE, the project's chat, is the way in: a question, a command or a record starts there. Why: fewer lines to keep true, in one language people and language models can both read.</p>
+<p>2.0 works on the same project data as 1.0, so you can use either and nothing has to be copied across. Each app is a short page you can open and change over the running app, and see the result on your own project as you type. PULSE, the project's chat, is where you start: ask a question, give an instruction or open an item from there. The aim is less to keep up to date, written so that people and language models can both read it. How it fits together is on the <a href="/2/architecture.html">architecture page</a>.</p>
 <h3>Feature by feature</h3>
 <div class="areas">
 ${AREAS.map(area).join("\n")}
 </div>
 <h3>Where 2.0 stands now</h3>
-<p class="beta"><b>The Sprout beta checklist: ${ticked} of ${boxes} ticked.</b> <a href="${src("docs/SPROUT-BETA.md")}">What done means</a></p>
+<p class="beta"><b>Sprout, the language 2.0 is written in: ${ticked} of ${boxes} items on its beta checklist ticked.</b> <a href="${src("docs/SPROUT-BETA.md")}">The checklist</a></p>
 <table class="parts-done"><tbody>${beta.map(p => `<tr><td>${esc(p.name[0].toUpperCase() + p.name.slice(1))}</td><td>${p.done} of ${p.all}</td></tr>`).join("")}</tbody></table>
 <h4>Latest in the log, ${day[1]}</h4>
 <ul class="log">${lines.map(l => `<li>${ab(esc(l))}</li>`).join("")}</ul>
 <div class="shots">${shots.map(m => `<figure><a href="/2/${esc(m[1])}"><img src="/2/${esc(m[1])}" alt="${m[2]}" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>${m[3]}</figcaption></figure>`).join("")}</div>
 <h4>Measured</h4>
 <dl class="nums">${measured.map(m => `<div><dt>${ab(esc(m.what))}</dt><dd><b>${esc(m.value)}</b><small>${esc(m.where[0].toUpperCase() + m.where.slice(1))}, ${esc(m.date)} · <a href="${src(m.source)}">source</a></small></dd></div>`).join("")}</dl>
-<p class="note">As measured, not measured again on your device. Most are from Chromium on a cloud machine with software graphics, not a phone${phone ? "; the one that says so is from the owner's iPhone" : ""}. <a href="/2/lab/perf.html">Measure on this device</a>.</p>
+<p class="note">Numbers as they were measured, not on your device. Most come from a browser on a cloud computer, not a phone${phone ? "; the one that says so comes from the owner's iPhone" : ""}. <a href="/2/lab/perf.html">Measure on this device</a>.</p>
 <p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/architecture.html">Architecture</a><a href="/2/log.html">The log</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
-<p class="from">Written from <a href="${src("2/progress.json")}">2/progress.json</a>, <a href="${src("docs/SPROUT-BETA.md")}">docs/SPROUT-BETA.md</a>, <a href="${src("2/log.html")}">2/log.html</a> and <a href="${src("2/measured.json")}">2/measured.json</a> each time the site is published.</p>
+<p class="from">Updated each time the site is published.</p>
 </section>`;
 
 const page = read("index.html"), at = page.indexOf("<!--two"), open = page.indexOf("-->", at) + 3, end = page.indexOf("<!--/two-->");

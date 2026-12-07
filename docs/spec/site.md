@@ -50,7 +50,7 @@ root, but no site page sets it, so CORE's own theme choice does not carry over t
   - Open the pinned post (a Pinned heading above the latest list).
   - Open one of the three latest posts, or All posts.
 - **Content and data**: hand-written HTML, except the 1.0 and 2.0 section, written between `<!--two ...-->` and
-  `<!--/two-->` by `tools/home/build.mjs` at publish (decision 94). The pinned block sits between `<!--pinned-->` comments, the latest list between
+  `<!--/two-->` by `tools/home/build.mjs` at publish (decision 95). The pinned block sits between `<!--pinned-->` comments, the latest list between
   `<!--latest-->` and `<!--/latest-->` (both edited by hand or by an agent when a post is added). Share image
   `/notes/img/_site.png` (1200 × 630). RSS discovery link to `/feed.xml`. Icons from `/icons/`.
 - **Rules**: copyright line and "Practice and opinion, not professional, legal or safety advice. Everything here is an
