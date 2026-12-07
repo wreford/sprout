@@ -286,3 +286,4 @@ Each round's entry is its own file in `rounds/`, one line each here, in round or
 - [Round 27](rounds/27-held-brackets-trial.md): square brackets always hold, the trial; every field follows a copy; holding made less naive (06DEC2026)
 - [Round 28](rounds/28-stress-test.md): Sprout 2.0 stress-tested: scale, fuzzing, turns, memory, odd input; findings ranked (07DEC2026)
 - [Round 29](rounds/29-stress-fixes-1.md): stress fixes 1: the hang, one depth rule on both engines (decision 96), the loop's queue indexed (07DEC2026)
+- [Round 30](rounds/30-divide-by-zero.md): dividing by zero is an error, never a silent Infinity or NaN, on both engines and in WebAssembly (the owner, 07DEC2026)
