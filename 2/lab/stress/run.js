@@ -5,7 +5,7 @@
 // crashes mid-turn), memory (10,000 turns, 5,000 keys, 1,000 writes from another tab), hostile (odd input). Results go to
 // results.json beside this file; docs/rounds/27-stress-test.md reads them. node run.js --case suite name json: one case.
 import { keep, child, ms } from './kit.js';
-const SUITES = ['data', 'code', 'fuzz', 'turns', 'memory', 'hostile'];
+const SUITES = ['data', 'code', 'fuzz', 'turns', 'memory', 'hostile', 'chromium'];
 if (process.argv[2] === '--case') {
   const [, , , suite, name, json] = process.argv, m = await import(`./${suite}.js`);
   const result = await m.run(name, JSON.parse(json || '{}'));
@@ -21,5 +21,5 @@ for (const suite of pick.length ? pick : SUITES) {
     const r = child(suite, name, args, o); rows.push({ name, ...r });
     console.log(`  ${name}: ${m.line ? m.line(r) : r.hang || r.crash ? r.error : JSON.stringify(r)}  (${ms(r.wall)} wall)`);
   }
-  if (!only) keep(suite, rows);
+  keep(suite, rows, !!only);
 }

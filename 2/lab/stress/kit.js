@@ -50,8 +50,9 @@ export function seeded(s) { return () => { s = s + 0x6d2b79f5 | 0; let t = Math.
 
 // results: one file, each suite's rows replaced when it runs again
 const FILE = new URL('results.json', here);
-export function keep(suite, rows) {
+export function keep(suite, rows, merge = false) {
   const all = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
+  if (merge && all[suite]) rows = [...all[suite].rows.map(r => rows.find(x => x.name === r.name) ?? r), ...rows.filter(x => !all[suite].rows.some(r => r.name === x.name))];
   all[suite] = { at: new Date().toISOString().slice(0, 16), where: `Node ${process.versions.node}, the cloud machine (4 cores, shared with other agents' suites)`, rows };
   writeFileSync(FILE, JSON.stringify(all, null, 1) + '\n');
 }

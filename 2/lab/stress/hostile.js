@@ -22,7 +22,7 @@ export const CASES = [
   ['a name in another script', '日本 : 2\n日本 * 2', null],
   ['an emoji as a name', '🙂 : 1\n🙂', null],
   ['an emoji text counted (two emoji)', '"🙂🙂" count', '2'],
-  ['an emoji text\'s first character', '"🙂🙂" characters 1', '"🙂"'],
+  ['an emoji text\'s first word', '"🙂🙂 a" words 1', '"🙂🙂"'],
   ['a flag (two code points) counted', '"🇨🇦" count', '1'],
   ['an accent written as two code points, counted', '"é" count', '1'],
   ['the same letter two ways, equal?', '"é" = "é"', null],

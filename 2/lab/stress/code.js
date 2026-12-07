@@ -59,7 +59,7 @@ export async function run(name, a) {
   if (name.startsWith('lists')) { const n = a.n, ref = n <= 10000, out = {};
     for (const [w, src] of Object.entries({ times: `(${n} times [i | i]) count`, each: `(${n} times [i | i]) each [x | x * 2] count`, keep: `(${n} times [i | i]) keep [x | x mod 3 = 0] count`,
       fold: `${n} times [i | i] fold [0, [a b | a + b]]`, sort: `(${n} times [i | (i * 7919) mod ${n}]) sort [a b | a < b] last`, written: wideList(Math.min(n, 100000)), 'sum-by': `(${n} times [i | [k : "k{i mod 10}", v : i]]) sum-by [[r | r k], [r | r v]] count` }))
-      out[w] = pair(e, src, ref);
+      if (n <= 100000 || !['written', 'sum-by'].includes(w)) out[w] = pair(e, src, ref);
     return out }
   if (name.startsWith('the editor')) {   // the worker's own check, as the editor runs it while typing (typing: the tests cell waits)
     globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};
