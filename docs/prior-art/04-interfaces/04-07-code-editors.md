@@ -14,7 +14,7 @@ The design question that matters for TaskIAP is where the intelligence lives. An
 
 **VS Code** (Microsoft, free to use, built on web technology) is the editor most programmers meet; LSP came from it. **Zed** is a Rust editor started by Nathan Sobo, one of Atom's creators; it was open sourced on 24JAN2024, according to press reports, and it reached version 1.0 in 2026 per one report we did not open. Its licences are split: the editor under GPL, server components under AGPL, and its UI framework GPUI under Apache 2. That matters to us: we have not read or ported any Zed code, and the project's rule is no copyleft (CLAUDE.md).
 
-**Playgrounds and previews.** Apple announced Playgrounds with Xcode 6 at WWDC on 02JUN2014, where the results of the code you type appear in a side panel; SwiftUI previews followed in Xcode 11 in 2019, showing the user interface live beside the code (Apple's WWDC 2019 session 233). Replit offers an editor and runtime in the browser; we found no source for its history in this session and say nothing more of it.
+**Playgrounds and previews.** Apple announced Playgrounds with Xcode 6 at WWDC on 02JUN2014, where the results of the code you type appear in a side panel; SwiftUI previews followed in Xcode 11 in 2019, showing the user interface live beside the code (Apple's WWDC 2019 session 233). Replit offers an editor and runtime in the browser; it was founded in 2016 and joined Y Combinator in 2018, per secondary sources, with earlier open source roots; we say nothing more of its history.
 
 ## 3. How it works
 
@@ -60,9 +60,9 @@ A common trick for the surface: use the browser's own text area for typing, so t
 
 ## 7. Sources
 
-- LSP announcement, 27JUN2016: https://code.visualstudio.com/blogs/2016/06/27/common-language-protocol; specification: https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/ (both search only).
+- LSP announcement, 27JUN2016: https://code.visualstudio.com/blogs/2016/06/27/common-language-protocol; specification: https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/ (announcement checked by search 07DEC2026, with the Red Hat press release and the VS Code blog naming Microsoft, Red Hat and Codenvy at DevNation).
 - Apple, WWDC 2019 session 233 (SwiftUI previews): https://developer.apple.com/videos/play/wwdc2019/233 (search only).
-- Zed: https://zed.dev/blog/zed-is-now-open-source (search only); licences are a search summary and should be checked.
+- Zed: https://zed.dev/blog/zed-is-now-open-source (checked by search 07DEC2026: dated 24JAN2024; editor GPL, server components AGPL, GPUI Apache 2.0; https://zed.dev/software-overview lists GPL v3 for most of the source).
 - Emacs and vi dates: https://en.wikipedia.org/wiki/EMACS and https://en.wikipedia.org/wiki/Vi_(text_editor) (secondary; sources conflict).
-- Replit: nothing verified.
+- Replit: founded 2016 by Amjad Masad, Faris Masad and Haya Odeh, Y Combinator Winter 2018, per https://en.wikipedia.org/wiki/Replit (secondary, checked by search 07DEC2026).
 - In the repo: docs/DECISIONS.md decisions 54, 63, 86, 92; docs/rounds/31-editor-redesign.md; notes/syntax-highlighting-experiments.html; notes/ui-goals.html; 2/editor/editor.sp; 2/host/tab.js (`colouring`, `spotOf`); 2/host/tab.css.

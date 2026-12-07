@@ -14,7 +14,7 @@ The idea behind a family of systems is that this should be easy to start and pos
 
 **Bonnie Nardi** studied people who program without being programmers, in spreadsheets and in CAD systems. *A Small Matter of Programming: Perspectives on End User Computing* (MIT Press, 1993) argues from that research that end users can command programming power when the tools are task-specific and when there is a community around them. Library records agree on publisher and year; we did not open the book.
 
-**Scratch**, from Mitchel Resnick's Lifelong Kindergarten group at the MIT Media Lab, launched publicly in May 2007 (from the group's CACM paper). Its programs are made by snapping together graphical blocks, aimed at young people.
+**Scratch**, from Mitchel Resnick's Lifelong Kindergarten group at the MIT Media Lab, launched publicly in 2007 (the month, May, is from the group's CACM paper as first read; the checking search confirmed 2007 only). Its programs are made by snapping together graphical blocks, aimed at young people.
 
 **Dynamicland**, in Old Oakland, California, a non-profit research group founded by Bret Victor, works with programs made of paper and projected light in a shared room; its own site says Victor led the team that founded it and invented Realtalk, its system. We did not use it in TaskIAP's design, and mention it only because it extends the same line: the room is the computer, and anyone can change what it does.
 
@@ -72,7 +72,7 @@ Three design points recur.
 
 ## 7. Sources
 
-- HyperCard: https://en.wikipedia.org/wiki/HyperCard and the search summary of its 1987 release (secondary; not opened).
+- HyperCard: https://en.wikipedia.org/wiki/HyperCard and the search summary of its 1987 release (secondary; the 11AUG1987 date and Boston launch checked by search 07DEC2026).
 - Dan Ingalls et al., on Squeak (1996): https://ftp.gwdg.de/pub/languages/smalltalk/st.cs.uiuc.edu/Smalltalk/Squeak/docs/OOPSLA.Squeak.html and the Computer History Museum's Smalltalk papers (search only).
 - Bonnie A. Nardi, *A Small Matter of Programming* (MIT Press, 1993): catalogue record https://ebooks.mpdl.mpg.de/ebooks/Record/EB002071017 (the book itself not opened).
 - Mitchel Resnick et al., Scratch: Programming for All, CACM: https://web.media.mit.edu/~mres/papers/Scratch-CACM-final.pdf (search only).

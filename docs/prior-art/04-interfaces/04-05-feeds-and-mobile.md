@@ -13,11 +13,11 @@ TikTok's feed of full-screen short videos, swiped vertically, is the pattern mos
 The guidance on touch comes from platform makers and from research on grips:
 
 - Apple's design tips say to create controls that measure at least 44 points by 44 points so a finger can tap them accurately (as documented on developer.apple.com/design/tips, read through a search result on 07DEC2026). A point is Apple's density-independent unit.
-- Material Design (Google) says touch targets at default density should be at least 48 by 48 dp, with at least 8 dp between targets, about 9 mm physically (material.io, applying density, as read through search). The same page gives 44 for iOS.
-- Steven Hoober's column How Do Users Really Hold Mobile Devices?, UXmatters, 18FEB2013, reported from observing people in the street that about half (49 percent) held the phone in one hand, and 36 percent cradled it with one hand and tapped with the other thumb or finger. The page carries a note that he later updated his guidance (Design for Fingers, Touch, and People, 2017). We read only the search summary of the column and secondary coverage of the larger study, which reported more than 1,300 observed people, so check the column before citing the figures.
+- Material Design (Google) says touch targets at default density should be at least 48 by 48 dp, with at least 8 dp between targets, about 9 mm physically (Google's accessibility help page on touch target size, checked by search 07DEC2026; the nine millimetres is from memory). Apple's 44 points rests on secondary pages in our search; we did not see Apple's own text.
+- Steven Hoober's column How Do Users Really Hold Mobile Devices?, UXmatters, 18FEB2013, reported from observing people in the street that about half (49 percent) held the phone in one hand, and 36 percent cradled it with one hand and tapped with the other thumb or finger. The page carries a note that he later updated his guidance (Design for Fingers, Touch, and People, 2017). The 49 percent, the 36 percent, the date and the editor's note were checked by search 07DEC2026 against the column's own text; the sample of 1,333 people comes from a slide deck by Hoober and from A List Apart, which says over 1,300.
 - Luke Wroblewski's *Mobile First* (A Book Apart, October 2011) argues for designing for the small screen first; one of its chapters is titled Constraints. We did not open the chapter.
 
-The thumb zone, the idea that the lower middle of a phone is easy to reach and the top corners are hard, is usually drawn from Hoober's work. Phones have grown since 2013, so the reachable area has moved; this is a reason to measure on the device you target, not to quote a diagram.
+The thumb zone, the idea that the lower middle of a phone is easy to reach and the top corners are hard, is associated with Hoober's grip research and with Josh Clark's charts of thumb reach; Hoober's own 2013 column calls Clark's charts the state of the art before his work (checked by search 07DEC2026). Phones have grown since 2013, so the reachable area has moved; this is a reason to measure on the device you target, not to quote a diagram.
 
 ## 3. How it works
 
@@ -73,7 +73,7 @@ A phone screen as a stack:
 
 - Apple, design tips (44 by 44 points): https://developer.apple.com/design/tips (search only).
 - Google, Material Design, applying density (48 by 48 dp): https://material.io/design/layout/applying-density.html; Google accessibility help on touch target size: https://support.google.com/accessibility/android/answer/7101858 (search only).
-- Steven Hoober, How Do Users Really Hold Mobile Devices? UXmatters, 18FEB2013: https://uxmatters.com/mt/archives/2013/02/how-do-users-really-hold-mobile-devices.php (search only; page not opened).
+- Steven Hoober, How Do Users Really Hold Mobile Devices? UXmatters, 18FEB2013: https://uxmatters.com/mt/archives/2013/02/how-do-users-really-hold-mobile-devices.php (checked by search 07DEC2026).
 - Luke Wroblewski, *Mobile First* (A Book Apart, 2011): https://abookapart.com/products/mobile-first (search only).
 - TikTok: nothing cited; we describe only what a person sees.
 - In the repo: notes/ui-goals.html; notes/measured-on-my-phone.html; docs/DECISIONS.md decision 89; docs/rounds/21-today-revision-1.md; docs/rounds/31-editor-redesign.md; 2/host/tab.css; 2/apps/app.html.

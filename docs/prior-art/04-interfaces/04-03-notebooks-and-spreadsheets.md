@@ -10,7 +10,7 @@ They share three properties that matter for project work. The numbers are visibl
 
 ## 2. Where it came from
 
-VisiCalc, by Dan Bricklin and Bob Frankston, was demonstrated at the West Coast Computer Faire in May 1979 and sold from the autumn of 1979 for the Apple II; sources differ by a few days on the on-sale date, so we say only autumn 1979. It is generally called the first spreadsheet for personal computers, and sources disagree on whether it was the first electronic spreadsheet at all. Microsoft Excel followed in the 1980s (we did not verify its dates in this session).
+VisiCalc, by Dan Bricklin and Bob Frankston, was demonstrated at the West Coast Computer Faire in May 1979 and sold from the autumn of 1979 for the Apple II; sources differ by a few days on the on-sale date, so we say only autumn 1979. It is generally called the first spreadsheet for personal computers, and sources disagree on whether it was the first electronic spreadsheet at all. Microsoft Excel followed: for the Macintosh in 1985 (30SEP1985 in one secondary source) and for Windows in 1987 (announced 26JUN1987, shipped 19NOV1987; Microsoft's history page and Wikipedia, checked by search 07DEC2026).
 
 Fernando Pérez began IPython in 2001, as a graduate student at the University of Colorado, Boulder, an interactive shell for Python. Its notebook interface grew from 2011; in 2014 the language-neutral parts were spun out as Project Jupyter, with Pérez and Brian Granger as leads (IPython's own history pages say so; see sources). Observable, from Mike Bostock (who made the D3 library), Jeremy Ashkenas and Tom MacWright, released a public beta in early 2018, described by one early commentator as Jupyter-like notebooks for JavaScript in which code re-runs reactively as you type.
 
@@ -84,5 +84,5 @@ There is no cell-to-cell dependency graph over a free grid. A grid is a view of 
 - VisiCalc: https://historyofinformation.com/detail.php?entryid=1190 and https://en.wikipedia.org/wiki/VisiCalc (secondary, search only).
 - IPython and Jupyter: https://ipython.org/about/ and IPython's history pages, https://ipython.readthedocs.io/en/6.x/about/history.html (search only). Berkeley's note on Pérez: https://cdss.berkeley.edu/news/project-jupyter-celebrates-20-years-fernando-perez-reflects-how-it-started-open-sciences (search only).
 - Observable's beta: https://simonwillison.net/2018/Jan/31/observable/ (a contemporary link post; search only).
-- Excel's history: not verified this session; no source listed.
+- Excel: https://learn.microsoft.com/en-us/shows/history/history-of-microsoft-1987 and https://www.britannica.com/technology/Microsoft-Excel (checked by search 07DEC2026).
 - In the repo: notes/ui-goals.html; docs/ROUNDS.md (UI inspiration); docs/DECISIONS.md decisions 85, 88, 90, 91, 92; docs/SPROUT-IDEAS.md idea 9; 2/apps/report.sp; 2/host/sheet.js; 2/lab/index.html; docs/rounds/23-monthly-report-revision-1.md.
