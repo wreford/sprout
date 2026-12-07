@@ -3,6 +3,7 @@
 import * as S from './core.js';   // the referee: the evaluator every compiled result is checked against
 import * as C from './compile.js';
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { format } from './format.js';
 import * as B from './blocks.js';
 import * as H from './harness.js';
@@ -134,7 +135,9 @@ const tests = [
   ['… a typo in a change is caught, not added', 'r : [status : "Open"]\nr .. [stauts := "Closed"]', 'stopped: line 2: stauts isn\'t a name of this cell: := changes a name that exists here (: makes a new one); did you mean status?'],
   // ---- defined by the language
   ['functions are equal by content', '[[x | x] = [x | x], [x | x] = [y | y]]', '[true, false]'],
-  ['the recursion depth limit', 'f : [n | 1 + (f n)]\nf 1', 'stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)'],
+  ['brackets written more than 100 deep are a mistake the reader names, not a crash (stress test K8, K7)', '('.repeat(5000) + '1' + ')'.repeat(5000), 'stopped: line 1: this is written more than 100 brackets deep, a cell inside a cell: give the inner cells names of their own, as in inner : [a : 1] then outer : [b : inner]'],
+  ['… and 100 deep is fine', 'x : ' + '[a : '.repeat(100) + '1' + ']'.repeat(100) + '\nx' + ' a'.repeat(100), '1'],
+  ['the recursion depth limit', 'f : [n | 1 + (f n)]\nf 1', 'stopped: line 1: this goes more than 100 calls deep, a call inside a call (a cell that calls itself and never stops?): give it a case that stops, as in f : [n | if (n = 0) [0, f (n - 1)]]; to go through many items, use each or fold, which don\'t go deeper'],
   // ---- the library
   ['lists of things in cells: each, keep, fold, take, drop, times', 'xs : [1, 2, 3, 4]\n[xs each [x | x * 2], xs keep [x | x > 2], xs fold [0, [a b | a + b]], xs take 2, xs drop 3, 3 times [i | i * i]]', '[[2, 4, 6, 8], [3, 4], 10, [1, 2], [4], [1, 4, 9]]'],
   ['each works out its fields, so its effects happen (review, section 4, 3)', '[1, 2] each [x | print x]\n"done"', '1 | 2 | done'],
@@ -227,12 +230,12 @@ const quiet = console.error, warn = console.warn; console.error = console.warn =
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(new URL('../../engine/vendor/sqlite/sqlite3.wasm', import.meta.url)) });
 console.error = quiet; console.warn = warn;
 const LP = await import('../host/loop.js'), E = await import('../../engine/store-worker.js');
-function world(pages = {}, db = new sq.oo1.DB(':memory:')) {   // the compiled code: a store (1.0's, in memory unless given), a loop over it, and pages that listen to events (kind → [source, word])
+function world(pages = {}, db = new sq.oo1.DB(':memory:'), limit) {   // the compiled code: a store (1.0's, in memory unless given), a loop over it, and pages that listen to events (kind → [source, word])
   E.ready(db); LP.ready(db, LP.SCHEMA);
   const mine = C.fields({ 'made-up': C.exec(C.load(readFileSync(new URL('../apps/made-up.sp', import.meta.url), 'utf8'), 'made-up'), cup).cell }), sc = C.scope(mine, cup), w = { db, results: [], fails: [] };
   const effects = { save: { carry: (e, r) => w.loop.store(e.kind, e.cell, r), adds: e => !w.loop.exists(e.kind, String(C.get(e.cell, 'id', sc))) },
     notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(C.toJS(e.cell))] }), adds: () => true } };
-  w.loop = LP.makeLoop(db, { up: sc, effects, who: 'unknown', fields: () => [],
+  w.loop = LP.makeLoop(db, { up: sc, effects, who: 'unknown', fields: () => [], limit,
     route(ev) { const p = pages[ev.kind]; if (!p) return null; db.exec({ sql: 'insert or ignore into code values (?, ?)', bind: [LP.hash(p[0]), p[0]] });
       const page = C.exec(C.load(p[0]), sc).cell; return { fn: C.get(page, p[1], sc), msg: C.fromJS(JSON.parse(ev.data)), page: ev.kind, hash: LP.hash(p[0]), word: p[1] } },
     done: (ev, v) => w.results.push(C.show(v, 1)), failed: (ev, e) => w.fails.push(e.message) });
@@ -245,6 +248,25 @@ function world(pages = {}, db = new sq.oo1.DB(':memory:')) {   // the compiled c
   return w;
 }
 const RFI = '"rfis" save [id : "1", status : "Open"]';
+// how deep a page may go (decision 96): its own calls, every one (a tail call too), at most 100, however many the library
+// makes underneath, the same on both engines and on a cold engine as on a warm one (stress test K1 to K6, K19). Each engine
+// runs in a fresh process, every program eight times in a row: the first run is the cold one.
+extra.push(['how deep a page may call itself is 100 of its own calls on both engines, cold or warm, a tail call and a call through match or each alike, and the error names the line', () => {
+  const progs = { plus: n => `f : [n | if (n = 0) [0, 1 + (f (n - 1))]]\nf ${n}`, match: n => `f : [n | n match [0, 0, any, f (n - 1)]]\nf ${n}`, tail: n => `f : [n acc | if (n = 0) [acc, f [n - 1, acc + 1]]]\nf [${n}, 0]`,
+    each: n => `f : [n | if (n = 0) [0, ([1] each [x | f (n - 1)]) 1]]\nf ${n / 2}` };
+  const srcs = [...Object.values(progs).flatMap(f => [f(98), f(100)]), 'x : 1\n\n\nf : [n | n match [0, 0, any, f n]]\nf 1'];
+  return ['./core.js', './compile.js'].map(e => { const js = `import * as E from '${new URL(e, import.meta.url)}'; import { library } from '${new URL('./rings.js', import.meta.url)}'; import { readFileSync } from 'node:fs';
+    const L = library(E, f => readFileSync(new URL(f, '${new URL('./', import.meta.url)}'), 'utf8')), srcs = ${JSON.stringify(srcs)};
+    console.log(srcs.map(src => [...new Set(Array.from({ length: 8 }, () => { try { return E.show(E.exec(E.load(src), L.up).last, 1) } catch (x) { return x instanceof E.Fail ? (x.message.match(/^line [0-9]+/) || [x.message])[0] + (x.message.includes('more than 100 calls deep') ? ' too deep' : '') : 'JavaScript: ' + x.message } }))].join(' then ')).join(', '))`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', js], { encoding: 'utf8' }); return r.stdout.trim() || r.stderr.slice(0, 300) }).join(' / ') },
+  ['98, line 1 too deep, 0, line 1 too deep, 98, line 1 too deep, 0, line 1 too deep, line 4 too deep', '98, line 1 too deep, 0, line 1 too deep, 98, line 1 too deep, 0, line 1 too deep, line 4 too deep'].join(' / ')]);
+// a turn that never ends (stress test K18): a tail call for ever is stopped by the depth limit, a long run by the turn's
+// time limit (5 s; here 50 ms); either way nothing it did is kept, and the next event runs
+extra.push(['a turn that calls itself for ever, or runs past its time, is stopped: nothing kept, the line named, and the loop goes on', () => {
+  const w = world({ go: [`go : [m | ${RFI}, f : [n | f n], f 1]`, 'go'], long: [`long : [m | ${RFI}, 10000 times [i | 10000 times [j | j] count]]`, 'long'], ok: ['ok : [m | "fine"]', 'ok'] }, undefined, 50);
+  for (const k of ['go', 'long', 'ok']) w.loop.push(k, {}, { retries: 0 }); w.run();
+  return [w.q('select count(*) from records'), w.results.join(), ...w.fails.map(f => f.replace(/(calls deep|without finishing).*/, '$1'))].join(' | ') },
+  '0 | "fine" | line 1: this goes more than 100 calls deep | line 1: times: this ran for 0.05 s without finishing']);
 // an effect in a held step of a cell, reached through a name the reader can't see: in a turn, the same error when reached
 extra.push(['an effect reached in a held step through a name (a cell with | passed in) stops the turn, saying where and what to do', () => {
   const w = world({ go: ['go : [m |\n  h : [x | x notify]\n  k : [f | c : [a : f [id : 1]], c a]\n  k h]', 'go'] }); w.loop.push('go', {}, { retries: 0 }); w.run();
@@ -343,6 +365,17 @@ const { seedRows, past } = await import('../../workspace/demo.js');
 { const d = W.store(), kept = E.write(d, { put: [['notes-test', 'n-1', '{}', 0]] }), st = d.selectValues("select state from events where kind = 'changed' and data->>'kind' = 'notes-test'").join(); let refused = '';
   d.exec("insert into drafts values ('p', 1, 'x', 0, 'a')"); for (const q of ["update drafts set source = 'b'", 'delete from drafts']) try { d.exec(q) } catch (e) { refused += /only ever added/.test(e.message) }
   extra.push(['CORE\'s own write queues its event done when no 2.0 page listens for changes; drafts are only ever added', () => [kept, st, refused].join(), '1,done,truetrue']) }
+// the counter whose update calls itself for ever (stress test K18): the worker answers, the turn is stopped and keeps
+// nothing, and the next tap is answered as well (the store is free again)
+{ const src = read('../editor/pages/counter.sp').replace('"add", (state count := state count + 1, state)', '"add", (f : [n | f n], f 1)');
+  await W.opened('counter', src, '2027-04-19'); const a = await W.sent('add'), b = await W.sent('take'), ev = W.store().selectValues("select tries from events where kind = 'ui' order by id").join();
+  extra.push(['an app\'s update that calls itself for ever is stopped: the worker answers, nothing is kept, the next tap works', () => [a.count, b.count, ev].join(' | '), '0 | -1 | 0,1,0']) }
+// the editor (stress test finding 17): after a check runs out of time, a check while typing gets a keystroke's 100 ms, not
+// 5 s, until a check finishes again; the check when typing rests still gets the 5 s
+{ const loopy = j => `x : 100000 times [i | 100000 times [j | j + ${j}] count]\ny : 1`, msg = r => C.toJS(r).errors[0]?.message ?? 'no mistake';
+  const first = msg(W.check(loopy(0))), t0 = performance.now(), typed = msg(W.check(loopy(1), true)), ms = performance.now() - t0, fixed = msg(W.check('x : 3\ny : 1', true));
+  extra.push(['a page that runs out of time in the editor: the next keys are checked in 100 ms, not 5 s each, and saying why; a fix checks as usual', () =>
+    [first.replace(/ without finishing.*/, ''), ms < 1000, typed.replace(/\. The last.*/, ''), fixed].join(' | '), 'times: this ran for 5 s | true | still running after 100 ms | no mistake']) }
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same

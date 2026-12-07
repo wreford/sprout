@@ -14,8 +14,8 @@ import { blocks, edit as blockEdit } from '../sprout/blocks.js';
 import { seedRows, past, PROJECT } from '../../workspace/demo.js';
 import { APPS } from '../../workspace/apps.js';
 import { TODAY } from '../../workspace/data.js';
-const RUNAWAY = 5000;   // a run past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
-let views, db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0, inbox = [], boot = {};
+const { RUNAWAY } = S;   // 5 s: a check, a draw or a turn past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
+let views, db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], loop, live = null, timer = 0, inbox = [], boot = {};
 const say = m => postMessage(m);
 let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/lab/perf.html
 
@@ -70,18 +70,17 @@ const requiresOf = src => { try { return S.load(src).items.find(i => i.name === 
 
 // ---- Running Sprout: within the budget, errors caught (an error stops the run), each effect given its result
 const standIn = () => true;   // in a check or a preview, effects are not carried out: each gives true
-function quietly(fn) {
-  const was = deadline; deadline = Math.min(was, performance.now() + RUNAWAY);
-  try { return [S.deep(fn), []] } catch (e) { if (!(e instanceof S.Fail)) throw e; return [undefined, [e]] } finally { deadline = was }
+function quietly(fn, ms = RUNAWAY) {
+  try { return [S.within(ms, () => S.deep(fn)), []] } catch (e) { if (!(e instanceof S.Fail)) throw e; return [undefined, [e]] }
 }
-S.hooks.late = () => { if (performance.now() > deadline) S.fail(`this ran for ${RUNAWAY / 1000} s without finishing (a run that never ends?), so it was stopped`) };   // asked now and then from a long run
 const field = (c, n) => S.isCell(c) && c.f.has(n) ? S.get(c, n, up) : undefined;
 const cellJS = o => S.fromJS(o);
 
 // check: a page's source as cells (each top-level step, notes included): its text, the names it uses, its value as an
 // output to show, its live values and its mistakes, and whether it's stale (it waits for a cell with a mistake). Reactive:
 // a cell whose text and whose inputs (the cells it uses, all the way up) are as last time keeps its value and isn't run.
-let memo = new Map(), memoNames = '', seq = 0, owed = false;   // owed: a check while typing left the tests cell to run at rest
+let memo = new Map(), memoNames = '', seq = 0, owed = false, stuck = false;   // owed: a check while typing left the tests cell to run at rest; stuck: the last check ran out of time
+const KEY = 100;   // a keystroke's budget: while typing in a page whose last check ran out of time, a check gets this, not 5 s (it gets 5 s again when typing rests)
 const plain = m => String(m).replace(/^(\S+ )?line \d+: /, '');
 const words = (ts, out) => { for (const t of ts) { if (t.w !== undefined) out.add(t.w); if (t.chain) words(t.chain, out); if (t.bang) words([t.bang], out);
   if (t.parts) t.parts.forEach((p, k) => k % 2 && words(p, out)); if (t.c) { t.c.items.forEach(it => words(it.chain, out)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, out)) } } return out };
@@ -130,7 +129,7 @@ function check(src, typing = false) {
   cells.forEach((c, k) => { for (let l = c.line; l <= c.end; l++) at[l] = k });
   S.hooks.step = it => { if (it.u !== u) return; last = it.line; const t = performance.now(); if (on >= 0) spent[on] += t - t0; t0 = t; on = at[it.line] };
   const ran = name => cells.some(c => c.name === name && dirty.has(c)), byItem = new Map(cells.map(c => [c.it, c]));
-  const [, errors] = quietly(() => {
+  const short = typing && stuck, [, errors] = quietly(() => {
     const r = S.openFile(d, up, { keepGoing: true, seed: it => { const c = byItem.get(it); return c && !dirty.has(c) ? prev.get(c.key).value : undefined } }); s = r.s;
     S.hooks.effect = standIn; S.advance(r);
     for (const c of cells) { const v = dirty.has(c) && mine.get(c.it); if (S.isCell(v)) { const [, e] = quietly(() => S.show(v, 1, 1)); for (const x of e) s.errors.push([c.it, x]) } }   // every step's value shown: a cell's held steps worked out, so their mistakes show where they are written
@@ -139,7 +138,9 @@ function check(src, typing = false) {
       for (const x of e) s.errors.push([its.find(it => it.name === 'draw'), x]) }
     if (ran('tests') && S.isCell(tests)) { const t = its.find(it => it.name === 'tests'), steps = t?.chain.at(-1).c?.items.filter(i => i.name === undefined) || [];
       for (let k = 1; k <= S.count(tests.f); k++) if (tests.f.get(k).v !== true) s.errors.push([steps[k - 1] || t, Object.assign(new S.Fail(`this test gives ${S.show(tests.f.get(k).v, 1)}`), { line: (steps[k - 1] || t).line, unit: u })]) }
-  });
+  }, short ? KEY : RUNAWAY);
+  const late = [...errors, ...(s?.errors || []).map(x => x[1])].filter(e => e.late); stuck = late.length > 0;
+  if (short) for (const e of late) e.message = `line ${e.line}: still running after ${KEY} ms. The last check ran ${RUNAWAY / 1000} s without finishing, so while you type it is given ${KEY} ms, and ${RUNAWAY / 1000} s again when you stop: does a cell go through far more items than meant, or call itself with the same message?`;
   Object.assign(S.hooks, was);
   const errs = [...(s?.errors || []).map(([it, e]) => ({ line: e.unit === u && e.line ? e.line : it?.line ?? last, message: plain(e.message) })), ...errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) }))];
   const fresh = new Map(), same = cells.every(c => prev.has(c.key));

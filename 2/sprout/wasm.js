@@ -269,11 +269,11 @@ export function marshal(e, given) {
 }
 const count2 = (v, name) => { let t = 0; for (let i = 0; i < v.f.n; i++) { const c = v.f.a[i].v?.f?.m?.get(name)?.v; t += isCell(c) ? c.f.n : 0 } return t };   // numbers in all of a field's cells
 // compile.js asks this for a run about to start: its value, or undefined (then the run is done in JavaScript)
-// A run a page's or a host's own step starts (depth 1), or a library word's anywhere (one with a note's example: forecast's
+// A run a page's or a host's own step starts (depth 1 at most: a library word adds none, decision 96), or a library word's anywhere (one with a note's example: forecast's
 // monte-carlo, network's levels-pass): a page's inner cell sent its message from inside a loop done in JavaScript would
 // copy its message into the module every time; a library word is sent its message once for a whole piece of work.
 ext.wasm = function (d, env, m, depth, recv) {
-  if (d.wasmNo || (depth !== 1 && d.example === undefined)) return;
+  if (d.wasmNo || (depth > 1 && d.example === undefined)) return;
   if (d.wasmLoops === undefined) d.wasmLoops = plain(d) && /(^|[\s[(])(fold|each|times)([\s\])]|$)/.test(d.text);
   if (!d.wasmLoops || m?.t || m === undefined) return;
   const given = d.inputs.length === 1 ? [m] : gather(d, m); if (!given) return;

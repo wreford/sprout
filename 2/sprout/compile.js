@@ -2,13 +2,13 @@
 // and that code is kept and run directly. It gives the referee's results (2/sprout/tests.js checks every program on both).
 // A run started by the loop can stop between its own steps (one level deep) and go on in a later turn: open() and
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
-// the top (2/host). A send in tail position doesn't count toward the depth limit.
-import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
+// the top (2/host). A send in tail position goes no deeper on JavaScript's stack, but counts toward the depth limit (decision 96).
+import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
 import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, changed, wordsOf, early, settle, ended, named, DEAD, mutableOf, methodsIn, slotOf, stepWords, usesAny, readsAny, cellReadsAny, NOTHING, ABORT, turn, made, reworked } from './hold.js';
 export { turn, made, reworked };
 export { Fail, fail, load };
-export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
-export const LIMIT = 400;
+export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null };   // effect: a host's handler for effects
+export { LIMIT };
 // a cell's fields in memory: the numbered ones (1 to n, no gap) in an array, the named ones in a Map, made only when there
 // are some. Copies share the array: a cell made by adding past the end of another (x .. [item]) adds to the same array
 // when nothing has added past that end yet, so the older cell, which reads only its own n, never sees it. Changing a
@@ -99,7 +99,6 @@ function placed(ts, ctx) {
     if (t.c) t.run && single(t.c) ? placed(t.c.items[0].chain, ctx) : prepare(t.c, ctx) };
   ts.forEach((t, i) => { if (t.c && !t.run && ts[i - 1]?.w === '..') t.c.joined = true; one(t) });
 }
-const deeper = (d = 0, t) => d + 1 > LIMIT ? fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, t) : d + 1;
 let epoch = 0;   // a kind made again anywhere: the kinds each scope found are looked for again
 const setName = (names, k, f) => { if (typeof k === 'string' && k.startsWith('literal-')) epoch++; names.set(k, f) };
 
@@ -127,7 +126,7 @@ function chainSrc(ts, K, tl, z = 0, o = null) {   // o: a run written with plain
     const t = ts[i], n = ts[i + 1], last = i === ts.length - 1 ? `, ${tl}` : '';
     if (use.branch === 'inline' && i === 1 && path && t.c && t.run && n && i + 1 === ts.length - 1 && branches(n)) {   // if (test) [a, b]: when if is the library's (it gives its message back), the field true or false picks is worked out here
       const pick = b => `{ const s${z + 1} = s; { const s = { names: R.NONE, up: s${z + 1}, depth: s${z + 1}.depth, through: true${use.kinds === 'skip' ? `, kup: s${z + 1}` : ''} }; let v${z + 1}, X${z + 1}; ${chainSrc(n.c.items[b].chain, K, tl, z + 1, o && { ...o, off: o.off + 1 })}; ${v} = v${z + 1}?.t ? R.force(v${z + 1}) : v${z + 1} } }`;
-      body += `;\nif (${v}?.fn?.same && !R.hooks.step) { R.deeper(s.depth, ${k(t)}); ${v} = ${one(t)}; ${X} = null;
+      body += `;\nif (${v}?.fn?.same && !R.hooks.step) { R.deeper(s.depth, ${k(t)}, ${v}.fn); ${v} = ${one(t)}; ${X} = null;
   if (${v} === true) ${pick(0)} else if (${v} === false) ${pick(1)} else ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }
 else { ${v} = R.next(${v}, ${k(t)}, s, ${X}); ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }`; i++; continue }
     if (use.sum === 'inline' && t.w !== undefined && !t.held && n && (OPS[t.w] || t.w === '=' || t.w === '!=') && (n.n !== undefined || n.s !== undefined || (n.w !== undefined && !n.held))) {
@@ -202,7 +201,7 @@ function read(f, s, t, depth) {   // a field's value: plain or held (worked out 
   if ('v' in f) return f.v;
   if (f.h) return force(f.h);
   const all = lazies.get(s.names) || lazies.set(s.names, new Map()).get(s.names), box = all.get(f) || all.set(f, {}).get(f);
-  return memo(box, () => runChain(f.lazy.chain, { names: s.names, up: f.env, depth: deeper(depth ?? s.depth, t) }), f.lazy);
+  return memo(box, () => runChain(f.lazy.chain, { names: s.names, up: f.env, depth: deeper(depth ?? s.depth, t, f.lazy) }), f.lazy);
 }
 // a step of a cell being made, held (as the referee's hold); with the strategy held: early, worked out as it is made unless
 // that would fail or send an effect (then it stays held, and works out or fails when read, as the referee's)
@@ -348,11 +347,11 @@ function getField(v, x, t, sc) {
     return w }
   if (gene(v, x)) {   // a gene's word: it runs inside the cell (its fields are names), then the words cells answer, on it, then cell
     const kin = { kc: x.kc, gene: t?.w };
-    const L = lazyOf(x.f); if (L) { asWord(L); const go = () => runChain(L.chain, { names: v.f, up: x.f.env, depth: deeper(sc.depth, t), hold: { cell: v, changed: false, ...kin } });
+    const L = lazyOf(x.f); if (L) { asWord(L); const go = () => runChain(L.chain, { names: v.f, up: x.f.env, depth: deeper(sc.depth, t, L), hold: { cell: v, changed: false, ...kin } });
       if (!L.u?.lib || !t?.u || t.u.lib) return go(); try { return go() } catch (e) { throw across(e, { word: t.w, example: L.example }, t) } }
     return { ...x.f.v, recv: v, ...kin } }
   const word = x.kind, f = x.f;   // a kind's word: the value itself goes by the kind's name (number, text, boolean, cell)
-  const L = lazyOf(f); if (L) { asWord(L); const go = () => runChain(L.chain, { names: new Fields().set(word, { v }), up: f.env, depth: deeper(sc.depth, t) });
+  const L = lazyOf(f); if (L) { asWord(L); const go = () => runChain(L.chain, { names: new Fields().set(word, { v }), up: f.env, depth: deeper(sc.depth, t, L) });
     if (!L.u?.lib || !t?.u || t.u.lib) return go(); try { return go() } catch (e) { throw across(e, { word: t.w, example: L.example }, t) } }
   const w = f.v;
   if (w?.fn) return { ...w, whole: [word, v] };
@@ -405,20 +404,25 @@ function next(v, t, s, X, tail, pre) {   // pre: the message's value, when it is
 }
 // a call: a new cell (a run) holds the message's names and the body's steps; it gives its last value. A send in tail
 // position comes back as a Tail and is made here, in a loop, without going deeper.
-let sent = 0;
-function call(v, m, t, sc) {
-  if (v.fn.u?.lib && t.u && !t.u.lib) { const d = v.fn; try { return calls(v, m, t, sc) } catch (e) { throw across(e, d, t) } }   // the writer's step sends to the library
-  return calls(v, m, t, sc);
+// a run's time limit: a host runs f within ms (a check, a draw, a turn), and a run still going then is stopped at the
+// call it is making (every call is counted, a tail call too, and the clock read every 1,024); limits inside limits keep the soonest
+export const RUNAWAY = 5000;
+let sent = 0, until = Infinity, said = RUNAWAY;
+export function within(ms, f, total = ms) { const was = [until, said]; until = Math.min(until, performance.now() + ms); said = total; try { return f() } finally { [until, said] = was } }
+const late = t => { try { fail(`this ran for ${said / 1000} s without finishing, so it was stopped and nothing it did was kept: does a cell go through far more items than meant, or call itself with the same message? Each call should come nearer to a case that stops, as in f : [n | if (n = 0) [0, f (n - 1)]]`, t) } catch (e) { throw Object.assign(e, { late: true }) } };
+function call(v, m, t, sc, from = sc.depth) {   // from: the depth of the run that sends (a tail call's, made in calls)
+  if (v.fn.u?.lib && t.u && !t.u.lib) { const d = v.fn; try { return calls(v, m, t, sc, deeper(from, t, v.fn)) } catch (e) { throw across(e, d, t) } }   // the writer's step sends to the library
+  return calls(v, m, t, sc, deeper(from, t, v.fn));
 }
-function calls(v, m, t, sc) {
-  for (let depth = deeper(sc.depth, t); ;) {
-    if (++sent > 1023) { sent = 0; hooks.late?.() }
+function calls(v, m, t, sc, depth) {
+  for (;;) {
+    if (++sent > 1023) { sent = 0; if (performance.now() > until) late(t) }
     const r = run(v.fn, v.env, m, v, t, sc, depth); if (!(r instanceof Tail)) return r;
-    if (r.fn.fn.u?.lib && r.at.u && !r.at.u.lib) return call(r.fn, r.m, r.at, sc);
-    ({ fn: v, m, at: t } = r);
+    if (r.fn.fn.u?.lib && r.at.u && !r.at.u.lib) return call(r.fn, r.m, r.at, sc, depth);
+    ({ fn: v, m, at: t } = r); depth = deeper(depth, t, v.fn);   // a tail call goes no deeper on JavaScript's stack, but counts, as in the referee (decision 96)
   }
 }
-function run(d, env, m, callee, t, sc, depth = deeper(sc.depth, t)) {
+function run(d, env, m, callee, t, sc, depth = deeper(sc.depth, t, d)) {
   if (use.numbers === 'wasm' && !hooks.step && !hooks.watch && !callee.whole && !callee.kc) { const r = ext.wasm(d, env, m, depth, callee.recv); if (r !== undefined) return r }
   if (use.run === 'vars' && !hooks.step && !hooks.watch && !(d.fast && use.words === 'js') && d.inputs.length) { if (d.varsE !== E) { d.varsE = E; d.vars = vars(d) } if (d.vars) return d.vars(env, m, callee, t, depth) }
   const s = open(d, env, m, callee, t, sc, depth);
@@ -600,7 +604,7 @@ export const effect = e => { effected(e.effect, !!hooks.effect?.real); return ho
 
 // ---- for hosts: a run the loop started, opened and then worked out a step at a time (one level deep); the other ways in
 export function openFile(d, up = G, o = {}) { if (!d.ctx) { prepare(d, null); d.ctx = true } return { d, s: { names: new Names(mutableOf(d)), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed, long: true }, i: 0 } }
-export function openCall(fn, m, up = G) { const sc = { names: new Fields(), up, depth: 0 }, depth = deeper(0); return { d: fn.fn, s: open(fn.fn, fn.env, m, fn, { line: 0 }, sc, depth), i: 0, call: fn } }
+export function openCall(fn, m, up = G) { const sc = { names: new Fields(), up, depth: 0 }, depth = deeper(0, undefined, fn.fn); return { d: fn.fn, s: open(fn.fn, fn.env, m, fn, { line: 0 }, sc, depth), i: 0, call: fn } }
 export function advance(r, more = () => true) {   // the run's steps while more() says so (at least one); true once it has its result
   const n = r.d.items.length;
   for (let first = true; r.i < n; first = false) {
@@ -610,7 +614,7 @@ export function advance(r, more = () => true) {   // the run's steps while more(
   }
   r.result = r.call && !r.tailed ? close(r.s, r.s.last, { line: 0 }) : (ended(r.s.names), r.s.last); return true;   // a page run to its end: its names are final
 }
-export const deep = f => { try { return f() } catch (e) { if (e instanceof RangeError) fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, { line: 1 }); throw e } };   // JavaScript's stack ran out first: the same error
+export const deep = f => { try { return f() } catch (e) { throw outOfStack(e) } };   // JavaScript's stack ran out first: the same error, at the last call made
 export function exec(d, up = G, o = {}) {
   const was = hooks.effect; if (o.effect) hooks.effect = o.effect;
   try { const r = openFile(d, up, o); deep(() => advance(r)); return { cell: { f: r.s.names }, last: r.s.last, errors: r.s.errors, scope: r.s } } finally { hooks.effect = was }

@@ -1328,6 +1328,32 @@ numbers by hand (stale by the next round); measuring live on the home page (slow
 machine's numbers aren't a phone's). The measured numbers are the one hand-kept part: each row cites where it came from,
 and a round that measures again replaces its row.
 
+## 96. How deep a page may go: 100 of its own calls, every one counted, the same on both engines (07DEC2026)
+
+**Decided (the assistant's, round 29, asked to pick one rule; a question for the owner: is 100 the number?).** A run
+may be at most 100 of the page's own calls deep: a cell sent a message, a lazy name or a gene's word written in the page.
+Every such call counts, a tail call too. A library word's own calls don't count (each's spread, match's match-in), so
+both engines count the same however a word is made underneath (the compiled engine's fast words, WebAssembly). Past
+100 it is a Sprout error at the line of the call: "this goes more than 100 calls deep, a call inside a call …: give it a
+case that stops … to go through many items, use each or fold". Brackets may be written at most 100 deep inside each
+other; deeper is an error from the reader at the bracket. The referee keeps its generators on an array, not on
+JavaScript's stack, so it can always reach the limit; the compiled engine still uses JavaScript's stack, and 100 leaves
+it room: on a cold engine in Node it runs out between 150 and 200 calls through `match` (the worst path measured) and
+past 300 otherwise. If it ever runs out first, the same error is given at the page's last call, never JavaScript's
+own. A run that goes on long without going deep (a loop over far too many items) is stopped by the time limit, 5 s,
+now on every turn as on every check (`within` in `compile.js`).
+
+**Alternatives.** Tail calls free, as the compiled engine had them (a loop of a million by recursion): the referee would
+need tail calls of its own, matched exactly to the compiler's idea of a tail position through `if`, `match` and the
+library's boundary, and an endless tail call is then stopped only by the clock. Every call counting, the library's too,
+at 200 (tried first): it agrees on plain recursion and `match`, but each, keep and fold differ by engine (the referee
+counts spread's halving, which depends on how many items; the fast words don't), and `match` alone costs five a level,
+so a page could go only 38 deep through it. Keep 400 and JavaScript's stack: the answer then depends on what ran before
+(round 28, findings 4, 5, 9).
+
+**Why.** A page's answer must not depend on how warm the engine is or which engine runs it; a rule a person can count
+in their own page (my cell calls itself n deep) beats one that depends on how the library is written.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

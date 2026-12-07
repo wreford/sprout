@@ -53,7 +53,9 @@ does what is written until the owner says otherwise. Most important first.
     checked.
 11. **Equality.** `=` compares canonical text: numbers to 15 significant digits, named fields in name order, functions by
     their text (not what they captured), held fields by their values. Is a function's content its text alone?
-12. **Depth.** 400 calls (held steps count). Is that the number?
+12. **Depth.** 100 of the page's own calls waiting on each other, every one counted (a tail call, a lazy name or a gene's
+    word written in the page too), the library's own calls not; brackets 100 deep when written (decision 96, round 29). Is
+    100 the number?
 13. **`#` notes are held (the trial).** A `#` field is a real field, worked out when read, like any other: code wrapped in a
     `#` field runs only if something reads it (showing the cell does). Is that enough to turn code off?
 13a. **Holding, as built (the trial, round 20; owner, 06DEC2026: every field follows a copy).** A cell's step is held and

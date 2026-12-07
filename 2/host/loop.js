@@ -94,16 +94,19 @@ export function makeLoop(db, o) {
       if (!r) { if (ev.id === null) put(ev, 'done'); return null }   // no one listens to it
       return L.restart({ ...r, ev, reruns: 0 });
     },
-    restart: r => Object.assign(r, { run: null, held: [], log: [], reads: new Map(), was: r.was ?? {}, pos: 0 }),
+    restart: r => Object.assign(r, { run: null, held: [], log: [], reads: new Map(), was: r.was ?? {}, pos: 0, spent: 0 }),
     // a step of the loop: the run goes on until it finishes, waits, or its time is up (then it pauses between its own
     // steps, one level deep: a step that sends a message runs to its end). True when done with.
+    // A turn has the same time limit as everything else (o.limit, else the engine's RUNAWAY, 5 s), counted across its
+    // steps: a run still going then is stopped, its event failed and nothing it did kept, and the store is free again.
     step(r, budget = Infinity) {
-      const end = performance.now() + budget, was = S.hooks.effect; current = r; S.turn(); S.hooks.effect = real(e => answer(r, e));   // turn: a held step with an effect runs at most once a turn
-      try { if (!r.fn?.fn) return L.commit(r, S.call(r.fn, r.msg, o.up));   // a host's word: at once
-        r.run ??= S.openCall(r.fn, r.msg, o.up);
-        return S.deep(() => S.advance(r.run, () => performance.now() < end)) ? L.commit(r, r.run.result) : false }
+      const t0 = performance.now(), end = t0 + budget, was = S.hooks.effect, limit = o.limit ?? S.RUNAWAY; current = r; S.turn(); S.hooks.effect = real(e => answer(r, e));   // turn: a held step with an effect runs at most once a turn
+      try { return S.within(limit - r.spent, () => {
+          if (!r.fn?.fn) return L.commit(r, S.call(r.fn, r.msg, o.up));   // a host's word: at once
+          r.run ??= S.openCall(r.fn, r.msg, o.up);
+          return S.deep(() => S.advance(r.run, () => performance.now() < end)) ? L.commit(r, r.run.result) : false }, limit) }
       catch (e) { if (e instanceof Waiting) return L.commit(r, undefined, e.e); return failed(r, e) }
-      finally { current = null; S.hooks.effect = was }
+      finally { current = null; S.hooks.effect = was; r.spent += performance.now() - t0 }
     },
     commit(r, result, wait) {
       // the safety rule: no check for a run that read nothing, wrote nothing, or only added; else what it read must be as it was

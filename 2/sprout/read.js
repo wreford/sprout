@@ -3,13 +3,23 @@
 export class Fail extends Error {}   // an error stops the run; the host turns it into an event
 const where = t => `${t?.u?.name ? t.u.name + ' ' : ''}line ${t?.line ?? '?'}`;
 export const fail = (msg, t, said) => { throw Object.assign(new Fail(t ? `${where(t)}: ${msg}` : msg), { line: t?.line, unit: t?.u, msg, said }) };   // said: by fail in Sprout
+// How deep a run may go (decision 96): the page's own calls count (a cell sent a message, a tail call too, a lazy name or
+// a gene's word written in the page), at most LIMIT waiting on each other; a library word's own calls don't (of: the
+// cell or step called, from the library or not), so both engines count the same however a word is made underneath.
+// LIMIT is low enough that JavaScript's stack doesn't run out first; if it ever does, the same error is given at the
+// last of the page's calls (lastCall), never JavaScript's own.
+export const LIMIT = 100;
+let lastCall = null;
+const tooDeep = `this goes more than ${LIMIT} calls deep, a call inside a call (a cell that calls itself and never stops?): give it a case that stops, as in f : [n | if (n = 0) [0, f (n - 1)]]; to go through many items, use each or fold, which don't go deeper`;
+export const deeper = (d = 0, t, of) => { if (of?.u?.lib) return d; if (t) lastCall = t; return d + 1 > LIMIT ? fail(tooDeep, t) : d + 1 };
+export const outOfStack = e => { if (!(e instanceof RangeError)) return e; try { fail(tooDeep, lastCall ?? { line: 1 }) } catch (x) { return x } };
 
 // ---- Messages in plain words, the same from both engines. A library word that fails names the writer's line and the word
 // (across: where a step of the writer's sends to the library), with the word's example when the message isn't the word's own.
 export function across(e, d, t) {
   if (!(e instanceof Fail) || !e.unit?.lib) return e;
-  const msg = `${d.word && !e.msg.startsWith(d.word + ' ') ? d.word + ': ' : ''}${e.msg}${!e.said && d.example ? ` (as in ${d.example})` : ''}`;
-  return Object.assign(new Fail(`${where(t)}: ${msg}`), { line: t.line, unit: t.u, msg, said: e.said });
+  const msg = `${d.word && !e.msg.startsWith(d.word + ' ') ? d.word + ': ' : ''}${e.msg}${!e.said && !e.late && d.example ? ` (as in ${d.example})` : ''}`;
+  return Object.assign(new Fail(`${where(t)}: ${msg}`), { line: t.line, unit: t.u, msg, said: e.said, late: e.late });   // late: stopped by the time limit
 }
 const apart = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: n + 1 }, (_, j) => j);   // edits between two names
   for (let i = 1; i <= m; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= n; j++) { const q = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q } } return d[n] };
@@ -132,7 +142,10 @@ function heldEffects(d) {
     if (t.c) walk(t.c, !t.run && !t.c.inputs.length && (ts[i - 1]?.w === '..' || (i === 0 && !t.c.method))) });   // made: written as a value, or the right side of .. (whose := are changes to the left's)
   walk(d, false);
 }
+// how deeply brackets may be written inside each other (decision 96): deeper is a mistake to say, not JavaScript's to crash on
+export const NEST = 100;
 function cell(p, open) {   // the steps up to the matching ] or )
+  if (open && (p.nest = (p.nest ?? 0) + 1) > NEST) fail(`this is written more than ${NEST} brackets deep, a cell inside a cell: give the inner cells names of their own, as in inner : [a : 1] then outer : [b : inner]`, open);
   const d = { inputs: [], items: [], u: p.t[0]?.u }; let raw = [], cur = [], lhs = null, op = null, bar = false, t;
   const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) fail(`nothing after ${op}`, f); raw.push({ lhs, op, chain: wrap(cur, p), line: f.line, u: f.u, col: f.col, at: f.at }) } cur = []; lhs = op = null };
   for (; (t = p.t[p.i++]) && t.k !== ']' && t.k !== ')';) {
@@ -143,7 +156,7 @@ function cell(p, open) {   // the steps up to the matching ] or )
       cur.push(b.c && !b.run && !b.c.inputs.length ? { ...b, run: true, square: true, end: t.end } : { bang: b, line: b.line, u: t.u, col: b.col, at: b.at, end: t.end }) }   // [ … ]! written in place runs in place: it is ( … )
     else cur.push(parse(p, t));
   }
-  end(); const last = p.t[p.i - 2];
+  end(); const last = p.t[p.i - 2]; if (open) p.nest--;
   for (const it of raw) d.items.push(step(it, p, last));
   d.text = '[' + p.src.slice(open && !open.ind ? open.end : open ? open.at : 0, t ? t.at : p.src.length).trim().replace(/\s+/g, ' ') + ']';
   if (open && open.k !== '(' && !d.inputs.length) for (const it of d.items) if (it.lazy) fail(`~${it.name} : ~ on a field adds nothing now: every field of a cell is worked out when it is read, and follows a copy's changes. Write ${it.name} : ${it.text} (~ still holds a name in a run, [x | ~y : …], and an input, [~b | …])`, it);
