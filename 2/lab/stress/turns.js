@@ -46,7 +46,7 @@ export async function run(name, a) {
   if (name.endsWith('events queued')) {   // n events pushed, then run: the time per turn as the queue drains, and the queue's own query
     const w = await world({ tick: ['go : [m | m n * 2]', 'go'] });
     const [push] = timed(() => w.db.transaction(() => { for (let i = 0; i < a.n; i++) w.loop.push('tick', { n: i }) }));
-    const [nextOne] = timed(() => w.loop.next()), plan = w.db.selectArrays("explain query plan select id, kind, data, depth from events where state = 'waiting' and due <= 1 and tries <= retries order by priority desc, due, id limit 1").map(r => r.at(-1)).join('; ');
+    const [nextOne] = timed(() => w.loop.next()), plan = w.db.selectArrays("explain query plan select id, kind, data, depth from events indexed by events_next where state = 'waiting' and due <= 1 and tries <= retries order by priority desc, due, id limit 1").map(r => r.at(-1)).join('; ');
     const marks = []; let k = 0; const t0 = performance.now();
     for (let ev; (ev = w.loop.next());) { const r = w.loop.begin(ev); while (!w.loop.step(r)); if (++k % Math.max(1, a.n / 10) === 0) marks.push(performance.now() - t0) }
     const all = performance.now() - t0;

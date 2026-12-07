@@ -16,7 +16,13 @@ create table if not exists waits(id integer primary key, kind text not null, has
 create table if not exists turns(id integer primary key, event integer not null, who text not null, page text, hash text, grant_by text, at real not null);
 create table if not exists requires(page text not null, hash text not null, effect text not null);
 create index if not exists changes_by_turn on changes(turn) where turn is not null;
-create index if not exists changes_by_who on changes(who, n) where turn is not null;`;
+create index if not exists changes_by_who on changes(who, n) where turn is not null;
+create index if not exists events_next on events(priority desc, due, id) where state = 'waiting' and tries <= retries;
+create index if not exists events_due on events(due) where state = 'waiting' and tries <= retries;
+create index if not exists events_by_cause on events(cause, depth) where cause is not null;`;
+// the events table only grows (each turn's event stays, done, for causes and the record of turns); the indexes keep done
+// events, and failed ones out of tries, out of what a turn reads: next, nextDue and the cascade check cost the same at
+// 50,000 past events as at none. An index is not a change of shape (decision 78 compares columns): every open makes it
 // The tables' shape, kept in pragma user_version: one more each time a table here or in the worker changes shape. On a
 // database of another number, a table whose columns differ (an older version's) is renamed aside, never deleted, and
 // made again; the triggers (logic, not data) are made again too. Shape 2: the records are 1.0's (decision 80).
@@ -78,7 +84,7 @@ export function makeLoop(db, o) {
     push(kind, data, { due = 0, priority = 0, retries = 2, now = false } = {}) {
       const ev = { id: null, kind, data: JSON.stringify(data), depth: 0, priority, retries };
       if (now && !due && !hand && !L.next()) hand = ev; else sql.add(kind, ev.data, due, priority, retries, 'waiting', 0) },
-    next: () => { if (hand) { const ev = hand; hand = null; return ev } return db.selectObject(`select id, kind, data, depth from events where state = 'waiting' and due <= ? and tries <= retries order by priority desc, due, id limit 1`, [Date.now()]) },
+    next: () => { if (hand) { const ev = hand; hand = null; return ev } return db.selectObject(`select id, kind, data, depth from events indexed by events_next where state = 'waiting' and due <= ? and tries <= retries order by priority desc, due, id limit 1`, [Date.now()]) },
     nextDue: () => hand ? 0 : db.selectValue(`select min(due) from events where state = 'waiting' and tries <= retries`) ?? null,
     causes: id => db.selectObjects('with recursive c(id, kind, cause, depth) as (select id, kind, cause, depth from events where id = ? union all select e.id, e.kind, e.cause, e.depth from events e join c on e.id = c.cause) select * from c', [id]),
     begin(ev) {   // a run for an event: a waiting run it wakes (run again from the top), else the run its route gives
