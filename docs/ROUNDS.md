@@ -284,3 +284,4 @@ Each round's entry is its own file in `rounds/`, one line each here, in round or
 - [Round 25](rounds/25-blocks-revision-2.md): blocks, revision 2: amazing, measured (06DEC2026)
 - [Round 26](rounds/26-time-machine.md): the time machine, undo, as of a date and what changed since, for every app (06DEC2026)
 - [Round 27](rounds/27-held-brackets-trial.md): square brackets always hold, the trial; every field follows a copy; holding made less naive (06DEC2026)
+- [Round 28](rounds/28-stress-test.md): Sprout 2.0 stress-tested: scale, fuzzing, turns, memory, odd input; findings ranked (07DEC2026)

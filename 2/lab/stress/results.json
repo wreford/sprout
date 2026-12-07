@@ -1,0 +1,4010 @@
+{
+ "code": {
+  "at": "2026-12-07T01:28",
+  "where": "Node 22.23.5, the cloud machine (4 cores, shared with other agents' suites)",
+  "rows": [
+   {
+    "name": "a page of 1,000 lines",
+    "load": 48.227671999999984,
+    "C": "251",
+    "Cms": 307.93407,
+    "S": "251",
+    "Sms": 79.94511499999999,
+    "agree": true,
+    "wall": 970.5911769999999
+   },
+   {
+    "name": "a page of 5,000 lines",
+    "load": 124.336183,
+    "C": "1251",
+    "Cms": 1041.13009,
+    "S": "1251",
+    "Sms": 373.1159,
+    "agree": true,
+    "wall": 1969.0170030000002
+   },
+   {
+    "name": "a page of 20,000 lines",
+    "load": 1202.305647,
+    "C": "5001",
+    "Cms": 5540.278678999999,
+    "S": "(not run)",
+    "Sms": null,
+    "agree": true,
+    "wall": 7403.679932000001
+   },
+   {
+    "name": "cells nested 50 deep",
+    "cell": {
+     "C": "1",
+     "Cms": 3.296729999999968,
+     "S": "1",
+     "Sms": 0.8340499999999906,
+     "agree": true
+    },
+    "round": {
+     "C": "1",
+     "Cms": 0.5312739999999962,
+     "S": "1",
+     "Sms": 0.38870000000002847,
+     "agree": true
+    },
+    "if": {
+     "C": "1",
+     "Cms": 11.721796999999981,
+     "S": "1",
+     "Sms": 2.410156000000029,
+     "agree": true
+    },
+    "wall": 539.5399560000005
+   },
+   {
+    "name": "cells nested 500 deep",
+    "cell": {
+     "C": "1",
+     "Cms": 262.130808,
+     "S": "1",
+     "Sms": 192.54747399999997,
+     "agree": true
+    },
+    "round": {
+     "C": "1",
+     "Cms": 7.133209000000079,
+     "S": "1",
+     "Sms": 2.6396139999999377,
+     "agree": true
+    },
+    "if": {
+     "C": "1",
+     "Cms": 1260.167967,
+     "S": "1",
+     "Sms": 601.658171,
+     "agree": true
+    },
+    "wall": 3318.016369000001
+   },
+   {
+    "name": "cells nested 5000 deep",
+    "cell": {
+     "C": "CRASH: RangeError: Maximum call stack size exceeded",
+     "Cms": 300.6459880000001,
+     "S": "CRASH: RangeError: Maximum call stack size exceeded",
+     "Sms": 218.2303649999999,
+     "agree": true
+    },
+    "round": {
+     "C": "CRASH: RangeError: Maximum call stack size exceeded",
+     "Cms": 37.11188100000004,
+     "S": "CRASH: RangeError: Maximum call stack size exceeded",
+     "Sms": 108.74340100000018,
+     "agree": true
+    },
+    "if": {
+     "C": "CRASH: RangeError: Maximum call stack size exceeded",
+     "Cms": 1050.967597,
+     "S": "CRASH: RangeError: Maximum call stack size exceeded",
+     "Sms": 1007.0630270000001,
+     "agree": true
+    },
+    "wall": 3580.4576879999986
+   },
+   {
+    "name": "a cell with 10,000 fields",
+    "C": "[10000, 0, 10000, false]",
+    "Cms": 2165.667494,
+    "S": "[10000, 0, 10000, false]",
+    "Sms": 2119.9378480000005,
+    "agree": true,
+    "wall": 5102.091514
+   },
+   {
+    "name": "a cell with 100,000 fields",
+    "hang": true,
+    "error": "no result in 120 s",
+    "wall": 120120.709342
+   },
+   {
+    "name": "chains of 1,000",
+    "sum": {
+     "C": "1000",
+     "Cms": 173.15387699999997,
+     "S": "1000",
+     "Sms": 33.36716299999989,
+     "agree": true
+    },
+    "text": {
+     "C": "1001",
+     "Cms": 150.5593429999999,
+     "S": "1001",
+     "Sms": 42.6794910000001,
+     "agree": true
+    },
+    "sends": {
+     "C": "1001",
+     "Cms": 133.1853450000001,
+     "S": "1001",
+     "Sms": 192.39545399999997,
+     "agree": true
+    },
+    "wall": 1933.193616000004
+   },
+   {
+    "name": "chains of 10,000",
+    "sum": {
+     "C": "10000",
+     "Cms": 476.3863610000001,
+     "S": "10000",
+     "Sms": 692.3388510000002,
+     "agree": true
+    },
+    "text": {
+     "C": "10001",
+     "Cms": 1168.947719,
+     "S": "10001",
+     "Sms": 493.0794390000001,
+     "agree": true
+    },
+    "sends": {
+     "C": "10001",
+     "Cms": 362.37660800000003,
+     "S": "10001",
+     "Sms": 1302.0401749999996,
+     "agree": true
+    },
+    "wall": 5209.332769000001
+   },
+   {
+    "name": "chains of 100,000",
+    "sum": {
+     "C": "100000",
+     "Cms": 25205.725486,
+     "S": "100000",
+     "Sms": 19230.032919999998,
+     "agree": true
+    },
+    "text": {
+     "C": "100001",
+     "Cms": 40419.675339,
+     "S": "100001",
+     "Sms": 29538.88939099999,
+     "agree": true
+    },
+    "sends": {
+     "C": "20001",
+     "Cms": 472.2724739999976,
+     "S": "20001",
+     "Sms": 3881.2461459999904,
+     "agree": true
+    },
+    "wall": 119385.849192
+   },
+   {
+    "name": "recursion: not tail, 1 + (f …)",
+    "C": {
+     "most": 398,
+     "past": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+     "ms": 10.104808000000048
+    },
+    "S": {
+     "most": 303,
+     "past": "304",
+     "ms": 2.5438070000000153
+    },
+    "wall": 1349.091163999983
+   },
+   {
+    "name": "recursion: not tail, (f …) + 1",
+    "C": {
+     "most": 398,
+     "past": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+     "ms": 1.1495439999999917
+    },
+    "S": {
+     "most": 287,
+     "past": "288",
+     "ms": 5.490219000000025
+    },
+    "wall": 779.3441209999728
+   },
+   {
+    "name": "recursion: tail, through if",
+    "C": {
+     "most": "1,000,000 or more",
+     "ms": 2168.4643100000003
+    },
+    "S": {
+     "most": 383,
+     "past": "384",
+     "ms": 68.8416159999997
+    },
+    "wall": 5052.44868099998
+   },
+   {
+    "name": "recursion: tail, through match",
+    "C": {
+     "most": 191,
+     "past": "0",
+     "ms": 6.824305999999979
+    },
+    "S": {
+     "most": 78,
+     "past": "stopped: line 1: match: this goes deeper than 400 calls (a recursion that never ends?)",
+     "ms": 6.062520000000177
+    },
+    "wall": 1417.588779999991
+   },
+   {
+    "name": "recursion: tail, two cells calling each other",
+    "C": {
+     "most": "1,000,000 or more",
+     "ms": 1432.746228
+    },
+    "S": {
+     "most": 383,
+     "past": "true",
+     "ms": 2.8735149999997702
+    },
+    "wall": 3277.0281330000143
+   },
+   {
+    "name": "recursion: a held input passed down",
+    "C": {
+     "most": "1,000,000 or more",
+     "ms": 1866.8485660000001
+    },
+    "S": {
+     "most": 398,
+     "past": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+     "ms": 8.524441999999908
+    },
+    "wall": 4397.50398400001
+   },
+   {
+    "name": "lists of 10,000 through the library",
+    "times": {
+     "C": "10000",
+     "Cms": 30.79647,
+     "S": "10000",
+     "Sms": 785.8645799999999,
+     "agree": true
+    },
+    "each": {
+     "C": "10000",
+     "Cms": 42.96991200000002,
+     "S": "10000",
+     "Sms": 1139.1639949999999,
+     "agree": true
+    },
+    "keep": {
+     "C": "3333",
+     "Cms": 292.07015100000035,
+     "S": "3333",
+     "Sms": 1035.231304,
+     "agree": true
+    },
+    "fold": {
+     "C": "50005000",
+     "Cms": 12.627382000000125,
+     "S": "50005000",
+     "Sms": 859.1144920000006,
+     "agree": true
+    },
+    "sort": {
+     "C": "9999",
+     "Cms": 106.23093400000016,
+     "S": "9999",
+     "Sms": 44414.030023,
+     "agree": true
+    },
+    "written": {
+     "C": "49995000",
+     "Cms": 423.9267000000036,
+     "S": "49995000",
+     "Sms": 1493.8737560000009,
+     "agree": true
+    },
+    "sum-by": {
+     "C": "0",
+     "Cms": 2279.954746000003,
+     "S": "0",
+     "Sms": 10102.338726999995,
+     "agree": true
+    },
+    "wall": 63678.13660999999
+   },
+   {
+    "name": "lists of 100,000 through the library",
+    "times": {
+     "C": "100000",
+     "Cms": 35.93625400000002,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "each": {
+     "C": "100000",
+     "Cms": 95.83576200000005,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "keep": {
+     "C": "33333",
+     "Cms": 528.286374,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "fold": {
+     "C": "5000050000",
+     "Cms": 134.89158600000007,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "sort": {
+     "C": "99999",
+     "Cms": 541.2718499999999,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "written": {
+     "C": "4999950000",
+     "Cms": 26485.279803999998,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "sum-by": {
+     "C": "0",
+     "Cms": 12893.110856999996,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "wall": 41131.13139399997
+   },
+   {
+    "name": "lists of 1,000,000 through the library",
+    "times": {
+     "C": "1000000",
+     "Cms": 277.17585900000006,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "each": {
+     "C": "1000000",
+     "Cms": 568.5415499999999,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "keep": {
+     "C": "333333",
+     "Cms": 4604.760130999999,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "fold": {
+     "C": "500000500000",
+     "Cms": 782.3826939999999,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "sort": {
+     "C": "999999",
+     "Cms": 3747.5540659999997,
+     "S": "(not run)",
+     "Sms": null,
+     "agree": true
+    },
+    "wall": 10344.472064
+   },
+   {
+    "name": "the editor: a 1,000-line page checked a keystroke at a time",
+    "lines": 1001,
+    "first": 325.424391,
+    "median": 69.4522009999996,
+    "worst": 204.97026800000003,
+    "rest": 62.757402000000184,
+    "over": 9,
+    "keys": 40,
+    "wall": 4225.274369999999
+   },
+   {
+    "name": "the editor: the 363-line PATH app checked a keystroke at a time",
+    "lines": 364,
+    "first": 1770.9618719999999,
+    "median": 129.01036499999918,
+    "worst": 312.8807059999999,
+    "rest": 779.4157819999991,
+    "over": 36,
+    "keys": 40,
+    "wall": 8775.496091000037
+   }
+  ]
+ },
+ "hostile": {
+  "at": "2026-12-07T01:31",
+  "where": "Node 22.23.5, the cloud machine (4 cores, shared with other agents' suites)",
+  "rows": [
+   {
+    "name": "hostile",
+    "rows": [
+     {
+      "what": "a text of 1,000,000 characters, counted",
+      "C": "1000000",
+      "S": "1000000",
+      "Cms": 126.1996640000001,
+      "Sms": 61.51831500000003,
+      "agree": true,
+      "right": true,
+      "want": "1000000",
+      "crash": false
+     },
+     {
+      "what": "a text of 10,000,000 characters, counted",
+      "C": "10000000",
+      "S": "10000000",
+      "Cms": 1392.0997459999999,
+      "Sms": 1215.6596060000002,
+      "agree": true,
+      "right": true,
+      "want": "10000000",
+      "crash": false
+     },
+     {
+      "what": "a text joined to itself 20 times (1,048,576 characters)",
+      "C": "1048576",
+      "S": "1048576",
+      "Cms": 0.9890889999996944,
+      "Sms": 0.9494869999998627,
+      "agree": true,
+      "right": true,
+      "want": "1048576",
+      "crash": false
+     },
+     {
+      "what": "a name of 10,000 letters",
+      "C": "2",
+      "S": "2",
+      "Cms": 0.5402079999998932,
+      "Sms": 0.2502180000001317,
+      "agree": true,
+      "right": true,
+      "want": "2",
+      "crash": false
+     },
+     {
+      "what": "a text with 10,000 {…} pieces",
+      "C": "10000",
+      "S": "10000",
+      "Cms": 153.35485000000017,
+      "Sms": 60.42079900000044,
+      "agree": true,
+      "right": true,
+      "want": "10000",
+      "crash": false
+     },
+     {
+      "what": "a line of 100,000 numbers in a cell",
+      "C": "100000",
+      "S": "100000",
+      "Cms": 25093.956558,
+      "Sms": 128753.90665499998,
+      "agree": true,
+      "right": true,
+      "want": "100000",
+      "crash": false
+     },
+     {
+      "what": "an accented name",
+      "C": "2",
+      "S": "2",
+      "Cms": 0.42800799998803996,
+      "Sms": 0.08413800000562333,
+      "agree": true,
+      "right": true,
+      "want": "2",
+      "crash": false
+     },
+     {
+      "what": "a name in another script",
+      "C": "4",
+      "S": "4",
+      "Cms": 0.18135100000654347,
+      "Sms": 0.034807999996701255,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "an emoji as a name",
+      "C": "1",
+      "S": "1",
+      "Cms": 0.04769000000669621,
+      "Sms": 0.012844999990193173,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "an emoji text counted (two emoji)",
+      "C": "4",
+      "S": "4",
+      "Cms": 0.0956669999868609,
+      "Sms": 0.01743700000224635,
+      "agree": true,
+      "right": false,
+      "want": "2",
+      "crash": false
+     },
+     {
+      "what": "an emoji text's first character",
+      "C": "stopped: line 1: \"🙂🙂\" has no field characters",
+      "S": "stopped: line 1: \"🙂🙂\" has no field characters",
+      "Cms": 0.8552590000035707,
+      "Sms": 0.3558670000056736,
+      "agree": true,
+      "right": false,
+      "want": "\"🙂\"",
+      "crash": false
+     },
+     {
+      "what": "a flag (two code points) counted",
+      "C": "4",
+      "S": "4",
+      "Cms": 0.12479599998914637,
+      "Sms": 0.027627000003121793,
+      "agree": true,
+      "right": false,
+      "want": "1",
+      "crash": false
+     },
+     {
+      "what": "an accent written as two code points, counted",
+      "C": "2",
+      "S": "2",
+      "Cms": 0.05568900000071153,
+      "Sms": 0.009725000010803342,
+      "agree": true,
+      "right": false,
+      "want": "1",
+      "crash": false
+     },
+     {
+      "what": "the same letter two ways, equal?",
+      "C": "false",
+      "S": "false",
+      "Cms": 0.13538100000005215,
+      "Sms": 0.022693000006256625,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "small on accented capitals",
+      "C": "\"École\"",
+      "S": "\"École\"",
+      "Cms": 16.93884999997681,
+      "Sms": 85.22244800001499,
+      "agree": true,
+      "right": false,
+      "want": "\"école\"",
+      "crash": false
+     },
+     {
+      "what": "words split on a non-breaking space",
+      "C": "1",
+      "S": "1",
+      "Cms": 2.637002000003122,
+      "Sms": 0.1559830000041984,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "an emoji inside {…}",
+      "C": "4",
+      "S": "4",
+      "Cms": 0.18428300000960007,
+      "Sms": 0.034121999982744455,
+      "agree": true,
+      "right": false,
+      "want": "2",
+      "crash": false
+     },
+     {
+      "what": "a right-to-left mark in a name",
+      "C": "1",
+      "S": "1",
+      "Cms": 0.030586000008042902,
+      "Sms": 0.010970000002998859,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a zero-width space between two names",
+      "C": "stopped: line 3: unknown name a​b",
+      "S": "stopped: line 3: unknown name a​b",
+      "Cms": 0.6015070000139531,
+      "Sms": 0.4815810000000056,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a record id with an emoji, through show and back",
+      "C": "[id : \"rfi-🙂\", t : \"line\\nbreak\"]",
+      "S": "[id : \"rfi-🙂\", t : \"line\\nbreak\"]",
+      "Cms": 0.353759000019636,
+      "Sms": 0.1116209999890998,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "an empty page",
+      "C": "undefined",
+      "S": "undefined",
+      "Cms": 0.05712499999208376,
+      "Sms": 0.009162000002106652,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a page of blank lines",
+      "C": "undefined",
+      "S": "undefined",
+      "Cms": 0.005836999975144863,
+      "Sms": 0.0034120000200346112,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a page of only a note",
+      "C": "\"x\"",
+      "S": "\"x\"",
+      "Cms": 0.07326100001228042,
+      "Sms": 0.014921000023605302,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a page of only spaces and tabs",
+      "C": "undefined",
+      "S": "undefined",
+      "Cms": 0.008185000013327226,
+      "Sms": 0.004579999978886917,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "an empty cell sent a message",
+      "C": "stopped: line 1: [] has no field 1",
+      "S": "stopped: line 1: [] has no field 1",
+      "Cms": 0.1484409999975469,
+      "Sms": 0.0691639999859035,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "an empty round bracket",
+      "C": "stopped: line 1: this cell gives no value",
+      "S": "stopped: line 1: this cell gives no value",
+      "Cms": 0.09831000000122003,
+      "Sms": 0.09463300000061281,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "[ never closed",
+      "C": "stopped: line 1: a [ is never closed",
+      "S": "stopped: line 1: a [ is never closed",
+      "Cms": 0.03813100000843406,
+      "Sms": 0.03456400000141002,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "( never closed",
+      "C": "stopped: line 1: a ( is never closed",
+      "S": "stopped: line 1: a ( is never closed",
+      "Cms": 0.020518000004813075,
+      "Sms": 0.0159599999897182,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "\" never closed",
+      "C": "stopped: line 1: a \" is never closed",
+      "S": "stopped: line 1: a \" is never closed",
+      "Cms": 0.026704000018071383,
+      "Sms": 0.01665900001535192,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "{ never closed in a text",
+      "C": "stopped: line 2: a \" is never closed",
+      "S": "stopped: line 2: a \" is never closed",
+      "Cms": 0.0189939999836497,
+      "Sms": 0.012939000007463619,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "] with nothing open",
+      "C": "stopped: line 1: this ] matches nothing",
+      "S": "stopped: line 1: this ] matches nothing",
+      "Cms": 0.014758999983314425,
+      "Sms": 0.014366000017616898,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": ") with nothing open",
+      "C": "stopped: line 1: this ) matches nothing",
+      "S": "stopped: line 1: this ) matches nothing",
+      "Cms": 0.013657000003149733,
+      "Sms": 0.012626000010641292,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "[ closed by )",
+      "C": "stopped: line 1: this ) matches nothing",
+      "S": "stopped: line 1: this ) matches nothing",
+      "Cms": 0.015363000013167039,
+      "Sms": 0.014840999996522442,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "( closed by ]",
+      "C": "stopped: line 1: this ] matches nothing",
+      "S": "stopped: line 1: this ] matches nothing",
+      "Cms": 0.014794999995501712,
+      "Sms": 0.014757999975699931,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "[ never closed, then 1,000 more lines",
+      "C": "stopped: line 1: a [ is never closed",
+      "S": "stopped: line 1: a [ is never closed",
+      "Cms": 11.400772000022698,
+      "Sms": 5.403782000008505,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a } alone in a text",
+      "C": "\"a \\} b\"",
+      "S": "\"a \\} b\"",
+      "Cms": 0.18333999998867512,
+      "Sms": 0.02714299998478964,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "| outside a cell",
+      "C": "stopped: line 1: unknown name x",
+      "S": "stopped: line 1: unknown name x",
+      "Cms": 0.13599099998828024,
+      "Sms": 0.060816000011982396,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "an open [ at the end of a 1,000-line page",
+      "C": "stopped: line 1002: a [ is never closed",
+      "S": "stopped: line 1002: a [ is never closed",
+      "Cms": 7.191875999997137,
+      "Sms": 7.926150999992387,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a text continued with \\ at a line's end",
+      "C": "\"abc \\\\\\n  def\"",
+      "S": "\"abc \\\\\\n  def\"",
+      "Cms": 0.3270490000140853,
+      "Sms": 0.05434999999124557,
+      "agree": true,
+      "right": false,
+      "want": "\"abc def\"",
+      "crash": false
+     },
+     {
+      "what": "a text continued twice",
+      "C": "\"a \\\\\\n  b \\\\\\n  c\"",
+      "S": "\"a \\\\\\n  b \\\\\\n  c\"",
+      "Cms": 0.0932219999958761,
+      "Sms": 0.02168599999276921,
+      "agree": true,
+      "right": false,
+      "want": "\"a b c\"",
+      "crash": false
+     },
+     {
+      "what": "\\ at the very end of the page",
+      "C": "stopped: line 1: a \" is never closed",
+      "S": "stopped: line 1: a \" is never closed",
+      "Cms": 0.03890400001546368,
+      "Sms": 0.01345599998603575,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "\\ before a quote at a line's end",
+      "C": "stopped: line 1: a \" is never closed",
+      "S": "stopped: line 1: a \" is never closed",
+      "Cms": 0.01376400000299327,
+      "Sms": 0.012026000011246651,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "the largest number times 10",
+      "C": "stopped: line 1: 1.79769313486232 has no field e308",
+      "S": "stopped: line 1: 1.79769313486232 has no field e308",
+      "Cms": 0.29744100000243634,
+      "Sms": 0.11773199998424388,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "1 / 0",
+      "C": "Infinity",
+      "S": "Infinity",
+      "Cms": 0.12569000001531094,
+      "Sms": 0.029794000001857057,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "0 / 0",
+      "C": "NaN",
+      "S": "NaN",
+      "Cms": 0.136486999981571,
+      "Sms": 0.023007000010693446,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "(0 / 0) = (0 / 0)",
+      "C": "true",
+      "S": "true",
+      "Cms": 0.2474979999824427,
+      "Sms": 0.04335500000161119,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "(0 / 0) > 1",
+      "C": "false",
+      "S": "false",
+      "Cms": 0.05946099999709986,
+      "Sms": 0.018012999993516132,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "5 mod 0",
+      "C": "NaN",
+      "S": "NaN",
+      "Cms": 4.9814490000135265,
+      "Sms": 0.2871699999959674,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "-7 mod 3",
+      "C": "2",
+      "S": "2",
+      "Cms": 0.36148699998739175,
+      "Sms": 0.0913460000010673,
+      "agree": true,
+      "right": true,
+      "want": "2",
+      "crash": false
+     },
+     {
+      "what": "7 mod -3",
+      "C": "-2",
+      "S": "-2",
+      "Cms": 0.2170310000074096,
+      "Sms": 0.04963200000929646,
+      "agree": true,
+      "right": true,
+      "want": "-2",
+      "crash": false
+     },
+     {
+      "what": "-0",
+      "C": "0",
+      "S": "0",
+      "Cms": 0.08797299998695962,
+      "Sms": 0.01785500001278706,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "-0 shown",
+      "C": "0",
+      "S": "0",
+      "Cms": 0.023344999994151294,
+      "Sms": 0.006674000003840774,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "0.1 + 0.2 = 0.3 (15 digits)",
+      "C": "true",
+      "S": "true",
+      "Cms": 0.07037599998875521,
+      "Sms": 0.01973200001521036,
+      "agree": true,
+      "right": true,
+      "want": "true",
+      "crash": false
+     },
+     {
+      "what": "two numbers 1 apart past 2^53",
+      "C": "true",
+      "S": "true",
+      "Cms": 0.05032599999685772,
+      "Sms": 0.011555999983102083,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "two numbers that differ in the 16th digit",
+      "C": "true",
+      "S": "true",
+      "Cms": 0.04293100000359118,
+      "Sms": 0.010833000007551163,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a tiny number",
+      "C": "stopped: line 1: 5 has no field e-324",
+      "S": "stopped: line 1: 5 has no field e-324",
+      "Cms": 0.23895299999276176,
+      "Sms": 0.10259999998379499,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "1e21 shown",
+      "C": "stopped: line 1: 1 has no field e21",
+      "S": "stopped: line 1: 1 has no field e21",
+      "Cms": 0.25632900002528913,
+      "Sms": 0.07820799999171868,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "1e-7 shown",
+      "C": "stopped: line 1: 1 has no field e-7",
+      "S": "stopped: line 1: 1 has no field e-7",
+      "Cms": 0.17433300000266172,
+      "Sms": 0.07369200000539422,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a number with a thousands comma",
+      "C": "1",
+      "S": "1",
+      "Cms": 0.10929200000828132,
+      "Sms": 0.025806999998167157,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a number written 1_000",
+      "C": "stopped: line 1: 1 has no field _000",
+      "S": "stopped: line 1: 1 has no field _000",
+      "Cms": 0.18116499998723157,
+      "Sms": 0.058464999980060384,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": ".5",
+      "C": "stopped: line 1: unknown name .5",
+      "S": "stopped: line 1: unknown name .5",
+      "Cms": 0.12149800002225675,
+      "Sms": 0.0663899999926798,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "5.",
+      "C": "stopped: line 1: 5 has no field .",
+      "S": "stopped: line 1: 5 has no field .",
+      "Cms": 0.1099359999934677,
+      "Sms": 0.0399500000057742,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a hex number",
+      "C": "stopped: line 1: 0 has no field x10",
+      "S": "stopped: line 1: 0 has no field x10",
+      "Cms": 0.09452199999941513,
+      "Sms": 0.04700700001558289,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "the sum of 0.1 ten times, = 1",
+      "C": "true",
+      "S": "true",
+      "Cms": 6.693413000000874,
+      "Sms": 4.074769999977434,
+      "agree": true,
+      "right": true,
+      "want": "true",
+      "crash": false
+     },
+     {
+      "what": "sort with a NaN among the numbers",
+      "C": "[1, 2, 3, NaN]",
+      "S": "[1, 2, 3, NaN]",
+      "Cms": 1.0122750000155065,
+      "Sms": 6.36142000000109,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "1e308 times as a count",
+      "C": "stopped: line 1: 1 has no field e308",
+      "S": "stopped: line 1: 1 has no field e308",
+      "Cms": 0.4014339999994263,
+      "Sms": 0.14447799997287802,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "-1 times",
+      "C": "0",
+      "S": "0",
+      "Cms": 0.25271599998814054,
+      "Sms": 0.12091999998665415,
+      "agree": true,
+      "right": true,
+      "want": "0",
+      "crash": false
+     },
+     {
+      "what": "2.5 times",
+      "C": "2",
+      "S": "2",
+      "Cms": 0.33217000000877306,
+      "Sms": 0.22629500000039116,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a field numbered 1.5",
+      "C": "stopped: line 1: [1, 2] has no field 1.5",
+      "S": "stopped: line 1: [1, 2] has no field 1.5",
+      "Cms": 0.1814240000094287,
+      "Sms": 0.06321299998671748,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a field numbered 0",
+      "C": "stopped: line 1: [1, 2] has no field 0",
+      "S": "stopped: line 1: [1, 2] has no field 0",
+      "Cms": 0.11249600001610816,
+      "Sms": 0.05680500000016764,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a field numbered -1",
+      "C": "stopped: line 1: [1, 2] has no field -1",
+      "S": "stopped: line 1: [1, 2] has no field -1",
+      "Cms": 0.10906099999556318,
+      "Sms": 4.500438000017311,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "take -1",
+      "C": "[]",
+      "S": "[]",
+      "Cms": 0.32823900002404116,
+      "Sms": 0.11403300001984462,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "number of a huge text",
+      "C": "[#none : true]",
+      "S": "[#none : true]",
+      "Cms": 13.110015000012936,
+      "Sms": 16.53666599999997,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "number of \"NaN\"",
+      "C": "[#none : true]",
+      "S": "[#none : true]",
+      "Cms": 1.5970929999893997,
+      "Sms": 7.778414000000339,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "number of \"Infinity\"",
+      "C": "[#none : true]",
+      "S": "[#none : true]",
+      "Cms": 10.206233000004431,
+      "Sms": 26.35519000000204,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "number of \" 7 \"",
+      "C": "[#none : true]",
+      "S": "[#none : true]",
+      "Cms": 3.0849149999849033,
+      "Sms": 17.152731000009226,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "floor of a huge number",
+      "C": "stopped: line 1: 1 has no field e300",
+      "S": "stopped: line 1: 1 has no field e300",
+      "Cms": 0.4044259999936912,
+      "Sms": 0.16060800000559539,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a percentage of NaN",
+      "C": "NaN",
+      "S": "NaN",
+      "Cms": 0.23176799999782816,
+      "Sms": 0.0376189999806229,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "31DEC2027 plus a day",
+      "C": "\"2028-01-01\"",
+      "S": "\"2028-01-01\"",
+      "Cms": 7.614495999994688,
+      "Sms": 10.850865000014892,
+      "agree": true,
+      "right": true,
+      "want": "\"2028-01-01\"",
+      "crash": false
+     },
+     {
+      "what": "28FEB2028 plus a day (a leap year)",
+      "C": "\"2028-02-29\"",
+      "S": "\"2028-02-29\"",
+      "Cms": 4.958330000023125,
+      "Sms": 9.753714000020409,
+      "agree": true,
+      "right": true,
+      "want": "\"2028-02-29\"",
+      "crash": false
+     },
+     {
+      "what": "28FEB2100 plus a day (not a leap year)",
+      "C": "\"2100-03-01\"",
+      "S": "\"2100-03-01\"",
+      "Cms": 1.2424750000063796,
+      "Sms": 18.146532999991905,
+      "agree": true,
+      "right": true,
+      "want": "\"2100-03-01\"",
+      "crash": false
+     },
+     {
+      "what": "28FEB2000 plus a day (a leap year)",
+      "C": "\"2000-02-29\"",
+      "S": "\"2000-02-29\"",
+      "Cms": 1.2056339999835473,
+      "Sms": 6.385107999987667,
+      "agree": true,
+      "right": true,
+      "want": "\"2000-02-29\"",
+      "crash": false
+     },
+     {
+      "what": "29FEB2027 (no such day)",
+      "C": "\"2027-03-01\"",
+      "S": "\"2027-03-01\"",
+      "Cms": 0.9248959999822546,
+      "Sms": 9.363532999996096,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "31APR2027 (no such day)",
+      "C": "\"31APR2027\"",
+      "S": "\"31APR2027\"",
+      "Cms": 1.2496699999901466,
+      "Sms": 1.718559999979334,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "month 13",
+      "C": "\"01?2027\"",
+      "S": "\"01?2027\"",
+      "Cms": 0.9887170000001788,
+      "Sms": 0.3958590000111144,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "days from 31DEC2027 to 01JAN2028",
+      "C": "1",
+      "S": "1",
+      "Cms": 1.3685680000053253,
+      "Sms": 55.61385399999563,
+      "agree": true,
+      "right": true,
+      "want": "1",
+      "crash": false
+     },
+     {
+      "what": "days across a leap year",
+      "C": "366",
+      "S": "366",
+      "Cms": 1.6516150000097696,
+      "Sms": 28.98440099999425,
+      "agree": true,
+      "right": true,
+      "want": "366",
+      "crash": false
+     },
+     {
+      "what": "the weekday of 29FEB2028",
+      "C": "\"Tuesday\"",
+      "S": "\"Tuesday\"",
+      "Cms": 18.050141999992775,
+      "Sms": 13.278629999986151,
+      "agree": true,
+      "right": true,
+      "want": "\"Tuesday\"",
+      "crash": false
+     },
+     {
+      "what": "a date before 1970",
+      "C": "-1",
+      "S": "-1",
+      "Cms": 1.1749370000034105,
+      "Sms": 12.14685499999905,
+      "agree": true,
+      "right": true,
+      "want": "-1",
+      "crash": false
+     },
+     {
+      "what": "the year 0001",
+      "C": "\"1-01-01\"",
+      "S": "\"1-01-01\"",
+      "Cms": 1.2542859999812208,
+      "Sms": 16.34691299998667,
+      "agree": true,
+      "right": false,
+      "want": "\"0001-01-01\"",
+      "crash": false
+     },
+     {
+      "what": "a date in the year 10000",
+      "C": "\"01JAN10000\"",
+      "S": "\"01JAN10000\"",
+      "Cms": 0.5390750000078697,
+      "Sms": 0.12642600000253879,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a date as a number",
+      "C": "stopped: line 1: 20260101 has no field ddmmmyyyy",
+      "S": "stopped: line 1: 20260101 has no field ddmmmyyyy",
+      "Cms": 0.1894400000164751,
+      "Sms": 0.05870399999548681,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "an empty date",
+      "C": "stopped: line 1: day-number: [0] has no field 2",
+      "S": "stopped: line 1: day-number: [0] has no field 2",
+      "Cms": 0.2679150000039954,
+      "Sms": 0.42285699999774806,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "a working day added across New Year (weekdays)",
+      "C": "\"2028-01-03\"",
+      "S": "\"2028-01-03\"",
+      "Cms": 4.864214999979595,
+      "Sms": 22.253767999995034,
+      "agree": true,
+      "right": true,
+      "want": "\"2028-01-03\"",
+      "crash": false
+     },
+     {
+      "what": "Ontario: across Christmas and New Year",
+      "C": "\"2027-12-29\"",
+      "S": "\"2027-12-29\"",
+      "Cms": 72.84068799999659,
+      "Sms": 247.34921899999608,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "Ontario: a calendar of years in the wrong order",
+      "C": "\"2027-12-27\"",
+      "S": "\"2027-12-27\"",
+      "Cms": 1.954464000009466,
+      "Sms": 15.64311100001214,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     },
+     {
+      "what": "is-late on 29FEB2028",
+      "C": "true",
+      "S": "true",
+      "Cms": 1.4012930000026245,
+      "Sms": 0.868562000017846,
+      "agree": true,
+      "right": true,
+      "want": "true",
+      "crash": false
+     },
+     {
+      "what": "is-late with a due of \"\"",
+      "C": "false",
+      "S": "false",
+      "Cms": 0.31596999999601394,
+      "Sms": 0.07319399999687448,
+      "agree": true,
+      "right": null,
+      "want": null,
+      "crash": false
+     }
+    ],
+    "editor": [
+     {
+      "what": "a text of 10,000,000 characters, counted",
+      "said": "ok",
+      "ms": 1589.3684139999968
+     },
+     {
+      "what": "an emoji as a name",
+      "said": "ok",
+      "ms": 1.80998200000613
+     },
+     {
+      "what": "a zero-width space between two names",
+      "said": "line 3: unknown name a​b",
+      "ms": 5.378320000017993
+     },
+     {
+      "what": "an empty page",
+      "said": "ok",
+      "ms": 0.9018649999925401
+     },
+     {
+      "what": "[ never closed",
+      "said": "line 1: a [ is never closed",
+      "ms": 1.0426640000077896
+     },
+     {
+      "what": "( never closed",
+      "said": "line 1: a ( is never closed",
+      "ms": 5.154664000001503
+     },
+     {
+      "what": "\" never closed",
+      "said": "line 1: a \" is never closed",
+      "ms": 1.0048680000181776
+     },
+     {
+      "what": "{ never closed in a text",
+      "said": "line 2: a \" is never closed",
+      "ms": 0.9873090000182856
+     },
+     {
+      "what": "] with nothing open",
+      "said": "line 1: this ] matches nothing",
+      "ms": 0.7925569999788422
+     },
+     {
+      "what": ") with nothing open",
+      "said": "line 1: this ) matches nothing",
+      "ms": 0.7980629999947269
+     },
+     {
+      "what": "[ closed by )",
+      "said": "line 1: this ) matches nothing",
+      "ms": 4.655715999979293
+     },
+     {
+      "what": "( closed by ]",
+      "said": "line 1: this ] matches nothing",
+      "ms": 0.5892400000011548
+     },
+     {
+      "what": "[ never closed, then 1,000 more lines",
+      "said": "line 1: a [ is never closed",
+      "ms": 8.571570999978576
+     },
+     {
+      "what": "a } alone in a text",
+      "said": "ok",
+      "ms": 0.8998169999977108
+     },
+     {
+      "what": "a text continued with \\ at a line's end",
+      "said": "ok",
+      "ms": 0.8782590000191703
+     },
+     {
+      "what": "a text continued twice",
+      "said": "ok",
+      "ms": 6.246168999990914
+     },
+     {
+      "what": "\\ at the very end of the page",
+      "said": "line 1: a \" is never closed",
+      "ms": 0.7040100000158418
+     }
+    ],
+    "wall": 160318.938837
+   }
+  ]
+ },
+ "fuzz": {
+  "at": "2026-12-07T01:44",
+  "where": "Node 22.23.5, the cloud machine (4 cores, shared with other agents' suites)",
+  "rows": [
+   {
+    "name": "fuzz",
+    "programs": 3000,
+    "sets": 27,
+    "runs": 81000,
+    "stoppedOnReferee": 839,
+    "refereeCrashes": 0,
+    "programsDisagreeing": 3,
+    "refMs": 4402.694803,
+    "compiledMs": 165860.15441100067,
+    "found": [
+     {
+      "kind": "different error",
+      "set": "as shipped",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "sum: send",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "words: sprout",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "join: copy",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "kinds: walk",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "field: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, sum: send, join: copy, kinds: walk, field: look, send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, sum: send, join: copy, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send, words: sprout, field: look, send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send, sum: send, words: sprout, join: copy, kinds: walk",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, branch: send, sum: send, field: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, branch: send, words: sprout, kinds: walk, field: look, send: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send, words: sprout, join: copy, kinds: walk, field: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send, words: sprout, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "sum: send, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, branch: send, field: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send, sum: send, kinds: walk, field: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, send: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, sum: send, join: copy, kinds: walk, field: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, sum: send, send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, sum: send, words: sprout, join: copy",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send, sum: send, words: sprout, join: copy, field: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "xs : [0]\nfact : [n | if 1 [0 * (fact 1)]]\n0 : xs take 21with [fact 10m18] 1 0 1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     }
+    ],
+    "wall": 277022.912631
+   },
+   {
+    "name": "fuzz, a second seed",
+    "programs": 3000,
+    "sets": 27,
+    "runs": 81000,
+    "stoppedOnReferee": 892,
+    "refereeCrashes": 0,
+    "programsDisagreeing": 3,
+    "refMs": 3560.368472,
+    "compiledMs": 149948.6783549983,
+    "found": [
+     {
+      "kind": "different error",
+      "set": "as shipped",
+      "count": 2,
+      "programs": 2,
+      "repro": "1 : 0\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m181",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "sum: send",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "words: sprout",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "join: copy",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "kinds: walk",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "field: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, branch: send, field: look, send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "a : 3\nfact : [n | if n < 1 [0, 1 * (fact 1 - 0)]]\n1 : fact a\"a\"mod011d 81",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, join: copy, kinds: walk, field: look, send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, join: copy, kinds: walk",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send, sum: send, words: sprout, kinds: walk",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, words: sprout, join: copy, kinds: walk, field: look, send: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, branch: send, words: sprout, field: look, send: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "branch: send, kinds: walk, send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, sum: send, kinds: walk, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 < 0 [0, 1(fact 1)]]\n0: fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, sum: send, words: sprout, join: copy, kinds: walk, send: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, branch: send, sum: send, join: copy",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, sum: send, words: sprout, join: copy, field: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, branch: send, sum: send, field: look, send: look",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 0\nfact : [n | if 1 < 0 [0, 1 * (fact 0 - 1)]]\n0 : fact 1\"1\"1 0",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: written, sum: send, kinds: walk, send: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, sum: send, join: copy, field: look, send: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "run: steps, branch: send, field: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 0\nfact : [n | if 1 < 0 [0, 1 * (fact 0 - 1)]]\n0 : fact 1\"1\"1 0",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     },
+     {
+      "kind": "different error",
+      "set": "words: sprout, send: look, numbers: wasm",
+      "count": 3,
+      "programs": 3,
+      "repro": "1 : 1\nfact : [n | if 0 [1 * (fact 0)]]\n1 : fact 10m1",
+      "referee": "stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)",
+      "compiled": "stopped: line 2: this goes deeper than 400 calls (a recursion that never ends?)"
+     }
+    ],
+    "wall": 270100.88116600004
+   }
+  ]
+ },
+ "turns": {
+  "at": "2026-12-07T02:21",
+  "where": "Node 22.23.5, the cloud machine (4 cores, shared with other agents' suites)",
+  "rows": [
+   {
+    "name": "a long run paused between every step",
+    "same": true,
+    "result": "[5144, 9045050]",
+    "whole": 41.18287800000002,
+    "paused": 31.221244000000013,
+    "pauses": 5,
+    "refereeSame": true,
+    "refereeSteps": 35150,
+    "refereeAlone": 93.946595,
+    "refereeStepped": 180.28644300000008,
+    "wall": 750.567878
+   },
+   {
+    "name": "1,000 events queued",
+    "push": 34.34343999999999,
+    "nextOne": 1.0392830000000117,
+    "plan": "4,29",
+    "all": 601.8300120000001,
+    "perTurn": 0.6018300120000001,
+    "firstTenth": 0.72823871,
+    "lastTenth": 0.5541878100000008,
+    "done": 1000,
+    "results": 1000,
+    "wall": 1043.644136
+   },
+   {
+    "name": "10,000 events queued",
+    "push": 175.70877199999995,
+    "nextOne": 6.997736000000032,
+    "plan": "4,29",
+    "all": 21037.043613,
+    "perTurn": 2.1037043613,
+    "firstTenth": 3.15480654,
+    "lastTenth": 1.4781792920000008,
+    "done": 10000,
+    "results": 10000,
+    "wall": 21598.064720000002
+   },
+   {
+    "name": "50,000 events queued",
+    "push": 522.5162479999999,
+    "nextOne": 17.206452000000013,
+    "plan": "4,29",
+    "all": 433768.43789299997,
+    "perTurn": 8.67536875786,
+    "firstTenth": 12.2720091738,
+    "lastTenth": 5.323774261600001,
+    "done": 50000,
+    "results": 50000,
+    "wall": 434762.44456800004
+   },
+   {
+    "name": "100 open waits",
+    "open": 161.83273500000007,
+    "perWait": 1.6183273500000006,
+    "waiting": 100,
+    "plan": "SCAN waits",
+    "wake": 13.24435399999993,
+    "wakeFirst": 3.8440729999999803,
+    "none": 0.2639910000000327,
+    "saved": 2,
+    "last": "\"ann\",\"bo\"",
+    "wall": 647.3000340000144
+   },
+   {
+    "name": "1,000 open waits",
+    "open": 548.9937520000001,
+    "perWait": 0.5489937520000001,
+    "waiting": 1000,
+    "plan": "SCAN waits",
+    "wake": 7.505144000000087,
+    "wakeFirst": 1.9667310000000953,
+    "none": 0.3649769999999535,
+    "saved": 2,
+    "last": "\"ann\",\"bo\"",
+    "wall": 1029.9454080000287
+   },
+   {
+    "name": "10,000 open waits",
+    "open": 18723.463196999997,
+    "perWait": 1.8723463196999997,
+    "waiting": 10000,
+    "plan": "SCAN waits",
+    "wake": 9.53682100000151,
+    "wakeFirst": 9.252962999999,
+    "none": 2.314903000002232,
+    "saved": 2,
+    "last": "\"ann\",\"bo\"",
+    "wall": 19182.242525999958
+   },
+   {
+    "name": "effects at most once per turn",
+    "plain": 1,
+    "rerun": {
+     "reruns": 1,
+     "notify": 1,
+     "notifyRows": 1
+    },
+    "failingTurnsCarryNothing": {
+     "notify": 0,
+     "tries": "4",
+     "fails": 4,
+     "saved": 0
+    },
+    "woken": {
+     "beforeWait": 1,
+     "all": 2,
+     "rows": "before,after"
+    },
+    "paused": 2,
+    "wall": 637.7984999999753
+   },
+   {
+    "name": "a crash part way through a turn",
+    "carryThrows": {
+     "threw": "",
+     "records": 0,
+     "changes": 0,
+     "turns": 0,
+     "event": "waiting 1",
+     "fails": "the disk said no"
+    },
+    "stackInRun": {
+     "threw": "",
+     "records": 0,
+     "event": "waiting 1",
+     "fails": "line 1: this goes deeper than 400 calls (a recursion that never ends?)"
+    },
+    "storeRefuses": {
+     "threw": "",
+     "records": 0,
+     "changes": 0,
+     "turns": 0,
+     "event": "waiting 1",
+     "now": 0,
+     "fails": "SQLITE_CONSTRAINT_TRIGGER: sqlite3 result code 1811: refused by the store"
+    },
+    "wall": 411.37138699996285
+   }
+  ]
+ },
+ "memory": {
+  "at": "2026-12-07T02:15",
+  "where": "Node 22.23.5, the cloud machine (4 cores, shared with other agents' suites)",
+  "rows": [
+   {
+    "name": "the counter app for 10,000 turns",
+    "marks": [
+     {
+      "at": 1000,
+      "heap": 1191072,
+      "ms": 1.55319674
+     },
+     {
+      "at": 2000,
+      "heap": 1467608,
+      "ms": 1.6259465949999998
+     },
+     {
+      "at": 3000,
+      "heap": 1603552,
+      "ms": 1.361820212
+     },
+     {
+      "at": 4000,
+      "heap": 2050984,
+      "ms": 1.7895750950000002
+     },
+     {
+      "at": 5000,
+      "heap": 2138120,
+      "ms": 2.0279665770000013
+     },
+     {
+      "at": 6000,
+      "heap": 2237128,
+      "ms": 2.240610509
+     },
+     {
+      "at": 7000,
+      "heap": 2344096,
+      "ms": 2.7046526400000004
+     },
+     {
+      "at": 8000,
+      "heap": 2433664,
+      "ms": 2.905116624999999
+     },
+     {
+      "at": 9000,
+      "heap": 2432744,
+      "ms": 3.050125709
+     },
+     {
+      "at": 10000,
+      "heap": 2502040,
+      "ms": 3.7742216860000006
+     }
+    ],
+    "rows": {
+     "events": 10002,
+     "turns": 10001,
+     "changes": 704
+    },
+    "views": 10001,
+    "wall": 23681.683613
+   },
+   {
+    "name": "the RFI app for 3,000 turns",
+    "marks": [
+     {
+      "at": 300,
+      "heap": 2132672,
+      "ms": 43.59928582
+     },
+     {
+      "at": 600,
+      "heap": 982560,
+      "ms": 43.95387450333334
+     },
+     {
+      "at": 900,
+      "heap": 1646384,
+      "ms": 45.72613308333334
+     },
+     {
+      "at": 1200,
+      "heap": 2166088,
+      "ms": 46.28234707999999
+     },
+     {
+      "at": 1500,
+      "heap": 2207400,
+      "ms": 43.98967598000001
+     },
+     {
+      "at": 1800,
+      "heap": 2347216,
+      "ms": 40.88848595999996
+     },
+     {
+      "at": 2100,
+      "heap": 2349176,
+      "ms": 50.6324232
+     },
+     {
+      "at": 2400,
+      "heap": 2412592,
+      "ms": 45.61122725666666
+     },
+     {
+      "at": 2700,
+      "heap": 2409448,
+      "ms": 45.78473933666668
+     },
+     {
+      "at": 3000,
+      "heap": 2513888,
+      "ms": 42.16757195333334
+     }
+    ],
+    "rows": {
+     "events": 3002,
+     "turns": 3001,
+     "changes": 704
+    },
+    "views": 3001,
+    "wall": 135391.48867499997
+   },
+   {
+    "name": "the editor: 5,000 keys typed into the punch-list page",
+    "marks": [
+     {
+      "at": 500,
+      "heap": 1049664,
+      "ms": 1.3675907039999997
+     },
+     {
+      "at": 1000,
+      "heap": 1276912,
+      "ms": 1.2239822059999996
+     },
+     {
+      "at": 1500,
+      "heap": 1296904,
+      "ms": 1.3480019279999997
+     },
+     {
+      "at": 2000,
+      "heap": 1318064,
+      "ms": 1.4257268880000002
+     },
+     {
+      "at": 2500,
+      "heap": 1348080,
+      "ms": 1.5532529479999995
+     },
+     {
+      "at": 3000,
+      "heap": 1495112,
+      "ms": 1.55226375
+     },
+     {
+      "at": 3500,
+      "heap": 1536832,
+      "ms": 1.5658497299999998
+     },
+     {
+      "at": 4000,
+      "heap": 1557088,
+      "ms": 1.4586696080000001
+     },
+     {
+      "at": 4500,
+      "heap": 1575264,
+      "ms": 1.4861932160000015
+     },
+     {
+      "at": 5000,
+      "heap": 1592184,
+      "ms": 1.484924728
+     }
+    ],
+    "worst": 16.21219800000017,
+    "rest": 1.4890319999994972,
+    "wall": 7611.322023000015
+   },
+   {
+    "name": "a burst of 1,000 writes from another tab",
+    "write": 563.068078,
+    "settled": 2331.025718,
+    "reads": 1,
+    "views": 3,
+    "rfis": 1018,
+    "heap": 5189240,
+    "wall": 4016.539741000015
+   }
+  ]
+ },
+ "chromium": {
+  "at": "2026-12-07T02:46",
+  "where": "Node 22.23.5, the cloud machine (4 cores, shared with other agents' suites)",
+  "rows": [
+   {
+    "name": "a page of 1000 lines (read in 19 ms)",
+    "bad": false,
+    "compiled": "129 ms",
+    "referee": "45 ms",
+    "said": "251",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a page of 5000 lines (read in 71 ms)",
+    "bad": false,
+    "compiled": "605 ms",
+    "referee": "119 ms",
+    "said": "1251",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a cell with 5000 fields on one line",
+    "bad": false,
+    "compiled": "313 ms",
+    "referee": "304 ms",
+    "said": "5000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a cell with 10000 fields on one line",
+    "bad": false,
+    "compiled": "1.14 s",
+    "referee": "1.12 s",
+    "said": "10000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a chain of 1000 sums",
+    "bad": false,
+    "compiled": "11 ms",
+    "referee": "2.50 ms",
+    "said": "1000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a chain of 10000 sums",
+    "bad": false,
+    "compiled": "226 ms",
+    "referee": "195 ms",
+    "said": "10000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "cells nested 50 deep",
+    "bad": false,
+    "compiled": "2.20 ms",
+    "referee": "0.60 ms",
+    "said": "1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "cells nested 500 deep",
+    "bad": false,
+    "compiled": "81 ms",
+    "referee": "13 ms",
+    "said": "1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "cells nested 5000 deep",
+    "bad": true,
+    "compiled": "128 ms",
+    "referee": "129 ms",
+    "said": "CRASH: RangeError: Maximum call stack size exceeded",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "compiled: recursion 190 deep, eight times",
+    "bad": true,
+    "compiled": "—",
+    "referee": "—",
+    "said": "stop ok ok ok ok ok ok ok",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "referee: recursion 70 deep, eight times",
+    "bad": false,
+    "compiled": "—",
+    "referee": "—",
+    "said": "stop stop stop stop stop stop stop stop",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "compiled: recursion 390 deep, eight times",
+    "bad": false,
+    "compiled": "—",
+    "referee": "—",
+    "said": "ok ok ok ok ok ok ok ok",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "referee: recursion 280 deep, eight times",
+    "bad": false,
+    "compiled": "—",
+    "referee": "—",
+    "said": "stop stop stop stop stop stop stop stop",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "sorting 10000 numbers",
+    "bad": false,
+    "compiled": "60 ms",
+    "referee": "23.54 s",
+    "said": "9999",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "sorting 100000 numbers",
+    "bad": false,
+    "compiled": "317 ms",
+    "referee": "—",
+    "said": "99999",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a text of 1,000,000 characters, counted",
+    "bad": false,
+    "compiled": "54 ms",
+    "referee": "31 ms",
+    "said": "1000000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a text of 10,000,000 characters, counted",
+    "bad": false,
+    "compiled": "1.16 s",
+    "referee": "635 ms",
+    "said": "10000000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a text joined to itself 20 times (1,048,576 characters)",
+    "bad": false,
+    "compiled": "1.60 ms",
+    "referee": "0.40 ms",
+    "said": "1048576",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a name of 10,000 letters",
+    "bad": false,
+    "compiled": "5.10 ms",
+    "referee": "0.10 ms",
+    "said": "2",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a text with 10,000 {…} pieces",
+    "bad": false,
+    "compiled": "48 ms",
+    "referee": "36 ms",
+    "said": "10000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a line of 100,000 numbers in a cell",
+    "bad": false,
+    "compiled": "24.57 s",
+    "referee": "97.28 s",
+    "said": "100000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an accented name",
+    "bad": false,
+    "compiled": "3.50 ms",
+    "referee": "3.90 ms",
+    "said": "2",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a name in another script",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.10 ms",
+    "said": "4",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an emoji as a name",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.10 ms",
+    "said": "1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an emoji text counted (two emoji)",
+    "bad": true,
+    "compiled": "1.50 ms",
+    "referee": "0.10 ms",
+    "said": "WRONG (want 2): 4",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an emoji text's first word",
+    "bad": false,
+    "compiled": "1.10 ms",
+    "referee": "0.40 ms",
+    "said": "\"🙂🙂\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a flag (two code points) counted",
+    "bad": true,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "WRONG (want 1): 4",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an accent written as two code points, counted",
+    "bad": true,
+    "compiled": "0.20 ms",
+    "referee": "0.10 ms",
+    "said": "WRONG (want 1): 2",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "the same letter two ways, equal?",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "false",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "small on accented capitals",
+    "bad": true,
+    "compiled": "4.60 ms",
+    "referee": "16 ms",
+    "said": "WRONG (want \"école\"): \"École\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "words split on a non-breaking space",
+    "bad": false,
+    "compiled": "0.40 ms",
+    "referee": "0.00 ms",
+    "said": "1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an emoji inside {…}",
+    "bad": true,
+    "compiled": "0.20 ms",
+    "referee": "0.10 ms",
+    "said": "WRONG (want 2): 4",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a right-to-left mark in a name",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.00 ms",
+    "said": "1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a zero-width space between two names",
+    "bad": false,
+    "compiled": "1.00 ms",
+    "referee": "0.30 ms",
+    "said": "stopped: line 3: unknown name a​b",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a record id with an emoji, through show and back",
+    "bad": false,
+    "compiled": "0.50 ms",
+    "referee": "0.20 ms",
+    "said": "[id : \"rfi-🙂\", t : \"line\\nbreak\"]",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an empty page",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.00 ms",
+    "said": "undefined",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a page of blank lines",
+    "bad": false,
+    "compiled": "0.00 ms",
+    "referee": "0.00 ms",
+    "said": "undefined",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a page of only a note",
+    "bad": false,
+    "compiled": "1.30 ms",
+    "referee": "0.00 ms",
+    "said": "\"x\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a page of only spaces and tabs",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "undefined",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an empty cell sent a message",
+    "bad": false,
+    "compiled": "0.50 ms",
+    "referee": "0.20 ms",
+    "said": "stopped: line 1: [] has no field 1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an empty round bracket",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.10 ms",
+    "said": "stopped: line 1: this cell gives no value",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "[ never closed",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: a [ is never closed",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "( never closed",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: a ( is never closed",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "\" never closed",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: a \" is never closed",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "{ never closed in a text",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 2: a \" is never closed",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "] with nothing open",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.10 ms",
+    "said": "stopped: line 1: this ] matches nothing",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": ") with nothing open",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: this ) matches nothing",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "[ closed by )",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: this ) matches nothing",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "( closed by ]",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: this ] matches nothing",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "[ never closed, then 1,000 more lines",
+    "bad": false,
+    "compiled": "5.30 ms",
+    "referee": "0.90 ms",
+    "said": "stopped: line 1: a [ is never closed",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a } alone in a text",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "\"a \\} b\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "| outside a cell",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.10 ms",
+    "said": "stopped: line 1: unknown name x",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an open [ at the end of a 1,000-line page",
+    "bad": false,
+    "compiled": "1.30 ms",
+    "referee": "1.90 ms",
+    "said": "stopped: line 1002: a [ is never closed",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a text continued with \\ at a line's end",
+    "bad": true,
+    "compiled": "1.10 ms",
+    "referee": "0.00 ms",
+    "said": "WRONG (want \"abc def\"): \"abc \\\\\\n  def\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a text continued twice",
+    "bad": true,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "WRONG (want \"a b c\"): \"a \\\\\\n  b \\\\\\n  c\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "\\ at the very end of the page",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: a \" is never closed",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "\\ before a quote at a line's end",
+    "bad": false,
+    "compiled": "0.00 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: a \" is never closed",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "the largest number times 10",
+    "bad": false,
+    "compiled": "0.60 ms",
+    "referee": "1.90 ms",
+    "said": "stopped: line 1: 1.79769313486232 has no field e308",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "1 / 0",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.00 ms",
+    "said": "Infinity",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "0 / 0",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "NaN",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "(0 / 0) = (0 / 0)",
+    "bad": false,
+    "compiled": "0.40 ms",
+    "referee": "0.00 ms",
+    "said": "true",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "(0 / 0) > 1",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.10 ms",
+    "said": "false",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "5 mod 0",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.10 ms",
+    "said": "NaN",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "-7 mod 3",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "2",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "7 mod -3",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "-2",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "-0",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.00 ms",
+    "said": "0",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "-0 shown",
+    "bad": false,
+    "compiled": "0.50 ms",
+    "referee": "0.00 ms",
+    "said": "0",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "0.1 + 0.2 = 0.3 (15 digits)",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.00 ms",
+    "said": "true",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "two numbers 1 apart past 2^53",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.00 ms",
+    "said": "true",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "two numbers that differ in the 16th digit",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.10 ms",
+    "said": "true",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a tiny number",
+    "bad": false,
+    "compiled": "0.40 ms",
+    "referee": "0.20 ms",
+    "said": "stopped: line 1: 5 has no field e-324",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "1e21 shown",
+    "bad": false,
+    "compiled": "0.40 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: 1 has no field e21",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "1e-7 shown",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.10 ms",
+    "said": "stopped: line 1: 1 has no field e-7",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a number with a thousands comma",
+    "bad": false,
+    "compiled": "0.10 ms",
+    "referee": "0.10 ms",
+    "said": "1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a number written 1_000",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.10 ms",
+    "said": "stopped: line 1: 1 has no field _000",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": ".5",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.20 ms",
+    "said": "stopped: line 1: unknown name .5",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "5.",
+    "bad": false,
+    "compiled": "0.70 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: 5 has no field .",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a hex number",
+    "bad": false,
+    "compiled": "0.20 ms",
+    "referee": "0.20 ms",
+    "said": "stopped: line 1: 0 has no field x10",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "the sum of 0.1 ten times, = 1",
+    "bad": false,
+    "compiled": "0.70 ms",
+    "referee": "5.10 ms",
+    "said": "true",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "sort with a NaN among the numbers",
+    "bad": false,
+    "compiled": "0.70 ms",
+    "referee": "1.00 ms",
+    "said": "[1, 2, 3, NaN]",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "1e308 times as a count",
+    "bad": false,
+    "compiled": "0.40 ms",
+    "referee": "0.30 ms",
+    "said": "stopped: line 1: 1 has no field e308",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "-1 times",
+    "bad": false,
+    "compiled": "2.70 ms",
+    "referee": "0.20 ms",
+    "said": "0",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "2.5 times",
+    "bad": false,
+    "compiled": "4.20 ms",
+    "referee": "0.20 ms",
+    "said": "2",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a field numbered 1.5",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.10 ms",
+    "said": "stopped: line 1: [1, 2] has no field 1.5",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a field numbered 0",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: [1, 2] has no field 0",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a field numbered -1",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "stopped: line 1: [1, 2] has no field -1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "take -1",
+    "bad": false,
+    "compiled": "0.40 ms",
+    "referee": "0.10 ms",
+    "said": "[]",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "number of a huge text",
+    "bad": false,
+    "compiled": "4.90 ms",
+    "referee": "4.50 ms",
+    "said": "[#none : true]",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "number of \"NaN\"",
+    "bad": false,
+    "compiled": "1.10 ms",
+    "referee": "5.30 ms",
+    "said": "[#none : true]",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "number of \"Infinity\"",
+    "bad": false,
+    "compiled": "2.90 ms",
+    "referee": "6.50 ms",
+    "said": "[#none : true]",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "number of \" 7 \"",
+    "bad": false,
+    "compiled": "0.90 ms",
+    "referee": "8.80 ms",
+    "said": "[#none : true]",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "floor of a huge number",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.10 ms",
+    "said": "stopped: line 1: 1 has no field e300",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a percentage of NaN",
+    "bad": false,
+    "compiled": "0.30 ms",
+    "referee": "0.00 ms",
+    "said": "NaN",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "31DEC2027 plus a day",
+    "bad": false,
+    "compiled": "7.00 ms",
+    "referee": "6.50 ms",
+    "said": "\"2028-01-01\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "28FEB2028 plus a day (a leap year)",
+    "bad": false,
+    "compiled": "0.90 ms",
+    "referee": "7.10 ms",
+    "said": "\"2028-02-29\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "28FEB2100 plus a day (not a leap year)",
+    "bad": false,
+    "compiled": "4.60 ms",
+    "referee": "3.00 ms",
+    "said": "\"2100-03-01\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "28FEB2000 plus a day (a leap year)",
+    "bad": false,
+    "compiled": "1.10 ms",
+    "referee": "6.40 ms",
+    "said": "\"2000-02-29\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "29FEB2027 (no such day)",
+    "bad": false,
+    "compiled": "1.40 ms",
+    "referee": "3.90 ms",
+    "said": "\"2027-03-01\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "31APR2027 (no such day)",
+    "bad": false,
+    "compiled": "0.90 ms",
+    "referee": "1.80 ms",
+    "said": "\"31APR2027\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "month 13",
+    "bad": false,
+    "compiled": "0.80 ms",
+    "referee": "0.30 ms",
+    "said": "\"01?2027\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "days from 31DEC2027 to 01JAN2028",
+    "bad": false,
+    "compiled": "1.30 ms",
+    "referee": "9.30 ms",
+    "said": "1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "days across a leap year",
+    "bad": false,
+    "compiled": "1.30 ms",
+    "referee": "9.50 ms",
+    "said": "366",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "the weekday of 29FEB2028",
+    "bad": false,
+    "compiled": "1.60 ms",
+    "referee": "2.90 ms",
+    "said": "\"Tuesday\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a date before 1970",
+    "bad": false,
+    "compiled": "0.50 ms",
+    "referee": "4.10 ms",
+    "said": "-1",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "the year 0001",
+    "bad": true,
+    "compiled": "0.70 ms",
+    "referee": "5.20 ms",
+    "said": "WRONG (want \"0001-01-01\"): \"1-01-01\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a date in the year 10000",
+    "bad": false,
+    "compiled": "0.80 ms",
+    "referee": "0.20 ms",
+    "said": "\"01JAN10000\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a date as a number",
+    "bad": false,
+    "compiled": "0.50 ms",
+    "referee": "0.10 ms",
+    "said": "stopped: line 1: 20260101 has no field ddmmmyyyy",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "an empty date",
+    "bad": false,
+    "compiled": "0.90 ms",
+    "referee": "0.30 ms",
+    "said": "stopped: line 1: day-number: [0] has no field 2",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "a working day added across New Year (weekdays)",
+    "bad": false,
+    "compiled": "4.60 ms",
+    "referee": "24 ms",
+    "said": "\"2028-01-03\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "Ontario: across Christmas and New Year",
+    "bad": false,
+    "compiled": "39 ms",
+    "referee": "302 ms",
+    "said": "\"2027-12-29\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "Ontario: a calendar of years in the wrong order",
+    "bad": false,
+    "compiled": "5.50 ms",
+    "referee": "8.20 ms",
+    "said": "\"2027-12-27\"",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "is-late on 29FEB2028",
+    "bad": false,
+    "compiled": "4.50 ms",
+    "referee": "1.60 ms",
+    "said": "true",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "is-late with a due of \"\"",
+    "bad": false,
+    "compiled": "0.80 ms",
+    "referee": "0.20 ms",
+    "said": "false",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   },
+   {
+    "name": "500 random programs, as shipped, against the referee",
+    "bad": false,
+    "compiled": "2.44 s",
+    "referee": "—",
+    "said": "all agree",
+    "where": "Chromium 158.0.8127.36, headless, software"
+   }
+  ]
+ },
+ "data": {
+  "at": "2026-12-07T03:00",
+  "where": "Node 22.23.5, the cloud machine (4 cores, shared with other agents' suites)",
+  "rows": [
+   {
+    "name": "the demonstration alone (18 RFIs, 7 punch items, 55 activities)",
+    "put": 0.4154720000001362,
+    "open RFIs": {
+     "response": 174.08477100000005,
+     "all": 174.93031500000006,
+     "err": null,
+     "notes": ""
+    },
+    "change one": {
+     "response": 30.51857400000017,
+     "all": 30.96899600000006,
+     "err": null,
+     "notes": ""
+    },
+    "filter: a search": {
+     "response": 87.36656399999993,
+     "all": 87.87399099999993,
+     "err": null,
+     "notes": ""
+    },
+    "filter: Late": {
+     "response": 80.83281599999987,
+     "all": 82.18445999999994,
+     "err": null,
+     "notes": ""
+    },
+    "open one": {
+     "response": 121.92908499999999,
+     "all": 125.48163799999998,
+     "err": null,
+     "notes": ""
+    },
+    "open punch": {
+     "response": 63.47826800000007,
+     "all": 64.05629399999998,
+     "err": null,
+     "notes": ""
+    },
+    "open PATH": {
+     "response": 999.6605460000001,
+     "all": 2987.88885,
+     "err": null,
+     "notes": ""
+    },
+    "PATH: an activity's days changed": {
+     "response": 58.65084900000056,
+     "all": 2101.0411460000005,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 1638.5159439999998,
+     "all": 1812.9823609999994,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 370.39684099999977,
+     "all": 376.0771100000002,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 60854504,
+    "wall": 9029.506204000001
+   },
+   {
+    "name": "RFIs 100",
+    "put": 16.90277100000003,
+    "open RFIs": {
+     "response": 334.5639430000001,
+     "all": 336.9266419999999,
+     "err": null,
+     "notes": ""
+    },
+    "change one": {
+     "response": 153.08407399999987,
+     "all": 153.83277399999997,
+     "err": null,
+     "notes": ""
+    },
+    "filter: a search": {
+     "response": 786.728991,
+     "all": 787.592553,
+     "err": null,
+     "notes": ""
+    },
+    "filter: Late": {
+     "response": 691.1379429999997,
+     "all": 691.7827699999998,
+     "err": null,
+     "notes": ""
+    },
+    "open one": {
+     "response": 737.548565,
+     "all": 739.9051570000001,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 2369.653353,
+     "all": 2613.3443630000006,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 3986.2361789999995,
+     "all": 4002.864039,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 62270760,
+    "wall": 10451.119381000002
+   },
+   {
+    "name": "RFIs 300",
+    "put": 23.757888999999977,
+    "open RFIs": {
+     "response": 720.2419580000001,
+     "all": 727.8777010000001,
+     "err": null,
+     "notes": ""
+    },
+    "change one": {
+     "response": 662.3946119999998,
+     "all": 664.129604,
+     "err": null,
+     "notes": ""
+    },
+    "filter: a search": {
+     "response": 2531.709821,
+     "all": 2535.069121,
+     "err": null,
+     "notes": ""
+    },
+    "filter: Late": {
+     "response": 2238.8606020000007,
+     "all": 2240.1617530000003,
+     "err": null,
+     "notes": ""
+    },
+    "open one": {
+     "response": 2170.9322420000008,
+     "all": 2174.9133550000006,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 2232.340254999999,
+     "all": 2776.485648,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 24224.445154,
+     "all": 24250.012174000003,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 58914632,
+    "wall": 36716.446533
+   },
+   {
+    "name": "RFIs 1,000",
+    "put": 86.14395999999999,
+    "open RFIs": {
+     "response": 1990.1695140000002,
+     "all": 2007.8121230000002,
+     "err": null,
+     "notes": ""
+    },
+    "change one": {
+     "response": 2015.8571650000004,
+     "all": 2022.3786470000005,
+     "err": null,
+     "notes": ""
+    },
+    "filter: a search": {
+     "response": null,
+     "all": 5008.359172999999,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "filter: Late": {
+     "response": null,
+     "all": 5005.719977999999,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "open one": {
+     "response": null,
+     "all": 5051.049235,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "open the project home": {
+     "response": 2882.378283000002,
+     "all": 4211.224652000001,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 271559.75565199996,
+     "all": 271721.67229099997,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 63467640,
+    "wall": 296224.762482
+   },
+   {
+    "name": "RFIs 10,000",
+    "put": 987.735958,
+    "open RFIs": {
+     "response": null,
+     "all": 5685.263654,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "change one": {
+     "response": null,
+     "all": 5119.180365,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "filter: a search": {
+     "response": null,
+     "all": 5034.523490999998,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "filter: Late": {
+     "response": null,
+     "all": 5034.3253110000005,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "open one": {
+     "response": null,
+     "all": 5307.944957,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "open the project home": {
+     "response": 13626.003509999999,
+     "all": 24770.577938,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 60422032,
+    "wall": 53519.849043000024
+   },
+   {
+    "name": "RFIs 100,000",
+    "put": 40764.505789999996,
+    "open RFIs": {
+     "response": null,
+     "all": 9367.631780999996,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "change one": {
+     "response": null,
+     "all": 5894.708682000004,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "filter: a search": {
+     "response": null,
+     "all": 5522.180774999993,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "filter: Late": {
+     "response": null,
+     "all": 5270.314610000001,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "open one": {
+     "response": null,
+     "all": 7210.709899000009,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "open the project home": {
+     "response": 107408.629452,
+     "all": 204035.458358,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 87339200,
+    "wall": 280227.227114
+   },
+   {
+    "name": "punch 100",
+    "put": 7.713471000000027,
+    "open punch": {
+     "response": 271.24237199999993,
+     "all": 272.8656820000001,
+     "err": null,
+     "notes": ""
+    },
+    "change one": {
+     "response": 121.459472,
+     "all": 122.38576699999999,
+     "err": null,
+     "notes": ""
+    },
+    "filter: a trade": {
+     "response": 52.79885899999999,
+     "all": 53.64810499999999,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 2777.0911860000006,
+     "all": 2965.5310450000006,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 576.486022,
+     "all": 598.8733839999995,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 60645112,
+    "wall": 5576.928182999953
+   },
+   {
+    "name": "punch 300",
+    "put": 31.379204000000072,
+    "open punch": {
+     "response": 530.0053420000002,
+     "all": 533.070686,
+     "err": null,
+     "notes": ""
+    },
+    "change one": {
+     "response": 329.9812219999999,
+     "all": 331.4852099999998,
+     "err": null,
+     "notes": ""
+    },
+    "filter: a trade": {
+     "response": 121.3081900000002,
+     "all": 126.87036200000011,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 2172.434124,
+     "all": 2560.232995,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 1045.2352849999997,
+     "all": 1064.6385369999998,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 61386984,
+    "wall": 6182.878122000024
+   },
+   {
+    "name": "punch 1,000",
+    "put": 103.9349209999998,
+    "open punch": {
+     "response": 1432.9416850000002,
+     "all": 1460.0252879999998,
+     "err": null,
+     "notes": ""
+    },
+    "change one": {
+     "response": 1188.3250649999995,
+     "all": 1190.0849299999995,
+     "err": null,
+     "notes": ""
+    },
+    "filter: a trade": {
+     "response": 459.74479299999985,
+     "all": 465.2959430000001,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 2477.508089,
+     "all": 2748.4609869999995,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 2041.662709000001,
+     "all": 2070.8776499999994,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 62641472,
+    "wall": 9764.645643999917
+   },
+   {
+    "name": "punch 10,000",
+    "put": 659.3530880000001,
+    "open punch": {
+     "response": null,
+     "all": 5395.9752960000005,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "change one": {
+     "response": null,
+     "all": 5107.2007539999995,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "filter: a trade": {
+     "response": 3539.2735040000007,
+     "all": 3557.8626650000006,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 3143.648153,
+     "all": 3790.0816240000004,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 15854.309883000002,
+     "all": 15968.883831,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 73257288,
+    "wall": 35913.14735600003
+   },
+   {
+    "name": "punch 100,000",
+    "put": 35277.887484000006,
+    "open punch": {
+     "response": null,
+     "all": 7851.205234000001,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "change one": {
+     "response": null,
+     "all": 5677.653044999999,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "filter: a trade": {
+     "response": null,
+     "all": 5268.790810999999,
+     "err": null,
+     "notes": "this ran for 5 s without finishing (a run that never ends?), so it was stopped"
+    },
+    "open the project home": {
+     "response": 6396.681782,
+     "all": 10816.023338999992,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 174337.358138,
+     "all": 175183.746683,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 180240720,
+    "wall": 242149.1098610001
+   },
+   {
+    "name": "activities 100",
+    "put": 14.104142000000138,
+    "open PATH": {
+     "response": 1843.887138,
+     "all": 10435.582038,
+     "err": null,
+     "notes": ""
+    },
+    "PATH: an activity's days changed": {
+     "response": 416.4103619999987,
+     "all": 8102.439714,
+     "err": null,
+     "notes": ""
+    },
+    "PATH: pick one": {
+     "response": 117.87784500000271,
+     "all": 123.43218700000216,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 2621.0182460000033,
+     "all": 3108.9473690000013,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 698.5456479999993,
+     "all": 705.8906969999989,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 59940456,
+    "wall": 24103.65812799998
+   },
+   {
+    "name": "activities 300",
+    "put": 30.763124999999945,
+    "open PATH": {
+     "response": 2610.2467880000004,
+     "all": 15503.831054,
+     "err": null,
+     "notes": ""
+    },
+    "PATH: an activity's days changed": {
+     "response": 921.5893079999987,
+     "all": 14887.756904000002,
+     "err": null,
+     "notes": ""
+    },
+    "PATH: pick one": {
+     "response": 305.3996760000009,
+     "all": 321.46673100000044,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 2703.260783000005,
+     "all": 3663.6809670000002,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 1115.5744619999969,
+     "all": 1121.3168440000009,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 60677240,
+    "wall": 37070.295606
+   },
+   {
+    "name": "activities 1,000",
+    "put": 83.85208200000011,
+    "open PATH": {
+     "response": 5495.69202,
+     "all": 29959.443221,
+     "err": null,
+     "notes": ""
+    },
+    "PATH: an activity's days changed": {
+     "response": 3967.3000060000013,
+     "all": 28564.919213999998,
+     "err": null,
+     "notes": ""
+    },
+    "PATH: pick one": {
+     "response": 1199.159934999996,
+     "all": 1234.9274809999988,
+     "err": null,
+     "notes": ""
+    },
+    "open the project home": {
+     "response": 5988.776383000004,
+     "all": 9976.168900000004,
+     "err": null,
+     "notes": ""
+    },
+    "open TODAY": {
+     "response": 3383.9674419999938,
+     "all": 3405.1796059999906,
+     "err": null,
+     "notes": ""
+    },
+    "heap": 62987912,
+    "wall": 74677.96896099998
+   },
+   {
+    "name": "activities 10,000",
+    "hang": true,
+    "error": "no result in 600 s",
+    "wall": 600282.450068
+   },
+   {
+    "name": "activities 100,000",
+    "hang": true,
+    "error": "no result in 600 s",
+    "wall": 600285.2037710003
+   }
+  ]
+ }
+}

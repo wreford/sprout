@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sprout stress test</title>
+<meta name="description" content="Sprout 2.0 stressed on this device: big pages, deep cells, recursion, odd input and random programs, the compiled engine against the referee.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../../host/tab.css">
+<script type="importmap">{ "imports": { "node:fs": "./node-stub.js", "node:child_process": "./node-stub.js", "node:url": "./node-stub.js" } }</script>
+<style>
+table { border-collapse: collapse; width: 100%; font-size: 14px; } th, td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } tr.bad td { color: var(--bad); font-weight: 700; } .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../../">TaskIAP 2.0</a><a href="../">The lab</a><span>Stress test</span></div>
+<h1>Sprout stress test</h1>
+<p class="experiment">An experiment, with made-up programs; a demonstration only. The numbers below are this device's; docs/rounds/28-stress-test.md has the findings.</p>
+<p>The engine-only cases of the stress kit (2/lab/stress/, run in full from Node with <code>node 2/lab/stress/run.js</code>), on this device: big pages, a cell with many fields, long chains, cells nested deep, recursion run eight times in a row (the limit should not change as the engine warms), sorting, odd input, and 500 random programs, each on the compiled engine and on the referee. A row in red is a disagreement, a wrong answer or a limit that moves. It takes a minute or two and keeps the page busy.</p>
+<p><button class="v-button" id="go">Run it</button> <span id="state" class="experiment"></span></p>
+<div class="wrap"><table id="t"><thead><tr><th>Suite</th><th>Case</th><th class="n">Compiled</th><th class="n">Referee</th><th>What it gave</th></tr></thead><tbody></tbody></table></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
+</div>
+<script type="module">
+import { engines, all } from './browser.js';
+const $ = s => document.querySelector(s), f = t => Number.isNaN(t) ? '—' : t < 10 ? t.toFixed(2) + ' ms' : t < 1000 ? t.toFixed(0) + ' ms' : (t / 1000).toFixed(2) + ' s';
+$('#go').onclick = async () => { $('#go').disabled = true; $('#t tbody').textContent = ''; $('#state').textContent = 'running…'; const t0 = performance.now(), e = await engines(); let bad = 0;
+  for await (const [suite, what, c, s, ok, note] of all(e)) { const tr = document.createElement('tr'); if (!ok || /WRONG|CRASH/.test(note)) { tr.className = 'bad'; bad++ }
+    for (const [v, cls] of [[suite], [what], [f(c), 'n'], [f(s), 'n'], [note]]) { const td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.append(td) } $('#t tbody').append(tr) }
+  $('#state').textContent = `done in ${f(performance.now() - t0)}; ${bad} rows in red`; document.body.dataset.done = bad; $('#go').disabled = false };
+</script>
+</body>
+</html>
