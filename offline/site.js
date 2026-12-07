@@ -12,6 +12,7 @@
 export const SITE = "https://taskiap.com/";
 export const IN_SCOPE = p => /^(index|about|map|all(-\d+)?)\.html$|^(feed\.xml|journal-search\.(js|json)|manifest\.webmanifest|robots\.txt)$/.test(p)
   || /^(notes|tag|category|pmp-field-drill|parametricIDE|workspace|pulse|engine|offline)\//.test(p) || /^icons\/[^/]+$/.test(p)
+  || /^2\/log\/[^/]+\.jpg$/.test(p)   // the 2.0 screenshots the home page shows (only those it links are taken)
   || /^sprout3\/(sprout3|words)\.js$/.test(p) || /^sproutsql\/(sprout3|words|parse|stdlib|sproutsql)\.js$/.test(p);
 // whole folders that go along entire (small, with files named in code)
 export const WHOLE = top => top === "pmp-field-drill";

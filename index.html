@@ -43,37 +43,47 @@ button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);b
 svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
 footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.hero{padding:14px 0 8px}
-.hero h1{font-size:44px;line-height:1;margin:8px 0 14px}
-.hero p{font-size:18px;line-height:1.55;margin:0 0 12px;max-width:62ch}
-.hero .acts{margin:18px 0 12px}
+.hero{padding:10px 0 4px}
+.hero h1{font-size:44px;line-height:1;margin:8px 0 12px}
+.hero p{font-size:18px;line-height:1.55;margin:0 0 12px;max-width:60ch}
+.hero .acts{margin:16px 0 12px}
 .hero .note{font-size:15px;color:var(--mut);margin:0}
-.hero .note a{color:var(--hv);font-weight:700}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.part{display:flex;flex-direction:column;border:2px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
-.part h3{font-size:26px;margin:2px 0 6px}.part h3 a{text-decoration:none}.part h3 a:hover{color:var(--hv)}
-.part p{font-size:15.5px;line-height:1.5;color:var(--mut);margin:0 0 12px}
-.part .go{margin-top:auto;display:flex;flex-direction:column;gap:4px;font-size:15px}
-.go a{color:var(--hv);font-weight:700;text-decoration:none}.go a:hover{text-decoration:underline}
-.part .brand{min-height:16px}.hero+.parts{margin-top:24px}.part .ic{width:56px;height:56px;border-radius:13px;margin:8px 0 6px;display:block}
-.feature{border:2px solid var(--line);border-radius:14px;padding:18px;margin-top:12px;background:var(--bg)}
-.fhead{display:flex;align-items:center;gap:14px;margin:6px 0 12px}.fhead img{width:64px;height:64px;border-radius:14px;flex:none}
-.feature h2{font-size:30px;line-height:1.05;margin:0}
-.feature p{font-size:17px;margin:0 0 10px}
-.facts{margin:0 0 16px;padding-left:20px}.facts li{margin:4px 0;font-size:16px}
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.app{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;text-decoration:none;background:var(--bg)}
+.app:hover{border-color:var(--hv)}.app img{width:44px;height:44px;border-radius:10px;flex:none}
+.app b{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif;margin:1px 0 3px}.app:hover b{color:var(--hv)}
+.app span{display:block;font-size:14.5px;line-height:1.45;color:var(--mut)}
+.two p{margin:0 0 12px}.two .split{font-size:17.5px}
+.two h3{font-size:22px;margin:22px 0 8px}.two h4{font:700 15px Atkinson Hyperlegible,sans-serif;margin:18px 0 6px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.figs div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}
+.figs dt{font-size:13px;color:var(--mut);line-height:1.3}.figs dd{margin:2px 0 0;font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.figs small{font:600 15px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
+.areas{border-top:1px solid var(--line)}
+.areas details{border-bottom:1px solid var(--line)}
+.areas summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:11px 0;cursor:pointer;list-style:none;min-height:48px;align-items:center}
+.areas summary::-webkit-details-marker{display:none}.areas summary b::before{content:"+";display:inline-block;width:18px;color:var(--mut)}.areas details[open] summary b::before{content:"−"}
+.areas summary span{color:var(--mut);font-size:15px}
+.two table{width:100%;border-collapse:collapse;font-size:15px;margin:0 0 10px}
+.two th{text-align:left;font-weight:700;font-size:13px;color:var(--mut);padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}
+.two td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}.two tr:last-child td{border-bottom:0}
+.two td.one,.two td.st{white-space:nowrap}.two td a{color:var(--hv);text-decoration:none}.two td a:hover{text-decoration:underline}.two .st{color:var(--ink)}.two .st.not,.two .none{color:var(--mut)}.two .st.level{font-weight:700}
+.two abbr{text-decoration:none;border-bottom:1px dotted var(--mut);cursor:help}
+.parts-done{max-width:420px}.parts-done td:last-child{text-align:right;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.log{margin:0;padding-left:20px;font-size:15.5px}.log li{margin:5px 0}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+.shots figure{margin:0}.shots img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:10px}
+.shots figcaption{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.35}
+.nums{margin:0}.nums div{padding:8px 0;border-bottom:1px solid var(--line)}.nums dt{font-size:15px}.nums dd{margin:2px 0 0}
+.nums b{display:block;font-size:15.5px}.nums small{color:var(--mut);font-size:13.5px}.nums a,.two .beta a,.two .note a,.two .from a{color:var(--hv)}
+.two .note{font-size:14px;color:var(--mut);margin-top:10px}.two .from{font-size:13px;color:var(--mut)}
+.two .more{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700}.two .more a{color:var(--hv);text-decoration:none;padding:6px 0}.two .more a:hover{text-decoration:underline}
 .latest{margin-top:8px}.latest a{display:block;padding:11px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .latest b{display:block;font:700 21px/1.15 "Barlow Condensed",sans-serif}.latest a:hover b{color:var(--hv)}
 .latest small{color:var(--mut);font-size:13.5px}.latest a.all{border:0;color:var(--hv);font-weight:700}
-.two{border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:20px;background:var(--bg)}
-.two h2{font-size:26px;margin:0 0 4px}.two h2 a{text-decoration:none}.two h2 a:hover{color:var(--hv)}
-.two .count{font-size:15.5px;color:var(--mut);margin:0 0 8px}
-.two dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;margin:0 0 10px;font-size:15px}
-.two dt,.two dd{margin:0;padding:6px 0;border-bottom:1px solid var(--line)}.two dd{color:var(--mut);text-align:right;padding-left:14px}
-.two .all{color:var(--hv);font-weight:700;text-decoration:none;font-size:15px}.two .all:hover{text-decoration:underline}
-.two+script+.parts{margin-top:24px}
-@media (max-width:640px){.parts{grid-template-columns:1fr}.hero h1{font-size:36px}.part .brand{min-height:0}}
-@media (max-width:420px){.hero h1{font-size:33px}.feature h2{font-size:26px}.fhead img{width:56px;height:56px}.hero .acts .btn{flex:1 1 100%}}
+@media (max-width:640px){.apps{grid-template-columns:1fr}.hero h1{font-size:36px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.hero h1{font-size:33px}.hero .acts .btn{flex:1 1 100%}.shots{gap:6px}}
 </style>
 </head>
 <body>
@@ -82,28 +92,128 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <section class="hero">
 <span class="brand">TaskIAP · planning tools for construction</span>
 <h1>A project's records, its model and its schedule, linked</h1>
-<p>Free tools I build to make large projects easier to reason about.</p>
-<div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="/parametricIDE/#walkthrough">Walk through a model</a></div>
-<p class="note">A demonstration on fictional projects, not production software. <a href="/download.html">Download the site</a> to run it from one file. <a href="/help/">Read the manual</a>.</p>
+<p>Free tools I build to make large projects easier to reason about. 1.0 is the live site; 2.0 is being rebuilt beside it.</p>
+<div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="#two">Where 2.0 stands</a></div>
+<p class="note">A demonstration on fictional projects, not production software.</p>
 </section>
-<section class="two" id="two" hidden><h2><a href="/2/">TaskIAP 2.0</a></h2><p class="count"></p><dl></dl><a class="all" href="/2/#progress">Every feature, 1.0 and 2.0 →</a></section>
-<script>
-// TaskIAP 2.0 against 1.0, from the one list (2/progress.json): the counts in words and its main rows; left out when the site is opened from its one file
-if (location.protocol.startsWith("http")) fetch("/2/progress.json", { cache: "no-cache" }).then(r => r.json()).then(({ rows }) => {
-  const old = rows.filter(r => r.one), started = old.filter(r => r.status !== "not started").length, level = old.filter(r => /^(at 1\.0's level|better than 1\.0)$/.test(r.status)).length;
-  const el = document.getElementById("two"), esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  el.querySelector(".count").textContent = `Being rebuilt beside 1.0: ${started} of 1.0's ${old.length} features started in 2.0, ${level} at 1.0's level.`;
-  el.querySelector("dl").innerHTML = rows.filter(r => r.main).map(r => `<dt>${esc(r.name)}</dt><dd>${esc(r.status)}</dd>`).join("");
-  el.hidden = false;
-}).catch(() => {});
-</script>
-<div class="parts">
-<section class="part"><img class="ic" src="/icons/pulse-180.png" alt="" width="56" height="56"><h3><a href="/pulse/">PULSE</a></h3><p>The field app: time, photos and site reports from a phone, with GPS.</p><div class="go"><a href="/pulse/">Open PULSE →</a></div></section>
-<section class="part"><img class="ic" src="/icons/core-180.png" alt="" width="56" height="56"><h3><a href="/workspace/">CORE</a></h3><p>The schedule, RFIs, risks and every other record, linked to each other and to the model.</p><div class="go"><a href="/workspace/">Open CORE →</a></div></section>
-<section class="part"><img class="ic" src="/icons/parametricide-180.png" alt="" width="56" height="56"><h3><a href="/parametricIDE/">Xtrůd</a></h3><p>Parametric CAD where the model is code, with its cost and its codes.</p><div class="go"><a href="/parametricIDE/#walkthrough">Walk through a model →</a></div></section>
-<section class="part"><img class="ic" src="/icons/planroom-180.png" alt="" width="56" height="56"><h3><a href="/parametricIDE/plan.html">Task<b class="iap">IAP</b> <b class="iap">I</b>nter<b class="iap">a</b>ctive <b class="iap">P</b>lanning</a></h3><p>The crews plan the project and its work packages together, on their phones.</p><div class="go"><a href="/parametricIDE/plan.html#demo">Try it →</a></div></section>
-<section class="part"><img class="ic" src="/icons/lab-180.png" alt="" width="56" height="56"><h3><a href="/workspace/#/lab">The lab</a></h3><p>Fifty experiments, from a unit converter to the portfolio drawn as a city.</p><div class="go"><a href="/workspace/#/lab">Open the lab →</a></div></section>
-<section class="part"><img class="ic" src="/icons/pmp-field-drill-180.png" alt="" width="56" height="56"><h3><a href="/pmp-field-drill/">Bootcamp</a></h3><p>Free PMP exam practice on one fictional Ontario nuclear project.</p><div class="go"><a href="/pmp-field-drill/">Start →</a></div></section>
+<!--two: written by tools/home/build.mjs from 2/progress.json, docs/SPROUT-BETA.md, 2/log.html and 2/measured.json; don't edit by hand-->
+<section class="two" id="two" aria-labelledby="two-h">
+<h2 class="sec" id="two-h">1.0 and 2.0</h2>
+<p class="split">1.0 is the live site: the apps below work today. 2.0 is being rebuilt beside it, one feature at a time. Of 1.0's 62 features, 20 are started in 2.0 and 2 are at 1.0's level; 11 things are only in 2.0.</p>
+<dl class="figs"><div><dt>Started in 2.0</dt><dd>20<small> of 62</small></dd></div><div><dt>At 1.0's level</dt><dd>2</dd></div><div><dt>Better than 1.0</dt><dd>0</dd></div><div><dt>Only in 2.0</dt><dd>11</dd></div></dl>
+<p>2.0 keeps one store with 1.0: the same SQLite database in the browser, so the two can't drift apart. Each app is a Sprout page, compiled to JavaScript in the browser, and the editor opens over any app with its live records as the preview. PULSE, the project's chat, is the way in: a question, a command or a record starts there. Why: fewer lines to keep true, in one language people and language models can both read.</p>
+<h3>Feature by feature</h3>
+<div class="areas">
+<details><summary><b>Field and records</b><span>8 of 27 started, 5 only in 2.0</span></summary>
+<table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
+<tr><td>Action board</td><td class="one"><a href="/workspace/#/board">live</a></td><td class="st on"><a href="/2/apps/app.html?name=rfi">started (revision 1)</a></td></tr>
+<tr><td>Reports</td><td class="one"><a href="/workspace/#/reports">live</a></td><td class="st on"><a href="/2/apps/app.html?name=report">started (revision 1)</a></td></tr>
+<tr><td>Trailer fleet</td><td class="one"><a href="/workspace/#/fleet">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Offsite modules</td><td class="one"><a href="/workspace/#/modules">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Requirements</td><td class="one"><a href="/workspace/#/requirements">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Assumptions</td><td class="one"><a href="/workspace/#/assumptions">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Decisions</td><td class="one"><a href="/workspace/#/decisions">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Design packages</td><td class="one"><a href="/workspace/#/packages">live</a></td><td class="st not">not started</td></tr>
+<tr><td><abbr title="request for information">RFI</abbr>s</td><td class="one"><a href="/workspace/#/rfi">live</a></td><td class="st on"><a href="/2/apps/app.html?name=rfi">started (revision 4)</a></td></tr>
+<tr><td>Submittals</td><td class="one"><a href="/workspace/#/submittals">live</a></td><td class="st on"><a href="/2/apps/app.html?name=submittals">started (revision 1)</a></td></tr>
+<tr><td>Action log</td><td class="one"><a href="/workspace/#/actions">live</a></td><td class="st on"><a href="/2/apps/app.html?name=minutes">started (revision 1)</a></td></tr>
+<tr><td>Meetings</td><td class="one"><a href="/workspace/#/meetings">live</a></td><td class="st on"><a href="/2/apps/app.html?name=minutes">started (revision 1)</a></td></tr>
+<tr><td>Issues</td><td class="one"><a href="/workspace/#/issues">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Inventory</td><td class="one"><a href="/workspace/#/inventory">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Permits</td><td class="one"><a href="/workspace/#/permits">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Field reports</td><td class="one"><a href="/workspace/#/field-reports">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Safety</td><td class="one"><a href="/workspace/#/safety">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Punch list</td><td class="one"><a href="/workspace/#/punch">live</a></td><td class="st on"><a href="/2/apps/app.html?name=punch">started (revision 1)</a></td></tr>
+<tr><td>Lessons learned</td><td class="one"><a href="/workspace/#/lessons">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Procedures (<abbr title="standard operating procedure">SOP</abbr>s)</td><td class="one"><a href="/workspace/#/sops">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Organizations</td><td class="one"><a href="/workspace/#/orgs">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Contacts</td><td class="one"><a href="/workspace/#/contacts">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Opportunities</td><td class="one"><a href="/workspace/#/pipeline">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Interactions</td><td class="one"><a href="/workspace/#/interactions">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Time</td><td class="one"><a href="/workspace/#/time">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Field calculators</td><td class="one"><a href="/workspace/#/tools">live</a></td><td class="st not">not started</td></tr>
+<tr><td>PULSE</td><td class="one"><a href="/pulse/">live</a></td><td class="st on"><a href="/2/apps/app.html?name=pulse">started (revision 2)</a></td></tr>
+<tr><td>Today</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=today">in 2.0</a></td></tr>
+<tr><td>The monthly report as a notebook</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=report">in 2.0</a></td></tr>
+<tr><td>PULSE commands and reports</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=pulse">in 2.0</a></td></tr>
+<tr><td>Daily site report</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=daily">in 2.0</a></td></tr>
+<tr><td>Toolbox talks</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=toolbox-talks">in 2.0</a></td></tr>
+</tbody></table></details>
+<details><summary><b>Schedule and FMC</b><span>4 of 9 started, 1 only in 2.0</span></summary>
+<table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
+<tr><td>Schedule</td><td class="one"><a href="/workspace/#/schedule">live</a></td><td class="st on"><a href="/2/apps/app.html?name=path">started (revision 3)</a></td></tr>
+<tr><td>Calendar</td><td class="one"><a href="/workspace/#/calendar">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Portfolio schedule</td><td class="one"><a href="/workspace/#/portfolio">live</a></td><td class="st not">not started</td></tr>
+<tr><td><abbr title="work breakdown structure">WBS</abbr> and work packages</td><td class="one"><a href="/workspace/#/wbs">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Risks</td><td class="one"><a href="/workspace/#/risks">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Forecast (FMC)</td><td class="one"><a href="/workspace/#/forecast">live</a></td><td class="st on"><a href="/2/apps/app.html?name=path">started (revision 2)</a></td></tr>
+<tr><td>The critical path and the working calendar</td><td class="one"><a href="/workspace/#/schedule">live</a></td><td class="st level"><a href="/2/apps/app.html?name=path">at 1.0's level</a></td></tr>
+<tr><td>FMC, the Monte Carlo runs</td><td class="one"><a href="/workspace/#/forecast">live</a></td><td class="st level"><a href="/2/apps/app.html?name=path">at 1.0's level</a></td></tr>
+<tr><td>TaskIAP Interactive Planning</td><td class="one"><a href="/parametricIDE/plan.html">live</a></td><td class="st not">not started</td></tr>
+<tr><td>What-if</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=path">in 2.0</a></td></tr>
+</tbody></table></details>
+<details><summary><b>Model</b><span>0 of 7 started</span></summary>
+<table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
+<tr><td>Model (6D)</td><td class="one"><a href="/workspace/#/model">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Component library</td><td class="one"><a href="/workspace/#/library">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Civil: quantities</td><td class="one"><a href="/workspace/#/quantities">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Civil: water</td><td class="one"><a href="/workspace/#/water">live</a></td><td class="st not">not started</td></tr>
+<tr><td>3D charts</td><td class="one"><a href="/workspace/#/charts3d">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Xtrůd, the model</td><td class="one"><a href="/parametricIDE/">live</a></td><td class="st not">not started</td></tr>
+<tr><td>GIS and the site</td><td class="one"><a href="/parametricIDE/">live</a></td><td class="st not">not started</td></tr>
+</tbody></table></details>
+<details><summary><b>Money</b><span>2 of 7 started</span></summary>
+<table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
+<tr><td>Metrics</td><td class="one"><a href="/workspace/#/metrics">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Standard items</td><td class="one"><a href="/workspace/#/standards">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Estimating factors</td><td class="one"><a href="/workspace/#/factors">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Budget builder</td><td class="one"><a href="/workspace/#/budget">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Commitments</td><td class="one"><a href="/workspace/#/commitments">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Changes</td><td class="one"><a href="/workspace/#/changes">live</a></td><td class="st on"><a href="/2/apps/app.html?name=change-orders">started (revision 1)</a></td></tr>
+<tr><td>Cost of not acting</td><td class="one"><a href="/workspace/#/chase">live</a></td><td class="st on"><a href="/2/apps/app.html?name=path">started (revision 2)</a></td></tr>
+</tbody></table></details>
+<details><summary><b>The platform</b><span>6 of 12 started, 5 only in 2.0</span></summary>
+<table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
+<tr><td>Home</td><td class="one"><a href="/workspace/#/home">live</a></td><td class="st on"><a href="/2/apps/app.html?name=home">started (revision 1)</a></td></tr>
+<tr><td>Atlas: all the data</td><td class="one"><a href="/workspace/#/atlas">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Control centre</td><td class="one"><a href="/workspace/#/control">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Changes waiting</td><td class="one"><a href="/workspace/#/proposals">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Import data</td><td class="one"><a href="/workspace/#/import">live</a></td><td class="st on"><a href="/2/apps/app.html?name=rfi">started (revision 1)</a></td></tr>
+<tr><td>SQL (SQLite)</td><td class="one"><a href="/workspace/#/sql">live</a></td><td class="st not">not started</td></tr>
+<tr><td>The assistant</td><td class="one"><a href="/workspace/#/claude">live</a></td><td class="st on"><a href="/2/apps/app.html?name=pulse">started (revision 2)</a></td></tr>
+<tr><td>Sign in (OAuth)</td><td class="one"><a href="/workspace/#/oauth">live</a></td><td class="st not">not started</td></tr>
+<tr><td>The lab</td><td class="one"><a href="/workspace/#/lab">live</a></td><td class="st on"><a href="/2/lab/">started (revision 1)</a></td></tr>
+<tr><td>Search</td><td class="one"><a href="/workspace/">live</a></td><td class="st on"><a href="/2/apps/app.html?name=home">started (revision 1)</a></td></tr>
+<tr><td>Offline, as one file</td><td class="one"><a href="/download.html">live</a></td><td class="st not">not started</td></tr>
+<tr><td>A project home of tiles, and what changed</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=home">in 2.0</a></td></tr>
+<tr><td>The editor over every app</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=rfi">in 2.0</a></td></tr>
+<tr><td>Blocks</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/editor/">in 2.0</a></td></tr>
+<tr><td>The grid and the board, for any app</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=rfi">in 2.0</a></td></tr>
+<tr><td>Undo, and the receipt after a change</td><td class="one"><a href="/workspace/#/proposals">live</a></td><td class="st on"><a href="/2/apps/app.html?name=punch">started (revision 1)</a></td></tr>
+<tr><td>Any app as of a date, and what changed since, in sentences</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=rfi">in 2.0</a></td></tr>
+</tbody></table></details>
+</div>
+<h3>Where 2.0 stands now</h3>
+<p class="beta"><b>The Sprout beta checklist: 2 of 29 ticked.</b> <a href="/source/#docs/SPROUT-BETA.md">What done means</a></p>
+<table class="parts-done"><tbody><tr><td>Language decisions</td><td>2 of 4</td></tr><tr><td>Library</td><td>0 of 3</td></tr><tr><td>Checks before a page runs</td><td>0 of 9</td></tr><tr><td>Errors</td><td>0 of 3</td></tr><tr><td>Language models</td><td>0 of 3</td></tr><tr><td>Speed</td><td>0 of 4</td></tr><tr><td>Proof</td><td>0 of 3</td></tr></tbody></table>
+<h4>Latest in the log, 06DEC2026</h4>
+<ul class="log"><li>Every app has a time machine underneath it now.</li><li>What changed since you last looked reads as sentences: rfi-012 closed by Marc Tremblay, Gravel pad: 2 more working days.</li><li>The site's home page now shows 1.0 and 2.0 side by side.</li></ul>
+<div class="shots"><figure><a href="/2/log/06dec2026-time-undo.jpg"><img src="/2/log/06dec2026-time-undo.jpg" alt="The punch list on a phone: punch-05 marked Done, and at the bottom the time bar saying Saved at 22:40: punch-05 done by Rui Costa, with When and Undo buttons" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>After a change: what was saved, and Undo</figcaption></figure><figure><a href="/2/log/06dec2026-time-back.jpg"><img src="/2/log/06dec2026-time-back.jpg" alt="The RFIs on a phone as of 06APR2027, tinted like old paper: rfi-005 still open, and a band at the bottom saying As of 06APR2027, looking back, with Now, a slider and a date box" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>The RFIs as they were on 06APR2027, read-only</figcaption></figure><figure><a href="/2/log/06dec2026-time-since.jpg"><img src="/2/log/06dec2026-time-since.jpg" alt="The time bar opened on the RFIs: Changed since a date, 10APR2027, then one sentence a record, such as rfi-002 added by Luc Gagnon" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>What changed since a date, in sentences</figcaption></figure></div>
+<h4>Measured</h4>
+<dl class="nums"><div><dt>A key typed in the monthly report, to the view drawn</dt><dd><b>153 ms at the median, 669 ms at worst (were 239 and 2,036)</b><small>Chromium on a cloud machine, software graphics, phone size, 06DEC2026 · <a href="/source/#docs/rounds/23-monthly-report-revision-1.md">source</a></small></dd></div><div><dt>A change to a what-if in PATH, answered with both forecasts</dt><dd><b>89 to 149 ms (two schedules, 2 × 2,000 runs)</b><small>Chromium on a cloud machine, software graphics, 06DEC2026 · <a href="/source/#docs/rounds/20-path-revision-3-what-if.md">source</a></small></dd></div><div><dt>A project's open <abbr title="request for information">RFI</abbr>s as of a date, over 100,000 changes</dt><dd><b>28 ms (one RFI as of a date: 0.1 ms)</b><small>Chromium on a cloud machine, 06DEC2026 · <a href="/source/#2/lab/index.html">source</a></small></dd></div><div><dt>The blocks palette, from a tap to drawn</dt><dd><b>6 to 28 ms (was 52 to 266)</b><small>Chromium on a cloud machine, iPhone 13 emulated, 06DEC2026 · <a href="/source/#docs/rounds/25-blocks-revision-2.md">source</a></small></dd></div><div><dt>A small write to the store 2.0 shares with 1.0, kept open</dt><dd><b>0.39 to 0.43 ms (2.5 to 3.1 ms opened each time)</b><small>The owner's iPhone, 03DEC2026 · <a href="/source/#docs/DECISIONS.md">source</a></small></dd></div></dl>
+<p class="note">As measured, not measured again on your device. Most are from Chromium on a cloud machine with software graphics, not a phone; the one that says so is from the owner's iPhone. <a href="/2/lab/perf.html">Measure on this device</a>.</p>
+<p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/architecture.html">Architecture</a><a href="/2/log.html">The log</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
+<p class="from">Written from <a href="/source/#2/progress.json">2/progress.json</a>, <a href="/source/#docs/SPROUT-BETA.md">docs/SPROUT-BETA.md</a>, <a href="/source/#2/log.html">2/log.html</a> and <a href="/source/#2/measured.json">2/measured.json</a> each time the site is published.</p>
+</section>
+<!--/two-->
+<h2 class="sec">The apps, 1.0</h2>
+<div class="apps">
+<a class="app" href="/pulse/"><img src="/icons/pulse-180.png" alt="" width="44" height="44"><div><b>PULSE</b><span>The field app: time, photos and site reports from a phone, with GPS.</span></div></a>
+<a class="app" href="/workspace/"><img src="/icons/core-180.png" alt="" width="44" height="44"><div><b>CORE</b><span>The schedule, RFIs, risks and every other record, linked to each other and to the model.</span></div></a>
+<a class="app" href="/parametricIDE/#walkthrough"><img src="/icons/parametricide-180.png" alt="" width="44" height="44"><div><b>Xtrůd</b><span>Parametric CAD where the model is code, with its cost and its codes. Starts with a walk through a model.</span></div></a>
+<a class="app" href="/parametricIDE/plan.html#demo"><img src="/icons/planroom-180.png" alt="" width="44" height="44"><div><b>TaskIAP Interactive Planning</b><span>The crews plan the project and its work packages together, on their phones.</span></div></a>
+<a class="app" href="/workspace/#/lab"><img src="/icons/lab-180.png" alt="" width="44" height="44"><div><b>The lab</b><span>Fifty experiments, from a unit converter to the portfolio drawn as a city.</span></div></a>
+<a class="app" href="/pmp-field-drill/"><img src="/icons/pmp-field-drill-180.png" alt="" width="44" height="44"><div><b>Bootcamp</b><span>Free PMP exam practice on one fictional Ontario nuclear project.</span></div></a>
 </div>
 <!--pinned: stays above the latest list, which new posts update as before; see the note in all.html--><section class="latest pinned"><h2 class="sec">Pinned</h2><a href="/notes/journal-driven-development.html"><b>Journal-Driven Development</b><small>Field notes · 01DEC2026</small></a></section><!--/pinned-->
 <!--latest--><section class="latest"><h2 class="sec">Latest field notes</h2><a href="/notes/what-1-0-got-right-and-wrong.html"><b>What 1.0 Got Right and Wrong</b><small>Field notes · 06DEC2026</small></a><a href="/notes/ui-goals.html"><b>What the Screens Should Feel Like</b><small>Field notes · 06DEC2026</small></a><a href="/notes/syntax-highlighting-experiments.html"><b>Syntax Highlighting Experiments</b><small>Field notes · 06DEC2026</small></a><a class="all" href="/all.html">All posts →</a></section><!--/latest-->
