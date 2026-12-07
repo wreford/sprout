@@ -15,11 +15,10 @@ FMC is the core of it, because a project needs to know when to do what and how m
 - `docs/DECISIONS.md`: every architecture decision with alternatives and why. Add one for every new
   decision, before "## Next candidates", next free number (agents working in parallel: renumber after merging).
 - In `docs/`: `ARCHITECTURE.md` (the rings and where things stand), `EVENT-LOOP.md` (agreed rules), `SYNC.md` (the future server).
-- Sprout: the language is `sproutsql/` (Sprout with SQLite as its truth; the owner's decision: Sprout is always
-  SproutSQL). `sprout3/` is the old runtime the games and experiments still use. In `sprout3/spec.md`, Part 1 is Sprout 3
-  and the numbered decisions follow; the Sprout 2.0 part at the end is history. Check a language rule in the code
-  before explaining it (no dot, no `:=`, cells are immutable, `with` makes a changed copy; section 13 lists what isn't
-  built, including the event loop outside the game layer).
+- Sprout: the language TaskIAP 2.0 is written in is Sprout 2.0, in `2/sprout/` (rulings in `docs/REVIEW-SPROUT-2.md`,
+  the rules in `2/sprout/NOTES.md`; strictly left to right, `:` binds and `:=` rebinds, `[x, y]` is `[x] .. [y]`,
+  square brackets hold). `sproutsql/` and `sprout3/` are the older languages that 1.0, the games and experiments still
+  use (no `:=` there; `with` makes a changed copy). Check a language rule in the code before explaining it.
 
 ## The architecture in one breath
 One consistent hybrid runtime: SQLite is the source of truth for everything (records, Sprout source, derived results,
