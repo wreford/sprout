@@ -49,6 +49,7 @@ export function hash(s) {   // a code's hash (FNV-1a, two lanes)
   return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
 class Waiting { constructor(e) { this.e = e } }
+const real = f => Object.assign(f, { real: true });   // a turn's handler: effects carried out (one sent from a held step of a cell is an error, hold.js)
 
 // o: { up: the scope pages run in; route(ev): { fn, msg, page, hash, word } for an event, or null; effects: { name: { result(e, run),
 // carry(e, run), adds(e, run) } }; done(ev, result, run); failed(ev, error, run); who; fields(kind): the fields CORE lists }
@@ -91,7 +92,7 @@ export function makeLoop(db, o) {
     // a step of the loop: the run goes on until it finishes, waits, or its time is up (then it pauses between its own
     // steps, one level deep: a step that sends a message runs to its end). True when done with.
     step(r, budget = Infinity) {
-      const end = performance.now() + budget, was = S.hooks.effect; current = r; S.turn(); S.hooks.effect = e => answer(r, e);   // turn: a held step with an effect runs at most once a turn
+      const end = performance.now() + budget, was = S.hooks.effect; current = r; S.turn(); S.hooks.effect = real(e => answer(r, e));   // turn: a held step with an effect runs at most once a turn
       try { if (!r.fn?.fn) return L.commit(r, S.call(r.fn, r.msg, o.up));   // a host's word: at once
         r.run ??= S.openCall(r.fn, r.msg, o.up);
         return S.deep(() => S.advance(r.run, () => performance.now() < end)) ? L.commit(r, r.run.result) : false }

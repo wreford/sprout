@@ -3,12 +3,14 @@
 // it in the cell that was asked (a copy's, when a copy changed one) and then the names outside. One memo rule: a held step
 // is kept with the versions of the names it read (a name's version is its binding; := makes a new one) and worked out
 // again only when one has a new version; a step with an effect (print included) runs at most once a turn.
-import { Fail, fail, reads } from './read.js';
-export const H = { VER: 0, TURN: 0, FR: null, BIRTH: 0, EARLY: false };   // FR: the held step being worked out; EARLY: worked out as made (the compiler's)
+import { Fail, fail, reads, heldEffect } from './read.js';
+export const H = { VER: 0, TURN: 0, FR: null, BIRTH: 0, EARLY: false, CELL: null };   // CELL: the step of a cell being worked out   // FR: the held step being worked out; EARLY: worked out as made (the compiler's)
 export const made = { straight: 0, held: 0, early: 0 }, reworked = { n: 0 };   // for the measurements and the memo rule's tests
 export const turn = () => ++H.TURN, born = () => ++H.BIRTH;
 export const ABORT = { abort: true };   // an effect met while a step is worked out early: it is kept held instead
-export const effected = () => { if (H.EARLY) throw ABORT; if (H.FR) H.FR.fx = true };
+// an effect sent: in a held step of a cell while a turn of the loop carries effects out (real), the error the reader
+// gives for one it can see; early (the compiler working a step out as it makes the cell, stood in), kept held instead
+export const effected = (w, real) => { if (real && H.CELL) { try { fail(heldEffect(w, H.CELL), H.CELL) } catch (e) { e.held = true; throw e } } if (H.EARLY) throw ABORT; if (H.FR) H.FR.fx = true };
 export const slotOf = f => f.slot ?? f.pos ?? -1;   // where a field's name sits in its cell (a change keeps the place of what it changed)
 // a held step: it (the step), env (the names outside), home (the cell's fields it reads the names above it from), pos (its
 // place), slot (its name's place), prev (for a change, the version it changed). The engine gives work(h).
@@ -55,7 +57,8 @@ export function memo(box, go, it) {   // box: a held step (or a lazy name as one
   if (m && (m.fx === H.TURN || fresh(m, box))) { if (F) { if (live(m)) add(F, 'held', box, m); if (m.fx >= 0) F.fx = true } return m.v }
   if (box.busy) fail(reads(it), it);
   const fr = { names: NONE, own: NONE, held: NONE, fx: false, b0: H.BIRTH, box }; H.FR = fr; box.busy = true; reworked.n++; let v;   // NONE until something is read
-  try { v = go ? go() : box.work() } finally { H.FR = F; box.busy = false }
+  const C = H.CELL; if (box instanceof Hold) H.CELL = box.it;
+  try { v = go ? go() : box.work() } finally { H.FR = F; box.busy = false; H.CELL = C }
   for (let i = 1; i < fr.own.length; i += 3) if (fr.own[i] instanceof Hold) fr.own[i + 1] = fr.own[i].memo;
   box.memo = { v, names: fr.names, own: fr.own.length ? fr.own : null, held: fr.held, fx: fr.fx ? H.TURN : -1 }; box.ok = H.VER;
   if (F) { if (live(box.memo)) add(F, 'held', box, box.memo); if (fr.fx) F.fx = true }
@@ -98,7 +101,7 @@ export const wordsOf = c => c.used ??= (function w(c, o) { for (const it of c.it
 // worked out now if that can't be told apart from later (no effect, no mistake); else left held. The compiler makes cells
 // this way (the strategy held: early), and a short value in an error message shows what it can
 export function early(h) { const F = H.FR, was = H.EARLY; H.FR = null; H.EARLY = true;
-  try { h.v; return true } catch (e) { if (e === ABORT || e instanceof Fail || e instanceof RangeError) return false; throw e } finally { H.FR = F; H.EARLY = was } }
+  try { h.v; return true } catch (e) { if (e === ABORT || (e instanceof Fail && !e.held) || e instanceof RangeError) return false; throw e } finally { H.FR = F; H.EARLY = was } }
 // a held step that is a name outside, read as it is made: kept with that name's version while its run can still change it
 export const named = (k, f, c, w) => { k.memo = { v: f.v, names: c.run && c.pend !== DEAD ? [c, w, f] : NONE, own: null, held: NONE, fx: -1 }; k.ok = H.VER; settle(k) };
 // the names a run (or a page) can give a new version: those it changes with := (round brackets and the cells written in

@@ -229,7 +229,7 @@ typing :
   s2 : s .. [draft := t]
   if (name = "" or (name = (s menu app)) or (s apps keep [x | x name = name] count = 0) or (ws count < 2 and ((t split "" last) != " ")))
     s2
-    s2 .. [menu := [app : name, commands : commands-of [s, name]]]
+    (cs : commands-of [s, name], s2 .. [menu := [app : name, commands : cs]])
 
 update :
   state event |

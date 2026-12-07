@@ -109,7 +109,29 @@ function tokens(src, u, line = 1) {
 }
 
 // ---- Tokens to cells. One pass, left to right; only ':', ':=' and '|' look back at the words before them. ----
-export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); return d }
+export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); heldEffects(d); return d }
+// An effect written in a step of a cell that is made ([ ] as a value, or the right side of ..) would wait until the step is
+// read, so it might never happen: an error when the page is read. Known effects: the host's, and a cell with | or a method
+// of this page whose steps send one (found to a fixed point). A page's tests cell runs its steps with every effect stood
+// in, so it may call update; an effect reached through anything else is the same error when it is first reached (hold.js).
+export const EFFECTS = ['save', 'swap', 'notify', 'later', 'wait', 'ask', 'print', 'records-or', 'begun-with'];
+export const heldEffect = (w, it) => `${w} waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … ${w} …, then use r), or into round brackets where the run reaches it: ${it?.text ?? ''}`;
+function heldEffects(d) {
+  // a step's words: any of them may be a host's effect sent to a value (r save); a word of this page sends only when it is
+  // called, first in its chain (figures [s, x], not start price, a field that happens to share the name)
+  const host = new Set(EFFECTS), sends = new Set(), words = (ts, o = { any: new Set(), heads: new Set() }) => { if (ts[0]?.w !== undefined) o.heads.add(ts[0].w);
+    for (const t of ts) { if (t.w !== undefined) o.any.add(t.w); if (t.chain) words(t.chain, o); if (t.bang) words([t.bang], o); if (t.parts) t.parts.forEach((q, k) => k % 2 && words(q, o)); if (t.c) { t.c.items.forEach(i => words(i.chain, o)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, o)) } } return o };
+  const sent = o => [...o.any].find(w => host.has(w)) ?? [...o.heads].find(w => sends.has(w));
+  const defs = []; (function collect(c) { for (const it of c.items) { const t = it.chain; if (it.name !== undefined && t.length === 1 && t[0].c && !t[0].run && (t[0].c.inputs.length || t[0].c.method)) defs.push([String(it.name), words([t[0]])]);
+    for (const x of t) { if (x.c) collect(x.c); if (x.chain) collect({ items: [{ chain: x.chain }] }) } } })(d);
+  for (let grew = true; grew;) { grew = false; for (const [n, ws] of defs) if (!sends.has(n) && sent(ws)) { sends.add(n); grew = true } }
+  const walk = (c, held) => { for (const it of c.items) { if (c === d && it.name === 'tests') continue; const ts = it.chain, def = ts.length === 1 && ts[0].c && !ts[0].run;
+      if (held && !def) { const w = sent(words(ts)); if (w) fail(heldEffect(w, it), it) }
+      chain(ts) } };
+  const chain = ts => ts.forEach((t, i) => { if (t.chain) chain(t.chain); if (t.bang) chain([t.bang]); if (t.parts) t.parts.forEach((q, k) => k % 2 && chain(q));
+    if (t.c) walk(t.c, !t.run && !t.c.inputs.length && (ts[i - 1]?.w === '..' || (i === 0 && !t.c.method))) });   // made: written as a value, or the right side of .. (whose := are changes to the left's)
+  walk(d, false);
+}
 function cell(p, open) {   // the steps up to the matching ] or )
   const d = { inputs: [], items: [], u: p.t[0]?.u }; let raw = [], cur = [], lhs = null, op = null, bar = false, t;
   const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) fail(`nothing after ${op}`, f); raw.push({ lhs, op, chain: wrap(cur, p), line: f.line, u: f.u, col: f.col, at: f.at }) } cur = []; lhs = op = null };

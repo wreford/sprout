@@ -231,11 +231,11 @@ function hold(s, it) {
 const frames = [];   // quick's frames, one a level, used again
 const blank = up => ({ names: NONE, up, depth: up.depth, fixed: true, blank: null, kup: use.kinds === 'skip' ? up.kup ?? up : null });   // the cell's place with none of its names (kinds found further out)
 function quick(it, sc, up, f, pos) {   // up, f, pos: the cell's outside, its fields and the step's place (for a held step)
-  const F = H.FR, was = H.EARLY, fr = frames[frames.n = (frames.n ?? 0) + 1] ??= { box: null }; fr.names = fr.own = fr.held = NOTHING; fr.fx = false; fr.b0 = H.BIRTH; H.FR = fr; H.EARLY = true;
+  const F = H.FR, was = H.EARLY, fr = frames[frames.n = (frames.n ?? 0) + 1] ??= { box: null }; fr.names = fr.own = fr.held = NOTHING; fr.fx = false; fr.b0 = H.BIRTH; H.FR = fr; H.EARLY = true; const C = H.CELL; H.CELL = it;
   try { let v = runChain(it.chain, sc); if (v?.t) v = force(v); hooks.watch?.(it, v, sc); made.early++;
     if (fr.names === NOTHING && fr.held === NOTHING) return { v, slot: 0 };
     const h = new Held(it, up, f, pos, pos, undefined); h.memo = { v, names: fr.names, own: null, held: fr.held, fx: -1 }; h.ok = H.VER; settle(h); return h }   // it read a name that can still change: held, with what it read
-  catch (e) { if (e === ABORT || e instanceof Fail || e instanceof RangeError) return null; throw e } finally { H.FR = F; H.EARLY = was; frames.n-- }
+  catch (e) { if (e === ABORT || (e instanceof Fail && !e.held) || e instanceof RangeError) return null; throw e } finally { H.FR = F; H.EARLY = was; H.CELL = C; frames.n-- }
 }
 function firm(h) {
   if (use.held !== 'early' || !early(h)) return h; made.early++; const m = h.memo;
@@ -595,8 +595,8 @@ const CORE = {
     'from-pairs': word('from-pairs', (l, m, t) => fromPairs(l, t), { now: true }) },
 };
 for (const k in CORE) G.names.set('literal-' + k, { v: fields(CORE[k]) });
-for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (effected(), hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t, true)) })) G.names.set(k, { v });
-export const effect = e => { effected(); return hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`) };
+for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (effected('print', !!hooks.effect?.real), hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t, true)) })) G.names.set(k, { v });
+export const effect = e => { effected(e.effect, !!hooks.effect?.real); return hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`) };
 
 // ---- for hosts: a run the loop started, opened and then worked out a step at a time (one level deep); the other ways in
 export function openFile(d, up = G, o = {}) { if (!d.ctx) { prepare(d, null); d.ctx = true } return { d, s: { names: new Names(mutableOf(d)), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed, long: true }, i: 0 } }

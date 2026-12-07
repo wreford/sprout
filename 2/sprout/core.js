@@ -280,11 +280,11 @@ function fromPairs(l, t) {   // the other way: each [key, value] a field; a key 
 }
 export const list = vs => ({ f: new Map(vs.map((v, i) => [i + 1, { v }])) });
 for (const k in kinds) G.names.set('literal-' + k, { v: fields(kinds[k]) });
-for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (effected(), hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t, true)) })) G.names.set(k, { v });
+for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (effected('print', !!hooks.effect?.real), hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t, true)) })) G.names.set(k, { v });
 
 // ---- For hosts: run a file (a cell made from its steps) to the end, answering effects; values to and from JavaScript ----
 export function drive(g, effect = EFFECT) {
-  for (let r = g.next(); ; ) { if (r.done) return r.value; if (r.value !== STEP) effected(); r = g.next(r.value === STEP ? undefined : effect(r.value)) }
+  for (let r = g.next(); ; ) { if (r.done) return r.value; if (r.value !== STEP) effected(r.value.effect, !!hooks.effect?.real); r = g.next(r.value === STEP ? undefined : effect(r.value)) }
 }
 export function start(d, up = G, o = {}) { const s = { names: names(), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed }; return [s, steps(d, s)] }
 export function exec(d, up = G, o = {}) { const [s, g] = start(d, up, o); let last; const was = hooks.effect; if (o.effect) hooks.effect = o.effect;   // the generators run out of JavaScript's stack before the limit: the same error
