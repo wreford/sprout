@@ -24,7 +24,8 @@ export const KNOWN = [
       await W.sent('add'); console.log('answered')`;
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', js], { encoding: 'utf8', timeout: 20000, killSignal: 'SIGKILL' });
     return r.stdout.includes('answered') ? 'answered' : 'no answer in 20 s' }, 'answered'],
-  ['K19 the depth error names the line where the recursion is (line 4), not line 1, on both engines', () => { const p = 'x : 1\n\n\nf : [n | n match [0, 0, any, f n]]\nf 1'; return [C(p), S(p)].map(s => (s.match(/line (\d+)/) || [])[1]).join(' / ') }, '4 / 4'],
+  ['K19 the depth error names the line where the recursion is (line 4), not line 1, on both engines, every time (it names line 1 while the engine is cold: deep() in compile.js and core.js says line 1 when JavaScript\'s stack runs out)', () => { const p = 'x : 1\n\n\nf : [n | n match [0, 0, any, f n]]\nf 1', lines = k => [...new Set(Array.from({ length: 8 }, () => (runOn(e, k, p).last.match(/line (\d+)/) || [])[1]))].join(' then ');
+    return [lines('C'), lines('S')].join(' / ') }, '4 / 4'],
   ['K7 a 1,500-deep literal cell (no calls at all) is not reported as deeper than 400 calls', () => C('x : ' + '[a : '.repeat(1500) + '1' + ']'.repeat(1500) + '\nx' + ' a'.repeat(1500)), '1'],
   // ---- the reader
   ['K8 5,000 brackets deep: the reader says so in Sprout\'s words (not JavaScript\'s RangeError)', () => C('('.repeat(5000) + '1' + ')'.repeat(5000)).replace(/^stopped: .*/, 'a Sprout error'), 'a Sprout error'],
