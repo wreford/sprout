@@ -67,7 +67,7 @@ Where it shows: TODAY's Later puts a record away until the next working day (dec
 
 ## 7. Sources
 
-- Google Calendar launch, April 2006: https://techcrunch.com/2006/04/12/google-calendar-is-live ; https://www.technologyreview.com/2006/04/14/229328/googles-time-keeper/ (search only).
+- Google Calendar launch, April 2006: https://techcrunch.com/2006/04/12/google-calendar-is-live ; https://www.technologyreview.com/2006/04/14/229328/googles-time-keeper/ (checked by search 07DEC2026; beta 13APR2006 in Wikipedia and eWeek, general release July 2009).
 - Ontario Employment Standards Act, public holidays: not opened; the nine named holidays are as the repo's code lists them.
 - Last Planner and the Lean Construction Institute: not researched this session.
 - In the repo: docs/DECISIONS.md decisions 81, 89, 94; docs/rounds/10-schedule-core-in-sprout.md; 2/sprout/batteries.sp (`ontario-holidays`, `calendar`, `ontario`); 2/experiments/03-working-calendar.sp; workspace/calendar.js; workspace/sop-docs.js; notes/ui-goals.html.

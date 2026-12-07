@@ -10,9 +10,9 @@ The cost is also plain, and it is what this chapter is mostly about. A chat box 
 
 ## 2. Where it came from
 
-IRC (Internet Relay Chat) is the ancestor: a text protocol for group chat written by Jarkko Oikarinen in 1988 (a date from memory; we did not open a source for it this session). Early IRC rooms already had bots, small programs that sat in a channel and answered lines that began with a mark such as an exclamation point or a word. Slash commands in chat clients (typing `/join` to enter a room) come from the same tradition.
+IRC (Internet Relay Chat) is the ancestor: a text protocol for group chat written by Jarkko Oikarinen at the University of Oulu in summer 1988 (checked by search 07DEC2026 at https://daniel.haxx.se/irchistory.html). Early IRC rooms already had bots, small programs that sat in a channel and answered lines that began with a mark such as an exclamation point or a word. Slash commands in chat clients (typing `/join` to enter a room) come from the same tradition.
 
-GitHub wrote Hubot to automate its own company chat room and published a post introducing it; the post is dated 18MAR2011 in its address (github.blog/2011-03-18-say-hello-to-hubot). Hubot is a framework for writing a bot whose scripts listen for phrases in the room and act: deploy an application, show a graph, restart a service. GitHub is also credited in the trade press with coining the word ChatOps for working this way; we saw that claim in a secondary source only.
+GitHub wrote Hubot to automate its own company chat room and published a post introducing it; the post is dated 18MAR2011 in its address (github.blog/2011-03-18-say-hello-to-hubot). Hubot is a framework for writing a bot whose scripts listen for phrases in the room and act: deploy an application, show a graph, restart a service. GitHub, and its engineer Jesse Newland in particular, is credited with coining the word ChatOps for working this way (secondary sources only). Hubot began as GitHub's Campfire bot, with an IRC adapter added later.
 
 Slack added slash commands as a documented feature of its apps. As its documentation describes it (read on 07DEC2026 through search results; Slack's own site was not reachable from our session), a person types a command such as `/remind`, Slack sends the app a request, and the app must acknowledge within three seconds or the person sees an error; for longer work the app answers later through a `response_url` the request carries, up to five times in thirty minutes.
 
@@ -84,9 +84,9 @@ PULSE is the chat in TaskIAP. The owner asked, on 06DEC2026, that PULSE be a fir
 
 Primary or near-primary first. Items marked (search only) were identified through a search result and the page itself was not opened.
 
-- GitHub, Say Hello to Hubot (2011): https://github.blog/2011-03-18-say-hello-to-hubot/ (search only; date from the address).
-- Slack, Handling user interaction (slash commands, three seconds, response_url): https://docs.slack.dev/interactivity/handling-user-interaction (search only; api.slack.com did not resolve from our session).
+- GitHub, Say Hello to Hubot (2011): https://github.blog/2011-03-18-say-hello-to-hubot/ (checked by search 07DEC2026; dated 18MAR2011).
+- Slack, Handling user interaction (slash commands, three seconds, response_url): https://docs.slack.dev/interactivity/handling-user-interaction (checked by search 07DEC2026: three seconds to acknowledge, five responses in thirty minutes).
 - Microsoft, Teams message extensions and Copilot extensibility: https://learn.microsoft.com/microsoft-365-copilot/extensibility/overview-message-extension-bot (search only).
 - Hubot project: https://github.com/hubotio/hubot (search only).
-- IRC and its date: not verified this session; no source listed.
+- IRC history: https://daniel.haxx.se/irchistory.html (checked by search 07DEC2026).
 - In the repo: docs/DECISIONS.md numbers 54, 59, 67, 69, 85, 89; docs/rounds/17-pulse-revision-1.md; docs/rounds/24-pulse-revision-2-chat.md; 2/apps/pulse.sp; 2/host/view.sp (`controls`, `commands`, `act`); notes/ui-goals.html.

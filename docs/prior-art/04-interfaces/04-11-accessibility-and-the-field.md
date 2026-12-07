@@ -14,7 +14,7 @@ WCAG 2.0 was a W3C Recommendation in 2008 (from memory; we did not check), WCAG 
 
 - **1.4.3 Contrast (Minimum), Level AA.** Text and images of text need a contrast ratio of at least 4.5 to 1; large text (18 point and larger, or 14 point bold and larger) needs at least 3 to 1. The W3C's understanding page also says computed values are not rounded: 4.499 to 1 does not pass. Level AAA (1.4.6) asks 7 to 1.
 - **2.5.8 Target Size (Minimum), Level AA**, new in 2.2. Pointer targets must be at least 24 by 24 CSS pixels, or have enough spacing: a 24 pixel circle centred on each undersized target must not touch another target or its circle. There are exceptions, including links inside a sentence. The W3C's page advises aiming higher for important controls.
-- **2.5.5 Target Size (Enhanced), Level AAA**, from 2.1, 44 by 44 CSS pixels. We state this from memory; the search result for it did not carry the text.
+- **2.5.5 Target Size (Enhanced), Level AAA**, from 2.1, 44 by 44 CSS pixels. Level AAA and 44 by 44 were confirmed by search 07DEC2026 through Smashing Magazine; W3C's own text for 2.5.5 did not appear in the results.
 
 Platform makers set larger numbers for their own systems: Apple 44 by 44 points, Google's Material 48 by 48 dp with 8 dp between (chapter 5). Both are design guidance; the WCAG figure is a conformance minimum.
 
@@ -77,7 +77,7 @@ We have not run an accessibility audit and say so first. What follows is what we
 
 ## 7. Sources
 
-- W3C, Understanding SC 2.5.8 Target Size (Minimum): https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum ; Understanding SC 1.4.3: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html (search only).
+- W3C, Understanding SC 2.5.8 Target Size (Minimum): https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum ; Understanding SC 1.4.3: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html (checked by search 07DEC2026).
 - Smashing Magazine, Getting To The Bottom Of Minimum WCAG-Conformant Interactive Element Size (July 2024): https://smashingmagazine.com/2024/07/getting-bottom-minimum-wcag-conformant-interactive-element-size/ (search only; used for the WCAG 2.2 date).
 - Apple, Human Interface Guidelines on VoiceOver: https://developer.apple.com/design/human-interface-guidelines/voiceover ; Supporting VoiceOver in your app: https://developer.apple.com/documentation/uikit/supporting-voiceover-in-your-app (search only).
 - Gloves and touchscreens: https://www.ishn.com/articles/107161-finding-the-right-glove-compatible-with-touchscreen-technology (a trade article; search only, used only for the general statement).
