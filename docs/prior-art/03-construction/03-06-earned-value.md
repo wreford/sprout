@@ -61,7 +61,7 @@ SPI in money has a quirk: if a project is finished late, EV at the end equals PV
 
 - It looks backward. CPI and SPI describe the work done; EAC assumes the future will resemble the past by a rule (BAC over CPI, or another variant). It says nothing about the risks coming, the open RFIs, or what is held up.
 - SPI and SV are about money's worth of work done, not about the critical path. A project can have SPI above 1.0 (lots of easy non-critical work done) and a late finish. Even earned schedule does not know which work is critical; it treats progress as a single curve.
-- It needs a baseline, and baselines rot (see `notes/baselines-rot.html`). Change the baseline and the indices change meaning.
+- It needs a baseline, and a baseline that nobody believes any more is a known failing (see the field note `notes/baselines-rot.html`, which says to keep every forecast and rebaseline when needed). Change the baseline and the indices change meaning.
 - It yields a single estimate, not a range: EAC is a number, though everyone knows it is uncertain.
 - The cost of a delay (what each day costs at the end) is not in it.
 - It does not say what to do. A CPI of 0.9 tells you something is wrong and nothing about where.
