@@ -1,0 +1,128 @@
+title : "Register"
+kind : "app"
+about : "Any of 1.0's plain registers (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one 2.0 page: the app's name picks the register from the table below, generated from 1.0's own (tools/registers/build.mjs), so 1.0 and 2.0 read the same records in the same words. Open ones first; add one; change any field in place, as a list, a grid or a board by status; open one to see every field, its links and its history. The records are CORE's demonstration: made up."
+
+#which : "the register this page is running: the app's name (its begin's self) picks the row; one this table lacks runs as issues"
+which : [name | r : registers keep [x | x name = name], if (r count = 0) [registers keep [x | x name = "issues"] 1, r 1]]
+
+start :
+  today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], status : "open", open : "", as : "list", record : "", log : [], draft : "", due : "", note : ""
+
+#labels : "the register's field labels as a cell (field : label), for the record's view and its history in sentences"
+labels : [c | c fields fold [[], [a f | a with [f 1, f 2]]]]
+
+#is-open : "open: its status is none of the ones that end it (1.0's good and muted)"
+is-open : [c r | c done keep [x | x = (r get "status")] count = 0]
+said-of : [r f | v : r get f, if (v = none) ["", "{v}"]]
+name-of : [r | t : said-of [r, "title"], if (t = "") [if (said-of [r, "name"] = "") [said-of [r, "summary"], said-of [r, "name"]], t]]
+
+opened : [s e | c : which (e self), found : c kind records, s .. [today := e today, c := c, view := e project view-of, items := found]]
+
+#what-is-shown : "the records of the project in view, by the status picked (open, all, or one status), open ones first then by due date"
+shown :
+  s |
+  c : s c
+  mine : in-view [s items, s view]
+  picked : s status match ["open", mine keep [r | is-open [c, r]], "all", mine, any, mine keep [r | said-of [r, "status"] = (s status)]]
+  picked sort [a b | (is-open [c, a] and (is-open [c, b] = false)) or (is-open [c, a] = is-open [c, b] and (said-of [a, c due] < said-of [b, c due]))]
+
+#prefix : "the word before a record's number (risk in risk-07), from the register's own ids"
+prefix : [s | ids : s items each [r | r id], if (ids count = 0) [s c name, (ids 1 split "-") take ((ids 1 split "-") count - 1) join "-"]]
+
+#fresh : "a new record's status: the first that counts as open (1.0's open or warn), else flagged, else the first"
+fresh : [c | o : c open .. (c bad) .. (c statuses), if (o count = 0) ["", o 1]]
+
+add :
+  s |
+  if (s draft words count = 0)
+    (s note := "Write what it is first.")
+    (key : s c fields 1 1, r : ([id : prefix s next-id (s items each [x | x id]), project : project-for (s view), status : fresh (s c)] with [key, s draft]) .. (if (s due = "" or (s c due = "")) [[], [] with [s c due, s due]]), s c kind save r, s .. [items := s items .. [r], draft := "", due := "", note := "{r id} added."])
+
+set-field :
+  s id part v |
+  r : (s items keep [x | x id = id]) 1 with [part, v]
+  s c kind save r
+  s .. [items := s items each [x | if (x id = id) [r, x]], log := if (s record = id) [s c kind history keep [h | h id = id], s log], note := ""]
+
+show : [s id | s .. [record := id, log := s c kind history keep [h | h id = id], note := ""]]
+
+update :
+  state event |
+  event on match
+    "begin", opened [state, event]
+    "project", (state view project := event is)
+    "status", (state status := event is)
+    "as", (state as := event is)
+    "open", (state open := event is)
+    "draft", (state draft := event text)
+    "due", (state due := event text)
+    "add", add state
+    "set", set-field [state, event id, event part, said event]
+    "show", show [state, event id]
+    "back", state .. [record := "", log := []]
+    any, state
+
+#columns : "the list as a grid and a board: the register's own columns from 1.0, each changed in place; statuses and choices as options"
+columns : [s | c : s c, [[field : "id", label : "Id", lock : true]] .. (c columns each [k | f : c fields keep [x | x 1 = k], if (f count = 0) [[field : k, label : k], (f 1 3 match ["choice", [field : k, label : f 1 2, options : f 1 4], "status", [field : k, label : f 1 2, options : c statuses], "date", [field : k, label : f 1 2, kind : "date"], "number", [field : k, label : f 1 2, kind : "number"], "money", [field : k, label : f 1 2, kind : "number"], any, [field : k, label : f 1 2]])]])]
+
+line :
+  s r |
+  c : s c
+  late : c due != "" and (said-of [r, c due] != "") and (r .. [due := said-of [r, c due]] is-late (s today))
+  row [button [r id, [on : "show", id : r id]], label (name-of r), if (said-of [r, "status"] = "") [nothing, chip (r status) .. [class : if (c bad keep [x | x = (r status)] count > 0) ["late", ""]]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late]
+
+#one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), then its history"
+one :
+  s r |
+  c : s c
+  edit : [f | f 3 match ["status", choices [f 2, c statuses, said-of [r, f 1], [on : "set", id : r id, part : f 1]], "choice", choices [f 2, f 4, said-of [r, f 1], [on : "set", id : r id, part : f 1]], "date", field-edit [f 2, r get (f 1), [on : "set", id : r id, part : f 1], "date"], "number", field-edit [f 2, r get (f 1), [on : "set", id : r id, part : f 1], "number"], "money", field-edit [f 2, r get (f 1), [on : "set", id : r id, part : f 1], "number"], any, field-edit [f 2, r get (f 1), [on : "set", id : r id, part : f 1], ""]]]
+  column
+    row [button ["Back", [on : "back"]]]
+    heading "{r id} {name-of r}"
+    box (c fields keep [f | f 1 != "project"] each [f | edit f])
+    history-view (history-of [s log, labels c])
+
+#summary : "the register in a few figures for the project's home: open, late, and the ones 1.0 marks bad"
+summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | is-open [c, r]] count, "open"], [mine keep [r | c due != "" and (said-of [r, c due] != "") and (r .. [due := said-of [r, c due]] is-late (s today))] count, "late", late : true], [mine keep [r | c bad keep [x | x = said-of [r, "status"]] count > 0] count, "flagged"]]]
+
+draw :
+  s |
+  c : s c
+  if (s record != "")
+    (one [s, (s items keep [r | r id = (s record)]) 1])
+    (seen : shown s, mine : in-view [s items, s view], late : summary s 2 1, column [counts [c title, "{mine keep [r | is-open [c, r]] count} open", late, s today], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], view-as (s as), shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns s, field : "status", what : [c title, c title], on : [on : "set"]]]])
+
+tests :
+  which "risks" kind = "risks"
+  which "nothing-like-it" name = "issues"
+  labels (which "issues") title = "Issue"
+  is-open [which "issues", [status : "Open"]]
+  is-open [which "issues", [status : "Resolved"]] = false
+  prefix (start .. [items := [[id : "risk-07"], [id : "risk-12"]]]) = "risk"
+  (s : add (start .. [c := which "issues", items := [[id : "issue-04", title : "x", status : "Open"]], draft := "Crane mat short"]), [s items last id, s items last title, s items last status]) = ["issue-05", "Crane mat short", "Open"]
+  (add (start .. [c := which "issues"])) note = "Write what it is first."
+  name-of [name : "Jo"] = "Jo"
+
+#registers : "1.0's plain registers as 2.0 runs them, generated from workspace/apps.js by tools/registers/build.mjs: change 1.0's table, run the build. Each: name (the app), kind (the records), title, about, fields [key, label, type, options], columns (the list's), statuses (open, done, bad), due (the date that can be late)"
+registers :
+  [name : "fleet", kind : "fleet", title : "Trailer fleet", about : "Every site trailer Project Office Construction has, one record wherever it goes: which project has it, until when, what it costs a month and where it goes next.", fields : [["title", "Trailer", "text", []], ["project", "Project", "text", []], ["kind", "Kind", "choice", ["Office", "Washroom"]], ["size", "Size", "text", []], ["owner", "Rented from", "text", []], ["at", "Where", "text", []], ["since", "There since", "date", []], ["until", "There until", "date", []], ["rate", "Rent a month", "money", []], ["status", "Status", "status", []], ["next", "Goes next to", "text", []]], columns : ["title", "at", "until", "rate", "status", "next"], statuses : ["On site", "In the yard", "In repair", "Reserved"], open : ["In the yard", "In repair", "Reserved"], done : ["On site"], bad : [], due : ""]
+  [name : "modules", kind : "modules", title : "Offsite modules", about : "Modules made in a factory, certified there to CSA A277, shipped and set on site: each one from shop drawings to set, tied to the activity that sets it.", fields : [["title", "Module", "text", []], ["project", "Project", "text", []], ["type", "Kind", "choice", ["Office", "Washroom", "Lunchroom", "First aid"]], ["standard", "Standard item", "text", []], ["floor", "Storey", "choice", ["Ground", "Upper"]], ["factory", "Factory", "text", []], ["stage", "Stage", "status", []], ["ship", "Ships", "date", []], ["set", "Set by", "text", []], ["certified", "CSA A277 label", "text", []]], columns : ["title", "type", "floor", "stage", "ship", "set"], statuses : ["Waiting on approval", "Shop drawings", "First article", "In production", "Factory inspection", "Ready to ship", "On site", "Set"], open : ["First article", "In production", "Factory inspection", "Ready to ship", "On site"], done : ["Waiting on approval", "Shop drawings", "Set"], bad : [], due : "ship"]
+  [name : "standards", kind : "standards", title : "Standard items", about : "What the portfolio builds the same way every time. Each repeat costs less than the last (the learning curve), so the more a standard is used, the cheaper the next one.", fields : [["title", "Standard item", "text", []], ["project", "Project", "text", []], ["unit", "Unit", "text", []], ["first", "First unit", "money", []], ["labour", "Labour share", "percent", []], ["built", "Built so far", "number", []]], columns : ["title", "unit", "first", "built"], statuses : [], open : [], done : [], bad : [], due : ""]
+  [name : "factors", kind : "factors", title : "Estimating factors", about : "What every estimate is adjusted by: weather, crew proficiency, location, the learning curve, escalation, contingency, and the corrections closed jobs say our estimates need.", fields : [["title", "Factor", "text", []], ["project", "Project", "text", []], ["kind", "Kind", "choice", ["Weather", "Crew proficiency", "Estimator correction", "Location", "Learning curve", "Escalation", "Contingency"]], ["applies", "Applies to", "text", []], ["value", "Value", "number", []], ["basis", "Basis", "long", []]], columns : ["title", "kind", "applies", "value"], statuses : [], open : [], done : [], bad : [], due : ""]
+  [name : "requirements", kind : "requirements", title : "Requirements", about : "What the codes, acts and standards ask, traced to the needs they serve and weighed against the design. The portfolio's library of standard requirements holds each rule once; each site's requirement is weighed against its own design. Flagged, never fixed behind your back.", fields : [["title", "Requirement", "text", []], ["project", "Project", "text", []], ["source", "Source", "text", []], ["verify", "Verified by", "choice", ["Analysis", "Inspection", "Test", "Demonstration", "Review"]], ["need", "Needs", "text", []], ["have", "The design has", "text", []], ["status", "Status", "status", []], ["from", "Serves", "text", []], ["expected", "Expected to clear", "date", []], ["answerHours", "Hours to clear it", "number", []], ["answerCost", "Cost to clear it ($)", "money", []]], columns : ["title", "project", "source", "need", "have", "status"], statuses : ["Met", "In the standard", "Not met", "Open", "Revising"], open : ["Open", "Revising"], done : ["Met", "In the standard"], bad : ["Not met"], due : ""]
+  [name : "assumptions", kind : "assumptions", title : "Assumptions", about : "What the plan and the estimate take as true, until someone checks. Each has a basis, an owner, a date to verify by, and what happens if it's wrong.", fields : [["title", "Assumption", "text", []], ["project", "Project", "text", []], ["basis", "Basis", "long", []], ["owner", "Owner", "text", []], ["made", "Made", "date", []], ["verify", "Verify by", "date", []], ["status", "Status", "status", []], ["ifwrong", "If it's wrong", "long", []]], columns : ["title", "owner", "verify", "status"], statuses : ["Validated", "Invalidated", "Open"], open : ["Open"], done : ["Validated"], bad : ["Invalidated"], due : "verify"]
+  [name : "decisions", kind : "decisions", title : "Decisions", about : "What was decided, by whom, when, and why: the record a project argues from later.", fields : [["title", "Decision", "text", []], ["project", "Project", "text", []], ["by", "By", "text", []], ["on", "On", "date", []], ["why", "Why", "long", []]], columns : ["title", "by", "on"], statuses : [], open : [], done : [], bad : [], due : ""]
+  [name : "packages", kind : "packages", title : "Design packages", about : "The design deliverables, package by package: revision, status, and the date each is planned and forecast to be issued for construction.", fields : [["title", "Package", "text", []], ["project", "Project", "text", []], ["discipline", "Discipline", "text", []], ["firm", "Design firm", "text", []], ["rev", "Revision", "text", []], ["status", "Status", "status", []], ["planned", "Planned IFC", "date", []], ["forecast", "Forecast IFC", "date", []], ["cwp", "Feeds", "text", []], ["expected", "Expected to clear", "date", []], ["answerHours", "Hours to clear it", "number", []], ["answerCost", "Cost to clear it ($)", "money", []]], columns : ["title", "discipline", "rev", "status", "planned", "forecast"], statuses : ["Issued for construction", "Issued for tender", "Issued for review", "In design", "In revision"], open : ["Issued for review", "In design", "In revision"], done : ["Issued for construction", "Issued for tender"], bad : [], due : ""]
+  [name : "actions", kind : "actions", title : "Action log", about : "One owner, one date, done or not. Actions come out of meetings, RFIs and requirements, and say where they came from.", fields : [["title", "Action", "text", []], ["project", "Project", "text", []], ["owner", "Owner", "text", []], ["due", "Due", "date", []], ["status", "Status", "status", []], ["from", "From", "text", []]], columns : ["title", "owner", "due", "status"], statuses : ["Done", "Open"], open : ["Open"], done : ["Done"], bad : [], due : "due"]
+  [name : "issues", kind : "issues", title : "Issues", about : "Problems in hand now, unlike risks, which might happen.", fields : [["title", "Issue", "text", []], ["project", "Project", "text", []], ["owner", "Owner", "text", []], ["raised", "Raised", "date", []], ["status", "Status", "status", []], ["priority", "Priority", "choice", ["High", "Medium", "Low"]], ["expected", "Expected to clear", "date", []], ["answerHours", "Hours to clear it", "number", []], ["answerCost", "Cost to clear it ($)", "money", []]], columns : ["title", "owner", "priority", "status"], statuses : ["Resolved", "Open"], open : [], done : ["Resolved"], bad : ["Open"], due : ""]
+  [name : "inventory", kind : "inventory", title : "Inventory", about : "Materials from order to installation: what's ordered, received and issued, where it lies, and the work that needs it.", fields : [["title", "Material", "text", []], ["project", "Project", "text", []], ["unit", "Unit", "text", []], ["ordered", "Ordered", "number", []], ["received", "Received", "number", []], ["issued", "Issued", "number", []], ["location", "Location", "text", []], ["pwp", "Procurement package", "text", []], ["po", "Commitment", "text", []], ["need", "Needed on site", "date", []], ["status", "Status", "status", []], ["expected", "Expected to clear", "date", []], ["answerHours", "Hours to clear it", "number", []], ["answerCost", "Cost to clear it ($)", "money", []]], columns : ["title", "ordered", "received", "issued", "need", "status"], statuses : ["Issued", "Received", "Partly issued", "In transit", "On order", "Late", "On hold", "Not ordered"], open : ["Partly issued", "In transit", "On order", "On hold"], done : ["Issued", "Received", "Not ordered"], bad : ["Late"], due : "need"]
+  [name : "permits", kind : "permits", title : "Permits", about : "Permits and approvals: applied, issued, expiring.", fields : [["title", "Permit", "text", []], ["project", "Project", "text", []], ["authority", "Authority", "text", []], ["applied", "Applied", "date", []], ["issued", "Issued", "date", []], ["expires", "Expires", "date", []], ["status", "Status", "status", []], ["expected", "Expected to clear", "date", []], ["answerHours", "Hours to clear it", "number", []], ["answerCost", "Cost to clear it ($)", "money", []]], columns : ["title", "applied", "issued", "status"], statuses : ["Issued", "In review", "Waiting on agreement", "To apply"], open : ["In review", "Waiting on agreement"], done : ["Issued", "To apply"], bad : [], due : ""]
+  [name : "field-reports", kind : "field-reports", title : "Field reports", about : "RFIs, hazards, deficiencies, progress, deliveries and the rest, as PULSE reported them from the field: who, when, the level and location typed, and the GPS fix with how sure it was, kept as they came. Reports sent by text message paste in here.", fields : [["title", "Report", "text", []], ["project", "Project", "text", []], ["type", "Type", "text", []], ["at", "When", "text", []], ["by", "By", "text", []], ["level", "Level", "text", []], ["location", "Location, as typed", "text", []], ["notes", "Notes, as sent", "long", []]], columns : ["title", "type", "at", "level", "location", "fix"], statuses : [], open : [], done : [], bad : [], due : ""]
+  [name : "commitments", kind : "commitments", title : "Commitments", about : "Subcontracts, purchase orders and rentals against their budgets: what's committed, what's been invoiced, and what's left.", fields : [["title", "Commitment", "text", []], ["project", "Project", "text", []], ["vendor", "Vendor", "text", []], ["kind", "Kind", "choice", ["Subcontract", "Purchase order", "Rental", "Master agreement", "Standing offer", "Call-up", "Lease", "Letter of intent", "Tender"]], ["wbs", "Work package", "text", []], ["budget", "Budget", "money", []], ["value", "Committed", "money", []], ["invoiced", "Invoiced", "money", []], ["status", "Status", "status", []], ["awarded", "Awarded", "date", []], ["expected", "Expected to clear", "date", []], ["answerHours", "Hours to clear it", "number", []], ["answerCost", "Cost to clear it ($)", "money", []]], columns : ["title", "vendor", "budget", "value", "invoiced", "status"], statuses : ["Committed", "Closed", "Pending", "On hold", "In tender", "Late"], open : ["Pending", "On hold", "In tender"], done : ["Committed", "Closed"], bad : ["Late"], due : ""]
+  [name : "risks", kind : "risks", title : "Risks", about : "The risk register: cause, effect, likelihood and impact (1 to 5), exposure, owner and response. The heat map opens each square.", fields : [["title", "Risk", "text", []], ["project", "Project", "text", []], ["cause", "Cause", "long", []], ["effect", "Effect", "long", []], ["owner", "Owner", "text", []], ["p", "Likelihood (1–5)", "number", []], ["i", "Impact (1–5)", "number", []], ["cost", "Cost if it happens", "money", []], ["days", "Days if it happens", "number", []], ["response", "Response", "long", []], ["status", "Status", "status", []], ["trend", "Trend", "choice", ["up", "flat", "down"]]], columns : ["title", "owner", "p", "i", "cost", "status"], statuses : ["Open", "Watch", "Closed"], open : ["Watch"], done : ["Closed"], bad : ["Open"], due : ""]
+  [name : "safety", kind : "safety", title : "Safety", about : "Observations, near misses and incidents: the leading indicators come first.", fields : [["title", "What", "text", []], ["project", "Project", "text", []], ["kind", "Kind", "choice", ["Observation", "Near miss", "First aid", "Medical aid", "Lost time"]], ["on", "On", "date", []], ["by", "By", "text", []], ["status", "Status", "status", []]], columns : ["title", "kind", "on", "status"], statuses : ["Closed", "Open"], open : ["Open"], done : ["Closed"], bad : [], due : ""]
+  [name : "lessons", kind : "lessons", title : "Lessons learned", about : "What happened, what we learned, and where it has been applied since, from every project in the company. A lesson nobody applied isn't learned yet.", fields : [["title", "Lesson", "text", []], ["project", "Project", "text", []], ["happened", "What happened", "long", []], ["learned", "What we do now", "long", []], ["category", "Category", "choice", ["Procurement", "Planning", "Estimating", "Design", "Safety", "Quality"]], ["applied", "Applied on", "text", []]], columns : ["title", "project", "category", "applied"], statuses : [], open : [], done : [], bad : [], due : ""]
+  [name : "orgs", kind : "orgs", title : "Organizations", about : "Clients, consultants, trades, suppliers, authorities and prospects: one record each, linked to everything they're part of.", fields : [["name", "Name", "text", []], ["type", "Type", "choice", ["Client", "Consultant", "Subcontractor", "Supplier", "Authority", "Utility", "Prospect"]], ["city", "City", "text", []], ["relationship", "Relationship", "text", []], ["owner", "Owner", "text", []], ["notes", "Notes", "long", []]], columns : ["name", "type", "city", "owner"], statuses : [], open : [], done : [], bad : [], due : ""]
+  [name : "contacts", kind : "contacts", title : "Contacts", about : "People at those organizations, and when we last spoke.", fields : [["name", "Name", "text", []], ["org", "Organization", "text", []], ["role", "Role", "text", []], ["email", "Email", "text", []], ["phone", "Phone", "text", []], ["last", "Last contact", "date", []]], columns : ["name", "org", "role", "last"], statuses : [], open : [], done : [], bad : [], due : ""]
+  [name : "pipeline", kind : "opportunities", title : "Opportunities", about : "The pipeline: work we're pursuing, its stage, value and chance.", fields : [["title", "Opportunity", "text", []], ["org", "Client", "text", []], ["stage", "Stage", "status", []], ["value", "Value", "money", []], ["chance", "Chance", "percent", []], ["close", "Decision expected", "date", []], ["owner", "Owner", "text", []], ["next", "Next step", "text", []]], columns : ["title", "org", "stage", "value", "chance", "close"], statuses : ["Lead", "Prequalification", "Proposal", "Negotiation", "Won", "Lost"], open : ["Prequalification", "Proposal", "Negotiation"], done : ["Lead", "Won"], bad : ["Lost"], due : ""]
+  [name : "interactions", kind : "interactions", title : "Interactions", about : "Calls, meetings and emails with clients and partners, linked to what they were about.", fields : [["summary", "Summary", "long", []], ["on", "On", "date", []], ["org", "Organization", "text", []], ["contact", "Contact", "text", []], ["kind", "Kind", "choice", ["Call", "Meeting", "Email", "Site visit"]], ["by", "By", "text", []]], columns : ["summary", "org", "kind", "on"], statuses : [], open : [], done : [], bad : [], due : ""]
