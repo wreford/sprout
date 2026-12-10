@@ -4,7 +4,7 @@
 // compiled to WebAssembly by 2/sprout/wasm.js when the combination becomes common).
 import { sprout, text, sqlite, seeded } from '../lab.js';
 
-export const W = 1600, H = 1000, MAX = 16000, FOODMAX = 9000, CELL = 64, GEN = 60, ROUND = 3600, FOUNDERS = 160, CAP = 6000;
+export const W = 1600, H = 1000, MAX = 16000, FOODMAX = 6000, CELL = 64, GEN = 60, ROUND = 3600, FOUNDERS = 160, CAP = 6000;
 export const PATTERNS = ['food-in-reach', 'carrion-in-reach', 'prey-in-reach', 'full', 'mate'];
 const SLOTS = ['mouth', 'skin', 'tail', 'heart', 'gut'], COMMON = 80, THINK = 4, SLOWBUDGET = 40;
 
@@ -154,7 +154,7 @@ export class World {
     const es = this.views(ids, 0), W8 = { ...C.use };
     let js, wa, ms;
     try {
-      C.choose({ numbers: 'js' }); let t = performance.now(); C.call(c.think, es, this.S.up); js = (performance.now() - t) * 1000 / ids.length;
+      C.choose({ numbers: 'js' }); C.call(c.think, es, this.S.up); let t = performance.now(); C.call(c.think, es, this.S.up); js = (performance.now() - t) * 1000 / ids.length;
       C.choose({ numbers: 'wasm' }); const W0 = performance.now(); C.call(c.think, es, this.S.up); ms = performance.now() - W0;
       t = performance.now(); for (let k = 0; k < 5; k++) C.call(c.think, es, this.S.up); wa = (performance.now() - t) * 1000 / 5 / ids.length;
     } finally { C.choose(W8) }
@@ -247,7 +247,7 @@ export class World {
       this.waits[p] = keep }
     if (eaten.some(Boolean)) { let j = 0; for (let k = 0; k < A.fn; k++) if (!eaten[k]) { A.fx[j] = A.fx[k]; A.fy[j] = A.fy[k]; A.ft[j] = A.ft[k]; j++ } A.fn = j }
     // carrion rots away slowly
-    if (T % 30 === 0) { let j = 0; for (let k = 0; k < A.fn; k++) if (!A.ft[k] || this.rand() > 0.08) { A.fx[j] = A.fx[k]; A.fy[j] = A.fy[k]; A.ft[j] = A.ft[k]; j++ } A.fn = j }
+    if (T % 30 === 0) { let j = 0; for (let k = 0; k < A.fn; k++) if (this.rand() > (A.ft[k] ? 0.08 : 0.04)) { A.fx[j] = A.fx[k]; A.fy[j] = A.fy[k]; A.ft[j] = A.ft[k]; j++ } A.fn = j }
     if (A.n > MAX - 600) this.squeeze();
   }
   attack(i, j, t) {

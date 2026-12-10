@@ -97,7 +97,9 @@ export function flat(canvas, W, H, why = '') {   // the 2D fallback: glow sprite
     g.globalCompositeOperation = 'source-over'; g.fillStyle = '#03050d'; g.fillRect(0, 0, cw, ch);
     g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(115,150,230,0.35)';
     for (const s of snow) { s[0] = (s[0] + Math.sin(s[1] * 0.004 + time * 0.003) * 0.3 + W) % W; s[1] = (s[1] + 0.05 + s[2] * 0.1) % H; g.fillRect(px(s[0]), py(s[1]), 1, 1) }
-    for (let i = 0; i < n; i++) { const o = i * 8, a = data[o + 7]; if (a < 0.03) continue; const r = data[o + 2] * k * 1.1;
+    for (let i = 0; i < n; i++) { const o = i * 8, a = data[o + 7]; if (a < 0.03) continue;
+      if (a < 0.4) { g.globalAlpha = a * 2; g.fillStyle = data[o + 4] > 0.7 ? '#d94d59' : '#8cd9cc'; g.fillRect(px(data[o]) - 1, py(data[o + 1]) - 1, 2, 2); continue }   // plankton: a speck
+      const r = data[o + 2] * k * 1.1;
       g.globalAlpha = Math.min(1, a * 1.3); g.drawImage(sprite(data[o + 4], data[o + 5], data[o + 6]), px(data[o]) - r, py(data[o + 1]) - r, r * 2, r * 2) }
     g.globalAlpha = 1; return n;
   } };

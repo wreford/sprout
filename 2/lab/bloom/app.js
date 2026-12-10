@@ -87,7 +87,7 @@ function view() {
 }
 let t0 = 0;
 function frame(now) {
-  if (!paused) { acc += speed; let k = 0; while (acc >= 1 && k < 4) { turn(); acc--; k++ } if (k === 4) acc = 0 }
+  if (!paused) { acc += speed; const t = performance.now(); let k = 0; while (acc >= 1 && (k === 0 || performance.now() - t < 14)) { turn(); acc--; k++ } acc = Math.min(acc, 1) }
   R.draw(world, view(), now / 16); frames++;
   if (now - fpsAt > 500) { fps = frames * 1000 / (now - fpsAt); frames = 0; fpsAt = now; fpsLog.push([world.turn, fps]); if (fpsLog.length > 120) fpsLog.shift(); hud() }
   if (now - t0 > 1500 && !$('#p-watch').hidden) { t0 = now; panel() }
