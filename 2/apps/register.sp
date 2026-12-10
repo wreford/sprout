@@ -16,7 +16,7 @@ is-open : [c r | c done keep [x | x = (r get "status")] count = 0]
 said-of : [r f | v : r get f, if (v = none) ["", "{v}"]]
 name-of : [r | t : said-of [r, "title"], if (t = "") [if (said-of [r, "name"] = "") [said-of [r, "summary"], said-of [r, "name"]], t]]
 
-opened : [s e | c : which (e self), found : c kind records, s .. [today := e today, c := c, view := e project view-of, items := found]]
+opened : [s e | reg : which (e self), found : reg kind records, s .. [today := e today, c := reg, view := e project view-of, items := found]]
 
 #what-is-shown : "the records of the project in view, by the status picked (open, all, or one status), open ones first then by due date"
 shown :
