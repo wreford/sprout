@@ -151,3 +151,12 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 - ~~A field meant to hold a function as plain data, in a model where a cell with `|` is called.~~ Settled (owner, 04DEC2026): a function runs only when sent a message; a name gives its value (the function itself); **square brackets hold, round brackets run**. To hand a function over, write `[action | checks late action]` (or the name); `(checks late)` runs it with no message, an error.
 - ~~How `not` names the cell that got the message.~~ Settled: no `not`, and a method never names the whole receiver (section 1).
 - ~~A cell with both `:=` changes and a final value.~~ Settled: the changes go back to the name, the line gives the final value (section 1).
+
+## Rulings of 10DEC2026 (the owner, on the assistant's list of changes borrowed from other languages)
+| Ruling | Why |
+|---|---|
+| Words are found pure (they send no effects, read nothing that changes) automatically, so the engine may memoize them and run them in parallel safely; nobody writes anything (from Haskell). Owner: yes. | Speed with no new rules for the writer. |
+| Several shapes for one word, picked by pattern (from Elixir). Owner: yes if it can be a library word, not a core change. | Readable cases without growing the core. |
+| Exhaustive `match` over a field's allowed texts (from Gleam). Owner: yes if it can be a library word. | A missing case found, without growing the core. |
+| `keep`, `sort` and totals over stored records run as SQL inside SQLite, nobody writing SQL (from SQL; idea 5). Owner: yes, if it's fast. | One pass in the store instead of loading every record. |
+| A spec: a record's shape described once, checking values, generating examples and documenting fields (from Clojure). Owner: maybe. | Held until the library work shows whether genes and notes already cover it. |
