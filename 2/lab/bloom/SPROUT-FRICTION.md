@@ -38,3 +38,13 @@ Human first, language models second. Each entry: what I wrote, what I wish I cou
 
 ## Library words added
 None in the rings yet (the library is being changed by another agent today). Bloom's words (`splice`, `life`, `counter`, `rival`, the genes) live in `2/lab/bloom/genes.sp`.
+
+## Proposed for the core (not made: the owner's call)
+- **Waiting with a pattern.** Today Bloom's lives are data (`[wait : "food-in-reach", do : "eat"]`) that the host runs,
+  with an index from each pattern to who waits for it, so nothing is polled. As language it would read
+  `life : [me | loop [wait [for : food in-reach] then [me eat], wait [for : mate] then [me breed]]]`: a `wait` that
+  takes a pattern (a cell of fields to match), several at once (the first to come wins), the host keeping the index.
+  It needs the reader to allow `wait` in a run that is a creature's life (today an effect in a held step is an error),
+  and the loop to resume a run at its wait rather than from the top. Bloom shows the index is cheap; the open question
+  is whether a woken run resumes (a coroutine) or reruns from the top with its done effects replayed, as `wait` does now.
+- **A pure mode.** `exec` with every effect refused and named, for checking code a model wrote (genes, drops).
