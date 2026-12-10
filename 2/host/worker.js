@@ -490,7 +490,7 @@ onmessage = async ({ data }) => {
   if (data.mode) return toMode(data.mode);
   if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)
   if (!data.boot) return;
-  const b = boot = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };
+  const b = boot = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };   // an app with no page of its own is one of 1.0's registers (register.sp)
   t0 = performance.now();
   for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), new URL('../apps/made-up.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
   try {
