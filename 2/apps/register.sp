@@ -24,7 +24,7 @@ shown :
   c : s c
   mine : in-view [s items, s view]
   picked : s status match ["open", mine keep [r | (is-open [c, r])], "all", mine, any, mine keep [r | said-of [r, "status"] = (s status)]]
-  picked sort [a b | (is-open [c, a] and (is-open [c, b] = false)) or (is-open [c, a] = (is-open [c, b]) and (said-of [a, c due] < said-of [b, c due]))]
+  picked sort [a b | (is-open [c, a] and (is-open [c, b] = false)) or (is-open [c, a] = (is-open [c, b]) and (said-of [a, c due] < (said-of [b, c due])))]
 
 #prefix : "the word before a record's number (risk in risk-07), from the register's own ids"
 prefix : [s | ids : s items each [r | r id], if (ids count = 0) [s c name, (ids 1 split "-") take ((ids 1 split "-") count - 1) join "-"]]
@@ -83,7 +83,7 @@ one :
     history-view (history-of [s log, labels c])
 
 #summary : "the register in a few figures for the project's home: open, late, and the ones 1.0 marks bad"
-summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | (is-open [c, r])] count, "open"], [mine keep [r | c due != "" and (said-of [r, c due] != "") and (r .. [due := said-of [r, c due]] is-late (s today))] count, "late", late : true], [mine keep [r | c bad keep [x | x = said-of [r, "status"]] count > 0] count, "flagged"]]]
+summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | (is-open [c, r])] count, "open"], [mine keep [r | c due != "" and (said-of [r, c due] != "") and (r .. [due := said-of [r, c due]] is-late (s today))] count, "late", late : true], [mine keep [r | c bad keep [x | x = (said-of [r, "status"])] count > 0] count, "flagged"]]]
 
 draw :
   s |
