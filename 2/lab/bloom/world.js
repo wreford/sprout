@@ -110,10 +110,11 @@ create table events (round integer, turn integer, kind text, colony integer, com
 create table census (round integer, gen integer, turn integer, colony integer, combo integer, n integer, energy real);
 create table snaps (round integer, gen integer, turn integer, world blob, fast text, primary key (round, gen));
 create table compiled (round integer, turn integer, combo integer, ms real, js_us real, wasm_us real);
+create table drops (round integer, turn integer, name text, x real, y real, cell text);
 create index events_kind on events (round, kind);
 create index census_gen on census (round, gen);`;
 export async function store() {
-  const S = await sqlite(), db = new S.oo1.DB(':memory:'); db.exec(SCHEMA); return db;
+  const S = await sqlite(), db = new S.oo1.DB(':memory:'); db.exec(SCHEMA); db.sqlite3 = S; return db;
 }
 
 // ---- the world
@@ -125,14 +126,14 @@ export class World {
     this.near = { food: new Int32Array(MAX), kin: new Int32Array(MAX), foe: new Int32Array(MAX), carr: new Int32Array(MAX), crowd: F32(MAX), fd: F32(MAX), kd: F32(MAX), td: F32(MAX), cdist: F32(MAX) };
     this.cursor = 0; this.stats = { brainMs: 0, slowN: 0, fastN: 0, turnMs: 0 }; this.news = []; this.fastAt = new Map();
     this.ins = { ev: db.prepare('insert into events values (?, ?, ?, ?, ?, ?)'), census: db.prepare('insert into census values (?, ?, ?, ?, ?, ?, ?)'), combo: db.prepare('insert into combos values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)') };
-    this.kept = 0;
+    this.kept = 0; this.heat = 0; this.heatTurns = 0; this.mutations = 0;
   }
   rand() { const r = seeded(this.rng)(); this.rng = (this.rng * 1103515245 + 12345) >>> 0 || 1; return r }
   combo(gs, parent = null, how = 'founder') { const n = this.combos.list.length, c = this.combos.get(gs);
     if (this.combos.list.length > n) { c.how = how; c.parent = parent; this.ins.combo.bind([c.id, c.key, c.genes.length, c.clash ?? null, parent, this.round, this.turn / GEN | 0, how, c.wild ? 1 : 0, c.broken ? 1 : 0]).stepReset() } return c }
   // a new round: each side's founders, from its genes
   start(sides, seed) {   // sides: each colony's founders' genes (two or three colonies)
-    this.round++; this.turn = 0; this.rng = seed >>> 0 || 1; const A = this.A; A.n = 0; A.fn = 0; this.fastAt.clear(); this.ncol = sides.length;
+    this.seed = seed >>> 0 || 1; this.round++; this.turn = 0; this.heat = 0; this.heatTurns = 0; this.dropsAt = null; this.rng = seed >>> 0 || 1; const A = this.A; A.n = 0; A.fn = 0; this.fastAt.clear(); this.ncol = sides.length;
     for (const c of this.combos.list) { c.fast = -1; c.n = [0, 0, 0] }
     this.db.exec({ sql: 'insert into rounds values (?, ?, ?, null, null)', bind: [this.round, sides[0].join('+'), sides.slice(1).map(s => s.join('+')).join(' / ')] });
     const at = sides.length === 3 ? [[430, 330], [W - 430, 330], [W / 2, H - 230]] : [[560, H / 2], [W - 560, H / 2]];
@@ -188,6 +189,7 @@ export class World {
     this.db.exec({ sql: 'delete from snaps where round = ? and gen > ?', bind: [this.round, gen] });
     for (const t of ['events', 'census']) this.db.exec({ sql: `delete from ${t} where round = ? and ${t === 'events' ? 'turn' : 'gen'} > ?`, bind: [this.round, t === 'events' ? r.turn : gen] });
     this.db.exec({ sql: 'delete from compiled where round = ? and turn > ?', bind: [this.round, r.turn] });
+    this.dropsAt = new Map(); for (const [t, name, x, y, cell] of this.db.selectArrays('select turn, name, x, y, cell from drops where round = ? and turn >= ?', [this.round, r.turn])) (this.dropsAt.get(t) ?? this.dropsAt.set(t, []).get(t)).push({ name, x, y, cell: JSON.parse(cell) });
     this.rewait(); return true;
   }
 
@@ -197,9 +199,9 @@ export class World {
     const es = this.views(ids, 0), W8 = { ...C.use };
     let js, wa, ms;
     try {
-      C.choose({ numbers: 'js' }); C.call(c.think, es, this.S.up); let t = performance.now(); C.call(c.think, es, this.S.up); js = (performance.now() - t) * 1000 / ids.length;
+      C.choose({ numbers: 'js' }); C.call(c.think, es, this.S.up); let t = performance.now(); for (let k = 0; k < 3; k++) C.call(c.think, es, this.S.up); js = (performance.now() - t) * 1000 / 3 / ids.length;
       C.choose({ numbers: 'wasm' }); const W0 = performance.now(); C.call(c.think, es, this.S.up); ms = performance.now() - W0;
-      t = performance.now(); for (let k = 0; k < 5; k++) C.call(c.think, es, this.S.up); wa = (performance.now() - t) * 1000 / 5 / ids.length;
+      t = performance.now(); for (let k = 0; k < 10; k++) C.call(c.think, es, this.S.up); wa = (performance.now() - t) * 1000 / 10 / ids.length;
     } finally { C.choose(W8) }
     c.js = js; c.wasm = wa; c.ms = ms;
     this.db.exec({ sql: 'insert into compiled values (?, ?, ?, ?, ?, ?)', bind: [this.round, this.turn, c.id, ms, js, wa] });
@@ -257,6 +259,8 @@ export class World {
 
   tick() {
     const A = this.A, L = this.combos.list, N = this.near, T = this.turn;
+    for (const d of this.dropsAt?.get(T) ?? []) this.drop(d.cell, d.x, d.y, d.name, true);   // drops logged for this turn: watched again
+    if (this.heatTurns > 0 && --this.heatTurns === 0) this.heat = 0;
     this.sense(); this.think();
     // the current, and plankton: drifting, blooming in patches, drawn to lanterns and tide-callers
     const fu = (x, y) => Math.sin(y * 0.004 + T * 0.003) * 0.25 + Math.cos(x * 0.0021 - T * 0.002) * 0.12, fv = x => Math.cos(x * 0.0035 + T * 0.0025) * 0.22;
@@ -268,7 +272,7 @@ export class World {
     const hive = new Map();   // hive-minds: their lineage's food, shared
     // moving and living: size trades speed, appetite and lifespan; crowding costs; a wild gene without its partner costs dearly
     for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue; const c = L[A.combo[i]], x = c.fx, size = x.size;
-      const sp = Math.max(0.25, 1.15 * (1 + x.speed) / Math.sqrt(size)), u = fu(A.x[i], A.y[i]), v = fv(A.x[i]), drift = x.current ? 0.12 : 0.05;
+      const sp = Math.max(0.25, 1.15 * (1 + x.speed) / Math.sqrt(size) * (1 + this.heat * 0.2)), u = fu(A.x[i], A.y[i]), v = fv(A.x[i]), drift = x.current ? 0.12 : 0.05;
       let sx = A.sx[i], sy = A.sy[i]; const m = Math.hypot(sx, sy); if (m > 1) { sx /= m; sy /= m }
       if (x.lure > 0 || x.tide) { const f = N.food[i], r = x.tide ? 120 : 50; if (f >= 0 && N.fd[i] < r) { A.fx[f] += (A.x[i] - A.fx[f]) * 0.05; A.fy[f] += (A.y[i] - A.fy[f]) * 0.05 } }
       A.vx[i] = A.vx[i] * 0.9 + sx * 0.12 * sp + u * drift + (this.rand() - 0.5) * 0.05;
@@ -277,7 +281,7 @@ export class World {
       A.x[i] += A.vx[i]; A.y[i] += A.vy[i];
       if (A.x[i] < 2) { A.x[i] = 2; A.vx[i] *= -0.5 } if (A.x[i] > W - 2) { A.x[i] = W - 2; A.vx[i] *= -0.5 }
       if (A.y[i] < 2) { A.y[i] = 2; A.vy[i] *= -0.5 } if (A.y[i] > H - 2) { A.y[i] = H - 2; A.vy[i] *= -0.5 }
-      const cost = Math.max(0.15, 1 + x.cost + Math.max(0, x.speed) * 0.4 + x.bite * 0.06 + x.acid * 0.12 + x.armour * 0.4);
+      const cold = Math.max(0, -this.heat), cost = Math.max(0.15, 1 + x.cost + Math.max(0, x.speed) * 0.4 + x.bite * 0.06 + x.acid * 0.12 + x.armour * 0.4 + Math.max(0, this.heat) * 0.3 + cold * Math.max(0, 0.9 - x.armour * 1.5 - (size - 1) * 0.5));
       A.e[i] -= 0.0008 * cost * Math.pow(size, 0.75) / size * (1 + N.crowd[i] / 45);   // bigger: more to feed, but a bigger store (energy is a share of what it can hold)
       if (x.regen) A.hp[i] = Math.min(1, A.hp[i] + 0.002 * x.regen); if (A.hp[i] <= 0) { this.die(i, 'tore itself apart'); continue }
       if (x.symbiosis && N.foe[i] >= 0 && N.td[i] < 20) { A.e[i] += 0.002; A.e[N.foe[i]] += 0.001 }
@@ -330,13 +334,32 @@ export class World {
     let how = j >= 0 ? 'crossover' : 'copy';
     if (p.fx.copycat && this.near.foe[i] >= 0) { const them = L[A.combo[this.near.foe[i]]].genes; genes = [...genes, them[Math.floor(this.rand() * them.length)]]; how = 'copycat' }
     if (p.fx['self-tune'] && genes.length) { const at = Math.floor(this.rand() * genes.length), b = genes[at].replace(/[+-]$/, ''); genes = genes.slice(); genes[at] = b + (this.rand() < 0.5 ? '+' : '-'); how = 'self-tune' }
-    if (this.rand() < mode.rate) { genes = this.mutate(genes); how = 'mutation' }
+    if (this.rand() < mode.rate) { genes = this.mutate(genes); how = 'mutation'; this.mutations++ }
     const c = this.combo(genes.slice(0, 6), A.combo[i], how);
     if (c.clash) { this.ev.stillborn++; this.log('stillborn', i, c.clash, c.id); return -1 }
     const litter = 1 + (this.rand() < c.fx.litter ? 1 : 0) + (this.rand() < c.fx.litter - 1 ? 1 : 0);
     let k = -1; for (let q = 0; q < litter; q++) { k = this.add(col, c.id, A.x[i] + (this.rand() - 0.5) * 6, A.y[i] + (this.rand() - 0.5) * 6, e); if (k < 0) break;
       for (const [pp] of c.life) this.waits[pp].push(k); this.ev.born++; this.log('born', k, how) }
     return k;
+  }
+  // a drop (drops.sp): what it does where it lands, for everything in reach; logged with the turn, so going back plays it again
+  drop(d, x, y, name, again = false) {
+    const A = this.A, r = d.radius ?? 0, near = i => A.alive[i] && (!r || Math.hypot(A.x[i] - x, A.y[i] - y) < r), L = this.combos.list;
+    if (!again) this.db.exec({ sql: 'insert into drops values (?, ?, ?, ?, ?, ?)', bind: [this.round, this.turn, name, x, y, JSON.stringify(d)] });
+    for (let q = 0; q < (d.plankton ?? 0); q++) { const a = this.rand() * 6.283, rr = Math.sqrt(this.rand()) * (r || 200); this.plankton(x + Math.cos(a) * rr, y + Math.sin(a) * rr) }
+    if (d.heat) { this.heat = d.heat; this.heatTurns = d.turns ?? 600 }
+    for (let i = 0, n = A.n; i < n; i++) { if (!near(i)) continue;
+      if (d.kill && this.rand() < d.kill) { this.die(i, name); continue }
+      if (d.push) { const dx = A.x[i] - x, dy = A.y[i] - y, m = Math.hypot(dx, dy) || 1; A.vx[i] += dx / m * d.push; A.vy[i] += dy / m * d.push }
+      if (d.feed) A.e[i] = Math.min(1.2, A.e[i] + d.feed);
+      if (d.cook && Math.hypot(A.x[i] - x, A.y[i] - y) < r * 0.35) { A.e[i] -= d.cook; if (A.e[i] <= 0) { this.die(i, name); continue } }
+      if (d.young) A.age[i] = 0;
+      if ((d.mutate && this.rand() < d.mutate) || d.gives) { const c = L[A.combo[i]], g = d.gives ? [...c.genes, d.gives] : this.mutate(c.genes), m = this.combo(g, c.id, d.gives ? 'virus' : 'mutation');
+        if (!m.clash) { c.n[A.col[i]]--; A.combo[i] = m.id; m.n[A.col[i]]++; this.mutations++ } } }
+    if (d.founders) { const c = this.combo(d.founders, null, 'founder'); if (!c.clash) { const col = this.ncol < 3 ? this.ncol++ : 2;
+      for (let q = 0; q < (d.count ?? 24); q++) { const k = this.add(col, c.id, x + (this.rand() - 0.5) * (r || 30), y + (this.rand() - 0.5) * (r || 30), 0.7); if (k >= 0) for (const [p] of c.life) this.waits[p].push(k) } } }
+    this.ev && this.log('drop', 0, name);
+    this.rewait();
   }
   mutate(genes) {   // one change: a gene swapped for another, dropped, duplicated (a stronger dose) or tuned up or down; new genes come from the families allowed
     const fam = this.mutation?.families ?? 'steady', pool = this.S.names.filter(n => fam === 'both' || this.S.family(n) === fam);
