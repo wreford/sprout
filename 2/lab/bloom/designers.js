@@ -1,11 +1,11 @@
-// Bloom's designers: the browser's own model, Claude with the person's own key (1.0's model layer, workspace/ai.js: the
-// same picker, the key kept where CORE keeps it and sent only to Anthropic's API), or the mutagen (chance, no model).
+// Bloom's designers: the browser's own model, Claude with the person's own key (models.js: 1.0's model layer's
+// conventions, the key kept where CORE keeps it and sent only to Anthropic's API), or the mutagen (chance, no model).
 // A designer proposes founders and, if it likes, a new gene in Sprout, with one plain sentence of why. Every proposal is
 // checked by Sprout before a person sees it (it reads, compiles, sends no effect, makes one gene, doesn't clash, pulls
 // with numbers); a failed one gets one retry with Sprout's own error. Nothing but the round's stats and gene source is
 // ever sent to a model.
-let AI = null;
-const ai = async () => AI ??= await import('../../../workspace/ai.js').catch(() => null);
+import * as M from './models.js';
+const ai = async () => M;
 const el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e };
 
 // the model picker for a colony's designer: the browser's model (said plainly when it's missing), or Claude's models for your key
@@ -18,8 +18,8 @@ export async function picker(box, who) {
     return box.append(el('p', { className: 'note', textContent: "Claude needs your own Anthropic API key. It is kept in this browser, where CORE's Ask Claude keeps it, and sent only to Anthropic's API." }), k,
       el('button', { className: 'small', textContent: 'Use this key', onclick: async () => { const n = A.cfg(); n.key = k.value.trim(); n.remember = true; A.saveCfg(n); try { await A.loadModels() } catch (e) { box.append(el('p', { className: 'err', textContent: A.explain ? A.explain(e) : e.message })) } picker(box, who) } })) }
   if (!(c.models || []).length) { try { await A.loadModels() } catch (e) { return box.append(el('p', { className: 'err', textContent: A.explain ? A.explain(e) : e.message })) } }
-  box.innerHTML = A.pickerHtml(A.cfg()); const sel = box.querySelector('select'); sel.querySelector('option[value="device"]')?.remove();
-  sel.onchange = () => A.pick(sel.value);
+  const cur = A.cfg().model, sel = el('select', { ariaLabel: 'Which Claude model designs' }, ...A.pickerOptions().map(m => el('option', { value: m.id, textContent: m.label, selected: m.id === cur })));
+  sel.onchange = () => A.pick(sel.value); box.append(sel, el('p', { className: 'note', textContent: 'Remembered in this browser, with the key, where CORE keeps them.' }));
 }
 
 // the round's stats, small: what lived, how they died, the wild genes tried (all from SQLite)

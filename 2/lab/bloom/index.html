@@ -28,6 +28,10 @@ header nav { margin-left: auto; font-size: 13px; display: flex; gap: 12px; }
 .gene.wild, .wildtag { border-style: dashed; border-color: #b58cff; }
 .wildtag { border: 1px dashed #b58cff; border-radius: 999px; padding: 0 6px; font-size: 12px; }
 .warn { color: #f2c94c; }
+.gene.armed { border-color: #f2c94c; color: #f2c94c; box-shadow: 0 0 12px -2px #f2c94c; } .gene:disabled { opacity: 0.35; cursor: default; }
+.burst { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 2px solid; border-radius: 50%; pointer-events: none; animation: burst 0.9s ease-out forwards; }
+@keyframes burst { to { transform: scale(9); opacity: 0 } }
+ul.plain { list-style: none; padding: 0; margin: 0; font-size: 14px; } ul.plain li { margin: 8px 0; } .stars { color: #f2c94c; letter-spacing: 2px; }
 .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; background: rgba(255,255,255,0.02); }
 .badge.wildb { border-color: #b58cff; color: #d4bcff; }
 #sidetabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -102,7 +106,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
   <div id="cover" hidden><div class="card" id="card"></div></div>
 </div>
 <aside>
-  <div class="tabs" role="tablist"><button role="tab" data-p="splice" aria-selected="true">Splice</button><button role="tab" data-p="watch" aria-selected="false">Watch</button><button role="tab" data-p="ask" aria-selected="false">Ask SQLite</button></div>
+  <div class="tabs" role="tablist"><button role="tab" data-p="splice" aria-selected="true">Splice</button><button role="tab" data-p="sandbox" aria-selected="false">Sandbox</button><button role="tab" data-p="play" aria-selected="false">Play</button><button role="tab" data-p="watch" aria-selected="false">Watch</button><button role="tab" data-p="ask" aria-selected="false">SQL</button></div>
   <section class="pane" id="p-splice">
     <div class="v-row" id="sidetabs"></div>
     <div id="side">
@@ -117,6 +121,26 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
     <p><label for="rate">Mutation at a birth</label> <input type="range" id="rate" min="0" max="40" value="8"> <span id="ratev"></span></p>
     <p><label for="fams">Mutation draws</label> <select id="fams"><option value="steady">steady genes only</option><option value="both">steady and wild</option><option value="wild">wild genes only</option></select></p>
     <p><button class="go" id="release">Release the founders</button></p>
+  </section>
+  <section class="pane" id="p-sandbox" hidden>
+    <p><button class="go" id="sandbox">A new sandbox sea</button></p>
+    <p class="note">No win, no lose: your colony 1 founders, and whatever you drop. Pick a drop, then tap the water. Founders drops release the genes of the colony picked in Splice.</p>
+    <p class="note" id="armed">Pick a drop, then tap the water.</p>
+    <div class="genes" id="tray"></div>
+    <p class="note">Still locked: <span id="locks"></span></p>
+    <h2>Write your own drop</h2>
+    <p class="note">A drop is a cell in Sprout, as in drops.sp: radius, plankton, kill, feed, cook, push, heat, turns, mutate, founders, count, gives, young.</p>
+    <textarea id="mydrop" spellcheck="false" aria-label="your drop, in Sprout"></textarea>
+    <p><button class="small" id="adddrop">Check it and put it in the tray</button> <span class="note" id="droperr"></span></p>
+  </section>
+  <section class="pane" id="p-play" hidden>
+    <p><button class="go" id="daily">Today's sea</button></p>
+    <p class="note">One seed a day, the same for everyone: share a round's replay link and a friend watches the same sea.</p>
+    <h2>Challenges</h2><ul class="plain" id="challenges"></ul>
+    <h2>Discoveries</h2><ul class="plain" id="found"></ul>
+    <h2>Album</h2><ul class="plain" id="album"></ul>
+    <h2>Your own bests</h2><ul class="plain" id="bests"></ul>
+    <p class="note">Kept in this browser's own SQLite; nothing is sent anywhere.</p>
   </section>
   <section class="pane" id="p-watch" hidden>
     <h2>Alive, each generation</h2><div id="chart"></div>
