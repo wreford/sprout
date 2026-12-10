@@ -22,7 +22,16 @@ header nav { margin-left: auto; font-size: 13px; display: flex; gap: 12px; }
 #hud { position: absolute; left: 12px; top: 10px; display: flex; gap: 18px; pointer-events: none; text-shadow: 0 0 8px #000; }
 #hud .n { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 #hud .who { font-size: 12px; color: var(--muted); }
-#hud .a .n { color: var(--a); } #hud .b .n { color: var(--b); }
+#hud .who { max-width: 22ch; }
+.slotname { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 10px 0 4px; display: block; }
+.gene { color: var(--fg); } .gene[aria-pressed="false"] { color: var(--fg); }
+.gene.wild, .wildtag { border-style: dashed; border-color: #b58cff; }
+.wildtag { border: 1px dashed #b58cff; border-radius: 999px; padding: 0 6px; font-size: 12px; }
+.warn { color: #f2c94c; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; background: rgba(255,255,255,0.02); }
+.badge.wildb { border-color: #b58cff; color: #d4bcff; }
+#sidetabs { display: flex; gap: 6px; flex-wrap: wrap; }
+#models select, #models input { width: 100%; margin: 4px 0; }
 #clock { position: absolute; right: 12px; top: 10px; font: 12px var(--mono); color: var(--muted); text-align: right; pointer-events: none; text-shadow: 0 0 6px #000; }
 #toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92%, 560px); }
 #toast div { background: rgba(10, 15, 28, 0.88); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-size: 13px; animation: rise 5s forwards; }
@@ -36,8 +45,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: 
 .genes { display: flex; flex-wrap: wrap; gap: 6px; }
 .gene { font: 13px var(--mono); background: var(--code); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; cursor: pointer; min-height: 32px; }
 .gene[aria-pressed="true"] { border-color: currentColor; box-shadow: 0 0 12px -2px currentColor; }
-.gene.slot::after { content: attr(data-slot); font-size: 10px; color: var(--muted); margin-left: 6px; }
-.side-a .gene[aria-pressed="true"] { color: var(--a); } .side-b .gene[aria-pressed="true"] { color: var(--b); }
+#ga .gene[aria-pressed="true"] { color: inherit; }
 pre.sp { font: 13px/1.5 var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 pre.sp .w { color: #b9a6e0; } pre.sp .s { color: #cdb48f; }
 .clash { border: 1px solid var(--bad); background: linear-gradient(135deg, rgba(255,122,138,0.12), rgba(255,122,138,0.03)); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
@@ -88,7 +96,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
 </header>
 <div id="stage">
   <canvas id="arena" aria-label="The arena: two colonies of glowing creatures"></canvas>
-  <div id="hud"><div class="a"><div class="n" id="na">0</div><div class="who" id="wa">you</div></div><div class="b"><div class="n" id="nb">0</div><div class="who" id="wb">the rival</div></div></div>
+  <div id="hud"></div>
   <div id="clock"></div>
   <div id="toast" aria-live="polite"></div>
   <div id="cover" hidden><div class="card" id="card"></div></div>
@@ -96,15 +104,24 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
 <aside>
   <div class="tabs" role="tablist"><button role="tab" data-p="splice" aria-selected="true">Splice</button><button role="tab" data-p="watch" aria-selected="false">Watch</button><button role="tab" data-p="ask" aria-selected="false">Ask SQLite</button></div>
   <section class="pane" id="p-splice">
-    <div class="side-a"><h2>Your founders</h2><div class="genes" id="ga"></div><pre class="sp" id="sa"></pre><div id="ca"></div></div>
-    <p class="note" id="note">Tap a gene to splice it in. Hover or hold for what it does.</p>
-    <h2>The other colony</h2>
-    <p><select id="mode"><option value="rival">The rival: a plain strategy in genes.sp</option><option value="two">A second player, on this screen</option></select></p>
-    <div class="side-b" id="sideb"><div class="genes" id="gb"></div><pre class="sp" id="sb"></pre><div id="cb"></div></div>
+    <div class="v-row" id="sidetabs"></div>
+    <div id="side">
+      <p><label class="slotname" for="who">Designed by</label> <select id="who"></select></p>
+      <div id="models" hidden></div>
+      <div id="design" hidden><p><button class="small" id="ask">Ask for founders</button></p><div id="proposal"></div></div>
+      <pre class="sp" id="sa"></pre><div id="ca"></div>
+      <div id="ga"></div>
+    </div>
+    <p class="note" id="note">Tap a gene to splice it in; hover or hold for what it does. Steady genes help a little and go with most. <span class="wildtag">Wild</span> genes need the right partner.</p>
+    <h2>Evolution</h2>
+    <p><label for="rate">Mutation at a birth</label> <input type="range" id="rate" min="0" max="40" value="8"> <span id="ratev"></span></p>
+    <p><label for="fams">Mutation draws</label> <select id="fams"><option value="steady">steady genes only</option><option value="both">steady and wild</option><option value="wild">wild genes only</option></select></p>
     <p><button class="go" id="release">Release the founders</button></p>
   </section>
   <section class="pane" id="p-watch" hidden>
     <h2>Alive, each generation</h2><div id="chart"></div>
+    <h2>Fitness: the leading combinations' share of their colony</h2><div id="fitness"></div>
+    <h2>Lineages</h2><div id="tree"></div>
     <h2>Combinations alive</h2><ul class="combos" id="combos"></ul>
     <h2>Compiled to WebAssembly, as they became common</h2><div class="news" id="news"><p class="note">None yet: a combination's brain is compiled once 80 of it are alive.</p></div>
     <h2>This device</h2><dl class="stats" id="stats"></dl>
@@ -119,6 +136,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
 <div id="bar">
   <button class="small" id="play" title="Space">Pause</button>
   <button class="small" id="step" title="Full stop: one turn">Step</button>
+  <button class="small" id="ff" title="Ten generations, drawn now and then">Fast-forward</button>
   <select id="speed" aria-label="Speed"><option value="0.25">Slow motion</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
   <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Generation">
   <span class="label" id="gen">gen 0</span>
