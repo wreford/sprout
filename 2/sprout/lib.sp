@@ -1,4 +1,5 @@
 #note : "Sprout's standard library (ring 1), written in Sprout on the core's few words. Ring 2 (ext.sp) runs inside this file's cell, and pages inside the top ring's, so they see every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell). Each word's #note ends with an example and what it gives, and the suite runs every one."
+#human-first : "Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), until for a take that stops at a test. Kept together so the next round can find them."
 
 #if : "if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out. Example: if (2 < 3) [10, 20] gives 10"
 if : [x | x]
@@ -22,6 +23,8 @@ literal-boolean : literal-boolean .. [
   #or : "the right side is held, worked out only when the left is false. Example: 1 > 2 or (2 < 3) gives true"
   or : [~b | if (boolean) [true, b]]
   match : [~pairs | match-in [boolean, ~pairs]]
+  is-in : [xs | xs has-any [x | x = boolean]]
+  else : [~d | boolean]
 ]
 
 #spread : "spread [a, b, f]: the cells f gives for each number from a to b, joined; split in halves, so a long cell never goes deep. Example: spread [1, 3, [i | [i * 10]]] gives [10, 20, 30]"
@@ -83,6 +86,34 @@ literal-cell : literal-cell .. [
     go : [xs | half : xs #count / 2 floor, if (xs #count < 2) [xs, merge [go (xs take half), go (xs drop half)]]]
     go cell
   ]
+  #place-of : "place-of f: the place (1, 2, …) of the first item f says true to, or none when no item passes; it stops looking once one passes. Example: [[\"a\", \"b\", \"c\"] place-of [x | x = \"b\"], [1, 2] place-of [x | x > 5]] gives [2, [#none : true]]"
+  place-of : [f |
+    go : [a b | mid : (a + b) / 2 floor, if (a > b) [0, if (a = b) [if (f (cell a)) [a, 0], (l : go [a, mid], if (l > 0) [l, go [mid + 1, b]])]]]
+    p : go [1, cell #count]
+    if (p = 0) [none, p]
+  ]
+  #find : "find f: the first item f says true to, or none when no item passes (write else after it for something to use instead). Example: [[3, 8, 12] find [x | x > 5], [3] find [x | x > 5] else 0] gives [8, 0]"
+  find : [f | p : cell place-of f, if (p = none) [none, cell p]]
+  #has-any : "has-any f: true when f says true to at least one item. Example: [[3, 8] has-any [x | x > 5], [3] has-any [x | x > 5]] gives [true, false]"
+  has-any : [f | cell place-of f != none]
+  #until : "until f: the items before the first one f says true to (all of them when none does). Example: [1, 2, 7, 3] until [x | x > 5] gives [1, 2]"
+  until : [f | p : cell place-of f, if (p = none) [cell, cell take (p - 1)]]
+  #total-of : "total-of f: the sum of what f gives for each item (a cost, a duration). Example: [[cost : 1200], [cost : 350]] total-of [r | r cost] gives 1550"
+  total-of : [f | cell fold [0, [a x | a + (f x)]]]
+  #reversed : "the items in the other order (newest first, after a sort-by on the date). Example: [1, 2, 3] reversed gives [3, 2, 1]"
+  reversed : (n : cell #count, spread [1, n, [i | [cell (n - i + 1)]]])
+  #sort-by : "sort-by f: the items in order of the key f gives each (a date, a name, a number), least first; equal keys keep their order. For several keys, f gives them in a cell, the first deciding and the next only among equals: [r | [r rank, r due]]. For most first, add reversed after. f is sent each item once. Example: [[[n : \"b\", d : 2], [n : \"a\", d : 2], [n : \"c\", d : 1]] sort-by [r | r d] each [r | r n], [[2, \"x\"], [1, \"y\"], [1, \"a\"]] sort-by [p | [p 1, p 2]]] gives [[\"c\", \"b\", \"a\"], [[1, \"a\"], [1, \"y\"], [2, \"x\"]]]"
+  sort-by : [f | cell each [x | [f x, x]] sort [a b | a 1 is-before (b 1)] each [p | p 2]]
+  #is-before : "is-before other: true when this comes first in order: numbers by size, texts (and dates kept as 2026-12-05) as a dictionary orders them, cells item by item (the first that differs decides, a shorter one first when they agree). Example: [3 is-before 5, \"b\" is-before \"a\", [1, \"b\"] is-before [1, \"c\"], [1] is-before [1, 0]] gives [true, false, true, true]"
+  is-before : [other |
+    n : cell #count min (other #count)
+    go : [i | if (i > n) [cell #count < (other #count), if (cell i = (other i)) [go (i + 1), cell i is-before (other i)]]]
+    go 1
+  ]
+  #is-in : "x is-in xs: true when one of xs's items equals x (on every kind). Example: [\"Closed\" is-in [\"Open\", \"Closed\"], 4 is-in [1, 2], [1] is-in [[1], [2]]] gives [true, false, true]"
+  is-in : [xs | xs has-any [x | x = cell]]
+  #else : "v else d: d when v is none (a field get didn't find), otherwise v; d is only worked out when it's used. Example: [[a : 1] get \"b\" else 0, [a : 1] get \"a\" else 0] gives [0, 1]"
+  else : [~d | if (cell = none) [d, cell]]
 ]
 
 literal-number : literal-number .. [
@@ -97,6 +128,9 @@ literal-number : literal-number .. [
   max : [n | if (number > n) [number, n]]
   #min : "the smaller of the two. Example: 3 min 5 gives 3"
   min : [n | if (number < n) [number, n]]
+  is-in : [xs | xs has-any [x | x = number]]
+  else : [~d | number]
+  is-before : [other | number < other]
 ]
 
 literal-text : literal-text .. [
@@ -117,4 +151,7 @@ literal-text : literal-text .. [
     n : if (ds #count > 308) [fail "a text of {ds #count} digits is too big to hold as a number (the largest is about 10^308). Check its length first: if (t count > 300) [none, t number]", ds fold [0, [a d | a * 10 + d]] / (after times [i | 10] fold [1, [a x | a * x]])]
     if (ds #count = 0 or (b keep [c | c = "."] #count > 1) or (ds keep [d | d < 0] #count > 0)) [none, if (neg) [0 - n, n]]
   )
+  is-in : [xs | xs has-any [x | x = text]]
+  else : [~d | text]
+  is-before : [other | text < other]
 ]
