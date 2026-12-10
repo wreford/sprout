@@ -44,22 +44,14 @@ const measured = JSON.parse(read("2/measured.json")).rows, phone = measured.some
 
 const body = `<section class="two" id="two" aria-labelledby="two-h">
 <h2 class="sec" id="two-h">1.0 and 2.0</h2>
-<p class="split">1.0 is the live site: the apps below work today. 2.0 is being rebuilt beside it, one feature at a time. Of 1.0's ${old.length} features, ${started.length} are started in 2.0 and ${n(level.length + better.length, "is", "are")} at 1.0's level${better.length ? ` (${better.length} better)` : ""}; ${n(only.length, "thing is", "things are")} only in 2.0.</p>
+<p class="split">1.0 is the live site: the apps above work today. 2.0 is being rebuilt beside it, one feature at a time. Of 1.0's ${old.length} features, ${started.length} are started in 2.0 and ${n(level.length + better.length, "is", "are")} at 1.0's level${better.length ? ` (${better.length} better)` : ""}; ${n(only.length, "thing is", "things are")} only in 2.0.</p>
 <dl class="figs"><div><dt>Started in 2.0</dt><dd>${started.length}<small> of ${old.length}</small></dd></div><div><dt>At 1.0's level</dt><dd>${level.length}</dd></div><div><dt>Better than 1.0</dt><dd>${better.length}</dd></div><div><dt>Only in 2.0</dt><dd>${only.length}</dd></div></dl>
-<p>2.0 works on the same project data as 1.0, so you can use either and nothing has to be copied across. Each app is a short page you can open and change over the running app, and see the result on your own project as you type. PULSE, the project's chat, is where you start: ask a question, give an instruction or open an item from there. The aim is less to keep up to date, written so that people and language models can both read it. How it fits together is on the <a href="/2/architecture.html">architecture page</a>.</p>
+<p>2.0 runs on the same project data as 1.0, so either works and nothing is copied across. Each app is a short Sprout page you can open and change while it runs.</p>
 <h3>Feature by feature</h3>
 <div class="areas">
 ${AREAS.map(area).join("\n")}
 </div>
-<h3>Where 2.0 stands now</h3>
-<p class="beta"><b>Sprout, the language 2.0 is written in: ${ticked} of ${boxes} items on its beta checklist ticked.</b> <a href="${src("docs/SPROUT-BETA.md")}">The checklist</a></p>
-<table class="parts-done"><tbody>${beta.map(p => `<tr><td>${esc(p.name[0].toUpperCase() + p.name.slice(1))}</td><td>${p.done} of ${p.all}</td></tr>`).join("")}</tbody></table>
-<h4>Latest in the log, ${day[1]}</h4>
-<ul class="log">${lines.map(l => `<li>${ab(esc(l))}</li>`).join("")}</ul>
-<div class="shots">${shots.map(m => `<figure><a href="/2/${esc(m[1])}"><img src="/2/${esc(m[1])}" alt="${m[2]}" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>${m[3]}</figcaption></figure>`).join("")}</div>
-<h4>Measured</h4>
-<dl class="nums">${measured.map(m => `<div><dt>${ab(esc(m.what))}</dt><dd><b>${esc(m.value)}</b><small>${esc(m.where[0].toUpperCase() + m.where.slice(1))}, ${esc(m.date)} · <a href="${src(m.source)}">source</a></small></dd></div>`).join("")}</dl>
-<p class="note">Numbers as they were measured, not on your device. Most come from a browser on a cloud computer, not a phone${phone ? "; the one that says so comes from the owner's iPhone" : ""}. <a href="/2/lab/perf.html">Measure on this device</a>.</p>
+<p class="beta">Sprout, the language 2.0 is written in: ${ticked} of ${boxes} items on its <a href="${src("docs/SPROUT-BETA.md")}">beta checklist</a> ticked. Latest in <a href="/2/log.html">the log</a>: ${day[1]}.</p>
 <p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/architecture.html">Architecture</a><a href="/2/log.html">The log</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
 <p class="from">Updated each time the site is published.</p>
 </section>`;
