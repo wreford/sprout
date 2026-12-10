@@ -23,8 +23,8 @@ shown :
   s |
   c : s c
   mine : in-view [s items, s view]
-  picked : s status match ["open", mine keep [r | is-open [c, r]], "all", mine, any, mine keep [r | said-of [r, "status"] = (s status)]]
-  picked sort [a b | (is-open [c, a] and (is-open [c, b] = false)) or (is-open [c, a] = is-open [c, b] and (said-of [a, c due] < said-of [b, c due]))]
+  picked : s status match ["open", mine keep [r | (is-open [c, r])], "all", mine, any, mine keep [r | said-of [r, "status"] = (s status)]]
+  picked sort [a b | (is-open [c, a] and (is-open [c, b] = false)) or (is-open [c, a] = (is-open [c, b]) and (said-of [a, c due] < said-of [b, c due]))]
 
 #prefix : "the word before a record's number (risk in risk-07), from the register's own ids"
 prefix : [s | ids : s items each [r | r id], if (ids count = 0) [s c name, (ids 1 split "-") take ((ids 1 split "-") count - 1) join "-"]]
@@ -83,14 +83,14 @@ one :
     history-view (history-of [s log, labels c])
 
 #summary : "the register in a few figures for the project's home: open, late, and the ones 1.0 marks bad"
-summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | is-open [c, r]] count, "open"], [mine keep [r | c due != "" and (said-of [r, c due] != "") and (r .. [due := said-of [r, c due]] is-late (s today))] count, "late", late : true], [mine keep [r | c bad keep [x | x = said-of [r, "status"]] count > 0] count, "flagged"]]]
+summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | (is-open [c, r])] count, "open"], [mine keep [r | c due != "" and (said-of [r, c due] != "") and (r .. [due := said-of [r, c due]] is-late (s today))] count, "late", late : true], [mine keep [r | c bad keep [x | x = said-of [r, "status"]] count > 0] count, "flagged"]]]
 
 draw :
   s |
   c : s c
   if (s record != "")
     (one [s, (s items keep [r | r id = (s record)]) 1])
-    (seen : shown s, mine : in-view [s items, s view], late : summary s 2 1, column [counts [c title, "{mine keep [r | is-open [c, r]] count} open", late, s today], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], view-as (s as), shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns s, field : "status", what : [c title, c title], on : [on : "set"]]]])
+    (seen : shown s, mine : in-view [s items, s view], late : summary s 2 1, column [counts [c title, "{mine keep [r | (is-open [c, r])] count} open", late, s today], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], view-as (s as), shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns s, field : "status", what : [c title, c title], on : [on : "set"]]]])
 
 tests :
   which "risks" kind = "risks"
@@ -102,6 +102,7 @@ tests :
   (s : add (start .. [c := which "issues", items := [[id : "issue-04", title : "x", status : "Open"]], draft := "Crane mat short"]), [s items last id, s items last title, s items last status]) = ["issue-05", "Crane mat short", "Open"]
   (add (start .. [c := which "issues"])) note = "Write what it is first."
   name-of [name : "Jo"] = "Jo"
+  shown (start .. [c := which "issues", items := [[id : "issue-01", status : "Resolved"], [id : "issue-02", status : "Open"], [id : "issue-03", status : "Open"]], status := "all"]) each [r | r id] = ["issue-02", "issue-03", "issue-01"]
 
 #registers : "1.0's plain registers as 2.0 runs them, generated from workspace/apps.js by tools/registers/build.mjs: change 1.0's table, run the build. Each: name (the app), kind (the records), title, about, fields [key, label, type, options], columns (the list's), statuses (open, done, bad), due (the date that can be late)"
 registers :
