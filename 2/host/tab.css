@@ -76,10 +76,11 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .sides > .side { padding: 10px 8px; border-right: 1px solid var(--line); gap: 2px; }
 .sides > .beside { border-left: 1px solid var(--line); }
 .v-row.sides:not(.beside) > .beside { display: none; }
-@media (min-width: 761px) {   /* the page's own app: the window doesn't scroll, each part does */
-  body:has(#app > .v-row.sides) .page { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 6px; }
-  body:has(#app > .v-row.sides) #app { flex: 1; min-height: 0; } body:has(#app > .v-row.sides) footer { margin-top: 6px; }
-  #app > .v-row.sides { height: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; } #app > .sides > .v-column { position: static; height: auto; } }
+@media (min-width: 761px) {   /* the page's own app: the window doesn't scroll, each part does (the app shell wraps sides with the time bar, so not only #app's child) */
+  body:has(#app .v-row.sides) .page { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 6px; }
+  body:has(#app .v-row.sides) #app { flex: 1; min-height: 0; display: flex; flex-direction: column; } body:has(#app .v-row.sides) footer { margin-top: 6px; }
+  #app > .v-column:has(> .v-row.sides) { flex: 1; min-height: 0; }
+  #app .v-row.sides { flex: 1; min-height: 0; height: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; } #app .sides > .v-column { position: static; height: auto; } }
 .sides > .main > .v-column, .sides > .beside > .v-column { flex: none; min-height: 100%; gap: 10px; }
 .v-button.phone { display: none; min-height: 34px; padding: 2px 10px; font-size: 14px; }
 .side .v-button.phone { margin-left: auto; }
@@ -159,7 +160,8 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
   .v-row.sides.open > .side { display: flex; }
   .sides > .beside { position: fixed; inset: 0; z-index: 20; height: 100dvh; padding: 0 16px; background: var(--bg); border: 0; animation: sheet var(--quick) ease-out; }
   .v-button.phone { display: inline-block; flex: none; }
-  .message .gutter { display: none; } .v-row.message.more { padding-left: 44px; } }
+  .message .gutter { display: none; } .v-row.message.more { padding-left: 44px; }
+  .sides > .main > .v-column, .sides > .beside > .v-column { min-height: calc(100dvh - 24px); } }   /* the box in thumb reach: at the foot of the screen, however short the talk */
 /* blocks (a cell drawn as blocks): shape and a small label say what a block is, never a colour; blue is what's chosen, red a row with a mistake */
 .v-blocks { font-size: 15px; min-width: 0; }
 .bk-rows { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
