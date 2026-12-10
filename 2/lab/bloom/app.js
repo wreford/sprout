@@ -1,58 +1,121 @@
-// Bloom's page: the splicer, the arena, the turn loop's controls, the generations scrubber and the SQL side panel.
-import { genes, store, World, W, H, GEN, ROUND } from './world.js';
+// Bloom's page: the splicer and its designers (you, a second player, the rival's plain strategy, the browser's own
+// model, Claude with your key, or the mutagen), the arena, the turn loop's controls, the generations scrubber, evolution
+// (mutation you tune, lineages, fitness) and the SQL side panel.
+import { genes, store, World, check, adopt, W, H, GEN, ROUND, SLOTS } from './world.js';
 import { renderer } from './draw.js';
+import * as D from './designers.js';
+import { play } from './play.js';
 const $ = s => document.querySelector(s), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e };
 const store1 = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 const K = n => Math.round(n).toLocaleString('en-CA');
+const PAL = ['#4dd1ff', '#ff8c52', '#c79bff', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
 
-const S = await genes(), db = await store(), world = new World(S, db);
-let canvas = $('#arena'), R = await renderer(canvas, W, H, r => { R = r; canvas = $('#arena'); canvas.onclick = () => pause(!paused); toast('WebGPU stopped here; drawing on the canvas instead.') });
-const SLOT = { forages: 'mouth', hunts: 'mouth', 'spits-acid': 'mouth', courts: 'heart', 'splits-when-fed': 'heart', armoured: 'skin', spines: 'skin', glows: 'skin', mimics: 'skin', sprints: 'tail', drifts: 'tail', scavenges: 'gut', poisonous: 'gut' };
-let picks = [['forages', 'swarms', 'courts'], []], mode = 'rival', paused = false, speed = 1, acc = 0, playing = false, lastWin = [], fps = 60, frames = 0, fpsAt = performance.now(), fpsLog = [];
+const S = await genes(), db = await store(), world = new World(S, db), P = await play(S, db);
+let canvas = $('#arena'), R = await renderer(canvas, W, H, r => { R = r; canvas = $('#arena'); canvas.onclick = e => tap(e); toast('WebGPU stopped here; drawing on the canvas instead.') });
+const slotOf = n => { const t = S.C.toJS(S.cell(n)); return SLOTS.concat(['size', 'mind']).find(s => typeof t[s] === 'string') ?? '' };
+const META = Object.fromEntries(S.names.map(n => [n, { slot: slotOf(n), family: S.family(n) }]));
+// the colonies: who designs each one's founders
+const sides = [{ who: 'you', picks: ['forages', 'swarms', 'courts'] }, { who: 'rival', picks: [] }, { who: 'off', picks: ['tiny', 'forages', 'splits-when-fed'] }];
+let mode = {}, sandboxOn = false, armed = null, editing = 0, paused = false, speed = 1, acc = 0, playing = false, lastWin = [], fps = 60, frames = 0, fpsAt = performance.now(), ff = 0, wallAt = performance.now(), turnsAt = 0, tpm = 0;
+const WHO = { you: 'you', player: 'a second player', rival: "the rival's plain strategy", device: "the browser's own model", claude: 'Claude, with your key', mutagen: 'the mutagen (chance)', off: 'nobody: no third colony' };
+const label = k => sides[k].who === 'you' ? 'you' : sides[k].who === 'player' ? `player ${k + 1}` : sides[k].who === 'rival' ? 'the rival' : sides[k].who === 'device' ? "the browser's model" : sides[k].who === 'claude' ? 'Claude' : sides[k].who === 'mutagen' ? 'the mutagen' : '';
+const live = () => sides.filter(s => s.who !== 'off');
 
 // ---- the splicer: genes joined in Sprout as you tap; a clash is Sprout's own error, shown as the rule it is
 function sprout(gs) { return gs.length ? '[] ' + gs.map(g => `<span class="w">..</span> ${g}`).join(' ') : '[]' }
-function side(k) {
-  const box = $(k ? '#gb' : '#ga'); box.textContent = '';
-  for (const g of S.names) { const b = el('button', { className: 'gene' + (SLOT[g] ? ' slot' : ''), textContent: g, title: S.notes[g] }); b.dataset.slot = SLOT[g] ?? '';
-    b.setAttribute('aria-pressed', picks[k].includes(g)); b.onclick = () => { const p = picks[k]; picks[k] = p.includes(g) ? p.filter(x => x !== g) : p.length < 5 ? [...p, g] : p; side(k) };
-    b.onmouseenter = b.onfocus = () => $('#note').textContent = `${g}: ${S.notes[g]}`; box.append(b) }
-  const c = world.combo(picks[k]), at = $(k ? '#cb' : '#ca');
-  $(k ? '#sb' : '#sa').innerHTML = `founder : ${sprout(picks[k])}`;
-  at.innerHTML = '';
-  if (c.clash) { const two = picks[k].filter(g => SLOT[g] === c.slot);
+function splicer() {
+  const k = editing, s = sides[k];
+  $('#sidetabs').replaceChildren(...sides.map((x, j) => el('button', { className: 'small', textContent: `Colony ${j + 1}${x.who === 'off' ? ' (off)' : ''}`, style: `border-color:${PAL[j]};${j === k ? `color:${PAL[j]};box-shadow:0 0 10px -3px ${PAL[j]}` : ''}`, onclick: () => { editing = j; splicer() } })));
+  const who = $('#who'); who.replaceChildren(...Object.entries(WHO).filter(([w]) => w !== 'off' || k === 2).filter(([w]) => w !== 'you' || k === 0).map(([w, t]) => el('option', { value: w, textContent: t, selected: w === s.who })));
+  who.onchange = () => { s.who = who.value; splicer() };
+  $('#side').style.color = PAL[k];
+  const box = $('#ga'); box.textContent = '';
+  const groups = [['mouth', 'Mouths'], ['skin', 'Skins'], ['tail', 'Tails'], ['heart', 'Hearts'], ['gut', 'Guts'], ['size', 'Size'], ['', 'Any number'], ['mind', 'Wild minds']];
+  for (const [slot, name] of groups) { const gs = S.names.filter(n => (META[n]?.slot ?? '') === slot); if (!gs.length) continue;
+    box.append(el('div', { className: 'slotname', textContent: name + (slot && slot !== 'size' ? ': one each' : '') }));
+    const row = el('div', { className: 'genes' });
+    for (const g of gs) { const b = el('button', { className: 'gene' + (META[g]?.family === 'wild' ? ' wild' : ''), textContent: g, title: S.notes[g] });
+      b.setAttribute('aria-pressed', s.picks.includes(g)); b.onclick = () => { s.picks = s.picks.includes(g) ? s.picks.filter(x => x !== g) : s.picks.length < 6 ? [...s.picks, g] : s.picks; splicer() };
+      b.onmouseenter = b.onfocus = () => $('#note').textContent = `${g} (${META[g]?.family ?? 'steady'}): ${S.notes[g]}`; row.append(b) }
+    box.append(row) }
+  box.style.color = PAL[k];
+  const c = world.combo(s.picks), at = $('#ca');
+  $('#sa').innerHTML = `founder : ${sprout(s.picks)}`; at.innerHTML = '';
+  if (c.clash) { const two = s.picks.filter(g => META[g]?.slot === c.slot);
     at.append(el('div', { className: 'clash' }, el('b', { textContent: 'Sprout refuses this founder' }), el('code', { textContent: c.clash }),
       el('div', { className: 'note', textContent: `${two.join(' and ')} both take the ${c.slot}: a creature has one. Leave one out.` }))) }
-  else if (!picks[k].length) at.append(el('div', { className: 'note', textContent: 'No genes: it drifts, and eats what bumps into it.' }));
-  else at.append(el('div', { className: 'note', textContent: `Its life: ${c.life.map(([p, d]) => `wait for ${['food in reach', 'carrion in reach', 'prey in reach', 'full', 'a mate'][p]}, then ${d}`).join('; ')}.` }));
-  $('#release').disabled = [0, 1].some(j => (j === 0 || mode === 'two') && world.combo(picks[j]).clash);
+  else if (!s.picks.length) at.append(el('div', { className: 'note', textContent: 'No genes: it drifts, and nibbles what bumps into it.' }));
+  else { at.append(el('div', { className: 'note', textContent: `Its life: ${c.life.map(([p, d]) => `wait for ${['food in reach', 'carrion in reach', 'prey in reach', 'full', 'a mate'][p]}, then ${d}`).join('; ')}.` }));
+    if (c.broken) at.append(el('div', { className: 'note warn', textContent: `A wild gene here lacks its partner (${s.picks.filter(g => META[g]?.family === 'wild').map(g => `${g} needs ${S.C.toJS(S.cell(g))[g]?.needs}`).join('; ')}): it will cost its carrier dearly.` })) }
+  $('#design').hidden = !['device', 'claude', 'mutagen'].includes(s.who);
+  $('#models').hidden = !['device', 'claude'].includes(s.who);
+  if (!$('#models').hidden) D.picker($('#models'), s.who);
+  $('#release').disabled = live().some(x => x.who !== 'rival' && world.combo(x.picks).clash);
 }
-$('#mode').onchange = e => { mode = e.target.value; $('#sideb').hidden = mode !== 'two'; $('#wb').textContent = mode === 'two' ? 'player two' : 'the rival'; side(1) };
-$('#sideb').hidden = true;
 function rivalGenes() {   // genes.sp's rival, then any that clash with one before it dropped, as the splicer would refuse it
-  const want = S.C.toJS(S.call('rival', lastWin.length ? lastWin : picks[0])), out = [];
+  const want = S.C.toJS(S.call('rival', lastWin.length ? lastWin : sides[0].picks)), out = [];
   for (const g of want) if (!world.combo([...out, g]).clash) out.push(g); return out;
 }
 $('#release').onclick = () => release();
-function release(quiet) {
-  const b = mode === 'two' ? picks[1] : rivalGenes(); if (mode !== 'two') picks[1] = b;
-  world.start(picks[0], b, (Date.now() & 0xffff) + 1); playing = !quiet; paused = false; $('#play').textContent = 'Pause';
-  $('#wa').textContent = (mode === 'two' ? 'player one: ' : 'you: ') + (picks[0].join(' + ') || 'no genes'); $('#wb').textContent = (mode === 'two' ? 'player two: ' : 'the rival: ') + (b.join(' + ') || 'no genes');
+function release(quiet, o = {}) {
+  for (const s of sides) if (s.who === 'rival') s.picks = rivalGenes();
+  const on = sides.map((s, k) => [s, k]).filter(([s, k]) => s.who !== 'off' && !(o.sandbox && k > 0));
+  world.mutation = { rate: +$('#rate').value / 100, families: $('#fams').value };
+  world.start(o.sides ?? on.map(([s]) => s.picks), o.seed ?? (Date.now() & 0xffff) + 1); playing = !quiet && !o.sandbox; pause(false); mode = o; sandboxOn = !!o.sandbox;
+  if (o.drops) { world.dropsAt = new Map(); for (const [t, name, x, y] of o.drops) if (P.cells[name]) (world.dropsAt.get(t) ?? world.dropsAt.set(t, []).get(t)).push({ name, x, y, cell: P.cells[name] }) }
+  if (o.sea && P.cells[o.sea]) world.drop(P.cells[o.sea], W / 2, H / 2, o.sea);
+  $('#hud').replaceChildren(...on.map(([s, k]) => el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: `${label(k)}: ${s.picks.join(' + ') || 'no genes'}` }))));
   $('#cover').hidden = true; if (!quiet) tab('watch'); news.length = 0; $('#news').innerHTML = '<p class="note">None yet: a combination\'s brain is compiled once 80 of it are alive.</p>';
+  wallAt = performance.now(); turnsAt = 0;
 }
 
+// ---- designers: a model or the mutagen proposes; Sprout checks; you accept, edit or reject (AI proposes, people apply)
+$('#ask').onclick = async () => {
+  const k = editing, s = sides[k], out = $('#proposal'); out.replaceChildren(el('p', { className: 'note', textContent: `Asking ${WHO[s.who]}…` }));
+  const stats = D.stats(db, world.round);
+  try { const p = await D.propose(s.who, { S, stats, picks: s.picks, check: src => check(S, src), splice: (names, made) => trial(names, made) });
+    show(p, k) }
+  catch (e) { out.replaceChildren(el('p', { className: 'err', textContent: e.message }), ...(s.who !== 'mutagen' ? [el('button', { className: 'small', textContent: 'Use the mutagen instead', onclick: () => { s.who = 'mutagen'; splicer(); $('#ask').click() } })] : [])) }
+};
+function trial(names, made) {   // would these genes splice? Sprout's join, with a new gene's cell in place of its name
+  const { C, up, w } = S; try { C.call(w('join-genes'), C.list(names.map(n => made && n === made.name ? made.cell : S.cell(n))), up); return null } catch (e) { return e.msg ?? e.message }
+}
+function show(p, k) {
+  const out = $('#proposal'), src = el('textarea', { value: p.gene ?? '', spellcheck: false, ariaLabel: 'the new gene, in Sprout' }), why = el('p', { textContent: p.why });
+  out.replaceChildren(el('div', { className: 'card', style: `border-color:${PAL[k]}` },
+    el('b', { style: `color:${PAL[k]}`, textContent: `${p.by} proposes` }), why,
+    ...(p.gene ? [el('div', { className: 'slotname', textContent: 'A new gene, in Sprout (you can edit it)' }), src] : []),
+    el('p', { className: 'note', textContent: `Founders: ${p.splice.join(' + ')}` }),
+    el('p', { className: 'note', textContent: p.checks }),
+    ...(p.tries > 1 ? [el('p', { className: 'note', textContent: `Its first try failed Sprout's check (${p.first}); it was given the error and tried once more.` })] : []),
+    el('p', {}, el('button', { className: 'go', textContent: 'Accept', onclick: () => accept(p, src.value, k) }), ' ', el('button', { className: 'small', textContent: 'Reject', onclick: () => out.replaceChildren(el('p', { className: 'note', textContent: 'Rejected: nothing changed.' })) }))));
+}
+function accept(p, src, k) {
+  let made = null;
+  if (src.trim()) { try { made = check(S, src) } catch (e) { $('#proposal').prepend(el('div', { className: 'clash' }, el('b', { textContent: 'Sprout refuses this gene' }), el('code', { textContent: e.message }))); return }
+    const clash = trial(p.splice.map(n => n === p.name ? made.name : n), made); if (clash) { $('#proposal').prepend(el('div', { className: 'clash' }, el('b', { textContent: 'Sprout refuses these founders' }), el('code', { textContent: clash }))); return }
+    made.family = /family : "wild"/.test(src) ? 'wild' : 'steady'; adopt(S, made, `${p.why} (designed by ${p.by})`); META[made.name] = { slot: slotOf(made.name), family: made.family };
+    db.exec({ sql: 'insert into designed values (?, ?, ?, ?, ?)', bind: [world.round, p.by, made.name, src, p.why] }) }
+  sides[k].picks = p.splice.map(n => made && n === p.name ? made.name : n).filter(n => S.names.includes(n));
+  $('#proposal').replaceChildren(el('p', { className: 'note', textContent: `Accepted: ${sides[k].picks.join(' + ')} are colony ${k + 1}'s founders.` })); splicer();
+}
+db.exec('create table designed (round integer, by text, gene text, source text, why text)');
+
 // ---- tabs, controls
-function tab(p) { for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === p); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel() }
+function tab(p) { for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === p); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel(); if (p === 'sandbox') tray(); if (p === 'play') playPane() }
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => tab(b.dataset.p);
-const pause = v => { paused = v; $('#play').textContent = paused ? 'Play' : 'Pause' };
+function pause(v) { paused = v; $('#play').textContent = paused ? 'Play' : 'Pause' }
 $('#play').onclick = () => pause(!paused);
 $('#step').onclick = () => { pause(true); turn() };
 $('#speed').onchange = e => speed = +e.target.value;
-canvas.onclick = () => pause(!paused);
+$('#ff').onclick = () => { ff = world.turn + 10 * GEN; pause(false); toast('Fast-forward: ten generations, drawn now and then.') };
+$('#rate').oninput = () => { $('#ratev').textContent = $('#rate').value + '%'; if (world.mutation) world.mutation.rate = +$('#rate').value / 100 };
+$('#fams').onchange = () => { if (world.mutation) world.mutation.families = $('#fams').value };
+canvas.onclick = e => tap(e);
 addEventListener('keydown', e => { if (e.target.closest('textarea, input, select')) return; if (e.key === ' ') { e.preventDefault(); pause(!paused) } else if (e.key === '.') { pause(true); turn() } });
 $('#scrub').oninput = e => { pause(true); world.back(+e.target.value); toast(`Back to generation ${e.target.value}: the world as SQLite kept it. Play to watch it again.`) };
 
-// ---- sound: off until asked; a soft note for a birth (higher for your colony), lower for a death
+// ---- sound: off until asked
 let audio = null, notes = 0;
 $('#sound').onclick = () => { audio = audio ? (audio.close(), null) : new AudioContext(); $('#sound').textContent = audio ? 'Sound on' : 'Sound off'; $('#sound').setAttribute('aria-pressed', !!audio) };
 function ping(f, v = 0.03) { if (!audio || notes > 6) return; notes++; const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
@@ -63,21 +126,31 @@ setInterval(() => notes = 0, 250);
 const toasts = $('#toast'); function toast(s) { const d = el('div', { textContent: s }); toasts.append(d); setTimeout(() => d.remove(), 5000); while (toasts.children.length > 3) toasts.firstChild.remove() }
 const news = [];
 function turn() {
-  try { world.step() } catch (e) { pause(true); toast('This turn was undone: ' + e.message); console.error(e); return }
-  const ev = world.ev; if (ev.born) ping(world.turn % 2 ? 660 : 880, 0.02); if (ev.died > 2) ping(196, 0.02);
+  try { world.step() } catch (e) { pause(true); toast('This turn was undone: ' + e.message); console.error(e); return false }
+  const ev = world.ev; if (ev.born && !ff) ping(world.turn % 2 ? 660 : 880, 0.02); if (ev.died > 2 && !ff) ping(196, 0.02);
   for (const n of world.news.splice(0)) { news.unshift(n); const c = n.c, x = c.js / c.wasm;
-    toast(`${c.key} compiled to WebAssembly in ${c.ms.toFixed(1)} ms: ${x.toFixed(0)}x faster`); ping(1320, 0.04) }
-  if (playing && world.ending()) end();
+    if (!ff) { toast(`${c.key} compiled to WebAssembly in ${c.ms.toFixed(1)} ms: ${x >= 1.5 ? x.toFixed(0) + 'x faster' : x >= 1 ? x.toFixed(1) + 'x faster' : 'no faster here (' + x.toFixed(2) + 'x)'}`); ping(1320, 0.04) } }
+  if (world.turn % GEN === 0) P.discover(world, t => { toast(t); burst(); ping(1175, 0.05) });
+  if (playing && world.ending()) { end(); return false } return true;
 }
 function end() {
-  playing = false; pause(true); const win = world.finish(), [a, b] = world.counts(), who = mode === 'two' ? ['Player one', 'Player two'] : ['You', 'The rival'];
-  lastWin = win === 1 ? picks[1] : picks[0];
-  const best = db.selectArrays(`select c.key, max(gen) - min(gen) + 1 from census s join combos c on c.id = s.combo where round = ? group by s.combo order by 2 desc, sum(n) desc limit 3`, [world.round]);
+  playing = false; ff = 0; pause(true); const win = world.finish(), counts = world.counts(), on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off');
+  lastWin = win >= 0 ? sides[on[win]].picks : sides[0].picks;
+  const best = db.selectArrays(`select c.key, max(s.gen) - min(s.gen) + 1 from census s join combos c on c.id = s.combo where s.round = ? group by s.combo order by 2 desc, sum(n) desc limit 3`, [world.round]);
+  const code = P.code(world, on.map(k => sides[k].picks)), link = `${location.origin}${location.pathname}#replay=${code}`;
+  const story = [];
+  if (mode.challenge) { const ch = mode.challenge, j = P.judge(ch, world, 0), was = P.keep.selectValue('select stars from bloom_stars where id = ?', [ch.id]) ?? 0;
+    if (j.stars >= was) P.keep.exec({ sql: 'insert or replace into bloom_stars values (?, ?, ?, ?)', bind: [ch.id, j.stars, isFinite(j.value) ? j.value : null, code] });
+    story.push(`${ch.goal}: ${'★'.repeat(j.stars)}${'☆'.repeat(3 - j.stars)} (${isFinite(j.value) ? +j.value.toFixed(2) : 'not reached'}; stars at ${ch.stars.join(', ')})`); if (j.stars) ping(1568, 0.05) }
+  const longest = db.selectValue('select max(g) from (select max(s.gen) - min(s.gen) + 1 g from census s where s.round = ? and s.colony = 0 group by s.combo)', [world.round]) ?? 0;
+  if (P.best('longest lineage (generations)', longest, code)) story.push(`Your longest lineage yet: ${longest} generations.`);
   $('#card').innerHTML = ''; $('#card').append(
-    el('h2', { textContent: win < 0 ? 'A draw' : `${who[win]} ${win === 0 && mode !== 'two' ? 'win' : 'wins'} the round` }),
-    el('p', { textContent: `${K(a)} against ${K(b)} alive after ${K(world.turn)} turns, ${world.turn / GEN | 0} generations.` }),
+    el('h2', { textContent: win < 0 ? 'A draw' : `Colony ${on[win] + 1} survived best (${label(on[win])})` }),
+    ...story.map(t => el('p', { textContent: t })),
+    el('p', { className: 'note' }, 'Replay this sea: ', el('a', { href: link, textContent: 'a link with the seed, the founders and the drops' })),
+    el('p', { textContent: on.map((k, j) => `colony ${k + 1}: ${K(counts[j])} alive`).join(', ') + ` after ${K(world.turn)} turns.` }),
     el('p', { className: 'note', textContent: 'Lived longest: ' + best.map(([k, g]) => `${k || 'no genes'} (${g} generations)`).join('; ') }),
-    el('p', {}, el('button', { className: 'go', textContent: 'Splice again', onclick: () => { $('#cover').hidden = true; tab('splice'); side(0); side(1) } }), ' ', el('button', { className: 'small', textContent: 'Ask SQLite what worked', onclick: () => { $('#cover').hidden = true; tab('ask') } })));
+    el('p', {}, el('button', { className: 'go', textContent: 'Splice again', onclick: () => { $('#cover').hidden = true; tab('splice'); splicer() } }), ' ', el('button', { className: 'small', textContent: 'Ask SQLite what worked', onclick: () => { $('#cover').hidden = true; tab('ask') } })));
   $('#cover').hidden = false;
 }
 function view() {
@@ -85,29 +158,32 @@ function view() {
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch }
   const s = Math.min(cw / W, ch / H) * 0.98; return { sx: 2 * s / cw, ox: -W * s / cw, sy: -2 * s / ch, oy: H * s / ch };
 }
-let t0 = 0;
+let t0 = 0, drawn = 0;
 function frame(now) {
-  if (!paused) { acc += speed; const t = performance.now(); let k = 0; while (acc >= 1 && (k === 0 || performance.now() - t < 14)) { turn(); acc--; k++ } acc = Math.min(acc, 1) }
-  R.draw(world, view(), now / 16); frames++;
-  if (now - fpsAt > 500) { fps = frames * 1000 / (now - fpsAt); frames = 0; fpsAt = now; fpsLog.push([world.turn, fps]); if (fpsLog.length > 120) fpsLog.shift(); hud() }
+  if (!paused) { acc += ff ? 1e9 : speed; const t = performance.now(), budget = ff ? 60 : 14; let k = 0;
+    while (acc >= 1 && (k === 0 || performance.now() - t < budget)) { if (!turn()) break; acc--; k++; if (ff && world.turn >= ff) { ff = 0; acc = 0; toast('Ten generations later.'); break } } acc = Math.min(acc, 1) }
+  if (!ff || now - drawn > 250) { R.draw(world, view(), now / 16); drawn = now } frames++;
+  if (now - fpsAt > 500) { fps = frames * 1000 / (now - fpsAt); frames = 0; fpsAt = now; hud() }
+  if (now - wallAt > 5000) { tpm = (world.turn - turnsAt) * 60000 / (now - wallAt); wallAt = now; turnsAt = world.turn }
   if (now - t0 > 1500 && !$('#p-watch').hidden) { t0 = now; panel() }
   requestAnimationFrame(frame);
 }
 function hud() {
-  const [a, b] = world.counts(); $('#na').textContent = K(a); $('#nb').textContent = K(b);
-  const gen = world.turn / GEN | 0; $('#clock').innerHTML = `turn ${K(world.turn)} of ${K(ROUND)} · gen ${gen}<br>${fps.toFixed(0)} fps · ${R.kind}`;
+  while ($('#hud').children.length < world.ncol) { const k = $('#hud').children.length; $('#hud').append(el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: 'dropped in' }))) }
+  const c = world.counts(), on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'); on.forEach((k, j) => { const n = $('#n' + k); if (n) n.textContent = K(c[j] ?? 0) });
+  const gen = world.turn / GEN | 0; $('#clock').innerHTML = `turn ${K(world.turn)} of ${K(ROUND)} · gen ${gen}${ff ? ' · fast-forward' : ''}<br>${fps.toFixed(0)} fps · ${R.kind}${R.kind === 'WebGPU' ? ' (software here)' : ''}`;
   const sc = $('#scrub'); sc.max = gen; if (!paused || document.activeElement !== sc) sc.value = gen; $('#gen').textContent = `gen ${gen}`;
 }
 
-// ---- the watch panel: SQLite's census as a chart, the combinations alive, what was compiled, this device
-const PAL = ['#4dd1ff', '#ff8c52', '#b9a6e0', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
-function lines(series, { xLabel = 'generation', yLabel = '' } = {}) {   // one y axis; colour is each series' identity; a legend
+// ---- the watch panel: SQLite's census as charts, the lineages, the combinations alive, what was compiled, this device
+function lines(series, { xLabel = 'generation', yLabel = '', mark } = {}) {   // one y axis; colour is each series' identity; a legend
   const all = series.flatMap(s => s.pts); if (!all.length) return el('p', { className: 'note', textContent: 'Nothing yet.' });
   const w = 340, h = 150, l = 36, b = 20, xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 1), y1 = Math.max(...ys, 1) * 1.05;
-  const X = x => l + (x - x0) / (x1 - x0) * (w - l - 6), Y = y => h - b - y / y1 * (h - b - 6), ns = 'http://www.w3.org/2000/svg';
-  let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" xmlns="${ns}" role="img" aria-label="${yLabel} by ${xLabel}">`;
+  const X = x => l + (x - x0) / (x1 - x0) * (w - l - 6), Y = y => h - b - y / y1 * (h - b - 6);
+  let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${yLabel} by ${xLabel}">`;
   for (const f of [0, 0.5, 1]) { const y = y1 * f; svg += `<line x1="${l}" x2="${w - 6}" y1="${Y(y)}" y2="${Y(y)}" stroke="#1d2740"/><text x="${l - 4}" y="${Y(y) + 3}" text-anchor="end">${y >= 100 ? K(y) : +y.toFixed(1)}</text>` }
   svg += `<text x="${l}" y="${h - 4}">${x0}</text><text x="${w - 6}" y="${h - 4}" text-anchor="end">${x1} ${xLabel}</text>`;
+  if (mark != null && mark >= x0 && mark <= x1) svg += `<line x1="${X(mark)}" x2="${X(mark)}" y1="4" y2="${h - b}" stroke="#8592ad" stroke-dasharray="3 3"/>`;
   for (const s of series) svg += `<polyline fill="none" stroke="${s.colour}" stroke-width="1.8" stroke-linejoin="round" points="${s.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`;
   const d = el('div'); d.innerHTML = svg + '</svg>';
   d.append(el('div', { className: 'legend' }, ...series.map(s => { const sp = el('span'); sp.innerHTML = `<i style="background:${s.colour}"></i>`; sp.append(s.name); return sp })));
@@ -120,17 +196,47 @@ function bars(rows) {
     return `<text x="164" y="${i * rh + 13}" text-anchor="end">${name.length > 30 ? name.slice(0, 29) + '…' : name}</text><rect x="168" y="${i * rh + 3}" width="${Math.max(1, bw)}" height="12" rx="2" fill="#7da4ff"/><text x="${172 + bw}" y="${i * rh + 13}">${+(+r[1]).toFixed(2)}</text>` }).join('') + '</svg>';
   return d;
 }
+function tree(at) {   // the family tree: each combination joined to the one it came from, placed by the generation it first appeared; filled and sized by how many were alive at the generation the bar is on
+  const rows = db.selectArrays('select c.id, c.key, c.parent, min(s.gen), c.wild, c.broken from combos c join census s on s.combo = c.id where s.round = ? group by c.id', [world.round]); if (!rows.length) return el('p', { className: 'note', textContent: 'No lineages yet.' });
+  const alive = new Map(db.selectArrays('select combo, sum(n) from census where round = ? and gen = ? group by combo', [world.round, at]));
+  const peak = new Map(db.selectArrays('select combo, max(n) from census where round = ? group by combo', [world.round]));
+  const by = new Map(rows.map(x => [x[0], x])), keep = rows.filter(r => (peak.get(r[0]) ?? 0) >= 5 || r[2] == null).slice(0, 80), ids = new Set(keep.map(r => r[0]));
+  const root = r => { let p = r; while (p && p[2] != null && by.get(p[2])) p = by.get(p[2]); return p[0] };
+  const colOf = new Map(db.selectArrays('select combo, colony from census where round = ? group by combo', [world.round]));
+  const w = 340, h = Math.max(120, keep.length * 9 + 20), maxg = Math.max(1, ...keep.map(r => r[3]), at), X = g => 10 + g / maxg * (w - 20);
+  keep.sort((a, b) => root(a) - root(b) || a[3] - b[3]); const Y = new Map(keep.map((r, i) => [r[0], 12 + i * (h - 24) / Math.max(1, keep.length - 1)]));
+  let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="lineages">`;
+  for (const r of keep) if (r[2] != null && ids.has(r[2])) svg += `<path d="M${X(by.get(r[2])[3])},${Y.get(r[2])} H${X(r[3])} V${Y.get(r[0])}" fill="none" stroke="#2a3654"/>`;
+  svg += `<line x1="${X(at)}" x2="${X(at)}" y1="0" y2="${h}" stroke="#8592ad" stroke-dasharray="3 3"/>`;
+  for (const r of keep) { const n = alive.get(r[0]) ?? 0, c = PAL[colOf.get(r[0]) ?? 0];
+    svg += `<circle cx="${X(r[3])}" cy="${Y.get(r[0])}" r="${n ? 2 + Math.sqrt(n) / 3 : 1.5}" fill="${n ? c : 'none'}" stroke="${c}" ${r[4] && !r[5] ? 'stroke-width="2"' : ''}><title>${r[1]}: ${n} alive at generation ${at}</title></circle>` }
+  const d = el('div'); d.innerHTML = svg + '</svg>'; d.append(el('div', { className: 'legend', textContent: 'Each dot a gene combination, placed by the generation it first appeared and joined to the one it came from; filled and sized by how many were alive at the generation the bar is on.' })); return d;
+}
 function panel() {
+  const on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'), gen = +$('#scrub').value;
   const rows = db.selectArrays('select gen, colony, sum(n) from census where round = ? group by gen, colony order by gen', [world.round]);
-  const who = mode === 'two' ? ['player one', 'player two'] : ['you', 'the rival'];
-  $('#chart').replaceChildren(lines([0, 1].map(c => ({ name: who[c], colour: PAL[c], pts: rows.filter(r => r[1] === c).map(r => [r[0], r[2]]) })), { yLabel: 'alive' }));
-  const live = world.combos.list.flatMap(c => [0, 1].filter(k => c.n[k] > 0).map(k => [c, k])).sort((a, b) => b[0].n[b[1]] - a[0].n[a[1]]).slice(0, 12);
-  $('#combos').replaceChildren(...live.map(([c, k]) => el('li', {}, Object.assign(el('span', { className: 'dot' }), { style: `background:${PAL[k]}` }), el('span', { className: 'k', textContent: c.key || 'no genes' }),
+  $('#chart').replaceChildren(lines(on.map((k, j) => ({ name: `colony ${k + 1}, ${label(k)}`, colour: PAL[k], pts: rows.filter(r => r[1] === j).map(r => [r[0], r[2]]) })), { yLabel: 'alive', mark: gen }));
+  // fitness: each leading combination's share of its colony, generation by generation
+  const top = db.selectArrays('select combo, c.key from census s join combos c on c.id = s.combo where s.round = ? group by combo order by sum(n) desc limit 5', [world.round]);
+  const tot = new Map(rows.map(r => [r[0] + ':' + r[1], r[2]]));
+  const fit = top.map(([id, key], i) => ({ name: key || 'no genes', colour: PAL[(i + 3) % PAL.length], pts: db.selectArrays('select gen, colony, n from census where round = ? and combo = ? order by gen', [world.round, id]).map(([g, c, n]) => [g, 100 * n / (tot.get(g + ':' + c) || 1)]) }));
+  $('#fitness').replaceChildren(lines(fit, { yLabel: '% of its colony', mark: gen }));
+  $('#tree').replaceChildren(tree(gen));
+  const L = world.combos.list, alive = L.flatMap(c => [0, 1, 2].filter(k => c.n[k] > 0).map(k => [c, k])).sort((a, b) => b[0].n[b[1]] - a[0].n[a[1]]).slice(0, 12);
+  $('#combos').replaceChildren(...alive.map(([c, k]) => el('li', {}, Object.assign(el('span', { className: 'dot' }), { style: `background:${PAL[on[k]] ?? PAL[k]}` }), el('span', { className: 'k', textContent: c.key || 'no genes' }),
+    ...(c.wild && !c.broken ? [el('span', { className: 'badge wildb', textContent: 'wild, working' })] : []),
     ...(c.fast >= 0 && c.wasm ? [el('span', { className: 'badge', title: 'its brain runs as WebAssembly', textContent: `wasm ${(c.js / c.wasm).toFixed(0)}x` })] : []), el('span', { className: 'c', textContent: K(c.n[k]) }))));
   if (news.length) $('#news').replaceChildren(...news.slice(0, 8).map(({ c }) => el('p', { textContent: `${c.key}: compiled in ${c.ms.toFixed(1)} ms; ${c.wasm.toFixed(2)} µs a creature as WebAssembly against ${c.js.toFixed(1)} µs in Sprout as written, ${(c.js / c.wasm).toFixed(0)}x faster.` })));
+  // evolution: how fast each colony turns over (size sets a generation's length), and who found the wild combinations that worked
+  const genTurns = j => { const A = world.A; let s = 0, n = 0; for (let i = 0; i < A.n; i++) if (A.alive[i] && A.col[i] === j) { const c = world.combos.list[A.combo[i]]; s += c.mature + 30 * c.fx.size * c.fx.size; n++ } return n ? s / n : 0 };
+  const wild = db.selectArrays("select case when how = 'founder' then 'designed' else 'random (' || how || ')' end, count(*) from combos c where wild = 1 and broken = 0 and clash is null and (select max(n) from census where combo = c.id) >= 20 group by 1");
+  const tries = db.selectArrays("select case when how = 'founder' then 'designed' else 'random' end, count(*) from combos where wild = 1 group by 1");
   const st = world.stats, A = world.A;
-  const rowsS = [['Renderer', `${R.kind}${R.kind === 'WebGPU' ? `, ${K(R.snow)} specks of marine snow moved by a compute pass` : ''}`], ['Frame rate', `${fps.toFixed(0)} fps`], ['A turn', `${st.turnMs.toFixed(1)} ms, all or nothing in one SQLite transaction`],
-    ['Brains this turn', `${st.brainMs.toFixed(1)} ms: ${K(st.fastN)} creatures as WebAssembly, ${K(st.slowN)} in Sprout as written`], ['Creatures, plankton', `${K(world.counts().reduce((a, b) => a + b))}, ${K(A.fn)}`],
+  const rowsS = [['Renderer', `${R.kind}${R.kind === 'WebGPU' ? ` (software WebGPU on this machine), ${K(R.snow)} specks of marine snow moved by a compute pass` : ''}`], ['Frame rate', `${fps.toFixed(0)} fps`], ['Turns a minute', K(tpm)],
+    ...on.map((k, j) => [`Generations a minute, colony ${k + 1}`, `${(tpm / Math.max(1, genTurns(j))).toFixed(1)} (a generation is about ${K(genTurns(j))} turns)`]),
+    ['Wild combinations that worked (20 alive at once)', wild.length ? wild.map(([h, n]) => `${h}: ${n}`).join('; ') : 'none yet'], ['Wild combinations tried', tries.map(([h, n]) => `${h}: ${n}`).join('; ') || 'none yet'],
+    ['A turn', `${st.turnMs.toFixed(1)} ms, all or nothing in one SQLite transaction`],
+    ['Brains this turn', `${st.brainMs.toFixed(1)} ms: ${K(st.fastN)} creatures as WebAssembly, ${K(st.slowN)} in Sprout as written`], ['Creatures, plankton', `${K(world.counts().reduce((a, b) => a + b, 0))}, ${K(A.fn)}`],
     ['Kept in SQLite', `${K(db.selectValue('select count(*) from events'))} events, ${K(db.selectValue('select count(*) from snaps'))} generations whole`]];
   $('#stats').replaceChildren(...rowsS.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
 }
@@ -138,12 +244,15 @@ function panel() {
 // ---- Ask SQLite: presets, any query, the answer drawn
 const PRESETS = [
   ['Alive by colony', 'select gen, colony, sum(n) as alive\nfrom census where round = (select max(round) from rounds)\ngroup by gen, colony order by gen'],
-  ['Which combination lived longest', "select c.key, max(gen) - min(gen) + 1 as generations\nfrom census s join combos c on c.id = s.combo\ngroup by s.combo order by generations desc, sum(n) desc limit 10"],
-  ['When did acid-spitters take over', "select gen, round(100.0 * sum(case when c.key like '%spits-acid%' then n else 0 end) / sum(n), 1) as acid_share\nfrom census s join combos c on c.id = s.combo\nwhere round = (select max(round) from rounds) group by gen order by gen"],
+  ['Which combination lived longest', "select c.key, max(s.gen) - min(s.gen) + 1 as generations\nfrom census s join combos c on c.id = s.combo\ngroup by s.combo order by generations desc, sum(n) desc limit 10"],
+  ['When did acid-spitters take over', "select s.gen, round(100.0 * sum(case when c.key like '%spits-acid%' then n else 0 end) / sum(n), 1) as acid_share\nfrom census s join combos c on c.id = s.combo\nwhere s.round = (select max(round) from rounds) group by s.gen order by s.gen"],
+  ['Small against large', "select s.gen, case when c.key like '%tiny%' or c.key like '%small%' then 'small' when c.key like '%large%' or c.key like '%giant%' then 'large' else 'middling' end as size, sum(n) as alive\nfrom census s join combos c on c.id = s.combo\nwhere s.round = (select max(round) from rounds) group by s.gen, size order by s.gen"],
   ['How they died', "select cause, count(*) as deaths from events\nwhere kind = 'died' group by cause order by deaths desc"],
+  ['How they were born', "select cause, count(*) as births from events\nwhere kind = 'born' group by cause order by births desc"],
   ['Why the stillborn', "select cause, count(*) as stillborn from events\nwhere kind = 'stillborn' group by cause order by stillborn desc"],
-  ['Each gene, by generation', "select gen, g.value as gene, sum(n) as alive\nfrom census s join combos c on c.id = s.combo, json_each('[\"' || replace(c.key, '+', '\",\"') || '\"]') g\nwhere round = (select max(round) from rounds) and c.key != ''\ngroup by gen, gene order by gen"],
+  ['Wild: chance against design', "select case when how = 'founder' then 'designed' else 'random' end as found_by, sum(broken = 0) as working, count(*) as tried\nfrom combos where wild = 1 group by found_by"],
   ['Compiled', 'select c.key, round(ms, 1) as compile_ms, round(js_us, 1) as sprout_us, round(wasm_us, 2) as wasm_us, round(js_us / wasm_us) as times\nfrom compiled join combos c on c.id = compiled.combo order by turn'],
+  ['Designed genes', 'select round, by, gene, why from designed'],
   ['Rounds', 'select round, player, rival, winner, turns from rounds'],
 ];
 for (const [name, q] of PRESETS) $('#presets').append(el('button', { className: 'small', textContent: name, onclick: () => { $('#sql').value = q; ask() } }));
@@ -154,24 +263,93 @@ function ask() {
   catch (e) { out.append(el('p', { className: 'err', textContent: String(e.message).replace(/^SQLITE_\w+: sqlite3 result code \d+: /, '') })); return }
   const num = j => rows.length && rows.every(r => typeof r[j] === 'number');
   if (cols.length === 3 && num(0) && num(2)) { const keys = [...new Set(rows.map(r => r[1]))].slice(0, 8), colony = cols[1] === 'colony';
-    out.append(lines(keys.map((k, i) => ({ name: colony ? (k ? 'the other colony' : 'yours') : String(k), colour: PAL[colony ? k : i], pts: rows.filter(r => r[1] === k).map(r => [r[0], r[2]]) })), { xLabel: cols[0], yLabel: cols[2] })) }
-  else if (cols.length >= 2 && num(0) && num(1)) out.append(lines([{ name: cols[1], colour: PAL[2], pts: rows.map(r => [r[0], r[1]]) }], { xLabel: cols[0], yLabel: cols[1] }));
+    out.append(lines(keys.map((k, i) => ({ name: colony ? `colony ${k + 1}` : String(k), colour: PAL[colony ? k : i], pts: rows.filter(r => r[1] === k).map(r => [r[0], r[2]]) })), { xLabel: cols[0], yLabel: cols[2] })) }
+  else if (cols.length >= 2 && num(0) && num(1)) out.append(lines([{ name: cols[1], colour: PAL[3], pts: rows.map(r => [r[0], r[1]]) }], { xLabel: cols[0], yLabel: cols[1] }));
   else if (cols.length >= 2 && num(1)) out.append(bars(rows.slice(0, 14)));
   const tb = el('table', { className: 'rows' }); tb.append(el('tr', {}, ...cols.map(c => el('th', { textContent: c }))));
   for (const r of rows.slice(0, 40)) tb.append(el('tr', {}, ...r.map(v => el('td', { textContent: typeof v === 'number' ? +v.toFixed(3) : String(v ?? '') }))));
   out.append(tb);
 }
 
+
+// ---- the sandbox: a tray of drops; arm one, tap the water, watch it change. Locked ones say what unlocks them.
+function toWorld(e) { const b = canvas.getBoundingClientRect(), v = view(), nx = (e.clientX - b.left) / b.width * 2 - 1, ny = 1 - (e.clientY - b.top) / b.height * 2; return [(nx - v.ox) / v.sx, (ny - v.oy) / v.sy] }
+function tap(e) {
+  if (!armed) return pause(!paused);
+  const [x, y] = toWorld(e); if (x < 0 || y < 0 || x > W || y > H) return;
+  const cell = armed.name === 'founders' ? { ...armed.cell, founders: sides[editing].picks.length ? sides[editing].picks : armed.cell.founders } : armed.cell;
+  world.drop(cell, x, y, armed.name); burst(e.clientX, e.clientY, armed.cell.kill ? '#ff7a8a' : armed.cell.heat < 0 ? '#9fd8ff' : '#f2c94c'); ping(armed.cell.kill ? 110 : 523, 0.05);
+  toast(`${armed.name} dropped at generation ${world.turn / GEN | 0}: ${P.notes[armed.name] ?? 'your own drop'}.`); tray();
+}
+function burst(cx, cy, colour = '#c79bff') {   // a ring where something happened (the middle of the sea when it isn't a place)
+  const b = $('#stage').getBoundingClientRect(), d = el('div', { className: 'burst' }); d.style.left = ((cx ?? b.left + b.width / 2) - b.left) + 'px'; d.style.top = ((cy ?? b.top + b.height / 2) - b.top) + 'px'; d.style.borderColor = colour;
+  $('#stage').append(d); setTimeout(() => d.remove(), 900);
+}
+const mine = [];
+function tray() {
+  const box = $('#tray'); box.textContent = '';
+  for (const n of [...P.names, ...mine.map(m => m.name)]) { const cell = P.cells[n] ?? mine.find(m => m.name === n).cell, open = P.cells[n] ? P.unlocked(n) : true;
+    const b = el('button', { className: 'gene' + (armed?.name === n ? ' armed' : ''), textContent: n, disabled: !open, title: open ? P.notes[n] ?? 'your own drop' : `Locked: unlocks when ${cell.unlock}` });
+    b.onclick = () => { armed = armed?.name === n ? null : { name: n, cell }; $('#armed').textContent = armed ? `${n} is ready: tap the water.` : 'Pick a drop, then tap the water.'; tray() };
+    box.append(b) }
+  $('#locks').textContent = P.names.filter(n => !P.unlocked(n)).map(n => `${n}: ${P.cells[n].unlock}`).join('; ');
+}
+$('#sandbox').onclick = () => { release(false, { sandbox: true }); tab('sandbox'); toast('A sandbox sea: no win, no lose. Drop things in.') };
+$('#mydrop').value = 'sunbeam : [radius : 160, plankton : 300, feed : 0.1]';
+$('#adddrop').onclick = () => { try { const d = P.check($('#mydrop').value); mine.push(d); $('#droperr').textContent = `${d.name} is in the tray.`; tray() } catch (e) { $('#droperr').textContent = 'Sprout refuses this drop: ' + e.message } };
+
+// ---- play: the daily sea, challenges, discoveries and the album, personal bests
+function playPane() {
+  const stars = new Map(P.keep.selectArrays('select id, stars from bloom_stars'));
+  $('#challenges').replaceChildren(...P.challenges.map(ch => el('li', {}, el('b', { textContent: ch.goal }), ' ', el('span', { className: 'stars', textContent: '★'.repeat(stars.get(ch.id) ?? 0) + '☆'.repeat(3 - (stars.get(ch.id) ?? 0)) }),
+    el('div', { className: 'note', textContent: `${ch.banned.length ? `Not allowed: ${ch.banned.join(', ')}. ` : ''}${ch.need.length ? `Use one of: ${ch.need.join(', ')}. ` : ''}Against: ${ch.rival.join(' + ')}.` }),
+    el('button', { className: 'small', textContent: 'Try it', onclick: () => challenge(ch) }))));
+  $('#found').replaceChildren(...P.keep.selectArrays('select story, at from bloom_found order by rowid desc').map(([s, at]) => el('li', { textContent: `${at}: ${s}` })));
+  if (!$('#found').children.length) $('#found').append(el('li', { className: 'note', textContent: 'Nothing yet: discoveries are things that happen in your seas, like a wild gene that works.' }));
+  $('#album').replaceChildren(...P.keep.selectArrays('select key, kind, sprout, note from bloom_album').map(([k, kind, sp, note]) => el('li', {}, el('b', { textContent: k }), ` (${kind})`, el('pre', { className: 'sp', textContent: `founder : ${sp}${note ? '\n' + note : ''}` }))));
+  $('#bests').replaceChildren(...P.keep.selectArrays('select what, value, replay, at from bloom_best').map(([w, v, r, at]) => el('li', {}, `${w}: ${+(+v).toFixed(2)} (${at}) `, el('a', { href: `#replay=${r}`, textContent: 'replay', onclick: () => setTimeout(fromHash, 0) }))));
+}
+function challenge(ch) {
+  const banned = g => ch.banned.includes(g) || (ch.banned.includes('wild') && S.family(g) === 'wild'), p = sides[0].picks;
+  if (p.some(banned)) return toast(`Not allowed in this challenge: ${p.filter(banned).join(', ')}.`);
+  if (ch.need.length && !p.some(g => ch.need.includes(g))) return toast(`This challenge needs one of: ${ch.need.join(', ')}.`);
+  release(false, { challenge: ch, sides: [p, ch.rival], sea: ch.sea !== 'none' ? ch.sea : null, seed: P.dailySeed() }); toast(ch.goal);
+}
+$('#daily').onclick = () => { release(false, { seed: P.dailySeed(), sides: [sides[0].picks, ['forages', 'swarms', 'courts']] }); toast(`The daily sea for ${P.today()}: the same draws for everyone today.`) };
+function fromHash() { const m = location.hash.match(/replay=([\w+/]+)/); if (!m) return; const r = P.decode(m[1]); if (!r) return toast("That replay code didn't read.");
+  release(false, { seed: r.seed, sides: r.sides, drops: r.drops }); toast('A replay: the same seed, founders and drops.') }
+addEventListener('hashchange', fromHash);
+
+
+// ---- a model's WebAssembly for a hot gene: checked against the Sprout gene on 5,000 random views, kept only if faster
+$('#wgene').replaceChildren(...[...S.pulls].map(g => el('option', { value: g, textContent: g })));
+$('#wasmask').onclick = async () => {
+  const g = $('#wgene').value, who = $('#wwho').value, out = $('#wasmout'), { C, up, sc } = S;
+  const src = (S.made.get(g)?.src.match(new RegExp(`^${g}-pull : (.*)$`, 'm')) ?? S.src.match(new RegExp(`^${g}-pull : (.*)$`, 'm')))?.[1];
+  const fn = C.get(C.exec(C.load(`t : [es | es each [e | ${g}-pull e]]`, 'check'), S.sc).cell, 't', S.sc);
+  const sprout = v => { const was = { ...C.use }; C.choose({ numbers: 'wasm' }); try { return C.toJS(C.call(fn, C.fromJS(v), up)) } finally { C.choose(was) } };
+  out.textContent = `Asking ${who === 'claude' ? 'Claude' : "the browser's model"} for WebAssembly of ${g}…`;
+  let err = null;
+  for (let tries = 1; tries <= 2; tries++) {
+    try { const r = await D.wasmFor(who, g, src, sprout, err), x = r.compilerMs / r.ms;
+      out.textContent = `${r.by}'s WebAssembly for ${g}: matched ${r.matched.toLocaleString('en-CA')} of ${r.matched.toLocaleString('en-CA')}; ${x.toFixed(1)}x the compiler's own path (${r.ms.toFixed(2)} ms against ${r.compilerMs.toFixed(2)} ms for 5,000, records in and out included there). ${x > 1 ? 'Kept for this session.' : 'Not faster, so the compiler\'s own version stays.'}`;
+      return }
+    catch (e) { err = e.message; if (tries === 2 || !e.by) { out.textContent = `${e.by ? e.by + "'s WebAssembly" : 'It'} failed the check${tries === 2 ? ' twice' : ''}: ${e.message.replace(/\.$/, '')}. The compiler's own version stays.`; return } }
+  }
+};
+
 // ---- start: an idle round behind the splicer, and the first-run lines
-side(0); side(1); release(true); pause(false);
+$('#ratev').textContent = $('#rate').value + '%';
+splicer(); release(true); pause(false);
 if (!store1.get('bloom-seen')) {
   $('#card').append(el('h2', { textContent: 'Bloom' }),
-    el('p', { textContent: 'Two colonies of glowing creatures share one sea. You do not steer them.' }),
-    el('p', { textContent: 'You splice genes into your founders, release them, and watch: they eat, breed, mix their genes, mutate and fight. The colony with more alive at the end wins.' }),
-    el('p', { textContent: 'Genes are Sprout. Two that take the same body slot clash, and Sprout refuses them; a child born with a clash is stillborn.' }),
+    el('p', { textContent: 'Colonies of glowing creatures share one sea. You do not steer them.' }),
+    el('p', { textContent: 'You splice genes into your founders, release them, and watch: they eat, breed, mix their genes, mutate and fight. The colony with the most alive at the end survives best.' }),
+    el('p', { textContent: 'Genes are Sprout. Two that take the same body slot clash, and Sprout refuses them. Steady genes help a little and go with most; wild ones need the right partner.' }),
     el('p', { className: 'note', textContent: 'Space or a tap pauses. Every generation is kept in SQLite: drag the bar to go back.' }),
     el('p', {}, el('button', { className: 'go', textContent: 'Splice', onclick: () => { store1.set('bloom-seen', '1'); $('#cover').hidden = true } })));
   $('#cover').hidden = false;
 }
+fromHash();
 requestAnimationFrame(frame);
-window.bloom = { world, db, S, R };
+window.bloom = { world, db, S, R: () => R, sides };

@@ -20,10 +20,31 @@ Human first, language models second. Each entry: what I wrote, what I wish I cou
 6. **No trigonometry** (known): steering is done with direction components along each axis, the brain run once per
    axis. Fine, and it keeps the brain in the WebAssembly subset.
 
+7. **Scaling every number in a cell.** A gene at a dose (duplicated, or tuned by a mutation) scales its numbers and
+   leaves its texts. With no way to ask a value's kind, I added `scaled` to four kinds (number, text, boolean, cell) in
+   the page, then wrote `dosed : [g k | g pairs each [p | [p 1, p 2 scaled k]] from-pairs]`. It reads well once there,
+   but it took five definitions. Wish: `cell map-values [v | …]` in the library, and `v kind` (gives "number", "text"…).
+8. **Mapping a cell's values keeps its names only through pairs.** `g pairs each [p | [p 1, …]] from-pairs` is the
+   only way; `p 1` and `p 2` hide what they are. Wish: `g each-field [name value | …]`.
+9. **A list of names written twice.** `genes : ["forages", …]` and `pool : [forages : forages, …]` for 77 genes; both
+   generated. Same wish as 1.
+10. **A trial with no effects.** To check a gene a model wrote, the host runs it with an effect handler that throws.
+    Wish: a documented `C.exec(d, up, { pure: true })` (or a Sprout word) meaning "refuse any effect, say which".
+
 ## Core-language traps (from the coordinator, confirmed in spirit)
 - `a < f [x]` compares a with the word f; the right side needs brackets: `a < (f [x])`.
 - In `s .. [c := c]` the right-hand c reads s's own field, not the outer name.
 - Strictly left to right: `e t * (1.4 - (e n)) * 1.6` reads right; `e t * 1.4 - e n` would not do what a reader expects.
 
 ## Library words added
-None in the rings. Bloom's words (`splice`, `life`, `counter`, `rival`, the genes) live in `2/lab/bloom/genes.sp`.
+None in the rings yet (the library is being changed by another agent today). Bloom's words (`splice`, `life`, `counter`, `rival`, the genes) live in `2/lab/bloom/genes.sp`.
+
+## Proposed for the core (not made: the owner's call)
+- **Waiting with a pattern.** Today Bloom's lives are data (`[wait : "food-in-reach", do : "eat"]`) that the host runs,
+  with an index from each pattern to who waits for it, so nothing is polled. As language it would read
+  `life : [me | loop [wait [for : food in-reach] then [me eat], wait [for : mate] then [me breed]]]`: a `wait` that
+  takes a pattern (a cell of fields to match), several at once (the first to come wins), the host keeping the index.
+  It needs the reader to allow `wait` in a run that is a creature's life (today an effect in a held step is an error),
+  and the loop to resume a run at its wait rather than from the top. Bloom shows the index is cheap; the open question
+  is whether a woken run resumes (a coroutine) or reruns from the top with its done effects replayed, as `wait` does now.
+- **A pure mode.** `exec` with every effect refused and named, for checking code a model wrote (genes, drops).
