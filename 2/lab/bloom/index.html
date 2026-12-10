@@ -150,6 +150,10 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
     <h2>Lineages</h2><div id="tree"></div>
     <h2>Combinations alive</h2><ul class="combos" id="combos"></ul>
     <h2>Compiled to WebAssembly, as they became common</h2><div class="news" id="news"><p class="note">None yet: a combination's brain is compiled once 80 of it are alive.</p></div>
+    <h2>A model's WebAssembly for a hot gene</h2>
+    <p class="note">A model writes a gene's pull as WebAssembly by hand. It is kept only if it validates, imports nothing, matches the Sprout gene on 5,000 random inputs and is faster.</p>
+    <p><select id="wgene" aria-label="Gene"></select> <select id="wwho" aria-label="Which model"><option value="claude">Claude, with your key</option><option value="device">the browser's own model</option></select> <button class="small" id="wasmask">Ask</button></p>
+    <p class="note" id="wasmout"></p>
     <h2>This device</h2><dl class="stats" id="stats"></dl>
   </section>
   <section class="pane" id="p-ask" hidden>

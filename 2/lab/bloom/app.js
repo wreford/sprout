@@ -320,6 +320,24 @@ function fromHash() { const m = location.hash.match(/replay=([\w+/]+)/); if (!m)
   release(false, { seed: r.seed, sides: r.sides, drops: r.drops }); toast('A replay: the same seed, founders and drops.') }
 addEventListener('hashchange', fromHash);
 
+
+// ---- a model's WebAssembly for a hot gene: checked against the Sprout gene on 5,000 random views, kept only if faster
+$('#wgene').replaceChildren(...[...S.pulls].map(g => el('option', { value: g, textContent: g })));
+$('#wasmask').onclick = async () => {
+  const g = $('#wgene').value, who = $('#wwho').value, out = $('#wasmout'), { C, up, sc } = S;
+  const src = (S.made.get(g)?.src.match(new RegExp(`^${g}-pull : (.*)$`, 'm')) ?? S.src.match(new RegExp(`^${g}-pull : (.*)$`, 'm')))?.[1];
+  const fn = C.get(C.exec(C.load(`t : [es | es each [e | ${g}-pull e]]`, 'check'), S.sc).cell, 't', S.sc);
+  const sprout = v => { const was = { ...C.use }; C.choose({ numbers: 'wasm' }); try { return C.toJS(C.call(fn, C.fromJS(v), up)) } finally { C.choose(was) } };
+  out.textContent = `Asking ${who === 'claude' ? 'Claude' : "the browser's model"} for WebAssembly of ${g}…`;
+  let err = null;
+  for (let tries = 1; tries <= 2; tries++) {
+    try { const r = await D.wasmFor(who, g, src, sprout, err), x = r.compilerMs / r.ms;
+      out.textContent = `${r.by}'s WebAssembly for ${g}: matched ${r.matched.toLocaleString('en-CA')} of ${r.matched.toLocaleString('en-CA')}; ${x.toFixed(1)}x the compiler's own path (${r.ms.toFixed(2)} ms against ${r.compilerMs.toFixed(2)} ms for 5,000, records in and out included there). ${x > 1 ? 'Kept for this session.' : 'Not faster, so the compiler\'s own version stays.'}`;
+      return }
+    catch (e) { err = e.message; if (tries === 2 || !e.by) { out.textContent = `${e.by ? e.by + "'s WebAssembly" : 'It'} failed the check${tries === 2 ? ' twice' : ''}: ${e.message.replace(/\.$/, '')}. The compiler's own version stays.`; return } }
+  }
+};
+
 // ---- start: an idle round behind the splicer, and the first-run lines
 $('#ratev').textContent = $('#rate').value + '%';
 splicer(); release(true); pause(false);
