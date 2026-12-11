@@ -37,7 +37,7 @@ import { heightAt } from './physics.js';
 export function drawTerrain(canvas, view, W, H) {
   const cw = canvas.width, ch = canvas.height, key = [cw, ch, view.sx, view.ox, view.rot].join(); if (canvas.key === key) return; canvas.key = key;
   if (!canvas.watched) { canvas.watched = true; canvas.addEventListener('contextrestored', () => canvas.key = null) }   // a GPU reset clears a canvas drawn once: draw it again
-  const g = canvas.getContext('2d', { willReadFrequently: true }), s = 4, w = Math.ceil(cw / s), hh = Math.ceil(ch / s), img = g.createImageData(w, hh), h = heightAt(W, H);
+  const g = canvas.getContext('2d', { willReadFrequently: true }), s = 2, w = Math.ceil(cw / s), hh = Math.ceil(ch / s), img = g.createImageData(w, hh), h = heightAt(W, H);
   for (let py = 0; py < hh; py++) for (let px = 0; px < w; px++) {
     const nx = (px * s + s / 2) / cw * 2 - 1, ny = 1 - (py * s + s / 2) / ch * 2, u = (nx - view.ox) / view.sx, v = (ny - view.oy) / view.sy, [x, y] = view.rot ? [W - v, u] : [u, v], o = (py * w + px) * 4;
     if (x < 0 || y < 0 || x > W || y > H) { img.data.set([8, 9, 13, 255], o); continue }

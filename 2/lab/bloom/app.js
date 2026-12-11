@@ -194,7 +194,7 @@ function end() {
   $('#cover').hidden = false;
 }
 function view() {
-  const dpr = Math.min(2, devicePixelRatio || 1), cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);
+  const dpr = bloomDPR(), cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch }
   const rot = ch > cw * 1.15, w = rot ? H : W, h = rot ? W : H;   // a tall screen: the sea turned a quarter, to fill it
   const s = Math.min(cw / w, ch / h) * 0.98; return { rot, sx: 2 * s / cw, ox: -w * s / cw, sy: -2 * s / ch, oy: h * s / ch };
@@ -204,7 +204,14 @@ let t0 = 0, drawn = 0;
 let maxOn = false, noScreen = false, maxAt = 0, maxTurns = 0, gps = 0;
 $('#max').onclick = () => { maxOn = !maxOn; $('#max').setAttribute('aria-pressed', maxOn); $('#max').textContent = maxOn ? 'Max: on' : 'Max'; $('#maxread').hidden = !maxOn; if (maxOn) { pause(false); maxAt = performance.now(); maxTurns = world.turn } else { noScreen = false; $('#stage').classList.remove('dark') } };
 $('#noscreen').onclick = () => { noScreen = !noScreen; $('#noscreen').textContent = noScreen ? 'Show the sea' : 'No screen'; $('#stage').classList.toggle('dark', noScreen) };
+// pixel density: the screen's own up to 2 on a desk, 1.5 on a phone; lowered while frames run long, raised again when they don't
+const base = () => matchMedia('(max-width: 860px)').matches ? 1.5 : 2; let dprCap = base(), slow = 0, quick = 0, lastFrame = 0;
+const bloomDPR = globalThis.bloomDPR = () => Math.min(dprCap, devicePixelRatio || 1);
+function adapt(now) { const dt = now - lastFrame; lastFrame = now; if (dt > 2000 || maxOn) return;   // two seconds of long frames lower it, eight of quick ones raise it
+  if (dt > 34) { slow += dt; quick = 0 } else if (dt < 20) { quick += dt; slow = 0 }
+  if (slow > 2000 && dprCap > 1) { dprCap = Math.max(1, dprCap - 0.5); slow = 0 } else if (quick > 8000 && dprCap < base()) { dprCap = Math.min(base(), dprCap + 0.5); quick = 0 } }
 function frame(now) {
+  adapt(now);
   if (!paused) { acc += ff || maxOn ? 1e9 : speed; const t = performance.now(), budget = maxOn ? 45 : ff ? 60 : 14; let k = 0;
     while (acc >= 1 && (k === 0 || performance.now() - t < budget)) { if (!turn()) break; acc--; k++; if (ff && world.turn >= ff) { ff = 0; acc = 0; toast('Ten generations later.'); break } } acc = Math.min(acc, 1) }
   if (maxOn && now - maxAt > 500) { gps = (world.turn - maxTurns) / GEN * 1000 / (now - maxAt); maxAt = now; maxTurns = world.turn; const sp = new Set(); for (let i = 0; i < world.A.n; i++) if (world.A.alive[i]) sp.add(world.A.sp[i]);

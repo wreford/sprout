@@ -123,7 +123,7 @@ export async function renderer3d(canvas, world, W, H) {
         const sx = (v.x + 1) / 2 * b.width + b.left, sy = (1 - v.y) / 2 * b.height + b.top, d = (sx - cx) ** 2 + (sy - cy) ** 2; if (d < bd) { bd = d; best = i } }
       return best },
     draw(w, view, time) {
-      const cw = canvas.clientWidth, ch = canvas.clientHeight; if (canvas.width !== Math.round(cw * Math.min(2, devicePixelRatio)) || canvas.height !== Math.round(ch * Math.min(2, devicePixelRatio))) { r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(cw, ch, false); cam.aspect = cw / ch; cam.updateProjectionMatrix() }
+      const cw = canvas.clientWidth, ch = canvas.clientHeight, dpr = globalThis.bloomDPR?.() ?? Math.min(2, devicePixelRatio); if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) { r.setPixelRatio(dpr); r.setSize(cw, ch, false); cam.aspect = cw / ch; cam.updateProjectionMatrix() }
       const A = w.A, L = w.combos.list, counts = new Map();
       for (let i = 0; i < A.n; i++) if (A.alive[i]) counts.set(A.combo[i], (counts.get(A.combo[i]) ?? 0) + 1);
       for (const [id, m] of meshes) if (!counts.has(id)) m.count = 0;
