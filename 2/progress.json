@@ -46,7 +46,7 @@
   {"name": "Undo, and the receipt after a change", "one": "/workspace/#/proposals", "two": "apps/app.html?name=punch", "area": "the platform", "status": "started (revision 1)"},
   {"name": "Time", "one": "/workspace/#/time", "two": null, "area": "field and records", "status": "not started"},
   {"name": "Import data", "one": "/workspace/#/import", "two": "apps/app.html?name=rfi", "area": "the platform", "status": "started (revision 1)"},
-  {"name": "SQL (SQLite)", "one": "/workspace/#/sql", "two": null, "area": "the platform", "status": "not started"},
+  {"name": "SQL (SQLite)", "one": "/workspace/#/sql", "two": "sqlite/", "area": "the platform", "status": "started (revision 1)"},
   {"name": "The assistant", "one": "/workspace/#/claude", "two": "apps/app.html?name=pulse", "area": "the platform", "status": "started (revision 2)"},
   {"name": "Sign in (OAuth)", "one": "/workspace/#/oauth", "two": null, "area": "the platform", "status": "not started"},
   {"name": "The lab", "one": "/workspace/#/lab", "two": "lab/", "area": "the platform", "status": "started (revision 1)"},
