@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQLite · TaskIAP 2.0</title>
+<meta name="description" content="TaskIAP's own SQLite database, read-only: its tables, rows, records and SQL, in this browser.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<link rel="stylesheet" href="sqlite.css">
+</head>
+<body>
+<div class="sb">
+<header class="sb-top"><button id="menu" class="sb-menu" aria-label="Tables">☰</button><a href="../">TaskIAP 2.0</a><span>SQLite</span><span id="ver" class="sb-mut"></span></header>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<p id="banner" class="sb-banner" hidden></p>
+<div class="sb-body">
+<nav id="side" class="sb-side" aria-label="Tables and views"><input id="tfilter" placeholder="Filter tables" aria-label="Filter tables"><div id="tables"></div><h3>Ready-made</h3><div id="ready"></div><h3>Saved</h3><div id="saved"></div><h3>History</h3><div id="hist"></div></nav>
+<main class="sb-main">
+<div class="sb-tabs"><button data-tab="browse" class="on">Browse</button><button data-tab="sql">SQL</button><button data-tab="schema">Schema</button></div>
+<section id="browse" class="sb-pane"><div class="sb-bar"><b id="btitle">Pick a table</b><select id="kind" aria-label="Kind" hidden></select><input id="bfilter" placeholder="Filter rows" aria-label="Filter rows"><span id="bcount" class="sb-mut"></span><span class="sb-grow"></span><button id="prev">‹</button><span id="page" class="sb-mut"></span><button id="next">›</button></div><div id="bgrid" class="sb-grid"></div></section>
+<section id="sql" class="sb-pane" hidden>
+<div class="sb-editor"><pre id="hl" aria-hidden="true"></pre><textarea id="ed" spellcheck="false" aria-label="SQL" autocapitalize="off" autocomplete="off">select kind, count(*) as records from records group by kind order by records desc</textarea><ul id="comp" class="sb-comp" hidden></ul></div>
+<div class="sb-bar"><button id="run" class="sb-primary">Run <kbd>Ctrl-Enter</kbd></button><button id="plan">Query plan</button><button id="save">Save</button><span id="took" class="sb-mut"></span><span class="sb-grow"></span><button id="copy">Copy</button><button id="csv">CSV</button><button id="chartbtn">Chart</button></div>
+<p id="msg" class="sb-msg" hidden></p><div id="chart" class="sb-chart" hidden></div><div id="out" class="sb-grid"></div>
+</section>
+<section id="schema" class="sb-pane" hidden><div id="sch"></div></section>
+</main>
+</div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · <a href="THIRD-PARTY.md">Third-party code</a></footer>
+</div>
+<script type="module" src="sqlite.js"></script>
+</body>
+</html>

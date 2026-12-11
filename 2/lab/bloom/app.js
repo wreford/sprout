@@ -180,7 +180,7 @@ function hud() {
   while ($('#hud').children.length < world.ncol) { const k = $('#hud').children.length; $('#hud').append(el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: `${HUE[k]}: dropped in` }))) }
   const c = world.counts(), on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'); on.forEach((k, j) => { const n = $('#n' + k); if (n) n.textContent = K(c[j] ?? 0) });
   const gen = world.turn / GEN | 0, left = Math.max(0, ROUND - world.turn), secs = tpm > 0 ? left / (tpm / 60) : NaN;
-  const goal = sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: colonies rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
+  const goal = world.climb && !world.climb.won && R3 && R === R3 ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: colonies rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
   const time = sandboxOn || world.forever ? `generation ${gen}` : `${isFinite(secs) ? `about ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : `${K(left)} turns left`} · generation ${gen}`;
   $('#clock').innerHTML = `<span class="g">${goal}<br></span>${time}${ff ? ' · fast-forward' : ''}<br><span title="${R.kind}">${fps.toFixed(0)} fps</span>`; $('#goal').textContent = goal;
   const sc = $('#scrub'); sc.max = gen; if (!paused || document.activeElement !== sc) sc.value = gen; $('#gen').textContent = `gen ${gen}`;
@@ -235,6 +235,16 @@ function panel() {
   const fit = top.map(([id, key], i) => ({ name: key || 'no genes', colour: PAL[(i + 3) % PAL.length], pts: db.selectArrays('select gen, colony, n from census where round = ? and combo = ? order by gen', [world.round, id]).map(([g, c, n]) => [g, 100 * n / (tot.get(g + ':' + c) || 1)]) }));
   $('#fitness').replaceChildren(lines(fit, { yLabel: '% of its colony', mark: gen }));
   $('#tree').replaceChildren(tree(gen));
+  // the gene's-eye view: copies of each gene alive, generation by generation (genes, not creatures)
+  { const keys = new Map(db.selectArrays('select id, key from combos')), per = new Map();
+    for (const [g, combo, n] of db.selectArrays('select gen, combo, sum(n) from census where round = ? group by gen, combo', [world.round]))
+      for (const t of world.combos.split(keys.get(combo) ?? '')) { const b = t.replace(/[+-]$/, ''), m = per.get(b) ?? per.set(b, new Map()).get(b); m.set(g, (m.get(g) ?? 0) + n) }
+    const top = [...per].sort((x, y) => Math.max(...y[1].values()) - Math.max(...x[1].values())).slice(0, 6);
+    $('#geneseye').replaceChildren(lines(top.map(([g, m], i) => ({ name: g, colour: PAL[(i + 2) % PAL.length], pts: [...m].sort((p, q) => p[0] - q[0]) })), { yLabel: 'copies alive', mark: gen })) }
+  const tr = db.selectArrays('select gen, colony, attack, defence, hawks, meme from traits where round = ? order by gen', [world.round]);
+  $('#arms').replaceChildren(lines(on.flatMap((k, j) => [{ name: `${HUE[k]} hunters' attack`, colour: PAL[k], pts: tr.filter(r => r[1] === j && r[2] != null).map(r => [r[0], r[2]]) }, { name: `${HUE[k]} defence`, colour: PAL[(k + 3) % PAL.length], pts: tr.filter(r => r[1] === j).map(r => [r[0], r[3]]) }]).filter(s => s.pts.length), { yLabel: 'strength', mark: gen }));
+  $('#hawks').replaceChildren(lines(on.map((k, j) => ({ name: `${HUE[k]}: share of hawks among hawks and doves`, colour: PAL[k], pts: tr.filter(r => r[1] === j && r[4] != null).map(r => [r[0], r[4] * 100]) })).filter(s => s.pts.length), { yLabel: '% hawks', mark: gen }));
+  $('#memes').replaceChildren(lines(on.map((k, j) => ({ name: `${HUE[k]}: share carrying the bloom habit`, colour: PAL[k], pts: tr.filter(r => r[1] === j).map(r => [r[0], r[5] * 100]) })), { yLabel: '% with the meme', mark: gen }));
   const sp = new Map(); { const A = world.A; for (let i = 0; i < A.n; i++) if (A.alive[i]) sp.set(A.sp[i], (sp.get(A.sp[i]) ?? 0) + 1) }
   $('#species').replaceChildren(...(world.species ?? []).filter(s => sp.has(s.id) || s.parent != null).slice(-14).map(s => el('li', {}, Object.assign(el('span', { className: 'dot' }), { style: `background:${PAL[s.col]}` }),
     el('span', { className: 'k', textContent: `${s.name}${s.parent != null ? `, from ${world.species[s.parent].name}, generation ${s.gen}` : ', a founder'}` }), el('span', { className: 'c', textContent: sp.has(s.id) ? K(sp.get(s.id)) : 'gone' }))));
@@ -331,6 +341,32 @@ function challenge(ch) {
   if (ch.need.length && !p.some(g => ch.need.includes(g))) return toast(`This challenge needs one of: ${ch.need.join(', ')}.`);
   release(false, { challenge: ch, sides: [p, ch.rival], sea: ch.sea !== 'none' ? ch.sea : null, seed: P.dailySeed() }); toast(ch.goal);
 }
+$('#hawkdove').onclick = () => { world.oneColony = true; release(false, { sides: [['forages', 'courts', 'hawk'], ['forages', 'courts', 'dove']] }); tab('watch'); toast('One colony, half hawks and half doves. Watch the share of hawks in Watch.') };
+// cumulative selection: you pick which child breeds, by eye (Dawkins's biomorphs, here with Bloom's genes)
+let bioParent = ['forages', 'courts'], bioGen = 0;
+function biomorph(genes) {   // a creature drawn from what its genes do: body, shell, spines, tail, legs, lure, size
+  const c = world.combo(genes); if (c.clash || !c.fx) return '<svg viewBox="-30 -30 60 60"><text x="0" y="4" text-anchor="middle" style="fill:#ff7a8a;font:7px system-ui">stillborn</text></svg>';
+  const x = c.fx, s = Math.sqrt(x.size) * 9, col = c.hunter ? '#ff8c52' : '#4dd1ff'; let g = '';
+  if (x.speed > 0 || x.current) g += `<path d="M${-s * 1.3},0 L${-s * 2.6},${-s * 0.6} L${-s * 2.4},0 L${-s * 2.6},${s * 0.6}Z" fill="${col}" opacity="0.6"/>`;
+  if (x.walk) for (const t of [-0.8, 0, 0.8]) g += `<line x1="${t * s}" y1="${s * 0.5}" x2="${t * s - 3}" y2="${s * 1.3}" stroke="${col}" stroke-width="1.6"/><line x1="${t * s}" y1="${-s * 0.5}" x2="${t * s - 3}" y2="${-s * 1.3}" stroke="${col}" stroke-width="1.6"/>`;
+  g += `<ellipse rx="${s * 1.4}" ry="${s * 0.75}" fill="${col}" opacity="0.85"/>`;
+  if (x.armour > 0) g += `<ellipse rx="${s * 1.1}" ry="${s * 0.55}" fill="none" stroke="#e8e0c8" stroke-width="${1 + x.armour * 3}"/>`;
+  if (x.prick > 0) for (let t = -1; t <= 1; t += 0.5) g += `<line x1="${t * s}" y1="${-s * 0.7}" x2="${t * s}" y2="${-s * 1.3}" stroke="#fff" stroke-width="1.2"/>`;
+  if (x.lure > 0) g += `<line x1="${s}" y1="${-s * 0.6}" x2="${s * 1.2}" y2="${-s * 1.6}" stroke="${col}"/><circle cx="${s * 1.2}" cy="${-s * 1.7}" r="2.5" fill="#f2c94c"/>`;
+  if (c.hunter) g += `<path d="M${s * 1.3},-3 L${s * 1.9},0 L${s * 1.3},3Z" fill="#fff"/>`;
+  for (const t of c.genes) { const b = t.replace(/[+-]$/, ''); let h = 7; for (const ch of b) h = (h * 31 + ch.charCodeAt(0)) % 9973;   // every gene its own mark, so each step shows
+    const ang = (h % 360) * Math.PI / 180, len = s * (0.8 + (h % 7) / 6) * (t.endsWith('+') ? 1.4 : t.endsWith('-') ? 0.6 : 1), x0 = Math.cos(ang) * s * 1.2, y0 = Math.sin(ang) * s * 0.65;
+    g += `<path d="M${x0.toFixed(1)},${y0.toFixed(1)} q${(Math.cos(ang + 0.6) * len * 0.6).toFixed(1)},${(Math.sin(ang + 0.6) * len * 0.6).toFixed(1)} ${(Math.cos(ang) * len).toFixed(1)},${(Math.sin(ang) * len).toFixed(1)}" fill="none" stroke="${PAL[h % PAL.length]}" stroke-width="1.4"/><circle cx="${(x0 + Math.cos(ang) * len).toFixed(1)}" cy="${(y0 + Math.sin(ang) * len).toFixed(1)}" r="1.6" fill="${PAL[h % PAL.length]}"/>` }
+  return `<svg viewBox="-30 -30 60 60" role="img" aria-label="${c.key}">${g}</svg>`;
+}
+function bio() {
+  const kids = Array.from({ length: 9 }, (_, k) => k === 4 ? bioParent : world.mutate(bioParent));
+  $('#bio').replaceChildren(...kids.map((g, k) => { const b = el('button', { className: 'biokid' + (k === 4 ? ' parent' : ''), title: g.join(' + ') }); b.innerHTML = biomorph(g) + `<span>${k === 4 ? 'the parent' : g.join(' + ')}</span>`;
+    b.onclick = () => { if (k === 4 || world.combo(g).clash) return; bioParent = g; bioGen++; bio() }; return b }));
+  $('#biogen').textContent = `Generation ${bioGen} of your choosing: ${bioParent.join(' + ')}`;
+}
+$('#bioopen').onclick = () => { $('#biobox').hidden = !$('#biobox').hidden; if (!$('#biobox').hidden) bio() };
+$('#biorelease').onclick = () => { sides[0].picks = bioParent.slice(); splicer(); release(false); toast('Your bred creature is colony 1\'s founder now.') };
 $('#daily').onclick = () => { release(false, { seed: P.dailySeed(), sides: [sides[0].picks, ['forages', 'swarms', 'courts']] }); toast(`The daily sea for ${P.today()}: the same draws for everyone today.`) };
 function fromHash() { const m = location.hash.match(/replay=([\w+/]+)/); if (!m) return; const r = P.decode(m[1]); if (!r) return toast("That replay code didn't read.");
   release(false, { seed: r.seed, sides: r.sides, drops: r.drops }); toast('A replay: the same seed, founders and drops.') }
@@ -406,6 +442,22 @@ $('#dim').onclick = async () => {
   else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#sponsor').hidden = true; $('#dim').textContent = '3D' }
 };
 
+// ---- the climb, a game of the 3D sea: no walkers at the start; the first lineage to grow legs, walk out of the sea and stand on the high ground wins
+$('#climb').onclick = async () => {
+  if (!R3 || R !== R3) await $('#dim').onclick();
+  if (!R3) return;
+  for (const s of sides) s.picks = s.picks.filter(g => g !== 'walks');
+  world.climb = { won: null, shown: false }; release(false, { climb: true }); world.climb = { won: null, shown: false };
+  toast('The climb: no one has legs yet. The first lineage to evolve them, walk out of the sea and reach the high ground wins.');
+};
+function climbed() {
+  const w = world.climb?.won; if (!w || world.climb.shown) return; world.climb.shown = true; pause(true); burst(undefined, undefined, '#f2c94c'); ping(1568, 0.05);
+  $('#card').replaceChildren(el('h2', { textContent: `${w.name[0].toUpperCase() + w.name.slice(1)} reached the high ground` }),
+    el('p', { textContent: `Colony ${w.col + 1} (${HUE[w.col]}), at generation ${w.gen}. Legs came from mutation; the climb from selection: moss grows thicker up the hill, and only walkers reach it.` }),
+    el('p', {}, el('button', { className: 'go', textContent: 'Keep watching', onclick: () => { $('#cover').hidden = true; pause(false) } })));
+  $('#cover').hidden = false;
+}
+setInterval(climbed, 1000);
 // ---- a phone: the panels are a bottom sheet over the sea, opened by its tabs or Panels, half or full height
 function sheet(open, full) { const s = $('#sheet'); if (!phone()) return; s.classList.toggle('open', open); if (full !== undefined) s.classList.toggle('full', full); $('#sheetsize').textContent = s.classList.contains('full') ? 'Shorter' : 'Taller'; $('#sheetbtn').textContent = open ? 'Sea' : 'Panels' }
 $('#sheetbtn').onclick = () => sheet(!$('#sheet').classList.contains('open'));

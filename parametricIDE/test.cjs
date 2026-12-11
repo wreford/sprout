@@ -3340,6 +3340,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(rr.checks.length === 6 && rr.checks.every(Boolean) && rr.times.length === 27 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.responses.length === 3 && rr.side.length === 5 && rr.side.every(x => x === "passed") && rr.wasm.filter(x => /^has:.*yes$/.test(x)).length === 7 && rr.wasm.filter(x => /^check:/.test(x)).length === 6 && rr.wasm.filter(x => /^check:/.test(x)).every(x => /passed$/.test(x)),   // the probe's 2, and the 4 pieces of number work written as WebAssembly
       `2.0 real work: the same answer in all three for ${rr.checks.length} pieces of work, and under ${rr.side.length ? "every" : "no"} set of strategies side by side, WebAssembly GC, tail calls, exceptions and string built-ins here (${rr.wasm.length} rows), ${rr.times.length} timing rows with numbers, responses ${rr.responses.join(", ")} ms`);
     await rp.close(); }
+  // the SQLite browser (2/sqlite/): the shared store read-only; tables listed, a query, a write refused, a record opening in its app
+  { const sc = await browser.newContext(), sp = await sc.newPage(); sp.on("pageerror", e => pageErrors.push("2.0 SQLite: " + e.message));
+    await sp.goto(BASE + "../2/apps/app.html?name=rfi"); await sp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+    await sp.goto(BASE + "../2/sqlite/"); await sp.waitForSelector("body[data-ready]", { state: "attached", timeout: 30000 });
+    const tl = await sp.$$eval("#tables .sb-item span", x => x.map(e => e.textContent));
+    await sp.click("[data-tab=sql]"); await sp.click('#ready [data-r="1"]'); await sp.waitForSelector("#out table", { timeout: 15000 });
+    const rowsN = await sp.$$eval("#out tbody tr", x => x.length);
+    await sp.fill("#ed", "delete from records where kind = 'rfis'"); await sp.click("#run"); const refusedMsg = await sp.innerText("#msg");
+    const still = await sp.evaluate(async () => (await (await import("/engine/store.js")).sql("select count(*) n from records where kind = 'rfis'")).rows[0][0]);
+    await sp.click("[data-tab=browse]"); await sp.selectOption("#kind", "rfis"); await sp.waitForSelector("#bgrid a[data-rec]"); await sp.click("#bgrid a[data-rec]");
+    await sp.waitForFunction(() => /name=rfi&show=rfi-/.test(location.href) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    const opened = await sp.evaluate(() => /rfi-001/.test(document.querySelector("#app").innerText));
+    ok(["records", "changes", "search"].every(t => tl.includes(t)) && rowsN > 5 && /only reads.+through the loop.+open rfi/s.test(refusedMsg) && still > 0 && opened,
+      `the SQLite browser lists ${tl.length} tables and views, records by kind gives ${rowsN} rows, a delete is refused (${refusedMsg.slice(0, 40)}…) and ${still} RFIs are still there, and rfi-001 opens in the RFI app`);
+    await sc.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");
