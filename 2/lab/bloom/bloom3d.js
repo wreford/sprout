@@ -1,0 +1,98 @@
+// Bloom in 3D, sponsored by Xtrůd: the same world, genes and Sprout, drawn in three dimensions. Bodies are built with
+// Xtrůd's geometry kernel (Manifold, parametricIDE/vendor, Apache 2.0) the way Xtrůd's features build them: a revolved
+// body, a shell filleted (smoothed and refined), spines swept along the back, a tail lofted as a hull between sections,
+// legs and a lure extruded; size scales it all. Never Xtrůd's language: 2/ runs only Sprout 2.0. One mesh per gene
+// combination, cached, drawn as GPU instances with three.js (parametricIDE/vendor, MIT), as the Site app does.
+// The sea floor rises to a shore and land: a slab extruded and warped by a height field.
+const S3 = 0.1;   // world units to scene units
+let MF = null, T = null;
+async function kernel() {
+  if (!MF) { const Module = (await import('../../../parametricIDE/vendor/manifold.js')).default; MF = await Module(); MF.setup() }
+  T ??= await import('../../../parametricIDE/vendor/three.min.js'); return MF;
+}
+export const shoreOf = (W, H) => y => W * (0.74 + 0.05 * Math.sin(y * 0.006) + 0.03 * Math.sin(y * 0.017 + 1));
+const heightAt = (W, H) => { const shore = shoreOf(W, H); return (x, y) => { const d = (x - shore(y)) / 120; return d < 0 ? -6 + 5 * Math.exp(d) + 0.6 * Math.sin(x * 0.02) * Math.cos(y * 0.025) : 1 + Math.min(6, d * 2.2) + 0.8 * Math.sin(x * 0.03 + y * 0.02) } };
+
+// ---- a creature's body: each gene adds its part
+function bodyOf(c) {
+  const { Manifold, CrossSection } = MF, x = c.fx, keep = [], k = m => (keep.push(m), m), size = Math.sqrt(x.size);
+  let b = k(k(new CrossSection([[[0, -1], [0.55, -0.85], [0.75, -0.2], [0.65, 0.5], [0.35, 0.9], [0, 1]]])).revolve(20));   // revolved: nose to tail along y
+  b = k(k(b.rotate([0, 0, -90])).scale([1.5, 0.8, 0.7]));   // now along x
+  if (x.armour > 0) { const shell = k(k(k(k(Manifold.sphere(1, 18)).scale([1.25, 0.9, 0.85])).translate([0, 0, 0.12])).intersect(k(k(Manifold.cube([4, 4, 2], true)).translate([0, 0, 0.9]))));
+    b = k(k(k(b.add(shell)).smoothOut(60, 0.4)).refine(2)) }   // a shell, filleted where it meets the body
+  if (x.prick > 0) for (let i = 0; i < 5; i++) { const t = -0.8 + i * 0.4, z = 0.55 * Math.cos(t * 1.1);   // spines swept along the back
+    b = k(b.add(k(k(k(CrossSection.circle(0.09, 6)).extrude(0.55, 1, 0, [0.05, 0.05])).translate([t, 0, z])))) }
+  if (x.speed > 0 || x.current) { const fin = [[-1.3, 0, 0, 0.32], [-1.9, 0, 0, 0.18], [-2.4, 0, 0.1, 0.05]].map(([px, py, pz, r]) => k(k(Manifold.sphere(r, 8)).translate([px, py, pz])));
+    for (let i = 0; i + 1 < fin.length; i++) b = k(b.add(k(Manifold.hull([fin[i], fin[i + 1]])))) }   // a tail lofted as a hull between sections
+  else b = k(b.add(k(Manifold.hull([k(k(Manifold.sphere(0.25, 8)).translate([-1.3, 0, 0])), k(k(Manifold.cube([0.05, 0.9, 0.3], true)).translate([-1.8, 0, 0]))]))));
+  if (c.hunter) b = k(b.add(k(k(k(k(CrossSection.circle(0.3, 10)).extrude(0.6, 1, 0, [0.1, 0.1])).rotate([0, 90, 0])).translate([1.35, 0, 0]))));   // a beak of a mouth
+  if (x.lure > 0) b = k(b.add(k(k(k(CrossSection.circle(0.04, 6)).extrude(0.9)).translate([0.9, 0, 0.3]))).add(k(k(Manifold.sphere(0.18, 10)).translate([0.9, 0, 1.25]))));
+  if (x.walk) for (const [lx, ly] of [[0.7, 1], [0.7, -1], [-0.1, 1], [-0.1, -1], [-0.8, 1], [-0.8, -1]]) b = k(b.add(k(k(k(CrossSection.circle(0.08, 6)).extrude(0.9)).rotate([ly * 25, 0, 0])).translate([lx, ly * 0.35, -1.25])));   // legs
+  b = k(b.scale([size, size, size]));
+  const m = b.getMesh(), n = m.vertProperties.length / m.numProp, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = m.vertProperties[i * m.numProp]; pos[i * 3 + 1] = m.vertProperties[i * m.numProp + 2]; pos[i * 3 + 2] = -m.vertProperties[i * m.numProp + 1] }   // z up to y up
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(m.triVerts), 1)); g.computeVertexNormals();
+  for (const o of keep) o.delete?.(); return { g, tris: m.triVerts.length / 3 };
+}
+
+export async function renderer3d(canvas, world, W, H) {
+  await kernel(); const r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  r.setClearColor(0x02040c); const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, 1, 0.5, 2000); scene.fog = new T.Fog(0x02040c, 120, 420);
+  scene.add(new T.HemisphereLight(0x9fd8ff, 0x101830, 1.1)); const sun = new T.DirectionalLight(0xffffff, 1.4); sun.position.set(40, 120, 60); scene.add(sun);
+  // the terrain: a slab extruded, refined and warped by the height field (Xtrůd's extrude and warp)
+  const h = heightAt(W, H), t0 = performance.now();
+  let slab = MF.CrossSection.square([W * S3, H * S3]).extrude(1, 0).refineToLength(1.6);
+  slab = slab.warp(v => { if (v[2] > 0.5) v[2] = h(v[0] / S3, v[1] / S3) * 1.2; else v[2] = -14 });
+  const tm = slab.getMesh(), tn = tm.vertProperties.length / tm.numProp, tp = new Float32Array(tn * 3), tc = new Float32Array(tn * 3);
+  for (let i = 0; i < tn; i++) { const x = tm.vertProperties[i * tm.numProp], y = tm.vertProperties[i * tm.numProp + 1], z = tm.vertProperties[i * tm.numProp + 2];
+    tp.set([x, z, y], i * 3); const land = z > 0.4; tc.set(land ? [0.32 + z * 0.03, 0.29 + z * 0.02, 0.22] : [0.07, 0.13 + z * 0.01, 0.2], i * 3) }
+  const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(tp, 3)); tg.setAttribute('color', new T.BufferAttribute(tc, 3)); tg.setIndex(new T.BufferAttribute(new Uint32Array(tm.triVerts), 1)); tg.computeVertexNormals();
+  const terrain = new T.Mesh(tg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: T.DoubleSide })); scene.add(terrain);
+  const terrainMs = performance.now() - t0;
+  const water = new T.Mesh(new T.PlaneGeometry(W * S3 * 1.4, H * S3 * 1.4), new T.MeshStandardMaterial({ color: 0x1d5f8a, transparent: true, opacity: 0.28, roughness: 0.2, depthWrite: false }));
+  water.rotation.x = -Math.PI / 2; water.position.set(W * S3 / 2, 0, H * S3 / 2); scene.add(water);
+  // plankton as points
+  const PMAX = 9000, pp = new Float32Array(PMAX * 3), pc = new Float32Array(PMAX * 3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); pg.setAttribute('color', new T.BufferAttribute(pc, 3));
+  scene.add(new T.Points(pg, new T.PointsMaterial({ size: 0.35, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false })));
+  // camera: orbit, zoom, pinch; follow one creature
+  const o = { yaw: -0.6, pitch: 0.75, dist: 150, at: new T.Vector3(W * S3 / 2, 0, H * S3 / 2), follow: -1 }, pts = new Map();
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', e => { o.down = [e.clientX, e.clientY]; pts.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId) });
+  canvas.addEventListener('pointerup', e => pts.delete(e.pointerId)); canvas.addEventListener('pointercancel', e => pts.delete(e.pointerId));
+  canvas.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return;
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); pts.set(e.pointerId, [e.clientX, e.clientY]); const [c, d] = [...pts.values()]; o.dist = Math.min(400, Math.max(8, o.dist * d0 / Math.max(1, Math.hypot(c[0] - d[0], c[1] - d[1])))); return }
+    o.yaw -= (e.clientX - p[0]) * 0.006; o.pitch = Math.min(1.45, Math.max(0.12, o.pitch + (e.clientY - p[1]) * 0.005)); pts.set(e.pointerId, [e.clientX, e.clientY]) });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); o.dist = Math.min(400, Math.max(8, o.dist * Math.exp(e.deltaY * 0.001))) }, { passive: false });
+  const meshes = new Map(), mat = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), colr = new T.Color();
+  const COL = [0x4dd1ff, 0xff8c52, 0xc79bff]; let built = 0, buildMs = 0;
+  const meshFor = c => { let m = meshes.get(c.id); if (m) return m; const t = performance.now(), { g, tris } = bodyOf(c); buildMs += performance.now() - t; built++;
+    m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, emissive: 0x112233, emissiveIntensity: 0.6 }), 256); m.tris = tris; m.frustumCulled = false; scene.add(m); meshes.set(c.id, m); return m };
+  const yOf = (i, A, c, tt) => { const g = h(A.x[i], A.y[i]) * 1.2; return c.fx.walk && g > 0.4 ? g + 0.6 * Math.sqrt(c.fx.size) + Math.abs(Math.sin(tt * 0.3 + i)) * 0.25 : Math.min(-0.8, Math.max(g + 1, -1 - (i % 9) * 0.5)) };
+  const R = { kind: 'WebGL 3D', snow: 0, meshes, terrainMs, get built() { return built }, get buildMs() { return buildMs }, o,
+    pick(cx, cy) {   // the creature nearest a point on the screen
+      const A = world.A, b = canvas.getBoundingClientRect(); let best = -1, bd = 900;
+      for (let i = 0; i < A.n; i++) if (A.alive[i]) { const c = world.combos.list[A.combo[i]]; v.set(A.x[i] * S3, yOf(i, A, c, 0), A.y[i] * S3).project(cam); if (v.z > 1) continue;
+        const sx = (v.x + 1) / 2 * b.width + b.left, sy = (1 - v.y) / 2 * b.height + b.top, d = (sx - cx) ** 2 + (sy - cy) ** 2; if (d < bd) { bd = d; best = i } }
+      return best },
+    draw(w, view, time) {
+      const cw = canvas.clientWidth, ch = canvas.clientHeight; if (canvas.width !== Math.round(cw * Math.min(2, devicePixelRatio)) || canvas.height !== Math.round(ch * Math.min(2, devicePixelRatio))) { r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(cw, ch, false); cam.aspect = cw / ch; cam.updateProjectionMatrix() }
+      const A = w.A, L = w.combos.list, counts = new Map();
+      for (let i = 0; i < A.n; i++) if (A.alive[i]) counts.set(A.combo[i], (counts.get(A.combo[i]) ?? 0) + 1);
+      for (const [id, m] of meshes) if (!counts.has(id)) m.count = 0;
+      const fill = new Map();
+      for (const [id, n] of counts) { let m = meshFor(L[id]); if (m.instanceMatrix.count < n) { scene.remove(m); m.dispose(); const big = new T.InstancedMesh(m.geometry, m.material, Math.max(n, m.instanceMatrix.count * 2)); big.tris = m.tris; big.frustumCulled = false; scene.add(big); meshes.set(id, big); m = big } fill.set(id, [m, 0]) }
+      for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue; const c = L[A.combo[i]], f = fill.get(A.combo[i]), m = f[0];
+        v.set(A.x[i] * S3, yOf(i, A, c, time), A.y[i] * S3); q.setFromAxisAngle(up, Math.atan2(-A.vy[i], A.vx[i])); mat.compose(v, q, one); m.setMatrixAt(f[1], mat);
+        colr.setHex(COL[c.fx.disguise > 0 ? (A.col[i] + 1) % 3 : A.col[i]]).multiplyScalar(0.55 + 0.45 * Math.min(1, A.e[i])); m.setColorAt(f[1], colr); f[1]++ }
+      for (const [m, n] of fill.values()) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true }
+      const fn = Math.min(PMAX, A.fn); for (let k = 0; k < fn; k++) { const x = A.fx[k], y = A.fy[k]; pp[k * 3] = x * S3; pp[k * 3 + 1] = Math.min(-0.5, h(x, y) * 1.2 + 2 + (k % 7) * 0.5); pp[k * 3 + 2] = y * S3;
+        if (A.ft[k]) pc.set([0.85, 0.3, 0.35], k * 3); else pc.set([0.55, 0.9, 0.85], k * 3) }
+      pg.setDrawRange(0, fn); pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true;
+      if (o.follow >= 0 && A.alive[o.follow]) { const c = L[A.combo[o.follow]]; o.at.lerp(v.set(A.x[o.follow] * S3, yOf(o.follow, A, c, time), A.y[o.follow] * S3), 0.15) } else o.follow = -1;
+      cam.position.set(o.at.x + o.dist * Math.cos(o.pitch) * Math.sin(o.yaw), o.at.y + o.dist * Math.sin(o.pitch), o.at.z + o.dist * Math.cos(o.pitch) * Math.cos(o.yaw)); cam.lookAt(o.at);
+      r.render(scene, cam); return A.n;
+    } };
+  world.shore = shoreOf(W, H); world.lite = true;
+  return R;
+}
+export function stop3d(world) { world.shore = null; world.lite = false }

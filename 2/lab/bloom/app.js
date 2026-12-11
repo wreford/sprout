@@ -11,8 +11,9 @@ const K = n => Math.round(n).toLocaleString('en-CA');
 const HUE = ['cyan', 'coral', 'violet'];
 const PAL = ['#4dd1ff', '#ff8c52', '#c79bff', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
 
+let R2 = null, R3 = null;
 const S = await genes(), db = await store(), world = new World(S, db), P = await play(S, db);
-let canvas = $('#arena'), R = await renderer(canvas, W, H, r => { R = r; canvas = $('#arena'); canvas.onclick = e => tap(e); toast('WebGPU stopped here; drawing on the canvas instead.') });
+let canvas = $('#arena'), R = await renderer(canvas, W, H, r => { if (R3 && R === R3) { R2 = r; $('#arena').hidden = true } else R = r; canvas = $('#arena'); canvas.onclick = e => tap(e); toast('WebGPU stopped here; drawing on the canvas instead.') });
 const slotOf = n => { const t = S.C.toJS(S.cell(n)); return SLOTS.concat(['size', 'mind']).find(s => typeof t[s] === 'string') ?? '' };
 const META = Object.fromEntries(S.names.map(n => [n, { slot: slotOf(n), family: S.family(n) }]));
 // the colonies: who designs each one's founders
@@ -241,7 +242,7 @@ function panel() {
   const wild = db.selectArrays("select case when how = 'founder' then 'designed' else 'random (' || how || ')' end, count(*) from combos c where wild = 1 and broken = 0 and clash is null and (select max(n) from census where combo = c.id) >= 20 group by 1");
   const tries = db.selectArrays("select case when how = 'founder' then 'designed' else 'random' end, count(*) from combos where wild = 1 group by 1");
   const st = world.stats, A = world.A;
-  const rowsS = [['Renderer', `${R.kind}${R.kind === 'WebGPU' ? ` (software WebGPU on this machine), ${K(R.snow)} specks of marine snow moved by a compute pass` : ''}`], ['Frame rate', `${fps.toFixed(0)} fps`], ['Turns a minute', K(tpm)],
+  const rowsS = [...(R.meshes ? [['3D', `${K(world.counts().reduce((a, b) => a + b, 0))} creatures at ${fps.toFixed(0)} fps (software WebGL on this machine); ${R.built} bodies built by Xtrůd's kernel in ${R.buildMs.toFixed(0)} ms, one mesh a gene combination, drawn as instances`]] : []), ['Renderer', `${R.kind}${R.kind === 'WebGPU' ? ` (software WebGPU on this machine), ${K(R.snow)} specks of marine snow moved by a compute pass` : ''}`], ['Frame rate', `${fps.toFixed(0)} fps`], ['Turns a minute', K(tpm)],
     ...on.map((k, j) => [`Generations a minute, colony ${k + 1}`, `${(tpm / Math.max(1, genTurns(j))).toFixed(1)} (a generation is about ${K(genTurns(j))} turns)`]),
     ['Wild combinations that worked (20 alive at once)', wild.length ? wild.map(([h, n]) => `${h}: ${n}`).join('; ') : 'none yet'], ['Wild combinations tried', tries.map(([h, n]) => `${h}: ${n}`).join('; ') || 'none yet'],
     ['A turn', `${st.turnMs.toFixed(1)} ms, all or nothing in one SQLite transaction`],
@@ -368,6 +369,19 @@ function codePane(focus) {
 }
 function showCode(name) { tab('code'); sheet(true, true); codePane(name) }
 
+// ---- 3D, sponsored by Xtrůd: the same world and genes, bodies built with Xtrůd's geometry kernel, on land and in water
+$('#dim').onclick = async () => {
+  const on = !R3 || R !== R3, stage = $('#stage');
+  if (on) { $('#dim').textContent = 'Building in 3D…';
+    try { const { renderer3d } = await import('./bloom3d.js'); const c3 = el('canvas', { id: 'arena3d', ariaLabel: 'The sea in 3D: drag to turn, pinch or scroll to zoom, tap a creature' }); stage.prepend(c3);
+      R3 = await renderer3d(c3, world, W, H); R2 = R; R = R3; $('#arena').hidden = true; $('#sponsor').hidden = false;
+      c3.addEventListener('click', e => { const d = R3.o.down; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return; const i = R3.pick(e.clientX, e.clientY); explain(e, i) });
+      toast(`3D: ${R3.built} bodies built so far by Xtrůd's kernel; the sea floor in ${R3.terrainMs.toFixed(0)} ms. Fewer behaviours a turn, so more creatures.`) }
+    catch (e) { console.error(e); toast("3D couldn't start here: " + e.message); $('#dim').textContent = '3D'; return }
+    $('#dim').textContent = '2D' }
+  else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#sponsor').hidden = true; $('#dim').textContent = '3D' }
+};
+
 // ---- a phone: the panels are a bottom sheet over the sea, opened by its tabs or Panels, half or full height
 function sheet(open, full) { const s = $('#sheet'); if (!phone()) return; s.classList.toggle('open', open); if (full !== undefined) s.classList.toggle('full', full); $('#sheetsize').textContent = s.classList.contains('full') ? 'Shorter' : 'Taller'; $('#sheetbtn').textContent = open ? 'Sea' : 'Panels' }
 $('#sheetbtn').onclick = () => sheet(!$('#sheet').classList.contains('open'));
@@ -406,15 +420,16 @@ function caption() {
 setInterval(caption, 2500);
 
 // ---- tap a creature: its genes in words
-function explain(e) {
-  const box = $('#explain'), [x, y] = toWorld(e), A = world.A; let best = -1, bd = 30;
-  for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } }
+function explain(e, picked) {
+  const box = $('#explain'), A = world.A; let best = picked ?? -1, bd = 30;
+  if (picked === undefined) { const [x, y] = toWorld(e); for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } } }
   if (best < 0) { box.hidden = true; return }
   const c = world.combos.list[A.combo[best]], k = A.col[best], b = $('#stage').getBoundingClientRect();
   box.replaceChildren(el('b', { style: `color:${PAL[k]}`, textContent: `A ${HUE[k]} creature${label(k) ? `, ${label(k)}` : ''}` }),
     el('div', { className: 'note', textContent: `${Math.round(Math.min(1, A.e[best]) * 100)}% fed, ${Math.round(A.age[best])} turns old${c.wild && !c.broken ? ', a working wild combination' : c.broken ? ', a wild gene without its partner' : ''}` }),
     el('ul', {}, ...(c.genes.length ? c.genes : ['no genes']).map(g => { const base = g.replace(/[+-]$/, ''), dose = g.endsWith('+') ? ' (stronger)' : g.endsWith('-') ? ' (weaker)' : '';
       return el('li', {}, el('a', { href: '#', textContent: base + dose, onclick: ev => { ev.preventDefault(); showCode(base) } }), `: ${S.notes[base] ?? 'drifts and nibbles'}`) })));
+  if (R.o) box.append(el('button', { className: 'small', textContent: R.o.follow === best ? 'Stop following' : 'Follow it', onclick: () => { R.o.follow = R.o.follow === best ? -1 : best; if (R.o.follow >= 0) R.o.dist = 22; box.hidden = true } }));
   box.hidden = false; const left = Math.min(b.width - 270, Math.max(8, e.clientX - b.left + 12)), top = Math.min(b.height - box.offsetHeight - 8, Math.max(8, e.clientY - b.top + 12));
   box.style.left = left + 'px'; box.style.top = top + 'px'; clearTimeout(explain.t); explain.t = setTimeout(() => box.hidden = true, 9000);
 }

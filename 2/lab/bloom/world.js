@@ -4,7 +4,7 @@
 // compiled to WebAssembly by 2/sprout/wasm.js when the combination becomes common).
 import { sprout, text, sqlite, seeded } from '../lab.js';
 
-export const W = 1600, H = 1000, MAX = 16000, FOODMAX = 6000, CELL = 64, GEN = 60, ROUND = 3600, FOUNDERS = 160, CAP = 6000;
+export const W = 1600, H = 1000, MAX = 24000, FOODMAX = 6000, CELL = 64, GEN = 60, ROUND = 3600, FOUNDERS = 160, CAP = 6000;
 export const PATTERNS = ['food-in-reach', 'carrion-in-reach', 'prey-in-reach', 'full', 'mate'];
 export const NCOL = 3, SLOTS = ['mouth', 'skin', 'tail', 'heart', 'gut'];
 const COMMON = 80, THINK = 4, SLOWBUDGET = 40, DOSE = { '': 1, '+': 1.35, '-': 0.7 };
@@ -149,7 +149,7 @@ export class World {
     A.x[i] = x; A.y[i] = y; A.vx[i] = 0; A.vy[i] = 0; A.e[i] = e; A.hp[i] = 1; A.age[i] = 0; A.sx[i] = 0; A.sy[i] = 0; A.col[i] = col; A.combo[i] = combo; A.cd[i] = 0; A.alive[i] = 1;
     this.combos.list[combo].n[col]++; return i;
   }
-  plankton(x, y, t = 0) { const A = this.A; if (A.fn >= FOODMAX) return; const k = A.fn++; A.fx[k] = Math.min(W - 1, Math.max(0, x)); A.fy[k] = Math.min(H - 1, Math.max(0, y)); A.ft[k] = t }
+  plankton(x, y, t = 0) { const A = this.A; if (A.fn >= FOODMAX || (this.shore && !t && x > this.shore(y))) return; const k = A.fn++; A.fx[k] = Math.min(W - 1, Math.max(0, x)); A.fy[k] = Math.min(H - 1, Math.max(0, y)); A.ft[k] = t }
   rewait() { this.waits = PATTERNS.map(() => []); const A = this.A, L = this.combos.list;
     for (let i = 0; i < A.n; i++) if (A.alive[i]) for (const [p] of L[A.combo[i]].life) this.waits[p].push(i) }
 
@@ -240,7 +240,7 @@ export class World {
   think() {   // brains: a compiled combination's creatures every THINK turns (a quarter each turn); the rest share a small budget, as Sprout runs them
     const { C, up } = this.S, A = this.A, L = this.combos.list, groups = new Map(), t0 = performance.now(); let slow = 0, fast = 0;
     for (let i = 0; i < A.n; i++) if (A.alive[i]) { const c = L[A.combo[i]]; if (!c.think) continue;
-      if (c.fast >= 0) { if ((i + this.turn) % THINK === 0) { (groups.get(c) ?? groups.set(c, []).get(c)).push(i); fast++ } } }
+      if (c.fast >= 0) { if ((i + this.turn) % (this.lite ? 8 : THINK) === 0) { (groups.get(c) ?? groups.set(c, []).get(c)).push(i); fast++ } } }
     const slowOnes = []; for (let k = 0; k < A.n && slowOnes.length < SLOWBUDGET; k++) { const i = (this.cursor + k) % A.n; if (A.alive[i] && L[A.combo[i]].think && L[A.combo[i]].fast < 0) slowOnes.push(i) }
     this.cursor = (this.cursor + Math.max(1, slowOnes.length * 3)) % Math.max(1, A.n);
     for (const i of slowOnes) { const c = L[A.combo[i]]; (groups.get(c) ?? groups.set(c, []).get(c)).push(i); slow++ }
@@ -271,7 +271,7 @@ export class World {
       for (let yy = cy - 1; yy <= cy + 1; yy++) { if (yy < 0 || yy >= gh) continue; for (let xx = cx - 1; xx <= cx + 1; xx++) { if (xx < 0 || xx >= gw) continue; const c = yy * gw + xx;
         for (let q = FG[c * 2], e = Math.min(FG[c * 2 + 1], q + 10); q < e; q++) { const j = FO[q], dx = FX[j] - x, dy = FY[j] - y, d = dx * dx + dy * dy, ty = FT[j];
           if (ty === 0) { if (d < bf) { bf = d; f = j } } else if ((ty === 1 || ty === 2 + col) && d < bc) { bc = d; cr = j } }
-        for (let q = G[c * 2], e = Math.min(G[c * 2 + 1], q + 14); q < e; q++) { const j = O[q]; if (j === i) continue; const dx = AX[j] - x, dy = AY[j] - y, d = dx * dx + dy * dy;
+        for (let q = G[c * 2], e = Math.min(G[c * 2 + 1], q + (this.lite ? 6 : 14)); q < e; q++) { const j = O[q]; if (j === i) continue; const dx = AX[j] - x, dy = AY[j] - y, d = dx * dx + dy * dy;
           if (AC[j] === col) { if (d < bk) { bk = d; k = j } } else { const fl = flag[AK[j]]; if (hunter && fl & 2) continue; const dd = hunter && fl & 4 ? d * 0.45 : hunter && fl & 8 ? d * 2.5 : d; if (dd < bt) { bt = dd; t = j } } } } }
       N.crowd[i] = G[(cy * gw + cx) * 2 + 1] - G[(cy * gw + cx) * 2];
       N.food[i] = f; N.fd[i] = Math.sqrt(bf); N.carr[i] = cr; N.cdist[i] = Math.sqrt(bc); N.kin[i] = k; N.kd[i] = Math.sqrt(bk); N.foe[i] = t; N.td[i] = Math.sqrt(bt);
@@ -300,6 +300,7 @@ export class World {
       A.vy[i] = A.vy[i] * 0.9 + sy * 0.12 * sp + v * drift + (this.rand() - 0.5) * 0.05;
       const s = Math.hypot(A.vx[i], A.vy[i]), cap = sp * 1.3 + (x.current ? 0.4 : 0); if (s > cap) { A.vx[i] *= cap / s; A.vy[i] *= cap / s }
       A.x[i] += A.vx[i]; A.y[i] += A.vy[i];
+      if (this.shore && !x.walk && A.x[i] > this.shore(A.y[i])) { A.x[i] = this.shore(A.y[i]); A.vx[i] = -Math.abs(A.vx[i]) * 0.5 }   // swimmers stop at the shore
       if (A.x[i] < 2) { A.x[i] = 2; A.vx[i] *= -0.5 } if (A.x[i] > W - 2) { A.x[i] = W - 2; A.vx[i] *= -0.5 }
       if (A.y[i] < 2) { A.y[i] = 2; A.vy[i] *= -0.5 } if (A.y[i] > H - 2) { A.y[i] = H - 2; A.vy[i] *= -0.5 }
       const cold = Math.max(0, -this.heat), cost = Math.max(0.15, 1 + x.cost + Math.max(0, x.speed) * 0.4 + x.bite * 0.06 + x.acid * 0.12 + x.armour * 0.4 + Math.max(0, this.heat) * 0.3 + cold * Math.max(0, 0.9 - x.armour * 1.5 - (size - 1) * 0.5));
@@ -351,7 +352,7 @@ export class World {
   }
   child(i, genes, e, j = -1) {   // a birth: the genes checked by Sprout's splice; a clash is stillborn, with Sprout's reason
     const A = this.A, col = A.col[i], L = this.combos.list, p = L[A.combo[i]], mode = this.mutation ?? { rate: 0.08 };
-    if (this.counts1(col) >= CAP) return -1;
+    if (this.counts1(col) >= (this.lite ? 8000 : CAP)) return -1;
     let how = j >= 0 ? 'crossover' : 'copy';
     if (p.fx.copycat && this.near.foe[i] >= 0) { const them = L[A.combo[this.near.foe[i]]].genes; genes = [...genes, them[Math.floor(this.rand() * them.length)]]; how = 'copycat' }
     if (p.fx['self-tune'] && genes.length) { const at = Math.floor(this.rand() * genes.length), b = genes[at].replace(/[+-]$/, ''); genes = genes.slice(); genes[at] = b + (this.rand() < 0.5 ? '+' : '-'); how = 'self-tune' }
