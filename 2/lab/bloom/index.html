@@ -103,6 +103,8 @@ pre.sp .n { color: #9fb6e6; }
 #hover[hidden] { display: none; }
 #key .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .energy { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 4px 0; } .energy i { display: block; height: 100%; background: var(--a); }
+#maxread { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 3; background: rgba(11, 13, 18, 0.85); color: #eef0f3; border: 1px solid #30343c; border-radius: 12px; padding: 10px 14px; font-size: 13px; max-width: min(92%, 520px); text-align: center; }
+#maxread[hidden] { display: none; } #maxread span { display: block; margin-bottom: 8px; } #stage.dark canvas { visibility: hidden; }
 .badge { font-size: 10px; border: 1px solid #7da4ff; color: #a9c1ff; border-radius: 4px; padding: 0 4px; }
 .stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; } .stats dt { color: var(--muted); } .stats dd { margin: 0; font-variant-numeric: tabular-nums; }
 .news { font-size: 13px; } .news p { margin: 4px 0; }
@@ -161,6 +163,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
   <div id="key" aria-label="Key"></div>
   <div id="hover" hidden></div>
   <div id="explain" hidden></div>
+  <div id="maxread" hidden><span></span> <button class="small" id="noscreen">No screen</button></div>
   <div id="sponsor" hidden><a href="/parametricIDE/"><img src="/parametricIDE/logo.svg" alt="Xtrůd" height="22"> <span>3D sponsored by Xtrůd</span></a> <button class="small" id="film" aria-pressed="false">Film</button> <button class="small" id="climb">The climb</button></div>
   <div id="toast" aria-live="polite"></div>
   <div id="cover" hidden><div class="card" id="card"></div></div>
@@ -271,6 +274,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
   <button class="go" id="main">Release</button>
   <button class="small" id="play" title="Space">Pause</button>
   <select id="speed" aria-label="Speed"><option value="0.25">Slow</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
+  <button class="small" id="max" aria-pressed="false" title="As fast as this machine goes">Max</button>
   <select id="tint" aria-label="Colour by"><option value="genes">Colour: genes</option><option value="species">Colour: species</option><option value="designer">Colour: designer</option></select>
   <button class="small" id="dim" title="The same sea in 3D">3D</button>
   <button class="small" id="more" aria-expanded="false">Controls</button>

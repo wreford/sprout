@@ -233,9 +233,9 @@
   {
    "name": "Procedures (SOPs)",
    "one": "/workspace/#/sops",
-   "two": null,
+   "two": "apps/sops.html",
    "area": "field and records",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Organizations",
@@ -311,9 +311,9 @@
   {
    "name": "Time",
    "one": "/workspace/#/time",
-   "two": null,
+   "two": "apps/time.html",
    "area": "field and records",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Import data",
