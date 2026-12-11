@@ -4,12 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TaskIAP · planning tools for construction projects</title>
-<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
 <meta property="og:image" content="https://taskiap.com/notes/img/_site.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="CORE, a project information environment that keeps the schedule, parametric CAD that shows it against the model (Xtrůd), and a planning session for the crews' phones. Plus a free PMP exam Bootcamp and field notes.">
+<meta name="description" content="CORE, a project information environment that keeps the schedule, parametric CAD that shows it against the model (Xtrůd), and a planning session for the crews' phones. Plus a free PMP exam Bootcamp.">
 <link rel="canonical" href="https://taskiap.com/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: a project's records, its model and its schedule, linked"><meta property="og:description" content="CORE, a project information environment that keeps the schedule, parametric CAD that shows it against the model (Xtrůd), and a planning session for the crews' phones. Plus a free PMP exam Bootcamp and field notes."><meta property="og:url" content="https://taskiap.com/"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: a project's records, its model and its schedule, linked"><meta property="og:description" content="CORE, a project information environment that keeps the schedule, parametric CAD that shows it against the model (Xtrůd), and a planning session for the crews' phones. Plus a free PMP exam Bootcamp."><meta property="og:url" content="https://taskiap.com/"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="theme-color" content="#2b2f36">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
@@ -67,28 +66,19 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .two td.one,.two td.st{white-space:nowrap}.two td a{color:var(--hv);text-decoration:none}.two td a:hover{text-decoration:underline}.two .st{color:var(--ink)}.two .st.not,.two .none{color:var(--mut)}.two .st.level{font-weight:700}
 .two abbr{text-decoration:none;border-bottom:1px dotted var(--mut);cursor:help}
 .parts-done{max-width:420px}.parts-done td:last-child{text-align:right;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-.log{margin:0;padding-left:20px;font-size:15.5px}.log li{margin:5px 0}
-.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px}
-.shots figure{margin:0}.shots img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:10px}
-.shots figcaption{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.35}
-.nums{margin:0}.nums div{padding:8px 0;border-bottom:1px solid var(--line)}.nums dt{font-size:15px}.nums dd{margin:2px 0 0}
-.nums b{display:block;font-size:15.5px}.nums small{color:var(--mut);font-size:13.5px}.nums a,.two .beta a,.two .note a,.two .from a{color:var(--hv)}
-.two .note{font-size:14px;color:var(--mut);margin-top:10px}.two .from{font-size:13px;color:var(--mut)}
+.two .beta a{color:var(--hv)}
 .two .more{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700}.two .more a{color:var(--hv);text-decoration:none;padding:6px 0}.two .more a:hover{text-decoration:underline}
-.latest{margin-top:8px}.latest a{display:block;padding:11px 0;border-bottom:1px solid var(--line);text-decoration:none}
-.latest b{display:block;font:700 21px/1.15 "Barlow Condensed",sans-serif}.latest a:hover b{color:var(--hv)}
-.latest small{color:var(--mut);font-size:13.5px}.latest a.all{border:0;color:var(--hv);font-weight:700}
 @media (max-width:640px){.apps{grid-template-columns:1fr}.hero h1{font-size:36px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:420px){.hero h1{font-size:33px}.hero .acts .btn{flex:1 1 100%}.shots{gap:6px}}
+@media (max-width:420px){.hero h1{font-size:33px}.hero .acts .btn{flex:1 1 100%}}
 </style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Field notes</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/2/">2.0</a></nav></header>
 <main>
 <section class="hero">
 <h1>A project's records, its model and its schedule, linked</h1>
-<p>Free tools I build to make large projects easier to reason about.</p>
-<div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="#two">Where 2.0 stands</a></div>
+<p>Free tools that make large projects easier to reason about.</p>
+<div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="/2/">Open 2.0</a></div>
 <p class="note">A demonstration on fictional projects, not production software.</p>
 </section>
 <h2 class="sec">1.0's apps, live today</h2>
@@ -100,12 +90,11 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <a class="app" href="/workspace/#/lab"><img src="/icons/lab-180.png" alt="" width="44" height="44"><div><b>The lab</b><span>Fifty experiments, from a unit converter to the portfolio drawn as a city.</span></div></a>
 <a class="app" href="/pmp-field-drill/"><img src="/icons/pmp-field-drill-180.png" alt="" width="44" height="44"><div><b>Bootcamp</b><span>Free PMP exam practice on one fictional Ontario nuclear project.</span></div></a>
 </div>
-<!--two: written by tools/home/build.mjs from 2/progress.json, docs/SPROUT-BETA.md, 2/log.html and 2/measured.json; don't edit by hand-->
+<!--two: written by tools/home/build.mjs from 2/progress.json and docs/SPROUT-BETA.md; don't edit by hand-->
 <section class="two" id="two" aria-labelledby="two-h">
 <h2 class="sec" id="two-h">1.0 and 2.0</h2>
-<p class="split">1.0 is the live site: the apps above work today. 2.0 is being rebuilt beside it, one feature at a time. Of 1.0's 63 features, 60 are started in 2.0 and 2 are at 1.0's level; 11 things are only in 2.0.</p>
-<dl class="figs"><div><dt>Started in 2.0</dt><dd>60<small> of 63</small></dd></div><div><dt>At 1.0's level</dt><dd>2</dd></div><div><dt>Better than 1.0</dt><dd>0</dd></div><div><dt>Only in 2.0</dt><dd>11</dd></div></dl>
-<p>2.0 runs on the same project data as 1.0, so either works and nothing is copied across. Each app is a short Sprout page you can open and change while it runs.</p>
+<p class="split">1.0 is the live site: the apps above work today. 2.0 is being rebuilt beside it, one feature at a time, on the same project data.</p>
+<dl class="figs"><div><dt>Started in 2.0</dt><dd>61<small> of 63</small></dd></div><div><dt>At 1.0's level</dt><dd>2</dd></div><div><dt>Better than 1.0</dt><dd>0</dd></div><div><dt>Only in 2.0</dt><dd>11</dd></div></dl>
 <h3>Feature by feature</h3>
 <div class="areas">
 <details><summary><b>Field and records</b><span>27 of 27 started, 5 only in 2.0</span></summary>
@@ -156,14 +145,14 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <tr><td>TaskIAP Interactive Planning</td><td class="one"><a href="/parametricIDE/plan.html">live</a></td><td class="st on"><a href="/2/apps/app.html?name=schedule">started (the pull-plan wall)</a></td></tr>
 <tr><td>What-if</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=path">in 2.0</a></td></tr>
 </tbody></table></details>
-<details><summary><b>Model</b><span>6 of 7 started</span></summary>
+<details><summary><b>Model</b><span>7 of 7 started</span></summary>
 <table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
 <tr><td>Model (6D)</td><td class="one"><a href="/workspace/#/model">live</a></td><td class="st on"><a href="/2/apps/app.html?name=site">started (revision 1)</a></td></tr>
 <tr><td>Component library</td><td class="one"><a href="/workspace/#/library">live</a></td><td class="st on"><a href="/2/apps/library.html">started (revision 1)</a></td></tr>
 <tr><td>Civil: quantities</td><td class="one"><a href="/workspace/#/quantities">live</a></td><td class="st on"><a href="/2/apps/calculators.html#quantities">started (revision 1)</a></td></tr>
 <tr><td>Civil: water</td><td class="one"><a href="/workspace/#/water">live</a></td><td class="st on"><a href="/2/apps/calculators.html#water">started (revision 1)</a></td></tr>
 <tr><td>3D charts</td><td class="one"><a href="/workspace/#/charts3d">live</a></td><td class="st on"><a href="/2/apps/charts3d.html">started (revision 1)</a></td></tr>
-<tr><td>Xtrůd, the model</td><td class="one"><a href="/parametricIDE/">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Xtrůd, the model</td><td class="one"><a href="/parametricIDE/">live</a></td><td class="st on"><a href="/parametricIDE/">started (linked to 1.0)</a></td></tr>
 <tr><td>GIS and the site</td><td class="one"><a href="/parametricIDE/">live</a></td><td class="st on"><a href="/2/apps/app.html?name=site">started (revision 1)</a></td></tr>
 </tbody></table></details>
 <details><summary><b>Money</b><span>7 of 7 started</span></summary>
@@ -198,14 +187,11 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <tr><td>The grid and the board, for any app</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=rfi">in 2.0</a></td></tr>
 </tbody></table></details>
 </div>
-<p class="beta">Sprout, the language 2.0 is written in: 4 of 29 items on its <a href="/source/#docs/SPROUT-BETA.md">beta checklist</a> ticked. Latest in <a href="/2/log.html">the log</a>: 12DEC2026.</p>
-<p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/architecture.html">Architecture</a><a href="/2/log.html">The log</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
-<p class="from">Updated each time the site is published.</p>
+<p class="beta">Sprout, the language 2.0 is written in: 4 of 29 items on its <a href="/source/#docs/SPROUT-BETA.md">beta checklist</a> ticked.</p>
+<p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/apps/">2.0's apps</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
 </section>
 <!--/two-->
-<!--pinned: stays above the latest list, which new posts update as before; see the note in all.html--><section class="latest pinned"><h2 class="sec">Pinned</h2><a href="/notes/journal-driven-development.html"><b>Journal-Driven Development</b><small>Field notes · 01DEC2026</small></a></section><!--/pinned-->
-<!--latest--><section class="latest"><h2 class="sec">Latest field notes</h2><a href="/notes/screens-we-want-to-build.html"><b>Screens We Want to Build</b><small>Field notes · 10DEC2026</small></a><a href="/notes/game-design-as-a-stress-test.html"><b>Game Design as a Stress Test</b><small>Field notes · 10DEC2026</small></a><a href="/notes/why-indirection-can-stay-shallow.html"><b>Why Indirection Can Stay Shallow</b><small>Field notes · 07DEC2026</small></a><a class="all" href="/all.html">All posts →</a></section><!--/latest-->
 </main>
-<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. Everything here is an experiment. <a href="/help/">Manual</a> · <a href="/source/">Source code</a> · <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a class="bloom" href="/2/lab/bloom/" title="Bloom: an evolution game, in Sprout 2.0" aria-label="Bloom, an evolution game"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.4" fill="#ff5fa2"/><circle cx="7" cy="2.6" r="1.6" fill="#ffb3d1"/><circle cx="11.2" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="2.8" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="7" cy="11.6" r="1.2" fill="#ffb3d1"/></svg></a> · <a href="/feed.xml">RSS</a> · <a href="/perf/" title="Performance tests" aria-label="Performance tests"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M2.5 12a5.5 5.5 0 1 1 11 0"/><path d="M8 12l3-4"/></svg></a> · <a href="/2/" title="TaskIAP 2.0">2.0</a></footer>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Not professional, legal or safety advice. <a href="/help/">Manual</a> · <a href="/source/">Source code</a> · <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a class="bloom" href="/2/lab/bloom/" title="Bloom: an evolution game, in Sprout 2.0" aria-label="Bloom, an evolution game"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.4" fill="#ff5fa2"/><circle cx="7" cy="2.6" r="1.6" fill="#ffb3d1"/><circle cx="11.2" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="2.8" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="7" cy="11.6" r="1.2" fill="#ffb3d1"/></svg></a> · <a href="/perf/" title="Performance tests" aria-label="Performance tests"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M2.5 12a5.5 5.5 0 1 1 11 0"/><path d="M8 12l3-4"/></svg></a></footer>
 </body>
 </html>

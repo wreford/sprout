@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TaskIAP 2.0</title>
-<meta name="description" content="TaskIAP 2.0 and Sprout 2.0, being built: the apps, the editor, how it works, what's happening and the lab.">
+<meta name="description" content="TaskIAP 2.0, rebuilt in its own language, Sprout: the apps, the editor, the lab and where each feature stands.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="host/tab.css">
 <style>
@@ -13,15 +13,20 @@
 .front .lede { margin: 0 0 4px; color: var(--muted); }
 .front section { margin-top: 22px; }
 .front h2 { font-size: 1.1rem; margin: 0 0 6px; }
-.front ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.front li { padding: 9px 0; border-bottom: 1px solid var(--line); }
-.front li a { font-weight: 600; text-decoration: none; color: var(--accent); }
-.front li span { display: block; font-size: 14px; color: var(--muted); }
-@media (min-width: 760px) { .sections { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; } }
+.front h2 a { font-size: 14px; font-weight: 400; margin-left: 8px; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--accent); font-weight: 600; text-decoration: none; }
+.chips a:hover { border-color: var(--accent); }
+.chips.main a { min-height: 48px; font-size: 1.05rem; }
+.front ul.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.list li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.list li a { font-weight: 600; text-decoration: none; color: var(--accent); }
+.list li span { display: block; font-size: 14px; color: var(--muted); }
+@media (min-width: 760px) { .sections { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 28px; } }
+#progress summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--accent); }
 .front table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .front th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
 .front td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-.front td a { font-weight: 400; }
 .st { white-space: nowrap; color: var(--accent); }
 .st.not { color: var(--muted); } .st.level, .st.only { color: var(--fg); }
 @media (max-width: 759px) { .front table, .front tbody, .front tr, .front td { display: block; } .front thead { display: none; }
@@ -34,63 +39,103 @@
 <div class="page front">
 <div class="top"><a href="/">TaskIAP</a><span>2.0</span></div>
 <h1>TaskIAP 2.0</h1>
-<p class="lede">TaskIAP and its language, Sprout, rebuilt: the apps, the editor, and how it's going.</p>
+<p class="lede">TaskIAP rebuilt in its own language, Sprout. It runs beside 1.0 on the same project data.</p>
 <p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
-<div class="sections">
-<section>
-<h2>Use it</h2>
-<ul>
-<li><a href="apps/app.html?name=home">Project home</a><span>One calm page for the project: each app a tile with its few figures.</span></li>
-<li><a href="apps/app.html?name=today">Today</a><span>What needs you today, one thing at a time, for a phone.</span></li>
-<li><a href="apps/app.html?name=pulse">PULSE</a><span>The project's chat, with a thread on every record.</span></li>
-<li><a href="apps/app.html?name=path">PATH</a><span>The schedule: dates, float, the finish from P10 to P90, and what-ifs.</span></li>
-<li><a href="sqlite/">SQLite</a><span>The database every page shares, read-only: its tables, records and SQL, with a chart of any result.</span></li>
-<li><a href="apps/">Apps</a><span>Every app: RFIs, minutes, punch list, submittals, daily reports, change orders and more.</span></li>
+<section id="apps-now">
+<h2>Apps <a href="apps/">What each one does</a></h2>
+<ul class="chips main">
+<li><a href="apps/app.html?name=home">Project home</a></li>
+<li><a href="apps/app.html?name=today">Today</a></li>
+<li><a href="apps/app.html?name=pulse">PULSE</a></li>
+<li><a href="apps/app.html?name=path">PATH</a></li>
+<li><a href="apps/app.html?name=schedule">Schedule</a></li>
+<li><a href="apps/app.html?name=rfi">RFIs</a></li>
+</ul>
+<ul class="chips" style="margin-top:8px">
+<li><a href="apps/app.html?name=minutes">Meeting minutes</a></li>
+<li><a href="apps/app.html?name=site">Site</a></li>
+<li><a href="apps/app.html?name=punch">Punch list</a></li>
+<li><a href="apps/app.html?name=submittals">Submittals</a></li>
+<li><a href="apps/app.html?name=daily">Daily site report</a></li>
+<li><a href="apps/app.html?name=change-orders">Change orders</a></li>
+<li><a href="apps/app.html?name=toolbox-talks">Toolbox talks</a></li>
+<li><a href="apps/app.html?name=report">Monthly report</a></li>
+<li><a href="apps/app.html?name=wbs">WBS and work packages</a></li>
+<li><a href="apps/app.html?name=portfolio">Portfolio schedule</a></li>
+<li><a href="apps/waiting.html">Changes waiting</a></li>
+<li><a href="apps/sops.html">Procedures</a></li>
+<li><a href="apps/metrics.html">Metrics</a></li>
+<li><a href="apps/budget.html">Budget builder</a></li>
+<li><a href="apps/atlas.html">Atlas</a></li>
+<li><a href="apps/calculators.html">Field calculators</a></li>
+<li><a href="apps/library.html">Component library</a></li>
+<li><a href="apps/charts3d.html">3D charts</a></li>
+<li><a href="apps/time.html">Time</a></li>
+<li><a href="/parametricIDE/">Xtrůd (1.0)</a></li>
+<li><a href="sqlite/">SQLite</a></li>
 </ul>
 </section>
+<section id="registers-now">
+<h2>Registers</h2>
+<ul class="chips">
+<li><a href="apps/app.html?name=fleet">Trailer fleet</a></li>
+<li><a href="apps/app.html?name=modules">Offsite modules</a></li>
+<li><a href="apps/app.html?name=standards">Standard items</a></li>
+<li><a href="apps/app.html?name=factors">Estimating factors</a></li>
+<li><a href="apps/app.html?name=requirements">Requirements</a></li>
+<li><a href="apps/app.html?name=assumptions">Assumptions</a></li>
+<li><a href="apps/app.html?name=decisions">Decisions</a></li>
+<li><a href="apps/app.html?name=packages">Design packages</a></li>
+<li><a href="apps/app.html?name=actions">Action log</a></li>
+<li><a href="apps/app.html?name=issues">Issues</a></li>
+<li><a href="apps/app.html?name=inventory">Inventory</a></li>
+<li><a href="apps/app.html?name=permits">Permits</a></li>
+<li><a href="apps/app.html?name=field-reports">Field reports</a></li>
+<li><a href="apps/app.html?name=commitments">Commitments</a></li>
+<li><a href="apps/app.html?name=risks">Risks</a></li>
+<li><a href="apps/app.html?name=safety">Safety</a></li>
+<li><a href="apps/app.html?name=lessons">Lessons learned</a></li>
+<li><a href="apps/app.html?name=orgs">Organizations</a></li>
+<li><a href="apps/app.html?name=contacts">Contacts</a></li>
+<li><a href="apps/app.html?name=pipeline">Opportunities</a></li>
+<li><a href="apps/app.html?name=interactions">Interactions</a></li>
+</ul>
+</section>
+<div class="sections">
 <section>
 <h2>Build with it</h2>
-<ul>
-<li><a href="editor/">The Sprout editor</a><span>Pages written in Sprout, edited live, by an editor that is itself a Sprout page.</span></li>
-<li><a href="editor/">Blocks</a><span>Any cell as blocks, each step showing what it gives now: Text ⇄ Blocks on its card.</span></li>
-<li><a href="apps/app.html?name=rfi">Edit over an app</a><span>Edit, at the top of any app, opens its page in the editor beside the app, records live.</span></li>
+<ul class="list">
+<li><a href="editor/">The Sprout editor</a><span>Write a page and see it run as you type, as text or as blocks.</span></li>
+<li><a href="apps/app.html?name=rfi">Edit over an app</a><span>Edit, at the top of any app, opens its page beside it, records live.</span></li>
 </ul>
 </section>
 <section>
 <h2>How it works</h2>
-<ul>
-<li><a href="architecture.html">2.0 architecture</a><span>How it fits together now, and a journal of how it changed.</span></li>
-<li><a href="/source/#docs/REVIEW-SPROUT-2.md">Sprout's rules</a><span>The language as the owner ruled it: cells, fields, methods, messages.</span></li>
+<ul class="list">
+<li><a href="/source/#docs/REVIEW-SPROUT-2.md">Sprout's rules</a><span>The language: cells, fields, methods, messages.</span></li>
 <li><a href="/source/#docs/SPROUT-LIBRARY.md">Sprout's library</a><span>Four rings and nine rules.</span></li>
-<li><a href="sprout-beside.html">Sprout beside Python and JavaScript</a><span>Ten small jobs written three ways, picked where Sprout does well, each one run and checked.</span></li>
+<li><a href="sprout-beside.html">Sprout beside Python and JavaScript</a><span>Ten small jobs written three ways, each run and checked.</span></li>
 <li><a href="/source/#docs/SPROUT-BETA.md">The beta checklist</a><span>What done means for Sprout 2.0.</span></li>
+<li><a href="/source/#docs/ROUNDS.md">The rounds</a><span>How the work is planned, one round at a time.</span></li>
 <li><a href="/source/#docs/README.md">All the docs</a><span>Each with one line and whether it's current.</span></li>
 </ul>
 </section>
 <section>
-<h2>What's happening</h2>
-<ul>
-<li><a href="log.html">The 2.0 log</a><span>The interesting ideas and changes, newest first, with screenshots.</span></li>
-<li><a href="/source/#docs/ROUNDS.md">The rounds</a><span>Fifty apps, ten passes, one round at a time.</span></li>
-<li><a href="/notes/what-1-0-got-right-and-wrong.html">What 1.0 got right and wrong</a><span>A field note: what building 2.0 beside it showed.</span></li>
-<li><a href="/notes/ui-goals.html">What the screens should feel like</a><span>A field note: what 2.0's screens take from Trello, Jupyter, Excel and Slack.</span></li>
-</ul>
-</section>
-<section>
 <h2>The lab</h2>
-<ul>
-<li><a href="lab/">The lab</a><span>Six small experiments, each measured and ending in a verdict.</span></li>
-<li><a href="lab/bloom/">Bloom</a><span>A game: two colonies of glowing creatures, genes spliced in Sprout, brains compiled to WebAssembly as they spread, every generation kept in SQLite.</span></li>
-<li><a href="lab/perf.html">Real work, measured</a><span>A keystroke, a tap, a critical path and start-up, in 2.0, 1.0 and plain JavaScript, on this device.</span></li>
-<li><a href="/source/#2/experiments/REPORT.md">Twenty experiments in Sprout</a><span>Real TaskIAP work as Sprout programs, and what was awkward.</span></li>
+<ul class="list">
+<li><a href="lab/">Experiments</a><span>Small experiments, each measured and ending in a verdict.</span></li>
+<li><a href="lab/perf.html">Real work, measured</a><span>A keystroke, a tap, a critical path and start-up, timed on this device.</span></li>
+<li><a href="lab/bloom/">Bloom</a><span>A game: two colonies of creatures whose genes are Sprout.</span></li>
 </ul>
 </section>
 </div>
 <section id="progress">
 <h2>From 1.0 to 2.0</h2>
 <p id="counts">Reading the list…</p>
+<details><summary>Every feature, with links to 1.0 and 2.0</summary>
 <table id="features"><thead><tr><th>Feature</th><th>In 1.0</th><th>In 2.0</th><th>Where it stands</th></tr></thead><tbody></tbody></table>
-<p class="experiment">From one file, <a href="/source/#2/progress.json">2/progress.json</a>, which each round keeps true.</p>
+</details>
+<p class="experiment">From <a href="/source/#2/progress.json">2/progress.json</a>.</p>
 </section>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>

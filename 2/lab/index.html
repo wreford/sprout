@@ -4,88 +4,47 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The 2.0 lab</title>
-<meta name="description" content="The TaskIAP 2.0 lab: real work measured, and small experiments for TaskIAP 2.0 and Sprout 2.0, each measured and ending in a verdict: keep, change or drop.">
+<meta name="description" content="The TaskIAP 2.0 lab: real work measured, and small experiments for TaskIAP 2.0 and Sprout 2.0, each ending in a verdict: keep, change or drop.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="../host/tab.css">
-<style>.page h2 { margin-top: 28px; } .page li { margin: 4px 0; } .verdict { border-left: 3px solid var(--accent); padding-left: 10px; }</style>
+<style>
+.page h2 { margin-top: 26px; }
+.lab { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.lab li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.lab li > a { font-weight: 600; text-decoration: none; color: var(--accent); }
+.lab p { margin: 3px 0 0; }
+.lab .verdict { font-size: 14px; color: var(--muted); }
+.lab .verdict b { color: var(--fg); }
+</style>
 </head>
 <body>
 <div class="page">
-<div class="top"><a href="../">TaskIAP 2.0</a></div>
+<div class="top"><a href="/">TaskIAP</a><a href="../">2.0</a><span>The lab</span></div>
 <h1>The 2.0 lab</h1>
-<p class="experiment">Experiments with made-up data; a demonstration only. Measured 06DEC2026 in Chromium on the cloud machine, not a phone, and in Node where it says so. Each page runs again on the device that opens it.</p>
-<p>Six small experiments for the queue in docs/ROUNDS.md and the ideas in docs/SPROUT-IDEAS.md, each on today's engines, unchanged, and each ending in a verdict.</p>
+<p class="experiment"><b>Demonstration only.</b> Experiments with made-up data. Each page measures again on the device that opens it.</p>
 
 <h2>Measuring</h2>
-<ul>
-<li><a href="perf.html">Real work, measured</a>: a notebook keystroke, a punch list tap, a procedure, a stair, a critical path and start-up, in 2.0, in 1.0 and in plain JavaScript, timed on this device; the compiler's strategies side by side; what this browser's WebAssembly can do.</li>
-<li><a href="/source/#2/experiments/REPORT.md">Twenty experiments in Sprout 2.0</a>: real TaskIAP work as Sprout programs, compiled and through the referee (<code>node 2/experiments/run.js</code>).</li>
+<ul class="lab">
+<li><a href="perf.html">Real work, measured</a><p>A notebook keystroke, a punch list tap, a critical path and start-up, in 2.0, 1.0 and plain JavaScript, timed on this device.</p></li>
+<li><a href="/source/#2/experiments/REPORT.md">Twenty experiments in Sprout 2.0</a><p>Real TaskIAP work written as Sprout programs, and what was awkward.</p></li>
+<li><a href="stress/">Stress test</a><p>Sprout 2.0 pushed until it breaks: big pages, deep cells, odd input and 500 random programs.</p><p class="verdict"><b>Findings, not fixes.</b> The language agrees with itself; scale and limits don't hold yet.</p></li>
 </ul>
 
-<h2>1. <a href="1-queries.html">Queries instead of loading</a> (the queue's 4, now 3)</h2>
-<p>1.0's store in memory with the demonstration, then made-up RFIs to 10,000 and 100,000. Three questions (one project's late RFIs, its RFIs by status, the days of schedule impact by project) asked today's way, every RFI read into Sprout cells and then keep, count-by and sum-by, and as SQL with an index for each question on the JSON's project and status, due or days. The answers were the same every time.</p>
-<ul>
-<li>10,000 RFIs: reading them into cells takes 122 ms (over a response's 100 ms before any work) and 12 MB, 1,262 bytes an RFI (2,207 in Node). With the indexes: late 2.1 ms, by status 1.3 ms, by project 7.0 ms, 75 to 124 times today's way.</li>
-<li>100,000 RFIs: reading takes 0.94 s and 120 MB. With the indexes: late 17 ms, by status 12 ms, by project 133 ms; without an index 125 to 532 ms, most of it SQLite reading the JSON.</li>
-<li>Found on the way: ring 1's sum-by goes over every item once for each key, 10 s for 100,000 RFIs and 12 projects; one pass would do.</li>
+<h2>Experiments</h2>
+<ul class="lab">
+<li><a href="1-queries.html">Queries instead of loading</a><p>Asking SQLite with an index instead of reading every RFI into the page, at 10,000 and 100,000 RFIs.</p><p class="verdict"><b>Keep, and sooner.</b> An indexed question answers in milliseconds; reading 10,000 RFIs takes longer than a response should.</p></li>
+<li><a href="2-in-place.html">Records read in place</a><p>RFIs as fixed bytes in memory, counted by a small WebAssembly kernel.</p><p class="verdict"><b>Keep.</b> Five times less memory than cells, and a count in a third of a millisecond.</p></li>
+<li><a href="3-as-of.html">As-of and undo from the change log</a><p>Any record as it was on a date, and undo, from the log that's already kept.</p><p class="verdict"><b>Keep, and sooner.</b> No new table: a few queries over what's there.</p></li>
+<li><a href="4-fork.html">A scenario as a fork</a><p>A what-if on a copy of the store, forecast beside the real one.</p><p class="verdict"><b>Keep.</b> A what-if costs about as much as the forecast itself.</p></li>
+<li><a href="5-uncertain.html">Uncertain numbers</a><p>Durations and costs written as spreads (<code>12 ± 3</code>), with P50 and P80 read off them.</p><p class="verdict"><b>Change.</b> Keep the writing; work the spreads out in WebAssembly.</p></li>
+<li><a href="6-speak.html">Speaking to PULSE</a><p>A spoken sentence turned into a PULSE command and read back before anything applies.</p><p class="verdict"><b>Keep, small.</b> Try it on a phone first.</p></li>
 </ul>
-<p class="verdict"><strong>Keep, and sooner.</strong> At ten thousand RFIs a page can no longer read the whole kind in a response; an index a question answers in milliseconds. It needs nothing from our own SQLite build, so it moves ahead of it in the queue, to 3.</p>
 
-<h2>2. <a href="2-in-place.html">Records read in place</a> (the queue's 7, now 8)</h2>
-<p>100,000 made-up RFIs laid out as fixed bytes in our SQLite build's own memory: 40 bytes a record (number, project, status, court, discipline, cost, days, raised and due as day numbers, where its texts are) and the texts after. A 552-byte WebAssembly kernel (late.c) counts the late ones where they lie, against the same RFIs as Sprout cells and as plain objects.</p>
-<ul>
-<li>Memory a record: fixed bytes 234 (40 fixed, 194 of text), Sprout cells 1,185 (2,044 in Node), plain objects 447. The proposal's estimate was about 240 against about 1,665.</li>
-<li>Counting the late ones (25,659 of them, the same four ways): Sprout over the cells 771 ms, plain JavaScript over objects 12 ms, JavaScript reading the bytes 1.0 ms, the kernel 0.28 ms, zero-copy.</li>
-<li>Laying 100,000 out takes 1.1 s, paid when they're written, not when they're read.</li>
+<h2>Games</h2>
+<ul class="lab">
+<li><a href="bloom/">Bloom</a><p>An evolution battle: two colonies of creatures whose genes are Sprout, every generation kept in SQLite.</p></li>
+<li><a href="lily-and-pony-milo/">Lily and Pony Milo</a><p>A small pet-care game for a child on a phone, written in Sprout 2.0.</p></li>
 </ul>
-<p class="verdict"><strong>Keep, where it is</strong> (8 now, as two moved ahead of it). It does what the proposal said: five times less memory than cells and counts in a third of a millisecond. But with experiment 1 a page rarely holds a whole kind, so the gain is for whole-kind arithmetic (totals by tag, the forecast's inputs) and wants genes giving each kind fixed places first.</p>
-
-<h2>3. <a href="3-as-of.html">As-of and undo from the change log</a> (the queue's 9, now 4)</h2>
-<p>A made-up history written into 1.0's change log, in order: 300 changes to the demonstration's eighteen RFIs, then 2,000 more RFIs and their changes to 100,000. Read from the log as it is, with its own index (kind, id, n), and checked against the whole log replayed in JavaScript.</p>
-<ul>
-<li>One RFI as of a date: 0.1 ms, on the demonstration and on 100,000 changes alike.</li>
-<li>A project's open RFIs as of a date: 0.3 ms on the demonstration; on 100,000 changes 28 ms by each RFI's last change before then, 228 ms by a window over every version, 391 ms replayed in JavaScript. An index on the time didn't help.</li>
-<li>Undo: the version before written again as a new change through the store's own keep, 2 to 3 ms; the log only grows, and changing it is refused by its trigger.</li>
-</ul>
-<p class="verdict"><strong>Keep, and sooner.</strong> No new table, no new index: as-of and undo for every app are a few queries over what's already kept, so it moves ahead of our SQLite build, to 4. One caution for docs/SYNC.md: it orders by the log's number, not the device's clock.</p>
-
-<h2>4. <a href="4-fork.html">A scenario as a fork</a> (idea 6)</h2>
-<p>The live store's bytes copied into a second database (sqlite3_deserialize), one change written in the copy through the store's own keep, then PATH's own words (its hedged, the critical path and 2,000 runs in WebAssembly) on the copy, compared with the real one, and the copy closed. Two what-ifs: the critical activity with the most work left takes 10 more working days, and a new risk on it. Against: the same inside a savepoint, rolled back.</p>
-<ul>
-<li>Fork 7 to 11 ms (the demonstration's store is 1 MB); the change 1 to 4 ms; the forecast on the fork 111 to 115 ms.</li>
-<li>10 more days: finish 30NOV2028 → 14DEC2028, P80 02MAY2029 → 18MAY2029. The risk: finish unchanged, P80 → 09MAY2029.</li>
-<li>A savepoint rolled back: 90 to 101 ms with the forecast, the same answers, the real store unchanged. Not measured: forking a store of 100,000 RFIs (164 MB); the copy grows with the store.</li>
-</ul>
-<p class="verdict"><strong>Keep.</strong> A what-if costs about as much as the forecast itself. A savepoint is enough for one what-if in a turn; a copy is for what-ifs kept open side by side, or run in another worker, since it doesn't hold the store. Not in the queue yet: it builds on 9 and PATH.</p>
-
-<h2>5. <a href="5-uncertain.html">Uncertain numbers</a> (idea 1)</h2>
-<p>A spread written <code>12 ± 3</code> or <code>tri [8, 10, 15]</code>; <code>uncertain [dig : 12 ± 3, …]</code> draws each 2,000 times at draws of its own, and <code>+</code>, <code>-</code>, <code>*</code> and <code>max</code> work run by run, so <code>days : in dig + (in forms max (in services)) + (in pour)</code> is a spread and <code>days p80</code> reads it. 37 lines of Sprout (5-uncertain.sp), on today's language unchanged.</p>
-<ul>
-<li>A small slab: days P50 30.2, P80 32.9; cost P50 $207,575, P80 $224,328, with the crew rate and the concrete uncertain too.</li>
-<li>Rounded to whole days as the schedule rounds, the same days as ring 3's Monte Carlo in all 2,000 runs.</li>
-<li>Time: 438 ms, against ring 3's Monte Carlo 28 ms in WebAssembly (434 ms without); spreads as cells of runs don't reach WebAssembly.</li>
-<li>How it reads: the inputs and the arithmetic read well. Two snags: a plain number can't come first (<code>4 + d</code> is an error, <code>d + 4</code> works), and each input needs draws of its own, which a value can't take from its name, so uncertain hashes the names.</li>
-</ul>
-<p class="verdict"><strong>Change.</strong> Keep the writing (± and tri for the inputs, p80 to read), but work a spread out through ring 3's runs, as a small network run in WebAssembly, rather than as cells of 2,000 numbers. Not for the queue yet.</p>
-
-<h2>6. <a href="6-speak.html">Speaking to PULSE</a> (idea 8)</h2>
-<p>A sentence heard, such as RFI 4 answer the ramp is a switchback, turned into PULSE's own command, <code>/rfi rfi-004 answer "The ramp is a switchback"</code>, and read back before anything applies; a page of Sprout (6-speak.sp) does the turning. The page uses the browser's speech recognition where it has it.</p>
-<ul>
-<li>The text path: 11 sentences as dictation writes them (R.F.I. four, RFI-18, RFI number 12, close RFI 5, punch 5 is fixed, and ones that must say why not), all as expected; 3 ms a sentence.</li>
-<li>Sent to PULSE in headless Chromium, the commands ran as typed: rfi-004 answered, punch-05 done. A record outside the project in view (punch-07) gets PULSE's own reply that it has no such action there.</li>
-<li>Untested: the microphone (Chromium here has none); Safari's recognition on the owner's iPhone; applying from this page (it copies the command and opens PULSE, where it's pasted and sent).</li>
-</ul>
-<p class="verdict"><strong>Keep, small.</strong> Try it on the iPhone first; if dictation hears RFIs well, the next step is a microphone in PULSE's own box that fills it, so the read-back is PULSE's own Send.</p>
-
-<h2>Bloom: <a href="bloom/">an evolution battle</a> (10DEC2026)</h2>
-<p>A game made to show everything at once: two colonies of glowing creatures whose genes are Sprout (genes.sp; two genes in one body slot are Sprout's own join error, and the game's rule), each creature's life a little program that waits for food, prey or a mate in an index, a turn all or nothing in one SQLite transaction, every generation kept whole and watched again, a gene combination's brain compiled to WebAssembly by 2/sprout/wasm.js once it is common, and WebGPU drawing with a canvas fallback. What it taught about Sprout: <a href="/source/#2/lab/bloom/SPROUT-FRICTION.md">SPROUT-FRICTION.md</a>.</p>
-
-<h2>A game: <a href="lily-and-pony-milo/">Lily and Pony Milo</a> (12DEC2026)</h2>
-<p>A tiny, kind pet-care game for a child on a phone: Milo the pony and Jackson the black cat share a stable. Their needs, how they drop by the hour (worked out on return when the page was closed), what each kind of care gives, their moods, Jackson's whims, the horseshoes found (by tapping, and slowly on their own, capped while away) and the shop's upgrades are a page of Sprout 2.0 (milo.sp) with its own tests (<code>node 2/lab/lily-and-pony-milo/check.js</code>); the page only draws, plays soft sounds when they are turned on, and keeps them in this browser.</p>
-
-<h2>7. <a href="stress/">Stress test</a> (round 28)</h2>
-<p>Sprout 2.0 pushed until it breaks: big pages, deep cells, recursion run eight times in a row, odd input and 500 random programs on this device, the compiled engine against the referee. The full kit runs from Node (<code>node 2/lab/stress/run.js</code>): records at 100 to 100,000 through the real loop and store, 6,000 random programs under 27 ways of compiling, queues, waits, crashes mid-turn and memory over 10,000 turns.</p>
-<p class="verdict"><strong>Findings, not fixes.</strong> The language agrees with itself; scale and limits don't hold yet. The ranked list and the repros are in docs/rounds/28-stress-test.md. Round 29 fixed the hang, the depth limit and the slow queue (docs/rounds/29-stress-fixes-1.md).</p>
 
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>
