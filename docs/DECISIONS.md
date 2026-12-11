@@ -1376,6 +1376,7 @@ it). The host's Undo in the time bar (it takes back the whole turn, the command'
 are small: `id undo-of` (the undo effect by a message's id, skipping messages and read marks) and a text area's `tab`
 and `up` events in tab.js.
 
+<<<<<<< HEAD
 ## 98. PULSE 2.0 captures as 1.0 did: the steps in Sprout, the phone's sensors as host glue, the outbox and the clock as records (11DEC2026)
 
 **Decided (the owner asked for 1.0's capture in 2.0's PULSE; the shape is the assistant's).** A big camera button in
@@ -1396,7 +1397,77 @@ localStorage inbox for CORE to take in (a second door; the store is shared now).
 text box that colours as it's typed) is host glue, and it is 1.0's own code made into functions. Records are the one
 door, so CORE's Field reports and Time see the reports and hours at once, and the time machine can take them back.
 Sprout keeps no null: a fact a report hasn't (no fix, no compass) is left out of the record, not written as null.
+>>>>>>> 802267ffa24b1e8b039c62fd937ec5482a83f81f
 
+## 99. Words found pure, and their answers remembered (10DEC2026)
+
+**Decided (the owner's ruling of 10DEC2026, from Haskell; the details are the assistant's).** When a page is read
+(`read.js`, `pureWords`), each word written at its top (a named cell with `|`) is found pure when it sends no effect
+(the host's: save, swap, notify, later, wait, ask, print, records-or, begun-with), reads nothing that can change in a
+turn (records, history, was, at-now and the host's other store and clock words, `READS`), names nothing the page makes
+twice or changes with `:=`, and names no word of the page that isn't pure, to a fixed point, as the held-brackets
+check already follows calls. Nobody writes anything. The compiled engine then remembers a pure word's answer for the
+same message (`use.memo`, on): per word made, keyed by the message when it is a number, a text, a boolean or a cell of
+only those, at most 256 fields looked at (cells never change, so by identity). Not while a debugger or the editor's
+check watches each step, not for a held `[ ]` message (its fields may never be worked out), not for methods. Three
+guards keep answers the same: a host word not marked pure (only the core's are) reached while an answer is worked
+out keeps it from being remembered and takes the mark off; an answer is given again only where working it out
+wouldn't go past the depth limit (decision 96); a word whose answers come back fewer than 1 in 8 after 512 calls stops
+remembering. The editor shows a pure word with a small dot in the gutter at its line; its hover says what that buys.
+
+**Measured** (Node, the real host, SQLite in memory, median of 7, interleaved, on a machine at load average about 21,
+so differences under about 30 percent are noise): the 200-line notebook keystroke 122 ms off, 73 ms on (the check
+watches every step, so remembering is off there in both: this is noise); PATH's keystroke check 25.1 s and 24.6 s; the
+RFI app opened 689 and 731 ms; the RFI draw after a search 434 and 324 ms; PATH opened (its forecast) 15.0 and 14.8 s;
+PATH's forecast again after a change 10.2 and 9.9 s; the register opened 157 and 143 ms. A recursive word (`fib 22`)
+637 ms off, 1.2 ms on. The apps' own words are seldom called twice with the same message in a turn, so the win today
+is small; the view is the visible one: a part drawn from a remembered answer is the same cell, so the host sends it to
+the tab as `{ same: 1 }` and the tab keeps its elements. Parallel work in workers (PATH's Monte Carlo) is not built:
+the forecast's runs are already in WebAssembly in one worker, and splitting them needs the forecast's word, its
+records and the library sent to each worker; proposed as the next step, with a measurement first.
+
+**Alternatives.** Purity written by the writer (`pure f : …`): a rule for people to keep. Remembering every call:
+costs more than it saves for cheap words. A hash of every message's canonical text: slower than the call for most.
+
+**Why.** Speed with no new rule for the writer, and the facts (what a word reads, what it sends) that parallel runs and
+incremental redraws need anyway.
+
+## 100. keep, sort, take, #count and sum-by over stored records run as SQL, when they translate exactly (10DEC2026)
+
+**Decided (the owner's ruling of 10DEC2026, "yes, if it's fast"; the details are the assistant's).** `"rfis" records`
+gives a cell whose items are read from SQLite only when something looks at them (`compile.js`, `stored`), its #count
+counted in SQL when first wanted. The library's own keep, sort, take and sum-by (their fast words) hand a step to the
+host when it translates exactly: `[r | r status = "Open" and (r n < 9) or (r id = id)]` (a record's own fields, the
+core's comparisons, and/or, values fixed before it runs: a literal, a name, a name's fields), `[a b | a due > (b due)]`,
+`take 20`, `sum-by [[r | r status], [r | r cost]]`. The host (`loop.js`) answers with SQL over `json_extract` on the
+records table, or with nothing, and Sprout does it as before. Before each step it checks the very records the step
+would see, and gives way when any is not plain enough for the answer to be the same: a field missing (one the kind
+doesn't list), a type the comparison would fail on, a number not whole where `=` compares to 15 digits, text past ASCII
+where it is ordered (JavaScript orders by UTF-16, SQLite by code point), integer totals past 2^53. A page that changed
+the words used (its own `=` or `and`) gives way too. A cell kept past its turn answers as of when it was read: once its
+kind changed, its rows come from the log as of then. 1,000 random programs (keep with and/or, sort, take, sum-by,
+#count) give the same answers both ways, 0 different (`2/lab/stress/sql-harness.js`; 80 run in the suite).
+
+**Measured** (Node, SQLite in memory, median of 5, load first and SQL second each time, load average about 21):
+
+| RFIs | open ones counted | one by its id | open, latest due first, first 20 | cost by status (sum-by) | every record read |
+|---|---|---|---|---|---|
+| 100 | 12.6 / 1.2 ms | 19.3 / 1.0 | 28.8 / 28.9 | 115 / 5.1 | 10.1 / 11.5 |
+| 10,000 | 725 / 146 ms | 674 / 32 | 988 / 610 | 3,358 / 313 | 688 / 746 |
+| 100,000 | 6,968 / 988 ms | 7,936 / 203 | 9,603 / 6,335 | 28,953 / 3,284 | 6,893 / 7,188 |
+
+It wins wherever a step translates, 5 to 39 times at 10,000 and 100,000; it loses 4 to 14 percent where every record
+is read anyway (the count asked first, and the checks), and the sorted case wins least, since each of its steps checks
+the records again (one scan each). It is built and tested but off by default (`use.query`, load) until the owner takes it up
+again (12DEC2026: speed first); the next step is to fold the checks into one query.
+
+**Alternatives.** Writing SQL in pages (against the standing rule: no ambient power). Translating any step by running
+it in SQLite as a user function (each record still made a Sprout cell). An index per field (kept for when a field's
+queries show up in measurements).
+
+**Why.** One pass in the store instead of every record made a cell; the same answers always, because anything the
+translation can't promise runs the old way.
+=======
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

@@ -3,7 +3,7 @@
 // A run started by the loop can stop between its own steps (one level deep) and go on in a later turn: open() and
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position goes no deeper on JavaScript's stack, but counts toward the depth limit (decision 96).
-import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, noChange, arithmetic } from './read.js';
+import { Fail, fail, load, deeper, peak, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, noChange, arithmetic } from './read.js';
 import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, changed, wordsOf, early, settle, ended, named, DEAD, mutableOf, methodsIn, slotOf, stepWords, usesAny, readsAny, cellReadsAny, NOTHING, ABORT, turn, made, reworked } from './hold.js';
 export { turn, made, reworked };
 export { Fail, fail, load };
@@ -48,13 +48,17 @@ export const STRATEGIES = {
   field: { look: "x y: y looked for as x's field, else its value sent to x", slot: "x y: x's own field y read straight, after a quick check (else looked for)" },
   send: { look: 'f [a, b]: the message worked out and sent through the general send', direct: 'f [a, b]: when f is a cell with |, the message worked out here and f called straight' },
   held: { read: 'a step of a cell worked out when first read', early: 'a step of a cell worked out as it is made, kept held when that would fail or send an effect (then worked out, or failing, when read)' },
+  memo: { off: 'every call worked out', on: "a pure word's answer remembered for the same message (decision 99)" },
+  query: { load: "a kind's records all read, then kept, sorted and totalled in Sprout", sql: 'keep, sort, #count and sum-by over stored records worked out in SQLite when they translate exactly (decision 100)' },
   numbers: { js: 'a run over numbers: JavaScript, as everything else', wasm: 'a run over numbers and cells of numbers that a page starts, or a library word: written as WebAssembly in the page (wasm.js, loaded first), else JavaScript' },
 };
-export const use = { held: 'early', run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct', numbers: 'js' };
+export const use = { held: 'early', run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct', numbers: 'js', memo: 'on', query: 'load' };   // query sql: built and tested, off until the owner takes it up again (decision 100)
 export const ext = { wasm: null };   // wasm.js puts itself here when loaded
 let E = 0;   // the code made so far is for this choice
 export function choose(o) { for (const k in o) if (!STRATEGIES[k]?.[o[k]]) throw new Error(`no strategy ${k}: ${o[k]}`);
-  if (o.numbers === 'wasm' && !ext.wasm) throw new Error('the numbers strategy wasm needs 2/sprout/wasm.js loaded first'); Object.assign(use, o); E++; code = new WeakMap() }
+  if (o.numbers === 'wasm' && !ext.wasm) throw new Error('the numbers strategy wasm needs 2/sprout/wasm.js loaded first'); const RUNTIME = ['numbers', 'memo', 'query'];   // read as code runs, so the code made stays (Bloom chooses numbers for each group of creatures every turn)
+  const remake = Object.keys(o).some(k => use[k] !== o[k] && !RUNTIME.includes(k)); Object.assign(use, o); if (remake) { E++; code = new WeakMap() } }
+const litFrees = new WeakMap(), litFree = c => { let r = litFrees.get(c); if (r === undefined) { r = true; for (const k of c.f.m?.keys() ?? []) if (String(k).startsWith('literal-')) { r = false; break } litFrees.set(c, r) } return r };   // a cell with no kind word of its own: a method run on it can skip it when finding kinds
 const NONE = new Fields(); NONE.b = Infinity; NONE.run = 1;   // the names of a place that never has any (a picked field's, a held field's): no Map made for it
 // a place's names: its own; in a run, then the fields of the cell its message was sent to (hold), or a kind word's value (whole)
 function at(s, n) {
@@ -129,13 +133,14 @@ function chainSrc(ts, K, tl, z = 0, o = null) {   // o: a run written with plain
       body += `;\nif (${v}?.fn?.same && !R.hooks.step) { R.deeper(s.depth, ${k(t)}, ${v}.fn); ${v} = ${one(t)}; ${X} = null;
   if (${v} === true) ${pick(0)} else if (${v} === false) ${pick(1)} else ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }
 else { ${v} = R.next(${v}, ${k(t)}, s, ${X}); ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }`; i++; continue }
-    if (use.sum === 'inline' && t.w !== undefined && !t.held && n && (OPS[t.w] || t.w === '=' || t.w === '!=') && (n.n !== undefined || n.s !== undefined || (n.w !== undefined && !n.held))) {
+    if (use.sum === 'inline' && t.w !== undefined && !t.held && n && (OPS[t.w] || t.w === '=' || t.w === '!=') && (n.n !== undefined || n.s !== undefined || (n.w !== undefined && !n.held) || (n.c && n.run && single(n.c)))) {   // a + (b * c) too: the round worked out only once + is known to be the core's
       body += `;\nif (R.plain(${v}, ${q(t.w)}, s)) { ${v} = R.op(${q(t.w)}, ${v}, ${one(n)}, ${k(n)}); if (${X}) ${X}.p = null } else { ${v} = R.next(${v}, ${k(t)}, s, ${X}, false${msg(t)}); ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${i + 1 === ts.length - 1 ? tl : 'false'}${msg(n)}) }`; i++; continue }
     if (use.field === 'slot' && t.w !== undefined && !t.held && !jv(t)) {   // x's own plain field, read straight; anything else looked for as before
       body += `;\n{ const f = ${v} instanceof Object && ${v}.f instanceof R.Fields ? ${v}.f.get(${q(t.w)}) : undefined;
   if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { ${v} = f.v; if (${X}?.p) ${X}.p.push(${q(t.w)}) } else ${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'}) }`; continue }
     if (use.send === 'direct' && t.w === undefined && !t.held && (t.c || t.chain || t.n !== undefined || t.s !== undefined || t.parts)) {   // f [a, b]: a cell with | (not a method, not taking its message held) called straight
       body += `;\nif (${v}?.fn && !${v}.recv && !${v}.whole && !${v}.fn.holds) { ${v} = R.direct(${v}, ${one(t)}, ${k(t)}, s, ${last ? tl : 'false'}); ${X} = null } else ${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'})`; continue }
+    if (msg(t)) { body += `;\n${v} = R.sendName(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'}${msg(t)})`; continue }   // f x, x a name bound here: a plain cell with | called straight
     body += `;\n${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'}${msg(t)})`;
   }
   return body;
@@ -188,6 +193,7 @@ s.fn = (n, f) => { switch (n) {
     ${cases} } };
 ${ins}${src}
 i = 1e9; return R.close(s, last, t)`;
+  if (globalThis.SPDBG) console.log(d.text, "\n", body);
   const fn = new Function('R', 'K', 'd', 'env', 'm', 'callee', 't', 'depth', body); return (env, m, callee, t, depth) => fn(R, K, d, env, m, callee, t, depth);
 }
 const chainOf = t => t.one ??= Object.assign([t], { ctx: t.ctx });
@@ -326,7 +332,7 @@ function kindIn(sc, k) {   // a value's kind: the literal- cell in reach where i
   for (let s = sc; s; s = s.up) {
     while (s.kup) s = s.kup;   // runs that can't hold a kind word, skipped
     if (s.kinds?.e === epoch && k in s.kinds) return s.kinds[k];
-    const [f] = at(s, k) ?? []; if (f) return 'v' in f ? f.v : G.names.get(k).v;
+    const [f] = at(s, k) ?? []; if (f) { if (!('v' in f)) return G.names.get(k).v; if (s.long) { if (s.kinds?.e !== epoch) s.kinds = { e: epoch }; s.kinds[k] = f.v } return f.v }   // a file's own kind word (genes.sp's scaled): kept too
     if (s.long) { const v = s.up ? kindIn(s.up, k) : G.names.get(k).v; if (s.kinds?.e !== epoch) s.kinds = { e: epoch }; return s.kinds[k] = v }
   }
   return G.names.get(k).v;
@@ -361,7 +367,7 @@ function getField(v, x, t, sc) {
 function send(v, m, t, sc, tail) {
   if (typeof v === 'boolean') return pick(m, v ? 1 : 2, t, sc, tail);   // true gives the first field of the cell sent, false the second
   if (v?.fn) return tail && !v.recv ? new Tail(v, m, t) : call(v, m, t, sc);
-  if (v?.host) return v.host(v.recv, m, t, sc);
+  if (v?.host) { if (!v.pure) unpure++; return v.host(v.recv, m, t, sc) }
   if (v?.m) fail('a method runs when it is sent to its cell: write cell method', t);
   if (isCell(v)) { if (typeof m === 'number') { const f = v.f.get(m); if (!f) fail(`${brief(v)} has no field ${m}`, t); return read(f, { names: v.f, depth: sc.depth }, t) }
     fail(t.w !== undefined ? nofield(v, t.w, sc) : typeof m === 'string' && v.f.has(m) ? `${brief(v)} was sent the text ${brief(m)}: a text never names a field; write ${m}, without quotes` : `a cell is sent a number, to give that field; ${brief(v)} was sent ${brief(m)}`, t) }
@@ -410,7 +416,31 @@ export const RUNAWAY = 5000;
 let sent = 0, until = Infinity, said = RUNAWAY;
 export function within(ms, f, total = ms) { const was = [until, said]; until = Math.min(until, performance.now() + ms); said = total; try { return f() } finally { [until, said] = was } }
 const late = t => { try { fail(`this ran for ${said / 1000} s without finishing, so it was stopped and nothing it did was kept: does a cell go through far more items than meant, or call itself with the same message? Each call should come nearer to a case that stops, as in f : [n | if (n = 0) [0, f (n - 1)]]`, t) } catch (e) { throw Object.assign(e, { late: true }) } };
-function call(v, m, t, sc, from = sc.depth) {   // from: the depth of the run that sends (a tail call's, made in calls)
+// a pure word's answers remembered (decision 99): per word made (a closure), keyed by the message when it is a number, a
+// text, a boolean or a cell of only those (cells never change, so by identity; checked once a cell). Not for a debugger's
+// steps, nor a word sent a held [ ] (its fields may never be worked out). A host word not marked pure reached meanwhile
+// (unpure counts them) means it wasn't pure after all: nothing kept, the mark taken off. A word whose answers come back
+// seldom (fewer than 1 in 8 after 512 calls) stops remembering, so remembering never costs more than a little.
+let unpure = 0; const memos = new WeakMap(), plainCells = new WeakMap();
+let budget = 0;   // a message checked looks at no more than 256 fields: a big cell is never a key (checking it would cost more than it saves)
+const plainMsg = m => { budget = 256; return plainIn(m) };
+const plainIn = m => { if (typeof m !== 'object') return typeof m !== 'number' || !Object.is(m, -0); if (!isCell(m) || m.fn || m.host || m.m) return false;
+  let ok = plainCells.get(m); if (ok !== undefined) return ok; if ((budget -= m.f.size) < 0) return false;
+  ok = true; for (const [, x] of m.f) if (x.lazy || !('v' in x) || !plainIn(x.v)) { ok = false; break } if (ok || budget >= 0) plainCells.set(m, ok); return ok };
+function remembered(v, m, t, sc, from) {
+  let M = memos.get(v); if (!M) memos.set(v, M = { prim: new Map(), cells: new WeakMap(), calls: 0, hits: 0 });
+  const box = typeof m === 'object' ? M.cells : M.prim; M.calls++;
+  const k = box.get(m); if (k && from + k.need <= LIMIT) { M.hits++; return k.r }
+  const u = unpure, p0 = peak.v; peak.v = 0; let r;
+  try { r = plain(v, m, t, sc, from) } finally { const need = Math.max(0, peak.v - from); peak.v = Math.max(p0, peak.v); if (unpure !== u) v.fn.pure = false; else if (r !== undefined && !(r instanceof Changed)) box.set(m, { r, need }) }
+  if (M.calls > 512 && M.hits * 8 < M.calls) v.nomemo = true;
+  return r;
+}
+function call(v, m, t, sc, from = sc.depth) {
+  if (v.fn.pure && use.memo === 'on' && !v.nomemo && !v.recv && !v.whole && !v.kc && !hooks.step && !hooks.watch && !m?.t && plainMsg(m)) return remembered(v, m, t, sc, from);
+  return plain(v, m, t, sc, from);
+}
+function plain(v, m, t, sc, from = sc.depth) {   // from: the depth of the run that sends (a tail call's, made in calls)
   if (v.fn.u?.lib && t.u && !t.u.lib) { const d = v.fn; try { return calls(v, m, t, sc, deeper(from, t, v.fn)) } catch (e) { throw across(e, d, t) } }   // the writer's step sends to the library
   return calls(v, m, t, sc, deeper(from, t, v.fn));
 }
@@ -468,15 +498,20 @@ const R = {
   parts(t, s) { let o = ''; for (const [k, p] of t.parts.entries()) o += k % 2 ? show(runChain(p, s)) : p; return o },
   Tail, fail, setName, ended, assign, NONE, deeper, hooks, show, gather, close, Fields,
   direct: (v, m, t, s, tail) => tail ? new Tail(v, m, t) : call(v, m, t, s),
+  sendName(v, t, s, X, tail, pre) {   // as next gives it: not a field of v or a word of its kind, so pre sent to v, and no path goes on
+    if (v?.fn && !v.recv && !v.whole && !v.fn.holds && !(isCell(v) && (v.f.get(t.w) || typeof pre === 'number')) && !kindCell(v, s).f.get(t.w)) { if (X) X.p = null; return tail ? new Tail(v, pre, t) : call(v, pre, t, s) }
+    return next(v, t, s, X, tail, pre) },
   missing: (d, w, m, t) => fail(missing(d, w, m), t),
   vscope(d, env, callee, depth) { const hold = callee.recv ? { cell: callee.recv, changed: false, kc: callee.kc, gene: callee.gene } : null;
-    const s = new VarScope(env, depth, hold, callee.whole ?? null, use.kinds === 'skip' && !hold && (d.plain ??= ![...d.inputs, ...d.items].some(x => String(x.name).startsWith('literal-'))) ? env.kup ?? env : null);
+    const s = new VarScope(env, depth, hold, callee.whole ?? null, use.kinds === 'skip' && (!hold || !callee.kc && litFree(callee.recv)) && (d.plain ??= ![...d.inputs, ...d.items].some(x => String(x.name).startsWith('literal-'))) ? env.kup ?? env : null);
     s.mut = mutableOf(d); s.all = d.all ??= [...d.inputs.map(x => x.name), ...d.items.filter(it => it.name !== undefined).map(it => it.name)]; return s },
   mine(s, w, t) { const f = s.names.get(w); return 'v' in f ? f.v : read(f, s, t, s.depth) },   // a name this run bound already
   mineHead(s, w, t) { const f = s.names.get(w); return 'v' in f ? f.v : f.h ?? read(f, s, t, s.depth) },
   name(s, t) { const [f, o] = look(s, t); if (!f) { const m = missingIn(s, t.w); fail(m ?? unknown(t.w, inReach(s)), t, !!m) } if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); return 'v' in f ? f.v : read(f, o, t, s.depth) },
   head(s, t) { const [f, o] = look(s, t); if (!f) { const m = missingIn(s, t.w); fail(m ?? unknown(t.w, inReach(s)), t, !!m) } return 'v' in f ? f.v : f.h ?? read(f, o, t, s.depth) },   // a held input stays held as a receiver
-  plain(v, w, s) { if (v?.t || (isCell(v) && v.f.has(w))) return false; const kc = kindCell(v, s), f = kc.f.get(w); return !!f && valOf(f) === CORE[kindOf(v)]?.[w] && CORE[kindOf(v)]?.[w] !== undefined },
+  plain(v, w, s) { if (v?.t || (isCell(v) && v.f.has(w))) return false;
+    let b = s; while (b.kup) b = b.kup; const k = kindOf(v), c = b.long ? (b.ops?.e === epoch ? b.ops : (b.ops = { e: epoch }))[k] ??= {} : null;   // a file's scope keeps the answer, per kind and word, until a kind word changes
+    if (c && w in c) return c[w]; const f = kindIn(b, LIT[k]).f.get(w), r = !!f && valOf(f) === CORE[k]?.[w] && CORE[k]?.[w] !== undefined; if (c) c[w] = r; return r },
   op(w, a, b, t) { if (w === '=') return same(a, b); if (w === '!=') return !same(a, b); if (typeof b !== typeof a) fail(`${w} takes a ${typeof a === 'number' ? 'number' : 'text'}, not ${brief(b)}`, t); return OPS[w](a, b, t) },
 };
 
@@ -496,12 +531,14 @@ const lazyIn = c => { for (const [, x] of c.f) if (x.lazy) return true; return f
 const FAST = {
   '[f | spread [1, cell #count, [i | v : f (cell i), [v]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
     if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, at1(c, i, s), T, s)); return list(out) },
-  '[f | spread [1, cell #count, [i | v : cell i, if (f v) [[v], []]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
-    if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) { const v = at1(c, i, s); if (yes(send(f, v, T, s), d, s, new Fields().set('v', { v }))) out.push(v) } return list(out) },
+  '[f | spread [1, cell #count, [i | v : cell i, if (f v) [[v], []]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1];
+    const q = asked(c, 'keep', () => ok(f) && where(f)); if (q) return q;
+    const n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1); if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) { const v = at1(c, i, s); if (yes(send(f, v, T, s), d, s, new Fields().set('v', { v }))) out.push(v) } return list(out) },
   '[start f | go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]'(s, d) {
     const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1); let acc = s.names.get('start').v;
     if (!ok(f)) return SLOW; for (let i = 1; i <= n; i++) acc = send(f, list([acc, at1(c, i, s)]), T, s); return acc },
-  '[n | spread [1, n min (cell #count), [i | [cell i]]]]'(s, d) { const n = s.names.get('n').v, c = s.whole[1], T = d.T ??= termOf(d, ts => ts[0]?.w === 'cell' && ts[1]?.w === 'i', 1);
+  '[n | spread [1, n min (cell #count), [i | [cell i]]]]'(s, d) { const n = s.names.get('n').v, c = s.whole[1], q = asked(c, 'take', () => Number.isInteger(n) && n >= 0 && { n }); if (q) return q;
+    const T = d.T ??= termOf(d, ts => ts[0]?.w === 'cell' && ts[1]?.w === 'i', 1);
     if (!Number.isInteger(n)) return SLOW; const out = [], m = Math.min(n, count(c.f)); for (let i = 1; i <= m; i++) out.push(send(c, i, T, s)); return list(out) },
   '[n | spread [n + 1, cell #count, [i | [cell i]]]]'(s, d) { const n = s.names.get('n').v, c = s.whole[1], T = d.T ??= termOf(d, word0('cell'), 1);
     if (!Number.isInteger(n)) return SLOW; const out = []; for (let i = n + 1; i <= count(c.f); i++) out.push(send(c, i, T, s)); return list(out) },
@@ -520,7 +557,8 @@ const FAST = {
     return fromPairs(list([...groups.values()].map(([k, vs]) => list([k, list(vs)]))), d.FP ??= termOf(d, ts => ts[0]?.w === 'ids' && ts[1]?.w === 'each', 3)) },
   // sort: the definition's own merge sort, step for step, so less is asked the same questions in the same order
   '[less | #before : "how many of xs (sorted) come before m: those less than m; an equal one keeps its place after m" before : [xs m | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (less [xs (mid + 1), m]) [go [mid + 1, hi], go [lo, mid]]]], go [0, xs #count]] #split : "a\'s middle m, with what comes before it from both sides merged, then what comes after" split : [a b | half : (a #count + 1) / 2 floor m : a half j : before [b, m] (merge [a take (half - 1), b take j]) .. [m] .. (merge [a drop half, b drop j]) ] merge : [a b | if (a #count = 0) [b, split [a, b]]] go : [xs | half : xs #count / 2 floor, if (xs #count < 2) [xs, merge [go (xs take half), go (xs drop half)]]] go cell]'(s, d) {
-    const less = s.names.get('less').v, c = s.whole[1], T = d.T ??= termOf(d, word0('less'), 1); if (!ok(less)) return SLOW;
+    const less = s.names.get('less').v, c = s.whole[1], q = asked(c, 'sort', () => ok(less) && orderOf(less)); if (q) return q;
+    const T = d.T ??= termOf(d, word0('less'), 1); if (!ok(less)) return SLOW;
     if (less.fn?.text === '[a b | a < b]') { const xs = Array.from({ length: count(c.f) }, (_, i) => c.f.get(i + 1)?.v);   // numbers least first: nothing to ask (a forecast's runs)
       if (xs.every(x => typeof x === 'number' && !Number.isNaN(x))) return list(xs.sort((x, y) => x - y)) }
     d.pick ??= termOf(d, ts => ts[0]?.w === 'if' && ts[1]?.c?.items?.[0]?.chain?.[0]?.w === 'less', 2);
@@ -530,7 +568,46 @@ const FAST = {
     const merge = (a, b) => a.length === 0 ? b : split(a, b);
     const go = xs => { const half = Math.floor(xs.length / 2); return xs.length < 2 ? xs : merge(go(xs.slice(0, half)), go(xs.slice(half))) };
     return list(go(Array.from({ length: count(c.f) }, (_, i) => at1(c, i + 1, s)))) },
+  '[key amount | ks : cell each key, ks unique each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[amount (cell i)], []]]] fold [0, [a b | a + b]]]] from-pairs]'(s, d) {
+    const key = s.names.get('key').v, amount = s.names.get('amount').v, c = s.whole[1], F = ok(key) && ok(amount) && [fieldOf(key), fieldOf(amount)];
+    const q = asked(c, 'sum-by', () => F && F[0] && F[1] && F); if (!q) return SLOW;
+    try { return fromPairs(q, d.FP ??= termOf(d, word0('ks'), 1)) } catch (e) { return SLOW } },   // keys from-pairs won't take: the definition, for its own error
 };
+
+// ---- stored records as a cell (decision 100): "rfis" records gives a cell whose items are read from SQLite only when
+// something looks at them; its #count is counted in SQL when first wanted. keep, sort and sum-by (above) hand a step that translates exactly
+// to the host (ext.query), which answers in SQL with another such cell, or with undefined when its checks say the
+// records aren't plain enough (a field missing, a type the comparison would fail on): then everything runs as before.
+const queries = new WeakMap();
+export function stored(n, load, q) { const f = new Fields([], 0); let real = null; const all = () => real ??= (f.a = load());   // n: a number, or a function asked once when #count is first wanted
+  Object.defineProperty(f, 'n', typeof n === 'function' ? { get() { const k = n(); Object.defineProperty(f, 'n', { value: k, writable: true }); return k }, set(k) { Object.defineProperty(f, 'n', { value: k, writable: true }) }, configurable: true } : { value: n, writable: true });
+  f.a = new Proxy([], { get: (_, k) => { const a = all(), x = a[k]; return typeof x === 'function' ? x.bind(a) : x }, has: (_, k) => k in all() });
+  if (q) queries.set(f, q); return { f } }
+function asked(c, op, spec) { const q = use.query === 'sql' && ext.query && queries.get(c.f); if (!q) return; const x = spec(); return x ? ext.query(q, op, x) : undefined }
+// a step written only with a record's own fields, the core's comparisons, and/or, and values fixed before it runs (a
+// literal, a name, a name's fields): [r | r status = "Open" and (r due < day)] as { f, op, v } joined by and/or
+const SQLOPS = new Set(['=', '!=', '<', '>', '<=', '>=']);
+const coreKinds = env => { const w = (k, x) => { const f = kindIn(env, LIT[k]).f.get(x); return f && valOf(f) };   // the words the step uses are the core's and the library's own
+  return ['number', 'text'].every(k => [...SQLOPS].every(o => w(k, o) === CORE[k][o])) && w('boolean', '=') === CORE.boolean['='] && w('boolean', '!=') === CORE.boolean['!=']
+    && w('boolean', 'and')?.fn?.text === '[~b | if (boolean) [b, false]]' && w('boolean', 'or')?.fn?.text === '[~b | if (boolean) [true, b]]' };
+function fixed(t, env, x) {   // a value known before the step runs: a literal, a name's value or its fields (never x)
+  if ('n' in t || 's' in t) return t.n ?? t.s;
+  const ts = t.w !== undefined ? [t] : t.run && t.c && t.c.items.length === 1 && !t.c.inputs.length && !t.c.items[0].name && !t.c.items[0].change ? t.c.items[0].chain : null;
+  if (!ts || ts.some(y => y.w === undefined || y.held) || ts[0].w === x) return;
+  const [f] = find(env, ts[0].w); if (!f || !('v' in f)) return; let v = f.v;
+  for (const y of ts.slice(1)) { if (!isCell(v) || v.fn || v.host) return; const g = v.f.get(y.w); if (!g || !('v' in g)) return; v = g.v }
+  return typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean' ? v : undefined;
+}
+function where(fn) { const d = fn.fn; if (d.inputs.length !== 1 || d.inputs[0].held || d.items.length !== 1 || d.items[0].name !== undefined || d.items[0].change || !coreKinds(fn.env)) return;
+  const x = d.inputs[0].name, cond = ts => { if (ts[0]?.w !== x || ts[1]?.w === undefined || ts[1].held || !SQLOPS.has(ts[2]?.w) || !ts[3]) return;
+      const v = fixed(ts[3], fn.env, x); if (v === undefined) return; let c = { f: ts[1].w, op: ts[2].w, v };
+      for (let i = 4; i < ts.length; i += 2) { const w = ts[i].w, r = ts[i + 1]; if ((w !== 'and' && w !== 'or') || !r?.run || !r.c || r.c.inputs.length || r.c.items.length !== 1 || r.c.items[0].name !== undefined || r.c.items[0].change) return;
+        const b = cond(r.c.items[0].chain); if (!b) return; c = { [w]: [c, b] } } return c };
+  return cond(d.items[0].chain) }
+function orderOf(fn) { const d = fn.fn, ts = d.items[0]?.chain; if (d.inputs.length !== 2 || d.inputs.some(x => x.held) || d.items.length !== 1 || d.items[0].name !== undefined || !coreKinds(fn.env)) return;
+  const [a, b] = d.inputs.map(x => x.name), r = ts[3]?.run && ts[3].c && !ts[3].c.inputs.length && ts[3].c.items.length === 1 && ts[3].c.items[0].name === undefined && !ts[3].c.items[0].change && ts[3].c.items[0].chain;   // a f < (b f)
+  return ts.length === 4 && r?.length === 2 && ts[0].w === a && r[0].w === b && ts[1].w !== undefined && ts[1].w === r[1].w && (ts[2].w === '<' || ts[2].w === '>') && ![...ts, ...r].some(t => t.held) ? { f: ts[1].w, desc: ts[2].w === '>' } : undefined }
+function fieldOf(fn) { const d = fn.fn, ts = d.items[0]?.chain; return d.inputs.length === 1 && !d.inputs[0].held && d.items.length === 1 && d.items[0].name === undefined && ts.length === 2 && ts[0].w === d.inputs[0].name && ts[1].w !== undefined && !ts[1].held ? ts[1].w : undefined }
 
 // ---- canonical text, = (by structure) and the core's words
 const quote = s => '"' + s.replace(/[\\"{}]/g, c => '\\' + c).replace(/\n/g, '\\n') + '"';
@@ -598,9 +675,9 @@ const CORE = {
     pairs: word('pairs', (l, m, t) => list(order1(l.f).map(k => list([k, read(l.f.get(k), { names: l.f, depth: 0 }, t)]))), { now: true }),
     'from-pairs': word('from-pairs', (l, m, t) => fromPairs(l, t), { now: true }) },
 };
-for (const k in CORE) G.names.set('literal-' + k, { v: fields(CORE[k]) });
+for (const k in CORE) { for (const w in CORE[k]) CORE[k][w].pure = true; G.names.set('literal-' + k, { v: fields(CORE[k]) }) }   // the core's words are pure (decision 99)
 for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (effected('print', !!hooks.effect?.real), hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t, true)) })) G.names.set(k, { v });
-export const effect = e => { effected(e.effect, !!hooks.effect?.real); return hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`) };
+export const effect = e => { unpure++; effected(e.effect, !!hooks.effect?.real); return hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`) };
 
 // ---- for hosts: a run the loop started, opened and then worked out a step at a time (one level deep); the other ways in
 export function openFile(d, up = G, o = {}) { if (!d.ctx) { prepare(d, null); d.ctx = true } return { d, s: { names: new Names(mutableOf(d)), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed, long: true }, i: 0 } }
@@ -623,15 +700,18 @@ export const scope = (c, up = G) => ({ names: c.f, up, depth: 0, long: true });
 export const get = (c, name, up = G) => { const sc = scope(c, up), x = field(c, name, sc); return x ? getField(c, x, null, sc) : undefined };
 export const call1 = (fn, m, up = G, fx) => { const was = hooks.effect; if (fx) hooks.effect = fx; try { return send(fn, m, { line: 0 }, { names: new Fields(), up, depth: 0 }) } finally { hooks.effect = was } };
 export { call1 as call };
-export const inside = { find, kindIn, isCell, list, ext, G };   // for wasm.js
+export const inside = { find, kindIn, isCell, list, ext, G, queries };   // for wasm.js
 export const define = (c, name, v) => { defines++; H.VER++; setName(c.f, name, { v }) };
 export function toJS(v) {
   if (!isCell(v)) return typeof v === 'object' ? null : v;
-  const n = count(v.f), vals = Array.from({ length: n }, (_, i) => toJS(v.f.get(i + 1).v)), named = [...v.f].filter(([k]) => !(typeof k === 'number' && k <= n));
+  const n = count(v.f), a = v.f.a, vals = new Array(n); for (let i = 0; i < n; i++) vals[i] = toJS(a[i].v);
+  const named = v.f.m ? [...v.f.m] : [];   // the named fields (and numbered ones past a gap): never at 1 to n
   if (!named.length) return vals; const o = {}; for (const [k, f] of named) if ('v' in f) o[k] = toJS(f.v); if (n) o.$ = vals; return o;
 }
 export function fromJS(x) {
   if (x == null) return false; if (typeof x !== 'object') return x;
-  if (Array.isArray(x)) return list(x.map(fromJS));
-  const c = list((x.$ || []).map(fromJS)); for (const k in x) if (k !== '$') c.f.set(k, { v: fromJS(x[k]) }); return c;
+  if (Array.isArray(x)) { const a = new Array(x.length); for (let i = 0; i < x.length; i++) { const y = x[i]; a[i] = { v: y === null || y === undefined ? false : typeof y === 'object' ? fromJS(y) : y } } return { f: new Fields(a) } }
+  const a = x.$ ? x.$.map(y => ({ v: fromJS(y) })) : []; let m = null;   // as list then set: a text key is always a named field
+  for (const k in x) { if (k === '$') continue; const y = x[k]; (m ??= new Map()).set(k, { v: y === null || y === undefined ? false : typeof y === 'object' ? fromJS(y) : y }) }
+  return { f: new Fields(a, a.length, m) };
 }

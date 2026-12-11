@@ -350,6 +350,7 @@ a.found .v-label.quiet { font-weight: 400; }
 .code-gut { min-width: 3.4em; padding: 8px 10px 8px 14px; text-align: right; color: var(--gutter); font-size: 12px; font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
 .code-gut div { position: relative; height: var(--lh); line-height: var(--lh); }
 .code-gut div.bad { color: var(--bad); }
+.code-gut div.pure::before { content: ''; position: absolute; left: -8px; top: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--gutter); }   /* a word found pure (decision 99): its title says what that buys */
 .code-gut div.bad::before { content: ""; position: absolute; left: -10px; top: calc(var(--lh) / 2 - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--bad); }
 .code-scroll { overflow-x: auto; overflow-y: hidden; min-width: 0; }
 .code-in { position: relative; display: inline-block; min-width: 100%; vertical-align: top; }

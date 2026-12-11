@@ -11,7 +11,8 @@ export const fail = (msg, t, said) => { throw Object.assign(new Fail(t ? `${wher
 export const LIMIT = 100;
 let lastCall = null;
 const tooDeep = `this goes more than ${LIMIT} calls deep, a call inside a call (a cell that calls itself and never stops?): give it a case that stops, as in f : [n | if (n = 0) [0, f (n - 1)]]; to go through many items, use each or fold, which don't go deeper`;
-export const deeper = (d = 0, t, of) => { if (of?.u?.lib) return d; if (t) lastCall = t; return d + 1 > LIMIT ? fail(tooDeep, t) : d + 1 };
+export const peak = { v: 0 };   // the deepest a run went: a remembered answer (compile.js) is given only where working it out wouldn't go too deep
+export const deeper = (d = 0, t, of) => { if (of?.u?.lib) return d; if (t) lastCall = t; if (d + 1 > peak.v) peak.v = d + 1; return d + 1 > LIMIT ? fail(tooDeep, t) : d + 1 };
 export const outOfStack = e => { if (!(e instanceof RangeError)) return e; try { fail(tooDeep, lastCall ?? { line: 1 }) } catch (x) { return x } };
 
 // ---- Messages in plain words, the same from both engines. A library word that fails names the writer's line and the word
@@ -132,18 +133,34 @@ function tokens(src, u, line = 1) {
 }
 
 // ---- Tokens to cells. One pass, left to right; only ':', ':=' and '|' look back at the words before them. ----
-export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); heldEffects(d); return d }
+export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); heldEffects(d); pureWords(d); return d }
 // An effect written in a step of a cell that is made ([ ] as a value, or the right side of ..) would wait until the step is
 // read, so it might never happen: an error when the page is read. Known effects: the host's, and a cell with | or a method
 // of this page whose steps send one (found to a fixed point). A page's tests cell runs its steps with every effect stood
 // in, so it may call update; an effect reached through anything else is the same error when it is first reached (hold.js).
 export const EFFECTS = ['save', 'swap', 'notify', 'later', 'wait', 'ask', 'print', 'records-or', 'begun-with'];
 export const heldEffect = (w, it) => `${w} waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … ${w} …, then use r), or into round brackets where the run reaches it: ${it?.text ?? ''}`;
+// the words of a chain, and of the chains inside it: any (every word written) and heads (the first word of each chain)
+const words = (ts, o = { any: new Set(), heads: new Set() }) => { if (ts[0]?.w !== undefined) o.heads.add(ts[0].w);
+  for (const t of ts) { if (t.w !== undefined) o.any.add(t.w); if (t.chain) words(t.chain, o); if (t.bang) words([t.bang], o); if (t.parts) t.parts.forEach((q, k) => k % 2 && words(q, o)); if (t.c) { t.c.items.forEach(i => words(i.chain, o)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, o)) } } return o };
+// Words found pure (the owner, 10DEC2026; decision 99): a page's own words (a cell with | named at its top) that send no
+// effect and read nothing that can change in a turn: no host word that reads the store, the clock or the world (READS), no
+// effect (EFFECTS), no name the page makes twice or changes with :=, and no word of the page that isn't pure (to a fixed
+// point, as heldEffects). Marked on the cell (c.pure); the engine may then remember its answers (compile.js, call). The
+// engine checks again as it runs: a host word not marked pure, reached while a remembered answer is worked out, keeps it
+// from being remembered and unmarks the word, so a word this misses costs speed, never an answer.
+export const READS = ['records', 'history', 'was', 'at-now', 'app', 'view-of', 'live', 'versions', 'changes-since', 'changes-to', 'run-step', 'check', 'check-typed', 'guard', 'seed', 'undo', 'field-labels', 'blocks', 'block-edit'];
+function pureWords(d) {
+  const bad = new Set([...EFFECTS, ...READS]), made = new Set(), defs = [];
+  for (const it of d.items) { if (it.change) { bad.add(String(it.change[0])); continue } if (it.name === undefined) continue; const n = String(it.name);
+    if (made.has(n)) bad.add(n); made.add(n); const t = it.chain; if (t.length === 1 && t[0].c && !t[0].run && t[0].c.inputs.length && !t[0].c.method) defs.push([n, t[0].c, words([t[0]]).any]) }
+  for (let grew = true; grew;) { grew = false; for (const [n, , ws] of defs) if (!bad.has(n) && [...ws].some(w => bad.has(w))) { bad.add(n); grew = true } }
+  d.pure = []; for (const [n, c] of defs) if (!bad.has(n)) { c.pure = true; d.pure.push(n) }
+}
 function heldEffects(d) {
   // a step's words: any of them may be a host's effect sent to a value (r save); a word of this page sends only when it is
   // called, first in its chain (figures [s, x], not start price, a field that happens to share the name)
-  const host = new Set(EFFECTS), sends = new Set(), words = (ts, o = { any: new Set(), heads: new Set() }) => { if (ts[0]?.w !== undefined) o.heads.add(ts[0].w);
-    for (const t of ts) { if (t.w !== undefined) o.any.add(t.w); if (t.chain) words(t.chain, o); if (t.bang) words([t.bang], o); if (t.parts) t.parts.forEach((q, k) => k % 2 && words(q, o)); if (t.c) { t.c.items.forEach(i => words(i.chain, o)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, o)) } } return o };
+  const host = new Set(EFFECTS), sends = new Set();
   const sent = o => [...o.any].find(w => host.has(w)) ?? [...o.heads].find(w => sends.has(w));
   const defs = []; (function collect(c) { for (const it of c.items) { const t = it.chain; if (it.name !== undefined && t.length === 1 && t[0].c && !t[0].run && (t[0].c.inputs.length || t[0].c.method)) defs.push([String(it.name), words([t[0]])]);
     for (const x of t) { if (x.c) collect(x.c); if (x.chain) collect({ items: [{ chain: x.chain }] }) } } })(d);
