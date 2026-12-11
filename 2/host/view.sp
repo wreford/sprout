@@ -56,9 +56,9 @@ bar : [a b fl p50 p80 now crit | label (40 times [i | if (b < a and (i = a)) ["â
 #said : "said event: what a text box (its text) or a choice or pick (its is) sent, so one update case takes either"
 said : [e | t : e get "text", if (t = none) [e get "is", t]]
 #field-edit-fields : "field-edit [label, value, on, kind]: a record's field changed in place (CORE's drawer): its label, and a text box holding the value as text (none as empty), the label its hint; on comes back with text when it's changed; kind as a text box's"
-field-edit : [l v on kind | row [label l, text-box [text : if (v = none) ["", "{v}"], on : on, hint : l, kind : kind]]]
+field-edit : [l v on kind | row [label l, text-box [text : "{v else ""}", on : on, hint : l, kind : kind]]]
 #record-line-fields : "record-line [r, on]: one line for a record another names: its id (a button sending on, unless on is nothing), its title (or name) and its status"
-record-line : [r on | t : r get "title", n : r get "name", st : r get "status", row [if (on = nothing) [label (r id), button [r id, on]], label (if (t = none or (t = "")) [if (n = none) ["", n], t]), if (st = none or (st = "")) [nothing, chip st]]]
+record-line : [r on | t : r get "title", n : r get "name", st : r get "status", row [if (on = nothing) [label (r id), button [r id, on]], label (if (t = none or (t = "")) [n else "", t]), if (st = none or (st = "")) [nothing, chip st]]]
 #links-both-ways-fields : "links-both-ways [to, from, opens, off]: CORE's every link shown both ways: Links to (the records this one names, ring 3's links-to) and Linked from (those naming it, linked-from), each a record-line; opens r gives the event that opens r here, or nothing; off r the event that takes the link off (a Take off button), or nothing for a link this record doesn't hold itself"
 links-both-ways : [to from opens off | column ([label "Links to"] .. (if (to count = 0) [[para "Nothing yet." .. [class : "quiet"]], to each [x | (record-line [x, opens x]) .. (o : off x, if (o = nothing) [[], [button ["Take off", o]]])]]) .. [label "Linked from"] .. (if (from count = 0) [[para "Nothing links here." .. [class : "quiet"]], from each [x | record-line [x, opens x]]]))]
 #history-view-fields : "history-view entries: ring 3's history-of, newest first, a line each: when, who, and what changed (CORE's drawer's History)"
@@ -76,7 +76,7 @@ ask : [t what on | [tag : "ask", text : t, ask : what, on : on]]
 #controls : "controls view: what a person can press or type into in a view, in the order drawn: each button and text box as [kind, text, on, box] (a text box's text is its hint, box its kind: date, numberâ€¦), so a page can send another app's update the very events that app's own buttons send (PULSE's / commands). Example: controls (row [text-box [text : \"\", on : [on : \"a\"], hint : \"Answer\"], button [\"Answer\", [on : \"b\"]]]) each [c | c text] gives [\"Answer\", \"Answer\"]"
 controls : [v |
   t : v get "tag"
-  said : [f | x : v get f, if (x = none) ["", x]]
+  said : [f | x : v get f, x else ""]
   mine : if (t = "button" or (t = "text-box")) [[[kind : t, text : said (if (t = "button") ["text", "hint"]), on : v on, box : said "kind"]], []]
   if (t = none) [[], mine .. (v count times [i | controls (v i)] fold [[], [a x | a .. x]])]
 ]
@@ -90,7 +90,7 @@ time-bar : [t |
   column ([top] .. (if (t open) [[slider, since], []])) .. [class : if (back) ["time back", "time"]]
 ]
 #commands : "commands [name, page, s0, opens]: what another app can do, found from its own page (decision 85), never listed by hand: the app called name, its page (the host's \"rfi\" app) from s0, its state once begun (the host's \"rfi\" begun-with e), drawn after each list of events in opens ([[]]: its first screen; PULSE adds one with its Add form open); each action a button that isn't a choice (a choice's on says is) nor a record's own number, as [app (name), text, id (the record it's for, or \"\"), on, opens (the events that draw it), needs (the text boxes and choices drawn since the button before it)], each once"
-command-id : [c | i : c on get "id", if (i = none) ["", i]]
+command-id : [c | i : c on get "id", i else ""]
 is-choice : [c | c kind = "button" and (c on get "is" != none) and (c on on != "open")]
 is-action : [c | c kind = "button" and (c on get "is" = none) and (c text != (command-id c))]
 is-edge : [c | c kind = "button" and (is-choice c = false)]
@@ -102,10 +102,10 @@ commands : [name a s0 opens |
 act : [a s0 c fill | (c opens .. fill .. [c on]) fold [s0, [st x | a update [st, x]]]]
 #record-view : "record-view [r, labels, today, all]: a record shown the same in every app: its id and title (or name) as a heading; its status, due date (late marked) and who has the ball as chips; then each field that says something under its label (labels: CORE's, as the host's \"rfis\" field-labels gives them; a field with no label isn't shown), dates as 19APR2027; the first four, or every one with all true"
 record-view : [r labels today all |
-  text : [f | v : r get f, if (v = none) ["", "{v}"]]
+  text : [f | v : r get f, "{v else ""}"]
   shown : [f | t : text f, if (t count = 10 and (t split "-" count = 3) and ((t split "-" 1) number != none)) [t ddmmmyyyy, t]]
   top : ["id", "title", "name", "status", "due", "project", "court"]
-  fs : labels fields keep [f | top keep [x | x = f] count = 0 and (text f != "")]
+  fs : labels fields keep [f | f is-in (top) = false and (text f != "")]
   late : text "due" != "" and (r is-late today)
   column ([heading "{r id} {if (text "title" = "") [text "name", text "title"]}", row [if (text "status" = "") [nothing, chip (r status)], if (text "due" = "") [nothing, due-chip [r due, late]], late-chip late, if (text "status" = "") [nothing, ball-chip (r ball)]]] .. ((if (all) [fs, fs take 4]) each [f | column [label (labels get f), para (shown f)] .. [class : "field"]]))
 ]
@@ -115,8 +115,8 @@ swipe : [l r t kids | [tag : "column", class : "swipe", left : l, right : r, tap
 thumbs : [kids | row kids .. [class : "thumbs"]]
 #sheet-fields : "sheet [records, columns, what, on]: what a grid and a board are drawn from. Each column a cell: field and label (a field changed in place), with kind (\"date\", shown DDMMMYYYY; \"number\", right-aligned) and options (a choice of those) as it needs, or lock : true (shown, never changed); or label and step, a formula (a step over the record, its value shown, never changed). Each record goes as its id and its cells, each [v : the value, s : as shown]. what is [one, many], as [\"RFI\", \"RFIs\"]; on is the app's own event for a field changed in place, sent with id, part (the field) and text"
 sheet : [c |
-  blank : [x | if (x = none) ["", x]]
-  cols : c columns each [k | f : k get "step", o : k get "options", [label : k label, field : blank (k get "field"), kind : blank (k get "kind"), options : if (o = none) [[], o], lock : f != none or (k get "lock" = true)]]
+  blank : [x | x else ""]
+  cols : c columns each [k | f : k get "step", o : k get "options", [label : k label, field : blank (k get "field"), kind : blank (k get "kind"), options : o else [], lock : f != none or (k get "lock" = true)]]
   rows : c records each [r | [id : r id, cells : c columns each [k | f : k get "step", v : if (f = none) [blank (r get (k field)), f r], [v : v, s : if (k get "kind" = "date" and (v != "")) [v ddmmmyyyy, "{v}"]]]]]
   [what : c what, on : c on, cols : cols, rows : rows]
 ]
@@ -148,3 +148,7 @@ text-area : [c | [tag : "text-area"] .. c]
 #pill : "pill [text, to]: a small button floating at the top of what scrolls; pressing it scrolls to the part drawn with anchor : to (a jump to the first unread)"
 pill : [t to | [tag : "button", class : "pill", text : t, jump : to]]
 #follow : "a column with follow : k keeps its newest (last) part in view: when k changes (another thread) or a part is added (a new message)"
+#gantt-fields : "gantt [rows, zoom, today, sel, on, tap, pinch]: a Gantt to drag, drawn by the host: each row an activity (id, name, start, finish, bstart and bfinish its baseline, late-finish, float, critical, milestone, pct, pushed and was (where it would start but for its logic), variance, after (each [id, \"fs\" or \"ss\"]), constraint, p50, p80, chance), bars over a date axis with today and the next three weeks marked; zoom day, week or month. A bar dragged sends on with id, part (\"move\", or \"end\" for its right end) and days (calendar days); a tap sends tap with id; a pinch sends pinch with is : the zoom. Example: gantt [rows : []] tag gives \"gantt\""
+gantt : [c | [tag : "gantt"] .. c]
+#wall-fields : "wall [trades, weeks, notes, picked, on, tap]: a pull-planning wall, drawn by the host: a row per trade, a column per week (each [k, its Monday]), each note (id, trade, week, text, days, constraint) a sticky; one dragged to another cell sends on with id, week and trade, a tap sends tap with id. Example: wall [notes : []] tag gives \"wall\""
+wall : [c | [tag : "wall"] .. c]

@@ -20,7 +20,7 @@ meeting :
   s |
   mine : in-view [s meetings, s view]
   picked : mine keep [m | m id = (s at)]
-  if (picked count > 0) [picked 1, if (mine count = 0) [none, mine sort [a b | a on < (b on)] last]]
+  if (picked count > 0) [picked 1, if (mine count = 0) [none, mine sort-by [m | m on] last]]
 
 #attendees-are-text : "CORE keeps a meeting's attendees as one text, names after commas"
 names-of : [m | m attendees split ", " keep [n | n words count > 0]]
@@ -46,7 +46,7 @@ attend :
   s name |
   m : meeting s
   ns : names-of m
-  put [s, "meetings", "meetings", m .. [attendees := (if (ns keep [n | n = name] count > 0) [ns keep [n | n != name], ns .. [name]]) join ", "]]
+  put [s, "meetings", "meetings", m .. [attendees := (if (name is-in ns) [ns keep [n | n != name], ns .. [name]]) join ", "]]
 
 #an-item-is-a-line : "an item discussed: an Info line of the meeting, as CORE writes one"
 add-item :
@@ -65,7 +65,7 @@ add-action :
     s .. [note := "An action needs what, who and a due date."]
     (n : [id : "action" next-id (s actions each [x | x id]), project : m project, title : a title, owner : a owner, due : a due, status : "Open", from : m id], t : put [s, "actions", "actions", n], (put [t, "meetings", "meetings", m .. [items := m items .. [["Action", a title, n id]]]]) .. [action := start action])
 
-finish : [s id | put [s, "actions", "actions", (s actions keep [a | a id = id]) 1 .. [status := "Done"]]]
+finish : [s id | put [s, "actions", "actions", (s actions find [a | a id = id]) .. [status := "Done"]]]
 issue : [s | put [s, "meetings", "meetings", meeting s .. [status := "Issued"]]]
 
 update :
@@ -113,7 +113,7 @@ meeting-box :
 meetings-row :
   s |
   box
-    row ((in-view [s meetings, s view] sort [a b | a on > (b on)]) each [m | button ["{m on ddmmmyyyy} {m title}", [on : "pick", id : m id]] .. [active : meeting s != none and (m id = (meeting s id))]])
+    row ((in-view [s meetings, s view] sort-by [m | m on] reversed) each [m | button ["{m on ddmmmyyyy} {m title}", [on : "pick", id : m id]] .. [active : meeting s != none and (m id = (meeting s id))]])
     row [text-box [text : s draft title, on : [on : "draft", part : "title"], hint : "New meeting's title"], text-box [text : s draft on, on : [on : "draft", part : "on"], hint : "Date", kind : "date"], button ["New meeting", [on : "new"]]]
 
 #summary : "the action items of the project in view in a few figures, for the project's home: open and late"

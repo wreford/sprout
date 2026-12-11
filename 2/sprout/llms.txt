@@ -1,0 +1,687 @@
+# Sprout 2.0: the language and its library, in plain text
+
+Generated from 2/sprout/NOTES.md and the library rings (lib.sp, ext.sp, batteries.sp) by tools/sprout/llms.mjs; do not edit by hand.
+Every example below is a test: node 2/sprout/tests.js runs it on both engines.
+
+## The core on one page
+
+- Strictly left to right: 2 + 3 * 4 is 20. Round brackets group: 2 + (3 * 4).
+- x y sends y to x: x's own field y first, then its kind's word y, then the value of the name y. Write x (y) to send a name's value.
+- : makes a name, := changes one. [x, y] is [x] .. [y]. A cell with | is a step: [a b | a + b] [1, 2] is 3.
+- A text never names a field (use get, with, has). none is what get gives for a missing field; else gives a fallback.
+- Library words follow nine rules (docs/SPROUT-LIBRARY.md): a verb gives a changed copy, a noun gives a part, a question starts with is- or has-; several inputs go in one cell; nothing changes in place.
+
+The rules as the code settles them (NOTES.md, Questions: the core):
+
+- Where a change can go: `:=` (and a method's change coming back) reaches the names of the cell it's written in, of round brackets and cells being made around it, up to the function run it's in, and, in a method, the fields of the cell that got the message.
+- A step in `[ ]` is held (worked out when read), so it never changes a name outside its cell: `[rfi close-with "done", rfi status]` says so and shows `(d : rfi close-with "done", [d, rfi status])`.
+- `:` and outer names: `:` is an error only when the name is in the same cell; a cell may make a name that a cell around it has (`x : 1, c : [x : 2]`).
+- What makes a method: A cell without `|` whose steps change (`:=`) a name it didn't make itself runs when sent, inside the cell that got it.
+- A kind's words see the value, not its fields; a gene's see its fields: (Genes: owner, 06DEC2026.) A word written in a `literal-…` cell's own cell (`literal-cell : literal-cell .. [ … ]`) sees the value by the kind's name, below.
+- Field first, then kind, then a name: `x y` is x's own field y, else its kind's word y (from where it's used), else the value of the name y sent to x; when y is none of these the error says "x has no field y".
+- `!` and round brackets: (owner, 06DEC2026: `( … )` is exactly `[ … ]!`).
+- A run's value: (on trial since 06DEC2026, see the review).
+- Held cells: A held input that is a cell written in place (`[a, b]`) gives `#count` and a field by number without being made; the picked step is worked out alone, so a named step beside it isn't seen.
+- A change kept by nothing: Through no name, a method with changes and a final value is an error; with no final value, the changed cell is the line's value.
+- Equality: `=` compares canonical text: numbers to 15 significant digits, named fields in name order, functions by their text (not what they captured), held fields by their values.
+- Depth: 100 of the page's own calls waiting on each other, every one counted (a tail call, a lazy name or a gene's word written in the page too), the library's own calls not; brackets 100 deep when written (decision 96, round 29).
+- No Infinity, no NaN: (owner, 07DEC2026): a step that would give one is an error at the writer's line: `/` by 0 (and -0, 0 / 0), `mod 0`, an answer past about 10^308 (`*`, `+`, `-`, `/`, `exp`, `raised-to`), `sqrt` of a negative number, `ln` of 0 or less, a number written or a text read past 10^308; on both engines and in WebAssembly (round 30).
+- `#` notes are held (the trial): A `#` field is a real field, worked out when read, like any other: code wrapped in a `#` field runs only if something reads it (showing the cell does).
+- Holding, as built (the trial, round 20; owner, 06DEC2026: every field follows a copy): A cell's step is held and worked out when read, in the cell asked: it sees the names made above it (a copy's newest version of each), its own name as the version before it, then the names outside (`2/sprout/hold.js`, shared by both engines).
+- Paths only with `:=`: `rfi due : 5` is an error; to add a field, `rfi := rfi .. [due : 5]`.
+- `..` on text: shows what's on its right (`"a" .. 5` is `"a5"`).
+- Pausing costs nothing unless asked: The evaluator is written as generators, so a run can stop before any step (inside a call too) and go on later; it yields only when the host's `hooks.pause` says so (each turn's clock, or always, for the pause fuzzer).
+- Joining (`[x, y]` is `[x] .. [y]`, owner, 06DEC2026): A cell written in place on the right of `..` runs its steps on a copy of the left's names, so they see them (`s .. [today := e today]` reads `s`'s own `today` if it names `today`; an outer name the left also has is hidden, so `s .. [rfis := rfis]` reads the state's `rfis`: give the outer one another name first).
+- Units: `quantity [number, scale]` makes a quantity in metres with a power (`mm : quantity [number, 0.001]`), plain data, its `*` and `+` a gene (`quantities`; its own `m` would make a quantity endless to show, and `m` on every cell clashed with names); a plain number has `amount` (itself) and `power` 0, so a quantity times a number works.
+
+## Ring 1. Standard (always there)
+
+Sprout's standard library (ring 1), written in Sprout on the core's few words. Ring 2 (ext.sp) runs inside this file's cell, and pages inside the top ring's, so they see every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell). Each word's #note ends with an example and what it gives, and the suite runs every one.
+
+Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), take-until for a take that stops at a test. Kept together so the next round can find them.
+
+### if
+if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out.
+Example: if (2 < 3) [10, 20] gives 10
+
+### match
+value match [key, result, key, result, …] gives the result after the first key equal to the value; any matches everything; only that result is worked out. No match without any, or an odd number of items, is an error.
+Example: 2 match [1, 10, 2, 20] gives 20
+
+### any
+the key in match that matches everything.
+Example: 7 match [1, 10, any, 20] gives 20
+
+### none
+what a word gives where there is nothing to give (get on a field that isn't there); test for it with = none.
+Example: [a : 1] get "b" = none gives true
+
+### match-in
+match-in [value, pairs]: what each kind's match is made of.
+Example: match-in [2, [1, 10, 2, 20]] gives 20
+
+### and (on a boolean)
+the right side is held, worked out only when the left is true.
+Example: 1 < 2 and (2 < 3) gives true
+
+### or (on a boolean)
+the right side is held, worked out only when the left is false.
+Example: 1 > 2 or (2 < 3) gives true
+
+### is-in (on a boolean)
+x is-in xs on true or false.
+Example: true is-in [false] gives false
+
+### else (on a boolean)
+true or false is never none, so else gives it.
+Example: false else true gives false
+
+### spread
+spread [a, b, f]: the cells f gives for each number from a to b, joined; split in halves, so a long cell never goes deep.
+Example: spread [1, 3, [i | [i * 10]]] gives [10, 20, 30]
+
+### each (on a cell)
+each f: f sent each item in order, the results in a cell.
+Example: [1, 2, 3] each [x | x * 2] gives [2, 4, 6]
+
+### keep (on a cell)
+keep f: the items f says true to, in order.
+Example: [1, 2, 3, 4] keep [x | x > 2] gives [3, 4]
+
+### fold (on a cell)
+fold [start, f]: f sent [so-far, item] for each item in order, starting from start.
+Example: [1, 2, 3, 4] fold [0, [a b | a + b]] gives 10
+
+### count (on a cell)
+how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word).
+Example: [4, 5, 6] count gives 3
+
+### last (on a cell)
+the last numbered item.
+Example: [1, 2, 3] last gives 3
+
+### is-empty (on a cell)
+true when there are no numbered items.
+Example: [[] is-empty, [1] is-empty] gives [true, false]
+
+### has (on a cell)
+has name: true when the cell has a field of that name.
+Example: [a : 1] has "a" gives true
+
+### fields (on a cell)
+the names of the cell's fields: numbered ones in order, then the rest by name.
+Example: [a : 1, b : 2] fields gives ["a", "b"]
+
+### without (on a cell)
+without name: a copy without that field.
+Example: [a : 1, b : 2] without "a" gives [b : 2]
+
+### with (on a cell)
+with [name, value]: a copy with that field changed, or added when there is none (for a field named by a text, as an event's part: write a field you can name as cell .. [name := value]).
+Example: [[a : 1, b : 2] with ["a", 5], [a : 1] with ["c", 3]] gives [[a : 5, b : 2], [a : 1, c : 3]]
+
+### get (on a cell)
+get name: the field of that name (a text, or a number for a numbered one), or none when there is no such field (rule 6: forgiving at the edges).
+Example: [[a : 1] get "a", [4, 5] get 2, [a : 1] get "b"] gives [1, 5, [#none : true]]
+
+### unique (on a cell)
+each item once, in the order first seen.
+Example: [1, 2, 1, 3, 2] unique gives [1, 2, 3]
+
+### index-by (on a cell)
+index-by f: one field per key f gives, holding the item with that key (the last, if there are several).
+Example: [[id : "a", n : 1], [id : "b", n : 2]] index-by [r | r id] b n gives 2
+
+### count-by (on a cell)
+count-by f: one field per key f gives, holding how many items have it.
+Example: [1, 2, 3, 4, 5] count-by [x | x mod 2 match [0, "even", any, "odd"]] gives [odd : 3, even : 2]
+
+### sum-by (on a cell)
+sum-by [key, amount]: one field per key, holding the total of amount over the items with that key.
+Example: [[t : "a", n : 2], [t : "b", n : 1], [t : "a", n : 3]] sum-by [[r | r t], [r | r n]] gives [a : 5, b : 1]
+
+### take (on a cell)
+take n: the first n items, or all of them when there are fewer (rule 6: forgiving at the edges).
+Example: [1, 2, 3] take 5 gives [1, 2, 3]
+
+### drop (on a cell)
+drop n: the items after the first n.
+Example: [1, 2, 3] drop 2 gives [3]
+
+### sort (on a cell)
+sort [a b | a < b]: a merge sort; equal ones keep their order; its merge splits in halves, so a long cell never goes deep.
+Example: [3, 1, 2] sort [a b | a < b] gives [1, 2, 3]
+
+### place-of (on a cell)
+place-of f: the place (1, 2, …) of the first item f says true to, or none when no item passes; it stops looking once one passes.
+Example: [["a", "b", "c"] place-of [x | x = "b"], [1, 2] place-of [x | x > 5]] gives [2, [#none : true]]
+
+### find (on a cell)
+find f: the first item f says true to, or none when no item passes (write else after it for something to use instead).
+Example: [[3, 8, 12] find [x | x > 5], [3] find [x | x > 5] else 0] gives [8, 0]
+
+### has-any (on a cell)
+has-any f: true when f says true to at least one item.
+Example: [[3, 8] has-any [x | x > 5], [3] has-any [x | x > 5]] gives [true, false]
+
+### take-until (on a cell)
+take-until f: the items before the first one f says true to (all of them when none does).
+Example: [1, 2, 7, 3] take-until [x | x > 5] gives [1, 2]
+
+### total-of (on a cell)
+total-of f: the sum of what f gives for each item (a cost, a duration).
+Example: [[cost : 1200], [cost : 350]] total-of [r | r cost] gives 1550
+
+### reversed (on a cell)
+the items in the other order (newest first, after a sort-by on the date).
+Example: [1, 2, 3] reversed gives [3, 2, 1]
+
+### sort-by (on a cell)
+sort-by f: the items in order of the key f gives each (a date, a name, a number), least first; equal keys keep their order. For several keys, f gives them in a cell, the first deciding and the next only among equals: [r | [r rank, r due]]. For most first, add reversed after. f is sent each item once.
+Example: [[[n : "b", d : 2], [n : "a", d : 2], [n : "c", d : 1]] sort-by [r | r d] each [r | r n], [[2, "x"], [1, "y"], [1, "a"]] sort-by [p | [p 1, p 2]]] gives [["c", "b", "a"], [[1, "a"], [1, "y"], [2, "x"]]]
+
+### is-before (on a cell)
+is-before other: true when this comes first in order: numbers by size, texts (and dates kept as 2026-12-05) as a dictionary orders them, cells item by item (the first that differs decides, a shorter one first when they agree).
+Example: [3 is-before 5, "b" is-before "a", [1, "b"] is-before [1, "c"], [1] is-before [1, 0]] gives [true, false, true, true]
+
+### is-in (on a cell)
+x is-in xs: true when one of xs's items equals x (on every kind).
+Example: ["Closed" is-in ["Open", "Closed"], 4 is-in [1, 2], [1] is-in [[1], [2]]] gives [true, false, true]
+
+### else (on a cell)
+v else d: d when v is none (a field get didn't find), otherwise v; d is only worked out when it's used.
+Example: [[a : 1] get "b" else 0, [a : 1] get "a" else 0] gives [0, 1]
+
+### map-values (on a cell)
+map-values f: a copy with each field's value changed by f, its name kept (a gene's numbers scaled).
+Example: [w : 2, h : 3] map-values [v | v * 10] gives [h : 30, w : 20]
+
+### each-field (on a cell)
+each-field f: f sent each field's name and value, the results in a cell.
+Example: [w : 2, h : 3] each-field [name value | name .. " " .. value] gives ["h 3", "w 2"]
+
+### % (on a number)
+a number's percent.
+Example: 15 % gives 0.15
+
+### mod (on a number)
+mod n: the remainder; its sign follows the divisor; mod 0 is an error, as dividing by zero is.
+Example: [17 mod 5, -1 mod 5] gives [2, 4]
+
+### times (on a number)
+n times f: [f 1, …, f n].
+Example: 3 times [i | i * i] gives [1, 4, 9]
+
+### max (on a number)
+the larger of the two.
+Example: 3 max 5 gives 5
+
+### min (on a number)
+the smaller of the two.
+Example: 3 min 5 gives 3
+
+### is-in (on a number)
+x is-in xs on a number.
+Example: 4 is-in [1, 4] gives true
+
+### else (on a number)
+a number is never none, so else gives the number.
+Example: 3 else 0 gives 3
+
+### is-before (on a number)
+a number comes first when it is smaller.
+Example: 3 is-before 5 gives true
+
+### lines (on a text)
+the text split at each new line.
+Example: "a\nb" lines gives ["a", "b"]
+
+### words (on a text)
+the text split at spaces, blanks dropped.
+Example: " a  b " words gives ["a", "b"]
+
+### is-empty (on a text)
+true for the text with nothing in it.
+Example: ["" is-empty, "a" is-empty] gives [true, false]
+
+### number (on a text)
+the number the text spells: digits, with a minus sign first and one decimal point allowed (a head count, a temperature, a price typed into a box); a text that isn't a number gives none; more than 308 digits is an error.
+Example: "-4.5" number gives -4.5
+
+### is-in (on a text)
+x is-in xs on a text.
+Example: "Closed" is-in ["Open", "Closed"] gives true
+
+### else (on a text)
+a text is never none, so else gives the text (an empty one too).
+Example: "a" else "x" gives a
+
+### is-before (on a text)
+a text comes first as a dictionary orders it (so dates kept as 2026-12-05 too).
+Example: "2026-12-05" is-before "2027-01-02" gives true
+
+### cases
+cases [pattern, step, pattern, step, …]: one word made from several shapes (Elixir's), for records: a record sent to it goes to the step after the first pattern whose fields it all has, equal (a pattern [status : "Open"] matches any record whose status is Open); any matches every record. No pattern matching is an error that names the record.
+Example: (ball : cases [[status : "Open"], [r | r trade], [status : "Done"], [r | "us"], any, [r | ""]], [ball [status : "Open", trade : "Drywall"], ball [status : "Done"], ball [status : "Void"]]) gives ["Drywall", "us", ""]
+
+### allowed
+allowed texts: a field's allowed texts said once (Gleam's exhaustive cases), so a status can't be misspelt: is-allowed asks, every-case makes a word from a result for each text and stops at once when a text has no result (the writer's line, the missing text named), and the word it makes stops on a text that isn't allowed.
+Example: (statuses : allowed ["Draft", "Open", "Closed"], rank : statuses every-case ["Open", 1, "Draft", 2, "Closed", 3], [rank "Draft", statuses is-allowed "Aproved"]) gives [2, false]
+
+## Ring 2. Extended
+
+Sprout's extended library (ring 2): general extras. It runs inside the standard library's cell (lib.sp), so it sees every name there and nothing above; ring 3 (batteries.sp) runs inside this file's cell. Each word's #note ends with an example and what it gives, and the suite runs every one.
+
+A small example of units (after Frink): a quantity is an amount in metres and its power (1 a length, 2 an area). A unit makes a length from a number, and * multiplies, so 3.6 m * (2.4 m) is an area. Adding different powers is an error.
+
+### measure
+measure [amount, power]: a quantity of that amount in metres to that power.
+Example: (measure [2, 1] + (3 m)) amount gives 5
+
+### quantities
+the words a quantity answers (a gene, joined onto the words cells answer below): * multiplies two, + adds two of one power. Reads amount and power.
+Example: (2 m * (3 m)) power gives 2
+
+### quantity
+quantity [number, scale]: a length of number times scale metres.
+Example: quantity [3, 0.01] amount gives 0.03
+
+### amount (on a number)
+a plain number is its own amount, so it multiplies a quantity.
+Example: (2 m * 3) amount gives 6
+
+### power (on a number)
+a plain number has power 0.
+Example: 5 power gives 0
+
+### m (on a number)
+metres: a length.
+Example: (3 m * (2 m)) power gives 2
+
+### cm (on a number)
+centimetres.
+Example: 250 cm amount gives 2.5
+
+### mm (on a number)
+millimetres.
+Example: 200 mm amount gives 0.2
+
+### date (on a number)
+the date of a day number (days since 01JAN1970), kept as a text like 2026-12-05: day-number the other way (after Howard Hinnant's civil_from_days, public domain).
+Example: 20792 date gives 2026-12-05
+
+### exp (on a number)
+e to the power of this number (halved down by ln 2, then a series); past 709.78 the answer is too big to hold, an error.
+Example: 1 exp * 1000000 floor gives 2718281
+
+### ln (on a number)
+the natural logarithm of a number above 0 (halved or doubled into 1 to 2, then a series).
+Example: 2 ln * 1000000 floor gives 693147
+
+### raised-to (on a number)
+raised-to y: this number to the power y (power is a quantity's); y 0 or more for a base of 0, and whole for a base below 0, else an error.
+Example: [2 raised-to 0.5 * 1000000 floor, -2 raised-to 3] gives [1414213, -8]
+
+### grouped (on a number)
+the whole number with a comma every three digits (the Canadian format).
+Example: 1234567 grouped gives 1,234,567
+
+### dollars (on a number)
+the amount as dollars and cents in the Canadian format, a minus sign first for a credit.
+Example: [4850 dollars, -1310.5 dollars] gives ["$4,850.00", "-$1,310.50"]
+
+### radians (on a number)
+this many degrees as radians.
+Example: 180 radians * 1000000 floor gives 3141592
+
+### degrees (on a number)
+this many radians as degrees.
+Example: 3.141592653589793 degrees gives 180
+
+### sin (on a number)
+the sine of an angle in radians (the height of a point on a circle of radius 1).
+Example: [30 radians sin * 1000000 + 0.5 floor, 0 sin] gives [500000, 0]
+
+### cos (on a number)
+the cosine of an angle in radians.
+Example: [60 radians cos * 1000000 + 0.5 floor, 0 cos] gives [500000, 1]
+
+### tan (on a number)
+the tangent of an angle in radians: sin over cos (a slope as rise over run).
+Example: 45 radians tan * 1000000 + 0.5 floor gives 1000000
+
+### atan (on a number)
+the angle in radians whose tangent this is, between -pi/2 and pi/2.
+Example: 1 atan degrees * 1000000 + 0.5 floor gives 45000000
+
+### atan2 (on a number)
+y atan2 x: the angle in radians from the x axis to the point (x, y), from -pi to pi, so every quarter is right (a bearing from east and north offsets); 0 atan2 0 gives 0.
+Example: [1 atan2 -1 degrees * 1000 + 0.5 floor, -1 atan2 0 degrees] gives [135000, -90]
+
+### asin (on a number)
+the angle in radians whose sine this is, for a number from -1 to 1; outside that there is no such angle, an error.
+Example: 0.5 asin degrees * 1000000 + 0.5 floor gives 30000000
+
+### acos (on a number)
+the angle in radians whose cosine this is, for a number from -1 to 1; outside that there is no such angle, an error.
+Example: 0.5 acos degrees * 1000000 + 0.5 floor gives 60000000
+
+### to-the-100 (on a number)
+a forecast amount as dollars to the nearest $100, with no cents (a forecast isn't an invoice; 1.0's way).
+Example: 512537 to-the-100 gives $512,500
+
+### percentile (on a cell)
+percentile q: the item at place q times how many there are (its whole part) plus 1, the items sorted from least (the last, when that's past the end); 1.0's forecast reads its P50 and P80 this way.
+Example: [5, 1, 4, 2, 3] percentile 0.8 gives 5
+
+### quantiles (on a cell)
+quantiles qs: for each q, the percentile (as percentile gives it, the items sorted once) and how sure of it so many items make it: half the width of its 95% interval, as 1.0's forecast works it out (the order statistic's).
+Example: [5, 1, 4, 2, 3] quantiles [0.8] 1 at gives 5
+
+### group (on a cell)
+group f: f is sent each item once, in order; one field per key, in the order keys first appear, holding the items with that key.
+Example: [1, 2, 3, 4] group [x | x mod 2 match [0, "even", any, "odd"]] gives [odd : [1, 3], even : [2, 4]]
+
+### letters
+the 26 letters as pairs, capital and small, for small and capitalized.
+Example: letters 4 gives ["D", "d"]
+
+### small (on a text)
+the text with its capitals made small (A to Z), so a search for duct finds Duct.
+Example: "Duct B2-14" small gives duct b2-14
+
+### capitalized (on a text)
+the text with its first letter made a capital (a field's name as a label).
+Example: "cost impact" capitalized gives Cost impact
+
+### as-id (on a text)
+the text as a word in an id (a person's name in their own record's id): small, its words joined by -; someone for an empty text.
+Example: ["Priya Raman" as-id, "" as-id] gives ["priya-raman", "someone"]
+
+### includes (on a text)
+includes part: true when the text has that part in it, anywhere.
+Example: "Issued for tender" includes "for t" gives true
+
+### starts-with (on a text)
+starts-with t: true when the text begins with t (what's typed so far, for completion).
+Example: ["/rfi raise" starts-with "/rf", "rfi" starts-with "rfi-"] gives [true, false]
+
+### digits (on a text)
+the whole number the text's digits spell; anything that isn't a digit counts as 0.
+Example: "0207" digits gives 207
+
+### day-number (on a text)
+a date's day number: days since 01JAN1970, as 1.0's engine counts them (its dayOf), so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end.
+Example: "2026-12-05" day-number gives 20792
+
+### days-to (on a text)
+days-to date: the days from this date to that one (calendar days; less than 0 when that one comes first).
+Example: "2026-12-03" days-to "2027-01-08" gives 36
+
+### weekday (on a text)
+the day of the week a date falls on.
+Example: "2026-12-05" weekday gives Saturday
+
+### ddmmmyyyy (on a text)
+the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is.
+Example: "2026-12-05" ddmmmyyyy gives 05DEC2026
+
+### ddmmmyyyy-time (on a text)
+a date and time (2027-04-19 14:05, as the change log and messages keep them) as it's shown; nothing for an empty text.
+Example: "2027-04-19 14:05" ddmmmyyyy-time gives 19APR2027 14:05
+
+### numbered (on a text)
+numbered [n, width]: an id from a word and a number, width digits at least (3 unless given), so ids sort as texts.
+Example: ["rfi" numbered [5], "action" numbered [23, 2]] gives ["rfi-005", "action-23"]
+
+### next-id (on a text)
+next-id ids: the id after the highest one of this word's among ids (word-digits), at the width they're written (3 when there are none), so CORE's numbering carries on.
+Example: ["action" next-id ["action-07", "action-22", "rfi-030"], "potential-change" next-id ["potential-change-05", "change-order-004"], "rfi" next-id []] gives ["action-23", "potential-change-06", "rfi-001"]
+
+## Ring 3. Batteries included (construction and project work)
+
+Sprout's batteries-included library (ring 3): construction and project work. It runs inside the extended library's cell (ext.sp), so it sees every name in rings 1 and 2 and nothing above; a page runs inside this file's cell. Its words come as the catalogue is settled (docs/SPROUT-LIBRARY.md), each when a second app needs it. Each word's #note ends with an example and what it gives, and the suite runs every one.
+
+Genes (the owner, 06DEC2026: composable behaviours, not classifications): a gene is a plain cell of words that read the fields they need. This ring joins its genes onto the words every cell answers (literal-cell, at the end of this note's group), so any record with the fields answers them: r is-late today, r ball. Inside a gene's word the cell's fields are names, so are the cells' other words (on the same cell), and the cell itself is cell. A word whose field is missing says which it needs and which the cell has.
+
+### dated
+a record with a due date and a status (and, for days-open, the date it was raised: on), and CORE's late rule. Reads due, status, on.
+Example: [due : "2027-04-12", status : "Open"] is-late "2027-04-19" gives true
+
+### closed-statuses (in the gene dated)
+the statuses that end a record, as CORE's late rule lists them (workspace/apps.js, late).
+Example: [] closed-statuses count gives 10
+
+### is-late (in the gene dated)
+is-late today: it has a due date (kept as 2026-12-05), the date has passed, and its status isn't one that ends it. Reads due (or the field due-field names), status.
+Example: [[due : "2027-04-12", status : "Open"] is-late "2027-04-19", [due : "2027-04-12", status : "Closed"] is-late "2027-04-19", [due : "", status : "Open"] is-late "2027-04-19"] gives [true, false, false]
+
+### due-field (in the gene dated)
+the name of the field that holds the due date: due, unless the record names another with its own due-field (a register whose date is called verify: r .. [due-field : "verify"] is-late today).
+Example: [[due : "2027-04-12"] due-field, [due-field : "verify"] due-field] gives ["due", "verify"]
+
+### due-date (in the gene dated)
+the due date, from the field due-field names; nothing ("") when a record that names another field doesn't have it.
+Example: [[due : "2027-04-12"] due-date, [verify : "2027-05-01", due-field : "verify"] due-date, [due-field : "verify"] due-date] gives ["2027-04-12", "2027-05-01", ""]
+
+### days-open (in the gene dated)
+days-open today: the days from when it was raised to today. Reads on.
+Example: [on : "2027-04-12"] days-open "2027-04-19" gives 7
+
+### ball-in-court
+who has to act next, by the fields a record has (an RFI's, a punch item's, a submittal's ball, made one). Reads court and to (an RFI), else status and, as it needs, trade (or an action item's owner), reviewer or from.
+Example: [[court : "Designer", to : "Rui Costa"] ball, [status : "Open", trade : "Carpentry"] ball, [status : "Under review", reviewer : ""] ball, [status : "Open", owner : "Marc Tremblay"] ball] gives ["Rui Costa", "Carpentry", "the reviewer", "Marc Tremblay"]
+
+### ball (in the gene ball-in-court)
+who has the ball: with a court (CORE's ball in court), us for the contractor, the person it went to (else the designer), the owner; else by its status: the trade while a punch item is open (an action item's owner), us once it's done, the reviewer while a submittal waits for review, the firm it's from (its id: the page names it) when it's to be submitted or came back, the design team while it waits on design; nobody ("") at any other.
+Example: [[court : "Contractor"] ball] gives ["us"]
+
+### ranked
+records put in order, what needs acting on first: by rank, then by due date. Reads status and due (and closed-statuses, a word of dated).
+Example: [[id : "a", status : "Closed", due : "2027-04-01"], [id : "b", status : "Draft", due : ""], [id : "c", status : "Open", due : "2027-04-09"], [id : "d", status : "Open", due : "2027-04-02"]] sort [x y | x before y] each [x | x id] gives ["d", "c", "b", "a"]
+
+### rank (in the gene ranked)
+where its status puts it: 1 while someone has to act on it, 2 not started yet (a draft, a submittal not yet due or waiting on design), 3 once its status ends it.
+Example: [[status : "Open"] rank, [status : "Draft"] rank, [status : "Answered"] rank] gives [1, 2, 3]
+
+### before (in the gene ranked)
+before other: true when this one comes first, by rank, then the earlier due date.
+Example: [status : "Open", due : "2027-04-01"] before [status : "Open", due : "2027-04-02"] gives true
+
+### is-late
+is-late [record, today]: the record's own is-late (the gene dated), for the pages that send it this way until they move to r is-late today.
+Example: is-late [[status : "Open", due : "2027-04-12"], "2027-04-19"] gives true
+
+### in-view
+in-view [records, view]: the records CORE shows with view's project in view (CORE's rule, workspace/core.js inProject): everything for ALL; else a record with no project (the company's), the project's own, and for a project its portfolio's shared ones, for a portfolio its projects'. view is what the host's view-of gives: project, projects, portfolios.
+Example: in-view [[[id : "a", project : "p"], [id : "b", project : "q"], [id : "c", project : ""], [id : "d", project : "f"]], [project : "p", projects : [[id : "p", portfolio : "f"], [id : "q", portfolio : "g"]], portfolios : []]] each [r | r id] gives ["a", "c", "d"]
+
+### project-for
+project-for view: the project a new record belongs to: the one in view, or none ("") with everything in view.
+Example: [project-for [project : "p"], project-for [project : "ALL"]] gives ["p", ""]
+
+### filters-set
+filters-set [state, plain, names]: how many of the fields named (a page's filters) differ from the plain state, as a Filter button says.
+Example: filters-set [[a : "x", b : "all"], [a : "all", b : "all"], ["a", "b"]] gives 1
+
+### held
+held [records, r]: the records with r in the place of the one with its id, or r at the end when none has it (a record changed or added, as the app's state holds it).
+Example: held [[[id : "a", n : 1]], [id : "a", n : 2]] 1 n gives 2
+
+### latest-revisions
+latest-revisions records: each one's latest revision, the record with no later rev of the same number (a submittal resubmitted, a daily report corrected: every revision kept as its own record).
+Example: latest-revisions [[number : "a", rev : 0], [number : "a", rev : 1], [number : "b", rev : 0]] each [r | r rev] gives [1, 0]
+
+### revisions-before
+revisions-before [versions, r]: the last version of each revision of r before its own (rev 0, 1, …), oldest first, from every version of it in the log (the host's history: a record kept as one, its revisions in the log, as CORE keeps a submittal).
+Example: revisions-before [[[id : "a", rev : 0, status : "Submitted"], [id : "b", rev : 0, status : "Submitted"], [id : "a", rev : 0, status : "Rejected"], [id : "a", rev : 1, status : "Submitted"]], [id : "a", rev : 1]] each [v | v status] gives ["Rejected"]
+
+### earlier-revisions
+earlier-revisions [records, r]: the revisions of r's number before r, oldest first.
+Example: earlier-revisions [[[number : "a", rev : 1], [number : "a", rev : 0]], [number : "a", rev : 2]] each [x | x rev] gives [0, 1]
+
+### the-schedule
+The schedule's core (FMC: when to do what): one working calendar, the critical path, and Monte Carlo over the same network, ported from 1.0's engine (engine/time.js, engine/fmc.js) with its definitions, so both give the same dates. Days are working-day numbers; a network's numbers (early-starts, late-starts, monte-carlo) are plain arithmetic over numbers and cells of numbers, so the numbers strategy wasm can run them.
+
+### ontario-holidays
+ontario-holidays year: the nine statutory holidays of Ontario's Employment Standards Act that year, as day numbers, one on a weekend moved to the Monday or Tuesday after (as 1.0's lab works them out). Collective agreements add their own, such as the Civic Holiday.
+Example: ontario-holidays 2026 3 date gives 2026-04-03
+
+### calendar
+calendar holidays: working days, Monday to Friday, less the holidays given (day numbers). Its words: index date (its working-day number; a day off counts as the working day after it, as 1.0's engine counts them), date-at n (the date of working day n), add [date, n] (n working days after it, or before when n is less than 0), working-days [from, to] (how many, both counted; 0 when to comes first) and is-working date.
+Example: calendar [] working-days ["2026-12-04", "2026-12-14"] gives 7
+
+### weekdays
+the calendar of 1.0's engine: Monday to Friday, no holidays.
+Example: weekdays add ["2026-12-04", 1] gives 2026-12-07
+
+### ontario
+ontario [from, to]: the calendar with Ontario's statutory holidays in those years.
+Example: ontario [2026, 2026] add ["2026-12-24", 1] gives 2026-12-29
+
+### levels-pass
+levels-pass [waits, levels]: one pass toward each activity's level (1 more than the highest of those it waits for; 0 for one that waits for none): waits gives, for each, the places of those it waits for (p); one placed before it is read from this pass, the rest from levels. network repeats it until nothing changes, which takes one pass when activities come mostly in order.
+Example: levels-pass [[[p : [2]], [p : []], [p : [1]]], [0, 0, 0]] gives [1, 0, 2]
+
+### network
+network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve ("pert"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today.
+Example: network [[[id : "b", start : "2026-12-07", days : 2, after : ["a"]], [id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-07"] ids gives ["a", "b"]
+
+### length
+length [activity, drawn, added]: the working days an activity of a network takes when its whole length comes out as drawn and risks that fire add days: what's left of it plus those days, rounded to whole days (1 at least, unless a milestone), after the days it has run already (as 1.0's engine).
+Example: length [[likely : 5, left : 0.5, begun : 2], 4.6, 3] gives 7
+
+### early-starts
+early-starts [acts, days]: each activity's earliest start, a working-day number: no sooner than its start, nor than what it waits for allows (finish to start: the day after that one's finish, plus the lag; start to start: that one's start, plus the lag). acts as network gives them; days, each one's length.
+Example: early-starts [[[start : 1, pred : [], pred-fs : [], pred-lag : []], [start : 0, pred : [1], pred-fs : [1], pred-lag : [2]]], [3, 4]] gives [1, 6]
+
+### finish-of
+finish-of [starts, days]: the last working day any activity works (a milestone finishes the day before its start, as in 1.0's engine).
+Example: finish-of [[1, 6], [3, 4]] gives 9
+
+### late-starts
+late-starts [acts, days, finish]: each activity's latest start that doesn't move the finish, worked back from the last.
+Example: late-starts [[[succ : [2], succ-fs : [1], succ-lag : [2]], [succ : [], succ-fs : [], succ-lag : []]], [3, 4], 9] gives [1, 6]
+
+### schedule
+schedule network: the critical path: each activity's early and late start and finish (dates), its float (the working days it can slip without moving the finish) and whether it's critical (no float), with the finish; as working-day numbers too, for drawing (at, an activity's early start, and days, its length; end, the finish; today).
+Example: schedule (network [[[id : "a", start : "2026-12-07", days : 3], [id : "b", start : "2026-12-07", days : 2, after : ["a"]], [id : "c", start : "2026-12-07", days : 1, after : ["a"]]], weekdays, "2026-12-07"]) activities 3 float gives 1
+
+### triangular
+triangular [low, likely, high, u]: the length at u (0 to 1) along the triangle from low to high, highest at likely: its cumulative turned round, as 1.0's engine draws.
+Example: triangular [2, 4, 8, 0.5] * 1000 floor gives 4535
+
+### pert-table
+pert-table [low, likely, high]: PERT's curve (a beta, weighted four to one toward likely) as its cumulative turned round, at 101 evenly spaced points from low to high, for from-table: worked out once, so a draw is two numbers and the straight line between them.
+Example: pert-table [2, 4, 8] 51 * 1000 floor gives 4254
+
+### from-table
+from-table [table, u]: the value at u (0 to 1) in a table of evenly spaced points, on the straight line between the two around it.
+Example: from-table [[2, 4, 8], 0.75] gives 6
+
+### curve
+curve [activity, u]: an activity's whole length at u (0 to 1): from its PERT table when it has one, else triangular from low, likely and high.
+Example: curve [[low : 2, likely : 4, high : 8, shape : []], 0.5] * 1000 floor gives 4535
+
+### draws
+draws seed: the library's own draws, a cell [run k | …] giving a number between 0 and 1 for each run and each activity, the same every time for the same seed (rounds of squaring modulo the prime 67,108,859: plain arithmetic, so the numbers strategy wasm can run it). 1.0's engine hashes with bit operations, which Sprout has none of; to match its numbers, hand monte-carlo a cell that gives them.
+Example: draws 7 [3, 2] * 1000 floor gives 243
+
+### risk-chance
+risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast).
+Example: risk-chance 3 gives 0.5
+
+### hedge
+hedge [network, risks, cost]: the network with what may go wrong and what time costs (Hedge, decision 65). risks: each [id, chance (0 to 1), days, cost, on (an activity's id, or "" for the finish itself)], taken in order of id as 1.0's engine takes them, so risk j is drawn at draw [run, activities + j] (one on an activity done adds nothing, as in 1.0); the network keeps them as numbers only, four a risk (chance, days, cost, and on: the activity's place, 0 for the finish), so the numbers strategy wasm runs the runs; cost: [base (the budget or its forecast), per-day (what a working day later costs), planned (the finish planned, a date)].
+Example: hedge [network [[[id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-07"], [[id : "r", chance : 0.5, days : 2, cost : 100, on : "a"]], [base : 0, per-day : 0, planned : "2026-12-09"]] risks gives [0.5, 2, 100, 1]
+
+### fired
+fired [risks, n, run, draw]: the days each risk adds in that run (risks as hedge keeps them, four numbers a risk): its days when its draw (draw [run, n + j], n the network's activities) comes under its chance, else 0.
+Example: fired [[0.5, 3, 0, 1, 0.1, 9, 0, 0], 1, 1, [r k | 0.3]] gives [3, 0]
+
+### run-lengths
+run-lengths [acts, risks, run, draw]: each activity's working days in that run, its curve at its draw with the days of its risks that fire; and one more at the end: the days of the risks on the finish itself that fire.
+Example: run-lengths [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [1]]], [0.5, 3, 0, 1, 0.5, 2, 0, 0], 1, [r k | 0.25]] gives [7, 2]
+
+### monte-carlo
+monte-carlo [acts, risks, runs, draw]: the finish (a working-day number) of each of so many runs, each activity's length drawn from its curve at draw [run, activity] with its risks that fire (run-lengths), then the forward pass, then the days of risks on the finish itself.
+Example: monte-carlo [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [], pred : [], pred-fs : [], pred-lag : []]], [], 2, [r k | r / 4]] gives [3, 4]
+
+### risk-costs
+risk-costs [risks, n, runs, draw]: in each run, what the risks that fire cost (the same draws as monte-carlo).
+Example: risk-costs [[0.5, 3, 100, 0], 1, 2, [r k | r / 4]] gives [100, 0]
+
+### activity-odds
+activity-odds [acts, risks, runs, draw]: how each activity fares in the runs (the same draws as monte-carlo), as counts in one cell of numbers, 65 for each activity: the runs it was critical in (no float, against the finish before the days of risks on the finish itself: 1.0 counts those days as everyone's float, so the last activity seldom looked critical), then how many finished 16 or more working days before its early finish in the plan without draws, 15 before, … on it, … 47 or more after (1.0's engine's finish spread).
+Example: activity-odds [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [], pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [], 2, [r k | r / 4]] keep [x | x > 0] gives [2, 1, 1]
+
+### odds-of
+odds-of [counts, acts, calendar]: what activity-odds counted, said: for each activity, how often it was critical (0 to 1) and the dates by which half and four in five of the runs finished it.
+Example: odds-of [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] .. (47 times [i | 0]), [[start : 0, likely : 1, left : 1, begun : 0, pred : [], pred-fs : [], pred-lag : []]], weekdays] 1 p50 gives 1969-12-29
+
+### forecast-said
+forecast-said [calendar, finishes, costs]: what runs say: the P10, P50, P80 and P90 finish (one in ten, half, four in five and nine in ten of the runs finish by them; finishes are working-day numbers), the same for the cost to the dollar, how sure each P80 is (band: plus or minus, the 95% interval's half width, 1.0's), and the runs.
+Example: forecast-said [weekdays, [1, 2, 3, 4], [10, 20, 30, 40]] cost p80 gives 40
+
+### forecast
+forecast [network, runs, draw]: when it finishes and what it costs, run after run (the network as hedge gives it, or as network does: no risks, no cost): forecast-said's P10 to P90 of both, with each run's finish (finishes) and cost (costs).
+Example: forecast [network [[[id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-07"], 10, draws 1] p80 gives 2026-12-10
+
+### hedge-inputs
+What goes into the runs (Hedge): CORE's own records turned into hedge's risks and network's held-until, by 1.0's rules (workspace/forecast.js, workspace/schedule.js and procedure-07, Log every constraint). Weather isn't in yet: 1.0 draws its thirty years with bit operations.
+
+### bears-on
+bears-on [record, activities]: the activities a record bears on (1.0's rule, one step: the activities it names, those in a work package it names or is, by its links, from, wbs, cwp and pwp; 1.0 also goes through a requirement to the model's parts, which 2.0 doesn't read yet), earliest start first.
+Example: bears-on [[id : "rfi-1", links : "a, w"], [[id : "a", start : "2027-04-20", wbs : ""], [id : "b", start : "2027-04-19", wbs : "w"], [id : "c", start : "2027-04-18", wbs : ""]]] each [a | a id] gives ["b", "a"]
+
+### holds-work
+holds-work [kind, record]: whether an open record of that kind holds the work it bears on, as procedure-07 (Log every constraint) says: an RFI open or in draft, a submittal not approved, a permit not issued, materials ordered and not all here or on hold, late or not ordered, a design package not issued for construction or tender, a requirement not met (not a need), an issue open, a commitment on hold, late, in tender or pending, an installation work package constrained.
+Example: [holds-work ["rfis", [status : "Open"]], holds-work ["submittals", [status : "Approved"]]] gives [true, false]
+
+### needed-by
+needed-by [kind, record]: the day an open item clears in the runs: its own Expected to clear, else the day it's needed by for its kind (1.0's forecast: an RFI's or a submittal's or an issue's due, materials' need, a design package's forecast, a permit's expected); "" when it has neither (a dark item: no date is invented for it).
+Example: needed-by ["inventory", [need : "2027-04-26", expected : ""]] gives 2027-04-26
+
+### open-items
+open-items [kinds, activities]: the open items holding these activities, whatever their kind: kinds is [kind : records, …]; each item [id, kind, date (needed-by), holds (the ids of the activities not done it holds)], by id.
+Example: open-items [[rfis : [[id : "rfi-1", status : "Open", due : "2027-04-22", links : "a"]]], [[id : "a", start : "2027-04-20", pct : 0, wbs : ""]]] 1 holds gives ["a"]
+
+### risks-in
+risks-in [risks, activities]: CORE's risks as hedge takes them (1.0's forecast): those not closed with days or cost, each with its chance (risk-chance of its likelihood p) on the first activity not done it bears on, or on the finish itself ("").
+Example: risks-in [[[id : "risk-1", p : 3, days : 2, cost : 500, status : "Open", links : "a"]], [[id : "a", start : "2027-04-20", pct : 0, wbs : ""]]] 1 on gives a
+
+### holding-kinds
+the kinds of record that can hold work (procedure-07's), each read with "rfis" records for open-items.
+Example: holding-kinds 1 gives rfis
+
+### cost-basis
+cost-basis [project, activities]: what the forecast's cost rests on (1.0's forecast): base, the project's forecast (or its budget); per-day, what a working day later costs: the likely of its time-related cost when someone gave one, else its indirect rate, else worked out by rule: of base, 9% (general conditions) or 65% for temporary facilities serving another project (it has a host), spread over its working days from its start to its finish, to the nearest $10, $10 at least; planned, the latest finish of its activities.
+Example: cost-basis [[budget : 100000, start : "2027-04-05", finish : "2027-04-30", host : ""], [[finish : "2027-04-30"]]] per-day gives 450
+
+### record-kinds
+CORE's kinds of record (workspace/apps.js), each read with "rfis" records: what a record's links can name.
+Example: record-kinds 8 gives rfis
+
+### link-ids
+link-ids record: the ids a record names, CORE's way: what it came from, then its links (written "rfi-002, requirement-201"), each once.
+Example: link-ids [from : "meeting-13", links : "rfi-002, requirement-201"] gives ["meeting-13", "rfi-002", "requirement-201"]
+
+### links-to
+links-to [records, r]: the records r names (link-ids), in its order; an id no record has comes as [id : …] alone (CORE's components live in the model).
+Example: links-to [[[id : "a", title : "A"]], [links : "a, b"]] each [x | x get "title"] gives ["A", [#none : true]]
+
+### linked-from
+linked-from [records, id]: the records that name that id (CORE's Linked from: worked out each time, never stored).
+Example: linked-from [[[id : "a", links : "b"], [id : "c", from : "b"], [id : "d"]], "b"] each [x | x id] gives ["a", "c"]
+
+### changed-fields
+changed-fields [before, after, labels]: what changed from one version of a record to the next, as sentences (CORE's Status: Open → Answered); a field is called by its label in labels, else its name with a capital; nothing shows as —; links say what was linked or taken off; the log's own logged and logged-by are left out; in the order of the fields' names.
+Example: changed-fields [[status : "Open", due : ""], [status : "Answered", due : "2027-04-26"], [status : "Status"]] gives ["Due: — → 2027-04-26", "Status: Open → Answered"]
+
+### history-of
+history-of [versions, labels]: a record's history from the change log (the host's history: each version with logged, its date and time, and logged-by, who; logged "" for one this page has just kept), newest first, each [when, who, what]: the first version says Added, each later one what changed (changed-fields).
+Example: history-of [[[id : "a", status : "Open", logged : "2027-04-12 09:30", logged-by : ""], [id : "a", status : "Closed", logged : "", logged-by : "Rui Costa"]], []] each [h | [h when, h who, h what]] gives [["just now", "Rui Costa", ["Status: Open → Closed"]], ["12APR2027 09:30", "", ["Added"]]]
+
+### change-said
+change-said [id, before, after, who]: one change to a record in a line (what changed since, a receipt: the editor's changes as sentences, for records). [] is a version that isn't there (added, or taken out); a record is called by its name, else its id; a new status says itself, a finish moved says by how many working days, else the first of changed-fields says it, with how many more.
+Example: change-said ["rfi-004", [id : "rfi-004", status : "Open"], [id : "rfi-004", status : "Answered"], "Aiko Tanaka"] gives rfi-004 answered by Aiko Tanaka

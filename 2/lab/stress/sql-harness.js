@@ -1,4 +1,4 @@
-// The stored-records queries (decision 99) against the plain way: the host on a store in memory, n made-up RFIs, then
+// The stored-records queries (decision 100) against the plain way: the host on a store in memory, n made-up RFIs, then
 // random keep / sort / sum-by / #count steps run with query sql and with query load; the answers (or the errors) must
 // be the same. Also times them. node 2/lab/stress/sql-harness.js [n] [tries]
 import { readFileSync } from 'node:fs';

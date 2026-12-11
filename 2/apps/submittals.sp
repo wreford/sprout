@@ -18,7 +18,7 @@ start :
 #revisions-count : "CORE's demonstration gives no revision: it's rev 0"
 rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
 #who-reviews : "the contacts at the consultants (CORE's organizations and contacts)"
-reviewers : [orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], contacts keep [c | firms keep [f | f = (c org)] count > 0] each [c | c name]]
+reviewers : [orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], contacts keep [c | (c org) is-in firms] each [c | c name]]
 
 #first-open : "CORE's submittals and their versions in the log, the project in view, the firms and the reviewers"
 opened : [s e | firms : "orgs" records, them : reviewers [firms, "contacts" records], s .. [today := e today, view := e project view-of, subs := "submittals" records each rev-of, log := "submittals" history each rev-of, orgs := firms, reviewers := them]]
@@ -48,15 +48,15 @@ submit :
     (r : [id : "submittal" next-id (s subs each [x | x id]), project : project-for (s view), title : d title, from : firm 1 id, spec : d spec, rev : 0, reviewer : d reviewer, submitted : s today, due : d due, reviewed : "", status : "Submitted"], (keep-sub [s, r]) .. [draft := start draft, note := "{r id} submitted.", open := ""])
 
 #a-review-is-saved : "the reviewer's result on the revision in hand"
-review : [s id result | keep-sub [s, (s subs keep [x | x id = id]) 1 .. [status := result, reviewed := s today]]]
+review : [s id result | keep-sub [s, (s subs find [x | x id = id]) .. [status := result, reviewed := s today]]]
 #submitted-at-last : "one not yet due, or waiting on design, goes in"
-send-in : [s id | keep-sub [s, (s subs keep [x | x id = id]) 1 .. [status := "Submitted", submitted := s today]]]
+send-in : [s id | keep-sub [s, (s subs find [x | x id = id]) .. [status := "Submitted", submitted := s today]]]
 
 #resubmit-is-the-next-revision : "the firm sends it again: the same record, its next rev, due back on the date typed (kept in dues by id until then); the one before stays in the log"
 resubmit :
   s id |
   back : s dues get id
-  r : (s subs keep [x | x id = id]) 1
+  r : (s subs find [x | x id = id])
   if (back = none or (back = ""))
     s .. [note := "Give the new revision a due back date first."]
     (n : r .. [rev := r rev + 1, submitted := s today, due := back, status := "Submitted", reviewed := ""], (keep-sub [s, n]) .. [dues := s dues without id, note := "{id} rev {n rev} submitted."])
@@ -66,7 +66,7 @@ shown : [s | in-view [s subs, s view] keep [r | (s status = "all" or (r status =
 
 #waiting-first : "waiting for review first, then back with the firm, then still to come, then done; each by its due date"
 rank : [r | r status match ["Submitted", 1, "Under review", 1, "Revise and resubmit", 2, "Rejected", 2, "Not yet due", 3, "Waiting on design", 3, any, 4]]
-in-order : [subs | subs sort [a b | rank a < (rank b) or (rank a = (rank b) and (a due < (b due)))]]
+in-order : [subs | subs sort-by [r | [rank r, r due]]]
 
 update :
   state event |
@@ -118,8 +118,8 @@ sub-box :
     r status match
       "Submitted", row ([label "Result"] .. (results each [x | button [x, [on : "review", id : r id, result : x]]]))
       "Under review", row ([label "Result"] .. (results each [x | button [x, [on : "review", id : r id, result : x]]]))
-      "Revise and resubmit", row [label "Rev {r rev + 1} due", text-box [text : if (typed = none) ["", typed], on : [on : "due", id : r id], hint : "Due back", kind : "date"], button ["Resubmit", [on : "resubmit", id : r id]]]
-      "Rejected", row [label "Rev {r rev + 1} due", text-box [text : if (typed = none) ["", typed], on : [on : "due", id : r id], hint : "Due back", kind : "date"], button ["Resubmit", [on : "resubmit", id : r id]]]
+      "Revise and resubmit", row [label "Rev {r rev + 1} due", text-box [text : typed else "", on : [on : "due", id : r id], hint : "Due back", kind : "date"], button ["Resubmit", [on : "resubmit", id : r id]]]
+      "Rejected", row [label "Rev {r rev + 1} due", text-box [text : typed else "", on : [on : "due", id : r id], hint : "Due back", kind : "date"], button ["Resubmit", [on : "resubmit", id : r id]]]
       "Not yet due", row [button ["Submitted", [on : "send-in", id : r id]]]
       "Waiting on design", row [button ["Submitted", [on : "send-in", id : r id]]]
       any, nothing

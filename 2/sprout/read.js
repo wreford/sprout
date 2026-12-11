@@ -143,7 +143,7 @@ export const heldEffect = (w, it) => `${w} waits until this cell is read, so it 
 // the words of a chain, and of the chains inside it: any (every word written) and heads (the first word of each chain)
 const words = (ts, o = { any: new Set(), heads: new Set() }) => { if (ts[0]?.w !== undefined) o.heads.add(ts[0].w);
   for (const t of ts) { if (t.w !== undefined) o.any.add(t.w); if (t.chain) words(t.chain, o); if (t.bang) words([t.bang], o); if (t.parts) t.parts.forEach((q, k) => k % 2 && words(q, o)); if (t.c) { t.c.items.forEach(i => words(i.chain, o)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, o)) } } return o };
-// Words found pure (the owner, 10DEC2026; decision 98): a page's own words (a cell with | named at its top) that send no
+// Words found pure (the owner, 10DEC2026; decision 99): a page's own words (a cell with | named at its top) that send no
 // effect and read nothing that can change in a turn: no host word that reads the store, the clock or the world (READS), no
 // effect (EFFECTS), no name the page makes twice or changes with :=, and no word of the page that isn't pure (to a fixed
 // point, as heldEffects). Marked on the cell (c.pure); the engine may then remember its answers (compile.js, call). The

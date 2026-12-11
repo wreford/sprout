@@ -8,14 +8,18 @@ import { play } from './play.js';
 const $ = s => document.querySelector(s), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e };
 const store1 = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 const K = n => Math.round(n).toLocaleString('en-CA');
+const HUE = ['cyan', 'coral', 'violet'];
 const PAL = ['#4dd1ff', '#ff8c52', '#c79bff', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
 
+let R2 = null, R3 = null;
 const S = await genes(), db = await store(), world = new World(S, db), P = await play(S, db);
-let canvas = $('#arena'), R = await renderer(canvas, W, H, r => { R = r; canvas = $('#arena'); canvas.onclick = e => tap(e); toast('WebGPU stopped here; drawing on the canvas instead.') });
+let canvas = $('#arena'), R = await renderer(canvas, W, H, r => { if (R3 && R === R3) { R2 = r; $('#arena').hidden = true } else R = r; canvas = $('#arena'); canvas.onclick = e => tap(e); toast('WebGPU stopped here; drawing on the canvas instead.') });
 const slotOf = n => { const t = S.C.toJS(S.cell(n)); return SLOTS.concat(['size', 'mind']).find(s => typeof t[s] === 'string') ?? '' };
 const META = Object.fromEntries(S.names.map(n => [n, { slot: slotOf(n), family: S.family(n) }]));
 // the colonies: who designs each one's founders
 const sides = [{ who: 'you', picks: ['forages', 'swarms', 'courts'] }, { who: 'rival', picks: [] }, { who: 'off', picks: ['tiny', 'forages', 'splits-when-fed'] }];
+let said = [];
+const phone = () => matchMedia('(max-width: 860px)').matches;
 let mode = {}, sandboxOn = false, armed = null, editing = 0, paused = false, speed = 1, acc = 0, playing = false, lastWin = [], fps = 60, frames = 0, fpsAt = performance.now(), ff = 0, wallAt = performance.now(), turnsAt = 0, tpm = 0;
 const WHO = { you: 'you', player: 'a second player', rival: "the rival's plain strategy", device: "the browser's own model", claude: 'Claude, with your key', mutagen: 'the mutagen (chance)', off: 'nobody: no third colony' };
 const label = k => sides[k].who === 'you' ? 'you' : sides[k].who === 'player' ? `player ${k + 1}` : sides[k].who === 'rival' ? 'the rival' : sides[k].who === 'device' ? "the browser's model" : sides[k].who === 'claude' ? 'Claude' : sides[k].who === 'mutagen' ? 'the mutagen' : '';
@@ -36,7 +40,8 @@ function splicer() {
     const row = el('div', { className: 'genes' });
     for (const g of gs) { const b = el('button', { className: 'gene' + (META[g]?.family === 'wild' ? ' wild' : ''), textContent: g, title: S.notes[g] });
       b.setAttribute('aria-pressed', s.picks.includes(g)); b.onclick = () => { s.picks = s.picks.includes(g) ? s.picks.filter(x => x !== g) : s.picks.length < 6 ? [...s.picks, g] : s.picks; splicer() };
-      b.onmouseenter = b.onfocus = () => $('#note').textContent = `${g} (${META[g]?.family ?? 'steady'}): ${S.notes[g]}`; row.append(b) }
+      b.onmouseenter = b.onfocus = () => { $('#note').replaceChildren(`${g} (${META[g]?.family ?? 'steady'}): ${S.notes[g]} `, el('a', { href: '#', textContent: 'its Sprout', onclick: ev => { ev.preventDefault(); showCode(g) } })) };
+      b.oncontextmenu = ev => { ev.preventDefault(); showCode(g) }; row.append(b) }
     box.append(row) }
   box.style.color = PAL[k];
   const c = world.combo(s.picks), at = $('#ca');
@@ -58,14 +63,16 @@ function rivalGenes() {   // genes.sp's rival, then any that clash with one befo
 }
 $('#release').onclick = () => release();
 function release(quiet, o = {}) {
+  if (!quiet) { $('#main').hidden = true; $('#play').classList.add('go') }
   for (const s of sides) if (s.who === 'rival') s.picks = rivalGenes();
   const on = sides.map((s, k) => [s, k]).filter(([s, k]) => s.who !== 'off' && !(o.sandbox && k > 0));
-  world.mutation = { rate: +$('#rate').value / 100, families: $('#fams').value };
+  world.mutation = { rate: +$('#rate').value / 100, families: $('#fams').value, tolerance: +$('#tol').value / 10 };
+  world.foreverNext = !o.challenge && !o.sandbox && $('#length').value === 'forever';
   world.start(o.sides ?? on.map(([s]) => s.picks), o.seed ?? (Date.now() & 0xffff) + 1); playing = !quiet && !o.sandbox; pause(false); mode = o; sandboxOn = !!o.sandbox;
   if (o.drops) { world.dropsAt = new Map(); for (const [t, name, x, y] of o.drops) if (P.cells[name]) (world.dropsAt.get(t) ?? world.dropsAt.set(t, []).get(t)).push({ name, x, y, cell: P.cells[name] }) }
   if (o.sea && P.cells[o.sea]) world.drop(P.cells[o.sea], W / 2, H / 2, o.sea);
-  $('#hud').replaceChildren(...on.map(([s, k]) => el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: `${label(k)}: ${s.picks.join(' + ') || 'no genes'}` }))));
-  $('#cover').hidden = true; if (!quiet) tab('watch'); news.length = 0; $('#news').innerHTML = '<p class="note">None yet: a combination\'s brain is compiled once 80 of it are alive.</p>';
+  $('#hud').replaceChildren(...on.map(([s, k]) => el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: `${HUE[k]}: ${label(k)}` }))));
+  $('#cover').hidden = true; if (!quiet) { tab('watch'); sheet(false) } said = []; news.length = 0; $('#news').innerHTML = '<p class="note">None yet: a combination\'s brain is compiled once 80 of it are alive.</p>';
   wallAt = performance.now(); turnsAt = 0;
 }
 
@@ -102,14 +109,19 @@ function accept(p, src, k) {
 db.exec('create table designed (round integer, by text, gene text, source text, why text)');
 
 // ---- tabs, controls
-function tab(p) { for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === p); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel(); if (p === 'sandbox') tray(); if (p === 'play') playPane() }
+function tab(p) { if (p === 'code') { codePane(); if (!$('#newgene').children.length) newGene() } const top = ['splice', 'watch'].includes(p) ? p : 'more'; for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === top); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel(); if (p === 'sandbox') tray(); if (p === 'play') playPane() }
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => tab(b.dataset.p);
+for (const b of document.querySelectorAll('.morelist button')) b.onclick = () => tab(b.dataset.go);
+// the bar: one main action (Release, then Pause and Play), speed and 3D; Step, Fast-forward and the history bar one tap away on a phone
+$('#main').onclick = () => release();
+$('#more').onclick = () => { const open = !$('#bar').classList.contains('open'); $('#bar').classList.toggle('open', open); $('.extra').hidden = !open; $('#more').setAttribute('aria-expanded', open) };
 function pause(v) { paused = v; $('#play').textContent = paused ? 'Play' : 'Pause' }
 $('#play').onclick = () => pause(!paused);
 $('#step').onclick = () => { pause(true); turn() };
 $('#speed').onchange = e => speed = +e.target.value;
 $('#ff').onclick = () => { ff = world.turn + 10 * GEN; pause(false); toast('Fast-forward: ten generations, drawn now and then.') };
-$('#rate').oninput = () => { $('#ratev').textContent = $('#rate').value + '%'; if (world.mutation) world.mutation.rate = +$('#rate').value / 100 };
+$('#rate').oninput = () => { $('#ratev').textContent = $('#rate').value + '%'; $('#tolv').textContent = (+$('#tol').value / 10).toFixed(1); if (world.mutation) world.mutation.rate = +$('#rate').value / 100 };
+$('#tol').oninput = () => { $('#tolv').textContent = (+$('#tol').value / 10).toFixed(1); if (world.mutation) { world.mutation.tolerance = +$('#tol').value / 10; world.dists = null } };
 $('#fams').onchange = () => { if (world.mutation) world.mutation.families = $('#fams').value };
 canvas.onclick = e => tap(e);
 addEventListener('keydown', e => { if (e.target.closest('textarea, input, select')) return; if (e.key === ' ') { e.preventDefault(); pause(!paused) } else if (e.key === '.') { pause(true); turn() } });
@@ -129,8 +141,8 @@ function turn() {
   try { world.step() } catch (e) { pause(true); toast('This turn was undone: ' + e.message); console.error(e); return false }
   const ev = world.ev; if (ev.born && !ff) ping(world.turn % 2 ? 660 : 880, 0.02); if (ev.died > 2 && !ff) ping(196, 0.02);
   for (const n of world.news.splice(0)) { news.unshift(n); const c = n.c, x = c.js / c.wasm;
-    if (!ff) { toast(`${c.key} compiled to WebAssembly in ${c.ms.toFixed(1)} ms: ${x >= 1.5 ? x.toFixed(0) + 'x faster' : x >= 1 ? x.toFixed(1) + 'x faster' : 'no faster here (' + x.toFixed(2) + 'x)'}`); ping(1320, 0.04) } }
-  if (world.turn % GEN === 0) P.discover(world, t => { toast(t); burst(); ping(1175, 0.05) });
+    say(`${c.key} became common: its creatures now think every few turns.`); void x; }
+  if (world.turn % GEN === 0) P.discover(world, t => { say(t); world.moment(t.replace(/\.$/, '')); toast(t); burst(); ping(1175, 0.05) });
   if (playing && world.ending()) { end(); return false } return true;
 }
 function end() {
@@ -156,7 +168,8 @@ function end() {
 function view() {
   const dpr = Math.min(2, devicePixelRatio || 1), cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch }
-  const s = Math.min(cw / W, ch / H) * 0.98; return { sx: 2 * s / cw, ox: -W * s / cw, sy: -2 * s / ch, oy: H * s / ch };
+  const rot = ch > cw * 1.15, w = rot ? H : W, h = rot ? W : H;   // a tall screen: the sea turned a quarter, to fill it
+  const s = Math.min(cw / w, ch / h) * 0.98; return { rot, sx: 2 * s / cw, ox: -w * s / cw, sy: -2 * s / ch, oy: h * s / ch };
 }
 let t0 = 0, drawn = 0;
 function frame(now) {
@@ -169,9 +182,12 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function hud() {
-  while ($('#hud').children.length < world.ncol) { const k = $('#hud').children.length; $('#hud').append(el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: 'dropped in' }))) }
+  while ($('#hud').children.length < world.ncol) { const k = $('#hud').children.length; $('#hud').append(el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: `${HUE[k]}: dropped in` }))) }
   const c = world.counts(), on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'); on.forEach((k, j) => { const n = $('#n' + k); if (n) n.textContent = K(c[j] ?? 0) });
-  const gen = world.turn / GEN | 0; $('#clock').innerHTML = `turn ${K(world.turn)} of ${K(ROUND)} · gen ${gen}${ff ? ' · fast-forward' : ''}<br>${fps.toFixed(0)} fps · ${R.kind}${R.kind === 'WebGPU' ? ' (software here)' : ''}`;
+  const gen = world.turn / GEN | 0, left = Math.max(0, ROUND - world.turn), secs = tpm > 0 ? left / (tpm / 60) : NaN;
+  const goal = world.climb && !world.climb.won && R3 && R === R3 ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: colonies rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
+  const time = sandboxOn || world.forever ? `generation ${gen}` : `${isFinite(secs) ? `about ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : `${K(left)} turns left`} · generation ${gen}`;
+  $('#clock').innerHTML = `<span class="g">${goal}<br></span>${time}${ff ? ' · fast-forward' : ''}<br><span title="${R.kind}">${fps.toFixed(0)} fps</span>`; $('#goal').textContent = goal;
   const sc = $('#scrub'); sc.max = gen; if (!paused || document.activeElement !== sc) sc.value = gen; $('#gen').textContent = `gen ${gen}`;
 }
 
@@ -181,7 +197,7 @@ function lines(series, { xLabel = 'generation', yLabel = '', mark } = {}) {   //
   const w = 340, h = 150, l = 36, b = 20, xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 1), y1 = Math.max(...ys, 1) * 1.05;
   const X = x => l + (x - x0) / (x1 - x0) * (w - l - 6), Y = y => h - b - y / y1 * (h - b - 6);
   let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${yLabel} by ${xLabel}">`;
-  for (const f of [0, 0.5, 1]) { const y = y1 * f; svg += `<line x1="${l}" x2="${w - 6}" y1="${Y(y)}" y2="${Y(y)}" stroke="#1d2740"/><text x="${l - 4}" y="${Y(y) + 3}" text-anchor="end">${y >= 100 ? K(y) : +y.toFixed(1)}</text>` }
+  for (const f of [0, 0.5, 1]) { const y = y1 * f; svg += `<line x1="${l}" x2="${w - 6}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${l - 4}" y="${Y(y) + 3}" text-anchor="end">${y >= 100 ? K(y) : +y.toFixed(1)}</text>` }
   svg += `<text x="${l}" y="${h - 4}">${x0}</text><text x="${w - 6}" y="${h - 4}" text-anchor="end">${x1} ${xLabel}</text>`;
   if (mark != null && mark >= x0 && mark <= x1) svg += `<line x1="${X(mark)}" x2="${X(mark)}" y1="4" y2="${h - b}" stroke="#8592ad" stroke-dasharray="3 3"/>`;
   for (const s of series) svg += `<polyline fill="none" stroke="${s.colour}" stroke-width="1.8" stroke-linejoin="round" points="${s.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`;
@@ -206,11 +222,13 @@ function tree(at) {   // the family tree: each combination joined to the one it 
   const w = 340, h = Math.max(120, keep.length * 9 + 20), maxg = Math.max(1, ...keep.map(r => r[3]), at), X = g => 10 + g / maxg * (w - 20);
   keep.sort((a, b) => root(a) - root(b) || a[3] - b[3]); const Y = new Map(keep.map((r, i) => [r[0], 12 + i * (h - 24) / Math.max(1, keep.length - 1)]));
   let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="lineages">`;
-  for (const r of keep) if (r[2] != null && ids.has(r[2])) svg += `<path d="M${X(by.get(r[2])[3])},${Y.get(r[2])} H${X(r[3])} V${Y.get(r[0])}" fill="none" stroke="#2a3654"/>`;
+  for (const r of keep) if (r[2] != null && ids.has(r[2])) svg += `<path d="M${X(by.get(r[2])[3])},${Y.get(r[2])} H${X(r[3])} V${Y.get(r[0])}" fill="none" stroke="var(--line)"/>`;
   svg += `<line x1="${X(at)}" x2="${X(at)}" y1="0" y2="${h}" stroke="#8592ad" stroke-dasharray="3 3"/>`;
   for (const r of keep) { const n = alive.get(r[0]) ?? 0, c = PAL[colOf.get(r[0]) ?? 0];
     svg += `<circle cx="${X(r[3])}" cy="${Y.get(r[0])}" r="${n ? 2 + Math.sqrt(n) / 3 : 1.5}" fill="${n ? c : 'none'}" stroke="${c}" ${r[4] && !r[5] ? 'stroke-width="2"' : ''}><title>${r[1]}: ${n} alive at generation ${at}</title></circle>` }
-  const d = el('div'); d.innerHTML = svg + '</svg>'; d.append(el('div', { className: 'legend', textContent: 'Each dot a gene combination, placed by the generation it first appeared and joined to the one it came from; filled and sized by how many were alive at the generation the bar is on.' })); return d;
+  const born = new Map((world.species ?? []).filter(s => s.parent != null).map(s => [s.combo, s.name]));
+  for (const r of keep) if (born.has(r[0])) svg += `<text x="${Math.min(w - 120, X(r[3]) + 6)}" y="${Y.get(r[0]) + 3}" style="fill:#f2c94c">${born.get(r[0]).replace(/^the /, '')}</text>`;
+  const d = el('div'); d.innerHTML = svg + '</svg>'; d.append(el('div', { className: 'legend', textContent: 'Each dot a gene combination, placed by the generation it first appeared and joined to the one it came from; filled and sized by how many were alive at the generation the bar is on. Named in yellow where a new species split off.' })); return d;
 }
 function panel() {
   const on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'), gen = +$('#scrub').value;
@@ -222,6 +240,19 @@ function panel() {
   const fit = top.map(([id, key], i) => ({ name: key || 'no genes', colour: PAL[(i + 3) % PAL.length], pts: db.selectArrays('select gen, colony, n from census where round = ? and combo = ? order by gen', [world.round, id]).map(([g, c, n]) => [g, 100 * n / (tot.get(g + ':' + c) || 1)]) }));
   $('#fitness').replaceChildren(lines(fit, { yLabel: '% of its colony', mark: gen }));
   $('#tree').replaceChildren(tree(gen));
+  // the gene's-eye view: copies of each gene alive, generation by generation (genes, not creatures)
+  { const keys = new Map(db.selectArrays('select id, key from combos')), per = new Map();
+    for (const [g, combo, n] of db.selectArrays('select gen, combo, sum(n) from census where round = ? group by gen, combo', [world.round]))
+      for (const t of world.combos.split(keys.get(combo) ?? '')) { const b = t.replace(/[+-]$/, ''), m = per.get(b) ?? per.set(b, new Map()).get(b); m.set(g, (m.get(g) ?? 0) + n) }
+    const top = [...per].sort((x, y) => Math.max(...y[1].values()) - Math.max(...x[1].values())).slice(0, 6);
+    $('#geneseye').replaceChildren(lines(top.map(([g, m], i) => ({ name: g, colour: PAL[(i + 2) % PAL.length], pts: [...m].sort((p, q) => p[0] - q[0]) })), { yLabel: 'copies alive', mark: gen })) }
+  const tr = db.selectArrays('select gen, colony, attack, defence, hawks, meme from traits where round = ? order by gen', [world.round]);
+  $('#arms').replaceChildren(lines(on.flatMap((k, j) => [{ name: `${HUE[k]} hunters' attack`, colour: PAL[k], pts: tr.filter(r => r[1] === j && r[2] != null).map(r => [r[0], r[2]]) }, { name: `${HUE[k]} defence`, colour: PAL[(k + 3) % PAL.length], pts: tr.filter(r => r[1] === j).map(r => [r[0], r[3]]) }]).filter(s => s.pts.length), { yLabel: 'strength', mark: gen }));
+  $('#hawks').replaceChildren(lines(on.map((k, j) => ({ name: `${HUE[k]}: share of hawks among hawks and doves`, colour: PAL[k], pts: tr.filter(r => r[1] === j && r[4] != null).map(r => [r[0], r[4] * 100]) })).filter(s => s.pts.length), { yLabel: '% hawks', mark: gen }));
+  $('#memes').replaceChildren(lines(on.map((k, j) => ({ name: `${HUE[k]}: share carrying the bloom habit`, colour: PAL[k], pts: tr.filter(r => r[1] === j).map(r => [r[0], r[5] * 100]) })), { yLabel: '% with the meme', mark: gen }));
+  const sp = new Map(); { const A = world.A; for (let i = 0; i < A.n; i++) if (A.alive[i]) sp.set(A.sp[i], (sp.get(A.sp[i]) ?? 0) + 1) }
+  $('#species').replaceChildren(...(world.species ?? []).filter(s => sp.has(s.id) || s.parent != null).slice(-14).map(s => el('li', {}, Object.assign(el('span', { className: 'dot' }), { style: `background:${PAL[s.col]}` }),
+    el('span', { className: 'k', textContent: `${s.name}${s.parent != null ? `, from ${world.species[s.parent].name}, generation ${s.gen}` : ', a founder'}` }), el('span', { className: 'c', textContent: sp.has(s.id) ? K(sp.get(s.id)) : 'gone' }))));
   const L = world.combos.list, alive = L.flatMap(c => [0, 1, 2].filter(k => c.n[k] > 0).map(k => [c, k])).sort((a, b) => b[0].n[b[1]] - a[0].n[a[1]]).slice(0, 12);
   $('#combos').replaceChildren(...alive.map(([c, k]) => el('li', {}, Object.assign(el('span', { className: 'dot' }), { style: `background:${PAL[on[k]] ?? PAL[k]}` }), el('span', { className: 'k', textContent: c.key || 'no genes' }),
     ...(c.wild && !c.broken ? [el('span', { className: 'badge wildb', textContent: 'wild, working' })] : []),
@@ -232,12 +263,12 @@ function panel() {
   const wild = db.selectArrays("select case when how = 'founder' then 'designed' else 'random (' || how || ')' end, count(*) from combos c where wild = 1 and broken = 0 and clash is null and (select max(n) from census where combo = c.id) >= 20 group by 1");
   const tries = db.selectArrays("select case when how = 'founder' then 'designed' else 'random' end, count(*) from combos where wild = 1 group by 1");
   const st = world.stats, A = world.A;
-  const rowsS = [['Renderer', `${R.kind}${R.kind === 'WebGPU' ? ` (software WebGPU on this machine), ${K(R.snow)} specks of marine snow moved by a compute pass` : ''}`], ['Frame rate', `${fps.toFixed(0)} fps`], ['Turns a minute', K(tpm)],
+  const rowsS = [...(R.meshes ? [['3D', `${K(world.counts().reduce((a, b) => a + b, 0))} creatures at ${fps.toFixed(0)} fps (software WebGL on this machine); ${R.built} bodies built by Xtrůd's kernel in ${R.buildMs.toFixed(0)} ms, one mesh a gene combination, drawn as instances`]] : []), ['Renderer', `${R.kind}${R.kind === 'WebGPU' ? ` (software WebGPU on this machine), ${K(R.snow)} specks of marine snow moved by a compute pass` : ''}`], ['Frame rate', `${fps.toFixed(0)} fps`], ['Turns a minute', K(tpm)],
     ...on.map((k, j) => [`Generations a minute, colony ${k + 1}`, `${(tpm / Math.max(1, genTurns(j))).toFixed(1)} (a generation is about ${K(genTurns(j))} turns)`]),
     ['Wild combinations that worked (20 alive at once)', wild.length ? wild.map(([h, n]) => `${h}: ${n}`).join('; ') : 'none yet'], ['Wild combinations tried', tries.map(([h, n]) => `${h}: ${n}`).join('; ') || 'none yet'],
     ['A turn', `${st.turnMs.toFixed(1)} ms, all or nothing in one SQLite transaction`],
-    ['Brains this turn', `${st.brainMs.toFixed(1)} ms: ${K(st.fastN)} creatures as WebAssembly, ${K(st.slowN)} in Sprout as written`], ['Creatures, plankton', `${K(world.counts().reduce((a, b) => a + b, 0))}, ${K(A.fn)}`],
-    ['Kept in SQLite', `${K(db.selectValue('select count(*) from events'))} events, ${K(db.selectValue('select count(*) from snaps'))} generations whole`]];
+    ['Brains this turn', `${st.brainMs.toFixed(1)} ms: ${K(st.fastN)} creatures of common combinations, ${K(st.slowN)} of rare ones on a small budget; as WebAssembly once 20 of a combination are alive`], ['Creatures, plankton', `${K(world.counts().reduce((a, b) => a + b, 0))}, ${K(A.fn)}`],
+    ['Kept in SQLite', `${(world.bytes() / 1048576).toFixed(1)} MB: ${K(db.selectValue('select count(*) from events'))} recent events, ${K(db.selectValue('select count(*) from snaps'))} generations whole, older ones summarized`]];
   $('#stats').replaceChildren(...rowsS.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
 }
 
@@ -273,13 +304,13 @@ function ask() {
 
 
 // ---- the sandbox: a tray of drops; arm one, tap the water, watch it change. Locked ones say what unlocks them.
-function toWorld(e) { const b = canvas.getBoundingClientRect(), v = view(), nx = (e.clientX - b.left) / b.width * 2 - 1, ny = 1 - (e.clientY - b.top) / b.height * 2; return [(nx - v.ox) / v.sx, (ny - v.oy) / v.sy] }
+function toWorld(e) { const b = canvas.getBoundingClientRect(), v = view(), nx = (e.clientX - b.left) / b.width * 2 - 1, ny = 1 - (e.clientY - b.top) / b.height * 2, u = (nx - v.ox) / v.sx, w = (ny - v.oy) / v.sy; return v.rot ? [W - w, u] : [u, w] }
 function tap(e) {
-  if (!armed) return pause(!paused);
+  if (!armed) return explain(e);
   const [x, y] = toWorld(e); if (x < 0 || y < 0 || x > W || y > H) return;
   const cell = armed.name === 'founders' ? { ...armed.cell, founders: sides[editing].picks.length ? sides[editing].picks : armed.cell.founders } : armed.cell;
   world.drop(cell, x, y, armed.name); burst(e.clientX, e.clientY, armed.cell.kill ? '#ff7a8a' : armed.cell.heat < 0 ? '#9fd8ff' : '#f2c94c'); ping(armed.cell.kill ? 110 : 523, 0.05);
-  toast(`${armed.name} dropped at generation ${world.turn / GEN | 0}: ${P.notes[armed.name] ?? 'your own drop'}.`); tray();
+  say(`${armed.name} dropped, generation ${world.turn / GEN | 0}.`); toast(`${armed.name} dropped at generation ${world.turn / GEN | 0}: ${P.notes[armed.name] ?? 'your own drop'}.`); tray();
 }
 function burst(cx, cy, colour = '#c79bff') {   // a ring where something happened (the middle of the sea when it isn't a place)
   const b = $('#stage').getBoundingClientRect(), d = el('div', { className: 'burst' }); d.style.left = ((cx ?? b.left + b.width / 2) - b.left) + 'px'; d.style.top = ((cy ?? b.top + b.height / 2) - b.top) + 'px'; d.style.borderColor = colour;
@@ -290,7 +321,7 @@ function tray() {
   const box = $('#tray'); box.textContent = '';
   for (const n of [...P.names, ...mine.map(m => m.name)]) { const cell = P.cells[n] ?? mine.find(m => m.name === n).cell, open = P.cells[n] ? P.unlocked(n) : true;
     const b = el('button', { className: 'gene' + (armed?.name === n ? ' armed' : ''), textContent: n, disabled: !open, title: open ? P.notes[n] ?? 'your own drop' : `Locked: unlocks when ${cell.unlock}` });
-    b.onclick = () => { armed = armed?.name === n ? null : { name: n, cell }; $('#armed').textContent = armed ? `${n} is ready: tap the water.` : 'Pick a drop, then tap the water.'; tray() };
+    b.onclick = () => { armed = armed?.name === n ? null : { name: n, cell }; if (armed) sheet(false); $('#armed').textContent = armed ? `${n} is ready: tap the water.` : 'Pick a drop, then tap the water.'; tray() };
     box.append(b) }
   $('#locks').textContent = P.names.filter(n => !P.unlocked(n)).map(n => `${n}: ${P.cells[n].unlock}`).join('; ');
 }
@@ -315,6 +346,32 @@ function challenge(ch) {
   if (ch.need.length && !p.some(g => ch.need.includes(g))) return toast(`This challenge needs one of: ${ch.need.join(', ')}.`);
   release(false, { challenge: ch, sides: [p, ch.rival], sea: ch.sea !== 'none' ? ch.sea : null, seed: P.dailySeed() }); toast(ch.goal);
 }
+$('#hawkdove').onclick = () => { world.oneColony = true; release(false, { sides: [['forages', 'courts', 'hawk'], ['forages', 'courts', 'dove']] }); tab('watch'); toast('One colony, half hawks and half doves. Watch the share of hawks in Watch.') };
+// cumulative selection: you pick which child breeds, by eye (Dawkins's biomorphs, here with Bloom's genes)
+let bioParent = ['forages', 'courts'], bioGen = 0;
+function biomorph(genes) {   // a creature drawn from what its genes do: body, shell, spines, tail, legs, lure, size
+  const c = world.combo(genes); if (c.clash || !c.fx) return '<svg viewBox="-30 -30 60 60"><text x="0" y="4" text-anchor="middle" style="fill:#ff7a8a;font:7px system-ui">stillborn</text></svg>';
+  const x = c.fx, s = Math.sqrt(x.size) * 9, col = c.hunter ? '#ff8c52' : '#4dd1ff'; let g = '';
+  if (x.speed > 0 || x.current) g += `<path d="M${-s * 1.3},0 L${-s * 2.6},${-s * 0.6} L${-s * 2.4},0 L${-s * 2.6},${s * 0.6}Z" fill="${col}" opacity="0.6"/>`;
+  if (x.walk) for (const t of [-0.8, 0, 0.8]) g += `<line x1="${t * s}" y1="${s * 0.5}" x2="${t * s - 3}" y2="${s * 1.3}" stroke="${col}" stroke-width="1.6"/><line x1="${t * s}" y1="${-s * 0.5}" x2="${t * s - 3}" y2="${-s * 1.3}" stroke="${col}" stroke-width="1.6"/>`;
+  g += `<ellipse rx="${s * 1.4}" ry="${s * 0.75}" fill="${col}" opacity="0.85"/>`;
+  if (x.armour > 0) g += `<ellipse rx="${s * 1.1}" ry="${s * 0.55}" fill="none" stroke="#e8e0c8" stroke-width="${1 + x.armour * 3}"/>`;
+  if (x.prick > 0) for (let t = -1; t <= 1; t += 0.5) g += `<line x1="${t * s}" y1="${-s * 0.7}" x2="${t * s}" y2="${-s * 1.3}" stroke="#fff" stroke-width="1.2"/>`;
+  if (x.lure > 0) g += `<line x1="${s}" y1="${-s * 0.6}" x2="${s * 1.2}" y2="${-s * 1.6}" stroke="${col}"/><circle cx="${s * 1.2}" cy="${-s * 1.7}" r="2.5" fill="#f2c94c"/>`;
+  if (c.hunter) g += `<path d="M${s * 1.3},-3 L${s * 1.9},0 L${s * 1.3},3Z" fill="#fff"/>`;
+  for (const t of c.genes) { const b = t.replace(/[+-]$/, ''); let h = 7; for (const ch of b) h = (h * 31 + ch.charCodeAt(0)) % 9973;   // every gene its own mark, so each step shows
+    const ang = (h % 360) * Math.PI / 180, len = s * (0.8 + (h % 7) / 6) * (t.endsWith('+') ? 1.4 : t.endsWith('-') ? 0.6 : 1), x0 = Math.cos(ang) * s * 1.2, y0 = Math.sin(ang) * s * 0.65;
+    g += `<path d="M${x0.toFixed(1)},${y0.toFixed(1)} q${(Math.cos(ang + 0.6) * len * 0.6).toFixed(1)},${(Math.sin(ang + 0.6) * len * 0.6).toFixed(1)} ${(Math.cos(ang) * len).toFixed(1)},${(Math.sin(ang) * len).toFixed(1)}" fill="none" stroke="${PAL[h % PAL.length]}" stroke-width="1.4"/><circle cx="${(x0 + Math.cos(ang) * len).toFixed(1)}" cy="${(y0 + Math.sin(ang) * len).toFixed(1)}" r="1.6" fill="${PAL[h % PAL.length]}"/>` }
+  return `<svg viewBox="-30 -30 60 60" role="img" aria-label="${c.key}">${g}</svg>`;
+}
+function bio() {
+  const kids = Array.from({ length: 9 }, (_, k) => k === 4 ? bioParent : world.mutate(bioParent));
+  $('#bio').replaceChildren(...kids.map((g, k) => { const b = el('button', { className: 'biokid' + (k === 4 ? ' parent' : ''), title: g.join(' + ') }); b.innerHTML = biomorph(g) + `<span>${k === 4 ? 'the parent' : g.join(' + ')}</span>`;
+    b.onclick = () => { if (k === 4 || world.combo(g).clash) return; bioParent = g; bioGen++; bio() }; return b }));
+  $('#biogen').textContent = `Generation ${bioGen} of your choosing: ${bioParent.join(' + ')}`;
+}
+$('#bioopen').onclick = () => { $('#biobox').hidden = !$('#biobox').hidden; if (!$('#biobox').hidden) bio() };
+$('#biorelease').onclick = () => { sides[0].picks = bioParent.slice(); splicer(); release(false); toast('Your bred creature is colony 1\'s founder now.') };
 $('#daily').onclick = () => { release(false, { seed: P.dailySeed(), sides: [sides[0].picks, ['forages', 'swarms', 'courts']] }); toast(`The daily sea for ${P.today()}: the same draws for everyone today.`) };
 function fromHash() { const m = location.hash.match(/replay=([\w+/]+)/); if (!m) return; const r = P.decode(m[1]); if (!r) return toast("That replay code didn't read.");
   release(false, { seed: r.seed, sides: r.sides, drops: r.drops }); toast('A replay: the same seed, founders and drops.') }
@@ -341,15 +398,148 @@ $('#wasmask').onclick = async () => {
 // ---- start: an idle round behind the splicer, and the first-run lines
 $('#ratev').textContent = $('#rate').value + '%';
 splicer(); release(true); pause(false);
-if (!store1.get('bloom-seen')) {
-  $('#card').append(el('h2', { textContent: 'Bloom' }),
-    el('p', { textContent: 'Colonies of glowing creatures share one sea. You do not steer them.' }),
-    el('p', { textContent: 'You splice genes into your founders, release them, and watch: they eat, breed, mix their genes, mutate and fight. The colony with the most alive at the end survives best.' }),
-    el('p', { textContent: 'Genes are Sprout. Two that take the same body slot clash, and Sprout refuses them. Steady genes help a little and go with most; wild ones need the right partner.' }),
-    el('p', { className: 'note', textContent: 'Space or a tap pauses. Every generation is kept in SQLite: drag the bar to go back.' }),
-    el('p', {}, el('button', { className: 'go', textContent: 'Splice', onclick: () => { store1.set('bloom-seen', '1'); $('#cover').hidden = true } })));
+// ---- the Code tab: every gene and drop as its Sprout, a plain line above each, coloured as the editor colours it
+const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const colour = t => esc(t).replace(/("(?:[^"\\]|\\.)*")|(-?\b\d+(?:\.\d+)?\b)|(\.\.|:=|\|)/g, (m, s, n, w) => s ? `<span class="s">${s}</span>` : n ? `<span class="n">${n}</span>` : `<span class="w">${w}</span>`);
+function sourceOf(name, src) { return src.split('\n').filter(l => l.startsWith(name + ' : ') || l.startsWith(name + '-pull : ')).join('\n') }
+let dropsSrc = '';
+fetch('drops.sp').then(r => r.text()).then(t => dropsSrc = t);
+function codePane(focus) {
+  const box = $('#code'); box.textContent = '';
+  const item = (name, note, src, wild) => { const d = el('div', { className: 'codeitem', id: 'code-' + name });
+    d.append(el('p', { className: 'note', textContent: `${name}${wild ? ' (wild)' : ''}: ${note}` })); const pre = el('pre', { className: 'sp' }); pre.innerHTML = colour(src); d.append(pre); return d };
+  box.append(el('h2', { textContent: 'Genes' }));
+  for (const n of S.names) box.append(item(n, S.notes[n], S.made.get(n)?.src ?? sourceOf(n, S.src), META[n]?.family === 'wild'));
+  box.append(el('h2', { textContent: 'Drops' }));
+  for (const n of P.names) box.append(item(n, P.notes[n], sourceOf(n, dropsSrc), false));
+  if (focus) setTimeout(() => { const t = $('#code-' + CSS.escape(focus)); t?.scrollIntoView({ block: 'start' }); t?.classList.add('focus') }, 50);
+}
+$('#newgenebtn').onclick = () => newGene();
+// a new gene, from a plain template: checked by Sprout as you type, dropped into the splicer when it reads
+const TEMPLATE = n => `#${n} : "one plain line: what it does"
+${n} : [${n} : [family : "steady", graze : 0.3, speed : 0.1]]
+${n}-pull : [e | e f * 0.5 + (e k * 0.2)]`;
+let gene0 = 1;
+function newGene() {
+  const box = $('#newgene'); while (S.names.includes('my-gene-' + gene0)) gene0++;
+  const ta = el('textarea', { value: TEMPLATE('my-gene-' + gene0), spellcheck: false, ariaLabel: 'Your gene, in Sprout' }), said = el('p', { className: 'note' }), go = el('button', { className: 'go small', textContent: 'Drop it in', disabled: true });
+  let made = null, t = 0;
+  const live = () => { made = null; go.disabled = true; try { made = check(S, ta.value.split('\n').filter(l => !l.startsWith('#')).join('\n')); said.className = 'note'; said.textContent = `It reads: ${made.name}${made.pull ? ', with a pull' : ''}. Its life: ${made.life.map(s => `wait for ${s.wait.replace(/-/g, ' ')}, then ${s.do}`).join('; ')}.`; go.disabled = false }
+    catch (e) { said.className = 'err'; said.textContent = 'Sprout says: ' + e.message } };
+  ta.oninput = () => { clearTimeout(t); t = setTimeout(live, 250) };
+  go.onclick = () => { if (!made) return; const note = (ta.value.match(/^#[\w-]+ : "(.*)"$/m)?.[1]) ?? 'a gene you wrote'; made.family = /family : "wild"/.test(ta.value) ? 'wild' : 'steady';
+    adopt(S, made, note); META[made.name] = { slot: slotOf(made.name), family: made.family }; db.exec({ sql: 'insert into designed values (?, ?, ?, ?, ?)', bind: [world.round, 'you', made.name, ta.value, note] });
+    said.className = 'note'; said.textContent = `${made.name} is in the splicer now, under ${META[made.name].slot || 'any number'}.`; go.disabled = true; splicer(); codePane(made.name) };
+  box.replaceChildren(el('p', { className: 'note', textContent: 'A gene is three lines: a plain note, its cell (a body slot if it takes one, and its strengths), and a pull that steers it (e f toward food, e k toward kin, e t toward a stranger, e d how far, e n how full). Change the name and the numbers; it is checked as you type.' }), ta, said, go); live();
+}
+function showCode(name) { tab('code'); sheet(true, true); codePane(name) }
+
+// ---- 3D, sponsored by Xtrůd: the same world and genes, bodies built with Xtrůd's geometry kernel, on land and in water
+$('#dim').onclick = async () => {
+  const on = !R3 || R !== R3, stage = $('#stage');
+  if (on) { $('#dim').textContent = 'Building in 3D…';
+    try { const { renderer3d } = await import('./bloom3d.js'); const c3 = el('canvas', { id: 'arena3d', ariaLabel: 'The sea in 3D: drag to turn, pinch or scroll to zoom, tap a creature' }); stage.prepend(c3);
+      R3 = await renderer3d(c3, world, W, H); R2 = R; R = R3; $('#arena').hidden = true; $('#sponsor').hidden = false;
+      c3.addEventListener('click', e => { const d = R3.o.down; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return; const i = R3.pick(e.clientX, e.clientY); explain(e, i) });
+      toast(`3D: ${R3.built} bodies built so far by Xtrůd's kernel; the sea floor in ${R3.terrainMs.toFixed(0)} ms. Fewer behaviours a turn, so more creatures.`) }
+    catch (e) { console.error(e); toast("3D couldn't start here: " + e.message); $('#dim').textContent = '3D'; return }
+    $('#dim').textContent = '2D' }
+  else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#sponsor').hidden = true; $('#dim').textContent = '3D' }
+};
+
+// ---- the climb, a game of the 3D sea: no walkers at the start; the first lineage to grow legs, walk out of the sea and stand on the high ground wins
+$('#climb').onclick = async () => {
+  if (!R3 || R !== R3) await $('#dim').onclick();
+  if (!R3) return;
+  for (const s of sides) s.picks = s.picks.filter(g => g !== 'walks');
+  world.climb = { won: null, shown: false }; release(false, { climb: true }); world.climb = { won: null, shown: false };
+  toast('The climb: no one has legs yet. The first lineage to evolve them, walk out of the sea and reach the high ground wins.');
+};
+function climbed() {
+  const w = world.climb?.won; if (!w || world.climb.shown) return; world.climb.shown = true; pause(true); burst(undefined, undefined, '#f2c94c'); ping(1568, 0.05);
+  $('#card').replaceChildren(el('h2', { textContent: `${w.name[0].toUpperCase() + w.name.slice(1)} reached the high ground` }),
+    el('p', { textContent: `Colony ${w.col + 1} (${HUE[w.col]}), at generation ${w.gen}. Legs came from mutation; the climb from selection: moss grows thicker up the hill, and only walkers reach it.` }),
+    el('p', {}, el('button', { className: 'go', textContent: 'Keep watching', onclick: () => { $('#cover').hidden = true; pause(false) } })));
   $('#cover').hidden = false;
 }
+setInterval(climbed, 1000);
+// ---- a phone: the panels are a bottom sheet over the sea, opened by its tabs or Panels, half or full height
+function sheet(open, full) { const s = $('#sheet'); if (!phone()) return; s.classList.toggle('open', open); if (full !== undefined) s.classList.toggle('full', full); $('#sheetsize').textContent = s.classList.contains('full') ? 'Shorter' : 'Taller'; $('#sheetbtn').textContent = open ? 'Sea' : 'Panels' }
+$('#sheetbtn').onclick = () => sheet(!$('#sheet').classList.contains('open'));
+$('#sheetclose').onclick = () => sheet(false);
+$('#sheetsize').onclick = () => sheet(true, !$('#sheet').classList.contains('full'));
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => sheet(true));
+
+// ---- what's happening, in one plain line over the sea, from the turns' events in SQLite
+const nameOf = k => `${HUE[k]}${label(k) ? ` (${label(k)})` : ''}`;
+function say(t) { said.push([performance.now(), t]) }
+let momentAt = 0;
+setInterval(() => { const m = db.selectArrays('select rowid, gen, what from moments where rowid > ? order by rowid', [momentAt]); for (const [id, g, w] of m) { momentAt = id; say(`Generation ${g}: ${w}.`) } }, 2000);
+function caption() {
+  const now = performance.now(); said = said.filter(([t]) => now - t < 7000);
+  let line = said.at(-1)?.[1];
+  if (!line) {
+    const c = world.counts(), since = world.turn - 240, q = (s, b) => db.selectArrays(s, b);
+    const bites = q("select colony, count(*) from events where round = ? and turn > ? and kind = 'fight' group by colony order by 2 desc limit 1", [world.round, since])[0];
+    const died = q("select colony, cause, count(*) from events where round = ? and turn > ? and kind = 'died' group by colony, cause order by 3 desc limit 1", [world.round, since])[0];
+    const born = q("select colony, count(*) from events where round = ? and turn > ? and kind = 'born' group by colony order by 2 desc limit 1", [world.round, since])[0];
+    const low = c.map((n, k) => [n, k]).filter(([n]) => n > 0 && n < 25)[0];
+    if (!playing && !sandboxOn && !world.forever) line = 'Splice your founders, then release them.';
+    else if (low) line = `${nameOf(low[1])} is down to ${low[0]}.`;
+    else if (c.filter(n => n > 0).length === 1 && c.length > 1) line = `Only ${nameOf(c.findIndex(n => n > 0))} is left.`;
+    else if (bites && bites[1] > 20) line = `${nameOf(bites[0])} ${bites[0] === 0 && label(0) === 'you' ? 'are' : 'is'} attacking: ${bites[1]} bites lately.`;
+    else if (died && died[2] > 15 && died[1] === 'starved') line = `${nameOf(died[0])} is going hungry: ${died[2]} starved lately.`;
+    else if (died && died[2] > 15) line = `${nameOf(died[0])} is losing creatures to ${died[1]}: ${died[2]} lately.`;
+    else if (born && born[1] > 15) line = `${nameOf(born[0])} is breeding: ${born[1]} born lately.`;
+    else if (world.A.fn < 400) line = 'Food is running short across the sea.';
+    else line = 'The colonies are grazing and spreading.';
+  }
+  line = line[0].toUpperCase() + line.slice(1);
+  if (line !== $('#caption').textContent) $('#caption').textContent = line;
+  $('#key').innerHTML = `<span class="row">${world.counts().map((n, k) => `<span><i style="background:${PAL[k]}"></i>${HUE[k]}: ${label(k) || 'dropped in'}</span>`).join('')}</span><span>a lighter or darker shade: another species · brighter: better fed</span><span class="row"><span><i style="background:#8cd9cc"></i>plankton</span><span><i style="background:#d94d59"></i>the dead</span></span><span>${matchMedia('(hover: hover)').matches ? 'point at' : 'tap'} a creature for its genes</span>`;
+}
+setInterval(caption, 2500);
+
+// ---- point at a creature: its species and genes, in a word
+let hoverAt = 0;
+$('#stage').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || performance.now() - hoverAt < 80) return; hoverAt = performance.now();
+  const box = $('#hover'), A = world.A; let best = -1;
+  if (R3 && R === R3) best = R3.pick(e.clientX, e.clientY); else { const [x, y] = toWorld(e); let bd = 18; for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } } }
+  if (best < 0) { box.hidden = true; return }
+  const c = world.combos.list[A.combo[best]], sp = world.species?.[A.sp[best]], b = $('#stage').getBoundingClientRect();
+  box.textContent = `${sp ? sp.name[0].toUpperCase() + sp.name.slice(1) : 'A creature'} (${HUE[A.col[best]]}): ${c.genes.join(', ') || 'no genes'}`;
+  box.style.left = Math.min(b.width - 250, e.clientX - b.left + 14) + 'px'; box.style.top = (e.clientY - b.top + 14) + 'px'; box.hidden = false });
+$('#stage').addEventListener('pointerleave', () => $('#hover').hidden = true);
+// ---- tap a creature: its genes in words
+function explain(e, picked) {
+  const box = $('#explain'), A = world.A; let best = picked ?? -1, bd = 30;
+  if (picked === undefined) { const [x, y] = toWorld(e); for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } } }
+  if (best < 0) { box.hidden = true; return }
+  const c = world.combos.list[A.combo[best]], k = A.col[best], b = $('#stage').getBoundingClientRect();
+  box.replaceChildren(el('b', { style: `color:${PAL[k]}`, textContent: `A ${HUE[k]} creature${label(k) ? `, ${label(k)}` : ''}` }),
+    el('div', { className: 'note', textContent: `${Math.round(Math.min(1, A.e[best]) * 100)}% fed, ${Math.round(A.age[best])} turns old${c.wild && !c.broken ? ', a working wild combination' : c.broken ? ', a wild gene without its partner' : ''}` }),
+    el('ul', {}, ...(c.genes.length ? c.genes : ['no genes']).map(g => { const base = g.replace(/[+-]$/, ''), dose = g.endsWith('+') ? ' (stronger)' : g.endsWith('-') ? ' (weaker)' : '';
+      return el('li', {}, el('a', { href: '#', textContent: base + dose, onclick: ev => { ev.preventDefault(); showCode(base) } }), `: ${S.notes[base] ?? 'drifts and nibbles'}`) })));
+  if (R.o) box.append(el('button', { className: 'small', textContent: R.o.follow === best ? 'Stop following' : 'Follow it', onclick: () => { R.o.follow = R.o.follow === best ? -1 : best; if (R.o.follow >= 0) R.o.dist = 22; box.hidden = true } }));
+  box.hidden = false; const left = Math.min(b.width - 270, Math.max(8, e.clientX - b.left + 12)), top = Math.min(b.height - box.offsetHeight - 8, Math.max(8, e.clientY - b.top + 12));
+  box.style.left = left + 'px'; box.style.top = top + 'px'; clearTimeout(explain.t); explain.t = setTimeout(() => box.hidden = true, 9000);
+}
+
+// ---- first run: three steps of coaching that point at the real controls, skippable, shown once
+const STEPS = [
+  { at: '#ga', tab: 'splice', step: '1 of 3: splice', text: 'Tap genes to build your founders. Each body part takes one gene; if two clash, Sprout says why.' },
+  { at: '#main', step: '2 of 3: release', text: 'Release them into the sea. From then on you only watch: they eat, breed, mutate and fight on their own.' },
+  { at: '#caption', step: '3 of 3: watch', text: 'This line says what is happening. Tap a creature to read its genes. Pause and Fast-forward are at the bottom.' }];
+function coach(i = 0) {
+  const c = $('#coach'), s = STEPS[i]; if (!s) { c.hidden = true; store1.set('bloom-coach', '1'); return }
+  if (s.tab) { tab(s.tab); sheet(true, false) } else sheet(false);
+  const go = () => { const t = $(s.at); t.scrollIntoView?.({ block: 'nearest' }); const r = t.getBoundingClientRect(), ring = c.querySelector('.ring'), tip = c.querySelector('.tip');
+    Object.assign(ring.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: Math.min(r.height, innerHeight * 0.45) + 12 + 'px' });
+    c.querySelector('.step').textContent = s.step; c.querySelector('p').textContent = s.text; $('#coachnext').textContent = i === STEPS.length - 1 ? 'Done' : 'Next';
+    const below = r.top < innerHeight / 2; tip.style.top = below ? Math.min(innerHeight - 170, r.top + Math.min(r.height, innerHeight * 0.45) + 20) + 'px' : ''; tip.style.bottom = below ? '' : innerHeight - r.top + 20 + 'px' };
+  c.hidden = false; setTimeout(go, 260); $('#coachnext').onclick = () => coach(i + 1); $('#coachskip').onclick = () => coach(99);
+}
+if (!store1.get('bloom-coach')) coach();
 fromHash();
 requestAnimationFrame(frame);
 window.bloom = { world, db, S, R: () => R, sides };

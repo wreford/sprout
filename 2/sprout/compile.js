@@ -48,11 +48,11 @@ export const STRATEGIES = {
   field: { look: "x y: y looked for as x's field, else its value sent to x", slot: "x y: x's own field y read straight, after a quick check (else looked for)" },
   send: { look: 'f [a, b]: the message worked out and sent through the general send', direct: 'f [a, b]: when f is a cell with |, the message worked out here and f called straight' },
   held: { read: 'a step of a cell worked out when first read', early: 'a step of a cell worked out as it is made, kept held when that would fail or send an effect (then worked out, or failing, when read)' },
-  memo: { off: 'every call worked out', on: "a pure word's answer remembered for the same message (decision 98)" },
-  query: { load: "a kind's records all read, then kept, sorted and totalled in Sprout", sql: 'keep, sort, #count and sum-by over stored records worked out in SQLite when they translate exactly (decision 99)' },
+  memo: { off: 'every call worked out', on: "a pure word's answer remembered for the same message (decision 99)" },
+  query: { load: "a kind's records all read, then kept, sorted and totalled in Sprout", sql: 'keep, sort, #count and sum-by over stored records worked out in SQLite when they translate exactly (decision 100)' },
   numbers: { js: 'a run over numbers: JavaScript, as everything else', wasm: 'a run over numbers and cells of numbers that a page starts, or a library word: written as WebAssembly in the page (wasm.js, loaded first), else JavaScript' },
 };
-export const use = { held: 'early', run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct', numbers: 'js', memo: 'on', query: 'load' };   // query sql: built and tested, off until the owner takes it up again (decision 99)
+export const use = { held: 'early', run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct', numbers: 'js', memo: 'on', query: 'load' };   // query sql: built and tested, off until the owner takes it up again (decision 100)
 export const ext = { wasm: null };   // wasm.js puts itself here when loaded
 let E = 0;   // the code made so far is for this choice
 export function choose(o) { for (const k in o) if (!STRATEGIES[k]?.[o[k]]) throw new Error(`no strategy ${k}: ${o[k]}`);
@@ -412,7 +412,7 @@ export const RUNAWAY = 5000;
 let sent = 0, until = Infinity, said = RUNAWAY;
 export function within(ms, f, total = ms) { const was = [until, said]; until = Math.min(until, performance.now() + ms); said = total; try { return f() } finally { [until, said] = was } }
 const late = t => { try { fail(`this ran for ${said / 1000} s without finishing, so it was stopped and nothing it did was kept: does a cell go through far more items than meant, or call itself with the same message? Each call should come nearer to a case that stops, as in f : [n | if (n = 0) [0, f (n - 1)]]`, t) } catch (e) { throw Object.assign(e, { late: true }) } };
-// a pure word's answers remembered (decision 98): per word made (a closure), keyed by the message when it is a number, a
+// a pure word's answers remembered (decision 99): per word made (a closure), keyed by the message when it is a number, a
 // text, a boolean or a cell of only those (cells never change, so by identity; checked once a cell). Not for a debugger's
 // steps, nor a word sent a held [ ] (its fields may never be worked out). A host word not marked pure reached meanwhile
 // (unpure counts them) means it wasn't pure after all: nothing kept, the mark taken off. A word whose answers come back
@@ -565,7 +565,7 @@ const FAST = {
     try { return fromPairs(q, d.FP ??= termOf(d, word0('ks'), 1)) } catch (e) { return SLOW } },   // keys from-pairs won't take: the definition, for its own error
 };
 
-// ---- stored records as a cell (decision 99): "rfis" records gives a cell whose items are read from SQLite only when
+// ---- stored records as a cell (decision 100): "rfis" records gives a cell whose items are read from SQLite only when
 // something looks at them; its #count is counted in SQL when first wanted. keep, sort and sum-by (above) hand a step that translates exactly
 // to the host (ext.query), which answers in SQL with another such cell, or with undefined when its checks say the
 // records aren't plain enough (a field missing, a type the comparison would fail on): then everything runs as before.
@@ -666,7 +666,7 @@ const CORE = {
     pairs: word('pairs', (l, m, t) => list(order1(l.f).map(k => list([k, read(l.f.get(k), { names: l.f, depth: 0 }, t)]))), { now: true }),
     'from-pairs': word('from-pairs', (l, m, t) => fromPairs(l, t), { now: true }) },
 };
-for (const k in CORE) { for (const w in CORE[k]) CORE[k][w].pure = true; G.names.set('literal-' + k, { v: fields(CORE[k]) }) }   // the core's words are pure (decision 98)
+for (const k in CORE) { for (const w in CORE[k]) CORE[k][w].pure = true; G.names.set('literal-' + k, { v: fields(CORE[k]) }) }   // the core's words are pure (decision 99)
 for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (effected('print', !!hooks.effect?.real), hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t, true)) })) G.names.set(k, { v });
 export const effect = e => { unpure++; effected(e.effect, !!hooks.effect?.real); return hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`) };
 

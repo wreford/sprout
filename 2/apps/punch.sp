@@ -33,7 +33,7 @@ set-field :
   s id part v |
   if (part = "title" and (v words count = 0))
     (s note := "An item needs what's wrong.")
-    (i : (s items keep [x | x id = id]) 1 with [part, v], j : if (part = "level" or (part = "area")) [i .. [location := "{i level} · {i area}"], i], "punch" save j, s .. [items := held [s items, j], note := ""])
+    (i : (s items find [x | x id = id]) with [part, v], j : if (part = "level" or (part = "area")) [i .. [location := "{i level} · {i area}"], i], "punch" save j, s .. [items := held [s items, j], note := ""])
 
 #ball-in-court : "who has to act next: the trade while it's open, us to check it once the trade says it's done (so it still counts as open), nobody once closed"
 ball : [i | i status match ["Open", i trade, "Done", "us", any, ""]]
@@ -43,7 +43,7 @@ shown : [s | in-view [s items, s view] keep [i | (s trade = "all" or (i trade = 
 
 #open-first : "open ones first, then done (waiting to be checked), then closed; each by its due date"
 rank : [i | i status match ["Open", 1, "Done", 2, any, 3]]
-in-order : [items | items sort [a b | rank a < (rank b) or (rank a = (rank b) and (a due < (b due)))]]
+in-order : [items | items sort-by [i | [rank i, i due]]]
 
 update :
   state event |

@@ -6,14 +6,16 @@ export const COLONY = [[0.30, 0.82, 1.0], [1.0, 0.55, 0.32], [0.78, 0.6, 1.0]]; 
 const FOOD = [[0.55, 0.85, 0.80], [0.85, 0.30, 0.35], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7]];
 
 // what's drawn, packed: x, y, size, unused, r, g, b, a for each point (world units)
-export function pack(world, out) {
+export function pack(world, out, rot = false) {   // rot: a tall screen shows the sea turned a quarter, so it fills it
   const A = world.A, L = world.combos.list; let k = 0;
   for (let i = 0; i < A.fn; i++) { const c = FOOD[A.ft[i]]; out.set([A.fx[i], A.fy[i], A.ft[i] ? 3.2 : 2.2, 0, c[0], c[1], c[2], A.ft[i] ? 0.3 : 0.22], k); k += 8 }
+  for (const s of world.structures ?? []) { const f = Math.max(0.2, 1 - s.age / 3000); out.set([s.x, s.y, s.kind ? 9 : 14, 0, s.kind ? 0.75 : 0.9, s.kind ? 0.45 : 0.75, s.kind ? 0.95 : 0.5, 0.45 + 0.4 * f], k); k += 8 }   // reefs and traps: built things that outlast their builders
   for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue; const c = L[A.combo[i]], x = c.fx, col = x.disguise > 0 ? (A.col[i] + 1) % 2 : A.col[i], b = COLONY[col];
-    const h = (c.id * 0.137) % 1 - 0.5, e = Math.min(1, Math.max(0.15, A.e[i])), w = c.wild && !c.broken ? 0.25 : 0;
+    const h = (A.sp[i] * 0.29) % 1 - 0.5, e = Math.min(1, Math.max(0.15, A.e[i])), w = c.wild && !c.broken ? 0.25 : 0;
     const r = b[0] + h * 0.25 + w, g = b[1] + (x.acid > 0 ? 0.2 : 0) - h * 0.1 + w, bl = b[2] + (x.lure > 0 ? 0.2 : 0) + h * 0.2 + w;
     const s = (6 + x.armour * 4 + (x.prick ? 1.5 : 0) + (x.lure > 0 ? 3 : 0)) * Math.sqrt(x.size);
     out.set([A.x[i], A.y[i], s, 0, r, g, bl, (x.disguise > 0 ? 0.6 : 1) * e * (x.lure < 0 ? 0.6 : 1)], k); k += 8 }
+  if (rot) { const Wd = world.W ?? 1600; for (let o = 0; o < k; o += 8) { const x = out[o]; out[o] = out[o + 1]; out[o + 1] = Wd - x } }
   return k / 8;
 }
 
@@ -75,8 +77,8 @@ export async function gpu(canvas, W, H, lost) {
   const data = new Float32Array(MAXP * 8);
   dev.lost.then(i => { console.warn('WebGPU lost:', i.message); if (lost) { const c = canvas.cloneNode(); canvas.replaceWith(c); lost(flat(c, W, H, 'WebGPU lost, so ')) } });
   return { kind: 'WebGPU', snow: SNOW, draw(world, view, time) {
-    const n = Math.min(MAXP, pack(world, data));
-    dev.queue.writeBuffer(ubuf, 0, new Float32Array([view.sx, view.sy, view.ox, view.oy, time, 0, W, H]));
+    const n = Math.min(MAXP, pack(world, data, view.rot));
+    dev.queue.writeBuffer(ubuf, 0, new Float32Array([view.sx, view.sy, view.ox, view.oy, time, 0, view.rot ? H : W, view.rot ? W : H]));
     dev.queue.writeBuffer(inst, 0, data, 0, n * 8);
     const enc = dev.createCommandEncoder(), cp = enc.beginComputePass(); cp.setPipeline(comp); cp.setBindGroup(0, cg); cp.dispatchWorkgroups(Math.ceil(SNOW / 256)); cp.end();
     const rp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.012, g: 0.02, b: 0.05, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
@@ -87,20 +89,22 @@ export async function gpu(canvas, W, H, lost) {
 
 export function flat(canvas, W, H, why = '') {   // the 2D fallback: glow sprites drawn with 'lighter', a few thousand specks of snow moved here
   const g = canvas.getContext('2d'), sprites = new Map(), data = new Float32Array(30000 * 8);
-  const sprite = (r, gg, b) => { const key = (r * 8 | 0) + ',' + (gg * 8 | 0) + ',' + (b * 8 | 0); let s = sprites.get(key); if (s) return s;
+  const sprite = (r, gg, b) => { const key = Math.max(0, r * 8 | 0) * 4096 + Math.max(0, gg * 8 | 0) * 64 + Math.max(0, b * 8 | 0); let s = sprites.get(key); if (s) return s;   // a number for a key: no text made a creature
     s = document.createElement('canvas'); s.width = s.height = 32; const x = s.getContext('2d'), grad = x.createRadialGradient(16, 16, 0, 16, 16, 16);
     const c = a => `rgba(${Math.min(255, r * 255) | 0},${Math.min(255, gg * 255) | 0},${Math.min(255, b * 255) | 0},${a})`;
     grad.addColorStop(0, 'rgba(255,255,255,0.9)'); grad.addColorStop(0.12, c(0.9)); grad.addColorStop(0.4, c(0.25)); grad.addColorStop(1, c(0)); x.fillStyle = grad; x.fillRect(0, 0, 32, 32); sprites.set(key, s); return s };
   const snow = Array.from({ length: 2500 }, () => [Math.random() * W, Math.random() * H, Math.random()]);
   return { kind: why + '2D canvas', snow: snow.length, draw(world, view, time) {
-    const n = pack(world, data), cw = canvas.width, ch = canvas.height, px = x => (x * view.sx + view.ox + 1) / 2 * cw, py = y => (1 - (y * view.sy + view.oy)) / 2 * ch, k = view.sx * cw / 2;
+    const n = pack(world, data, view.rot), cw = canvas.width, ch = canvas.height, px = x => (x * view.sx + view.ox + 1) / 2 * cw, py = y => (1 - (y * view.sy + view.oy)) / 2 * ch, k = view.sx * cw / 2;
     g.globalCompositeOperation = 'source-over'; g.fillStyle = '#03050d'; g.fillRect(0, 0, cw, ch);
     g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(115,150,230,0.35)';
-    for (const s of snow) { s[0] = (s[0] + Math.sin(s[1] * 0.004 + time * 0.003) * 0.3 + W) % W; s[1] = (s[1] + 0.05 + s[2] * 0.1) % H; g.fillRect(px(s[0]), py(s[1]), 1, 1) }
+    const sp = new Path2D(); for (const s of snow) { s[0] = (s[0] + Math.sin(s[1] * 0.004 + time * 0.003) * 0.3 + W) % W; s[1] = (s[1] + 0.05 + s[2] * 0.1) % H; sp.rect(px(s[0]), py(s[1]), 1, 1) } g.fill(sp);   // batched: one fill for the snow,
+    const food = new Path2D(), dead = new Path2D(); let alpha = -1;   // one for each kind of speck,
     for (let i = 0; i < n; i++) { const o = i * 8, a = data[o + 7]; if (a < 0.03) continue;
-      if (a < 0.4) { g.globalAlpha = a * 2; g.fillStyle = data[o + 4] > 0.7 ? '#d94d59' : '#8cd9cc'; g.fillRect(px(data[o]) - 1, py(data[o + 1]) - 1, 2, 2); continue }   // plankton: a speck
-      const r = data[o + 2] * k * 1.1;
-      g.globalAlpha = Math.min(1, a * 1.3); g.drawImage(sprite(data[o + 4], data[o + 5], data[o + 6]), px(data[o]) - r, py(data[o + 1]) - r, r * 2, r * 2) }
+      if (a < 0.4) { (data[o + 4] > 0.7 ? dead : food).rect(px(data[o]) - 1, py(data[o + 1]) - 1, 2, 2); continue }   // plankton: a speck
+      const r = data[o + 2] * k * 1.1, q = Math.min(8, Math.round(a * 1.3 * 8)) / 8;   // and the glow's strength in eight steps, set only when it changes
+      if (q !== alpha) g.globalAlpha = alpha = q; g.drawImage(sprite(data[o + 4], data[o + 5], data[o + 6]), px(data[o]) - r, py(data[o + 1]) - r, r * 2, r * 2) }
+    g.globalAlpha = 0.5; g.fillStyle = '#8cd9cc'; g.fill(food); g.fillStyle = '#d94d59'; g.fill(dead);
     g.globalAlpha = 1; return n;
   } };
 }

@@ -1,4 +1,4 @@
-// Measures decision 99 (stored-records queries as SQL) against the plain way at 100, 10,000 and 100,000 RFIs:
+// Measures decision 100 (stored-records queries as SQL) against the plain way at 100, 10,000 and 100,000 RFIs:
 // each query run with query load and query sql in turn (interleaved), the median of 5 of each. Node, SQLite in memory.
 import { host } from './sql-harness.js';
 const Q = [

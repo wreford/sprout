@@ -1,15 +1,15 @@
-# Round 32: words found pure, and queries over stored records as SQL (10DEC2026)
+# Round 33: words found pure, and queries over stored records as SQL (10DEC2026)
 
 Two of the owner's rulings of 10DEC2026 (docs/REVIEW-SPROUT-2.md, the end): words are found pure automatically, so the
 engine may remember their answers; keep, sort and totals over stored records run inside SQLite, "if it's fast".
 
 ## What was built
-- **Pure words** (decision 98). `read.js` finds them when a page is read; `compile.js` remembers a pure word's answer
+- **Pure words** (decision 99). `read.js` finds them when a page is read; `compile.js` remembers a pure word's answer
   for the same message (strategy `memo`), with three guards (an unmarked host word reached, the depth limit, a low
   hit rate). The editor marks each pure word with a quiet dot in the gutter at its line; its hover says what it buys.
-- **Queries as SQL** (decision 99). `"kind" records` is a cell read from SQLite only when looked at; the library's
+- **Queries as SQL** (decision 100). `"kind" records` is a cell read from SQLite only when looked at; the library's
   keep, sort, take, #count and sum-by hand an exactly translatable step to the host (`loop.js`), which answers in SQL
-  after checking the records it would see, or gives way. Strategy `query` (sql, load). `scan` (running totals) joined
+  after checking the records it would see, or gives way. Strategy `query` (sql, load); load by default until the owner takes it up again (12DEC2026). `scan` (running totals) joined
   the library, for the WebGPU work that follows.
 - Tests: the suite runs every strategy set (memo and query among them), and 80 random programs against the plain way.
 

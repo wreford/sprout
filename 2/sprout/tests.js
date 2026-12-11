@@ -214,6 +214,7 @@ for (const f of ['lib.sp', 'ext.sp', 'batteries.sp']) { const d = S.load(read(f)
     for (const [c, w] of kind ? kind.items.filter(own).map(x => [kind, x.name]) : genes.length ? genes.flatMap(g => g.items.filter(own).map(x => [g, x.name])) : [[d, it.name]]) {
       const note = noteOf(c, w) ?? noteOf(d, w), m = note?.match(/ Example: (.*) gives (.*)$/);
       if (m) examples.set(note, [`the example in ${f}'s note on ${w}`, m[1], m[2]]); else noNote.push(`${f} ${w}`) } } }
+extra.push(['2/sprout/llms.txt, the library for language models, is made from the rings as they are now (node tools/sprout/llms.mjs)', () => spawnSync(process.execPath, [new URL('../../tools/sprout/llms.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' }).stdout.trim(), '2/sprout/llms.txt is up to date']);
 extra.push(['every library word has a # note ending with an example', () => noNote.join(', ') || 'all have one', 'all have one']);
 tests.push(...examples.values());
 // a run can stop before any step and go on later: the pause fuzzer stops before every one, on random programs and the
@@ -311,8 +312,8 @@ extra.push(['an effect in a step of a message ([…] sent to a cell with |) runs
 extra.push(['the pages that put an effect in a cell\'s step, as they were written before: each stops when it is read, at the step', () => [
   ['../apps/daily.sp', 'found : "daily" records-or samples, s .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := found]', 's .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := "daily" records-or samples]'],
   ['../apps/path.sp', '  go : (acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)])', '  go : [acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)]]'],
-  ['../apps/today.sp', '  cs : (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)\n  s1 .. [cards := cs]', '  s1 .. [cards := (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]'],
-  ['../apps/home.sp', 'refreshed : [s | ts : s apps each [x | f : figures [s, x name], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]', 'refreshed : [s | s .. [tiles := s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]], log := changes-since (s looked)]]'],
+  ['../apps/today.sp', '  cs : (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)\n  s1 .. [cards := cs]', '  s1 .. [cards := (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]'],
+  ['../apps/home.sp', 'refreshed : [s | ts : s apps keep [x | own x] each [x | f : figures [s, x name], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]', 'refreshed : [s | s .. [tiles := s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]], log := changes-since (s looked)]]'],
   ['../apps/pulse.sp', '    (cs : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), s2 .. [menu := [app : name, id : id, commands : cs, ids : ids, typed : typed]])', '    s2 .. [menu := [app : name, id : id, commands : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), ids : ids, typed : typed]]'],
 ].map(([f, now, was]) => { const src = read(f); if (!src.includes(now)) return `${f}: its form changed`; let said = 'loaded';
   try { C.load(src.replace(now, was)) } catch (e) { said = /waits until this cell is read, so it might never happen/.test(e.message) && e.line === src.slice(0, src.indexOf(now)).split('\n').length + (/^\n/.test(now) ? 1 : 0) ? 'stopped there' : e.message } return said }).join(), Array(5).fill('stopped there').join()]);
@@ -414,7 +415,7 @@ const { seedRows, past } = await import('../../workspace/demo.js');
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
-const SHOWS = { site: 'component-crane', register: 'issue-01', rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01', today: 'riverside-tower-site-offices', home: 'riverside-tower', report: 'risk-08' };
+const SHOWS = { site: 'component-crane', register: 'issue-01', rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01', today: 'riverside-tower-site-offices', home: 'riverside-tower', report: 'risk-08', schedule: 'activity-power' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
@@ -424,6 +425,28 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 { const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
   const hits = execSync(`git -C ${root} grep -l -I -E "sprout3|sproutsql|parametricIDE/(lang|sprout|interp)" -- 2 ':!*.md' ':!2/log.html' ':!2/architecture.html' ':!2/sprout/tests.js' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean).filter(f => !['2/lab/perf.html', '2/perf-real.js'].includes(f));
   extra.push(['2.0 loads only Sprout 2.0: no older Sprout under 2/, except the pages that time it', () => hits.join(', ') || 'none', 'none']); }
+// PULSE's capture (11DEC2026): its kinds of report are 1.0's (pulse/share.js owns their words); a report taken through
+// the steps (a kind, its fix, a photo, a needed field left empty then written) posts as a card and is kept as the
+// field-reports record 1.0 makes (share.js record's fields); with no signal it waits in the outbox and posts when the
+// signal returns; the clock books CORE time records to the quarter hour
+{ await import('../../pulse/share.js'); const T = globalThis.PulseShare.TYPES, said = o => o.t + (o.s ? ' ' + o.s : '');
+  const page = C.toJS(C.get(C.exec(C.load(read('../apps/pulse.sp') + '\nkinds-for-tests : report-kinds'), W.scopeUp(), { effect: () => true }).cell, 'kinds-for-tests', W.scopeUp()));
+  const one = ks => ks.map(k => [k.key, k.label, k.hint, k.fields.map(f => [f.id, f.label, !!(f.need ?? f.req), (f.options || []).map(o => Array.isArray(o) ? o[1] : typeof o === 'string' ? o : said(o)).join('/')].join(':')).join(',')].join(' ')).join('\n');
+  extra.push(['PULSE 2.0\'s kinds of report are 1.0\'s: keys, labels, hints, fields, what\'s needed and the choices', () => one(page) === one(T) ? 'the same' : one(page), 'the same']);
+  const d = W.store(), n = k => d.selectValue('select count(*) from records where kind = ?', [k]);
+  await W.opened('pulse', read('../apps/pulse.sp'), '2027-04-19', 'Priya Raman');
+  const steps = [{ on: 'signal', online: true }, { on: 'capture' }, { on: 'kind', is: 'hazard' }, { on: 'fix', latitude: 43.6532, longitude: -79.3832, accuracy: 8, compass: 312.4, time: '2027-04-19T14:00:00.000Z', zone: '-04:00', text: '43.65320, -79.38320 ±8.0 m' },
+    { on: 'shot', text: 'data:image/jpeg;base64,AAAA', name: 'IMG_1.jpg' }, { on: 'step', is: 'details' }];
+  for (const e of steps) await W.sent(e); const refused = (await W.sent({ on: 'file' })).took.say;
+  for (const e of [{ on: 'value', part: 'what', text: 'Open edge at stair 2, no guardrail' }, { on: 'value', part: 'severity', is: '4' }]) await W.sent(e);
+  const s = await W.sent({ on: 'file' }), m = s.messages.at(-1), rec = JSON.parse(d.selectValue("select data from records where kind = 'field-reports' and id = ?", [m.capture.id]));
+  const like = Object.keys(globalThis.PulseShare.record({ id: 'x', type: 'hazard', time: { capturedUtc: '' }, reportedBy: {}, fields: {}, location: { latitude: 1, longitude: 2, accuracy_m: 3 }, photo: { original: { name: 'a' } }, compass: { heading_deg: 1 } })), have = Object.keys(rec).every(k => like.includes(k)) && ['id', 'type', 'title', 'at', 'fields', 'by', 'fix', 'photo', 'compass', 'about'].every(k => k in rec);
+  await W.sent({ on: 'signal', online: false }); for (const e of [{ on: 'capture' }, { on: 'kind', is: 'rfi' }, { on: 'value', part: 'question', text: 'Is the edge form to stay?' }]) await W.sent(e);
+  const off = await W.sent({ on: 'file' }), waiting = [off.outbox.length, n('field-reports')], back = await W.sent({ on: 'signal', online: true });
+  await W.sent({ on: 'time' }); await W.sent({ on: 'clock-in', is: 'general-safety' }); await W.sent({ on: 'fix', for: 'clock', text: '43.65320, -79.38320 ±8.0 m' }); const t = await W.sent({ on: 'stop' });
+  extra.push(['PULSE 2.0 captures as 1.0 did: a report through its steps posts as a card and is kept as 1.0\'s field-reports record; offline it waits in the outbox and posts when the signal returns; the clock books time', () =>
+    [refused, m.kind, m.text, rec.title, rec.fields.severity, rec.fix.accuracy, rec.compass, rec.photo.name, have, waiting.join('/'), back.outbox.length, back.messages.at(-1).text.split(':')[0], n('field-reports') - waiting[1], t.hours.at(-1).hours, t.hours.at(-1).note].join(' | '),
+    'What is the hazard is needed. | field-report | Hazard hazard-20270419-' + m.capture.id.split('-').slice(2).join('-') + ': Open edge at stair 2, no guardrail | Open edge at stair 2, no guardrail | 4 | 8 | 312.4 | IMG_1.jpg | true | 1/' + waiting[1] + ' | 0 | RFI ' + back.messages.at(-1).capture.id + ' | 1 | 0.25 | From PULSE, clocked in at 43.65320, -79.38320 ±8.0 m']) }
 // the held-brackets trial: an effect first read by draw (a step held in [ ]) is refused, saying where to move it
 { let said = ''; try { W.drawing({ effect: 'save' }) } catch (e) { said = e.message }
   extra.push(['an effect met while a page is drawn says it was not carried out, why, and where to write it', () => said,
@@ -484,14 +507,14 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
     await W.sent({ host: 'time', event: { on: 'now' } }); back.push(L.cut) }
   catch (e) { back.push('threw: ' + e.message) }
   extra.push(['looking back keeps nothing: the app\'s today is that day, a save says why it wasn\'t kept and what to do; Now comes back', () => back.join(), 'true,Done,true,']);
-  // (any view since: a part drawn already goes again as { same: 1 }, a pure word's remembered answer, decision 98)
+  // (any view since: a part drawn already goes again as { same: 1 }, a pure word's remembered answer, decision 99)
   // every app at once, with no code of its own: each opens as of 01MAR2027 (its today that day, its records as they were) and draws
   for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3); let r;
     try { await W.opened(name, read(f), '2027-04-19'); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
       try { r = JSON.stringify(await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } })).includes('"2027-03-01"') + ',' + said.some(m => JSON.stringify(m?.view ?? {}).includes('As of 01MAR2027 — looking back')) } finally { globalThis.postMessage = was }
       await W.sent({ host: 'time', event: { on: 'now' } }) } catch (e) { r = 'threw: ' + e.message }
     extra.push([`the app ${name} as of 01MAR2027: its today that day, and the time bar says so`, () => r, 'true,true']) }
-  // stored records' keep, sort, take and sum-by as SQL (decision 99): random programs, each the same with query sql and load
+  // stored records' keep, sort, take and sum-by as SQL (decision 100): random programs, each the same with query sql and load
   { const r = spawnSync(process.execPath, [new URL('../lab/stress/sql-harness.js', import.meta.url).pathname, '150', '80'], { encoding: 'utf8' });
     extra.push(['keep, sort, take and sum-by over stored records give the same answers in SQL as read into Sprout: 80 random programs', () => r.status === 0 ? 'same' : (r.stdout + r.stderr).slice(-400), 'same']) }
   // what changed since, as sentences, for the RFI app's kinds and the project in view

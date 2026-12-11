@@ -149,7 +149,7 @@ export function makeLoop(db, o) {
       keep(db, data === null ? [] : [[kind, id, data, pos]], data === null ? [[kind, id]] : [], o.who ?? null, r?.turn ?? null) },
     exists: (kind, id) => !!db.selectValue('select 1 from records where kind = ? and id = ?', [kind, id]),
   };
-  // ---- stored records read only when looked at, and keep, sort and sum-by over them as SQL (decision 99). q: the kind,
+  // ---- stored records read only when looked at, and keep, sort and sum-by over them as SQL (decision 100). q: the kind,
   // the run that read it, a where clause with its arguments, and the order (newest sort first, then pos). Every step
   // translated is checked first against the very records it would see: a field missing (one the kind doesn't list), a
   // type its comparison would fail on, a number that isn't whole where = rounds to 15 digits, text past ASCII where it is

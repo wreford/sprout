@@ -1,4 +1,4 @@
-// Measures decision 98 (pure words remembered): each workload with memo off and memo on in turn (interleaved), the
+// Measures decision 99 (pure words remembered): each workload with memo off and memo on in turn (interleaved), the
 // median of 7 of each. Node, the real host, SQLite in memory. node 2/lab/stress/pure-measure.js
 import { readFileSync } from 'node:fs';
 import { host } from './sql-harness.js';

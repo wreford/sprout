@@ -1376,7 +1376,30 @@ it). The host's Undo in the time bar (it takes back the whole turn, the command'
 are small: `id undo-of` (the undo effect by a message's id, skipping messages and read marks) and a text area's `tab`
 and `up` events in tab.js.
 
-## 98. Words found pure, and their answers remembered (10DEC2026)
+<<<<<<< HEAD
+## 98. PULSE 2.0 captures as 1.0 did: the steps in Sprout, the phone's sensors as host glue, the outbox and the clock as records (11DEC2026)
+
+**Decided (the owner asked for 1.0's capture in 2.0's PULSE; the shape is the assistant's).** A big camera button in
+the box opens 1.0's steps beside the talk (over it on a phone): the kind (1.0's ten, their words kept the same as
+pulse/share.js by a test), a photo (the phone's camera, retaken as often as wanted), the details (1.0's fields; ids,
+people and dates completed by CORE's complete.js) and where (the fix, how sure, the compass). It posts as a card in the
+thread it was made in (a map pin, the heading, who and when; reactions, Reply, and the app's command put in the box) and
+is kept as the field-reports record 1.0 keeps. With no signal it waits as a `pulse-outbox` record on the phone and posts
+when the signal returns. Time books CORE `time` records; the running clock is the person's `pulse-clock` record. The
+host's new pieces (2/host/capture.js): `ask` with `camera` and `fix` (and `first`, sent at the tap), and four view tags:
+`pin`, `write`, `signal` and `home-hint`.
+
+**Alternatives.** Loading 1.0's PULSE page in a frame (two apps, two outboxes, and 2.0 would run 1.0's code). The
+outbox in the browser's own storage, as 1.0 keeps it (out of the one store, unseen by the log). Time in 1.0's
+localStorage inbox for CORE to take in (a second door; the store is shared now).
+
+**Why.** What PULSE decides stays Sprout; only what a page can't reach (the camera, the GPS, the compass, the signal, a
+text box that colours as it's typed) is host glue, and it is 1.0's own code made into functions. Records are the one
+door, so CORE's Field reports and Time see the reports and hours at once, and the time machine can take them back.
+Sprout keeps no null: a fact a report hasn't (no fix, no compass) is left out of the record, not written as null.
+>>>>>>> 802267ffa24b1e8b039c62fd937ec5482a83f81f
+
+## 99. Words found pure, and their answers remembered (10DEC2026)
 
 **Decided (the owner's ruling of 10DEC2026, from Haskell; the details are the assistant's).** When a page is read
 (`read.js`, `pureWords`), each word written at its top (a named cell with `|`) is found pure when it sends no effect
@@ -1409,7 +1432,7 @@ costs more than it saves for cheap words. A hash of every message's canonical te
 **Why.** Speed with no new rule for the writer, and the facts (what a word reads, what it sends) that parallel runs and
 incremental redraws need anyway.
 
-## 99. keep, sort, take, #count and sum-by over stored records run as SQL, when they translate exactly (10DEC2026)
+## 100. keep, sort, take, #count and sum-by over stored records run as SQL, when they translate exactly (10DEC2026)
 
 **Decided (the owner's ruling of 10DEC2026, "yes, if it's fast"; the details are the assistant's).** `"rfis" records`
 gives a cell whose items are read from SQLite only when something looks at them (`compile.js`, `stored`), its #count
@@ -1435,8 +1458,8 @@ kind changed, its rows come from the log as of then. 1,000 random programs (keep
 
 It wins wherever a step translates, 5 to 39 times at 10,000 and 100,000; it loses 4 to 14 percent where every record
 is read anyway (the count asked first, and the checks), and the sorted case wins least, since each of its steps checks
-the records again (one scan each). It is on everywhere (`use.query`, sql); the loss is small beside the wins, and the
-next step is to fold the checks into one query.
+the records again (one scan each). It is built and tested but off by default (`use.query`, load) until the owner takes it up
+again (12DEC2026: speed first); the next step is to fold the checks into one query.
 
 **Alternatives.** Writing SQL in pages (against the standing rule: no ambient power). Translating any step by running
 it in SQLite as a user function (each record still made a Sprout cell). An index per field (kept for when a field's
@@ -1444,7 +1467,7 @@ queries show up in measurements).
 
 **Why.** One pass in the store instead of every record made a cell; the same answers always, because anything the
 translation can't promise runs the old way.
-
+=======
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

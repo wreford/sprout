@@ -177,7 +177,7 @@ function checking(src, typing) {
     cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses.map(String), note: c.note, ran: c.ran, ms: c.ms, errors: c.errors, values: c.values, out: c.out,
       gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '',
       status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', '), from: from(c) })),
-    pure: cells.filter(c => d.pure?.includes(c.name)).map(c => [c.line, c.name]) });   // words found pure (decision 98): a quiet mark in the editor's gutter
+    pure: cells.filter(c => d.pure?.includes(c.name)).map(c => [c.line, c.name]) });   // words found pure (decision 99): a quiet mark in the editor's gutter
   S.define(r, 'page', page); return r;
 }
 
