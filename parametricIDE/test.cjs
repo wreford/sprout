@@ -3379,6 +3379,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
       `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
+  // metrics and the control centre in 2.0 (2/apps/metrics.html): 1.0's figures from the store, each a tap from its records
+  { const mc = await browser.newContext(), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 Metrics: " + e.message));
+    await mp.goto(BASE + "../2/apps/metrics.html"); await mp.waitForSelector(".m-tile", { timeout: 60000 });
+    await mp.selectOption("[name=scope]", "riverside-tower-site-offices"); const figs = await mp.$eval("#app", e => e.dataset.figures);
+    await mp.click("[data-fig=rfis]"); const rf = await mp.$$eval(".m-behind li a", x => x.map(a => a.getAttribute("href")));
+    const green = await mp.$$eval(".m-tile", x => x.filter(e => /good/.test(e.className)).length);
+    ok(/cpi=0\.95;spi=0\.90;ppc=83%;rfis=4;/.test(figs) && rf.length === 4 && rf.every(h => /^app\.html\?name=rfi&show=rfi-/.test(h)) && green === 0,
+      `2.0's metrics: Riverside Tower's site offices at 1.0's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
+    await mc.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");

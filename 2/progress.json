@@ -27,9 +27,9 @@
   {
    "name": "Metrics",
    "one": "/workspace/#/metrics",
-   "two": null,
+   "two": "apps/metrics.html",
    "area": "money",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Calendar",
@@ -275,9 +275,9 @@
   {
    "name": "Control centre",
    "one": "/workspace/#/control",
-   "two": null,
+   "two": "apps/metrics.html",
    "area": "the platform",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Forecast (FMC)",
