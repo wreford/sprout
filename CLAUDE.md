@@ -100,9 +100,9 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - A 2.0 turn past 5 s is stopped; a page that opens many apps' pages in one turn (the project home) can hit it.
 
 ## Open threads (update as they land)
-- Paused on 11DEC2026, each resumable from its worktree: the schedule app, the human-first library, an error for a word
-  left waiting, pure words and queries as SQL, hot reload, tree shaking, the SQLite browser.
+- Paused on 11DEC2026, each resumable from its worktree: an error for a word left waiting, pure words and queries as
+  SQL, hot reload, tree shaking (they touch the core and the host, so one at a time).
 - Later (owner): TaskIAP as its own project (atoms: requirements, assumptions, decisions, lessons; a less mutable
-  charter; a schedule; the architecture in Xtrůd; waterfall and agile combined); Bloom in 3D with Xtrůd; Nuance AI avatar;
+  charter; a schedule; the architecture in Xtrůd; waterfall and agile combined); Nuance AI avatar;
   a Canadian host with Postgres and OpenResty (Postgres or SQLite on the server: decide then), Sprout compiled to Lua for
   LuaJIT so one page checks a change on the phone and the server.
