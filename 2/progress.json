@@ -48,9 +48,9 @@
   {
    "name": "Portfolio schedule",
    "one": "/workspace/#/portfolio",
-   "two": null,
+   "two": "apps/app.html?name=portfolio",
    "area": "schedule and FMC",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Model (6D)",

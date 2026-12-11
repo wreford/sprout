@@ -479,5 +479,6 @@ export function start(boot, place = document.querySelector('#app')) {
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
-  worker.postMessage({ boot: { ...boot, who: me(), project: kept(PICKED) || '', looked: kept(LOOKED + boot.app) === null ? null : +kept(LOOKED + boot.app), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });
+  if (p.get('project')) try { localStorage.setItem(PICKED, p.get('project')) } catch (e) {}   // ?project=id: opened with that project in view (the portfolio schedule's tap), kept as CORE's pick
+  worker.postMessage({ boot: { ...boot, who: me(), project: p.get('project') || kept(PICKED) || '', looked: kept(LOOKED + boot.app) === null ? null : +kept(LOOKED + boot.app), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });
 }

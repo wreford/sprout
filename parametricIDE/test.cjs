@@ -3277,6 +3277,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // the project home (Basecamp's): first in the list; each app a tile with its own figures (RFIs, PATH's finish and P80,
       // change orders in dollars), numbers right-aligned in tabular figures, late red and nothing green; an RFI raised in
       // another tab shows at once (a tile's figure and the changes since you last looked); Seen empties the list, after a reload too
+      // the portfolio schedule (12DEC2026): every project of the portfolio on one timeline, read-only; a tap opens that project's Schedule
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Portfolio schedule')");
+      await ap.waitForFunction(() => document.querySelectorAll(".v-gantt.fixed .gt-bar").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const pfs = await ap.evaluate(() => ({ bars: document.querySelectorAll(".gt-bar").length, marks: document.querySelectorAll(".gt-mk").length, groups: document.querySelectorAll(".gt-names .grp").length, wide: document.documentElement.scrollWidth <= innerWidth, notice: /Demonstration only/.test(document.body.innerText) }));
+      const pfwas = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project"));
+      await ap.click(".gt-names [data-id='lakeview-site-office']"); await ap.waitForURL(/name=schedule&project=lakeview-site-office/);
+      await ap.waitForFunction(() => document.querySelectorAll(".gt-bar").length > 0 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const pfpick = await ap.evaluate(() => document.querySelector("select").value);
+      await ap.evaluate(w => w === null ? localStorage.removeItem("taskiap.workspace.project") : localStorage.setItem("taskiap.workspace.project", w), pfwas);   // the pick as it was, for what follows
+      ok(pfs.bars > 3 && pfs.marks > 3 && pfs.groups >= 1 && pfs.wide && pfs.notice && pfpick === "lakeview-site-office", `2.0's portfolio schedule: ${pfs.bars} projects as bars under ${pfs.groups} portfolio heading(s), ${pfs.marks} milestones, no page scroll; a tap opens that project's Schedule with it in view (${pfpick})`);
       await ap.goto(BASE + "../2/apps/"); const hfirst = await ap.evaluate(() => document.querySelector("#apps a").textContent); await ap.click("a:text-is('Project home')");
       const hfig = (tile, words) => ap.evaluate(([t, w]) => { const fs = [...[...document.querySelectorAll("a.tile")].find(a => a.firstElementChild.textContent === t)?.querySelectorAll(".figs > *") || []], k = fs.findIndex((f, i) => i % 2 && f.textContent === w); return k > 0 ? fs[k - 1].textContent : null }, [tile, words]);
       await ap.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
