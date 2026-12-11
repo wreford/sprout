@@ -61,7 +61,7 @@ fig : [part key label value rule from | [part : part, key : key, label : label, 
 plural : [n w | "{n} {w}{if (n = 1) ["", "s"]}"]
 line : [r | "{r id} {r get "title"}"]
 #a-number : "a field read as a number: one typed as text (a risk made in CORE's form) read with number, nothing as 0. Example: [num 3, num \"5\", num \"\"] gives [3, 5, 0]"
-num : [v | x : "{v}" number, if (x = none) [0, x]]
+num : [v | x : "{v}" number, x else 0]
 still-open : [r | [] closed-statuses keep [e | e = (r status)] count = 0]
 
 #the-facts : "what the figures share, worked out once from the records in view as of the report's date: the month runs from its first day to that date; next month is the next 22 working days; the finish is compared with the last report issued before that date, else the baseline (the latest baseline finish in view)"
@@ -97,7 +97,7 @@ rfi-figures :
   open : c rfis
   late : [rs | rs keep [r | r is-late d]]
   days : open each [r | r days-open d]
-  oldest : open sort [a b | a on < (b on)]
+  oldest : open sort-by [r | r on]
   subs : c mine "submittals" keep [r | still-open r]
   [fig ["rfis", "rfis", "Open RFIs", "{open count}", "RFIs in view whose status doesn't end them (CORE's rule)", open each [r | "{line r}, due {r due ddmmmyyyy}"]], fig ["rfis", "rfis-late", "Late", "{late open count}", "open RFIs past the day their answer was needed, as of {d ddmmmyyyy}", late open each [r | "{line r}, due {r due ddmmmyyyy}"]], fig ["rfis", "days", "Average days open", if (days count = 0) ["none open", "{days fold [0, [t x | t + x]] / (days count) + 0.5 floor}"], "calendar days from raised to {d ddmmmyyyy}, over the open RFIs", open each [r | "{r id}: {plural [r days-open d, "day"]}"]], fig ["rfis", "oldest", "Oldest", if (oldest count = 0) ["none open", "{oldest 1 id}, {plural [oldest 1 days-open d, "day"]}"], "the open RFI raised first", if (oldest count = 0) [[], [line (oldest 1)]]], fig ["rfis", "submittals", "Open submittals", "{subs count}, {late subs count} late", "submittals in view not yet approved, closed or rejected; late when past their due date", subs each [r | "{line r}: {r status}, due {r due ddmmmyyyy}"]]]
 
@@ -143,7 +143,7 @@ new-report : [s | [id : "monthly-report" next-id (s reports each [x | x id]), pr
 write :
   s part text |
   d : draft-of s
-  r : if (d = none) [new-report s, d]
+  r : d else (new-report s)
   n : r .. [prose := r prose with [part, text], asof := s asof]
   "monthly-reports" save n
   s .. [reports := held [s reports, n], proposal := start proposal, note := ""]
@@ -155,7 +155,7 @@ proposed : [s part | fs : s figs keep [f | f part = part], "As of {s asof ddmmmy
 issue :
   s |
   d : draft-of s
-  r : if (d = none) [new-report s, d]
+  r : d else (new-report s)
   n : r .. [status := "Issued", asof := s asof, issued := s asof, by := s who, figures := s figs, finish := if (s path = none) ["", s path finish]]
   if (s view project = "ALL")
     s .. [note := "Pick a project to issue its report: a monthly report is one project's."]
@@ -188,7 +188,7 @@ part-box :
   box
     label (sec title) .. [class : "part"]
     live-figures [figs keep [f | f part = (sec key)], s why, [on : "why"]]
-    if (live) [prose-box [text : if (text = none) ["", text], on : [on : "write", part : sec key], hint : "What to tell the owner: {sec title}"], nothing]
+    if (live) [prose-box [text : text else "", on : [on : "write", part : sec key], hint : "What to tell the owner: {sec title}"], nothing]
     if (text = none or (text = "")) [if (live) [nothing, para "Nothing written." .. [class : "quiet"]], para text .. [class : if (live) ["printed", ""]]]
     if (live and (card)) [box [label "The assistant proposes", para (s proposal text), row [button ["Apply", [on : "apply"]], button ["Dismiss", [on : "dismiss"]]]] .. [class := "box no-print"], nothing]
     if (live) [row [button ["Propose a paragraph", [on : "propose", part : sec key]]] .. [class : "no-print"], nothing]
@@ -213,8 +213,8 @@ tests :
   moved [examples activities, [], ""] = ["Stair, landing and ramp: finish 27APR2027 in the baseline, 29APR2027 now"]
   moved [examples activities, versions-for-tests, "2026-12-03 08:00"] = ["Stair, landing and ramp: finish 27APR2027 → 29APR2027, by Marc Tremblay"]
   (figures for-tests) each [f | f value] = ["05MAY2027", "06MAY2027", "10MAY2027", "+2 working days", "$6,400.00", "$7,920.00 (2)", "$15,700", "$24,300", "2", "1", "14", "rfi-002, 21 days", "2, 1 late", "2, 1 high", "1", "2, 2 signatures", "2, 1 open", "2"]
-  (figures for-tests keep [f | f key = "items"]) 1 from = ["rfi-006 holds activity-stair, clears 26APR2027, waiting costs $400 to $700 a day"]
-  (figures for-tests keep [f | f key = "known"]) 1 from = ["risk-02 Wind stops the lift: $7,400.00 × 50%", "risk-08 Requirements not met hold occupancy: $24,000.00 × 50%"]
+  (figures for-tests find [f | f key = "items"]) from = ["rfi-006 holds activity-stair, clears 26APR2027, waiting costs $400 to $700 a day"]
+  (figures for-tests find [f | f key = "known"]) from = ["risk-02 Wind stops the lift: $7,400.00 × 50%", "risk-08 Requirements not met hold occupancy: $24,000.00 × 50%"]
   (figures (for-tests .. [path := none])) 1 value = "PATH isn't available"
   (s : write [for-tests, "cost", "Two changes wait on the owner."], [s reports 1 id, s reports 1 status, s reports 1 prose cost]) = ["monthly-report-001", "Draft", "Two changes wait on the owner."]
   (s : update [for-tests .. [figs := figures for-tests], [on : "propose", part : "rfis"]], s proposal text) = "As of 19APR2027, Open RFIs: 2; Late: 1; Average days open: 14; Oldest: rfi-002, 21 days; Open submittals: 2, 1 late."

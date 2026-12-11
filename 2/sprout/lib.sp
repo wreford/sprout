@@ -1,4 +1,5 @@
 #note : "Sprout's standard library (ring 1), written in Sprout on the core's few words. Ring 2 (ext.sp) runs inside this file's cell, and pages inside the top ring's, so they see every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell). Each word's #note ends with an example and what it gives, and the suite runs every one."
+#human-first : "Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), take-until for a take that stops at a test. Kept together so the next round can find them."
 
 #if : "if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out. Example: if (2 < 3) [10, 20] gives 10"
 if : [x | x]
@@ -22,6 +23,10 @@ literal-boolean : literal-boolean .. [
   #or : "the right side is held, worked out only when the left is false. Example: 1 > 2 or (2 < 3) gives true"
   or : [~b | if (boolean) [true, b]]
   match : [~pairs | match-in [boolean, ~pairs]]
+  #is-in : "x is-in xs on true or false. Example: true is-in [false] gives false"
+  is-in : [xs | xs has-any [x | x = boolean]]
+  #else : "true or false is never none, so else gives it. Example: false else true gives false"
+  else : [~d | boolean]
 ]
 
 #spread : "spread [a, b, f]: the cells f gives for each number from a to b, joined; split in halves, so a long cell never goes deep. Example: spread [1, 3, [i | [i * 10]]] gives [10, 20, 30]"
@@ -83,6 +88,38 @@ literal-cell : literal-cell .. [
     go : [xs | half : xs #count / 2 floor, if (xs #count < 2) [xs, merge [go (xs take half), go (xs drop half)]]]
     go cell
   ]
+  #place-of : "place-of f: the place (1, 2, …) of the first item f says true to, or none when no item passes; it stops looking once one passes. Example: [[\"a\", \"b\", \"c\"] place-of [x | x = \"b\"], [1, 2] place-of [x | x > 5]] gives [2, [#none : true]]"
+  place-of : [f |
+    go : [a b | mid : (a + b) / 2 floor, if (a > b) [0, if (a = b) [if (f (cell a)) [a, 0], (l : go [a, mid], if (l > 0) [l, go [mid + 1, b]])]]]
+    p : go [1, cell #count]
+    if (p = 0) [none, p]
+  ]
+  #find : "find f: the first item f says true to, or none when no item passes (write else after it for something to use instead). Example: [[3, 8, 12] find [x | x > 5], [3] find [x | x > 5] else 0] gives [8, 0]"
+  find : [f | p : cell place-of f, if (p = none) [none, cell p]]
+  #has-any : "has-any f: true when f says true to at least one item. Example: [[3, 8] has-any [x | x > 5], [3] has-any [x | x > 5]] gives [true, false]"
+  has-any : [f | cell place-of f != none]
+  #take-until : "take-until f: the items before the first one f says true to (all of them when none does). Example: [1, 2, 7, 3] take-until [x | x > 5] gives [1, 2]"
+  take-until : [f | p : cell place-of f, if (p = none) [cell, cell take (p - 1)]]
+  #total-of : "total-of f: the sum of what f gives for each item (a cost, a duration). Example: [[cost : 1200], [cost : 350]] total-of [r | r cost] gives 1550"
+  total-of : [f | cell fold [0, [a x | a + (f x)]]]
+  #reversed : "the items in the other order (newest first, after a sort-by on the date). Example: [1, 2, 3] reversed gives [3, 2, 1]"
+  reversed : (n : cell #count, spread [1, n, [i | [cell (n - i + 1)]]])
+  #sort-by : "sort-by f: the items in order of the key f gives each (a date, a name, a number), least first; equal keys keep their order. For several keys, f gives them in a cell, the first deciding and the next only among equals: [r | [r rank, r due]]. For most first, add reversed after. f is sent each item once. Example: [[[n : \"b\", d : 2], [n : \"a\", d : 2], [n : \"c\", d : 1]] sort-by [r | r d] each [r | r n], [[2, \"x\"], [1, \"y\"], [1, \"a\"]] sort-by [p | [p 1, p 2]]] gives [[\"c\", \"b\", \"a\"], [[1, \"a\"], [1, \"y\"], [2, \"x\"]]]"
+  sort-by : [f | cell each [x | [f x, x]] sort [a b | a 1 is-before (b 1)] each [p | p 2]]
+  #is-before : "is-before other: true when this comes first in order: numbers by size, texts (and dates kept as 2026-12-05) as a dictionary orders them, cells item by item (the first that differs decides, a shorter one first when they agree). Example: [3 is-before 5, \"b\" is-before \"a\", [1, \"b\"] is-before [1, \"c\"], [1] is-before [1, 0]] gives [true, false, true, true]"
+  is-before : [other |
+    n : cell #count min (other #count)
+    go : [i | if (i > n) [cell #count < (other #count), if (cell i = (other i)) [go (i + 1), cell i is-before (other i)]]]
+    go 1
+  ]
+  #is-in : "x is-in xs: true when one of xs's items equals x (on every kind). Example: [\"Closed\" is-in [\"Open\", \"Closed\"], 4 is-in [1, 2], [1] is-in [[1], [2]]] gives [true, false, true]"
+  is-in : [xs | xs has-any [x | x = cell]]
+  #else : "v else d: d when v is none (a field get didn't find), otherwise v; d is only worked out when it's used. Example: [[a : 1] get \"b\" else 0, [a : 1] get \"a\" else 0] gives [0, 1]"
+  else : [~d | if (cell = none) [d, cell]]
+  #map-values : "map-values f: a copy with each field's value changed by f, its name kept (a gene's numbers scaled). Example: [w : 2, h : 3] map-values [v | v * 10] gives [h : 30, w : 20]"
+  map-values : [f | cell pairs each [p | [p 1, f (p 2)]] from-pairs]
+  #each-field : "each-field f: f sent each field's name and value, the results in a cell. Example: [w : 2, h : 3] each-field [name value | name .. \" \" .. value] gives [\"h 3\", \"w 2\"]"
+  each-field : [f | cell pairs each [p | f [p 1, p 2]]]
 ]
 
 literal-number : literal-number .. [
@@ -97,6 +134,12 @@ literal-number : literal-number .. [
   max : [n | if (number > n) [number, n]]
   #min : "the smaller of the two. Example: 3 min 5 gives 3"
   min : [n | if (number < n) [number, n]]
+  #is-in : "x is-in xs on a number. Example: 4 is-in [1, 4] gives true"
+  is-in : [xs | xs has-any [x | x = number]]
+  #else : "a number is never none, so else gives the number. Example: 3 else 0 gives 3"
+  else : [~d | number]
+  #is-before : "a number comes first when it is smaller. Example: 3 is-before 5 gives true"
+  is-before : [other | number < other]
 ]
 
 literal-text : literal-text .. [
@@ -117,4 +160,32 @@ literal-text : literal-text .. [
     n : if (ds #count > 308) [fail "a text of {ds #count} digits is too big to hold as a number (the largest is about 10^308). Check its length first: if (t count > 300) [none, t number]", ds fold [0, [a d | a * 10 + d]] / (after times [i | 10] fold [1, [a x | a * x]])]
     if (ds #count = 0 or (b keep [c | c = "."] #count > 1) or (ds keep [d | d < 0] #count > 0)) [none, if (neg) [0 - n, n]]
   )
+  #is-in : "x is-in xs on a text. Example: \"Closed\" is-in [\"Open\", \"Closed\"] gives true"
+  is-in : [xs | xs has-any [x | x = text]]
+  #else : "a text is never none, so else gives the text (an empty one too). Example: \"a\" else \"x\" gives a"
+  else : [~d | text]
+  #is-before : "a text comes first as a dictionary orders it (so dates kept as 2026-12-05 too). Example: \"2026-12-05\" is-before \"2027-01-02\" gives true"
+  is-before : [other | text < other]
 ]
+
+#cases : "cases [pattern, step, pattern, step, …]: one word made from several shapes (Elixir's), for records: a record sent to it goes to the step after the first pattern whose fields it all has, equal (a pattern [status : \"Open\"] matches any record whose status is Open); any matches every record. No pattern matching is an error that names the record. Example: (ball : cases [[status : \"Open\"], [r | r trade], [status : \"Done\"], [r | \"us\"], any, [r | \"\"]], [ball [status : \"Open\", trade : \"Drywall\"], ball [status : \"Done\"], ball [status : \"Void\"]]) gives [\"Drywall\", \"us\", \"\"]"
+cases : [ps |
+  n : ps #count
+  if (n / 2 floor * 2 != n) [fail "cases takes patterns and steps in pairs: this has {n} items. Write cases [[status : \"Open\"], [r | r trade], any, [r | \"\"]]", 0]
+  fits : [p r | p = any or (p pairs keep [kv | r get (kv 1) != (kv 2)] #count = 0)]
+  [r | go : [i | if (i > n) [fail "no case fits {r}: add a pattern for it, or end the cases with any, [r | …]", if (fits [ps i, r]) [ps (i + 1) r, go (i + 2)]]], go 1]
+]
+#allowed : "allowed texts: a field's allowed texts said once (Gleam's exhaustive cases), so a status can't be misspelt: is-allowed asks, every-case makes a word from a result for each text and stops at once when a text has no result (the writer's line, the missing text named), and the word it makes stops on a text that isn't allowed. Example: (statuses : allowed [\"Draft\", \"Open\", \"Closed\"], rank : statuses every-case [\"Open\", 1, \"Draft\", 2, \"Closed\", 3], [rank \"Draft\", statuses is-allowed \"Aproved\"]) gives [2, false]"
+allowed : [texts | [
+  texts : texts
+  #is-allowed : "is-allowed t: true when t is one of the allowed texts"
+  is-allowed : [t | t is-in texts]
+  #every-case : "every-case [text, result, …]: a word giving each allowed text's result; every allowed text must have one"
+  every-case : [ps |
+    n : ps #count
+    keys : (n / 2 floor) times [i | ps (i * 2 - 1)]
+    missing : texts keep [t | t is-in keys = false]
+    extra : keys keep [k | k is-in texts = false]
+    if (n / 2 floor * 2 != n) [fail "every-case takes texts and results in pairs: this has {n} items", if (missing count > 0) [fail "every-case has no result for {missing join ", "}: add \"{missing 1}\", and its result", if (extra count > 0) [fail "every-case has a result for {extra join ", "}, which isn't one of the allowed texts ({texts join ", "}): a misspelling?", [t | if (t is-in texts) [t match ps, fail "{t} isn't one of the allowed texts ({texts join ", "})"]]]]]
+  ]
+]]

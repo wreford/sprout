@@ -16,7 +16,7 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], talks : [], people : [], draft : [on : "", title : "", by : ""], note : "", open : ""
 
 #who-hears-it : "the people to pick from: those on the talks already, then CORE's contacts at its subcontractors and suppliers"
-people : [talks orgs contacts | firms : orgs keep [o | o type = "Subcontractor" or (o type = "Supplier")] each [o | o id], ((talks fold [[], [a t | a .. [t by] .. (t signed)]]) .. (contacts keep [c | firms keep [f | f = (c org)] count > 0] each [c | c name])) keep [n | n != ""] unique]
+people : [talks orgs contacts | firms : orgs keep [o | o type = "Subcontractor" or (o type = "Supplier")] each [o | o id], ((talks fold [[], [a t | a .. [t by] .. (t signed)]]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
 
 #first-open : "the first time, the made-up talks are saved; after that the saved ones are read back; the project in view and the people"
 opened : [s e | found : "toolbox-talks" records-or samples, them : people [found, "orgs" records, "contacts" records], s .. [today := e today, view := e project view-of, talks := found, people := them]]
@@ -32,8 +32,8 @@ add-talk :
 #signing : "a person who heard the talk signs it; pressing their name again takes the signature off"
 sign :
   s id who |
-  t : (s talks keep [x | x id = id]) 1
-  n : t .. [signed := if (t signed keep [p | p = who] count > 0) [t signed keep [p | p != who], t signed .. [who]]]
+  t : (s talks find [x | x id = id])
+  n : t .. [signed := if (who is-in (t signed)) [t signed keep [p | p != who], t signed .. [who]]]
   "toolbox-talks" save n
   s .. [talks := held [s talks, n], note := ""]
 
@@ -79,7 +79,7 @@ draw :
     if (s note = "") [nothing, para (s note)]
     row [button ["Add a talk", [on : "open", is : if (s open = "add") ["", "add"]]] .. [active : s open = "add"]]
     if (s open = "add") [new-talk s, nothing]
-    column ((mine sort [a b | a on > (b on)]) each [t | talk-box [s, t]])
+    column ((mine sort-by [t | t on] reversed) each [t | talk-box [s, t]])
 
 #tests-run-the-update : "each step a check of the update, from a state with the made-up talks: the people, one added, one refused, signing on and off, the project in view"
 tests :

@@ -31,7 +31,7 @@ opened : [s e | firms : trades ("orgs" records), found : "daily" records-or samp
 #the-day-shown : "the latest version of the day's report, or none when there's no report for that day yet"
 report : [s | (r : latest-revisions (in-view [s reports, s view]) keep [x | x date = (s at)], if (r count = 0) [none, r 1])]
 #heads-are-numbers : "a head count is kept as typed; a blank or a text that isn't a number counts as 0"
-on-site : [r | r crews fold [0, [n c | h : c heads number, n + (if (h = none) [0, h])]]]
+on-site : [r | r crews fold [0, [n c | h : c heads number, n + (h else 0)]]]
 late : [s r | r status = "draft" and (r date < (s today))]
 
 #start-a-day : "a day's report started, saved where it happens"
@@ -146,7 +146,7 @@ day :
 #the-days : "every day with a report, newest first: its head count and state; pressing one shows it"
 days :
   s |
-  column (latest-revisions (in-view [s reports, s view]) sort [a b | a date > (b date)] each [r | button ["{r date weekday} {r date ddmmmyyyy}: {on-site r} on site, {r status}{if (late [s, r]) [", late", ""]}", [on : "day", text : r date]] .. [active : r date = (s at)]])
+  column (latest-revisions (in-view [s reports, s view]) sort-by [r | r date] reversed each [r | button ["{r date weekday} {r date ddmmmyyyy}: {on-site r} on site, {r status}{if (late [s, r]) [", late", ""]}", [on : "day", text : r date]] .. [active : r date = (s at)]])
 
 #summary : "the daily reports of the project in view in a few figures, for the project's home: in draft and late"
 summary : [s | now : latest-revisions (in-view [s reports, s view]), [[now keep [x | x status = "draft"] count, "in draft"], [now keep [x | late [s, x]] count, "late", late : true]]]

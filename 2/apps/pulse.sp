@@ -25,7 +25,7 @@ plain : [t | ((["?", ",", ".", ";", ":", "!", "(", ")", "\""] fold [t, [x p | x 
 is-id : [w | ps : w split "-", ps count > 1 and (ps last count > 0) and ((ps last split "" 1) number != none)]
 ids-in : [t | plain t keep is-id unique]
 #text-of : "a field read as text: \"\" where it's none"
-text-of : [v | if (v = none) ["", "{v}"]]
+text-of : [v | "{v else ""}"]
 is-date : [w | w count = 10 and (w split "-" count = 3) and ((w split "-" 1) number != none)]
 #kind-of-an-id : "the kind of record an id is (rfi-004 is one of rfis): the word before its number, as CORE names its kinds"
 odd-kinds : [organization : "orgs", activity : "activities", meeting : "meetings", contact : "contacts"]
@@ -36,16 +36,16 @@ kind-in : [ws | people : [people : "contacts", resources : "contacts", persons :
 #where-messages-go : "the project's channel (its id; ALL with everything in view), a channel for each trade on it (a subcontractor's id: its people and its work) and the thread a record has (its id)"
 channel : [s | s view project]
 channels : [s | [channel s] .. (s trades each [o | o id])]
-is-channel : [s t | channels s keep [c | c = t] count > 0]
+is-channel : [s t | t is-in (channels s)]
 #here : "the channel in the main pane: the one picked, else the project's"
 here : [s | if (s chan = "" or (is-channel [s, s chan] = false)) [channel s, s chan]]
 #in-thread : "a thread's messages, without the reactions to them (each is kept with the message it answers)"
 in-thread : [s t | s messages keep [m | m thread = t and (m kind != "reaction")]]
 seen-id : [who | "seen-{who as-id}"]
-seen-of : [s t | n : if (s seen count = 0) [none, s seen 1 counts get t], if (n = none) [0, n]]
+seen-of : [s t | n : if (s seen count = 0) [none, s seen 1 counts get t], n else 0]
 unread : [s t | in-thread [s, t] count - (seen-of [s, t]) max 0]
 #threads-here : "the channel first, then every thread with messages in view, the newest talk first"
-threads : [s | ms : in-view [s messages, s view], channels s .. ((ms each [m | m thread]) .. [s thread] keep [t | t != "" and (is-channel [s, t] = false)] unique sort [a b | last-at [s, a] > (last-at [s, b])])]
+threads : [s | ms : in-view [s messages, s view], channels s .. ((ms each [m | m thread]) .. [s thread] keep [t | t != "" and (is-channel [s, t] = false)] unique sort-by [t | last-at [s, t]] reversed)]
 last-at : [s t | ms : in-thread [s, t], if (ms count = 0) ["", ms last id]]
 thread-title : [s t | r : s records keep [x | x id = t], o : s trades keep [x | x id = t], if (o count > 0) [o 1 name, if (t = (channel s)) [if (t = "ALL") ["Everything", (p : s view projects keep [x | x id = t], if (p count = 0) [t, p 1 title])], if (r count = 0) [t, "{t} {text-of (r 1 get "title")}"]]]]
 
@@ -60,7 +60,7 @@ opened :
   s3 : s2 .. [records := named-records s2, people := "contacts" records, trades := "orgs" records keep [o | o get "type" = "Subcontractor"], outbox := "pulse-outbox" records keep [x | text-of (x get "who") = me and (x state = "waiting")], clock := clock-of me]
   if (e get "again" = true or (e get "by" != none)) [s3 .. [results := results-for s3], open-thread [s3, here s3]]
 #drives-the-apps : "a page that drives the other apps (this one, the project home): it requires apps"
-drives : [name | rs : name app get "requires", rs != none and (rs keep [r | r = "apps"] count > 0)]
+drives : [name | rs : name app get "requires", rs != none and ("apps" is-in (rs))]
 #records-named : "the records the messages in view name (their kinds read, not every record kept)"
 named-records : [s | ids : (in-view [s messages, s view] fold [[s thread], [a m | a .. (ids-in (m text)) .. (m cites)]]) unique, ids each [i | kind-of i] keep [k | k != ""] unique each [k | k records] fold [[], [a x | a .. x]]]
 
@@ -73,18 +73,18 @@ record-commands :
   a : name app
   o : [[on : "show", id : id]]
   cs : controls (a draw (o fold [opened-app [s, name], [st e | a update [st, e]]]))
-  said : [c | p : c on get "part", if (p = none) [c on on, p]]
+  said : [c | p : c on get "part", p else (c on on)]
   mine : cs keep [c | c on get "id" = id and (c on on != "show") and (c on on != "thread")]
   sets : mine keep [c | c kind = "button" and (c on get "is" != none)] each [c | [app : name, text : "{said c} {c on is}", id : id, on : c on, opens : o, needs : [], field : false]]
   boxes : mine keep [c | c kind = "text-box"] each [c | [app : name, text : said c, id : id, on : c on, opens : o, needs : [c], field : true]]
   sets .. boxes
 #aliases : "other names for an app: 1.0's glossary (RFI, PCO, CO, PO), its records' kind, and one of them (issue for issues)"
 app-aliases : [rfis : "rfi", request-for-information : "rfi", pco : "change-orders", co : "change-orders", potential-change : "change-orders", change-order : "change-orders", changes : "change-orders", po : "commitments", purchase-order : "commitments", meetings : "minutes", meeting : "minutes", activities : "path", schedule : "path", punch-list : "punch", toolbox : "toolbox-talks", reports : "report", organizations : "orgs", people : "contacts"]
-app-of : [s w | n : w small, a : app-aliases get n, names : s apps each [x | x name], if (names keep [x | x = n] count > 0) [n, if (a != none and (names keep [x | x = a] count > 0)) [a, (p : names keep [x | x = "{n}s"], if (p count > 0) [p 1, ""])]]]
+app-of : [s w | n : w small, a : app-aliases get n, names : s apps each [x | x name], if (n is-in names) [n, if (a != none and (a is-in names)) [a, (p : names keep [x | x = "{n}s"], if (p count > 0) [p 1, ""])]]]
 #id-aliases : "an id as 1.0's glossary also writes it: rfi-4 for rfi-004, pco-6 for potential-change-06; else as it is"
 id-prefixes : [pco : "potential-change", co : "potential-change", rfi : "rfi"]
 known : [i | k : kind-of i, k != "" and ((k records) keep [r | r id = i] count > 0)]
-id-of : [w | ps : w small split "-", pre : ps take (ps count - 1) join "-", num : ps last number, full : id-prefixes get pre, p2 : if (full = none) [pre, full], k : kind-of "{p2}-1", if (k = "" or (num = none)) [w, (rs : k records keep [r | r id starts-with "{p2}-" and ((r id split "-" last number) = num)], if (rs count = 0) [w, rs 1 id])]]
+id-of : [w | ps : w small split "-", pre : ps take (ps count - 1) join "-", num : ps last number, full : id-prefixes get pre, p2 : full else pre, k : kind-of "{p2}-1", if (k = "" or (num = none)) [w, (rs : k records keep [r | r id starts-with "{p2}-" and ((r id split "-" last number) = num)], if (rs count = 0) [w, rs 1 id])]]
 #a-command-said : "a command as typed: its app, the record (if any), the action and what it needs, the boxes as their hints in quotes and the choices by what they choose"
 said-as : [c | parts : c needs keep [n | n kind = "button"] each [n | text-of (n on get "part")] keep [p | p != ""] unique, "/{c app} {if (c id = "") ["", "{c id} "]}{c text small}" .. ((c needs keep [n | n kind = "text-box"] each [n | " \"{n text}\""]) .. (parts each [p | " {p}"]) join "")]
 typed-as : [c | "/{c app} {if (c id = "") ["", "{c id} "]}{c text small} "]
@@ -139,7 +139,7 @@ said-fields : [dob : "born", birth : "born", birthday : "born", company : "org",
 #personal : "fields about a person's private life, shown only to a role that may see them (decisions 69 and 70: never more visible than its sources)"
 personal : ["born"]
 may-see : ["Human resources"]
-label-of : [c | l : labels get c, if (l = none) [c, l]]
+label-of : [c | l : labels get c, l else c]
 short-set : ["title", "name", "org", "phone", "status", "due"]
 #close-forms : "names that are one name to a person searching (say which matched)"
 close-forms : [steve : ["steve", "steven", "stephen", "stevie"], stephen : ["stephen", "steven", "steve", "stevie"], steven : ["steven", "stephen", "steve", "stevie"], mike : ["mike", "michael", "mick"], michael : ["michael", "mike", "mick"], dan : ["dan", "daniel", "danny"], daniel : ["daniel", "dan", "danny"]]
@@ -148,22 +148,22 @@ one-of : [w | if (w count > 3 and ((w split "" last) = "s")) [w split "" take (w
 fields-of : [rs | rs fold [[], [a r | a .. (r fields)]] unique keep [f | f != "id" and (f != "project") and (f != "links") and (f != "from")]]
 #core-order : "the order CORE lists a kind's fields in (a record's fields come by name)"
 core-order : ["title", "name", "org", "role", "status", "due", "email", "phone", "last"]
-full-set : [rs | fs : fields-of rs keep [f | personal keep [p | p = f] count = 0], (core-order keep [f | fs keep [g | g = f] count > 0]) .. (fs keep [f | core-order keep [g | g = f] count = 0])]
+full-set : [rs | fs : fields-of rs keep [f | f is-in personal = false], (core-order keep [f | f is-in (fs)]) .. (fs keep [f | f is-in core-order = false])]
 first-name : [r | n : r get "name", t : if (n = none or (n = "")) [text-of (r get "title"), n], ws : t small words, if (ws count = 0) ["", ws 1]]
-holds : [r w today | w field match ["first name", w is keep [x | x = (first-name r)] count > 0, "state", w is match ["late", is-late [r, today], "open", r status = "Open" or (r status = "Draft"), any, r status = "Closed" or (r status = "Done")], any, w is keep [x | x = (text-of (r get (w field)))] count > 0]]
+holds : [r w today | w field match ["first name", (first-name r) is-in (w is), "state", w is match ["late", is-late [r, today], "open", r status = "Open" or (r status = "Draft"), any, r status = "Closed" or (r status = "Done")], any, w is keep [x | x = (text-of (r get (w field)))] count > 0]]
 #a-new-report : "? show (or list) a kind, perhaps named someone, late, open or closed: the kind's whole set of columns"
 new-report : [ws rs | k : kind-in ws, at : ws count times [i | i] keep [i | ws i = "named" or (ws i = "called")], name : if (at count = 0 or (at last = (ws count))) [[], [ws (at last + 1)]], state : ws keep [w | w = "late" or (w = "open") or (w = "closed")], [kind : k, where : (if (name count = 0) [[], [[field : "first name", is : name]]]) .. (if (state count = 0) [[], [[field : "state", is : state 1]]]), columns : full-set rs, sort : "", group : "", detail : "full"]]
 #a-follow-up : "a follow-up changes a copy: less or more detail, add or remove a column, sort or group by one, only someone, someone too (and their close forms), late or open; none when the words aren't one"
 follow : [rep ws rs |
   w : [i | if (i <= (ws count) and (i > 0)) [ws i, ""]]
   at : [x | p : ws count times [i | i] keep [i | ws i = x], if (p count = 0) [0, p 1]]
-  field : [x | f : said-fields get x, n : if (f = none) [x, f], if (fields-of rs keep [g | g = n] count > 0) [n, ""]]
+  field : [x | f : said-fields get x, n : f else x, if (n is-in (fields-of rs)) [n, ""]]
   names : rep where keep [c | c field = "first name"]
   others : rep where keep [c | c field != "first name"]
   had : if (names count = 0) [[], names 1 is]
   too : at "too" + (at "also")
-  if (at "less" > 0) [rep .. [columns := short-set keep [f | rep columns keep [c | c = f] count > 0], detail := "short"],
-  if (at "more" > 0) [rep .. [columns := full-set rs .. (rep columns keep [c | personal keep [p | p = c] count > 0]), detail := "full"],
+  if (at "less" > 0) [rep .. [columns := short-set keep [f | f is-in (rep columns)], detail := "short"],
+  if (at "more" > 0) [rep .. [columns := full-set rs .. (rep columns keep [c | c is-in personal]), detail := "full"],
   if (at "add" > 0 and (field (w (at "add" + 1)) != "")) [rep .. [columns := rep columns .. [field (w (at "add" + 1))] unique],
   if ((at "remove" + (at "drop") + (at "without")) > 0) [(f : field (w (at "remove" + (at "drop") + (at "without") + 1)), rep .. [columns := rep columns keep [c | c != f]]),
   if (at "sort" > 0 and (field (w (at "sort" + 2)) != "")) [rep .. [sort := field (w (at "sort" + 2))],
@@ -176,10 +176,10 @@ follow : [rep ws rs |
 table :
   rep rs orgs role today |
   rows : rs keep [r | rep where keep [w | holds [r, w, today] = false] count = 0]
-  hid : rep columns keep [c | personal keep [p | p = c] count > 0 and (may-see keep [m | m = role] count = 0)]
-  cs : (if (rep group = "") [[], [rep group]]) .. (rep columns keep [c | hid keep [h | h = c] count = 0 and (c != (rep group))])
+  hid : rep columns keep [c | c is-in personal and (role is-in may-see = false)]
+  cs : (if (rep group = "") [[], [rep group]]) .. (rep columns keep [c | c is-in hid = false and (c != (rep group))])
   by : if (rep group != "") [rep group, rep sort]
-  sorted : if (by = "") [rows, rows sort [a b | text-of (a get by) < (text-of (b get by))]]
+  sorted : if (by = "") [rows, rows sort-by [r | text-of (r get by)]]
   shown : [r c | v : text-of (r get c), o : orgs keep [x | x id = v], if (o count > 0) [o 1 name, if (c = "born" or (c = "last") or (c = "due")) [v ddmmmyyyy, "{v}"]]]
   name : rep where keep [c | c field = "first name"]
   matched : if (name count = 0) [[], rows each [r | first-name r capitalized] unique]
@@ -200,9 +200,9 @@ answer :
   rs : if (k = "") [[], in-view [k records, s view]]
   ids : ws keep is-id
   app : if (ids count = 0) [none, (n : kind-of (ids 1) split "" take (kind-of (ids 1) count - 1) join "", s apps keep [x | x name = n or (x name = (kind-of (ids 1)))])]
-  acts : if (app = none or (app count = 0)) [[], commands-of [s, app 1 name] keep [c | c id = (ids 1) and (ws keep [w | w = (c text small)] count > 0)]]
+  acts : if (app = none or (app count = 0)) [[], commands-of [s, app 1 name] keep [c | c id = (ids 1) and ((c text small) is-in ws)]]
   more : if (base = none) [none, follow [base report, ws, (base report kind) records]]
-  if (base != none and (ws keep [w | w = "back"] count > 0))
+  if (base != none and ("back" is-in ws))
     (b : s messages keep [m | m id = (base base)], if (b count = 0) [[text : "There's no step before this one.", cites : [], apply : "", report : "", base : ""], [text : "Back a step.", cites : [], apply : "", report : b 1 report, base : b 1 base]])
     if (more != none)
       [text : "Changed the report.", cites : [], apply : "", report : more, base : base id]
@@ -241,12 +241,12 @@ send :
 #apply-or-dismiss : "a proposal applied (its command run as the person who applies it, the reply after it) or dismissed; either is a message after it, so it's settled"
 settle :
   s id yes |
-  p : (s messages keep [m | m id = id]) 1
+  p : (s messages find [m | m id = id])
   if (yes)
     (r : run [s, p apply], s2 : post [post [s, [text : "Applied: {p apply}", kind : "applied", reply-to : id]], [who : r who, text : r text, kind : "reply", cites : r cites]], s2 .. [records := named-records s2])
     post [s, [text : "Dismissed.", kind : "dismissed", reply-to : id]]
 #take-back : "a command's change undone from its answer's card: the turn it ran in taken back (the host's undo, the messages kept), said after it"
-take-back : [s id | m : (s messages keep [x | x id = id]) 1, id undo-of, s2 : post [s, [text : "Undone: {if (m cites count = 0) ["the change", m cites join ", "]} back as before.", kind : "undone", thread : m thread, reply-to : id, cites : m cites]], s3 : s2 .. [records := named-records s2], s4 : mark-seen [s3, m thread], s4 .. [fresh := s4 fresh with [m thread, in-thread [s4, m thread] count]]]
+take-back : [s id | m : (s messages find [x | x id = id]), id undo-of, s2 : post [s, [text : "Undone: {if (m cites count = 0) ["the change", m cites join ", "]} back as before.", kind : "undone", thread : m thread, reply-to : id, cites : m cites]], s3 : s2 .. [records := named-records s2], s4 : mark-seen [s3, m thread], s4 .. [fresh := s4 fresh with [m thread, in-thread [s4, m thread] count]]]
 #history : "what this person sent (commands and questions), newest first: the up arrow goes back through it, down forward"
 history : [s | unique-last (s messages keep [m | m who = (s who) and (m kind = "command" or (m kind = "question"))] each [m | m text])]
 unique-last : [ts | ts count times [i | i] keep [i | ts drop i keep [t | t = (ts i)] count = 0] each [i | ts i]]
@@ -256,7 +256,7 @@ lead : [a b | n : if (a count < (b count)) [a count, b count], k : n times [i | 
 tabbed : [s t | s1 : typing [s, t], os : options s1 each [o | o 2], c : if (os count = 0) [t, os fold [os 1, [a o | lead [a, o]]]], typing [s1, if (os count = 1) [os 1, if (c count > (t count)) [c, if (os count = 0) [t, os 1]]]]]
 #reactions : "a reaction: a few plain words (seen it, on it, done), each kept as a message (kind reaction) answering the one it's about, once a person and word"
 reaction-words : ["Seen it", "On it", "Done"]
-react : [s id say | m : (s messages keep [x | x id = id]) 1, if (reactions [s, id] keep [x | x who = (s who) and (x text = say)] count > 0) [s, post [s, [text : say, kind : "reaction", thread : m thread, reply-to : id]]]]
+react : [s id say | m : (s messages find [x | x id = id]), if (reactions [s, id] keep [x | x who = (s who) and (x text = say)] count > 0) [s, post [s, [text : say, kind : "reaction", thread : m thread, reply-to : id]]]]
 reactions : [s id | s messages keep [x | x kind = "reaction" and (x reply-to = id)]]
 #completion : "while a / is typed: the app named (by its name or another, RFI for rfi) and the record (rfi-4 for rfi-004), the commands of both (worked out once, then kept), and the ids that start with a word being typed"
 typing :
@@ -391,7 +391,7 @@ update :
     "apply", settle [state, event id, true]
     "dismiss", settle [state, event id, false]
     "csv", state .. [csv := if (state csv = event id) ["", event id]]
-    "pin", post [state, [text : "Pinned.", kind : "pin", report : (state messages keep [m | m id = (event id)]) 1 report]]
+    "pin", post [state, [text : "Pinned.", kind : "pin", report : (state messages find [m | m id = (event id)]) report]]
     "unfollow", send (state .. [draft := "? {event say}"])
     "capture", state .. [capturing := "kind", took := blank-took, pane := ""]
     "close-capture", state .. [capturing := ""]

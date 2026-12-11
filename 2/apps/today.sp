@@ -36,7 +36,7 @@ opened :
   s e |
   ps : e get "pages"
   s1 : s .. [today := e today, who := e who, view := e project view-of, begin := e, pages := if (ps = none) [[], ps], laters := "later" records keep [x | x who = (e who)], looks := "looked" records keep [x | x who = (e who)]]
-  cs : (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)
+  cs : (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)
   s1 .. [cards := cs]
 cards-of :
   s a |
@@ -56,7 +56,7 @@ acts-for :
 forecast-card :
   s |
   page : "path" app
-  if (s pages keep [p | p = "path"] count = 0) [[], (p : ("path" begun-with (s begin with ["project", s view project])) plan, if (p said runs = 0) [[], forecast-said [p, s looks, page title]])]
+  if ("path" is-in (s pages) = false) [[], (p : ("path" begun-with (s begin with ["project", s view project])) plan, if (p said runs = 0) [[], forecast-said [p, s looks, page title]])]
 forecast-said :
   p looks title |
   was : if (looks count = 0) ["", looks 1 p80]
@@ -65,9 +65,9 @@ forecast-said :
   if (now = was) [[], [[app : "path", title : title, kind : "", id : "path", r : [id : "PATH", title : "forecast", finish : p finish, p50 : p said p50, p80 : now, was : was], why : moved, labels : [finish : "Finish on the critical path", p50 : "P50 finish (half the runs)", p80 : "P80 finish (four in five)", was : "P80 when you last looked"], acts : []]]]
 
 #the-feed : "the cards still to see: not skipped, not put away until a later day"
-waiting : [s | s cards keep [c | s skipped keep [x | x = (c id)] count = 0 and (s laters keep [l | l record = (c id) and (l until > (s today))] count = 0)]]
+waiting : [s | s cards keep [c | (c id) is-in (s skipped) = false and (s laters keep [l | l record = (c id) and (l until > (s today))] count = 0)]]
 card-of : [s id | cs : s cards keep [c | c id = id], if (cs count = 0) [none, cs 1]]
-typed-in : [s id h | t : s typed get "{id}-{h as-id}", if (t = none) ["", t]]
+typed-in : [s id h | t : s typed get "{id}-{h as-id}", t else ""]
 #an-action-done : "an action done as a person would at its app (its page's own events, its text boxes filled from the card's), the app's own note the answer; once the app has saved, the record no longer needs you and this page reads the store again, so it leaves the feed"
 do-act :
   s id k |
@@ -126,7 +126,7 @@ the-end :
   s |
   gone : s acted keep [x | s cards keep [c | c id = (x id)] count = 0]
   away : s cards keep [c | s laters keep [l | l record = (c id) and (l until > (s today))] count > 0]
-  skipped : s cards keep [c | s skipped keep [x | x = (c id)] count > 0 and (away keep [l | l id = (c id)] count = 0)]
+  skipped : s cards keep [c | (c id) is-in (s skipped) and (away keep [l | l id = (c id)] count = 0)]
   apps : ((gone each [x | x app]) .. (s cards each [c | c title])) unique
   box
     heading "That's everything for today"
