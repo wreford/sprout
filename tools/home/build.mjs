@@ -1,4 +1,4 @@
-// The home page's 1.0 and 2.0 section (index.html, between <!--two--> and <!--/two-->), written from the files that
+// The home page's 1.0-to-2.0 section (index.html, between <!--two--> and <!--/two-->), written from the files that
 // keep it true, so its numbers can't go stale and it works from the one-file download:
 //   2/progress.json (every feature, 1.0 and 2.0, by area), docs/SPROUT-BETA.md (the beta checklist),
 //   and the glossary in workspace/apps.js (acronyms with their full term on hover).
@@ -32,8 +32,8 @@ for (const line of md.split("\n")) { const h = line.match(/^## \d+\. (.+?)(?: \(
 const ticked = beta.reduce((s, p) => s + p.done, 0), boxes = beta.reduce((s, p) => s + p.all, 0);
 
 const body = `<section class="two" id="two" aria-labelledby="two-h">
-<h2 class="sec" id="two-h">1.0 and 2.0</h2>
-<p class="split">1.0 is the live site: the apps above work today. 2.0 is being rebuilt beside it, one feature at a time, on the same project data.</p>
+<h2 class="sec" id="two-h">From 1.0 to 2.0</h2>
+<p class="split">2.0 is the apps above. It rebuilds 1.0, the earlier version, one feature at a time on the same project data, and 1.0 stays live until it has.</p>
 <dl class="figs"><div><dt>Started in 2.0</dt><dd>${started.length}<small> of ${old.length}</small></dd></div><div><dt>At 1.0's level</dt><dd>${level.length}</dd></div><div><dt>Better than 1.0</dt><dd>${better.length}</dd></div><div><dt>Only in 2.0</dt><dd>${only.length}</dd></div></dl>
 <h3>Feature by feature</h3>
 <div class="areas">

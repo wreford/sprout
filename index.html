@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TaskIAP · planning tools for construction projects</title>
+<title>TaskIAP · construction project software</title>
 <meta property="og:image" content="https://taskiap.com/notes/img/_site.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="CORE, a project information environment that keeps the schedule, parametric CAD that shows it against the model (Xtrůd), and a planning session for the crews' phones. Plus a free PMP exam Bootcamp.">
+<meta name="description" content="Construction project software: the project home, the schedule, the site, RFIs, the budget and the field app, each a small page over one store of records. A demonstration on fictional projects.">
 <link rel="canonical" href="https://taskiap.com/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: a project's records, its model and its schedule, linked"><meta property="og:description" content="CORE, a project information environment that keeps the schedule, parametric CAD that shows it against the model (Xtrůd), and a planning session for the crews' phones. Plus a free PMP exam Bootcamp."><meta property="og:url" content="https://taskiap.com/"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: a project's records, its model and its schedule, linked"><meta property="og:description" content="Construction project software: the project home, the schedule, the site, RFIs, the budget and the field app, each a small page over one store of records. A demonstration on fictional projects."><meta property="og:url" content="https://taskiap.com/"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="theme-color" content="#2b2f36">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
@@ -44,11 +44,13 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .hero .acts{margin:16px 0 12px}
 .hero .note{font-size:15px;color:var(--mut);margin:0}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
-.app{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;text-decoration:none;background:var(--bg)}
-.app:hover{border-color:var(--hv)}.app img{width:44px;height:44px;border-radius:10px;flex:none}
-.app b{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif;margin:1px 0 3px}.app:hover b{color:var(--hv)}
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}.apps.two-up{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;background:var(--bg)}
+.app:hover{border-color:var(--hv)}.app.more{background:var(--soft)}
+.app b{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif;margin:1px 0 3px}.app:hover b{color:var(--hv)}.app abbr{text-decoration:none}
 .app span{display:block;font-size:14.5px;line-height:1.45;color:var(--mut)}
+.off{margin:16px 0 0;font-size:16px}.off a,.old a{color:var(--hv)}
+.old{margin:36px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
 .two p{margin:0 0 12px}.two .split{font-size:17.5px}
 .two h3{font-size:22px;margin:22px 0 8px}.two h4{font:700 15px Atkinson Hyperlegible,sans-serif;margin:18px 0 6px}
 .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px;margin:0 0 14px}
@@ -68,32 +70,45 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .parts-done{max-width:420px}.parts-done td:last-child{text-align:right;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 .two .beta a{color:var(--hv)}
 .two .more{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700}.two .more a{color:var(--hv);text-decoration:none;padding:6px 0}.two .more a:hover{text-decoration:underline}
-@media (max-width:640px){.apps{grid-template-columns:1fr}.hero h1{font-size:36px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:420px){.hero h1{font-size:33px}.hero .acts .btn{flex:1 1 100%}}
+@media (max-width:640px){.apps{grid-template-columns:repeat(2,minmax(0,1fr))}.app span{font-size:14px}.hero h1{font-size:36px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:360px){.apps{grid-template-columns:1fr}}
+@media (max-width:420px){.hero h1{font-size:33px}.app{padding:10px 12px}.hero .acts .btn{flex:1 1 100%}}
 </style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/2/">2.0</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/download.html">Download</a><a href="/about.html">About</a></nav></header>
 <main>
 <section class="hero">
-<h1>A project's records, its model and its schedule, linked</h1>
-<p>Free tools that make large projects easier to reason about.</p>
-<div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="/2/">Open 2.0</a></div>
+<h1>A project's records, its schedule and its model, linked</h1>
+<p>TaskIAP is construction project software that makes a large project small enough to reason about.</p>
+<div class="acts"><a class="btn" href="/2/apps/app.html?name=home">Open the project home →</a><a class="btn alt" href="/2/apps/">Every app</a></div>
 <p class="note">A demonstration on fictional projects, not production software.</p>
 </section>
-<h2 class="sec">1.0's apps, live today</h2>
+<h2 class="sec">The apps</h2>
 <div class="apps">
-<a class="app" href="/pulse/"><img src="/icons/pulse-180.png" alt="" width="44" height="44"><div><b>PULSE</b><span>The field app: time, photos and site reports from a phone, with GPS.</span></div></a>
-<a class="app" href="/workspace/"><img src="/icons/core-180.png" alt="" width="44" height="44"><div><b>CORE</b><span>The schedule, RFIs, risks and every other record, linked to each other and to the model.</span></div></a>
-<a class="app" href="/parametricIDE/#walkthrough"><img src="/icons/parametricide-180.png" alt="" width="44" height="44"><div><b>Xtrůd</b><span>Parametric CAD where the model is code, with its cost and its codes. Starts with a walk through a model.</span></div></a>
-<a class="app" href="/parametricIDE/plan.html#demo"><img src="/icons/planroom-180.png" alt="" width="44" height="44"><div><b>TaskIAP Interactive Planning</b><span>The crews plan the project and its work packages together, on their phones.</span></div></a>
-<a class="app" href="/workspace/#/lab"><img src="/icons/lab-180.png" alt="" width="44" height="44"><div><b>The lab</b><span>Fifty experiments, from a unit converter to the portfolio drawn as a city.</span></div></a>
-<a class="app" href="/pmp-field-drill/"><img src="/icons/pmp-field-drill-180.png" alt="" width="44" height="44"><div><b>Bootcamp</b><span>Free PMP exam practice on one fictional Ontario nuclear project.</span></div></a>
+<a class="app" href="/2/apps/app.html?name=home"><b>Project home</b><span>The project in tiles, and what changed since you last looked.</span></a>
+<a class="app" href="/2/apps/app.html?name=today"><b>TODAY</b><span>What needs you today, one card at a time.</span></a>
+<a class="app" href="/2/apps/app.html?name=pulse"><b>PULSE</b><span>The field app: time, photos and site reports from a phone.</span></a>
+<a class="app" href="/2/apps/app.html?name=schedule"><b>Schedule</b><span>The Gantt to drag, and the crews' pull-plan wall.</span></a>
+<a class="app" href="/2/apps/app.html?name=path"><b>PATH</b><span>The critical path, FMC and what-if: when to do what.</span></a>
+<a class="app" href="/2/apps/app.html?name=site"><b>Site</b><span>The model on its site, on the map.</span></a>
+<a class="app" href="/2/apps/app.html?name=rfi"><b><abbr title="request for information">RFI</abbr>s</b><span>Questions to the designers, their answers and what they hold up.</span></a>
+<a class="app" href="/2/apps/#registers"><b>The registers</b><span>Risks, issues, permits, contacts and the rest, one page each.</span></a>
+<a class="app" href="/2/apps/budget.html"><b>Budget</b><span>The budget built from standard items and factors.</span></a>
+<a class="app" href="/2/apps/metrics.html"><b>Metrics</b><span>The project's numbers on one wall.</span></a>
+<a class="app" href="/2/apps/app.html?name=minutes"><b>Meetings</b><span>Minutes and the actions out of them.</span></a>
+<a class="app more" href="/2/apps/"><b>Every app →</b><span>Daily reports, submittals, punch list, change orders, time and more.</span></a>
 </div>
+<h2 class="sec">Bloom and the lab</h2>
+<div class="apps two-up">
+<a class="app" href="/2/lab/bloom/"><b>Bloom</b><span>An evolution game, written in Sprout, the language TaskIAP is written in.</span></a>
+<a class="app" href="/2/lab/"><b>The lab</b><span>Real work measured, and small experiments, each ending in a verdict.</span></a>
+</div>
+<p class="off"><a href="/download.html">Offline, as one file</a>: the apps open from a double-click, with no network.</p>
 <!--two: written by tools/home/build.mjs from 2/progress.json and docs/SPROUT-BETA.md; don't edit by hand-->
 <section class="two" id="two" aria-labelledby="two-h">
-<h2 class="sec" id="two-h">1.0 and 2.0</h2>
-<p class="split">1.0 is the live site: the apps above work today. 2.0 is being rebuilt beside it, one feature at a time, on the same project data.</p>
+<h2 class="sec" id="two-h">From 1.0 to 2.0</h2>
+<p class="split">2.0 is the apps above. It rebuilds 1.0, the earlier version, one feature at a time on the same project data, and 1.0 stays live until it has.</p>
 <dl class="figs"><div><dt>Started in 2.0</dt><dd>61<small> of 63</small></dd></div><div><dt>At 1.0's level</dt><dd>2</dd></div><div><dt>Better than 1.0</dt><dd>0</dd></div><div><dt>Only in 2.0</dt><dd>11</dd></div></dl>
 <h3>Feature by feature</h3>
 <div class="areas">
@@ -191,6 +206,7 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/apps/">2.0's apps</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
 </section>
 <!--/two-->
+<p class="old">TaskIAP 1.0, the earlier version: <a href="/workspace/">its apps</a>, with <a href="/pulse/">PULSE</a>, <a href="/parametricIDE/">Xtrůd</a> and <a href="/parametricIDE/plan.html">Interactive Planning</a>. And <a href="/pmp-field-drill/">Bootcamp</a>, free PMP exam practice.</p>
 </main>
 <footer>© 2026 TaskIAP. Released under the MIT licence. Not professional, legal or safety advice. <a href="/help/">Manual</a> · <a href="/source/">Source code</a> · <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a class="bloom" href="/2/lab/bloom/" title="Bloom: an evolution game, in Sprout 2.0" aria-label="Bloom, an evolution game"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.4" fill="#ff5fa2"/><circle cx="7" cy="2.6" r="1.6" fill="#ffb3d1"/><circle cx="11.2" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="2.8" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="7" cy="11.6" r="1.2" fill="#ffb3d1"/></svg></a> · <a href="/perf/" title="Performance tests" aria-label="Performance tests"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M2.5 12a5.5 5.5 0 1 1 11 0"/><path d="M8 12l3-4"/></svg></a></footer>
 </body>
