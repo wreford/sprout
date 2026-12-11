@@ -1,7 +1,7 @@
 /* The host's views, in 1.0's look (workspace/look.css: its colours, type and frame, imported, not copied): light and dark,
    a phone first. Code is a text area over its own colouring, the same font and size. */
 @import url("../../workspace/look.css");
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap");
+@import url("../../fonts/fonts.css");   /* the web fonts, served from this site (fonts/) */
 /* 2.0's names for 1.0's colours, then what only 2.0 has: code's colours, the time machine's old paper */
 :root { --fg: var(--ink); --muted: var(--mut); --card: var(--panel); --accent: var(--hv); --on: #fff; --code: var(--mutbg); --surface: var(--panel); --raised: var(--panel); --rule: var(--line);
   --str: #8a5a00; --num: #1f5fa8; --name: var(--ink); --word: #6f42c1; --past: #fbf0d9; --pastline: #9a6200; --gutter: #9aa1ac; --ghost: #8a919c;
