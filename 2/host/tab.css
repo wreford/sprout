@@ -99,6 +99,10 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .top-line .v-button { flex: none; white-space: nowrap; }
 .top-line .v-heading { font-size: 1.1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v-column.talk { gap: 2px; }
+.top-line .find { flex: 0 1 200px; min-width: 90px; margin-left: auto; min-height: 34px; padding: 4px 10px; font-size: 14px; border-radius: 8px; }   /* PULSE: search in the channel */
+.side .section { font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 10px 10px 2px; }
+.v-chip.unread.mention { background: none; color: var(--accent); }
+.v-row.reactions { gap: 4px; }
 .v-row.message { flex-wrap: nowrap; align-items: flex-start; gap: 10px; padding: 8px 0 2px; scroll-margin-bottom: 180px; animation: arrive var(--quick) ease-out; }
 .v-row.message.more { padding-top: 2px; }
 .message > .said { flex: 1; gap: 6px; }
@@ -445,3 +449,8 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
   .ide.inspect > .v-split > .inspector { display: flex; }
   .ide > .dock { display: none; }
 }
+/* the Site app's map and scene (site.js): a tall frame, the tiles' credit in its corner */
+.v-map, .v-scene { position: relative; height: min(62vh, 560px); border-radius: 8px; overflow: hidden; touch-action: none; background: #e8e4d8 }
+.v-map canvas, .site-gl, .site-gl canvas { display: block; width: 100%; height: 100% }
+.site-credit { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 1px 6px; background: rgba(255,255,255,0.8); color: #333 }
+.site-credit a { color: inherit }
