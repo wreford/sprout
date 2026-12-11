@@ -148,3 +148,7 @@ text-area : [c | [tag : "text-area"] .. c]
 #pill : "pill [text, to]: a small button floating at the top of what scrolls; pressing it scrolls to the part drawn with anchor : to (a jump to the first unread)"
 pill : [t to | [tag : "button", class : "pill", text : t, jump : to]]
 #follow : "a column with follow : k keeps its newest (last) part in view: when k changes (another thread) or a part is added (a new message)"
+#gantt-fields : "gantt [rows, zoom, today, sel, on, tap, pinch]: a Gantt to drag, drawn by the host: each row an activity (id, name, start, finish, bstart and bfinish its baseline, late-finish, float, critical, milestone, pct, pushed and was (where it would start but for its logic), variance, after (each [id, \"fs\" or \"ss\"]), constraint, p50, p80, chance), bars over a date axis with today and the next three weeks marked; zoom day, week or month. A bar dragged sends on with id, part (\"move\", or \"end\" for its right end) and days (calendar days); a tap sends tap with id; a pinch sends pinch with is : the zoom. Example: gantt [rows : []] tag gives \"gantt\""
+gantt : [c | [tag : "gantt"] .. c]
+#wall-fields : "wall [trades, weeks, notes, picked, on, tap]: a pull-planning wall, drawn by the host: a row per trade, a column per week (each [k, its Monday]), each note (id, trade, week, text, days, constraint) a sticky; one dragged to another cell sends on with id, week and trade, a tap sends tap with id. Example: wall [notes : []] tag gives \"wall\""
+wall : [c | [tag : "wall"] .. c]
