@@ -409,9 +409,9 @@
   {
    "name": "Xtrůd, the model",
    "one": "/parametricIDE/",
-   "two": null,
+   "two": "/parametricIDE/",
    "area": "model",
-   "status": "not started",
+   "status": "started (linked to 1.0)",
    "main": true
   },
   {
