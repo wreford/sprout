@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Screens We Want to Build · TaskIAP</title>
+<meta name="description" content="Eleven screens drawn as real HTML and CSS, from a scope page to a foreman’s phone, each labelled built, partly built or not built. Pictures first, because a picture is cheap to argue with and a screen is not.">
+<link rel="canonical" href="https://taskiap.com/notes/screens-we-want-to-build.html">
+<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
+<meta property="og:type" content="article"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Screens We Want to Build"><meta property="og:description" content="Eleven screens drawn as real HTML and CSS, from a scope page to a foreman’s phone, each labelled built, partly built or not built. Pictures first, because a picture is cheap to argue with and a screen is not.">
+<meta property="og:image" content="https://taskiap.com/notes/img/screens-we-want-to-build.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/notes/screens-we-want-to-build.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2f36">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="apple-touch-icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+*{box-sizing:border-box}
+html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.bar .iap{color:#19c6dc;font-weight:inherit}
+@media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
+.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
+main{padding:22px 16px 40px}
+.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
+.sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
+button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
+:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
+footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.doodle{display:block;width:100%;max-width:600px;height:auto;margin:18px auto 4px;color:var(--ink)}
+.doodle text{font:600 13px "Barlow Condensed",sans-serif}
+.doodle .fl:not([fill]){fill:var(--line)}.doodle .nd.fl{opacity:0}.doodle.in .nd.fl{animation:dfade .6s ease .5s forwards}@media (prefers-reduced-motion:reduce){.doodle .nd.fl{opacity:1}}
+.doodle path:not(.nd){stroke-dasharray:1;stroke-dashoffset:1}.doodle text{opacity:0}
+.doodle.in path:not(.nd){animation:sketch .9s ease forwards}.doodle.in text{animation:dfade .5s ease .8s forwards}
+.doodle.in path:nth-of-type(2){animation-delay:.12s}.doodle.in path:nth-of-type(3){animation-delay:.24s}.doodle.in path:nth-of-type(4){animation-delay:.36s}.doodle.in path:nth-of-type(5){animation-delay:.48s}.doodle.in path:nth-of-type(n+6){animation-delay:.6s}
+@keyframes sketch{to{stroke-dashoffset:0}}@keyframes dfade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.doodle path:not(.nd){stroke-dasharray:none;stroke-dashoffset:0}.doodle text{opacity:1}}
+.sketchbox{border-left:4px solid var(--pk);background:var(--soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}.sketchbox p{margin:0 0 .5rem}.sketchbox p:last-child{margin:0}
+.kitlink{font-size:14px;margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0}
+
+.fun{margin:10px 0 0!important}.fun a{font-weight:700;color:#2a2410}
+.find{display:block;width:100%;margin:14px 0 2px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:17px Atkinson Hyperlegible,sans-serif}.find:focus{outline:none;border-color:var(--hv)}
+#results .hit{padding:12px 0;border-top:1px solid var(--line)}#results .hit a{font:700 21px/1.15 "Barlow Condensed",sans-serif;text-decoration:none}#results .hit a:hover{color:var(--hv)}#results .hit small{display:block;color:var(--mut);font-size:13px;margin-top:2px}#results .hit p{margin:4px 0 0;font-size:15px;color:var(--mut)}#results .count{color:var(--mut);font-size:14px;margin:10px 0 0}
+.crumbs{font-size:14px;color:var(--mut);margin:0 0 10px}.crumbs a{color:var(--mut)}
+.pagehead h1{font-size:44px;margin:4px 0 6px}.pagehead p{margin:0;color:var(--mut);font-size:17px}
+/* browse: categories and topics */
+.browse{margin:16px 0 6px}.browse h2{font:800 13px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:12px 0 6px!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tagchip{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;color:var(--ink);background:var(--soft)}
+.tagchip small{color:var(--mut);margin-left:4px}.tagchip:hover{border-color:var(--hv);color:var(--hv)}
+.tagchip[aria-current]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}.tagchip[aria-current] small{color:var(--onhv)}
+/* a post in a list */
+.post{padding:22px 0;border-top:1px solid var(--line)}
+.post .meta{font-size:13.5px;color:var(--mut)}.post .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.post h2{font-size:30px;margin:4px 0 8px}.post h2 a{text-decoration:none}.post h2 a:hover{color:var(--hv)}
+.post .ex{margin:0 0 8px;font-size:16.5px;line-height:1.5;color:var(--ink)}
+.more{font-weight:700;color:var(--hv);text-decoration:none}.more:hover{text-decoration:underline}
+.tags{margin-top:10px;font-size:14px;color:var(--mut)}.tags a{color:var(--ink)}
+.post.aside .note{background:#ffe769;color:#2a2410;padding:16px 18px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 18px -8px rgba(0,0,0,.35)}
+.post.aside .meta,.post.aside .meta a,.post.aside .tags{color:#6b5d1e}.post.aside .tags a{color:#2a2410}
+.post.aside h2{font:700 22px/1.25 Atkinson Hyperlegible,sans-serif}.post.aside h2 a{color:#2a2410}
+.post.aside .ex{color:#2a2410;font-size:17px}
+.post.longread .card{background:var(--bar);color:#fff;border-left:8px solid #ff4fa8;border-radius:4px;padding:16px 18px}
+.post.longread .meta,.post.longread .tags{color:#c9ced6}.post.longread .meta a{color:#3ad7ea}.post.longread .tags a{color:#fff}
+.post.longread h2 a{color:#fff}.post.longread .ex{color:#e6e9ee}.post.longread .more{color:#3ad7ea}
+/* cards and thumbnails */
+.post.card{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:start;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:14px 0;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.post.card:hover{border-color:var(--hv)}
+.post.card h2{font-size:27px;margin:4px 0 6px}
+.post.card .ex{font-size:16px;color:var(--mut);margin:0 0 8px}
+.thumbwrap{display:block;background:var(--soft);border-radius:12px;padding:6px;margin-top:6px}
+.thumb{display:block;width:100%;height:auto;color:var(--ink)}.thumb text{font:600 13px "Barlow Condensed",sans-serif}.thumb .fl:not([fill]){fill:var(--line)}
+@media (max-width:520px){.post.card{grid-template-columns:minmax(0,1fr);gap:0;padding:14px 14px 12px}.post.card .thumbwrap{display:none}.post.card h2{font-size:23px}.post.card .ex{font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+a.mini{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--ink)}a.mini:hover{border-color:var(--hv);color:var(--hv)}
+.post.aside,.post.longread{border-top:0;padding:10px 0}
+.post.aside .note{border-radius:3px;transform:rotate(-.6deg)}.post.aside:nth-of-type(2n) .note{transform:rotate(.7deg)}
+.post.aside .tags a.mini{background:rgba(255,255,255,.45);border-color:rgba(42,36,16,.2);color:#2a2410}
+.post.longread .card{border-radius:16px}.post.longread .tags a.mini{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.post.card,.post.aside,.post.longread{border-top-width:1px}
+article.post{border-top:0}
+/* browse: one scrolling row each, so the posts start higher on a phone */
+.browse .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.browse .tagchip{flex:none}
+@media (min-width:760px){.browse .chips{flex-wrap:wrap;overflow:visible}}
+/* pagination */
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:3px solid var(--ink);padding-top:14px;margin-top:8px;font-size:15px}
+.pagination a{font-weight:700;color:var(--hv);text-decoration:none}.pagination span{color:var(--mut)}
+
+
+.crumbs{display:flex;align-items:center;gap:6px}.printit{margin-left:auto;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font:14px Atkinson Hyperlegible,sans-serif;cursor:pointer}.printit:hover{border-color:var(--hv);color:var(--hv)}
+@media print{@page{margin:.6in}html,body{background:#fff!important;color:#000!important;max-width:none}.bar,.crumbs,.posttags,.related,.postnav,footer{display:none!important}main{padding:0!important}.single h1{font-size:30px}.single p,.single li{font-size:11.5pt!important;line-height:1.45!important}.doodle{max-height:2in;width:auto;margin:6px auto}.doodle path{stroke-dasharray:none!important;stroke-dashoffset:0!important;animation:none!important}.doodle text,.doodle .nd{opacity:1!important;animation:none!important}.single.aside .note{box-shadow:none;border:2px solid #000}a{color:#000;text-decoration:none}.sources a::after{content:" (" attr(href) ")";font-size:9pt}}
+.single .meta{font-size:13.5px;color:var(--mut);margin:0 0 4px}.single .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.single h1{font-size:42px;margin:4px 0 14px}
+.single p,.single li{font-size:18px;line-height:1.6}.single ul{padding-left:20px}.single li{margin:6px 0}
+.single.aside .note{background:#ffe769;color:#2a2410;padding:22px 22px 24px;margin:10px 0 6px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 14px 26px -10px rgba(0,0,0,.4)}
+.single.aside .meta,.single.aside .meta a{color:#6b5d1e}
+.single.aside h1{font:700 27px/1.2 Atkinson Hyperlegible,sans-serif;color:#2a2410}
+.single.aside p{font-size:19px;line-height:1.45;margin:0}.single.aside p b{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#6b5d1e;margin-bottom:3px}
+.single .sf{font-size:21px;line-height:1.4;color:var(--mut);margin:0 0 10px}
+.single.longread h2{font-size:30px;margin:34px 0 8px}
+.single blockquote{margin:26px 0;padding:4px 0 4px 18px;border-left:6px solid var(--pk);font:700 26px/1.2 "Barlow Condensed",sans-serif}
+.pmp{margin:22px 0 0;padding:10px 14px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0;font-size:15.5px!important}.pmp a{font-weight:700}
+.sources{margin:30px 0 0;padding-top:12px;border-top:1px solid var(--line)}.sources h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}.sources ul{padding-left:18px;margin:0}.sources li{font-size:14.5px!important;line-height:1.45!important;color:var(--mut);margin:5px 0!important}.sources a{color:var(--mut)}
+.posttags{margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+.posttags .chips{margin-top:6px}
+.related{margin:26px 0 0}.related h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}
+.related ul{list-style:none;padding:0;margin:0}.related li{border-top:1px solid var(--line);padding:9px 0;font-size:16.5px!important;line-height:1.35!important;margin:0!important}
+.related li a{font-weight:700;text-decoration:none}.related li a:hover{color:var(--hv)}.related li small{display:block;color:var(--mut);font-size:13px}
+.postnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:26px 0 6px;border-top:3px solid var(--ink);padding-top:14px}
+.postnav a{text-decoration:none}.postnav small{display:block;font-size:13px;color:var(--mut)}
+.postnav b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif;margin-top:2px}.postnav a:hover b{color:var(--hv)}
+.postnav .next{text-align:right;grid-column:2}
+.single .doodle{background:var(--soft);border-radius:16px;padding:12px;max-width:100%;margin:22px 0}
+.single h1{font-size:44px;letter-spacing:-.2px}
+.single > .meta{display:inline-block;margin-bottom:6px}
+.related ul{display:grid;grid-template-columns:1fr;gap:8px}@media (min-width:640px){.related ul{grid-template-columns:1fr 1fr}}
+.related li{border:1px solid var(--line)!important;border-radius:12px;padding:10px 12px!important}
+.related li:hover{border-color:var(--hv)!important}
+.postnav{border-top:0!important;gap:10px}
+.postnav a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.postnav a:hover{border-color:var(--hv)}
+.postart{max-width:520px;margin:6px 0 20px;background:var(--soft);border-radius:12px;padding:8px}
+.single pre{background:var(--soft);border-radius:10px;padding:12px 14px;margin:14px 0;overflow-x:auto;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.single code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--soft);border-radius:4px;padding:1px 4px}.single pre code{font-size:inherit;background:none;padding:0}
+@media (max-width:440px){.single pre{font-size:13.5px;padding:12px}}
+.shot{margin:18px auto;max-width:360px}.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}.shot figcaption{font-size:14px;color:var(--mut);text-align:center;margin-top:6px}
+</style>
+<style>
+.mk{--b:#fbfaf7;--f:#1d1c1a;--m:#615e57;--l:#cfcac0;--c:#fff;--s:#f1efe9;--a:#2457c5;--o:#fff;--r:#b3261e;--rb:#fbe9e7;--p:#fbf0d0;--pl:#7a5c0c;--g:#17703a;--tint:#e4ebfa;margin:12px 0 10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mk{--b:#151514;--f:#ebe8e1;--m:#a8a49b;--l:#3f3e39;--c:#1e1e1c;--s:#262624;--a:#7da4ff;--o:#111;--r:#ff8a80;--rb:#3b1e1c;--p:#352c14;--pl:#e0bf68;--g:#6fd49a;--tint:#1f2a44}}
+:root[data-theme=dark] .mk{--b:#151514;--f:#ebe8e1;--m:#a8a49b;--l:#3f3e39;--c:#1e1e1c;--s:#262624;--a:#7da4ff;--o:#111;--r:#ff8a80;--rb:#3b1e1c;--p:#352c14;--pl:#e0bf68;--g:#6fd49a;--tint:#1f2a44}
+.mk *{box-sizing:border-box}
+.mk .fr{border:1px solid var(--l);border-radius:14px;background:var(--b);color:var(--f);overflow:hidden;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0 0 12px}
+.mk .fr p{margin:0 0 8px}.mk .fr p:last-child{margin-bottom:0}
+.mk .fr abbr{text-decoration-color:var(--m)}
+.mk .mb{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:8px 12px;background:var(--s);border-bottom:1px solid var(--l);font-size:16px}
+.mk .tg{border:1px solid var(--m);border-radius:6px;padding:0 6px;font-size:14px;color:var(--m)}
+.mk .mb .st{font-weight:700}.mk .mb .ttl{color:var(--m)}
+.mk .body{padding:12px}
+.mk .h{font-weight:700;margin-bottom:4px}
+.mk .quiet{color:var(--m)}.mk .sm{font-size:14px}
+.mk .mc{display:inline-block;border:1px solid var(--l);border-radius:999px;padding:1px 10px;margin:2px 4px 2px 0;font-size:14px;color:var(--m);background:var(--c)}
+.mk .mc.on{background:var(--a);border-color:var(--a);color:var(--o)}
+.mk .late{color:var(--r)}.mk .mc.late{border-color:var(--r);background:var(--rb)}
+.mk .mc.ok{color:var(--g);border-color:var(--g)}
+.mk .mbt{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:6px 14px;border:1px solid var(--l);border-radius:10px;background:var(--c);color:var(--f);font-weight:600;text-align:center}
+.mk .mbt.go{background:var(--a);border-color:var(--a);color:var(--o)}
+.mk .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px!important}
+.mk .acts.wide .mbt{flex:1 1 40%}
+.mk .mcd{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.mk .mcd.fork{border-color:var(--pl);background:var(--p)}
+.mk .mcd.dock{border-color:var(--a)}
+.mk .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mk .cols{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr)}
+.mk .cols>.side{border-right:1px solid var(--l);padding:12px}
+.mk .cols>.main{padding:12px}
+.mk .tl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px}
+.mk .tl b{flex:0 0 100%}
+.mk .fl{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.mk .tb{width:100%;border-collapse:collapse;margin:0 0 8px}
+.mk .tb th,.mk .tb td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--l);vertical-align:top}
+.mk .tb th{color:var(--m);font-weight:600}
+.mk .tb .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mk .tb tr.tot td{font-weight:700;border-bottom:0}
+.mk .ph .tb td{padding:8px 8px 8px 0}
+.mk .fbar{border:1px solid var(--l);background:var(--c);padding:6px 10px;border-radius:8px}
+.mk code,.mk pre{font:14px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.mk .fbar code{background:none;color:var(--f)}
+.mk .gr th,.mk .gr td{padding:6px 8px;border:1px solid var(--l)}
+.mk .gr th:first-child,.mk .gr td:first-child{color:var(--m);width:2em;text-align:center;padding:6px 4px}
+.mk .gr .sel{outline:2px solid var(--a);outline-offset:-2px;background:var(--tint)}
+.mk .gr .chg{background:var(--p)}
+.mk .code{background:var(--c);border:1px solid var(--l);border-radius:8px;padding:8px 10px;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.mk .field{border:1px solid var(--l);background:var(--c);border-radius:8px;padding:8px 10px}
+.mk .diff{font-weight:700;font-size:16px}
+.mk .sent{margin:0 0 8px;padding-left:1.2em}.mk .sent li{margin:2px 0}
+.mk .fig{background:var(--tint);border-radius:5px;padding:0 5px;font-weight:700}
+.mk .fig.open{outline:2px solid var(--a)}
+.mk .track{position:relative;display:flex;align-items:flex-end;gap:3px;height:72px;border-bottom:2px solid var(--m);padding:0 0 0}
+.mk .track i{flex:1;background:var(--m);border-radius:2px 2px 0 0;min-width:0}
+.mk .track i.at{background:var(--a);position:relative}
+.mk .track i.after{opacity:.35}
+.mk .axis{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--m);margin:4px 0 8px!important}
+.mk .axis .at{color:var(--a);font-weight:700}
+.mk .msg{margin-bottom:6px!important}
+.mk .rep{border-top:1px solid var(--l);padding-top:10px;margin-top:10px!important}
+.mk .draft{background:var(--tint);border-radius:8px;padding:8px 10px}
+.mk .big{font-size:40px;line-height:1.1;font-weight:700;margin:0 0 6px!important}
+.mk .offl{background:var(--p);color:var(--pl);border:1px solid var(--pl);border-radius:8px;padding:8px 10px}
+.mk .step{display:flex;align-items:center;gap:10px;margin:4px 0}.mk .step span:first-child{flex:1}.mk .step b{min-width:1.5em;text-align:center}
+.mk .ph{max-width:340px;margin:0 auto 12px;border:2px solid var(--f);border-radius:30px;font-size:16px}
+.mk .ph .mb{justify-content:center;text-align:center;padding:10px 12px}
+.mk .ph .tg,.mk .ph .mc,.mk .ph .sm{font-size:16px}
+.mk .ph .quiet,.mk .ph .mbt{font-size:16px}
+.mk .mk-note{margin-top:0}
+@media (max-width:560px){
+.mk .cols{grid-template-columns:minmax(0,1fr)}.mk .cols>.side{border-right:0;border-bottom:1px solid var(--l)}
+.mk .two{grid-template-columns:minmax(0,1fr)}
+.mk .stk thead{display:none}.mk .stk,.mk .stk tbody,.mk .stk tr,.mk .stk td{display:block;width:100%}
+.mk .stk tr{padding:8px 0;border-bottom:1px solid var(--l)}
+.mk .stk td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}
+.mk .stk td::before{content:attr(data-h);color:var(--m);text-align:left}
+.mk .stk td:first-child{font-weight:600;text-align:left}.mk .stk td:first-child::before{content:none}
+.mk .stk td:empty{display:none}
+.mk .stk tr.tot{border-bottom:0}
+}
+</style>
+
+</head>
+<body>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Field notes</a></nav></header>
+<main>
+<p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
+<article class="single longread">
+<div class="meta"><a href="/category/field-notes.html">Field notes</a> · <time datetime="2026-12-10">10DEC2026</time></div><h1>Screens We Want to Build</h1>
+<figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180"><path d="M52 20h56a12 12 0 0 1 12 12v116a12 12 0 0 1-12 12h-56a12 12 0 0 1-12-12v-116a12 12 0 0 1 12-12z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="2"/><path d="M54 48h52M54 64h36M54 80h44M54 96h30" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M54 124h52v18h-52z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2.5"/><path d="M170 36h160v114h-160zM170 56h160M184 46h8" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="2"/><path d="M182 74h56M182 90h70M182 106h46M182 122h66" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M262 70h54v44h-54z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2.5"/><text x="80" y="175" font-size="12" fill="currentColor" text-anchor="middle">phone</text><text x="250" y="175" font-size="12" fill="currentColor" text-anchor="middle">window</text><text x="289" y="96" font-size="11" fill="#d1007a" text-anchor="middle">mockup</text></svg></figure>
+<p>I keep describing screens in words, and words are the wrong tool for it. So this note is eleven pictures. Each one is drawn as real HTML and CSS inside the post, with made-up data from the demonstration project, so it scales with your screen and follows light and dark.</p>
+<p>A mockup is cheap to argue with and expensive to build, which is why I want them first. These are pictures, not promises. Each frame says whether the screen exists today: built, partly built or not built. Where a screen is built, what you see is the version I want next, and the text says so.</p>
+
+<h2>SCOPE: scope and the work breakdown are one thing</h2>
+<div class="mk"><div class="fr win" role="group" aria-label="Mockup of SCOPE, not built">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Not built</span><span class="ttl">SCOPE · Riverside Tower</span></div>
+<div class="cols">
+<div class="side">
+<p class="h">Tags</p>
+<p class="tl"><b>work</b><span class="mc on">concrete</span><span class="mc">steel 14</span><span class="mc">glazing 6</span></p>
+<p class="tl"><b>year</b><span class="mc on">2032</span><span class="mc">2031 7</span><span class="mc">2033 11</span></p>
+<p class="tl"><b>area</b><span class="mc">podium 5</span><span class="mc">tower 4</span></p>
+<p class="tl"><b>package</b> <span class="quiet">required</span><span class="mc">cwp-03 4</span><span class="mc">cwp-04 4</span><span class="mc late">none 1</span></p>
+</div>
+<div class="main">
+<p class="fl"><span class="mc on">work: concrete ×</span><span class="mc on">year: 2032 ×</span><span class="quiet">9 items match</span></p>
+<table class="tb stk"><thead><tr><th>Item</th><th>Area</th><th>Package</th><th class="n">Quantity</th><th class="n">Cost</th></tr></thead><tbody>
+<tr><td data-h="Item">pour-011 Podium slab, level 1</td><td data-h="Area">podium</td><td data-h="Package">cwp-03</td><td class="n" data-h="Quantity">420 m³</td><td class="n" data-h="Cost">$144,500</td></tr>
+<tr><td data-h="Item">pour-012 Podium slab, level 2</td><td data-h="Area">podium</td><td data-h="Package">cwp-03</td><td class="n" data-h="Quantity">380 m³</td><td class="n" data-h="Cost">$130,700</td></tr>
+<tr><td data-h="Item">pour-016 Core wall, lift 4</td><td data-h="Area">tower</td><td data-h="Package">cwp-04</td><td class="n" data-h="Quantity">96 m³</td><td class="n" data-h="Cost">$41,200</td></tr>
+<tr><td data-h="Item">pour-019 Ramp slab</td><td data-h="Area">podium</td><td data-h="Package"><span class="late">missing</span></td><td class="n" data-h="Quantity">58 m³</td><td class="n" data-h="Cost">$19,300</td></tr>
+</tbody></table>
+<p class="quiet sm">5 more items. The total of the 9 is $1,860,000, worked out from the items; none of it is typed in.</p>
+<div class="mcd"><p>8 items are ready, in 2 <abbr title="construction work package">CWPs</abbr>. pour-019 has no package, so it stays out until it has one.</p>
+<p class="acts"><span class="mbt go">Put the 8 out for tender</span><span class="mbt">Give pour-019 a package</span></p></div>
+</div></div></div>
+<p>This is the <abbr title="no breakdown structure">NoBS</abbr> idea: the <abbr title="work breakdown structure">WBS</abbr> is just a tag, so scope and the breakdown are the same thing. It is for finding any slice of the work by its tags and sending that slice somewhere, here every concrete pour in 2032, as a frozen version for tender. It takes Excel's filter on a column and Trello's habit of moving a thing by changing one field. It does not keep a separate breakdown tree to maintain, and it will not let a required tag stay empty without saying so. Money lives on the smallest items only and every total is worked out.</p></div>
+
+<h2>QUOTE: an estimate that shows its dates</h2>
+<div class="mk"><div class="fr win" role="group" aria-label="Mockup of QUOTE, not built">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Not built</span><span class="ttl"><abbr title="Quantities, Unit rates, Odds, Time, Escalation">QUOTE</abbr> · Podium package, cwp-03</span></div>
+<div class="body">
+<table class="tb stk"><thead><tr><th>Line</th><th class="n">Quantity</th><th class="n">Unit rate</th><th class="n">Escalation</th><th class="n">Cost</th></tr></thead><tbody>
+<tr><td data-h="Line">Concrete, podium slabs</td><td class="n" data-h="Quantity">420 m³</td><td class="n" data-h="Unit rate">$310</td><td class="n" data-h="Escalation">+11.2%</td><td class="n" data-h="Cost">$144,500</td></tr>
+<tr><td data-h="Line">Rebar, placed</td><td class="n" data-h="Quantity">36 t</td><td class="n" data-h="Unit rate">$2,150</td><td class="n" data-h="Escalation">+11.2%</td><td class="n" data-h="Cost">$85,900</td></tr>
+<tr><td data-h="Line">Formwork</td><td class="n" data-h="Quantity">1,900 m²</td><td class="n" data-h="Unit rate">$64</td><td class="n" data-h="Escalation">+11.2%</td><td class="n" data-h="Cost">$135,000</td></tr>
+<tr class="tot"><td data-h="Line">Before contingency</td><td></td><td></td><td></td><td class="n" data-h="Cost">$365,400</td></tr>
+</tbody></table>
+<div class="two">
+<div class="mcd"><p class="h">Basis of estimate</p><p>The podium slabs are 420 m³ from model version 12. They are priced from organization-06's quote of 02NOV2026, with escalation to the pour on 14JUN2032.</p><p><span class="mc late">Quote runs out 30JUN2031, a year before the pour</span></p></div>
+<div class="mcd"><p class="h">Forecast with the schedule</p><p><abbr title="50th percentile: an even chance of meeting it">P50</abbr> $389,000 by 20JUL2032.</p><p><abbr title="80th percentile: the date or cost the forecast has an 80% chance of meeting">P80</abbr> $421,000 by 09SEP2032.</p><p class="quiet sm">Depends on schedule version 6 and the 2032 escalation index. Move a date and both move.</p></div>
+</div>
+<p class="acts"><span class="mbt go">Ask organization-06 to extend the quote</span><span class="mbt">Sign the basis</span></p>
+</div></div>
+<p>This is for an estimate you can audit line by line, and for a basis of estimate that reads as sentences a person can sign. It takes Excel's rows and columns, and Jupyter's habit of showing the working under a figure. It does not add a percentage for risk at the end, and it does not price anything without knowing when it will be built.</p></div>
+
+<h2>PULSE: a report that changes as you talk to it</h2>
+<div class="mk"><div class="fr ph" role="group" aria-label="Mockup of PULSE, partly built">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Partly built</span></div>
+<div class="body">
+<p class="msg"><b>Rui Costa</b> <span class="quiet">09:12</span><br>? show me all resources named Steve</p>
+<div class="mcd"><p class="quiet">Report: name is Steve. 3 found, from the contacts.</p>
+<table class="tb"><tbody><tr><td>Steve Allard</td><td>Carpentry</td></tr><tr><td>Steve Okafor</td><td>Concrete</td></tr><tr><td>Steve Tran</td><td>Glazing</td></tr></tbody></table></div>
+<p class="msg"><b>Rui Costa</b> <span class="quiet">09:13</span><br>? add DOB</p>
+<div class="mcd"><p class="quiet">Report: name is Steve, adding date of birth.</p>
+<table class="tb"><tbody><tr><td>Steve Allard</td><td class="n">14MAR1988</td></tr><tr><td>Steve Okafor</td><td class="n">02SEP1979</td></tr><tr><td>Steve Tran</td><td class="n">27JAN1992</td></tr></tbody></table></div>
+<p class="acts"><span class="mbt">Less detail</span><span class="mbt">Show Stephens too</span></p>
+<p class="rep"><b>The report so far</b><br>name starts with Steve · columns name and DOB · 3 rows</p>
+</div></div>
+<p>This is for asking the project a question in plain words and refining the answer in a few more. The follow-ups work today; the strip at the bottom, which shows the report as a small value that each follow-up changes, is the part I want. It takes Slack's threads and the feel of a text window, where you type a short line and get a short answer. It does not let the assistant change a record: it reports, and anything it proposes is a command a person applies.</p></div>
+
+<h2>PATH: two forks of the schedule, then a decision on record</h2>
+<div class="mk"><div class="fr win" role="group" aria-label="Mockup of the PATH what-if, built, next version drawn">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Built; this is the next version</span><span class="ttl">PATH · Try a what-if</span></div>
+<div class="body">
+<div class="two">
+<div class="mcd"><p class="h">The schedule now</p><p>Finish <b>31OCT2028</b></p><p>P80 <b>28NOV2028</b></p><p>Cost <b>$2,486,000</b></p></div>
+<div class="mcd fork"><p class="h">What-if: second crew on the power hookup</p><p>Finish <b>25OCT2028</b></p><p>P80 <b>23NOV2028</b></p><p>Cost <b>$2,504,400</b></p></div>
+</div>
+<p class="diff">6 days sooner. P80 5 days sooner. $18,400 more, about $3,070 for each day gained.</p>
+<p class="quiet">Temporary power and propane starts 21APR2027, not 27APR2027. Washroom trailer is not moved. Nothing else on the critical path changes.</p>
+<div class="mcd dock"><p class="h">Apply this fork</p>
+<p class="field">Why: the inspection date is fixed and the utility will not move.</p>
+<p class="quiet sm">The record will say: Rui Costa, 19APR2027 09:40, applied the second crew on the power hookup, because the inspection date is fixed.</p>
+<p class="acts"><span class="mbt go">Apply with this decision</span><span class="mbt">Keep as a fork</span><span class="mbt">Discard</span></p></div>
+</div></div>
+<p>This is for choosing between two futures and leaving a record of who chose and why. Both forks sit side by side, the difference is in days and dollars, and Apply asks for the reason before it writes anything. It takes Trello's habit of putting two versions next to each other and Slack's habit of attaching the reason to the thing. It does not change the real schedule until a person applies it, and it never ranks the forks for you.</p></div>
+
+<h2>TODAY: one thing at a time, with a draft ready</h2>
+<div class="mk"><div class="fr ph" role="group" aria-label="Mockup of TODAY, built, next version drawn">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Built; this is the next version</span></div>
+<div class="body">
+<p class="quiet">3 of 7 left today</p>
+<div class="mcd"><p class="h"><abbr title="request for information">RFI</abbr> rfi-004</p>
+<p><b>Ramp length for 1 in 15 within the pad</b></p>
+<p><span class="mc late">4 days late</span> <span class="mc">With you</span></p>
+<p class="quiet">Asked by Aiko Tanaka on 12APR2027. Due 15APR2027.</p>
+<p class="draft"><b>Assistant's draft, not sent</b><br>Use a platform lift for the 1 in 15 ramp; the pad is too short for the slope.</p></div>
+<p class="quiet">Next: submittal-04, lift plan, upper office</p>
+<p class="acts wide"><span class="mbt go">Send the draft</span><span class="mbt">Edit</span><span class="mbt">Later</span><span class="mbt">Skip</span></p>
+</div></div>
+<p>This is for the person on site with one hand free. The card says why it is here in a line, the actions sit under the thumb, and the feed ends: after seven there is nothing more. It takes TikTok's one thing at a time and its full-height card, and none of its endless scroll. It does not send the draft itself: the assistant proposes and the person taps.</p></div>
+
+<h2>The cost of not acting, as one number</h2>
+<div class="mk"><div class="fr ph" role="group" aria-label="Mockup of the cost of waiting, partly built">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Partly built</span></div>
+<div class="body">
+<p class="quiet">Waiting on a decision</p>
+<p class="big">$2,400 a day</p>
+<p class="quiet">At the median forecast, <abbr title="50th percentile: an even chance of meeting it">P50</abbr>. At <abbr title="80th percentile: the date or cost the forecast has an 80% chance of meeting">P80</abbr> it is $3,900 a day. It was $1,200 a day on 12APR2027.</p>
+<div class="mcd"><p><b>Stair to 180 mm risers</b><br>potential-change-02</p>
+<p>The ball is with Priya Raman, since 12APR2027, 7 days.</p>
+<p>It holds stair framing, which now has no float.</p></div>
+<p class="quiet">Also waiting, oldest first: rfi-004, with the designer, $900 a day. rfi-002, with the designer, $400 a day.</p>
+<p class="acts wide"><span class="mbt go">Open the decision</span></p>
+</div></div>
+<p>This is for the one question a manager has about a late decision: what is waiting costing me today. PATH already works out what waiting a week on an open item costs in days and then in dollars at P50 and P80; the single number that is worked out each day, and shows who holds the ball, is the part not built. It takes Basecamp's habit of naming who has it, and a plain figure instead of a chart. It does not tick up like a taxi meter, and it does not blame the person holding the ball.</p></div>
+
+<h2>The time machine, with a better scrubber</h2>
+<div class="mk"><div class="fr win" role="group" aria-label="Mockup of the time machine, built, next version drawn">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Built; this is the next version</span><span class="ttl">Riverside Tower · As of 05APR2027, looking back</span></div>
+<div class="body">
+<div class="track" role="img" aria-label="Changes each week from 04JAN2027 to 19APR2027, the viewing date set at 05APR2027"><i style="height:20%"></i><i style="height:26%"></i><i style="height:18%"></i><i style="height:34%"></i><i style="height:40%"></i><i style="height:30%"></i><i style="height:52%"></i><i style="height:64%"></i><i style="height:58%"></i><i style="height:46%"></i><i style="height:72%"></i><i style="height:80%"></i><i style="height:60%" class="at"></i><i style="height:90%" class="after"></i><i style="height:75%" class="after"></i><i style="height:48%" class="after"></i></div>
+<p class="axis"><span>04JAN2027</span><span class="at">05APR2027</span><span>19APR2027, now</span></p>
+<p class="acts"><span class="mbt">Earlier week</span><span class="mbt">Later week</span><span class="mbt go">Now</span></p>
+<p class="h">Changed since 05APR2027</p>
+<ul class="sent"><li>Rui Costa answered rfi-003 on 16APR2027.</li><li>Priya Raman asked for potential-change-02 on 12APR2027.</li><li>PATH's P80 finish moved 14 days later, from 14NOV2028 to 28NOV2028.</li><li class="quiet">11 more changes</li></ul>
+</div></div>
+<p>This is for looking at the project as it was on any date and reading what changed since in sentences. The picture adds how much changed each week, so you land on the busy weeks first, and steps by the week instead of dragging. It takes a video editor's timeline and the way a document's version history reads. It does not let you change the past: while you look back, the app is read only.</p></div>
+
+<h2>A foreman's daily report, on a phone</h2>
+<div class="mk"><div class="fr ph" role="group" aria-label="Mockup of the daily report on a phone, partly built">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Partly built</span></div>
+<div class="body">
+<p class="offl">No signal. 3 changes are saved on this phone and will send when you are back online.</p>
+<p><b>Daily report, 19APR2027</b></p>
+<p>Overcast, 6 °C, no rain</p>
+<div class="mcd"><div class="step"><span>Carpentry</span><span class="mbt">−</span><b>4</b><span class="mbt">+</span></div>
+<div class="step"><span>Concrete</span><span class="mbt">−</span><b>6</b><span class="mbt">+</span></div></div>
+<p class="acts wide"><span class="mbt">Hold to record a note</span></p>
+<p class="quiet">Voice note, 0:18, saved here.</p>
+<p class="acts wide"><span class="mbt go">Submit the day</span></p>
+</div></div>
+<p>This is for filling in the day with gloves on, in a basement with no signal. The daily report exists as an app, with the weather, crews and work done; the big targets, working offline and the voice note are what I want to add. It takes the way a text message works when you lose signal, and nothing more. It does not make anyone type a paragraph on a phone, and a submitted day stays read only.</p></div>
+
+<h2>The monthly report as a notebook</h2>
+<div class="mk"><div class="fr win" role="group" aria-label="Mockup of the monthly report, built, next version drawn">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Built; this is the next version</span><span class="ttl">Monthly report · April 2027</span></div>
+<div class="body">
+<p>The finish is forecast for 31OCT2028, with an even chance of making <span class="fig">14NOV2028</span> and an 80% chance of making <span class="fig open">28NOV2028</span>. It was 14NOV2028 last month, because the stair decision is still open.</p>
+<div class="mcd"><p class="h"><abbr title="80th percentile: the date or cost the forecast has an 80% chance of meeting">P80</abbr> finish, 28NOV2028</p>
+<p><b>The rule.</b> The 80th percentile of the finish dates over 500 runs, worked out by PATH.</p>
+<p><b>What it counted.</b> 14 activities, 3 risks, 2 open items.</p>
+<ul class="sent"><li>rfi-004 holds activity-wash until 19APR2027.</li><li>potential-change-02 holds stair framing.</li><li class="quiet">1 more record</li></ul>
+<p class="quiet sm">Last month this said 14NOV2028.</p></div>
+<p>Cost is on budget, with contingency of <span class="fig">$412,000</span> left. Two <abbr title="request for information">RFIs</abbr> are late, both with the designer.</p>
+</div></div>
+<p>This is for a report that is mostly the writer's own sentences, with live figures that recalculate. Tap a figure and it shows its rule and then every record it counted, which already works. The next step is that each figure also says what it was last month. It takes Jupyter's cells of prose and results. It does not let the assistant write the narrative unprompted: it can propose a paragraph, and the writer keeps it or not.</p></div>
+
+<h2>An estimator's grid that writes Sprout underneath</h2>
+<div class="mk"><div class="fr win" role="group" aria-label="Mockup of a grid that writes Sprout, not built">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Not built</span><span class="ttl">Podium package · grid</span></div>
+<div class="body">
+<p class="fbar"><span class="quiet">Cost, line-01</span> <code>quantity * rate * escalation</code></p>
+<table class="tb gr"><thead><tr><th></th><th>Line</th><th class="n">Quantity</th><th class="n">Rate</th><th class="n sort">Cost ↓</th></tr></thead><tbody>
+<tr><td>1</td><td>Concrete</td><td class="n">420</td><td class="n chg">312</td><td class="n sel">$144,500</td></tr>
+<tr><td>2</td><td>Formwork</td><td class="n">1,900</td><td class="n chg">64</td><td class="n">$135,000</td></tr>
+<tr><td>3</td><td>Rebar</td><td class="n">36</td><td class="n chg">2,150</td><td class="n">$85,900</td></tr>
+</tbody></table>
+<div class="mcd"><p>Paste: 3 cells in Rate change. Apply writes the lines below.</p>
+<p class="acts"><span class="mbt go">Apply</span><span class="mbt">Cancel</span></p></div>
+<p class="h">What it writes</p>
+<pre class="code">line-01 rate := 312
+line-02 rate := 64
+line-03 rate := 2150</pre>
+</div></div>
+<p>This is for an estimator who thinks in a grid, and leaves a readable program behind without writing one. Each edit becomes a line of Sprout, shown before it applies. The plain grid of records already exists, with sort, filter, fill down and paste, and each change goes through the app's own rules; formula cells and the lines underneath are not built. It takes Excel's grid and keyboard habits. It does not hide the lines, and it does not keep a second copy of the numbers in the file.</p></div>
+
+<h2>A giga project, on one page for ten people</h2>
+<div class="mk"><div class="fr win" role="group" aria-label="Mockup of a project overview, not built">
+<div class="mb"><b class="tg">MOCKUP</b><span class="st">Not built</span><span class="ttl">Riverside Tower · This week, 19APR2027 to 25APR2027</span></div>
+<div class="body">
+<p class="quiet">Needs a decision this week, in date order.</p>
+<table class="tb stk"><thead><tr><th>Decision</th><th>Held by</th><th class="n">Money at stake</th><th class="n">Needed by</th></tr></thead><tbody>
+<tr><td data-h="Decision">Stair to 180 mm risers</td><td data-h="Held by">Priya Raman</td><td class="n" data-h="Money at stake">$64,000</td><td class="n" data-h="Needed by">23APR2027</td></tr>
+<tr><td data-h="Decision">Release 3 of the funding</td><td data-h="Held by">Aiko Tanaka</td><td class="n" data-h="Money at stake">$2,400,000</td><td class="n" data-h="Needed by">24APR2027</td></tr>
+<tr><td data-h="Decision">Put cwp-03 out for tender</td><td data-h="Held by">Rui Costa</td><td class="n" data-h="Money at stake">$365,400</td><td class="n" data-h="Needed by">25APR2027</td></tr>
+</tbody></table>
+<p class="h">Promises the project made</p>
+<ul class="sent"><li><span class="mc ok">Satisfied</span> Spending to 30JUN2027 stays inside funding release 3.</li><li><span class="mc late">Not satisfied</span> Contingency is below the P80 gap, by $38,000.</li></ul>
+<p class="quiet sm">The home page, with a tile for each app, shows today's figures. This page asks only what is waiting.</p>
+</div></div>
+<p>This is for ten people watching a very large job: what needs a decision this week, who holds it, and how much money rides on it. It takes Basecamp's calm home and Outlook's follow-ups. It does not rank anyone, it has no dashboard of scores, and green appears only on a promise that is satisfied, never on a summary.</p></div>
+
+<h2>What I would build first and why</h2>
+<p><b>SCOPE.</b> Tags on the model are what the tender package, the estimate and the overview all read. Until scope is one thing with a filter, QUOTE has nothing to price and the overview has nothing to count.</p>
+<p><b>The decision record on PATH's Apply.</b> It is small, the screen is built, and it is the first place a decision is written down with a who and a why. The cost of waiting and the overview both need those records to exist.</p>
+<p><b>The foreman's report on a phone, offline.</b> Every other screen is only as good as what comes in from the field, and that is the one that has to work with no signal and wet gloves.</p>
+<p>I have not tested any of these screens with a crew yet. The first thing I will do with each is hand a phone to someone on site and watch.</p>
+<div class="posttags">Topics<div class="chips"><a class="tagchip" href="/tag/tools.html">Tools<small>27</small></a></div></div>
+</article>
+<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/ui-goals.html">What the Screens Should Feel Like</a><small>Field notes · 06DEC2026</small></li><li><a href="/notes/why-sprout-is-getting-better.html">Why Sprout Is Getting Better</a><small>Field notes · 07DEC2026</small></li><li><a href="/notes/what-1-0-got-right-and-wrong.html">What 1.0 Got Right and Wrong</a><small>Field notes · 06DEC2026</small></li></ul></section>
+<nav class="postnav" aria-label="Posts"><a class="prev" href="/notes/game-design-as-a-stress-test.html"><small>← Previous post</small><b>Game Design as a Stress Test</b></a></nav>
+</main>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+</body>
+</html>
