@@ -27,9 +27,9 @@
   {
    "name": "Metrics",
    "one": "/workspace/#/metrics",
-   "two": null,
+   "two": "apps/metrics.html",
    "area": "money",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Calendar",
@@ -90,9 +90,9 @@
   {
    "name": "Budget builder",
    "one": "/workspace/#/budget",
-   "two": null,
+   "two": "apps/budget.html",
    "area": "money",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "WBS and work packages",
@@ -275,9 +275,9 @@
   {
    "name": "Control centre",
    "one": "/workspace/#/control",
-   "two": null,
+   "two": "apps/metrics.html",
    "area": "the platform",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Forecast (FMC)",
@@ -297,9 +297,9 @@
   {
    "name": "Changes waiting",
    "one": "/workspace/#/proposals",
-   "two": null,
+   "two": "apps/waiting.html",
    "area": "the platform",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Undo, and the receipt after a change",

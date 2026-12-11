@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Metrics · TaskIAP 2.0</title>
+<meta name="description" content="The numbers that say how the work is going (CPI, SPI, PPC, RFIs, actions, requirements, risk, people on site, commitments, safety), for a project, a portfolio or everything, each a tap from the records behind it; and the control centre's big screen.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+:root { --m-met: #2e7d32; --m-warn: #8a5a00; --m-warnbg: #fdf3dc; --m-s1: #8f8b82; --m-s2: #2457c5; --m-s3: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --m-met: #81c784; --m-warn: #f0c060; --m-warnbg: #3a2f14; --m-s1: #9c988f; --m-s2: #7da4ff; --m-s3: #ff8a80; } }
+body.m-wall { --bg: #0e0e0d; --fg: #ebe8e1; --muted: #a5a197; --line: #3a3934; --card: #1a1a18; --accent: #7da4ff; --bad: #ff8a80; --badbg: #3b1e1c; --rule: #2a2927;
+  --m-met: #81c784; --m-warn: #f0c060; --m-warnbg: #3a2f14; --m-s1: #9c988f; --m-s2: #7da4ff; --m-s3: #ff8a80; color-scheme: dark; }
+body.m-wall .page { max-width: none; }
+body.m-wall .top, body.m-wall .m-lede { display: none; }
+body.m-wall .m-tiles { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+body.m-wall .m-num { font-size: clamp(2rem, 4vmin, 4rem); }
+.page h1 { font-size: 1.5rem; margin: 0; }
+.page h2 { font-size: 1.05rem; margin: 0 0 6px; }
+.m-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0; }
+.m-scope { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.m-scope .v-pick { min-height: 44px; max-width: min(28em, 100%); min-width: 0; }
+.m-head .v-button { min-height: 44px; }
+.m-asof { font-size: 14px; color: var(--muted); }
+.m-lede { max-width: 70ch; margin: 0 0 12px; }
+.m-mut { color: var(--muted); font-size: 14px; margin: 4px 0; }
+.m-bad { color: var(--bad); }
+.m-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 10px; }
+.m-tile { font: inherit; color: var(--fg); text-align: left; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 12px;
+  padding: 10px 12px; min-height: 44px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.m-tile.warn { border-left-color: var(--m-warn); }
+.m-tile.bad { border-left-color: var(--bad); }
+.m-tile.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.m-lab { font-size: 13px; color: var(--muted); font-weight: 600; }
+.m-num { font-size: 1.7rem; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
+.m-sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.m-word { font-weight: 600; color: var(--fg); }
+.m-word.warn { color: var(--m-warn); }
+.m-word.bad { color: var(--bad); }
+.m-spark { width: 100%; height: 26px; margin-top: 4px; }
+.m-spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.m-spark circle { fill: var(--accent); }
+.m-spark .mk { stroke: var(--muted); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.m-behind { background: var(--card); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; margin: 12px 0 0; }
+.m-behind ul { list-style: none; margin: 0; padding: 0; }
+.m-behind li { border-top: 1px solid var(--rule); padding: 4px 0; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; min-height: 44px; }
+.m-behind li a { color: var(--accent); min-height: 32px; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.m-behind small { color: var(--muted); font-size: 13px; }
+.m-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 12px; margin-top: 16px; }
+.m-panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.m-wide { grid-column: 1 / -1; }
+.m-chart { width: 100%; max-width: 760px; height: auto; display: block; }
+.m-chart .grid { stroke: var(--rule); }
+.m-chart .ax { fill: var(--muted); font-size: 11px; }
+.m-chart .ln { fill: none; stroke-width: 2.2; }
+.m-chart .ln.s1 { stroke: var(--m-s1); stroke-dasharray: 5 4; } .m-chart .ln.s2 { stroke: var(--m-s2); } .m-chart .ln.s3 { stroke: var(--m-s3); }
+.m-chart .dot.s1 { fill: var(--m-s1); } .m-chart .dot.s2 { fill: var(--m-s2); } .m-chart .dot.s3 { fill: var(--m-s3); }
+.m-chart .lab { font-size: 12px; font-weight: 600; } .m-chart .lab.s1 { fill: var(--m-s1); } .m-chart .lab.s2 { fill: var(--m-s2); } .m-chart .lab.s3 { fill: var(--m-s3); }
+.m-bars { display: grid; gap: 2px; }
+.m-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(3rem, 35%) auto; gap: 8px; align-items: center; min-height: 44px; color: var(--fg); text-decoration: none; border-top: 1px solid var(--rule); }
+.m-bar span { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.m-bar[href] span { color: var(--accent); }
+.m-bar i { display: block; height: 12px; border-radius: 3px; background: var(--muted); }
+.m-bar i.warn { background: var(--m-warn); } .m-bar i.bad { background: var(--bad); } .m-bar i.met { background: var(--m-met); }
+.m-bar b { font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; min-width: 3.5em; }
+.m-hist { display: flex; align-items: flex-end; gap: 2px; height: 110px; border-bottom: 1px solid var(--line); }
+.m-hist span { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.m-hist i { display: block; width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 1px; }
+.m-hist .wk i { background: var(--line); }
+.m-hist .now i { background: var(--fg); }
+.m-hx { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.m-hx span { flex: 1; }
+.m-tablewrap { overflow-x: auto; }
+.m-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.m-table th, .m-table td { padding: 4px 6px; border-top: 1px solid var(--rule); text-align: left; white-space: nowrap; }
+.m-table thead th { color: var(--muted); font-weight: 600; border-top: 0; }
+.m-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+.m-table .tot td { font-weight: 700; border-top: 2px solid var(--line); }
+.m-table a { color: var(--accent); }
+@media (max-width: 560px) { .m-tiles { grid-template-columns: 1fr 1fr; } .m-num { font-size: 1.35rem; } .m-tile { padding: 8px 10px; } }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a><span>Metrics</span></div>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<div id="app"><p class="m-mut">Reading the records…</p></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · 1.0's <a href="/workspace/#/metrics">Metrics</a> and <a href="/workspace/#/control">Control centre</a></footer>
+</div>
+<script type="module" src="metrics.js"></script>
+</body>
+</html>

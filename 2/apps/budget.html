@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Budget builder · TaskIAP 2.0</title>
+<meta name="description" content="A site-office budget built from its design: change a choice and every line follows; trailers as the budget carries, the office building priced beside them with what it adds, each line with its basis.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+:root { --b-ok: #2e7d32; }
+@media (prefers-color-scheme: dark) { :root { --b-ok: #81c784; } }
+.page h1 { font-size: 1.5rem; margin: 8px 0; }
+.page h2 { font-size: 1.15rem; margin: 22px 0 8px; }
+.b-lede { max-width: 70ch; margin: 0 0 12px; }
+.b-mut { color: var(--muted); font-weight: 400; }
+.b-small { font-size: 14px; }
+.b-form { display: grid; gap: 10px; max-width: 60rem; }
+.b-form fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 12px; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); gap: 8px 12px; }
+.b-form legend { font-weight: 600; padding: 0 4px; }
+.b-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+.b-form .b-wide { max-width: 28em; }
+.b-form .b-check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; color: var(--fg); }
+.b-check input { width: 22px; height: 22px; }
+.b-form .v-text-box, .b-form .v-pick { flex: none; min-height: 44px; width: 100%; box-sizing: border-box; }
+.v-button { min-height: 44px; }
+.b-fx summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.b-frow { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); max-width: 28em; }
+.b-frow a { min-height: 32px; display: flex; align-items: center; }
+.b-said { color: var(--accent); font-size: 14px; }
+.b-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(16em, 1fr)); gap: 12px; margin: 14px 0; max-width: 60rem; }
+.b-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.b-card p { margin: 4px 0; }
+.b-card h2 { margin: 2px 0 4px; }
+.b-big { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.b-late { color: var(--bad); }
+.b-ok { color: var(--b-ok); }
+.b-wrap { overflow-x: auto; max-width: 60rem; }
+.b-table { border-collapse: collapse; width: 100%; font-size: 14px; max-width: 60rem; }
+.b-table th, .b-table td { text-align: left; vertical-align: top; padding: 6px; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+.b-table thead th { font-size: 12px; color: var(--muted); font-weight: 600; border-top: 0; }
+.b-table .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.b-table thead th.n { white-space: normal; }
+.b-table .tot td { font-weight: 700; border-top: 2px solid var(--line); }
+.b-three td:first-child { white-space: nowrap; }
+.b-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+@media (max-width: 560px) {   /* a phone: each line of the basis stacks, the amount under it */
+  .b-lines, .b-lines tbody, .b-lines tr, .b-lines td { display: block; }
+  .b-lines thead { display: none; }
+  .b-lines tr { border-top: 1px solid var(--rule); padding: 6px 0; }
+  .b-lines td { border: 0; padding: 2px 0; }
+  .b-lines td.n { text-align: left; font-weight: 600; }
+  .b-lines .tot td { border: 0; }
+}
+@media print { .b-form, .b-acts, .top, .b-lede { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a><span>Budget builder</span></div>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<div id="app"><p class="b-mut">Reading the factors…</p></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · 1.0's <a href="/workspace/#/budget">Budget builder</a></footer>
+</div>
+<script type="module" src="budget.js"></script>
+</body>
+</html>
