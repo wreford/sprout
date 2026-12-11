@@ -268,9 +268,9 @@
   {
    "name": "Atlas: all the data",
    "one": "/workspace/#/atlas",
-   "two": null,
+   "two": "apps/atlas.html",
    "area": "the platform",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Control centre",

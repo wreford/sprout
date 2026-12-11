@@ -3389,6 +3389,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
       `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
+  // the atlas in 2.0 (2/apps/atlas.html): every kind with its count and links; a kind's records; a record's links both ways
+  { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 Atlas: " + e.message));
+    await ap.goto(BASE + "../2/apps/atlas.html"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector(".a-map circle"), null, { timeout: 60000 });
+    const nodes = await ap.$$eval(".a-map circle", x => x.length);
+    await ap.click('a.go[href="#kind=rfis"]'); await ap.waitForSelector('a.go[href="#rec=rfis/rfi-001"]'); await ap.click('a.go[href="#rec=rfis/rfi-001"]'); await ap.waitForSelector(".a-open");
+    const href = await ap.getAttribute(".a-open", "href"), both = await ap.$$eval(".a-cols section", x => x.map(e => e.querySelectorAll("a.go").length));
+    ok(nodes > 20 && href === "app.html?name=rfi&show=rfi-001" && both[0] > 0 && both[1] > 0,
+      `2.0's atlas: ${nodes} kinds on the map; rfi-001 links to ${both[0]} and from ${both[1]} records, and opens in the RFI app`);
+    await ac.close(); }
   // metrics and the control centre in 2.0 (2/apps/metrics.html): 1.0's figures from the store, each a tap from its records
   { const mc = await browser.newContext(), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 Metrics: " + e.message));
     await mp.goto(BASE + "../2/apps/metrics.html"); await mp.waitForSelector(".m-tile", { timeout: 60000 });
