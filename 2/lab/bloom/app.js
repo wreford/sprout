@@ -213,7 +213,7 @@ function hud() {
   const sh = world.shares();   // credit follows genes: each designer's share of the living sea's genes
   $('#hud').replaceChildren(...sh.map((s, d) => [s, d]).filter(([s]) => s.share >= 0.005).map(([s, d]) => el('div', { style: `color:${PAL[d]}` }, el('div', { className: 'n', textContent: Math.round(s.share * 100) + '%' }), el('div', { className: 'who', textContent: `of the genes: ${HUE[d]}` }))));
   const gen = world.turn / GEN | 0, left = Math.max(0, ROUND - world.turn), secs = tpm > 0 ? left / (tpm / 60) : NaN;
-  const goal = world.climb && !world.climb.won && R3 && R === R3 ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: one sea, species rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
+  const goal = mode.climb && world.climb && !world.climb.won ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: one sea, species rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
   const time = sandboxOn || world.forever ? `generation ${gen}` : `${isFinite(secs) ? `about ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : `${K(left)} turns left`} · generation ${gen}`;
   $('#clock').innerHTML = `<span class="g">${goal}<br></span>${time}${ff ? ' · fast-forward' : ''}`; $('#goal').textContent = goal;
   const sc = $('#scrub'); sc.max = gen; if (!paused || document.activeElement !== sc) sc.value = gen; $('#gen').textContent = `gen ${gen}`;
