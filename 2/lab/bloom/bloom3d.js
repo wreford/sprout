@@ -70,8 +70,9 @@ export async function renderer3d(canvas, world, W, H) {
   tmat.onBeforeCompile = sh => { sh.uniforms.caustic = caustic;
     sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform float caustic; varying vec3 vW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    vec3 causticGlow = vec3(0.0);
     if (vW.y < 0.0) { float t = caustic; float c = sin(vW.x * 1.3 + t) * sin(vW.z * 1.1 - t * 0.8) + sin((vW.x + vW.z) * 0.7 + t * 1.3) * 0.6;
-      diffuseColor.rgb += pow(abs(c), 3.0) * 0.22 * clamp(1.0 + vW.y * 0.15, 0.0, 1.0) * (0.3 + 0.7 * clamp(caustic * 0.0 + 1.0, 0.0, 1.0)); }`) };
+      causticGlow = vec3(0.55, 0.85, 1.0) * pow(abs(c), 3.0) * 0.35 * clamp(1.0 + vW.y * 0.12, 0.2, 1.0); }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += causticGlow;') };
   const terrain = new T.Mesh(tg, tmat); terrain.receiveShadow = true; scene.add(terrain);
   // god rays: a few soft shafts of light down from the surface, drifting slowly
   const rayMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { day: { value: 1 } },
@@ -79,7 +80,7 @@ export async function renderer3d(canvas, world, W, H) {
     fragmentShader: 'uniform float day; varying vec2 vU; void main() { float a = smoothstep(0.0, 0.5, vU.y) * (1.0 - abs(vU.x - 0.5) * 2.0) * 0.07 * day; gl_FragColor = vec4(0.6, 0.85, 1.0, a); }' });
   const rays = Array.from({ length: 7 }, (_, k) => { const m = new T.Mesh(new T.PlaneGeometry(6, 16), rayMat); m.position.set(20 + k * 19, -7, 20 + (k * 37) % 60); m.rotation.z = 0.25; scene.add(m); return m });
   const terrainMs = performance.now() - t0;
-  const water = new T.Mesh(new T.PlaneGeometry(W * S3 * 1.4, H * S3 * 1.4), new T.MeshStandardMaterial({ color: 0x1d5f8a, transparent: true, opacity: 0.28, roughness: 0.2, depthWrite: false }));
+  const water = new T.Mesh(new T.PlaneGeometry(W * S3 * 1.4, H * S3 * 1.4), new T.MeshStandardMaterial({ color: 0x1d5f8a, transparent: true, opacity: 0.12, roughness: 0.2, depthWrite: false }));
   water.rotation.x = -Math.PI / 2; water.position.set(W * S3 / 2, 0, H * S3 / 2); scene.add(water);
   // plankton as points
   const PMAX = 9000, pp = new Float32Array(PMAX * 3), pc = new Float32Array(PMAX * 3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); pg.setAttribute('color', new T.BufferAttribute(pc, 3));
@@ -103,8 +104,10 @@ export async function renderer3d(canvas, world, W, H) {
   const meshes = new Map(), mat = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), colr = new T.Color();
   // bodies that undulate as they swim: a wave runs down each body, nothing at the nose, most at the tail; worked out on
   // the GPU in the vertex shader, its phase from where the creature is, so no two swim in step
-  const wave = { value: 0 }, bodyMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, emissive: 0x112233, emissiveIntensity: 0.6 });
-  bodyMat.onBeforeCompile = sh => { sh.uniforms.wave = wave; sh.vertexShader = 'uniform float wave;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  const wave = { value: 0 }, bodyMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }); bodyMat.fog = false;   // the fog would wash the colours out
+  bodyMat.onBeforeCompile = sh => { sh.uniforms.wave = wave;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.4;');   // a creature glows a little in its own colour, so the blue water can't wash it out
+    sh.vertexShader = 'uniform float wave;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     float ph = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 1.3; float tail = clamp(-position.x * 0.6 + 0.4, 0.0, 1.6);
     transformed.z += sin(position.x * 2.4 - wave * 6.0 + ph) * 0.18 * tail;`) };
   const COL = [0x4dd1ff, 0xff8c52, 0xc79bff]; let built = 0, buildMs = 0;
@@ -132,7 +135,7 @@ export async function renderer3d(canvas, world, W, H) {
         if (c.fx.walk && nl + 6 <= legs.instanceMatrix.count) { const s = Math.sqrt(c.fx.size), speed = Math.hypot(A.vx[i], A.vy[i]); phase[i & 0xffff] += speed * 0.35;   // legs that swing in pairs as it walks
           for (let l = 0; l < 6; l++) { const [lx, ly] = LEGS[l]; const st = phase[i & 0xffff] + (l % 2 ? Math.PI : 0) + l; hip.set(lx * s * 1.5, -0.35 * s + Math.max(0, Math.cos(st)) * 0.18 * s * Math.min(1, speed * 2), ly * 0.35 * s).applyQuaternion(q).add(v); sw.setFromAxisAngle(X, Math.sin(st) * 0.6 * Math.min(1, speed));   // a step: swing forward with the foot lifted, back on the ground
             lq.copy(q).multiply(sw); mat.compose(hip, lq, sc.set(s, s, s)); legs.setMatrixAt(nl++, mat) } }
-        { const rgb = world.tint === 'designer' ? COLONY[A.col[i]] : world.tint === 'species' ? speciesRGB(A.sp[i]) : geneRGB(c); colr.setRGB(rgb[0], rgb[1], rgb[2]).multiplyScalar(0.55 + 0.45 * Math.min(1, A.e[i])) } m.setColorAt(f[1], colr); f[1]++ }
+        { const rgb = world.tint === 'designer' ? COLONY[A.col[i]] : world.tint === 'species' ? speciesRGB(A.sp[i]) : geneRGB(c); colr.setRGB(rgb[0], rgb[1], rgb[2]).offsetHSL(0, 0.35, -0.05).multiplyScalar(0.6 + 0.4 * Math.min(1, A.e[i])) } m.setColorAt(f[1], colr); f[1]++ }
       legs.count = nl; legs.instanceMatrix.needsUpdate = true;
       for (const [m, n] of fill.values()) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true }
       const fn = Math.min(PMAX, A.fn); for (let k = 0; k < fn; k++) { const x = A.fx[k], y = A.fy[k]; pp[k * 3] = x * S3; pp[k * 3 + 1] = Math.min(-0.5, h(x, y) * 1.2 + 2 + (k % 7) * 0.5); pp[k * 3 + 2] = y * S3;
