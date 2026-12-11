@@ -79,6 +79,9 @@ tables in step, enforce append-only, and enqueue events: never logic.
   branch, records perf history and pushes it to main, going round again while the branch moves. Never push otherwise,
   except (the owner, 11DEC2026): when asked, push the branch to main before the tests, as long as a backup exists (git
   keeps the previous main; note its commit), and let pub.sh's run test it after.
+- Journals hidden (the owner, 12DEC2026): the field notes, their lists and feed, the 2.0 log and the 2.0 architecture
+  journal stay at their addresses with noindex and no links from visible pages, kept as context for a rewrite later.
+  The two notes below describe them for when they come back.
 - Pinned post: a `<section class="pinned">` block (a div card, not an `<article>`) above the series on page 1 of
   all.html and category/field-notes.html, and above the latest list on index.html; outside the series, so new posts go
   beneath it and pagination is unchanged; the All and Field notes counts include it (how to unpin: comment in all.html).
