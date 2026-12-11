@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game Design as a Stress Test · TaskIAP</title>
+<meta name="description" content="Construction software is slow by nature, so it makes a poor test of a language and its runtime. I started building a game, Bloom, on purpose, as a harder test.">
+<link rel="canonical" href="https://taskiap.com/notes/game-design-as-a-stress-test.html">
+<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
+<meta property="og:type" content="article"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Game Design as a Stress Test"><meta property="og:description" content="Construction software is slow by nature, so it makes a poor test of a language and its runtime. I started building a game, Bloom, on purpose, as a harder test.">
+<meta property="og:image" content="https://taskiap.com/notes/img/game-design-as-a-stress-test.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/notes/game-design-as-a-stress-test.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2f36">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="apple-touch-icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+*{box-sizing:border-box}
+html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.bar .iap{color:#19c6dc;font-weight:inherit}
+@media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
+.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
+main{padding:22px 16px 40px}
+.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
+.sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
+button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
+:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
+footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.doodle{display:block;width:100%;max-width:600px;height:auto;margin:18px auto 4px;color:var(--ink)}
+.doodle text{font:600 13px "Barlow Condensed",sans-serif}
+.doodle .fl:not([fill]){fill:var(--line)}.doodle .nd.fl{opacity:0}.doodle.in .nd.fl{animation:dfade .6s ease .5s forwards}@media (prefers-reduced-motion:reduce){.doodle .nd.fl{opacity:1}}
+.doodle path:not(.nd){stroke-dasharray:1;stroke-dashoffset:1}.doodle text{opacity:0}
+.doodle.in path:not(.nd){animation:sketch .9s ease forwards}.doodle.in text{animation:dfade .5s ease .8s forwards}
+.doodle.in path:nth-of-type(2){animation-delay:.12s}.doodle.in path:nth-of-type(3){animation-delay:.24s}.doodle.in path:nth-of-type(4){animation-delay:.36s}.doodle.in path:nth-of-type(5){animation-delay:.48s}.doodle.in path:nth-of-type(n+6){animation-delay:.6s}
+@keyframes sketch{to{stroke-dashoffset:0}}@keyframes dfade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.doodle path:not(.nd){stroke-dasharray:none;stroke-dashoffset:0}.doodle text{opacity:1}}
+.sketchbox{border-left:4px solid var(--pk);background:var(--soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}.sketchbox p{margin:0 0 .5rem}.sketchbox p:last-child{margin:0}
+.kitlink{font-size:14px;margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0}
+
+.fun{margin:10px 0 0!important}.fun a{font-weight:700;color:#2a2410}
+.find{display:block;width:100%;margin:14px 0 2px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:17px Atkinson Hyperlegible,sans-serif}.find:focus{outline:none;border-color:var(--hv)}
+#results .hit{padding:12px 0;border-top:1px solid var(--line)}#results .hit a{font:700 21px/1.15 "Barlow Condensed",sans-serif;text-decoration:none}#results .hit a:hover{color:var(--hv)}#results .hit small{display:block;color:var(--mut);font-size:13px;margin-top:2px}#results .hit p{margin:4px 0 0;font-size:15px;color:var(--mut)}#results .count{color:var(--mut);font-size:14px;margin:10px 0 0}
+.crumbs{font-size:14px;color:var(--mut);margin:0 0 10px}.crumbs a{color:var(--mut)}
+.pagehead h1{font-size:44px;margin:4px 0 6px}.pagehead p{margin:0;color:var(--mut);font-size:17px}
+/* browse: categories and topics */
+.browse{margin:16px 0 6px}.browse h2{font:800 13px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:12px 0 6px!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tagchip{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;color:var(--ink);background:var(--soft)}
+.tagchip small{color:var(--mut);margin-left:4px}.tagchip:hover{border-color:var(--hv);color:var(--hv)}
+.tagchip[aria-current]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}.tagchip[aria-current] small{color:var(--onhv)}
+/* a post in a list */
+.post{padding:22px 0;border-top:1px solid var(--line)}
+.post .meta{font-size:13.5px;color:var(--mut)}.post .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.post h2{font-size:30px;margin:4px 0 8px}.post h2 a{text-decoration:none}.post h2 a:hover{color:var(--hv)}
+.post .ex{margin:0 0 8px;font-size:16.5px;line-height:1.5;color:var(--ink)}
+.more{font-weight:700;color:var(--hv);text-decoration:none}.more:hover{text-decoration:underline}
+.tags{margin-top:10px;font-size:14px;color:var(--mut)}.tags a{color:var(--ink)}
+.post.aside .note{background:#ffe769;color:#2a2410;padding:16px 18px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 18px -8px rgba(0,0,0,.35)}
+.post.aside .meta,.post.aside .meta a,.post.aside .tags{color:#6b5d1e}.post.aside .tags a{color:#2a2410}
+.post.aside h2{font:700 22px/1.25 Atkinson Hyperlegible,sans-serif}.post.aside h2 a{color:#2a2410}
+.post.aside .ex{color:#2a2410;font-size:17px}
+.post.longread .card{background:var(--bar);color:#fff;border-left:8px solid #ff4fa8;border-radius:4px;padding:16px 18px}
+.post.longread .meta,.post.longread .tags{color:#c9ced6}.post.longread .meta a{color:#3ad7ea}.post.longread .tags a{color:#fff}
+.post.longread h2 a{color:#fff}.post.longread .ex{color:#e6e9ee}.post.longread .more{color:#3ad7ea}
+/* cards and thumbnails */
+.post.card{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:start;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:14px 0;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.post.card:hover{border-color:var(--hv)}
+.post.card h2{font-size:27px;margin:4px 0 6px}
+.post.card .ex{font-size:16px;color:var(--mut);margin:0 0 8px}
+.thumbwrap{display:block;background:var(--soft);border-radius:12px;padding:6px;margin-top:6px}
+.thumb{display:block;width:100%;height:auto;color:var(--ink)}.thumb text{font:600 13px "Barlow Condensed",sans-serif}.thumb .fl:not([fill]){fill:var(--line)}
+@media (max-width:520px){.post.card{grid-template-columns:minmax(0,1fr);gap:0;padding:14px 14px 12px}.post.card .thumbwrap{display:none}.post.card h2{font-size:23px}.post.card .ex{font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+a.mini{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--ink)}a.mini:hover{border-color:var(--hv);color:var(--hv)}
+.post.aside,.post.longread{border-top:0;padding:10px 0}
+.post.aside .note{border-radius:3px;transform:rotate(-.6deg)}.post.aside:nth-of-type(2n) .note{transform:rotate(.7deg)}
+.post.aside .tags a.mini{background:rgba(255,255,255,.45);border-color:rgba(42,36,16,.2);color:#2a2410}
+.post.longread .card{border-radius:16px}.post.longread .tags a.mini{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.post.card,.post.aside,.post.longread{border-top-width:1px}
+article.post{border-top:0}
+/* browse: one scrolling row each, so the posts start higher on a phone */
+.browse .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.browse .tagchip{flex:none}
+@media (min-width:760px){.browse .chips{flex-wrap:wrap;overflow:visible}}
+/* pagination */
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:3px solid var(--ink);padding-top:14px;margin-top:8px;font-size:15px}
+.pagination a{font-weight:700;color:var(--hv);text-decoration:none}.pagination span{color:var(--mut)}
+
+
+.crumbs{display:flex;align-items:center;gap:6px}.printit{margin-left:auto;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font:14px Atkinson Hyperlegible,sans-serif;cursor:pointer}.printit:hover{border-color:var(--hv);color:var(--hv)}
+@media print{@page{margin:.6in}html,body{background:#fff!important;color:#000!important;max-width:none}.bar,.crumbs,.posttags,.related,.postnav,footer{display:none!important}main{padding:0!important}.single h1{font-size:30px}.single p,.single li{font-size:11.5pt!important;line-height:1.45!important}.doodle{max-height:2in;width:auto;margin:6px auto}.doodle path{stroke-dasharray:none!important;stroke-dashoffset:0!important;animation:none!important}.doodle text,.doodle .nd{opacity:1!important;animation:none!important}.single.aside .note{box-shadow:none;border:2px solid #000}a{color:#000;text-decoration:none}.sources a::after{content:" (" attr(href) ")";font-size:9pt}}
+.single .meta{font-size:13.5px;color:var(--mut);margin:0 0 4px}.single .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.single h1{font-size:42px;margin:4px 0 14px}
+.single p,.single li{font-size:18px;line-height:1.6}.single ul{padding-left:20px}.single li{margin:6px 0}
+.single.aside .note{background:#ffe769;color:#2a2410;padding:22px 22px 24px;margin:10px 0 6px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 14px 26px -10px rgba(0,0,0,.4)}
+.single.aside .meta,.single.aside .meta a{color:#6b5d1e}
+.single.aside h1{font:700 27px/1.2 Atkinson Hyperlegible,sans-serif;color:#2a2410}
+.single.aside p{font-size:19px;line-height:1.45;margin:0}.single.aside p b{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#6b5d1e;margin-bottom:3px}
+.single .sf{font-size:21px;line-height:1.4;color:var(--mut);margin:0 0 10px}
+.single.longread h2{font-size:30px;margin:34px 0 8px}
+.single blockquote{margin:26px 0;padding:4px 0 4px 18px;border-left:6px solid var(--pk);font:700 26px/1.2 "Barlow Condensed",sans-serif}
+.pmp{margin:22px 0 0;padding:10px 14px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0;font-size:15.5px!important}.pmp a{font-weight:700}
+.sources{margin:30px 0 0;padding-top:12px;border-top:1px solid var(--line)}.sources h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}.sources ul{padding-left:18px;margin:0}.sources li{font-size:14.5px!important;line-height:1.45!important;color:var(--mut);margin:5px 0!important}.sources a{color:var(--mut)}
+.posttags{margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+.posttags .chips{margin-top:6px}
+.related{margin:26px 0 0}.related h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}
+.related ul{list-style:none;padding:0;margin:0}.related li{border-top:1px solid var(--line);padding:9px 0;font-size:16.5px!important;line-height:1.35!important;margin:0!important}
+.related li a{font-weight:700;text-decoration:none}.related li a:hover{color:var(--hv)}.related li small{display:block;color:var(--mut);font-size:13px}
+.postnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:26px 0 6px;border-top:3px solid var(--ink);padding-top:14px}
+.postnav a{text-decoration:none}.postnav small{display:block;font-size:13px;color:var(--mut)}
+.postnav b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif;margin-top:2px}.postnav a:hover b{color:var(--hv)}
+.postnav .next{text-align:right;grid-column:2}
+.single .doodle{background:var(--soft);border-radius:16px;padding:12px;max-width:100%;margin:22px 0}
+.single h1{font-size:44px;letter-spacing:-.2px}
+.single > .meta{display:inline-block;margin-bottom:6px}
+.related ul{display:grid;grid-template-columns:1fr;gap:8px}@media (min-width:640px){.related ul{grid-template-columns:1fr 1fr}}
+.related li{border:1px solid var(--line)!important;border-radius:12px;padding:10px 12px!important}
+.related li:hover{border-color:var(--hv)!important}
+.postnav{border-top:0!important;gap:10px}
+.postnav a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.postnav a:hover{border-color:var(--hv)}
+.postart{max-width:520px;margin:6px 0 20px;background:var(--soft);border-radius:12px;padding:8px}
+.single pre{background:var(--soft);border-radius:10px;padding:12px 14px;margin:14px 0;overflow-x:auto;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.single code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--soft);border-radius:4px;padding:1px 4px}.single pre code{font-size:inherit;background:none;padding:0}
+@media (max-width:440px){.single pre{font-size:13.5px;padding:12px}}
+.shot{margin:18px auto;max-width:360px}.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}.shot figcaption{font-size:14px;color:var(--mut);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Field notes</a></nav></header>
+<main>
+<p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
+<article class="single longread">
+<div class="meta"><a href="/category/field-notes.html">Field notes</a> · <time datetime="2026-12-10">10DEC2026</time></div><h1>Game Design as a Stress Test</h1>
+<figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180"><path d="M20 160h320" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M150 50h-18v90h18M210 50h18v90h-18" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="3"/><path d="M166 95a14 14 0 1 0 28 0a14 14 0 1 0 -28 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M173 95a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/><path d="M54 70a16 16 0 1 0 32 0a16 16 0 1 0 -32 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M62 70a8 8 0 1 0 16 0a8 8 0 1 0 -16 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/><path d="M95 120a10 10 0 1 0 20 0a10 10 0 1 0 -20 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M100 120a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/><path d="M273 65a12 12 0 1 0 24 0a12 12 0 1 0 -24 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M279 65a6 6 0 1 0 12 0a6 6 0 1 0 -12 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/><path d="M282 120a18 18 0 1 0 36 0a18 18 0 1 0 -36 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M291 120a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/><path d="M242 100a8 8 0 1 0 16 0a8 8 0 1 0 -16 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M246 100a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/><path d="M52 128a8 8 0 1 0 16 0a8 8 0 1 0 -16 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M56 128a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/></svg></figure>
+<p>Construction software is slow by nature. A turn takes a person's tap, the screen has a second to answer, and most of the data sits still. That makes it a poor test of whether a language and its runtime can take a beating. So this week I started building a game, on purpose, as the test.</p>
+
+<h2>Why a game</h2>
+<p>A game asks for everything at once, and it asks every sixtieth of a second. Thousands of things move, each with its own small mind. They are born and die. Randomness has to be fair and repeatable. The player expects to pause, rewind and try again. If the language is clumsy, the code shows it in a day; if the runtime is slow, the frame rate says so out loud. Nothing hides.</p>
+<p>The game is called Bloom. Two colonies of glowing creatures share a sea. You don't steer them: you splice genes into the founders, release them, and watch them eat, breed, mutate and fight. Some genes are steady and mix with almost anything. Some are wild: mostly dead ends, but in exactly the right company they change the game.</p>
+
+<h2>What it tests</h2>
+<p>Each part of Bloom leans on a part of TaskIAP that a project app barely touches:</p>
+<ul>
+<li><strong>Genes.</strong> A creature is a cell with behaviours joined on, the same way an <abbr title="request for information">RFI</abbr> answers <code>is-late</code>. If combining small behaviours really gives us everything we need, a sea of combinations will show it, and so will the ones that clash.</li>
+<li><strong>Waiting.</strong> Each creature's life is a little program that waits for food, a mate or a threat. Thousands of waits at once is the hard case for the event loop.</li>
+<li><strong>The log.</strong> Every generation is kept in SQLite, so you can scrub back and watch it again. If replay isn't exact, a game shows it at once.</li>
+<li><strong>Speed.</strong> Common gene mixes are compiled to WebAssembly while the game runs, and the marine snow in the sea moves on the <abbr title="graphics processing unit">GPU</abbr> where the browser has one. The numbers are measured, not promised.</li>
+<li><strong>The library.</strong> There will be two versions, one flat and one in 3D built with Xtrůd, sharing the same genes. If the library is right, the second version is mostly drawing.</li>
+</ul>
+
+<h2>A test for the models too</h2>
+<p>The plan is for Bloom to let a language model play too: it would read a round's results and propose a new gene written in Sprout, with a sentence of why, and perhaps try a faster WebAssembly version of a busy gene.</p>
+<p>Nothing a model writes would go in on trust. A gene would have to read, compile, send nothing out, not clash, and survive a short trial; a WebAssembly version would have to give the same answers as the Sprout one on thousands of random inputs and be faster, or be thrown away. The player would still decide. That is the same rule as the rest of TaskIAP, AI proposes and people apply, tried somewhere a mistake costs a few creatures instead of a schedule. It also gives a fair measure: how often chance finds a working wild combination, against how often a model or a person does.</p>
+
+<h2>What it has found so far</h2>
+<p>The game is not finished, and I would rather report what it found than what it might do. The builder keeps a running list of every place Sprout made something longer or easier to get wrong than it should be, and those go straight into the library. The same day, rushing out a screen for twenty-one of 1.0's registers found two traps of its own: a comparison where the right side needs brackets because Sprout reads strictly left to right, and a name that quietly read the wrong thing after a join. Pushing hard finds things that careful work walks around. A stress test earlier in the week had already found a loop that could freeze a tab for good, and that one is fixed.</p>
+<p>That is the point. A game finds the edges a calm app never reaches, and it is a lot more fun to lose to.</p>
+<div class="posttags">Topics<div class="chips"><a class="tagchip" href="/tag/tools.html">Tools<small>26</small></a></div></div>
+</article>
+<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/why-sprout-is-getting-better.html">Why Sprout Is Getting Better</a><small>Field notes · 07DEC2026</small></li><li><a href="/notes/why-indirection-can-stay-shallow.html">Why Indirection Can Stay Shallow</a><small>Field notes · 07DEC2026</small></li><li><a href="/notes/journal-driven-development.html">Journal-Driven Development</a><small>Field notes · 01DEC2026</small></li></ul></section>
+<nav class="postnav" aria-label="Posts"><a class="prev" href="/notes/why-indirection-can-stay-shallow.html"><small>← Previous post</small><b>Why Indirection Can Stay Shallow</b></a></nav>
+</main>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+</body>
+</html>

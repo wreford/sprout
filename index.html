@@ -91,12 +91,21 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="#two">Where 2.0 stands</a></div>
 <p class="note">A demonstration on fictional projects, not production software.</p>
 </section>
+<h2 class="sec">1.0's apps, live today</h2>
+<div class="apps">
+<a class="app" href="/pulse/"><img src="/icons/pulse-180.png" alt="" width="44" height="44"><div><b>PULSE</b><span>The field app: time, photos and site reports from a phone, with GPS.</span></div></a>
+<a class="app" href="/workspace/"><img src="/icons/core-180.png" alt="" width="44" height="44"><div><b>CORE</b><span>The schedule, RFIs, risks and every other record, linked to each other and to the model.</span></div></a>
+<a class="app" href="/parametricIDE/#walkthrough"><img src="/icons/parametricide-180.png" alt="" width="44" height="44"><div><b>Xtrůd</b><span>Parametric CAD where the model is code, with its cost and its codes. Starts with a walk through a model.</span></div></a>
+<a class="app" href="/parametricIDE/plan.html#demo"><img src="/icons/planroom-180.png" alt="" width="44" height="44"><div><b>TaskIAP Interactive Planning</b><span>The crews plan the project and its work packages together, on their phones.</span></div></a>
+<a class="app" href="/workspace/#/lab"><img src="/icons/lab-180.png" alt="" width="44" height="44"><div><b>The lab</b><span>Fifty experiments, from a unit converter to the portfolio drawn as a city.</span></div></a>
+<a class="app" href="/pmp-field-drill/"><img src="/icons/pmp-field-drill-180.png" alt="" width="44" height="44"><div><b>Bootcamp</b><span>Free PMP exam practice on one fictional Ontario nuclear project.</span></div></a>
+</div>
 <!--two: written by tools/home/build.mjs from 2/progress.json, docs/SPROUT-BETA.md, 2/log.html and 2/measured.json; don't edit by hand-->
 <section class="two" id="two" aria-labelledby="two-h">
 <h2 class="sec" id="two-h">1.0 and 2.0</h2>
-<p class="split">1.0 is the live site: the apps below work today. 2.0 is being rebuilt beside it, one feature at a time. Of 1.0's 62 features, 20 are started in 2.0 and 2 are at 1.0's level; 11 things are only in 2.0.</p>
-<dl class="figs"><div><dt>Started in 2.0</dt><dd>20<small> of 62</small></dd></div><div><dt>At 1.0's level</dt><dd>2</dd></div><div><dt>Better than 1.0</dt><dd>0</dd></div><div><dt>Only in 2.0</dt><dd>11</dd></div></dl>
-<p>2.0 works on the same project data as 1.0, so you can use either and nothing has to be copied across. Each app is a short page you can open and change over the running app, and see the result on your own project as you type. PULSE, the project's chat, is where you start: ask a question, give an instruction or open an item from there. The aim is less to keep up to date, written so that people and language models can both read it. How it fits together is on the <a href="/2/architecture.html">architecture page</a>.</p>
+<p class="split">1.0 is the live site: the apps above work today. 2.0 is being rebuilt beside it, one feature at a time. Of 1.0's 63 features, 23 are started in 2.0 and 2 are at 1.0's level; 11 things are only in 2.0.</p>
+<dl class="figs"><div><dt>Started in 2.0</dt><dd>23<small> of 63</small></dd></div><div><dt>At 1.0's level</dt><dd>2</dd></div><div><dt>Better than 1.0</dt><dd>0</dd></div><div><dt>Only in 2.0</dt><dd>11</dd></div></dl>
+<p>2.0 runs on the same project data as 1.0, so either works and nothing is copied across. Each app is a short Sprout page you can open and change while it runs.</p>
 <h3>Feature by feature</h3>
 <div class="areas">
 <details><summary><b>Field and records</b><span>8 of 27 started, 5 only in 2.0</span></summary>
@@ -127,7 +136,7 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <tr><td>Interactions</td><td class="one"><a href="/workspace/#/interactions">live</a></td><td class="st not">not started</td></tr>
 <tr><td>Time</td><td class="one"><a href="/workspace/#/time">live</a></td><td class="st not">not started</td></tr>
 <tr><td>Field calculators</td><td class="one"><a href="/workspace/#/tools">live</a></td><td class="st not">not started</td></tr>
-<tr><td>PULSE</td><td class="one"><a href="/pulse/">live</a></td><td class="st on"><a href="/2/apps/app.html?name=pulse">started (revision 2)</a></td></tr>
+<tr><td>PULSE</td><td class="one"><a href="/pulse/">live</a></td><td class="st on"><a href="/2/apps/app.html?name=pulse">started (revision 3)</a></td></tr>
 <tr><td>Today</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=today">in 2.0</a></td></tr>
 <tr><td>The monthly report as a notebook</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=report">in 2.0</a></td></tr>
 <tr><td>PULSE commands and reports</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=pulse">in 2.0</a></td></tr>
@@ -147,15 +156,15 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <tr><td>TaskIAP Interactive Planning</td><td class="one"><a href="/parametricIDE/plan.html">live</a></td><td class="st not">not started</td></tr>
 <tr><td>What-if</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=path">in 2.0</a></td></tr>
 </tbody></table></details>
-<details><summary><b>Model</b><span>0 of 7 started</span></summary>
+<details><summary><b>Model</b><span>2 of 7 started</span></summary>
 <table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
-<tr><td>Model (6D)</td><td class="one"><a href="/workspace/#/model">live</a></td><td class="st not">not started</td></tr>
+<tr><td>Model (6D)</td><td class="one"><a href="/workspace/#/model">live</a></td><td class="st on"><a href="/2/apps/app.html?name=site">started (revision 1)</a></td></tr>
 <tr><td>Component library</td><td class="one"><a href="/workspace/#/library">live</a></td><td class="st not">not started</td></tr>
 <tr><td>Civil: quantities</td><td class="one"><a href="/workspace/#/quantities">live</a></td><td class="st not">not started</td></tr>
 <tr><td>Civil: water</td><td class="one"><a href="/workspace/#/water">live</a></td><td class="st not">not started</td></tr>
 <tr><td>3D charts</td><td class="one"><a href="/workspace/#/charts3d">live</a></td><td class="st not">not started</td></tr>
 <tr><td>Xtrůd, the model</td><td class="one"><a href="/parametricIDE/">live</a></td><td class="st not">not started</td></tr>
-<tr><td>GIS and the site</td><td class="one"><a href="/parametricIDE/">live</a></td><td class="st not">not started</td></tr>
+<tr><td>GIS and the site</td><td class="one"><a href="/parametricIDE/">live</a></td><td class="st on"><a href="/2/apps/app.html?name=site">started (revision 1)</a></td></tr>
 </tbody></table></details>
 <details><summary><b>Money</b><span>2 of 7 started</span></summary>
 <table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
@@ -167,7 +176,7 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <tr><td>Changes</td><td class="one"><a href="/workspace/#/changes">live</a></td><td class="st on"><a href="/2/apps/app.html?name=change-orders">started (revision 1)</a></td></tr>
 <tr><td>Cost of not acting</td><td class="one"><a href="/workspace/#/chase">live</a></td><td class="st on"><a href="/2/apps/app.html?name=path">started (revision 2)</a></td></tr>
 </tbody></table></details>
-<details><summary><b>The platform</b><span>6 of 12 started, 5 only in 2.0</span></summary>
+<details><summary><b>The platform</b><span>7 of 13 started, 5 only in 2.0</span></summary>
 <table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
 <tr><td>Home</td><td class="one"><a href="/workspace/#/home">live</a></td><td class="st on"><a href="/2/apps/app.html?name=home">started (revision 1)</a></td></tr>
 <tr><td>Atlas: all the data</td><td class="one"><a href="/workspace/#/atlas">live</a></td><td class="st not">not started</td></tr>
@@ -185,34 +194,18 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <tr><td>Any app as of a date, and what changed since, in sentences</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=rfi">in 2.0</a></td></tr>
 <tr><td>The editor over every app</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=rfi">in 2.0</a></td></tr>
 <tr><td>Blocks</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/editor/">in 2.0</a></td></tr>
+<tr><td>Command line (aliases, Tab, history)</td><td class="one"><a href="/workspace/">live</a></td><td class="st on"><a href="/2/apps/app.html?name=pulse">started (revision 1)</a></td></tr>
 <tr><td>The grid and the board, for any app</td><td class="one"><span class="none">none</span></td><td class="st only"><a href="/2/apps/app.html?name=rfi">in 2.0</a></td></tr>
 </tbody></table></details>
 </div>
-<h3>Where 2.0 stands now</h3>
-<p class="beta"><b>Sprout, the language 2.0 is written in: 2 of 29 items on its beta checklist ticked.</b> <a href="/source/#docs/SPROUT-BETA.md">The checklist</a></p>
-<table class="parts-done"><tbody><tr><td>Language decisions</td><td>2 of 4</td></tr><tr><td>Library</td><td>0 of 3</td></tr><tr><td>Checks before a page runs</td><td>0 of 9</td></tr><tr><td>Errors</td><td>0 of 3</td></tr><tr><td>Language models</td><td>0 of 3</td></tr><tr><td>Speed</td><td>0 of 4</td></tr><tr><td>Proof</td><td>0 of 3</td></tr></tbody></table>
-<h4>Latest in the log, 07DEC2026</h4>
-<ul class="log"><li>The Sprout editor is a code editor now, not a form: one page of code with line numbers, each line's value quiet at its end, and the page running beside it at a desk.</li><li>A mistake is underlined where it is, with a red dot beside the line and its fix one tap away (did you mean count? Use count).</li><li>And no step can make Infinity or NaN any more: a number too big to hold says how big and suggests a bigger unit, and a square root of a negative number or a …</li></ul>
-<div class="shots"><figure><a href="/2/log/07dec2026-editor-before-phone-light.jpg"><img src="/2/log/07dec2026-editor-before-phone-light.jpg" alt="Before: the editor on a phone, a full screen of title, buttons and fifteen page chips before the first line of code, each line in its own card" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>The editor before, on a phone</figcaption></figure><figure><a href="/2/log/07dec2026-editor-after-phone-light.jpg"><img src="/2/log/07dec2026-editor-after-phone-light.jpg" alt="After: on a phone, two slim bars, then the code with line numbers and each line's value quiet at its end, and Code, Preview, Blocks and Inspect at the bottom" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>After: code first</figcaption></figure><figure><a href="/2/log/07dec2026-editor-before-desk-light.jpg"><img src="/2/log/07dec2026-editor-before-desk-light.jpg" alt="Before: the editor at a desk, a stack of cards, one per line of code, the value under each" loading="lazy" onerror="this.closest('figure').hidden=true"></a><figcaption>Before, at a desk</figcaption></figure></div>
-<h4>Measured</h4>
-<dl class="nums"><div><dt>A key typed in the monthly report, until the screen shows it</dt><dd><b>153 ms at the median, 669 ms at worst (were 239 and 2,036)</b><small>A browser on a cloud computer, at a phone's size, 06DEC2026 · <a href="/source/#docs/rounds/23-monthly-report-revision-1.md">source</a></small></dd></div><div><dt>A change to a what-if in PATH, answered with both forecasts</dt><dd><b>89 to 149 ms (the real schedule and the what-if, 2,000 runs each)</b><small>A browser on a cloud computer, 06DEC2026 · <a href="/source/#docs/rounds/20-path-revision-3-what-if.md">source</a></small></dd></div><div><dt>A project's open <abbr title="request for information">RFI</abbr>s as of a date, over 100,000 changes</dt><dd><b>28 ms (one RFI as of a date: 0.1 ms)</b><small>A browser on a cloud computer, 06DEC2026 · <a href="/source/#2/lab/index.html">source</a></small></dd></div><div><dt>The blocks palette, from a tap until it shows</dt><dd><b>6 to 28 ms (was 52 to 266)</b><small>A browser on a cloud computer, imitating an iPhone 13, 06DEC2026 · <a href="/source/#docs/rounds/25-blocks-revision-2.md">source</a></small></dd></div><div><dt>Saving a small change to the project data 1.0 and 2.0 share</dt><dd><b>0.39 to 0.43 ms</b><small>The owner's iPhone, 03DEC2026 · <a href="/source/#docs/DECISIONS.md">source</a></small></dd></div></dl>
-<p class="note">Numbers as they were measured, not on your device. Most come from a browser on a cloud computer, not a phone; the one that says so comes from the owner's iPhone. <a href="/2/lab/perf.html">Measure on this device</a>.</p>
+<p class="beta">Sprout, the language 2.0 is written in: 2 of 29 items on its <a href="/source/#docs/SPROUT-BETA.md">beta checklist</a> ticked. Latest in <a href="/2/log.html">the log</a>: 10DEC2026.</p>
 <p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/architecture.html">Architecture</a><a href="/2/log.html">The log</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
 <p class="from">Updated each time the site is published.</p>
 </section>
 <!--/two-->
-<h2 class="sec">1.0's apps, live today</h2>
-<div class="apps">
-<a class="app" href="/pulse/"><img src="/icons/pulse-180.png" alt="" width="44" height="44"><div><b>PULSE</b><span>The field app: time, photos and site reports from a phone, with GPS.</span></div></a>
-<a class="app" href="/workspace/"><img src="/icons/core-180.png" alt="" width="44" height="44"><div><b>CORE</b><span>The schedule, RFIs, risks and every other record, linked to each other and to the model.</span></div></a>
-<a class="app" href="/parametricIDE/#walkthrough"><img src="/icons/parametricide-180.png" alt="" width="44" height="44"><div><b>Xtrůd</b><span>Parametric CAD where the model is code, with its cost and its codes. Starts with a walk through a model.</span></div></a>
-<a class="app" href="/parametricIDE/plan.html#demo"><img src="/icons/planroom-180.png" alt="" width="44" height="44"><div><b>TaskIAP Interactive Planning</b><span>The crews plan the project and its work packages together, on their phones.</span></div></a>
-<a class="app" href="/workspace/#/lab"><img src="/icons/lab-180.png" alt="" width="44" height="44"><div><b>The lab</b><span>Fifty experiments, from a unit converter to the portfolio drawn as a city.</span></div></a>
-<a class="app" href="/pmp-field-drill/"><img src="/icons/pmp-field-drill-180.png" alt="" width="44" height="44"><div><b>Bootcamp</b><span>Free PMP exam practice on one fictional Ontario nuclear project.</span></div></a>
-</div>
 <!--pinned: stays above the latest list, which new posts update as before; see the note in all.html--><section class="latest pinned"><h2 class="sec">Pinned</h2><a href="/notes/journal-driven-development.html"><b>Journal-Driven Development</b><small>Field notes · 01DEC2026</small></a></section><!--/pinned-->
-<!--latest--><section class="latest"><h2 class="sec">Latest field notes</h2><a href="/notes/why-sprout-is-getting-better.html"><b>Why Sprout Is Getting Better</b><small>Field notes · 07DEC2026</small></a><a href="/notes/what-1-0-got-right-and-wrong.html"><b>What 1.0 Got Right and Wrong</b><small>Field notes · 06DEC2026</small></a><a href="/notes/ui-goals.html"><b>What the Screens Should Feel Like</b><small>Field notes · 06DEC2026</small></a><a class="all" href="/all.html">All posts →</a></section><!--/latest-->
+<!--latest--><section class="latest"><h2 class="sec">Latest field notes</h2><a href="/notes/game-design-as-a-stress-test.html"><b>Game Design as a Stress Test</b><small>Field notes · 10DEC2026</small></a><a href="/notes/why-indirection-can-stay-shallow.html"><b>Why Indirection Can Stay Shallow</b><small>Field notes · 07DEC2026</small></a><a href="/notes/why-sprout-is-getting-better.html"><b>Why Sprout Is Getting Better</b><small>Field notes · 07DEC2026</small></a><a class="all" href="/all.html">All posts →</a></section><!--/latest-->
 </main>
-<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. Everything here is an experiment. <a href="/help/">Manual</a> · <a href="/source/">Source code</a> · <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a> · <a href="/perf/" title="Performance tests" aria-label="Performance tests"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M2.5 12a5.5 5.5 0 1 1 11 0"/><path d="M8 12l3-4"/></svg></a> · <a href="/2/" title="TaskIAP 2.0">2.0</a></footer>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. Everything here is an experiment. <a href="/help/">Manual</a> · <a href="/source/">Source code</a> · <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a class="bloom" href="/2/lab/bloom/" title="Bloom: an evolution game, in Sprout 2.0" aria-label="Bloom, an evolution game"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.4" fill="#ff5fa2"/><circle cx="7" cy="2.6" r="1.6" fill="#ffb3d1"/><circle cx="11.2" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="2.8" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="7" cy="11.6" r="1.2" fill="#ffb3d1"/></svg></a> · <a href="/feed.xml">RSS</a> · <a href="/perf/" title="Performance tests" aria-label="Performance tests"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M2.5 12a5.5 5.5 0 1 1 11 0"/><path d="M8 12l3-4"/></svg></a> · <a href="/2/" title="TaskIAP 2.0">2.0</a></footer>
 </body>
 </html>
