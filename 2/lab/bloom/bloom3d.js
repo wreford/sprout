@@ -69,9 +69,15 @@ export async function renderer3d(canvas, world, W, H) {
     o.yaw -= (e.clientX - p[0]) * 0.006; o.pitch = Math.min(1.45, Math.max(0.12, o.pitch + (e.clientY - p[1]) * 0.005)); pts.set(e.pointerId, [e.clientX, e.clientY]) });
   canvas.addEventListener('wheel', e => { e.preventDefault(); o.dist = Math.min(400, Math.max(8, o.dist * Math.exp(e.deltaY * 0.001))) }, { passive: false });
   const meshes = new Map(), mat = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), colr = new T.Color();
+  // bodies that undulate as they swim: a wave runs down each body, nothing at the nose, most at the tail; worked out on
+  // the GPU in the vertex shader, its phase from where the creature is, so no two swim in step
+  const wave = { value: 0 }, bodyMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, emissive: 0x112233, emissiveIntensity: 0.6 });
+  bodyMat.onBeforeCompile = sh => { sh.uniforms.wave = wave; sh.vertexShader = 'uniform float wave;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float ph = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 1.3; float tail = clamp(-position.x * 0.6 + 0.4, 0.0, 1.6);
+    transformed.z += sin(position.x * 2.4 - wave * 6.0 + ph) * 0.18 * tail;`) };
   const COL = [0x4dd1ff, 0xff8c52, 0xc79bff]; let built = 0, buildMs = 0;
   const meshFor = c => { let m = meshes.get(c.id); if (m) return m; const t = performance.now(), { g, tris } = bodyOf(c); buildMs += performance.now() - t; built++;
-    m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, emissive: 0x112233, emissiveIntensity: 0.6 }), 256); m.tris = tris; m.frustumCulled = false; scene.add(m); meshes.set(c.id, m); return m };
+    m = new T.InstancedMesh(g, bodyMat, 256); m.tris = tris; m.frustumCulled = false; scene.add(m); meshes.set(c.id, m); return m };
   const yOf = (i, A) => A.z[i] * 1.2;   // the physics' height, in scene units
   let legs = new T.InstancedMesh(legGeometry(), new T.MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.6 }), 1024); legs.frustumCulled = false; scene.add(legs);
   const phase = new Float32Array(1 << 16), hip = new T.Vector3(), lq = new T.Quaternion(), sw = new T.Quaternion(), X = new T.Vector3(0, 0, 1), sc = new T.Vector3();
@@ -92,7 +98,7 @@ export async function renderer3d(canvas, world, W, H) {
       for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue; const c = L[A.combo[i]], f = fill.get(A.combo[i]), m = f[0];
         v.set(A.x[i] * S3, yOf(i, A), A.y[i] * S3); q.setFromAxisAngle(up, Math.atan2(-A.vy[i], A.vx[i])); mat.compose(v, q, one); m.setMatrixAt(f[1], mat);
         if (c.fx.walk && nl + 6 <= legs.instanceMatrix.count) { const s = Math.sqrt(c.fx.size), speed = Math.hypot(A.vx[i], A.vy[i]); phase[i & 0xffff] += speed * 0.35;   // legs that swing in pairs as it walks
-          for (let l = 0; l < 6; l++) { const [lx, ly] = LEGS[l]; hip.set(lx * s * 1.5, -0.35 * s, ly * 0.35 * s).applyQuaternion(q).add(v); sw.setFromAxisAngle(X, Math.sin(phase[i & 0xffff] + (l % 2 ? Math.PI : 0) + l) * 0.6 * Math.min(1, speed));
+          for (let l = 0; l < 6; l++) { const [lx, ly] = LEGS[l]; const st = phase[i & 0xffff] + (l % 2 ? Math.PI : 0) + l; hip.set(lx * s * 1.5, -0.35 * s + Math.max(0, Math.cos(st)) * 0.18 * s * Math.min(1, speed * 2), ly * 0.35 * s).applyQuaternion(q).add(v); sw.setFromAxisAngle(X, Math.sin(st) * 0.6 * Math.min(1, speed));   // a step: swing forward with the foot lifted, back on the ground
             lq.copy(q).multiply(sw); mat.compose(hip, lq, sc.set(s, s, s)); legs.setMatrixAt(nl++, mat) } }
         { const rgb = world.tint === 'designer' ? COLONY[A.col[i]] : world.tint === 'species' ? speciesRGB(A.sp[i]) : geneRGB(c); colr.setRGB(rgb[0], rgb[1], rgb[2]).multiplyScalar(0.55 + 0.45 * Math.min(1, A.e[i])) } m.setColorAt(f[1], colr); f[1]++ }
       legs.count = nl; legs.instanceMatrix.needsUpdate = true;
@@ -102,7 +108,7 @@ export async function renderer3d(canvas, world, W, H) {
       pg.setDrawRange(0, fn); pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true;
       if (o.follow >= 0 && A.alive[o.follow]) { const c = L[A.combo[o.follow]]; o.at.lerp(v.set(A.x[o.follow] * S3, yOf(o.follow, A), A.y[o.follow] * S3), 0.15) } else o.follow = -1;
       cam.position.set(o.at.x + o.dist * Math.cos(o.pitch) * Math.sin(o.yaw), o.at.y + o.dist * Math.sin(o.pitch), o.at.z + o.dist * Math.cos(o.pitch) * Math.cos(o.yaw)); cam.lookAt(o.at);
-      r.render(scene, cam); return A.n;
+      wave.value = time / 60; r.render(scene, cam); return A.n;
     } };
   world.lite = true;   // the 3D camera: fewer behaviours worked out a turn, so more creatures on screen
   return R;
