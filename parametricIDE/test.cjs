@@ -3389,6 +3389,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
       `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
+  // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
+  { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
+    for (const t of ["field", "quantities", "water"]) { await kp.goto(BASE + "../2/apps/calculators.html#" + t); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
+      got[t] = await kp.$$eval(".c-big b, .c-tile b, [data-out=costs] .tot td.n", x => x.map(e => e.textContent).join()); }
+    await kp.goto(BASE + "../2/apps/calculators.html#field"); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1"); await kp.fill("[data-t=workers]", "200");
+    const toilets = await kp.textContent("[data-out=toilets] .c-big b"); await kp.click("[data-reset]");
+    ok(got.field === "72.2%,11,10" && got.quantities === "78 m³,88 m³,20 m³,81,$35,769" && got.water === "15 L/s,32 L/s,11 m³,130 m³/day" && toilets === "14",
+      `2.0's field calculators at 1.0's answers: field ${got.field}; quantities ${got.quantities}; water ${got.water}; 200 workers need ${toilets} toilets`);
+    await kc.close(); }
   // the atlas in 2.0 (2/apps/atlas.html): every kind with its count and links; a kind's records; a record's links both ways
   { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 Atlas: " + e.message));
     await ap.goto(BASE + "../2/apps/atlas.html"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector(".a-map circle"), null, { timeout: 60000 });

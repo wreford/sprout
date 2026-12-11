@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Field calculators · TaskIAP 2.0</title>
+<meta name="description" content="Sums a site does every day, with big inputs for a phone: a crane lift, a concrete pour, toilets for a crew; earthworks and trenches from a survey grid; storm runoff, storage, the pipe, dewatering and sediment control. Each rule beside its number.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+:root { --c-met: #2e7d32; --c-warn: #8a5a00; --c-warnbg: #fdf3dc; --c-s1: #8f8b82; --c-s2: #2457c5; --c-s3: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --c-met: #81c784; --c-warn: #f0c060; --c-warnbg: #3a2f14; --c-s1: #9c988f; --c-s2: #7da4ff; --c-s3: #ff8a80; } }
+html, body { overflow-x: hidden; }
+.page h1 { font-size: 1.5rem; margin: 8px 0; }
+.c-tabs { display: flex; gap: 6px; margin: 8px 0 14px; }
+.c-tabs a { flex: 1 1 0; max-width: 12rem; display: flex; align-items: center; justify-content: center; min-height: 48px; font-size: 17px; font-weight: 600;
+  color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 10px; text-decoration: none; }
+.c-tabs a.on { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.c-cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .c-cols { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); align-items: start; } .c-form { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; } }
+@media (max-width: 899px) { .c-out { order: -1; } }   /* on a phone the answers come first, the inputs under them */
+.c-form fieldset { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 12px 12px; margin: 0 0 12px; min-width: 0; }
+.c-form legend { font-weight: 700; padding: 0 4px; }
+.c-in { display: block; margin: 8px 0 0; }
+.c-in > span:first-child { display: block; font-size: 15px; color: var(--muted); margin-bottom: 2px; }
+.c-box { display: flex; align-items: center; gap: 8px; }
+.c-box i { font-style: normal; font-size: 15px; color: var(--muted); flex: 0 0 auto; min-width: 3.5em; }
+.c-form input, .c-form select { font: inherit; font-size: 20px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 48px; min-width: 0; width: 100%; }
+.c-box input { flex: 1 1 auto; text-align: right; font-variant-numeric: tabular-nums; }
+.c-more { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 0 12px; margin: 0 0 12px; }
+.c-more summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.c-more fieldset { background: var(--bg); }
+.c-grid { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; margin: 8px 0 12px; }
+.c-grid label { display: flex; flex-direction: column; min-width: 0; }
+.c-grid input { font-size: 15px; padding: 4px 2px; text-align: center; min-height: 44px; }
+.c-grid small { font-size: 12px; text-align: center; padding: 1px 0; border-radius: 4px; }
+.c-grid small.cut { background: color-mix(in srgb, var(--c-s3) 16%, transparent); }
+.c-grid small.fill { background: color-mix(in srgb, var(--c-s2) 16%, transparent); }
+.c-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.c-btn { font: inherit; font-size: 16px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; min-height: 48px; cursor: pointer; }
+.c-said { font-size: 14px; color: var(--accent); }
+.c-note { font-size: 14px; color: var(--muted); max-width: 70ch; }
+.c-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; min-width: 0; }
+.c-card h2 { font-size: 1.15rem; margin: 4px 0 6px; }
+.c-card p { max-width: 70ch; }
+.c-big { margin: 4px 0; font-size: 18px; } .c-big b { font-size: 2.4rem; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.c-big.good b, .c-tile.good b { color: var(--c-met); } .c-big.warn b, .c-tile.warn b { color: var(--c-warn); } .c-big.bad b, .c-tile.bad b { color: var(--bad); }
+.c-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 10px; margin: 0 0 14px; }
+.c-tile { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.c-tile.good { border-left-color: var(--c-met); } .c-tile.warn { border-left-color: var(--c-warn); } .c-tile.bad { border-left-color: var(--bad); }
+.c-tile small { display: block; font-size: 13px; color: var(--muted); }
+.c-tile b { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.c-tile span { display: block; font-size: 13px; color: var(--muted); }
+.c-wrap { overflow-x: auto; }
+.c-table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.c-table th, .c-table td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--rule); }
+.c-table th { font-size: 13px; color: var(--muted); font-weight: 600; }
+.c-table .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.c-table small { color: var(--muted); }
+.c-table .tot td { border-top: 2px solid var(--line); }
+.c-why { font-size: 13px; color: var(--muted); }
+@media (max-width: 599px) {   /* on a phone a rule goes under its number, the full width */
+  .c-table tr:has(.c-why) { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--rule); }
+  .c-table tr:has(.c-why) td { border: 0; } .c-table td.c-why { grid-column: 1 / -1; padding-top: 0; } }
+.c-flow { margin: 10px 0 4px; display: grid; gap: 6px; }
+.c-flow div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 5.5em; align-items: center; gap: 8px; font-size: 14px; }
+.c-flow i { display: block; height: 14px; border-radius: 4px; } .c-flow b { text-align: right; font-variant-numeric: tabular-nums; }
+.c-flow .s1 { background: var(--c-s1); } .c-flow .s2 { background: var(--c-s2); } .c-flow .s3 { background: var(--c-s3); }
+.c-pill { padding: 8px 10px; border-radius: 8px; border-left: 4px solid var(--line); background: var(--soft); }
+.c-pill.warn { border-left-color: var(--c-warn); background: var(--c-warnbg); } .c-pill.bad { border-left-color: var(--bad); background: var(--badbg); } .c-pill.good { border-left-color: var(--c-met); }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a><span>Field calculators</span></div>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional. Illustrative sums: the crane's chart, the supplier's truck, the edition of a regulation and an engineer's design are what count on a real site.</p>
+<div id="app"><p class="c-note">Opening the calculators…</p></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · 1.0's <a href="/workspace/#/tools">Field calculators</a>, <a href="/workspace/#/quantities">Civil: quantities</a> and <a href="/workspace/#/water">Civil: water</a></footer>
+</div>
+<script type="module" src="calculators.js"></script>
+</body>
+</html>

@@ -360,23 +360,23 @@
   {
    "name": "Civil: quantities",
    "one": "/workspace/#/quantities",
-   "two": null,
+   "two": "apps/calculators.html#quantities",
    "area": "model",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Civil: water",
    "one": "/workspace/#/water",
-   "two": null,
+   "two": "apps/calculators.html#water",
    "area": "model",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Field calculators",
    "one": "/workspace/#/tools",
-   "two": null,
+   "two": "apps/calculators.html#field",
    "area": "field and records",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "3D charts",
