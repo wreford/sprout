@@ -25,13 +25,23 @@ function bodyOf(c) {
   if (x.speed > 0 || x.current) { const fin = [[-1.3, 0, 0, 0.32], [-1.9, 0, 0, 0.18], [-2.4, 0, 0.1, 0.05]].map(([px, py, pz, r]) => k(k(Manifold.sphere(r, 8)).translate([px, py, pz])));
     for (let i = 0; i + 1 < fin.length; i++) b = k(b.add(k(Manifold.hull([fin[i], fin[i + 1]])))) }   // a tail lofted as a hull between sections
   else b = k(b.add(k(Manifold.hull([k(k(Manifold.sphere(0.25, 8)).translate([-1.3, 0, 0])), k(k(Manifold.cube([0.05, 0.9, 0.3], true)).translate([-1.8, 0, 0]))]))));
+  // more parts, each from a gene, sized by its strength (Xtrůd's kernel: spheres, extrusions, revolves, hulls)
+  const add = m => { if (!keep.includes(m)) keep.push(m); b = k(b.add(m)) }, sph = (r, [x0, y0, z0]) => k(k(Manifold.sphere(r, 10)).translate([x0, y0, z0]));
+  for (const s of [1, -1]) add(sph(0.12 * (1 + (x.brain ?? 0) * 0.5), [1.05, s * 0.32, 0.28]));   // eyes, bigger with a big brain
+  if (x.flock > 0 || x.speed > 0.1) add(Manifold.hull([sph(0.05, [0.3, 0, 0.6]), sph(0.05, [-0.6, 0, 0.5]), sph(0.04, [-0.2, 0, 0.6 + 0.4 * Math.min(1.5, x.flock + x.speed)])]));   // a dorsal fin, taller for schoolers and sprinters
+  if (x.speed > 0.1 || x.current) for (const s of [1, -1]) add(Manifold.hull([sph(0.05, [0.3, s * 0.6, -0.1]), sph(0.05, [-0.2, s * 0.6, -0.1]), sph(0.04, [-0.1, s * (0.9 + 0.3 * Math.max(0, x.speed)), -0.3])]));   // pectoral fins
+  if (x.armour > 0) for (const t of [-0.6, 0, 0.6]) add(k(k(CrossSection.circle(0.82, 16)).subtract(k(CrossSection.circle(0.7, 16)))).extrude(0.08 + x.armour * 0.1).rotate([0, 90, 0]).translate([t, 0, 0]));   // banded plates, thicker the stronger
+  if (x.lure > 0) add(k(k(CrossSection.circle(0.06, 6)).translate([0.5, 0])).revolve(18).rotate([0, 90, 0]).translate([0.7, 0, 0]));   // a frill round the neck
+  if (x.toxin > 0) for (let q = 0; q < 6; q++) add(sph(0.09 + x.toxin * 0.02, [-0.6 + q * 0.25, (q % 2 ? 1 : -1) * 0.62, 0.1]));   // warts that warn
+  if (x.light) for (const s of [1, -1]) add(Manifold.hull([sph(0.03, [0, 0, 0.55]), sph(0.03, [-0.6, s * 0.7, 0.7]), sph(0.03, [0.3, s * 0.55, 0.75])]));   // leaves on the back
+  if (c.hunter) for (const s of [1, -1]) add(k(k(CrossSection.circle(0.12, 8)).extrude(0.45 + (x.bite ?? 0) * 0.08, 1, 0, [0.05, 0.05])).rotate([0, 90, 0]).translate([1.2, 0, s * 0.18]));   // upper and lower jaw
   if (c.hunter) b = k(b.add(k(k(k(k(CrossSection.circle(0.3, 10)).extrude(0.6, 1, 0, [0.1, 0.1])).rotate([0, 90, 0])).translate([1.35, 0, 0]))));   // a beak of a mouth
   if (x.lure > 0) b = k(b.add(k(k(k(CrossSection.circle(0.04, 6)).extrude(0.9)).translate([0.9, 0, 0.3]))).add(k(k(Manifold.sphere(0.18, 10)).translate([0.9, 0, 1.25]))));
   b = k(b.scale([size, size, size]));
   const m = b.getMesh(), n = m.vertProperties.length / m.numProp, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { pos[i * 3] = m.vertProperties[i * m.numProp]; pos[i * 3 + 1] = m.vertProperties[i * m.numProp + 2]; pos[i * 3 + 2] = -m.vertProperties[i * m.numProp + 1] }   // z up to y up
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(m.triVerts), 1)); g.computeVertexNormals();
-  for (const o of keep) o.delete?.(); return { g, tris: m.triVerts.length / 3 };
+  for (const o of new Set(keep)) o.delete?.(); return { g, tris: m.triVerts.length / 3 };
 }
 
 const LEGS = [[0.7, 1], [0.7, -1], [-0.1, 1], [-0.1, -1], [-0.8, 1], [-0.8, -1]];
