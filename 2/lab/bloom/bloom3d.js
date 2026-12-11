@@ -75,7 +75,14 @@ export async function renderer3d(canvas, world, W, H) {
   const PMAX = 9000, pp = new Float32Array(PMAX * 3), pc = new Float32Array(PMAX * 3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); pg.setAttribute('color', new T.BufferAttribute(pc, 3));
   scene.add(new T.Points(pg, new T.PointsMaterial({ size: 0.35, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false })));
   // camera: orbit, zoom, pinch; follow one creature
-  const o = { yaw: -0.6, pitch: 0.75, dist: 150, at: new T.Vector3(W * S3 / 2, 0, H * S3 / 2), follow: -1 }, pts = new Map();
+  const o = { yaw: -0.6, pitch: 0.75, dist: 150, at: new T.Vector3(W * S3 / 2, 0, H * S3 / 2), follow: -1, film: false, cut: 0 }, pts = new Map();
+  // trails behind fast swimmers (the last few places of up to 600 of the fastest) and splashes where walkers cross the shore
+  const TR = 600, TL = 8, trp = new Float32Array(TR * TL * 3), trc = new Float32Array(TR * TL * 3), trg = new T.BufferGeometry(), hist = new Map();
+  trg.setAttribute('position', new T.BufferAttribute(trp, 3)); trg.setAttribute('color', new T.BufferAttribute(trc, 3));
+  scene.add(new T.Points(trg, new T.PointsMaterial({ size: 0.28, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, blending: T.AdditiveBlending })));
+  const rings = Array.from({ length: 30 }, () => { const m = new T.Mesh(new T.RingGeometry(0.6, 0.8, 24), new T.MeshBasicMaterial({ color: 0xcfefff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m });
+  let ringAt = 0; const wasUnder = new Uint8Array(1 << 16);
+  const splash = (x, z) => { const m = rings[ringAt++ % rings.length]; m.position.set(x, 0.05, z); m.scale.setScalar(0.5); m.material.opacity = 0.8; m.visible = true; m.born = performance.now() };
   canvas.style.touchAction = 'none';
   canvas.addEventListener('pointerdown', e => { o.down = [e.clientX, e.clientY]; pts.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId) });
   canvas.addEventListener('pointerup', e => pts.delete(e.pointerId)); canvas.addEventListener('pointercancel', e => pts.delete(e.pointerId));
@@ -121,6 +128,19 @@ export async function renderer3d(canvas, world, W, H) {
       const fn = Math.min(PMAX, A.fn); for (let k = 0; k < fn; k++) { const x = A.fx[k], y = A.fy[k]; pp[k * 3] = x * S3; pp[k * 3 + 1] = Math.min(-0.5, h(x, y) * 1.2 + 2 + (k % 7) * 0.5); pp[k * 3 + 2] = y * S3;
         if (A.ft[k]) pc.set([0.85, 0.3, 0.35], k * 3); else pc.set([0.55, 0.9, 0.85], k * 3) }
       pg.setDrawRange(0, fn); pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true;
+      // trails: each frame the fastest swimmers' places, kept a few frames, fading
+      { let nfast = 0; const keep = new Map();
+        for (let i = 0; i < A.n && nfast < TR; i++) if (A.alive[i] && A.z[i] < -0.3 && Math.hypot(A.vx[i], A.vy[i]) > 1.2) { const h0 = hist.get(i) ?? []; h0.unshift([A.x[i] * S3, yOf(i, A), A.y[i] * S3]); if (h0.length > TL) h0.pop(); keep.set(i, h0); nfast++ }
+        hist.clear(); let k = 0; for (const [i, h0] of keep) { hist.set(i, h0); const rgb = world.tint === 'designer' ? COLONY[A.col[i]] : world.tint === 'species' ? speciesRGB(A.sp[i]) : geneRGB(L[A.combo[i]]);
+          h0.forEach((p, j) => { if (j === 0) return; trp.set(p, k * 3); const f = (1 - j / TL) * 0.6; trc.set([rgb[0] * f, rgb[1] * f, rgb[2] * f], k * 3); k++ }) }
+        trg.setDrawRange(0, k); trg.attributes.position.needsUpdate = true; trg.attributes.color.needsUpdate = true }
+      // splashes: a walker coming out of the water, or going in
+      for (let i = 0; i < A.n; i++) if (A.alive[i] && L[A.combo[i]].fx.walk) { const under = A.z[i] < 0.2 ? 1 : 0, k = i & 0xffff; if (wasUnder[k] !== under && wasUnder[k] !== 2) splash(A.x[i] * S3, A.y[i] * S3); wasUnder[k] = under }
+      for (const m of rings) if (m.visible) { const age = (performance.now() - m.born) / 1000; m.scale.setScalar(0.5 + age * 3); m.material.opacity = Math.max(0, 0.8 - age); if (age > 0.8) m.visible = false }
+      // the film camera: drifts round the sea and now and then picks a creature to follow, the newest species first
+      if (o.film) { o.yaw += 0.0015; if (performance.now() > o.cut) { o.cut = performance.now() + 9000; const sp = world.species ?? []; let pick = -1;
+          for (let s = sp.length - 1; s >= 0 && pick < 0; s--) for (let i = 0; i < A.n; i++) if (A.alive[i] && A.sp[i] === s) { pick = i; break }
+          o.follow = pick; o.dist = 18 + Math.random() * 20; o.pitch = 0.3 + Math.random() * 0.4 } }
       if (o.follow >= 0 && A.alive[o.follow]) { const c = L[A.combo[o.follow]]; o.at.lerp(v.set(A.x[o.follow] * S3, yOf(o.follow, A), A.y[o.follow] * S3), 0.15) } else o.follow = -1;
       cam.position.set(o.at.x + o.dist * Math.cos(o.pitch) * Math.sin(o.yaw), o.at.y + o.dist * Math.sin(o.pitch), o.at.z + o.dist * Math.cos(o.pitch) * Math.cos(o.yaw)); cam.lookAt(o.at);
       wave.value = time / 60; caustic.value = time / 40;
