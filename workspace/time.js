@@ -24,7 +24,7 @@ function scopes() {
 const scopeName = id => { const g = GENERAL.find(x => x[0] === id); if (g) return g[1]; const w = db.wbs.find(x => x.id === id); return w ? w.name : id; };
 const nextId = () => `time-${String(Math.max(0, ...db.time.map(t => +(/-(\d+)$/.exec(t.id) || [0, 0])[1])) + 1).padStart(3, "0")}`;
 function book(person, scope, hours, date = TODAY, note = "") {
-  if (!(hours > 0)) return null; const same = db.time.find(t => t.person === person && t.scope === scope && t.date === date && t.status !== "Submitted" && !t.note && !note);
+  if (!(hours > 0)) return null; const same = db.time.find(t => t.person === person && t.scope === scope && t.date === date && t.status !== "Submitted" && t.status !== "Approved" && !t.note && !note);
   if (same) same.hours = q4(same.hours + hours); else db.time.push({ id: nextId(), project: ctx.project === "ALL" ? "" : ctx.project, person, scope, date, hours: q4(hours), note, status: "Draft" });
   persist(); reindex(); return true;
 }
@@ -41,7 +41,7 @@ export function timeApp(host, header) {
   const today = mine.filter(t => t.date === TODAY), todayH = today.reduce((a, t) => a + t.hours, 0);
   const shown = all.filter(s => !st.q || (s.name + " " + s.group + " " + s.id).toLowerCase().includes(st.q.toLowerCase())), groups = [...new Set(shown.map(s => s.group))];
   const weekRows = [...new Set(mine.filter(t => days.includes(t.date)).map(t => t.scope))], cell = (s, d) => mine.filter(t => t.scope === s && t.date === d).reduce((a, t) => a + t.hours, 0);
-  const elapsed = run ? (Date.now() - run.at) / 3.6e6 : 0, submitted = mine.some(t => days.includes(t.date) && t.status === "Submitted"), drafts = mine.filter(t => days.includes(t.date) && t.status !== "Submitted");
+  const elapsed = run ? (Date.now() - run.at) / 3.6e6 : 0, submitted = mine.some(t => days.includes(t.date) && (t.status === "Submitted" || t.status === "Approved")), drafts = mine.filter(t => days.includes(t.date) && t.status !== "Submitted");
   host.innerHTML = header + `<div class="tm">
     <section class="panel tm-who"><label><span>I'm</span><select data-me><option value="">Pick your name</option>${names.map(n => `<option${n === me ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
       ${me ? `<p class="tm-today"><b>${hh(todayH + elapsed)} h</b> today, ${fdate(TODAY)}</p>` : `<p class="mut">Once, on this device. Then it's a tap to start.</p>`}</section>

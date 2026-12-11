@@ -17,7 +17,7 @@ const num = (v, d) => v === "" || v == null || !isFinite(+v) ? d : +v;
 const two = n => String(n).padStart(2, "0");
 const hhmm = (d = new Date()) => two(d.getHours()) + ":" + two(d.getMinutes());
 // a day number (apps.js's day()) back to its date, and its weekday (0 Sunday)
-const dateOf = n => new Date((n - 0.5) * 864e5), isoOf = n => dateOf(n).toISOString().slice(0, 10), dow = n => dateOf(n).getUTCDay();
+const dateOf = n => new Date(n * 864e5), isoOf = n => dateOf(n).toISOString().slice(0, 10), dow = n => dateOf(n).getUTCDay();
 const weekStart = () => today - ((dow(today) + 6) % 7);
 const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
