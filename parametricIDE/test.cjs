@@ -3389,6 +3389,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
       `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
+  // Time in 2.0 (2/apps/time.html): 1.0's time records; a supervisor approves a submitted week through the store, kept with their name
+  { const tc = await browser.newContext(), tp = await tc.newPage(); tp.on("pageerror", e => pageErrors.push("2.0 Time: " + e.message));
+    await tp.goto(BASE + "../2/apps/time.html"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
+    await tp.fill("#who", "Helen Brooks"); await tp.click("#me button"); await tp.click('[data-approve^="Sam Okoro|"]'); await tp.waitForFunction(() => /Approved Sam Okoro/.test(document.querySelector(".t-said")?.textContent || ""));
+    const tm = await tp.evaluate(async () => { const S = await import("/engine/store.js"), ts = (await S.query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)).filter(t => t.person === "Sam Okoro");
+      return { st: [...new Set(ts.map(t => t.status))].join(), who: (await S.query("select who from changes where kind = 'time' order by n desc limit 1"))[0].who, total: document.querySelector(".t-table:not(.t-sheet) .tot td:nth-child(3)").textContent }; });
+    ok(tm.st === "Approved" && tm.who === "Helen Brooks" && tm.total === "160", `2.0's Time: Sam Okoro's week approved through the store as ${tm.who} (${tm.st}); ${tm.total} h to date by package`);
+    await tc.close(); }
   // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
   { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
     for (const t of ["field", "quantities", "water"]) { await kp.goto(BASE + "../2/apps/calculators.html#" + t); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });

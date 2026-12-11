@@ -311,9 +311,9 @@
   {
    "name": "Time",
    "one": "/workspace/#/time",
-   "two": null,
+   "two": "apps/time.html",
    "area": "field and records",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Import data",
