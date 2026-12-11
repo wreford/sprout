@@ -10,7 +10,7 @@ export function pack(world, out, rot = false) {   // rot: a tall screen shows th
   const A = world.A, L = world.combos.list; let k = 0;
   for (let i = 0; i < A.fn; i++) { const c = FOOD[A.ft[i]]; out.set([A.fx[i], A.fy[i], A.ft[i] ? 3.2 : 2.2, 0, c[0], c[1], c[2], A.ft[i] ? 0.3 : 0.22], k); k += 8 }
   for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue; const c = L[A.combo[i]], x = c.fx, col = x.disguise > 0 ? (A.col[i] + 1) % 2 : A.col[i], b = COLONY[col];
-    const h = (c.id * 0.137) % 1 - 0.5, e = Math.min(1, Math.max(0.15, A.e[i])), w = c.wild && !c.broken ? 0.25 : 0;
+    const h = (A.sp[i] * 0.29) % 1 - 0.5, e = Math.min(1, Math.max(0.15, A.e[i])), w = c.wild && !c.broken ? 0.25 : 0;
     const r = b[0] + h * 0.25 + w, g = b[1] + (x.acid > 0 ? 0.2 : 0) - h * 0.1 + w, bl = b[2] + (x.lure > 0 ? 0.2 : 0) + h * 0.2 + w;
     const s = (6 + x.armour * 4 + (x.prick ? 1.5 : 0) + (x.lure > 0 ? 3 : 0)) * Math.sqrt(x.size);
     out.set([A.x[i], A.y[i], s, 0, r, g, bl, (x.disguise > 0 ? 0.6 : 1) * e * (x.lure < 0 ? 0.6 : 1)], k); k += 8 }

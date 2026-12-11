@@ -65,7 +65,7 @@ $('#release').onclick = () => release();
 function release(quiet, o = {}) {
   for (const s of sides) if (s.who === 'rival') s.picks = rivalGenes();
   const on = sides.map((s, k) => [s, k]).filter(([s, k]) => s.who !== 'off' && !(o.sandbox && k > 0));
-  world.mutation = { rate: +$('#rate').value / 100, families: $('#fams').value };
+  world.mutation = { rate: +$('#rate').value / 100, families: $('#fams').value, tolerance: +$('#tol').value / 10 };
   world.foreverNext = !o.challenge && !o.sandbox && $('#length').value === 'forever';
   world.start(o.sides ?? on.map(([s]) => s.picks), o.seed ?? (Date.now() & 0xffff) + 1); playing = !quiet && !o.sandbox; pause(false); mode = o; sandboxOn = !!o.sandbox;
   if (o.drops) { world.dropsAt = new Map(); for (const [t, name, x, y] of o.drops) if (P.cells[name]) (world.dropsAt.get(t) ?? world.dropsAt.set(t, []).get(t)).push({ name, x, y, cell: P.cells[name] }) }
@@ -115,7 +115,8 @@ $('#play').onclick = () => pause(!paused);
 $('#step').onclick = () => { pause(true); turn() };
 $('#speed').onchange = e => speed = +e.target.value;
 $('#ff').onclick = () => { ff = world.turn + 10 * GEN; pause(false); toast('Fast-forward: ten generations, drawn now and then.') };
-$('#rate').oninput = () => { $('#ratev').textContent = $('#rate').value + '%'; if (world.mutation) world.mutation.rate = +$('#rate').value / 100 };
+$('#rate').oninput = () => { $('#ratev').textContent = $('#rate').value + '%'; $('#tolv').textContent = (+$('#tol').value / 10).toFixed(1); if (world.mutation) world.mutation.rate = +$('#rate').value / 100 };
+$('#tol').oninput = () => { $('#tolv').textContent = (+$('#tol').value / 10).toFixed(1); if (world.mutation) { world.mutation.tolerance = +$('#tol').value / 10; world.dists = null } };
 $('#fams').onchange = () => { if (world.mutation) world.mutation.families = $('#fams').value };
 canvas.onclick = e => tap(e);
 addEventListener('keydown', e => { if (e.target.closest('textarea, input, select')) return; if (e.key === ' ') { e.preventDefault(); pause(!paused) } else if (e.key === '.') { pause(true); turn() } });
@@ -220,7 +221,9 @@ function tree(at) {   // the family tree: each combination joined to the one it 
   svg += `<line x1="${X(at)}" x2="${X(at)}" y1="0" y2="${h}" stroke="#8592ad" stroke-dasharray="3 3"/>`;
   for (const r of keep) { const n = alive.get(r[0]) ?? 0, c = PAL[colOf.get(r[0]) ?? 0];
     svg += `<circle cx="${X(r[3])}" cy="${Y.get(r[0])}" r="${n ? 2 + Math.sqrt(n) / 3 : 1.5}" fill="${n ? c : 'none'}" stroke="${c}" ${r[4] && !r[5] ? 'stroke-width="2"' : ''}><title>${r[1]}: ${n} alive at generation ${at}</title></circle>` }
-  const d = el('div'); d.innerHTML = svg + '</svg>'; d.append(el('div', { className: 'legend', textContent: 'Each dot a gene combination, placed by the generation it first appeared and joined to the one it came from; filled and sized by how many were alive at the generation the bar is on.' })); return d;
+  const born = new Map((world.species ?? []).filter(s => s.parent != null).map(s => [s.combo, s.name]));
+  for (const r of keep) if (born.has(r[0])) svg += `<text x="${Math.min(w - 120, X(r[3]) + 6)}" y="${Y.get(r[0]) + 3}" style="fill:#f2c94c">${born.get(r[0]).replace(/^the /, '')}</text>`;
+  const d = el('div'); d.innerHTML = svg + '</svg>'; d.append(el('div', { className: 'legend', textContent: 'Each dot a gene combination, placed by the generation it first appeared and joined to the one it came from; filled and sized by how many were alive at the generation the bar is on. Named in yellow where a new species split off.' })); return d;
 }
 function panel() {
   const on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'), gen = +$('#scrub').value;
@@ -232,6 +235,9 @@ function panel() {
   const fit = top.map(([id, key], i) => ({ name: key || 'no genes', colour: PAL[(i + 3) % PAL.length], pts: db.selectArrays('select gen, colony, n from census where round = ? and combo = ? order by gen', [world.round, id]).map(([g, c, n]) => [g, 100 * n / (tot.get(g + ':' + c) || 1)]) }));
   $('#fitness').replaceChildren(lines(fit, { yLabel: '% of its colony', mark: gen }));
   $('#tree').replaceChildren(tree(gen));
+  const sp = new Map(); { const A = world.A; for (let i = 0; i < A.n; i++) if (A.alive[i]) sp.set(A.sp[i], (sp.get(A.sp[i]) ?? 0) + 1) }
+  $('#species').replaceChildren(...(world.species ?? []).filter(s => sp.has(s.id) || s.parent != null).slice(-14).map(s => el('li', {}, Object.assign(el('span', { className: 'dot' }), { style: `background:${PAL[s.col]}` }),
+    el('span', { className: 'k', textContent: `${s.name}${s.parent != null ? `, from ${world.species[s.parent].name}, generation ${s.gen}` : ', a founder'}` }), el('span', { className: 'c', textContent: sp.has(s.id) ? K(sp.get(s.id)) : 'gone' }))));
   const L = world.combos.list, alive = L.flatMap(c => [0, 1, 2].filter(k => c.n[k] > 0).map(k => [c, k])).sort((a, b) => b[0].n[b[1]] - a[0].n[a[1]]).slice(0, 12);
   $('#combos').replaceChildren(...alive.map(([c, k]) => el('li', {}, Object.assign(el('span', { className: 'dot' }), { style: `background:${PAL[on[k]] ?? PAL[k]}` }), el('span', { className: 'k', textContent: c.key || 'no genes' }),
     ...(c.wild && !c.broken ? [el('span', { className: 'badge wildb', textContent: 'wild, working' })] : []),
