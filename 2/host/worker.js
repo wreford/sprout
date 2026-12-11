@@ -235,7 +235,7 @@ const labelsWord = S.word('field-labels', k => cellJS(Object.fromEntries((APPS.f
 // page opens another app (PULSE's and TODAY's commands, the project home's tiles), so it works from what that app's own
 // page works out (by: the page that opened it, so its start can leave the reader's marks alone); none for a page that isn't an app
 const begunWith = S.word('begun-with', (name, e) => { const a = appWord.host(name); return field(a, 'kind') !== 'app' ? a : S.call(field(a, 'update'), S.list([field(a, 'start'), cellJS({ ...S.toJS(e), self: name, by: S.toJS(e).self ?? '', again: false })]), up) });
-const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow, 'field-labels': labelsWord, 'begun-with': begunWith,
+const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow, 'field-labels': labelsWord, 'begun-with': begunWith, 'undo-of': S.word('undo-of', id => S.effect({ effect: 'undo', cell: cellJS({ of: String(id) }) }), { now: true }),
   // saved changes-to source: what an edit changed, as sentences (changes.js)
   'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v), shipped: db.selectValue('select origin from versions where name = ? and n = 1', [name]) === 'shipped' }) : S.fail(`there is no page called ${name}`) }, { now: true }),
   // a cell's text as blocks (blocks.js), or, while it doesn't read, none and the reason; text block-edit e: an edit made with blocks, as the new text
@@ -281,7 +281,8 @@ const effects = {
   later: { carry: (e, r) => (r.after ??= []).push(S.toJS(e.cell)), adds: () => true },
   notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true },
   // [turn : n] undo: that turn's changes reversed, each record's version before it kept again (refused when one changed since)
-  undo: { result: e => (undoing(S.get(e.cell, 'turn', up)), true), carry(e, r) { for (const [k, id, d] of undoing(S.get(e.cell, 'turn', up))) { loop.restore(k, id, d, r); (r.kinds ??= new Set()).add(k) } } },
+  // [of : a message's id] undo (PULSE's Undo on a command's answer): the turn that kept that message, its messages and read marks left
+  undo: { result: e => (undoing(...undoTurn(e.cell)), true), carry(e, r) { for (const [k, id, d] of undoing(...undoTurn(e.cell))) { loop.restore(k, id, d, r); (r.kinds ??= new Set()).add(k) } } },
 };
 const seed = S.word('seed', (l, m) => { const ps = S.get(m, 'pages', up); for (let k = 1; k <= S.count(ps.f); k++) S.effect({ effect: 'save', cell: ps.f.get(k).v }); return true });   // the shipped pages, saved through the same door
 // the store's channel: CORE's tabs hear which kinds a turn wrote, as from its own store.js; and this app hears what CORE
@@ -367,9 +368,11 @@ const record = t => t ? JSON.parse(t, (k, v) => v === null ? '' : v) : {};   // 
 const turnChanges = t => { const rows = db.selectObjects('select n, kind, id, data, who from changes where turn = ? order by n', [t]), by = new Map();
   for (const c of rows) by.set(c.kind + ' ' + c.id, [c.kind, c.id, by.get(c.kind + ' ' + c.id)?.[2] ?? versionAt(c.kind, c.id, rows[0].n - 1), c.data, c.who, c.n]); return [...by.values()] };
 // what undoing a turn keeps: each record's version before it; refused when one has changed since, or while looking back
-function undoing(t) {
+const undoTurn = c => { const of = S.isCell(c) ? c.f.get('of')?.v : undefined;
+  return typeof of === 'string' ? [db.selectValue("select turn from changes where kind = 'messages' and id = ? order by n limit 1", [of]) ?? null, ['messages', 'seen']] : [S.get(c, 'turn', up), []] };
+function undoing(t, skip = []) {
   if (loop.cut !== null) lookingBack('the undo', 'done');
-  const cs = typeof t === 'number' ? turnChanges(t) : []; if (!cs.length) S.fail("there's no change of yours to undo: Undo takes back the last change you made, and you've made none in this browser yet");
+  const cs = (typeof t === 'number' ? turnChanges(t) : []).filter(([k]) => !skip.includes(k)); if (!cs.length) S.fail("there's no change of yours to undo: Undo takes back the last change you made, and you've made none in this browser yet");
   for (const [k, id, , , , n] of cs) { const later = db.selectObject('select n, who from changes where kind = ? and id = ? and n > ? order by n desc limit 1', [k, id, n]);
     if (later) S.fail(`${id} was changed again after your change (by ${later.who || 'CORE'}), so undoing it would lose that change: open ${id} and change it back by hand`) }
   return cs.map(([k, id, before]) => [k, id, before]);

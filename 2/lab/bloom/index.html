@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bloom</title>
+<meta name="description" content="Bloom: two colonies of glowing creatures, genes spliced in Sprout 2.0, brains compiled to WebAssembly as they become common, every generation kept in SQLite. An experiment in TaskIAP 2.0's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<style>
+:root { --bg: #03050d; --panel: #0a0f1c; --line: #1d2740; --fg: #dfe6f5; --muted: #8592ad; --a: #4dd1ff; --b: #ff8c52; --bad: #ff7a8a; --code: #0d1426;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+a { color: var(--a); }
+#app { display: grid; grid-template-columns: 1fr 380px; grid-template-rows: auto 1fr auto; height: 100vh; height: 100dvh; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+header h1 { font-size: 20px; margin: 0; letter-spacing: 0.08em; font-weight: 600; }
+header .demo { font-size: 12px; color: var(--muted); }
+header nav { margin-left: auto; font-size: 13px; display: flex; gap: 12px; }
+#stage { position: relative; min-height: 0; min-width: 0; touch-action: manipulation; }
+#arena { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { position: absolute; left: 12px; top: 10px; display: flex; gap: 18px; pointer-events: none; text-shadow: 0 0 8px #000; }
+#hud .n { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+#hud .who { font-size: 12px; color: var(--muted); }
+#hud .who { max-width: 22ch; }
+.slotname { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 10px 0 4px; display: block; }
+.gene { color: var(--fg); } .gene[aria-pressed="false"] { color: var(--fg); }
+.gene.wild, .wildtag { border-style: dashed; border-color: #b58cff; }
+.wildtag { border: 1px dashed #b58cff; border-radius: 999px; padding: 0 6px; font-size: 12px; }
+.warn { color: #f2c94c; }
+.gene.armed { border-color: #f2c94c; color: #f2c94c; box-shadow: 0 0 12px -2px #f2c94c; } .gene:disabled { opacity: 0.35; cursor: default; }
+.burst { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 2px solid; border-radius: 50%; pointer-events: none; animation: burst 0.9s ease-out forwards; }
+@keyframes burst { to { transform: scale(9); opacity: 0 } }
+ul.plain { list-style: none; padding: 0; margin: 0; font-size: 14px; } ul.plain li { margin: 8px 0; } .stars { color: #f2c94c; letter-spacing: 2px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; background: rgba(255,255,255,0.02); }
+.badge.wildb { border-color: #b58cff; color: #d4bcff; }
+#sidetabs { display: flex; gap: 6px; flex-wrap: wrap; }
+#models select, #models input { width: 100%; margin: 4px 0; }
+#clock { position: absolute; right: 12px; top: 10px; font: 12px var(--mono); color: var(--muted); text-align: right; pointer-events: none; text-shadow: 0 0 6px #000; }
+#toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92%, 560px); }
+#toast div { background: rgba(10, 15, 28, 0.88); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-size: 13px; animation: rise 5s forwards; }
+@keyframes rise { 0% { opacity: 0; transform: translateY(8px) } 8% { opacity: 1; transform: none } 85% { opacity: 1 } 100% { opacity: 0 } }
+aside { grid-row: 2 / 4; grid-column: 2; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; min-height: 0; }
+.tabs { display: flex; position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 1; }
+.tabs button { flex: 1; background: none; color: var(--muted); border: 0; border-bottom: 2px solid transparent; padding: 10px 4px; font: inherit; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--a); }
+section.pane { padding: 12px 14px 18px; } section.pane[hidden] { display: none; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+.genes { display: flex; flex-wrap: wrap; gap: 6px; }
+.gene { font: 13px var(--mono); background: var(--code); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; cursor: pointer; min-height: 32px; }
+.gene[aria-pressed="true"] { border-color: currentColor; box-shadow: 0 0 12px -2px currentColor; }
+#ga .gene[aria-pressed="true"] { color: inherit; }
+pre.sp { font: 13px/1.5 var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.sp .w { color: #b9a6e0; } pre.sp .s { color: #cdb48f; }
+.clash { border: 1px solid var(--bad); background: linear-gradient(135deg, rgba(255,122,138,0.12), rgba(255,122,138,0.03)); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.clash b { color: var(--bad); display: block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+.clash code { font: 13px var(--mono); }
+.note { font-size: 13px; color: var(--muted); min-height: 2.9em; }
+button.go { font: inherit; font-weight: 600; background: var(--a); color: #021018; border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer; min-height: 42px; }
+button.go:disabled { opacity: 0.4; cursor: default; }
+button.small, select { font: 13px system-ui; background: var(--code); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; min-height: 32px; }
+#bar { grid-column: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line); }
+#bar input[type=range] { flex: 1; min-width: 140px; accent-color: var(--a); }
+#bar .label { font: 12px var(--mono); color: var(--muted); min-width: 10ch; }
+.combos { list-style: none; padding: 0; margin: 0; font: 12.5px var(--mono); }
+.combos li { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #121a2e; }
+.combos .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.combos .k { flex: 1; overflow-wrap: anywhere; } .combos .c { color: var(--muted); font-variant-numeric: tabular-nums; }
+.badge { font-size: 10px; border: 1px solid #7da4ff; color: #a9c1ff; border-radius: 4px; padding: 0 4px; }
+.stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; } .stats dt { color: var(--muted); } .stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.news { font-size: 13px; } .news p { margin: 4px 0; }
+textarea { width: 100%; min-height: 96px; font: 12.5px/1.5 var(--mono); background: var(--code); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+svg.chart { width: 100%; height: auto; display: block; margin-top: 8px; }
+svg.chart text { fill: var(--muted); font: 10px system-ui; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+table.rows { border-collapse: collapse; font: 12px var(--mono); margin-top: 8px; width: 100%; } table.rows td, table.rows th { border-bottom: 1px solid var(--line); padding: 2px 4px; text-align: left; }
+.err { color: var(--bad); font-size: 13px; }
+#cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(2, 4, 10, 0.72); backdrop-filter: blur(3px); padding: 16px; }
+#cover[hidden] { display: none; }
+#cover .card { max-width: 460px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: 0 0 60px -10px rgba(77, 209, 255, 0.35); }
+#cover h2 { color: var(--fg); font-size: 18px; text-transform: none; letter-spacing: 0; margin: 0 0 8px; }
+#cover p { margin: 6px 0; }
+footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px 16px; border-top: 1px solid var(--line); }
+@media (max-width: 860px) {
+  #app { grid-template-columns: 1fr; grid-template-rows: auto 56vh auto auto auto; height: auto; }
+  aside { grid-row: auto; grid-column: 1; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  #bar { grid-column: 1; }
+  #hud .n { font-size: 20px; } #hud .who { font-size: 11px; max-width: 16ch; }
+  #clock { top: auto; bottom: 4px; font-size: 10px; }
+  #toast { bottom: 22px; } #toast div { font-size: 12px; padding: 4px 8px; } #toast div:nth-last-child(n+3) { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>BLOOM</h1>
+  <span class="demo">An experiment in the 2.0 lab: made-up creatures, a demonstration only.</span>
+  <nav><a href="../">The lab</a><a href="/source/#2/lab/bloom/genes.sp">genes.sp</a><button class="small" id="sound" aria-pressed="false">Sound off</button></nav>
+</header>
+<div id="stage">
+  <canvas id="arena" aria-label="The arena: two colonies of glowing creatures"></canvas>
+  <div id="hud"></div>
+  <div id="clock"></div>
+  <div id="toast" aria-live="polite"></div>
+  <div id="cover" hidden><div class="card" id="card"></div></div>
+</div>
+<aside>
+  <div class="tabs" role="tablist"><button role="tab" data-p="splice" aria-selected="true">Splice</button><button role="tab" data-p="sandbox" aria-selected="false">Sandbox</button><button role="tab" data-p="play" aria-selected="false">Play</button><button role="tab" data-p="watch" aria-selected="false">Watch</button><button role="tab" data-p="ask" aria-selected="false">SQL</button></div>
+  <section class="pane" id="p-splice">
+    <div class="v-row" id="sidetabs"></div>
+    <div id="side">
+      <p><label class="slotname" for="who">Designed by</label> <select id="who"></select></p>
+      <div id="models" hidden></div>
+      <div id="design" hidden><p><button class="small" id="ask">Ask for founders</button></p><div id="proposal"></div></div>
+      <pre class="sp" id="sa"></pre><div id="ca"></div>
+      <div id="ga"></div>
+    </div>
+    <p class="note" id="note">Tap a gene to splice it in; hover or hold for what it does. Steady genes help a little and go with most. <span class="wildtag">Wild</span> genes need the right partner.</p>
+    <h2>Evolution</h2>
+    <p><label for="rate">Mutation at a birth</label> <input type="range" id="rate" min="0" max="40" value="8"> <span id="ratev"></span></p>
+    <p><label for="fams">Mutation draws</label> <select id="fams"><option value="steady">steady genes only</option><option value="both">steady and wild</option><option value="wild">wild genes only</option></select></p>
+    <p><button class="go" id="release">Release the founders</button></p>
+  </section>
+  <section class="pane" id="p-sandbox" hidden>
+    <p><button class="go" id="sandbox">A new sandbox sea</button></p>
+    <p class="note">No win, no lose: your colony 1 founders, and whatever you drop. Pick a drop, then tap the water. Founders drops release the genes of the colony picked in Splice.</p>
+    <p class="note" id="armed">Pick a drop, then tap the water.</p>
+    <div class="genes" id="tray"></div>
+    <p class="note">Still locked: <span id="locks"></span></p>
+    <h2>Write your own drop</h2>
+    <p class="note">A drop is a cell in Sprout, as in drops.sp: radius, plankton, kill, feed, cook, push, heat, turns, mutate, founders, count, gives, young.</p>
+    <textarea id="mydrop" spellcheck="false" aria-label="your drop, in Sprout"></textarea>
+    <p><button class="small" id="adddrop">Check it and put it in the tray</button> <span class="note" id="droperr"></span></p>
+  </section>
+  <section class="pane" id="p-play" hidden>
+    <p><button class="go" id="daily">Today's sea</button></p>
+    <p class="note">One seed a day, the same for everyone: share a round's replay link and a friend watches the same sea.</p>
+    <h2>Challenges</h2><ul class="plain" id="challenges"></ul>
+    <h2>Discoveries</h2><ul class="plain" id="found"></ul>
+    <h2>Album</h2><ul class="plain" id="album"></ul>
+    <h2>Your own bests</h2><ul class="plain" id="bests"></ul>
+    <p class="note">Kept in this browser's own SQLite; nothing is sent anywhere.</p>
+  </section>
+  <section class="pane" id="p-watch" hidden>
+    <h2>Alive, each generation</h2><div id="chart"></div>
+    <h2>Fitness: the leading combinations' share of their colony</h2><div id="fitness"></div>
+    <h2>Lineages</h2><div id="tree"></div>
+    <h2>Combinations alive</h2><ul class="combos" id="combos"></ul>
+    <h2>Compiled to WebAssembly, as they became common</h2><div class="news" id="news"><p class="note">None yet: a combination's brain is compiled once 80 of it are alive.</p></div>
+    <h2>A model's WebAssembly for a hot gene</h2>
+    <p class="note">A model writes a gene's pull as WebAssembly by hand. It is kept only if it validates, imports nothing, matches the Sprout gene on 5,000 random inputs and is faster.</p>
+    <p><select id="wgene" aria-label="Gene"></select> <select id="wwho" aria-label="Which model"><option value="claude">Claude, with your key</option><option value="device">the browser's own model</option></select> <button class="small" id="wasmask">Ask</button></p>
+    <p class="note" id="wasmout"></p>
+    <h2>This device</h2><dl class="stats" id="stats"></dl>
+  </section>
+  <section class="pane" id="p-ask" hidden>
+    <div class="presets" id="presets"></div>
+    <textarea id="sql" spellcheck="false" aria-label="SQL"></textarea>
+    <p><button class="small" id="run">Run</button> <span class="note" id="took"></span></p>
+    <div id="answer"></div>
+  </section>
+</aside>
+<div id="bar">
+  <button class="small" id="play" title="Space">Pause</button>
+  <button class="small" id="step" title="Full stop: one turn">Step</button>
+  <button class="small" id="ff" title="Ten generations, drawn now and then">Fast-forward</button>
+  <select id="speed" aria-label="Speed"><option value="0.25">Slow motion</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
+  <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Generation">
+  <span class="label" id="gen">gen 0</span>
+</div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · A demonstration only: an original game made to show Sprout 2.0, SQLite, WebAssembly and WebGPU working at once.</footer>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
