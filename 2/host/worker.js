@@ -17,7 +17,8 @@ import { TODAY } from '../../workspace/data.js';
 const { RUNAWAY } = S;   // 5 s: a check, a draw or a turn past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
 let views, db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], loop, live = null, timer = 0, inbox = [], boot = {};
 const say = m => postMessage(m);
-let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/lab/perf.html
+let t0 = 0, stages = {}, marks = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/lab/perf.html
+const mark = k => { if (stages && !(k in marks)) marks[k] = Math.round(performance.now() - t0) };   // and when each finer step ended, ms after the boot (marks.origin: the boot, on the clock all pages share)
 
 // ---- SQLite: the store, opened by the engine (store-worker.js); what 2.0 keeps beside CORE's tables: pages' versions,
 // and the editor's drafts (edits not saved yet, only ever added: a page's draft is its newest row, if that row was made
@@ -258,6 +259,9 @@ const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: e
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
 function code(name, source) {   // a page's source made runnable, or the reason it can't be
   let d; try { d = S.load(source) } catch (e) { return { why: e.message } }
+  // its tests cell left out: an app running (or read by another, app) never reads it, and it was most of an open's time;
+  // the editor's check runs it (a page that names tests elsewhere keeps it)
+  if (!d.items.some(it => it.name !== 'tests' && words(it.chain, new Set()).has('tests'))) d.items = d.items.filter(it => it.name !== 'tests');
   const [p, errs] = quietly(() => S.exec(d, up, { effect: standIn, keepGoing: true }).cell); if (errs.length) return { why: errs[0].message };   // keepGoing: a cell that fails (one using a cell not written yet) fails only where it's used
   const c = { name, source, page: p, update: field(p, 'update'), draw: field(p, 'draw'), start: field(p, 'start'), requires: S.toJS(field(p, 'requires') ?? []) };
   return !c.update || !c.draw ? { why: 'an app needs an update and a draw' } : c;
@@ -319,7 +323,7 @@ function pumpNow() {
       live = null; if (later) { later = false; break }   // an app's own work for later: its view is drawn first
     }
   } catch (e) { live = null; say({ notes: [`the host failed: ${e.message}`], broken: e.stack }) }
-  if (app && !hush) draw(t0);
+  if (app && !hush) { mark('turns'); draw(t0) }
   const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
 const loopOptions = () => ({ up, effects, route, get who() { return boot.who || 'unknown' }, fields: k => FIELDS[k],   // who: the person using it (TRACE), kept with each turn and change
@@ -349,7 +353,7 @@ function draw(t0) {
     return parked || app.name === 'editor' ? v : { tag: 'column', class: time.back ? 'past' : '', $: [v, { tag: 'frame', class: 'timebar', on: { host: 'time' }, $: [viewOf(S.call(timeBar, cellJS(timeNow()), up, drawing), 'time', drawnAt, now)] }] } }); S.hooks.effect = was;   // the view read whole under draw's refusal
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
-  const first = stages && (lap('draw'), stages); stages = null;
+  const first = stages && (lap('draw'), { ...stages, marks }); stages = null;
   app.good = app.code; drawnAt = now; say({ view: v, looked: time.seen, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live });   // busy: a turn is paused part way, more is coming notes = [];
 }
 
@@ -441,23 +445,23 @@ export async function prepare(text, mine_) {   // the scope pages run in: the li
   if (mine_) { given = db = mine_; E.ready(db); ready(db, LOOP + '\n' + SCHEMA) }
   const src = {}; for (const f of files()) src[f] = await text(new URL('../sprout/' + f, import.meta.url));
   await import('../sprout/wasm.js'); S.choose({ numbers: 'wasm' });   // runs over numbers (the schedule's passes, Monte Carlo) in WebAssembly
-  const L = library(S, f => src[f]), view = views = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
+  mark('fetched'); const L = library(S, f => src[f]); mark('rings'); const view = views = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
   const made = S.exec(S.load(await text(new URL('../apps/made-up.sp', import.meta.url)), 'made-up'), L.up).cell;   // the made-up project every app shares
   const mine = S.fields({ ...host, 'made-up': made }), kinds = (k, w) => S.join.host(L.kind(k), S.fields(w));
   up = S.scope(mine, S.scope(view, L.up));
   loop = makeLoop(db, loopOptions()); S.define(mine, 'wait', loop.words.wait);
   S.define(mine, 'literal-text', kinds('literal-text', textWords())); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords()));
-  NAMES = wordsOf([...L.cells, view, mine]); timeBar = field(view, 'time-bar');   // for completion
+  NAMES = wordsOf([...L.cells, view, mine]); timeBar = field(view, 'time-bar'); mark('view');   // for completion
 }
 // an app opened: its code (the first of tries that runs, else its shipped source), its start state, and the begin event
 function openApp(name, tries, today) {
   app = null;   // none of an earlier open's: a page none of whose versions runs is an error, not the last app again
-  for (const t of tries) { const c = code(name, t.source);
+  for (const t of tries) { const c = code(name, t.source); mark('compiled');
     if (!c.why && !quietly(() => S.toJS(S.call(c.draw, c.start, up, standIn)))[1].length) { app = { name, version: t.n, code: c, good: c }; break }
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
   // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
   if (!app) throw new Error(notes.join('; '));
-  state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
+  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
   if (boot.show) inbox.push({ on: 'show', id: boot.show });   // a record found (the quick switcher): its app shows it, if it can
   return pump();
 }
@@ -495,10 +499,10 @@ onmessage = async ({ data }) => {
   if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)
   if (!data.boot) return;
   const b = boot = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };   // an app with no page of its own is one of 1.0's registers (register.sp)
-  t0 = performance.now();
+  t0 = performance.now(); marks.origin = performance.timeOrigin + t0;
   for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), new URL('../apps/made-up.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
   try {
-    await open(); lap('sqlite');
+    await open(); lap('sqlite'); mark('sqlite');
     await prepare(text); lap('sprout');
     await movePages();
     const shipped = Object.fromEntries(await Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])));
@@ -514,6 +518,6 @@ onmessage = async ({ data }) => {
       boot.pages = [...new Set([...names(), ...seeds.map(p => p.name)])].sort();
       return b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]) });
     say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos")), project: b.project || PROJECT });   // the frame's project picker
-    openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
+    mark('pages'); openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
   } catch (e) { say({ failed: e.message || String(e) }) }
 };
