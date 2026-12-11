@@ -56,6 +56,53 @@ whim : [cat hour roll |
   if (is-night hour) ["curl", if (mood [jackson, cat] = "happy") [["nap", "butterfly", "mouse", "apple", "nuzzle"] get (roll mod 5 + 1), "meow"]]
 ]
 
+#shop : "the stable's upgrades, bought with horseshoes, in the order offered. grows: horseshoes a minute it adds. spot and more: a tap there finds more. pet and eases: a need of Milo's or Jackson's that drops half as fast. pet, care and gives: a kind of care it adds or makes better. Lanterns, the plaque and ribbons make the stable cozier, so horseshoes come a little faster"
+shop : [
+  [id : "patch", name : "Bigger carrot patch", says : "More carrots to pull", cost : 10, spot : "carrots", more : 1, grows : 1]
+  [id : "lanterns", name : "Lanterns", says : "A warm glow at night", cost : 20, grows : 1]
+  [id : "tree", name : "Apple tree", says : "Shake it for apples", cost : 30, spot : "apples", more : 3, grows : 1]
+  [id : "brush", name : "Soft brush", says : "Milo is clean in one brush", cost : 45, pet : "milo", care : "brush", gives : [clean : 80, fun : 10]]
+  [id : "post", name : "Scratching post", says : "Jackson gets bored more slowly", cost : 60, pet : "jackson", eases : "fun"]
+  [id : "loft", name : "Hay loft", says : "More hay to fork", cost : 80, spot : "hay", more : 2, grows : 2]
+  [id : "trough", name : "Water trough", says : "Fills itself: Milo gets thirsty more slowly", cost : 100, pet : "milo", eases : "water"]
+  [id : "plaque", name : "Name plaque", says : "MILO, over his stall", cost : 120, grows : 1]
+  [id : "sugar", name : "Sugar cubes", says : "A treat Milo loves", cost : 150, pet : "milo", care : "sugar", gives : [food : 10, fun : 40]]
+  [id : "basket", name : "Cozy basket", says : "Jackson gets lonely more slowly", cost : 200, pet : "jackson", eases : "love"]
+  [id : "feather", name : "Feather toy", says : "Jackson leaps for it", cost : 250, pet : "jackson", care : "feather", gives : [fun : 70]]
+  [id : "ribbons", name : "Ribbons", says : "Prize ribbons on the wall", cost : 300, grows : 3]
+]
+
+#item : "the shop's upgrade with that id"
+item : [id | shop find [x | x id = id]]
+
+#tune : "one of them with one upgrade of theirs: a need it eases drops half as fast; a care it adds or makes better"
+tune : [w x |
+  d : if (x has "eases") [w drops with [x eases, (w drops get (x eases)) / 2], w drops]
+  h : if (x has "care") [w helps with [x care, x gives], w helps]
+  w with ["drops", d] with ["helps", h]
+]
+
+#tuned : "Milo or Jackson (called by name) with every upgrade bought that is theirs"
+tuned : [who called owned | owned fold [who, [w id | x : item id, if ((x get "pet" else "") = called) [tune [w, x], w]]]]
+
+#cheer : "how much faster horseshoes come when they are happy: both happy 2, one 1.5, neither 1"
+cheer : [milo-mood cat-mood | [milo-mood, cat-mood] keep [m | m = "happy"] count match [2, 2, 1, 1.5, any, 1]]
+
+#per-minute : "horseshoes found in a minute: one, and what the upgrades bought grow, times the cheer"
+per-minute : [owned cheer-now | (1 + (owned total-of [id | item id get "grows" else 0])) * cheer-now]
+
+#away-cap : "a long time away counts as at most two hours of finding horseshoes, so coming back is a nice surprise, never a giant one"
+away-cap : 120
+
+#found : "horseshoes found in some minutes, at most away-cap minutes' worth"
+found : [rate minutes | rate * (minutes min away-cap)]
+
+#tapped : "horseshoes a tap finds at a spot: one at the carrot patch or the hay, none at the apple tree until it is bought; each upgrade there adds its more"
+tapped : [owned spot | (spot match ["apples", 0, any, 1]) + (owned total-of [id | x : item id, if ((x get "spot" else "") = spot) [x more, 0]])]
+
+#can-buy : "an upgrade can be bought once, with enough horseshoes"
+can-buy : [shoes owned id | (id is-in owned) = false and ((item id) cost <= shoes)]
+
 #tests : "the rules, checked"
 tests : [
   mood [milo, milo fresh] = "happy"
@@ -76,4 +123,20 @@ tests : [
   whim [jackson fresh, 12, 9] = "nuzzle"
   whim [jackson fresh with ["food", 20], 12, 2] = "meow"
   is-night 22 and (is-night 12 = false)
+  per-minute [[], 1] = 1
+  per-minute [["patch", "tree", "brush"], 2] = 6
+  cheer ["happy", "happy"] = 2
+  cheer ["happy", "bored"] = 1.5
+  cheer ["sleepy", "lonely"] = 1
+  found [2, 10000] = 240
+  tapped [[], "apples"] = 0
+  tapped [["tree"], "apples"] = 3
+  tapped [["patch", "loft"], "carrots"] = 2
+  (tuned [milo, "milo", ["trough", "post"]]) drops water = 2.5
+  (tuned [jackson, "jackson", ["trough", "post"]]) drops fun = 2.5
+  (cared [tuned [milo, "milo", ["sugar"]], milo fresh, "sugar"]) fun = 100
+  (cared [tuned [milo, "milo", ["brush"]], milo fresh with ["clean", 10], "brush"]) clean = 90
+  can-buy [10, [], "patch"]
+  can-buy [10, ["patch"], "patch"] = false
+  can-buy [9, [], "patch"] = false
 ]
