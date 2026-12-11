@@ -258,7 +258,8 @@ export class World {
     this.cursor = (this.cursor + Math.max(1, slowOnes.length * 3)) % Math.max(1, A.n);
     for (const i of slowOnes) { const c = L[A.combo[i]]; (groups.get(c) ?? groups.set(c, []).get(c)).push(i); slow++ }
     const was = { ...C.use };
-    try { for (const [c, ids] of groups) { C.choose({ numbers: c.fast >= 0 ? 'wasm' : 'js' });
+    try { for (const [c, ids] of groups) { const wasm = this.wasmSet ??= new Set(); if (!wasm.has(c.id) && wasm.size < 64 && (c.fast >= 0 || c.n[0] + c.n[1] + c.n[2] >= 20)) wasm.add(c.id);
+      C.choose({ numbers: wasm.has(c.id) ? 'wasm' : 'js' });   // brains of combinations with 20 alive run as WebAssembly (the same numbers as Sprout's own), 64 at most (each is a module of its own); which creatures think when is unchanged
       const gx = C.toJS(C.call(c.think, this.views(ids, 0), up)), gy = C.toJS(C.call(c.think, this.views(ids, 1), up));
       ids.forEach((i, j) => { A.sx[i] = gx[j]; A.sy[i] = gy[j] }) } } finally { C.choose(was) }
     this.stats.brainMs = performance.now() - t0; this.stats.slowN = slow; this.stats.fastN = fast;
@@ -277,18 +278,23 @@ export class World {
     const at = cen.map(c => c[2] ? [c[0] / c[2], c[1] / c[2]] : null);
     this.scent = [0, 1, 2].map(k => { let best = null, bn = 0; for (let j = 0; j < 3; j++) if (j !== k && at[j] && cen[j][2] > bn) { bn = cen[j][2]; best = at[j] } return best ?? [W / 2, H / 2] });   // the strangers' smell: the biggest other colony
     const flag = new Uint8Array(L.length); L.forEach((c, k) => { const x = c.fx ?? {}; flag[k] = (c.hunter ? 1 : 0) | (x.disguise > 0 ? 2 : 0) | (x.lure > 0 ? 4 : 0) | (x.lure < 0 ? 8 : 0) | (x.symbiosis ? 16 : 0) });
-    const AX = A.x, AY = A.y, AC = A.col, AK = A.combo, FX = A.fx, FY = A.fy, FT = A.ft;
-    for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue;
-      const x = AX[i], y = AY[i], cx = x / CELL | 0, cy = y / CELL | 0, col = AC[i], me = flag[AK[i]], hunter = me & 1;
-      let bf = 1e9, f = -1, bc = 1e9, cr = -1, bk = 1e9, k = -1, bt = 1e9, t = -1;
+    const AX = A.x, AY = A.y, AC = A.col, AK = A.combo, FX = A.fx, FY = A.fy, FT = A.ft, cap = this.lite ? 6 : 14;
+    // cell by cell: the 3×3 neighbourhood's candidates (the same ones, in the same order) gathered once into flat arrays,
+    // then every creature in the cell checked against them; the answers are exactly those of checking each creature alone
+    const cand = this.cand ??= { x: new Float32Array(9 * 14), y: new Float32Array(9 * 14), id: new Int32Array(9 * 14), col: new Int32Array(9 * 14), fl: new Uint8Array(9 * 14), fx: new Float32Array(90), fy: new Float32Array(90), fid: new Int32Array(90), ft: new Uint8Array(90) };
+    for (let cy = 0; cy < gh; cy++) for (let cx = 0; cx < gw; cx++) { const home = cy * gw + cx, h0 = G[home * 2], h1 = G[home * 2 + 1]; if (h0 === h1) continue;
+      let nc = 0, nf = 0;
       for (let yy = cy - 1; yy <= cy + 1; yy++) { if (yy < 0 || yy >= gh) continue; for (let xx = cx - 1; xx <= cx + 1; xx++) { if (xx < 0 || xx >= gw) continue; const c = yy * gw + xx;
-        for (let q = FG[c * 2], e = Math.min(FG[c * 2 + 1], q + 10); q < e; q++) { const j = FO[q], dx = FX[j] - x, dy = FY[j] - y, d = dx * dx + dy * dy, ty = FT[j];
-          if (ty === 0) { if (d < bf) { bf = d; f = j } } else if ((ty === 1 || ty === 2 + col) && d < bc) { bc = d; cr = j } }
-        for (let q = G[c * 2], e = Math.min(G[c * 2 + 1], q + (this.lite ? 6 : 14)); q < e; q++) { const j = O[q]; if (j === i) continue; const dx = AX[j] - x, dy = AY[j] - y, d = dx * dx + dy * dy;
-          if (AC[j] === col) { if (d < bk) { bk = d; k = j } } else { const fl = flag[AK[j]]; if (hunter && fl & 2) continue; const dd = hunter && fl & 4 ? d * 0.45 : hunter && fl & 8 ? d * 2.5 : d; if (dd < bt) { bt = dd; t = j } } } } }
-      N.crowd[i] = G[(cy * gw + cx) * 2 + 1] - G[(cy * gw + cx) * 2];
-      N.food[i] = f; N.fd[i] = Math.sqrt(bf); N.carr[i] = cr; N.cdist[i] = Math.sqrt(bc); N.kin[i] = k; N.kd[i] = Math.sqrt(bk); N.foe[i] = t; N.td[i] = Math.sqrt(bt);
-    }
+        for (let q = FG[c * 2], e = Math.min(FG[c * 2 + 1], q + 10); q < e; q++) { const j = FO[q]; cand.fx[nf] = FX[j]; cand.fy[nf] = FY[j]; cand.fid[nf] = j; cand.ft[nf++] = FT[j] }
+        for (let q = G[c * 2], e = Math.min(G[c * 2 + 1], q + cap); q < e; q++) { const j = O[q]; cand.x[nc] = AX[j]; cand.y[nc] = AY[j]; cand.id[nc] = j; cand.col[nc] = AC[j]; cand.fl[nc++] = flag[AK[j]] } } }
+      for (let p = h0; p < h1; p++) { const i = O[p], x = AX[i], y = AY[i], col = AC[i], hunter = flag[AK[i]] & 1;
+        let bf = 1e9, f = -1, bc = 1e9, cr = -1, bk = 1e9, k = -1, bt = 1e9, t = -1;
+        for (let q = 0; q < nf; q++) { const dx = cand.fx[q] - x, dy = cand.fy[q] - y, d = dx * dx + dy * dy, ty = cand.ft[q];
+          if (ty === 0) { if (d < bf) { bf = d; f = cand.fid[q] } } else if ((ty === 1 || ty === 2 + col) && d < bc) { bc = d; cr = cand.fid[q] } }
+        for (let q = 0; q < nc; q++) { const j = cand.id[q]; if (j === i) continue; const dx = cand.x[q] - x, dy = cand.y[q] - y, d = dx * dx + dy * dy;
+          if (cand.col[q] === col) { if (d < bk) { bk = d; k = j } } else { const fl = cand.fl[q]; if (hunter && fl & 2) continue; const dd = hunter && fl & 4 ? d * 0.45 : hunter && fl & 8 ? d * 2.5 : d; if (dd < bt) { bt = dd; t = j } } }
+        N.crowd[i] = h1 - h0;
+        N.food[i] = f; N.fd[i] = Math.sqrt(bf); N.carr[i] = cr; N.cdist[i] = Math.sqrt(bc); N.kin[i] = k; N.kd[i] = Math.sqrt(bk); N.foe[i] = t; N.td[i] = Math.sqrt(bt) } }
   }
 
   tick() {
@@ -339,7 +345,7 @@ export class World {
     const eaten = new Uint8Array(A.fn), acted = new Uint8Array(A.n);
     for (let p = 0; p < PATTERNS.length; p++) { const list = this.waits[p], keep = [];
       for (const i of list) { if (!A.alive[i]) continue; keep.push(i); if (acted[i]) continue;
-        const c = L[A.combo[i]], x = c.fx, size = x.size, act = c.life.find(s => s[0] === p)?.[1];
+        const c = L[A.combo[i]], x = c.fx, size = x.size, act = (c.acts ??= Object.fromEntries(c.life))[p];
         if (p === 0) { const f = N.food[i]; if (f >= 0 && N.fd[i] < 10 + 3 * size && !eaten[f] && c.graze > 0) { eaten[f] = 1; acted[i] = 1; const V = 0.12 * c.graze / size;
             const ti = c.t.temper; let j = N.kin[i], tj = null;
             if (ti) for (let q = 0; q < 8; q++) { const r = Math.floor(this.rand() * A.n); if (r !== i && A.alive[r] && A.col[r] === A.col[i] && L[A.combo[r]].t.temper) { j = r; tj = L[A.combo[r]].t.temper; break } }   // the contest is with a random member of the colony, well mixed as in the model

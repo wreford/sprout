@@ -89,7 +89,7 @@ export async function gpu(canvas, W, H, lost) {
 
 export function flat(canvas, W, H, why = '') {   // the 2D fallback: glow sprites drawn with 'lighter', a few thousand specks of snow moved here
   const g = canvas.getContext('2d'), sprites = new Map(), data = new Float32Array(30000 * 8);
-  const sprite = (r, gg, b) => { const key = (r * 8 | 0) + ',' + (gg * 8 | 0) + ',' + (b * 8 | 0); let s = sprites.get(key); if (s) return s;
+  const sprite = (r, gg, b) => { const key = Math.max(0, r * 8 | 0) * 4096 + Math.max(0, gg * 8 | 0) * 64 + Math.max(0, b * 8 | 0); let s = sprites.get(key); if (s) return s;   // a number for a key: no text made a creature
     s = document.createElement('canvas'); s.width = s.height = 32; const x = s.getContext('2d'), grad = x.createRadialGradient(16, 16, 0, 16, 16, 16);
     const c = a => `rgba(${Math.min(255, r * 255) | 0},${Math.min(255, gg * 255) | 0},${Math.min(255, b * 255) | 0},${a})`;
     grad.addColorStop(0, 'rgba(255,255,255,0.9)'); grad.addColorStop(0.12, c(0.9)); grad.addColorStop(0.4, c(0.25)); grad.addColorStop(1, c(0)); x.fillStyle = grad; x.fillRect(0, 0, 32, 32); sprites.set(key, s); return s };
@@ -98,11 +98,13 @@ export function flat(canvas, W, H, why = '') {   // the 2D fallback: glow sprite
     const n = pack(world, data, view.rot), cw = canvas.width, ch = canvas.height, px = x => (x * view.sx + view.ox + 1) / 2 * cw, py = y => (1 - (y * view.sy + view.oy)) / 2 * ch, k = view.sx * cw / 2;
     g.globalCompositeOperation = 'source-over'; g.fillStyle = '#03050d'; g.fillRect(0, 0, cw, ch);
     g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(115,150,230,0.35)';
-    for (const s of snow) { s[0] = (s[0] + Math.sin(s[1] * 0.004 + time * 0.003) * 0.3 + W) % W; s[1] = (s[1] + 0.05 + s[2] * 0.1) % H; g.fillRect(px(s[0]), py(s[1]), 1, 1) }
+    const sp = new Path2D(); for (const s of snow) { s[0] = (s[0] + Math.sin(s[1] * 0.004 + time * 0.003) * 0.3 + W) % W; s[1] = (s[1] + 0.05 + s[2] * 0.1) % H; sp.rect(px(s[0]), py(s[1]), 1, 1) } g.fill(sp);   // batched: one fill for the snow,
+    const food = new Path2D(), dead = new Path2D(); let alpha = -1;   // one for each kind of speck,
     for (let i = 0; i < n; i++) { const o = i * 8, a = data[o + 7]; if (a < 0.03) continue;
-      if (a < 0.4) { g.globalAlpha = a * 2; g.fillStyle = data[o + 4] > 0.7 ? '#d94d59' : '#8cd9cc'; g.fillRect(px(data[o]) - 1, py(data[o + 1]) - 1, 2, 2); continue }   // plankton: a speck
-      const r = data[o + 2] * k * 1.1;
-      g.globalAlpha = Math.min(1, a * 1.3); g.drawImage(sprite(data[o + 4], data[o + 5], data[o + 6]), px(data[o]) - r, py(data[o + 1]) - r, r * 2, r * 2) }
+      if (a < 0.4) { (data[o + 4] > 0.7 ? dead : food).rect(px(data[o]) - 1, py(data[o + 1]) - 1, 2, 2); continue }   // plankton: a speck
+      const r = data[o + 2] * k * 1.1, q = Math.min(8, Math.round(a * 1.3 * 8)) / 8;   // and the glow's strength in eight steps, set only when it changes
+      if (q !== alpha) g.globalAlpha = alpha = q; g.drawImage(sprite(data[o + 4], data[o + 5], data[o + 6]), px(data[o]) - r, py(data[o + 1]) - r, r * 2, r * 2) }
+    g.globalAlpha = 0.5; g.fillStyle = '#8cd9cc'; g.fill(food); g.fillStyle = '#d94d59'; g.fill(dead);
     g.globalAlpha = 1; return n;
   } };
 }

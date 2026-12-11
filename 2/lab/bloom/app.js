@@ -136,7 +136,7 @@ function turn() {
   try { world.step() } catch (e) { pause(true); toast('This turn was undone: ' + e.message); console.error(e); return false }
   const ev = world.ev; if (ev.born && !ff) ping(world.turn % 2 ? 660 : 880, 0.02); if (ev.died > 2 && !ff) ping(196, 0.02);
   for (const n of world.news.splice(0)) { news.unshift(n); const c = n.c, x = c.js / c.wasm;
-    say(`${c.key} became common, so its behaviour now runs as WebAssembly.`); if (!ff) { toast(`${c.key} compiled to WebAssembly in ${c.ms.toFixed(1)} ms: ${x >= 1.5 ? x.toFixed(0) + 'x faster' : x >= 1 ? x.toFixed(1) + 'x faster' : 'no faster here (' + x.toFixed(2) + 'x)'}`); ping(1320, 0.04) } }
+    say(`${c.key} became common: its creatures now think every few turns.`); if (!ff) { toast(`${c.key} compiled to WebAssembly in ${c.ms.toFixed(1)} ms: ${x >= 1.5 ? x.toFixed(0) + 'x faster' : x >= 1 ? x.toFixed(1) + 'x faster' : 'no faster here (' + x.toFixed(2) + 'x)'}`); ping(1320, 0.04) } }
   if (world.turn % GEN === 0) P.discover(world, t => { say(t); world.moment(t.replace(/\.$/, '')); toast(t); burst(); ping(1175, 0.05) });
   if (playing && world.ending()) { end(); return false } return true;
 }
@@ -262,7 +262,7 @@ function panel() {
     ...on.map((k, j) => [`Generations a minute, colony ${k + 1}`, `${(tpm / Math.max(1, genTurns(j))).toFixed(1)} (a generation is about ${K(genTurns(j))} turns)`]),
     ['Wild combinations that worked (20 alive at once)', wild.length ? wild.map(([h, n]) => `${h}: ${n}`).join('; ') : 'none yet'], ['Wild combinations tried', tries.map(([h, n]) => `${h}: ${n}`).join('; ') || 'none yet'],
     ['A turn', `${st.turnMs.toFixed(1)} ms, all or nothing in one SQLite transaction`],
-    ['Brains this turn', `${st.brainMs.toFixed(1)} ms: ${K(st.fastN)} creatures as WebAssembly, ${K(st.slowN)} in Sprout as written`], ['Creatures, plankton', `${K(world.counts().reduce((a, b) => a + b, 0))}, ${K(A.fn)}`],
+    ['Brains this turn', `${st.brainMs.toFixed(1)} ms: ${K(st.fastN)} creatures of common combinations, ${K(st.slowN)} of rare ones on a small budget; as WebAssembly once 20 of a combination are alive`], ['Creatures, plankton', `${K(world.counts().reduce((a, b) => a + b, 0))}, ${K(A.fn)}`],
     ['Kept in SQLite', `${(world.bytes() / 1048576).toFixed(1)} MB: ${K(db.selectValue('select count(*) from events'))} recent events, ${K(db.selectValue('select count(*) from snaps'))} generations whole, older ones summarized`]];
   $('#stats').replaceChildren(...rowsS.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
 }
