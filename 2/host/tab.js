@@ -4,6 +4,7 @@
 import { me } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
 import { sheet, dmy } from './sheet.js';   // the grid and the board; dates as DDMMMYYYY
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
+import { site } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
 const PICKED = 'taskiap.workspace.project', LOOKED = 'taskiap.looked.';   // the project in view, CORE's and 2.0's alike
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WORDS = new Set(['if', 'match', 'any', 'and', 'or', 'not', 'true', 'false', 'left', 'right', 'save', 'read', 'swap', 'check', 'guard', 'print']);
@@ -64,7 +65,7 @@ function send(event) {   // events go in the order made; while one is worked out
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', gantt: 'div', wall: 'div' };
+const TAGS = { slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -84,6 +85,7 @@ function patch(el, n) {
   if (tag === 'grid' || tag === 'board') sheet(el, n, tag, on => send(eventFor(el, on)));
   if (tag === 'gantt' || tag === 'wall') (tag === 'gantt' ? gantt : wall)(el, n, on => send(eventFor(el, on)));
   if (tag === 'blocks') redraw(el);
+  if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
   // kind signed (a temperature, a credit): no inputmode keyboard has a minus key on every phone (iPhone's decimal and
   // numeric pads have none), so it's the plain keyboard; the page reads the text with number
   if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { if (tag === 'text-box') el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
