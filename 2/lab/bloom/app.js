@@ -480,6 +480,7 @@ $('#dim').onclick = async () => {
 };
 
 // ---- the climb, a game of the 3D sea: no walkers at the start; the first lineage to grow legs, walk out of the sea and stand on the high ground wins
+$('#film').onclick = () => { if (!R3) return; R3.o.film = !R3.o.film; R3.o.cut = 0; if (!R3.o.film) { R3.o.follow = -1; R3.o.dist = 150 } $('#film').setAttribute('aria-pressed', R3.o.film); $('#film').textContent = R3.o.film ? 'Stop filming' : 'Film' };
 $('#climb').onclick = async () => {
   if (!R3 || R !== R3) await $('#dim').onclick();
   if (!R3) return;
