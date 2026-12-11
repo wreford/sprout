@@ -1,78 +1,531 @@
 {
-"about": "What 1.0 does and where 2.0 stands on it, one row a feature: its 1.0 place, its 2.0 place (none: not yet), and a status: not started, started (revision N), at 1.0's level, better than 1.0, or 2.0 only. area (field and records, schedule and FMC, model, money, the platform) groups it on the home page (index.html, built by tools/home/build.mjs); main: true marks the main rows. Each round updates the rows it touched (docs/ROUNDS.md). Read by 2/index.html and index.html.",
-"rows": [
-  {"name": "Home", "one": "/workspace/#/home", "two": "apps/app.html?name=home", "area": "the platform", "status": "started (revision 1)", "main": true},
-  {"name": "Schedule", "one": "/workspace/#/schedule", "two": "apps/app.html?name=schedule", "area": "schedule and FMC", "status": "started (revision 1: the Gantt to drag)", "main": true},
-  {"name": "Action board", "one": "/workspace/#/board", "two": "apps/app.html?name=rfi", "area": "field and records", "status": "started (revision 1)"},
-  {"name": "Metrics", "one": "/workspace/#/metrics", "two": null, "area": "money", "status": "not started"},
-  {"name": "Calendar", "one": "/workspace/#/calendar", "two": "apps/app.html?name=schedule", "area": "schedule and FMC", "status": "started (the pull-plan wall)"},
-  {"name": "Reports", "one": "/workspace/#/reports", "two": "apps/app.html?name=report", "area": "field and records", "status": "started (revision 1)"},
-  {"name": "Portfolio schedule", "one": "/workspace/#/portfolio", "two": null, "area": "schedule and FMC", "status": "not started"},
-  {"name": "Model (6D)", "one": "/workspace/#/model", "two": "apps/app.html?name=site", "area": "model", "status": "started (revision 1)"},
-  {"name": "Trailer fleet", "one": "/workspace/#/fleet", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Offsite modules", "one": "/workspace/#/modules", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Standard items", "one": "/workspace/#/standards", "two": null, "area": "money", "status": "not started"},
-  {"name": "Estimating factors", "one": "/workspace/#/factors", "two": null, "area": "money", "status": "not started"},
-  {"name": "Budget builder", "one": "/workspace/#/budget", "two": null, "area": "money", "status": "not started"},
-  {"name": "WBS and work packages", "one": "/workspace/#/wbs", "two": null, "area": "schedule and FMC", "status": "not started"},
-  {"name": "Requirements", "one": "/workspace/#/requirements", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Assumptions", "one": "/workspace/#/assumptions", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Decisions", "one": "/workspace/#/decisions", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Design packages", "one": "/workspace/#/packages", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "RFIs", "one": "/workspace/#/rfi", "two": "apps/app.html?name=rfi", "area": "field and records", "status": "started (revision 4)", "main": true},
-  {"name": "Submittals", "one": "/workspace/#/submittals", "two": "apps/app.html?name=submittals", "area": "field and records", "status": "started (revision 1)"},
-  {"name": "Action log", "one": "/workspace/#/actions", "two": "apps/app.html?name=minutes", "area": "field and records", "status": "started (revision 1)"},
-  {"name": "Meetings", "one": "/workspace/#/meetings", "two": "apps/app.html?name=minutes", "area": "field and records", "status": "started (revision 1)", "main": true},
-  {"name": "Issues", "one": "/workspace/#/issues", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Inventory", "one": "/workspace/#/inventory", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Permits", "one": "/workspace/#/permits", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Field reports", "one": "/workspace/#/field-reports", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Commitments", "one": "/workspace/#/commitments", "two": null, "area": "money", "status": "not started"},
-  {"name": "Changes", "one": "/workspace/#/changes", "two": "apps/app.html?name=change-orders", "area": "money", "status": "started (revision 1)"},
-  {"name": "Risks", "one": "/workspace/#/risks", "two": null, "area": "schedule and FMC", "status": "not started"},
-  {"name": "Safety", "one": "/workspace/#/safety", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Punch list", "one": "/workspace/#/punch", "two": "apps/app.html?name=punch", "area": "field and records", "status": "started (revision 1)", "main": true},
-  {"name": "Lessons learned", "one": "/workspace/#/lessons", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Procedures (SOPs)", "one": "/workspace/#/sops", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Organizations", "one": "/workspace/#/orgs", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Contacts", "one": "/workspace/#/contacts", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Opportunities", "one": "/workspace/#/pipeline", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Interactions", "one": "/workspace/#/interactions", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Atlas: all the data", "one": "/workspace/#/atlas", "two": null, "area": "the platform", "status": "not started"},
-  {"name": "Control centre", "one": "/workspace/#/control", "two": null, "area": "the platform", "status": "not started"},
-  {"name": "Forecast (FMC)", "one": "/workspace/#/forecast", "two": "apps/app.html?name=path", "area": "schedule and FMC", "status": "started (revision 2)", "main": true},
-  {"name": "Cost of not acting", "one": "/workspace/#/chase", "two": "apps/app.html?name=path", "area": "money", "status": "started (revision 2)"},
-  {"name": "Changes waiting", "one": "/workspace/#/proposals", "two": null, "area": "the platform", "status": "not started"},
-  {"name": "Undo, and the receipt after a change", "one": "/workspace/#/proposals", "two": "apps/app.html?name=punch", "area": "the platform", "status": "started (revision 1)"},
-  {"name": "Time", "one": "/workspace/#/time", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "Import data", "one": "/workspace/#/import", "two": "apps/app.html?name=rfi", "area": "the platform", "status": "started (revision 1)"},
-  {"name": "SQL (SQLite)", "one": "/workspace/#/sql", "two": "sqlite/", "area": "the platform", "status": "started (revision 1)"},
-  {"name": "The assistant", "one": "/workspace/#/claude", "two": "apps/app.html?name=pulse", "area": "the platform", "status": "started (revision 2)"},
-  {"name": "Sign in (OAuth)", "one": "/workspace/#/oauth", "two": null, "area": "the platform", "status": "not started"},
-  {"name": "The lab", "one": "/workspace/#/lab", "two": "lab/", "area": "the platform", "status": "started (revision 1)"},
-  {"name": "Component library", "one": "/workspace/#/library", "two": null, "area": "model", "status": "not started"},
-  {"name": "Civil: quantities", "one": "/workspace/#/quantities", "two": null, "area": "model", "status": "not started"},
-  {"name": "Civil: water", "one": "/workspace/#/water", "two": null, "area": "model", "status": "not started"},
-  {"name": "Field calculators", "one": "/workspace/#/tools", "two": null, "area": "field and records", "status": "not started"},
-  {"name": "3D charts", "one": "/workspace/#/charts3d", "two": null, "area": "model", "status": "not started"},
-  {"name": "Search", "one": "/workspace/", "two": "apps/app.html?name=home", "area": "the platform", "status": "started (revision 1)"},
-  {"name": "The critical path and the working calendar", "one": "/workspace/#/schedule", "two": "apps/app.html?name=path", "area": "schedule and FMC", "status": "at 1.0's level"},
-  {"name": "FMC, the Monte Carlo runs", "one": "/workspace/#/forecast", "two": "apps/app.html?name=path", "area": "schedule and FMC", "status": "at 1.0's level"},
-  {"name": "Xtrůd, the model", "one": "/parametricIDE/", "two": null, "area": "model", "status": "not started", "main": true},
-  {"name": "GIS and the site", "one": "/parametricIDE/", "two": "apps/app.html?name=site", "area": "model", "status": "started (revision 1)"},
-  {"name": "PULSE", "one": "/pulse/", "two": "apps/app.html?name=pulse", "area": "field and records", "status": "started (revision 3)", "main": true},
-  {"name": "TaskIAP Interactive Planning", "one": "/parametricIDE/plan.html", "two": "apps/app.html?name=schedule", "area": "schedule and FMC", "status": "started (the pull-plan wall)"},
-  {"name": "Offline, as one file", "one": "/download.html", "two": null, "area": "the platform", "status": "not started"},
-  {"name": "Today", "one": null, "two": "apps/app.html?name=today", "area": "field and records", "status": "2.0 only"},
-  {"name": "A project home of tiles, and what changed", "one": null, "two": "apps/app.html?name=home", "area": "the platform", "status": "2.0 only"},
-  {"name": "Any app as of a date, and what changed since, in sentences", "one": null, "two": "apps/app.html?name=rfi", "area": "the platform", "status": "2.0 only"},
-  {"name": "The monthly report as a notebook", "one": null, "two": "apps/app.html?name=report", "area": "field and records", "status": "2.0 only"},
-  {"name": "The editor over every app", "one": null, "two": "apps/app.html?name=rfi", "area": "the platform", "status": "2.0 only"},
-  {"name": "Blocks", "one": null, "two": "editor/", "area": "the platform", "status": "2.0 only"},
-  {"name": "PULSE commands and reports", "one": null, "two": "apps/app.html?name=pulse", "area": "field and records", "status": "2.0 only"},
-  {"name": "Command line (aliases, Tab, history)", "one": "/workspace/", "two": "apps/app.html?name=pulse", "area": "the platform", "status": "started (revision 1)"},
-  {"name": "What-if", "one": null, "two": "apps/app.html?name=path", "area": "schedule and FMC", "status": "2.0 only"},
-  {"name": "The grid and the board, for any app", "one": null, "two": "apps/app.html?name=rfi", "area": "the platform", "status": "2.0 only"},
-  {"name": "Daily site report", "one": null, "two": "apps/app.html?name=daily", "area": "field and records", "status": "2.0 only"},
-  {"name": "Toolbox talks", "one": null, "two": "apps/app.html?name=toolbox-talks", "area": "field and records", "status": "2.0 only"}
-]}
+ "about": "What 1.0 does and where 2.0 stands on it, one row a feature: its 1.0 place, its 2.0 place (none: not yet), and a status: not started, started (revision N), at 1.0's level, better than 1.0, or 2.0 only. area (field and records, schedule and FMC, model, money, the platform) groups it on the home page (index.html, built by tools/home/build.mjs); main: true marks the main rows. Each round updates the rows it touched (docs/ROUNDS.md). Read by 2/index.html and index.html.",
+ "rows": [
+  {
+   "name": "Home",
+   "one": "/workspace/#/home",
+   "two": "apps/app.html?name=home",
+   "area": "the platform",
+   "status": "started (revision 1)",
+   "main": true
+  },
+  {
+   "name": "Schedule",
+   "one": "/workspace/#/schedule",
+   "two": "apps/app.html?name=schedule",
+   "area": "schedule and FMC",
+   "status": "started (revision 1: the Gantt to drag)",
+   "main": true
+  },
+  {
+   "name": "Action board",
+   "one": "/workspace/#/board",
+   "two": "apps/app.html?name=rfi",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Metrics",
+   "one": "/workspace/#/metrics",
+   "two": null,
+   "area": "money",
+   "status": "not started"
+  },
+  {
+   "name": "Calendar",
+   "one": "/workspace/#/calendar",
+   "two": "apps/app.html?name=schedule",
+   "area": "schedule and FMC",
+   "status": "started (the pull-plan wall)"
+  },
+  {
+   "name": "Reports",
+   "one": "/workspace/#/reports",
+   "two": "apps/app.html?name=report",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Portfolio schedule",
+   "one": "/workspace/#/portfolio",
+   "two": null,
+   "area": "schedule and FMC",
+   "status": "not started"
+  },
+  {
+   "name": "Model (6D)",
+   "one": "/workspace/#/model",
+   "two": "apps/app.html?name=site",
+   "area": "model",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Trailer fleet",
+   "one": "/workspace/#/fleet",
+   "two": "apps/app.html?name=fleet",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Offsite modules",
+   "one": "/workspace/#/modules",
+   "two": "apps/app.html?name=modules",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Standard items",
+   "one": "/workspace/#/standards",
+   "two": "apps/app.html?name=standards",
+   "area": "money",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Estimating factors",
+   "one": "/workspace/#/factors",
+   "two": "apps/app.html?name=factors",
+   "area": "money",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Budget builder",
+   "one": "/workspace/#/budget",
+   "two": null,
+   "area": "money",
+   "status": "not started"
+  },
+  {
+   "name": "WBS and work packages",
+   "one": "/workspace/#/wbs",
+   "two": null,
+   "area": "schedule and FMC",
+   "status": "not started"
+  },
+  {
+   "name": "Requirements",
+   "one": "/workspace/#/requirements",
+   "two": "apps/app.html?name=requirements",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Assumptions",
+   "one": "/workspace/#/assumptions",
+   "two": "apps/app.html?name=assumptions",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Decisions",
+   "one": "/workspace/#/decisions",
+   "two": "apps/app.html?name=decisions",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Design packages",
+   "one": "/workspace/#/packages",
+   "two": "apps/app.html?name=packages",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "RFIs",
+   "one": "/workspace/#/rfi",
+   "two": "apps/app.html?name=rfi",
+   "area": "field and records",
+   "status": "started (revision 4)",
+   "main": true
+  },
+  {
+   "name": "Submittals",
+   "one": "/workspace/#/submittals",
+   "two": "apps/app.html?name=submittals",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Action log",
+   "one": "/workspace/#/actions",
+   "two": "apps/app.html?name=minutes",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Meetings",
+   "one": "/workspace/#/meetings",
+   "two": "apps/app.html?name=minutes",
+   "area": "field and records",
+   "status": "started (revision 1)",
+   "main": true
+  },
+  {
+   "name": "Issues",
+   "one": "/workspace/#/issues",
+   "two": "apps/app.html?name=issues",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Inventory",
+   "one": "/workspace/#/inventory",
+   "two": "apps/app.html?name=inventory",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Permits",
+   "one": "/workspace/#/permits",
+   "two": "apps/app.html?name=permits",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Field reports",
+   "one": "/workspace/#/field-reports",
+   "two": "apps/app.html?name=field-reports",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Commitments",
+   "one": "/workspace/#/commitments",
+   "two": "apps/app.html?name=commitments",
+   "area": "money",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Changes",
+   "one": "/workspace/#/changes",
+   "two": "apps/app.html?name=change-orders",
+   "area": "money",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Risks",
+   "one": "/workspace/#/risks",
+   "two": "apps/app.html?name=risks",
+   "area": "schedule and FMC",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Safety",
+   "one": "/workspace/#/safety",
+   "two": "apps/app.html?name=safety",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Punch list",
+   "one": "/workspace/#/punch",
+   "two": "apps/app.html?name=punch",
+   "area": "field and records",
+   "status": "started (revision 1)",
+   "main": true
+  },
+  {
+   "name": "Lessons learned",
+   "one": "/workspace/#/lessons",
+   "two": "apps/app.html?name=lessons",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Procedures (SOPs)",
+   "one": "/workspace/#/sops",
+   "two": null,
+   "area": "field and records",
+   "status": "not started"
+  },
+  {
+   "name": "Organizations",
+   "one": "/workspace/#/orgs",
+   "two": "apps/app.html?name=orgs",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Contacts",
+   "one": "/workspace/#/contacts",
+   "two": "apps/app.html?name=contacts",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Opportunities",
+   "one": "/workspace/#/pipeline",
+   "two": "apps/app.html?name=pipeline",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Interactions",
+   "one": "/workspace/#/interactions",
+   "two": "apps/app.html?name=interactions",
+   "area": "field and records",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Atlas: all the data",
+   "one": "/workspace/#/atlas",
+   "two": null,
+   "area": "the platform",
+   "status": "not started"
+  },
+  {
+   "name": "Control centre",
+   "one": "/workspace/#/control",
+   "two": null,
+   "area": "the platform",
+   "status": "not started"
+  },
+  {
+   "name": "Forecast (FMC)",
+   "one": "/workspace/#/forecast",
+   "two": "apps/app.html?name=path",
+   "area": "schedule and FMC",
+   "status": "started (revision 2)",
+   "main": true
+  },
+  {
+   "name": "Cost of not acting",
+   "one": "/workspace/#/chase",
+   "two": "apps/app.html?name=path",
+   "area": "money",
+   "status": "started (revision 2)"
+  },
+  {
+   "name": "Changes waiting",
+   "one": "/workspace/#/proposals",
+   "two": null,
+   "area": "the platform",
+   "status": "not started"
+  },
+  {
+   "name": "Undo, and the receipt after a change",
+   "one": "/workspace/#/proposals",
+   "two": "apps/app.html?name=punch",
+   "area": "the platform",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Time",
+   "one": "/workspace/#/time",
+   "two": null,
+   "area": "field and records",
+   "status": "not started"
+  },
+  {
+   "name": "Import data",
+   "one": "/workspace/#/import",
+   "two": "apps/app.html?name=rfi",
+   "area": "the platform",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "SQL (SQLite)",
+   "one": "/workspace/#/sql",
+   "two": "sqlite/",
+   "area": "the platform",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "The assistant",
+   "one": "/workspace/#/claude",
+   "two": "apps/app.html?name=pulse",
+   "area": "the platform",
+   "status": "started (revision 2)"
+  },
+  {
+   "name": "Sign in (OAuth)",
+   "one": "/workspace/#/oauth",
+   "two": null,
+   "area": "the platform",
+   "status": "not started"
+  },
+  {
+   "name": "The lab",
+   "one": "/workspace/#/lab",
+   "two": "lab/",
+   "area": "the platform",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "Component library",
+   "one": "/workspace/#/library",
+   "two": null,
+   "area": "model",
+   "status": "not started"
+  },
+  {
+   "name": "Civil: quantities",
+   "one": "/workspace/#/quantities",
+   "two": null,
+   "area": "model",
+   "status": "not started"
+  },
+  {
+   "name": "Civil: water",
+   "one": "/workspace/#/water",
+   "two": null,
+   "area": "model",
+   "status": "not started"
+  },
+  {
+   "name": "Field calculators",
+   "one": "/workspace/#/tools",
+   "two": null,
+   "area": "field and records",
+   "status": "not started"
+  },
+  {
+   "name": "3D charts",
+   "one": "/workspace/#/charts3d",
+   "two": null,
+   "area": "model",
+   "status": "not started"
+  },
+  {
+   "name": "Search",
+   "one": "/workspace/",
+   "two": "apps/app.html?name=home",
+   "area": "the platform",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "The critical path and the working calendar",
+   "one": "/workspace/#/schedule",
+   "two": "apps/app.html?name=path",
+   "area": "schedule and FMC",
+   "status": "at 1.0's level"
+  },
+  {
+   "name": "FMC, the Monte Carlo runs",
+   "one": "/workspace/#/forecast",
+   "two": "apps/app.html?name=path",
+   "area": "schedule and FMC",
+   "status": "at 1.0's level"
+  },
+  {
+   "name": "Xtrůd, the model",
+   "one": "/parametricIDE/",
+   "two": null,
+   "area": "model",
+   "status": "not started",
+   "main": true
+  },
+  {
+   "name": "GIS and the site",
+   "one": "/parametricIDE/",
+   "two": "apps/app.html?name=site",
+   "area": "model",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "PULSE",
+   "one": "/pulse/",
+   "two": "apps/app.html?name=pulse",
+   "area": "field and records",
+   "status": "started (revision 3)",
+   "main": true
+  },
+  {
+   "name": "TaskIAP Interactive Planning",
+   "one": "/parametricIDE/plan.html",
+   "two": "apps/app.html?name=schedule",
+   "area": "schedule and FMC",
+   "status": "started (the pull-plan wall)"
+  },
+  {
+   "name": "Offline, as one file",
+   "one": "/download.html",
+   "two": null,
+   "area": "the platform",
+   "status": "not started"
+  },
+  {
+   "name": "Today",
+   "one": null,
+   "two": "apps/app.html?name=today",
+   "area": "field and records",
+   "status": "2.0 only"
+  },
+  {
+   "name": "A project home of tiles, and what changed",
+   "one": null,
+   "two": "apps/app.html?name=home",
+   "area": "the platform",
+   "status": "2.0 only"
+  },
+  {
+   "name": "Any app as of a date, and what changed since, in sentences",
+   "one": null,
+   "two": "apps/app.html?name=rfi",
+   "area": "the platform",
+   "status": "2.0 only"
+  },
+  {
+   "name": "The monthly report as a notebook",
+   "one": null,
+   "two": "apps/app.html?name=report",
+   "area": "field and records",
+   "status": "2.0 only"
+  },
+  {
+   "name": "The editor over every app",
+   "one": null,
+   "two": "apps/app.html?name=rfi",
+   "area": "the platform",
+   "status": "2.0 only"
+  },
+  {
+   "name": "Blocks",
+   "one": null,
+   "two": "editor/",
+   "area": "the platform",
+   "status": "2.0 only"
+  },
+  {
+   "name": "PULSE commands and reports",
+   "one": null,
+   "two": "apps/app.html?name=pulse",
+   "area": "field and records",
+   "status": "2.0 only"
+  },
+  {
+   "name": "Command line (aliases, Tab, history)",
+   "one": "/workspace/",
+   "two": "apps/app.html?name=pulse",
+   "area": "the platform",
+   "status": "started (revision 1)"
+  },
+  {
+   "name": "What-if",
+   "one": null,
+   "two": "apps/app.html?name=path",
+   "area": "schedule and FMC",
+   "status": "2.0 only"
+  },
+  {
+   "name": "The grid and the board, for any app",
+   "one": null,
+   "two": "apps/app.html?name=rfi",
+   "area": "the platform",
+   "status": "2.0 only"
+  },
+  {
+   "name": "Daily site report",
+   "one": null,
+   "two": "apps/app.html?name=daily",
+   "area": "field and records",
+   "status": "2.0 only"
+  },
+  {
+   "name": "Toolbox talks",
+   "one": null,
+   "two": "apps/app.html?name=toolbox-talks",
+   "area": "field and records",
+   "status": "2.0 only"
+  }
+ ]
+}
