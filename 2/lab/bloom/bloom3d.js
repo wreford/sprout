@@ -11,6 +11,7 @@ async function kernel() {
   T ??= await import('../../../parametricIDE/vendor/three.min.js'); return MF;
 }
 import { heightAt, physics, stopPhysics, HIGH } from './physics.js';
+import { COLONY, speciesRGB, geneRGB } from './draw.js';
 
 // ---- a creature's body: each gene adds its part
 function bodyOf(c) {
@@ -93,7 +94,7 @@ export async function renderer3d(canvas, world, W, H) {
         if (c.fx.walk && nl + 6 <= legs.instanceMatrix.count) { const s = Math.sqrt(c.fx.size), speed = Math.hypot(A.vx[i], A.vy[i]); phase[i & 0xffff] += speed * 0.35;   // legs that swing in pairs as it walks
           for (let l = 0; l < 6; l++) { const [lx, ly] = LEGS[l]; hip.set(lx * s * 1.5, -0.35 * s, ly * 0.35 * s).applyQuaternion(q).add(v); sw.setFromAxisAngle(X, Math.sin(phase[i & 0xffff] + (l % 2 ? Math.PI : 0) + l) * 0.6 * Math.min(1, speed));
             lq.copy(q).multiply(sw); mat.compose(hip, lq, sc.set(s, s, s)); legs.setMatrixAt(nl++, mat) } }
-        colr.setHex(COL[c.fx.disguise > 0 ? (A.col[i] + 1) % 3 : A.col[i]]).offsetHSL(((A.sp[i] * 0.29) % 1 - 0.5) * 0.12, 0, 0).multiplyScalar(0.55 + 0.45 * Math.min(1, A.e[i])); m.setColorAt(f[1], colr); f[1]++ }
+        { const rgb = world.tint === 'designer' ? COLONY[A.col[i]] : world.tint === 'species' ? speciesRGB(A.sp[i]) : geneRGB(c); colr.setRGB(rgb[0], rgb[1], rgb[2]).multiplyScalar(0.55 + 0.45 * Math.min(1, A.e[i])) } m.setColorAt(f[1], colr); f[1]++ }
       legs.count = nl; legs.instanceMatrix.needsUpdate = true;
       for (const [m, n] of fill.values()) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true }
       const fn = Math.min(PMAX, A.fn); for (let k = 0; k < fn; k++) { const x = A.fx[k], y = A.fy[k]; pp[k * 3] = x * S3; pp[k * 3 + 1] = Math.min(-0.5, h(x, y) * 1.2 + 2 + (k % 7) * 0.5); pp[k * 3 + 2] = y * S3;

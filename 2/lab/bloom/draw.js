@@ -2,16 +2,27 @@
 // WebGPU where the browser has it: one instanced pipeline, and a compute pass that moves 40,000 specks of marine snow
 // on the GPU through the same current; a 2D canvas with pre-made glow sprites where it hasn't.
 const SNOW = 40000;
-export const COLONY = [[0.30, 0.82, 1.0], [1.0, 0.55, 0.32], [0.78, 0.6, 1.0]];   // cyan, coral and violet: identity, never a rank
+export const COLONY = [[0.30, 0.82, 1.0], [1.0, 0.55, 0.32], [0.95, 0.79, 0.3], [0.78, 0.6, 1.0], [1.0, 0.48, 0.72], [0.6, 0.65, 0.74]];   // the designers' colours: identity, never a rank
+// a creature's colour from its genes: each gene a hue (from its name) and a lightness; the colour is their average,
+// so similar gene sets look alike and a gene spreading through the sea shows as its colour spreading
+export function geneRGB(c) {
+  if (c.rgb) return c.rgb; let x = 0, y = 0, l = 0; const gs = c.genes.length ? c.genes : ['none'];
+  for (const t of gs) { let h = 7; for (const ch of t.replace(/[+-]$/, '')) h = (h * 31 + ch.charCodeAt(0)) % 100003; const a = (h % 360) * Math.PI / 180; x += Math.cos(a); y += Math.sin(a); l += 0.5 + (h % 5) / 20 }
+  const hue = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, sat = Math.min(1, Math.hypot(x, y) / gs.length + 0.35), lt = l / gs.length;
+  const C = (1 - Math.abs(2 * lt - 1)) * sat, h6 = hue / 60, X = C * (1 - Math.abs(h6 % 2 - 1)), m = lt - C / 2, [r, g, b] = h6 < 1 ? [C, X, 0] : h6 < 2 ? [X, C, 0] : h6 < 3 ? [0, C, X] : h6 < 4 ? [0, X, C] : h6 < 5 ? [X, 0, C] : [C, 0, X];
+  return c.rgb = [r + m + 0.12, g + m + 0.12, b + m + 0.12];   // a little lifted: glowing on dark water
+}
+// a species' colour: hues spread by the golden angle, so neighbours in the list never look alike
+export function speciesRGB(sp) { const h = (sp * 137.508) % 360 / 60, c = 0.72, x = c * (1 - Math.abs(h % 2 - 1)), m = 0.28, [r, g, b] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x]; return [r + m, g + m, b + m] }
 const FOOD = [[0.55, 0.85, 0.80], [0.85, 0.30, 0.35], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7]];
 
 // what's drawn, packed: x, y, size, unused, r, g, b, a for each point (world units)
 export function pack(world, out, rot = false) {   // rot: a tall screen shows the sea turned a quarter, so it fills it
   const A = world.A, L = world.combos.list; let k = 0;
   for (let i = 0; i < A.fn; i++) { const c = FOOD[A.ft[i]]; out.set([A.fx[i], A.fy[i], A.ft[i] ? 3.2 : 2.2, 0, c[0], c[1], c[2], A.ft[i] ? 0.3 : 0.22], k); k += 8 }
-  for (const s of world.structures ?? []) { const f = Math.max(0.2, 1 - s.age / 3000); out.set([s.x, s.y, s.kind ? 9 : 14, 0, s.kind ? 0.75 : 0.9, s.kind ? 0.45 : 0.75, s.kind ? 0.95 : 0.5, 0.45 + 0.4 * f], k); k += 8 }   // reefs and traps: built things that outlast their builders
-  for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue; const c = L[A.combo[i]], x = c.fx, col = x.disguise > 0 ? (A.col[i] + 1) % 2 : A.col[i], b = COLONY[col];
-    const h = (A.sp[i] * 0.29) % 1 - 0.5, e = Math.min(1, Math.max(0.15, A.e[i])), w = c.wild && !c.broken ? 0.25 : 0;
+  for (const s of world.structures ?? []) { const f = Math.min(1, Math.max(0.2, 1 - s.age / 3000)); out.set([s.x, s.y, s.kind ? 9 : 14, 0, s.kind ? 0.75 : 0.9, s.kind ? 0.45 : 0.75, s.kind ? 0.95 : 0.5, 0.45 + 0.4 * f], k); k += 8 }   // reefs and traps: built things that outlast their builders
+  for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue; const c = L[A.combo[i]], x = c.fx, col = A.col[i], b = world.tint === 'designer' ? COLONY[col] : world.tint === 'species' ? speciesRGB(A.sp[i]) : geneRGB(c);
+    const h = 0, e = Math.min(1, Math.max(0.15, A.e[i])), w = c.wild && !c.broken ? 0.25 : 0;
     const r = b[0] + h * 0.25 + w, g = b[1] + (x.acid > 0 ? 0.2 : 0) - h * 0.1 + w, bl = b[2] + (x.lure > 0 ? 0.2 : 0) + h * 0.2 + w;
     const s = (6 + x.armour * 4 + (x.prick ? 1.5 : 0) + (x.lure > 0 ? 3 : 0)) * Math.sqrt(x.size);
     out.set([A.x[i], A.y[i], s, 0, r, g, bl, (x.disguise > 0 ? 0.6 : 1) * e * (x.lure < 0 ? 0.6 : 1)], k); k += 8 }

@@ -188,12 +188,12 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
     <p><label for="rate">Mutation at a birth</label> <input type="range" id="rate" min="0" max="40" value="8"> <span id="ratev"></span></p>
     <p><label for="tol">Breeding tolerance</label> <input type="range" id="tol" min="4" max="30" value="12"> <span id="tolv"></span><br><span class="note">The odds two creatures can breed fall with how different their genes are; a low tolerance splits species sooner.</span></p>
     <p><label for="fams">Mutation draws</label> <select id="fams"><option value="steady">steady genes only</option><option value="both">steady and wild</option><option value="wild">wild genes only</option></select></p>
-    <p><select id="length" aria-label="How long"><option value="forever">Forever: no end, colonies rise and fall</option><option value="round">A battle round: ends, most alive wins</option></select></p>
+    <p><select id="length" aria-label="How long"><option value="forever">Forever: one sea, no end</option><option value="round">A battle round: ends, most alive wins</option></select></p>
     <p><button class="go" id="release">Release the founders</button></p>
   </section>
   <section class="pane" id="p-sandbox" hidden>
     <p><button class="go" id="sandbox">A new sandbox sea</button></p>
-    <p class="note">No win, no lose: your colony 1 founders, and whatever you drop. Pick a drop, then tap the water. Founders drops release the genes of the colony picked in Splice.</p>
+    <p class="note">No win, no lose: your founders, and whatever you drop. Pick a drop, then tap the water. Founders drops release the genes of the colony picked in Splice.</p>
     <p class="note" id="armed">Pick a drop, then tap the water.</p>
     <div class="genes" id="tray"></div>
     <p class="note">Still locked: <span id="locks"></span></p>
@@ -215,7 +215,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
       <li><b>Cumulative selection</b> (<i>The Blind Watchmaker</i>, 1986, with its biomorphs; <i>Climbing Mount Improbable</i>, 1996): many small selected steps reach what one random leap almost never does. Pick which child breeds, by eye: <button class="small" id="bioopen">Breed by eye</button></li>
       <li><b>Memes</b> (<i>The Selfish Gene</i>, 1976, chapter 11): ideas and habits copied from one to another, not inherited. Here a habit of heading for the bloom is copied from better-fed neighbours, with errors, and never passed to young.</li>
     </ul>
-    <div id="biobox" hidden><p class="note" id="biogen"></p><div id="bio" class="bio"></div><p><button class="small" id="biorelease">Release it as colony 1's founders</button></p></div>
+    <div id="biobox" hidden><p class="note" id="biogen"></p><div id="bio" class="bio"></div><p><button class="small" id="biorelease">Release it as your founders</button></p></div>
     <h2>Challenges</h2><ul class="plain" id="challenges"></ul>
     <h2>Discoveries</h2><ul class="plain" id="found"></ul>
     <h2>Album</h2><ul class="plain" id="album"></ul>
@@ -223,8 +223,8 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
     <p class="note">Kept in this browser's own SQLite; nothing is sent anywhere.</p>
   </section>
   <section class="pane" id="p-watch" hidden>
-    <h2>Alive, each generation</h2><div id="chart"></div>
-    <h2>Fitness: the leading combinations' share of their colony</h2><div id="fitness"></div>
+    <h2>Gene share by designer: credit follows genes</h2><div id="chart"></div>
+    <h2>Fitness: the leading combinations' share of the sea</h2><div id="fitness"></div>
     <h2>Lineages</h2><div id="tree"></div>
     <h2>Genes, not creatures: copies of each gene alive</h2><div id="geneseye"></div>
     <h2>Arms race: hunters' attack against everyone's defence</h2><div id="arms"></div>
@@ -243,7 +243,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
     <h2>How genes pass on</h2>
     <div class="inherit" aria-hidden="true"><span class="g1">forages</span><span class="g1">swarms</span> + <span class="g2">forages</span><span class="g2">spines</span> → <span class="g1">forages</span><span class="g2 maybe">spines?</span><span class="g1 maybe">swarms?</span></div>
     <ul class="how">
-      <li>Two fed creatures of one colony meet and breed. The child gets every gene both parents have, and each of the others half the time.</li>
+      <li>Two fed creatures meet and breed, whoever designed them, if their genes are close enough: the odds fall the more their genes differ (see Breeding tolerance in Splice). The child gets every gene both parents have, and each of the others half the time. Its credit is split the same way: each gene counts for the designer it came from, and a gene that came by mutation counts for chance.</li>
       <li>A creature with a splitting heart doesn't need a mate: when full it splits, and the young one copies its genes.</li>
       <li>At a birth there's a chance of one mutation (8% unless you change it in Splice). It swaps a gene for another (35% of mutations), drops one (15%), doubles one so it works stronger (15%), tunes one stronger or weaker (20%), or adds a new one (15%). New genes come only from the families you allow.</li>
       <li>The child's genes are joined in Sprout. If two take the same body part, Sprout refuses the join, and the child is stillborn; the reason is kept in SQLite.</li>
@@ -265,6 +265,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
   <button class="go" id="main">Release</button>
   <button class="small" id="play" title="Space">Pause</button>
   <select id="speed" aria-label="Speed"><option value="0.25">Slow</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
+  <select id="tint" aria-label="Colour by"><option value="genes">Colour: genes</option><option value="species">Colour: species</option><option value="designer">Colour: designer</option></select>
   <button class="small" id="dim" title="The same sea in 3D">3D</button>
   <button class="small" id="more" aria-expanded="false">Controls</button>
   <button class="small" id="sheetbtn" aria-controls="sheet">Panels</button>

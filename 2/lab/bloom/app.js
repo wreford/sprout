@@ -8,8 +8,9 @@ import { play } from './play.js';
 const $ = s => document.querySelector(s), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e };
 const store1 = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 const K = n => Math.round(n).toLocaleString('en-CA');
-const HUE = ['cyan', 'coral', 'violet'];
-const PAL = ['#4dd1ff', '#ff8c52', '#c79bff', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
+const HUE = ['you', 'player 2', 'the rival', 'Claude', "the browser's model", 'chance'];   // the designers; their colours are PAL's first six
+const MARK = { you: 0, player: 1, rival: 2, claude: 3, device: 4, mutagen: 5 };
+const PAL = ['#4dd1ff', '#ff8c52', '#f2c94c', '#c79bff', '#ff7ab8', '#9aa6bd', '#7da4ff', '#d9d4c7', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
 
 let R2 = null, R3 = null;
 const S = await genes(), db = await store(), world = new World(S, db), P = await play(S, db);
@@ -21,15 +22,16 @@ const sides = [{ who: 'you', picks: ['forages', 'swarms', 'courts'] }, { who: 'r
 let said = [];
 const phone = () => matchMedia('(max-width: 860px)').matches;
 let mode = {}, sandboxOn = false, armed = null, editing = 0, paused = false, speed = 1, acc = 0, playing = false, lastWin = [], fps = 60, frames = 0, fpsAt = performance.now(), ff = 0, wallAt = performance.now(), turnsAt = 0, tpm = 0;
-const WHO = { you: 'you', player: 'a second player', rival: "the rival's plain strategy", device: "the browser's own model", claude: 'Claude, with your key', mutagen: 'the mutagen (chance)', off: 'nobody: no third colony' };
-const label = k => sides[k].who === 'you' ? 'you' : sides[k].who === 'player' ? `player ${k + 1}` : sides[k].who === 'rival' ? 'the rival' : sides[k].who === 'device' ? "the browser's model" : sides[k].who === 'claude' ? 'Claude' : sides[k].who === 'mutagen' ? 'the mutagen' : '';
+const WHO = { you: 'you', player: 'a second player', rival: "the rival's plain strategy", device: "the browser's own model", claude: 'Claude, with your key', mutagen: 'the mutagen (chance)', off: 'nobody: no third group of founders' };
+const label = () => '';
+const sideLabel = k => sides[k].who === 'you' ? 'you' : sides[k].who === 'player' ? `player ${k + 1}` : sides[k].who === 'rival' ? 'the rival' : sides[k].who === 'device' ? "the browser's model" : sides[k].who === 'claude' ? 'Claude' : sides[k].who === 'mutagen' ? 'the mutagen' : '';
 const live = () => sides.filter(s => s.who !== 'off');
 
 // ---- the splicer: genes joined in Sprout as you tap; a clash is Sprout's own error, shown as the rule it is
 function sprout(gs) { return gs.length ? '[] ' + gs.map(g => `<span class="w">..</span> ${g}`).join(' ') : '[]' }
 function splicer() {
   const k = editing, s = sides[k];
-  $('#sidetabs').replaceChildren(...sides.map((x, j) => el('button', { className: 'small', textContent: `Colony ${j + 1}${x.who === 'off' ? ' (off)' : ''}`, style: `border-color:${PAL[j]};${j === k ? `color:${PAL[j]};box-shadow:0 0 10px -3px ${PAL[j]}` : ''}`, onclick: () => { editing = j; splicer() } })));
+  $('#sidetabs').replaceChildren(...sides.map((x, j) => el('button', { className: 'small', textContent: `Founders ${j + 1}${x.who === 'off' ? ' (off)' : ''}`, style: `border-color:${PAL[j]};${j === k ? `color:${PAL[j]};box-shadow:0 0 10px -3px ${PAL[j]}` : ''}`, onclick: () => { editing = j; splicer() } })));
   const who = $('#who'); who.replaceChildren(...Object.entries(WHO).filter(([w]) => w !== 'off' || k === 2).filter(([w]) => w !== 'you' || k === 0).map(([w, t]) => el('option', { value: w, textContent: t, selected: w === s.who })));
   who.onchange = () => { s.who = who.value; splicer() };
   $('#side').style.color = PAL[k];
@@ -61,6 +63,10 @@ function rivalGenes() {   // genes.sp's rival, then any that clash with one befo
   const want = S.C.toJS(S.call('rival', lastWin.length ? lastWin : sides[0].picks)), out = [];
   for (const g of want) if (!world.combo([...out, g]).clash) out.push(g); return out;
 }
+// the default sea: more than one body plan from the start, so species split, rise and fall without anyone touching it
+const MIX = [[['hunts', 'spines', 'splits-when-fed'], 2], [['tiny', 'forages', 'splits-when-fed', 'restless'], 5], [['giant', 'gulper', 'slow-heart', 'armoured'], 5],
+  [['builds-reefs', 'forages', 'courts', 'fins'], 2], [['symbiont', 'drifts', 'forages', 'courts'], 5], [['hive-mind', 'swarms', 'forages', 'courts'], 5]];
+const present = () => world.counts().map((n, d) => [n, d]).filter(([n]) => n > 0).map(([, d]) => d);
 $('#release').onclick = () => release();
 function release(quiet, o = {}) {
   if (!quiet) { $('#main').hidden = true; $('#play').classList.add('go') }
@@ -68,10 +74,13 @@ function release(quiet, o = {}) {
   const on = sides.map((s, k) => [s, k]).filter(([s, k]) => s.who !== 'off' && !(o.sandbox && k > 0));
   world.mutation = { rate: +$('#rate').value / 100, families: $('#fams').value, tolerance: +$('#tol').value / 10 };
   world.foreverNext = !o.challenge && !o.sandbox && $('#length').value === 'forever';
-  world.start(o.sides ?? on.map(([s]) => s.picks), o.seed ?? (Date.now() & 0xffff) + 1); playing = !quiet && !o.sandbox; pause(false); mode = o; sandboxOn = !!o.sandbox;
+  const natural = world.naturalNext = !o.sides && !o.challenge && !o.sandbox && !o.climb && world.foreverNext && sides.slice(1).every(s => s.who === 'rival' || s.who === 'off');
+  const groups = o.sides ? o.sides.map((g, k) => [g, k === 0 ? 0 : 2]) : natural ? [[sides[0].picks, MARK[sides[0].who]], ...MIX] : on.map(([s]) => [s.picks, MARK[s.who] ?? 0]);
+  for (let g = groups.length - 1; g >= 0; g--) if (world.combo(groups[g][0]).clash) groups.splice(g, 1);   // a founder Sprout refuses can't be released
+  world.start(groups.map(g => g[0]), o.seed ?? (Date.now() & 0xffff) + 1, groups.map(g => g[1])); playing = !quiet && !o.sandbox; pause(false); mode = o; sandboxOn = !!o.sandbox;
   if (o.drops) { world.dropsAt = new Map(); for (const [t, name, x, y] of o.drops) if (P.cells[name]) (world.dropsAt.get(t) ?? world.dropsAt.set(t, []).get(t)).push({ name, x, y, cell: P.cells[name] }) }
   if (o.sea && P.cells[o.sea]) world.drop(P.cells[o.sea], W / 2, H / 2, o.sea);
-  $('#hud').replaceChildren(...on.map(([s, k]) => el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: `${HUE[k]}: ${label(k)}` }))));
+  $('#hud').replaceChildren();
   $('#cover').hidden = true; if (!quiet) { tab('watch'); sheet(false) } said = []; news.length = 0; $('#news').innerHTML = '<p class="note">None yet: a combination\'s brain is compiled once 80 of it are alive.</p>';
   wallAt = performance.now(); turnsAt = 0;
 }
@@ -104,7 +113,7 @@ function accept(p, src, k) {
     made.family = /family : "wild"/.test(src) ? 'wild' : 'steady'; adopt(S, made, `${p.why} (designed by ${p.by})`); META[made.name] = { slot: slotOf(made.name), family: made.family };
     db.exec({ sql: 'insert into designed values (?, ?, ?, ?, ?)', bind: [world.round, p.by, made.name, src, p.why] }) }
   sides[k].picks = p.splice.map(n => made && n === p.name ? made.name : n).filter(n => S.names.includes(n));
-  $('#proposal').replaceChildren(el('p', { className: 'note', textContent: `Accepted: ${sides[k].picks.join(' + ')} are colony ${k + 1}'s founders.` })); splicer();
+  $('#proposal').replaceChildren(el('p', { className: 'note', textContent: `Accepted: ${sides[k].picks.join(' + ')} are founders ${k + 1}, marked as ${WHO[sides[k].who]}'s.` })); splicer();
 }
 db.exec('create table designed (round integer, by text, gene text, source text, why text)');
 
@@ -114,6 +123,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => tab
 for (const b of document.querySelectorAll('.morelist button')) b.onclick = () => tab(b.dataset.go);
 // the bar: one main action (Release, then Pause and Play), speed and 3D; Step, Fast-forward and the history bar one tap away on a phone
 $('#main').onclick = () => release();
+$('#tint').onchange = e => { world.tint = e.target.value; caption() };
 $('#more').onclick = () => { const open = !$('#bar').classList.contains('open'); $('#bar').classList.toggle('open', open); $('.extra').hidden = !open; $('#more').setAttribute('aria-expanded', open) };
 function pause(v) { paused = v; $('#play').textContent = paused ? 'Play' : 'Pause' }
 $('#play').onclick = () => pause(!paused);
@@ -147,7 +157,7 @@ function turn() {
 }
 function end() {
   playing = false; ff = 0; pause(true); const win = world.finish(), counts = world.counts(), on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off');
-  lastWin = win >= 0 ? sides[on[win]].picks : sides[0].picks;
+  lastWin = sides[0].picks;
   const best = db.selectArrays(`select c.key, max(s.gen) - min(s.gen) + 1 from census s join combos c on c.id = s.combo where s.round = ? group by s.combo order by 2 desc, sum(n) desc limit 3`, [world.round]);
   const code = P.code(world, on.map(k => sides[k].picks)), link = `${location.origin}${location.pathname}#replay=${code}`;
   const story = [];
@@ -157,10 +167,10 @@ function end() {
   const longest = db.selectValue('select max(g) from (select max(s.gen) - min(s.gen) + 1 g from census s where s.round = ? and s.colony = 0 group by s.combo)', [world.round]) ?? 0;
   if (P.best('longest lineage (generations)', longest, code)) story.push(`Your longest lineage yet: ${longest} generations.`);
   $('#card').innerHTML = ''; $('#card').append(
-    el('h2', { textContent: win < 0 ? 'A draw' : `Colony ${on[win] + 1} survived best (${label(on[win])})` }),
+    el('h2', { textContent: win < 0 ? 'A draw' : `${HUE[win][0].toUpperCase() + HUE[win].slice(1)} ${win === 0 ? 'hold' : 'holds'} the most of the sea's genes` }),
     ...story.map(t => el('p', { textContent: t })),
     el('p', { className: 'note' }, 'Replay this sea: ', el('a', { href: link, textContent: 'a link with the seed, the founders and the drops' })),
-    el('p', { textContent: on.map((k, j) => `colony ${k + 1}: ${K(counts[j])} alive`).join(', ') + ` after ${K(world.turn)} turns.` }),
+    el('p', { textContent: world.shares().map((s, d) => [s, d]).filter(([s]) => s.share > 0.005).map(([s, d]) => `${HUE[d]}: ${Math.round(s.share * 100)}%`).join(', ') + ` of the living genes after ${K(world.turn)} turns.` }),
     el('p', { className: 'note', textContent: 'Lived longest: ' + best.map(([k, g]) => `${k || 'no genes'} (${g} generations)`).join('; ') }),
     el('p', {}, el('button', { className: 'go', textContent: 'Splice again', onclick: () => { $('#cover').hidden = true; tab('splice'); splicer() } }), ' ', el('button', { className: 'small', textContent: 'Ask SQLite what worked', onclick: () => { $('#cover').hidden = true; tab('ask') } })));
   $('#cover').hidden = false;
@@ -182,10 +192,10 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function hud() {
-  while ($('#hud').children.length < world.ncol) { const k = $('#hud').children.length; $('#hud').append(el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: `${HUE[k]}: dropped in` }))) }
-  const c = world.counts(), on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'); on.forEach((k, j) => { const n = $('#n' + k); if (n) n.textContent = K(c[j] ?? 0) });
+  const sh = world.shares();   // credit follows genes: each designer's share of the living sea's genes
+  $('#hud').replaceChildren(...sh.map((s, d) => [s, d]).filter(([s]) => s.share >= 0.005).map(([s, d]) => el('div', { style: `color:${PAL[d]}` }, el('div', { className: 'n', textContent: Math.round(s.share * 100) + '%' }), el('div', { className: 'who', textContent: `of the genes: ${HUE[d]}` }))));
   const gen = world.turn / GEN | 0, left = Math.max(0, ROUND - world.turn), secs = tpm > 0 ? left / (tpm / 60) : NaN;
-  const goal = world.climb && !world.climb.won && R3 && R === R3 ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: colonies rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
+  const goal = world.climb && !world.climb.won && R3 && R === R3 ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: one sea, species rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
   const time = sandboxOn || world.forever ? `generation ${gen}` : `${isFinite(secs) ? `about ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : `${K(left)} turns left`} · generation ${gen}`;
   $('#clock').innerHTML = `<span class="g">${goal}<br></span>${time}${ff ? ' · fast-forward' : ''}<br><span title="${R.kind}">${fps.toFixed(0)} fps</span>`; $('#goal').textContent = goal;
   const sc = $('#scrub'); sc.max = gen; if (!paused || document.activeElement !== sc) sc.value = gen; $('#gen').textContent = `gen ${gen}`;
@@ -231,14 +241,15 @@ function tree(at) {   // the family tree: each combination joined to the one it 
   const d = el('div'); d.innerHTML = svg + '</svg>'; d.append(el('div', { className: 'legend', textContent: 'Each dot a gene combination, placed by the generation it first appeared and joined to the one it came from; filled and sized by how many were alive at the generation the bar is on. Named in yellow where a new species split off.' })); return d;
 }
 function panel() {
-  const on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'), gen = +$('#scrub').value;
-  const rows = db.selectArrays('select gen, colony, sum(n) from census where round = ? group by gen, colony order by gen', [world.round]);
-  $('#chart').replaceChildren(lines(on.map((k, j) => ({ name: `colony ${k + 1}, ${label(k)}`, colour: PAL[k], pts: rows.filter(r => r[1] === j).map(r => [r[0], r[2]]) })), { yLabel: 'alive', mark: gen }));
-  // fitness: each leading combination's share of its colony, generation by generation
+  const on = present(), gen = +$('#scrub').value;
+  const rows = db.selectArrays('select gen, colony, sum(n) from census where round = ? group by gen, colony order by gen', [world.round]), shr = db.selectArrays('select gen, designer, share from shares where round = ? order by gen', [world.round]);
+  const ds = [...new Set(shr.map(r => r[1]))];
+  $('#chart').replaceChildren(lines(ds.map(d => ({ name: HUE[d], colour: PAL[d], pts: shr.filter(r => r[1] === d).map(r => [r[0], r[2] * 100]) })), { yLabel: '% of the genes', mark: gen }));
+  // fitness: each leading combination's share of the creatures its designer's lineages hold
   const top = db.selectArrays('select combo, c.key from census s join combos c on c.id = s.combo where s.round = ? group by combo order by sum(n) desc limit 5', [world.round]);
-  const tot = new Map(rows.map(r => [r[0] + ':' + r[1], r[2]]));
-  const fit = top.map(([id, key], i) => ({ name: key || 'no genes', colour: PAL[(i + 3) % PAL.length], pts: db.selectArrays('select gen, colony, n from census where round = ? and combo = ? order by gen', [world.round, id]).map(([g, c, n]) => [g, 100 * n / (tot.get(g + ':' + c) || 1)]) }));
-  $('#fitness').replaceChildren(lines(fit, { yLabel: '% of its colony', mark: gen }));
+  const tot = new Map(); for (const r of rows) tot.set(r[0], (tot.get(r[0]) ?? 0) + r[2]);   // the whole sea, each generation
+  const fit = top.map(([id, key], i) => ({ name: key || 'no genes', colour: PAL[(i + 3) % PAL.length], pts: db.selectArrays('select gen, sum(n) from census where round = ? and combo = ? group by gen order by gen', [world.round, id]).map(([g, n]) => [g, 100 * n / (tot.get(g) || 1)]) }));
+  $('#fitness').replaceChildren(lines(fit, { yLabel: '% of the sea', mark: gen }));
   $('#tree').replaceChildren(tree(gen));
   // the gene's-eye view: copies of each gene alive, generation by generation (genes, not creatures)
   { const keys = new Map(db.selectArrays('select id, key from combos')), per = new Map();
@@ -247,9 +258,9 @@ function panel() {
     const top = [...per].sort((x, y) => Math.max(...y[1].values()) - Math.max(...x[1].values())).slice(0, 6);
     $('#geneseye').replaceChildren(lines(top.map(([g, m], i) => ({ name: g, colour: PAL[(i + 2) % PAL.length], pts: [...m].sort((p, q) => p[0] - q[0]) })), { yLabel: 'copies alive', mark: gen })) }
   const tr = db.selectArrays('select gen, colony, attack, defence, hawks, meme from traits where round = ? order by gen', [world.round]);
-  $('#arms').replaceChildren(lines(on.flatMap((k, j) => [{ name: `${HUE[k]} hunters' attack`, colour: PAL[k], pts: tr.filter(r => r[1] === j && r[2] != null).map(r => [r[0], r[2]]) }, { name: `${HUE[k]} defence`, colour: PAL[(k + 3) % PAL.length], pts: tr.filter(r => r[1] === j).map(r => [r[0], r[3]]) }]).filter(s => s.pts.length), { yLabel: 'strength', mark: gen }));
-  $('#hawks').replaceChildren(lines(on.map((k, j) => ({ name: `${HUE[k]}: share of hawks among hawks and doves`, colour: PAL[k], pts: tr.filter(r => r[1] === j && r[4] != null).map(r => [r[0], r[4] * 100]) })).filter(s => s.pts.length), { yLabel: '% hawks', mark: gen }));
-  $('#memes').replaceChildren(lines(on.map((k, j) => ({ name: `${HUE[k]}: share carrying the bloom habit`, colour: PAL[k], pts: tr.filter(r => r[1] === j).map(r => [r[0], r[5] * 100]) })), { yLabel: '% with the meme', mark: gen }));
+  $('#arms').replaceChildren(lines(on.flatMap((k) => [{ name: `${HUE[k]} hunters' attack`, colour: PAL[k], pts: tr.filter(r => r[1] === k && r[2] != null).map(r => [r[0], r[2]]) }, { name: `${HUE[k]} defence`, colour: PAL[(k + 3) % PAL.length], pts: tr.filter(r => r[1] === k).map(r => [r[0], r[3]]) }]).filter(s => s.pts.length), { yLabel: 'strength', mark: gen }));
+  $('#hawks').replaceChildren(lines(on.map((k) => ({ name: `${HUE[k]}: share of hawks among hawks and doves`, colour: PAL[k], pts: tr.filter(r => r[1] === k && r[4] != null).map(r => [r[0], r[4] * 100]) })).filter(s => s.pts.length), { yLabel: '% hawks', mark: gen }));
+  $('#memes').replaceChildren(lines(on.map((k) => ({ name: `${HUE[k]}: share carrying the bloom habit`, colour: PAL[k], pts: tr.filter(r => r[1] === k).map(r => [r[0], r[5] * 100]) })), { yLabel: '% with the meme', mark: gen }));
   const sp = new Map(); { const A = world.A; for (let i = 0; i < A.n; i++) if (A.alive[i]) sp.set(A.sp[i], (sp.get(A.sp[i]) ?? 0) + 1) }
   $('#species').replaceChildren(...(world.species ?? []).filter(s => sp.has(s.id) || s.parent != null).slice(-14).map(s => el('li', {}, Object.assign(el('span', { className: 'dot' }), { style: `background:${PAL[s.col]}` }),
     el('span', { className: 'k', textContent: `${s.name}${s.parent != null ? `, from ${world.species[s.parent].name}, generation ${s.gen}` : ', a founder'}` }), el('span', { className: 'c', textContent: sp.has(s.id) ? K(sp.get(s.id)) : 'gone' }))));
@@ -258,13 +269,13 @@ function panel() {
     ...(c.wild && !c.broken ? [el('span', { className: 'badge wildb', textContent: 'wild, working' })] : []),
     ...(c.fast >= 0 && c.wasm ? [el('span', { className: 'badge', title: 'its brain runs as WebAssembly', textContent: `wasm ${(c.js / c.wasm).toFixed(0)}x` })] : []), el('span', { className: 'c', textContent: K(c.n[k]) }))));
   if (news.length) $('#news').replaceChildren(...news.slice(0, 8).map(({ c }) => el('p', { textContent: `${c.key}: compiled in ${c.ms.toFixed(1)} ms; ${c.wasm.toFixed(2)} µs a creature as WebAssembly against ${c.js.toFixed(1)} µs in Sprout as written, ${(c.js / c.wasm).toFixed(0)}x faster.` })));
-  // evolution: how fast each colony turns over (size sets a generation's length), and who found the wild combinations that worked
+  // evolution: how fast each designer's lineages turn over (size sets a generation's length), and who found the wild combinations that worked
   const genTurns = j => { const A = world.A; let s = 0, n = 0; for (let i = 0; i < A.n; i++) if (A.alive[i] && A.col[i] === j) { const c = world.combos.list[A.combo[i]]; s += c.mature + 30 * c.fx.size * c.fx.size; n++ } return n ? s / n : 0 };
   const wild = db.selectArrays("select case when how = 'founder' then 'designed' else 'random (' || how || ')' end, count(*) from combos c where wild = 1 and broken = 0 and clash is null and (select max(n) from census where combo = c.id) >= 20 group by 1");
   const tries = db.selectArrays("select case when how = 'founder' then 'designed' else 'random' end, count(*) from combos where wild = 1 group by 1");
   const st = world.stats, A = world.A;
   const rowsS = [...(R.meshes ? [['3D', `${K(world.counts().reduce((a, b) => a + b, 0))} creatures at ${fps.toFixed(0)} fps (software WebGL on this machine); ${R.built} bodies built by Xtrůd's kernel in ${R.buildMs.toFixed(0)} ms, one mesh a gene combination, drawn as instances`]] : []), ['Renderer', `${R.kind}${R.kind === 'WebGPU' ? ` (software WebGPU on this machine), ${K(R.snow)} specks of marine snow moved by a compute pass` : ''}`], ['Frame rate', `${fps.toFixed(0)} fps`], ['Turns a minute', K(tpm)],
-    ...on.map((k, j) => [`Generations a minute, colony ${k + 1}`, `${(tpm / Math.max(1, genTurns(j))).toFixed(1)} (a generation is about ${K(genTurns(j))} turns)`]),
+    ...on.map((k) => [`Generations a minute, ${HUE[k]}'s lineages`, `${(tpm / Math.max(1, genTurns(k))).toFixed(1)} (a generation is about ${K(genTurns(k))} turns)`]),
     ['Wild combinations that worked (20 alive at once)', wild.length ? wild.map(([h, n]) => `${h}: ${n}`).join('; ') : 'none yet'], ['Wild combinations tried', tries.map(([h, n]) => `${h}: ${n}`).join('; ') || 'none yet'],
     ['A turn', `${st.turnMs.toFixed(1)} ms, all or nothing in one SQLite transaction`],
     ['Brains this turn', `${st.brainMs.toFixed(1)} ms: ${K(st.fastN)} creatures of common combinations, ${K(st.slowN)} of rare ones on a small budget; as WebAssembly once 20 of a combination are alive`], ['Creatures, plankton', `${K(world.counts().reduce((a, b) => a + b, 0))}, ${K(A.fn)}`],
@@ -274,7 +285,8 @@ function panel() {
 
 // ---- Ask SQLite: presets, any query, the answer drawn
 const PRESETS = [
-  ['Alive by colony', 'select gen, colony, sum(n) as alive\nfrom census where round = (select max(round) from rounds)\ngroup by gen, colony order by gen'],
+  ['Gene share by designer', 'select gen, designer, round(100 * share, 1) as share\nfrom shares where round = (select max(round) from rounds)\ngroup by gen, designer order by gen'],
+  ['Alive by designer', 'select gen, colony as designer, sum(n) as alive\nfrom census where round = (select max(round) from rounds)\ngroup by gen, colony order by gen'],
   ['Which combination lived longest', "select c.key, max(s.gen) - min(s.gen) + 1 as generations\nfrom census s join combos c on c.id = s.combo\ngroup by s.combo order by generations desc, sum(n) desc limit 10"],
   ['When did acid-spitters take over', "select s.gen, round(100.0 * sum(case when c.key like '%spits-acid%' then n else 0 end) / sum(n), 1) as acid_share\nfrom census s join combos c on c.id = s.combo\nwhere s.round = (select max(round) from rounds) group by s.gen order by s.gen"],
   ['Small against large', "select s.gen, case when c.key like '%tiny%' or c.key like '%small%' then 'small' when c.key like '%large%' or c.key like '%giant%' then 'large' else 'middling' end as size, sum(n) as alive\nfrom census s join combos c on c.id = s.combo\nwhere s.round = (select max(round) from rounds) group by s.gen, size order by s.gen"],
@@ -293,8 +305,8 @@ function ask() {
   try { const t = performance.now(); rows = db.selectArrays($('#sql').value); cols = rows.length ? Object.keys(db.selectObject($('#sql').value) ?? {}) : []; $('#took').textContent = `${rows.length} rows in ${(performance.now() - t).toFixed(1)} ms` }
   catch (e) { out.append(el('p', { className: 'err', textContent: String(e.message).replace(/^SQLITE_\w+: sqlite3 result code \d+: /, '') })); return }
   const num = j => rows.length && rows.every(r => typeof r[j] === 'number');
-  if (cols.length === 3 && num(0) && num(2)) { const keys = [...new Set(rows.map(r => r[1]))].slice(0, 8), colony = cols[1] === 'colony';
-    out.append(lines(keys.map((k, i) => ({ name: colony ? `colony ${k + 1}` : String(k), colour: PAL[colony ? k : i], pts: rows.filter(r => r[1] === k).map(r => [r[0], r[2]]) })), { xLabel: cols[0], yLabel: cols[2] })) }
+  if (cols.length === 3 && num(0) && num(2)) { const keys = [...new Set(rows.map(r => r[1]))].slice(0, 8), colony = cols[1] === 'colony' || cols[1] === 'designer';
+    out.append(lines(keys.map((k, i) => ({ name: colony ? HUE[k] : String(k), colour: PAL[colony ? k : i], pts: rows.filter(r => r[1] === k).map(r => [r[0], r[2]]) })), { xLabel: cols[0], yLabel: cols[2] })) }
   else if (cols.length >= 2 && num(0) && num(1)) out.append(lines([{ name: cols[1], colour: PAL[3], pts: rows.map(r => [r[0], r[1]]) }], { xLabel: cols[0], yLabel: cols[1] }));
   else if (cols.length >= 2 && num(1)) out.append(bars(rows.slice(0, 14)));
   const tb = el('table', { className: 'rows' }); tb.append(el('tr', {}, ...cols.map(c => el('th', { textContent: c }))));
@@ -371,7 +383,7 @@ function bio() {
   $('#biogen').textContent = `Generation ${bioGen} of your choosing: ${bioParent.join(' + ')}`;
 }
 $('#bioopen').onclick = () => { $('#biobox').hidden = !$('#biobox').hidden; if (!$('#biobox').hidden) bio() };
-$('#biorelease').onclick = () => { sides[0].picks = bioParent.slice(); splicer(); release(false); toast('Your bred creature is colony 1\'s founder now.') };
+$('#biorelease').onclick = () => { sides[0].picks = bioParent.slice(); splicer(); release(false); toast('Your bred creature is your founder now.') };
 $('#daily').onclick = () => { release(false, { seed: P.dailySeed(), sides: [sides[0].picks, ['forages', 'swarms', 'courts']] }); toast(`The daily sea for ${P.today()}: the same draws for everyone today.`) };
 function fromHash() { const m = location.hash.match(/replay=([\w+/]+)/); if (!m) return; const r = P.decode(m[1]); if (!r) return toast("That replay code didn't read.");
   release(false, { seed: r.seed, sides: r.sides, drops: r.drops }); toast('A replay: the same seed, founders and drops.') }
@@ -458,7 +470,7 @@ $('#climb').onclick = async () => {
 function climbed() {
   const w = world.climb?.won; if (!w || world.climb.shown) return; world.climb.shown = true; pause(true); burst(undefined, undefined, '#f2c94c'); ping(1568, 0.05);
   $('#card').replaceChildren(el('h2', { textContent: `${w.name[0].toUpperCase() + w.name.slice(1)} reached the high ground` }),
-    el('p', { textContent: `Colony ${w.col + 1} (${HUE[w.col]}), at generation ${w.gen}. Legs came from mutation; the climb from selection: moss grows thicker up the hill, and only walkers reach it.` }),
+    el('p', { textContent: `A lineage first founded by ${HUE[w.col]}, at generation ${w.gen}. Legs came from mutation; the climb from selection: moss grows thicker up the hill, and only walkers reach it.` }),
     el('p', {}, el('button', { className: 'go', textContent: 'Keep watching', onclick: () => { $('#cover').hidden = true; pause(false) } })));
   $('#cover').hidden = false;
 }
@@ -471,7 +483,7 @@ $('#sheetsize').onclick = () => sheet(true, !$('#sheet').classList.contains('ful
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => sheet(true));
 
 // ---- what's happening, in one plain line over the sea, from the turns' events in SQLite
-const nameOf = k => `${HUE[k]}${label(k) ? ` (${label(k)})` : ''}`;
+const nameOf = k => `${HUE[k]}'s lineages`;
 function say(t) { said.push([performance.now(), t]) }
 let momentAt = 0;
 setInterval(() => { const m = db.selectArrays('select rowid, gen, what from moments where rowid > ? order by rowid', [momentAt]); for (const [id, g, w] of m) { momentAt = id; say(`Generation ${g}: ${w}.`) } }, 2000);
@@ -485,18 +497,18 @@ function caption() {
     const born = q("select colony, count(*) from events where round = ? and turn > ? and kind = 'born' group by colony order by 2 desc limit 1", [world.round, since])[0];
     const low = c.map((n, k) => [n, k]).filter(([n]) => n > 0 && n < 25)[0];
     if (!playing && !sandboxOn && !world.forever) line = 'Splice your founders, then release them.';
-    else if (low) line = `${nameOf(low[1])} is down to ${low[0]}.`;
-    else if (c.filter(n => n > 0).length === 1 && c.length > 1) line = `Only ${nameOf(c.findIndex(n => n > 0))} is left.`;
-    else if (bites && bites[1] > 20) line = `${nameOf(bites[0])} ${bites[0] === 0 && label(0) === 'you' ? 'are' : 'is'} attacking: ${bites[1]} bites lately.`;
-    else if (died && died[2] > 15 && died[1] === 'starved') line = `${nameOf(died[0])} is going hungry: ${died[2]} starved lately.`;
-    else if (died && died[2] > 15) line = `${nameOf(died[0])} is losing creatures to ${died[1]}: ${died[2]} lately.`;
-    else if (born && born[1] > 15) line = `${nameOf(born[0])} is breeding: ${born[1]} born lately.`;
+    else if (low) line = `${nameOf(low[1])} are down to ${low[0]} creatures.`;
+    else if (c.filter(n => n > 0).length === 1 && present().length > 1) line = `Only ${nameOf(c.findIndex(n => n > 0))} are left.`;
+    else if (bites && bites[1] > 20) line = `${nameOf(bites[0])} are attacking: ${bites[1]} bites lately.`;
+    else if (died && died[2] > 15 && died[1] === 'starved') line = `${nameOf(died[0])} are going hungry: ${died[2]} starved lately.`;
+    else if (died && died[2] > 15) line = `${nameOf(died[0])} are losing creatures to ${died[1]}: ${died[2]} lately.`;
+    else if (born && born[1] > 15) line = `${nameOf(born[0])} are breeding: ${born[1]} born lately.`;
     else if (world.A.fn < 400) line = 'Food is running short across the sea.';
-    else line = 'The colonies are grazing and spreading.';
+    else line = `${(world.species ?? []).filter(s => s.parent != null).length ? 'Species are grazing, splitting and spreading.' : 'The sea is grazing and spreading.'}`;
   }
   line = line[0].toUpperCase() + line.slice(1);
   if (line !== $('#caption').textContent) $('#caption').textContent = line;
-  $('#key').innerHTML = `<span class="row">${world.counts().map((n, k) => `<span><i style="background:${PAL[k]}"></i>${HUE[k]}: ${label(k) || 'dropped in'}</span>`).join('')}</span><span>a lighter or darker shade: another species · brighter: better fed</span><span class="row"><span><i style="background:#8cd9cc"></i>plankton</span><span><i style="background:#d94d59"></i>the dead</span></span><span>${matchMedia('(hover: hover)').matches ? 'point at' : 'tap'} a creature for its genes</span>`;
+  $('#key').innerHTML = `${world.tint === 'designer' ? `<span class="row">${present().map(d => `<span><i style="background:${PAL[d]}"></i>${HUE[d]}</span>`).join('')}</span><span>colour: who designed the founders · brighter: better fed</span>` : world.tint === 'species' ? `<span>each colour a species · brighter: better fed</span>` : `<span>colour from the genes: alike genes, alike colours · brighter: better fed</span>`}<span class="row"><span><i style="background:#8cd9cc"></i>plankton</span><span><i style="background:#d94d59"></i>the dead</span></span><span>${matchMedia('(hover: hover)').matches ? 'point at' : 'tap'} a creature for its genes</span>`;
 }
 setInterval(caption, 2500);
 
@@ -507,7 +519,7 @@ $('#stage').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse'
   if (R3 && R === R3) best = R3.pick(e.clientX, e.clientY); else { const [x, y] = toWorld(e); let bd = 18; for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } } }
   if (best < 0) { box.hidden = true; return }
   const c = world.combos.list[A.combo[best]], sp = world.species?.[A.sp[best]], b = $('#stage').getBoundingClientRect();
-  box.textContent = `${sp ? sp.name[0].toUpperCase() + sp.name.slice(1) : 'A creature'} (${HUE[A.col[best]]}): ${c.genes.join(', ') || 'no genes'}`;
+  box.textContent = `${sp ? sp.name[0].toUpperCase() + sp.name.slice(1) : 'A creature'}, from ${HUE[A.col[best]]}'s founders: ${c.genes.join(', ') || 'no genes'}`;
   box.style.left = Math.min(b.width - 250, e.clientX - b.left + 14) + 'px'; box.style.top = (e.clientY - b.top + 14) + 'px'; box.hidden = false });
 $('#stage').addEventListener('pointerleave', () => $('#hover').hidden = true);
 // ---- tap a creature: its genes in words
@@ -516,7 +528,7 @@ function explain(e, picked) {
   if (picked === undefined) { const [x, y] = toWorld(e); for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } } }
   if (best < 0) { box.hidden = true; return }
   const c = world.combos.list[A.combo[best]], k = A.col[best], b = $('#stage').getBoundingClientRect();
-  box.replaceChildren(el('b', { style: `color:${PAL[k]}`, textContent: `A ${HUE[k]} creature${label(k) ? `, ${label(k)}` : ''}` }),
+  box.replaceChildren(el('b', { style: `color:${PAL[k]}`, textContent: `${world.species?.[A.sp[best]]?.name.replace(/^the /, 'One of the ') ?? 'A creature'}, from ${HUE[k]}'s founders` }),
     el('div', { className: 'note', textContent: `${Math.round(Math.min(1, A.e[best]) * 100)}% fed, ${Math.round(A.age[best])} turns old${c.wild && !c.broken ? ', a working wild combination' : c.broken ? ', a wild gene without its partner' : ''}` }),
     el('ul', {}, ...(c.genes.length ? c.genes : ['no genes']).map(g => { const base = g.replace(/[+-]$/, ''), dose = g.endsWith('+') ? ' (stronger)' : g.endsWith('-') ? ' (weaker)' : '';
       return el('li', {}, el('a', { href: '#', textContent: base + dose, onclick: ev => { ev.preventDefault(); showCode(base) } }), `: ${S.notes[base] ?? 'drifts and nibbles'}`) })));

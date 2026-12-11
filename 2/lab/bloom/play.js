@@ -44,11 +44,11 @@ export async function play(S, db) {
       for (const [key] of q('select c.key from census s join combos c on c.id = s.combo where s.round = ? group by c.id having count(distinct s.gen) < max(s.gen) - min(s.gen) + 1 and max(s.gen) = ?', [r, gen])) add('came-back', `${key} died out, and mutation brought it back.`);
       if (world.mutations >= 1000) add('mutations-1000', 'A thousand mutations seen in one sea.');
       const counts = world.counts(); if (world.heat < 0 && world.heatTurns < 30 && counts.some(n => n > 50)) add('survived-cold', 'A colony came through the cold.');
-      for (const [col, wild, all] of q('select s.colony, sum(case when c.wild = 1 and c.broken = 0 then n else 0 end), sum(n) from census s join combos c on c.id = s.combo where s.round = ? and s.gen = ? group by s.colony', [r, gen])) if (all > 40 && wild * 2 > all) add('wild-takeover', `Generation ${gen}: a wild gene took over colony ${col + 1}.`);
+      for (const [col, wild, all] of q('select s.colony, sum(case when c.wild = 1 and c.broken = 0 then n else 0 end), sum(n) from census s join combos c on c.id = s.combo where s.round = ? and s.gen = ? group by s.colony', [r, gen])) if (all > 40 && wild * 2 > all) add('wild-takeover', `Generation ${gen}: a wild gene took over the lineages of one designer's founders.`);
       // unlocks: what each drop's note says
       const has = k => f.has(k), stars = keep.selectValue('select count(*) from bloom_stars where stars > 0') ?? 0;
-      const rules = { 'a colony lives 50 generations': gen >= 50 && counts.some(n => n > 0), 'a wild gene takes over a colony': has('wild-takeover'), '1,000 mutations seen': has('mutations-1000'), 'a lineage of 30 generations': has('lineage-30'),
-        'a gene went extinct and came back': has('came-back'), 'a colony survives cold water': has('survived-cold'), 'a working wild combination': has('first-wild'), 'three challenges with a star': stars >= 3 };
+      const rules = { 'a sea lives 50 generations': gen >= 50 && counts.some(n => n > 0), "a wild gene takes over a designer's lineages": has('wild-takeover'), '1,000 mutations seen': has('mutations-1000'), 'a lineage of 30 generations': has('lineage-30'),
+        'a gene went extinct and came back': has('came-back'), 'lineages come through cold water': has('survived-cold'), 'a working wild combination': has('first-wild'), 'three challenges with a star': stars >= 3 };
       for (const n of names) if (!this.unlocked(n) && rules[cells[n].unlock]) add('unlock:' + n, `Unlocked for the sandbox: ${n} (${cells[n].unlock}).`);
     },
     album(key, world) { const c = world.combos.by.get(key); if (!c) return;
@@ -58,7 +58,7 @@ export async function play(S, db) {
       const r = world.round, counts = world.counts(), me = counts[mine] ?? 0, others = Math.max(1, ...counts.filter((_, i) => i !== mine));
       let value;
       if (ch.measure === 'alive') value = me;
-      else if (ch.measure === 'margin') value = me / others;
+      else if (ch.measure === 'margin') { const s = world.shares().map(x => x.share); value = s[mine] / Math.max(0.001, ...s.filter((_, i) => i !== mine)) }   // credit follows genes
       else if (ch.measure === 'wild-takeover') value = db.selectValue('select min(gen) from (select s.gen, sum(case when c.wild = 1 and c.broken = 0 then n else 0 end) w, sum(n) a from census s join combos c on c.id = s.combo where s.round = ? and s.colony = ? group by s.gen) where a > 40 and w * 2 > a', [r, mine]) ?? Infinity;
       else if (ch.measure === 'unfound-wild') value = db.selectValue("select max(n) from census s join combos c on c.id = s.combo where s.round = ? and s.colony = ? and c.wild = 1 and c.broken = 0 and c.key not in (select key from combos where how != 'founder')", [r, mine]) ?? 0;
       const lower = ch.measure === 'wild-takeover', stars = ch.stars.filter(t => lower ? value <= t : value >= t).length;
