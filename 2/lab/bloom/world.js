@@ -111,6 +111,8 @@ create table census (round integer, gen integer, turn integer, colony integer, c
 create table snaps (round integer, gen integer, turn integer, world blob, fast text, primary key (round, gen));
 create table compiled (round integer, turn integer, combo integer, ms real, js_us real, wasm_us real);
 create table drops (round integer, turn integer, name text, x real, y real, cell text);
+create table summary (round integer, gen integer, kind text, colony integer, cause text, n integer);
+create table moments (round integer, gen integer, what text);
 create index events_kind on events (round, kind);
 create index census_gen on census (round, gen);`;
 export async function store() {
@@ -133,7 +135,7 @@ export class World {
     if (this.combos.list.length > n) { c.how = how; c.parent = parent; this.ins.combo.bind([c.id, c.key, c.genes.length, c.clash ?? null, parent, this.round, this.turn / GEN | 0, how, c.wild ? 1 : 0, c.broken ? 1 : 0]).stepReset() } return c }
   // a new round: each side's founders, from its genes
   start(sides, seed) {   // sides: each colony's founders' genes (two or three colonies)
-    this.seed = seed >>> 0 || 1; this.round++; this.turn = 0; this.heat = 0; this.heatTurns = 0; this.dropsAt = null; this.rng = seed >>> 0 || 1; const A = this.A; A.n = 0; A.fn = 0; this.fastAt.clear(); this.ncol = sides.length;
+    this.forever = !!this.foreverNext; this.seed = seed >>> 0 || 1; this.round++; this.turn = 0; this.heat = 0; this.heatTurns = 0; this.dropsAt = null; this.rng = seed >>> 0 || 1; const A = this.A; A.n = 0; A.fn = 0; this.fastAt.clear(); this.ncol = sides.length;
     for (const c of this.combos.list) { c.fast = -1; c.n = [0, 0, 0] }
     this.db.exec({ sql: 'insert into rounds values (?, ?, ?, null, null)', bind: [this.round, sides[0].join('+'), sides.slice(1).map(s => s.join('+')).join(' / ')] });
     const at = sides.length === 3 ? [[430, 330], [W - 430, 330], [W / 2, H - 230]] : [[560, H / 2], [W - 560, H / 2]];
@@ -159,7 +161,7 @@ export class World {
     catch (e) { this.db.exec('rollback'); restore(this.A, undo); this.rng = rng; this.combos.list.length = n0; this.rewait(); throw e }
     this.stats.turnMs = performance.now() - t0;
   }
-  ending() { const c = this.counts(); return c.filter(Boolean).length <= 1 || this.turn >= ROUND }
+  ending() { const c = this.counts(); return c.filter(Boolean).length <= 1 || (!this.forever && this.turn >= ROUND) }
   counts() { const A = this.A, c = Array(this.ncol ?? 2).fill(0); for (let i = 0; i < A.n; i++) if (A.alive[i]) c[A.col[i]]++; return c }
   finish() { const c = this.counts(), top = Math.max(...c), win = c.filter(x => x === top).length > 1 ? -1 : c.indexOf(top); this.db.exec({ sql: 'update rounds set winner = ?, turns = ? where round = ?', bind: [win, this.turn, this.round] }); return win }
 
@@ -173,7 +175,26 @@ export class World {
     for (const c of this.combos.list) if (c.fast < 0 && c.think && c.n[0] + c.n[1] >= COMMON) { c.fast = this.turn; this.compile(c) }
     const fast = this.combos.list.filter(c => c.fast >= 0).map(c => c.id).join(',');
     this.db.exec({ sql: 'insert or replace into snaps values (?, ?, ?, ?, ?)', bind: [this.round, gen, this.turn, this.compact(), fast] });
+    // extinctions worth telling: a combination that had 20 alive at once, now gone
+    const was = new Map(this.db.selectArrays('select combo, max(n) from census where round = ? and gen = ? group by combo', [this.round, gen - 1]));
+    for (const [id, n] of was) if (n >= 20 && !m.has(id * 4) && !m.has(id * 4 + 1) && !m.has(id * 4 + 2)) this.moment(`${this.combos.list[id].key || 'no genes'} died out (it had ${n})`);
+    if (gen % 10 === 0) this.forget(gen);
   }
+  moment(what) { this.db.exec({ sql: 'insert into moments values (?, ?, ?)', bind: [this.round, this.turn / GEN | 0, what] }) }
+  // running forever, the history stays small: the last 30 generations' events and census whole, the last 10 worlds whole; older ones summarized, coarser the older
+  // they are (a census every 5th generation back to 300, every 25th beyond; the world whole every 10th, then every
+  // 50th); events older than 30 generations become counts by kind, colony and cause for each generation. Moments stay.
+  forget(gen) {
+    const r = this.round, q = (sql, bind) => this.db.exec({ sql, bind }), old = gen - 30, older = gen - 300;
+    if (old <= 0) return;
+    q(`insert into summary select round, turn / ${GEN}, kind, colony, case when kind = 'fight' then null else cause end, count(*) from events where round = ? and turn < ? group by 1, 2, 3, 4, 5`, [r, old * GEN]);
+    q('delete from events where round = ? and turn < ?', [r, old * GEN]);
+    q('delete from census where round = ? and gen < ? and gen % 5 != 0', [r, old]);
+    q('delete from census where round = ? and gen < ? and gen % 25 != 0', [r, older]);
+    q('delete from snaps where round = ? and gen < ? and gen % 10 != 0', [r, gen - 10]);
+    q('delete from snaps where round = ? and gen < ? and gen % 50 != 0', [r, older]);
+  }
+  bytes() { return this.db.selectValue('select (page_count - freelist_count) * page_size from pragma_page_count(), pragma_freelist_count(), pragma_page_size()') }   // in use (freed pages are reused)
   compact() { this.squeeze(); return snapshot(this.A, this.rng) }
   squeeze() {   // the dead dropped from the columns (their places reused), the waits made again
     const A = this.A; let j = 0;
@@ -181,7 +202,7 @@ export class World {
     A.n = j; this.rewait();
   }
   back(gen) {   // the world as it was at a generation of this round: watched again from there, the same draws
-    const r = this.db.selectObject('select turn, world, fast from snaps where round = ? and gen = ?', [this.round, gen]); if (!r) return false;
+    const r = this.db.selectObject('select turn, world, fast from snaps where round = ? and gen <= ? order by gen desc limit 1', [this.round, gen]); if (!r) return false; gen = r.turn / GEN | 0;
     this.rng = restore(this.A, r.world); this.turn = r.turn;
     const fast = new Set(r.fast ? r.fast.split(',').map(Number) : []);
     for (const c of this.combos.list) { c.fast = fast.has(c.id) ? 0 : -1; c.n = [0, 0, 0] }
