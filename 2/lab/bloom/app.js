@@ -200,13 +200,19 @@ function view() {
   const s = Math.min(cw / w, ch / h) * 0.98; return { rot, sx: 2 * s / cw, ox: -w * s / cw, sy: -2 * s / ch, oy: h * s / ch };
 }
 let t0 = 0, drawn = 0;
+// max speed: turns as fast as they go, about 45 ms of turns a frame so the page still answers; drawn once a second, or not at all
+let maxOn = false, noScreen = false, maxAt = 0, maxTurns = 0, gps = 0;
+$('#max').onclick = () => { maxOn = !maxOn; $('#max').setAttribute('aria-pressed', maxOn); $('#max').textContent = maxOn ? 'Max: on' : 'Max'; $('#maxread').hidden = !maxOn; if (maxOn) { pause(false); maxAt = performance.now(); maxTurns = world.turn } else { noScreen = false; $('#stage').classList.remove('dark') } };
+$('#noscreen').onclick = () => { noScreen = !noScreen; $('#noscreen').textContent = noScreen ? 'Show the sea' : 'No screen'; $('#stage').classList.toggle('dark', noScreen) };
 function frame(now) {
-  if (!paused) { acc += ff ? 1e9 : speed; const t = performance.now(), budget = ff ? 60 : 14; let k = 0;
+  if (!paused) { acc += ff || maxOn ? 1e9 : speed; const t = performance.now(), budget = maxOn ? 45 : ff ? 60 : 14; let k = 0;
     while (acc >= 1 && (k === 0 || performance.now() - t < budget)) { if (!turn()) break; acc--; k++; if (ff && world.turn >= ff) { ff = 0; acc = 0; toast('Ten generations later.'); break } } acc = Math.min(acc, 1) }
-  if (!ff || now - drawn > 250) { const v = view(); if (R !== R3) { const t = $('#terrain'); if (t.width !== canvas.width || t.height !== canvas.height) { t.width = canvas.width; t.height = canvas.height; t.key = null } drawTerrain(t, v, W, H) } R.draw(world, v, now / 16); drawn = now } frames++;
+  if (maxOn && now - maxAt > 500) { gps = (world.turn - maxTurns) / GEN * 1000 / (now - maxAt); maxAt = now; maxTurns = world.turn; const sp = new Set(); for (let i = 0; i < world.A.n; i++) if (world.A.alive[i]) sp.add(world.A.sp[i]);
+    $('#maxread').firstElementChild.textContent = `${gps.toFixed(1)} generations a second · generation ${world.turn / GEN | 0} · ${sp.size} species alive · ${said.at(-1)?.[1] ?? $('#caption').textContent}` }
+  if (maxOn ? !noScreen && now - drawn > 1000 : (!ff || now - drawn > 250)) { const v = view(); if (R !== R3) { const t = $('#terrain'); if (t.width !== canvas.width || t.height !== canvas.height) { t.width = canvas.width; t.height = canvas.height; t.key = null } drawTerrain(t, v, W, H) } R.draw(world, v, now / 16); drawn = now } frames++;
   if (now - fpsAt > 500) { fps = frames * 1000 / (now - fpsAt); frames = 0; fpsAt = now; hud() }
   if (now - wallAt > 5000) { tpm = (world.turn - turnsAt) * 60000 / (now - wallAt); wallAt = now; turnsAt = world.turn }
-  if (now - t0 > 1500 && !$('#p-watch').hidden) { t0 = now; panel() }
+  if (now - t0 > (maxOn ? 400 : 1500) && !$('#p-watch').hidden) { t0 = now; panel() }
   requestAnimationFrame(frame);
 }
 function hud() {

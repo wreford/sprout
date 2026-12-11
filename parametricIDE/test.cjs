@@ -3401,6 +3401,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
       `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
+  // Time in 2.0 (2/apps/time.html): 1.0's time records; a supervisor approves a submitted week through the store, kept with their name
+  { const tc = await browser.newContext(), tp = await tc.newPage(); tp.on("pageerror", e => pageErrors.push("2.0 Time: " + e.message));
+    await tp.goto(BASE + "../2/apps/time.html"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
+    await tp.fill("#who", "Helen Brooks"); await tp.click("#me button"); await tp.click('[data-approve^="Sam Okoro|"]'); await tp.waitForFunction(() => /Approved Sam Okoro/.test(document.querySelector(".t-said")?.textContent || ""));
+    const tm = await tp.evaluate(async () => { const S = await import("/engine/store.js"), ts = (await S.query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)).filter(t => t.person === "Sam Okoro");
+      return { st: [...new Set(ts.map(t => t.status))].join(), who: (await S.query("select who from changes where kind = 'time' order by n desc limit 1"))[0].who, total: document.querySelector(".t-table:not(.t-sheet) .tot td:nth-child(3)").textContent }; });
+    ok(tm.st === "Approved" && tm.who === "Helen Brooks" && tm.total === "160", `2.0's Time: Sam Okoro's week approved through the store as ${tm.who} (${tm.st}); ${tm.total} h to date by package`);
+    await tc.close(); }
   // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
   { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
     for (const t of ["field", "quantities", "water"]) { await kp.goto(BASE + "../2/apps/calculators.html#" + t); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -3428,6 +3436,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(/cpi=0\.95;spi=0\.90;ppc=83%;rfis=4;/.test(figs) && rf.length === 4 && rf.every(h => /^app\.html\?name=rfi&show=rfi-/.test(h)) && green === 0,
       `2.0's metrics: Riverside Tower's site offices at 1.0's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
     await mc.close(); }
+  // the component library and 3D charts in 2.0 (2/apps/library.html, charts3d.html): 1.0's library and tables from the store
+  { const lc = await browser.newContext(), lp = await lc.newPage(); lp.on("pageerror", e => pageErrors.push("2.0 Library: " + e.message));
+    await lp.goto(BASE + "../2/apps/library.html#assembly-standard-compound"); await lp.waitForSelector(".l-item", { timeout: 60000 });
+    const lf = await lp.$eval("#app", e => e.dataset.figures); await lp.fill("[data-q]", "cribbing"); const found = await lp.$$eval(".l-item", x => x.length);
+    await lp.goto(BASE + "../2/apps/charts3d.html"); await lp.waitForSelector(".c-view canvas", { timeout: 60000 }); const cf = await lp.$eval("#app", e => e.dataset.figures);
+    ok(/cost=221620;pieces=83;used=1;/.test(lf) && found >= 1 && /set=people;.*bars=\d+/.test(cf), `2.0's library: the standard compound at 1.0's roll-up (${lf}), find gives ${found}; 3D charts drawn (${cf})`);
+    await lc.close(); }
   // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed; no older Sprout loads
   { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
     await pp.goto(BASE + "../2/apps/sops.html"); await pp.evaluate(() => localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "hook", feature: "sops", target: { app: "sops", id: "procedure-03" }, title: "procedure-03: Notify the crane yard", fields: {}, by: { by: "procedure", sop: "procedure-03", rev: "4", label: "procedure-03 rev 4" }, at: new Date().toISOString(), state: "waiting", problems: [] }])));
