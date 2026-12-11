@@ -10,7 +10,7 @@ const store1 = { get: k => { try { return localStorage.getItem(k) } catch { retu
 const K = n => Math.round(n).toLocaleString('en-CA');
 const HUE = ['you', 'player 2', 'the rival', 'Claude', "the browser's model", 'chance'];   // the designers; their colours are PAL's first six
 const MARK = { you: 0, player: 1, rival: 2, claude: 3, device: 4, mutagen: 5 };
-const PAL = ['#4dd1ff', '#ff8c52', '#f2c94c', '#c79bff', '#ff7ab8', '#9aa6bd', '#7da4ff', '#d9d4c7', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
+const PAL = ['#3ad7ea', '#ff4fa8', '#f2c94c', '#b48cff', '#7da4ff', '#a4abb6', '#7da4ff', '#d9d4c7', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
 
 let R2 = null, R3 = null;
 const S = await genes(), db = await store(), world = new World(S, db), P = await play(S, db);
@@ -138,21 +138,37 @@ addEventListener('keydown', e => { if (e.target.closest('textarea, input, select
 $('#scrub').oninput = e => { pause(true); world.back(+e.target.value); toast(`Back to generation ${e.target.value}: the world as SQLite kept it. Play to watch it again.`) };
 
 // ---- sound: off until asked
-let audio = null, notes = 0;
-$('#sound').onclick = () => { audio = audio ? (audio.close(), null) : new AudioContext(); $('#sound').textContent = audio ? 'Sound on' : 'Sound off'; $('#sound').setAttribute('aria-pressed', !!audio) };
-function ping(f, v = 0.03) { if (!audio || notes > 6) return; notes++; const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-  o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.65) }
-setInterval(() => notes = 0, 250);
+// ---- sound: off until asked; a small calm palette, synthesized (no files), through one volume and a gentle limiter, so
+// many events at once don't pile up: births a soft pluck on a pentatonic scale, a new species a rising pair, a takeover a
+// low warm chord, an extinction a falling tone, a drop a soft thud, an unlock a little arpeggio
+let audio = null, out = null, last = {};
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
+$('#sound').onclick = () => { if (audio) { audio.close(); audio = null } else { audio = new AudioContext(); const lim = audio.createDynamicsCompressor(); lim.threshold.value = -24; lim.ratio.value = 8; out = audio.createGain(); out.gain.value = +$('#volume').value / 100; out.connect(lim).connect(audio.destination) }
+  $('#sound').textContent = audio ? 'Sound on' : 'Sound off'; $('#sound').setAttribute('aria-pressed', !!audio); $('#volume').hidden = !audio };
+$('#volume').oninput = e => { if (out) out.gain.value = +e.target.value / 100 };
+function tone(f, at, len, v, type = 'sine') { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.05); return o }
+function sound(kind) {   // each kind at most every so often, so a busy sea stays calm
+  if (!audio || ff) return; const now = performance.now(), gap = { born: 180, species: 1500, takeover: 3000, extinct: 1500, drop: 200, unlock: 1500 }[kind] ?? 500; if (now - (last[kind] ?? 0) < gap) return; last[kind] = now;
+  const n = r => 220 * 2 ** (r / 12);
+  if (kind === 'born') tone(n(12 + SCALE[Math.floor(Math.random() * SCALE.length)]), 0, 0.5, 0.025, 'triangle');
+  else if (kind === 'species') { tone(n(19), 0, 0.7, 0.05); tone(n(26), 0.12, 0.9, 0.05) }
+  else if (kind === 'takeover') for (const r of [0, 4, 7]) tone(n(r - 12), 0, 1.6, 0.04, 'triangle');
+  else if (kind === 'extinct') { const o = tone(n(7), 0, 1.2, 0.04); o.frequency.exponentialRampToValueAtTime(n(-5), audio.currentTime + 1.1) }
+  else if (kind === 'drop') { const o = tone(90, 0, 0.35, 0.08); o.frequency.exponentialRampToValueAtTime(45, audio.currentTime + 0.3) }
+  else if (kind === 'unlock') [0, 4, 7, 12].forEach((r, k) => tone(n(24 + r), k * 0.09, 0.6, 0.035));
+}
+const ping = () => {};   // the old one-note sounds, replaced by the palette
 
 // ---- the turn loop
 const toasts = $('#toast'); function toast(s) { const d = el('div', { textContent: s }); toasts.append(d); setTimeout(() => d.remove(), 5000); while (toasts.children.length > 3) toasts.firstChild.remove() }
 const news = [];
 function turn() {
   try { world.step() } catch (e) { pause(true); toast('This turn was undone: ' + e.message); console.error(e); return false }
-  const ev = world.ev; if (ev.born && !ff) ping(world.turn % 2 ? 660 : 880, 0.02); if (ev.died > 2 && !ff) ping(196, 0.02);
+  const ev = world.ev; if (ev.born) sound('born');
   for (const n of world.news.splice(0)) { news.unshift(n); const c = n.c, x = c.js / c.wasm;
     say(`${c.key} became common: its creatures now think every few turns.`); void x; }
-  if (world.turn % GEN === 0) P.discover(world, t => { say(t); world.moment(t.replace(/\.$/, '')); toast(t); burst(); ping(1175, 0.05) });
+  if (world.turn % GEN === 0) P.discover(world, t => { say(t); world.moment(t.replace(/\.$/, '')); sound(/^Unlocked/.test(t) ? 'unlock' : /took over/.test(t) ? 'takeover' : 'species'); burst(); ping(1175, 0.05) });
   if (playing && world.ending()) { end(); return false } return true;
 }
 function end() {
@@ -197,7 +213,7 @@ function hud() {
   const gen = world.turn / GEN | 0, left = Math.max(0, ROUND - world.turn), secs = tpm > 0 ? left / (tpm / 60) : NaN;
   const goal = world.climb && !world.climb.won && R3 && R === R3 ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: one sea, species rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
   const time = sandboxOn || world.forever ? `generation ${gen}` : `${isFinite(secs) ? `about ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : `${K(left)} turns left`} · generation ${gen}`;
-  $('#clock').innerHTML = `<span class="g">${goal}<br></span>${time}${ff ? ' · fast-forward' : ''}<br><span title="${R.kind}">${fps.toFixed(0)} fps</span>`; $('#goal').textContent = goal;
+  $('#clock').innerHTML = `<span class="g">${goal}<br></span>${time}${ff ? ' · fast-forward' : ''}`; $('#goal').textContent = goal;
   const sc = $('#scrub'); sc.max = gen; if (!paused || document.activeElement !== sc) sc.value = gen; $('#gen').textContent = `gen ${gen}`;
 }
 
@@ -251,6 +267,9 @@ function panel() {
   const fit = top.map(([id, key], i) => ({ name: key || 'no genes', colour: PAL[(i + 3) % PAL.length], pts: db.selectArrays('select gen, sum(n) from census where round = ? and combo = ? group by gen order by gen', [world.round, id]).map(([g, n]) => [g, 100 * n / (tot.get(g) || 1)]) }));
   $('#fitness').replaceChildren(lines(fit, { yLabel: '% of the sea', mark: gen }));
   $('#tree').replaceChildren(tree(gen));
+  { const en = db.selectArrays('select kind, name, sum(amount) from energy where round = ? and gen >= ? group by kind, name', [world.round, gen - 5]);   // the last five generations
+    $('#energyin').replaceChildren(bars(en.filter(r => r[0] === 'food').sort((p, q) => q[2] - p[2]).map(r => [r[1], r[2]])));
+    $('#energyout').replaceChildren(bars(en.filter(r => r[0] === 'gene').sort((p, q) => q[2] - p[2]).slice(0, 8).map(r => [r[1], r[2] / 5]))) }
   // the gene's-eye view: copies of each gene alive, generation by generation (genes, not creatures)
   { const keys = new Map(db.selectArrays('select id, key from combos')), per = new Map();
     for (const [g, combo, n] of db.selectArrays('select gen, combo, sum(n) from census where round = ? group by gen, combo', [world.round]))
@@ -321,8 +340,8 @@ function tap(e) {
   if (!armed) return explain(e);
   const [x, y] = toWorld(e); if (x < 0 || y < 0 || x > W || y > H) return;
   const cell = armed.name === 'founders' ? { ...armed.cell, founders: sides[editing].picks.length ? sides[editing].picks : armed.cell.founders } : armed.cell;
-  world.drop(cell, x, y, armed.name); burst(e.clientX, e.clientY, armed.cell.kill ? '#ff7a8a' : armed.cell.heat < 0 ? '#9fd8ff' : '#f2c94c'); ping(armed.cell.kill ? 110 : 523, 0.05);
-  say(`${armed.name} dropped, generation ${world.turn / GEN | 0}.`); toast(`${armed.name} dropped at generation ${world.turn / GEN | 0}: ${P.notes[armed.name] ?? 'your own drop'}.`); tray();
+  world.drop(cell, x, y, armed.name); sound('drop'); burst(e.clientX, e.clientY, armed.cell.kill ? '#ff7a8a' : armed.cell.heat < 0 ? '#9fd8ff' : '#f2c94c'); ping(armed.cell.kill ? 110 : 523, 0.05);
+  say(`${armed.name} dropped, generation ${world.turn / GEN | 0}.`); tray();
 }
 function burst(cx, cy, colour = '#c79bff') {   // a ring where something happened (the middle of the sea when it isn't a place)
   const b = $('#stage').getBoundingClientRect(), d = el('div', { className: 'burst' }); d.style.left = ((cx ?? b.left + b.width / 2) - b.left) + 'px'; d.style.top = ((cy ?? b.top + b.height / 2) - b.top) + 'px'; d.style.borderColor = colour;
@@ -429,7 +448,7 @@ function codePane(focus) {
 $('#newgenebtn').onclick = () => newGene();
 // a new gene, from a plain template: checked by Sprout as you type, dropped into the splicer when it reads
 const TEMPLATE = n => `#${n} : "one plain line: what it does"
-${n} : [${n} : [family : "steady", graze : 0.3, speed : 0.1]]
+${n} : [${n} : [family : "steady", upkeep : 0.08, build : 0.02, graze : 0.3, speed : 0.1]]
 ${n}-pull : [e | e f * 0.5 + (e k * 0.2)]`;
 let gene0 = 1;
 function newGene() {
@@ -452,8 +471,7 @@ $('#dim').onclick = async () => {
   if (on) { $('#dim').textContent = 'Building in 3D…';
     try { const { renderer3d } = await import('./bloom3d.js'); const c3 = el('canvas', { id: 'arena3d', ariaLabel: 'The sea in 3D: drag to turn, pinch or scroll to zoom, tap a creature' }); stage.prepend(c3);
       R3 = await renderer3d(c3, world, W, H); R2 = R; R = R3; $('#arena').hidden = true; $('#sponsor').hidden = false;
-      c3.addEventListener('click', e => { const d = R3.o.down; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return; const i = R3.pick(e.clientX, e.clientY); explain(e, i) });
-      toast(`3D: ${R3.built} bodies built so far by Xtrůd's kernel; the sea floor in ${R3.terrainMs.toFixed(0)} ms. Fewer behaviours a turn, so more creatures.`) }
+      c3.addEventListener('click', e => { const d = R3.o.down; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return; const i = R3.pick(e.clientX, e.clientY); explain(e, i) }); }
     catch (e) { console.error(e); toast("3D couldn't start here: " + e.message); $('#dim').textContent = '3D'; return }
     $('#dim').textContent = '2D' }
   else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#sponsor').hidden = true; $('#dim').textContent = '3D' }
@@ -486,7 +504,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
 const nameOf = k => `${HUE[k]}'s lineages`;
 function say(t) { said.push([performance.now(), t]) }
 let momentAt = 0;
-setInterval(() => { const m = db.selectArrays('select rowid, gen, what from moments where rowid > ? order by rowid', [momentAt]); for (const [id, g, w] of m) { momentAt = id; say(`Generation ${g}: ${w}.`) } }, 2000);
+setInterval(() => { const m = db.selectArrays('select rowid, gen, what from moments where rowid > ? order by rowid', [momentAt]); for (const [id, g, w] of m) { momentAt = id; say(`Generation ${g}: ${w}.`); sound(/new species/.test(w) ? 'species' : /died out/.test(w) ? 'extinct' : /took over/.test(w) ? 'takeover' : 'drop') } }, 2000);
 function caption() {
   const now = performance.now(); said = said.filter(([t]) => now - t < 7000);
   let line = said.at(-1)?.[1];
@@ -519,7 +537,7 @@ $('#stage').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse'
   if (R3 && R === R3) best = R3.pick(e.clientX, e.clientY); else { const [x, y] = toWorld(e); let bd = 18; for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } } }
   if (best < 0) { box.hidden = true; return }
   const c = world.combos.list[A.combo[best]], sp = world.species?.[A.sp[best]], b = $('#stage').getBoundingClientRect();
-  box.textContent = `${sp ? sp.name[0].toUpperCase() + sp.name.slice(1) : 'A creature'}, from ${HUE[A.col[best]]}'s founders: ${c.genes.join(', ') || 'no genes'}`;
+  box.textContent = `${sp ? sp.name[0].toUpperCase() + sp.name.slice(1) : 'A creature'}, from founders by ${HUE[A.col[best]]}: ${c.genes.join(', ') || 'no genes'}`;
   box.style.left = Math.min(b.width - 250, e.clientX - b.left + 14) + 'px'; box.style.top = (e.clientY - b.top + 14) + 'px'; box.hidden = false });
 $('#stage').addEventListener('pointerleave', () => $('#hover').hidden = true);
 // ---- tap a creature: its genes in words
@@ -528,8 +546,10 @@ function explain(e, picked) {
   if (picked === undefined) { const [x, y] = toWorld(e); for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } } }
   if (best < 0) { box.hidden = true; return }
   const c = world.combos.list[A.combo[best]], k = A.col[best], b = $('#stage').getBoundingClientRect();
-  box.replaceChildren(el('b', { style: `color:${PAL[k]}`, textContent: `${world.species?.[A.sp[best]]?.name.replace(/^the /, 'One of the ') ?? 'A creature'}, from ${HUE[k]}'s founders` }),
-    el('div', { className: 'note', textContent: `${Math.round(Math.min(1, A.e[best]) * 100)}% fed, ${Math.round(A.age[best])} turns old${c.wild && !c.broken ? ', a working wild combination' : c.broken ? ', a wild gene without its partner' : ''}` }),
+  box.replaceChildren(el('b', { style: `color:${PAL[k]}`, textContent: `${world.species?.[A.sp[best]]?.name.replace(/^the /, 'One of the ') ?? 'A creature'}, from founders by ${HUE[k]}` }),
+    (() => { const cap = world.capOf(best), e = Math.max(0, A.e[best]), d = el('div', { className: 'energy', title: 'energy: what it holds of what it can hold' }); d.innerHTML = `<i style="width:${Math.round(100 * Math.min(1, e / cap))}%"></i>`; return d })(),
+    el('div', { className: 'note', textContent: `Energy ${Math.round(100 * Math.max(0, A.e[best]) / world.capOf(best))}% of what it can hold. Its costs a turn: ${c.genes.map(g => g.replace(/[+-]$/, '')).map(g => [g, c.t?.[g]?.upkeep ?? 0]).sort((p, q) => q[1] - p[1]).slice(0, 3).map(([g, u]) => `${g} ${u}`).join(', ') || 'none'} (each gene's upkeep), and more as it grows (${c.fx.size >= 1.5 ? 'a big body costs more, but less for its size' : c.fx.size <= 0.7 ? 'a small body costs little, but more for its size' : 'a middling body'}).` }),
+    el('div', { className: 'note', textContent: `${Math.round(A.age[best])} turns old${c.wild && !c.broken ? ', a working wild combination' : c.broken ? ', a wild gene without its partner' : ''}` }),
     el('ul', {}, ...(c.genes.length ? c.genes : ['no genes']).map(g => { const base = g.replace(/[+-]$/, ''), dose = g.endsWith('+') ? ' (stronger)' : g.endsWith('-') ? ' (weaker)' : '';
       return el('li', {}, el('a', { href: '#', textContent: base + dose, onclick: ev => { ev.preventDefault(); showCode(base) } }), `: ${S.notes[base] ?? 'drifts and nibbles'}`) })));
   if (R.o) box.append(el('button', { className: 'small', textContent: R.o.follow === best ? 'Stop following' : 'Follow it', onclick: () => { R.o.follow = R.o.follow === best ? -1 : best; if (R.o.follow >= 0) R.o.dist = 22; box.hidden = true } }));
