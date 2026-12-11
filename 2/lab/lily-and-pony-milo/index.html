@@ -25,6 +25,18 @@ header a { color: var(--accent); font-size: 13px; }
 button { font: inherit; color: var(--fg); background: var(--btn); border: 1px solid var(--line); border-radius: 14px; min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:active { transform: scale(0.96); }
 #sound { font-size: 20px; padding: 0 8px; }
+#shoes { display: flex; align-items: center; gap: 4px; line-height: 1.05; } #shoes b { font-size: 18px; font-variant-numeric: tabular-nums; } #shoes small { display: block; font-size: 10px; color: var(--muted); }
+.shoe { width: 22px; height: 22px; flex: none; } button .shoe { width: 16px; height: 16px; vertical-align: -3px; }
+.sheet { position: fixed; inset: 0; z-index: 5; display: grid; place-items: end center; background: rgba(20, 14, 10, 0.45); padding: 16px; }
+.sheet[hidden] { display: none; }
+.card { background: var(--panel); color: var(--fg); border-radius: 20px; padding: 14px 16px; width: 100%; max-width: 460px; max-height: 82dvh; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+.card h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; } .card h2 span { flex: 1; }
+.card ul { list-style: none; margin: 0; padding: 0; overflow: auto; display: grid; gap: 6px; }
+.card li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 6px 8px; }
+.card li > span:nth-child(2) { flex: 1; } .card li small { color: var(--muted); } .card .ic { font-size: 26px; width: 34px; text-align: center; }
+.card li button { padding: 0 10px; font-weight: 600; } .card li button:disabled { opacity: 0.55; cursor: default; }
+#away .card { text-align: center; align-items: center; } #away .card p { margin: 0; font-size: 16px; } #away .card button { padding: 0 22px; font-weight: 600; }
+#away .big { font-size: 40px; }
 #stage { grid-area: stage; min-height: 0; border-radius: 18px; overflow: hidden; background: var(--wall); border: 1px solid var(--line); position: relative; }
 #scene { width: 100%; height: 100%; display: block; overflow: visible; }
 #say { grid-area: say; text-align: center; font-size: 15px; min-height: 20px; }
@@ -34,8 +46,10 @@ button:active { transform: scale(0.96); }
 .m { flex: 1; display: flex; align-items: center; gap: 3px; min-width: 0; }
 .m i { flex: 1; height: 8px; border-radius: 4px; background: var(--low); position: relative; overflow: hidden; }
 .m i::after { content: ""; position: absolute; inset: 0; width: var(--v); background: var(--bar); border-radius: 4px; transition: width 0.6s; }
-#care { grid-area: care; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-#care button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 0; min-height: 50px; font-size: 12px; }
+#care { grid-area: care; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#care button[hidden] { display: none; }
+#open-shop { background: var(--panel); } #open-shop.can { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+#care button { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; padding: 3px 0; min-height: 50px; font-size: 12px; }
 #care button span { font-size: 21px; line-height: 1.1; }
 #care button.cat { background: #2b2830; color: #f6e7b8; border-color: #2b2830; }
 footer { grid-area: foot; font-size: 11px; color: var(--muted); text-align: center; }
@@ -87,13 +101,26 @@ footer a { color: inherit; }
 .run #cat-sit { animation: pounce 0.3s ease-in-out infinite; }
 .pop { animation: pop 1.6s ease-out forwards; pointer-events: none; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.6) } 20% { opacity: 1; transform: translateY(0) scale(1.1) } to { opacity: 0; transform: translateY(-40px) scale(1) } }
+.spot { cursor: pointer; } .spot.wiggle { animation: wiggle 0.35s; transform-box: fill-box; transform-origin: center bottom; }
+@keyframes wiggle { 25% { transform: rotate(-5deg) scale(1.05) } 75% { transform: rotate(5deg) scale(1.05) } }
+.gain { fill: #b0761c; font-weight: 700; } .night .gain { fill: #ffd76a; }
+.up, .more-carrots { display: none; }
+.has-lanterns #lanterns, .has-tree #spot-apples, .has-post #post, .has-loft #loft, .has-trough #trough, .has-plaque #plaque, .has-basket #basket, .has-ribbons #ribbons, .has-patch .more-carrots { display: inline; }
+.has-trough #bucket { display: none; }
+#lanterns .glow { opacity: 0; transition: opacity 1s; } .night #lanterns .glow { opacity: 0.55; }
+.night.has-lanterns #shade { opacity: 0.2; }
+#milo { transform-box: fill-box; transform-origin: center bottom; }
+.twirl #milo { animation: twirl 0.8s ease-in-out 2; }
+@keyframes twirl { 25% { transform: translateY(-14px) scaleX(-1) } 50% { transform: translateY(0) scaleX(-1) } 75% { transform: translateY(-14px) scaleX(1) } }
+.leap #cat-sit { animation: leapup 0.9s ease-out 2; } @keyframes leapup { 40% { transform: translateY(-64px) } }
+.scratch #cat-sit { animation: pounce 0.25s ease-in-out infinite; }
 #apple { transition: transform 0.9s cubic-bezier(.5,0,.9,.6), opacity 0.6s; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 </style>
 </head>
 <body>
 <div id="app">
-<header><h1>Lily and Pony Milo</h1><a href="../">The lab</a><button id="sound" aria-label="Sound is off; turn it on" aria-pressed="false">🔇</button></header>
+<header><h1>Lily and Pony Milo</h1><span id="shoes" title="Horseshoes"><svg class="shoe" viewBox="0 0 20 20" aria-hidden="true"><use href="#shoe"/></svg><span><b>0</b><small></small></span></span><a href="../">The lab</a><button id="sound" aria-label="Sound is off; turn it on" aria-pressed="false">🔇</button></header>
 <div id="stage">
 <svg id="scene" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Milo the pony and Jackson the black cat in their stable">
  <g id="stable">
@@ -103,10 +130,26 @@ footer a { color: inherit; }
    <circle id="sun" cx="92" cy="54" r="11" fill="#ffd76a"/>
    <g id="moon"><circle cx="90" cy="52" r="10" fill="#f8f1d0"/><circle cx="95" cy="48" r="9" fill="#1f2a4d"/></g>
    <g id="stars" fill="#fff4c2"><circle cx="40" cy="46" r="1.6"/><circle cx="56" cy="62" r="1.2"/><circle cx="70" cy="42" r="1.8"/><circle cx="48" cy="84" r="1.3"/><circle cx="78" cy="76" r="1.5"/><circle cx="102" cy="88" r="1.2"/><circle cx="64" cy="92" r="1"/></g>
-   <line x1="70" y1="34" x2="70" y2="100" stroke="#8a5a3a" stroke-width="4"/><line x1="28" y1="67" x2="112" y2="67" stroke="#8a5a3a" stroke-width="4"/></g>
+   </g>
   <g id="shelf"><rect x="296" y="44" width="92" height="8" rx="2" fill="#8a5a3a"/><rect x="306" y="52" width="6" height="14" fill="#8a5a3a"/><rect x="372" y="52" width="6" height="14" fill="#8a5a3a"/></g>
   <rect x="-300" y="250" width="1000" height="170" fill="var(--floor)"/>
   <g stroke="var(--straw)" stroke-width="2" stroke-linecap="round"><path d="M20 270l14-4M60 300l16 3M110 284l12-6M300 296l14 4M350 272l16-3M250 308l14-2M180 300l-12-4M380 304l-10-6"/></g>
+  <g id="spot-apples" class="spot up" aria-label="the apple tree"><rect x="28" y="34" width="84" height="66" fill="transparent"/><rect x="40" y="70" width="8" height="30" fill="#7a4a2a"/><circle cx="47" cy="58" r="15" fill="#d98c3a"/><circle cx="60" cy="68" r="11" fill="#c97a30"/><circle cx="36" cy="54" r="4" fill="#d8413a"/><circle cx="52" cy="62" r="4" fill="#d8413a"/><circle cx="44" cy="72" r="4" fill="#d8413a"/><circle cx="62" cy="70" r="3.5" fill="#d8413a"/></g>
+  <g id="window-bars"><line x1="70" y1="34" x2="70" y2="100" stroke="#8a5a3a" stroke-width="4"/><line x1="28" y1="67" x2="112" y2="67" stroke="#8a5a3a" stroke-width="4"/></g>
+  <g id="loft" class="up"><rect x="128" y="0" width="160" height="14" fill="#8a5a3a"/><path d="M130 14 q20 10 40 0 q20 10 40 0 q20 10 40 0 q18 9 36 0Z" fill="#e3c25a"/></g>
+  <g id="lanterns" class="up"><line x1="140" y1="0" x2="140" y2="26" stroke="#5a3a24" stroke-width="2"/><circle class="glow" cx="140" cy="38" r="22" fill="#ffd76a"/><rect x="132" y="26" width="16" height="22" rx="4" fill="#b5651d"/><rect x="135" y="30" width="10" height="14" rx="2" fill="#ffe08a"/>
+   <line x1="232" y1="0" x2="232" y2="20" stroke="#5a3a24" stroke-width="2"/><circle class="glow" cx="232" cy="32" r="22" fill="#ffd76a"/><rect x="224" y="20" width="16" height="22" rx="4" fill="#b5651d"/><rect x="227" y="24" width="10" height="14" rx="2" fill="#ffe08a"/></g>
+  <g id="plaque" class="up"><rect x="152" y="66" width="64" height="24" rx="5" fill="#8a5a3a"/><rect x="155" y="69" width="58" height="18" rx="3" fill="#f3dfb8"/><text x="184" y="83" font-size="14" font-weight="700" text-anchor="middle" fill="#6b3d26" letter-spacing="2">MILO</text></g>
+  <g id="ribbons" class="up"><g transform="translate(36 132)"><path d="M-5 6 l-4 18 l5 -4 l4 4Z M5 6 l4 18 l-5 -4 l-4 4Z" fill="#c2577a"/><circle r="10" fill="#e07aa0"/><circle r="5" fill="#ffd76a"/></g><g transform="translate(66 132)"><path d="M-5 6 l-4 18 l5 -4 l4 4Z M5 6 l4 18 l-5 -4 l-4 4Z" fill="#3b6fb6"/><circle r="10" fill="#6a9ee0"/><circle r="5" fill="#ffd76a"/></g><g transform="translate(96 132)"><path d="M-5 6 l-4 18 l5 -4 l4 4Z M5 6 l4 18 l-5 -4 l-4 4Z" fill="#b5651d"/><circle r="10" fill="#e8a868"/><circle r="5" fill="#fff"/></g></g>
+  <g id="post" class="up"><rect x="2" y="176" width="14" height="112" rx="3" fill="#a0764a"/><g stroke="#d9c08a" stroke-width="3"><path d="M2 190h14M2 200h14M2 210h14M2 220h14M2 230h14M2 240h14"/></g><rect x="-6" y="284" width="30" height="8" rx="3" fill="#8a5a3a"/></g>
+  <g id="basket" class="up"><ellipse cx="106" cy="304" rx="30" ry="11" fill="#b07a3e"/><ellipse cx="106" cy="300" rx="24" ry="6" fill="#e8b4c4"/><path d="M78 302 q28 14 56 0" stroke="#8a5a2a" stroke-width="2" fill="none"/></g>
+  <g id="spot-carrots" class="spot" aria-label="the carrot patch"><ellipse cx="48" cy="300" rx="42" ry="12" fill="#8a5a3a"/>
+   <g><path d="M24 296 l3 -14 l3 14Z M48 296 l3 -16 l3 16Z M70 296 l3 -14 l3 14Z" fill="#7a8a3a"/><rect x="24" y="294" width="9" height="8" rx="3" fill="#ee8a2a"/><rect x="47" y="294" width="9" height="8" rx="3" fill="#ee8a2a"/><rect x="69" y="294" width="9" height="8" rx="3" fill="#ee8a2a"/></g>
+   <g class="more-carrots"><path d="M12 302 l3 -12 l3 12Z M36 304 l3 -14 l3 14Z M60 304 l3 -12 l3 12Z M82 302 l3 -12 l3 12Z" fill="#7a8a3a"/><rect x="12" y="300" width="9" height="7" rx="3" fill="#ee8a2a"/><rect x="36" y="302" width="9" height="7" rx="3" fill="#ee8a2a"/><rect x="60" y="302" width="9" height="7" rx="3" fill="#ee8a2a"/><rect x="82" y="300" width="9" height="7" rx="3" fill="#ee8a2a"/></g></g>
+  <g id="spot-hay" class="spot" aria-label="the hay"><rect x="330" y="258" width="66" height="44" rx="8" fill="#e3c25a"/><g stroke="#c9a640" stroke-width="2"><path d="M334 272h58M334 286h58"/></g><rect x="348" y="256" width="4" height="48" fill="#a0764a"/><rect x="374" y="256" width="4" height="48" fill="#a0764a"/>
+   <line x1="392" y1="300" x2="372" y2="216" stroke="#8a5a3a" stroke-width="4" stroke-linecap="round"/><path d="M362 222 l6 -14 M368 220 l4 -14 M374 218 l2 -14" stroke="#8a8a96" stroke-width="2.5" stroke-linecap="round"/><path d="M360 224 l18 -6" stroke="#8a8a96" stroke-width="3"/></g>
+  <g id="bucket"><path d="M284 284 h30 l-4 22 h-22Z" fill="#8a8a96"/><ellipse cx="299" cy="284" rx="15" ry="4" fill="#6fb6e0"/></g>
+  <g id="trough" class="up"><path d="M266 280 h60 l-6 24 h-48Z" fill="#8a5a3a"/><rect x="268" y="280" width="56" height="5" rx="2" fill="#6fb6e0"/></g>
  </g>
  <g id="meadow">
   <rect x="-300" y="-100" width="1000" height="520" fill="#a9d8f2"/>
@@ -170,11 +213,14 @@ footer a { color: inherit; }
 <div id="needs"><div class="row" id="milo-needs"><b>Milo</b></div><div class="row" id="cat-needs"><b>Jackson</b></div></div>
 <div id="care">
  <button data-milo="hay"><span>🌾</span>Hay</button><button data-milo="apple"><span>🍎</span>Apple</button><button data-milo="carrot"><span>🥕</span>Carrot</button><button data-milo="water"><span>💧</span>Water</button>
- <button data-milo="brush"><span>🪮</span>Brush</button><button data-milo="play"><span>🎾</span>Play</button><button data-milo="ride"><span>🐴</span>Ride</button><button data-milo="sleep"><span>🌙</span>Sleep</button>
- <button class="cat" data-cat="feed"><span>🐟</span>Feed</button><button class="cat" data-cat="pet"><span>🤚</span>Pet</button><button class="cat" data-cat="string"><span>🧶</span>String</button>
+ <button data-milo="brush"><span>🪮</span>Brush</button><button data-milo="play"><span>🎾</span>Play</button><button data-milo="ride"><span>🐴</span>Ride</button><button data-milo="sleep"><span>🌙</span>Sleep</button><button data-milo="sugar" data-needs="sugar" hidden><span>🍬</span>Sugar</button>
+ <button class="cat" data-cat="feed"><span>🐟</span>Feed</button><button class="cat" data-cat="pet"><span>🤚</span>Pet</button><button class="cat" data-cat="string"><span>🧶</span>String</button><button class="cat" data-cat="feather" data-needs="feather" hidden><span>🪶</span>Feather</button><button id="open-shop"><span>🛍️</span>Shop</button>
 </div>
 <footer><p class="demo">A demonstration game, made up for fun; it's kept only in this browser. Milo and Jackson are never lost: left alone, they nap and wait.</p>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>
+<div id="shop" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shop-title"><h2><span id="shop-title">The stable shop</span><button class="close" aria-label="Close the shop">✕</button></h2><p class="demo">Bought with horseshoes you find. Tap the carrot patch and the hay to find more.</p><ul></ul></div></div>
+<div id="away" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Welcome back"><span class="big" aria-hidden="true">🐴💗🐈‍⬛</span><h2>Welcome back</h2><p></p><button>Hello again</button></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="shoe" viewBox="0 0 20 20"><path d="M4 3 C1 9 2 17 10 18 C18 17 19 9 16 3 L13 3 C15 8 15 14 10 14 C5 14 5 8 7 3Z" fill="#c9a640" stroke="#8a6a20" stroke-width="1"/><g fill="#8a6a20"><circle cx="5" cy="8" r="0.9"/><circle cx="5.5" cy="12" r="0.9"/><circle cx="15" cy="8" r="0.9"/><circle cx="14.5" cy="12" r="0.9"/></g></symbol></svg>
 <script type="module" src="game.js"></script>
 </body>
 </html>
