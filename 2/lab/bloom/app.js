@@ -2,7 +2,8 @@
 // model, Claude with your key, or the mutagen), the arena, the turn loop's controls, the generations scrubber, evolution
 // (mutation you tune, lineages, fitness) and the SQL side panel.
 import { genes, store, World, check, adopt, W, H, GEN, ROUND, SLOTS } from './world.js';
-import { renderer } from './draw.js';
+import { renderer, drawTerrain } from './draw.js';
+import { physics as worldPhysics } from './physics.js';
 import * as D from './designers.js';
 import { play } from './play.js';
 const $ = s => document.querySelector(s), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e };
@@ -13,7 +14,7 @@ const MARK = { you: 0, player: 1, rival: 2, claude: 3, device: 4, mutagen: 5 };
 const PAL = ['#3ad7ea', '#ff4fa8', '#f2c94c', '#b48cff', '#7da4ff', '#a4abb6', '#7da4ff', '#d9d4c7', '#f2c94c', '#ff7a8a', '#7da4ff', '#d9d4c7', '#e58fd0'];
 
 let R2 = null, R3 = null;
-const S = await genes(), db = await store(), world = new World(S, db), P = await play(S, db);
+const S = await genes(), db = await store(), world = new World(S, db), P = await play(S, db); worldPhysics(world, W, H);   // one world: sea, shore, land and physics, whichever camera
 let canvas = $('#arena'), R = await renderer(canvas, W, H, r => { if (R3 && R === R3) { R2 = r; $('#arena').hidden = true } else R = r; canvas = $('#arena'); canvas.onclick = e => tap(e); toast('WebGPU stopped here; drawing on the canvas instead.') });
 const slotOf = n => { const t = S.C.toJS(S.cell(n)); return SLOTS.concat(['size', 'mind']).find(s => typeof t[s] === 'string') ?? '' };
 const META = Object.fromEntries(S.names.map(n => [n, { slot: slotOf(n), family: S.family(n) }]));
@@ -76,6 +77,7 @@ function release(quiet, o = {}) {
   world.foreverNext = !o.challenge && !o.sandbox && $('#length').value === 'forever';
   const natural = world.naturalNext = !o.sides && !o.challenge && !o.sandbox && !o.climb && world.foreverNext && sides.slice(1).every(s => s.who === 'rival' || s.who === 'off');
   const groups = o.sides ? o.sides.map((g, k) => [g, k === 0 ? 0 : 2]) : natural ? [[sides[0].picks, MARK[sides[0].who]], ...MIX] : on.map(([s]) => [s.picks, MARK[s.who] ?? 0]);
+  world.climb = { won: null, shown: true };   // in any sea, the first lineage on the high ground is a moment; the Climb makes it the goal
   for (let g = groups.length - 1; g >= 0; g--) if (world.combo(groups[g][0]).clash) groups.splice(g, 1);   // a founder Sprout refuses can't be released
   world.start(groups.map(g => g[0]), o.seed ?? (Date.now() & 0xffff) + 1, groups.map(g => g[1])); playing = !quiet && !o.sandbox; pause(false); mode = o; sandboxOn = !!o.sandbox;
   if (o.drops) { world.dropsAt = new Map(); for (const [t, name, x, y] of o.drops) if (P.cells[name]) (world.dropsAt.get(t) ?? world.dropsAt.set(t, []).get(t)).push({ name, x, y, cell: P.cells[name] }) }
@@ -201,7 +203,7 @@ let t0 = 0, drawn = 0;
 function frame(now) {
   if (!paused) { acc += ff ? 1e9 : speed; const t = performance.now(), budget = ff ? 60 : 14; let k = 0;
     while (acc >= 1 && (k === 0 || performance.now() - t < budget)) { if (!turn()) break; acc--; k++; if (ff && world.turn >= ff) { ff = 0; acc = 0; toast('Ten generations later.'); break } } acc = Math.min(acc, 1) }
-  if (!ff || now - drawn > 250) { R.draw(world, view(), now / 16); drawn = now } frames++;
+  if (!ff || now - drawn > 250) { const v = view(); if (R !== R3) { const t = $('#terrain'); if (t.width !== canvas.width || t.height !== canvas.height) { t.width = canvas.width; t.height = canvas.height; t.key = null } drawTerrain(t, v, W, H) } R.draw(world, v, now / 16); drawn = now } frames++;
   if (now - fpsAt > 500) { fps = frames * 1000 / (now - fpsAt); frames = 0; fpsAt = now; hud() }
   if (now - wallAt > 5000) { tpm = (world.turn - turnsAt) * 60000 / (now - wallAt); wallAt = now; turnsAt = world.turn }
   if (now - t0 > 1500 && !$('#p-watch').hidden) { t0 = now; panel() }
@@ -470,11 +472,11 @@ $('#dim').onclick = async () => {
   const on = !R3 || R !== R3, stage = $('#stage');
   if (on) { $('#dim').textContent = 'Building in 3D…';
     try { const { renderer3d } = await import('./bloom3d.js'); const c3 = el('canvas', { id: 'arena3d', ariaLabel: 'The sea in 3D: drag to turn, pinch or scroll to zoom, tap a creature' }); stage.prepend(c3);
-      R3 = await renderer3d(c3, world, W, H); R2 = R; R = R3; $('#arena').hidden = true; $('#sponsor').hidden = false;
+      R3 = await renderer3d(c3, world, W, H); R2 = R; R = R3; $('#arena').hidden = true; $('#terrain').hidden = true; $('#sponsor').hidden = false;
       c3.addEventListener('click', e => { const d = R3.o.down; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return; const i = R3.pick(e.clientX, e.clientY); explain(e, i) }); }
     catch (e) { console.error(e); toast("3D couldn't start here: " + e.message); $('#dim').textContent = '3D'; return }
     $('#dim').textContent = '2D' }
-  else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#sponsor').hidden = true; $('#dim').textContent = '3D' }
+  else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#terrain').hidden = false; $('#sponsor').hidden = true; $('#dim').textContent = '3D' }
 };
 
 // ---- the climb, a game of the 3D sea: no walkers at the start; the first lineage to grow legs, walk out of the sea and stand on the high ground wins

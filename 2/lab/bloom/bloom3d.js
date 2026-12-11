@@ -104,8 +104,8 @@ export async function renderer3d(canvas, world, W, H) {
       cam.position.set(o.at.x + o.dist * Math.cos(o.pitch) * Math.sin(o.yaw), o.at.y + o.dist * Math.sin(o.pitch), o.at.z + o.dist * Math.cos(o.pitch) * Math.cos(o.yaw)); cam.lookAt(o.at);
       r.render(scene, cam); return A.n;
     } };
-  physics(world, W, H); { const A = world.A; for (let i = 0; i < A.n; i++) A.z[i] = Math.min(-1, h(A.x[i], A.y[i]) + 1) }
+  world.lite = true;   // the 3D camera: fewer behaviours worked out a turn, so more creatures on screen
   return R;
 }
 export { HIGH };
-export function stop3d(world) { stopPhysics(world) }
+export function stop3d(world) { world.lite = false }   // back to the top-down camera: the world is unchanged
