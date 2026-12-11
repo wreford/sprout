@@ -56,7 +56,9 @@ export const use = { held: 'early', run: 'vars', branch: 'inline', sum: 'inline'
 export const ext = { wasm: null };   // wasm.js puts itself here when loaded
 let E = 0;   // the code made so far is for this choice
 export function choose(o) { for (const k in o) if (!STRATEGIES[k]?.[o[k]]) throw new Error(`no strategy ${k}: ${o[k]}`);
-  if (o.numbers === 'wasm' && !ext.wasm) throw new Error('the numbers strategy wasm needs 2/sprout/wasm.js loaded first'); Object.assign(use, o); E++; code = new WeakMap() }
+  if (o.numbers === 'wasm' && !ext.wasm) throw new Error('the numbers strategy wasm needs 2/sprout/wasm.js loaded first'); const RUNTIME = ['numbers', 'memo', 'query'];   // read as code runs, so the code made stays (Bloom chooses numbers for each group of creatures every turn)
+  const remake = Object.keys(o).some(k => use[k] !== o[k] && !RUNTIME.includes(k)); Object.assign(use, o); if (remake) { E++; code = new WeakMap() } }
+const litFrees = new WeakMap(), litFree = c => { let r = litFrees.get(c); if (r === undefined) { r = true; for (const k of c.f.m?.keys() ?? []) if (String(k).startsWith('literal-')) { r = false; break } litFrees.set(c, r) } return r };   // a cell with no kind word of its own: a method run on it can skip it when finding kinds
 const NONE = new Fields(); NONE.b = Infinity; NONE.run = 1;   // the names of a place that never has any (a picked field's, a held field's): no Map made for it
 // a place's names: its own; in a run, then the fields of the cell its message was sent to (hold), or a kind word's value (whole)
 function at(s, n) {
@@ -131,13 +133,14 @@ function chainSrc(ts, K, tl, z = 0, o = null) {   // o: a run written with plain
       body += `;\nif (${v}?.fn?.same && !R.hooks.step) { R.deeper(s.depth, ${k(t)}, ${v}.fn); ${v} = ${one(t)}; ${X} = null;
   if (${v} === true) ${pick(0)} else if (${v} === false) ${pick(1)} else ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }
 else { ${v} = R.next(${v}, ${k(t)}, s, ${X}); ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }`; i++; continue }
-    if (use.sum === 'inline' && t.w !== undefined && !t.held && n && (OPS[t.w] || t.w === '=' || t.w === '!=') && (n.n !== undefined || n.s !== undefined || (n.w !== undefined && !n.held))) {
+    if (use.sum === 'inline' && t.w !== undefined && !t.held && n && (OPS[t.w] || t.w === '=' || t.w === '!=') && (n.n !== undefined || n.s !== undefined || (n.w !== undefined && !n.held) || (n.c && n.run && single(n.c)))) {   // a + (b * c) too: the round worked out only once + is known to be the core's
       body += `;\nif (R.plain(${v}, ${q(t.w)}, s)) { ${v} = R.op(${q(t.w)}, ${v}, ${one(n)}, ${k(n)}); if (${X}) ${X}.p = null } else { ${v} = R.next(${v}, ${k(t)}, s, ${X}, false${msg(t)}); ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${i + 1 === ts.length - 1 ? tl : 'false'}${msg(n)}) }`; i++; continue }
     if (use.field === 'slot' && t.w !== undefined && !t.held && !jv(t)) {   // x's own plain field, read straight; anything else looked for as before
       body += `;\n{ const f = ${v} instanceof Object && ${v}.f instanceof R.Fields ? ${v}.f.get(${q(t.w)}) : undefined;
   if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { ${v} = f.v; if (${X}?.p) ${X}.p.push(${q(t.w)}) } else ${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'}) }`; continue }
     if (use.send === 'direct' && t.w === undefined && !t.held && (t.c || t.chain || t.n !== undefined || t.s !== undefined || t.parts)) {   // f [a, b]: a cell with | (not a method, not taking its message held) called straight
       body += `;\nif (${v}?.fn && !${v}.recv && !${v}.whole && !${v}.fn.holds) { ${v} = R.direct(${v}, ${one(t)}, ${k(t)}, s, ${last ? tl : 'false'}); ${X} = null } else ${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'})`; continue }
+    if (msg(t)) { body += `;\n${v} = R.sendName(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'}${msg(t)})`; continue }   // f x, x a name bound here: a plain cell with | called straight
     body += `;\n${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'}${msg(t)})`;
   }
   return body;
@@ -190,6 +193,7 @@ s.fn = (n, f) => { switch (n) {
     ${cases} } };
 ${ins}${src}
 i = 1e9; return R.close(s, last, t)`;
+  if (globalThis.SPDBG) console.log(d.text, "\n", body);
   const fn = new Function('R', 'K', 'd', 'env', 'm', 'callee', 't', 'depth', body); return (env, m, callee, t, depth) => fn(R, K, d, env, m, callee, t, depth);
 }
 const chainOf = t => t.one ??= Object.assign([t], { ctx: t.ctx });
@@ -328,7 +332,7 @@ function kindIn(sc, k) {   // a value's kind: the literal- cell in reach where i
   for (let s = sc; s; s = s.up) {
     while (s.kup) s = s.kup;   // runs that can't hold a kind word, skipped
     if (s.kinds?.e === epoch && k in s.kinds) return s.kinds[k];
-    const [f] = at(s, k) ?? []; if (f) return 'v' in f ? f.v : G.names.get(k).v;
+    const [f] = at(s, k) ?? []; if (f) { if (!('v' in f)) return G.names.get(k).v; if (s.long) { if (s.kinds?.e !== epoch) s.kinds = { e: epoch }; s.kinds[k] = f.v } return f.v }   // a file's own kind word (genes.sp's scaled): kept too
     if (s.long) { const v = s.up ? kindIn(s.up, k) : G.names.get(k).v; if (s.kinds?.e !== epoch) s.kinds = { e: epoch }; return s.kinds[k] = v }
   }
   return G.names.get(k).v;
@@ -494,15 +498,20 @@ const R = {
   parts(t, s) { let o = ''; for (const [k, p] of t.parts.entries()) o += k % 2 ? show(runChain(p, s)) : p; return o },
   Tail, fail, setName, ended, assign, NONE, deeper, hooks, show, gather, close, Fields,
   direct: (v, m, t, s, tail) => tail ? new Tail(v, m, t) : call(v, m, t, s),
+  sendName(v, t, s, X, tail, pre) {   // as next gives it: not a field of v or a word of its kind, so pre sent to v, and no path goes on
+    if (v?.fn && !v.recv && !v.whole && !v.fn.holds && !(isCell(v) && (v.f.get(t.w) || typeof pre === 'number')) && !kindCell(v, s).f.get(t.w)) { if (X) X.p = null; return tail ? new Tail(v, pre, t) : call(v, pre, t, s) }
+    return next(v, t, s, X, tail, pre) },
   missing: (d, w, m, t) => fail(missing(d, w, m), t),
   vscope(d, env, callee, depth) { const hold = callee.recv ? { cell: callee.recv, changed: false, kc: callee.kc, gene: callee.gene } : null;
-    const s = new VarScope(env, depth, hold, callee.whole ?? null, use.kinds === 'skip' && !hold && (d.plain ??= ![...d.inputs, ...d.items].some(x => String(x.name).startsWith('literal-'))) ? env.kup ?? env : null);
+    const s = new VarScope(env, depth, hold, callee.whole ?? null, use.kinds === 'skip' && (!hold || !callee.kc && litFree(callee.recv)) && (d.plain ??= ![...d.inputs, ...d.items].some(x => String(x.name).startsWith('literal-'))) ? env.kup ?? env : null);
     s.mut = mutableOf(d); s.all = d.all ??= [...d.inputs.map(x => x.name), ...d.items.filter(it => it.name !== undefined).map(it => it.name)]; return s },
   mine(s, w, t) { const f = s.names.get(w); return 'v' in f ? f.v : read(f, s, t, s.depth) },   // a name this run bound already
   mineHead(s, w, t) { const f = s.names.get(w); return 'v' in f ? f.v : f.h ?? read(f, s, t, s.depth) },
   name(s, t) { const [f, o] = look(s, t); if (!f) { const m = missingIn(s, t.w); fail(m ?? unknown(t.w, inReach(s)), t, !!m) } if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); return 'v' in f ? f.v : read(f, o, t, s.depth) },
   head(s, t) { const [f, o] = look(s, t); if (!f) { const m = missingIn(s, t.w); fail(m ?? unknown(t.w, inReach(s)), t, !!m) } return 'v' in f ? f.v : f.h ?? read(f, o, t, s.depth) },   // a held input stays held as a receiver
-  plain(v, w, s) { if (v?.t || (isCell(v) && v.f.has(w))) return false; const kc = kindCell(v, s), f = kc.f.get(w); return !!f && valOf(f) === CORE[kindOf(v)]?.[w] && CORE[kindOf(v)]?.[w] !== undefined },
+  plain(v, w, s) { if (v?.t || (isCell(v) && v.f.has(w))) return false;
+    let b = s; while (b.kup) b = b.kup; const k = kindOf(v), c = b.long ? (b.ops?.e === epoch ? b.ops : (b.ops = { e: epoch }))[k] ??= {} : null;   // a file's scope keeps the answer, per kind and word, until a kind word changes
+    if (c && w in c) return c[w]; const f = kindIn(b, LIT[k]).f.get(w), r = !!f && valOf(f) === CORE[k]?.[w] && CORE[k]?.[w] !== undefined; if (c) c[w] = r; return r },
   op(w, a, b, t) { if (w === '=') return same(a, b); if (w === '!=') return !same(a, b); if (typeof b !== typeof a) fail(`${w} takes a ${typeof a === 'number' ? 'number' : 'text'}, not ${brief(b)}`, t); return OPS[w](a, b, t) },
 };
 
@@ -695,11 +704,14 @@ export const inside = { find, kindIn, isCell, list, ext, G, queries };   // for 
 export const define = (c, name, v) => { defines++; H.VER++; setName(c.f, name, { v }) };
 export function toJS(v) {
   if (!isCell(v)) return typeof v === 'object' ? null : v;
-  const n = count(v.f), vals = Array.from({ length: n }, (_, i) => toJS(v.f.get(i + 1).v)), named = [...v.f].filter(([k]) => !(typeof k === 'number' && k <= n));
+  const n = count(v.f), a = v.f.a, vals = new Array(n); for (let i = 0; i < n; i++) vals[i] = toJS(a[i].v);
+  const named = v.f.m ? [...v.f.m] : [];   // the named fields (and numbered ones past a gap): never at 1 to n
   if (!named.length) return vals; const o = {}; for (const [k, f] of named) if ('v' in f) o[k] = toJS(f.v); if (n) o.$ = vals; return o;
 }
 export function fromJS(x) {
   if (x == null) return false; if (typeof x !== 'object') return x;
-  if (Array.isArray(x)) return list(x.map(fromJS));
-  const c = list((x.$ || []).map(fromJS)); for (const k in x) if (k !== '$') c.f.set(k, { v: fromJS(x[k]) }); return c;
+  if (Array.isArray(x)) { const a = new Array(x.length); for (let i = 0; i < x.length; i++) { const y = x[i]; a[i] = { v: y === null || y === undefined ? false : typeof y === 'object' ? fromJS(y) : y } } return { f: new Fields(a) } }
+  const a = x.$ ? x.$.map(y => ({ v: fromJS(y) })) : []; let m = null;   // as list then set: a text key is always a named field
+  for (const k in x) { if (k === '$') continue; const y = x[k]; (m ??= new Map()).set(k, { v: y === null || y === undefined ? false : typeof y === 'object' ? fromJS(y) : y }) }
+  return { f: new Fields(a, a.length, m) };
 }

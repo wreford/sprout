@@ -92,6 +92,10 @@ Example: [1, 2, 3, 4] keep [x | x > 2] gives [3, 4]
 fold [start, f]: f sent [so-far, item] for each item in order, starting from start.
 Example: [1, 2, 3, 4] fold [0, [a b | a + b]] gives 10
 
+### scan (on a cell)
+scan [start, f]: fold's running totals, every so-far after each item (fold gives only the last).
+Example: [1, 2, 3, 4] scan [0, [a b | a + b]] gives [1, 3, 6, 10]
+
 ### count (on a cell)
 how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word).
 Example: [4, 5, 6] count gives 3
