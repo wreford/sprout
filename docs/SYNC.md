@@ -39,7 +39,7 @@ offline and merging later is wanted. Hosting is chosen later; nothing here may d
   that runs a process and keeps a file. The client knows only a URL.
 - Sign-in sits in front of the server, not inside the client: Cloudflare Access (email codes), a reverse proxy, or
   anything that passes a verified email on.
-- The static site stays where it is (Porkbun now). The sync server is a separate address.
+- The static site stays where it is (GitHub Pages, at the domain registered with Porkbun). The sync server is a separate address.
 
 ## The server's own work
 

@@ -72,7 +72,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Field notes: first person, plain, not cringey; no word "ACE"; no straight double quotes or exclamation marks in prose;
   no buzzwords; humour at most once a paragraph, never at people, trades or clients. One pinned post sits on top.
 
-## Publishing (taskiap.com is main)
+## Publishing (taskiap.com is main: GitHub Pages serves it; the domain is registered at Porkbun and points there)
 - Work happens on the session's working branch. Two scripts in `tools/publish/` (copy to the scratchpad, set the
   variables at the top): `vp.sh <commit>` merges a commit onto the branch under a lock, rebuilds the generated files
   (`offline/`, `source/files.json`) and pushes the branch, no tests; `pub.sh` runs the full suite on a clean copy of the
