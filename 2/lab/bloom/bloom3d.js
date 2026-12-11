@@ -43,7 +43,11 @@ function legGeometry() {   // one leg, extruded down from the hip, swung by its 
 export async function renderer3d(canvas, world, W, H) {
   await kernel(); const r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   r.setClearColor(0x02040c); const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, 1, 0.5, 2000); scene.fog = new T.Fog(0x02040c, 120, 420);
-  scene.add(new T.HemisphereLight(0x9fd8ff, 0x101830, 1.1)); const sun = new T.DirectionalLight(0xffffff, 1.4); sun.position.set(40, 120, 60); scene.add(sun);
+  const sky = new T.HemisphereLight(0x9fd8ff, 0x101830, 1.1); scene.add(sky); const sun = new T.DirectionalLight(0xffffff, 1.4); sun.position.set(40, 120, 60); scene.add(sun);
+  // soft shadows from the sun, over the whole world
+  r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 400 }); sun.target.position.set(W * S3 / 2, 0, H * S3 / 2); scene.add(sun.target);
+  const caustic = { value: 0 };   // light through water: moving bright lines on the sea floor, stronger in the shallows
   // the terrain: a slab extruded, refined and warped by the height field (Xtrůd's extrude and warp)
   const h = heightAt(W, H), t0 = performance.now();
   let slab = MF.CrossSection.square([W * S3, H * S3]).extrude(1, 0).refineToLength(1.6);
@@ -52,7 +56,18 @@ export async function renderer3d(canvas, world, W, H) {
   for (let i = 0; i < tn; i++) { const x = tm.vertProperties[i * tm.numProp], y = tm.vertProperties[i * tm.numProp + 1], z = tm.vertProperties[i * tm.numProp + 2];
     tp.set([x, z, y], i * 3); const land = z > 0.4; tc.set(land ? [0.32 + z * 0.03, 0.29 + z * 0.02, 0.22] : [0.07, 0.13 + z * 0.01, 0.2], i * 3) }
   const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(tp, 3)); tg.setAttribute('color', new T.BufferAttribute(tc, 3)); tg.setIndex(new T.BufferAttribute(new Uint32Array(tm.triVerts), 1)); tg.computeVertexNormals();
-  const terrain = new T.Mesh(tg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: T.DoubleSide })); scene.add(terrain);
+  const tmat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: T.DoubleSide });
+  tmat.onBeforeCompile = sh => { sh.uniforms.caustic = caustic;
+    sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform float caustic; varying vec3 vW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    if (vW.y < 0.0) { float t = caustic; float c = sin(vW.x * 1.3 + t) * sin(vW.z * 1.1 - t * 0.8) + sin((vW.x + vW.z) * 0.7 + t * 1.3) * 0.6;
+      diffuseColor.rgb += pow(abs(c), 3.0) * 0.22 * clamp(1.0 + vW.y * 0.15, 0.0, 1.0) * (0.3 + 0.7 * clamp(caustic * 0.0 + 1.0, 0.0, 1.0)); }`) };
+  const terrain = new T.Mesh(tg, tmat); terrain.receiveShadow = true; scene.add(terrain);
+  // god rays: a few soft shafts of light down from the surface, drifting slowly
+  const rayMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { day: { value: 1 } },
+    vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float day; varying vec2 vU; void main() { float a = smoothstep(0.0, 0.5, vU.y) * (1.0 - abs(vU.x - 0.5) * 2.0) * 0.07 * day; gl_FragColor = vec4(0.6, 0.85, 1.0, a); }' });
+  const rays = Array.from({ length: 7 }, (_, k) => { const m = new T.Mesh(new T.PlaneGeometry(6, 16), rayMat); m.position.set(20 + k * 19, -7, 20 + (k * 37) % 60); m.rotation.z = 0.25; scene.add(m); return m });
   const terrainMs = performance.now() - t0;
   const water = new T.Mesh(new T.PlaneGeometry(W * S3 * 1.4, H * S3 * 1.4), new T.MeshStandardMaterial({ color: 0x1d5f8a, transparent: true, opacity: 0.28, roughness: 0.2, depthWrite: false }));
   water.rotation.x = -Math.PI / 2; water.position.set(W * S3 / 2, 0, H * S3 / 2); scene.add(water);
@@ -77,7 +92,7 @@ export async function renderer3d(canvas, world, W, H) {
     transformed.z += sin(position.x * 2.4 - wave * 6.0 + ph) * 0.18 * tail;`) };
   const COL = [0x4dd1ff, 0xff8c52, 0xc79bff]; let built = 0, buildMs = 0;
   const meshFor = c => { let m = meshes.get(c.id); if (m) return m; const t = performance.now(), { g, tris } = bodyOf(c); buildMs += performance.now() - t; built++;
-    m = new T.InstancedMesh(g, bodyMat, 256); m.tris = tris; m.frustumCulled = false; scene.add(m); meshes.set(c.id, m); return m };
+    m = new T.InstancedMesh(g, bodyMat, 256); m.tris = tris; m.frustumCulled = false; m.castShadow = true; scene.add(m); meshes.set(c.id, m); return m };
   const yOf = (i, A) => A.z[i] * 1.2;   // the physics' height, in scene units
   let legs = new T.InstancedMesh(legGeometry(), new T.MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.6 }), 1024); legs.frustumCulled = false; scene.add(legs);
   const phase = new Float32Array(1 << 16), hip = new T.Vector3(), lq = new T.Quaternion(), sw = new T.Quaternion(), X = new T.Vector3(0, 0, 1), sc = new T.Vector3();
@@ -94,7 +109,7 @@ export async function renderer3d(canvas, world, W, H) {
       for (const [id, m] of meshes) if (!counts.has(id)) m.count = 0;
       const fill = new Map(); let nl = 0, walkers = 0; for (let i = 0; i < A.n; i++) if (A.alive[i] && L[A.combo[i]].fx.walk) walkers++;
       if (walkers * 6 > legs.instanceMatrix.count) { scene.remove(legs); const g = legs.geometry, mt = legs.material; legs.dispose(); legs = new T.InstancedMesh(g, mt, walkers * 12); legs.frustumCulled = false; scene.add(legs) }
-      for (const [id, n] of counts) { let m = meshFor(L[id]); if (m.instanceMatrix.count < n) { scene.remove(m); m.dispose(); const big = new T.InstancedMesh(m.geometry, m.material, Math.max(n, m.instanceMatrix.count * 2)); big.tris = m.tris; big.frustumCulled = false; scene.add(big); meshes.set(id, big); m = big } fill.set(id, [m, 0]) }
+      for (const [id, n] of counts) { let m = meshFor(L[id]); if (m.instanceMatrix.count < n) { scene.remove(m); m.dispose(); const big = new T.InstancedMesh(m.geometry, m.material, Math.max(n, m.instanceMatrix.count * 2)); big.tris = m.tris; big.frustumCulled = false; big.castShadow = true; scene.add(big); meshes.set(id, big); m = big } fill.set(id, [m, 0]) }
       for (let i = 0; i < A.n; i++) { if (!A.alive[i]) continue; const c = L[A.combo[i]], f = fill.get(A.combo[i]), m = f[0];
         v.set(A.x[i] * S3, yOf(i, A), A.y[i] * S3); q.setFromAxisAngle(up, Math.atan2(-A.vy[i], A.vx[i])); mat.compose(v, q, one); m.setMatrixAt(f[1], mat);
         if (c.fx.walk && nl + 6 <= legs.instanceMatrix.count) { const s = Math.sqrt(c.fx.size), speed = Math.hypot(A.vx[i], A.vy[i]); phase[i & 0xffff] += speed * 0.35;   // legs that swing in pairs as it walks
@@ -108,7 +123,13 @@ export async function renderer3d(canvas, world, W, H) {
       pg.setDrawRange(0, fn); pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true;
       if (o.follow >= 0 && A.alive[o.follow]) { const c = L[A.combo[o.follow]]; o.at.lerp(v.set(A.x[o.follow] * S3, yOf(o.follow, A), A.y[o.follow] * S3), 0.15) } else o.follow = -1;
       cam.position.set(o.at.x + o.dist * Math.cos(o.pitch) * Math.sin(o.yaw), o.at.y + o.dist * Math.sin(o.pitch), o.at.z + o.dist * Math.cos(o.pitch) * Math.cos(o.yaw)); cam.lookAt(o.at);
-      wave.value = time / 60; r.render(scene, cam); return A.n;
+      wave.value = time / 60; caustic.value = time / 40;
+      // day and night: about three minutes a day; the sun swings round, the sky dims, the shafts of light fade at night
+      const day = 0.5 + 0.5 * Math.sin(time / 1800), dl = Math.max(0.05, day);
+      sun.intensity = 0.15 + 1.4 * dl; sky.intensity = 0.35 + 0.8 * dl; sun.position.set(W * S3 / 2 + Math.cos(time / 1800) * 120, 40 + 100 * dl, H * S3 / 2 + 60);
+      r.setClearColor(new T.Color(0x02040c).lerp(new T.Color(0x0e2a44), dl * 0.6)); scene.fog.color.copy(r.getClearColor(new T.Color())); rayMat.uniforms.day.value = dl;
+      for (const [k, m] of rays.entries()) { m.position.x = 20 + k * 19 + Math.sin(time / 300 + k) * 4; m.lookAt(cam.position.x, m.position.y, cam.position.z) }
+      r.render(scene, cam); return A.n;
     } };
   world.lite = true;   // the 3D camera: fewer behaviours worked out a turn, so more creatures on screen
   return R;
