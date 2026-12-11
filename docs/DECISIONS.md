@@ -1376,7 +1376,6 @@ it). The host's Undo in the time bar (it takes back the whole turn, the command'
 are small: `id undo-of` (the undo effect by a message's id, skipping messages and read marks) and a text area's `tab`
 and `up` events in tab.js.
 
-<<<<<<< HEAD
 ## 98. PULSE 2.0 captures as 1.0 did: the steps in Sprout, the phone's sensors as host glue, the outbox and the clock as records (11DEC2026)
 
 **Decided (the owner asked for 1.0's capture in 2.0's PULSE; the shape is the assistant's).** A big camera button in
@@ -1397,7 +1396,6 @@ localStorage inbox for CORE to take in (a second door; the store is shared now).
 text box that colours as it's typed) is host glue, and it is 1.0's own code made into functions. Records are the one
 door, so CORE's Field reports and Time see the reports and hours at once, and the time machine can take them back.
 Sprout keeps no null: a fact a report hasn't (no fix, no compass) is left out of the record, not written as null.
->>>>>>> 802267ffa24b1e8b039c62fd937ec5482a83f81f
 
 ## 99. Words found pure, and their answers remembered (10DEC2026)
 
@@ -1467,7 +1465,6 @@ queries show up in measurements).
 
 **Why.** One pass in the store instead of every record made a cell; the same answers always, because anything the
 translation can't promise runs the old way.
-=======
 ## 101. 2.0 wears 1.0's look: one stylesheet of tokens and frame, one list of apps (12DEC2026)
 
 **Decided (the owner, "1.0 looks so much nicer"; yes, mostly).** 1.0's colours, type (Barlow Condensed over Atkinson
