@@ -86,10 +86,10 @@ export class Combos {
 const F32 = n => new Float32Array(n), I32 = n => new Int32Array(n);
 export function arrays() {
   return { x: F32(MAX), y: F32(MAX), vx: F32(MAX), vy: F32(MAX), e: F32(MAX), hp: F32(MAX), age: F32(MAX), sx: F32(MAX), sy: F32(MAX),
-    col: I32(MAX), combo: I32(MAX), sp: I32(MAX), meme: F32(MAX), cd: I32(MAX), alive: new Uint8Array(MAX), n: 0,
+    col: I32(MAX), combo: I32(MAX), sp: I32(MAX), meme: F32(MAX), z: F32(MAX), vz: F32(MAX), cd: I32(MAX), alive: new Uint8Array(MAX), n: 0,
     fx: F32(FOODMAX), fy: F32(FOODMAX), ft: new Uint8Array(FOODMAX), fn: 0 };
 }
-const COLS = ['x', 'y', 'vx', 'vy', 'e', 'hp', 'age', 'sx', 'sy', 'col', 'combo', 'sp', 'meme', 'cd', 'alive'], FCOLS = ['fx', 'fy', 'ft'];
+const COLS = ['x', 'y', 'vx', 'vy', 'e', 'hp', 'age', 'sx', 'sy', 'col', 'combo', 'sp', 'meme', 'z', 'vz', 'cd', 'alive'], FCOLS = ['fx', 'fy', 'ft'];
 export function snapshot(A, rng) {   // the whole world as bytes: kept a generation at a time, and the turn's undo
   const n = A.n, fn = A.fn, parts = [new Float64Array([n, fn, rng])];
   for (const k of COLS) parts.push(A[k].slice(0, n)); for (const k of FCOLS) parts.push(A[k].slice(0, fn));
@@ -150,10 +150,10 @@ export class World {
   }
   add(col, combo, x, y, e, sp = this.rootOf?.[col] ?? 0) {
     const A = this.A; if (A.n >= MAX) return -1; const i = A.n++; A.sp[i] = sp;
-    A.x[i] = x; A.y[i] = y; A.vx[i] = 0; A.vy[i] = 0; A.e[i] = e; A.hp[i] = 1; A.age[i] = 0; A.sx[i] = 0; A.sy[i] = 0; A.col[i] = col; A.combo[i] = combo; A.cd[i] = 0; A.alive[i] = 1; A.meme[i] = 0;   // a meme is never inherited
+    A.x[i] = x; A.y[i] = y; A.vx[i] = 0; A.vy[i] = 0; A.e[i] = e; A.hp[i] = 1; A.age[i] = 0; A.sx[i] = 0; A.sy[i] = 0; A.col[i] = col; A.combo[i] = combo; A.cd[i] = 0; A.alive[i] = 1; A.meme[i] = 0; A.z[i] = this.ground ? Math.min(-1, this.ground(x, y) + 1) : 0; A.vz[i] = 0;   // a meme is never inherited
     this.combos.list[combo].n[col]++; return i;
   }
-  plankton(x, y, t = 0) { const A = this.A; if (A.fn >= FOODMAX || (this.shore && !t && x > this.shore(y))) return; const k = A.fn++; A.fx[k] = Math.min(W - 1, Math.max(0, x)); A.fy[k] = Math.min(H - 1, Math.max(0, y)); A.ft[k] = t }
+  plankton(x, y, t = 0, land = false) { const A = this.A; if (A.fn >= FOODMAX || (this.shore && !t && !land && x > this.shore(y))) return; const k = A.fn++; A.fx[k] = Math.min(W - 1, Math.max(0, x)); A.fy[k] = Math.min(H - 1, Math.max(0, y)); A.ft[k] = t }
   rewait() { this.waits = PATTERNS.map(() => []); const A = this.A, L = this.combos.list;
     for (let i = 0; i < A.n; i++) if (A.alive[i]) for (const [p] of L[A.combo[i]].life) this.waits[p].push(i) }
 
@@ -361,6 +361,7 @@ export class World {
     if (eaten.some(Boolean)) { let j = 0; for (let k = 0; k < A.fn; k++) if (!eaten[k]) { A.fx[j] = A.fx[k]; A.fy[j] = A.fy[k]; A.ft[j] = A.ft[k]; j++ } A.fn = j }
     // carrion rots, plankton thins
     if (T % 30 === 0) { let j = 0; for (let k = 0; k < A.fn; k++) if (this.rand() > (A.ft[k] ? 0.08 : 0.04)) { A.fx[j] = A.fx[k]; A.fy[j] = A.fy[k]; A.ft[j] = A.ft[k]; j++ } A.fn = j }
+    this.physics?.();   // in 3D: heights, falling, water and bodies pushing apart
     if (A.n > MAX - 600) this.squeeze();
   }
   attack(i, j, c) {
