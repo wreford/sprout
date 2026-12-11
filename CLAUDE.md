@@ -63,7 +63,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Canadian spelling (math, never maths); Ontario terminology; dates DDMMMYYYY, times DDMMMYYYY HH:MM (24-hour); ids are lowercase words.
 - Acronyms first (RFI, CWP, BIM…), the full term on hover from one glossary; don't spell them out in text.
 - No green for a summary; green only for a satisfied constraint. Never rank people.
-- Every workspace app carries the demonstration disclaimer. Copyright line: "© 2026 TaskIAP. Released under the MIT licence."
+- Every workspace app carries the demonstration disclaimer, kept tiny in 2.0 (the owner, 12DEC2026). Copyright line: "© 2026 TaskIAP. Released under the MIT licence."
 - No AI model identifiers in code, comments or commits (family names only in a post when the owner asks).
 - The owner's email and personal details stay private. No real client project data in this public repo.
 - No copyleft: dependencies and anything ported in are MIT, Apache 2.0, BSD or public domain only (never GPL, LGPL, AGPL
