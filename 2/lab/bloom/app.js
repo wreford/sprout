@@ -63,6 +63,7 @@ function rivalGenes() {   // genes.sp's rival, then any that clash with one befo
 }
 $('#release').onclick = () => release();
 function release(quiet, o = {}) {
+  if (!quiet) { $('#main').hidden = true; $('#play').classList.add('go') }
   for (const s of sides) if (s.who === 'rival') s.picks = rivalGenes();
   const on = sides.map((s, k) => [s, k]).filter(([s, k]) => s.who !== 'off' && !(o.sandbox && k > 0));
   world.mutation = { rate: +$('#rate').value / 100, families: $('#fams').value, tolerance: +$('#tol').value / 10 };
@@ -108,8 +109,12 @@ function accept(p, src, k) {
 db.exec('create table designed (round integer, by text, gene text, source text, why text)');
 
 // ---- tabs, controls
-function tab(p) { if (p === 'code') { codePane(); if (!$('#newgene').children.length) newGene() } for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === p); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel(); if (p === 'sandbox') tray(); if (p === 'play') playPane() }
+function tab(p) { if (p === 'code') { codePane(); if (!$('#newgene').children.length) newGene() } const top = ['splice', 'watch'].includes(p) ? p : 'more'; for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === top); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel(); if (p === 'sandbox') tray(); if (p === 'play') playPane() }
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => tab(b.dataset.p);
+for (const b of document.querySelectorAll('.morelist button')) b.onclick = () => tab(b.dataset.go);
+// the bar: one main action (Release, then Pause and Play), speed and 3D; Step, Fast-forward and the history bar one tap away on a phone
+$('#main').onclick = () => release();
+$('#more').onclick = () => { const open = !$('#bar').classList.contains('open'); $('#bar').classList.toggle('open', open); $('.extra').hidden = !open; $('#more').setAttribute('aria-expanded', open) };
 function pause(v) { paused = v; $('#play').textContent = paused ? 'Play' : 'Pause' }
 $('#play').onclick = () => pause(!paused);
 $('#step').onclick = () => { pause(true); turn() };
@@ -136,7 +141,7 @@ function turn() {
   try { world.step() } catch (e) { pause(true); toast('This turn was undone: ' + e.message); console.error(e); return false }
   const ev = world.ev; if (ev.born && !ff) ping(world.turn % 2 ? 660 : 880, 0.02); if (ev.died > 2 && !ff) ping(196, 0.02);
   for (const n of world.news.splice(0)) { news.unshift(n); const c = n.c, x = c.js / c.wasm;
-    say(`${c.key} became common: its creatures now think every few turns.`); if (!ff) { toast(`${c.key} compiled to WebAssembly in ${c.ms.toFixed(1)} ms: ${x >= 1.5 ? x.toFixed(0) + 'x faster' : x >= 1 ? x.toFixed(1) + 'x faster' : 'no faster here (' + x.toFixed(2) + 'x)'}`); ping(1320, 0.04) } }
+    say(`${c.key} became common: its creatures now think every few turns.`); void x; }
   if (world.turn % GEN === 0) P.discover(world, t => { say(t); world.moment(t.replace(/\.$/, '')); toast(t); burst(); ping(1175, 0.05) });
   if (playing && world.ending()) { end(); return false } return true;
 }
@@ -192,7 +197,7 @@ function lines(series, { xLabel = 'generation', yLabel = '', mark } = {}) {   //
   const w = 340, h = 150, l = 36, b = 20, xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 1), y1 = Math.max(...ys, 1) * 1.05;
   const X = x => l + (x - x0) / (x1 - x0) * (w - l - 6), Y = y => h - b - y / y1 * (h - b - 6);
   let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${yLabel} by ${xLabel}">`;
-  for (const f of [0, 0.5, 1]) { const y = y1 * f; svg += `<line x1="${l}" x2="${w - 6}" y1="${Y(y)}" y2="${Y(y)}" stroke="#1d2740"/><text x="${l - 4}" y="${Y(y) + 3}" text-anchor="end">${y >= 100 ? K(y) : +y.toFixed(1)}</text>` }
+  for (const f of [0, 0.5, 1]) { const y = y1 * f; svg += `<line x1="${l}" x2="${w - 6}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${l - 4}" y="${Y(y) + 3}" text-anchor="end">${y >= 100 ? K(y) : +y.toFixed(1)}</text>` }
   svg += `<text x="${l}" y="${h - 4}">${x0}</text><text x="${w - 6}" y="${h - 4}" text-anchor="end">${x1} ${xLabel}</text>`;
   if (mark != null && mark >= x0 && mark <= x1) svg += `<line x1="${X(mark)}" x2="${X(mark)}" y1="4" y2="${h - b}" stroke="#8592ad" stroke-dasharray="3 3"/>`;
   for (const s of series) svg += `<polyline fill="none" stroke="${s.colour}" stroke-width="1.8" stroke-linejoin="round" points="${s.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`;
@@ -217,7 +222,7 @@ function tree(at) {   // the family tree: each combination joined to the one it 
   const w = 340, h = Math.max(120, keep.length * 9 + 20), maxg = Math.max(1, ...keep.map(r => r[3]), at), X = g => 10 + g / maxg * (w - 20);
   keep.sort((a, b) => root(a) - root(b) || a[3] - b[3]); const Y = new Map(keep.map((r, i) => [r[0], 12 + i * (h - 24) / Math.max(1, keep.length - 1)]));
   let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="lineages">`;
-  for (const r of keep) if (r[2] != null && ids.has(r[2])) svg += `<path d="M${X(by.get(r[2])[3])},${Y.get(r[2])} H${X(r[3])} V${Y.get(r[0])}" fill="none" stroke="#2a3654"/>`;
+  for (const r of keep) if (r[2] != null && ids.has(r[2])) svg += `<path d="M${X(by.get(r[2])[3])},${Y.get(r[2])} H${X(r[3])} V${Y.get(r[0])}" fill="none" stroke="var(--line)"/>`;
   svg += `<line x1="${X(at)}" x2="${X(at)}" y1="0" y2="${h}" stroke="#8592ad" stroke-dasharray="3 3"/>`;
   for (const r of keep) { const n = alive.get(r[0]) ?? 0, c = PAL[colOf.get(r[0]) ?? 0];
     svg += `<circle cx="${X(r[3])}" cy="${Y.get(r[0])}" r="${n ? 2 + Math.sqrt(n) / 3 : 1.5}" fill="${n ? c : 'none'}" stroke="${c}" ${r[4] && !r[5] ? 'stroke-width="2"' : ''}><title>${r[1]}: ${n} alive at generation ${at}</title></circle>` }
@@ -491,10 +496,20 @@ function caption() {
   }
   line = line[0].toUpperCase() + line.slice(1);
   if (line !== $('#caption').textContent) $('#caption').textContent = line;
-  $('#key').innerHTML = '<span><i style="background:#8cd9cc"></i>plankton (food)</span><span><i style="background:#d94d59"></i>carrion (the dead)</span><span>tap a creature for its genes</span>';
+  $('#key').innerHTML = `<span class="row">${world.counts().map((n, k) => `<span><i style="background:${PAL[k]}"></i>${HUE[k]}: ${label(k) || 'dropped in'}</span>`).join('')}</span><span>a lighter or darker shade: another species · brighter: better fed</span><span class="row"><span><i style="background:#8cd9cc"></i>plankton</span><span><i style="background:#d94d59"></i>the dead</span></span><span>${matchMedia('(hover: hover)').matches ? 'point at' : 'tap'} a creature for its genes</span>`;
 }
 setInterval(caption, 2500);
 
+// ---- point at a creature: its species and genes, in a word
+let hoverAt = 0;
+$('#stage').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || performance.now() - hoverAt < 80) return; hoverAt = performance.now();
+  const box = $('#hover'), A = world.A; let best = -1;
+  if (R3 && R === R3) best = R3.pick(e.clientX, e.clientY); else { const [x, y] = toWorld(e); let bd = 18; for (let i = 0; i < A.n; i++) if (A.alive[i]) { const d = Math.hypot(A.x[i] - x, A.y[i] - y); if (d < bd) { bd = d; best = i } } }
+  if (best < 0) { box.hidden = true; return }
+  const c = world.combos.list[A.combo[best]], sp = world.species?.[A.sp[best]], b = $('#stage').getBoundingClientRect();
+  box.textContent = `${sp ? sp.name[0].toUpperCase() + sp.name.slice(1) : 'A creature'} (${HUE[A.col[best]]}): ${c.genes.join(', ') || 'no genes'}`;
+  box.style.left = Math.min(b.width - 250, e.clientX - b.left + 14) + 'px'; box.style.top = (e.clientY - b.top + 14) + 'px'; box.hidden = false });
+$('#stage').addEventListener('pointerleave', () => $('#hover').hidden = true);
 // ---- tap a creature: its genes in words
 function explain(e, picked) {
   const box = $('#explain'), A = world.A; let best = picked ?? -1, bd = 30;
@@ -513,7 +528,7 @@ function explain(e, picked) {
 // ---- first run: three steps of coaching that point at the real controls, skippable, shown once
 const STEPS = [
   { at: '#ga', tab: 'splice', step: '1 of 3: splice', text: 'Tap genes to build your founders. Each body part takes one gene; if two clash, Sprout says why.' },
-  { at: '#release', tab: 'splice', step: '2 of 3: release', text: 'Release them into the sea. From then on you only watch: they eat, breed, mutate and fight on their own.' },
+  { at: '#main', step: '2 of 3: release', text: 'Release them into the sea. From then on you only watch: they eat, breed, mutate and fight on their own.' },
   { at: '#caption', step: '3 of 3: watch', text: 'This line says what is happening. Tap a creature to read its genes. Pause and Fast-forward are at the bottom.' }];
 function coach(i = 0) {
   const c = $('#coach'), s = STEPS[i]; if (!s) { c.hidden = true; store1.set('bloom-coach', '1'); return }
