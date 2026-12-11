@@ -32,6 +32,23 @@ export function pack(world, out, rot = false) {   // rot: a tall screen shows th
 
 // WebGPU unless ?canvas; when the device is lost (it is, after a few seconds, in the cloud machine's headless Chromium,
 // whose WebGPU is software), lost(r) is told and gets the canvas instead, on a fresh element
+// the top-down camera's ground: the one world's sea floor, shore and land, seen from above (drawn again only when the view changes)
+import { heightAt } from './physics.js';
+export function drawTerrain(canvas, view, W, H) {
+  const cw = canvas.width, ch = canvas.height, key = [cw, ch, view.sx, view.ox, view.rot].join(); if (canvas.key === key) return; canvas.key = key;
+  if (!canvas.watched) { canvas.watched = true; canvas.addEventListener('contextrestored', () => canvas.key = null) }   // a GPU reset clears a canvas drawn once: draw it again
+  const g = canvas.getContext('2d', { willReadFrequently: true }), s = 4, w = Math.ceil(cw / s), hh = Math.ceil(ch / s), img = g.createImageData(w, hh), h = heightAt(W, H);
+  for (let py = 0; py < hh; py++) for (let px = 0; px < w; px++) {
+    const nx = (px * s + s / 2) / cw * 2 - 1, ny = 1 - (py * s + s / 2) / ch * 2, u = (nx - view.ox) / view.sx, v = (ny - view.oy) / view.sy, [x, y] = view.rot ? [W - v, u] : [u, v], o = (py * w + px) * 4;
+    if (x < 0 || y < 0 || x > W || y > H) { img.data.set([8, 9, 13, 255], o); continue }
+    const z = h(x, y); let c;
+    if (z < 0) { const d = Math.min(1, -z / 6); c = [10 + 12 * (1 - d), 18 + 30 * (1 - d), 30 + 40 * (1 - d)] }   // deeper is darker
+    else if (z < 0.6) c = [96, 92, 70];   // the shore
+    else { const t = Math.min(1, z / 7); c = [70 + 30 * t, 74 + 20 * t, 52 + 18 * t] }   // land, paler up the hill
+    img.data.set([c[0], c[1], c[2], 255], o) }
+  const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = hh; tmp.getContext('2d').putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.clearRect(0, 0, cw, ch); g.drawImage(tmp, 0, 0, cw, ch);
+}
 export async function renderer(canvas, W, H, lost) {
   if (navigator.gpu && !/[?&]canvas/.test(location.search)) try { const r = await gpu(canvas, W, H, lost); if (r) return r } catch (e) { console.warn('WebGPU', e) }
   return flat(canvas, W, H);
@@ -92,7 +109,7 @@ export async function gpu(canvas, W, H, lost) {
     dev.queue.writeBuffer(ubuf, 0, new Float32Array([view.sx, view.sy, view.ox, view.oy, time, 0, view.rot ? H : W, view.rot ? W : H]));
     dev.queue.writeBuffer(inst, 0, data, 0, n * 8);
     const enc = dev.createCommandEncoder(), cp = enc.beginComputePass(); cp.setPipeline(comp); cp.setBindGroup(0, cg); cp.dispatchWorkgroups(Math.ceil(SNOW / 256)); cp.end();
-    const rp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.012, g: 0.02, b: 0.05, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
+    const rp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }] });
     rp.setPipeline(pipe); rp.setBindGroup(0, bg); rp.setVertexBuffer(0, snow); rp.draw(6, SNOW); rp.setVertexBuffer(0, inst); rp.draw(6, n); rp.end();
     dev.queue.submit([enc.finish()]); return n;
   } };
@@ -107,7 +124,7 @@ export function flat(canvas, W, H, why = '') {   // the 2D fallback: glow sprite
   const snow = Array.from({ length: 2500 }, () => [Math.random() * W, Math.random() * H, Math.random()]);
   return { kind: why + '2D canvas', snow: snow.length, draw(world, view, time) {
     const n = pack(world, data, view.rot), cw = canvas.width, ch = canvas.height, px = x => (x * view.sx + view.ox + 1) / 2 * cw, py = y => (1 - (y * view.sy + view.oy)) / 2 * ch, k = view.sx * cw / 2;
-    g.globalCompositeOperation = 'source-over'; g.fillStyle = '#03050d'; g.fillRect(0, 0, cw, ch);
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cw, ch);   // the terrain shows through from below
     g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(115,150,230,0.35)';
     const sp = new Path2D(); for (const s of snow) { s[0] = (s[0] + Math.sin(s[1] * 0.004 + time * 0.003) * 0.3 + W) % W; s[1] = (s[1] + 0.05 + s[2] * 0.1) % H; sp.rect(px(s[0]), py(s[1]), 1, 1) } g.fill(sp);   // batched: one fill for the snow,
     const food = new Path2D(), dead = new Path2D(); let alpha = -1;   // one for each kind of speck,

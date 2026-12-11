@@ -153,7 +153,7 @@ export class World {
     const per = sides.length > 3 ? Math.max(50, Math.round(560 / sides.length)) : FOUNDERS;
     this.rootOf = [];
     sides.forEach((gs, g) => { const col = marks[g], c = this.combo(gs); this.rootOf[col] = this.newSpecies(c, col, null);
-      for (let i = 0; i < per; i++) { const a = this.rand() * 6.283, r = 40 + this.rand() * 60; this.add(col, c.id, at[g][0] + Math.cos(a) * r, at[g][1] + Math.sin(a) * r * 1.3, 0.55) } });
+      for (let i = 0; i < per; i++) { const a = this.rand() * 6.283, r = 40 + this.rand() * 60; { const y = at[g][1] + Math.sin(a) * r * 1.3, x = Math.min(at[g][0] + Math.cos(a) * r, this.shore ? this.shore(y) - 50 - this.rand() * 60 : W); this.add(col, c.id, x, y, 0.55) } } });
     this.ncol = ND; if (this.oneColony) { const A = this.A; for (let i = 0; i < A.n; i++) if (A.col[i] !== marks[0]) { this.combos.list[A.combo[i]].n[A.col[i]]--; A.col[i] = marks[0]; A.sp[i] = this.rootOf[marks[0]]; for (let d = 0; d < ND; d++) A['cr' + d][i] = d === marks[0] ? 1 : 0; this.combos.list[A.combo[i]].n[0]++; A.x[i] = 560 + (this.rand() - 0.5) * 300; A.y[i] = H / 2 + (this.rand() - 0.5) * 300 } this.oneColony = false }   // founders of two mixes, one colony (hawks and doves)
     for (let i = 0; i < 2500; i++) this.plankton(this.rand() * W, this.rand() * H);
     this.bloom = [W / 2, H / 2]; this.sense(); this.rewait(); this.census(); return this;

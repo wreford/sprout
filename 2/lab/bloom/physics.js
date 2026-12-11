@@ -8,7 +8,7 @@ export const HIGH = 6;   // the high ground: where the climb is won
 
 export function physics(world, W, H) {
   const h = heightAt(W, H), G = 0.06, R = 5;   // gravity a turn, a body's radius at size 1 (world units across)
-  world.shore = shoreOf(W, H); world.lite = true; world.ground = h;
+  world.shore = shoreOf(W, H); world.ground = h;   // one world: the sea, the shore and the land are always there, whichever camera looks
   world.physics = () => {
     if (world.turn % 4 === 0) for (let q = 0; q < 3; q++) { const y = world.rand() * H, x0 = world.shore(y), x = x0 + Math.sqrt(world.rand()) * (W - x0); world.plankton(x, y, 9, true) }   // moss on the land, thicker up the hill: food only walkers reach
     const A = world.A, L = world.combos.list, gw = Math.ceil(W / 64), O = world.order, GR = world.grid;
