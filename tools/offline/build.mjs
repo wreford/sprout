@@ -7,7 +7,7 @@ const read = p => fs.readFileSync(path.join(ROOT, p)), has = p => { try { return
 const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + "/" + e.name) : [d + "/" + e.name]);
 const got = new Map(), queue = [...PAGES];
 while (queue.length) { const p = queue.pop(); if (got.has(p) || !has(p)) continue; const b = prepare(p, read(p), has); got.set(p, b);
-  const top = p.split("/")[0], more = [...(isText(p) ? linksIn(p, new TextDecoder().decode(b)) : []), ...(p.includes("/") && WHOLE(top) ? walk(top) : [])];
+  const more = [...(isText(p) ? linksIn(p, new TextDecoder().decode(b)) : []), ...(WHOLE(p) ? walk(WHOLE(p)) : [])];
   for (const q of more) if (!got.has(q)) queue.push(q); }
 const files = new Map([...got].sort(([a], [b]) => a < b ? -1 : 1)), bytes = Buffer.byteLength(await pack(files, START, read("offline/single.js").toString(), b => zlib.gzipSync(b), ""));
 fs.writeFileSync(path.join(ROOT, "offline/manifest.json"), JSON.stringify({ bytes, files: [...files.keys()] }, null, 1) + "\n");

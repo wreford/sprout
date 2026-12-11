@@ -439,9 +439,9 @@
   {
    "name": "Offline, as one file",
    "one": "/download.html",
-   "two": null,
+   "two": "/download.html",
    "area": "the platform",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Today",

@@ -2571,6 +2571,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await open("?open=all.html", () => document.querySelector("a[href*='notes/']")); await Promise.all([fp.waitForNavigation(), fp.click("main a[href*='notes/']")]);
       await fp.waitForFunction(() => document.querySelector("h1")); f.note = await fp.evaluate(() => [new URLSearchParams(location.search).get("open"), document.querySelector("h1").textContent.slice(0, 40)]);
     } catch (e) { f.error = String(e.message || e).slice(0, 300); }
+    // 2.0 in the same file: the main page's cards open 2.0's apps inside it; the host runs (in a hidden frame: a worker of
+    // modules can't start from a file) over SQLite in memory, the banner says so; the project home, a register and RFIs
+    // draw, an RFI raised is there after a reload (the copy saved in the browser)
+    const g = {}, idle = () => fp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelectorAll("#app a").length > 5, null, { timeout: 60000 });
+    const gviews = () => fp.evaluate(() => +document.body.dataset.views || 0), gafter = n => fp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 30000 });
+    try {
+      await open("", () => document.querySelector(".hero .btn")); g.cards = await fp.evaluate(() => [...document.querySelectorAll(".apps a.app")].filter(a => /^2\/apps\//.test(a.getAttribute("href"))).length);
+      await Promise.all([fp.waitForNavigation(), fp.click(".hero .btn")]); await idle();
+      g.home = await fp.evaluate(() => [new URLSearchParams(location.search).get("open"), new URLSearchParams(location.search).get("name"), document.querySelectorAll("#app a").length]);
+      g.banner = await fp.evaluate(() => { const b = document.querySelector("#banner"); return !b.hidden && b.textContent; });
+      await open("?open=2/apps/app.html&name=risks", () => document.body.dataset.idle === "1" && /\d+ open/.test(document.querySelector("#app").innerText)); g.risks = await fp.evaluate(() => document.querySelector("#app").innerText.match(/(\d+) open/)[0]);
+      await open("?open=2/apps/app.html&name=rfi", () => document.body.dataset.idle === "1" && document.querySelectorAll(".box").length > 3);
+      let n = await gviews(); await fp.click("button:text-is('Add')"); await gafter(n);
+      await fp.fill("input[aria-label=Subject]", "Raised in the file"); await fp.fill("input[aria-label=Question]", "Which nosing profile?"); await fp.fill("input[type=date]", "2027-04-26");
+      n = await gviews(); await fp.click("button:text-is('Raise')"); await gafter(n); await fp.waitForTimeout(1500);   // (the copy is saved a second after a write)
+      await fp.reload(); await fp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelectorAll(".box").length > 3, null, { timeout: 60000 });
+      g.kept = await fp.evaluate(() => /Raised in the file/.test(document.body.innerText));
+      await open("?open=2/apps/index.html", () => document.querySelectorAll("#apps a").length > 10); g.list = await fp.evaluate(() => document.querySelectorAll("#apps a, #registers a").length);
+    } catch (e) { g.error = String(e.message || e).slice(0, 300); }
+    ok(!g.error && g.cards >= 12 && g.home[0] === "2/apps/app.html" && g.home[1] === "home" && g.home[2] > 2 && /from a file/.test(g.banner) && /^[1-9]/.test(g.risks) && g.kept && g.list > 40,
+      `offline: 2.0 in the same file, opened from file://: the main page's ${g.cards} cards open inside it, the project home draws (${g.home && g.home[2]} links), a register (risks, ${g.risks}) and the RFIs too, SQLite in memory with its banner, an RFI raised is kept across a reload; the apps list has ${g.list} apps ${JSON.stringify(g)}`);
     await fctx.close(); fs.unlinkSync(file);
     ok(!f.error && f.mb > 2 && f.mb < 10 && /TaskIAP/.test(f.home) && f.records > 100 && !f.lasting && f.saved && f.after === "Edited in the file" && /tieback/i.test(f.found) && f.xtrud > 3 && /plan|Planning/i.test(f.plan) && /PULSE/i.test(f.pulse) && /^notes\//.test(f.note[0]),
       `offline: the site as one file (${f.mb} MB), opened from file://: CORE shows ${f.records} records, SQLite in memory with its banner, an edit kept across a reload, search finds the tiebacks; Xtrůd builds the site offices (${f.xtrud} parts), the planning room and PULSE open, a field note opens from the list inside the file ${JSON.stringify(f)}`);

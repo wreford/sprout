@@ -6,8 +6,9 @@
 // from there: scripts, styles and pictures are blob: URLs of the packed files, fetch() answers from them, and links,
 // history and frames are turned back into this file's own address. Modules import each other by their full address in
 // the made-up folder (a blob has no folder for ./x.js to be in), and an import map turns those into blob: URLs.
-// Workers of modules can't start from a file (an import map doesn't reach them): they fail as a worker that didn't
-// load would, and the apps carry on without them (CORE runs SQLite on the page).
+// Workers of modules can't start from a file: 1.0's fail as a worker that didn't load would, and the apps carry on
+// without them (CORE runs SQLite on the page); 2.0's host runs in a hidden frame instead, its SQLite in memory (its
+// banner says so).
 (async function () {
   const wait = document.getElementById("taskiap-wait"), SITE = "https://taskiap.com/";
   if (typeof DecompressionStream !== "function") { wait.textContent = "This browser is too old to open TaskIAP from a file. A current Chrome, Edge, Firefox or Safari opens it."; return; }
@@ -38,8 +39,20 @@
   const realFetch = window.fetch.bind(window);
   window.fetch = (input, init) => { const p = pathOf(input instanceof Request ? input.url : String(input)); if (p === null) return realFetch(input, init);
     return Promise.resolve(files.has(p) ? new Response(files.get(p), { headers: { "Content-Type": typeOf(p) } }) : new Response("", { status: 404, statusText: "Not in this file" })); };
-  const RealWorker = window.Worker;
-  window.Worker = function (u, o) { return new RealWorker(pathOf(String(u)) === null ? u : URL.createObjectURL(new Blob(["throw new Error(\"a worker can't start from a single file\")"], { type: "text/javascript" })), o); };
+  const RealWorker = window.Worker, blob = js => URL.createObjectURL(new Blob([js], { type: "text/javascript" }));
+  // 2.0's host: a worker of modules can't start from a file, so its modules run in a hidden frame of this page instead,
+  // with this page's import map and fetch(); its messages go both ways as a worker's would (copied, and later), and the
+  // ones sent before it has loaded wait for it
+  const frameWorker = p => { const f = document.createElement("iframe"), me = new EventTarget(), wait = []; let ready = false;
+    f.hidden = true; f.title = "TaskIAP 2.0's host"; document.documentElement.appendChild(f); const w = f.contentWindow;
+    const send = d => setTimeout(() => w.dispatchEvent(new MessageEvent("message", { data: structuredClone(d) })));
+    me.postMessage = d => ready ? send(d) : wait.push(d); me.terminate = () => f.remove(); me.onmessage = null;
+    w.postMessage = d => setTimeout(() => { const e = new MessageEvent("message", { data: structuredClone(d) }); if (me.onmessage) me.onmessage(e); me.dispatchEvent(e); });
+    w.fetch = window.fetch; w.taskiapReady = () => { ready = true; wait.splice(0).forEach(send); };
+    w.document.open(); w.document.write(`<script type="importmap">${JSON.stringify({ imports })}<\/script><script type="module">import ${JSON.stringify(ROOT + p)}; taskiapReady();<\/script>`); w.document.close();
+    return me; };
+  window.Worker = function (u, o) { const p = pathOf(String(u)); if (p === null) return new RealWorker(u, o);
+    return /^2\//.test(p) && files.has(p) && o && o.type === "module" ? frameWorker(p) : new RealWorker(blob("throw new Error(\"a worker can't start from a single file\")"), o); };
   // scripts, pictures, style sheets and frames made by the apps as they run
   const TAGS = { SCRIPT: "src", IMG: "src", LINK: "href", IFRAME: "src", SOURCE: "src", AUDIO: "src", VIDEO: "src" };
   const fix = (el, a, v) => TAGS[el.tagName] === a.toLowerCase() ? map(String(v), document.baseURI, el.tagName === "IFRAME") : v;
@@ -51,6 +64,8 @@
   // the page, its files' addresses made blob: URLs, written into this document
   let html = new TextDecoder().decode(files.get(page)).replace(/<(link|script|img|iframe|source|video|audio)\b[^>]*>/gi, tag => tag.replace(/\b(src|href|poster)\s*=\s*(["'])([^"']*)\2/gi,
     (m, a, q, v) => a.toLowerCase() === "href" && !/^<link/i.test(tag) ? m : `${a}=${q}${map(v, BASE, /^<iframe/i.test(tag))}${q}`));
+  // 2.0's pages: from a file, the records are in memory (the host's banner, shown when they are, says why)
+  if (/^2\//.test(page)) html = html.replace(/(<p id="banner"[^>]*>)[\s\S]*?(<\/p>)/, "$1Opened from a file: the records are in memory, and a copy is saved in this browser a second after each change.$2");
   // every script by its full address, and the page's own import map (three, for Xtrůd) the same way
   const imports = {}; for (const p of files.keys()) if (/\.m?js$/i.test(p)) imports[ROOT + p] = urlOf(p);
   html = html.replace(/<script type="importmap">([\s\S]*?)<\/script>/i, (m, j) => { for (const [k, v] of Object.entries(JSON.parse(j).imports || {})) imports[k] = map(v, BASE); return ""; }).replace(/<link rel="modulepreload"[^>]*>/gi, "");

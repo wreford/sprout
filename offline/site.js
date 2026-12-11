@@ -7,20 +7,22 @@
 //   - the files are packed into one gzipped archive inside the page, with offline/single.js, which unpacks it and
 //     serves each page, script and file from it (see there).
 
-// what goes in: the main site only. TaskIAP's own pages, the field notes, the Bootcamp, CORE, Xtrůd with its planning
-// room, PULSE, and the engine and Sprout files they run on. The games, the experiments and this download page stay online.
+// what goes in: the main site only. TaskIAP's own pages, 2.0's apps (their pages, the host, Sprout 2.0 and the editor),
+// the field notes, the Bootcamp, and 1.0: CORE, Xtrůd with its planning room, PULSE, and the engine and Sprout files they
+// run on. The games, the experiments, 2.0's lab and this download page stay online.
 export const SITE = "https://taskiap.com/";
 export const IN_SCOPE = p => /^(index|about|map|all(-\d+)?)\.html$|^(feed\.xml|journal-search\.(js|json)|manifest\.webmanifest|robots\.txt)$/.test(p)
   || /^(notes|tag|category|pmp-field-drill|parametricIDE|workspace|pulse|engine|offline)\//.test(p) || /^icons\/[^/]+$/.test(p)
+  || /^2\/(index\.html|progress\.json)$|^2\/(apps|host|sprout|editor)\//.test(p)
   || /^2\/log\/[^/]+\.jpg$/.test(p)   // the 2.0 screenshots the home page shows (only those it links are taken)
   || /^sprout3\/(sprout3|words)\.js$/.test(p) || /^sproutsql\/(sprout3|words|parse|stdlib|sproutsql)\.js$/.test(p);
-// whole folders that go along entire (small, with files named in code)
-export const WHOLE = top => top === "pmp-field-drill";
+// whole folders that go along entire (small, with files named in code, as 2.0's pages are: `${name}.sp`): the folder a file is in, if its folder goes whole
+export const WHOLE = p => (/^(pmp-field-drill|2\/(apps|host|sprout|editor))(?=\/)/.exec(p) || [])[0];
 // never taken: the repository's own working files
 export const SKIP = p => !IN_SCOPE(p) || /(^|\/)(\.git|node_modules|\.github)(\/|$)|(^|\/)(test|stress-test)[^/]*\.(c?js|mjs|html)$|\.(md|py|sh|map|psd|blend)$|(^|\/)(perf|tools)\//.test(p) || /^parametricIDE\/stress\/(?!northshore-model\.js$)/.test(p);
 export const isText = p => /\.(html?|css|js|mjs|json|webmanifest|sp|txt|svg|xml|csv)$/i.test(p);
 // where the file starts, and where the build starts looking for the rest: the apps' pages, and files only named in code
-export const START = "index.html", PAGES = [START, "workspace/index.html", "parametricIDE/index.html", "parametricIDE/plan.html", "pulse/index.html", "all.html", "pmp-field-drill/index.html",
+export const START = "index.html", PAGES = [START, "workspace/index.html", "parametricIDE/index.html", "parametricIDE/plan.html", "pulse/index.html", "all.html", "pmp-field-drill/index.html", "2/apps/index.html", "2/apps/app.html",
   ...["sprout3", "words", "parse", "stdlib", "sproutsql"].map(f => `sproutsql/${f}.js`)];
 
 // the links in a file, for finding the rest of the site (paths relative to the site's root)
