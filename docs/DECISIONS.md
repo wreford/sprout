@@ -1354,6 +1354,28 @@ so a page could go only 38 deep through it. Keep 400 and JavaScript's stack: the
 **Why.** A page's answer must not depend on how warm the engine is or which engine runs it; a rule a person can count
 in their own page (my cell calls itself n deep) beats one that depends on how the library is written.
 
+## 97. PULSE as Slack plus a command line: channels per trade, a record's commands found from its page, Undo from the answer (10DEC2026)
+
+**Decided (the assistant's, the exploratory sprint).** PULSE has a channel for the project, one for each trade on it (a
+subcontractor in CORE's organizations: its id is the channel) and a thread on every record; unread counts, @mentions
+of the reader (counted apart), three plain reactions (Seen it, On it, Done) and a search in the channel. The box is a
+command line: `/` lists the apps (the 21 registers that register.sp runs among them), `/issues issue-03 ` lists what can
+be done to that record, found as decision 85 finds an app's commands: the app is sent `show` with the id (every app
+shows a record found) and each choice drawn for that record becomes a command (`status Resolved`), each field changed in
+place one that takes a value (`due 2027-05-01`). Tab completes (one way on, else what all ways on share, else the first);
+an id being typed lists the records whose ids start with it; up and down go through what this person sent. An app may
+be named as 1.0's glossary names it (`/RFI`, `/pco`, `/issue`) and an id written short (`rfi-4`, `pco-6`). A command's
+answer cites the record, so it shows as a live card, and carries Undo: the host's undo (decision 94) of the turn that
+kept that answer, the messages and read marks left as they are, so the talk stays and the record goes back.
+
+**Alternatives.** A list of each app's commands kept in PULSE (a second copy of app logic, out of date the day an app
+changes). Undo as PULSE saving the record as it was (it would need every app's idea of a record; the log already has
+it). The host's Undo in the time bar (it takes back the whole turn, the command's own messages with it).
+
+**Why.** Everything an app does stays on the app's own page; PULSE only presses its buttons. The host's two new pieces
+are small: `id undo-of` (the undo effect by a message's id, skipping messages and read marks) and a text area's `tab`
+and `up` events in tab.js.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

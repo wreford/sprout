@@ -312,8 +312,8 @@ extra.push(['the pages that put an effect in a cell\'s step, as they were writte
   ['../apps/daily.sp', 'found : "daily" records-or samples, s .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := found]', 's .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := "daily" records-or samples]'],
   ['../apps/path.sp', '  go : (acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)])', '  go : [acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)]]'],
   ['../apps/today.sp', '  cs : (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)\n  s1 .. [cards := cs]', '  s1 .. [cards := (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]'],
-  ['../apps/home.sp', 'refreshed : [s | ts : s apps each [x | f : figures [s, x name], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]', 'refreshed : [s | s .. [tiles := s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]], log := changes-since (s looked)]]'],
-  ['../apps/pulse.sp', '    (cs : commands-of [s, name], s2 .. [menu := [app : name, commands : cs]])', '    s2 .. [menu := [app : name, commands : commands-of [s, name]]]'],
+  ['../apps/home.sp', 'refreshed : [s | ts : s apps keep [x | own x] each [x | f : figures [s, x name], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]', 'refreshed : [s | s .. [tiles := s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]], log := changes-since (s looked)]]'],
+  ['../apps/pulse.sp', '    (cs : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), s2 .. [menu := [app : name, id : id, commands : cs, ids : ids, typed : typed]])', '    s2 .. [menu := [app : name, id : id, commands : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), ids : ids, typed : typed]]'],
 ].map(([f, now, was]) => { const src = read(f); if (!src.includes(now)) return `${f}: its form changed`; let said = 'loaded';
   try { C.load(src.replace(now, was)) } catch (e) { said = /waits until this cell is read, so it might never happen/.test(e.message) && e.line === src.slice(0, src.indexOf(now)).split('\n').length + (/^\n/.test(now) ? 1 : 0) ? 'stopped there' : e.message } return said }).join(), Array(5).fill('stopped there').join()]);
 extra.push(['an effect is allowed in a run and in round brackets, never in a held step: 100 random pages stop at load exactly when one has one, at its line', () => {
@@ -414,11 +414,16 @@ const { seedRows, past } = await import('../../workspace/demo.js');
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
-const SHOWS = { register: 'issue-01', rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01', today: 'riverside-tower-site-offices', home: 'riverside-tower', report: 'risk-08' };
+const SHOWS = { site: 'component-crane', register: 'issue-01', rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01', today: 'riverside-tower-site-offices', home: 'riverside-tower', report: 'risk-08' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
     [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
+// 2.0 runs only Sprout 2.0 (the owner, 10DEC2026): nothing under 2/ loads the older Sprouts (sproutsql/, sprout3/) or
+// Xtrůd's Sprout, except the two pages that time them against 2.0 on purpose
+{ const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
+  const hits = execSync(`git -C ${root} grep -l -I -E "sprout3|sproutsql|parametricIDE/(lang|sprout|interp)" -- 2 ':!*.md' ':!2/log.html' ':!2/architecture.html' ':!2/sprout/tests.js' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean).filter(f => !['2/lab/perf.html', '2/perf-real.js'].includes(f));
+  extra.push(['2.0 loads only Sprout 2.0: no older Sprout under 2/, except the pages that time it', () => hits.join(', ') || 'none', 'none']); }
 // the held-brackets trial: an effect first read by draw (a step held in [ ]) is refused, saying where to move it
 { let said = ''; try { W.drawing({ effect: 'save' }) } catch (e) { said = e.message }
   extra.push(['an effect met while a page is drawn says it was not carried out, why, and where to write it', () => said,

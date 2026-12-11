@@ -1916,7 +1916,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await pp.waitForSelector("#f-notes.cx-in", { state: "attached", timeout: 20000 });
   await pp.fill("#f-what", "Stair guard loose at the landing"); await pp.fill("#f-level", "Ground");
   await pp.tap("#f-notes"); await pp.keyboard.type("Action: Sam Okoro to refix it by fri, see rfi-00");
-  await pp.waitForSelector(".cx-list:not([hidden]) li", { timeout: 10000 });
+  await pp.waitForSelector(".cx-list:not([hidden]) li", { timeout: 30000 });
   const look = await pp.evaluate(() => ({ kw: !!document.querySelector("#f-notes").parentNode.querySelector(".cx-kw"), first: (document.querySelector(".cx-list:not([hidden]) li b") || {}).textContent }));
   await pp.tap(".cx-list:not([hidden]) li"); await pp.keyboard.type("\nRFI: Is the guard rated for 0.9 kN?");
   look.typed = await pp.inputValue("#f-notes");

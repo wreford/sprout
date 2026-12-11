@@ -1,0 +1,157 @@
+// The Site app's two host views (2/apps/site.sp): map, the site from above on OpenStreetMap tiles, and scene, the model
+// in 3D (over the same tiles when ground is true). The page says what to show (the anchor, the lot, each element's
+// solids and where it stands that day, the laydown, the crane's reach, what is chosen); this only draws it and sends
+// back pick with the element tapped. The Earth's math is the engine's (engine/geo.js: one anchor, local metres from it);
+// the tiles' math and the map under the model are Xtrůd's (parametricIDE/gis.js); the 3D is three.js, as Xtrůd's
+// viewport uses it (MIT, parametricIDE/vendor). Tiles: tile.openstreetmap.org, under its tile usage policy (light use,
+// the attribution shown, no bulk download: only the tiles in view are fetched, and the browser caches them).
+import { geoOf } from '../../engine/geo.js';
+
+const TILE = 256, MAXZ = 19, RAD = Math.PI / 180;
+const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+const tiles = new Map();   // one image per tile, kept while the tab is open
+function tile(z, x, y, redraw) { const k = `${z}/${x}/${y}`; let t = tiles.get(k);
+  if (!t) { t = new Image(); t.crossOrigin = 'anonymous'; t.onload = redraw; t.onerror = () => { t.failed = true }; t.src = tileUrl(z, x, y); tiles.set(k, t) } else if (!t.complete) t.addEventListener('load', redraw, { once: true });
+  return t }
+// web Mercator: latitude and longitude to world pixels at zoom z, and back
+const world = (lat, lon, z) => { const n = TILE * 2 ** z, s = Math.sin(lat * RAD); return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n] };
+const mpp = (lat, z) => 156543.03392 * Math.cos(lat * RAD) / 2 ** z;   // metres a pixel
+const anchorOf = n => ({ latitude: n.anchor[0], longitude: n.anchor[1], turn: n.anchor[2] || 0 });
+const ll = (a, x, y) => geoOf(a, x * 1000, -y * 1000);   // site metres (x east, y north) to latitude and longitude
+const FILL = { built: 1, 'going-in': 0.85, there: 0.9, later: 0.18, gone: 0 };
+
+export function site(el, n, tag, send) {
+  el._send = send;
+  const key = JSON.stringify(n); if (el._key === key && el._made === tag) return; el._key = key;
+  if (el._made !== tag) { el._made = tag; el.innerHTML = ''; el._ui = null }
+  (tag === 'map' ? map : scene)(el, n);
+}
+
+// ---- the map: north up, pan with a finger or the mouse, pinch or the wheel to zoom, tap a footprint for its record
+function map(el, n) {
+  let u = el._ui;
+  if (!u) {
+    el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>`;
+    const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map() };
+    const fit = () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); paint(el) };
+    new ResizeObserver(fit).observe(el);
+    let moved = 0, pinch = 0;
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); u.pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (u.pts.size === 2) pinch = spread(u.pts) });
+    c.addEventListener('pointermove', e => { const p = u.pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; u.pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (u.pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); u.at[0] -= dx; u.at[1] -= dy; paint(el) }
+      else if (u.pts.size === 2) { const s = spread(u.pts); zoomBy(u, Math.log2(s / pinch), mid(u.pts), c); pinch = s; moved = 99; paint(el) } });
+    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && moved < 6 && e.type === 'pointerup') pick(el, e) };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
+  }
+  u.n = n; u.a = anchorOf(n);
+  if (!u.at && u.c.width) { const r = el.getBoundingClientRect(); u.z = Math.max(16, Math.min(22, Math.log2(156543.03392 * Math.cos(u.a.latitude * RAD) * Math.min(r.width, r.height) / 50))) }   // the lot (about 45 m) fits
+  if (!u.at) { const [x, y] = world(u.a.latitude, u.a.longitude, u.z), m = mpp(u.a.latitude, u.z); u.at = [x + 15 / m, y + 16 / m] }   // the pad's middle, about 15 m east and 16 m south of the anchor
+  paint(el);
+}
+const spread = pts => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
+const mid = pts => { const [a, b] = [...pts.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+function zoomBy(u, dz, [cx, cy], c) {   // about the point under the fingers or the pointer
+  const z = Math.max(14, Math.min(22, u.z + dz)), k = 2 ** (z - u.z), r = c.getBoundingClientRect(), ox = cx - r.left - r.width / 2, oy = cy - r.top - r.height / 2;
+  u.at = [(u.at[0] + ox) * k - ox, (u.at[1] + oy) * k - oy]; u.z = z }
+function paint(el) {
+  const u = el._ui; if (!u?.n || !u.c.width) return;
+  const { c, n, a } = u, g = c.getContext('2d'), d = devicePixelRatio || 1, W = c.width / d, H = c.height / d;
+  g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, W, H);
+  const tz = Math.min(MAXZ, Math.floor(u.z)), k = 2 ** (u.z - tz), x0 = u.at[0] - W / 2, y0 = u.at[1] - H / 2, size = TILE * k, nT = 2 ** tz;
+  for (let ty = Math.floor(y0 / size); ty <= Math.floor((y0 + H) / size); ty++) for (let tx = Math.floor(x0 / size); tx <= Math.floor((x0 + W) / size); tx++) {
+    if (ty < 0 || ty >= nT) continue; const t = tile(tz, ((tx % nT) + nT) % nT, ty, () => paint(el));
+    if (t.complete && !t.failed && t.naturalWidth) g.drawImage(t, tx * size - x0, ty * size - y0, size + 0.5, size + 0.5) }
+  const P = (x, y) => { const [la, lo] = ll(a, x, y), w = world(la, lo, u.z); return [w[0] - x0, w[1] - y0] };
+  const L = ([la, lo]) => { const w = world(la, lo, u.z); return [w[0] - x0, w[1] - y0] };
+  const poly = (pts, fill, stroke, dash) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill() } if (stroke) { g.setLineDash(dash || []); g.strokeStyle = stroke; g.stroke(); g.setLineDash([]) } };
+  const rect = b => [P(b[0], b[2]), P(b[1], b[2]), P(b[1], b[3]), P(b[0], b[3])];
+  g.lineWidth = 2; poly((n.lot || []).map(L), 'rgba(255,255,255,0.25)', '#7a2e8c', [8, 5]);   // the lot
+  u.hits = [];
+  for (const it of [...(n.items || [])].sort((p, q) => p.box[5] - q.box[5])) {   // low ones first, so the stack's top is drawn last
+    const f = FILL[it.state] ?? 1; if (!f) continue;
+    const shapes = (it.shapes || []).map(s => Array.isArray(s) ? s : beamBox(s)), pick = [];
+    g.globalAlpha = f; g.lineWidth = it.chosen ? 3 : 1;
+    for (const s of shapes) { const q = rect(s); poly(q, it.colour, it.chosen ? '#1d1d1d' : it.state === 'going-in' ? '#d2691e' : 'rgba(0,0,0,0.45)', it.state === 'later' ? [3, 3] : null); pick.push(q) }
+    g.globalAlpha = 1; u.hits.push([it, pick]);
+  }
+  for (const it of n.items || []) if (['built', 'going-in'].includes(it.state) && /trailer-|Crane/.test(it.label)) { const s0 = it.shapes?.[0], [cx, cy] = centre(rect(Array.isArray(s0) ? s0 : it.box)); label(g, it.label, cx, cy, '#1d1d1d') }
+  // over the compound: the laydown that day and the crane's reach
+  for (const r of n.areas || []) { poly(rect(r.box), 'rgba(110,90,160,0.22)', '#5b4a8a', [4, 3]); label(g, r.label, ...centre(rect(r.box)), '#3d3160') }
+  (n.rings || []).forEach((r, i) => { const m = mpp(a.latitude, u.z), [cx, cy] = P(r.x, r.y), t = (i ? -60 : -120) * RAD; g.beginPath(); g.arc(cx, cy, r.r / m, 0, 2 * Math.PI); g.setLineDash([6, 4]); g.strokeStyle = '#b06a00'; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); label(g, r.label, cx + Math.cos(t) * r.r / m, cy + Math.sin(t) * r.r / m - 8, '#7a4a00') });
+  // north arrow (the map is north up) and a scale bar of a round length
+  g.save(); g.translate(W - 28, 34); g.fillStyle = '#1d1d1d'; g.beginPath(); g.moveTo(0, -18); g.lineTo(8, 8); g.lineTo(0, 3); g.lineTo(-8, 8); g.closePath(); g.fill(); g.font = 'bold 12px system-ui'; g.textAlign = 'center'; g.fillText('N', 0, 22); g.restore();
+  const m = mpp(a.latitude, u.z), want = 100 * m, nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v >= want / 2) || 1000, px = nice / m;
+  g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(8, H - 30, px + 50, 22); g.fillStyle = '#1d1d1d'; g.fillRect(14, H - 16, px, 3); g.fillRect(14, H - 22, 2, 9); g.fillRect(14 + px - 2, H - 22, 2, 9);
+  g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText(`${nice} m`, 20 + px, H - 13);
+}
+const centre = q => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length];
+function label(g, t, x, y, colour) { g.font = '12px system-ui'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.strokeText(t, x, y + 4); g.fillStyle = colour; g.fillText(t, x, y + 4) }
+const beamBox = s => { const [a, b] = [s.from, s.to], h = s.size / 2; return [Math.min(a[0], b[0]) - h, Math.max(a[0], b[0]) + h, Math.min(a[1], b[1]) - h, Math.max(a[1], b[1]) + h, Math.min(a[2], b[2]), Math.max(a[2], b[2])] };
+const inside = ([x, y], q) => { let r = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) r = !r; return r };
+function pick(el, e) {   // the highest element under the tap (the upper office over the lower), else nothing chosen
+  const u = el._ui, r = u.c.getBoundingClientRect(), p = [e.clientX - r.left, e.clientY - r.top];
+  const hit = [...u.hits].reverse().find(([it, qs]) => it.state !== 'later' && qs.some(q => inside(p, q)) && it.box[1] - it.box[0] < 30);
+  el._send({ ...u.n.on, is: hit ? hit[0].id : '' });
+}
+
+// ---- the scene: three.js, orbit and zoom (a finger turns it, two pinch and pan), tap a component for its record
+let THREE = null;
+async function three() { return THREE ??= await import('../../parametricIDE/vendor/three.min.js') }
+function scene(el, n) {
+  if (!el._ui) { el._ui = { pending: n }; el.innerHTML = `<div class="site-gl"></div><div class="site-credit"></div>`;
+    three().then(T => build(el, T)).catch(e => { el.querySelector('.site-gl').textContent = 'This browser has no WebGL, so the model can\'t be drawn: the map shows the site.'; console.warn(e) }); return }
+  el._ui.pending = n; if (el._ui.ready) fill(el);
+}
+function build(el, T) {
+  const u = el._ui, box = el.querySelector('.site-gl'), r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); box.appendChild(r.domElement);
+  const sc = new T.Scene(); sc.background = new T.Color(0xdfe7ee);
+  const cam = new T.PerspectiveCamera(40, 1, 0.5, 2000); cam.position.set(52, 30, 52);
+  const ctl = new T.OrbitControls(cam, r.domElement); ctl.target.set(15, 0, 13); ctl.maxPolarAngle = Math.PI / 2.05; ctl.minDistance = 5; ctl.maxDistance = 400; ctl.enableDamping = false; ctl.update();
+  sc.add(new T.HemisphereLight(0xffffff, 0x8a8270, 1.6)); const sun = new T.DirectionalLight(0xffffff, 1.8); sun.position.set(-30, 60, 20); sc.add(sun);
+  const group = new T.Group(); sc.add(group);
+  Object.assign(u, { T, r, sc, cam, ctl, group, ready: true });
+  const draw = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; if (r.domElement.width !== Math.round(w * r.getPixelRatio())) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() } const t0 = performance.now(); r.render(sc, cam); el.dataset.ms = (performance.now() - t0).toFixed(1) };
+  u.draw = draw; ctl.addEventListener('change', draw); new ResizeObserver(draw).observe(box);
+  let down = null; r.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] });
+  r.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;
+    const b = r.domElement.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), cam);
+    const hit = ray.intersectObjects(group.children.filter(m => m.userData.id), false)[0]; el._send({ ...u.n.on, is: hit ? hit.object.userData.id : '' }) });
+  fill(el);
+}
+// site metres (x east, y north, z up) to the scene's (x east, y up, z south), as Xtrůd's viewport has plan north at -Z
+const V = (T, x, y, z) => new T.Vector3(x, z, -y);
+function fill(el) {
+  const u = el._ui, { T, group } = u, n = u.n = u.pending, a = anchorOf(n);
+  for (const m of [...group.children]) { group.remove(m); m.geometry?.dispose(); m.material?.dispose?.() }
+  const mats = new Map(), mat = (colour, f, line) => { const k = colour + ' ' + f + ' ' + line, o = { color: colour, transparent: f < 1, opacity: f, depthWrite: f >= 0.5 }; if (!mats.has(k)) mats.set(k, line === true ? new T.LineBasicMaterial(o) : line === 'flat' ? new T.MeshBasicMaterial({ ...o, side: T.DoubleSide }) : new T.MeshLambertMaterial(o)); return mats.get(k) };
+  for (const it of n.items || []) { const f = FILL[it.state] ?? 1; if (!f) continue;
+    for (const s of it.shapes || []) { let m;
+      if (Array.isArray(s)) { m = new T.Mesh(new T.BoxGeometry(Math.max(0.02, s[1] - s[0]), Math.max(0.02, s[5] - s[4]), Math.max(0.02, s[3] - s[2])), mat(it.colour, f)); m.position.copy(V(T, (s[0] + s[1]) / 2, (s[2] + s[3]) / 2, (s[4] + s[5]) / 2)) }
+      else { const p = V(T, ...s.from), q = V(T, ...s.to), len = p.distanceTo(q); m = new T.Mesh(new T.BoxGeometry(s.size, s.size, len), mat(it.colour, f)); m.position.copy(p.clone().add(q).multiplyScalar(0.5)); m.lookAt(q) }
+      m.userData.id = it.state === 'later' ? '' : it.id; group.add(m);
+      if (it.chosen || it.state === 'going-in') { const e = new T.LineSegments(new T.EdgesGeometry(m.geometry), mat(it.chosen ? 0x111111 : 0xd2691e, 1, true)); e.position.copy(m.position); e.quaternion.copy(m.quaternion); group.add(e) } } }
+  for (const r of n.areas || []) { const b = r.box, m = new T.Mesh(new T.PlaneGeometry(b[1] - b[0], b[3] - b[2]), mat(0x6e5aa0, 0.35, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, (b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 0.03)); group.add(m) }
+  for (const r of n.rings || []) { const m = new T.Mesh(new T.RingGeometry(r.r - 0.15, r.r + 0.15, 96), mat(0xb06a00, 0.9, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, r.x, r.y, 0.05)); group.add(m) }
+  const lot = (n.lot || []).map(([la, lo]) => { const d = localXY(a, la, lo); return V(T, d[0], d[1], 0.06) });
+  if (lot.length) group.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(lot), mat(0x7a2e8c, 1, true)));
+  ground(el, n, a);
+  u.draw?.();
+}
+function localXY(a, la, lo) {   // latitude and longitude to site metres, through the anchor (the engine's localOf, in metres)
+  const r = 6378137, s = Math.sin(a.latitude * RAD), w = Math.sqrt(1 - 0.00669437999014 * s * s), north = (la - a.latitude) * RAD * r * (1 - 0.00669437999014) / (w * w * w), east = (lo - a.longitude) * RAD * r / w * Math.cos(a.latitude * RAD), t = (a.turn || 0) * RAD;
+  return [east * Math.cos(t) - north * Math.sin(t), east * Math.sin(t) + north * Math.cos(t)] }
+// the map under the model: Xtrůd's way (gis.js mapAround), the tiles round the anchor drawn into one square picture, laid
+// flat under the model, centred on the anchor and turned by its turn; a plain ground when ground is false
+async function ground(el, n, a) {
+  const u = el._ui, { T } = u, want = n.ground ? [a.latitude, a.longitude, a.turn].join() : 'plain'; if (u.groundKey === want) return; u.groundKey = want;
+  if (u.ground) { u.sc.remove(u.ground); u.ground.material.map?.dispose(); u.ground.material.dispose(); u.ground.geometry.dispose(); u.ground = null }
+  const credit = el.querySelector('.site-credit'); credit.innerHTML = '';
+  if (!n.ground) { const g = new T.Mesh(new T.CircleGeometry(120, 64), new T.MeshLambertMaterial({ color: 0xcfd6cc })); g.rotation.x = -Math.PI / 2; g.position.y = -0.32; u.sc.add(u.ground = g); u.draw?.(); return }
+  const { mapAround } = await import('../../parametricIDE/gis.js'), metres = 240, m = await mapAround(a, metres, 1024);
+  if (u.groundKey !== want) return;
+  const tex = new T.CanvasTexture(m.canvas); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+  const g = new T.Mesh(new T.PlaneGeometry(m.metres, m.metres), new T.MeshBasicMaterial({ map: tex })); g.rotation.x = -Math.PI / 2; g.rotation.z = (a.turn || 0) * RAD; g.position.y = -0.32;
+  u.sc.add(u.ground = g); credit.innerHTML = `© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors${m.missing ? ` · ${m.missing} of ${m.total} tiles didn't load` : ''}`; u.draw?.();
+}

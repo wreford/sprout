@@ -1,11 +1,11 @@
-// Bloom's designers: the browser's own model, Claude with the person's own key (1.0's model layer, workspace/ai.js: the
-// same picker, the key kept where CORE keeps it and sent only to Anthropic's API), or the mutagen (chance, no model).
+// Bloom's designers: the browser's own model, Claude with the person's own key (models.js: 1.0's model layer's
+// conventions, the key kept where CORE keeps it and sent only to Anthropic's API), or the mutagen (chance, no model).
 // A designer proposes founders and, if it likes, a new gene in Sprout, with one plain sentence of why. Every proposal is
 // checked by Sprout before a person sees it (it reads, compiles, sends no effect, makes one gene, doesn't clash, pulls
 // with numbers); a failed one gets one retry with Sprout's own error. Nothing but the round's stats and gene source is
 // ever sent to a model.
-let AI = null;
-const ai = async () => AI ??= await import('../../../workspace/ai.js').catch(() => null);
+import * as M from './models.js';
+const ai = async () => M;
 const el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e };
 
 // the model picker for a colony's designer: the browser's model (said plainly when it's missing), or Claude's models for your key
@@ -18,8 +18,8 @@ export async function picker(box, who) {
     return box.append(el('p', { className: 'note', textContent: "Claude needs your own Anthropic API key. It is kept in this browser, where CORE's Ask Claude keeps it, and sent only to Anthropic's API." }), k,
       el('button', { className: 'small', textContent: 'Use this key', onclick: async () => { const n = A.cfg(); n.key = k.value.trim(); n.remember = true; A.saveCfg(n); try { await A.loadModels() } catch (e) { box.append(el('p', { className: 'err', textContent: A.explain ? A.explain(e) : e.message })) } picker(box, who) } })) }
   if (!(c.models || []).length) { try { await A.loadModels() } catch (e) { return box.append(el('p', { className: 'err', textContent: A.explain ? A.explain(e) : e.message })) } }
-  box.innerHTML = A.pickerHtml(A.cfg()); const sel = box.querySelector('select'); sel.querySelector('option[value="device"]')?.remove();
-  sel.onchange = () => A.pick(sel.value);
+  const cur = A.cfg().model, sel = el('select', { ariaLabel: 'Which Claude model designs' }, ...A.pickerOptions().map(m => el('option', { value: m.id, textContent: m.label, selected: m.id === cur })));
+  sel.onchange = () => A.pick(sel.value); box.append(sel, el('p', { className: 'note', textContent: 'Remembered in this browser, with the key, where CORE keeps them.' }));
 }
 
 // the round's stats, small: what lived, how they died, the wild genes tried (all from SQLite)
@@ -74,4 +74,26 @@ export async function propose(who, { S, stats, picks, check, splice }) {
     return { ...p, by: out.by, tries, first, checks: `Checked by Sprout: ${made ? `${made.name} reads, compiles, sends no effect${made.pull ? ', pulls with numbers' : ''}, and ` : ''}the founders splice without a clash.` };
   }
   throw new Error(`The proposal failed Sprout's check twice: ${err}`);
+}
+
+// ---- a model's WebAssembly for a hot gene's pull: module bytes (hex) a model writes by hand, never a toolchain. It enters
+// only if it validates, imports nothing, exports pull (five numbers in, one out, f64), and matches the Sprout pull on
+// 5,000 random views within 1e-9; then it's measured against the compiler's own, and kept only if faster.
+const WASM_RULES = `You write WebAssembly binary modules by hand, as hex bytes. The module must import nothing and export one function "pull" of type (f64 f64 f64 f64 f64) -> f64, its parameters in order f k t d n. Answer only as JSON: {"hex": "0061736d01000000...", "why": "one plain sentence"}.`;
+export async function wasmFor(who, gene, pullSrc, sprout, err) {
+  const text = `Translate this Sprout function to that WebAssembly. Sprout reads strictly left to right (a * b + c is (a * b) + c; brackets first); e f, e k, e t, e d, e n are the parameters.\n${gene}-pull : ${pullSrc}${err ? `\n\nYour last module failed: ${err}. Fix it.` : ''}`;
+  const out = who === 'claude' ? await (async () => { const A = M, c = A.cfg(); if (!c.key) throw new Error('Claude needs your API key (Splice, Designed by Claude).');
+      const r = await (await A.client()).messages.create({ model: c.model, max_tokens: 4000, system: WASM_RULES, messages: [{ role: 'user', content: text }] }); return { text: r.content.filter(b => b.type === 'text').map(b => b.text).join(''), by: 'Claude' } })()
+    : await (async () => { const L = M.LM(); if (!L) throw new Error(M.DEVICE_SAY.missing); const s = await L.create({ initialPrompts: [{ role: 'system', content: WASM_RULES }] }); return { text: await s.prompt(text), by: "the browser's model" } })();
+  const j = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] ?? '{}'), hex = String(j.hex ?? '').replace(/[^0-9a-f]/gi, '');
+  const bytes = new Uint8Array(hex.match(/../g)?.map(h => parseInt(h, 16)) ?? []);
+  if (!WebAssembly.validate(bytes)) throw Object.assign(new Error("it isn't valid WebAssembly"), { by: out.by });
+  const mod = new WebAssembly.Module(bytes); if (WebAssembly.Module.imports(mod).length) throw Object.assign(new Error('it imports something; a pull may import nothing'), { by: out.by });
+  const pull = new WebAssembly.Instance(mod).exports.pull; if (typeof pull !== 'function') throw Object.assign(new Error('it exports no function called pull'), { by: out.by });
+  const N = 5000, v = Array.from({ length: N }, () => ({ f: Math.random() * 2 - 1, k: Math.random() * 2 - 1, t: Math.random() * 2 - 1, d: Math.random(), n: Math.random() }));
+  const want = sprout(v);
+  for (let i = 0; i < N; i++) { const got = pull(v[i].f, v[i].k, v[i].t, v[i].d, v[i].n); if (!(Math.abs(got - want[i]) <= 1e-9 * Math.max(1, Math.abs(want[i])))) throw Object.assign(new Error(`for f ${v[i].f}, k ${v[i].k}, t ${v[i].t}, d ${v[i].d}, n ${v[i].n} it gave ${got}, the Sprout gives ${want[i]}`), { by: out.by }) }
+  let t = performance.now(); for (let r = 0; r < 20; r++) for (let i = 0; i < N; i++) pull(v[i].f, v[i].k, v[i].t, v[i].d, v[i].n); const mine = (performance.now() - t) / 20;
+  t = performance.now(); for (let r = 0; r < 5; r++) sprout(v); const theirs = (performance.now() - t) / 5;
+  return { by: out.by, why: String(j.why ?? ''), matched: N, ms: mine, compilerMs: theirs, pull };
 }
