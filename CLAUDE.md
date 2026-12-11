@@ -76,7 +76,9 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Work happens on the session's working branch. Two scripts in `tools/publish/` (copy to the scratchpad, set the
   variables at the top): `vp.sh <commit>` merges a commit onto the branch under a lock, rebuilds the generated files
   (`offline/`, `source/files.json`) and pushes the branch, no tests; `pub.sh` runs the full suite on a clean copy of the
-  branch, records perf history and pushes it to main, going round again while the branch moves. Never push otherwise.
+  branch, records perf history and pushes it to main, going round again while the branch moves. Never push otherwise,
+  except (the owner, 11DEC2026): when asked, push the branch to main before the tests, as long as a backup exists (git
+  keeps the previous main; note its commit), and let pub.sh's run test it after.
 - Pinned post: a `<section class="pinned">` block (a div card, not an `<article>`) above the series on page 1 of
   all.html and category/field-notes.html, and above the latest list on index.html; outside the series, so new posts go
   beneath it and pagination is unchanged; the All and Field notes counts include it (how to unpin: comment in all.html).
