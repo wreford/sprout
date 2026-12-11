@@ -1,5 +1,5 @@
 {
- "bytes": 6467316,
+ "bytes": 6452736,
  "files": [
   "about.html",
   "all-10.html",
@@ -42,13 +42,11 @@
   "icons/core-64.png",
   "icons/home-180.png",
   "icons/home-512.png",
-  "icons/lab-180.png",
   "icons/parametricide-180.png",
   "icons/planroom-180.png",
   "icons/planroom-64.png",
   "icons/pmp-field-drill-180.png",
   "icons/pmp-field-drill-512.png",
-  "icons/pulse-180.png",
   "index.html",
   "journal-search.js",
   "journal-search.json",
