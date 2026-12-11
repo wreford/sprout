@@ -419,6 +419,11 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
     [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
+// 2.0 runs only Sprout 2.0 (the owner, 10DEC2026): nothing under 2/ loads the older Sprouts (sproutsql/, sprout3/) or
+// Xtrůd's Sprout, except the two pages that time them against 2.0 on purpose
+{ const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
+  const hits = execSync(`git -C ${root} grep -l -I -E "sprout3|sproutsql|parametricIDE/(lang|sprout|interp)" -- 2 ':!*.md' ':!2/log.html' ':!2/architecture.html' ':!2/sprout/tests.js' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean).filter(f => !['2/lab/perf.html', '2/perf-real.js'].includes(f));
+  extra.push(['2.0 loads only Sprout 2.0: no older Sprout under 2/, except the pages that time it', () => hits.join(', ') || 'none', 'none']); }
 // the held-brackets trial: an effect first read by draw (a step held in [ ]) is refused, saying where to move it
 { let said = ''; try { W.drawing({ effect: 'save' }) } catch (e) { said = e.message }
   extra.push(['an effect met while a page is drawn says it was not carried out, why, and where to write it', () => said,

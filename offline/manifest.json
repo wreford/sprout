@@ -1,5 +1,5 @@
 {
- "bytes": 6443124,
+ "bytes": 6462964,
  "files": [
   "about.html",
   "all-10.html",
@@ -89,6 +89,7 @@
   "notes/everything-on-site-expires.html",
   "notes/float-is-never-accurate.html",
   "notes/full-monte-carlo.html",
+  "notes/game-design-as-a-stress-test.html",
   "notes/give-every-interface-an-owner.html",
   "notes/green-costs-a-name.html",
   "notes/half-load-season.html",
@@ -178,6 +179,7 @@
   "notes/what-1-0-got-right-and-wrong.html",
   "notes/what-the-project-talks-about.html",
   "notes/where-the-records-live.html",
+  "notes/why-indirection-can-stay-shallow.html",
   "notes/why-sprout-is-getting-better.html",
   "notes/winter-heat-is-a-line-item.html",
   "notes/write-the-site-rules-once.html",
