@@ -43,7 +43,10 @@ const save = () => { if (!saving) return; clearTimeout(saving); saving = 0; retu
 export async function open(opfs) {
   S = await (await import("./vendor/sqlite/sqlite3.js")).default({ print: () => {}, printErr: () => {} });
   try { if (!opfs) throw new Error("this browser has no private file system (OPFS)"); if (!navigator.locks) throw new Error("this browser has no Web Locks");
-    pool = await navigator.locks.request("taskiap.store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4, preserveOnInitFailure: true }); p.pauseVfs(); return p; });
+    // a tab opening asks whoever holds the store to let go, as a turn does, and keeps asking while it waits: a busy tab
+    // (CORE refining its forecast) otherwise keeps it past the wait, and this tab would start on an empty copy in memory
+    const ask = new BroadcastChannel("taskiap.store.turn"), nag = setInterval(() => ask.postMessage(0), 500); ask.postMessage(0);
+    pool = await navigator.locks.request("taskiap.store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4, preserveOnInitFailure: true }); p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
     turns = new BroadcastChannel("taskiap.store.turn"); turns.onmessage = () => { asked = true; letGo(); }; return; } catch (e) { why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get("core.db")).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); } catch (e) {}
