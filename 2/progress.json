@@ -27,9 +27,9 @@
   {
    "name": "Metrics",
    "one": "/workspace/#/metrics",
-   "two": null,
+   "two": "apps/metrics.html",
    "area": "money",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Calendar",
@@ -48,9 +48,9 @@
   {
    "name": "Portfolio schedule",
    "one": "/workspace/#/portfolio",
-   "two": null,
+   "two": "apps/app.html?name=portfolio",
    "area": "schedule and FMC",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Model (6D)",
@@ -90,9 +90,9 @@
   {
    "name": "Budget builder",
    "one": "/workspace/#/budget",
-   "two": null,
+   "two": "apps/budget.html",
    "area": "money",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "WBS and work packages",
@@ -233,9 +233,9 @@
   {
    "name": "Procedures (SOPs)",
    "one": "/workspace/#/sops",
-   "two": null,
+   "two": "apps/sops.html",
    "area": "field and records",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Organizations",
@@ -268,16 +268,16 @@
   {
    "name": "Atlas: all the data",
    "one": "/workspace/#/atlas",
-   "two": null,
+   "two": "apps/atlas.html",
    "area": "the platform",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Control centre",
    "one": "/workspace/#/control",
-   "two": null,
+   "two": "apps/metrics.html",
    "area": "the platform",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Forecast (FMC)",
@@ -297,9 +297,9 @@
   {
    "name": "Changes waiting",
    "one": "/workspace/#/proposals",
-   "two": null,
+   "two": "apps/waiting.html",
    "area": "the platform",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Undo, and the receipt after a change",
@@ -360,23 +360,23 @@
   {
    "name": "Civil: quantities",
    "one": "/workspace/#/quantities",
-   "two": null,
+   "two": "apps/calculators.html#quantities",
    "area": "model",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Civil: water",
    "one": "/workspace/#/water",
-   "two": null,
+   "two": "apps/calculators.html#water",
    "area": "model",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Field calculators",
    "one": "/workspace/#/tools",
-   "two": null,
+   "two": "apps/calculators.html#field",
    "area": "field and records",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "3D charts",

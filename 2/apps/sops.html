@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Procedures · TaskIAP 2.0</title>
+<meta name="description" content="The company's procedures: each one's steps, who approved it, who has read it, its runs and what it proposed.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+.page h1 { font-size: 1.5rem; margin: 8px 0; }
+.p-lede { max-width: 70ch; margin: 0 0 12px; font-size: 15px; }
+.p-mut, .p-meta { color: var(--muted); }
+.p-meta, .p-small { font-size: 14px; }
+.p-bad { color: var(--bad); }
+.p-pick { display: none; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; margin: 8px 0; }
+.p-pick .v-pick { min-height: 44px; }
+.p-lib { display: grid; grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); gap: 16px; align-items: start; }
+.p-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+.p-nav button { font: inherit; font-size: 14px; text-align: left; color: var(--fg); background: none; border: 1px solid transparent; border-radius: 8px; padding: 8px 10px; min-height: 44px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
+.p-nav button small { color: var(--muted); font-size: 12px; }
+.p-nav button.on { background: var(--tint); border-color: var(--line); }
+.p-main { min-width: 0; }
+.p-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; overflow-wrap: anywhere; }
+.p-card h2 { font-size: 1.25rem; margin: 4px 0; }
+.p-card h3 { font-size: 1.05rem; margin: 14px 0 6px; }
+.p-card > h3:first-child { margin-top: 4px; }
+.p-card p { margin: 0 0 8px; max-width: 75ch; }
+.p-approve { border-left: 3px solid var(--accent); padding-left: 8px; font-size: 15px; }
+a.v-button { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.p-dl dt { font-weight: 600; } .p-dl dd { margin: 0 0 6px 0; }
+.p-steps li, .p-list li { margin: 0 0 8px; max-width: 75ch; }
+.p-list { padding-left: 1.1em; font-size: 15px; }
+.p-run { margin: 6px 0 4px; }
+.p-run p { margin: 4px 0; }
+.p-run details summary { cursor: pointer; font-size: 14px; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
+.p-run pre { font: 13px/1.45 var(--mono); background: var(--code); padding: 8px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-width: 100%; }
+@media (max-width: 760px) { .p-pick { display: flex; } .p-lib { display: block; } .p-nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a><span>Procedures</span></div>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<div id="app"><p class="p-mut">Reading the procedures…</p></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · 1.0's <a href="/workspace/#/sops">Procedures</a></footer>
+</div>
+<script type="module" src="sops.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atlas · TaskIAP 2.0</title>
+<meta name="description" content="Every kind of record in the store, how many, and how they link: a map of kinds and links; a kind's records; a record's links both ways, each opening in its app.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+.a-mut { color: var(--muted); font-weight: 400; }
+.a-small { font-size: 14px; max-width: 70ch; }
+.page h1 { font-size: 1.5rem; margin: 8px 0; overflow-wrap: anywhere; }
+.page h2 { font-size: 1.15rem; margin: 22px 0 8px; }
+.a-trail { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: center; font-size: 14px; color: var(--muted); }
+.a-trail a { color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; }
+.a-map { max-width: 640px; margin: 0 auto; }
+.a-map svg { width: 100%; height: auto; display: block; }
+.a-map .e { fill: none; stroke: var(--gutter); opacity: .35; }
+.a-map .e.on { stroke: var(--accent); opacity: .9; }
+.a-map .n { fill: var(--muted); }
+.a-map .n.on { fill: var(--accent); }
+.a-map text { font-size: 11px; fill: var(--fg); }
+.a-map text.on { fill: var(--accent); font-weight: 700; }
+.a-map a:focus-visible circle { stroke: var(--accent); stroke-width: 3; }
+.a-rows { list-style: none; padding: 0; margin: 0; max-width: 60rem; }
+.a-rows li { border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; padding: 2px 0; }
+.a-rows a.go { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+.a-rows .n { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.a-rows .why { flex: 1 1 100%; font-size: 13px; color: var(--muted); margin: -8px 0 6px; overflow-wrap: anywhere; }
+.a-open { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 8px; color: var(--accent); text-decoration: none; font-weight: 600; }
+.a-find { display: flex; gap: 8px; margin: 8px 0; max-width: 30rem; }
+.a-find .v-text-box { min-height: 44px; }
+.a-fields { border-collapse: collapse; width: 100%; max-width: 60rem; font-size: 14px; table-layout: fixed; }
+.a-fields th, .a-fields td { text-align: left; vertical-align: top; padding: 6px; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+.a-fields th { width: 30%; font-weight: 600; color: var(--muted); }
+.a-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 24px; }
+.a-more { min-height: 44px; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a><span>Atlas</span></div>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<div id="app"><p class="a-mut">Reading the records…</p></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · 1.0's <a href="/workspace/#/atlas">Atlas</a></footer>
+</div>
+<script type="module" src="atlas.js"></script>
+</body>
+</html>

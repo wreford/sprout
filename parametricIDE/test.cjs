@@ -3289,6 +3289,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // the project home (Basecamp's): first in the list; each app a tile with its own figures (RFIs, PATH's finish and P80,
       // change orders in dollars), numbers right-aligned in tabular figures, late red and nothing green; an RFI raised in
       // another tab shows at once (a tile's figure and the changes since you last looked); Seen empties the list, after a reload too
+      // the portfolio schedule (12DEC2026): every project of the portfolio on one timeline, read-only; a tap opens that project's Schedule
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Portfolio schedule')");
+      await ap.waitForFunction(() => document.querySelectorAll(".v-gantt.fixed .gt-bar").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const pfs = await ap.evaluate(() => ({ bars: document.querySelectorAll(".gt-bar").length, marks: document.querySelectorAll(".gt-mk").length, groups: document.querySelectorAll(".gt-names .grp").length, wide: document.documentElement.scrollWidth <= innerWidth, notice: /Demonstration only/.test(document.body.innerText) }));
+      const pfwas = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project"));
+      await ap.click(".gt-names [data-id='lakeview-site-office']"); await ap.waitForURL(/name=schedule&project=lakeview-site-office/);
+      await ap.waitForFunction(() => document.querySelectorAll(".gt-bar").length > 0 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const pfpick = await ap.evaluate(() => document.querySelector("select").value);
+      await ap.evaluate(w => w === null ? localStorage.removeItem("taskiap.workspace.project") : localStorage.setItem("taskiap.workspace.project", w), pfwas);   // the pick as it was, for what follows
+      ok(pfs.bars > 3 && pfs.marks > 3 && pfs.groups >= 1 && pfs.wide && pfs.notice && pfpick === "lakeview-site-office", `2.0's portfolio schedule: ${pfs.bars} projects as bars under ${pfs.groups} portfolio heading(s), ${pfs.marks} milestones, no page scroll; a tap opens that project's Schedule with it in view (${pfpick})`);
       await ap.goto(BASE + "../2/apps/"); const hfirst = await ap.evaluate(() => document.querySelector("#apps a").textContent); await ap.click("a:text-is('Project home')");
       const hfig = (tile, words) => ap.evaluate(([t, w]) => { const fs = [...[...document.querySelectorAll("a.tile")].find(a => a.firstElementChild.textContent === t)?.querySelectorAll(".figs > *") || []], k = fs.findIndex((f, i) => i % 2 && f.textContent === w); return k > 0 ? fs[k - 1].textContent : null }, [tile, words]);
       await ap.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
@@ -3367,6 +3377,65 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(["records", "changes", "search"].every(t => tl.includes(t)) && rowsN > 5 && /only reads.+through the loop.+open rfi/s.test(refusedMsg) && still > 0 && opened,
       `the SQLite browser lists ${tl.length} tables and views, records by kind gives ${rowsN} rows, a delete is refused (${refusedMsg.slice(0, 40)}…) and ${still} RFIs are still there, and rfi-001 opens in the RFI app`);
     await sc.close(); }
+  // Changes waiting in 2.0 (2/apps/waiting.html): 1.0's queue; Apply writes the record through the store with who, and TRACE
+  { const wc = await browser.newContext(), wp = await wc.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 Changes waiting: " + e.message));
+    await wp.goto(BASE + "../2/apps/app.html?name=rfi"); await wp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+    const r = await wp.evaluate(async () => { const S = await import("/engine/store.js"), r = JSON.parse((await S.query("select data from records where kind = 'rfis' limit 1"))[0].data);
+      localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Sam Okafor" }));
+      localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "update", feature: "core", target: { app: "rfi", id: r.id }, title: r.id + ": due", fields: { due: "2027-04-30" }, before: { due: r.due ?? null }, why: "Another week.", by: { by: "assistant", label: "an assistant" }, at: new Date().toISOString(), state: "waiting", problems: [] },
+        { id: "proposal-2", kind: "hook", feature: "sops", target: { app: "sops", id: "sop-03" }, title: "sop-03: a hook", fields: {}, by: { by: "procedure", label: "sop-03 rev 2" }, at: new Date().toISOString(), state: "waiting", problems: [] }])); return r; });
+    await wp.goto(BASE + "../2/apps/waiting.html"); await wp.waitForSelector('[data-apply="proposal-1"]', { timeout: 30000 });
+    await wp.selectOption("#fsource", "sop-03 rev 2"); const filtered = await wp.$$eval("[data-card]", x => x.map(e => e.dataset.card).join());
+    await wp.selectOption("#fsource", ""); await wp.click('[data-apply="proposal-1"]'); await wp.waitForSelector(".w-receipt", { timeout: 30000 });
+    const w = await wp.evaluate(async id => { const S = await import("/engine/store.js"), rec = JSON.parse((await S.query("select data from records where id = ?", [id]))[0].data), who = (await S.query("select who from changes where id = ? order by n desc limit 1", [id]))[0].who;
+      return { due: rec.due, who, receipt: document.querySelector(".w-receipt").textContent, trace: JSON.parse(localStorage.getItem("taskiap.trace.v1") || "[]").length }; }, r.id);
+    ok(filtered === "proposal-2" && w.due === "2027-04-30" && w.who === "Sam Okafor" && /Applied by Sam Okafor.+TRACE \d/.test(w.receipt) && w.trace > 0,
+      `2.0's Changes waiting: the source filter shows ${filtered}; Apply wrote ${r.id}'s due through the store as ${w.who}, the receipt says ${w.receipt.slice(0, 40)}…`);
+    await wp.evaluate(() => { localStorage.removeItem("taskiap.ai.queue"); localStorage.removeItem("taskiap.trace.v1"); }); await wc.close(); }
+  // the budget builder in 2.0 (2/apps/budget.html): 1.0's factors from the store, 1.0's totals; a choice moves every line
+  { const bc = await browser.newContext(), bp = await bc.newPage(); bp.on("pageerror", e => pageErrors.push("2.0 Budget builder: " + e.message));
+    await bp.goto(BASE + "../2/apps/budget.html"); await bp.waitForSelector("[data-opt=trailers]", { timeout: 60000 });
+    await bp.selectOption("[name=project]", "riverside-tower-site-offices"); const tots = await bp.$$eval(".b-three .tot td", x => x.slice(1).map(e => e.textContent).join());
+    const lines = await bp.$$eval("[data-lines=trailers] tbody tr", x => x.length), fx = await bp.$$eval(".b-frow b", x => x.filter(e => e.textContent !== "× 1").length);
+    await bp.fill("[name=months]", "24"); await bp.dispatchEvent("[name=months]", "change"); const moved = await bp.$$eval(".b-three .tot td", x => x.slice(1).map(e => e.textContent).join());
+    ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
+      `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
+    await bc.close(); }
+  // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
+  { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
+    for (const t of ["field", "quantities", "water"]) { await kp.goto(BASE + "../2/apps/calculators.html#" + t); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
+      got[t] = await kp.$$eval(".c-big b, .c-tile b, [data-out=costs] .tot td.n", x => x.map(e => e.textContent).join()); }
+    await kp.goto(BASE + "../2/apps/calculators.html#field"); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1"); await kp.fill("[data-t=workers]", "200");
+    const toilets = await kp.textContent("[data-out=toilets] .c-big b"); await kp.click("[data-reset]");
+    ok(got.field === "72.2%,11,10" && got.quantities === "78 m³,88 m³,20 m³,81,$35,769" && got.water === "15 L/s,32 L/s,11 m³,130 m³/day" && toilets === "14",
+      `2.0's field calculators at 1.0's answers: field ${got.field}; quantities ${got.quantities}; water ${got.water}; 200 workers need ${toilets} toilets`);
+    await kc.close(); }
+  // the atlas in 2.0 (2/apps/atlas.html): every kind with its count and links; a kind's records; a record's links both ways
+  { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 Atlas: " + e.message));
+    await ap.goto(BASE + "../2/apps/atlas.html"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector(".a-map circle"), null, { timeout: 60000 });
+    const nodes = await ap.$$eval(".a-map circle", x => x.length);
+    await ap.click('a.go[href="#kind=rfis"]'); await ap.waitForSelector('a.go[href="#rec=rfis/rfi-001"]'); await ap.click('a.go[href="#rec=rfis/rfi-001"]'); await ap.waitForSelector(".a-open");
+    const href = await ap.getAttribute(".a-open", "href"), both = await ap.$$eval(".a-cols section", x => x.map(e => e.querySelectorAll("a.go").length));
+    ok(nodes > 20 && href === "app.html?name=rfi&show=rfi-001" && both[0] > 0 && both[1] > 0,
+      `2.0's atlas: ${nodes} kinds on the map; rfi-001 links to ${both[0]} and from ${both[1]} records, and opens in the RFI app`);
+    await ac.close(); }
+  // metrics and the control centre in 2.0 (2/apps/metrics.html): 1.0's figures from the store, each a tap from its records
+  { const mc = await browser.newContext(), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 Metrics: " + e.message));
+    await mp.goto(BASE + "../2/apps/metrics.html"); await mp.waitForSelector(".m-tile", { timeout: 60000 });
+    await mp.selectOption("[name=scope]", "riverside-tower-site-offices"); const figs = await mp.$eval("#app", e => e.dataset.figures);
+    await mp.click("[data-fig=rfis]"); const rf = await mp.$$eval(".m-behind li a", x => x.map(a => a.getAttribute("href")));
+    const green = await mp.$$eval(".m-tile", x => x.filter(e => /good/.test(e.className)).length);
+    ok(/cpi=0\.95;spi=0\.90;ppc=83%;rfis=4;/.test(figs) && rf.length === 4 && rf.every(h => /^app\.html\?name=rfi&show=rfi-/.test(h)) && green === 0,
+      `2.0's metrics: Riverside Tower's site offices at 1.0's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
+    await mc.close(); }
+  // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed; no older Sprout loads
+  { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
+    await pp.goto(BASE + "../2/apps/sops.html"); await pp.evaluate(() => localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "hook", feature: "sops", target: { app: "sops", id: "procedure-03" }, title: "procedure-03: Notify the crane yard", fields: {}, by: { by: "procedure", sop: "procedure-03", rev: "4", label: "procedure-03 rev 4" }, at: new Date().toISOString(), state: "waiting", problems: [] }])));
+    await pp.goto(BASE + "../2/apps/sops.html#procedure-03"); await pp.waitForFunction(() => (document.querySelector(".p-card h2") || {}).textContent === "Critical lift planning" && document.querySelector(".p-steps li"), null, { timeout: 60000 });
+    const s = await pp.evaluate(() => ({ n: document.querySelectorAll(".p-nav button").length, h: document.querySelector(".p-card h2").textContent, steps: document.querySelectorAll(".p-steps li").length, said: document.querySelector(".p-main").textContent, run: document.querySelector('a[href="/workspace/#/sops/procedure-03"]') ? 1 : 0, old: performance.getEntriesByType("resource").filter(r => /sproutsql|sprout3/.test(r.name)).length }));
+    ok(s.n >= 17 && s.h === "Critical lift planning" && s.steps > 3 && /Waiting for a person.+Notify the crane yard/s.test(s.said) && s.run && s.old === 0,
+      `2.0's procedures: ${s.n} from the store, procedure-03 with ${s.steps} steps, its proposal in Changes waiting shown, a link to run it in 1.0, no older Sprout loaded`);
+    await pp.evaluate(() => localStorage.removeItem("taskiap.ai.queue")); await pc.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");
