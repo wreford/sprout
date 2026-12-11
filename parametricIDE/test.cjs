@@ -3416,6 +3416,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(/cpi=0\.95;spi=0\.90;ppc=83%;rfis=4;/.test(figs) && rf.length === 4 && rf.every(h => /^app\.html\?name=rfi&show=rfi-/.test(h)) && green === 0,
       `2.0's metrics: Riverside Tower's site offices at 1.0's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
     await mc.close(); }
+  // the component library and 3D charts in 2.0 (2/apps/library.html, charts3d.html): 1.0's library and tables from the store
+  { const lc = await browser.newContext(), lp = await lc.newPage(); lp.on("pageerror", e => pageErrors.push("2.0 Library: " + e.message));
+    await lp.goto(BASE + "../2/apps/library.html#assembly-standard-compound"); await lp.waitForSelector(".l-item", { timeout: 60000 });
+    const lf = await lp.$eval("#app", e => e.dataset.figures); await lp.fill("[data-q]", "cribbing"); const found = await lp.$$eval(".l-item", x => x.length);
+    await lp.goto(BASE + "../2/apps/charts3d.html"); await lp.waitForSelector(".c-view canvas", { timeout: 60000 }); const cf = await lp.$eval("#app", e => e.dataset.figures);
+    ok(/cost=221620;pieces=83;used=1;/.test(lf) && found >= 1 && /set=people;.*bars=\d+/.test(cf), `2.0's library: the standard compound at 1.0's roll-up (${lf}), find gives ${found}; 3D charts drawn (${cf})`);
+    await lc.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");

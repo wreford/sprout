@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D charts · TaskIAP 2.0</title>
+<meta name="description" content="Numbers from what's in view (people on site, budget and forecast, risk exposure, requirements) as bars in 3D that turn with a drag, over the exact table.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+.page h1 { font-size: 1.5rem; margin: 8px 0 4px; }
+.c-lede { max-width: 70ch; margin: 0 0 10px; }
+.c-mut { color: var(--muted); font-size: 14px; }
+.c-bad { color: var(--bad); }
+.c-find { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.c-find label { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.c-find select { font: inherit; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); min-width: 0; max-width: 100%; }
+.c-fig { margin: 0 0 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.c-view { width: 100%; min-height: 160px; }
+.c-view canvas { display: block; cursor: grab; touch-action: none; }
+.c-view canvas:active { cursor: grabbing; }
+.c-view canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.c-fig figcaption { padding: 8px 12px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--rule); }
+.c-fig figcaption b { color: var(--fg); }
+.c-key { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; white-space: nowrap; }
+.c-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.v-button { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.c-tablewrap { overflow-x: auto; }
+.c-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.c-table th, .c-table td { padding: 6px; border-top: 1px solid var(--rule); text-align: left; white-space: nowrap; }
+.c-table thead th { color: var(--muted); font-weight: 600; border-top: 0; }
+.c-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a><span>3D charts</span></div>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<div id="app"><p class="c-mut">Reading the records…</p></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · 1.0's <a href="/workspace/#/charts3d">3D charts</a> · drawn with three.js (MIT)</footer>
+</div>
+<script type="module" src="charts3d.js"></script>
+</body>
+</html>

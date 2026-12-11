@@ -353,9 +353,9 @@
   {
    "name": "Component library",
    "one": "/workspace/#/library",
-   "two": null,
+   "two": "apps/library.html",
    "area": "model",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Civil: quantities",
@@ -381,9 +381,9 @@
   {
    "name": "3D charts",
    "one": "/workspace/#/charts3d",
-   "two": null,
+   "two": "apps/charts3d.html",
    "area": "model",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Search",

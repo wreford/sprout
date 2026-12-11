@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Component library · TaskIAP 2.0</title>
+<meta name="description" content="The portfolio's components and the assemblies built from them, with their data and costs rolled up through every level; find and filter; each with where it's used.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+.page h1 { font-size: 1.5rem; margin: 8px 0 4px; }
+.page h2 { font-size: 1.05rem; margin: 0 0 6px; overflow-wrap: anywhere; }
+.page h3 { font-size: 13px; color: var(--muted); margin: 12px 0 2px; text-transform: uppercase; letter-spacing: .04em; }
+.l-lede { max-width: 70ch; margin: 0 0 10px; }
+.l-mut { color: var(--muted); font-size: 14px; }
+.l-bad { color: var(--bad); }
+.l-find { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.l-find input, .l-find select { font: inherit; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); min-width: 0; }
+.l-find input { flex: 1 1 14em; }
+.l-cols { display: grid; grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr); gap: 12px; align-items: start; }
+.l-nav { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 8px 8px; max-height: 80vh; overflow-y: auto; }
+.l-item { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 4px 8px; border-radius: 8px; color: var(--fg); text-decoration: none; }
+.l-item small { color: var(--muted); font-size: 13px; }
+.l-item:hover { background: var(--soft); }
+.l-item.on { background: var(--tint); outline: 1px solid var(--accent); }
+.l-main { display: grid; gap: 12px; min-width: 0; }
+.l-panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.l-panel p { margin: 4px 0; }
+.l-panel a { color: var(--accent); }
+.l-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 8px; margin: 8px 0; }
+.l-tiles div { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; min-width: 0; }
+.l-tiles small, .l-tiles span { color: var(--muted); font-size: 13px; }
+.l-tiles b { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.l-data { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0 0; font-size: 14px; }
+.l-data dt { color: var(--muted); } .l-data dd { margin: 0; font-variant-numeric: tabular-nums; }
+.l-sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; border: 1px solid var(--line); }
+.l-used { list-style: none; margin: 0; padding: 0; }
+.l-used li { min-height: 44px; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--rule); flex-wrap: wrap; }
+.l-tree { list-style: none; margin: 0; padding: 0 0 0 14px; }
+.l-main > .l-panel > .l-tree { padding-left: 0; }
+.l-tree summary { cursor: pointer; list-style-position: outside; }
+.l-row, .l-tree summary { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 6.5rem 4.5rem; gap: 6px; align-items: center; min-height: 44px; border-top: 1px solid var(--rule); font-size: 14px; }
+.l-tree summary { grid-template-columns: 3.2rem minmax(0, 1fr) 6.5rem 4.5rem; }
+.l-tree summary::-webkit-details-marker { display: none; }
+.l-tree summary .l-q::before { content: "▸ "; color: var(--muted); }
+.l-tree details[open] > summary .l-q::before { content: "▾ "; }
+.l-head { color: var(--muted); font-weight: 600; font-size: 13px; border-top: 0; min-height: 28px; }
+.l-w { overflow-wrap: anywhere; }
+.l-n { text-align: right; font-variant-numeric: tabular-nums; }
+.l-pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 6px; }
+.l-tablewrap { overflow-x: auto; }
+.l-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.l-table th, .l-table td { padding: 6px; border-top: 1px solid var(--rule); text-align: left; }
+.l-table thead th { color: var(--muted); font-weight: 600; border-top: 0; }
+.l-table .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.l-table .tot td { font-weight: 700; border-top: 2px solid var(--line); }
+.v-button { min-height: 44px; }
+@media (max-width: 720px) {
+  .l-cols { grid-template-columns: minmax(0, 1fr); }
+  .l-nav { max-height: 40vh; }
+  .l-row, .l-tree summary { grid-template-columns: 2.6rem minmax(0, 1fr) 5.5rem; }
+  .l-row > .l-n:last-child, .l-tree summary > .l-n:last-child { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a><span>Component library</span></div>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<div id="app"><p class="l-mut">Reading the records…</p></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · 1.0's <a href="/workspace/#/library">Component library</a></footer>
+</div>
+<script type="module" src="library.js"></script>
+</body>
+</html>
