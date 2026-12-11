@@ -3,6 +3,28 @@
 TaskIAP (taskiap.com): construction project software and a field-notes site, built by its owner with an AI assistant.
 These notes are what a new session needs before touching anything. Keep them short and true; fix them when they drift.
 
+## How to work with the owner (the owner, 11DEC2026)
+Talking
+- Answer the owner's message first, before starting or continuing any work; never make them wait on a build for a reply.
+- Short replies: the answer first, in plain words, a few lines unless asked for more.
+- One question at a time, and only when the answer changes what you do next.
+- Talk through design changes before building them. Don't edit or rewrite anything not asked for.
+- If the owner changes direction, stop the job it affects right away and say so.
+Building
+- Work in the background while chatting, at most two jobs at once.
+- Each job is one small, single-purpose task. No large fan-outs of agents.
+- One line when a job starts (what it is), one when it ends (what changed, what broke). No step-by-step narration.
+- If a job grows beyond what was agreed, stop and ask before going further.
+Tokens
+- Read only the files a task needs; don't re-read what you already have.
+- No speculative builds, extra features or unasked cleanup.
+- Run the tests that cover what changed; the full suite only before publishing.
+Sprout and TaskIAP
+- Pin TaskIAP to a tagged Sprout version and build only against that tag (to be set up; talk it through first).
+- While working on TaskIAP, never change Sprout's rules: log each language problem in one list instead.
+- Land language changes in batches, each with a test run showing exactly what broke in TaskIAP, then move the tag.
+- Keep one short file of the current rules and read it before any task.
+
 ## The aim (the owner, 04DEC2026)
 Ten people, with some help from language models, able to run a giga project. So: very manageable data, calculations on
 an enormous scale, and everything easy for language models and people to reason about.
@@ -19,10 +41,13 @@ FMC is the core of it, because a project needs to know when to do what and how m
   the rules in `2/sprout/NOTES.md`; strictly left to right, `:` binds and `:=` rebinds, `[x, y]` is `[x] .. [y]`,
   square brackets hold). `sproutsql/` and `sprout3/` are the older languages that 1.0, the games and experiments still
   use (no `:=` there; `with` makes a changed copy). Check a language rule in the code before explaining it.
+- 2.0: apps are Sprout pages in `2/apps/` (one shell, `app.html?name=…`; 1.0's plain registers all run `register.sp`,
+  generated from 1.0's table by `tools/registers/build.mjs`), the host in `2/host/`, shared view words in `2/host/view.sp`.
+  2.0 runs only Sprout 2.0: nothing under `2/` loads the older Sprouts (a test checks), except the pages that time them.
 
 ## The architecture in one breath
 One consistent hybrid runtime: SQLite is the source of truth for everything (records, Sprout source, derived results,
-the change log; append-only versions), WebAssembly SIMD for dense work, WebGPU (assumed present) for parallel work,
+the change log; append-only versions), WebAssembly SIMD for dense work, WebGPU for parallel work where the browser has it (the forecast runs on CPU workers today),
 JavaScript as thin glue, moving slowly to WebAssembly. Rings: CORE engine (`engine/`: store, loop, TRACE, time, FMC,
 geo/BIM) → outer ring (procedures, which apply once approved; the forecast and the assistant queue, which propose) → apps → CORE UI (`workspace/`).
 Xtrůd (`parametricIDE/`) authors models and publishes derived rows; PULSE (`pulse/`) captures in the field. One stored
@@ -47,18 +72,19 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Field notes: first person, plain, not cringey; no word "ACE"; no straight double quotes or exclamation marks in prose;
   no buzzwords; humour at most once a paragraph, never at people, trades or clients. One pinned post sits on top.
 
-## Publishing (taskiap.com is main, on GitHub Pages)
-- Work happens on the session's working branch; main is published only through the merge queue: `tools/publish/vp.sh`
-  (copy it to the session's scratchpad and set the variables at its top). Under one lock it takes the branch as it is
-  now, merges your commit, rebuilds generated files (`offline/`, `source/files.json`), runs the full suite on a clean
-  copy, records perf history, and pushes to the branch and main. Never push to the branch outside it.
+## Publishing (taskiap.com is main)
+- Work happens on the session's working branch. Two scripts in `tools/publish/` (copy to the scratchpad, set the
+  variables at the top): `vp.sh <commit>` merges a commit onto the branch under a lock, rebuilds the generated files
+  (`offline/`, `source/files.json`) and pushes the branch, no tests; `pub.sh` runs the full suite on a clean copy of the
+  branch, records perf history and pushes it to main, going round again while the branch moves. Never push otherwise.
 - Pinned post: a `<section class="pinned">` block (a div card, not an `<article>`) above the series on page 1 of
   all.html and category/field-notes.html, and above the latest list on index.html; outside the series, so new posts go
   beneath it and pagination is unchanged; the All and Field notes counts include it (how to unpin: comment in all.html).
 - Don't overwrite a running bash script in place (bash reads as it goes): write a new file and `mv` it.
 - Tests: serve the repo (`python3 -m http.server <port>`), then in `parametricIDE/`:
   `PIDE_URL=http://localhost:<port>/parametricIDE/ NODE_PATH=/opt/node22/lib/node_modules node test.cjs`
-  (prints "all passed"). Wait for results with loops, never fixed sleeps; read collapsed text with textContent.
+  (prints "all passed"). Sprout 2.0's own suite: `node 2/sprout/tests.js`. Wait for results with loops, never fixed
+  sleeps; read collapsed text with textContent. The suite is slow under load: don't run many jobs while publishing.
 
 ## Gotchas learned the hard way
 - The host serves `.mjs` as `application/octet-stream`, which browsers won't run as a module: browser code uses `.js`.
@@ -67,12 +93,12 @@ tables in step, enforce append-only, and enqueue events: never logic.
   memory with an IndexedDB snapshot and a plain banner (no persistence or tab coordination).
 - A browser with records saved by an older version keeps them over newer demo data (versioned demo data is pending).
 - Chromium here only has software WebGPU; iPhone Safari is only emulated: say so when reporting numbers.
+- Tabs share the store through a Web Lock; a tab opening asks the holder to let go (store-worker.js), else a busy tab
+  leaves it on an empty copy in memory.
+- A 2.0 turn past 5 s is stopped; a page that opens many apps' pages in one turn (the project home) can hit it.
 
 ## Open threads (update as they land)
-- Agents in flight on 01DEC2026: full-text search (FTS5), SQLite-in-memory fallback, minutes completion and the Sprout
-  command line (type-provider vocabulary, aliases), PULSE GIS/BIM first step, the hard-hat worker as Walk's figure, ten
-  lab experiments (and their post), the architecture diagram and Sprout card in the source viewer, the pinned post.
-- Next: the event loop built in Sprout (EVENT-LOOP.md); one Sprout folder (`sproutsql/` becomes it, `sprout3/` frozen);
-  models' source moved into SQLite (decision 47); one critical path and one Monte Carlo; GIS fixes (NAD83(CSRS) UTM/MTM,
-  IFC map units, clock-time sun); a glossary with hover; versioned demo data; a site-wide audit (stale names, dead
-  code, docs against code, phone pass, flaky tests, line count).
+- Paused on 11DEC2026, each resumable from its worktree: the schedule app, the human-first library, an error for a word
+  left waiting, pure words and queries as SQL, hot reload, tree shaking, the SQLite browser.
+- Later (owner): TaskIAP as its own project (atoms: requirements, assumptions, decisions, lessons; a less mutable
+  charter; a schedule; the architecture in Xtrůd; waterfall and agile combined); Bloom in 3D with Xtrůd; Nuance AI avatar.
