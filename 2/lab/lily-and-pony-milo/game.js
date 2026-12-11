@@ -157,7 +157,7 @@ function shopList() {
 function buy(it) {
   if (!R.canBuy(G.shoes, G.owned, it.id)) return;
   G.shoes -= it.cost; G.owned = [...G.owned, it.id]; tune(); save(); play('tada'); closeShop();
-  tell(`New: ${it.name.toLowerCase()}! ${it.says}.`, 3200); pop(200, 120, SHOP_ICON[it.id], 40); draw();
+  tell(`New: ${it.name.toLowerCase()}! ${it.says}.`, 3200); pop(300, 210, SHOP_ICON[it.id], 40); draw();
 }
 const closeShop = () => { $('#shop').hidden = true };
 $('#open-shop').onclick = () => { shopList(); $('#shop').hidden = false; $('#shop .close').focus() };
