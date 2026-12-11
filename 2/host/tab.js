@@ -85,7 +85,7 @@ function patch(el, n) {
   // kind signed (a temperature, a credit): no inputmode keyboard has a minus key on every phone (iPhone's decimal and
   // numeric pads have none), so it's the plain keyboard; the page reads the text with number
   if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { if (tag === 'text-box') el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
-    if (document.activeElement !== el && el.value !== String(n.text ?? '')) { el.value = n.text ?? ''; grow(el) } }   // what's being typed is never replaced
+    if ((document.activeElement !== el || el._take) && el.value !== String(n.text ?? '')) { el.value = n.text ?? ''; grow(el); if (el._take) { el._take = false; el.setSelectionRange(el.value.length, el.value.length) } } }   // what's being typed is never replaced (but by what its own Tab or arrow asked for)
   if (tag === 'pick') { const h = (n.options || []).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (el._h !== h) el.innerHTML = el._h = h;
     el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
   if (tag === 'slider') { el.type = 'range'; el.min = n.min ?? 0; el.max = n.max ?? 100; el.setAttribute('aria-label', n.hint || ''); if (document.activeElement !== el) el.value = n.value ?? 0 }
@@ -105,7 +105,9 @@ function make(el, tag) {
   if (tag === 'text-area') { el.rows = 1; el.addEventListener('input', () => grow(el)) }
   if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));   // live: each keystroke sent too (completion as you type); enter: Enter sends it
     el.oninput = () => el._n?.live && send(eventFor(el, { ...el._on, text: el.value }));
-    el.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = ''; grow(el); document.body.dataset.working = '1' } } }   // sent: the box empties, as a chat's does, and the page shows it's working until it's answered
+    el.onkeydown = e => { const k = e.key === 'Tab' && !e.shiftKey && el.value.trim() ? el._n?.tab : (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !el.value.includes('\n') ? el._n?.up : null;   // tab: Tab completes; up: the arrows go back and forward through what was sent (a command line's history)
+      if (k && !e.isComposing) { e.preventDefault(); el._take = true; return send(eventFor(el, { ...k, text: el.value, back: e.key === 'ArrowDown' ? -1 : 1 })) }
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = ''; grow(el); document.body.dataset.working = '1' } } }   // sent: the box empties, as a chat's does, and the page shows it's working until it's answered
   if (tag === 'ask') el.onclick = () => ask(el._ask).then(text => text && send(eventFor(el, { ...el._on, text })));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'slider') el.onchange = () => send(eventFor(el, { ...el._on, is: +el.value }));   // sent when let go
