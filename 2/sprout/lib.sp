@@ -38,6 +38,8 @@ literal-cell : literal-cell .. [
     go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]]
     go [start, 1, cell #count]
   ]
+  #scan : "scan [start, f]: fold's running totals, every so-far after each item (fold gives only the last). Example: [1, 2, 3, 4] scan [0, [a b | a + b]] gives [1, 3, 6, 10]"
+  scan : [start f | cell fold [[start], [acc x | acc .. [f [acc (acc #count), x]]]] drop 1]
   #count-word : "how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word). Example: [4, 5, 6] count gives 3"
   count : cell #count
   #last : "the last numbered item. Example: [1, 2, 3] last gives 3"

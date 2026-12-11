@@ -204,7 +204,7 @@ code-of :
   said : [cs | cs fold [[], [a c | a .. (if (c status = "stale") [[[c line, "waits for {c why}"]], c values])]]]
   values : if (reads) [said (r cells), if (kept) [said (s good cells), []]]
   errors : if (r = false) [[], if (reads) [r cells fold [[], [a c | a .. (c errors each [e | [e line, e message]])]], r errors each [e | [e line, e message]]]]
-  code-edit [text : s source, line : 1, key : "{s name} {s opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : s jump, values : values, errors : errors, stale : reads = false, words : if (r = false) [[], r words]]
+  code-edit [text : s source, line : 1, key : "{s name} {s opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : s jump, values : values, errors : errors, stale : reads = false, words : if (r = false) [[], r words], pure : if (reads) [r pure, []]]
 
 #the-preview : "the page running: its draw from its state now, its events going to its own update (nothing saved); over an app (Edit) the app as it is now; else why there's nothing to show"
 preview-view :

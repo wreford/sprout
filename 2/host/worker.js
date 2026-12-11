@@ -113,7 +113,7 @@ function depths(d, n = 0, out = new Map()) {   // how deep in [ ] each step is w
 // hint), as when a run that ran out of time left steps held
 function check(src, typing = false) { const was = S.hooks.effect; try { return checking(src, typing) } finally { S.hooks.effect = was } }
 function checking(src, typing) {
-  let d; try { d = S.load(src) } catch (e) { const r = cellJS({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], words: NAMES, kind: '' }); S.define(r, 'page', false); return r }
+  let d; try { d = S.load(src) } catch (e) { const r = cellJS({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], pure: [], words: NAMES, kind: '' }); S.define(r, 'page', false); return r }
   const u = d.items[0]?.u, lines = src.split('\n'), its = d.items, nameOf = it => it.name ?? it.change?.[0] ?? '';
   const names = new Set(its.map(nameOf).filter(n => n !== '')), key = [...names].map(String).sort().join(' ');
   const prev = key === memoNames ? memo : new Map(); memoNames = key;   // a cell added, removed or renamed: everything runs again
@@ -176,7 +176,8 @@ function checking(src, typing) {
     runs: kind === 'app' && ['start', 'update', 'draw'].every(fine),   // an app whose start, update and draw are fine can run
     cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses.map(String), note: c.note, ran: c.ran, ms: c.ms, errors: c.errors, values: c.values, out: c.out,
       gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '',
-      status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', '), from: from(c) })) });
+      status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', '), from: from(c) })),
+    pure: cells.filter(c => d.pure?.includes(c.name)).map(c => [c.line, c.name]) });   // words found pure (decision 98): a quiet mark in the editor's gutter
   S.define(r, 'page', page); return r;
 }
 

@@ -479,12 +479,16 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
     await W.sent({ host: 'time', event: { on: 'now' } }); back.push(L.cut) }
   catch (e) { back.push('threw: ' + e.message) }
   extra.push(['looking back keeps nothing: the app\'s today is that day, a save says why it wasn\'t kept and what to do; Now comes back', () => back.join(), 'true,Done,true,']);
+  // (any view since: a part drawn already goes again as { same: 1 }, a pure word's remembered answer, decision 98)
   // every app at once, with no code of its own: each opens as of 01MAR2027 (its today that day, its records as they were) and draws
   for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3); let r;
     try { await W.opened(name, read(f), '2027-04-19'); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
-      try { r = JSON.stringify(await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } })).includes('"2027-03-01"') + ',' + JSON.stringify(said.at(-1)?.view ?? {}).includes('As of 01MAR2027 — looking back') } finally { globalThis.postMessage = was }
+      try { r = JSON.stringify(await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } })).includes('"2027-03-01"') + ',' + said.some(m => JSON.stringify(m?.view ?? {}).includes('As of 01MAR2027 — looking back')) } finally { globalThis.postMessage = was }
       await W.sent({ host: 'time', event: { on: 'now' } }) } catch (e) { r = 'threw: ' + e.message }
     extra.push([`the app ${name} as of 01MAR2027: its today that day, and the time bar says so`, () => r, 'true,true']) }
+  // stored records' keep, sort, take and sum-by as SQL (decision 99): random programs, each the same with query sql and load
+  { const r = spawnSync(process.execPath, [new URL('../lab/stress/sql-harness.js', import.meta.url).pathname, '150', '80'], { encoding: 'utf8' });
+    extra.push(['keep, sort, take and sum-by over stored records give the same answers in SQL as read into Sprout: 80 random programs', () => r.status === 0 ? 'same' : (r.stdout + r.stderr).slice(-400), 'same']) }
   // what changed since, as sentences, for the RFI app's kinds and the project in view
   let since = '';
   try { await W.opened('rfi', read('../apps/rfi.sp'), '2027-04-19'); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);

@@ -131,6 +131,7 @@ export function makeLoop(db, o) {
     // safety rule and for was), "rfis" was r (a record as this run first read it, before a wait), history, wait
     words: {
       records: S.word('records', kind => { const r = current; if (r && !r.reads.has(kind)) r.reads.set(kind, counter(kind));
+        if (L.cut === null && S.use.query === 'sql') return lazy({ kind, r, where: '', args: [], order: [] });
         const rows = L.cut === null ? db.selectObjects('select id, data from records where kind = ? order by pos', [kind]) : db.selectObjects(AS_OF, [kind, L.cut]);
         return S.list(rows.map(x => { if (r) r.was[kind + '/' + x.id] ??= x.data; return fromRecord(x.data, o.fields?.(kind)) })) }, { now: true }),
       was: S.word('was', (kind, rec) => { const t = current?.was[kind + '/' + S.get(rec, 'id', o.up)]; return t ? fromRecord(t, o.fields?.(kind)) : rec }),
@@ -148,6 +149,43 @@ export function makeLoop(db, o) {
       keep(db, data === null ? [] : [[kind, id, data, pos]], data === null ? [[kind, id]] : [], o.who ?? null, r?.turn ?? null) },
     exists: (kind, id) => !!db.selectValue('select 1 from records where kind = ? and id = ?', [kind, id]),
   };
+  // ---- stored records read only when looked at, and keep, sort and sum-by over them as SQL (decision 99). q: the kind,
+  // the run that read it, a where clause with its arguments, and the order (newest sort first, then pos). Every step
+  // translated is checked first against the very records it would see: a field missing (one the kind doesn't list), a
+  // type its comparison would fail on, a number that isn't whole where = rounds to 15 digits, text past ASCII where it is
+  // ordered (JavaScript orders by UTF-16, SQLite by code point); any of these and undefined comes back, and Sprout does it.
+  // A cell kept past its turn still answers as of when it was read: once the kind has changed since, its rows come from
+  // the log as of then (the AS_OF way), the same SQL over them.
+  const ord = q => [...q.order, 'pos'].join(', '), FRESH = 'with recs as (select kind, id, pos, data from records) ',
+    THEN = `with recs(kind, id, pos, data) as (select c.kind, c.id, coalesce(r.pos, 1e9 + c.n), c.data from (select id, max(n) n from changes where kind = ? and n <= ? group by id) l join changes c on c.n = l.n
+      left join records r on r.kind = c.kind and r.id = c.id where c.data is not null) `;
+  const ask = (q, how, sql, args = [], tail = []) => { const fresh = counter(q.kind) === q.c0;
+    return db[how]((fresh ? FRESH : THEN) + sql.replace('@', `from recs where kind = ?${q.where}`), [...(fresh ? [] : [q.kind, q.n0]), ...args, q.kind, ...q.args, ...tail]) };
+  function lazy(q) { q.c0 ??= counter(q.kind); q.n0 ??= db.selectValue('select coalesce(max(n), 0) from changes'); const lim = q.limit !== undefined ? ` limit ${q.limit}` : '', n = () => Math.min(ask(q, 'selectValue', 'select count(*) @'), q.limit ?? Infinity);
+    return S.stored(n, () => ask(q, 'selectObjects', `select id, data @ order by ${ord(q)}${lim}`).map(x => { if (q.r) q.r.was[q.kind + '/' + x.id] ??= x.data; return { v: fromRecord(x.data, o.fields?.(q.kind)) } }), q) }
+  const P = f => '$."' + f + '"', V = 'coalesce(json_extract(data, ?), \'\')', K = "case coalesce(json_type(data, ?), 'null') when 'null' then 't' when 'text' then 't' when 'integer' then 'n' when 'real' then 'n' when 'true' then 'b' when 'false' then 'b' else 'o' end";
+  const kindOf = v => typeof v === 'number' ? 'n' : typeof v === 'string' ? 't' : 'b', bind = v => typeof v === 'boolean' ? +v : v, ascii = v => /^[\x00-\x7f]*$/.test(v), WIDE = [`length(cast(${V} as blob)) != length(${V})`];
+  function leaf(c, sql, bad, fields) { const p = P(c.f), k = kindOf(c.v);
+    if (!fields.includes(c.f)) bad.push(['json_type(data, ?) is null', [p]]);
+    if (c.op === '=' || c.op === '!=') { if (k === 'n') { if (!Number.isInteger(c.v)) return false; bad.push(["json_type(data, ?) = 'real'", [p]]) }
+      sql.push([`${c.op === '!=' ? 'not ' : ''}(${K} = ? and ${V} = ?)`, [p, k, p, bind(c.v)]]); if (c.f === 'id' && c.op === '=' && k === 't') sql.push(['id = ?', [c.v]]); return true }
+    if (k === 'b' || (k === 't' && !ascii(c.v))) return false;
+    bad.push([`${K} != ?`, [p, k]]); if (k === 't') bad.push([WIDE[0], [p, p]]);
+    sql.push([`${V} ${c.op} ?`, [p, c.v]]); return true }
+  function tree(c, bad, fields) { if (c.and || c.or) { const [a, b] = c.and ?? c.or, x = tree(a, bad, fields), y = x && tree(b, bad, fields); return y && [`(${x[0]} ${c.and ? 'and' : 'or'} ${y[0]})`, [...x[1], ...y[1]]] }
+    const sql = []; return leaf(c, sql, bad, fields) && [sql.map(x => x[0]).join(' and '), sql.flatMap(x => x[1])] }
+  const none = (q, bad) => !bad.length || !ask(q, 'selectValue', `select 1 @ and (${bad.map(x => x[0]).join(' or ')}) limit 1`, [], bad.flatMap(x => x[1]));
+  S.ext.query = (q, op, x) => { const fields = o.fields?.(q.kind) ?? [], bad = []; if (q.limit !== undefined) return;   // after take: as before
+    if (op === 'take') return lazy({ ...q, limit: x.n });
+    if (op === 'keep') { const w = tree(x, bad, fields); if (!w || !none(q, bad)) return; return lazy({ ...q, where: `${q.where} and ${w[0]}`, args: [...q.args, ...w[1]] }) }
+    const f = x.f ?? x[0], p = P(f); if (!fields.includes(f)) bad.push(['json_type(data, ?) is null', [p]]);
+    if (op === 'sort') { if (!none(q, bad)) return; const [kinds, k, wide] = ask(q, 'selectArrays', `select count(distinct ${K}), max(${K}), max(${WIDE[0]}) @`, [p, p, p, p])[0];   // one kind, number or text, text in ASCII
+      if (kinds > 1 || (k && k !== 'n' && k !== 't') || (k === 't' && wide)) return;
+      const lit = `'${p.replace(/'/g, "''")}'`; return lazy({ ...q, order: [`coalesce(json_extract(data, ${lit}), '')${x.desc ? ' desc' : ''}`, ...q.order] }) }
+    if (op === 'sum-by') { const a = P(x[1]); if (!fields.includes(x[1])) bad.push(['json_type(data, ?) is null', [a]]); bad.push([`${K} != 't'`, [p]], ["json_type(data, ?) != 'integer'", [a]]);
+      if (!none(q, bad) || ask(q, 'selectValue', 'select coalesce(sum(abs(json_extract(data, ?))), 0) @', [a]) >= 2 ** 53) return;
+      const rows = ask(q, 'selectArrays', `select k, sum(a) from (select ${V} k, json_extract(data, ?) a, row_number() over (order by ${ord(q)}) n @) group by k order by min(n)`, [p, a]);
+      return S.list(rows.map(([k, t]) => S.list([k, t]))) } };
   function answer(r, e) {   // an effect's result: from the log when a woken run gets back to it; else given now and the effect held
     const text = S.show(e.cell, 1, 1);
     if (r.replay && r.pos < r.replay.length) { const l = r.replay[r.pos++];

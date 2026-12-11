@@ -166,8 +166,9 @@ function paint(el) {
   if (rows.length !== old.length) pre.innerHTML = rows.join('');
   else for (let k = 0; k < rows.length; k++) if (rows[k] !== old[k]) pre.children[k].outerHTML = rows[k];
   el._rows = rows;
-  const gut = ls.length + ' ' + [...err.keys()].join(' ');   // the gutter drawn again only when the lines or the mistakes' lines change
-  if (el._gut !== gut) { el._gut = gut; el.querySelector('.code-gut').innerHTML = ls.map((_, k) => `<div${err.has(from + k) ? ' class="bad"' : ''}>${from + k}</div>`).join('') }
+  const pure = new Map(n.pure || []), gut = ls.length + ' ' + [...err.keys()].join(' ') + ' ' + [...pure.keys()].join(' ');   // the gutter drawn again only when the lines, the mistakes' lines or the pure words' lines change
+  const mark = l => err.has(l) ? ' class="bad"' : pure.has(l) ? ` class="pure" title="${esc(pure.get(l))} is pure: it sends no effect and reads nothing that changes during a turn, so its answer for the same message is remembered (and it could run in parallel)"` : '';   // decision 98
+  if (el._gut !== gut) { el._gut = gut; el.querySelector('.code-gut').innerHTML = ls.map((_, k) => `<div${mark(from + k)}>${from + k}</div>`).join('') }
   el.classList.toggle('stale', !!n.stale); strip(el); requestAnimationFrame(() => edge(el.querySelector('.code-scroll')));
 }
 function strip(el) {   // the caret's line's mistake, else the first: its words, its fix (Use …), and the other lines with one
