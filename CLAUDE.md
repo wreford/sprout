@@ -23,7 +23,7 @@ Sprout and TaskIAP
 - Pin TaskIAP to a tagged Sprout version and build only against that tag (to be set up; talk it through first).
 - While working on TaskIAP, never change Sprout's rules: log each language problem in one list instead.
 - Land language changes in batches, each with a test run showing exactly what broke in TaskIAP, then move the tag.
-- Keep one short file of the current rules and read it before any task.
+- Keep one short file of the current rules and read it before any task. Language problems go in `docs/SPROUT-PROBLEMS.md`.
 
 ## The aim (the owner, 04DEC2026)
 Ten people, with some help from language models, able to run a giga project. So: very manageable data, calculations on
