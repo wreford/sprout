@@ -108,7 +108,7 @@ function accept(p, src, k) {
 db.exec('create table designed (round integer, by text, gene text, source text, why text)');
 
 // ---- tabs, controls
-function tab(p) { if (p === 'code') codePane(); for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === p); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel(); if (p === 'sandbox') tray(); if (p === 'play') playPane() }
+function tab(p) { if (p === 'code') { codePane(); if (!$('#newgene').children.length) newGene() } for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === p); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel(); if (p === 'sandbox') tray(); if (p === 'play') playPane() }
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => tab(b.dataset.p);
 function pause(v) { paused = v; $('#play').textContent = paused ? 'Play' : 'Pause' }
 $('#play').onclick = () => pause(!paused);
@@ -372,6 +372,24 @@ function codePane(focus) {
   box.append(el('h2', { textContent: 'Drops' }));
   for (const n of P.names) box.append(item(n, P.notes[n], sourceOf(n, dropsSrc), false));
   if (focus) setTimeout(() => { const t = $('#code-' + CSS.escape(focus)); t?.scrollIntoView({ block: 'start' }); t?.classList.add('focus') }, 50);
+}
+$('#newgenebtn').onclick = () => newGene();
+// a new gene, from a plain template: checked by Sprout as you type, dropped into the splicer when it reads
+const TEMPLATE = n => `#${n} : "one plain line: what it does"
+${n} : [${n} : [family : "steady", graze : 0.3, speed : 0.1]]
+${n}-pull : [e | e f * 0.5 + (e k * 0.2)]`;
+let gene0 = 1;
+function newGene() {
+  const box = $('#newgene'); while (S.names.includes('my-gene-' + gene0)) gene0++;
+  const ta = el('textarea', { value: TEMPLATE('my-gene-' + gene0), spellcheck: false, ariaLabel: 'Your gene, in Sprout' }), said = el('p', { className: 'note' }), go = el('button', { className: 'go small', textContent: 'Drop it in', disabled: true });
+  let made = null, t = 0;
+  const live = () => { made = null; go.disabled = true; try { made = check(S, ta.value.split('\n').filter(l => !l.startsWith('#')).join('\n')); said.className = 'note'; said.textContent = `It reads: ${made.name}${made.pull ? ', with a pull' : ''}. Its life: ${made.life.map(s => `wait for ${s.wait.replace(/-/g, ' ')}, then ${s.do}`).join('; ')}.`; go.disabled = false }
+    catch (e) { said.className = 'err'; said.textContent = 'Sprout says: ' + e.message } };
+  ta.oninput = () => { clearTimeout(t); t = setTimeout(live, 250) };
+  go.onclick = () => { if (!made) return; const note = (ta.value.match(/^#[\w-]+ : "(.*)"$/m)?.[1]) ?? 'a gene you wrote'; made.family = /family : "wild"/.test(ta.value) ? 'wild' : 'steady';
+    adopt(S, made, note); META[made.name] = { slot: slotOf(made.name), family: made.family }; db.exec({ sql: 'insert into designed values (?, ?, ?, ?, ?)', bind: [world.round, 'you', made.name, ta.value, note] });
+    said.className = 'note'; said.textContent = `${made.name} is in the splicer now, under ${META[made.name].slot || 'any number'}.`; go.disabled = true; splicer(); codePane(made.name) };
+  box.replaceChildren(el('p', { className: 'note', textContent: 'A gene is three lines: a plain note, its cell (a body slot if it takes one, and its strengths), and a pull that steers it (e f toward food, e k toward kin, e t toward a stranger, e d how far, e n how full). Change the name and the numbers; it is checked as you type.' }), ta, said, go); live();
 }
 function showCode(name) { tab('code'); sheet(true, true); codePane(name) }
 
