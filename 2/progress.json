@@ -90,9 +90,9 @@
   {
    "name": "Budget builder",
    "one": "/workspace/#/budget",
-   "two": null,
+   "two": "apps/budget.html",
    "area": "money",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "WBS and work packages",

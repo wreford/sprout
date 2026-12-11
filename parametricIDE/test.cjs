@@ -3370,6 +3370,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(filtered === "proposal-2" && w.due === "2027-04-30" && w.who === "Sam Okafor" && /Applied by Sam Okafor.+TRACE \d/.test(w.receipt) && w.trace > 0,
       `2.0's Changes waiting: the source filter shows ${filtered}; Apply wrote ${r.id}'s due through the store as ${w.who}, the receipt says ${w.receipt.slice(0, 40)}…`);
     await wp.evaluate(() => { localStorage.removeItem("taskiap.ai.queue"); localStorage.removeItem("taskiap.trace.v1"); }); await wc.close(); }
+  // the budget builder in 2.0 (2/apps/budget.html): 1.0's factors from the store, 1.0's totals; a choice moves every line
+  { const bc = await browser.newContext(), bp = await bc.newPage(); bp.on("pageerror", e => pageErrors.push("2.0 Budget builder: " + e.message));
+    await bp.goto(BASE + "../2/apps/budget.html"); await bp.waitForSelector("[data-opt=trailers]", { timeout: 60000 });
+    await bp.selectOption("[name=project]", "riverside-tower-site-offices"); const tots = await bp.$$eval(".b-three .tot td", x => x.slice(1).map(e => e.textContent).join());
+    const lines = await bp.$$eval("[data-lines=trailers] tbody tr", x => x.length), fx = await bp.$$eval(".b-frow b", x => x.filter(e => e.textContent !== "× 1").length);
+    await bp.fill("[name=months]", "24"); await bp.dispatchEvent("[name=months]", "change"); const moved = await bp.$$eval(".b-three .tot td", x => x.slice(1).map(e => e.textContent).join());
+    ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
+      `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
+    await bc.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");
