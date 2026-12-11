@@ -53,6 +53,34 @@ literal-number : literal-number .. [
   grouped : (w : number floor, if (w < 1000) ["{w}", (r : w mod 1000, "{w / 1000 floor grouped},{if (r < 10) ["00", if (r < 100) ["0", ""]]}{r}")])
   #dollars : "the amount as dollars and cents in the Canadian format, a minus sign first for a credit. Example: [4850 dollars, -1310.5 dollars] gives [\"$4,850.00\", \"-$1,310.50\"]"
   dollars : (cents : (number * 100 max (0 - (number * 100))) + 0.5 floor, c : cents mod 100, "{if (number < 0) ["-", ""]}${cents / 100 floor grouped}.{if (c < 10) ["0", ""]}{c}")
+  #trigonometry : "angles are in radians (a full turn is 2 pi, about 6.283); degrees and radians turn one into the other. Worked out in Sprout by series, good to about 15 digits"
+  #radians : "this many degrees as radians. Example: 180 radians * 1000000 floor gives 3141592"
+  radians : number * 3.141592653589793 / 180
+  #degrees : "this many radians as degrees. Example: 3.141592653589793 degrees gives 180"
+  degrees : number * 180 / 3.141592653589793
+  #sin : "the sine of an angle in radians (the height of a point on a circle of radius 1). Example: [30 radians sin * 1000000 + 0.5 floor, 0 sin] gives [500000, 0]"
+  sin : (
+    t : 6.283185307179586, r : number - (number / t + 0.5 floor * t)
+    20 times [i | i] fold [[r, r], [a i | n : a 1 * r * r / ((2 * i) * (2 * i + 1)) * -1, [n, a 2 + n]]] 2
+  )
+  #cos : "the cosine of an angle in radians. Example: [60 radians cos * 1000000 + 0.5 floor, 0 cos] gives [500000, 1]"
+  cos : number + 1.5707963267948966 sin
+  #tan : "the tangent of an angle in radians: sin over cos (a slope as rise over run). Example: 45 radians tan * 1000000 + 0.5 floor gives 1000000"
+  tan : number sin / (number cos)
+  #atan : "the angle in radians whose tangent this is, between -pi/2 and pi/2. Example: 1 atan degrees * 1000000 + 0.5 floor gives 45000000"
+  atan : (
+    neg : number < 0, a : if (neg) [0 - number, number], big : a > 1, b : if (big) [1 / a, a]
+    h : b / (1 + (1 + (b * b) sqrt)), q : h / (1 + (1 + (h * h) sqrt))
+    s : 40 times [i | i] fold [[q, q], [z i | n : z 1 * q * q * -1, [n, z 2 + (n / (2 * i + 1))]]] 2 * 4
+    v : if (big) [1.5707963267948966 - s, s]
+    if (neg) [0 - v, v]
+  )
+  #atan2 : "y atan2 x: the angle in radians from the x axis to the point (x, y), from -pi to pi, so every quarter is right (a bearing from east and north offsets); 0 atan2 0 gives 0. Example: [1 atan2 -1 degrees * 1000 + 0.5 floor, -1 atan2 0 degrees] gives [135000, -90]"
+  atan2 : [x | if (x > 0) [number / x atan, if (x < 0) [if (number < 0) [number / x atan - 3.141592653589793, number / x atan + 3.141592653589793], if (number > 0) [1.5707963267948966, if (number < 0) [-1.5707963267948966, 0]]]]]
+  #asin : "the angle in radians whose sine this is, for a number from -1 to 1; outside that there is no such angle, an error. Example: 0.5 asin degrees * 1000000 + 0.5 floor gives 30000000"
+  asin : if (number > 1 or (number < -1)) [fail "{number} asin: only a number from -1 to 1 is a sine. Check it first: if (x > 1 or (x < -1)) [none, x asin], or round a value just past 1 (like 1.0000000002) with x min 1 max -1", number atan2 (1 - (number * number) sqrt)]
+  #acos : "the angle in radians whose cosine this is, for a number from -1 to 1; outside that there is no such angle, an error. Example: 0.5 acos degrees * 1000000 + 0.5 floor gives 60000000"
+  acos : if (number > 1 or (number < -1)) [fail "{number} acos: only a number from -1 to 1 is a cosine. Check it first: if (x > 1 or (x < -1)) [none, x acos], or round a value just past 1 (like 1.0000000002) with x min 1 max -1", 1.5707963267948966 - (number asin)]
   #to-the-100 : "a forecast amount as dollars to the nearest $100, with no cents (a forecast isn't an invoice; 1.0's way). Example: 512537 to-the-100 gives $512,500"
   to-the-100 : (h : (number max (0 - number)) / 100 + 0.5 floor * 100, "{if (number < 0) ["-", ""]}${h grouped}")
 ]
