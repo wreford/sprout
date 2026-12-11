@@ -88,7 +88,7 @@ pre.sp .n { color: #9fb6e6; }
 #explain a { color: inherit; font-weight: 600; }
 #arena[hidden] { display: none; }
 #arena3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#sponsor { position: absolute; right: 12px; bottom: 40px; display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); background: rgba(6,10,22,0.7); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px 3px 4px; text-decoration: none; }
+#sponsor { position: absolute; right: 12px; bottom: 40px; display: flex; gap: 8px; align-items: center; font-size: 12px; } #sponsor a { display: flex; gap: 6px; align-items: center; color: #12172a; background: #f4f1ea; border-radius: 999px; padding: 4px 12px 4px 6px; text-decoration: none; font-weight: 600; }
 #sponsor[hidden] { display: none; }
 .bio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .biokid { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 4px; cursor: pointer; color: var(--muted); font: 9px var(--mono); display: flex; flex-direction: column; align-items: center; }
 .biokid svg { width: 100%; height: auto; max-height: 90px; } .biokid.parent { border-color: #f2c94c; } ul.dawkins li { margin: 10px 0; }
@@ -146,7 +146,7 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
   <div id="caption" aria-live="polite">The sea is waking up.</div>
   <div id="key" aria-label="Colour key"></div>
   <div id="explain" hidden></div>
-  <a id="sponsor" href="/parametricIDE/" hidden><img src="/parametricIDE/logo.svg" alt="" width="22" height="22"> 3D sponsored by Xtrůd</a>
+  <div id="sponsor" hidden><a href="/parametricIDE/"><img src="/parametricIDE/logo.svg" alt="Xtrůd" height="22"> <span>3D sponsored by Xtrůd</span></a> <button class="small" id="climb">The climb</button></div>
   <div id="toast" aria-live="polite"></div>
   <div id="cover" hidden><div class="card" id="card"></div></div>
 </div>

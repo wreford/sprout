@@ -180,7 +180,7 @@ function hud() {
   while ($('#hud').children.length < world.ncol) { const k = $('#hud').children.length; $('#hud').append(el('div', { style: `color:${PAL[k]}` }, el('div', { className: 'n', id: 'n' + k, textContent: '0' }), el('div', { className: 'who', textContent: `${HUE[k]}: dropped in` }))) }
   const c = world.counts(), on = sides.map((s, k) => k).filter(k => sides[k].who !== 'off'); on.forEach((k, j) => { const n = $('#n' + k); if (n) n.textContent = K(c[j] ?? 0) });
   const gen = world.turn / GEN | 0, left = Math.max(0, ROUND - world.turn), secs = tpm > 0 ? left / (tpm / 60) : NaN;
-  const goal = sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: colonies rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
+  const goal = world.climb && !world.climb.won && R3 && R === R3 ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: colonies rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
   const time = sandboxOn || world.forever ? `generation ${gen}` : `${isFinite(secs) ? `about ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : `${K(left)} turns left`} · generation ${gen}`;
   $('#clock').innerHTML = `<span class="g">${goal}<br></span>${time}${ff ? ' · fast-forward' : ''}<br><span title="${R.kind}">${fps.toFixed(0)} fps</span>`; $('#goal').textContent = goal;
   const sc = $('#scrub'); sc.max = gen; if (!paused || document.activeElement !== sc) sc.value = gen; $('#gen').textContent = `gen ${gen}`;
@@ -442,6 +442,22 @@ $('#dim').onclick = async () => {
   else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#sponsor').hidden = true; $('#dim').textContent = '3D' }
 };
 
+// ---- the climb, a game of the 3D sea: no walkers at the start; the first lineage to grow legs, walk out of the sea and stand on the high ground wins
+$('#climb').onclick = async () => {
+  if (!R3 || R !== R3) await $('#dim').onclick();
+  if (!R3) return;
+  for (const s of sides) s.picks = s.picks.filter(g => g !== 'walks');
+  world.climb = { won: null, shown: false }; release(false, { climb: true }); world.climb = { won: null, shown: false };
+  toast('The climb: no one has legs yet. The first lineage to evolve them, walk out of the sea and reach the high ground wins.');
+};
+function climbed() {
+  const w = world.climb?.won; if (!w || world.climb.shown) return; world.climb.shown = true; pause(true); burst(undefined, undefined, '#f2c94c'); ping(1568, 0.05);
+  $('#card').replaceChildren(el('h2', { textContent: `${w.name[0].toUpperCase() + w.name.slice(1)} reached the high ground` }),
+    el('p', { textContent: `Colony ${w.col + 1} (${HUE[w.col]}), at generation ${w.gen}. Legs came from mutation; the climb from selection: moss grows thicker up the hill, and only walkers reach it.` }),
+    el('p', {}, el('button', { className: 'go', textContent: 'Keep watching', onclick: () => { $('#cover').hidden = true; pause(false) } })));
+  $('#cover').hidden = false;
+}
+setInterval(climbed, 1000);
 // ---- a phone: the panels are a bottom sheet over the sea, opened by its tabs or Panels, half or full height
 function sheet(open, full) { const s = $('#sheet'); if (!phone()) return; s.classList.toggle('open', open); if (full !== undefined) s.classList.toggle('full', full); $('#sheetsize').textContent = s.classList.contains('full') ? 'Shorter' : 'Taller'; $('#sheetbtn').textContent = open ? 'Sea' : 'Panels' }
 $('#sheetbtn').onclick = () => sheet(!$('#sheet').classList.contains('open'));
