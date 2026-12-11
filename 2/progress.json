@@ -2,7 +2,7 @@
 "about": "What 1.0 does and where 2.0 stands on it, one row a feature: its 1.0 place, its 2.0 place (none: not yet), and a status: not started, started (revision N), at 1.0's level, better than 1.0, or 2.0 only. area (field and records, schedule and FMC, model, money, the platform) groups it on the home page (index.html, built by tools/home/build.mjs); main: true marks the main rows. Each round updates the rows it touched (docs/ROUNDS.md). Read by 2/index.html and index.html.",
 "rows": [
   {"name": "Home", "one": "/workspace/#/home", "two": "apps/app.html?name=home", "area": "the platform", "status": "started (revision 1)", "main": true},
-  {"name": "Schedule", "one": "/workspace/#/schedule", "two": "apps/app.html?name=path", "area": "schedule and FMC", "status": "started (revision 3)", "main": true},
+  {"name": "Schedule", "one": "/workspace/#/schedule", "two": "apps/app.html?name=schedule", "area": "schedule and FMC", "status": "started (revision 1: the Gantt to drag)", "main": true},
   {"name": "Action board", "one": "/workspace/#/board", "two": "apps/app.html?name=rfi", "area": "field and records", "status": "started (revision 1)"},
   {"name": "Metrics", "one": "/workspace/#/metrics", "two": null, "area": "money", "status": "not started"},
   {"name": "Calendar", "one": "/workspace/#/calendar", "two": null, "area": "schedule and FMC", "status": "not started"},
@@ -61,7 +61,7 @@
   {"name": "Xtrůd, the model", "one": "/parametricIDE/", "two": null, "area": "model", "status": "not started", "main": true},
   {"name": "GIS and the site", "one": "/parametricIDE/", "two": null, "area": "model", "status": "not started"},
   {"name": "PULSE", "one": "/pulse/", "two": "apps/app.html?name=pulse", "area": "field and records", "status": "started (revision 2)", "main": true},
-  {"name": "TaskIAP Interactive Planning", "one": "/parametricIDE/plan.html", "two": null, "area": "schedule and FMC", "status": "not started"},
+  {"name": "TaskIAP Interactive Planning", "one": "/parametricIDE/plan.html", "two": "apps/app.html?name=schedule", "area": "schedule and FMC", "status": "started (the pull-plan wall)"},
   {"name": "Offline, as one file", "one": "/download.html", "two": null, "area": "the platform", "status": "not started"},
   {"name": "Today", "one": null, "two": "apps/app.html?name=today", "area": "field and records", "status": "2.0 only"},
   {"name": "A project home of tiles, and what changed", "one": null, "two": "apps/app.html?name=home", "area": "the platform", "status": "2.0 only"},

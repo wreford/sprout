@@ -1,0 +1,239 @@
+title : "Schedule"
+
+kind : "app"
+
+requires : ["save", "later", "apps"]
+
+about : "Schedule, 1.0's Gantt and its Interactive Planning in one app: the activities of the project in view (CORE's own records), worked out by ring 3's schedule core (the forward and backward pass, as PATH does), drawn as bars over a date axis you can drag. Drag a bar to move it, or its end to change its working days: the change is saved as this app's own event (the loop, the change log) and what follows it moves at once. Each bar shows its baseline and the variance in days, its float, whether it's critical, and the P50 to P80 finish from PATH's Monte Carlo runs. Pull plan: notes per trade on a wall of weeks, dragged into place, a constraint marked, then committed into activities."
+
+view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"]], portfolios : []]
+
+#examples-are-cores : "three of CORE's activities (data.js) as the store gives them, their links trimmed to these three and a baseline on the last: a done one, one started, one that waits for both, and a milestone after it"
+examples :
+  [id : "activity-pad", project : "riverside-tower-site-offices", name : "Gravel pad", start : "2027-04-06", finish : "2027-04-13", pct : 100, crew : "site crew", after : "", bstart : "2027-04-06", bfinish : "2027-04-13"]
+  [id : "activity-wash", project : "riverside-tower-site-offices", name : "Washroom trailer and portable toilets", start : "2027-04-19", finish : "2027-04-20", pct : 20, crew : "site crew", after : "activity-pad", bstart : "2027-04-19", bfinish : "2027-04-20"]
+  [id : "activity-power", project : "riverside-tower-site-offices", name : "Temporary power and propane", start : "2027-04-21", finish : "2027-04-23", pct : 0, crew : "electrician", after : "activity-pad, activity-wash", bstart : "2027-04-19", bfinish : "2027-04-21"]
+  [id : "activity-inspect", project : "riverside-tower-site-offices", name : "Inspection, site offices", start : "2027-04-26", finish : "2027-04-26", pct : 0, crew : "", after : "activity-power", bstart : "2027-04-26", bfinish : "2027-04-26"]
+
+start :
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : ""
+  zoom : "week", only : "all", tab : "gantt", gen : 0, odds : [], ran : false
+  plan : [rows : [], finish : "", base : ""]
+  wall : [notes : [], trade : "", text : "", days : "5", picked : "", weeks : 8]
+
+#field-or : "a record's field, or d when it hasn't one or it's empty"
+field-or : [a k d | v : a get k, if (v = none or (v = "")) [d, v]]
+
+#working-days : "an activity's working days, as 1.0's engine counts them (PATH's rule): from its start to its finish on the weekdays calendar, 1 at least; 0 for a milestone (one day, no crew)"
+days-of : [a | if (a start = (a finish) and (field-or [a, "crew", ""] = "")) [0, weekdays index (a finish) - (weekdays index (a start)) + 1 max 1]]
+
+#a-length : "an activity with a new length in working days: its start kept, its finish moved to match"
+with-days : [a n | a .. [finish := weekdays add [a start, n - 1 max 0]]]
+
+#links : "the ids an activity's after or with names (with commas), only those among ids"
+links-of : [a k ids | t : field-or [a, k, ""], (t words join "") split "," keep [x | ids keep [i | i = x] count > 0]]
+
+#as-the-engine-reads-them : "the activities as the schedule's core takes them (PATH's rule): days, percent done, fastest and slowest when both are given, after and with, and held-until, the latest day an open item holding it clears"
+network-of : [acts today items |
+  ids : acts each [a | a id]
+  range : [a | if (field-or [a, "fastest", ""] != "" and (field-or [a, "slowest", ""] != "")) [[low : a fastest, high : a slowest], []]]
+  held : [a | items keep [i | i date != "" and (i holds keep [h | h = (a id)] count > 0)] fold ["", [m i | if (i date > m) [i date, m]]]]
+  network [acts each [a | [id : a id, start : a start, days : a length, done : field-or [a, "pct", 0], after : links-of [a, "after", ids], with : links-of [a, "with", ids], held-until : held a] .. (range a)], weekdays, today]
+]
+
+#the-plan : "the activities in view worked out: each one's dates by the forward pass (no sooner than its own start, nor than what it waits for), its float and whether it's critical by the backward pass, its baseline and the variance (working days its finish is past the baseline's), the working days its logic pushed it past its own start (pushed), and its links to those in view; earliest first"
+plan-of :
+  mine today items |
+  net : network-of [mine, today, items]
+  sch : schedule net
+  by : mine group [a | a id]
+  ids : mine each [a | a id]
+  wd : [d | weekdays index d]
+  rows : sch activities count times [k |
+    r : sch activities k, a : by get (r id) 1
+    bs : field-or [a, "bstart", a start], bf : field-or [a, "bfinish", a finish]
+    was : weekdays date-at (net acts k start)
+    [id : r id, name : a name, crew : field-or [a, "crew", ""], start : r start, finish : r finish, was : was, bstart : bs, bfinish : bf, late-finish : r late-finish, days : r days, float : r float, critical : r critical and (field-or [a, "pct", 0] < 100), milestone : r days = 0, pct : field-or [a, "pct", 0], pushed : r at - (net acts k start) max 0, variance : wd (r finish) - (wd bf), after : (links-of [a, "after", ids] each [x | [x, "fs"]]) .. (links-of [a, "with", ids] each [x | [x, "ss"]]), constraint : field-or [a, "constraint", ""], p50 : "", p80 : "", chance : 0]
+  ]
+  base : rows fold ["", [m r | if (r bfinish > m) [r bfinish, m]]]
+  [rows : rows sort [x y | if (x start = (y start)) [x finish < (y finish), x start < (y start)]], finish : sch finish, base : base]
+
+#planned : "the plan worked out again for the activities in view, and PATH's runs asked for in the background (odds), the newer asking replacing an older"
+planned :
+  s |
+  mine : in-view [s acts, s view] each [a | a .. [length : days-of a]]
+  g : s gen + 1
+  t : if (mine count = 0) [s .. [gen := g, plan := start plan], s .. [gen := g, plan := plan-of [mine, s today, s open]]]
+  (go : [on : "odds", gen : g] later, t)
+
+#first-open : "CORE's activities, the open items holding them, today, who and the project in view"
+opened : [s e | found : "activities" records, ks : (holding-kinds each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, begin := e, view := e project view-of, acts := found, open := open-items [ks, found]])]
+
+#odds-from-path : "each activity's P50 and P80 finish and how often it was critical, from PATH's own page as it opens (begun-with, as TODAY and the project home read it): its network, its risks and the open items holding work, 500 runs with PATH's first dice. An asking from an older plan is let go"
+odds-in : [s e | if (e gen != (s gen)) [s, (p : ("path" begun-with (s begin with ["project", s view project])) get "plan", if (p = none or (p said runs = 0)) [s, (o : odds-of [activity-odds [p net acts, p net risks, 500, draws 7], p net acts, p net calendar], s .. [ran := true, odds := (p net ids count times [k | [p net ids k, o k]]) from-pairs])])]]
+
+act-of : [s id | found : s acts keep [x | x id = id], if (found count = 0) [none, found 1]]
+row-of : [s id | found : s plan rows keep [x | x id = id], if (found count = 0) [none, found 1]]
+plural : [n | if (n = 1 or (n = -1)) ["", "s"]]
+
+#moved-to : "an activity dragged by d calendar days on the Gantt: by its end (part \"end\"), its finish moves and so its working days (1 at least), its start kept; else its start moves (to the next working day when that's a weekend or a holiday) and its length is kept. r is its row: where the schedule has it now"
+moved-to :
+  a r part d |
+  if (part = "end" and (r days > 0))
+    (f : r finish day-number + d date, a .. [start := r start, finish := weekdays add [r start, weekdays working-days [r start, f] max 1 - 1]])
+    (s0 : r start day-number + d date, st : if (weekdays is-working s0) [s0, weekdays add [s0, 1]], a .. [start := st, finish := if (r days = 0) [st, weekdays add [st, r days - 1]]])
+
+#a-drag : "a bar let go: the activity saved with its new dates (the app's own event, so the loop keeps it and the change log names who), the plan worked out again at once, and what it pushed said: each activity after it whose dates moved. A done one stays where it was"
+dragged :
+  s e |
+  a : act-of [s, e id], r : row-of [s, e id]
+  if (a = none or (r = none) or (e days = 0))
+    s
+    if (r pct >= 100) [s .. [note := "{a name} is done: it stays where it was."], if (r pct > 0 and (e part != "end")) [s .. [note := "{a name} has started: it runs on from today. Drag its end to change its working days."], shifted [s, a, moved-to [a, r, e part, e days]]]]
+
+#shifted : "an activity saved with new dates and the plan worked out again; the note says where it went and what moved with it"
+shifted :
+  s a b |
+  saved : "activities" save b
+  t : planned (s .. [acts := held [s acts, b], sel := a id])
+  before : s plan rows
+  moved : t plan rows keep [x | x id != (a id) and (before keep [y | y id = (x id) and (y start != (x start))] count > 0)]
+  r : row-of [t, a id]
+  t .. [note := "{a name}: {r start ddmmmyyyy} to {r finish ddmmmyyyy}, {r days} working day{plural (r days)}.{if (moved count = 0) ["", " Moved with it: {moved each [x | x name] join ", "}."]}"]
+
+#a-new-length : "working days typed for the activity picked: its finish moves to match; a whole number of 1 or more, or nothing changes"
+change-days :
+  s id text |
+  n : text number
+  a : act-of [s, id]
+  if (a = none or (n = none) or (n < 1) or (n != (n floor)))
+    s .. [note := "Working days are a whole number, 1 or more: \"{text}\" isn't one. Example: 5."]
+    shifted [s, a, with-days [a, n]]
+
+#pull-planning : "Interactive planning (1.0's plan.html, the room's wall): notes per trade on a wall of weeks from this week's Monday, each a piece of work and its working days, dragged to the week and trade it belongs in, a constraint marked on any (what must clear first), then committed: each note becomes an activity of the project in view, starting the Monday of its week (the next working day when that's a holiday), after the trade's note before it, its baseline the same dates"
+monday-of : [d | n : d day-number, n - (n + 4 mod 7 + 6 mod 7) date]
+week-start : [s k | monday-of (s today) day-number + (k - 1 * 7) date]
+trades-of : [s | cs : (in-view [s acts, s view] each [a | field-or [a, "crew", ""]]) .. (s wall notes each [n | n trade]) keep [c | c != ""] unique, if (cs count = 0) [["site crew"], cs]]
+note-of : [s id | found : s wall notes keep [n | n id = id], if (found count = 0) [none, found 1]]
+with-note : [s id f | s .. [wall := s wall .. [notes := s wall notes each [n | if (n id = id) [f n, n]]]]]
+
+#a-note : "a note added to the wall, in the first week: its words and its working days (a whole number, 1 or more), for the trade chosen"
+add-note :
+  s |
+  w : s wall, n : w days number, tr : if (w trade = "") [trades-of s 1, w trade]
+  if (w text words count = 0)
+    s .. [note := "Write the work on the note first (as: Form and pour the pad)."]
+    if (n = none or (n < 1) or (n != (n floor))) [s .. [note := "Working days are a whole number, 1 or more: \"{w days}\" isn't one. Example: 5."], s .. [note := "", wall := w .. [text := "", notes := w notes .. [[id : "note" next-id (w notes each [x | x id]), trade : tr, text : w text words join " ", week : 1, days : n, constraint : ""]]]]]
+
+#commit : "the notes on the wall committed into activities of the project in view (one turn: each saved, the change log naming who), in week order, each after the one before it in its trade; then the wall is cleared and the Gantt shows them"
+commit :
+  s |
+  todo : s wall notes sort [x y | if (x week = (y week)) [x id < (y id), x week < (y week)]]
+  p : project-for (s view)
+  if (todo count = 0 or (p = ""))
+    s .. [note := if (p = "") ["Pick a project first: committed notes become its activities.", "Nothing on the wall to commit: add a note first."]]
+    (made : notes-as-activities [s, todo, p], saved : made each [a | "activities" save a], t : planned (s .. [acts := s acts .. made, tab := "gantt", wall := s wall .. [notes := [], picked := ""]]), t .. [note := "Committed {made count} note{plural (made count)} as activities: {made each [a | a name] join ", "}."])
+
+notes-as-activities :
+  s todo p |
+  ids : s acts each [a | a id]
+  todo fold [[], [acc n |
+    k : "activity" next-id (ids .. (acc each [a | a id]))
+    st0 : week-start [s, n week], st : if (weekdays is-working st0) [st0, weekdays add [st0, 1]]
+    prev : acc keep [a | a crew = (n trade)]
+    fin : weekdays add [st, n days - 1]
+    acc .. [[id : k, project : p, name : n text, start : st, finish : fin, pct : 0, crew : n trade, wbs : "", after : if (prev count = 0) ["", prev last id], with : "", fastest : "", slowest : "", bstart : st, bfinish : fin, constraint : n constraint, owner : s who]]
+  ]]
+
+update :
+  state event |
+  event on match
+    "begin", opened [state, event]
+    "project", planned (state .. [view := state view .. [project := event is], odds := [], ran := false, sel := ""])
+    "odds", odds-in [state, event]
+    "zoom", state .. [zoom := event is]
+    "only", state .. [only := event is]
+    "tab", state .. [tab := event is, note := ""]
+    "pick", state .. [sel := if (state sel = (event id)) ["", event id], note := ""]
+    "drag", dragged [state, event]
+    "days", change-days [state, event id, event text]
+    "note-text", state .. [wall := state wall .. [text := event text]]
+    "note-days", state .. [wall := state wall .. [days := event text]]
+    "note-trade", state .. [wall := state wall .. [trade := event is]]
+    "add-note", add-note state
+    "place", with-note [state, event id, [n | n .. [week := event week, trade := event trade]]] .. [note := ""]
+    "pick-note", state .. [wall := state wall .. [picked := if (state wall picked = (event id)) ["", event id]]]
+    "constraint", with-note [state, state wall picked, [n | n .. [constraint := event text words join " "]]]
+    "remove-note", state .. [wall := state wall .. [notes := state wall notes keep [n | n id != (state wall picked)], picked := ""]]
+    "commit", commit state
+    any, state
+
+#shown : "the rows the Gantt draws: all, or the look-ahead (not done, working in the next three weeks), with PATH's P50, P80 and how often critical once the runs are in"
+shown : [s |
+  ahead : s today day-number + 21 date
+  rs : if (s only = "ahead") [s plan rows keep [r | r pct < 100 and (r start <= ahead) and (r finish >= (s today))], s plan rows]
+  rs each [r | o : if (s ran) [s odds get (r id), none], if (o = none or (r pct >= 100)) [r, r .. [p50 := o p50, p80 := o p80, chance := o critical]]]
+]
+
+#one-activity : "the activity picked: its dates against the baseline, its float or critical, what pushed it, its P50 and P80, its constraint, and its working days to change"
+detail :
+  s r |
+  box
+    row [label (r name), if (r pct >= 100) [chip "done", if (r critical) [chip "critical" .. [class : "critical"], chip "float {r float}"]], chip "{r pct}% done", if (r milestone) [chip "milestone", nothing]]
+    para "{r start ddmmmyyyy} to {r finish ddmmmyyyy}; baseline {r bstart ddmmmyyyy} to {r bfinish ddmmmyyyy}, {if (r variance = 0) ["on the baseline", if (r variance > 0) ["{r variance} working day{plural (r variance)} late", "{0 - (r variance)} working day{plural (r variance)} early"]]}."
+    if (r pushed > 0) [para "Pushed {r pushed} working day{plural (r pushed)} past its own start ({r was ddmmmyyyy}) by what it waits for." .. [class : "late"], nothing]
+    if (r p50 = "") [nothing, para "PATH's runs: P50 {r p50 ddmmmyyyy}, P80 {r p80 ddmmmyyyy}; critical in {r chance * 100 + 0.5 floor}% of runs." .. [class : "quiet"]]
+    if (r constraint = "") [nothing, para "Constraint: {r constraint}"]
+    if (r milestone or (r pct >= 100)) [nothing, field-edit ["Working days", r days, [on : "days", id : r id], "number"]]
+
+gantt-view :
+  s |
+  p : s plan
+  rs : shown s
+  pick : row-of [s, s sel]
+  late : if (p finish = "" or (p base = "")) [0, weekdays index (p finish) - (weekdays index (p base))]
+  column
+    row [segments [[["day", "Day"], ["week", "Week"], ["month", "Month"]], s zoom, [on : "zoom"]], segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]]]
+    if (p finish = "") [nothing, row [chip "finish {p finish ddmmmyyyy}", chip (if (late = 0) ["on the baseline", if (late > 0) ["{late} working day{plural late} past the baseline", "{0 - late} working day{plural late} ahead of the baseline"]]) .. [class : if (late > 0) ["late", ""]], if (s ran) [nothing, chip "PATH's runs coming" .. [class : "quiet"]]]]
+    if (rs count = 0) [para (if (s only = "ahead") ["Nothing working in the next three weeks.", "No activities with this project in view."]), gantt [rows : rs, zoom : s zoom, today : s today, sel : s sel, on : [on : "drag"], tap : [on : "pick"], pinch : [on : "zoom"]]]
+    para "Drag a bar to move it, or its right end to change its working days; what follows moves with it. Red: critical. A thin line after a bar: its float. Under each bar: its baseline, and the days late or early. Hatched: PATH's P50 to P80 finish. Dashed: where it would start but for what it waits for. Pinch or use Day, Week and Month to zoom." .. [class : "quiet"]
+    if (pick = none) [nothing, detail [s, (rs keep [r | r id = (s sel)] .. [pick]) 1]]
+
+wall-view :
+  s |
+  w : s wall
+  ts : trades-of s
+  picked : note-of [s, w picked]
+  column
+    para "Pull planning: write each piece of work on a note for its trade, drag it to its week, mark what must clear first, then commit the wall into the schedule." .. [class : "quiet"]
+    box
+      row [pick ["Trade", ts each [t | [t, t]], if (w trade = "") [ts 1, w trade], [on : "note-trade"]], text-box [text : w days, on : [on : "note-days"], hint : "Working days", kind : "number"]]
+      text-box [text : w text, on : [on : "note-text"], hint : "The work (as: Form and pour the pad)"]
+      button ["Add note", [on : "add-note"]]
+    wall [trades : ts, weeks : w weeks times [k | [k, week-start [s, k]]], notes : w notes, picked : w picked, on : [on : "place"], tap : [on : "pick-note"]]
+    if (picked = none) [nothing, box [label picked text, text-box [text : picked constraint, on : [on : "constraint"], hint : "Constraint: what must clear first (as: RFI 12 answered)"], row [button ["Remove note", [on : "remove-note"]]]]]
+    dock [row [chip "{w notes count} note{plural (w notes count)}", button ["Commit to the schedule", [on : "commit"]]]]
+
+draw :
+  s |
+  p : s plan
+  column
+    row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical] count} critical", today-label (s today)]
+    project-pick (s view)
+    segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]]
+    if (s note = "") [nothing, para (s note)]
+    if (s tab = "wall") [wall-view s, gantt-view s]
+
+#tests-run-the-update : "each step a check, from three of CORE's activities: the forward pass, the baseline's variance, a drag that pushes what follows, an end dragged, a done one kept, the look-ahead, notes on the wall committed"
+s0 : planned (start .. [acts := examples, view := view-for-tests])
+sent : [s es | es fold [s, [t e | update [t, e]]]]
+tests :
+  [s0 plan rows 3 finish, s0 plan rows 3 critical, s0 plan rows 3 variance, s0 plan rows 3 after count] = ["2027-04-23", true, 2, 2]
+  (t : update [s0, [on : "drag", id : "activity-power", part : "move", days : 7]], [t acts 3 start, t plan rows 4 start, t plan rows 4 pushed, t plan rows 4 milestone, t note]) = ["2027-04-28", "2027-05-03", 5, true, "Temporary power and propane: 28APR2027 to 30APR2027, 3 working days. Moved with it: Inspection, site offices."]
+  (update [s0, [on : "drag", id : "activity-wash", part : "move", days : 7]]) note starts-with "Washroom trailer and portable toilets has started"
+  (t : update [s0, [on : "drag", id : "activity-power", part : "end", days : 4]], [t acts 3 finish, t plan rows 3 days]) = ["2027-04-27", 5]
+  (update [s0, [on : "drag", id : "activity-pad", part : "move", days : 3]]) note = "Gravel pad is done: it stays where it was."
+  shown (update [s0, [on : "only", is : "ahead"]]) count = 3
+  (t : sent [s0, [[on : "note-text", text : "Trench for power"], [on : "note-days", text : "3"], [on : "note-trade", is : "electrician"], [on : "add-note"], [on : "place", id : "note-001", week : 2, trade : "electrician"], [on : "pick-note", id : "note-001"], [on : "constraint", text : "locates done"], [on : "commit"]]], [t acts count, t acts 5 start, t acts 5 finish, t acts 5 constraint, t tab]) = [5, "2027-04-26", "2027-04-28", "locates done", "gantt"]
+  (update [s0, [on : "add-note"]]) note = "Write the work on the note first (as: Form and pour the pad)."
+  (draw s0) 1 1 text = "Schedule"
