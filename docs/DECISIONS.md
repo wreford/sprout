@@ -1376,6 +1376,27 @@ it). The host's Undo in the time bar (it takes back the whole turn, the command'
 are small: `id undo-of` (the undo effect by a message's id, skipping messages and read marks) and a text area's `tab`
 and `up` events in tab.js.
 
+## 98. PULSE 2.0 captures as 1.0 did: the steps in Sprout, the phone's sensors as host glue, the outbox and the clock as records (11DEC2026)
+
+**Decided (the owner asked for 1.0's capture in 2.0's PULSE; the shape is the assistant's).** A big camera button in
+the box opens 1.0's steps beside the talk (over it on a phone): the kind (1.0's ten, their words kept the same as
+pulse/share.js by a test), a photo (the phone's camera, retaken as often as wanted), the details (1.0's fields; ids,
+people and dates completed by CORE's complete.js) and where (the fix, how sure, the compass). It posts as a card in the
+thread it was made in (a map pin, the heading, who and when; reactions, Reply, and the app's command put in the box) and
+is kept as the field-reports record 1.0 keeps. With no signal it waits as a `pulse-outbox` record on the phone and posts
+when the signal returns. Time books CORE `time` records; the running clock is the person's `pulse-clock` record. The
+host's new pieces (2/host/capture.js): `ask` with `camera` and `fix` (and `first`, sent at the tap), and four view tags:
+`pin`, `write`, `signal` and `home-hint`.
+
+**Alternatives.** Loading 1.0's PULSE page in a frame (two apps, two outboxes, and 2.0 would run 1.0's code). The
+outbox in the browser's own storage, as 1.0 keeps it (out of the one store, unseen by the log). Time in 1.0's
+localStorage inbox for CORE to take in (a second door; the store is shared now).
+
+**Why.** What PULSE decides stays Sprout; only what a page can't reach (the camera, the GPS, the compass, the signal, a
+text box that colours as it's typed) is host glue, and it is 1.0's own code made into functions. Records are the one
+door, so CORE's Field reports and Time see the reports and hours at once, and the time machine can take them back.
+Sprout keeps no null: a fact a report hasn't (no fix, no compass) is left out of the record, not written as null.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

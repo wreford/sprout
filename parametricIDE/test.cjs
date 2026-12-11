@@ -2999,6 +2999,30 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
           "PULSE: the owner's four messages (all resources named Steve, less detail, add DOB, Stephens too) give the report's rows and columns, the date of birth refused for a project manager");
         await pu.close(); }
+      // PULSE's capture (11DEC2026), on an iPhone 13: the camera button, a kind, the photo (a camera stand-in), a needed
+      // field, the fix and a compass stand-in; it posts as a card and is CORE's field report; offline it waits in the
+      // outbox and posts when the signal returns
+      { const cctx = await browser.newContext({ ...devices["iPhone 13"], permissions: ["geolocation", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 43.64231, longitude: -79.38652, accuracy: 6 } });
+        await cctx.addInitScript(() => setInterval(() => dispatchEvent(new DeviceOrientationEvent("deviceorientationabsolute", { alpha: 48, absolute: true })), 200));
+        const cp = await cctx.newPage(); cp.on("pageerror", e => pageErrors.push("PULSE capture: " + e.message));
+        const jpg = Buffer.from(await cp.evaluate(() => { const c = Object.assign(document.createElement("canvas"), { width: 64, height: 48 }); c.getContext("2d").fillRect(0, 0, 32, 24); return c.toDataURL("image/jpeg").split(",")[1] }), "base64");
+        cp.on("filechooser", fc => fc.setFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: jpg }));
+        const idle = () => cp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 }), tap = async s => { await cp.locator(s).first().tap(); await cp.waitForTimeout(200); await idle() };
+        await cp.goto(BASE + "../2/apps/app.html?name=pulse"); await cp.waitForSelector(".composer textarea", { timeout: 60000 }); await idle();
+        await tap(".composer .capture"); await tap(".v-ask.kind-hazard"); await tap(".v-ask.big"); await cp.waitForSelector(".capturing img.v-image"); await tap(".capturing .thumbs .primary");
+        const where = await cp.waitForFunction(() => /43\.64231, -79\.38652 ±6\.0 m[\s\S]*Compass heading 312° NW/.test(document.querySelector(".capturing").innerText), null, { timeout: 15000 }).then(() => true, () => false);
+        await tap(".capturing .thumbs .primary"); const needed = await cp.locator(".capturing .fault").innerText().catch(() => "");
+        await cp.locator(".capturing .v-write textarea").first().fill("Open edge at stair 2"); await cp.locator(".capturing .v-write textarea").first().dispatchEvent("change"); await idle(); await tap(".capturing .thumbs .primary");
+        await cp.waitForSelector(".box.capture"); const card = await cp.locator(".box.capture").last().innerText(), id = card.match(/hazard-\d{8}-\d{4}/)?.[0];
+        await cctx.setOffline(true); await cp.waitForTimeout(300); await idle(); await tap(".composer .capture"); await tap(".v-ask.kind-rfi"); await tap(".capturing .thumbs .v-button:text-is('Skip photo')");
+        await cp.locator(".capturing .v-write textarea").first().fill("Is the edge form to stay?"); await cp.locator(".capturing .v-write textarea").first().dispatchEvent("change"); await idle(); await tap(".capturing .thumbs .primary");
+        const waiting = await cp.locator(".composer .outbox").innerText().catch(() => ""); await cctx.setOffline(false);
+        const sent = await cp.waitForFunction(() => !document.querySelector(".composer .outbox") && document.querySelectorAll(".box.capture").length === 2, null, { timeout: 15000 }).then(() => true, () => false);
+        const core = await cctx.newPage(); await core.goto(BASE + "../workspace/#/field-reports"); await core.waitForFunction(() => document.body.innerText.includes("Field reports"), null, { timeout: 30000 }).catch(() => {});
+        const kept = await core.evaluate(async id => (await (await import("../engine/store.js")).query("select data from records where kind = 'field-reports' and id = ?", [id]))[0]?.data, id).then(d => d && JSON.parse(d)).catch(() => null);
+        ok(where && /What is the hazard is needed/.test(needed) && /Facing 312° NW/.test(card) && /43\.64231/.test(card) && kept?.fix?.accuracy === 6 && kept?.photo?.name === "IMG_1.jpg" && kept?.compass === 312 && /Outbox: 1 report waits on this phone\. No signal/.test(waiting) && sent,
+          `PULSE's capture on a phone: ${id} through its steps (the fix ±6 m, facing 312° NW), a card in the channel and CORE's field report (fix, photo, compass kept); offline: ${waiting.split(".")[0]}, posted when the signal came back`);
+        await cctx.close(); }
       // TODAY: on a phone, one thing that needs you at a time: swiped through to its end (counts by app), a card tapped
       // open (its history), one put away for later (kept after a reload), an RFI closed with its app's own Close (it
       // leaves the feed, and the RFI app shows it closed), and one closed in the RFI app leaving the open feed, live
