@@ -10,7 +10,7 @@ Human first, language models second. Each entry: what I wrote, what I wish I cou
    the rule of the game, but a page can't ask "would this join fail, and why?" The host catches it. The rival's genes
    therefore can't drop a clashing gene in Sprout; the host does. Wish: `try [ … ]` giving `[ok : value]` or
    `[error : "…"]`, with no effects allowed inside.
-3. **Negating a held step.** `flees-pull : [e | 0 - (e t * (1 - (e d)) * 2.4)]`. Wish: `negate` (or a leading `-` on a
+3. **Negating a held step.** `flees-pull : [e | 0 - (e stranger * (1 - (e distance)) * 2.4)]`. Wish: `negate` (or a leading `-` on a
    bracket). Small, but it hides the meaning.
 4. **The error text carries the file and line** (`genes.sp line 62: mouth is in both …`). To show the rule to a player
    I strip the prefix in JavaScript. The `msg` field exists on the error; fine for hosts, worth documenting.
@@ -34,7 +34,7 @@ Human first, language models second. Each entry: what I wrote, what I wish I cou
 ## Core-language traps (from the coordinator, confirmed in spirit)
 - `a < f [x]` compares a with the word f; the right side needs brackets: `a < (f [x])`.
 - In `s .. [c := c]` the right-hand c reads s's own field, not the outer name.
-- Strictly left to right: `e t * (1.4 - (e n)) * 1.6` reads right; `e t * 1.4 - e n` would not do what a reader expects.
+- Strictly left to right: `e stranger * (1.4 - (e full)) * 1.6` reads right; `e stranger * 1.4 - e full` would not do what a reader expects.
 
 ## Library words added
 None in the rings yet (the library is being changed by another agent today). Bloom's words (`splice`, `life`, `counter`, `rival`, the genes) live in `2/lab/bloom/genes.sp`.

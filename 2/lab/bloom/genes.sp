@@ -1,36 +1,36 @@
-#note : "Bloom's genes. A creature is a cell with genes joined on: [] .. forages .. swarms. A gene is a small cell: the body slot it takes (mouth, skin, tail, heart, gut, size or mind), and a cell of its own name saying what it does (its family, steady or wild, and its strengths, each a number the host reads: graze, bite, acid, armour, speed, cost, life, fertile and the rest). A gene that steers has a -pull beside it, sent a creature's view along one axis: f toward food, k toward kin, t toward the nearest stranger, d how far that stranger is (0 close to 1 far), n how full it is (0 to 1); the pulls of a creature's genes are added. Two genes that take the same slot clash: joining them is Sprout's own error, and that is the rule of the game. Steady genes go with most others and help a little; wild genes need a partner (needs) and without it cost their carrier dearly: random mutation rarely finds the partner, a designer can."
+#note : "Bloom's genes. A creature is a cell with genes joined on: [] .. forages .. swarms. A gene is a small cell. It names the body slot it takes: mouth, skin, tail, heart, gut, size or mind. It holds a cell of its own name saying what it does: its family (steady or wild) and its strengths, each a number the host reads (graze, bite, acid, armour, speed, cost, life, fertile and the rest). The strengths nest under the gene's name because joined flat, two genes sharing a field like cost would clash; nested, the host adds them up. A gene that steers has a -pull beside it. A pull is sent a creature's view along one axis: food (toward food), kin (toward kin), stranger (toward the nearest stranger), distance (how far that stranger is, 0 close to 1 far), full (how full it is, 0 to 1). The pulls of a creature's genes are added. Two genes that take the same slot clash: joining them is Sprout's own error, and that is the rule of the game. Steady genes go with most others and help a little. Wild genes need a partner (needs); without it they cost their carrier dearly. Random mutation rarely finds the partner; a designer can."
 
 #slot-mouth : "Mouths: one each"
 #forages : "a filter mouth: drifts to the plankton, harder the hungrier it is. Example: gene \"forages\" forages graze gives 1"
 forages : [mouth : "filter", eats : "plankton", forages : [family : "steady", graze : 1]]
-forages-pull : [e | e f * (2.2 - (e n))]
+forages-pull : [e | e food * (2.2 - (e full))]
 #sieves : "a fine sieve: eats less a mouthful, but is cheap to run. Example: gene \"sieves\" sieves graze gives 0.7"
 sieves : [mouth : "sieve", eats : "plankton", sieves : [family : "steady", graze : 0.7, cost : -0.2]]
-sieves-pull : [e | e f * 1.2]
+sieves-pull : [e | e food * 1.2]
 #gulper : "a great gulping mouth: eats the most, swims heavy. Example: gene \"gulper\" gulper graze gives 1.4"
 gulper : [mouth : "gulp", eats : "plankton", gulper : [family : "steady", graze : 1.4, speed : -0.2, cost : 0.2]]
-gulper-pull : [e | e f * 2.4]
+gulper-pull : [e | e food * 2.4]
 #fans : "feathery fans that wave plankton in, and catch an eye. Example: gene \"fans\" fans graze gives 0.8"
 fans : [mouth : "fan", eats : "plankton", fans : [family : "steady", graze : 0.8, lure : 0.3]]
-fans-pull : [e | e f * 1.4]
+fans-pull : [e | e food * 1.4]
 #suckers : "a sucker mouth: plankton, and a little of what died. Example: gene \"suckers\" suckers graze gives 0.5"
 suckers : [mouth : "sucker", eats : "plankton", suckers : [family : "steady", graze : 0.5, carrion : 0.6]]
-suckers-pull : [e | e f * 1.3]
+suckers-pull : [e | e food * 1.3]
 #hunts : "jaws: chases strangers and bites them; eats what it kills. Example: gene \"hunts\" hunts bite gives 3"
 hunts : [mouth : "jaws", eats : "prey", hunts : [family : "steady", bite : 3]]
-hunts-pull : [e | e t * (1.4 - (e n)) * 1.6]
+hunts-pull : [e | e stranger * (1.4 - (e full)) * 1.6]
 #spits-acid : "an acid gland: spits at strangers from a few lengths off and keeps them there; acid eats armour. Example: gene \"spits-acid\" spits-acid acid gives 2"
 spits-acid : [mouth : "acid", eats : "prey", spits-acid : [family : "steady", acid : 2]]
-spits-acid-pull : [e | e t * (e d - 0.35) * 3]
+spits-acid-pull : [e | e stranger * (e distance - 0.35) * 3]
 #beak : "a hard beak: bites strangers, nibbles plankton between. Example: gene \"beak\" beak bite gives 2"
 beak : [mouth : "beak", eats : "prey", beak : [family : "steady", bite : 2, graze : 0.4]]
-beak-pull : [e | e t * 1.1 + (e f * 0.6)]
+beak-pull : [e | e stranger * 1.1 + (e food * 0.6)]
 #stinger : "a stinger: a small bite that poisons. Example: gene \"stinger\" stinger bite gives 1"
 stinger : [mouth : "sting", eats : "prey", stinger : [family : "steady", bite : 1, toxin : 1]]
-stinger-pull : [e | e t * 1.3]
+stinger-pull : [e | e stranger * 1.3]
 #fangs : "long fangs: the worst bite in the sea, but only a sprinter can catch enough to feed them. Example: gene \"fangs\" fangs bite gives 5"
 fangs : [mouth : "fangs", eats : "prey", fangs : [family : "wild", bite : 5, cost : 0.9, needs : "sprints"]]
-fangs-pull : [e | e t * 2.2]
+fangs-pull : [e | e stranger * 2.2]
 
 #slot-skin : "Skins: one each"
 #armoured : "plates: bites do half, but it is slow and acid goes through. Example: gene \"armoured\" armoured armour gives 0.5"
@@ -53,7 +53,7 @@ thick-hide : [skin : "hide", thick-hide : [family : "steady", armour : 0.25, lif
 warning-stripes : [skin : "stripes", warning-stripes : [family : "steady", prick : 0.6, lure : 0.3]]
 #mirror-skin : "a skin of mirrors: nearly invisible, ruinous to keep unless it barely moves. Example: gene \"mirror-skin\" mirror-skin disguise gives 1"
 mirror-skin : [skin : "mirror", mirror-skin : [family : "wild", disguise : 1, lure : -1, cost : 1.2, needs : "drifts"]]
-mirror-skin-pull : [e | 0 - (e t)]
+mirror-skin-pull : [e | 0 - (e stranger)]
 
 #slot-tail : "Tails: one each"
 #sprints : "a whip tail: fast, and hungry for it. Example: gene \"sprints\" sprints speed gives 0.8"
@@ -74,24 +74,24 @@ rudder : [tail : "rudder", rudder : [family : "steady", speed : 0.1, cost : -0.0
 #slot-heart : "Hearts: one each"
 #courts : "a courting heart: when full, goes looking for a mate of its own colony. Example: gene \"courts\" courts fertile gives 0.1"
 courts : [heart : "courts", courts : [family : "steady", fertile : 0.1]]
-courts-pull : [e | e k * (e n) * 1.6]
+courts-pull : [e | e kin * (e full) * 1.6]
 #splits-when-fed : "a splitting heart: no mate needed; when full it splits in two, both a little small. Example: gene \"splits-when-fed\" heart gives \"splits\""
 splits-when-fed : [heart : "splits", splits-when-fed : [family : "steady"]]
 #quick-breeder : "a quick heart: breeds young and often, dies sooner. Example: gene \"quick-breeder\" quick-breeder fertile gives 0.25"
 quick-breeder : [heart : "quick", quick-breeder : [family : "steady", fertile : 0.25, life : -0.3]]
-quick-breeder-pull : [e | e k * 0.8]
+quick-breeder-pull : [e | e kin * 0.8]
 #slow-heart : "a slow heart: lives long on little. Example: gene \"slow-heart\" slow-heart life gives 0.5"
 slow-heart : [heart : "slow", slow-heart : [family : "steady", life : 0.5, cost : -0.15, speed : -0.1]]
 #twins : "a heart for twins: often two at a birth. Example: gene \"twins\" twins litter gives 0.4"
 twins : [heart : "twins", twins : [family : "steady", litter : 0.4, cost : 0.1]]
-twins-pull : [e | e k * (e n)]
+twins-pull : [e | e kin * (e full)]
 #budding : "buds: splits when fed, and sometimes buds two. Example: gene \"budding\" budding litter gives 0.2"
 budding : [heart : "buds", budding : [family : "steady", litter : 0.2, fertile : 0.1]]
 
 #slot-gut : "Guts: one each"
 #scavenges : "a gut for carrion: eats what dies nearby, of any colony. Example: gene \"scavenges\" scavenges carrion gives 1"
 scavenges : [gut : "carrion", scraps : true, scavenges : [family : "steady", carrion : 1]]
-scavenges-pull : [e | e f * 0.6]
+scavenges-pull : [e | e food * 0.6]
 #poisonous : "a poison gut: whatever bites it to death is poisoned. Example: gene \"poisonous\" poisonous toxin gives 3"
 poisonous : [gut : "toxin", poisonous : [family : "steady", toxin : 3]]
 #ferments : "a slow gut: gets more from less. Example: gene \"ferments\" ferments cost gives -0.25"
@@ -116,13 +116,13 @@ giant : [size : "giant", giant : [family : "steady", size : 2.6]]
 walks : [walks : [family : "steady", walk : 1, speed : -0.15]]
 #swarms : "stays close to its own: a swarm shares the hurt of a bite. Example: gene \"swarms\" swarms flock gives 1.2"
 swarms : [swarms : [family : "steady", flock : 1.2]]
-swarms-pull : [e | e k * 0.7]
+swarms-pull : [e | e kin * 0.7]
 #flees : "a startle reflex: bolts from strangers that come close. Example: gene \"flees\" flees startle gives 1"
 flees : [flees : [family : "steady", startle : 1]]
-flees-pull : [e | 0 - (e t * (1 - (e d)) * 2.4)]
+flees-pull : [e | 0 - (e stranger * (1 - (e distance)) * 2.4)]
 #schools : "schools loosely: a little safety, a little speed. Example: gene \"schools\" schools flock gives 0.6"
 schools : [schools : [family : "steady", flock : 0.6, speed : 0.05]]
-schools-pull : [e | e k * 0.45]
+schools-pull : [e | e kin * 0.45]
 #burrows : "digs into the sand when still: harder to bite. Example: gene \"burrows\" burrows armour gives 0.15"
 burrows : [burrows : [family : "steady", armour : 0.15, speed : -0.1]]
 #long-lived : "lives longer. Example: gene \"long-lived\" long-lived life gives 0.4"
@@ -133,22 +133,22 @@ hardy : [hardy : [family : "steady", regen : 0.3]]
 regrows : [regrows : [family : "steady", regen : 0.6, cost : 0.1]]
 #keen-eyes : "keen eyes: sees food and strangers a little sooner. Example: gene \"keen-eyes\" keen-eyes cost gives 0.05"
 keen-eyes : [keen-eyes : [family : "steady", cost : 0.05]]
-keen-eyes-pull : [e | e f * 0.6 + (e t * 0.2)]
+keen-eyes-pull : [e | e food * 0.6 + (e stranger * 0.2)]
 #homebody : "keeps near home. Example: gene \"homebody\" homebody cost gives -0.05"
 homebody : [homebody : [family : "steady", cost : -0.05]]
-homebody-pull : [e | e k * 0.3]
+homebody-pull : [e | e kin * 0.3]
 #shy : "keeps away from strangers. Example: gene \"shy\" shy family gives \"steady\""
 shy : [shy : [family : "steady"]]
-shy-pull : [e | 0 - (e t * 0.8)]
+shy-pull : [e | 0 - (e stranger * 0.8)]
 #bold : "goes up to strangers, and nips. Example: gene \"bold\" bold bite gives 0.5"
 bold : [bold : [family : "steady", bite : 0.5]]
-bold-pull : [e | e t * 0.6]
+bold-pull : [e | e stranger * 0.6]
 #clingy : "never far from a friend. Example: gene \"clingy\" clingy flock gives 0.3"
 clingy : [clingy : [family : "steady", flock : 0.3]]
-clingy-pull : [e | e k * 0.9]
+clingy-pull : [e | e kin * 0.9]
 #loner : "keeps its own company, and eats alone. Example: gene \"loner\" loner cost gives -0.1"
 loner : [loner : [family : "steady", cost : -0.1]]
-loner-pull : [e | 0 - (e k * 0.4)]
+loner-pull : [e | 0 - (e kin * 0.4)]
 #nimble : "quick to turn. Example: gene \"nimble\" nimble speed gives 0.15"
 nimble : [nimble : [family : "steady", speed : 0.15]]
 #stout : "stout: a little guard. Example: gene \"stout\" stout armour gives 0.1"
@@ -165,14 +165,14 @@ lucky : [lucky : [family : "steady", life : 0.1, fertile : 0.1]]
 kin-feast : [mind : "feast", kin-feast : [family : "wild", kin-carrion : 1, needs : "scavenges"]]
 #hive-mind : "one mind across a lineage: its kind share their food; costly, and lost without a swarm. Example: gene \"hive-mind\" hive-mind hive gives 1"
 hive-mind : [mind : "hive", hive-mind : [family : "wild", hive : 1, cost : 0.5, needs : "swarms"]]
-hive-mind-pull : [e | e k * 1.2]
+hive-mind-pull : [e | e kin * 1.2]
 #copycat : "copies a gene from the nearest stranger into its young. Example: gene \"copycat\" copycat copycat gives 1"
 copycat : [mind : "copy", copycat : [family : "wild", copycat : 1, needs : "mimics"]]
 #time-bomb : "when it dies, strangers near it can not breed for a long while. Example: gene \"time-bomb\" time-bomb sterilise gives 1"
 time-bomb : [mind : "bomb", time-bomb : [family : "wild", sterilise : 1, life : -0.4, needs : "poisonous"]]
 #symbiont : "lives off strangers peacefully: feeds when one is near, and they feed too. Example: gene \"symbiont\" symbiont symbiosis gives 1"
 symbiont : [mind : "symbiont", symbiont : [family : "wild", symbiosis : 1, needs : "drifts"]]
-symbiont-pull : [e | e t * 0.5]
+symbiont-pull : [e | e stranger * 0.5]
 #self-tuning : "rewrites the strength of one of its genes in each young. Example: gene \"self-tuning\" self-tuning self-tune gives 1"
 self-tuning : [mind : "tune", self-tuning : [family : "wild", self-tune : 1, needs : "courts"]]
 #seeder : "a gardener: when it eats, plankton blooms where it was. Example: gene \"seeder\" seeder seeds gives 1"
@@ -183,13 +183,13 @@ phoenix : [mind : "phoenix", phoenix : [family : "wild", phoenix : 1, needs : "s
 martyr : [mind : "martyr", martyr : [family : "wild", martyr : 1, needs : "swarms"]]
 #parasite : "sidles up to strangers and drinks from them. Example: gene \"parasite\" parasite parasite gives 1"
 parasite : [mind : "parasite", parasite : [family : "wild", parasite : 1, needs : "mimics"]]
-parasite-pull : [e | e t * 0.9]
+parasite-pull : [e | e stranger * 0.9]
 #queen : "a queen: young by the dozen, if armour keeps her alive. Example: gene \"queen\" queen fertile gives 0.6"
 queen : [mind : "queen", queen : [family : "wild", fertile : 0.6, litter : 1, cost : 0.8, needs : "armoured"]]
-queen-pull : [e | e k * 0.5]
+queen-pull : [e | e kin * 0.5]
 #berserker : "rage: a bite like a shark that tears itself apart unless it grows back. Example: gene \"berserker\" berserker bite gives 6"
 berserker : [mind : "berserk", berserker : [family : "wild", bite : 6, regen : -0.8, needs : "regrows"]]
-berserker-pull : [e | e t * 2.5]
+berserker-pull : [e | e stranger * 2.5]
 #tide-caller : "calls the plankton to it from far off. Example: gene \"tide-caller\" tide-caller tide gives 1"
 tide-caller : [mind : "tide", tide-caller : [family : "wild", tide : 1, cost : 0.4, needs : "drifts"]]
 
@@ -212,7 +212,7 @@ literal-cell : literal-cell .. [scaled : [k | cell pairs each [p | [p 1, p 2 sca
 #dosed : "a gene at a dose: every number in it scaled. Example: dosed [hunts, 1.5] hunts bite gives 4.5"
 dosed : [g k | g pairs each [p | [p 1, p 2 scaled k]] from-pairs]
 
-#life : "a creature's life, a little program: what it waits for, and what it does when that comes, again and again. It waits for all of them at once, and the first to come wakes it. The host keeps who waits for what in an index and asks only those, so no creature is stepped while it waits. Example: life (splice [\"forages\"]) 1 wait gives \"food-in-reach\""
+#life : "a creature's life, a little program: what it waits for, and what it does when that comes, again and again. It waits for all of them at once; the first to come wakes it. The host keeps who waits for what in an index and asks only those, so no creature is stepped while it waits. Example: life (splice [\"forages\"]) 1 wait gives \"food-in-reach\""
 life : [g |
   hunter : g get "eats" = "prey"
   meal : if (hunter) [[[wait : "prey-in-reach", do : "attack"]], [[wait : "food-in-reach", do : "eat"]]]
@@ -222,7 +222,9 @@ life : [g |
   meal .. scraps .. young
 ]
 
+#counters : "the rival's answer to each gene it may see win; anything else is answered with forages"
+counters : [hunts : "spines", spits-acid : "sprints", swarms : "spits-acid", forages : "hunts", armoured : "spits-acid", spines : "spits-acid", glows : "hunts", flees : "swarms", splits-when-fed : "poisonous", sprints : "armoured", mimics : "glows", drifts : "hunts", poisonous : "spits-acid"]
 #counter : "what the rival splices against a gene it saw win: a plain strategy, one answer each. Example: counter \"hunts\" gives \"spines\""
-counter : [g | g match ["hunts", "spines", "spits-acid", "sprints", "swarms", "spits-acid", "forages", "hunts", "armoured", "spits-acid", "spines", "spits-acid", "glows", "hunts", "flees", "swarms", "splits-when-fed", "poisonous", "sprints", "armoured", "mimics", "glows", "drifts", "hunts", "poisonous", "spits-acid", any, "forages"]]
+counter : [g | if (counters has g) [counters get g, "forages"]]
 #rival : "the rival's founders: an answer to each of the player's last genes, then a way to eat, four at most, in that order (the host drops any that clash with one before it, as the splicer would refuse it). Example: rival [\"hunts\", \"swarms\"] gives [\"spines\", \"spits-acid\", \"forages\", \"splits-when-fed\"]"
 rival : [seen | (seen each [g | counter g] .. ["forages", "splits-when-fed", "swarms"]) unique take 4]

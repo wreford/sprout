@@ -37,7 +37,7 @@ export function check(S, src) {
   const cell = C.get(r.cell, name, S.sc); if (!C.inside.isCell(cell) || cell.fn) throw new Error(`${name} should be a cell of fields, as [mouth : "sieve", sieve : 1]`);
   let life; try { const g = C.call(S.w('join-genes'), C.list([cell]), up); life = C.toJS(C.call(S.w('life'), g, up)); C.toJS(g) } catch (e) { throw new Error(e.msg ?? e.message) }
   const pull = C.get(r.cell, name + '-pull', S.sc);
-  if (pull !== undefined) { const views = C.fromJS(Array.from({ length: 24 }, (_, i) => ({ f: Math.sin(i), k: Math.cos(i), t: Math.sin(i * 3) / 2, d: (i % 5) / 4, n: (i % 7) / 6 })));
+  if (pull !== undefined) { const views = C.fromJS(Array.from({ length: 24 }, (_, i) => ({ food: Math.sin(i), kin: Math.cos(i), stranger: Math.sin(i * 3) / 2, distance: (i % 5) / 4, full: (i % 7) / 6 })));
     let out; try { out = C.toJS(C.call(C.get(C.exec(C.load(`trial : [es | es each [e | 0 + (${name}-pull e)]]`, 'trial'), C.scope(r.cell, S.sc)).cell, 'trial', S.sc), views, up)) } catch (e) { throw new Error(e.msg ?? e.message) }
     if (!out.every(x => typeof x === 'number' && isFinite(x))) throw new Error(`${name}-pull gave ${JSON.stringify(out.find(x => typeof x !== 'number' || !isFinite(x)))}: a pull gives a number for each creature`) }
   return { name, cell, scope: r.cell, pull: pull !== undefined, life, src };
@@ -228,13 +228,13 @@ export class World {
     this.db.exec({ sql: 'insert into compiled values (?, ?, ?, ?, ?, ?)', bind: [this.round, this.turn, c.id, ms, js, wa] });
     this.news.push({ kind: 'compiled', c });
   }
-  views(ids, axis) {   // what each creature sees along one axis, as records Sprout reads (f food, k kin, t stranger, d its distance, n fullness)
+  views(ids, axis) {   // what each creature sees along one axis, as records Sprout reads (food, kin, stranger, that stranger's distance, how full)
     const A = this.A, N = this.near, out = new Array(ids.length);
     for (let j = 0; j < ids.length; j++) { const i = ids[j], P = axis ? A.y : A.x, p = P[i];
       const dir = (k, d) => k < 0 ? 0 : ((k >= 0 ? (axis ? (k >= 1e6 ? A.fy[k - 1e6] : A.y[k]) : (k >= 1e6 ? A.fx[k - 1e6] : A.x[k])) : p) - p) / Math.max(d, 1);
       const fk = N.food[i] >= 0 ? 1e6 + N.food[i] : N.carr[i] >= 0 ? 1e6 + N.carr[i] : -1, fd = N.food[i] >= 0 ? N.fd[i] : N.cdist[i];
       const far = (q, r) => { const d = Math.hypot(q[0] - A.x[i], q[1] - A.y[i]); return ((axis ? q[1] : q[0]) - p) / Math.max(d, 1) * r };   // scent: the bloom, the strangers' colony, faint
-      out[j] = { f: fk < 0 ? far(this.bloom, 0.5) : dir(fk, fd), k: dir(N.kin[i], N.kd[i]), t: N.foe[i] < 0 ? far(this.scent[A.col[i]], 0.6) : dir(N.foe[i], N.td[i]), d: N.foe[i] < 0 ? 1 : Math.min(1, N.td[i] / 90), n: Math.min(1, A.e[i]) } }
+      out[j] = { food: fk < 0 ? far(this.bloom, 0.5) : dir(fk, fd), kin: dir(N.kin[i], N.kd[i]), stranger: N.foe[i] < 0 ? far(this.scent[A.col[i]], 0.6) : dir(N.foe[i], N.td[i]), distance: N.foe[i] < 0 ? 1 : Math.min(1, N.td[i] / 90), full: Math.min(1, A.e[i]) } }
     return this.S.C.fromJS(out);
   }
   think() {   // brains: a compiled combination's creatures every THINK turns (a quarter each turn); the rest share a small budget, as Sprout runs them
