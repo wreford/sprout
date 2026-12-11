@@ -1,0 +1,36 @@
+/* The TaskIAP look, one for both: 1.0 (workspace/ws.css) and 2.0 (2/host/tab.css) start from it. Its tokens (cool greys,
+   cyan for actions, pink for the brand, used sparingly; Barlow Condensed headings over Atkinson Hyperlegible; light and dark,
+   data-theme overriding the system's), and the frame: the dark side menu with each app's icon, the bar along the top with the
+   project picker, search and the buttons, and how they fold on narrow screens. */
+:root{color-scheme:light dark;--bg:#f3f4f6;--panel:#fff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--side:#2b2f36;--sideink:#eef0f3;--sidemut:#a4abb6;--pk:#d1007a;--hv:#007a8f;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8);
+  --good:#1f7a4d;--goodbg:#e3f3e8;--warn:#9a6200;--warnbg:#fbf0d9;--bad:#c62828;--badbg:#fde8e7;--open:#007a8f;--openbg:#dcf6fa;--mutbg:#e3e6ea;--focus:#007a8f;
+  --s1:#007a8f;--s2:#6f42c1;--s3:#d1007a;--sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Barlow Condensed","Arial Narrow",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--panel:#1f2228;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#262a31;--side:#101216;--pk:#ff4fa8;--hv:#3ad7ea;--focus:#3ad7ea;--goodbg:#13301d;--good:#3ecf7a;--warnbg:#3a2b0d;--warn:#f0b429;--badbg:#3d1514;--bad:#ff6b66;--openbg:#0e3a42;--open:#3ad7ea;--mutbg:#30343c;--s1:#3ad7ea;--s2:#b48cff;--s3:#ff4fa8}}
+:root[data-theme=dark]{--bg:#16181d;--panel:#1f2228;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#262a31;--side:#101216;--pk:#ff4fa8;--hv:#3ad7ea;--focus:#3ad7ea;--goodbg:#13301d;--good:#3ecf7a;--warnbg:#3a2b0d;--warn:#f0b429;--badbg:#3d1514;--bad:#ff6b66;--openbg:#0e3a42;--open:#3ad7ea;--mutbg:#30343c;--s1:#3ad7ea;--s2:#b48cff;--s3:#ff4fa8}
+/* the frame */
+.shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+#side{background:var(--side);color:var(--sideink);position:sticky;top:0;height:100vh;overflow:auto;padding:14px 10px 30px;scrollbar-width:thin}
+.brand{display:grid;grid-template-columns:1fr;align-items:center;column-gap:9px;text-decoration:none;padding:4px 8px 14px;border-bottom:2px solid transparent;border-image:var(--grad) 1;margin-bottom:8px}
+.brand b{color:#19c6dc;font:inherit}.brand span{font:800 24px var(--head);letter-spacing:.02em}.brand small{color:var(--sidemut);font-size:11.5px}
+.ng h4{margin:14px 8px 4px;font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sidemut)}
+#nav a{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:7px;text-decoration:none;color:var(--sideink);font-size:13.5px}#nav a:hover{background:#ffffff12}#nav a.on{background:#ffffff1f;box-shadow:inset 3px 0 0 #ff4fa8}
+.ic{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
+#nav a i{display:flex;width:18px;height:18px;color:var(--sidemut)}#nav a i .ic{width:18px;height:18px}#nav a.on i,#nav a:hover i{color:var(--sideink)}#nav a span{flex:1}#nav a b{min-width:20px;text-align:center;font-size:11px;padding:1px 6px;border-radius:999px;background:#19c6dc;color:#0b1d21}
+.mainwrap{min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 22px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-weight:700}.top .sp{flex:1}
+.searchbtn{display:flex;align-items:center;gap:18px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--mut);cursor:pointer;min-width:260px;justify-content:space-between}kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--soft)}
+.iconbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;width:34px;height:34px;cursor:pointer;color:var(--ink);padding:0}.iconbtn .ic{display:block;margin:auto;width:18px;height:18px}#menu{display:none}
+.demochip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+@media (max-width:980px){.shell{grid-template-columns:1fr}#side{position:fixed;z-index:50;left:0;top:0;width:270px;transform:translateX(-100%);transition:transform .2s}#side.open{transform:none;box-shadow:0 0 40px #0008}#menu{display:inline-block}.searchbtn{min-width:0}.searchbtn kbd{display:none}}
+@media (max-width:640px){.top{padding:8px 12px;flex-wrap:wrap}.demochip{display:none}}
+.top .proj{min-width:0;flex:0 1 380px}.top .proj select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+@media (max-width:560px){.top .proj{flex:1 1 auto}.top .searchbtn kbd{display:none}}
+@media (max-width:560px){.top{gap:8px}.top #menu{order:0}.top .proj{order:1;flex:1 1 calc(100% - 60px)}.top .searchbtn{order:2;flex:1 1 auto}.top .iconbtn:not(#menu){order:3}.top #reset,.top .demochip,.top .sp{display:none!important}}
+.top .proj,.top .proj select{font:600 14px var(--sans)}
+@media (min-width:561px) and (max-width:1100px){.top .demochip,.top #reset{display:none!important}.top .searchbtn span{white-space:nowrap}}
+.top .searchbtn{white-space:nowrap}
+#nav .moreapps>summary{list-style:none;cursor:pointer}#nav .moreapps>summary::-webkit-details-marker{display:none}#nav .moreapps>summary h4::after{content:" ▸"}#nav .moreapps[open]>summary h4::after{content:" ▾"}
+#nav .moreapps h4 small{font-weight:400;opacity:.8}#nav .moreapps h5{margin:8px 0 2px 10px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--sidemut);font-weight:700}
+.brand .brandic{width:28px;height:28px;border-radius:7px;vertical-align:-5px;margin-right:8px}
+.modebtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font:600 13px inherit;cursor:pointer}.modebtn[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv,#fff)}

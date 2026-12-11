@@ -13,7 +13,7 @@
 body.m-wall { --bg: #0e0e0d; --fg: #ebe8e1; --muted: #a5a197; --line: #3a3934; --card: #1a1a18; --accent: #7da4ff; --bad: #ff8a80; --badbg: #3b1e1c; --rule: #2a2927;
   --m-met: #81c784; --m-warn: #f0c060; --m-warnbg: #3a2f14; --m-s1: #9c988f; --m-s2: #7da4ff; --m-s3: #ff8a80; color-scheme: dark; }
 body.m-wall .page { max-width: none; }
-body.m-wall .top, body.m-wall .m-lede { display: none; }
+body.m-wall .top, body.m-wall #side, body.m-wall .m-lede { display: none; } body.m-wall .shell { grid-template-columns: 1fr; }
 body.m-wall .m-tiles { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
 body.m-wall .m-num { font-size: clamp(2rem, 4vmin, 4rem); }
 .page h1 { font-size: 1.5rem; margin: 0; }
@@ -88,6 +88,7 @@ a.m-bar[href] span { color: var(--accent); }
 <div id="app"><p class="m-mut">Reading the records…</p></div>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · 1.0's <a href="/workspace/#/metrics">Metrics</a> and <a href="/workspace/#/control">Control centre</a></footer>
 </div>
+<script type="module" src="../host/frame.js"></script>
 <script type="module" src="metrics.js"></script>
 </body>
 </html>

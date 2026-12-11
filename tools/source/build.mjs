@@ -24,7 +24,7 @@ const SECTIONS = [
       g("Time and FMC", "One calendar, one Monte Carlo, and its workers.", ["time.js", "fmc.js", "fmc-pool.js", "fmc-worker.js"]),
     ] },
     { dirs: ["workspace"], name: "CORE", about: "The project's records, linked: the apps, the event loop, TRACE, the procedures engine, FMC's forecast service and the assistant.", groups: [
-      g("The shell", "The page, the menu and router, the apps as configuration, Home.", ["index.html", "main.js", "ws.css", "apps.js", "views.js"]),
+      g("The shell", "The page, the menu and router, the apps as configuration, Home.", ["index.html", "main.js", "ws.css", "look.css", "apps.js", "views.js"]),
       g("Records", "One set of records for every app, linked both ways, and what fills it.", ["core.js", "data.js", "schedule-store.js", "schedule.js", "library-data.js", "sop-docs.js", "importers.js", "importers.css"]),
       g("The engine's outer ring", "What runs on the records by itself, always proposing: procedures and the forecast.", ["sop-engine.js", "sop-run.js", "forecast.js", "whatif.js"]),
       g("The assistant", "One assistant layer: it proposes; a person applies.", ["ai.js", "claude.js", "changes.js", "xtrud-bridge.js"]),

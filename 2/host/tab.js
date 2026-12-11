@@ -466,6 +466,7 @@ export function start(boot, place = document.querySelector('#app')) {
   worker.onmessage = ({ data }) => {
     if (data.broken) console.error(data.broken);
     if ('found' in data) return found(data.found);
+    if (data.projects) return void dispatchEvent(new CustomEvent('projects', { detail: data }));   // for the frame's project picker (frame.js)
     if (data.failed) { root.textContent = 'This page could not start: ' + data.failed; return }
     if (data.looked != null) try { localStorage.setItem(LOOKED + boot.app, data.looked) } catch (e) {}   // the log's end when this app opened: since you last looked, next time
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
