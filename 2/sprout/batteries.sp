@@ -6,7 +6,7 @@ dated : [
   #closed-statuses : "the statuses that end a record, as CORE's late rule lists them (workspace/apps.js, late). Example: [] closed-statuses count gives 10"
   closed-statuses : ["Closed", "Done", "Answered", "Validated", "Approved", "Approved as noted", "Rejected", "Resolved", "Issued", "Met"]
   #is-late : "is-late today: it has a due date (kept as 2026-12-05), the date has passed, and its status isn't one that ends it. Reads due (or the field due-field names), status. Example: [[due : \"2027-04-12\", status : \"Open\"] is-late \"2027-04-19\", [due : \"2027-04-12\", status : \"Closed\"] is-late \"2027-04-19\", [due : \"\", status : \"Open\"] is-late \"2027-04-19\"] gives [true, false, false]"
-  is-late : [today | d : due-date, d != "" and (d < today) and (status is-in closed-statuses = false)]
+  is-late : [today | d : if (due-field = "due") [due, due-date], d != "" and (d < today) and (status is-in (closed-statuses) = false)]
   #due-field : "the name of the field that holds the due date: due, unless the record names another with its own due-field (a register whose date is called verify: r .. [due-field : \"verify\"] is-late today). Example: [[due : \"2027-04-12\"] due-field, [due-field : \"verify\"] due-field] gives [\"due\", \"verify\"]"
   due-field : "due"
   #due-date : "the due date, from the field due-field names; nothing (\"\") when a record that names another field doesn't have it. Example: [[due : \"2027-04-12\"] due-date, [verify : \"2027-05-01\", due-field : \"verify\"] due-date, [due-field : \"verify\"] due-date] gives [\"2027-04-12\", \"2027-05-01\", \"\"]"
@@ -22,7 +22,7 @@ ball-in-court : [
 #ranked : "records put in order, what needs acting on first: by rank, then by due date. Reads status and due (and closed-statuses, a word of dated). Example: [[id : \"a\", status : \"Closed\", due : \"2027-04-01\"], [id : \"b\", status : \"Draft\", due : \"\"], [id : \"c\", status : \"Open\", due : \"2027-04-09\"], [id : \"d\", status : \"Open\", due : \"2027-04-02\"]] sort [x y | x before y] each [x | x id] gives [\"d\", \"c\", \"b\", \"a\"]"
 ranked : [
   #rank : "where its status puts it: 1 while someone has to act on it, 2 not started yet (a draft, a submittal not yet due or waiting on design), 3 once its status ends it. Example: [[status : \"Open\"] rank, [status : \"Draft\"] rank, [status : \"Answered\"] rank] gives [1, 2, 3]"
-  rank : if (status is-in closed-statuses) [3, status match ["Draft", 2, "Not yet due", 2, "Waiting on design", 2, any, 1]]
+  rank : if (status is-in (closed-statuses)) [3, status match ["Draft", 2, "Not yet due", 2, "Waiting on design", 2, any, 1]]
   #before : "before other: true when this one comes first, by rank, then the earlier due date. Example: [status : \"Open\", due : \"2027-04-01\"] before [status : \"Open\", due : \"2027-04-02\"] gives true"
   before : [other | rank < (other rank) or (rank = (other rank) and (due < (other due)))]
 ]

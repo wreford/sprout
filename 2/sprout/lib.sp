@@ -23,7 +23,9 @@ literal-boolean : literal-boolean .. [
   #or : "the right side is held, worked out only when the left is false. Example: 1 > 2 or (2 < 3) gives true"
   or : [~b | if (boolean) [true, b]]
   match : [~pairs | match-in [boolean, ~pairs]]
+  #is-in : "x is-in xs on true or false. Example: true is-in [false] gives false"
   is-in : [xs | xs has-any [x | x = boolean]]
+  #else : "true or false is never none, so else gives it. Example: false else true gives false"
   else : [~d | boolean]
 ]
 
@@ -128,8 +130,11 @@ literal-number : literal-number .. [
   max : [n | if (number > n) [number, n]]
   #min : "the smaller of the two. Example: 3 min 5 gives 3"
   min : [n | if (number < n) [number, n]]
+  #is-in : "x is-in xs on a number. Example: 4 is-in [1, 4] gives true"
   is-in : [xs | xs has-any [x | x = number]]
+  #else : "a number is never none, so else gives the number. Example: 3 else 0 gives 3"
   else : [~d | number]
+  #is-before : "a number comes first when it is smaller. Example: 3 is-before 5 gives true"
   is-before : [other | number < other]
 ]
 
@@ -151,7 +156,32 @@ literal-text : literal-text .. [
     n : if (ds #count > 308) [fail "a text of {ds #count} digits is too big to hold as a number (the largest is about 10^308). Check its length first: if (t count > 300) [none, t number]", ds fold [0, [a d | a * 10 + d]] / (after times [i | 10] fold [1, [a x | a * x]])]
     if (ds #count = 0 or (b keep [c | c = "."] #count > 1) or (ds keep [d | d < 0] #count > 0)) [none, if (neg) [0 - n, n]]
   )
+  #is-in : "x is-in xs on a text. Example: \"Closed\" is-in [\"Open\", \"Closed\"] gives true"
   is-in : [xs | xs has-any [x | x = text]]
+  #else : "a text is never none, so else gives the text (an empty one too). Example: \"a\" else \"x\" gives a"
   else : [~d | text]
+  #is-before : "a text comes first as a dictionary orders it (so dates kept as 2026-12-05 too). Example: \"2026-12-05\" is-before \"2027-01-02\" gives true"
   is-before : [other | text < other]
 ]
+
+#cases : "cases [pattern, step, pattern, step, …]: one word made from several shapes (Elixir's), for records: a record sent to it goes to the step after the first pattern whose fields it all has, equal (a pattern [status : \"Open\"] matches any record whose status is Open); any matches every record. No pattern matching is an error that names the record. Example: (ball : cases [[status : \"Open\"], [r | r trade], [status : \"Done\"], [r | \"us\"], any, [r | \"\"]], [ball [status : \"Open\", trade : \"Drywall\"], ball [status : \"Done\"], ball [status : \"Void\"]]) gives [\"Drywall\", \"us\", \"\"]"
+cases : [ps |
+  n : ps #count
+  if (n / 2 floor * 2 != n) [fail "cases takes patterns and steps in pairs: this has {n} items. Write cases [[status : \"Open\"], [r | r trade], any, [r | \"\"]]", 0]
+  fits : [p r | p = any or (p pairs keep [kv | r get (kv 1) != (kv 2)] #count = 0)]
+  [r | go : [i | if (i > n) [fail "no case fits {r}: add a pattern for it, or end the cases with any, [r | …]", if (fits [ps i, r]) [ps (i + 1) r, go (i + 2)]]], go 1]
+]
+#allowed : "allowed texts: a field's allowed texts said once (Gleam's exhaustive cases), so a status can't be misspelt: is-allowed asks, every-case makes a word from a result for each text and stops at once when a text has no result (the writer's line, the missing text named), and the word it makes stops on a text that isn't allowed. Example: (statuses : allowed [\"Draft\", \"Open\", \"Closed\"], rank : statuses every-case [\"Open\", 1, \"Draft\", 2, \"Closed\", 3], [rank \"Draft\", statuses is-allowed \"Aproved\"]) gives [2, false]"
+allowed : [texts | [
+  texts : texts
+  #is-allowed : "is-allowed t: true when t is one of the allowed texts"
+  is-allowed : [t | t is-in texts]
+  #every-case : "every-case [text, result, …]: a word giving each allowed text's result; every allowed text must have one"
+  every-case : [ps |
+    n : ps #count
+    keys : (n / 2 floor) times [i | ps (i * 2 - 1)]
+    missing : texts keep [t | t is-in keys = false]
+    extra : keys keep [k | k is-in texts = false]
+    if (n / 2 floor * 2 != n) [fail "every-case takes texts and results in pairs: this has {n} items", if (missing count > 0) [fail "every-case has no result for {missing join ", "}: add \"{missing 1}\", and its result", if (extra count > 0) [fail "every-case has a result for {extra join ", "}, which isn't one of the allowed texts ({texts join ", "}): a misspelling?", [t | if (t is-in texts) [t match ps, fail "{t} isn't one of the allowed texts ({texts join ", "})"]]]]]
+  ]
+]]

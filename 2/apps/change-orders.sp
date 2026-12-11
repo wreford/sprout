@@ -36,7 +36,7 @@ raise :
 #a-change-is-saved : "a change changed by f: kept in CORE's records, and the state holds the new one"
 change :
   s id f |
-  c : f ((s changes keep [x | x id = id]) 1)
+  c : f (s changes find [x | x id = id])
   "changes" save c
   s .. [changes := held [s changes, c], note := ""]
 
@@ -70,8 +70,11 @@ update :
     any, state
 
 #in-order : "pending ones first, in the order they go (draft, priced, with the owner), then approved, then rejected; each by number"
-rank : [c | c status match ["Draft", 1, "Priced", 2, "Pending", 3, "Approved", 4, any, 5]]
-in-order : [cs | cs sort [a b | rank a < (rank b) or (rank a = (rank b) and (a id < (b id)))]]
+#statuses : "a change's statuses, said once (allowed): every-case below must give each one a place, and a misspelt one stops the page as it loads"
+statuses : allowed ["Draft", "Priced", "Pending", "Approved", "Rejected"]
+place-of-status : statuses every-case ["Draft", 1, "Priced", 2, "Pending", 3, "Approved", 4, "Rejected", 5]
+rank : [c | place-of-status (c status)]
+in-order : [cs | cs sort-by [c | [rank c, c id]]]
 shown : [s | in-view [s changes, s view] keep [c | s status = "all" or (c status = (s status)) or (s status = "pending" and (pending c))]]
 
 #the-form : "a potential change: what it is, its cause, and the RFI that caused it (picked from the RFIs' numbers, or typed when there are none)"

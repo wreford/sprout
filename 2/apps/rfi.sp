@@ -17,7 +17,7 @@ start :
   today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : "", record : "", others : [], log : [], link : "", as : "list"
 
 #who-answers : "who an RFI can go to: the people RFIs have gone to, and the contacts at the consultants (CORE's organizations and contacts)"
-answerers : [rfis orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], ((rfis each [r | r to]) .. (contacts keep [c | firms keep [f | f = (c org)] count > 0] each [c | c name])) keep [n | n != ""] unique]
+answerers : [rfis orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], ((rfis each [r | r to]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
 
 #first-open : "CORE's RFIs, the project in view, who is using it, and who RFIs can go to"
 opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], s .. [today := e today, who := e who, view := e project view-of, rfis := found, answerers := them]]
@@ -41,7 +41,7 @@ raise :
 #a-change-is-saved : "an RFI changed by f: kept in CORE's records, and the state holds the new one; when it's the one open on its own, its history gains the change (just now, by who is using it)"
 change :
   s id f |
-  r : f ((s rfis keep [x | x id = id]) 1)
+  r : f (s rfis find [x | x id = id])
   "rfis" save r
   rs : held [s rfis, r], versions : if (s record = id) [s log .. [r .. [logged : "", logged-by : s who]], s log]
   s .. [rfis := rs, note := "", log := versions]
@@ -69,10 +69,10 @@ show :
 add-link :
   s id |
   t : s link words join " "
-  r : (s rfis keep [x | x id = id]) 1
+  r : (s rfis find [x | x id = id])
   if ((s others .. (s rfis)) keep [x | x id = t] count = 0 or (t = id))
     (s note := "There is no other record called {t} to link to.")
-    if (link-ids r keep [i | i = t] count > 0)
+    if (t is-in (link-ids r))
       (s note := "{id} links to {t} already.")
       (change [s, id, [x | x links := if (x links = "") [t, "{x links}, {t}"]]]) .. [link := ""]
 
@@ -137,7 +137,7 @@ next-step :
   typed : s answers get (r id)
   r status match
     "Draft", row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]]]))
-    "Open", column [row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]] .. [active : r to = c]])), row [text-box [text : if (typed = none) ["", typed], on : [on : "answer-text", id : r id], hint : "Answer"], button ["Answer", [on : "answer", id : r id]]]]
+    "Open", column [row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]] .. [active : r to = c]])), row [text-box [text : typed else "", on : [on : "answer-text", id : r id], hint : "Answer"], button ["Answer", [on : "answer", id : r id]]]]
     "Answered", column [para "Answer: {r answer}", row [button ["Close", [on : "close", id : r id]]]]
     any, para "Answer: {r answer}"
 

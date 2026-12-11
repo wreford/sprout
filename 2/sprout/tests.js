@@ -214,6 +214,7 @@ for (const f of ['lib.sp', 'ext.sp', 'batteries.sp']) { const d = S.load(read(f)
     for (const [c, w] of kind ? kind.items.filter(own).map(x => [kind, x.name]) : genes.length ? genes.flatMap(g => g.items.filter(own).map(x => [g, x.name])) : [[d, it.name]]) {
       const note = noteOf(c, w) ?? noteOf(d, w), m = note?.match(/ Example: (.*) gives (.*)$/);
       if (m) examples.set(note, [`the example in ${f}'s note on ${w}`, m[1], m[2]]); else noNote.push(`${f} ${w}`) } } }
+extra.push(['2/sprout/llms.txt, the library for language models, is made from the rings as they are now (node tools/sprout/llms.mjs)', () => spawnSync(process.execPath, [new URL('../../tools/sprout/llms.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' }).stdout.trim(), '2/sprout/llms.txt is up to date']);
 extra.push(['every library word has a # note ending with an example', () => noNote.join(', ') || 'all have one', 'all have one']);
 tests.push(...examples.values());
 // a run can stop before any step and go on later: the pause fuzzer stops before every one, on random programs and the
@@ -311,7 +312,7 @@ extra.push(['an effect in a step of a message ([…] sent to a cell with |) runs
 extra.push(['the pages that put an effect in a cell\'s step, as they were written before: each stops when it is read, at the step', () => [
   ['../apps/daily.sp', 'found : "daily" records-or samples, s .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := found]', 's .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := "daily" records-or samples]'],
   ['../apps/path.sp', '  go : (acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)])', '  go : [acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)]]'],
-  ['../apps/today.sp', '  cs : (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)\n  s1 .. [cards := cs]', '  s1 .. [cards := (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]'],
+  ['../apps/today.sp', '  cs : (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)\n  s1 .. [cards := cs]', '  s1 .. [cards := (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]'],
   ['../apps/home.sp', 'refreshed : [s | ts : s apps each [x | f : figures [s, x name], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]', 'refreshed : [s | s .. [tiles := s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]], log := changes-since (s looked)]]'],
   ['../apps/pulse.sp', '    (cs : commands-of [s, name], s2 .. [menu := [app : name, commands : cs]])', '    s2 .. [menu := [app : name, commands : commands-of [s, name]]]'],
 ].map(([f, now, was]) => { const src = read(f); if (!src.includes(now)) return `${f}: its form changed`; let said = 'loaded';

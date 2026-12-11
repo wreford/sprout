@@ -3,7 +3,7 @@ kind : "app"
 about : "Any of 1.0's plain registers (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one 2.0 page: the app's name picks the register from the table below, generated from 1.0's own (tools/registers/build.mjs), so 1.0 and 2.0 read the same records in the same words. Open ones first; add one; change any field in place, as a list, a grid or a board by status; open one to see every field, its links and its history. The records are CORE's demonstration: made up."
 
 #which : "the register this page is running: the app's name (its begin's self) picks the row; one this table lacks runs as issues"
-which : [name | r : registers keep [x | x name = name], if (r count = 0) [registers keep [x | x name = "issues"] 1, r 1]]
+which : [name | registers find [x | x name = name] else (registers find [x | x name = "issues"])]
 
 start :
   today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], status : "open", open : "", as : "list", record : "", log : [], draft : "", due : "", note : ""
@@ -12,9 +12,11 @@ start :
 labels : [c | c fields fold [[], [a f | a with [f 1, f 2]]]]
 
 #is-open : "open: its status is none of the ones that end it (1.0's good and muted)"
-is-open : [c r | c done keep [x | x = (r get "status")] count = 0]
-said-of : [r f | v : r get f, if (v = none) ["", "{v}"]]
-name-of : [r | t : said-of [r, "title"], if (t = "") [if (said-of [r, "name"] = "") [said-of [r, "summary"], said-of [r, "name"]], t]]
+is-open : [c r | r get "status" is-in (c done) = false]
+#is-late-in : "late by the register's own date field (verify, expires, …), read by the gene dated through due-field; a record without that field isn't late"
+is-late-in : [c r today | c due != "" and (r has (c due)) and (r .. [due-field : c due] is-late today)]
+said-of : [r f | "{r get f else ""}"]
+name-of : [r | ["title", "name", "summary"] each [f | said-of [r, f]] find [t | t != ""] else ""]
 
 opened : [s e | reg : which (e self), found : reg kind records, s .. [today := e today, c := reg, view := e project view-of, items := found]]
 
@@ -24,7 +26,7 @@ shown :
   c : s c
   mine : in-view [s items, s view]
   picked : s status match ["open", mine keep [r | (is-open [c, r])], "all", mine, any, mine keep [r | said-of [r, "status"] = (s status)]]
-  picked sort [a b | (is-open [c, a] and (is-open [c, b] = false)) or (is-open [c, a] = (is-open [c, b]) and (said-of [a, c due] < (said-of [b, c due])))]
+  picked sort-by [r | [if (is-open [c, r]) [1, 2], said-of [r, c due]]]
 
 #prefix : "the word before a record's number (risk in risk-07), from the register's own ids"
 prefix : [s | ids : s items each [r | r id], if (ids count = 0) [s c name, (ids 1 split "-") take ((ids 1 split "-") count - 1) join "-"]]
@@ -40,7 +42,7 @@ add :
 
 set-field :
   s id part v |
-  r : (s items keep [x | x id = id]) 1 with [part, v]
+  r : (s items find [x | x id = id]) with [part, v]
   s c kind save r
   s .. [items := s items each [x | if (x id = id) [r, x]], log := if (s record = id) [s c kind history keep [h | h id = id], s log], note := ""]
 
@@ -63,13 +65,13 @@ update :
     any, state
 
 #columns : "the list as a grid and a board: the register's own columns from 1.0, each changed in place; statuses and choices as options"
-columns : [s | c : s c, [[field : "id", label : "Id", lock : true]] .. (c columns each [k | f : c fields keep [x | x 1 = k], if (f count = 0) [[field : k, label : k], (f 1 3 match ["choice", [field : k, label : f 1 2, options : f 1 4], "status", [field : k, label : f 1 2, options : c statuses], "date", [field : k, label : f 1 2, kind : "date"], "number", [field : k, label : f 1 2, kind : "number"], "money", [field : k, label : f 1 2, kind : "number"], any, [field : k, label : f 1 2]])]])]
+columns : [s | c : s c, [[field : "id", label : "Id", lock : true]] .. (c columns each [k | f : c fields find [x | x 1 = k], if (f = none) [[field : k, label : k], (f 3 match ["choice", [field : k, label : f 2, options : f 4], "status", [field : k, label : f 2, options : c statuses], "date", [field : k, label : f 2, kind : "date"], "number", [field : k, label : f 2, kind : "number"], "money", [field : k, label : f 2, kind : "number"], any, [field : k, label : f 2]])]])]
 
 line :
   s r |
   c : s c
-  late : c due != "" and (said-of [r, c due] != "") and (r .. [due := said-of [r, c due]] is-late (s today))
-  row [button [r id, [on : "show", id : r id]], label (name-of r), if (said-of [r, "status"] = "") [nothing, chip (r status) .. [class : if (c bad keep [x | x = (r status)] count > 0) ["late", ""]]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late]
+  late : is-late-in [c, r, s today]
+  row [button [r id, [on : "show", id : r id]], label (name-of r), if (said-of [r, "status"] = "") [nothing, chip (r status) .. [class : if (r status is-in (c bad)) ["late", ""]]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late]
 
 #one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), then its history"
 one :
@@ -83,13 +85,13 @@ one :
     history-view (history-of [s log, labels c])
 
 #summary : "the register in a few figures for the project's home: open, late, and the ones 1.0 marks bad"
-summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | (is-open [c, r])] count, "open"], [mine keep [r | c due != "" and (said-of [r, c due] != "") and (r .. [due := said-of [r, c due]] is-late (s today))] count, "late", late : true], [mine keep [r | c bad keep [x | x = (said-of [r, "status"])] count > 0] count, "flagged"]]]
+summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | (is-open [c, r])] count, "open"], [mine keep [r | is-late-in [c, r, s today]] count, "late", late : true], [mine keep [r | said-of [r, "status"] is-in (c bad)] count, "flagged"]]]
 
 draw :
   s |
   c : s c
   if (s record != "")
-    (one [s, (s items keep [r | r id = (s record)]) 1])
+    (one [s, (s items find [r | r id = (s record)])])
     (seen : shown s, mine : in-view [s items, s view], late : summary s 2 1, column [counts [c title, "{mine keep [r | (is-open [c, r])] count} open", late, s today], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], view-as (s as), shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns s, field : "status", what : [c title, c title], on : [on : "set"]]]])
 
 tests :
@@ -102,6 +104,7 @@ tests :
   (s : add (start .. [c := which "issues", items := [[id : "issue-04", title : "x", status : "Open"]], draft := "Crane mat short"]), [s items last id, s items last title, s items last status]) = ["issue-05", "Crane mat short", "Open"]
   (add (start .. [c := which "issues"])) note = "Write what it is first."
   name-of [name : "Jo"] = "Jo"
+  [is-late-in [which "assumptions", [status : "Open", verify : "2027-04-01"], "2027-04-19"], is-late-in [which "assumptions", [status : "Open"], "2027-04-19"]] = [true, false]
   shown (start .. [c := which "issues", items := [[id : "issue-01", status : "Resolved"], [id : "issue-02", status : "Open"], [id : "issue-03", status : "Open"]], status := "all"]) each [r | r id] = ["issue-02", "issue-03", "issue-01"]
 
 #registers : "1.0's plain registers as 2.0 runs them, generated from workspace/apps.js by tools/registers/build.mjs: change 1.0's table, run the build. Each: name (the app), kind (the records), title, about, fields [key, label, type, options], columns (the list's), statuses (open, done, bad), due (the date that can be late)"
