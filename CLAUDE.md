@@ -101,4 +101,6 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Paused on 11DEC2026, each resumable from its worktree: the schedule app, the human-first library, an error for a word
   left waiting, pure words and queries as SQL, hot reload, tree shaking, the SQLite browser.
 - Later (owner): TaskIAP as its own project (atoms: requirements, assumptions, decisions, lessons; a less mutable
-  charter; a schedule; the architecture in Xtrůd; waterfall and agile combined); Bloom in 3D with Xtrůd; Nuance AI avatar.
+  charter; a schedule; the architecture in Xtrůd; waterfall and agile combined); Bloom in 3D with Xtrůd; Nuance AI avatar;
+  a Canadian host with Postgres and OpenResty (Postgres or SQLite on the server: decide then), Sprout compiled to Lua for
+  LuaJIT so one page checks a change on the phone and the server.
