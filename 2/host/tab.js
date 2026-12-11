@@ -462,7 +462,7 @@ export function start(boot, place = document.querySelector('#app')) {
     if (b) { e.preventDefault(); b.click() } });
   const top = document.querySelector('.top'); if (top) top.insertBefore(Object.assign(document.createElement('button'), { id: 'find', className: 'v-button', textContent: 'Find', title: 'Find an app, a record or a person (Ctrl-K or ⌘-K)', onclick: () => switcher(true) }), top.querySelector('#edit'));
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
-  worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker = self.earlyWorker ?? new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); self.earlyWorker = null;   // the app's shell starts it first (app.html), so SQLite opens while this page's modules load
   worker.onmessage = ({ data }) => {
     if (data.broken) console.error(data.broken);
     if ('found' in data) return found(data.found);
