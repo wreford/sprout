@@ -11,7 +11,7 @@ decides the language questions in part 1, one at a time.
 - [x] A long text continued with `\` at a line's end: yes (06DEC2026).
 
 ## 2. Library (the assistant's)
-- [ ] `is-in`, `else`, `find`, `sort-by`, `put`, `total`, `until` (docs/SPROUT-IMPROVEMENTS.md), each with a note and
+- [x] `is-in`, `else`, `find`, `sort-by`, `put`, `total`, `until` (round 32: `put` is `with`; `total` as `total-of`, a bare one waits on a core fix) (docs/SPROUT-IMPROVEMENTS.md), each with a note and
       an example that runs as a test.
 - [ ] `sum-by` in one pass (10 s at 100,000 records today).
 - [ ] Every word in the four rings has a note with an example (the suite fails a word without one).
@@ -36,7 +36,7 @@ decides the language questions in part 1, one at a time.
 - [ ] The editor shows the fix as a tap where there is one.
 
 ## 5. Language models (the owner: they need help too)
-- [ ] A generated reference (rules, every word's note and example), published as llms.txt, its examples tests.
+- [x] A generated reference (round 32: 2/sprout/llms.txt) (rules, every word's note and example), published as llms.txt, its examples tests.
 - [ ] Errors also as cells a model can act on.
 - [ ] A check every proposal passes (compile, the page's tests, the referee) before a person sees it, with retries.
 

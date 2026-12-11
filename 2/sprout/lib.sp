@@ -1,5 +1,5 @@
 #note : "Sprout's standard library (ring 1), written in Sprout on the core's few words. Ring 2 (ext.sp) runs inside this file's cell, and pages inside the top ring's, so they see every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell). Each word's #note ends with an example and what it gives, and the suite runs every one."
-#human-first : "Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), until for a take that stops at a test. Kept together so the next round can find them."
+#human-first : "Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), take-until for a take that stops at a test. Kept together so the next round can find them."
 
 #if : "if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out. Example: if (2 < 3) [10, 20] gives 10"
 if : [x | x]
@@ -98,8 +98,8 @@ literal-cell : literal-cell .. [
   find : [f | p : cell place-of f, if (p = none) [none, cell p]]
   #has-any : "has-any f: true when f says true to at least one item. Example: [[3, 8] has-any [x | x > 5], [3] has-any [x | x > 5]] gives [true, false]"
   has-any : [f | cell place-of f != none]
-  #until : "until f: the items before the first one f says true to (all of them when none does). Example: [1, 2, 7, 3] until [x | x > 5] gives [1, 2]"
-  until : [f | p : cell place-of f, if (p = none) [cell, cell take (p - 1)]]
+  #take-until : "take-until f: the items before the first one f says true to (all of them when none does). Example: [1, 2, 7, 3] take-until [x | x > 5] gives [1, 2]"
+  take-until : [f | p : cell place-of f, if (p = none) [cell, cell take (p - 1)]]
   #total-of : "total-of f: the sum of what f gives for each item (a cost, a duration). Example: [[cost : 1200], [cost : 350]] total-of [r | r cost] gives 1550"
   total-of : [f | cell fold [0, [a x | a + (f x)]]]
   #reversed : "the items in the other order (newest first, after a sort-by on the date). Example: [1, 2, 3] reversed gives [3, 2, 1]"
@@ -116,6 +116,10 @@ literal-cell : literal-cell .. [
   is-in : [xs | xs has-any [x | x = cell]]
   #else : "v else d: d when v is none (a field get didn't find), otherwise v; d is only worked out when it's used. Example: [[a : 1] get \"b\" else 0, [a : 1] get \"a\" else 0] gives [0, 1]"
   else : [~d | if (cell = none) [d, cell]]
+  #map-values : "map-values f: a copy with each field's value changed by f, its name kept (a gene's numbers scaled). Example: [w : 2, h : 3] map-values [v | v * 10] gives [h : 30, w : 20]"
+  map-values : [f | cell pairs each [p | [p 1, f (p 2)]] from-pairs]
+  #each-field : "each-field f: f sent each field's name and value, the results in a cell. Example: [w : 2, h : 3] each-field [name value | name .. \" \" .. value] gives [\"h 3\", \"w 2\"]"
+  each-field : [f | cell pairs each [p | f [p 1, p 2]]]
 ]
 
 literal-number : literal-number .. [

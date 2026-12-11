@@ -38,7 +38,7 @@ The rules as the code settles them (NOTES.md, Questions: the core):
 
 Sprout's standard library (ring 1), written in Sprout on the core's few words. Ring 2 (ext.sp) runs inside this file's cell, and pages inside the top ring's, so they see every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell). Each word's #note ends with an example and what it gives, and the suite runs every one.
 
-Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), until for a take that stops at a test. Kept together so the next round can find them.
+Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), take-until for a take that stops at a test. Kept together so the next round can find them.
 
 ### if
 if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out.
@@ -164,9 +164,9 @@ Example: [[3, 8, 12] find [x | x > 5], [3] find [x | x > 5] else 0] gives [8, 0]
 has-any f: true when f says true to at least one item.
 Example: [[3, 8] has-any [x | x > 5], [3] has-any [x | x > 5]] gives [true, false]
 
-### until (on a cell)
-until f: the items before the first one f says true to (all of them when none does).
-Example: [1, 2, 7, 3] until [x | x > 5] gives [1, 2]
+### take-until (on a cell)
+take-until f: the items before the first one f says true to (all of them when none does).
+Example: [1, 2, 7, 3] take-until [x | x > 5] gives [1, 2]
 
 ### total-of (on a cell)
 total-of f: the sum of what f gives for each item (a cost, a duration).
@@ -191,6 +191,14 @@ Example: ["Closed" is-in ["Open", "Closed"], 4 is-in [1, 2], [1] is-in [[1], [2]
 ### else (on a cell)
 v else d: d when v is none (a field get didn't find), otherwise v; d is only worked out when it's used.
 Example: [[a : 1] get "b" else 0, [a : 1] get "a" else 0] gives [0, 1]
+
+### map-values (on a cell)
+map-values f: a copy with each field's value changed by f, its name kept (a gene's numbers scaled).
+Example: [w : 2, h : 3] map-values [v | v * 10] gives [h : 30, w : 20]
+
+### each-field (on a cell)
+each-field f: f sent each field's name and value, the results in a cell.
+Example: [w : 2, h : 3] each-field [name value | name .. " " .. value] gives ["h 3", "w 2"]
 
 ### % (on a number)
 a number's percent.
@@ -321,6 +329,42 @@ Example: 1234567 grouped gives 1,234,567
 ### dollars (on a number)
 the amount as dollars and cents in the Canadian format, a minus sign first for a credit.
 Example: [4850 dollars, -1310.5 dollars] gives ["$4,850.00", "-$1,310.50"]
+
+### radians (on a number)
+this many degrees as radians.
+Example: 180 radians * 1000000 floor gives 3141592
+
+### degrees (on a number)
+this many radians as degrees.
+Example: 3.141592653589793 degrees gives 180
+
+### sin (on a number)
+the sine of an angle in radians (the height of a point on a circle of radius 1).
+Example: [30 radians sin * 1000000 + 0.5 floor, 0 sin] gives [500000, 0]
+
+### cos (on a number)
+the cosine of an angle in radians.
+Example: [60 radians cos * 1000000 + 0.5 floor, 0 cos] gives [500000, 1]
+
+### tan (on a number)
+the tangent of an angle in radians: sin over cos (a slope as rise over run).
+Example: 45 radians tan * 1000000 + 0.5 floor gives 1000000
+
+### atan (on a number)
+the angle in radians whose tangent this is, between -pi/2 and pi/2.
+Example: 1 atan degrees * 1000000 + 0.5 floor gives 45000000
+
+### atan2 (on a number)
+y atan2 x: the angle in radians from the x axis to the point (x, y), from -pi to pi, so every quarter is right (a bearing from east and north offsets); 0 atan2 0 gives 0.
+Example: [1 atan2 -1 degrees * 1000 + 0.5 floor, -1 atan2 0 degrees] gives [135000, -90]
+
+### asin (on a number)
+the angle in radians whose sine this is, for a number from -1 to 1; outside that there is no such angle, an error.
+Example: 0.5 asin degrees * 1000000 + 0.5 floor gives 30000000
+
+### acos (on a number)
+the angle in radians whose cosine this is, for a number from -1 to 1; outside that there is no such angle, an error.
+Example: 0.5 acos degrees * 1000000 + 0.5 floor gives 60000000
 
 ### to-the-100 (on a number)
 a forecast amount as dollars to the nearest $100, with no cents (a forecast isn't an invoice; 1.0's way).
