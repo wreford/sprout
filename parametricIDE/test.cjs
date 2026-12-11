@@ -3277,6 +3277,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // the project home (Basecamp's): first in the list; each app a tile with its own figures (RFIs, PATH's finish and P80,
       // change orders in dollars), numbers right-aligned in tabular figures, late red and nothing green; an RFI raised in
       // another tab shows at once (a tile's figure and the changes since you last looked); Seen empties the list, after a reload too
+      // the portfolio schedule (12DEC2026): every project of the portfolio on one timeline, read-only; a tap opens that project's Schedule
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Portfolio schedule')");
+      await ap.waitForFunction(() => document.querySelectorAll(".v-gantt.fixed .gt-bar").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const pfs = await ap.evaluate(() => ({ bars: document.querySelectorAll(".gt-bar").length, marks: document.querySelectorAll(".gt-mk").length, groups: document.querySelectorAll(".gt-names .grp").length, wide: document.documentElement.scrollWidth <= innerWidth, notice: /Demonstration only/.test(document.body.innerText) }));
+      const pfwas = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project"));
+      await ap.click(".gt-names [data-id='lakeview-site-office']"); await ap.waitForURL(/name=schedule&project=lakeview-site-office/);
+      await ap.waitForFunction(() => document.querySelectorAll(".gt-bar").length > 0 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const pfpick = await ap.evaluate(() => document.querySelector("select").value);
+      await ap.evaluate(w => w === null ? localStorage.removeItem("taskiap.workspace.project") : localStorage.setItem("taskiap.workspace.project", w), pfwas);   // the pick as it was, for what follows
+      ok(pfs.bars > 3 && pfs.marks > 3 && pfs.groups >= 1 && pfs.wide && pfs.notice && pfpick === "lakeview-site-office", `2.0's portfolio schedule: ${pfs.bars} projects as bars under ${pfs.groups} portfolio heading(s), ${pfs.marks} milestones, no page scroll; a tap opens that project's Schedule with it in view (${pfpick})`);
       await ap.goto(BASE + "../2/apps/"); const hfirst = await ap.evaluate(() => document.querySelector("#apps a").textContent); await ap.click("a:text-is('Project home')");
       const hfig = (tile, words) => ap.evaluate(([t, w]) => { const fs = [...[...document.querySelectorAll("a.tile")].find(a => a.firstElementChild.textContent === t)?.querySelectorAll(".figs > *") || []], k = fs.findIndex((f, i) => i % 2 && f.textContent === w); return k > 0 ? fs[k - 1].textContent : null }, [tile, words]);
       await ap.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
@@ -3379,6 +3389,24 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
       `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
+  // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
+  { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
+    for (const t of ["field", "quantities", "water"]) { await kp.goto(BASE + "../2/apps/calculators.html#" + t); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
+      got[t] = await kp.$$eval(".c-big b, .c-tile b, [data-out=costs] .tot td.n", x => x.map(e => e.textContent).join()); }
+    await kp.goto(BASE + "../2/apps/calculators.html#field"); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1"); await kp.fill("[data-t=workers]", "200");
+    const toilets = await kp.textContent("[data-out=toilets] .c-big b"); await kp.click("[data-reset]");
+    ok(got.field === "72.2%,11,10" && got.quantities === "78 m³,88 m³,20 m³,81,$35,769" && got.water === "15 L/s,32 L/s,11 m³,130 m³/day" && toilets === "14",
+      `2.0's field calculators at 1.0's answers: field ${got.field}; quantities ${got.quantities}; water ${got.water}; 200 workers need ${toilets} toilets`);
+    await kc.close(); }
+  // the atlas in 2.0 (2/apps/atlas.html): every kind with its count and links; a kind's records; a record's links both ways
+  { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 Atlas: " + e.message));
+    await ap.goto(BASE + "../2/apps/atlas.html"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector(".a-map circle"), null, { timeout: 60000 });
+    const nodes = await ap.$$eval(".a-map circle", x => x.length);
+    await ap.click('a.go[href="#kind=rfis"]'); await ap.waitForSelector('a.go[href="#rec=rfis/rfi-001"]'); await ap.click('a.go[href="#rec=rfis/rfi-001"]'); await ap.waitForSelector(".a-open");
+    const href = await ap.getAttribute(".a-open", "href"), both = await ap.$$eval(".a-cols section", x => x.map(e => e.querySelectorAll("a.go").length));
+    ok(nodes > 20 && href === "app.html?name=rfi&show=rfi-001" && both[0] > 0 && both[1] > 0,
+      `2.0's atlas: ${nodes} kinds on the map; rfi-001 links to ${both[0]} and from ${both[1]} records, and opens in the RFI app`);
+    await ac.close(); }
   // metrics and the control centre in 2.0 (2/apps/metrics.html): 1.0's figures from the store, each a tap from its records
   { const mc = await browser.newContext(), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 Metrics: " + e.message));
     await mp.goto(BASE + "../2/apps/metrics.html"); await mp.waitForSelector(".m-tile", { timeout: 60000 });
