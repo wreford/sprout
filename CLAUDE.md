@@ -11,7 +11,7 @@ Talking
 - Talk through design changes before building them. Don't edit or rewrite anything not asked for.
 - If the owner changes direction, stop the job it affects right away and say so.
 Building
-- Work in the background while chatting, at most two jobs at once.
+- Work in the background while chatting: two jobs at once, more where their files don't overlap (the owner, 11DEC2026).
 - Each job is one small, single-purpose task. No large fan-outs of agents.
 - One line when a job starts (what it is), one when it ends (what changed, what broke). No step-by-step narration.
 - If a job grows beyond what was agreed, stop and ask before going further.
