@@ -52,7 +52,7 @@ export const STRATEGIES = {
   query: { load: "a kind's records all read, then kept, sorted and totalled in Sprout", sql: 'keep, sort, #count and sum-by over stored records worked out in SQLite when they translate exactly (decision 99)' },
   numbers: { js: 'a run over numbers: JavaScript, as everything else', wasm: 'a run over numbers and cells of numbers that a page starts, or a library word: written as WebAssembly in the page (wasm.js, loaded first), else JavaScript' },
 };
-export const use = { held: 'early', run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct', numbers: 'js', memo: 'on', query: 'sql' };
+export const use = { held: 'early', run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct', numbers: 'js', memo: 'on', query: 'load' };   // query sql: built and tested, off until the owner takes it up again (decision 99)
 export const ext = { wasm: null };   // wasm.js puts itself here when loaded
 let E = 0;   // the code made so far is for this choice
 export function choose(o) { for (const k in o) if (!STRATEGIES[k]?.[o[k]]) throw new Error(`no strategy ${k}: ${o[k]}`);

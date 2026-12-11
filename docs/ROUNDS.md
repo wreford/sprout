@@ -288,3 +288,4 @@ Each round's entry is its own file in `rounds/`, one line each here, in round or
 - [Round 29](rounds/29-stress-fixes-1.md): stress fixes 1: the hang, one depth rule on both engines (decision 96), the loop's queue indexed (07DEC2026)
 - [Round 30](rounds/30-divide-by-zero.md): dividing by zero is an error, then no step gives Infinity or NaN by any path (too big, sqrt, ln, exp, raised-to), on both engines and in WebAssembly (the owner, 07DEC2026)
 - [Round 31](rounds/31-editor-redesign.md): the editor redesigned as a code editor: one code surface with a gutter, values at the line's end, a mistake underlined with its one-tap fix, the preview beside it at a desk and a tab away on a phone, keys on every button (07DEC2026)
+- [Round 32](rounds/32-pure-and-sql.md): words found pure and their answers remembered (decision 98); keep, sort, take, #count and sum-by over stored records as SQL when they translate exactly, measured at 100 to 100,000 (decision 99) (10DEC2026)
