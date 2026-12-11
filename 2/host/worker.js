@@ -513,6 +513,7 @@ onmessage = async ({ data }) => {
       if (seeds.length) loop.push('seed', { pages: seeds }, { retries: 0 });
       boot.pages = [...new Set([...names(), ...seeds.map(p => p.name)])].sort();
       return b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]) });
+    say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos")), project: b.project || PROJECT });   // the frame's project picker
     openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
   } catch (e) { say({ failed: e.message || String(e) }) }
 };

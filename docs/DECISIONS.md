@@ -1468,6 +1468,23 @@ queries show up in measurements).
 **Why.** One pass in the store instead of every record made a cell; the same answers always, because anything the
 translation can't promise runs the old way.
 =======
+## 101. 2.0 wears 1.0's look: one stylesheet of tokens and frame, one list of apps (12DEC2026)
+
+**Decided (the owner, "1.0 looks so much nicer"; yes, mostly).** 1.0's colours, type (Barlow Condensed over Atkinson
+Hyperlegible) and frame (the dark side menu with each app's icon, the bar with the project picker, search, light or
+dark) move out of `workspace/ws.css` into `workspace/look.css`, which ws.css and 2.0's `2/host/tab.css` both import.
+2.0's own names (`--fg`, `--card`, `--accent`) are 1.0's colours under another name; only what 1.0 hasn't (code's
+colours, the time machine's old paper) is 2.0's. `2/host/frame.js` wraps every 2.0 page in the frame, its menu read
+from `2/apps/index.html` (the list the host reads too) with 1.0's icons (`workspace/icons.js`), its picker filled by
+the host (the projects and portfolios in the store) and kept in CORE's key, the look in CORE's theme key. 2.0 keeps
+its editor, Find, the time machine bar, 44 px targets on a phone and 16 px boxes there (no zoom on an iPhone).
+
+**Alternatives.** Linking ws.css itself from 2.0 (its plain class names, `.top`, `.tiles`, `.card`, `footer`, clash
+with 2.0's). Copying 1.0's rules into tab.css (two looks to keep alike). Restyling 2.0's view words into 1.0's markup
+(tables for lists): a bigger change, for later if the lists want it.
+
+**Why.** One product to move through: the same frame, colours and type, from one file.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
