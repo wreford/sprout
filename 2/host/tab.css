@@ -502,3 +502,10 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .cx-list { position: absolute; z-index: 5; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px #0003; min-width: 220px; max-width: min(360px, 100%); max-height: 260px; overflow: auto; }
 .cx-list li { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; min-height: 40px; border-radius: 7px; cursor: pointer; } .cx-list li small { color: var(--muted); font-size: 12px; } .cx-list li.on, .cx-list li:hover { background: var(--tint); }
 .cx-tip { position: absolute; z-index: 6; max-width: 300px; padding: 6px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px #0003; font-size: 13px; }
+/* the WBS tree (apps/wbs.sp): a node a line, indented by its depth; the fold button and the name a thumb's target */
+.v-row.tree { flex-wrap: wrap; gap: 4px 8px; padding: 2px 0; border-top: 1px solid var(--line); }
+.v-row.tree.d1 { padding-left: 14px; } .v-row.tree.d2 { padding-left: 28px; } .v-row.tree.d3 { padding-left: 42px; } .v-row.tree.d4 { padding-left: 56px; } .v-row.tree.d5 { padding-left: 70px; } .v-row.tree.d6 { padding-left: 84px; }
+.v-row.tree .tw { min-width: 44px; min-height: 44px; padding: 0; text-align: center; } .v-row.tree .v-label.tw { display: inline-block; }
+.v-row.tree .v-button.name { min-height: 44px; border: 0; background: none; text-align: left; font-weight: 600; padding: 4px 2px; }
+.v-row .v-label.n { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .v-row.tree.d4, .v-row.tree.d5, .v-row.tree.d6 { padding-left: 42px; } }

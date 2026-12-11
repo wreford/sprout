@@ -3134,6 +3134,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const s = await sheetTest(dp, false); await dctx.close();
         ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 RFIs/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.to && s.landed === s.to,
           `2.0 apps: the RFIs as a grid on a desktop: a cell edited in place, three rows pasted (${s.plan.split("\n")[0]}), and as a board ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
+      // WBS and work packages (2.0, revision 1): 1.0's breakdown as a tree on a phone: open all, find, a node opened and its status changed in place
+      { const wctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }), wp = await wctx.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 wbs: " + e.message));
+        const widle = () => wp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
+        await wp.goto(BASE + "../2/apps/app.html?name=wbs"); await wp.waitForFunction(() => /\d+ nodes/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 });
+        await wp.tap("button:text-is('Open all')"); await wp.waitForFunction(() => document.querySelectorAll(".v-row.tree").length > 10, null, { timeout: 15000 }); await widle();
+        const rows = await wp.locator(".v-row.tree").count(), small = await wp.evaluate(() => [...document.querySelectorAll(".v-row.tree button")].filter(b => b.getBoundingClientRect().height < 44).length), wide = await wp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        await wp.fill("input[aria-label='Find a node']", "hoarding"); await wp.keyboard.press("Enter"); await wp.waitForFunction(() => /\d+ found/.test(document.body.innerText), null, { timeout: 15000 }); await widle();
+        await wp.locator(".tree .name", { hasText: "Hoarding and gate" }).first().tap(); await wp.waitForFunction(() => /Under it/.test(document.body.innerText), null, { timeout: 15000 }); await widle();
+        await wp.selectOption("select[aria-label=Status]", "Released"); await wp.waitForFunction(() => /Status: In progress → Released/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+        const one = await wp.innerText("#app"); await wctx.close();
+        ok(rows > 10 && small === 0 && wide && /IWP Hoarding and gate/.test(one) && /Status: In progress → Released/.test(one),
+          `2.0 apps: WBS and work packages on a phone: the tree opened (${rows} nodes, ${small} targets under 44 px, no sideways scroll ${wide}), a node found and opened, its status changed in place and in its history (${(one.match(/Status: [^\n]*/) || ["none"])[0]})`); }
       // the time machine (decision 94), under every app with no code of the app's: a change's receipt and Undo (a reverse
       // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
       { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");

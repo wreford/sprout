@@ -97,9 +97,9 @@
   {
    "name": "WBS and work packages",
    "one": "/workspace/#/wbs",
-   "two": null,
+   "two": "apps/app.html?name=wbs",
    "area": "schedule and FMC",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Requirements",
