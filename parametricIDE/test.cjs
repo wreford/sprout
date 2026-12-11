@@ -3388,6 +3388,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(/cpi=0\.95;spi=0\.90;ppc=83%;rfis=4;/.test(figs) && rf.length === 4 && rf.every(h => /^app\.html\?name=rfi&show=rfi-/.test(h)) && green === 0,
       `2.0's metrics: Riverside Tower's site offices at 1.0's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
     await mc.close(); }
+  // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed; no older Sprout loads
+  { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
+    await pp.goto(BASE + "../2/apps/sops.html"); await pp.evaluate(() => localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "hook", feature: "sops", target: { app: "sops", id: "procedure-03" }, title: "procedure-03: Notify the crane yard", fields: {}, by: { by: "procedure", sop: "procedure-03", rev: "4", label: "procedure-03 rev 4" }, at: new Date().toISOString(), state: "waiting", problems: [] }])));
+    await pp.goto(BASE + "../2/apps/sops.html#procedure-03"); await pp.waitForFunction(() => (document.querySelector(".p-card h2") || {}).textContent === "Critical lift planning" && document.querySelector(".p-steps li"), null, { timeout: 60000 });
+    const s = await pp.evaluate(() => ({ n: document.querySelectorAll(".p-nav button").length, h: document.querySelector(".p-card h2").textContent, steps: document.querySelectorAll(".p-steps li").length, said: document.querySelector(".p-main").textContent, run: document.querySelector('a[href="/workspace/#/sops/procedure-03"]') ? 1 : 0, old: performance.getEntriesByType("resource").filter(r => /sproutsql|sprout3/.test(r.name)).length }));
+    ok(s.n >= 17 && s.h === "Critical lift planning" && s.steps > 3 && /Waiting for a person.+Notify the crane yard/s.test(s.said) && s.run && s.old === 0,
+      `2.0's procedures: ${s.n} from the store, procedure-03 with ${s.steps} steps, its proposal in Changes waiting shown, a link to run it in 1.0, no older Sprout loaded`);
+    await pp.evaluate(() => localStorage.removeItem("taskiap.ai.queue")); await pc.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");

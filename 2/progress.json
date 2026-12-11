@@ -233,9 +233,9 @@
   {
    "name": "Procedures (SOPs)",
    "one": "/workspace/#/sops",
-   "two": null,
+   "two": "apps/sops.html",
    "area": "field and records",
-   "status": "not started"
+   "status": "started (revision 1)"
   },
   {
    "name": "Organizations",
