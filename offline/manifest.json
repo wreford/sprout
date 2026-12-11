@@ -1,5 +1,5 @@
 {
- "bytes": 6957332,
+ "bytes": 6961740,
  "files": [
   "2/apps/app.html",
   "2/apps/atlas.html",
@@ -45,6 +45,7 @@
   "2/editor/pages/punch-list.sp",
   "2/host/capture.js",
   "2/host/changes.js",
+  "2/host/frame.js",
   "2/host/gantt.js",
   "2/host/loop.js",
   "2/host/sheet.js",
@@ -379,6 +380,7 @@
   "workspace/lab.js",
   "workspace/library-data.js",
   "workspace/library.js",
+  "workspace/look.css",
   "workspace/main.js",
   "workspace/oauth.html",
   "workspace/oauth.js",
