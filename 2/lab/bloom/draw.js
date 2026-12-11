@@ -2,7 +2,7 @@
 // WebGPU where the browser has it: one instanced pipeline, and a compute pass that moves 40,000 specks of marine snow
 // on the GPU through the same current; a 2D canvas with pre-made glow sprites where it hasn't.
 const SNOW = 40000;
-export const COLONY = [[0.30, 0.82, 1.0], [1.0, 0.55, 0.32], [0.95, 0.79, 0.3], [0.78, 0.6, 1.0], [1.0, 0.48, 0.72], [0.6, 0.65, 0.74]];   // the designers' colours: identity, never a rank
+export const COLONY = [[0.23, 0.84, 0.92], [1.0, 0.31, 0.66], [0.95, 0.79, 0.3], [0.71, 0.55, 1.0], [0.49, 0.64, 1.0], [0.64, 0.67, 0.71]];   // TaskIAP's teal and pink first   // the designers' colours: identity, never a rank
 // a creature's colour from its genes: each gene a hue (from its name) and a lightness; the colour is their average,
 // so similar gene sets look alike and a gene spreading through the sea shows as its colour spreading
 export function geneRGB(c) {
@@ -14,7 +14,7 @@ export function geneRGB(c) {
 }
 // a species' colour: hues spread by the golden angle, so neighbours in the list never look alike
 export function speciesRGB(sp) { const h = (sp * 137.508) % 360 / 60, c = 0.72, x = c * (1 - Math.abs(h % 2 - 1)), m = 0.28, [r, g, b] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x]; return [r + m, g + m, b + m] }
-const FOOD = [[0.55, 0.85, 0.80], [0.85, 0.30, 0.35], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7]];
+const FOOD = [[0.55, 0.85, 0.80], [0.85, 0.30, 0.35], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7], [0.85, 0.5, 0.7], [0.45, 0.8, 0.35], [0.5, 0.75, 0.3], [0.5, 0.42, 0.3]];   // plankton, carrion, a designer's dead, algae, moss, detritus
 
 // what's drawn, packed: x, y, size, unused, r, g, b, a for each point (world units)
 export function pack(world, out, rot = false) {   // rot: a tall screen shows the sea turned a quarter, so it fills it
