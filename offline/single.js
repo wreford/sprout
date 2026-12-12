@@ -85,7 +85,7 @@
   try { if (sessionStorage.getItem("taskiap.single.seen")) return; } catch (e) {}
   const n = document.createElement("div"); n.setAttribute("role", "status");
   n.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;max-width:760px;margin:0 auto;padding:10px 14px;border-radius:10px;background:#2b2f36;color:#fff;font:14px/1.45 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3)";
-  n.innerHTML = `<b>TaskIAP from a file.</b> A demonstration, not production software: every project, company, person and number in it is fictional. It runs with no network; what needs one doesn't work here: the AI assistant, sync, map tiles, web fonts and links to other sites. <button type="button" style="font:inherit;margin-left:6px;border:0;border-radius:6px;padding:2px 12px;cursor:pointer;background:#fff;color:#1c1f24">OK</button>`;
+  n.innerHTML = `<b>TaskIAP from a file.</b> A demonstration, not production software: every project, company, person and number in it is fictional. It runs with no network; what needs one doesn't work here: the AI assistant, sync, map tiles and links to other sites. <button type="button" style="font:inherit;margin-left:6px;border:0;border-radius:6px;padding:2px 12px;cursor:pointer;background:#fff;color:#1c1f24">OK</button>`;
   n.querySelector("button").onclick = () => { n.remove(); try { sessionStorage.setItem("taskiap.single.seen", "1"); } catch (e) {} };
   (document.body || document.documentElement).appendChild(n);
 })();
