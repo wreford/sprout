@@ -70,7 +70,6 @@ const MIX = [[['hunts', 'spines', 'splits-when-fed'], 2], [['tiny', 'forages', '
 const present = () => world.counts().map((n, d) => [n, d]).filter(([n]) => n > 0).map(([, d]) => d);
 $('#release').onclick = () => release();
 function release(quiet, o = {}) {
-  if (!quiet) { $('#main').hidden = true; $('#play').classList.add('go') }
   for (const s of sides) if (s.who === 'rival') s.picks = rivalGenes();
   const on = sides.map((s, k) => [s, k]).filter(([s, k]) => s.who !== 'off' && !(o.sandbox && k > 0));
   world.mutation = { rate: +$('#rate').value / 100, families: $('#fams').value, tolerance: +$('#tol').value / 10 };
@@ -124,7 +123,6 @@ function tab(p) { if (p === 'code') { codePane(); if (!$('#newgene').children.le
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => tab(b.dataset.p);
 for (const b of document.querySelectorAll('.morelist button')) b.onclick = () => tab(b.dataset.go);
 // the bar: one main action (Release, then Pause and Play), speed and 3D; Step, Fast-forward and the history bar one tap away on a phone
-$('#main').onclick = () => release();
 $('#tint').onchange = e => { world.tint = e.target.value; caption() };
 $('#more').onclick = () => { const open = !$('#bar').classList.contains('open'); $('#bar').classList.toggle('open', open); $('.extra').hidden = !open; $('#more').setAttribute('aria-expanded', open) };
 function pause(v) { paused = v; $('#play').textContent = paused ? 'Play' : 'Pause' }
@@ -224,7 +222,11 @@ function frame(now) {
 }
 function hud() {
   const sh = world.shares();   // credit follows genes: each designer's share of the living sea's genes
-  $('#hud').replaceChildren(...sh.map((s, d) => [s, d]).filter(([s]) => s.share >= 0.005).map(([s, d]) => el('div', { style: `color:${PAL[d]}` }, el('div', { className: 'n', textContent: Math.round(s.share * 100) + '%' }), el('div', { className: 'who', textContent: `of the genes: ${HUE[d]}` }))));
+  const designed = sh.filter((s, d) => d !== 5 && s.share >= 0.01).length + (sh[5].share >= 0.01 ? 1 : 0);
+  if (designed < 2) { const A = world.A, sp = new Set(); for (let i = 0; i < A.n; i++) if (A.alive[i]) sp.add(A.sp[i]);
+    $('#hud').replaceChildren(el('div', {}, el('div', { className: 'n', textContent: K(sp.size) }), el('div', { className: 'who', textContent: 'species alive' })), el('div', {}, el('div', { className: 'n', textContent: K(world.alive()) }), el('div', { className: 'who', textContent: 'creatures' }))) }
+  else $('#hud').replaceChildren(...sh.map((s, d) => [s, d]).filter(([s]) => s.share >= 0.005).map(([s, d]) => el('div', { style: `color:${PAL[d]}` }, el('div', { className: 'n', textContent: Math.round(s.share * 100) + '%' }), el('div', { className: 'who', textContent: `of the genes: ${HUE[d]}` }))));
+  if (R3) { $('#film').setAttribute('aria-pressed', R3.o.film); $('#film').textContent = R3.o.film ? 'Filming' : 'Film' }
   const gen = world.turn / GEN | 0, left = Math.max(0, ROUND - world.turn), secs = tpm > 0 ? left / (tpm / 60) : NaN;
   const goal = mode.climb && world.climb && !world.climb.won ? 'The climb: first to walk out of the sea and reach the high ground' : sandboxOn ? 'Sandbox: no win or lose' : world.forever ? 'Forever: one sea, species rise and fall, no end' : mode.challenge ? mode.challenge.goal : 'Goal: the most alive when time runs out';
   const time = sandboxOn || world.forever ? `generation ${gen}` : `${isFinite(secs) ? `about ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} left` : `${K(left)} turns left`} · generation ${gen}`;
@@ -485,15 +487,20 @@ $('#dim').onclick = async () => {
   const on = !R3 || R !== R3, stage = $('#stage');
   if (on) { $('#dim').textContent = 'Building in 3D…';
     try { const { renderer3d } = await import('./bloom3d.js'); const c3 = el('canvas', { id: 'arena3d', ariaLabel: 'The sea in 3D: drag to turn, pinch or scroll to zoom, tap a creature' }); stage.prepend(c3);
-      R3 = await renderer3d(c3, world, W, H); R2 = R; R = R3; $('#arena').hidden = true; $('#terrain').hidden = true; $('#sponsor').hidden = false;
+      R3 = await renderer3d(c3, world, W, H); R2 = R; R = R3; $('#arena').hidden = true; $('#terrain').hidden = true; $('#sponsor').hidden = false; $('#film').hidden = false; $('#climb').hidden = false; world.cap3d = phone() ? 400 : 1500;
       c3.addEventListener('click', e => { const d = R3.o.down; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return; const i = R3.pick(e.clientX, e.clientY); explain(e, i) }); }
     catch (e) { console.error(e); toast("3D couldn't start here: " + e.message); $('#dim').textContent = '3D'; return }
     $('#dim').textContent = '2D' }
-  else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#terrain').hidden = false; $('#sponsor').hidden = true; $('#dim').textContent = '3D' }
+  else { const { stop3d } = await import('./bloom3d.js'); stop3d(world); $('#arena3d')?.remove(); R3 = null; R = R2; $('#arena').hidden = false; $('#terrain').hidden = false; $('#sponsor').hidden = true; $('#sponsortip').hidden = true; $('#film').hidden = true; $('#climb').hidden = true; $('#dim').textContent = '3D' }
 };
 
 // ---- the climb, a game of the 3D sea: no walkers at the start; the first lineage to grow legs, walk out of the sea and stand on the high ground wins
-$('#film').onclick = () => { if (!R3) return; R3.o.film = !R3.o.film; R3.o.cut = 0; if (!R3.o.film) { R3.o.follow = -1; R3.o.dist = 150 } $('#film').setAttribute('aria-pressed', R3.o.film); $('#film').textContent = R3.o.film ? 'Stop filming' : 'Film' };
+$('#film').onclick = () => { if (!R3) return; R3.o.film = !R3.o.film; R3.o.cut = 0; if (!R3.o.film) { R3.o.follow = -1; R3.o.dist = 60 } };
+$('#sponsor').onclick = () => $('#sponsortip').hidden = !$('#sponsortip').hidden;
+$('#keybtn').onclick = () => { const k = $('#key'); k.hidden = !k.hidden; $('#keybtn').setAttribute('aria-expanded', !k.hidden) };
+// a phone: one row at the bottom (Pause, speed, 2D/3D, Panels); the rest of the controls live at the top of Panels
+function placeControls() { const into = phone() ? $('#sheetctl') : $('#bar'); for (const id of ['ctl']) { const e = $('#' + id); if (e.parentElement !== into) phone() ? into.append(e, $('.extra'), $('.scrubber')) : (into.insertBefore(e, $('#dim')), into.append($('.extra'), $('.scrubber'))) } }
+placeControls(); addEventListener('resize', placeControls);
 $('#climb').onclick = async () => {
   if (!R3 || R !== R3) await $('#dim').onclick();
   if (!R3) return;
@@ -576,10 +583,10 @@ function explain(e, picked) {
 // ---- first run: three steps of coaching that point at the real controls, skippable, shown once
 const STEPS = [
   { at: '#ga', tab: 'splice', step: '1 of 3: splice', text: 'Tap genes to build your founders. Each body part takes one gene; if two clash, Sprout says why.' },
-  { at: '#main', step: '2 of 3: release', text: 'Release them into the sea. From then on you only watch: they eat, breed, mutate and fight on their own.' },
+  { at: '#release', tab: 'splice', step: '2 of 3: release', text: 'Release them into the sea. From then on you only watch: they eat, breed, mutate and fight on their own.' },
   { at: '#caption', step: '3 of 3: watch', text: 'This line says what is happening. Tap a creature to read its genes. Pause and Fast-forward are at the bottom.' }];
 function coach(i = 0) {
-  const c = $('#coach'), s = STEPS[i]; if (!s) { c.hidden = true; store1.set('bloom-coach', '1'); return }
+  const c = $('#coach'), s = STEPS[i]; if (!s) { c.hidden = true; store1.set('bloom-coach', '1'); sheet(false); return }
   if (s.tab) { tab(s.tab); sheet(true, false) } else sheet(false);
   const go = () => { const t = $(s.at); t.scrollIntoView?.({ block: 'nearest' }); const r = t.getBoundingClientRect(), ring = c.querySelector('.ring'), tip = c.querySelector('.tip');
     Object.assign(ring.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: Math.min(r.height, innerHeight * 0.45) + 12 + 'px' });
