@@ -205,7 +205,6 @@ draw :
     rfi-panel [s, one 1]
     column
       counts [title, "{open count} open{if (open count = 0) ["", ", on average {days-said age}"]}", late count, s today]
-      project-pick (s view)
       if (s note = "") [nothing, para (s note)]
       folds [s open, new-rfi s, filters-set [s, start, ["find", "status", "held"]], filters s]
       if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
@@ -252,10 +251,11 @@ tests :
   (draw (start .. [rfis := examples, others := others-for-tests, record := "rfi-002"])) 3 1 text = "rfi-002 Stair risers over 180 mm"
   (update [start .. [rfis := examples, record := "rfi-002"], [on : "back"]]) record = ""
   draw (start .. [rfis := examples]) tag = "column"
+  (s : start .. [rfis := examples, answerers := ["Rui Costa", "Aiko Tanaka"]], real : update, a : [update : [st e | if (e on = "show") [st .. [record := e id], real [st, e]]], draw : draw], [(commands [title, a, s, [[]]]) keep [c | c id != ""] count, (record-acts [title, a, s, "rfi-003"]) each [c | c text], (record-acts [title, a, s, "rfi-002"]) each [c | [c text, c needs count, c opens count]], (record-acts [title, a, s, "rfi-008"]) each [c | c text]]) = [0, ["Close"], [["Answer", 1, 1], ["Rui Costa", 0, 2], ["Aiko Tanaka", 0, 2]], ["Rui Costa", "Aiko Tanaka"]]
   (l : rfi-row [start, examples 3], [l count, l class, l 1 on, l each [x | x text]]) = [5, "box calm", [on : "show", id : "rfi-004"], ["rfi-004", "Ramp length for 1 in 15 within the pad", "Open", "due 15APR2027, late", "with Aiko Tanaka"]]
   (rfi-row [start, examples 2]) each [x | x get "text"] = ["rfi-003", "Which guard height governs on the landing", "Answered", "due 16APR2027", "with us"]
-  (draw (start .. [rfis := examples, view := view-for-tests])) 7 each [l | l count] = [5, 5, 5]
+  (draw (start .. [rfis := examples, view := view-for-tests])) 6 each [l | l count] = [5, 5, 5]
   (s : start .. [rfis := examples, answerers := ["Rui Costa", "Aiko Tanaka"]], [(send-pick [s, examples 1]) count, (send-pick [s, examples 1]) 1 1 text, (p : send-pick [update [s, [on : "open", is : "send"]], examples 1], [p count, p 2 each [b | b text], p 2 each [b | b get "active"], p 2 2 on])]) = [1, "Send to", [2, ["Rui Costa", "Aiko Tanaka"], [true, false], [on : "send", id : "rfi-002", to : "Aiko Tanaka"]]]
   (s : update [start .. [rfis := examples, open := "send"], [on : "send", id : "rfi-008", to : "Rui Costa"]], [s open, (update [s .. [record := "rfi-008", open := "send"], [on : "back"]]) open]) = ["", ""]
-  (g : (draw (start .. [rfis := examples, as := "grid"])) 7, [g tag, g what 2, g rows 1 cells 1 s, g rows 1 cells 4 s, g rows 1 cells 8 v, g rows 1 cells 9 v, g rows 1 cells 10 s, g cols 9 lock]) = ["grid", "RFIs", "rfi-004", "15APR2027", 3, 6, "late", true]
-  (b : (draw (start .. [rfis := examples, as := "board"])) 7, [b tag, b field, b cols 3 options, b on on]) = ["board", "status", ["Draft", "Open", "Answered", "Closed"], "set"]
+  (g : (draw (start .. [rfis := examples, as := "grid"])) 6, [g tag, g what 2, g rows 1 cells 1 s, g rows 1 cells 4 s, g rows 1 cells 8 v, g rows 1 cells 9 v, g rows 1 cells 10 s, g cols 9 lock]) = ["grid", "RFIs", "rfi-004", "15APR2027", 3, 6, "late", true]
+  (b : (draw (start .. [rfis := examples, as := "board"])) 6, [b tag, b field, b cols 3 options, b on on]) = ["board", "status", ["Draft", "Open", "Answered", "Closed"], "set"]

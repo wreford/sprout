@@ -95,9 +95,17 @@ command-id : [c | i : c on get "id", i else ""]
 is-choice : [c | c kind = "button" and (c on get "is" != none) and (c on on != "open")]
 is-action : [c | c kind = "button" and (c on get "is" = none) and (c text != (command-id c))]
 is-edge : [c | c kind = "button" and (is-choice c = false)]
+acts-in : [name cs o | cs count times [k | k] keep [k | is-action (cs k)] each [k | j : (k - 1) times [i | i] keep [i | is-edge (cs i)], from : if (j count = 0) [0, j last], [app : name, text : cs k text, id : command-id (cs k), on : cs k on, opens : o, needs : cs take (k - 1) drop from]]]
+once-each : [all | all fold [[], [kept c | if (kept keep [x | x text = (c text) and (x id = (c id))] count > 0) [kept, kept .. [c]]]]]
 commands : [name a s0 opens |
-  all : opens fold [[], [acc o | cs : controls (a draw (o fold [s0, [st x | a update [st, x]]])), acc .. (cs count times [k | k] keep [k | is-action (cs k)] each [k | j : (k - 1) times [i | i] keep [i | is-edge (cs i)], from : if (j count = 0) [0, j last], [app : name, text : cs k text, id : command-id (cs k), on : cs k on, opens : o, needs : cs take (k - 1) drop from]])]]
-  all fold [[], [kept c | if (kept keep [x | x text = (c text) and (x id = (c id))] count > 0) [kept, kept .. [c]]]]
+  once-each (opens fold [[], [acc o | acc .. (acts-in [name, controls (a draw (o fold [s0, [st x | a update [st, x]]])), o])]])
+]
+#record-acts : "record-acts [name, page, s0, id]: what can be done next with one record at its app when the app's first screen is a calm list (a row a record, no buttons but its number): found as a person would, the record opened (the app sent show with its id, as its row does), then each button there that opens choices (its on is open) pressed. Only what is drawn before the record's own fields (a field changed in place sends set): its next step, not its fields and links. Each as commands gives them, for that id, each once"
+record-acts : [name a s0 id |
+  o : [[on : "show", id : id]]
+  seen : [oo | cs : controls (a draw (oo fold [s0, [st x | a update [st, x]]])), n : cs count times [k | k] keep [k | cs k on get "on" = "set"], if (n count = 0) [cs, cs take (n 1 - 1)]]
+  folds : seen o keep [c | c kind = "button" and (c on get "on" = "open")] each [c | o .. [c on]]
+  once-each (([o] .. folds) fold [[], [acc oo | acc .. (acts-in [name, seen oo, oo])]] keep [c | c id = id])
 ]
 #act : "act [page, s0, command, fill]: a command done as a person would at that app: from s0, its page's state once begun (the host's \"rfi\" begun-with e), the events that draw the command, those that fill what it needs (fill: each text box's on with text, each choice's on), then the command's own; the app's state after (its note says what it did). Its saves are the app's own, in this turn"
 act : [a s0 c fill | (c opens .. fill .. [c on]) fold [s0, [st x | a update [st, x]]]]

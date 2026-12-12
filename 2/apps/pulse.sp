@@ -81,7 +81,7 @@ record-commands :
   mine : cs keep [c | c on get "id" = id and (c on on != "show") and (c on on != "thread")]
   sets : mine keep [c | c kind = "button" and (c on get "is" != none)] each [c | [app : name, text : "{said c} {c on is}", id : id, on : c on, opens : o, needs : [], field : false]]
   boxes : mine keep [c | c kind = "text-box"] each [c | [app : name, text : said c, id : id, on : c on, opens : o, needs : [c], field : true]]
-  sets .. boxes
+  (record-acts [name, a, opened-app [s, name], id]) .. sets .. boxes
 #aliases : "other names for an app: 1.0's glossary (RFI, PCO, CO, PO), its records' kind, and one of them (issue for issues)"
 app-aliases : [rfis : "rfi", request-for-information : "rfi", pco : "change-orders", co : "change-orders", potential-change : "change-orders", change-order : "change-orders", changes : "change-orders", po : "commitments", purchase-order : "commitments", meetings : "minutes", meeting : "minutes", activities : "path", schedule : "path", punch-list : "punch", toolbox : "toolbox-talks", reports : "report", organizations : "orgs", people : "contacts"]
 app-of : [s w | n : w small, a : app-aliases get n, names : s apps each [x | x name], if (n is-in names) [n, if (a != none and (a is-in names)) [a, (p : names keep [x | x = "{n}s"], if (p count > 0) [p 1, ""])]]]
@@ -204,7 +204,7 @@ answer :
   rs : if (k = "") [[], in-view [k records, s view]]
   ids : ws keep is-id
   app : if (ids count = 0) [none, (n : kind-of (ids 1) split "" take (kind-of (ids 1) count - 1) join "", s apps keep [x | x name = n or (x name = (kind-of (ids 1)))])]
-  acts : if (app = none or (app count = 0)) [[], commands-of [s, app 1 name] keep [c | c id = (ids 1) and ((c text small) is-in ws)]]
+  acts : if (app = none or (app count = 0)) [[], (commands-of [s, app 1 name] .. (record-acts [app 1 name, app 1 name app, opened-app [s, app 1 name], ids 1])) keep [c | c id = (ids 1) and ((c text small) is-in ws)]]
   more : if (base = none) [none, follow [base report, ws, (base report kind) records]]
   if (base != none and ("back" is-in ws))
     (b : s messages keep [m | m id = (base base)], if (b count = 0) [[text : "There's no step before this one.", cites : [], apply : "", report : "", base : ""], [text : "Back a step.", cites : [], apply : "", report : b 1 report, base : b 1 base]])

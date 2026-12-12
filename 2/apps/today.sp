@@ -45,13 +45,13 @@ cards-of :
   s0 : a app begun-with (s begin with ["project", s view project])
   cs : if (found count = 0) [[], commands [a app, page, s0, [[]]]]
   found each [c | c .. [title : page title, labels : a kind field-labels, acts : acts-for [a app, page, s0, cs, c r]]]
-#acts-for : "the actions an app has for a record: those drawn for its id as the app opens; else those drawn once what it came from is opened (an action item's meeting)"
+#acts-for : "the actions an app has for a record: those drawn for its id as the app opens; else those drawn once what it came from is opened (an action item's meeting); else, where the app's list is calm rows (RFIs), those drawn once the record itself is opened (record-acts)"
 acts-for :
   name page s0 cs r |
   mine : cs keep [c | c id = (r id)]
   from : r get "from"
   up : cs keep [c | from != none and (c id = from)]
-  if (mine count > 0 or (up count = 0)) [mine, commands [name, page, s0, [[up 1 on]]] keep [c | c id = (r id)]]
+  if (mine count > 0) [mine, if (up count > 0) [commands [name, page, s0, [[up 1 on]]] keep [c | c id = (r id)], record-acts [name, page, s0, r id]]]
 #the-forecast : "PATH's forecast as PATH works it out when it opens (its first runs, the same each time), a card when its P80 finish isn't the one you last looked at"
 forecast-card :
   s |
