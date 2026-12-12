@@ -1,5 +1,5 @@
 {
- "bytes": 7535757,
+ "bytes": 7568605,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -37,6 +37,8 @@
   "2/apps/minutes.html",
   "2/apps/minutes.sp",
   "2/apps/modules.html",
+  "2/apps/org-chart.html",
+  "2/apps/org-chart.sp",
   "2/apps/orgs.html",
   "2/apps/packages.html",
   "2/apps/path.html",
