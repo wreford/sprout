@@ -1531,6 +1531,28 @@ changes, and the log says who sat where and who recorded it. Structure and who h
 people. Trade-offs: a person is matched to a contact by name (no sign-in yet), so the name typed in Time is trusted;
 someone who holds no position has nobody to approve for them until the chart gives them one; a store topped up late
 has no earlier holders in its log.
+## 104. PULSE on a phone reads as a chat: three actions said whole, one box at the foot, a receipt in plain words (12DEC2026)
+
+**Decided (the owner, "PULSE is not intuitive", from a screenshot of a real iPhone).** An empty channel offers the three
+things a person does there, each with an example: Report from site, Ask about the project, Do something; they go once
+there are messages and stay behind the + beside the box (with Photo and Place). The box is the last thing on a phone's
+screen, + before it and Send after: the footer is not drawn under it (the licence line is in PULSE's menu) and the host's
+time bar sits over it, shown only when it has a receipt. A line starting with / or ? works as before. The name is asked
+once, in line, at the first send (never a pop-up), kept where CORE keeps it (`engine/trust.js`), and goes on the
+messages. The header is the channel's name in full and one Menu (Threads, Search, Time, looking back). Three small host
+additions carry it: a page may give `receipt : [quiet : kinds, said : [kind : words]]`, so the time bar leaves out the
+page's bookkeeping (PULSE's read marks, clock and outbox; Undo leaves them too) and says an added record in the page's
+words ("You sent a message"); a box whose event says `me : true` names the person to the host; and a talk that follows
+its newest stays at its end as what's under it grows. Undo of a turn that added a record now takes the record out (it
+failed before).
+
+**Alternatives.** The host's bar hidden in PULSE (looking back and Undo lost on a phone). PULSE drawing its own receipt
+(two things claiming to know the last change; only the host's log does). The box fixed to the window (the keyboard and
+the growing box fight it on a phone; sticky in the page's own column needs nothing under it, which is what was wrong).
+
+**Why.** A first-timer sees what PULSE is for before typing anything, and the screen says only what they did.
+Trade-offs: on a phone the time bar's When is behind Menu; the app commands still take their boxes as quoted text;
+checked on an emulated iPhone only.
 
 ## Next candidates (01DEC2026)
 

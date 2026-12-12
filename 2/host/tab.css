@@ -105,7 +105,7 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-chip.unread { background: var(--accent); color: var(--on); border-color: var(--accent); font-weight: 600; font-size: 12px; min-width: 22px; text-align: center; padding: 0 7px; }
 .top-line { position: sticky; top: 0; z-index: 3; flex-wrap: nowrap; background: var(--bg); padding: 10px 0 8px; border-bottom: 1px solid var(--line); }
 .top-line .v-button { flex: none; white-space: nowrap; }
-.top-line .v-heading { font-size: 1.1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-line .v-heading { flex: 1 1 0; font-size: 1.1rem; min-width: 0; overflow-wrap: anywhere; }   /* a channel's name in full: it wraps, never cut off */
 .v-column.talk { gap: 2px; }
 .top-line .find { flex: 0 1 200px; min-width: 90px; margin-left: auto; min-height: 34px; padding: 4px 10px; font-size: 14px; border-radius: 8px; }   /* PULSE: search in the channel */
 .side .section { font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 10px 10px 2px; }
@@ -153,10 +153,44 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
   box-shadow: 0 12px 0 var(--bg), 0 -10px 18px var(--bg); }
 .v-column.composer:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .v-text-area { font: inherit; font-size: 16px; line-height: 1.5; color: var(--fg); background: none; border: 0; outline: none; resize: none; padding: 8px 8px 4px; max-height: 40vh; overflow-y: auto; width: 100%; }
-.composer .write-tools { flex-wrap: nowrap; gap: 2px; }
-.write-tools .v-button, .write-tools .v-ask { min-height: 36px; padding: 2px 10px; font-size: 14px; border: 0; background: none; color: var(--muted); border-radius: 8px; }
-.write-tools .v-button:hover, .write-tools .v-ask:hover, .menu .v-button:hover, .menu .v-button:focus-visible { background: var(--mutbg); }
-.write-tools .v-button.send { margin-left: auto; background: var(--accent); color: var(--on); font-weight: 600; border-radius: 10px; padding: 2px 16px; }
+.menu .v-button:hover, .menu .v-button:focus-visible { background: var(--mutbg); }
+/* PULSE's box as any chat's: + (what else can go, in a sheet over the box), the message, Send; the name asked once, in line */
+.composer .write-row { flex-wrap: nowrap; align-items: flex-end; gap: 6px; padding: 2px 0; }
+.composer .write-row .v-text-area { flex: 1; min-height: 40px; padding: 8px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 20px; }
+.write-row .v-button.plus { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0 0 3px; border: 0; border-radius: 50%; background: var(--mutbg); color: var(--fg); font-size: 26px; line-height: 1; font-weight: 400; }
+.write-row .v-button.plus.on { background: var(--tint); color: var(--accent); }
+.write-row .v-button.send { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--accent); color: var(--on); font-weight: 600; }
+.v-column.plus-sheet { gap: 2px; padding: 4px 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.plus-sheet > .v-button, .plus-sheet > .v-ask, .v-button.start { font-weight: 400; text-align: left; white-space: pre-line; padding: 8px 12px; border: 0; background: none; border-radius: 10px; font-size: 13px; line-height: 1.35; color: var(--muted); min-height: 52px; }
+.plus-sheet > .v-button::first-line, .plus-sheet > .v-ask::first-line, .v-button.start::first-line { font-size: 16px; font-weight: 600; color: var(--fg); }
+.plus-sheet > .v-button:hover, .plus-sheet > .v-ask:hover { background: var(--mutbg); }
+.plus-sheet .sheet-head { flex-wrap: nowrap; padding: 2px 6px; } .plus-sheet .sheet-head .v-label { flex: 1; font-size: 14px; } .plus-sheet .sheet-head .v-button { min-height: 32px; padding: 2px 10px; font-size: 13px; }
+.plus-sheet.apps .chips { padding: 4px 6px; max-height: 38vh; overflow-y: auto; } .plus-sheet.apps .chips .v-button { min-height: 38px; padding: 4px 14px; font-size: 14.5px; }
+.v-column.starters { gap: 10px; margin: 18px 0 8px; max-width: 520px; }
+.v-button.start { min-height: 76px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 14px; font-size: 14px; }
+.v-button.start::first-line { font-size: 18px; }
+.v-column.name-box { gap: 6px; padding: 8px 6px; } .name-box > .v-label { font-size: 14px; font-weight: 400; }
+.name-box .name-row { flex-wrap: nowrap; } .name-box .v-text-box { flex: 1; min-width: 0; min-height: 40px; font-size: 16px; } .name-box .v-button { flex: none; min-height: 40px; white-space: nowrap; }
+.composer .name-box { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.v-row.find-row { flex-wrap: nowrap; } .find-row .v-text-box { flex: 1; min-width: 0; }
+.top-line { z-index: 5; } .top-line .pop-menu > .pop { left: auto; right: 0; } .top-line .pop .v-button { min-height: 44px; font-size: 15px; white-space: normal; } .top-line .pop .v-para.quiet p { margin: 6px 12px 4px; font-size: 12px; color: var(--muted); } .top-line .pop .v-frame { border: 0; padding: 0; } .top-line .pop .v-button.close { justify-content: flex-end; color: var(--muted); min-height: 36px; }
+@media (min-width: 761px) { .phone-only { display: none; } }
+@media (max-width: 760px) {   /* a phone: the box at the very foot of the screen (above the home indicator), nothing under it: the licence line is in PULSE's menu, and the host's time bar, only the receipt of what the person did, sits over the box (the channel's parts and the bar made one column) */
+  .desk { display: none; }
+  body:has(#app .sides > .main .composer) footer { display: none; } body:has(#app .sides > .main .composer) .page { padding-bottom: 0; }
+  #app > .v-column:has(> .sides > .main > .v-column > .composer) { min-height: calc(100dvh - 24px); gap: 10px; }
+  .v-row.sides:has(> .main > .v-column > .composer), .sides > .main:has(> .v-column > .composer), .sides > .main > .v-column:has(> .composer) { display: contents; }
+  .sides > .main > .v-column > .v-column.composer { order: 3; margin: 0 -16px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+  .sides > .beside > .v-column:has(> .composer) { min-height: 100%; } .sides > .beside .v-column.composer { margin: auto -16px 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+  #app > .v-column:has(> .sides > .main > .v-column > .composer)::before { content: ""; flex: 1; order: 1; margin-top: -10px; }   /* what's spare goes above the receipt and the box */
+  #app > .v-column:has(> .sides > .main > .v-column > .composer) > .v-frame.timebar { order: 2; position: static; padding: 0; border: 0; background: none; }
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .time:not(.back) > .v-row:first-child > .v-button:first-child:not(.on) { display: none; }   /* When: from the menu (Look back in time) */
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar:not(:has(.v-label)):not(:has(.v-button.on)) { display: none; }   /* nothing of the person's own: no bar */
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .time:not(.back) > .v-row:first-child { flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .time:not(.back) > .v-row:first-child > .v-label { flex: 0 1 auto; font-size: 13px; color: var(--muted); text-align: right; }
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .time > .v-row:first-child > .v-button { min-height: 32px; padding: 2px 12px; font-size: 13px; }
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar:has(.v-slider) { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 2; background: var(--bg); padding: 6px 0; border-top: 1px solid var(--line); }   /* looking back: the slider in view, over the box */
+  .v-column.starters { margin-top: 8px; } }
 .composer .menu { gap: 0; padding: 4px 0; border-bottom: 1px solid var(--line); max-height: 40vh; overflow-y: auto; }
 .composer .menu .v-button { text-align: left; border: 0; background: none; min-height: 34px; padding: 4px 8px; font: 13.5px/1.4 var(--mono); border-radius: 8px; }
 body[data-working="1"] .v-column.composer::before { content: "Working…"; position: absolute; bottom: 100%; left: 14px; padding-bottom: 4px; font-size: 13px; color: var(--muted); opacity: 0; animation: working 1.2s ease-in-out .25s infinite; }
@@ -499,12 +533,8 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-map canvas, .site-gl, .site-gl canvas { display: block; width: 100%; height: 100% }
 .site-credit { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 1px 6px; background: rgba(255,255,255,0.8); color: #333 }
 .site-credit a { color: inherit }
-/* PULSE's field capture (capture.js): the big button in the box, the kinds in 1.0's colours, the steps, a report's card
+/* PULSE's field capture (capture.js): the kinds in 1.0's colours, the steps, a report's card
    with its map pin, the time pane, the outbox line, the home-screen hint and the boxes that complete as CORE's minutes */
-.write-tools .v-button.capture { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--accent); color: transparent; overflow: hidden; position: relative; margin-left: auto; }
-.write-tools .v-button.capture::before { content: ""; position: absolute; inset: 0; background: var(--on); -webkit-mask: var(--camera) center / 24px no-repeat; mask: var(--camera) center / 24px no-repeat; }
-.write-tools .v-button.capture + .v-button.send { margin-left: 4px; }
-:root { --camera: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 7h3l2-3h6l2 3h3v13H4z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E"); }
 .kind-rfi { --k: #19c6dc; } .kind-hazard { --k: #ff4fa8; } .kind-as-found { --k: #8a94a3; } .kind-as-left { --k: #2bb39b; } .kind-deficiency { --k: #ff8a3d; } .kind-progress { --k: #c08a2e; }
 .kind-delivery { --k: #8b6cff; } .kind-near-miss { --k: #f5b800; } .kind-site-instruction { --k: #3d7bff; } .kind-inspection { --k: #0aa3b8; }
 .v-row.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -538,7 +568,7 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .time-pane .v-ask.scope::first-line { font-size: 15px; font-weight: 600; color: var(--fg); } .time-pane .v-ask.scope.on { border-color: var(--accent); background: var(--tint); }
 .time-pane .adds { flex-wrap: nowrap; gap: 4px; } .time-pane .adds .v-button { padding: 4px 8px; }
 .time-pane .box.clock.on { border-color: var(--accent); }
-.top-line .time-button { margin-left: auto; }
+.top-line .time-button { margin-left: 0; }
 .v-write { min-width: 0; } .v-write > .cx { width: 100%; } .v-write .v-text-box { width: 100%; }
 .cx { position: relative; } .cx-hl { position: absolute; inset: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; color: var(--fg); border-radius: 8px; background: var(--card); } .cx-hl.one { white-space: pre; }
 .cx-in { position: relative; z-index: 1; background: transparent !important; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--fg); } .cx-in::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); }

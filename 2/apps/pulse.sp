@@ -1,7 +1,9 @@
 title : "PULSE"
 kind : "app"
-about : "The project's chat (decision 67), with the field built in. A channel for the project in view, one for each trade on it, and a thread on every record (an RFI, a change, a punch item); a record named in a message (rfi-004) shows as a live card that changes when the record does. One box does three things: plain text is talk to people; a line starting with / runs an app's action, sending that app's update the very events its own buttons send (/rfi raise \"Slab edge at grid C\" \"Is the edge form to stay?\" 2027-04-26; /rfi rfi-004 answer \"Use a platform lift\"), the commands found from the apps' own pages, not listed here (a record's too: its choices and fields, as its app draws them shown); Tab completes an app, a command, a record's id or a person, the up arrow brings back what was sent, an app or a record can be written as 1.0's glossary writes it (/RFI rfi-4), and a command's answer carries the record as a live card and an Undo; a line starting with ? asks the assistant, which answers from the records, citing each one it used, makes reports you refine in a few words (? show me all resources named Steve; ? less detail; ? add DOB; ? show Stephens too), and proposes changes as commands a person applies or dismisses. With no model connected it works by plain rules and says so. A photo and the place it was taken attach to a message, and the camera button reports from the field as 1.0's PULSE does (a hazard, an RFI, progress and the rest: a photo, the details, the GPS fix and the heading), posting a card and keeping a field report, held in an outbox on the phone while there's no signal; Time clocks in to the work, where you are going with it. Messages are records in the one store, only ever added, with who and when. The project, people and records are CORE's demonstration: made up."
+about : "The project's chat (decision 67), with the field built in. A channel for the project in view, one for each trade on it, and a thread on every record (an RFI, a change, a punch item); a record named in a message (rfi-004) shows as a live card that changes when the record does. An empty channel offers the three things a person does here (report from site, ask about the project, do something with an app), and the + beside the box keeps them in reach. One box does three things: plain text is talk to people; a line starting with / runs an app's action, sending that app's update the very events its own buttons send (/rfi raise \"Slab edge at grid C\" \"Is the edge form to stay?\" 2027-04-26; /rfi rfi-004 answer \"Use a platform lift\"), the commands found from the apps' own pages, not listed here (a record's too: its choices and fields, as its app draws them shown); Tab completes an app, a command, a record's id or a person, the up arrow brings back what was sent, an app or a record can be written as 1.0's glossary writes it (/RFI rfi-4), and a command's answer carries the record as a live card and an Undo; a line starting with ? asks the assistant, which answers from the records, citing each one it used, makes reports you refine in a few words (? show me all resources named Steve; ? less detail; ? add DOB; ? show Stephens too), and proposes changes as commands a person applies or dismisses. With no model connected it works by plain rules and says so. A photo and the place it was taken attach to a message, and the camera button reports from the field as 1.0's PULSE does (a hazard, an RFI, progress and the rest: a photo, the details, the GPS fix and the heading), posting a card and keeping a field report, held in an outbox on the phone while there's no signal; Time clocks in to the work, where you are going with it. Your name is asked once, the first time you send (the name CORE keeps), and goes on your messages. Messages are records in the one store, only ever added, with who and when. The project, people and records are CORE's demonstration: made up."
 requires : ["save", "apps", "later"]
+#receipt : "what the host's time bar says of this page's turns: the read marks, the clock running and the outbox are its bookkeeping (never shown, nor what Undo takes back); a message, a report or time added is said in plain words"
+receipt : [quiet : ["seen", "pulse-clock", "pulse-outbox"], said : [messages : "You sent a message", field-reports : "You sent a report from site", time : "You booked time"]]
 
 #examples-for-tests : "a few of CORE's records and messages, for the tests cell; the app reads the store's own"
 examples :
@@ -14,7 +16,7 @@ orgs-for-tests : [[id : "organization-05", name : "Keel Shoring"], [id : "organi
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : ""
+  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false
 
 #the-assistant : "who answers a ? with no model connected: plain rules over the records, said plainly"
 assistant : "Assistant"
@@ -225,13 +227,16 @@ post : [s m | r : m pairs fold [[id : "message" next-id (s messages each [x | x 
 #read-marks : "what the reader has seen, by thread: a record of theirs, saved as a thread is opened or written in"
 mark-seen : [s t | old : if (s seen count = 0) [[], s seen 1 counts], r : [id : seen-id (s who), who : s who, counts : old with [t, in-thread [s, t] count]], "seen" save r, s .. [seen := [r]]]
 #open-thread : "a thread opened: what the reader had seen of it kept for this visit (the New line and the jump to it), then marked seen"
-open-thread : [s t | s2 : s .. [thread := t, chan := if (is-channel [s, t]) [t, s chan], find := if (is-channel [s, t]) ["", s find], list := false, csv := "", fresh := s fresh with [t, seen-of [s, t]]], s3 : s2 .. [records := named-records s2], mark-seen [s3 .. [results := results-for s3], t]]
-#send : "what's typed goes by its first mark: / a command, ? the assistant, else talk (with the photo and place, if any)"
-send :
+open-thread : [s t | s2 : s .. [thread := t, chan := if (is-channel [s, t]) [t, s chan], find := if (is-channel [s, t]) ["", s find], list := false, panel := "", csv := "", fresh := s fresh with [t, seen-of [s, t]]], s3 : s2 .. [records := named-records s2], mark-seen [s3 .. [results := results-for s3], t]]
+#send : "what's typed goes by its first mark: / a command, ? the assistant, else talk (with the photo and place, if any); with no name yet, the name is asked first (once), what's typed kept"
+send : [s | if (s draft words count = 0 and (s photo = "") and (s place = "")) [s, if (s who = "" and (s anon = false)) [s .. [asking := true, panel := ""], send-now s]]]
+#gave-name : "the person's name, given in the small box (the host keeps it as CORE keeps it: the box's event says me, engine/trust.js): what waited is sent under it; Not now sends without one, and it isn't asked again this visit"
+gave-name : [s n | name : n words join " ", if (name = "") [s, (s1 : s .. [who := name, asking := false], s2 : if (s asking) [send s1, s1], if (s2 pane = "time") [time-opened s2, s2])]]
+send-now :
   s |
   t : s draft words join " "
   c : if (t = "") ["", t split "" 1]
-  s1 : s .. [draft := "", photo := "", place := "", note := "", back := 0, menu := start menu]
+  s1 : s .. [draft := "", photo := "", place := "", note := "", back := 0, menu := start menu, panel := "", asking := false]
   if (t = "" and (s photo = "") and (s place = ""))
     s
     (
@@ -378,14 +383,19 @@ update :
     "apps", listed-apps state
     "project", (s : state .. [view := state view .. [project := event is], chan := ""], open-thread [s, channel s])
     "draft", typing [state, event text]
-    "complete", typing [state, event text]
-    "photo", state .. [photo := event text]
-    "place", state .. [place := event text]
+    "complete", typing [state .. [panel := ""], event text]
+    "photo", state .. [photo := event text, panel := ""]
+    "place", state .. [place := event text, panel := ""]
     "unphoto", state .. [photo := "", place := ""]
     "send", send state
     "thread", open-thread [state, event id]
     "show", open-thread [state, event id]
-    "threads", state .. [list := state list = false]
+    "threads", state .. [list := state list = false, panel := ""]
+    "plus", state .. [panel := if (state panel = "plus" or (state panel = "apps")) ["", "plus"]]
+    "more", state .. [panel := if (state panel = "menu") ["", "menu"]]
+    "panel", state .. [panel := event is]
+    "name", gave-name [state, event text]
+    "anon", send (state .. [anon := true, asking := false])
     "react", react [state, event id, if (event get "say" = none) ["Seen it", event say]]
     "find", state .. [find := event text]
     "take-back", take-back [state, event id]
@@ -396,7 +406,7 @@ update :
     "csv", state .. [csv := if (state csv = event id) ["", event id]]
     "pin", post [state, [text : "Pinned.", kind : "pin", report : (state messages find [m | m id = (event id)]) report]]
     "unfollow", send (state .. [draft := "? {event say}"])
-    "capture", state .. [capturing := "kind", took := blank-took, pane := ""]
+    "capture", state .. [capturing := "kind", took := blank-took, pane := "", panel := ""]
     "close-capture", state .. [capturing := ""]
     "kind", chose-kind [state, event is]
     "fix", fixed [state, event]
@@ -407,7 +417,7 @@ update :
     "took-level", state .. [took := state took .. [level := event text]]
     "file", file state
     "signal", signalled [state, event get "online" = true]
-    "time", if (state pane = "time") [state .. [pane := ""], time-opened state]
+    "time", if (state pane = "time") [state .. [pane := ""], time-opened (state .. [panel := ""])]
     "clock-in", clock-in [state, event is]
     "stop", clock-out state
     "drop", dropped state
@@ -487,13 +497,23 @@ options :
 #hints : "a small menu over the box while typing (the options), the first what Tab takes"
 hints : [s | os : options s, if (os count = 0) [nothing, column (os count times [k | button [os k 1, [on : "complete", text : os k 2]] .. [hint : if (k = 1) ["Tab", ""]]]) .. [class : "menu"]]]
 drop-last-word : [d | ws : d words, ws take (ws count - 1) join " "]
-#the-box : "the box to write in (it grows), the menu over it while typing, what's attached, and under it / and ? to start a command or a question, Photo, Place and Send"
+#the-name-box : "the person's name asked in a small box, in line (never a pop-up): its event says me, so the host keeps the name where CORE keeps it"
+name-box : [why go | column [label why, row ([text-box [text : "", on : [on : "name", me : true], hint : "Your name"], button [go, [on : "named"]] .. [class : "primary"]] .. (if (go = "Save") [[], [button ["Not now", [on : "anon"]]]])) .. [class : "name-row"]] .. [class : "name-box"]]
+#the-three-starts : "what a person does here, said whole in an empty channel, each with an example: report from site (the camera's steps), ask about the project (the ? path, its example questions offered) and do something (an app picked, then its commands)"
+starters : [s | column [button ["Report from site\nA hazard, progress, a delivery: a photo, a few details, where you are", [on : "capture"]] .. [class : "start"], button ["Ask about the project\nHow many RFIs are late?", [on : "complete", text : "? "]] .. [class : "start"], button ["Do something\nRaise an RFI, add a punch item…", [on : "panel", is : "apps"]] .. [class : "start"]] .. [class : "starters"]]
+#the-plus-sheet : "what + opens over the box: a photo or the place to go with a message, a report from site, an app to do something with, a question; and the apps to pick from (an app picked starts its command in the box, its actions offered over it)"
+plus-sheet : [s | s panel match [
+  "plus", column [ask ["Photo\nA picture to go with your message", "photo", [on : "photo"]], ask ["Place\nWhere you are, to go with your message", "place", [on : "place"]], button ["Report from site\nA hazard, progress, a delivery: a photo, a few details, where you are", [on : "capture"]] .. [class : "capture"], button ["Do something with an app\nRaise an RFI, add a punch item…", [on : "panel", is : "apps"]], button ["Ask about the project\nHow many RFIs are late?", [on : "complete", text : "? "]]] .. [class : "plus-sheet"],
+  "apps", column ([row [label "Pick an app, then what to do with it", button ["Close", [on : "panel", is : ""]]] .. [class : "sheet-head"]] .. (if (s apps count = 0) [[para "Finding the apps…" .. [class : "quiet"]], [row (s apps each [x | button [text-of (x get "title"), [on : "complete", text : "/{x name} "]]]) .. [class : "chips"]]])) .. [class : "plus-sheet apps"],
+  any, nothing]]
+#the-box : "the box to write in (it grows) at the foot of the screen, + before it and Send after; over it the name asked once, what + opens, the menu while typing (a line starting with / or ? still works as it did) and what's attached"
 composer :
   s |
   attached : if (s photo = "" and (s place = "")) [nothing, row ((if (s photo = "") [[], [image [s photo, "The photo to send"]]]) .. (if (s place = "") [[], [chip "at {s place}"]]) .. [button ["Take off", [on : "unphoto"]]])]
   waiting : s outbox count
   kept : if (waiting = 0) [nothing, para "Outbox: {waiting} {if (waiting = 1) ["report waits", "reports wait"]} on this phone. {if (s online) ["Sending now.", "No signal: each posts by itself when the signal returns."]}" .. [class : "outbox"]]
-  column [kept, hints s, attached, text-area [text : s draft, on : [on : "draft"], hint : "Message, / for an app, ? to ask", live : true, enter : [on : "send"], tab : [on : "tab"], up : [on : "up"]], row [button ["/", [on : "complete", text : "/"]] .. [hint : "Run an app's action"], button ["?", [on : "complete", text : "? "]] .. [hint : "Ask the assistant"], ask ["Photo", "photo", [on : "photo"]], ask ["Place", "place", [on : "place"]], button ["Report", [on : "capture"]] .. [class : "capture", hint : "Report from the field: what it is, a photo, the details, where"], button ["Send", [on : "send"]] .. [class : "send"]] .. [class : "write-tools"]] .. [class : "composer"]
+  who : if (s asking) [name-box ["Your name goes on your messages. Asked once; then your message is sent.", "Save and send"], nothing]
+  column [kept, who, plus-sheet s, hints s, attached, row [button ["+", [on : "plus"]] .. [class : "plus", active : s panel = "plus" or (s panel = "apps"), hint : "A photo, the place, a report from site, an app"], text-area [text : s draft, on : [on : "draft"], hint : "Message", live : true, enter : [on : "send"], tab : [on : "tab"], up : [on : "up"]], button ["Send", [on : "send"]] .. [class : "send"]] .. [class : "write-row"]] .. [class : "composer"]
 #a-conversation : "a thread as it reads: its top line, its record's live card, its pinned report, a jump to what's new, its messages in turns (the newest kept in view), and the box"
 conversation :
   s t top write |
@@ -506,9 +526,10 @@ conversation :
     card [s, t]
     if (pins count = 0) [nothing, column [label "Pinned", report-card [s, pins last]]]
     if (from > 0 and (from < (ms count))) [pill ["↑ {ms count - from} new", "new-{t}"], nothing]
+    if (s panel = "find" and (t = (here s))) [row [text-box [text : s find, on : [on : "find"], hint : "Search this channel", kind : "search", live : true], button ["Done", [on : "panel", is : ""]]] .. [class : "find-row"], nothing]
     if (s find != "" and (t = (here s))) [row [label "{in-thread [s, t] keep [m | found-in [m, s find]] count} found for {s find}" .. [class : "quiet"], button ["Clear", [on : "find", text : ""]]], nothing]
     column (talk [s, t]) .. [class : "talk", follow : t]
-    if (ms count = 0) [para "No messages yet. Say something, or start with / for an app or ? to ask." .. [class : "quiet"], nothing]
+    if (ms count = 0) [if (is-channel [s, t]) [starters s, para "No messages yet." .. [class : "quiet"]], nothing]
     write
 #side-list : "the threads: today and the project in view, then its channel and every record's thread with talk, the newest first, each with how many are new"
 side-list :
@@ -551,7 +572,7 @@ details-step : [s |
   t : s took
   kd : report-kind (t kind)
   x : t fix
-  column [heading "Details", column (kd fields each [f | asked-view [t, f]]), column [label "Level (optional)", text-box [text : t level, on : [on : "took-level"], hint : "Ground"]] .. [class : "field"], column [label "Notes (optional)", [tag : "write", text : t notes, on : [on : "took-notes"], hint : "Notes", lines : 3, known : t known]] .. [class : "field"], box [row [label "Location and heading", ask ["Update", "fix", [on : "fix"]]], para (fix-text x), para (compass-said x) .. [class : "quiet"]], if (t say = "") [nothing, para (t say) .. [class : "fault"]], if (s online) [nothing, para "No signal: Send keeps it in the outbox on this phone, and it posts by itself when the signal returns." .. [class : "quiet"]], thumbs [button ["Back", [on : "step", is : "photo"]], button ["Send", [on : "file"]] .. [class : "primary"]]]
+  column [heading "Details", column (kd fields each [f | asked-view [t, f]]), column [label "Level (optional)", text-box [text : t level, on : [on : "took-level"], hint : "Ground"]] .. [class : "field"], column [label "Notes (optional)", [tag : "write", text : t notes, on : [on : "took-notes"], hint : "Notes", lines : 3, known : t known]] .. [class : "field"], box [row [label "Location and heading", ask ["Update", "fix", [on : "fix"]]], para (fix-text x), para (compass-said x) .. [class : "quiet"]], if (s who = "" and (s anon = false)) [name-box ["Your name, kept with the report.", "Save"], nothing], if (t say = "") [nothing, para (t say) .. [class : "fault"]], if (s online) [nothing, para "No signal: Send keeps it in the outbox on this phone, and it posts by itself when the signal returns." .. [class : "quiet"]], thumbs [button ["Back", [on : "step", is : "photo"]], button ["Send", [on : "file"]] .. [class : "primary"]]]
 ]
 #the-time-pane : "the work to book to, found by a few letters; the clock running, with where it started; today's time"
 time-pane : [s |
@@ -559,7 +580,7 @@ time-pane : [s |
   name-of : [i | x : s scopes keep [w | w id = i], if (x count = 0) [i, x 1 name]]
   shown : s scopes keep [w | s tfind = "" or ("{w name} {w group} {w id}" small includes (s tfind small))]
   total : s hours fold [0, [a r | a + (r hours)]]
-  head : [row [button ["‹ Talk", [on : "time"]] .. [hint : "Back to the talk"], heading "Time", today-label (s today)] .. [class : "top-line"], para (if (s who = "") ["Say who you are in CORE first: time is kept under your name.", "{s who} · {total} h today"])]
+  head : [row [button ["‹ Talk", [on : "time"]] .. [hint : "Back to the talk"], heading "Time", today-label (s today)] .. [class : "top-line"], if (s who = "") [name-box ["Your name: time is kept under it.", "Save"], para "{s who} · {total} h today"]]
   clock : if (on-it) [box [label "On the clock since {s clock at}{if (text-of (s clock get "place") = "") [" · no GPS fix yet", " · {s clock place}"]}" .. [class : "quiet"], heading (name-of (s clock scope)), thumbs [button ["Stop", [on : "stop"]] .. [class : "primary"], button ["Throw it away", [on : "drop"]]], para "Tap other work below to switch: this time is kept and the clock moves." .. [class : "quiet"]] .. [class := "box clock on"], box [heading "Tap what you're working on", para "The clock starts, and where you are goes with it." .. [class : "quiet"]]]
   find : text-box [text : s tfind, on : [on : "time-find"], hint : "Find the work", live : true]
   one : [w | row [ask ["{w name}\n{w id}", "fix", [on : "fix", for : "clock"]] .. [first : [on : "clock-in", is : w id], class : if (on-it and (s clock scope = (w id))) ["scope on", "scope"]], row ([1, 2, 4] each [h | button ["+{h}", [on : "add-hours", id : w id, is : h]] .. [hint : "Add {h} hours to {w name}"]]) .. [class : "adds"]] .. [class : "scope-row"]]
@@ -571,6 +592,11 @@ time-pane : [s |
 #summary : "the project's talk, for the project's home: its threads and how many messages are new to the reader"
 summary : [s | all : threads s, [[all count, if (all count = 1) ["thread", "threads"]], [all fold [0, [n x | n + (unread [s, x])]], "new"]]]
 
+#the-top-line : "the channel's name in full; at a desk the search box and Time beside it; on a phone those and the threads behind one Menu (with how many messages are new), where looking back in time (the host's) and the licence line are too"
+header :
+  s c waiting |
+  more : menu [button [if (waiting = 0) ["Menu", "Menu · {waiting} new"], [on : "more"]] .. [hint : "Threads, search and time"], s panel = "menu", [button ["Close", [on : "more"]] .. [class : "close"], button [if (waiting = 0) ["Threads", "Threads · {waiting} new"], [on : "threads"]], button ["Search this channel", [on : "panel", is : "find"]], button [if (ticking s) ["Time · on the clock", "Time · clock in to your work"], [on : "time"]], [tag : "frame", on : [host : "time"]] .. [button ["Look back in time", [on : "open"]]], para "© 2026 TaskIAP. Released under the MIT licence." .. [class : "quiet"]]]
+  row [heading (if (c = (channel s)) [thread-title [s, c], "# {thread-title [s, c]}"]), text-box [text : s find, on : [on : "find"], hint : "Search", kind : "search", live : true] .. [class : "find desk"], button [if (ticking s) ["On the clock", "Time"], [on : "time"]] .. [class : "time-button desk", hint : "Clock in to the work you're on"], more .. [class := "pop-menu phone-only"]]
 draw :
   s |
   c : here s
@@ -578,7 +604,7 @@ draw :
   open : t != c and (t != "")
   all : threads s
   waiting : all fold [0, [n x | n + (unread [s, x])]]
-  main : if (s pane = "time") [time-pane s, conversation [s, c, row [button [if (waiting = 0) ["Threads", "Threads ({waiting})"], [on : "threads"]] .. [class : "phone"], heading (if (c = (channel s)) [thread-title [s, c], "# {thread-title [s, c]}"]), text-box [text : s find, on : [on : "find"], hint : "Search", kind : "search", live : true] .. [class : "find"], button [if (ticking s) ["On the clock", "Time"], [on : "time"]] .. [class : "time-button", hint : "Clock in to the work you're on"]], if (open) [nothing, composer s]]]
+  main : if (s pane = "time") [time-pane s, conversation [s, c, header [s, c, waiting], if (open) [nothing, composer s]]]
   sides [side-list [s, all], main, if (s capturing != "") [capture-steps s, if (open) [conversation [s, t, row [button ["‹ Back", [on : "thread", id : c]] .. [hint : "Back to the channel"], heading (thread-title [s, t])], composer s], nothing]], s list]
 
 #tests-run-the-pieces : "the words read from a message, the assistant's plain answers over CORE's RFIs, the owner's four messages building a report on CORE's people, and a thread drawn in turns (days, New, one person's messages as one turn)"
@@ -602,3 +628,5 @@ tests :
   (draw (start .. [view := view-for-tests, thread := "riverside-tower-site-offices"])) class = "sides"
   [avatar "steve novak" text, avatar "" text, (day-divider "2027-04-19") text] = ["SN", "·", "19APR2027"]
   (mk : [i a x | [id : i, thread : "t", project : "", who : "Ann Lee", at : a, text : x, kind : "talk", photo : "", place : "", cites : [], apply : "", report : "", base : "", reply-to : ""]], s : start .. [view := view-for-tests, messages := [mk ["m1", "2027-04-18 09:00", "a"], mk ["m2", "2027-04-19 09:00", "b"], mk ["m3", "2027-04-19 09:05", "c"]], fresh := [t : 1]], talk [s, "t"] each [v | v class]) = ["divider", "message", "divider", "divider new", "message", "message more"]
+  [starters start count, (send (start .. [draft := "Hi"])) asking, (send (start .. [draft := "Hi"])) draft, (send start) asking, (composer (send (start .. [draft := "Hi"])) 2) class, (composer start 2) get "tag"] = [3, true, "Hi", false, "name-box", "nothing"]
+  (h : header [start .. [view := view-for-tests], "riverside-tower-site-offices", 2], [h 1 text, h 4 1 text, h count]) = ["Riverside Tower site offices", "Menu · 2 new", 4]

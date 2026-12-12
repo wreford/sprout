@@ -268,7 +268,7 @@ function code(name, source) {   // a page's source made runnable, or the reason 
   // the editor's check runs it (a page that names tests elsewhere keeps it)
   if (!d.items.some(it => it.name !== 'tests' && words(it.chain, new Set()).has('tests'))) d.items = d.items.filter(it => it.name !== 'tests');
   const [p, errs] = quietly(() => S.exec(d, up, { effect: standIn, keepGoing: true }).cell); if (errs.length) return { why: errs[0].message };   // keepGoing: a cell that fails (one using a cell not written yet) fails only where it's used
-  const c = { name, source, page: p, update: field(p, 'update'), draw: field(p, 'draw'), start: field(p, 'start'), requires: S.toJS(field(p, 'requires') ?? []) };
+  const c = { name, source, page: p, update: field(p, 'update'), draw: field(p, 'draw'), start: field(p, 'start'), requires: S.toJS(field(p, 'requires') ?? []), receipt: field(p, 'receipt') ? S.toJS(field(p, 'receipt')) : null };   // receipt (a page's own, optional): [quiet : the kinds that are its bookkeeping, left out of the time bar; said : a kind's added record in plain words]
   return !c.update || !c.draw ? { why: 'an app needs an update and a draw' } : c;
 }
 // the loop's effects: save (a record, "rfis" save r, or a page's new version), swap (this editor runs a new version), notify (an event)
@@ -379,13 +379,13 @@ const turnChanges = t => { const rows = db.selectObjects('select n, kind, id, da
   for (const c of rows) by.set(c.kind + ' ' + c.id, [c.kind, c.id, by.get(c.kind + ' ' + c.id)?.[2] ?? versionAt(c.kind, c.id, rows[0].n - 1), c.data, c.who, c.n]); return [...by.values()] };
 // what undoing a turn keeps: each record's version before it; refused when one has changed since, or while looking back
 const undoTurn = c => { const of = S.isCell(c) ? c.f.get('of')?.v : undefined;
-  return typeof of === 'string' ? [db.selectValue("select turn from changes where kind = 'messages' and id = ? order by n limit 1", [of]) ?? null, ['messages', 'seen']] : [S.get(c, 'turn', up), []] };
+  return typeof of === 'string' ? [db.selectValue("select turn from changes where kind = 'messages' and id = ? order by n limit 1", [of]) ?? null, ['messages', 'seen']] : [S.get(c, "turn", up), app?.code.receipt?.quiet ?? []] };   // a page's bookkeeping kinds (its receipt's quiet) are left as they are
 function undoing(t, skip = []) {
   if (loop.cut !== null) lookingBack('the undo', 'done');
   const cs = (typeof t === 'number' ? turnChanges(t) : []).filter(([k]) => !skip.includes(k)); if (!cs.length) S.fail("there's no change of yours to undo: Undo takes back the last change you made, and you've made none in this browser yet");
   for (const [k, id, , , , n] of cs) { const later = db.selectObject('select n, who from changes where kind = ? and id = ? and n > ? order by n desc limit 1', [k, id, n]);
     if (later) S.fail(`${id} was changed again after your change (by ${later.who || 'CORE'}), so undoing it would lose that change: open ${id} and change it back by hand`) }
-  return cs.map(([k, id, before]) => [k, id, before]);
+  return cs.map(([k, id, before]) => [k, id, before ?? null]);   // null: there was no version before (added in that turn), so it's taken out
 }
 const undoWord = S.word('undo', (l, m) => S.effect({ effect: 'undo', cell: m }));
 const said = cs => cs.filter(([, , a, b]) => a !== b).slice(0, 12).map(([, id, a, b, who]) => [id, record(a), record(b), who === 'unknown' ? '' : who || '']);   // as change-said takes them: a record back as it was isn't a change
@@ -394,10 +394,14 @@ function timeNow() {
   time.first ||= isoOf(db.selectValue('select min(at) from changes') ?? dayMs(TODAY));
   if (time.seen === null) { time.seen = db.selectValue('select coalesce(max(n), 0) from changes'); time.looked = boot.looked ?? time.seen }   // since you last looked: the log's end when this app last opened here
   // the last change you made: not a read mark, nor the demonstration's records an app keeps when it first opens
-  const t = db.selectValue(`select c.turn from changes c join turns t on t.id = c.turn join events e on e.id = t.event where c.who = ? and c.kind not in ('seen', 'meta')
-    and e.kind not in ('seed') and coalesce(json_extract(e.data, '$.on'), '') != 'begin' order by c.n desc limit 1`, [boot.who || 'unknown']);
+  // nor a kind the page calls its bookkeeping (its receipt's quiet: PULSE's read marks, clock and outbox); with only kinds the page has plain words for, those words (say)
+  const rc = app.code.receipt, quiet = Array.isArray(rc?.quiet) ? rc.quiet.map(String) : [], plain = rc?.said && typeof rc.said === 'object' ? rc.said : {};
+  const t = db.selectValue(`select c.turn from changes c join turns t on t.id = c.turn join events e on e.id = t.event where c.who = ?1 and c.kind not in ('seen', 'meta') and c.kind not in (select value from json_each(?2))
+    and e.kind not in ('seed') and coalesce(json_extract(e.data, '$.on'), '') != 'begin' order by c.n desc limit 1`, [boot.who || 'unknown', JSON.stringify(quiet)]);
   const ev = t != null && db.selectObject('select e.kind, t.at from turns t join events e on e.id = t.event where t.id = ?', [t]);
-  const mine = ev ? { turn: t, undo: ev.kind === 'undo', when: `at ${stamp(new Date(ev.at)).slice(-5)}`, items: said(turnChanges(t)) } : {};
+  const cs = ev ? turnChanges(t).filter(([k]) => !quiet.includes(k)) : [], rest = cs.filter(([k]) => typeof plain[k] !== 'string');
+  const say = !rc || !ev ? '' : ev.kind === 'undo' ? 'You took that back' : rest.length ? '' : String(plain[cs.at(-1)?.[0]] ?? '');
+  const mine = ev ? { turn: t, undo: ev.kind === 'undo', when: `at ${stamp(new Date(ev.at)).slice(-5)}`, items: said(rest.length ? rest : cs), say, plain: !!rc } : {};
   time.mine = mine.turn ?? null;
   let changes = [], more = 0;
   // what changed since: the records of the app's kinds that belong to a project (the one in view, if it's one), newest first
@@ -505,6 +509,7 @@ const early = typeof WorkerGlobalScope === 'function' && self instanceof WorkerG
   for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), new URL('../apps/made-up.sp', import.meta.url), LIST]) text(u).catch(() => {});
   const o = open(), p = prepare(text); o.catch(() => {}); p.catch(() => {}); return { open: o, prepare: p } })() : null;   // the library compiled while SQLite starts
 onmessage = async ({ data }) => {
+  if (data.who !== undefined) { boot = { ...boot, who: String(data.who) }; if (app) app.begin = { ...app.begin, who: boot.who }; return }   // the person named themselves in a page (PULSE's first send): the turns after are theirs
   if (data.event?.host === 'time') return timeEvent(data.event.event);
   if (data.event) { inbox.push(data.event); return pump() }
   if (data.find !== undefined) return find(String(data.find)).catch(e => say({ found: null, broken: e.stack }));
