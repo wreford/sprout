@@ -495,10 +495,10 @@ export { check, drawing }; export const scopeUp = () => up, store = () => db, lo
 // a file's text, fetched once (an app with no page of its own is one of 1.0's registers, register.sp)
 const got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };
 // in a tab's worker, begun as soon as it loads, before the tab's boot comes (the app's shell starts the worker first):
-// SQLite opened, the library's files and the view words fetched, the numbers' WebAssembly loaded
+// SQLite opened; the library's files and the view words fetched and compiled (and the numbers' WebAssembly loaded)
 const early = typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope ? (() => {
   for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), new URL('../apps/made-up.sp', import.meta.url), LIST]) text(u).catch(() => {});
-  import('../sprout/wasm.js').catch(() => {}); const o = open(); o.catch(() => {}); return { open: o } })() : null;
+  const o = open(), p = prepare(text); o.catch(() => {}); p.catch(() => {}); return { open: o, prepare: p } })() : null;   // the library compiled while SQLite starts
 onmessage = async ({ data }) => {
   if (data.event?.host === 'time') return timeEvent(data.event.event);
   if (data.event) { inbox.push(data.event); return pump() }
@@ -507,11 +507,11 @@ onmessage = async ({ data }) => {
   if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)
   if (!data.boot) return;
   const b = boot = data.boot;
-  t0 = performance.now(); marks.origin = performance.timeOrigin + t0;
+  t0 = performance.now(); for (const k in marks) marks[k] -= Math.round(t0); marks.origin = performance.timeOrigin + t0;   // marks made before the boot (the early start) come out below 0
   for (const u of Object.values(b.pages)) text(u).catch(() => {});   // fetched while SQLite opens
   try {
     await (early?.open ?? open()); lap('sqlite'); mark('sqlite');
-    await prepare(text); lap('sprout');
+    await (early?.prepare ?? prepare(text)); lap('sprout');
     await movePages();
     const [shipped, list] = await Promise.all([Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])).then(Object.fromEntries), text(LIST)]);
     catalogue = listed(list);
