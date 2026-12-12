@@ -1565,6 +1565,36 @@ Alternatives: keep 1.0 as the reference (rejected: two definitions to keep in st
 delete 1.0 (rejected for now: it stays as a footnote and as context).
 Supersedes: decision 80 (one store for 1.0 and 2.0), and the "import 1.0's code" rule in docs/TODO.md.
 
+## 106. The cost of waiting: free while the work has float, one day counted once, one definition in ring 3 (12DEC2026)
+The owner, 12DEC2026, on Riverside Tower site offices, where the home showed "$30,900 to $30,900 a day": three things
+were wrong. Decided:
+1. An open item holding work costs nothing a day until the work it holds would otherwise start late. Free until: the
+   working day before the earliest late start of the activities it holds that have not begun, on the plan with no open
+   item holding anything (an item clearing on a day lets its work start the working day after). From then each working
+   day of waiting moves the finish a day and costs what a day of delay costs (the project's time-related cost: its own
+   indirect cost a day plus what the delay moves, as a range when someone gave one).
+2. Today's figure counts only the items past that day, and counts a day once however many of them wait: the finish
+   moves one day a day, so items are never added.
+3. An item is found through the links the records carry, one step: an activity or work package it names, the activity
+   that builds a component it names, or a component of a requirement it names. Its line says what it holds and through what.
+4. The range comes from the runs: each run draws what a day costs and has its own float (lengths drawn, risks that
+   fire). When the P50 and P80 come to the same $100, one figure is printed; PATH adds its refining slices' runs first.
+5. One definition, `cost-of-waiting` in `2/sprout/batteries.sp`, with the words that say it (`wait-line`, `wait-today`,
+   `holds-said`, `money-range`). PATH works it out; the home, TODAY and the monthly report read PATH's.
+Alternatives: a week's wait priced per item against the others as they stand (what it replaced: it charged from today,
+and two items holding one activity each hid the other's cost); adding the items (rejected: counts one day twice);
+a spread on the day an item clears (not built: the records carry one date, and no spread is invented).
+By hand, Riverside Tower site offices on 19APR2027 (nothing holding): the lower office 21APR, the upper 22APR, the
+stair 23 to 29APR, the inspection 30APR, open on its planned 03MAY. The inspection can slip to 03MAY, so the stair's
+late start is 26APR: issue-01 (and the eight others holding the stair) is free until 23APR2027. The upper office's
+late start is 23APR, the lower's 22APR: rfi-006, found through component-lower and component-upper, is free until
+21APR2027. Nothing is past its float on 19APR, so today's figure is nothing. From then a day costs $14,000 to $23,000,
+likely $18,000 (the project's time-related cost): its P50 is 23,000 - sqrt(0.5 x 9,000 x 5,000) = $18,257 and its P80
+23,000 - sqrt(0.2 x 9,000 x 5,000) = $20,000; 500 runs give $18,255 and $20,181, printed $18,300 to $20,200. A check:
+the stair's items clear on 07MAY, 10 working days past 23APR, and PATH's finish with them holding (14DEC2028) is 10
+working days past the finish with nothing holding (30NOV2028).
+Not yet: the figure on each record's own page, and growing live (TODO 5.1 stays open for those).
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

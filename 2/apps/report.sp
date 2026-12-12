@@ -35,17 +35,17 @@ examples :
   factors : [[id : "factor-contingency-design", project : "project-office-construction", title : "Contingency once the standard is adapted: 5%", kind : "Contingency", value : 0.05]]
   safety : [[id : "safety-03", project : "riverside-tower-site-offices", title : "Goal posts and spotter", kind : "Observation", on : "2027-04-16", status : "Open"], [id : "safety-02", project : "riverside-tower-site-offices", title : "Gate swung shut in the wind", kind : "Near miss", on : "2027-04-14", status : "Closed"], [id : "safety-07", project : "riverside-tower-site-offices", title : "Propane cylinder tipped", kind : "Near miss", on : "2026-11-04", status : "Closed"]]
   toolbox-talks : [[id : "toolbox-talk-01", project : "riverside-tower-site-offices", on : "2027-04-14", title : "Working at heights", signed : ["Ben Morrow", "Erin Walsh"]], [id : "toolbox-talk-02", project : "riverside-tower-site-offices", on : "2027-04-16", title : "Cold weather", signed : []]]
-path-for-tests : [finish : "2027-05-05", said : [p50 : "2027-05-06", p80 : "2027-05-10", runs : 300], risks : 2, items : [[id : "rfi-006", date : "2027-04-26", holds : ["activity-stair"]]], priced : [[id : "rfi-006", dark : false, p50 : 410, p80 : 720]], rows : [[id : "activity-stair", name : "Stair, landing and ramp", start : "2027-04-23", finish : "2027-04-29", critical : true, pct : 0], [id : "activity-open", name : "Site offices open", start : "2027-05-03", finish : "2027-05-03", critical : true, pct : 0]]]
+path-for-tests : [finish : "2027-05-05", said : [p50 : "2027-05-06", p80 : "2027-05-10", runs : 300], risks : 2, items : [[id : "rfi-006", date : "2027-04-26", holds : ["activity-stair"]]], waits : [day : [p50 : 410, p80 : 720], today : [p50 : 0, p80 : 0], next : "2027-04-22", items : [[id : "rfi-006", date : "2027-04-26", holds : ["activity-stair"], by : [[]], free : "2027-04-22", under-way : false, costing : false, p50 : 0, p80 : 0]]], rows : [[id : "activity-stair", name : "Stair, landing and ramp", start : "2027-04-23", finish : "2027-04-29", critical : true, pct : 0], [id : "activity-open", name : "Site offices open", start : "2027-05-03", finish : "2027-05-03", critical : true, pct : 0]]]
 for-tests : start .. [records := examples, view := view-for-tests, path := path-for-tests]
 versions-for-tests : [[id : "activity-stair", name : "Stair, landing and ramp", start : "2027-04-23", finish : "2027-04-27", pct : 0, logged : "2026-12-01 09:00", logged-by : ""], [id : "activity-stair", name : "Stair, landing and ramp", start : "2027-04-23", finish : "2027-04-29", pct : 0, logged : "2026-12-05 10:00", logged-by : "Marc Tremblay"]]
 
-#pathway : "PATH's figures, from PATH's own page run with the project in view as of the report's date (decision 85): its critical path and runs, and each open item holding work priced (what a week's wait costs a day); none when PATH isn't there"
+#pathway : "PATH's figures, from PATH's own page run with the project in view as of the report's date (decision 85): its critical path and runs, and what waiting on each open item holding work costs (ring 3's cost of waiting, PATH's own figures); none when PATH isn't there"
 pathway :
   s |
   a : "path" app
   if (a get "update" = none)
     none
-    (t : a update [a start .. [first := 300], s begin with ["project", s view project] with ["today", s asof]], p : (t plan items count times [k | k]) fold [t, [x k | a price x]] plan, [finish : p finish, said : p said, risks : in-view [t risks, t view] keep [r | r status != "Closed"] count, items : p items, priced : p priced, rows : p rows])
+    (t : a update [a start .. [first := 300], s begin with ["project", s view project] with ["today", s asof]], p : t plan, [finish : p finish, said : p said, risks : in-view [t risks, t view] keep [r | r status != "Closed"] count, items : p items, waits : p waits .. [rows := []], rows : p rows])
 
 #what-moved : "the activities whose start, finish or percent done changed in the change log since the last report was issued (since: when its issue was logged), each said once, as it was then against now, with who made the last change; before any report, each finish against the baseline"
 moved :
@@ -104,8 +104,7 @@ rfi-figures :
 risk-figures :
   c |
   p : c p
-  priced : [i | x : p priced keep [y | y id = (i id)], if (x count = 0) ["", if (x 1 dark) [", no date: it can't be priced", if (x 1 p80 <= 0) [", its float covers a week", ", waiting costs {x 1 p50 to-the-100} to {x 1 p80 to-the-100} a day"]]]]
-  [fig ["risks", "risks", "Open risks", "{c risks count}, {c risks keep [r | r p * (r i) >= 15] count} high", "risks in view not closed; high when likelihood × impact is 15 or more", c risks each [r | "{line r}: likelihood {r p} × impact {r i}"]], fig ["risks", "items", "Open items holding work", if (p = none) ["PATH isn't available", "{p items count}"], "open RFIs, submittals, permits and others holding an activity, each clearing on its expected day; a week's wait priced by PATH's runs (P50 to P80 a day)", if (p = none) [[], p items each [i | "{i id} holds {i holds join ", "}{if (i date = "") ["", ", clears {i date ddmmmyyyy}"]}{priced i}"]]]]
+  [fig ["risks", "risks", "Open risks", "{c risks count}, {c risks keep [r | r p * (r i) >= 15] count} high", "risks in view not closed; high when likelihood × impact is 15 or more", c risks each [r | "{line r}: likelihood {r p} × impact {r i}"]], fig ["risks", "items", "Open items holding work", if (p = none) ["PATH isn't available", "{p items count}"], "open RFIs, submittals, permits and others holding an activity, each clearing on its expected day; waiting on one is free until its float is used up, then costs what a day of delay costs (P50 to P80 of PATH's runs)", if (p = none) [[], p waits items each [i | "{i id} {holds-said [i, []]}{if (i date = "") ["", ", clears {i date ddmmmyyyy}"]}: {wait-line [i, p waits]}"]]]]
 
 safety-figures :
   c |
@@ -213,7 +212,7 @@ tests :
   moved [examples activities, [], ""] = ["Stair, landing and ramp: finish 27APR2027 in the baseline, 29APR2027 now"]
   moved [examples activities, versions-for-tests, "2026-12-03 08:00"] = ["Stair, landing and ramp: finish 27APR2027 → 29APR2027, by Marc Tremblay"]
   (figures for-tests) each [f | f value] = ["05MAY2027", "06MAY2027", "10MAY2027", "+2 working days", "$6,400.00", "$7,920.00 (2)", "$15,700", "$24,300", "2", "1", "14", "rfi-002, 21 days", "2, 1 late", "2, 1 high", "1", "2, 2 signatures", "2, 1 open", "2"]
-  (figures for-tests find [f | f key = "items"]) from = ["rfi-006 holds activity-stair, clears 26APR2027, waiting costs $400 to $700 a day"]
+  (figures for-tests find [f | f key = "items"]) from = ["rfi-006 holds activity-stair, clears 26APR2027: free until 22APR2027, then $400 to $700 a day"]
   (figures for-tests find [f | f key = "known"]) from = ["risk-02 Wind stops the lift: $7,400.00 × 50%", "risk-08 Requirements not met hold occupancy: $24,000.00 × 50%"]
   (figures (for-tests .. [path := none])) 1 value = "PATH isn't available"
   (s : write [for-tests, "cost", "Two changes wait on the owner."], [s reports 1 id, s reports 1 status, s reports 1 prose cost]) = ["monthly-report-001", "Draft", "Two changes wait on the owner."]

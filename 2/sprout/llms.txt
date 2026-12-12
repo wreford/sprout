@@ -635,7 +635,7 @@ Example: forecast [network [[[id : "a", start : "2026-12-07", days : 3]], weekda
 What goes into the runs (Hedge): CORE's own records turned into hedge's risks and network's held-until, by 1.0's rules (workspace/forecast.js, workspace/schedule.js and procedure-07, Log every constraint). Weather isn't in yet: 1.0 draws its thirty years with bit operations.
 
 ### bears-on
-bears-on [record, activities]: the activities a record bears on (1.0's rule, one step: the activities it names, those in a work package it names or is, by its links, from, wbs, cwp and pwp; 1.0 also goes through a requirement to the model's parts, which 2.0 doesn't read yet), earliest start first.
+bears-on [record, activities]: the activities a record bears on (one step: the activities it names, those in a work package it names or is, by its links, from, wbs, cwp and pwp; holds-through goes on through a component or a requirement), earliest start first.
 Example: bears-on [[id : "rfi-1", links : "a, w"], [[id : "a", start : "2027-04-20", wbs : ""], [id : "b", start : "2027-04-19", wbs : "w"], [id : "c", start : "2027-04-18", wbs : ""]]] each [a | a id] gives ["b", "a"]
 
 ### holds-work
@@ -646,8 +646,12 @@ Example: [holds-work ["rfis", [status : "Open"]], holds-work ["submittals", [sta
 needed-by [kind, record]: the day an open item clears in the runs: its own Expected to clear, else the day it's needed by for its kind (1.0's forecast: an RFI's or a submittal's or an issue's due, materials' need, a design package's forecast, a permit's expected); "" when it has neither (a dark item: no date is invented for it).
 Example: needed-by ["inventory", [need : "2027-04-26", expected : ""]] gives 2027-04-26
 
+### holds-through
+holds-through [record, activities, kinds]: the activities a record holds and through what, following the links the records carry one step: those it bears on itself (bears-on), then those that build a component it names (the component's activity), then those that build a component of a requirement it names; kinds is [components : records, requirements : records] (either may be missing). Each [id, by (the ids it goes through; none when it names the activity or its work package itself)], earliest start first, each activity once, by the first way found.
+Example: holds-through [[id : "rfi-1", links : "component-stair"], [[id : "a", start : "2027-04-20", wbs : ""]], [components : [[id : "component-stair", activity : "a"]]]] 1 by gives ["component-stair"]
+
 ### open-items
-open-items [kinds, activities]: the open items holding these activities, whatever their kind: kinds is [kind : records, …]; each item [id, kind, date (needed-by), holds (the ids of the activities not done it holds)], by id.
+open-items [kinds, activities]: the open items holding these activities, whatever their kind: kinds is [kind : records, …] (with components, when given, an item is found through a component too: holds-through); each item [id, kind, date (needed-by), holds (the ids of the activities not done it holds), by (for each of those, the ids it holds it through)], by id.
 Example: open-items [[rfis : [[id : "rfi-1", status : "Open", due : "2027-04-22", links : "a"]]], [[id : "a", start : "2027-04-20", pct : 0, wbs : ""]]] 1 holds gives ["a"]
 
 ### risks-in
@@ -659,8 +663,47 @@ the kinds of record that can hold work (procedure-07's), each read with "rfis" r
 Example: holding-kinds 1 gives rfis
 
 ### cost-basis
-cost-basis [project, activities]: what the forecast's cost rests on (1.0's forecast): base, the project's forecast (or its budget); per-day, what a working day later costs: the likely of its time-related cost when someone gave one, else its indirect rate, else worked out by rule: of base, 9% (general conditions) or 65% for temporary facilities serving another project (it has a host), spread over its working days from its start to its finish, to the nearest $10, $10 at least; planned, the latest finish of its activities.
+cost-basis [project, activities]: what the forecast's cost rests on (1.0's forecast): base, the project's forecast (or its budget); per-day, what a working day later costs: the likely of its time-related cost when someone gave one, else its indirect rate, else worked out by rule: of base, 9% (general conditions) or 65% for temporary facilities serving another project (it has a host), spread over its working days from its start to its finish, to the nearest $10, $10 at least; planned, the latest finish of its activities; day, per-day as a range [low, likely, high]: the time-related cost's own when someone gave one, else the one figure three times.
 Example: cost-basis [[budget : 100000, start : "2027-04-05", finish : "2027-04-30", host : ""], [[finish : "2027-04-30"]]] per-day gives 450
+
+### the-cost-of-waiting
+What waiting costs (the cost of not acting; the owner, 12DEC2026), one definition for PATH, the project home, TODAY and the monthly report. An open item holding work costs nothing a day while the work it holds has float; once that is used up, each working day of waiting moves the finish a day, and costs what a day of delay costs. So for each item: free until a day (the last day it can clear without moving the finish, on the plan with no open item holding anything: an item clearing on a day lets what it holds start the working day after), then so much a day. Today's figure counts only the items past that day, and counts a day once however many of them wait: the finish moves one day a day. The range comes from the runs: each run draws what a day costs (cost-basis's day) and has its own float (the lengths drawn, the risks that fire).
+
+### float-ends
+float-ends [acts, days, held]: for each open item (held: the places of the activities not begun it holds), the last working day it can clear without moving the finish: the day before the earliest late start of those; the finish itself for one holding none. acts as network gives them; days, each one's length.
+Example: float-ends [[[start : 0, pred : [], pred-fs : [], pred-lag : [], succ : [2], succ-fs : [1], succ-lag : [0]], [start : 0, pred : [1], pred-fs : [1], pred-lag : [0], succ : [], succ-fs : [], succ-lag : []], [start : 0, pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [3, 4, 2], [[2], [3], []]] gives [2, 4, 6]
+
+### held-places
+held-places [network, items]: for each open item, the places in the network of the activities it holds that have not begun (one begun is no longer waiting for it).
+Example: held-places [network [[[id : "a", start : "2026-12-07", days : 3, done : 20], [id : "b", start : "2026-12-07", days : 2]], weekdays, "2026-12-07"], [[holds : ["a", "b", "x"]]]] gives [[2]]
+
+### wait-runs
+wait-runs [network, held, day, runs, draw]: what the runs say about waiting, a row a run: what a day of delay costs in it (triangular over day, [low, likely, high], at a draw of its own, one past the activities' and the risks'), then each item's float-ends with the run's lengths (the same draws as monte-carlo). The network is the one with no open item holding anything.
+Example: wait-runs [network [[[id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-07"], [[1]], [650, 650, 650], 2, [r k | 0.5]] 1 1 gives 650
+
+### wait-said
+wait-said [network, items, rows]: what waiting costs, from wait-runs' rows (kept in it as rows, so more may be joined on and said again; a page that only shows it may drop them). day: what a day of delay costs, P50 and P80. items: each open item with free (the last day it can clear free, on the plan: every activity at its likely length), under-way (nothing it holds is still to begin), costing (today is past free) and p50 and p80, what waiting on it costs a day today (nothing unless costing; then, run by run, the day's cost where the run's float is used up too). today: the same for all of them at once, a day counted once. next: the earliest free day still to come ("" when none).
+Example: (n : network [[[id : "a", start : "2026-12-07", days : 3], [id : "b", start : "2026-12-07", days : 1]], weekdays, "2026-12-08"], w : wait-said [n, [[id : "rfi-1", holds : ["a"]], [id : "rfi-2", holds : ["b"]]], wait-runs [n, held-places [n, [[holds : ["a"]], [holds : ["b"]]]], [400, 400, 400], 4, draws 1]], [w items each [i | [i free, i costing, i p80]], w today p80, w next]) gives [[["2026-12-07", true, 400], ["2026-12-09", false, 0]], 400, "2026-12-09"]
+
+### cost-of-waiting
+cost-of-waiting [network, items, day, runs, draw]: what waiting on the open items costs (wait-said of wait-runs): network, the one with no open item holding anything (hedge's, so its risks fire); items as open-items gives them; day, what a day of delay costs as [low, likely, high].
+Example: (n : network [[[id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-08"], cost-of-waiting [n, [[id : "rfi-1", holds : ["a"]]], [300, 400, 600], 50, draws 1] today p80 > 400) gives true
+
+### money-range
+money-range [p50, p80]: a forecast's range in dollars to the nearest $100, and one figure when both come to the same: never X to X.
+Example: [money-range [18170, 20260], money-range [18000, 18040]] gives ["$18,200 to $20,300", "$18,000"]
+
+### wait-line
+wait-line [item, wait]: what waiting on one open item costs, in words (item, one of wait-said's; wait, the whole of it): free until its day, then what a day costs; past it, what a day costs now; no dollars when a day has no cost (several projects in view).
+Example: (n : network [[[id : "a", start : "2026-12-07", days : 3], [id : "b", start : "2026-12-07", days : 1]], weekdays, "2026-12-08"], w : cost-of-waiting [n, [[id : "rfi-1", holds : ["a"]], [id : "rfi-2", holds : ["b"]]], [400, 400, 400], 4, draws 1], w items each [i | wait-line [i, w]]) gives ["its float ran out 07DEC2026: $400 a day now", "free until 09DEC2026, then $400 a day"]
+
+### wait-today
+wait-today wait: today's figure in words, to follow Waiting costs (a heading gives it a capital): what a day of waiting costs today on everything past its float, as a range, or one figure, or that nothing costs today; "" when a day has no cost (several projects in view).
+Example: wait-today [day : [p50 : 400, p80 : 400], today : [p50 : 0, p80 : 0]] gives nothing a day today
+
+### holds-said
+holds-said [item, activities]: what an open item holds and through what, in words: each activity by its name (its id when it isn't among them), with the ids it is held through.
+Example: holds-said [[holds : ["a", "b"], by : [["component-stair"], []]], [[id : "a", name : "Stair"]]] gives holds Stair through component-stair, b
 
 ### record-kinds
 CORE's kinds of record (workspace/apps.js), each read with "rfis" records: what a record's links can name.
