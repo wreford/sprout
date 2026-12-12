@@ -36,6 +36,7 @@ Outside `docs/`, kept beside what they describe:
 | [EVENT-LOOP.md](EVENT-LOOP.md) | The event loop's rules, agreed with the owner (01DEC2026) | current |
 | [PMI.md](PMI.md) | How TaskIAP uses PMI, and where it improves on it | current |
 | [SYNC.md](SYNC.md) | Sync: one shared copy, many browsers, offline allowed | proposal (not built) |
+| [XTRUD-GAP.md](XTRUD-GAP.md) | Xtrůd against SolidCraft: features, performance, what to borrow and where the work lives (12DEC2026) | proposal |
 
 ## TaskIAP 1.0
 
