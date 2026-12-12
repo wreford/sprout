@@ -3465,7 +3465,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         wasm: [...document.querySelectorAll("#wasm tbody tr")].map(r => r.dataset.kind + ":" + r.cells[0].textContent) }; });
     ok(rr.checks.length === 6 && rr.checks.every(Boolean) && rr.times.length === 27 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.responses.length === 3 && rr.side.length === 5 && rr.side.every(x => x === "passed") && rr.wasm.filter(x => /^has:.*yes$/.test(x)).length === 7 && rr.wasm.filter(x => /^check:/.test(x)).length === 6 && rr.wasm.filter(x => /^check:/.test(x)).every(x => /passed$/.test(x)),   // the probe's 2, and the 4 pieces of number work written as WebAssembly
       `2.0 real work: the same answer in all three for ${rr.checks.length} pieces of work, and under ${rr.side.length ? "every" : "no"} set of strategies side by side, WebAssembly GC, tail calls, exceptions and string built-ins here (${rr.wasm.length} rows), ${rr.times.length} timing rows with numbers, responses ${rr.responses.join(", ")} ms`);
-    await rp.close(); }
+    await rp.close();
+    // Xtrůd 2.0, the seed (2/lab/xtrud2/): three models written in Sprout 2.0 build, each volume matches the sum by hand (circles as the kernel's flats) and is within 0.1% of the true one, and each is drawn
+    { const xp = await browser.newPage(); xp.on("pageerror", e => pageErrors.push("xtrud2: " + e.message)); await xp.goto(BASE + "../2/lab/xtrud2/"); await xp.waitForSelector("body[data-done]", { timeout: 120000 });
+      const xr = await xp.evaluate(() => ({ done: document.body.dataset.done, models: [...document.querySelectorAll(".model")].map(m => m.dataset.id + ":" + m.dataset.ok + ":" + (m.querySelector("canvas").width > 0)).join(" "), parts: document.querySelector(".model[data-id=rack] dd").textContent }));
+      ok(xr.done === "passed" && xr.models === "bracket:true:true spool:true:true rack:true:true" && /^200 instances of 5 parts/.test(xr.parts), `Xtrůd 2.0's seed: ${xr.models}; the rack is ${xr.parts} (${xr.done})`);
+      await xp.close(); } }
   // the SQLite browser (2/sqlite/): the shared store read-only; tables listed, a query, a write refused, a record opening in its app
   { const sc = await browser.newContext(), sp = await sc.newPage(); sp.on("pageerror", e => pageErrors.push("2.0 SQLite: " + e.message));
     await sp.goto(BASE + "../2/apps/app.html?name=rfi"); await sp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
