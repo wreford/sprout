@@ -31,6 +31,7 @@ an enormous scale, and everything easy for language models and people to reason 
 FMC is the core of it, because a project needs to know when to do what and how much money to spend on it.
 
 ## Read before deciding anything
+- `docs/TODO.md`: what's next, as self-contained tasks in order. Pick from the top.
 - `docs/README.md`: the index of every doc and its status (current, proposal, superseded, historical).
 - `whitepaper/index.html`: the construction theory (the whitepaper). Ask the owner before reversing anything it
   settles.

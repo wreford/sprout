@@ -1,0 +1,105 @@
+# TaskIAP: what's next, as a todo list
+
+Written 12DEC2026 for any session (any model) to pick up. Each task is self-contained: one job, one push. Work top to
+bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same commit that finishes the task.
+
+## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
+1. One task per job. Don't widen it. If it grows, stop and report.
+2. Merge the branch before starting; push through `vp.sh <full commit id>`; never straight to the branch.
+3. Don't change Sprout's rules. A language problem goes in `docs/SPROUT-PROBLEMS.md`, then carry on around it.
+4. Nothing under `2/` loads `sproutsql/`, `sprout3/` or Xtrůd's language. Plain JS is fine.
+5. Import 1.0's code rather than copy it. If you must copy, name the source and add the copy to task 2.1's list.
+6. Measure before and after anything about speed; say "headless Chromium, emulated phone" beside every number.
+7. Test what you touched (`node 2/sprout/tests.js`, the site-suite check for your page). Add a check for what you built.
+8. Report in a few lines: what works, what's rough, what you didn't verify. Never claim what you didn't see.
+9. "Owner" marks a decision only the owner makes: prepare the choice in two or three lines and stop.
+
+## Phase 1: trust (nothing mind-blowing survives a wrong number or a lost change)
+- [ ] 1.1 **Tests after every direct push.** `pub.sh` skips testing when main already equals the branch. Make a
+      `tools/publish/check.sh` that runs the full suite on main's commit and prints pass or the failures; run it after
+      every push-before-tests. Done when: a deliberate failing commit on a scratch branch is reported as failing.
+- [ ] 1.2 **Changes waiting can be overwritten by an open 1.0 tab.** 1.0 keeps the queue in memory and saves over a
+      decision made in 2.0 (`workspace/` proposals code; `2/apps/waiting.js`). Make 1.0 re-read before it writes, or
+      move the queue into store records. Done when: a site check applies in 2.0 with a 1.0 tab open and it stays applied.
+- [ ] 1.3 **Undo on a Changes-waiting receipt** (the host's `undo-of` exists). Done when: a check applies, undoes, and
+      the record and TRACE both show it.
+- [ ] 1.4 **Time: a supervisor is a role, not a typed name.** Owner: where do roles live (contacts' role field, or a
+      grant record per decision 59)? Then approval checks it.
+- [ ] 1.5 **Forecast finish: one definition.** Portfolio schedule works its own finish out; it must ask Schedule/PATH
+      (ring 3's `schedule`) so the two never disagree. Done when: a test compares them for every demo project.
+- [ ] 1.6 **Real-phone pass.** Owner opens five pages on an iPhone (home, RFIs, PULSE capture, Schedule drag, Bloom 3D)
+      and lists what's wrong; each item becomes a task here. Nothing here has been seen on a real phone.
+
+## Phase 2: one of everything (the copies made during the parity sprint)
+- [ ] 2.1 **Remove each copied calculation**, one task per line, by splitting 1.0's file so its pure maths can be
+      imported without loading 1.0's workspace, then importing it in 2.0 and deleting the copy:
+      a) Budget pricing (`workspace/budget.js` → `2/apps/budget.js`); b) Civil (`civil.js` → `calculators.js`);
+      c) Metrics and control formulas (`views.js`, `control.js` → `metrics.js`); d) Library cost roll-up
+      (`library.js`); e) 3D chart tables (`chart3d.js`); f) Schedule's helpers copied from `path.sp` → ring 3;
+      g) Bloom's `models.js` and `workspace/ai.js` → one model layer that loads no old Sprout.
+      Done when (each): one definition, both versions give the same demo totals, a test says so.
+- [ ] 2.2 **Xtrůd publishes real element rows** (id, mesh or box, anchor offset, activity, cost) into the store, so
+      Site stops carrying hand-worked boxes in `site.sp`. Done when: Site draws from `model-elements` written by
+      Xtrůd's publish step and its own boxes are deleted.
+- [ ] 2.3 **One project picker.** RFIs and the punch list still draw their own under the header's. Remove the app's
+      own where the frame has one; update the tests that click it.
+
+## Phase 3: speed people feel
+- [ ] 3.1 **Cold load of home, PULSE and Schedule.** They fetch every app's `.sp` before the first live draw. Seed
+      and open the app first; fetch the others after. Target: first live draw under 1.5 s cold on the emulated phone.
+- [ ] 3.2 **Paging.** No app pages its records: at 1,000 RFIs a search times out, at 10,000 nothing draws
+      (`docs/rounds/28-stress-test.md`). Add a shared view word that draws a window of a list; use it in RFIs, the
+      registers, punch, submittals. Done when: the stress kit's 10,000-record case draws in under 1 s.
+- [ ] 3.3 **TODAY is quadratic** in records (`today.sp` `acts-for`, `cards-of`). Make it linear. Done when: 1,000
+      RFIs under 1 s.
+- [ ] 3.4 **PULSE's menu on every keystroke** takes seconds under load. Work the menu out once typing pauses.
+- [ ] 3.5 **Queries as SQL** is built and off (decision 100). Run its speed test at 100, 10,000 and 100,000 records;
+      turn it on only where it wins; report both.
+- [ ] 3.6 **Numbers to WebAssembly as columns**, not records (Sprout is about 20× plain JS in WebAssembly, half of it
+      conversion; `2/lab/bloom/bench.js`). A host API change: write the proposal in five lines for the owner first.
+- [ ] 3.7 **Bloom in a worker**, then movement and sensing as WebGPU compute with the CPU path kept equal.
+
+## Phase 4: the screens (make it feel like one finished product)
+- [ ] 4.1 **Tables where 1.0 has tables.** 2.0's lists are cards; add a table view word in 1.0's style and make it the
+      desk default for RFIs, registers, punch, submittals (cards stay on a phone).
+- [ ] 4.2 **A pass per app against 1.0**, one task per app, side-by-side screenshots (phone and desk, light and
+      dark), fixing what looks unfinished: home, TODAY, PULSE, Schedule, PATH, Site, RFIs, registers, WBS, Budget,
+      Metrics, Time, Atlas. List what you fixed and what you left.
+- [ ] 4.3 **Known rough edges**: PULSE's time bar lists read marks; unlabelled ball-in-court choices in `/rfi`;
+      Schedule's P50/P80 strips lag a drag; wall notes get no successors; Site's labels overlap on a phone and the
+      time bar covers the map; Bloom's long captions wrap; app names shown as raw ids in Procedures.
+- [ ] 4.4 **Accessibility**: keyboard reach of every control, focus rings, contrast in both themes, colour-blind check
+      of Bloom's gene colours, screen-reader names on icon buttons. One report, then fixes.
+- [ ] 4.5 **The first minute.** A guided tour on the project home (three steps, skippable, shown once): what needs
+      you, the schedule's forecast, the site in 3D. Owner approves the three steps first.
+
+## Phase 5: the things only TaskIAP does (this is where "mind-blowing" lives)
+- [ ] 5.1 **The cost of not acting, as one number.** For every open item holding work (RFI, submittal, permit):
+      dollars per day from FMC, who holds the ball, growing live; on the home, TODAY and each record. 1.0 has the
+      maths (`workspace/chase.js`); bring it over as one definition.
+- [ ] 5.2 **FMC on every change in 2.0.** Any change to an activity, risk or open item re-runs the forecast in the
+      background and says what moved and why, in a sentence, on the home and in PULSE.
+- [ ] 5.3 **A giga project to prove the aim.** A generated demonstration project of 100,000+ records (made-up; a
+      seed script, not committed data) that the home, Schedule, PATH and Find stay usable on. Report where it breaks;
+      each break becomes a phase-3 task.
+- [ ] 5.4 **The assistant in PULSE, for real.** `?` questions answered by a model (the person's own key, or the
+      browser's) over the records in view, every proposed change through Changes waiting. Test with a real key
+      (owner supplies it through the app, never the repo).
+- [ ] 5.5 **SCOPE** (decision 72): scope and breakdown as one thing with NoBS tags; filter and put out for tender.
+      Owner approves a one-page plan first.
+- [ ] 5.6 **QUOTE** (decision 74): quantities, unit rates, odds, time, escalation; a basis of estimate in sentences;
+      P50 and P80 tied to the schedule. Owner approves a one-page plan first.
+- [ ] 5.7 **4D you can scrub**: Site's date slider driven by Schedule's live dates, with the forecast's P50 and P80
+      positions as ghosts.
+
+## Phase 6: Sprout (owner's rulings first; nothing here starts without them)
+- [ ] 6.1 Owner rules on the 11 items in `docs/SPROUT-PROBLEMS.md` and Bloom's `SPROUT-FRICTION.md`, in one sitting.
+- [ ] 6.2 Land the rulings as one batch with a test run showing what broke in TaskIAP; fix TaskIAP; then
+- [ ] 6.3 Tag `sprout-2.0-beta.0`, pin TaskIAP to it, write the one short rules file (CLAUDE.md's Sprout section).
+- [ ] 6.4 Resume the paused core jobs one at a time: an error for a word left waiting; hot reload; tree shaking.
+- [ ] 6.5 The beta checklist (`docs/SPROUT-BETA.md`), box by box.
+
+## Phase 7: later (owner's list; don't start unasked)
+TaskIAP as its own project (atoms, a charter, its own schedule, the architecture in Xtrůd); the journals rewritten in
+the owner's voice; sign-in and sync on a Canadian host (Postgres or SQLite: decide then); Sprout compiled to Lua;
+Nuance AI avatar; our own IFC reader.
