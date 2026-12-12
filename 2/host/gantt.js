@@ -13,12 +13,13 @@ const RH = () => coarse() ? 46 : 38, LW = () => innerWidth < 640 ? 118 : 220;
 const CSS = `
 .v-gantt { position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
 .gt-wrap { display: grid; grid-template-columns: var(--lw) minmax(0, 1fr); max-height: 72vh; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+.gt-wrap.solo { grid-template-columns: minmax(0, 1fr); }
 .gt-names { position: sticky; left: 0; z-index: 3; background: var(--card); border-right: 1px solid var(--line); }
 .gt-names div { height: var(--rh); display: flex; align-items: center; padding: 0 8px; font-size: 13px; line-height: 1.15; overflow: hidden; border-bottom: 1px solid var(--rule); cursor: pointer; }
 .gt-names div.head { position: sticky; top: 0; z-index: 4; background: var(--card); height: 44px; font-weight: 600; color: var(--muted); cursor: default; }
 .gt-names div.crit { color: var(--bad); } .gt-names div.sel, .gt-rowsel { background: var(--tint); }
 .gt-canvas { position: relative; }
-.gt-axis { position: sticky; top: 0; z-index: 2; height: 44px; background: var(--card); border-bottom: 1px solid var(--line); }
+.gt-axis { position: sticky; top: 0; z-index: 4; height: 44px; background: var(--card); border-bottom: 1px solid var(--line); }
 .gt-axis span { position: absolute; font-size: 11px; color: var(--muted); white-space: nowrap; padding-left: 3px; border-left: 1px solid var(--line); }
 .gt-axis span.m { top: 2px; font-weight: 600; color: var(--fg); } .gt-axis span.w { top: 22px; }
 .gt-body { position: relative; }
@@ -47,6 +48,16 @@ const CSS = `
 .v-gantt.fixed .gt-bar, .v-gantt.fixed .gt-ms { cursor: pointer; }
 .gt-mk { position: absolute; width: 11px; height: 11px; transform: rotate(45deg); background: var(--card); border: 2px solid var(--fg); z-index: 2; pointer-events: auto; }
 .gt-mk.done { background: var(--fg); }
+.gt-lab { position: absolute; font-size: 12px; color: var(--fg); white-space: nowrap; z-index: 1; pointer-events: none; }
+.gt-lab.crit { color: var(--bad); }
+.gt-tools { position: absolute; top: 6px; right: 8px; z-index: 6; display: flex; gap: 6px; }
+.gt-tools button { font: inherit; font-size: 13px; padding: 4px 10px; min-height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+.gt-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 7; display: flex; gap: 10px; align-items: center; background: var(--fg); color: var(--bg); font-size: 14px; padding: 8px 8px 8px 14px; border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .3); max-width: calc(100% - 24px); }
+.gt-hint button { font: inherit; border: 0; background: transparent; color: inherit; font-size: 18px; min-width: 32px; min-height: 32px; cursor: pointer; }
+.sched-head { gap: 4px 12px; align-items: baseline; } .sched-head .v-heading { font-size: 1.15rem; } .sched-head .late { color: var(--bad); }
+.sched-bar { gap: 6px; } .sched-bar .v-button { white-space: nowrap; }
+@media (max-width: 640px) { #app > .v-column > .v-column:first-child > .v-row.sched-head:first-child > .v-heading:first-child { font-size: 22px; } .sched-head { font-size: 14px; } .gt-tools button { font-size: 12px; min-height: 28px; padding: 2px 8px; } .gt-hint { font-size: 13px; } }
+.v-row.steppers .v-button { min-height: 44px; flex: 1 1 0; } .v-row.steppers .v-label { min-width: 92px; }
 .gt-tip { position: absolute; z-index: 6; background: var(--fg); color: var(--bg); font-size: 12px; padding: 3px 7px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
 .v-wall { border: 1px solid var(--line); border-radius: 10px; overflow: auto; background: var(--card); max-height: 70vh; }
 .wl-grid { display: grid; min-width: max-content; }
@@ -66,7 +77,8 @@ const style = () => { if (styled) return; styled = true; const s = document.crea
 export function gantt(el, n, emit) {
   style(); el._n = n; el._emit = emit;
   const key = JSON.stringify([n.rows, n.zoom, n.today, n.sel, n.head, n.fixed, innerWidth < 640, coarse()]); el.classList.toggle('fixed', !!n.fixed);
-  if (el._key === key || el._drag) return; el._key = key;
+  if (el._drag) { el._pending = true; return }   // held: drawn again once let go (the runs can arrive mid-drag)
+  if (el._key === key) return; el._key = key;
   const wrap0 = el.querySelector('.gt-wrap'), keep = wrap0 ? [wrap0.scrollLeft, wrap0.scrollTop, el._zoom] : null;
   const rows = n.rows || [], ppd = PPD[n.zoom] || PPD.week, rh = RH(), today = dayOf(n.today);
   const ds = rows.flatMap(r => [r.start, r.finish, r.bstart, r.bfinish, r['late-finish'], r.p80, ...(r.marks || []).map(m => m[0])].filter(Boolean).map(dayOf)), far = n.zoom === 'month' || n.zoom === 'quarter';
@@ -91,22 +103,31 @@ export function gantt(el, n, emit) {
     if (!r.critical && r.pct < 100 && r['late-finish'] && dayOf(r['late-finish']) > f) parts.push(`<i class="gt-float" style="left:${X(f + 1)}px;width:${X(dayOf(r['late-finish']) + 1) - X(f + 1)}px;top:${top(i) + bh / 2}px" title="Float: ${r.float} working days, to ${dmy(dayOf(r['late-finish']))}"></i>`);
     if (r.p50) { const a = dayOf(r.p50), b = dayOf(r.p80); parts.push(`<i class="gt-odds" style="left:${X(a)}px;width:${Math.max(4, X(b + 1) - X(a))}px;top:${top(i) - 5}px" title="PATH's runs: P50 ${dmy(a)}, P80 ${dmy(b)}; critical in ${Math.round(r.chance * 100)}% of runs"></i>`) }
     if (r.milestone) parts.push(`<i class="gt-ms${cls}" data-id="${esc(r.id)}" style="left:${X(s) - bh / 2 + 2}px;top:${top(i) + 3}px;width:${bh - 6}px;height:${bh - 6}px" title="${esc(tip)}"></i>`);
-    else parts.push(`<div class="gt-bar${cls}" data-id="${esc(r.id)}" style="left:${X(s)}px;width:${Math.max(8, X(f + 1) - X(s))}px;top:${top(i)}px;height:${bh}px" title="${esc(tip)}"><b style="width:${Math.min(100, r.pct || 0)}%"></b><span>${ppd >= 10 ? esc(r.name) : ''}</span>${r.pct < 100 && !n.fixed ? '<i class="end"></i>' : ''}</div>`);
+    else parts.push(`<div class="gt-bar${cls}" data-id="${esc(r.id)}" style="left:${X(s)}px;width:${Math.max(8, X(f + 1) - X(s))}px;top:${top(i)}px;height:${bh}px" title="${esc(tip)}"><b style="width:${Math.min(100, r.pct || 0)}%"></b><span>${ppd >= 10 && (n.fixed || innerWidth >= 640 || el._names) ? esc(r.name) : ''}</span>${r.pct < 100 && !n.fixed ? '<i class="end"></i>' : ''}</div>`);
     for (const [md, mt, done] of r.marks || []) parts.push(`<i class="gt-mk${done ? ' done' : ''}" style="left:${X(dayOf(md)) - 6}px;top:${top(i) + bh / 2 - 5}px" title="${esc(`${mt}: ${dmy(dayOf(md))}${done ? ', done' : ''}`)}"></i>`);
     const right = r.milestone ? X(s) + bh / 2 + 2 : X(f + 1) + 4;
     if (r.variance) parts.push(`<small class="gt-var${r.variance > 0 ? ' late' : ''}" style="left:${right}px;top:${top(i) + bh - 6}px">${r.variance > 0 ? '+' : '−'}${Math.abs(r.variance)}d</small>`);
     for (const [p, kind] of r.after || []) { const j = y.get(p); if (j === undefined) continue; const q = rows[j];
       const x1 = kind === 'ss' ? X(dayOf(q.start)) : (q.milestone ? X(dayOf(q.start)) + 6 : X(dayOf(q.finish) + 1)), x2 = X(s) - (r.milestone ? bh / 2 - 2 : 0), y1 = top(j) + bh / 2, y2 = top(i) + bh / 2, mid = Math.max(x1 + 5, Math.min(x2 - 6, x1 + 10));
       links.push(`<path class="${r.critical && q.critical ? 'crit' : ''}${kind === 'ss' ? ' ss' : ''}" d="M${x1} ${y1} H${mid} V${y2} H${x2 - 1}" marker-end="url(#gt-a)"/>`) } });
-  el.style.setProperty('--rh', rh + 'px'); el.style.setProperty('--lw', LW() + 'px');
-  el.innerHTML = `<div class="gt-wrap"><div class="gt-names"><div class="head">${esc(n.head || 'Activity')}</div>${rows.map(r => `<div data-id="${esc(r.id)}" class="${r.group ? 'grp' : ''}${r.critical ? 'crit' : ''}${r.id === n.sel ? ' sel' : ''}" title="${esc(r.name)}">${r.milestone ? '◆ ' : ''}${esc(r.name)}</div>`).join('')}</div>
+  // a phone gives the chart the width: no name column (names beside the bars instead) unless Names is pressed
+  const named = !!n.fixed || innerWidth >= 640 || !!el._names, lw = named ? LW() : 0;
+  if (!named) rows.forEach((r, i) => { if (r.group) return; const s = dayOf(r.start), f = dayOf(r.finish), right = (r.milestone ? X(s) + bh / 2 + 2 : X(f + 1) + 4) + (r.variance ? 30 : 0);
+    parts.push(`<span class="gt-lab${r.critical ? ' crit' : ''}" style="left:${right}px;top:${top(i) + bh / 2 - 8}px">${esc(r.name)}</span>`) });
+  el.style.setProperty('--rh', rh + 'px'); el.style.setProperty('--lw', lw + 'px');
+  const hint = n.hint && !n.fixed && !seen();
+  el.innerHTML = `<div class="gt-tools"><button data-t="today">Today</button>${n.fixed || innerWidth >= 640 ? '' : `<button data-t="names">${named ? 'Hide names' : 'Names'}</button>`}</div>${hint ? `<div class="gt-hint">Drag a bar to move it, or its right end to change its days. Tap it for more.<button data-t="ok" aria-label="Got it">×</button></div>` : ''}<div class="gt-wrap${named ? '' : ' solo'}"><div class="gt-names"${named ? '' : ' hidden'}><div class="head">${esc(n.head || 'Activity')}</div>${rows.map(r => `<div data-id="${esc(r.id)}" class="${r.group ? 'grp' : ''}${r.critical ? 'crit' : ''}${r.id === n.sel ? ' sel' : ''}" title="${esc(r.name)}">${r.milestone ? '◆ ' : ''}${esc(r.name)}</div>`).join('')}</div>
     <div class="gt-canvas" style="width:${W}px"><div class="gt-axis">${ax.join('')}</div><div class="gt-body" style="height:${H}px">${grid.join('')}
     <svg class="gt-links" width="${W}" height="${H}"><defs><marker id="gt-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L8 4 L0 8z"/></marker></defs>${links.join('')}</svg>${parts.join('')}</div></div></div>`;
   const wrap = el.querySelector('.gt-wrap'), names = el.querySelector('.gt-names');
   // where it was, or today a little in from the left the first time (and when the zoom changes, today kept in place)
-  const place = () => { if (keep && keep[2] === n.zoom) { wrap.scrollLeft = keep[0]; wrap.scrollTop = keep[1] }
-    else { wrap.scrollLeft = n.fixed ? Math.max(0, X(today) - (wrap.clientWidth - LW()) / 3) : Math.max(0, X(today - (n.zoom === 'month' ? 30 : 7))); if (keep) wrap.scrollTop = keep[1] } };
+  // where it was; else where the work is: today a third from the left, the first row not finished by today near the top
+  const toToday = () => { wrap.scrollLeft = Math.max(0, X(today) - (wrap.clientWidth - lw) / 3); const k = rows.findIndex(r => !r.group && r.finish >= n.today); wrap.scrollTop = Math.max(0, (k - 1) * rh) };
+  const fit = () => { const t = wrap.getBoundingClientRect().top; if (t > 0 && !n.fixed) wrap.style.height = Math.max(300, Math.min(H + 46, innerHeight - t - 12)) + 'px' };   // the chart fills the screen under the bar
+  const place = () => { fit(); if (keep && keep[2] === n.zoom) { wrap.scrollLeft = keep[0]; wrap.scrollTop = keep[1] } else if (keep) { const top = keep[1]; toToday(); wrap.scrollTop = top } else toToday() };
   place(); requestAnimationFrame(place);   // a chart drawn before it's on the page can't scroll yet
+  el.querySelector('.gt-tools').onclick = e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t === 'today') toToday(); if (t === 'names') { el._names = !el._names; el._key = null; gantt(el, el._n, el._emit) } };
+  el.querySelector('.gt-hint')?.addEventListener('click', e => { if (e.target.closest('[data-t]')) { saw(); e.currentTarget.remove() } });
   el._zoom = n.zoom;
   names.onclick = e => { const d = e.target.closest('[data-id]'); if (d) tapped(el, d.dataset.id) };
   dragging(el, wrap, ppd);
@@ -116,8 +137,8 @@ function dragging(el, wrap, ppd) {
   const body = el.querySelector('.gt-body'); let d = null; const pts = new Map(); let pinch = null;
   body.onpointerdown = e => { const b = e.target.closest('[data-id]'); if (!b || e.button > 0) return;
     d = { b, id: b.dataset.id, x: e.clientX, left: parseFloat(b.style.left), width: parseFloat(b.style.width), end: !!e.target.closest('.end'), days: 0, moved: false };
-    b.setPointerCapture(e.pointerId); e.preventDefault() };
-  body.onpointermove = e => { if (!d || el._n.fixed) return; const dx = e.clientX - d.x; if (!d.moved && Math.abs(dx) < 5) return; d.moved = true; el._drag = true;
+    b.setPointerCapture(e.pointerId); e.preventDefault(); el._drag = true };
+  body.onpointermove = e => { if (!d || el._n.fixed) return; const dx = e.clientX - d.x; if (!d.moved && Math.abs(dx) < 5) return; d.moved = true;
     d.days = Math.round(dx / ppd); d.b.classList.add('dragging');
     if (d.end) d.b.style.width = Math.max(ppd, d.width + d.days * ppd) + 'px'; else d.b.style.left = d.left + d.days * ppd + 'px';
     let tip = el.querySelector('.gt-tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'gt-tip'; el.appendChild(tip) }
@@ -125,16 +146,21 @@ function dragging(el, wrap, ppd) {
     tip.textContent = d.end ? `finish ${dmy(f + d.days)}` : `${dmy(s + d.days)} to ${dmy(f + d.days)}`;
     const box = d.b.getBoundingClientRect(), mine = el.getBoundingClientRect(); tip.style.left = Math.max(4, box.left - mine.left) + 'px'; tip.style.top = Math.max(0, box.top - mine.top - 26) + 'px' };
   const up = e => { if (!d) return; const { id, days, moved, end } = d; d.b.classList.remove('dragging'); d = null; el._drag = false; el.querySelector('.gt-tip')?.remove();
-    if (!moved) return tapped(el, id);
-    if (!days) { el._key = null; return gantt(el, el._n, el._emit) }
+    const again = () => { if (el._pending) { el._pending = false; el._key = null; gantt(el, el._n, el._emit) } };
+    if (!moved) { again(); return tapped(el, id) }
+    if (!days) { el._pending = false; el._key = null; return gantt(el, el._n, el._emit) }
+    saw(); el.querySelector('.gt-hint')?.remove(); el._pending = false;
     el._emit({ ...el._n.on, id, part: end ? 'end' : 'move', days }) };
-  body.onpointerup = up; body.onpointercancel = e => { if (d) { d.moved = false; d = null; el._drag = false; el._key = null; gantt(el, el._n, el._emit) } };
+  body.onpointerup = up; body.onpointercancel = e => { if (d) { d.moved = false; d = null; el._drag = false; el._pending = false; el._key = null; gantt(el, el._n, el._emit) } };
   // two fingers on the chart: pinched apart, a closer zoom; together, a farther one (sent when let go). Ctrl and the wheel too
   wrap.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d0: span(e.touches), d: span(e.touches) } }, { passive: true });
   wrap.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2) { pinch.d = span(e.touches); e.preventDefault() } }, { passive: false });
   wrap.addEventListener('touchend', () => { if (!pinch) return; const r = pinch.d / pinch.d0; pinch = null; step(el, r > 1.25 ? 1 : r < 0.8 ? -1 : 0) });
   wrap.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); clearTimeout(el._wheel); el._wheel = setTimeout(() => step(el, e.deltaY < 0 ? 1 : -1), 120) }, { passive: false });
 }
+// the first-time hint, shown once in this browser (a convenience: without storage it shows each time)
+const seen = () => { try { return localStorage.getItem('taskiap.gantt.hint') === '1' } catch (e) { return false } };
+const saw = () => { try { localStorage.setItem('taskiap.gantt.hint', '1') } catch (e) {} };
 const span = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
 // a tap: a row with go opens that page (fixed: a chart only to look at and open from); else the page's tap event
 const tapped = (el, id) => { const r = (el._n.rows || []).find(x => x.id === id); if (r?.go) location.assign(r.go); else el._emit({ ...el._n.tap, id }) };
