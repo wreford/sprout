@@ -77,6 +77,8 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] 5.1 **The cost of not acting, as one number.** For every open item holding work (RFI, submittal, permit):
       dollars per day from FMC, who holds the ball, growing live; on the home, TODAY and each record. 1.0 has the
       maths (`workspace/chase.js`); bring it over as one definition.
+      Done 12DEC2026 (decision 106): one definition in ring 3 (`cost-of-waiting`), on the home, PATH, TODAY and the
+      monthly report. Left: the figure on each record's own page, and growing live.
 - [ ] 5.2 **FMC on every change in 2.0.** Any change to an activity, risk or open item re-runs the forecast in the
       background and says what moved and why, in a sentence, on the home and in PULSE.
 - [ ] 5.3 **A giga project to prove the aim.** A generated demonstration project of 100,000+ records (made-up; a

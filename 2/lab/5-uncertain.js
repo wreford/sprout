@@ -1,5 +1,5 @@
 // Experiment 5 (idea 1), second round: uncertain numbers, now Sprout's library (ring 2's gene uncertain, ring 3's tri,
-// pert, ± and normal; decision 106), proved on a real schedule. Riverside Tower site offices' activities, read from the
+// pert, ± and normal; decision 107), proved on a real schedule. Riverside Tower site offices' activities, read from the
 // store as PATH reads them; each one's working days written as an uncertain number (5-uncertain.sp); the critical path
 // summed, then every path merged; beside PATH's own P50 and P80 for the same project.
 import { store, sprout, reader, text, once, K, ms, dmy, TODAY, cli } from './lab.js';

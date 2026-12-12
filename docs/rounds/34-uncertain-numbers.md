@@ -3,7 +3,7 @@
 The owner said yes to all four core questions of `docs/PROPOSAL-UNCERTAIN-NUMBERS.md` and agreed the first step: the
 library part only, then one real page checked against PATH. No core file changed (`read.js`, `core.js`, `compile.js`).
 
-## What was built (decision 106)
+## What was built (decision 107)
 - **Ring 2** (`2/sprout/ext.sp`): `sample-count` (500), `sampled`, the gene `uncertain` on the words cells answer
   (`- /`, `max`, `min`; `*` and `+` in the quantities gene), `< > <= >=` as the ruled error, the reading words `p-50`,
   `p-80`, `p-at`, `on-average`, `odds-under`, `odds-over`, `as-range`; `is-certain` and `certain` on numbers; the
@@ -39,15 +39,15 @@ network's starts carry the day each clears.
 
 ## What needs the core
 1. The ruled spellings `p50`, `p80`, `p`, `mean`, `shown`, `named`: a gene's words are every cell's, and pages use
-   those names (problem 13). Tried first; PATH, the Gantt bar and experiment 11 broke.
+   those names (problem 17). Tried first; PATH, the Gantt bar and experiment 11 broke.
 2. A plain number on the left (`2 + x`, `2 < x`).
 3. `if`, `match` and `=` on an uncertain number as the ruled error (today: a cell's error with 500 samples in it,
    `any`, and false).
 4. A bare one shown as its range; the stream from the name it is bound to; the seed from the host.
 
-## Found on the way (`docs/SPROUT-PROBLEMS.md`, 13 to 18)
-The engines disagree on a copied field that reads fields through a `[ ]` (14); a kind's held word can't name `true`
-(15); `get` on a cell with inputs throws in JavaScript (16); two error wordings (17, 18).
+## Found on the way (`docs/SPROUT-PROBLEMS.md`, 17 to 22)
+The engines disagree on a copied field that reads fields through a `[ ]` (18); a kind's held word can't name `true`
+(19); `get` on a cell with inputs throws in JavaScript (20); two error wordings (21, 22).
 
 ## Reflection
 The gene made the arithmetic a line a word. The first try at the reading words (`p50`, `shown`, `named`) broke PATH

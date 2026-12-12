@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xtrůd 2.0, the seed</title>
+<meta name="description" content="An experiment in TaskIAP 2.0's lab: three benchmark models written as Sprout 2.0 pages, built by Xtrůd's geometry kernel, timed and checked against a volume worked out by hand, on the device that opens it.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../../host/tab.css">
+<style>
+#models { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; }
+.model { border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+.model h2 { margin: 0 0 8px; font-size: 16px; }
+.model canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; background: var(--code); touch-action: none; cursor: grab; }
+.model dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 10px 0; font-size: 14px; }
+.model dt { color: var(--muted); } .model dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.model ol { margin: 4px 0 8px; padding-left: 20px; font-size: 13px; color: var(--muted); }
+.model pre { font: 12px/1.45 var(--mono); background: var(--code); padding: 8px; border-radius: 6px; overflow-x: auto; margin: 6px 0 0; white-space: pre; }
+.model .out { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.model summary { cursor: pointer; font-size: 14px; }
+#say { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../../">TaskIAP 2.0</a><a href="../">The lab</a></div>
+<h1>Xtrůd 2.0, the seed</h1>
+<p class="experiment"><b>An experiment.</b></p>
+<p>Three models, each a Sprout 2.0 page whose value is a tree of parts: a dozen words (box, cylinder, extrude, revolve, union, subtract, fillet, at, turn, row, ring, part, assembly) make plain data, and Xtrůd's geometry kernel, copied here as plain JavaScript, builds it. Each is built, built again with one number changed, and checked against a volume worked out by hand. The kernel makes flat-sided circles, so a curved part comes out a little under; the second figure is the same sum with circles as the flats the kernel makes. Drag a model to turn it.</p>
+<p id="say">Building…</p>
+<div id="models"></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a> · A demonstration only: made-up parts, measured on the device that opens the page. The solids are made by Manifold (Apache 2.0) and drawn by three.js (MIT).</footer>
+</div>
+<script type="module">
+import { measure, pct } from './bench.js';
+import { show } from './view.js';
+import { stl, glb, threeMF } from './export.js';
+import { K, ms, where } from '../lab.js';
+const $ = s => document.querySelector(s), el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const save = (data, name, type) => { const a = el('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+try {
+  const rows = await measure(async r => {
+    const card = el('section', null, 'model'), canvas = el('canvas'), dl = el('dl'), b = r.built; card.dataset.id = r.id; card.dataset.ok = r.ok;
+    const row = (k, v) => dl.append(el('dt', k), el('dd', v));
+    row('Parts', `${K(b.instances)} instance${b.instances > 1 ? 's' : ''} of ${b.parts.length} part${b.parts.length > 1 ? 's' : ''}`);
+    row('Triangles', K(b.triangles));
+    row('First build', `${ms(r.first.read + r.first.made)} (Sprout ${ms(r.first.read)}, kernel ${ms(r.first.made)})`);
+    row(`Rebuild, ${r.change[1]}`, `${ms(r.again.read + r.again.made)} (Sprout ${ms(r.again.read)}, kernel ${ms(r.again.made)}; ${r.again.built.made} solid${r.again.built.made === 1 ? '' : 's'} made again)`);
+    row('Volume built', `${K(b.volume)} mm³`);
+    row('Volume by hand', `${K(r.hand)} mm³ (built is ${pct(r.error)})`);
+    row('With circles as flats', `${K(r.mesh)} mm³ (built is ${pct(r.off)}): ${r.ok ? 'passed' : 'failed'}`);
+    const sums = el('ol'); for (const s of r.sums) sums.append(el('li', s));
+    const hand = el('details'); hand.append(el('summary', 'The volume by hand'), sums);
+    const code = el('details'); code.append(el('summary', `The model in Sprout 2.0 (${r.id}.sp)`), el('pre', r.source));
+    const out = el('div', null, 'out');
+    for (const [label, ext, make, type] of [['STL', 'stl', () => stl(b), 'model/stl'], ['glTF', 'glb', () => glb(b, r.title), 'model/gltf-binary'], ['3MF', '3mf', () => threeMF(b, r.title), 'model/3mf']]) {
+      const bt = el('button', label, 'v-button'); bt.onclick = async () => save(await make(), `${r.id}.${ext}`, type); out.append(bt); }
+    card.append(el('h2', r.title), canvas, dl, hand, code, out); $('#models').append(card);
+    await show(canvas, b);
+  });
+  $('#say').textContent = `Measured on ${where()}. The kernel (Manifold, WebAssembly) was ready in ${ms(rows[0].kernel)}.`;
+  document.body.dataset.done = rows.every(r => r.ok) ? 'passed' : 'failed';
+} catch (e) { $('#say').textContent = 'Stopped: ' + e.message; document.body.dataset.done = 'stopped'; console.error(e); }
+</script>
+</body>
+</html>
