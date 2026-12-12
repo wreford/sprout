@@ -6,6 +6,8 @@
 <title>App · TaskIAP 2.0</title>
 <meta name="description" content="A TaskIAP 2.0 app: a Sprout page run by the 2.0 host.">
 <link rel="icon" href="/icons/home-180.png">
+<script>// the host's worker started first, before this page's modules load: SQLite opens and the library comes while they do (tab.js takes it); before the styles, which would hold it
+try { if (/^[a-z][a-z0-9-]*$/.test(new URLSearchParams(location.search).get('name') || '')) self.earlyWorker = new Worker('../host/worker.js', { type: 'module' }) } catch (e) {}</script>
 <link rel="stylesheet" href="../host/tab.css">
 </head>
 <body>

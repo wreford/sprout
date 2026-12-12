@@ -47,6 +47,7 @@ const seedDemo = () => { if (db.selectValue("select 1 from records where kind = 
 async function movePages() {
   if (given || where !== 'file' || await use(d => d.selectValue('select 1 from versions limit 1'))) return;
   let rows = [], codes = [];
+  try { await (await navigator.storage.getDirectory()).getDirectoryHandle('.taskiap-2') } catch (e) { return }   // never kept here (its pool's folder isn't there): nothing to move, and no pool made to find that out
   try { const pool = await Promise.race([E.S.installOpfsSAHPoolVfs({ name: 'taskiap-2', preserveOnInitFailure: true }), new Promise((_, no) => setTimeout(() => no(new Error('no answer')), 2000))]);
     try { const b = pool.exportFile('/pages.db'), m = new E.S.oo1.DB(':memory:');
       m.checkRc(E.S.capi.sqlite3_deserialize(m.pointer, 'main', E.S.wasm.allocFromTypedArray(b), b.length, b.length, E.S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | E.S.capi.SQLITE_DESERIALIZE_RESIZEABLE));
@@ -491,6 +492,13 @@ const drained = async () => { while (live || inbox.length || loop.nextDue() !== 
 export async function opened(name, source, today, who) { if (who) boot = { ...boot, who }; time = { ...time, open: false, back: '', since: '', seen: null }; loop.cut = null; await openApp(name, [{ n: 0, source }], today); await drained(); return S.show(state, 1, 1) }   // as it's stored: canonical text
 export async function sent(event) { await onmessage({ data: { event } }); await drained(); return S.toJS(state) }
 export { check, drawing }; export const scopeUp = () => up, store = () => db, looper = () => loop;
+// a file's text, fetched once (an app with no page of its own is one of 1.0's registers, register.sp)
+const got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };
+// in a tab's worker, begun as soon as it loads, before the tab's boot comes (the app's shell starts the worker first):
+// SQLite opened, the library's files and the view words fetched, the numbers' WebAssembly loaded
+const early = typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope ? (() => {
+  for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), new URL('../apps/made-up.sp', import.meta.url), LIST]) text(u).catch(() => {});
+  import('../sprout/wasm.js').catch(() => {}); const o = open(); o.catch(() => {}); return { open: o } })() : null;
 onmessage = async ({ data }) => {
   if (data.event?.host === 'time') return timeEvent(data.event.event);
   if (data.event) { inbox.push(data.event); return pump() }
@@ -498,15 +506,15 @@ onmessage = async ({ data }) => {
   if (data.mode) return toMode(data.mode);
   if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)
   if (!data.boot) return;
-  const b = boot = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };   // an app with no page of its own is one of 1.0's registers (register.sp)
+  const b = boot = data.boot;
   t0 = performance.now(); marks.origin = performance.timeOrigin + t0;
-  for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), new URL('../apps/made-up.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
+  for (const u of Object.values(b.pages)) text(u).catch(() => {});   // fetched while SQLite opens
   try {
-    await open(); lap('sqlite'); mark('sqlite');
+    await (early?.open ?? open()); lap('sqlite'); mark('sqlite');
     await prepare(text); lap('sprout');
     await movePages();
-    const shipped = Object.fromEntries(await Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])));
-    catalogue = listed(await text(LIST));
+    const [shipped, list] = await Promise.all([Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])).then(Object.fromEntries), text(LIST)]);
+    catalogue = listed(list);
     if (requiresOf(shipped[b.app] ?? '').includes('apps')) {   // a page that drives the apps (PULSE, the project home): every app in the list, kept too
       const more = catalogue.map(a => a.name).filter(n => !(n in shipped));
       Object.assign(shipped, Object.fromEntries(await Promise.all(more.map(async n => [n, await text(new URL(`${n}.sp`, LIST))])))) }
