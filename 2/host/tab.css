@@ -313,9 +313,30 @@ a.v-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 a.found { padding: 8px; min-height: 44px; align-items: center; }
 a.found:hover, a.found:focus { background: var(--code); outline: none; }
 a.found:first-of-type { background: var(--code); }   /* Enter opens it */
+/* a project home's lead (the owner, 12DEC2026): the three things only TaskIAP knows, drawn big, each a plain link to its app: the finish (P50 to P80, the runs as
+   small bars, those from P50 to P80 lit), what waiting costs a day, the site as built today. One under another on a phone, side by side at a desk */
+.v-column.knows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 36px; border-top: 1px solid var(--line); }
+@media (min-width: 900px) { .v-column.knows { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); } }
+a.know { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 16px 2px 18px; border-radius: 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 900px) { a.know { border-bottom: 0; } }
+a.know > .v-label:first-child { font: 700 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+a.know > .v-label:first-child::after { content: " ›"; font-size: 14px; }
+a.know > .v-heading { font-size: 34px; line-height: 1.05; }
+a.know .v-para { margin: 0; font-size: 13.5px; } a.know .v-para.quiet { color: var(--muted); } a.know .v-para.late { color: var(--bad); font-weight: 600; }
+a.know:hover > .v-label:first-child, a.know:focus-visible > .v-label:first-child { color: var(--fg); }
+.v-row.spark { flex-wrap: nowrap; align-items: flex-end; gap: 2px; height: 64px; margin-top: 2px; }
+.spark .b { flex: 1 1 0; min-width: 0; height: 12%; border-radius: 2px 2px 0 0; background: var(--mutbg); } .spark .b.likely { background: var(--accent); }
+.spark .h2 { height: 24%; } .spark .h3 { height: 36%; } .spark .h4 { height: 50%; } .spark .h5 { height: 62%; } .spark .h6 { height: 75%; } .spark .h7 { height: 88%; } .spark .h8 { height: 100%; }
+.v-row.ends { flex-wrap: nowrap; justify-content: space-between; margin-top: -4px; } .ends .v-label { font-size: 12px; font-variant-numeric: tabular-nums; }
+.v-row.wait { gap: 2px 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.wait .v-label { font-weight: 400; } .wait .id { flex: none; font: 12.5px/1.4 var(--mono); color: var(--muted); } .wait > .v-label:nth-child(2) { flex: 1 1 55%; min-width: 0; font-weight: 600; }
+.wait .fig { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+a.know.site .v-scene, a.know.site .v-map { height: 210px; pointer-events: none; }   /* a picture here: the tap goes to Site, where it turns */
+a.know.site > .v-nothing { display: block; height: 210px; border-radius: 8px; background: var(--mutbg); }
+.v-column.tiles > .v-label:first-child { grid-column: 1 / -1; padding: 16px 2px 8px; border-bottom: 1px solid var(--line); font: 700 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 /* a project home: each app a plain link (the owner, 12DEC2026: cards looked as if they could be dragged): a quiet row, its name, its few figures beside it, a
    chevron at the end; one list on a phone, two columns at a desk */
-.v-column.tiles { display: grid; grid-template-columns: 1fr; gap: 0 40px; border-top: 1px solid var(--line); }
+.v-column.tiles { display: grid; grid-template-columns: 1fr; gap: 0 40px; }
 @media (min-width: 900px) { .v-column.tiles { grid-template-columns: 1fr 1fr; } }
 a.tile { flex-direction: row; flex-wrap: nowrap; align-items: baseline; gap: 12px; min-height: 48px; padding: 12px 2px; border-bottom: 1px solid var(--line); border-radius: 0; cursor: pointer; }
 a.tile > .v-label:first-child { flex: 0 0 9.5em; min-width: 0; }
