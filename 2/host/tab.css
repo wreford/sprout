@@ -554,3 +554,9 @@ a.tile:hover { border-color: var(--focus); }
   .framed .top #find { min-width: 0; flex: none; gap: 0; order: 0; } .framed .top #find::after { display: none; }
   .framed .top #theme { margin-left: auto; order: 0; }
   .framed .top a.one, .framed .top .demochip, .framed .top .sp { display: none; } }
+/* while an app starts (app.html, until its first view): a few quiet bars where it will be, nothing to read */
+#app > .opening { display: grid; gap: 12px; padding: 8px 0; }
+#app > .opening i { display: block; height: 18px; border-radius: 6px; background: var(--mutbg); animation: opening 1.2s ease-in-out infinite alternate; }
+#app > .opening i:nth-child(1) { width: 40%; height: 26px; } #app > .opening i:nth-child(2) { width: 85%; } #app > .opening i:nth-child(3) { width: 70%; }
+@keyframes opening { from { opacity: .5 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { #app > .opening i { animation: none; } }
