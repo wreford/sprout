@@ -320,6 +320,7 @@ export class World {
 
   tick() {
     const A = this.A, L = this.combos.list, N = this.near, T = this.turn;
+    this.nAlive = this.alive();
     for (const d of this.dropsAt?.get(T) ?? []) this.drop(d.cell, d.x, d.y, d.name, true);   // drops logged for this turn: watched again
     if (this.heatTurns > 0 && --this.heatTurns === 0) this.heat = 0;
     if (this.natural) this.weather();
@@ -418,7 +419,7 @@ export class World {
   }
   child(i, genes, e, j = -1) {   // a birth: the genes checked by Sprout's splice; a clash is stillborn, with Sprout's reason
     const A = this.A, col = A.col[i], L = this.combos.list, p = L[A.combo[i]], mode = this.mutation ?? { rate: 0.08 };
-    if (this.alive() >= (this.lite ? 16000 : 2 * CAP)) return -1;   // one sea, one limit
+    if (this.nAlive >= (this.lite ? (this.cap3d ?? 16000) : 2 * CAP)) return -1;   // one sea, one limit (the 3D camera's lower: a few hundred on a phone)
     let how = j >= 0 ? 'crossover' : 'copy';
     if (p.fx.copycat && this.near.foe[i] >= 0) { const them = L[A.combo[this.near.foe[i]]].genes; genes = [...genes, them[Math.floor(this.rand() * them.length)]]; how = 'copycat' }
     if (p.fx['self-tune'] && genes.length) { const at = Math.floor(this.rand() * genes.length), b = genes[at].replace(/[+-]$/, ''); genes = genes.slice(); genes[at] = b + (this.rand() < 0.5 ? '+' : '-'); how = 'self-tune' }
@@ -432,7 +433,7 @@ export class World {
       credit[d] += fi.has(g) && fj?.has(g) ? (a + b) / 2 : fi.has(g) ? a : fj?.has(g) ? b : d === CHANCE ? 1 : 0 }   // a gene neither parent had came by chance
     for (let d = 0; d < ND; d++) credit[d] /= Math.max(1, gs.length); if (!gs.length) credit.set(Array.from({ length: ND }, (_, d) => A['cr' + d][i]));
     let k = -1; for (let q = 0; q < litter; q++) { k = this.add(col, c.id, A.x[i] + (this.rand() - 0.5) * 6, A.y[i] + (this.rand() - 0.5) * 6, e, sp, credit); if (k < 0) break;
-      for (const [pp] of c.life) this.waits[pp].push(k); this.ev.born++; this.log('born', k, how) }
+      for (const [pp] of c.life) this.waits[pp].push(k); this.ev.born++; this.nAlive++; this.log('born', k, how) }
     return k;
   }
   // a drop (drops.sp): what it does where it lands, for everything in reach; logged with the turn, so going back plays it again

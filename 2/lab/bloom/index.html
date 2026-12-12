@@ -2,6 +2,7 @@
 <html lang="en-CA">
 <head>
 <meta charset="UTF-8">
+<meta name="theme-color" content="#16181d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bloom</title>
 <meta name="description" content="Bloom: two colonies of glowing creatures, genes spliced in Sprout 2.0, brains compiled to WebAssembly as they become common, every generation kept in SQLite. An experiment in TaskIAP 2.0's lab.">
@@ -92,7 +93,13 @@ pre.sp .n { color: #9fb6e6; }
 #terrain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #terrain[hidden] { display: none; }
 #arena3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #sponsor { position: absolute; right: 12px; bottom: 40px; display: flex; gap: 8px; align-items: center; font-size: 12px; } #sponsor a { display: flex; gap: 6px; align-items: center; color: #12172a; background: #f4f1ea; border-radius: 999px; padding: 4px 12px 4px 6px; text-decoration: none; font-weight: 600; }
-#sponsor[hidden] { display: none; }
+#sponsor[hidden], #sponsortip[hidden] { display: none; }
+#sponsor { position: absolute; z-index: 2; top: auto; bottom: 10px; right: 10px; left: auto; padding: 4px 6px; background: rgba(244, 241, 234, 0.85); border: 0; border-radius: 6px; cursor: pointer; line-height: 0; }
+#sponsortip { position: absolute; bottom: 40px; right: 8px; z-index: 3; max-width: 220px; font-size: 12px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+#keybtn { position: absolute; left: 10px; bottom: 10px; z-index: 2; font: 12px system-ui; color: #eef0f3; background: rgba(11, 13, 18, 0.75); border: 1px solid #30343c; border-radius: 999px; padding: 4px 10px; min-height: 30px; cursor: pointer; }
+#key { bottom: 46px; background: rgba(11, 13, 18, 0.85); border: 1px solid #30343c; border-radius: 10px; padding: 8px 10px; } #key[hidden] { display: none; }
+#bar .ctl { display: contents; }
+#sheetctl { display: none; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
 .bio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .biokid { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 4px; cursor: pointer; color: var(--muted); font: 9px var(--mono); display: flex; flex-direction: column; align-items: center; }
 .biokid svg { width: 100%; height: auto; max-height: 90px; } .biokid.parent { border-color: #f2c94c; } ul.dawkins li { margin: 10px 0; }
 .morelist { display: flex; flex-direction: column; gap: 8px; } .morelist button, .morelist a { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; font: inherit; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; text-decoration: none; min-height: 56px; }
@@ -129,7 +136,8 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
   #stage { flex: 1; }
   #bar { order: 3; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); gap: 6px; border-top: 1px solid var(--line); }
   #bar input[type=range] { min-width: 80px; }
-  #bar #sheetbtn { display: inline-flex; }
+  #bar #sheetbtn { display: inline-flex; } #bar { flex-wrap: nowrap; } #sheetctl { display: flex; } #sheetctl .ctl { display: contents; } #sheetctl .scrubber { display: flex; flex-basis: 100%; gap: 8px; align-items: center; } #sheetctl .scrubber input { flex: 1; }
+  #sponsor { top: 8px; right: 8px; bottom: auto; }
   .small, select, .gene, .tabs button, #bar .go { min-height: 44px; } .gene { padding: 8px 12px; }
   #bar { flex-wrap: wrap; } #bar .scrubber { order: 5; flex-basis: 100%; } #bar:not(.open) .scrubber { display: none; }
   footer { display: none; }
@@ -160,15 +168,17 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
   <div id="hud"></div>
   <div id="clock"></div>
   <div id="caption" aria-live="polite">The sea is waking up.</div>
-  <div id="key" aria-label="Key"></div>
+  <div id="key" aria-label="Key" hidden></div>
   <div id="hover" hidden></div>
   <div id="explain" hidden></div>
   <div id="maxread" hidden><span></span> <button class="small" id="noscreen">No screen</button></div>
-  <div id="sponsor" hidden><a href="/parametricIDE/"><img src="/parametricIDE/logo.svg" alt="Xtrůd" height="22"> <span>3D sponsored by Xtrůd</span></a> <button class="small" id="film" aria-pressed="false">Film</button> <button class="small" id="climb">The climb</button></div>
+  <button id="sponsor" hidden aria-label="Sponsored by Xtrůd"><img src="/parametricIDE/logo.svg" alt="Xtrůd" height="14"></button><div id="sponsortip" hidden>3D sponsored by <a href="/parametricIDE/">Xtrůd</a>, whose geometry kernel builds every body.</div>
+  <button id="keybtn" aria-expanded="false" aria-controls="key">Key</button>
   <div id="toast" aria-live="polite"></div>
   <div id="cover" hidden><div class="card" id="card"></div></div>
 </div>
 <aside id="sheet">
+  <div id="sheetctl" aria-label="More controls"></div>
   <div id="sheethead"><span class="note" id="goal"></span><div class="grab" aria-hidden="true"></div><button class="small" id="sheetsize" aria-label="Taller or shorter">Taller</button><button class="small" id="sheetclose" aria-label="Close the panel">Close</button></div>
   <div class="tabs" role="tablist"><button role="tab" data-p="splice" aria-selected="true">Splice</button><button role="tab" data-p="watch" aria-selected="false">Watch</button><button role="tab" data-p="more" aria-selected="false">More</button></div>
   <section class="pane" id="p-more" hidden>
@@ -271,13 +281,12 @@ footer { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 6px
 <p class="sheetcopy">© 2026 TaskIAP. Released under the MIT licence. A demonstration only.</p>
 </aside>
 <div id="bar">
-  <button class="go" id="main">Release</button>
-  <button class="small" id="play" title="Space">Pause</button>
+  <button class="go" id="play" title="Space">Pause</button>
   <select id="speed" aria-label="Speed"><option value="0.25">Slow</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
-  <button class="small" id="max" aria-pressed="false" title="As fast as this machine goes">Max</button>
+  <span class="ctl" id="ctl"><button class="small" id="max" aria-pressed="false" title="As fast as this machine goes">Max</button>
   <select id="tint" aria-label="Colour by"><option value="genes">Colour: genes</option><option value="species">Colour: species</option><option value="designer">Colour: designer</option></select>
+  <button class="small" id="more" aria-expanded="false">Controls</button> <button class="small" id="film" aria-pressed="false" hidden>Film</button> <button class="small" id="climb" hidden>The climb</button></span>
   <button class="small" id="dim" title="The same sea in 3D">3D</button>
-  <button class="small" id="more" aria-expanded="false">Controls</button>
   <button class="small" id="sheetbtn" aria-controls="sheet">Panels</button>
   <span class="extra" hidden><button class="small" id="step" title="Full stop: one turn">Step</button> <button class="small" id="ff" title="Ten generations, drawn now and then">Fast-forward</button></span>
   <span class="scrubber"><input type="range" id="scrub" min="0" max="0" value="0" aria-label="Generation"> <span class="label" id="gen">gen 0</span></span>
