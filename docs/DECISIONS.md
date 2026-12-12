@@ -1502,7 +1502,36 @@ host's 5 minutes, as the scripts are, and PULSE checks every other app's page in
 Trade-offs: the snapshot is the demonstration's records, not yours, until the live view comes; a page just published
 can take 5 minutes to show on a reload.
 
-## 103. PULSE on a phone reads as a chat: three actions said whole, one box at the foot, a receipt in plain words (12DEC2026)
+## 103. The org chart: a position is its own record, and approval follows the chart (12DEC2026)
+
+**Decided (the owner, "We need an org chart", with a position as its own record).** A new kind, `positions`: id
+(lowercase words, as `position-superintendent-riverside`), project (none: the company's), title, `reports-to` (another
+position's id; none at the top), `held-by` (a contact's id; none: vacant), `held-from` and `held-to` for the holder now.
+Who held it before is the change log's to keep: a new holder is a new version of the record, never an overwrite, and the
+app reads the holders back from the versions. The company's own people are contacts with no organization (ids of
+words, as `contact-marc-tremblay`). A delegation is a `grants` record in decision 59's shape: from a position, to a
+contact, what for (as `time approval`), project, starts, ends, who gave it; honoured while today is within its dates,
+taken back by ending it. Ring 3 answers who may approve (`approvers`, with `position-of`, `chain-above`,
+`supervisor-of`, `grants-from`, `delegates-of`, `would-loop`): the holder of the first held position above the
+person's own, walking up past vacancies, and anyone that position has delegated to in date; never the person
+themselves. Time asks it (running Sprout's library in its page: one definition), so only they approve or send back a
+week, and an approval by a delegate names its grant. The Org chart app (`2/apps/org-chart.sp`) draws a tree for the
+company and one for each project, a vacancy said plainly, and changes go through the loop with who made them; a move
+that would make the chain loop is refused. A store written before this gets the positions, grants and people once, added
+by nobody, with nothing it holds touched (`workspace/demo.js` `orgMissing`). This answers TODO 1.4: a supervisor is a
+position on the chart, or a grant from it.
+
+**Alternatives.** A role field on the contact (one role a person, no vacancy, no place on a project, no history of the
+seat). A typed supervisor's name (what Time had: anyone could approve). One tree across every project (the company's
+seats and a project's read better apart; a project's top says who it reports to above). Everyone above on the chain may
+approve (wider than a supervisor; a delegation says it on the record instead).
+
+**Why.** A project needs to know who decides what, and it must survive people moving: the seat stays, the holder
+changes, and the log says who sat where and who recorded it. Structure and who holds what only: the chart never ranks
+people. Trade-offs: a person is matched to a contact by name (no sign-in yet), so the name typed in Time is trusted;
+someone who holds no position has nobody to approve for them until the chart gives them one; a store topped up late
+has no earlier holders in its log.
+## 104. PULSE on a phone reads as a chat: three actions said whole, one box at the foot, a receipt in plain words (12DEC2026)
 
 **Decided (the owner, "PULSE is not intuitive", from a screenshot of a real iPhone).** An empty channel offers the three
 things a person does there, each with an example: Report from site, Ask about the project, Do something; they go once

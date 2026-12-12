@@ -18,7 +18,7 @@ h1, h2, h3 { font-family: var(--head); line-height: 1.1; } h1 { font-weight: 800
 .page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; }
 body:not(.framed) .top { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 0; background: none; backdrop-filter: none; border: 0; font-size: 14px; color: var(--muted); }
 body:not(.framed) .top a { color: var(--accent); }
-.experiment { margin: 0 0 6px; padding: 0; border: 0; background: none; font-size: 0; line-height: 1; }   /* the owner, 12DEC2026: the demonstration line tiny: only its first words show, the rest stays for readers and tests */
+.experiment { margin: 0 0 6px; padding: 0; border: 0; background: none; font-size: 0; line-height: 1; }   /* the demonstration line on 2.0's front page, the editor, SQLite and the lab (the apps say it once, in their footer): only its first words show */
 .experiment b { font-size: 11px; font-weight: 500; color: var(--muted); }
 #banner { margin: 0 0 14px; padding: 8px 12px; border-left: 3px solid var(--warn); background: var(--warnbg); color: var(--ink); border-radius: 0 8px 8px 0; font-size: 13px; }
 #banner { border-color: var(--bad); background: var(--badbg); }
@@ -347,12 +347,28 @@ a.v-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 a.found { padding: 8px; min-height: 44px; align-items: center; }
 a.found:hover, a.found:focus { background: var(--code); outline: none; }
 a.found:first-of-type { background: var(--code); }   /* Enter opens it */
-/* a project home: a tile a tool (Basecamp's), two across on a phone, more on a wide screen; figures right-aligned, one width each */
-.v-column.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-a.tile { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 96px; }
-a.tile:hover { border-color: var(--accent); }
-.figs { display: grid !important; grid-template-columns: auto 1fr; gap: 1px 8px; font-size: 14px; }
-.figs .v-label { font-weight: 400; } .figs .fig { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* a project home: each app a plain link (the owner, 12DEC2026: cards looked as if they could be dragged): a quiet row, its name, its few figures beside it, a
+   chevron at the end; one list on a phone, two columns at a desk */
+.v-column.tiles { display: grid; grid-template-columns: 1fr; gap: 0 40px; border-top: 1px solid var(--line); }
+@media (min-width: 900px) { .v-column.tiles { grid-template-columns: 1fr 1fr; } }
+a.tile { flex-direction: row; flex-wrap: nowrap; align-items: baseline; gap: 12px; min-height: 48px; padding: 12px 2px; border-bottom: 1px solid var(--line); border-radius: 0; cursor: pointer; }
+a.tile > .v-label:first-child { flex: 0 0 9.5em; min-width: 0; }
+a.tile::after { content: "›"; flex: none; margin-left: auto; color: var(--muted); font-size: 18px; line-height: 1; }
+a.tile:hover, a.tile:focus-visible { background: var(--mutbg); }
+@media (max-width: 640px) { a.tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; } a.tile > .figs { grid-column: 1; grid-row: 2; } a.tile::after { grid-column: 2; grid-row: 1 / span 2; } }
+.figs { flex: 1 1 0; display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 1px 5px; font-size: 14px; }
+.figs .v-label { font-weight: 400; color: var(--muted); white-space: nowrap; } .figs .fig { margin-left: 9px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; } .figs .fig:first-child { margin-left: 0; }
+/* a log's calm row (RFIs; the owner, 12DEC2026): its id, subject, status, due date and who has it on a line (two on a phone); the whole row opens the record
+   (the id's button, stretched over the row) */
+.v-row.calm { position: relative; flex-wrap: nowrap; gap: 4px 10px; min-height: 48px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.v-row.calm:first-child { border-top: 1px solid var(--line); }
+.v-row.calm > .v-button { flex: none; min-height: 0; padding: 0; border: 0; background: none; font: 12.5px/1.4 var(--mono); color: var(--muted); }
+.v-row.calm > .v-button::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
+.v-row.calm > .v-label { flex: 1 1 0; min-width: 0; font-weight: 600; font-size: 14.5px; }
+.v-row.calm > .v-chip { flex: none; }
+.v-row.calm:hover, .v-row.calm:has(.v-button:focus-visible) { background: var(--mutbg); }
+.v-column:has(> .v-row.calm) { gap: 0; }
+@media (max-width: 640px) { .v-row.calm { flex-wrap: wrap; } .v-row.calm > .v-label { flex: 1 1 calc(100% - 80px); } }
 .v-label.late { color: var(--bad); }
 .v-row.changed { flex-wrap: nowrap; align-items: baseline; font-size: 14px; border-top: 1px solid var(--line); padding-top: 6px; }
 .v-row.changed > :first-child { flex: 1; min-width: 0; } .v-row.changed .when { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
@@ -546,6 +562,11 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-row.tree .v-button.name { min-height: 44px; border: 0; background: none; text-align: left; font-weight: 600; padding: 4px 2px; }
 .v-row .v-label.n { font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .v-row.tree.d4, .v-row.tree.d5, .v-row.tree.d6 { padding-left: 42px; } }
+/* the org chart (apps/org-chart.sp): each chart a card, a position a line of the tree above; a vacancy said plainly, dashed and grey: no colour of praise or blame */
+.v-column.org-chart { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 8px; background: var(--card); margin: 8px 0; max-width: 60rem; }
+.v-row.org-head { padding: 8px 0 6px; align-items: baseline; } .v-row.org-head .v-label:first-child { font-weight: 700; font-size: 1.05rem; }
+.v-row.tree.org { align-items: center; } .v-row.tree.org:not([class*=" d"]) { border-top: 0; }
+.v-chip.vacant { background: none; border: 1px dashed var(--muted); color: var(--muted); }
 /* ---- 1.0's frame on 2.0's pages (frame.js; the frame itself is workspace/look.css): the page beside the menu, the bar on top */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 a.brand, .framed .top a.one { color: inherit; }
@@ -559,31 +580,38 @@ a.brand, .framed .top a.one { color: inherit; }
 .framed .page h1 { font-size: 38px; margin: 0 0 8px; }
 #app > .v-column > .v-column:first-child > .v-row:first-child > .v-heading:first-child { font-size: 38px; margin-right: 6px; }   /* an app's title, as 1.0's */
 .framed .page table thead th, .out-table th { font: 700 11px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--mut); }   /* 1.0's table heads */
-/* 1.0's lists: the grid's heads in small capitals on its grey, ids in a quiet monospace; the board's lanes and cards; a home's tiles */
+/* 1.0's lists: the grid's heads in small capitals on its grey, ids in a quiet monospace; the board's lanes and cards; a home's links */
 .g-wrap { border-radius: 12px; }
 .g th { font: 700 11px var(--sans); letter-spacing: .05em; text-transform: uppercase; background: var(--soft); }
 .g td:first-child, .b-front small { font: 700 12px ui-monospace, monospace; color: var(--mut); }
 .b-card { border-radius: 10px; box-shadow: 0 1px 0 #0000000d; }
 .b-card:hover { border-color: var(--focus); }
 .b-lane h3 { font: 700 13px var(--sans); }
-a.tile > .v-label:first-child { font: 800 19px/1.1 var(--head); }
-a.tile:hover { border-color: var(--focus); }
+a.tile > .v-label:first-child { font: 700 17px/1.2 var(--head); }
 .v-column.box { border-radius: 12px; padding: 12px 14px; }
 .segments .v-button.on { background: var(--panel); }
 @media (pointer: coarse) {   /* a thumb's targets, and no zoom into a box on an iPhone */
   .v-text-box, .v-pick, .v-text-area, .top select { font-size: 16px; }
   .v-button, .v-pick, .v-text-box, .framed .top #find, .framed .top #edit, .framed .top a.one, .iconbtn, .top select { min-height: 44px; }
   .iconbtn { width: 44px; height: 44px; } #nav a { min-height: 44px; } }
-@media (max-width: 760px) { .framed .top { position: static; } }   /* a phone: the bar scrolls away, the app's own bars stay */
+/* a phone (the owner's iPhone, 12DEC2026): the bar stays on top, solid, and takes the status bar's height, so nothing is drawn under the clock; the app's own bars
+   stick beneath it (--bar: the bar's height, set by frame.js); the foot of the page and the menu clear the home indicator */
+.framed .top { padding-top: calc(10px + env(safe-area-inset-top)); padding-left: max(22px, env(safe-area-inset-left)); padding-right: max(22px, env(safe-area-inset-right)); }
+.framed .page { padding-bottom: calc(24px + env(safe-area-inset-bottom)); padding-left: max(26px, env(safe-area-inset-left)); padding-right: max(26px, env(safe-area-inset-right)); }
+.framed #side { padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { .framed .top { background: var(--bg); backdrop-filter: none; }
+  .framed .sides > .main .top-line { top: var(--bar, 0px); } .framed .sides > .main .v-button.pill { top: calc(var(--bar, 0px) + 52px); }
+  .framed .sides > .beside, .framed .sides > .side { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }
+@media (max-width: 899px) { .framed .v-row.top-bar { top: var(--bar, 0px); } .framed .pop-menu > .v-column.pop, .framed .top-bar > .pop-menu ~ .pop-menu > .pop { top: calc(8px + env(safe-area-inset-top)); } }
 @media (max-width: 640px) {
-  .framed .page { padding: 14px 14px 20px; }
+  .framed .page { padding: 14px max(14px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   .framed .page h1, #app > .v-column > .v-column:first-child > .v-row:first-child > .v-heading:first-child { font-size: 30px; } }
 @media (max-width: 560px) {   /* the bar on one line: the menu, the project, Find, Edit and light or dark */
-  .framed .top { flex-wrap: nowrap; gap: 6px; padding: 8px 12px; }
+  .framed .top { flex-wrap: nowrap; gap: 6px; padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
   .framed .top .proj { flex: 1 1 0; min-width: 0; order: 0; }
   .framed .top #find { min-width: 0; flex: none; gap: 0; order: 0; } .framed .top #find::after { display: none; }
   .framed .top #theme { margin-left: auto; order: 0; }
-  .framed .top a.one, .framed .top .demochip, .framed .top .sp { display: none; } }
+  .framed .top a.one, .framed .top .sp { display: none; } }
 /* while an app starts (app.html, until its first view): a few quiet bars where it will be, nothing to read */
 #app > .opening { display: grid; gap: 12px; padding: 8px 0; }
 #app > .opening i { display: block; height: 18px; border-radius: 6px; background: var(--mutbg); animation: opening 1.2s ease-in-out infinite alternate; }
@@ -592,4 +620,4 @@ a.tile:hover { border-color: var(--focus); }
 @media (prefers-reduced-motion: reduce) { #app > .opening i { animation: none; } }
 /* the page as built (tools/prerender): the demonstration's first view, shown at once and replaced by the live one; a quiet
    line in a corner says so (no room taken, so nothing moves when it goes) */
-.snapnote { position: fixed; right: 12px; bottom: 12px; z-index: 5; margin: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; color: var(--mut); background: var(--panel); border: 1px solid var(--line); opacity: .9; pointer-events: none; }
+.snapnote { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; margin: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; color: var(--mut); background: var(--panel); border: 1px solid var(--line); opacity: .9; pointer-events: none; }

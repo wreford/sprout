@@ -106,6 +106,59 @@ export const contacts = R(["id", "name", "org", "role", "email", "phone", "last"
   ["contact-17", "Steve Novak", "organization-05", "Site superintendent", "s.novak@example.com", "905-555-0117", "2027-04-15", "1979-06-02"],
   ["contact-18", "Stephen Osei", "organization-08", "Foreman", "s.osei@example.com", "416-555-0118", "2027-04-12", "1985-11-20"],
   ["contact-19", "Steven Park", "organization-06", "Estimator", "s.park@example.com", "905-555-0119", "2027-04-07", "1991-03-14"],
+  // the company's own people (no organization: ours), who hold the positions of the org chart below; their ids are words, so they never clash with a numbered contact added by hand
+  ["contact-helen-brooks", "Helen Brooks", "", "General manager", "h.brooks@example.com", "416-555-0120"],
+  ["contact-farah-siddiqui", "Farah Siddiqui", "", "Director, project office construction", "f.siddiqui@example.com", "416-555-0121"],
+  ["contact-priya-raman", "Priya Raman", "", "Project manager", "p.raman@example.com", "416-555-0122"],
+  ["contact-marc-tremblay", "Marc Tremblay", "", "Project manager", "m.tremblay@example.com", "519-555-0123"],
+  ["contact-luc-gagnon", "Luc Gagnon", "", "Project manager", "l.gagnon@example.com", "519-555-0124"],
+  ["contact-omar-haddad", "Omar Haddad", "", "Project manager", "o.haddad@example.com", "519-555-0125"],
+  ["contact-andre-bouchard", "Andre Bouchard", "", "Project manager", "a.bouchard@example.com", "705-555-0126"],
+  ["contact-sam-okoro", "Sam Okoro", "", "Site superintendent", "s.okoro@example.com", "416-555-0127"],
+  ["contact-jen-walsh", "Jen Walsh", "", "Field engineer", "j.walsh@example.com", "416-555-0128"],
+  ["contact-nadia-petrov", "Nadia Petrov", "", "Procurement lead", "n.petrov@example.com", "416-555-0129"],
+  ["contact-tom-becker", "Tom Becker", "", "Planner", "t.becker@example.com", "416-555-0130"],
+]);
+
+// ---------------------------------------------------------------- the org chart (decision 103)
+// A position is its own record: a title on a project (none: the company's), the position it reports to (none at the
+// top), who holds it (a contact; none: vacant) and since when. Who held it before is the change log's to keep (a new
+// holder is a new version, never an overwrite); positionsPast is the demonstration's. Structure and who holds what,
+// nothing about how anyone is doing. Made up, from the contacts above and each project's manager.
+export const positions = R(["id", "project", "title", "reports-to", "held-by", "held-from", "held-to"], [
+  ["position-general-manager", "", "General manager", "", "contact-helen-brooks", "2025-01-06"],
+  ["position-director-capital-projects", "", "Director, capital projects", "position-general-manager", "", ""],
+  ["position-director-project-offices", "", "Director, project office construction", "position-general-manager", "contact-farah-siddiqui", "2026-09-01"],
+  ["position-procurement-lead", "", "Procurement lead", "position-general-manager", "contact-nadia-petrov", "2026-02-02"],
+  ["position-project-manager-riverside", "riverside-tower", "Project manager", "position-director-capital-projects", "contact-priya-raman", "2026-11-02"],
+  ["position-superintendent-riverside", "riverside-tower", "Superintendent", "position-project-manager-riverside", "", ""],
+  ["position-planner-riverside", "riverside-tower", "Planner", "position-project-manager-riverside", "contact-tom-becker", "2027-01-11"],
+  ["position-shoring-foreman-riverside", "riverside-tower", "Foreman, shoring", "position-superintendent-riverside", "contact-18", "2027-03-15"],
+  ["position-owners-representative-riverside", "riverside-tower", "Owner's representative", "", "contact-01", "2026-11-02"],
+  ["position-architect-riverside", "riverside-tower", "Project architect", "position-owners-representative-riverside", "contact-02", "2026-11-02"],
+  ["position-engineer-of-record-riverside", "riverside-tower", "Engineer of record", "position-owners-representative-riverside", "contact-03", "2026-11-02"],
+  ["position-project-manager-site-offices", "riverside-tower-site-offices", "Project manager", "position-director-project-offices", "contact-marc-tremblay", "2027-03-01"],
+  ["position-superintendent-site-offices", "riverside-tower-site-offices", "Site superintendent", "position-project-manager-site-offices", "contact-sam-okoro", "2027-01-04"],
+  ["position-field-engineer-site-offices", "riverside-tower-site-offices", "Field engineer", "position-superintendent-site-offices", "contact-jen-walsh", "2027-01-18"],
+  ["position-safety-coordinator-site-offices", "riverside-tower-site-offices", "Safety coordinator", "position-superintendent-site-offices", "", ""],
+  ["position-project-coordinator-site-offices", "riverside-tower-site-offices", "Project coordinator", "position-project-manager-site-offices", "contact-luc-gagnon", "2027-03-01"],
+  ["position-trailer-account-site-offices", "riverside-tower-site-offices", "Account manager, trailers", "position-project-manager-site-offices", "contact-06", "2027-01-04"],
+  ["position-project-director-northshore", "northshore-1", "Project director", "position-general-manager", "contact-helen-brooks", "2026-06-01"],
+  ["position-project-manager-lakeview", "lakeview-warehouse", "Project manager", "position-director-capital-projects", "contact-marc-tremblay", "2026-10-05"],
+  ["position-steel-superintendent-lakeview", "lakeview-warehouse", "Superintendent, steel erection", "position-project-manager-lakeview", "contact-17", "2027-04-01"],
+  ["position-project-manager-sunfield", "sunfield-fourplex", "Project manager", "position-director-capital-projects", "contact-luc-gagnon", "2026-08-03"],
+  ["position-development-manager-sunfield", "sunfield-fourplex", "Development manager (client)", "", "contact-11", "2026-08-03"],
+  ["position-project-manager-pipe-rack", "pipe-rack-pr-12", "Project manager", "position-director-capital-projects", "contact-omar-haddad", "2026-12-07"],
+  ["position-project-manager-northshore-campus", "northshore-office-campus", "Project manager", "position-director-project-offices", "contact-andre-bouchard", "2027-02-01"],
+  ["position-module-engineer-northshore-campus", "northshore-office-campus", "Project engineer, modules", "position-project-manager-northshore-campus", "contact-15", "2027-04-05"],
+]);
+// who held a position before its holder now: [position, holder, from, to, who recorded the change]
+export const positionsPast = [["position-project-manager-site-offices", "contact-luc-gagnon", "2027-01-04", "2027-02-26", "Farah Siddiqui"]];
+// A delegation, recorded (decision 59's grant: what, where, until when, by whom; taken back by ending it): from a
+// position, to a contact, honoured while today is within its dates. The second has lapsed.
+export const grants = R(["id", "from", "to", "what", "project", "starts", "ends", "by", "note"], [
+  ["grant-01", "position-project-manager-site-offices", "contact-andre-bouchard", "time approval", "riverside-tower-site-offices", "2027-04-12", "2027-04-30", "Marc Tremblay", "Marc is at Lakeview these three weeks."],
+  ["grant-02", "position-project-manager-site-offices", "contact-helen-brooks", "time approval", "riverside-tower-site-offices", "2027-03-01", "2027-03-31", "Marc Tremblay", "While the offices were being set."],
 ]);
 export const opportunities = R(["id", "title", "org", "stage", "value", "chance", "close", "owner", "next"], [
   ["opportunity-01", "Harbourfront school, 3 storeys", "organization-13", "Prequalification", 38000000, 0.25, "2027-07-15", "Helen Brooks", "Submit prequalification by 07MAY2027"],

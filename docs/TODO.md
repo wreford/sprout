@@ -23,8 +23,9 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       move the queue into store records. Done when: a site check applies in 2.0 with a 1.0 tab open and it stays applied.
 - [ ] 1.3 **Undo on a Changes-waiting receipt** (the host's `undo-of` exists). Done when: a check applies, undoes, and
       the record and TRACE both show it.
-- [ ] 1.4 **Time: a supervisor is a role, not a typed name.** Owner: where do roles live (contacts' role field, or a
-      grant record per decision 59)? Then approval checks it.
+- [x] 1.4 **Time: a supervisor is a role, not a typed name.** Decided by the owner, 12DEC2026 (decision 103): a
+      position on the org chart (`positions` records, the Org chart app), or a `grants` record from it while in date;
+      ring 3's `approvers` answers, and Time's approval checks it.
 - [ ] 1.5 **Forecast finish: one definition.** Portfolio schedule works its own finish out; it must ask Schedule/PATH
       (ring 3's `schedule`) so the two never disagree. Done when: a test compares them for every demo project.
 - [ ] 1.6 **Real-phone pass.** Owner opens five pages on an iPhone (home, RFIs, PULSE capture, Schedule drag, Bloom 3D)

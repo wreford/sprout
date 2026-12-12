@@ -1,6 +1,6 @@
 title : "RFIs"
 kind : "app"
-about : "The RFIs of the project in view, CORE's own (one store, decision 80): raise one, send it to the person who can answer it, record the answer, close it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its date needed and not answered is marked late, as CORE marks it. Each says who has the ball (CORE's ball in court: us, the designer or the owner) and an open one how many days it has been open. The log can be searched, and shown by status (late ones too) and by who has the ball. Tapping an RFI's number opens it on its own (CORE's drawer, one at a time, for a phone): its next step first, every field changed in place, its cost and schedule impact, its links both ways (an id typed links it; Take off unlinks), and its history from the change log, in sentences. The log can be shown as a grid (every field changed in place, a block pasted from a spreadsheet) or a board of cards by status. The project, people and RFIs are CORE's demonstration: made up."
+about : "The RFIs of the project in view, CORE's own (one store, decision 80): raise one, send it to the person who can answer it, record the answer, close it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its date needed and not answered is marked late, as CORE marks it. Each says who has the ball (CORE's ball in court: us, the designer or the owner) and an open one how many days it has been open. The log can be searched, and shown by status (late ones too) and by who has the ball. The log is one calm row an RFI: its number, subject, status, the date an answer is needed by (late said) and who has it. Tapping a row opens the RFI on its own (CORE's drawer, one at a time, for a phone): its question and next step first (Send to opens the people it can go to), every field changed in place, its cost and schedule impact, its links both ways (an id typed links it; Take off unlinks), and its history from the change log, in sentences. The log can be shown as a grid (every field changed in place, a block pasted from a spreadsheet) or a board of cards by status. The project, people and RFIs are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "four of CORE's demonstration RFIs, as CORE keeps them (every field there, empty ones too), for the tests cell; the app reads CORE's own"
@@ -80,7 +80,7 @@ add-link :
 #take-off : "a link taken off: the id out of the RFI's own links (what it came from stays)"
 take-off : [s id t | change [s, id, [x | x links := x links split "," each [i | i words join " "] keep [i | i != "" and (i != t)] join ", "]]]
 
-send-to : [s id person | change [s, id, [r | r .. [to := person, status := "Open", court := "Designer"]]]]
+send-to : [s id person | (change [s, id, [r | r .. [to := person, status := "Open", court := "Designer"]]]) .. [open := ""]]
 #answer-needs-words : "the answer typed for that RFI (kept in answers by its id until it's given); the ball comes back to us"
 give-answer :
   s id |
@@ -107,7 +107,7 @@ update :
     "open", (state open := event is)
     "as", (state as := event is)
     "show", show [state, event id]
-    "back", state .. [record := "", others := [], log := [], note := ""]
+    "back", state .. [record := "", others := [], log := [], note := "", open := ""]
     "set", set-field [state, event id, event part, said event]
     "link-text", (state link := event text)
     "link", add-link [state, event id]
@@ -131,28 +131,30 @@ filters :
     choices ["Status", ["all", "Draft", "Open", "Late", "Answered", "Closed"], s status, [on : "status"]]
     choices ["Ball with", ["anyone", "Contractor", "Designer", "Owner"], s held, [on : "held"]]
 
+#send-to-button : "Send to as one button (the owner, 12DEC2026: an extra tap rather than a row of names on every RFI): pressed, it opens the people the RFI can go to, the one who has it lit; picking one sends it and closes them"
+send-pick :
+  s r |
+  picking : s open = "send"
+  column ([row [button ["Send to", [on : "open", is : if (picking) ["", "send"]]] .. [active : picking]]] .. (if (picking) [[row (s answerers each [c | button [c, [on : "send", id : r id, to : c]] .. [active : r to = c]])], []]))
+
 #next-step : "what can be done with an RFI next, by its status: send a draft, answer an open one (or send it to someone else), close an answered one"
 next-step :
   s r |
   typed : s answers get (r id)
   r status match
-    "Draft", row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]]]))
-    "Open", column [row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]] .. [active : r to = c]])), row [text-box [text : typed else "", on : [on : "answer-text", id : r id], hint : "Answer"], button ["Answer", [on : "answer", id : r id]]]]
+    "Draft", send-pick [s, r]
+    "Open", column [send-pick [s, r], row [text-box [text : typed else "", on : [on : "answer-text", id : r id], hint : "Answer"], button ["Answer", [on : "answer", id : r id]]]]
     "Answered", column [para "Answer: {r answer}", row [button ["Close", [on : "close", id : r id]]]]
     any, para "Answer: {r answer}"
 
 #impact : "an RFI's cost and schedule impact as chips (CORE's cost Yes, No or TBD, and days): nothing when it has none"
 impact : [r | [if (r cost = "Yes") [chip "cost impact", if (r cost = "TBD") [chip "cost TBD", nothing]], if (r days != "" and (r days > 0)) [chip "+{r days} days", nothing]]]
 
-#one-rfi : "an RFI as a box: its number (tapping it opens the RFI on its own), subject and state; its question and answer; what can be done next"
-rfi-box :
+#one-rfi : "an RFI in the log, one calm row: its number, subject, status, the date an answer is needed by (late said, in red) and who has it; nothing else. The row opens the RFI on its own, where the rest is"
+rfi-row :
   s r |
   late : r is-late (s today)
-  box
-    row ([button [r id, [on : "show", id : r id]], label (r title), chip (r status), due-chip [r due, late], late-chip late, ball-chip (r ball), if (r status = "Open") [chip (days-said (r days-open (s today))), nothing]] .. (impact r))
-    para (r question)
-    if (r to = "") [para "Not sent to anyone yet." .. [class : "quiet"], para "To {r to}, raised {r on ddmmmyyyy}{if (r raised = "") ["", " by {r raised}"]}" .. [class : "quiet"]]
-    next-step [s, r]
+  row [button [r id, [on : "show", id : r id]], label (r title), chip (r status), chip "due {r due ddmmmyyyy}{if (late) [", late", ""]}" .. [class : if (late) ["late", ""]], ball-chip (r ball)] .. [class : "box calm"]
 
 #one-on-its-own : "an RFI on its own, for a phone: back to the log; its state and next step first; then every field changed in place; its links both ways; its history"
 rfi-panel :
@@ -167,6 +169,7 @@ rfi-panel :
       heading "{r id} {r title}"
       row ([chip (r status), due-chip [r due, late], late-chip late, ball-chip (r ball), if (r status = "Open") [chip (days-said (r days-open (s today))), nothing]] .. (impact r))
       para (r question)
+      if (r to = "") [para "Not sent to anyone yet." .. [class : "quiet"], para "To {r to}, raised {r on ddmmmyyyy}{if (r raised = "") ["", " by {r raised}"]}" .. [class : "quiet"]]
       next-step [s, r]
     box
       label "Fields"
@@ -207,7 +210,7 @@ draw :
       folds [s open, new-rfi s, filters-set [s, start, ["find", "status", "held"]], filters s]
       if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
       view-as (s as)
-      shown-as [s as, column (seen each [r | rfi-box [s, r]]), [records : seen, columns : columns s, field : "status", what : ["RFI", "RFIs"], on : [on : "set"]]]
+      shown-as [s as, column (seen each [r | rfi-row [s, r]]), [records : seen, columns : columns s, field : "status", what : ["RFI", "RFIs"], on : [on : "set"]]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's RFIs: raise, send, answer, close, the project in view, and a late one marked"
 tests :
@@ -249,5 +252,10 @@ tests :
   (draw (start .. [rfis := examples, others := others-for-tests, record := "rfi-002"])) 3 1 text = "rfi-002 Stair risers over 180 mm"
   (update [start .. [rfis := examples, record := "rfi-002"], [on : "back"]]) record = ""
   draw (start .. [rfis := examples]) tag = "column"
+  (l : rfi-row [start, examples 3], [l count, l class, l 1 on, l each [x | x text]]) = [5, "box calm", [on : "show", id : "rfi-004"], ["rfi-004", "Ramp length for 1 in 15 within the pad", "Open", "due 15APR2027, late", "with Aiko Tanaka"]]
+  (rfi-row [start, examples 2]) each [x | x get "text"] = ["rfi-003", "Which guard height governs on the landing", "Answered", "due 16APR2027", "with us"]
+  (draw (start .. [rfis := examples, view := view-for-tests])) 7 each [l | l count] = [5, 5, 5]
+  (s : start .. [rfis := examples, answerers := ["Rui Costa", "Aiko Tanaka"]], [(send-pick [s, examples 1]) count, (send-pick [s, examples 1]) 1 1 text, (p : send-pick [update [s, [on : "open", is : "send"]], examples 1], [p count, p 2 each [b | b text], p 2 each [b | b get "active"], p 2 2 on])]) = [1, "Send to", [2, ["Rui Costa", "Aiko Tanaka"], [true, false], [on : "send", id : "rfi-002", to : "Aiko Tanaka"]]]
+  (s : update [start .. [rfis := examples, open := "send"], [on : "send", id : "rfi-008", to : "Rui Costa"]], [s open, (update [s .. [record := "rfi-008", open := "send"], [on : "back"]]) open]) = ["", ""]
   (g : (draw (start .. [rfis := examples, as := "grid"])) 7, [g tag, g what 2, g rows 1 cells 1 s, g rows 1 cells 4 s, g rows 1 cells 8 v, g rows 1 cells 9 v, g rows 1 cells 10 s, g cols 9 lock]) = ["grid", "RFIs", "rfi-004", "15APR2027", 3, 6, "late", true]
   (b : (draw (start .. [rfis := examples, as := "board"])) 7, [b tag, b field, b cols 3 options, b on on]) = ["board", "status", ["Draft", "Open", "Answered", "Closed"], "set"]

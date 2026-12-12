@@ -1,13 +1,13 @@
 // 2.0's frame, 1.0's look (workspace/look.css): the dark side menu with every app and its icon (1.0's icons), the bar along
 // the top with the menu (a phone's), the project picker, Find, the light-or-dark button and the way to 1.0. One list of
-// apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the demonstration
-// line and the footer); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
+// apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the footer,
+// where the demonstration's one line is); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
 import { icon } from '../../workspace/icons.js';
 const PICKED = 'taskiap.workspace.project', THEME = 'taskiap.workspace.theme';   // CORE's keys: the same project and look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's
 const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'weather', 'change-orders': 'changes', 'toolbox-talks': 'announce',
-  report: 'reports', path: 'forecast', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code' };
+  report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code' };
 const iconOf = n => icon(ICON[n] || n);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const de = document.documentElement, dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -32,7 +32,8 @@ if (page && top) {
     const edit = top.querySelector('#edit'); top.textContent = '';
     top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Apps" title="Apps">${icon('menu')}</button><label class="proj" hidden><span class="sr">Project</span><select id="project"></select></label>`);
     if (edit) top.append(edit);
-    top.insertAdjacentHTML('beforeend', `<span class="sp"></span><span class="demochip" title="Not production software: built to show how project information connects. All data is fictional.">Demo · fictional data</span><a class="btn small one" href="/workspace/" title="TaskIAP 1.0 (CORE), the same records">1.0</a><button id="theme" class="iconbtn">${icon('theme')}</button>`) }
+    top.insertAdjacentHTML('beforeend', `<span class="sp"></span><a class="btn small one" href="/workspace/" title="TaskIAP 1.0 (CORE), the same records">1.0</a><button id="theme" class="iconbtn">${icon('theme')}</button>`) }
+  new ResizeObserver(() => de.style.setProperty('--bar', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
   menu.onclick = e => { e.stopPropagation(); side.classList.toggle('open') };
   document.addEventListener('click', e => { if (side.classList.contains('open') && !side.contains(e.target)) side.classList.remove('open') });

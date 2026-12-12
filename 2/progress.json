@@ -526,6 +526,13 @@
    "two": "apps/toolbox-talks.html",
    "area": "field and records",
    "status": "2.0 only"
+  },
+  {
+   "name": "Org chart, and approvals that follow it",
+   "one": null,
+   "two": "apps/org-chart.html",
+   "area": "the platform",
+   "status": "2.0 only"
   }
  ]
 }

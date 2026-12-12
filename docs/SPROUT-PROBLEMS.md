@@ -6,6 +6,7 @@ where it was found, and a proposed fix if there is one. The owner decides each; 
 
 | # | Found | Problem | Proposed fix |
 |---|---|---|---|
+| 12 | org chart, 12DEC2026 | The library's `as-id` keeps punctuation (`"Director, capital projects" as-id` gives `director,-capital-projects`), so a page making an id from a title writes its own word (`word-id` in `2/apps/org-chart.sp`). | `as-id` keeps letters and digits only, or a second word that does. |
 | 11 | library, 11DEC2026 | A name after a library word is sent as a word of that word, not as its value: `xs take total`, `status is-in closed-statuses` inside a gene, a field named `until` all break; the engines disagree (`1 + total` works compiled, fails on the referee). | A name after a word always means its value. |
 | 10 | library, 11DEC2026 | No way to try a step and get its error as a value. | `try [ … ]`: the value or the error, with effects refused inside. |
 | 9 | library, 11DEC2026 | `if` always needs a second value even when it's nothing. | `when (test) [value]`, giving none when false. |

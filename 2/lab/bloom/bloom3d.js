@@ -86,7 +86,7 @@ export async function renderer3d(canvas, world, W, H) {
   const PMAX = 9000, pp = new Float32Array(PMAX * 3), pc = new Float32Array(PMAX * 3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); pg.setAttribute('color', new T.BufferAttribute(pc, 3));
   scene.add(new T.Points(pg, new T.PointsMaterial({ size: 0.35, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false })));
   // camera: orbit, zoom, pinch; follow one creature
-  const o = { yaw: -0.6, pitch: 0.75, dist: 150, at: new T.Vector3(W * S3 / 2, 0, H * S3 / 2), follow: -1, film: false, cut: 0 }, pts = new Map();
+  const o = { yaw: -0.6, pitch: 0.5, dist: 32, at: new T.Vector3(W * S3 / 2, 0, H * S3 / 2), follow: -1, film: true, cut: 0 }, pts = new Map();
   // trails behind fast swimmers (the last few places of up to 600 of the fastest) and splashes where walkers cross the shore
   const TR = 600, TL = 8, trp = new Float32Array(TR * TL * 3), trc = new Float32Array(TR * TL * 3), trg = new T.BufferGeometry(), hist = new Map();
   trg.setAttribute('position', new T.BufferAttribute(trp, 3)); trg.setAttribute('color', new T.BufferAttribute(trc, 3));
@@ -97,11 +97,11 @@ export async function renderer3d(canvas, world, W, H) {
   canvas.style.touchAction = 'none';
   canvas.addEventListener('pointerdown', e => { o.down = [e.clientX, e.clientY]; pts.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId) });
   canvas.addEventListener('pointerup', e => pts.delete(e.pointerId)); canvas.addEventListener('pointercancel', e => pts.delete(e.pointerId));
-  canvas.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return;
+  canvas.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; if (o.film && Math.hypot(e.clientX - o.down[0], e.clientY - o.down[1]) > 6) { o.film = false; o.follow = -1 } /* a drag takes the camera over */
     if (pts.size === 2) { const [a, b] = [...pts.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); pts.set(e.pointerId, [e.clientX, e.clientY]); const [c, d] = [...pts.values()]; o.dist = Math.min(400, Math.max(8, o.dist * d0 / Math.max(1, Math.hypot(c[0] - d[0], c[1] - d[1])))); return }
     o.yaw -= (e.clientX - p[0]) * 0.006; o.pitch = Math.min(1.45, Math.max(0.12, o.pitch + (e.clientY - p[1]) * 0.005)); pts.set(e.pointerId, [e.clientX, e.clientY]) });
   canvas.addEventListener('wheel', e => { e.preventDefault(); o.dist = Math.min(400, Math.max(8, o.dist * Math.exp(e.deltaY * 0.001))) }, { passive: false });
-  const meshes = new Map(), mat = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), colr = new T.Color();
+  const meshes = new Map(), mat = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), one = new T.Vector3(1.6, 1.6, 1.6) /* bodies drawn bigger: fins and jaws seen */, colr = new T.Color();
   // bodies that undulate as they swim: a wave runs down each body, nothing at the nose, most at the tail; worked out on
   // the GPU in the vertex shader, its phase from where the creature is, so no two swim in step
   const wave = { value: 0 }, bodyMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }); bodyMat.fog = false;   // the fog would wash the colours out
@@ -153,7 +153,7 @@ export async function renderer3d(canvas, world, W, H) {
       // the film camera: drifts round the sea and now and then picks a creature to follow, the newest species first
       if (o.film) { o.yaw += 0.0015; if (performance.now() > o.cut) { o.cut = performance.now() + 9000; const sp = world.species ?? []; let pick = -1;
           for (let s = sp.length - 1; s >= 0 && pick < 0; s--) for (let i = 0; i < A.n; i++) if (A.alive[i] && A.sp[i] === s) { pick = i; break }
-          o.follow = pick; o.dist = 18 + Math.random() * 20; o.pitch = 0.3 + Math.random() * 0.4 } }
+          o.follow = pick; o.dist = 24 + Math.random() * 14; o.pitch = 0.35 + Math.random() * 0.3 } }
       if (o.follow >= 0 && A.alive[o.follow]) { const c = L[A.combo[o.follow]]; o.at.lerp(v.set(A.x[o.follow] * S3, yOf(o.follow, A), A.y[o.follow] * S3), 0.15) } else o.follow = -1;
       cam.position.set(o.at.x + o.dist * Math.cos(o.pitch) * Math.sin(o.yaw), o.at.y + o.dist * Math.sin(o.pitch), o.at.z + o.dist * Math.cos(o.pitch) * Math.cos(o.yaw)); cam.lookAt(o.at);
       wave.value = time / 60; caustic.value = time / 40;
