@@ -8,7 +8,8 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 2. Merge the branch before starting; push through `vp.sh <full commit id>`; never straight to the branch.
 3. Don't change Sprout's rules. A language problem goes in `docs/SPROUT-PROBLEMS.md`, then carry on around it.
 4. Nothing under `2/` loads `sproutsql/`, `sprout3/` or Xtrůd's language. Plain JS is fine.
-5. Import 1.0's code rather than copy it. If you must copy, name the source and add the copy to task 2.1's list.
+5. 2.0 owns its calculations (decision 105): 1.0 is frozen and is not the reference. Don't import from `workspace/`;
+   judge a 2.0 number on whether it's right.
 6. Measure before and after anything about speed; say "headless Chromium, emulated phone" beside every number.
 7. Test what you touched (`node 2/sprout/tests.js`, the site-suite check for your page). Add a check for what you built.
 8. Report in a few lines: what works, what's rough, what you didn't verify. Never claim what you didn't see.
@@ -32,13 +33,11 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       and lists what's wrong; each item becomes a task here. Nothing here has been seen on a real phone.
 
 ## Phase 2: one of everything (the copies made during the parity sprint)
-- [ ] 2.1 **Remove each copied calculation**, one task per line, by splitting 1.0's file so its pure maths can be
-      imported without loading 1.0's workspace, then importing it in 2.0 and deleting the copy:
-      a) Budget pricing (`workspace/budget.js` → `2/apps/budget.js`); b) Civil (`civil.js` → `calculators.js`);
-      c) Metrics and control formulas (`views.js`, `control.js` → `metrics.js`); d) Library cost roll-up
-      (`library.js`); e) 3D chart tables (`chart3d.js`); f) Schedule's helpers copied from `path.sp` → ring 3;
-      g) Bloom's `models.js` and `workspace/ai.js` → one model layer that loads no old Sprout.
-      Done when (each): one definition, both versions give the same demo totals, a test says so.
+- [ ] 2.1 **2.0 off 1.0's code and store** (decision 105): each 2.0 page that still imports from `workspace/` or
+      `pulse/` (calculators' `tools.js`, metrics' `data.js` and `apps.js`, the host's demo seed and app table, capture's
+      glue) gets its own copy under `2/`, one task per page; then 2.0 opens its own store and 1.0 keeps its frozen one.
+      Done when: nothing under `2/` imports from `workspace/`, `pulse/` or `parametricIDE/` except vendored libraries,
+      and a test says so.
 - [ ] 2.2 **Xtrůd publishes real element rows** (id, mesh or box, anchor offset, activity, cost) into the store, so
       Site stops carrying hand-worked boxes in `site.sp`. Done when: Site draws from `model-elements` written by
       Xtrůd's publish step and its own boxes are deleted.

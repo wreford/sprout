@@ -1554,6 +1554,17 @@ the growing box fight it on a phone; sticky in the page's own column needs nothi
 Trade-offs: on a phone the time bar's When is behind Menu; the app commands still take their boxes as quoted text;
 checked on an emulated iPhone only.
 
+## 105. 1.0 is frozen; 2.0 is the reference and owns its store's shape (12DEC2026)
+The owner, 12DEC2026: "Why do we care about 1.0 and 2.0 compatibility?" Decided, on the assistant's three points, yes to all:
+1. 2.0 owns its own calculations. Where 2.0 copied 1.0's maths (budget, civil, metrics, library, charts), 2.0's copy is
+   the one definition; a 2.0 number is judged on whether it is right, never on whether it matches 1.0.
+2. 1.0 is frozen: its pages stay up at their addresses as the earlier version, with no more fixes, features or new tests.
+3. 2.0 may change the shape of its data without keeping 1.0 working on the same records. This ends decision 80's
+   one store shared by both: 1.0 runs on its own frozen demonstration data, 2.0 on its own store.
+Alternatives: keep 1.0 as the reference (rejected: two definitions to keep in step, for a version nobody is to use);
+delete 1.0 (rejected for now: it stays as a footnote and as context).
+Supersedes: decision 80 (one store for 1.0 and 2.0), and the "import 1.0's code" rule in docs/TODO.md.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

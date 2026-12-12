@@ -59,6 +59,8 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - AI proposes; people apply: by hand, through procedures they approved, or through AI they delegated to (a scoped,
   recorded grant; decision 59). Nothing writes records except through the loop, and TRACE names the person behind each change.
 - Engines talk only through records. One of everything (one store, loop, calendar, critical path, Monte Carlo).
+- 1.0 is frozen and is not the reference (the owner, 12DEC2026; decision 105): 2.0 owns its calculations and its
+  store's shape. No fixes, features or new tests for 1.0; never judge a 2.0 number by whether it matches 1.0.
 - Fewer lines, not cleverer ones. KISS. Talk through big changes before building ("talk before going balls to the
   wall"); work in the background and keep chatting.
 - Canadian spelling (math, never maths); Ontario terminology; dates DDMMMYYYY, times DDMMMYYYY HH:MM (24-hour); ids are lowercase words.
