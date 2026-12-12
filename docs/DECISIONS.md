@@ -1554,7 +1554,18 @@ the growing box fight it on a phone; sticky in the page's own column needs nothi
 Trade-offs: on a phone the time bar's When is behind Menu; the app commands still take their boxes as quoted text;
 checked on an emulated iPhone only.
 
-## 105. Uncertain numbers, the first step: a library, no core change (12DEC2026)
+## 105. 1.0 is frozen; 2.0 is the reference and owns its store's shape (12DEC2026)
+The owner, 12DEC2026: "Why do we care about 1.0 and 2.0 compatibility?" Decided, on the assistant's three points, yes to all:
+1. 2.0 owns its own calculations. Where 2.0 copied 1.0's maths (budget, civil, metrics, library, charts), 2.0's copy is
+   the one definition; a 2.0 number is judged on whether it is right, never on whether it matches 1.0.
+2. 1.0 is frozen: its pages stay up at their addresses as the earlier version, with no more fixes, features or new tests.
+3. 2.0 may change the shape of its data without keeping 1.0 working on the same records. This ends decision 80's
+   one store shared by both: 1.0 runs on its own frozen demonstration data, 2.0 on its own store.
+Alternatives: keep 1.0 as the reference (rejected: two definitions to keep in step, for a version nobody is to use);
+delete 1.0 (rejected for now: it stays as a footnote and as context).
+Supersedes: decision 80 (one store for 1.0 and 2.0), and the "import 1.0's code" rule in docs/TODO.md.
+
+## 106. Uncertain numbers, the first step: a library, no core change (12DEC2026)
 
 **Decided (the owner's rulings of 12DEC2026 in `docs/REVIEW-SPROUT-2.md`: yes to all four, the library part first; the
 shape below is the assistant's).** An uncertain number is plain data, `[#kind : "uncertain", is-certain : false, samples : …]`: a cell of
@@ -1607,11 +1618,12 @@ changes. Measured (Node 22, the cloud machine, 500 samples; the same digits on e
 summed and read at P50 and P80: compiled 2.5 s (2.3 s of it the draws: each number is drawn when made and again when
 named; the 100 sums 0.2 s), with numbers in WebAssembly, as 2.0's worker runs, 0.24 s (draws 0.22 s, sums 0.02 s), the
 referee 24 s. A 14-activity path: 0.35 s, 0.03 s, 5.5 s. On Riverside Tower site offices (`2/lab/5-uncertain.html`):
-the critical path summed gives P50 26JAN2029 and P80 26MAR2029; every path merged with `+` and `max`, in whole days,
-P50 29JAN2029 and P80 28MAR2029, the same finish as ring 3's Monte Carlo in all 500 runs on the same draws; PATH says
-P50 27FEB2029 and P80 02MAY2029, 21 and 25 working days later, because its runs add the risks that fire (five, 24
-working days in an average run); against PATH's runs with the risks taken out the merged finish is within 4 working
-days at P50 and 1 at P80, which is the dice (500 samples against 2,000 runs). Trade-offs: the names are longer than
+the critical path summed (stair, inspect, open, operate, remove; the stair held by two open items until 07MAY2027) gives
+P50 13FEB2029 and P80 10APR2029; every path merged with `+` and `max`, in whole days, P50 13FEB2029 and P80 11APR2029,
+the same finish as ring 3's Monte Carlo in all 500 runs on the same draws; PATH says P50 12MAR2029 and P80 15MAY2029,
+19 and 24 working days later, because its runs add the risks that fire (five, 24 working days in an average run);
+against PATH's runs with the risks taken out the merged finish is within 5 working days at P50 and 1 at P80, which is
+the dice (500 samples against 2,000 runs). Trade-offs: the names are longer than
 ruled; the referee is slow at 500 samples (a second or more for each sort), so the suite's examples stay small; a
 drawn number is drawn twice when named.
 

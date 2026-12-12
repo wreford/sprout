@@ -16,7 +16,7 @@ Every document in `docs/`, one line each, with its status: **current** (true now
 | [rounds/](rounds/) | One file a round, `NN-name.md`: what each round did, its numbers, questions and reflection | historical (one each) |
 | [SPROUT-IMPROVEMENTS.md](SPROUT-IMPROVEMENTS.md) | Fifteen more language improvements, from the real Sprout written so far (06DEC2026) | proposal (SPROUT-BETA.md tracks which are built) |
 | [PROPOSAL-NUMBERED-FIELDS.md](PROPOSAL-NUMBERED-FIELDS.md) | Numbered fields and kinds (06DEC2026) | proposal (part B, kinds, agreed in REVIEW-SPROUT-2.md) |
-| [PROPOSAL-UNCERTAIN-NUMBERS.md](PROPOSAL-UNCERTAIN-NUMBERS.md) | Uncertain numbers in Sprout: a value that carries its doubt, Monte Carlo as how numbers behave | proposal; the library step built (decision 105), the core part not |
+| [PROPOSAL-UNCERTAIN-NUMBERS.md](PROPOSAL-UNCERTAIN-NUMBERS.md) | Uncertain numbers in Sprout: a value that carries its doubt, Monte Carlo as how numbers behave | proposal; the library step built (decision 106), the core part not |
 | [SPROUT-IDEAS.md](SPROUT-IDEAS.md) | Ten crazy ideas for the language, recorded for later (05DEC2026) | proposal |
 | [PROPOSAL-SPROUT-CORE.md](PROPOSAL-SPROUT-CORE.md) | Sprout's core on one page (03DEC2026) | superseded by REVIEW-SPROUT-2.md |
 | [PROPOSAL-ARCHITECTURE.md](PROPOSAL-ARCHITECTURE.md) | A server and a client, both in the browser (03DEC2026) | historical: 2.0's worker-and-tab shape grew from it; how it stands now is 2/architecture.html |
@@ -36,6 +36,7 @@ Outside `docs/`, kept beside what they describe:
 | [EVENT-LOOP.md](EVENT-LOOP.md) | The event loop's rules, agreed with the owner (01DEC2026) | current |
 | [PMI.md](PMI.md) | How TaskIAP uses PMI, and where it improves on it | current |
 | [SYNC.md](SYNC.md) | Sync: one shared copy, many browsers, offline allowed | proposal (not built) |
+| [XTRUD-GAP.md](XTRUD-GAP.md) | Xtrůd against SolidCraft: features, performance, what to borrow and where the work lives (12DEC2026) | proposal |
 
 ## TaskIAP 1.0
 

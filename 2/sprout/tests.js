@@ -187,7 +187,7 @@ const tests = [
   ['an indent that lines up with nothing', 'x : 1\n    y : 2\n  z : 3', 'stopped: line 3: this indent lines up with no line above'],
   ['a bracket never closed', 'x : [1, 2\ny : 3', 'stopped: line 1: a [ is never closed'],
   ['interpolation; \\{ writes a brace; square brackets in text are plain', 'p : [x : 7]\n"score {p x}, set \\{1\\} [a]"', 'score 7, set {1} [a]'],
-  // ---- uncertain numbers (the owner's rulings, 12DEC2026; decision 105): a library, ring 2's gene uncertain and ring 3's shapes
+  // ---- uncertain numbers (the owner's rulings, 12DEC2026; decision 106): a library, ring 2's gene uncertain and ring 3's shapes
   ['an uncertain number: the same name twice is the same samples, so x - x is exactly 0', 'x : tri [8, 10, 16]\n[(x - x) samples = (0 certain samples), (x - x) p-80, (x + x - (x * 2)) on-average, (x / x) p-50]', '[true, 0, 0, 1]'],
   ['… the same seed gives the same answers (here, on both engines and under every set of strategies); another seed, others', 'pour : tri [8, 10, 16] drawn-as "pour"\ncure : 7 ± 1 drawn-as "cure"\nfinish : pour + cure + 2\nagain : (tri [8, 10, 16] drawn-as "pour") + (7 ± 1 drawn-as "cure") + 2\nother : (pour seeded 7) + (cure seeded 7) + 2\n[finish p-50 * 1000 floor, finish p-80 * 1000 floor, finish odds-under 21, finish as-range, (finish - again) on-average, other p-80 * 1000 floor]', '[20232, 21933, 0.654, "20.2 to 21.9 (P50 to P80)", 0, 21949]'],
   ['… the four curves mix, sample by sample', 'tri [8, 10, 16] + (normal [0, 1]) / (pert [1, 2, 3]) p-80 * 1000 floor', '7362'],
@@ -416,6 +416,14 @@ const { seedRows, past } = await import('../../workspace/demo.js');
 { const rows = seedRows(null); E.write(W.store(), { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }) }
 { const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
   extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
+// the open items holding work that had no Expected to clear (data.js EXPECT_LATER): a new store has them dated; a store from
+// before gets the dates once, on records nobody has changed since the demonstration was written, and nothing else moves
+{ const d = W.store(), { expectMissing, EXPECT_SQL } = await import('../../workspace/demo.js'), rec = (k, id) => JSON.parse(d.selectValue('select data from records where kind = ? and id = ?', [k, id]));
+  const dated = rec('issues', 'issue-01').expected, as = d.selectArrays(EXPECT_SQL), none = expectMissing(as).length, old = as.map(([k, id, j, pos]) => { const { expected, answerHours, answerCost, ...r } = JSON.parse(j); return [k, id, JSON.stringify(r), pos] });
+  const more = expectMissing(old), one = more.find(x => x[1] === 'issue-01')[2], { expected, answerHours, ...rest } = one, same = JSON.stringify(rest) === old.find(x => x[1] === 'issue-01')[2];
+  const at = more.find(x => x[1] === 'issue-01')[3]; E.write(d, { put: [['issues', 'issue-01', JSON.stringify({ ...rest, title: 'Changed by hand' }), at]], who: 'Priya Raman' }); const left = d.selectArrays(EXPECT_SQL).some(x => x[1] === 'issue-01');
+  E.write(d, { put: [['issues', 'issue-01', JSON.stringify(one), at]] });
+  extra.push(['open items given an Expected to clear later: dated in a new store; a store from before gets the dates on records as written, not on one a person changed', () => [dated, as.length, none, more.length, expected, answerHours, same, left].join(), '2027-05-05,9,0,9,2027-05-05,2,true,false']) }
 { const d = W.store(), kept = E.write(d, { put: [['notes-test', 'n-1', '{}', 0]] }), st = d.selectValues("select state from events where kind = 'changed' and data->>'kind' = 'notes-test'").join(); let refused = '';
   d.exec("insert into drafts values ('p', 1, 'x', 0, 'a')"); for (const q of ["update drafts set source = 'b'", 'delete from drafts']) try { d.exec(q) } catch (e) { refused += /only ever added/.test(e.message) }
   extra.push(['CORE\'s own write queues its event done when no 2.0 page listens for changes; drafts are only ever added', () => [kept, st, refused].join(), '1,done,truetrue']) }

@@ -3,7 +3,7 @@
 The owner said yes to all four core questions of `docs/PROPOSAL-UNCERTAIN-NUMBERS.md` and agreed the first step: the
 library part only, then one real page checked against PATH. No core file changed (`read.js`, `core.js`, `compile.js`).
 
-## What was built (decision 105)
+## What was built (decision 106)
 - **Ring 2** (`2/sprout/ext.sp`): `sample-count` (500), `sampled`, the gene `uncertain` on the words cells answer
   (`- /`, `max`, `min`; `*` and `+` in the quantities gene), `< > <= >=` as the ruled error, the reading words `p-50`,
   `p-80`, `p-at`, `on-average`, `odds-under`, `odds-over`, `as-range`; `is-certain` and `certain` on numbers; the
@@ -25,16 +25,17 @@ library part only, then one real page checked against PATH. No core file changed
 | … the 100 sums alone | 0.21 s | 0.02 s | |
 | A 14-activity path: drawn, summed from a start, read | 0.35 s | 0.03 s | 5.5 s |
 
-Site offices, 14 activities, as of 19APR2027 (seed 2026):
+Site offices, 14 activities, as of 19APR2027 (seed 2026); two open items hold the stair until 07MAY2027:
 | | P50 | P80 |
 |---|---|---|
-| The critical path summed (open, operate, remove) | 26JAN2029 | 26MAR2029 |
-| Every path merged with `+` and `max`, whole days | 29JAN2029 | 28MAR2029 |
-| PATH (2,000 runs, 5 risks, 2 open items) | 27FEB2029 | 02MAY2029 |
+| The critical path summed (stair, inspect, open, operate, remove) | 13FEB2029 | 10APR2029 |
+| Every path merged with `+` and `max`, whole days | 13FEB2029 | 11APR2029 |
+| PATH (2,000 runs, 5 risks, 2 open items) | 12MAR2029 | 15MAY2029 |
 
-The merged finish equals ring 3's Monte Carlo in all 500 runs on the same draws. It is 21 (P50) and 25 (P80) working
+The merged finish equals ring 3's Monte Carlo in all 500 runs on the same draws. It is 19 (P50) and 24 (P80) working
 days before PATH's, which adds the risks that fire (24 working days in an average run); against PATH's own runs with
-the risks taken out it is 4 and 1 working days later, the dice. The two open items hold nothing (neither has a date).
+the risks taken out it is 5 and 1 working days later, the dice. The open items hold the stair in all of them: the
+network's starts carry the day each clears.
 
 ## What needs the core
 1. The ruled spellings `p50`, `p80`, `p`, `mean`, `shown`, `named`: a gene's words are every cell's, and pages use
