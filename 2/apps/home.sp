@@ -2,7 +2,7 @@ title : "Project home"
 
 kind : "app"
 
-requires : ["save", "apps"]
+requires : ["save", "apps", "later"]
 
 about : "One calm page for the project in view (Basecamp's home): each app a tile with its few figures now (RFIs 4 open, 1 late, 2 with you; PATH's finish and P80), each worked out by that app's own page (its summary) from the store's records as they are, and the tile opens it. Under the tiles, what changed since you last looked, from the change log (who changed which record, and when); Seen marks it read. The project picker switches the project, CORE's too. Everything updates when anything is written, here or in another tab. Late is red; nothing is ranked. The project, people and records are CORE's demonstration: made up."
 
@@ -17,11 +17,13 @@ start :
 figures : [s name | a : name app, if (a get "summary" = none) [[], a summary (name begun-with (s begin with ["project", s view project]))]]
 looked-id : [who | "looked-{if (who = "") ["someone", who small words join "-"]}"]
 
-#first-open : "the list of apps, who is using it, the project in view, and the reader's mark (the change log's number when they last looked); then each tile's figures and the changes since"
+#first-open : "the list of apps, who is using it, the project in view, the reader's mark (the change log's number when they last looked) and the changes since, drawn at once; each tile's figures right after, in a turn of their own (figures)"
 opened :
   s e |
   mark : "seen" records keep [x | x id = (looked-id (e who))]
-  refreshed (s .. [today := e today, who := e who, view := e project view-of, begin := e, apps := if (e get "apps" = none) [[], e apps], looked := if (mark count = 0) [0, mark 1 n]])
+  go : [on : "figures"] later
+  t : s .. [today := e today, who := e who, view := e project view-of, begin := e, apps := if (e get "apps" = none) [[], e apps], looked := if (mark count = 0) [0, mark 1 n]]
+  t .. [log := changes-since (t looked)]
 #own-pages : "the apps with a page of their own: 1.0's registers (one shared page, register.sp) aren't tiles yet, since working out 21 more summaries in one turn took the home past its time"
 own : [x | x name app get "title" != "Register"]
 refreshed : [s | ts : s apps keep [x | own x] each [x | f : figures [s, x name], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]
@@ -33,6 +35,7 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
+    "figures", refreshed state
     "project", refreshed (state .. [view := state view .. [project := event is]])
     "seen", seen state
     any, state
