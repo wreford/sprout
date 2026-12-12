@@ -1,7 +1,7 @@
 // The host's tab: it starts the worker, draws the views the worker sends (patching the page's elements in place, so a
 // text box being typed into is never replaced), and sends back the `on` of what's pressed or typed into. No Sprout runs
 // here. Code is typed into a native text area (the phone's own keyboard, selection and undo), over its colouring.
-import { me } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
+import { me, setMe } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
 import { sheet, dmy } from './sheet.js';   // the grid and the board; dates as DDMMMYYYY
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
 import { site } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
@@ -58,6 +58,7 @@ let worker, waiting = false, held = [], root, last = null, resting = 0;   // res
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   if (event?.switch) return worker.postMessage({ find: event.text ?? '' });   // the quick switcher's box: found by the worker, apart from the page's turns
+  if (event?.me === true && String(event.text ?? '').trim()) worker.postMessage({ who: setMe(event.text) });   // a page's box for the person's name (PULSE's first send): kept as CORE keeps it, and the worker told
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
   if (waiting) { if (same(held.at(-1), event)) held[held.length - 1] = event; else held.push(event); return }
   if (event?.on === 'project' && event.is) try { localStorage.setItem(PICKED, event.is) } catch (e) {}   // the same pick next time, in CORE too
@@ -103,7 +104,8 @@ function patch(el, n) {
   if (['column', 'row', 'split', 'frame', 'link'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
     for (let i = kids.length; i < have.length; i++) have[i].remove();
-    if (n.follow !== undefined && (el._follow !== n.follow || kids.length > el._count)) requestAnimationFrame(() => { let p = el; while ((p = p.parentElement) && !/auto|scroll/.test(getComputedStyle(p).overflowY)); (p || document.scrollingElement).scrollTop = 1e9 });   // the newest kept in view: what scrolls it goes to its end
+    if (n.follow !== undefined) { let p = el; while ((p = p.parentElement) && !/auto|scroll/.test(getComputedStyle(p).overflowY)); p ||= document.scrollingElement;   // the newest kept in view: what scrolls it goes to its end (and stays there as what's under the newest grows: a card that comes, a receipt)
+      if (el._follow !== n.follow || kids.length > el._count || p.scrollHeight - p.scrollTop - p.clientHeight < 160) requestAnimationFrame(() => { p.scrollTop = 1e9 }) }
     el._follow = n.follow; el._count = kids.length }
   return el;
 }

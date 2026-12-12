@@ -65,7 +65,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] 4.2 **A pass per app against 1.0**, one task per app, side-by-side screenshots (phone and desk, light and
       dark), fixing what looks unfinished: home, TODAY, PULSE, Schedule, PATH, Site, RFIs, registers, WBS, Budget,
       Metrics, Time, Atlas. List what you fixed and what you left.
-- [ ] 4.3 **Known rough edges**: PULSE's time bar lists read marks; unlabelled ball-in-court choices in `/rfi`;
+- [ ] 4.3 **Known rough edges**: unlabelled ball-in-court choices in `/rfi`;
       Schedule's P50/P80 strips lag a drag; wall notes get no successors; Site's labels overlap on a phone and the
       time bar covers the map; Bloom's long captions wrap; app names shown as raw ids in Procedures.
 - [ ] 4.4 **Accessibility**: keyboard reach of every control, focus rings, contrast in both themes, colour-blind check

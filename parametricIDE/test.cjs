@@ -3007,24 +3007,35 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n); }
       // PULSE (round 17): on a phone, an RFI raised by /rfi raise (the RFI app's own events) appears in the open RFI app
       // live; a card for rfi-006 changes when it's answered in CORE; ? how many RFIs are late gives the RFI app's number,
-      // citing each; and the owner's four messages build a report, the date of birth refused for a project manager
+      // citing each; and the owner's four messages build a report, the date of birth refused for a project manager.
+      // A first-timer's PULSE (12DEC2026): an empty channel offers its three actions (gone once there are messages, kept
+      // behind +), the name is asked once in line at the first send and goes on the messages, the channel's name shows
+      // whole with Threads, Search and Time behind Menu, the box is the last thing on the screen, and the receipt says
+      // what the person did in plain words, never the read marks
       { const pu = await actx.newPage(); pu.on("pageerror", e => pageErrors.push("PULSE: " + e.message));
         const txt = () => pu.evaluate(() => document.querySelector("#app").innerText);
         const until = (re, page = pu) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", re, { timeout: 30000 });
         const say = async (t, re) => { await pu.fill(".composer textarea", t); await pu.press(".composer textarea", "Enter"); await until(re) };
         await pu.goto(BASE + "../2/apps/"); await pu.click("a:text-is('PULSE')"); await pu.waitForSelector(".composer textarea", { timeout: 30000 });
+        await pu.waitForFunction(() => document.body.dataset.idle === "1"); await pu.evaluate(() => { const p = JSON.parse(localStorage.getItem("taskiap.workspace.prefs") || "{}"); delete p.me; localStorage.setItem("taskiap.workspace.prefs", JSON.stringify(p)) }); await pu.reload(); await pu.waitForSelector(".composer textarea", { timeout: 30000 }); await pu.waitForFunction(() => document.body.dataset.idle === "1");   // a first-timer: no name kept yet
+        const first = await pu.evaluate(() => ({ starts: [...document.querySelectorAll(".starters .start")].map(b => b.innerText.split("\n")[0]).join(" | "), old: !!document.querySelector(".write-tools"), head: (h => h.scrollWidth <= h.clientWidth + 1 && h.textContent)(document.querySelector(".top-line h2")), menu: [...document.querySelectorAll(".top-line > *")].filter(e => e.offsetParent).map(e => e.textContent).join(" | "), footer: getComputedStyle(document.querySelector("footer")).display }));
+        await pu.tap(".composer .plus"); await pu.waitForSelector(".plus-sheet"); first.plus = (await pu.locator(".plus-sheet > *").allInnerTexts()).map(t => t.split("\n")[0]).join(" | "); await pu.tap(".composer .plus"); await pu.waitForFunction(() => !document.querySelector(".plus-sheet") && document.body.dataset.idle === "1");
         await pu.fill(".composer textarea", "/rfi "); const hint = await until("/rfi raise \"Subject\"").then(() => true, () => false);
-        await say('/rfi raise "Slab edge at grid C" "Is the edge form to stay?" 2027-04-26', "rfi-0\\d\\d raised");
+        await pu.fill(".composer textarea", '/rfi raise "Slab edge at grid C" "Is the edge form to stay?" 2027-04-26'); await pu.press(".composer textarea", "Enter");
+        first.asked = await pu.waitForSelector(".composer .name-box input", { timeout: 15000 }).then(() => true, () => false); first.held = !/raised/.test(await txt());   // the name first: nothing sent yet
+        await pu.fill(".composer .name-box input", "Ann Lee"); await pu.press(".composer .name-box input", "Enter"); await until("rfi-0\\d\\d raised");
         const raised = (await txt()).match(/(rfi-0\d\d) raised/)[1];
         const inRfi = await until(`${raised}[\\s\\S]*Slab edge at grid C`, ap).then(() => true, () => false);
         await say("Can someone look at rfi-006 before the pour?", "rfi-006");
+        Object.assign(first, await pu.evaluate(() => ({ once: !document.querySelector(".name-box"), by: [...document.querySelectorAll(".said-by")].at(-1)?.innerText.split("\n")[0], kept: JSON.parse(localStorage.getItem("taskiap.workspace.prefs")).me, gone: !document.querySelector(".starters"),
+          receipt: document.querySelector(".timebar").innerText.replace(/\s+/g, " ").trim(), under: (scrollTo(0, 1e9), Math.round(innerHeight - document.querySelector(".composer").getBoundingClientRect().bottom)) })));
         const card = () => pu.evaluate(() => [...document.querySelectorAll(".box.record")].map(b => b.innerText).find(t => /rfi-006/.test(t)) || "");
         const before = await card();
         const core = await actx.newPage(); await core.goto(BASE + "../workspace/#/rfi/rfi-006"); await core.waitForSelector('#drawer dd[data-edit="status"]', { timeout: 30000 });
         await core.evaluate(async () => { const D = document.querySelector("#drawer"); D.querySelector('dd[data-edit="status"]').click(); const s = D.querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await (await import("../engine/store.js")).idle(); });
         const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
         await core.close();
-        await pu.tap(".top-line .phone"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
+        await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
         await say("? how many RFIs are late", "RFIs late in view: \\d+");
         const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/rfi-\d+/g) || []).length;
         for (const q of ["? show me all resources named Steve", "? less detail", "? add DOB"]) await say(q, `${q.slice(2)}[\\s\\S]*Changed the report|${q.slice(2)}[\\s\\S]*Here is the report`);
@@ -3037,8 +3048,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           `PULSE on a phone: /rfi raise made ${raised}, shown live in the open RFI app; the card for rfi-006 changed to Answered when CORE answered it; ? how many RFIs are late said ${late} citing ${cited} (the RFI app: ${app}); no sideways scroll`);
         ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
           "PULSE: the owner's four messages (all resources named Steve, less detail, add DOB, Stephens too) give the report's rows and columns, the date of birth refused for a project manager");
+        ok(first.starts === "Report from site | Ask about the project | Do something" && first.gone && !first.old && /^Photo \| Place \| Report from site \| Do something with an app \| Ask about the project$/.test(first.plus) && first.asked && first.held && first.once && first.by === "Ann Lee" && first.kept === "Ann Lee"
+          && first.head && /^[^|]+ \| Menu/.test(first.menu) && !/Search|Time|Threads/.test(first.menu) && first.footer === "none" && first.under === 0 && /^You sent a message ?Undo$/.test(first.receipt) && !/seen-|Counts/.test(first.receipt),
+          `PULSE for a first-timer on a phone: an empty channel offers ${first.starts}, gone once there are messages and kept behind + (${first.plus}); the name asked once at the first send, then on the messages (${first.by}); the header is ${first.menu}; nothing under the box (${first.under} px, footer ${first.footer}); the receipt reads "${first.receipt}"`);
+        await pu.evaluate(() => { const p = JSON.parse(localStorage.getItem("taskiap.workspace.prefs") || "{}"); delete p.me; localStorage.setItem("taskiap.workspace.prefs", JSON.stringify(p)) });   // the name not kept for the checks after
         await pu.close(); }
-      // PULSE's capture (11DEC2026), on an iPhone 13: the camera button, a kind, the photo (a camera stand-in), a needed
+      // PULSE's capture (11DEC2026), on an iPhone 13: Report from site behind +, a kind, the photo (a camera stand-in), a needed
       // field, the fix and a compass stand-in; it posts as a card and is CORE's field report; offline it waits in the
       // outbox and posts when the signal returns
       { const cctx = await browser.newContext({ ...devices["iPhone 13"], permissions: ["geolocation", "accelerometer", "gyroscope", "magnetometer"], geolocation: { latitude: 43.64231, longitude: -79.38652, accuracy: 6 } });
@@ -3048,12 +3063,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         cp.on("filechooser", fc => fc.setFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: jpg }));
         const idle = () => cp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 }), tap = async s => { await cp.locator(s).first().tap(); await cp.waitForTimeout(200); await idle() };
         await cp.goto(BASE + "../2/apps/app.html?name=pulse"); await cp.waitForSelector(".composer textarea", { timeout: 60000 }); await idle();
-        await tap(".composer .capture"); await tap(".v-ask.kind-hazard"); await tap(".v-ask.big"); await cp.waitForSelector(".capturing img.v-image"); await tap(".capturing .thumbs .primary");
+        await tap(".composer .plus"); await tap(".plus-sheet .capture"); await tap(".v-ask.kind-hazard"); await tap(".v-ask.big"); await cp.waitForSelector(".capturing img.v-image"); await tap(".capturing .thumbs .primary");
         const where = await cp.waitForFunction(() => /43\.64231, -79\.38652 ±6\.0 m[\s\S]*Compass heading 312° NW/.test(document.querySelector(".capturing").innerText), null, { timeout: 15000 }).then(() => true, () => false);
         await tap(".capturing .thumbs .primary"); const needed = await cp.locator(".capturing .fault").innerText().catch(() => "");
         await cp.locator(".capturing .v-write textarea").first().fill("Open edge at stair 2"); await cp.locator(".capturing .v-write textarea").first().dispatchEvent("change"); await idle(); await tap(".capturing .thumbs .primary");
         await cp.waitForSelector(".box.capture"); const card = await cp.locator(".box.capture").last().innerText(), id = card.match(/hazard-\d{8}-\d{4}/)?.[0];
-        await cctx.setOffline(true); await cp.waitForTimeout(300); await idle(); await tap(".composer .capture"); await tap(".v-ask.kind-rfi"); await tap(".capturing .thumbs .v-button:text-is('Skip photo')");
+        await cctx.setOffline(true); await cp.waitForTimeout(300); await idle(); await tap(".composer .plus"); await tap(".plus-sheet .capture"); await tap(".v-ask.kind-rfi"); await tap(".capturing .thumbs .v-button:text-is('Skip photo')");
         await cp.locator(".capturing .v-write textarea").first().fill("Is the edge form to stay?"); await cp.locator(".capturing .v-write textarea").first().dispatchEvent("change"); await idle(); await tap(".capturing .thumbs .primary");
         const waiting = await cp.locator(".composer .outbox").innerText().catch(() => ""); await cctx.setOffline(false);
         const sent = await cp.waitForFunction(() => !document.querySelector(".composer .outbox") && document.querySelectorAll(".box.capture").length === 2, null, { timeout: 15000 }).then(() => true, () => false);
