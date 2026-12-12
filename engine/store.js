@@ -35,9 +35,9 @@ export async function load() {
   localStorage.removeItem(OLD); if (!rows.length) return null;
   const db = {}; for (const [k, d] of rows) (db[k] = db[k] || []).push(JSON.parse(d)); return db;
 }
-export function write(put = [], del = [], seed = false, past = []) {
+export function write(put = [], del = [], seed = false, past = [], who = me() || null) {   // who: the person named here, unless the caller says (null: nobody, as the demonstration's own additions)
   if (!put.length && !del.length) return last;
-  last = last.then(() => opened).then(() => run("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del, who: me() || null, seed, past })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
+  last = last.then(() => opened).then(() => run("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del, who, seed, past })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
   return last;
 }
 export const idle = () => last;

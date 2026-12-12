@@ -16,8 +16,14 @@ export function seedRows(stored) {
   const db = fresh(), had = (stored && stored["field-reports"]) || [];
   db["field-reports"].push(...had.filter(r => !db["field-reports"].some(d => d.id === r.id)));
   const lists = Object.keys(db).filter(k => Array.isArray(db[k]));
-  return [...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i])), ["meta", "kinds", { id: "kinds", list: lists }, 0]];
+  return [...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i])), ...orgRows().filter(([k]) => k !== "contacts"), ["meta", "kinds", { id: "kinds", list: lists }, 0]];
 }
+// The org chart (decision 103), kinds 2.0 added after stores were first written: positions and grants, and the company's
+// own people among the contacts (the ones whose ids are words), each [kind, id, record, place]. A new store gets them
+// with the rest (seedRows); orgMissing gives the ones a store written before them lacks, to add once without touching
+// anything it holds: have is that store's [kind, id] of these three kinds. A store with any position is left alone.
+export const orgRows = () => [...D.contacts.map((r, i) => ["contacts", r.id, r, i]).filter(([, id]) => !/\d$/.test(id)), ...D.positions.map((r, i) => ["positions", r.id, r, i]), ...D.grants.map((r, i) => ["grants", r.id, r, i])].map(x => structuredClone(x));
+export const orgMissing = have => have.some(([k]) => k === "positions") ? [] : orgRows().filter(([k, id]) => !have.some(h => h[0] === k && h[1] === id));
 // The demonstration's past, for the change log (decision 94): each record's versions, oldest first, the last one the
 // record as written, each [at, kind, id, json, who], dated 09:00 on a day of the demonstration's own calendar, so a page
 // can be shown as it was on a date. A record of a project's is added on its earliest date (04JAN2027 at the soonest,
@@ -40,6 +46,8 @@ export function past(rows) {
       if (slip) vs.push(["2027-04-08", { ...r, pct: 50 }, r.owner]);
       if (r.pct > 0 || slip) vs.push([within(r.finish < r.start ? r.start : r.finish), r, r.owner]); }
     if (k === "punch" && r.status === "Closed") vs = [[born, { ...r, status: "Open" }, null], ["2027-04-15", r, null]];
+    if (k === "positions") { const was = D.positionsPast.filter(p => p[0] === id);   // who held it before, then its holder now, on the day they took it
+      vs = [...was.map(([, c, from, to, by]) => [within(from), { ...r, "held-by": c, "held-from": from, "held-to": to }, by]), [within(r["held-from"] || FIRST), r, was.length ? was.at(-1)[4] : null]]; }
     for (const [d, v, who] of vs) out.push([at(d), k, id, JSON.stringify(v), who || null]);
   }
   return out.map((x, i) => [x, i]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(([x]) => x);

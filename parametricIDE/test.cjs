@@ -3477,13 +3477,37 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
       `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
-  // Time in 2.0 (2/apps/time.html): 1.0's time records; a supervisor approves a submitted week through the store, kept with their name
+  // the org chart in 2.0 (2/apps/org-chart.html, decision 103): the charts draw from the store's positions, a vacancy is said plainly, a holder assigned is logged with who did it (the position's earlier version kept), and a move that would loop the chain is refused
+  { const oc = await browser.newContext(), op = await oc.newPage(); op.on("pageerror", e => pageErrors.push("2.0 Org chart: " + e.message));
+    await op.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Farah Siddiqui" })); localStorage.setItem("taskiap.workspace.project", "ALL"); });
+    const idle = re => op.waitForFunction(re => new RegExp(re).test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", re, { timeout: 60000 });
+    await op.goto(BASE + "../2/apps/app.html?name=org-chart"); await idle("\\d+ positions");
+    const drawn = await op.evaluate(() => ({ charts: document.querySelectorAll(".org-chart").length, lines: document.querySelectorAll(".org-chart .tree").length, vacant: document.querySelectorAll(".org-chart .v-chip.vacant").length, first: document.querySelector(".org-chart").innerText.replace(/\s+/g, " ").slice(0, 60) }));
+    await op.click(".org-chart button.name:text-is('Superintendent')"); await idle("Held by\\s+Vacant");   // Riverside Tower's, vacant
+    await op.selectOption("select[aria-label=Holder]", "contact-jen-walsh"); await idle("Held by"); await op.fill("input[aria-label=From]", "2027-04-26"); await op.click("button:text-is('Assign')"); await idle("Jen Walsh holds Superintendent from 26APR2027");
+    const held = await op.evaluate(async () => { const S = await import("/engine/store.js"), vs = await S.query("select data, who from changes where kind = 'positions' and id = 'position-superintendent-riverside' order by n");
+      return { by: vs.at(-1).who, now: JSON.parse(vs.at(-1).data)["held-by"], before: JSON.parse(vs.at(-2).data)["held-by"] || "", n: vs.length, holders: /Holders\s+Jen Walsh: 26APR2027 to now, recorded by Farah Siddiqui/.test(document.querySelector("#app").innerText) }; });
+    await op.selectOption("select[aria-label='Reports to']", "position-shoring-foreman-riverside"); await idle("can't report to Foreman, shoring.+the chain would loop");   // the foreman reports to it
+    const loop = await op.evaluate(async () => JSON.parse((await (await import("/engine/store.js")).query("select data from records where id = 'position-superintendent-riverside'"))[0].data)["reports-to"]);
+    await op.click("button:text-is('Back')"); await idle("\\d+ positions"); await op.fill("input[aria-label='Find a person or a title']", "tremblay"); await idle("2 found");
+    ok(drawn.charts >= 6 && drawn.lines >= 25 && drawn.vacant >= 3 && /^The company 4 positions, 1 vacant/.test(drawn.first) && held.by === "Farah Siddiqui" && held.now === "contact-jen-walsh" && held.before === "" && held.n === 2 && held.holders && loop === "position-project-manager-riverside",
+      `2.0's org chart: ${drawn.charts} charts (${drawn.first}…), ${drawn.lines} positions, ${drawn.vacant} vacant said plainly; Jen Walsh assigned to a vacant one is logged as ${held.by}, version ${held.n} of the record; reporting to its own foreman is refused (still ${loop}); find gives Marc Tremblay's two positions ${JSON.stringify(held.holders ? "" : held)}`);
+    await oc.close(); }
+  // Time in 2.0 (2/apps/time.html): 1.0's time records; approval follows the org chart (ring 3's approvers): another person can't approve a week and is told who can, a delegate can while the grant is in date (kept with the grant), the supervisor by the chart can
   { const tc = await browser.newContext(), tp = await tc.newPage(); tp.on("pageerror", e => pageErrors.push("2.0 Time: " + e.message));
+    const as = async n => { await tp.fill("#who", n); await tp.click("#me button"); }, says = re => tp.waitForFunction(re => new RegExp(re).test(document.querySelector(".t-said")?.textContent || ""), re, { timeout: 30000 });
     await tp.goto(BASE + "../2/apps/time.html"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
-    await tp.fill("#who", "Helen Brooks"); await tp.click("#me button"); await tp.click('[data-approve^="Sam Okoro|"]'); await tp.waitForFunction(() => /Approved Sam Okoro/.test(document.querySelector(".t-said")?.textContent || ""));
-    const tm = await tp.evaluate(async () => { const S = await import("/engine/store.js"), ts = (await S.query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)).filter(t => t.person === "Sam Okoro");
-      return { st: [...new Set(ts.map(t => t.status))].join(), who: (await S.query("select who from changes where kind = 'time' order by n desc limit 1"))[0].who, total: document.querySelector(".t-table:not(.t-sheet) .tot td:nth-child(3)").textContent }; });
-    ok(tm.st === "Approved" && tm.who === "Helen Brooks" && tm.total === "160", `2.0's Time: Sam Okoro's week approved through the store as ${tm.who} (${tm.st}); ${tm.total} h to date by package`);
+    const can = await tp.textContent('[data-can="Sam Okoro"]');
+    await as("Helen Brooks"); await tp.click('[data-approve^="Sam Okoro|"]'); await says("Only Marc Tremblay \\(Project manager\\), or Andre Bouchard by delegation can approve Sam Okoro's week");   // her grant lapsed 31MAR2027; she isn't his supervisor
+    const still = await tp.evaluate(async () => [...new Set((await (await import("/engine/store.js")).query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)).filter(t => t.person === "Sam Okoro").map(t => t.status))].join());
+    await as("Sam Okoro"); const own = await tp.$('[data-approve^="Sam Okoro|"]');   // nobody approves their own
+    await as("Andre Bouchard"); await tp.click('[data-approve^="Luc Gagnon|"]'); await says("Approved Luc Gagnon");   // the delegate, grant-01, in date on 19APR2027
+    await as("Marc Tremblay"); await tp.click('[data-approve^="Sam Okoro|"]'); await says("Approved Sam Okoro");   // the supervisor by the chart
+    await as("Sam Okoro"); await tp.click('[data-approve^="Jen Walsh|"]'); await says("Approved Jen Walsh");   // and he is hers
+    const tm = await tp.evaluate(async () => { const S = await import("/engine/store.js"), ts = (await S.query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)), of = p => [...new Set(ts.filter(t => t.person === p).map(t => [t.status, t.approvedBy, t.approvedUnder || ""].join(" ")))].join();
+      return { sam: of("Sam Okoro"), luc: of("Luc Gagnon"), jen: of("Jen Walsh"), who: (await S.query("select who from changes where kind = 'time' order by n desc limit 1"))[0].who, total: document.querySelector(".t-table:not(.t-sheet) .tot td:nth-child(3)").textContent, old: performance.getEntriesByType("resource").filter(r => /sproutsql|sprout3/.test(r.name)).length }; });
+    ok(/Marc Tremblay \(Project manager\), or Andre Bouchard by delegation/.test(can) && still === "Submitted" && !own && tm.sam === "Approved Marc Tremblay " && tm.luc === "Approved Andre Bouchard grant-01" && tm.jen === "Approved Sam Okoro " && tm.who === "Sam Okoro" && tm.total === "160" && tm.old === 0,
+      `2.0's Time: approval follows the org chart (${can.trim()}): Helen Brooks is refused and told who can, nobody approves their own, the delegate approves Luc Gagnon's week under grant-01 (${tm.luc}), the supervisor Sam Okoro's (${tm.sam.trim()}), and he Jen Walsh's; ${tm.total} h to date by package`);
     await tc.close(); }
   // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
   { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};

@@ -1,13 +1,18 @@
 // Time, in 2.0 (1.0's workspace/#/time): timesheets by person and week, on 1.0's own time records in the shared store,
 // the same ones PULSE's clock books (2/apps/pulse.sp): who, the work (a work package or a general code), the day, hours to
 // the quarter. The clock stays in PULSE; here the week is checked, typed into, submitted by its person and approved (or
-// sent back) by a supervisor, with the totals by project and package and a CSV. Every write goes through the store
+// sent back) by their supervisor, with the totals by project and package and a CSV. Every write goes through the store
 // (engine/store.js), which logs it with the person named here (trust.js). People are listed by name, never by hours.
-// Plain JavaScript: no Sprout runs here. The scopes and the $95 an hour are 1.0's (workspace/time.js).
+// Who the supervisor is follows the org chart (decision 103): the holder of the position theirs reports to, past
+// vacancies, or someone that position has delegated time approval to by a grant in date; nobody approves their own.
+// That rule is ring 3's approvers (2/sprout/batteries.sp), run here from Sprout's own library: one definition. The
+// rest is plain JavaScript. The scopes and the $95 an hour are 1.0's (workspace/time.js).
 import * as St from "../../engine/store.js";
 import * as T from "../../engine/trust.js";
 import { fdate, dayOf as day, isoOf as iso, weekday } from "../../engine/time.js";
-import { seedRows, past } from "../../workspace/demo.js";
+import { seedRows, past, orgMissing } from "../../workspace/demo.js";
+import * as S from "../sprout/compile.js";
+import { library, files } from "../sprout/rings.js";
 import { TODAY } from "../../workspace/data.js";
 
 const RATE = 95, PICKED = "taskiap.workspace.project";
@@ -20,7 +25,7 @@ const monday = d => { const n = day(d); return n - ((weekday(n) + 6) % 7); };
 const sum = xs => xs.reduce((a, t) => a + (+t.hours || 0), 0);
 const locked = t => t.status === "Submitted" || t.status === "Approved";
 
-let time = [], pos = new Map(), wbs = new Map(), projects = new Map();
+let time = [], pos = new Map(), wbs = new Map(), projects = new Map(), positions = [], grants = [], contacts = [];
 let project = ""; try { project = localStorage.getItem(PICKED) || ""; } catch (e) {}
 const st = { week: monday(TODAY), person: "", extra: [], said: "" };
 
@@ -29,6 +34,22 @@ const groupOf = id => { if (GENERAL.some(x => x[0] === id)) return "General"; co
 const inView = t => !project || project === "ALL" || t.project === project || !t.project;
 const nextId = () => `time-${String(Math.max(0, ...time.map(t => +(/^time-(\d+)$/.exec(t.id) || [0, 0])[1])) + 1).padStart(3, "0")}`;
 const keep = async (put, del = []) => { let at = Math.max(-1, ...pos.values()); St.write(put.map(r => ["time", r.id, r, pos.has(r.id) ? pos.get(r.id) : ++at]), del.map(r => ["time", r.id])); await St.idle(); await read(); };
+// ring 3's approvers, from Sprout's library as the host loads it: approvers([positions, grants, contact, project, what, today])
+let approvers = null;
+const ring = (async () => { const src = {}; await Promise.all(files().map(async f => { src[f] = await (await fetch(new URL("../sprout/" + f, import.meta.url))).text(); }));
+  const L = library(S, f => src[f]), fn = S.exec(S.load("[ps gs c proj job today | approvers [ps, gs, c, proj, job, today]]"), L.up).last; approvers = a => S.toJS(S.call(fn, S.fromJS(a), L.up)); })();
+// a person here is a name; on the chart, a contact: the one of that name who holds a position, else the first of that name
+const contactOf = name => { const cs = contacts.filter(c => c.name === name); return (cs.find(c => positions.some(p => p["held-by"] === c.id)) || cs[0] || {}).id || ""; };
+const nameOf = id => (contacts.find(c => c.id === id) || {}).name || id;
+const pname = id => id ? (projects.get(id) || {}).title || id : "No project given";
+// who may approve a person's time on a project: their names, the grant each delegate has it under, and how it's said
+function may(person, proj) { const c = contactOf(person), a = approvers([positions, grants, c, proj || "", "time approval", TODAY]), p = positions.find(x => x.id === a.position), on = proj ? ` on ${pname(proj)}` : "";
+  const names = (a.may || []).map(nameOf), del = (a.delegates || []).map(nameOf).filter(n => n !== person), head = a.holder && nameOf(a.holder) !== person ? `${nameOf(a.holder)} (${p.title})` : "";
+  const said = names.length ? [head, del.length ? `${del.join(", ")} by delegation` : ""].filter(Boolean).join(", or ")
+    : !c || !positions.some(x => x["held-by"] === c) ? `nobody: ${person} holds no position on the org chart${on}` : `nobody: no one holds a position above ${person}'s on the org chart${on}`;
+  return { names, said, grant: n => ((a.grants || []).find(g => nameOf(g.to) === n && nameOf(a.holder) !== n) || {}).id || "" }; }
+// a week's approvers: by each project it has hours on
+const mayWeek = (person, ts) => [...new Set(ts.map(t => t.project || ""))].map(pr => ({ pr, ...may(person, pr) }));
 // the person named here (T.me), asked once; writes are logged with it
 const who = () => T.whoOrAsk("for the timesheet");
 
@@ -39,7 +60,7 @@ function draw() {
   if (!st.person) st.person = people.includes(me) ? me : people[0] || "";
   const mine = week.filter(t => t.person === st.person), own = st.person && st.person === me;
   const rows = [...new Set([...mine.map(t => t.scope), ...(own ? st.extra : [])])], cell = (s, d) => sum(mine.filter(t => t.scope === s && t.date === d));
-  const drafts = mine.filter(t => !locked(t)), state = !mine.length ? "No hours this week" : drafts.length ? `Draft (${drafts.length} entr${drafts.length === 1 ? "y" : "ies"} not submitted)` : mine.every(t => t.status === "Approved") ? `Approved by ${esc([...new Set(mine.map(t => t.approvedBy))].join(", "))}` : "Submitted, waiting for approval";
+  const drafts = mine.filter(t => !locked(t)), state = !mine.length ? "No hours this week" : drafts.length ? `Draft (${drafts.length} entr${drafts.length === 1 ? "y" : "ies"} not submitted)` : mine.every(t => t.status === "Approved") ? `Approved by ${esc([...new Set(mine.map(t => t.approvedBy + (t.approvedUnder ? ` (by delegation, ${t.approvedUnder})` : "")))].join(", "))}` : "Submitted, waiting for approval";
   const ws = [...wbs.values()], iwp = ws.filter(w => w.type === "IWP"), cwp = ws.filter(w => w.type === "CWP" && !iwp.some(i => i.parent === w.id)), pick = [...iwp, ...cwp].filter(w => !rows.includes(w.id));
   const groups = [...new Set(pick.map(w => groupOf(w.id)))].sort();
   // waiting for a supervisor: each person's submitted week, by name, then week
@@ -47,9 +68,8 @@ function draw() {
   const queue = [...subs.entries()].map(([k, ts]) => ({ person: k.split("|")[0], week: +k.split("|")[1], ts })).sort((a, b) => a.person.localeCompare(b.person) || b.week - a.week);
   // the totals: by project, then package or code, this week and to date (every person together)
   const projs = [...new Set(all.map(t => t.project || ""))].sort();
-  const pname = id => id ? (projects.get(id) || {}).title || id : "No project given";
   $("#app").innerHTML = `<h1>Time</h1>
-    <p class="t-lede">Timesheets by person and week, in hours to the quarter: the hours PULSE's clock books, and any typed here. A person submits their week; a supervisor approves it or sends it back. Each change is kept with who made it.</p>
+    <p class="t-lede">Timesheets by person and week, in hours to the quarter: the hours PULSE's clock books, and any typed here. A person submits their week; their supervisor by the <a href="org-chart.html">org chart</a>, or someone that supervisor has delegated to, approves it or sends it back. Each change is kept with who made it.</p>
     <form class="t-bar t-me" id="me"><label><span>You are</span><input id="who" class="v-text-box" value="${esc(me)}" placeholder="Your name" autocomplete="name"></label><button class="v-button">${me ? "Change" : "Save"}</button></form>
     <div class="t-bar">
       <label><span>Project</span><select class="v-pick" data-f="project"><option value="ALL">Every project</option>${[...projects.values()].filter(p => time.some(t => t.project === p.id)).map(p => `<option value="${esc(p.id)}"${p.id === project ? " selected" : ""}>${esc(p.title || p.id)}</option>`).join("")}</select></label>
@@ -68,8 +88,9 @@ function draw() {
     <p class="t-small t-mut">Type a number into any day to change it (to the quarter hour). Submitted and approved days are locked; a week sent back opens again. PULSE's clock books into these same records.</p>
     ${st.said ? `<p class="t-said" role="status">${esc(st.said)}</p>` : ""}
     <h2>Waiting for approval</h2>
-    ${queue.length ? `<ul class="t-q">${queue.map(q => `<li><span class="t-who"><b>${esc(q.person)}</b>, the week of ${fdate(iso(q.week))}: ${hh(sum(q.ts))} h in ${q.ts.length} entr${q.ts.length === 1 ? "y" : "ies"} <button class="v-button" data-open="${esc(q.person)}|${q.week}">Open</button></span>
-      <span>${q.person === me ? `<span class="t-mut t-small">Your own week: another supervisor approves it</span>` : `<button class="v-button" data-approve="${esc(q.person)}|${q.week}">Approve</button> <button class="v-button" data-back="${esc(q.person)}|${q.week}">Send back</button>`}</span></li>`).join("")}</ul>` : `<p class="t-mut">No submitted weeks waiting${project && project !== "ALL" ? " on this project" : ""}.</p>`}
+    ${queue.length ? `<ul class="t-q">${queue.map(q => { const ms = mayWeek(q.person, q.ts), can = ms.map(m => (ms.length > 1 ? pname(m.pr) + ": " : "") + m.said).join("; ");
+      return `<li><span class="t-who"><b>${esc(q.person)}</b>, the week of ${fdate(iso(q.week))}: ${hh(sum(q.ts))} h in ${q.ts.length} entr${q.ts.length === 1 ? "y" : "ies"} <button class="v-button" data-open="${esc(q.person)}|${q.week}">Open</button><br><span class="t-mut t-small" data-can="${esc(q.person)}">Approves: ${esc(can)}</span></span>
+      <span>${q.person === me ? `<span class="t-mut t-small">Your own week: you don't approve it</span>` : `<button class="v-button" data-approve="${esc(q.person)}|${q.week}">Approve</button> <button class="v-button" data-back="${esc(q.person)}|${q.week}">Send back</button>`}</span></li>`; }).join("")}</ul>` : `<p class="t-mut">No submitted weeks waiting${project && project !== "ALL" ? " on this project" : ""}.</p>`}
     <h2>Totals by project and package</h2>
     <div class="t-wrap"><table class="t-table"><thead><tr><th>Work</th><th class="n">Week of ${fdate(days[0])}</th><th class="n">To date</th><th class="n">Budget allows about</th></tr></thead><tbody>
       ${projs.map(p => { const ts = all.filter(t => (t.project || "") === p), sc = [...new Set(ts.map(t => t.scope))].sort((a, b) => scopeName(a).localeCompare(scopeName(b)));
@@ -100,7 +121,11 @@ $("#app").addEventListener("click", async e => { const b = e.target.closest("but
   if (pw) { const [p, w] = pw.split("|"), n = who(); if (!n) return said("Give your name first: an approval is kept with who gave it.");
     if (n === p) return said("A person doesn't approve their own week.");
     const ts = time.filter(t => t.person === p && t.status === "Submitted" && monday(t.date) === +w && inView(t));
-    await keep(ts.map(t => b.dataset.approve ? { ...t, status: "Approved", approvedBy: n, approved: TODAY } : { ...t, status: "Draft", returnedBy: n, returned: TODAY }));
+    // the org chart decides: the supervisor of each project the week has hours on, or their delegate while the grant is in date
+    const ms = mayWeek(p, ts), no = ms.find(m => !m.names.includes(n));
+    if (no) return said(no.names.length ? `Only ${no.said} can ${b.dataset.approve ? "approve" : "send back"} ${p}'s week${ms.length > 1 ? ` on ${pname(no.pr)}` : ""}, by the org chart.` : `By the org chart, ${no.said.replace(/^nobody: /, "")}, so nobody can ${b.dataset.approve ? "approve" : "send back"} this week yet: the org chart app sets it.`);
+    const under = t => { const g = ms.find(m => m.pr === (t.project || "")).grant(n); return g ? { approvedUnder: g } : {}; };
+    await keep(ts.map(t => b.dataset.approve ? { ...t, status: "Approved", approvedBy: n, approved: TODAY, ...under(t) } : { ...t, status: "Draft", returnedBy: n, returned: TODAY }));
     return said(b.dataset.approve ? `Approved ${p}'s week of ${fdate(iso(+w))}: ${hh(sum(ts))} h` : `Sent ${p}'s week of ${fdate(iso(+w))} back to them`); }
   if (b.dataset.b === "submit") { if (!who() || T.me() !== st.person) return said("Only the person whose timesheet it is submits it.");
     const days = Array.from({ length: 7 }, (_, i) => iso(st.week + i)), ds = time.filter(t => t.person === st.person && days.includes(t.date) && !locked(t) && inView(t));
@@ -111,12 +136,15 @@ $("#app").addEventListener("click", async e => { const b = e.target.closest("but
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = `taskiap-demo-time-${days[0]}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     return said("The week is saved as CSV."); } });
 
-// 1.0's records, read from the shared store (the demonstration seeded once, as 2.0's host does, where nothing is kept yet)
+// 1.0's records, read from the shared store (the demonstration seeded once, as 2.0's host does, where nothing is kept yet;
+// a store written before the org chart gets its positions, grants and people once, added by nobody: demo.js orgMissing)
+const KINDS = ["time", "wbs", "projects", "positions", "grants", "contacts"]; let topped = false;
 async function read() {
   if (!(await St.query("select 1 from records where kind = 'meta' limit 1")).length) { const rows = seedRows({}); St.seed(rows, past(rows)); await St.idle(); }
-  const rows = await St.query("select kind, pos, data from records where kind in ('time', 'wbs', 'projects')");
-  time = []; pos = new Map(); wbs = new Map(); projects = new Map();
-  for (const r of rows) { const x = JSON.parse(r.data); if (r.kind === "time") { time.push(x); pos.set(x.id, r.pos); } else (r.kind === "wbs" ? wbs : projects).set(x.id, x); }
+  if (!topped) { topped = true; const more = orgMissing((await St.query("select kind, id from records where kind in ('positions', 'grants', 'contacts')")).map(r => [r.kind, r.id])); if (more.length) { St.write(more, [], false, [], null); await St.idle(); } }
+  const rows = await St.query(`select kind, pos, data from records where kind in (${KINDS.map(k => `'${k}'`).join(", ")}) order by kind, pos`);
+  time = []; pos = new Map(); wbs = new Map(); projects = new Map(); positions = []; grants = []; contacts = [];
+  for (const r of rows) { const x = JSON.parse(r.data); if (r.kind === "time") { time.push(x); pos.set(x.id, r.pos); } else if (r.kind === "wbs" || r.kind === "projects") (r.kind === "wbs" ? wbs : projects).set(x.id, x); else ({ positions, grants, contacts })[r.kind].push(x); }
 }
-St.heard(kinds => { if (kinds.some(k => k === "time" || k === "wbs" || k === "projects")) read().then(draw); });   // PULSE booked, or 1.0 changed something, in another tab
-read().then(draw, e => { $("#app").innerHTML = `<h1>Time</h1><p class="t-bad">The store didn't open: ${esc(e.message || e)}</p>`; });
+St.heard(kinds => { if (kinds.some(k => KINDS.includes(k))) read().then(draw); });   // PULSE booked, the org chart moved, or 1.0 changed something, in another tab
+Promise.all([read(), ring]).then(draw, e => { $("#app").innerHTML = `<h1>Time</h1><p class="t-bad">The store didn't open: ${esc(e.message || e)}</p>`; });

@@ -323,3 +323,30 @@ change-said : [id a b who |
     if (b get "status" != none and (a get "status" != (b status)) and (b status != "")) ["{name} {b status small}{by}",
       if (b get "finish" != none and (a get "finish" != none) and (a finish != (b finish)) and (a finish != "") and (b finish != "")) ["{name}: {moved [a finish, b finish]}{by}", "{name}: {said (changed-fields [a, b, []])}{by}"]]]]
 ]
+
+#the-org-chart : "The org chart (decision 103): a position is its own record (id, project or none for the company, title, reports-to: another position's id or none at the top, held-by: a contact's id or none when vacant, held-from, held-to). Structure and who holds what, never a ranking. Who may approve follows it; a delegation is a grants record (from a position, to a contact, what for, project, starts, ends; decision 59's shape), honoured while in date."
+#position-of : "position-of [positions, contact, project]: the position a person (a contact's id) holds on a project, else the one they hold for the company (no project), else none. Example: (position-of [[[id : \"a\", project : \"\", held-by : \"c-1\"], [id : \"b\", project : \"p\", held-by : \"c-1\"]], \"c-1\", \"p\"]) id gives b"
+position-of : [ps c proj |
+  mine : ps keep [x | x get "held-by" = c]
+  here : mine keep [x | x get "project" else "" = proj], ours : mine keep [x | x get "project" else "" = ""]
+  if (here count > 0) [here 1, if (ours count > 0) [ours 1, none]]
+]
+#chain-above : "chain-above [positions, id]: the ids of the positions above one, nearest first, following reports-to; it stops at the top, at an id no position has, and where the chain would come back on itself. Example: chain-above [[[id : \"a\", reports-to : \"\"], [id : \"b\", reports-to : \"a\"], [id : \"c\", reports-to : \"b\"]], \"c\"] gives [\"b\", \"a\"]"
+chain-above : [ps id | ps fold [[], [seen x |
+  at : if (seen count = 0) [id, seen last], p : ps keep [y | y id = at]
+  above : if (p count = 0) ["", p 1 get "reports-to" else ""]
+  if (above = "" or (above = id) or (above is-in (seen)) or (ps keep [y | y id = above] count = 0)) [seen, seen .. [above]]]]]
+#would-loop : "would-loop [positions, id, boss]: whether the position id reporting to boss would make a loop: to itself, or to one that reports up to it. Example: (ps : [[id : \"a\", reports-to : \"\"], [id : \"b\", reports-to : \"a\"]], [would-loop [ps, \"a\", \"b\"], would-loop [ps, \"b\", \"a\"], would-loop [ps, \"a\", \"a\"]]) gives [true, false, true]"
+would-loop : [ps id boss | boss = id or (id is-in (chain-above [ps, boss]))]
+#supervisor-of : "supervisor-of [positions, id]: the position that supervises one: the first above it that someone holds, walking up past vacancies; none when nobody above holds one. Example: (supervisor-of [[[id : \"a\", reports-to : \"\", held-by : \"c-1\"], [id : \"b\", reports-to : \"a\", held-by : \"\"], [id : \"c\", reports-to : \"b\", held-by : \"c-3\"]], \"c\"]) id gives a"
+supervisor-of : [ps id | held : chain-above [ps, id] each [i | ps find [y | y id = i]] keep [x | x get "held-by" else "" != ""], if (held count = 0) [none, held 1]]
+#grants-from : "grants-from [grants, position, what, project, today]: the delegations a position has made that are in date: from that position, for that (what, as \"time approval\"), on that project (a grant with no project covers every one), today on or after starts and on or before ends (no ends: until it's taken back). Example: grants-from [[[id : \"g-1\", from : \"a\", to : \"c-2\", what : \"time approval\", project : \"p\", starts : \"2027-04-12\", ends : \"2027-04-30\"], [id : \"g-2\", from : \"a\", to : \"c-3\", what : \"time approval\", project : \"p\", starts : \"2027-03-01\", ends : \"2027-03-31\"]], \"a\", \"time approval\", \"p\", \"2027-04-19\"] each [g | g id] gives [\"g-1\"]"
+grants-from : [gs place job proj today | gs keep [g | till : g get "ends" else "", g get "from" = place and (g get "what" = job) and ((g get "project" else "") is-in ["", proj]) and (g get "starts" else "" <= today) and (till = "" or (till >= today))]]
+#delegates-of : "delegates-of [grants, position, what, project, today]: the contacts a position has delegated something to, by its grants in date (grants-from), each once. Example: delegates-of [[[from : \"a\", to : \"c-2\", what : \"time approval\", project : \"\", starts : \"2027-04-12\", ends : \"\"]], \"a\", \"time approval\", \"p\", \"2027-04-19\"] gives [\"c-2\"]"
+delegates-of : [gs place job proj today | grants-from [gs, place, job, proj, today] each [g | g to] unique]
+#approvers : "approvers [positions, grants, contact, project, what, today]: who may approve for a person (a contact's id) on a project, by the org chart: position, the one that supervises theirs (supervisor-of: the first held above it, past vacancies; \"\" when they hold none or nobody above does); holder, the contact holding it; delegates, those it has delegated what to by grants in date (delegates-of), and grants, each of those as [to, id], so an approval can name the grant it was given under; may, the holder and the delegates, never the person themselves. Example: (ps : [[id : \"pm\", project : \"p\", reports-to : \"\", held-by : \"c-1\"], [id : \"super\", project : \"p\", reports-to : \"pm\", held-by : \"\"], [id : \"fore\", project : \"p\", reports-to : \"super\", held-by : \"c-3\"]], a : approvers [ps, [[from : \"pm\", to : \"c-2\", what : \"time approval\", project : \"p\", starts : \"2027-04-12\", ends : \"\"]], \"c-3\", \"p\", \"time approval\", \"2027-04-19\"], [a position, a holder, a may]) gives [\"pm\", \"c-1\", [\"c-1\", \"c-2\"]]"
+approvers : [ps gs c proj job today |
+  mine : position-of [ps, c, proj]
+  over : if (mine = none) [none, supervisor-of [ps, mine id]]
+  if (over = none) [[position : "", holder : "", delegates : [], grants : [], may : []], (given : grants-from [gs, over id, job, proj, today], d : given each [g | g to] unique, h : over get "held-by", [position : over id, holder : h, delegates : d, grants : given each [g | [to : g to, id : g get "id" else ""]], may : ([h] .. d) unique keep [x | x != c]])]
+]

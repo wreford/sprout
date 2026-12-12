@@ -532,6 +532,11 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-row.tree .v-button.name { min-height: 44px; border: 0; background: none; text-align: left; font-weight: 600; padding: 4px 2px; }
 .v-row .v-label.n { font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .v-row.tree.d4, .v-row.tree.d5, .v-row.tree.d6 { padding-left: 42px; } }
+/* the org chart (apps/org-chart.sp): each chart a card, a position a line of the tree above; a vacancy said plainly, dashed and grey: no colour of praise or blame */
+.v-column.org-chart { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 8px; background: var(--card); margin: 8px 0; max-width: 60rem; }
+.v-row.org-head { padding: 8px 0 6px; align-items: baseline; } .v-row.org-head .v-label:first-child { font-weight: 700; font-size: 1.05rem; }
+.v-row.tree.org { align-items: center; } .v-row.tree.org:not([class*=" d"]) { border-top: 0; }
+.v-chip.vacant { background: none; border: 1px dashed var(--muted); color: var(--muted); }
 /* ---- 1.0's frame on 2.0's pages (frame.js; the frame itself is workspace/look.css): the page beside the menu, the bar on top */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 a.brand, .framed .top a.one { color: inherit; }
