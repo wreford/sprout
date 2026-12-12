@@ -187,6 +187,24 @@ const tests = [
   ['an indent that lines up with nothing', 'x : 1\n    y : 2\n  z : 3', 'stopped: line 3: this indent lines up with no line above'],
   ['a bracket never closed', 'x : [1, 2\ny : 3', 'stopped: line 1: a [ is never closed'],
   ['interpolation; \\{ writes a brace; square brackets in text are plain', 'p : [x : 7]\n"score {p x}, set \\{1\\} [a]"', 'score 7, set {1} [a]'],
+  // ---- uncertain numbers (the owner's rulings, 12DEC2026; decision 105): a library, ring 2's gene uncertain and ring 3's shapes
+  ['an uncertain number: the same name twice is the same samples, so x - x is exactly 0', 'x : tri [8, 10, 16]\n[(x - x) samples = (0 certain samples), (x - x) p-80, (x + x - (x * 2)) on-average, (x / x) p-50]', '[true, 0, 0, 1]'],
+  ['… the same seed gives the same answers (here, on both engines and under every set of strategies); another seed, others', 'pour : tri [8, 10, 16] drawn-as "pour"\ncure : 7 ± 1 drawn-as "cure"\nfinish : pour + cure + 2\nagain : (tri [8, 10, 16] drawn-as "pour") + (7 ± 1 drawn-as "cure") + 2\nother : (pour seeded 7) + (cure seeded 7) + 2\n[finish p-50 * 1000 floor, finish p-80 * 1000 floor, finish odds-under 21, finish as-range, (finish - again) on-average, other p-80 * 1000 floor]', '[20232, 21933, 0.654, "20.2 to 21.9 (P50 to P80)", 0, 21949]'],
+  ['… the four curves mix, sample by sample', 'tri [8, 10, 16] + (normal [0, 1]) / (pert [1, 2, 3]) p-80 * 1000 floor', '7362'],
+  ['… a plain number mixes in on the right; max and min of two', 'x : sampled [3, 4]\n[(x + 2) samples, (x * 2 - 1 / 2) samples, (x max 3.5 min (sampled [9, 3.6])) samples, (10 certain - (sampled (sample-count times [i | 4]))) on-average]', '[[5, 6], [2.5, 3.5], [3.5, 3.6], 6]'],
+  ['… on the left the + is the core\'s (until the core batch): its error, and certain is the way round', 'x : sampled [1, 2]\n2 + x', 'stopped: line 2: + takes a number, not [#kind : "uncertain", is-certain : false, samples : [1, 2]]'],
+  ['… two with different numbers of samples don\'t line up', 'sampled [1, 2] * (sampled [1, 2, 3])', 'stopped: line 1: *: the number on the left has 2 samples and the one on the right 3: uncertain numbers mix sample by sample, so both need the same number of them (drawn ones have 500)'],
+  ['… no Infinity or NaN: a sample of 0 to divide by, and a product too big, are the errors they always are', 'x : sampled [1, 2]\nx / (sampled [1, 0])', 'stopped: line 2: 2 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days] (as in (sampled [4, 6] / 2) samples)'],
+  ['… too big', 'big : 1' + '0'.repeat(200) + '\nsampled [1, big] * big', 'stopped: line 2: 1e+200 * 1e+200: the answer, about 10^400, is too big to hold (the largest is about 10^308). Count in a bigger unit (thousands of dollars, kilometres) so the numbers stay small, or check the size first'],
+  ['comparing an uncertain number is an error that points to its odds (the gene answers < > <= >= itself)', 'finish : 20 ± 2\nfinish < 21', 'stopped: line 2: <: the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p-80 < 21'],
+  ['… > points to odds-over', 'finish : 20 ± 2\nif (finish >= 21) ["late", "fine"]', 'stopped: line 2: >=: the number on the left is uncertain, so >= 21 has no yes or no. Ask its odds: x odds-over 21, or compare a percentile: x p-80 >= 21'],
+  ['… and its odds and percentiles are plain numbers, which compare', 'finish : sampled [19, 20, 21, 22]\n[finish odds-under 21 > 0.5, finish p-80 < 21, finish p-at 25]', '[true, false, 20]'],
+  ['… what waits for the core: = and match answer as for any cell (false, and any), and a plain number on the left is the core\'s error', 'x : sampled [1, 2]\nprint [x = 2, x = x, x match [1, "one", any, "other"]]\n2 < x', '[false, true, "other"] | stopped: line 3: < takes a number, not [#kind : "uncertain", is-certain : false, samples : [1, 2]]'],
+  ['… if on an uncertain number is the core\'s error for a cell', 'x : sampled [1, 2]\nif (x) ["yes", "no"]', 'stopped: line 2: a cell is sent a number, to give that field; [#kind : "uncertain", is-certain : false, samples : [1, 2]] was sent ["yes", "no"]'],
+  ['… and asking is safe on any cell: a cell with inputs sent - or < says what it said before, on both engines', 'f : [x | x]\nf - 1', 'stopped: line 2: -: [x | x] has no field -'],
+  ['a cell that isn\'t an uncertain number has no - and no <, as before; a quantity\'s * and + are as they were', '[(2 m * (3 m)) power, (2 m + (3 m)) amount]\n[1, 2] - 1', 'stopped: line 2: -: [1, 2] has no field -'],
+  ['a shape\'s three guesses come in order; only a number from a shape has draws to name', '[tri [8, 10, 16] numbers, 12 ± 3 + 1 on-average > 12]\ntri [8, 20, 16]', 'stopped: line 2: tri [8, 20, 16]: the three are low, likely and high, in that order, each no less than the one before'],
+  ['… drawn-as after arithmetic', 'a : 12 ± 3 + 1\na drawn-as "x"', 'stopped: line 2: drawn-as: only a number made from a shape (tri, pert, ±, normal) has draws of its own to name: name it where it is made, before any arithmetic'],
 ];
 
 // Sprout beside Python and JavaScript (2/sprout-beside.html): each Sprout example gives what the page shows under it, on
@@ -762,6 +780,9 @@ extra.push(['the numbers strategy wasm: dividing by zero and mod 0 stop in WebAs
   ['go : [xs n |\n  t : xs fold [0, [a b | a + b]]\n  t / n\n]\ngo [[1, 2], 0]', 'go : [xs n |\n  xs each [x | x mod n]\n]\ngo [[1, 2], 0]'].map(p => { const a = go(p), [b, k] = inWasm(() => goC(p));
     return a === b && k[1] === 1 ? a : `referee: ${a} · wasm: ${b} · ${k}` }).join(' | '),
   'stopped: line 3: 3 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days] | stopped: line 2: 1 mod 0: dividing by zero has no answer. Check the divisor first: if (n = 0) [none, x mod n]']);
+extra.push(['the numbers strategy wasm runs an uncertain number\'s draws and its arithmetic, and gives the referee\'s samples', () => {
+  const p = 'a : tri [8, 10, 16] drawn-as "pour"\nb : pert [3, 5, 9] drawn-as "cure"\n(a + b * a - 2 max b) samples fold [0, [s x | s + x]]', a = go(p), [b, k] = inWasm(() => goC(p));
+  return a === b && k[0] >= 5 && !k[1] ? 'the same, in WebAssembly' : `referee: ${a} · wasm: ${b} · ${k}` }, 'the same, in WebAssembly']);
 extra.push(['the numbers strategy wasm: too big and a square root of a negative stop in WebAssembly, and JavaScript gives the referee\'s error at its line', () =>
   ['go : [xs n |\n  xs fold [0, [a b | a + (b * n * n * n * n)]]\n]\ngo [[1, 2], 1' + '0'.repeat(80) + ']', 'go : [xs n |\n  xs each [x | x - n sqrt]\n]\ngo [[1, 2], 5]'].map(p => { const a = go(p), [b, k] = inWasm(() => goC(p));
     return a === b && k[1] === 1 ? a : `referee: ${a} · wasm: ${b} · ${k}` }).join(' | '),

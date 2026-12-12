@@ -46,6 +46,10 @@ rings 2 and 3; ring 4 comes only when a page names it.
   (`ball`, the RFI's, punch list's and submittals' made one) and `ranked` (`rank`, `before`), and joins them onto the
   words every cell answers (`literal-cell : literal-cell .. dated .. ball-in-court .. ranked`). Each gene's note names the
   fields its words read; each word has its example. A page can join its own the same way, for itself only.
+- Uncertain numbers (12DEC2026, decision 105): the general kind in ring 2 (`sampled`, the gene `uncertain`: arithmetic
+  sample by sample and the reading words, beside `quantities`, which holds their `*` and `+`), the shapes in ring 3
+  with the curves and `draws` (`tri`, `pert`, `normal`, `±`, the gene `drawn`). A gene's words are every cell's, in
+  every page, so they are spelled as no page spells a name of its own (`p-80`, not `p80`): problem 13.
 - Rule 6, at the writer's line (05DEC2026): the loader marks the library's files; where a step of the writer's sends to
   a library word and the word fails inside, the message names the writer's line and the word (`line 3: take: [1, 2]
   has only 2 items`), with the word's example when the message is the core's rather than the word's own (`fold: 0 takes

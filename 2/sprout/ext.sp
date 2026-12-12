@@ -3,15 +3,73 @@
 #units : "A small example of units (after Frink): a quantity is an amount in metres and its power (1 a length, 2 an area). A unit makes a length from a number, and * multiplies, so 3.6 m * (2.4 m) is an area. Adding different powers is an error."
 #measure : "measure [amount, power]: a quantity of that amount in metres to that power. Example: (measure [2, 1] + (3 m)) amount gives 5"
 measure : [amount power | [#kind : "quantity", amount : amount, power : power]]
-#quantities : "the words a quantity answers (a gene, joined onto the words cells answer below): * multiplies two, + adds two of one power. Reads amount and power. Example: (2 m * (3 m)) power gives 2"
+#quantities : "the words a quantity answers (a gene, joined onto the words cells answer below): * multiplies two, + adds two of one power. Reads amount and power. An uncertain number's * and + are here too (sample by sample), since a cell has one * and one +. Example: (2 m * (3 m)) power gives 2"
 quantities : [
-  * : [b | measure [amount * (b amount), power + (b power)]]
-  + : [b | if (b power = power) [measure [amount + (b amount), power], fail "can't add {b amount} (power {b power}) to {amount} (power {power})"]]
+  * : [b | if (cell is-certain) [measure [amount * (b amount), power + (b power)], sample-by-sample [cell, b, [x y | x * y], "*"]]]
+  + : [b | if (cell is-certain) [if (b power = power) [measure [amount + (b amount), power], fail "can't add {b amount} (power {b power}) to {amount} (power {power})"], sample-by-sample [cell, b, [x y | x + y], "+"]]]
 ]
 #quantity : "quantity [number, scale]: a length of number times scale metres. Example: quantity [3, 0.01] amount gives 0.03"
 quantity : [number scale | measure [number * scale, 1]]
 
+#uncertain-numbers : "Uncertain numbers (the owner's rulings of 12DEC2026; docs/PROPOSAL-UNCERTAIN-NUMBERS.md, decision 105): a number that carries its doubt as samples, a cell of plain numbers, each one way things could turn out. It is plain data ([#kind : \"uncertain\", is-certain : false, samples : …]); its words are a gene (uncertain, joined onto the words cells answer below, as quantities is). Arithmetic is sample by sample: the 37th sample of a + b is a's 37th plus b's, so the same name used twice is the same doubt (x - x is exactly 0) and something used in two places moves both. A plain number mixes in on the right (x + 2); on the left the + is the core's, so write x + 2, or 100 certain / x. The reading words give plain numbers (p-50, p-80, p-at, on-average, odds-under, odds-over) and a text (as-range). They are spelled so because a gene's words are words of every cell, and a page's own name of the same spelling, sent after a cell or a word, would be taken for them (p50, p80, mean and shown are names pages use): the short spellings wait for the core. Comparing one (< > <= >=) is an error that points to its odds: a yes or no would hide them (if, match, = and a plain number on the left are the core's, and wait for it). Ring 3 makes them from shapes: tri, pert, ± and normal."
+#sample-count : "how many samples an uncertain number drawn from a shape carries: the one setting. A P50 and a P80 are steady at 500; a P99 is not. Example: sample-count gives 500"
+sample-count : 500
+#sampled : "sampled xs: an uncertain number from its samples (a forecast's runs, or measurements). Example: sampled [1, 2, 3, 4] p-50 gives 3"
+sampled : [xs | [#kind : "uncertain", is-certain : false, samples : xs]]
+#samples-of : "samples-of [a, word]: an uncertain number's samples; for any other cell the error it had before these words came, word being the one written. Example: samples-of [sampled [4, 5], \"p-50\"] gives [4, 5]"
+samples-of : [a word | if (a is-certain) [fail "{a} has no field {word}", a samples]]
+#paired : "paired [xs, ys, f]: f of the two samples at each place (numbers in, numbers out, so the numbers strategy wasm can run it). Example: paired [[1, 2], [10, 20], [x y | x + y]] gives [11, 22]"
+paired : [xs ys f | xs count times [i | f [xs i, ys i]]]
+#each-with : "each-with [xs, y, f]: f of each sample and the plain number y. Example: each-with [[1, 2], 10, [x y | x * y]] gives [10, 20]"
+each-with : [xs y f | xs count times [i | f [xs i, y]]]
+#sample-by-sample : "sample-by-sample [a, b, f, word]: the uncertain number whose every sample is f of a's and b's at the same place (of b itself, when b is a plain number): what + - * / max and min on an uncertain number are; word is the one written, for the error. Two with different numbers of samples don't line up, an error. Example: (sample-by-sample [sampled [1, 2], sampled [10, 20], [x y | x + y], \"+\"]) samples gives [11, 22]"
+sample-by-sample : [a b f word |
+  xs : samples-of [a, word]
+  sampled (if (b is-certain) [each-with [xs, b, f], (ys : b samples, if (ys count = (xs count)) [paired [xs, ys, f], fail "the number on the left has {xs count} samples and the one on the right {ys count}: uncertain numbers mix sample by sample, so both need the same number of them (drawn ones have {sample-count})"])])
+]
+#no-yes-or-no : "no-yes-or-no [b, word, odds]: what the error for comparing an uncertain number says (the owner's ruling: a yes or no that hides a 62% is how schedules lie): it points to the odds and to a percentile. Example: no-yes-or-no [21, \"<\", \"odds-under\"] gives the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p-80 < 21"
+no-yes-or-no : [b word odds | "the number on the left is uncertain, so {word} {b} has no yes or no. Ask its odds: x {odds} {b}, or compare a percentile: x p-80 {word} {b}"]
+#uncertain : "the words an uncertain number answers (a gene, joined onto the words cells answer below; * and + are with quantities'). Reads samples. Example: (sampled [4, 6] - (sampled [1, 2])) samples gives [3, 4]"
+uncertain : [
+  #is-certain : "true for anything but an uncertain number (a plain number too), which says false itself, as a field: so the question reads nothing, and is safe to ask of any cell. Example: [sampled [1, 2] is-certain, [1, 2] is-certain, 5 is-certain] gives [false, true, true]"
+  is-certain : 1 = 1
+  #- : "takes b away, sample by sample; the same name twice is the same samples, so x - x is exactly 0. Example: (x : sampled [4, 6, 9], (x - x) samples) gives [0, 0, 0]"
+  - : [b | sample-by-sample [cell, b, [x y | x - y], "-"]]
+  #/ : "divides by b, sample by sample; a sample of 0 to divide by is an error, as dividing by zero always is. Example: (sampled [4, 6] / 2) samples gives [2, 3]"
+  / : [b | sample-by-sample [cell, b, [x y | x / y], "/"]]
+  #max : "max b: the larger of the two in each sample (the later of two paths that meet). Example: (sampled [1, 5] max (sampled [3, 4])) samples gives [3, 5]"
+  max : [b | sample-by-sample [cell, b, [x y | x max y], "max"]]
+  #min : "min b: the smaller of the two in each sample. Example: (sampled [1, 5] min 3) samples gives [1, 3]"
+  min : [b | sample-by-sample [cell, b, [x y | x min y], "min"]]
+  #< : "comparing an uncertain number is an error that points to its odds. Example: sampled [1, 2] odds-under 1 gives 0.5"
+  < : [b | xs : samples-of [cell, "<"], fail (no-yes-or-no [b, "<", "odds-under"])]
+  #> : "as <. Example: sampled [1, 2] odds-over 1 gives 0.5"
+  > : [b | xs : samples-of [cell, ">"], fail (no-yes-or-no [b, ">", "odds-over"])]
+  #<= : "as <. Example: sampled [1, 2] p-80 <= 2 gives true"
+  <= : [b | xs : samples-of [cell, "<="], fail (no-yes-or-no [b, "<=", "odds-under"])]
+  #>= : "as <. Example: sampled [1, 2] p-80 >= 2 gives true"
+  >= : [b | xs : samples-of [cell, ">="], fail (no-yes-or-no [b, ">=", "odds-over"])]
+  #p-at : "p-at n: the value n in a hundred of the samples come in at or under (as percentile counts it: the samples sorted, the one at place n% of them plus 1). Example: sampled [5, 1, 4, 2, 3] p-at 20 gives 2"
+  p-at : [n | xs : samples-of [cell, "p-at"] sort [a b | a < b], xs ((n / 100 * (xs count) floor + 1) min (xs count))]
+  #p-50 : "the P50: the value half the samples come in at or under. Example: sampled [5, 1, 4, 2, 3] p-50 gives 3"
+  p-50 : cell p-at 50
+  #p-80 : "the P80: the value four in five of the samples come in at or under. Example: sampled [5, 1, 4, 2, 3] p-80 gives 5"
+  p-80 : cell p-at 80
+  #on-average : "the mean of the samples. Example: sampled [1, 2, 6] on-average gives 3"
+  on-average : (xs : samples-of [cell, "on-average"], xs fold [0, [a x | a + x]] / (xs count))
+  #odds-under : "odds-under x: the share of the samples at x or under, 0 to 1 (the chance it's done within x days). Example: sampled [19, 20, 21, 22] odds-under 21 gives 0.75"
+  odds-under : [x | xs : samples-of [cell, "odds-under"], xs keep [s | s <= x] count / (xs count)]
+  #odds-over : "odds-over x: the share of the samples over x, 0 to 1: what odds-under leaves. Example: sampled [19, 20, 21, 22] odds-over 21 gives 0.25"
+  odds-over : [x | xs : samples-of [cell, "odds-over"], xs keep [s | s > x] count / (xs count)]
+  #as-range : "the number as its range, P50 to P80, to one decimal: never a single figure. Example: sampled [20.04, 21, 22.38, 19, 25] as-range gives 21 to 25 (P50 to P80)"
+  as-range : (xs : samples-of [cell, "as-range"] sort [a b | a < b], n : xs count, r : [x | x * 10 + 0.5 floor / 10], "{r (xs ((n * 0.5 floor + 1) min n))} to {r (xs ((n * 0.8 floor + 1) min n))} (P50 to P80)")
+]
+
 literal-number : literal-number .. [
+  #is-certain : "a plain number is certain. Example: 5 is-certain gives true"
+  is-certain : number = number
+  #certain : "the number as an uncertain one, the same in every sample, so it can stand on the left. Example: (100 certain / (4 certain)) on-average gives 25"
+  certain : sampled (sample-count times [i | number])
   #amount : "a plain number is its own amount, so it multiplies a quantity. Example: (2 m * 3) amount gives 6"
   amount : number
   #power : "a plain number has power 0. Example: 5 power gives 0"
@@ -85,7 +143,7 @@ literal-number : literal-number .. [
   to-the-100 : (h : (number max (0 - number)) / 100 + 0.5 floor * 100, "{if (number < 0) ["-", ""]}${h grouped}")
 ]
 
-literal-cell : literal-cell .. quantities .. [
+literal-cell : literal-cell .. quantities .. uncertain .. [
   #percentile : "percentile q: the item at place q times how many there are (its whole part) plus 1, the items sorted from least (the last, when that's past the end); 1.0's forecast reads its P50 and P80 this way. Example: [5, 1, 4, 2, 3] percentile 0.8 gives 5"
   percentile : [q | s : cell sort [a b | a < b], s ((q * (s count) floor + 1) min (s count))]
   #quantiles : "quantiles qs: for each q, the percentile (as percentile gives it, the items sorted once) and how sure of it so many items make it: half the width of its 95% interval, as 1.0's forecast works it out (the order statistic's). Example: [5, 1, 4, 2, 3] quantiles [0.8] 1 at gives 5"

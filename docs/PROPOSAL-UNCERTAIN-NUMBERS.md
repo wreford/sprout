@@ -1,6 +1,6 @@
 # Proposal: uncertain numbers in Sprout
 
-Status: proposed by the assistant, 12DEC2026; the owner said yes to all four core questions the same day (docs/REVIEW-SPROUT-2.md). Nothing here is built yet. One page.
+Status: proposed by the assistant, 12DEC2026; the owner said yes to all four core questions the same day (docs/REVIEW-SPROUT-2.md). Built, 12DEC2026 (decision 105, docs/rounds/34-uncertain-numbers.md): the library step, with no core change: `tri`, `pert`, `±` (a triangle), `normal`, `+ - * /`, `max`, `min`, comparing with `< > <= >=` as the ruled error, and the reading words spelled `p-50`, `p-80`, `p-at n`, `on-average`, `odds-under`, `odds-over`, `as-range`, with `drawn-as` and `seeded`; proved on Riverside Tower site offices against PATH (2/lab/5-uncertain.html). Not built, waiting for the core: the spellings below (`p50`, `p80`, `mean`, `shown`), a plain number on the left, `if`, `match` and `=` on one, a bare one shown as its range, the seed from the host. One page.
 
 ## The idea
 A number can carry its doubt. `duration : 12 ± 3` is a value like any other; sums and products of such values carry

@@ -1554,6 +1554,67 @@ the growing box fight it on a phone; sticky in the page's own column needs nothi
 Trade-offs: on a phone the time bar's When is behind Menu; the app commands still take their boxes as quoted text;
 checked on an emulated iPhone only.
 
+## 105. Uncertain numbers, the first step: a library, no core change (12DEC2026)
+
+**Decided (the owner's rulings of 12DEC2026 in `docs/REVIEW-SPROUT-2.md`: yes to all four, the library part first; the
+shape below is the assistant's).** An uncertain number is plain data, `[#kind : "uncertain", is-certain : false, samples : …]`: a cell of
+500 plain numbers (`sample-count`, the one setting), each one way things could turn out. It says `is-certain : false`
+itself; every other cell and every number answers true by its kind, so the library asks without reading anything. Ring 2 (`ext.sp`) holds the
+general kind: `sampled xs` makes one from samples, and a gene, `uncertain`, joined onto the words cells answer as
+`quantities` is, gives `- /`, `max`, `min` sample by sample (`*` and `+` sit in the quantities gene, since a cell has
+one of each), a plain number mixing in on the right, and the reading words `p-50`, `p-80`, `p-at n`, `on-average`,
+`odds-under x` (the share at x or under), `odds-over x` and `as-range` ("20.2 to 21.9 (P50 to P80)"). Ring 3
+(`batteries.sp`), beside the schedule's curves and `draws`, makes them from shapes: `tri [low, likely, high]`,
+`pert [low, likely, high]`, `normal [mean, sd]` and `x ± y`, each drawn with `draws seed` at the number's own stream,
+keeping its curve, numbers, stream and seed; `drawn-as name` gives it a stream of its own (the name hashed), `seeded n`
+another seed. Nothing moved between rings. The same name used twice is the same samples (`x - x` is exactly 0); the
+same seed gives the same samples on both engines and under every set of strategies, WebAssembly included. No Infinity
+or NaN: a sample of 0 to divide by is the error dividing by zero always is.
+- **± is a triangle** from x - y to x + y, likeliest at x: "give or take 3" has ends, and a duration never goes below
+  0 by accident. A bell curve is `normal [x, sd]`.
+- **The seed** is 2026 unless `seeded` says. The owner ruled it comes from the host as a name; the host will give a
+  page `seed` as it gives `today`, and until the core hands it to these words a page writes `seeded seed`.
+- **Unnamed shapes written the same are the same samples** (the stream is the curve and its numbers hashed): a value
+  is its text, as everywhere in Sprout. Each thing that can turn out differently takes a name with `drawn-as`. The
+  core part should take the stream from the name a number is bound to (`pour : tri […]`).
+- **Comparing.** `<`, `>`, `<=`, `>=` on an uncertain number are the gene's, and give the ruled error: "line 2: <: the
+  number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile:
+  x p-80 < 21" (the gene can't know the name `finish`, so it says x). Before this a cell had no `<`: "… has no field <",
+  which other cells still say.
+
+**What needs the core** (each tested as it stands today, `tests.js`):
+- The spellings `p50`, `p80`, `p`, `mean`, `shown` and `named`. A gene's words are words of every cell in every page,
+  and a page's own name of the same spelling, sent after a cell, a function or a word still waiting, is taken for the
+  word: PATH's `r .. shown` and `each named`, the Gantt bar's `i >= p50`, experiment 11's `round2 mean` all broke (or
+  threw) when tried. Fix problem 11, or give uncertain numbers a kind of their own (`docs/SPROUT-PROBLEMS.md`, 13).
+- A plain number on the left: `2 + x`, `2 < x`, `2 max x` are the number's own words ("+ takes a number, not […]").
+  `100 certain / x` is the way round.
+- `if` on one: the core's error for a cell sent a cell, which prints all 500 samples. `x = 21`: false, never an error.
+  `x match […]`: falls to `any`. The library can't safely ask any value whether it's uncertain (problem 16).
+- A bare one shown in a view shows its fields, samples and all: the range is `as-range` until views know the kind.
+- The stream from the binding's name, and the seed from the host.
+
+**Alternatives.** The words as fields of each number (the first experiment's way: no clash with any page's names, and
+`p80` could be spelled as ruled): every sum would carry twenty fields, and the compiled engine works a held field out
+as the cell is made, so each intermediate value would be sorted for a P50 nobody reads (about 0.7 ms each, more than
+the sum itself). Reading words as plain names before the value (`p80 finish`): against the library's first rule, a
+word is a message to the thing it's about. Everything in ring 2 with `draws`, `triangular` and `pert-table` moved
+down: the catalogue puts distributions in ring 3, and nothing needed moving. ± as a normal with that standard
+deviation: no ends, and a third of it outside the number written.
+
+**Why.** FMC is the core of TaskIAP, so the language should speak it; a library proves the idea before the core
+changes. Measured (Node 22, the cloud machine, 500 samples; the same digits on every engine): a sum of 100 drawn,
+summed and read at P50 and P80: compiled 2.5 s (2.3 s of it the draws: each number is drawn when made and again when
+named; the 100 sums 0.2 s), with numbers in WebAssembly, as 2.0's worker runs, 0.24 s (draws 0.22 s, sums 0.02 s), the
+referee 24 s. A 14-activity path: 0.35 s, 0.03 s, 5.5 s. On Riverside Tower site offices (`2/lab/5-uncertain.html`):
+the critical path summed gives P50 26JAN2029 and P80 26MAR2029; every path merged with `+` and `max`, in whole days,
+P50 29JAN2029 and P80 28MAR2029, the same finish as ring 3's Monte Carlo in all 500 runs on the same draws; PATH says
+P50 27FEB2029 and P80 02MAY2029, 21 and 25 working days later, because its runs add the risks that fire (five, 24
+working days in an average run); against PATH's runs with the risks taken out the merged finish is within 4 working
+days at P50 and 1 at P80, which is the dice (500 samples against 2,000 runs). Trade-offs: the names are longer than
+ruled; the referee is slow at 500 samples (a second or more for each sort), so the suite's examples stay small; a
+drawn number is drawn twice when named.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

@@ -26,7 +26,18 @@ ranked : [
   #before : "before other: true when this one comes first, by rank, then the earlier due date. Example: [status : \"Open\", due : \"2027-04-01\"] before [status : \"Open\", due : \"2027-04-02\"] gives true"
   before : [other | rank < (other rank) or (rank = (other rank) and (due < (other due)))]
 ]
-literal-cell : literal-cell .. dated .. ball-in-court .. ranked
+#drawn : "the words an uncertain number drawn from a shape answers (tri, pert, ± and normal, with the schedule's curves below). Reads curve, numbers, seed, stream. Example: tri [8, 10, 16] drawn-as \"pour\" seeded 7 seed gives 7"
+drawn : [
+  #drawn-as : "drawn-as name: the number given its own draws by its name (stream-of), so it moves on its own. Two shapes without names that are written the same are the same samples: name each thing that can turn out differently. Example: (a : tri [8, 10, 16], b : a drawn-as \"pour\", [b stream, (a - b) on-average != 0, (b - (tri [8, 10, 16] drawn-as \"pour\")) on-average]) gives [16191597, true, 0]"
+  drawn-as : [name | if (cell has "stream") [shaped [curve, numbers, seed, stream-of name], fail "only a number made from a shape (tri, pert, ±, normal) has draws of its own to name: name it where it is made, before any arithmetic"]]
+  #seeded : "seeded n: the number drawn again from the seed n: the same seed, the same samples, on every device. Example: (a : tri [8, 10, 16], [a seeded 7 seed, (a seeded 2026 - a) on-average, (a seeded 7 - a) on-average != 0]) gives [7, 0, true]"
+  seeded : [n | if (cell has "seed") [shaped [curve, numbers, n, stream], fail "only a number made from a shape (tri, pert, ±, normal) is drawn from a seed: seed it where it is made, before any arithmetic"]]
+]
+literal-cell : literal-cell .. dated .. ball-in-court .. ranked .. drawn
+literal-number : literal-number .. [
+  #± : "x ± y: an uncertain number most likely x and never further from it than y either way: a triangle from x - y to x + y (not a bell curve, which has no ends: normal [x, sd] is that one). Example: [(12 ± 3) numbers, 12 ± 3 odds-under 12] gives [[9, 12, 15], 0.498]"
+  ± : [y | if (y >= 0) [tri [number - y, number, number + y], fail "{number} ± {y}: the number after ± is how far it can go either way, 0 or more"]]
+]
 
 #is-late : "is-late [record, today]: the record's own is-late (the gene dated), for the pages that send it this way until they move to r is-late today. Example: is-late [[status : \"Open\", due : \"2027-04-12\"], \"2027-04-19\"] gives true"
 is-late : [r today | r is-late today]
@@ -187,6 +198,37 @@ draws : [seed | [run k |
   h5 : h4 * h4 + 7 mod p
   h5 + 0.5 / p
 ]]
+#uncertain-shapes : "Uncertain numbers from shapes (ring 2's gene uncertain gives them their words): tri, pert, ± and normal each give a number that carries sample-count samples, drawn from its curve with the library's own draws (draws seed, at the number's own stream). It keeps where it came from (curve, numbers), its stream and its seed; drawn-as and seeded (the gene drawn) give it drawn again. The seed is 2026 unless seeded says. The host is to give a page its seed as a name (as it gives today), so a what-if rolls the same dice as the real one; until the core hands that name to these words, a page writes seeded seed."
+#stream-of : "stream-of name: the number that keeps a name's draws its own (its letters hashed; capitals as small letters), so adding an input never changes another's draws. Example: [stream-of \"pour\", stream-of \"Pour\" = (stream-of \"pour\")] gives [16191597, true]"
+stream-of : [name | name small split "" fold [17, [h c | h * 31 + (("abcdefghijklmnopqrstuvwxyz0123456789-. " split c) 1 count) + 1 mod 67108859]]]
+#shaped : "shaped [curve, numbers, seed, stream]: an uncertain number drawn from a curve (\"tri\", \"pert\", \"normal\"); without a seed, 2026; without a stream, its curve and numbers hashed, so two written the same are the same samples until each is given a name (drawn-as). Example: (shaped [\"tri\", [8, 10, 16]]) seed gives 2026"
+shaped : [curve ns seed : 2026, stream : (stream-of "{curve} {ns join " "}") | [#kind : "uncertain", is-certain : false, curve : curve, numbers : ns, stream : stream, seed : seed, samples : shape-samples [curve, ns, seed, stream]]]
+#shape-samples : "shape-samples [curve, numbers, seed, stream]: the samples of a curve: for each of sample-count runs, the curve's value at draws seed [run, stream]. A curve of no width is its likely value every time. Example: shape-samples [\"tri\", [8, 10, 16], 2026, 5] count gives 500"
+shape-samples : [curve ns seed k | curve match [
+  "tri", triangle-samples [ns, sample-count, draws seed, k]
+  "pert", (t : pert-table [ns 1, ns 2, ns 3], if (t count = 0) [sample-count times [r | ns 2], table-samples [t, sample-count, draws seed, k]])
+  "normal", sample-count times [r | ns 1 + (ns 2 * (normal-at (draws seed [r, k])))]
+]]
+#triangle-samples : "triangle-samples [[low, likely, high], n, draw, stream]: n samples of the triangle, sample r at draw [r, stream] (numbers in, numbers out, so the numbers strategy wasm runs it). Example: triangle-samples [[2, 4, 8], 2, [r k | r / 4], 1] each [x | x * 1000 floor] gives [3732, 4535]"
+triangle-samples : [ns n draw k | n times [r | triangular [ns 1, ns 2, ns 3, draw [r, k]]]]
+#table-samples : "table-samples [table, n, draw, stream]: n samples read from a curve's table (pert-table's), sample r at draw [r, stream]. Example: table-samples [[2, 4, 8], 2, [r k | r / 4], 1] gives [3, 4]"
+table-samples : [t n draw k | n times [r | from-table [t, draw [r, k]]]]
+#three-guesses : "three-guesses [low, likely, high, word]: the three guesses, or an error when they aren't in order. Example: three-guesses [8, 10, 16, \"tri\"] gives [8, 10, 16]"
+three-guesses : [lo m hi word | if (lo <= m and (m <= hi)) [[lo, m, hi], fail "{word} [{lo}, {m}, {hi}]: the three are low, likely and high, in that order, each no less than the one before"]]
+#tri : "tri [low, likely, high]: an uncertain number from three guesses, a triangle highest at likely (as the schedule draws an activity's days). Example: [tri [8, 10, 16] p-50 * 1000 floor, tri [8, 10, 16] odds-under 12] gives [11169, 0.644]"
+tri : [lo m hi | shaped ["tri", three-guesses [lo, m, hi, "tri"]]]
+#pert : "pert [low, likely, high]: as tri, on PERT's curve (weighted four to one toward likely, so its tails are thinner). Example: pert [8, 10, 16] odds-under 12 gives 0.836"
+pert : [lo m hi | shaped ["pert", three-guesses [lo, m, hi, "pert"]]]
+#normal-at : "normal-at u: how many standard deviations from the mean a normal curve is at u (0 to 1, neither end): its cumulative turned round (after Peter Acklam's rational approximation, free to use; good to nine digits). Example: [normal-at 0.5, normal-at 0.975 * 1000 floor] gives [0, 1959]"
+normal-at : [u |
+  tail : [p | q : (p ln * -2) sqrt, -0.007784894002430293 * q - 0.3223964580411365 * q - 2.400758277161838 * q - 2.549732539343734 * q + 4.374664141464968 * q + 2.938163982698783 / (0.007784695709041462 * q + 0.3224671290700398 * q + 2.445134137142996 * q + 3.754408661907416 * q + 1)]
+  if (u < 0.02425) [tail u, if (u > 0.97575) [0 - (tail (1 - u)), (
+    q : u - 0.5, r : q * q
+    -39.69683028665376 * r + 220.9460984245205 * r - 275.9285104469687 * r + 138.357751867269 * r - 30.66479806614716 * r + 2.506628277459239 * q / (-54.47609879822406 * r + 161.5858368580409 * r - 155.6989798598866 * r + 66.80131188771972 * r - 13.28068155288572 * r + 1)
+  )]]
+]
+#normal : "normal [mean, sd]: an uncertain number on the bell curve, sd its standard deviation (0 or more): two thirds of it within one sd of the mean, and no end either side, so it can go below 0. Example: normal [100, 15] p-50 + 0.5 floor gives 101"
+normal : [m sd | if (sd >= 0) [shaped ["normal", [m, sd]], fail "normal [{m}, {sd}]: the second number is the standard deviation, 0 or more"]]
 #risk-chance : "risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast). Example: risk-chance 3 gives 0.5"
 risk-chance : [p | p match [1, 0.1, 2, 0.3, 3, 0.5, 4, 0.7, 5, 0.9, any, 0]]
 #hedge : "hedge [network, risks, cost]: the network with what may go wrong and what time costs (Hedge, decision 65). risks: each [id, chance (0 to 1), days, cost, on (an activity's id, or \"\" for the finish itself)], taken in order of id as 1.0's engine takes them, so risk j is drawn at draw [run, activities + j] (one on an activity done adds nothing, as in 1.0); the network keeps them as numbers only, four a risk (chance, days, cost, and on: the activity's place, 0 for the finish), so the numbers strategy wasm runs the runs; cost: [base (the budget or its forecast), per-day (what a working day later costs), planned (the finish planned, a date)]. Example: hedge [network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], [[id : \"r\", chance : 0.5, days : 2, cost : 100, on : \"a\"]], [base : 0, per-day : 0, planned : \"2026-12-09\"]] risks gives [0.5, 2, 100, 1]"

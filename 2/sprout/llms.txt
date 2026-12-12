@@ -33,6 +33,7 @@ The rules as the code settles them (NOTES.md, Questions: the core):
 - Pausing costs nothing unless asked: The evaluator is written as generators, so a run can stop before any step (inside a call too) and go on later; it yields only when the host's `hooks.pause` says so (each turn's clock, or always, for the pause fuzzer).
 - Joining (`[x, y]` is `[x] .. [y]`, owner, 06DEC2026): A cell written in place on the right of `..` runs its steps on a copy of the left's names, so they see them (`s .. [today := e today]` reads `s`'s own `today` if it names `today`; an outer name the left also has is hidden, so `s .. [rfis := rfis]` reads the state's `rfis`: give the outer one another name first).
 - Units: `quantity [number, scale]` makes a quantity in metres with a power (`mm : quantity [number, 0.001]`), plain data, its `*` and `+` a gene (`quantities`; its own `m` would make a quantity endless to show, and `m` on every cell clashed with names); a plain number has `amount` (itself) and `power` 0, so a quantity times a number works.
+- Uncertain numbers: (the owner's rulings, 12DEC2026; the library step, decision 105).
 
 ## Ring 1. Standard (always there)
 
@@ -283,12 +284,119 @@ measure [amount, power]: a quantity of that amount in metres to that power.
 Example: (measure [2, 1] + (3 m)) amount gives 5
 
 ### quantities
-the words a quantity answers (a gene, joined onto the words cells answer below): * multiplies two, + adds two of one power. Reads amount and power.
+the words a quantity answers (a gene, joined onto the words cells answer below): * multiplies two, + adds two of one power. Reads amount and power. An uncertain number's * and + are here too (sample by sample), since a cell has one * and one +.
 Example: (2 m * (3 m)) power gives 2
 
 ### quantity
 quantity [number, scale]: a length of number times scale metres.
 Example: quantity [3, 0.01] amount gives 0.03
+
+### uncertain-numbers
+Uncertain numbers (the owner's rulings of 12DEC2026; docs/PROPOSAL-UNCERTAIN-NUMBERS.md, decision 105): a number that carries its doubt as samples, a cell of plain numbers, each one way things could turn out. It is plain data ([#kind : "uncertain", is-certain : false, samples : …]); its words are a gene (uncertain, joined onto the words cells answer below, as quantities is). Arithmetic is sample by sample: the 37th sample of a + b is a's 37th plus b's, so the same name used twice is the same doubt (x - x is exactly 0) and something used in two places moves both. A plain number mixes in on the right (x + 2); on the left the + is the core's, so write x + 2, or 100 certain / x. The reading words give plain numbers (p-50, p-80, p-at, on-average, odds-under, odds-over) and a text (as-range). They are spelled so because a gene's words are words of every cell, and a page's own name of the same spelling, sent after a cell or a word, would be taken for them (p50, p80, mean and shown are names pages use): the short spellings wait for the core. Comparing one (< > <= >=) is an error that points to its odds: a yes or no would hide them (if, match, = and a plain number on the left are the core's, and wait for it). Ring 3 makes them from shapes: tri, pert, ± and normal.
+
+### sample-count
+how many samples an uncertain number drawn from a shape carries: the one setting. A P50 and a P80 are steady at 500; a P99 is not.
+Example: sample-count gives 500
+
+### sampled
+sampled xs: an uncertain number from its samples (a forecast's runs, or measurements).
+Example: sampled [1, 2, 3, 4] p-50 gives 3
+
+### samples-of
+samples-of [a, word]: an uncertain number's samples; for any other cell the error it had before these words came, word being the one written.
+Example: samples-of [sampled [4, 5], "p-50"] gives [4, 5]
+
+### paired
+paired [xs, ys, f]: f of the two samples at each place (numbers in, numbers out, so the numbers strategy wasm can run it).
+Example: paired [[1, 2], [10, 20], [x y | x + y]] gives [11, 22]
+
+### each-with
+each-with [xs, y, f]: f of each sample and the plain number y.
+Example: each-with [[1, 2], 10, [x y | x * y]] gives [10, 20]
+
+### sample-by-sample
+sample-by-sample [a, b, f, word]: the uncertain number whose every sample is f of a's and b's at the same place (of b itself, when b is a plain number): what + - * / max and min on an uncertain number are; word is the one written, for the error. Two with different numbers of samples don't line up, an error.
+Example: (sample-by-sample [sampled [1, 2], sampled [10, 20], [x y | x + y], "+"]) samples gives [11, 22]
+
+### no-yes-or-no
+no-yes-or-no [b, word, odds]: what the error for comparing an uncertain number says (the owner's ruling: a yes or no that hides a 62% is how schedules lie): it points to the odds and to a percentile.
+Example: no-yes-or-no [21, "<", "odds-under"] gives the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p-80 < 21
+
+### uncertain
+the words an uncertain number answers (a gene, joined onto the words cells answer below; * and + are with quantities'). Reads samples.
+Example: (sampled [4, 6] - (sampled [1, 2])) samples gives [3, 4]
+
+### is-certain (in the gene uncertain)
+true for anything but an uncertain number (a plain number too), which says false itself, as a field: so the question reads nothing, and is safe to ask of any cell.
+Example: [sampled [1, 2] is-certain, [1, 2] is-certain, 5 is-certain] gives [false, true, true]
+
+### - (in the gene uncertain)
+takes b away, sample by sample; the same name twice is the same samples, so x - x is exactly 0.
+Example: (x : sampled [4, 6, 9], (x - x) samples) gives [0, 0, 0]
+
+### / (in the gene uncertain)
+divides by b, sample by sample; a sample of 0 to divide by is an error, as dividing by zero always is.
+Example: (sampled [4, 6] / 2) samples gives [2, 3]
+
+### max (in the gene uncertain)
+max b: the larger of the two in each sample (the later of two paths that meet).
+Example: (sampled [1, 5] max (sampled [3, 4])) samples gives [3, 5]
+
+### min (in the gene uncertain)
+min b: the smaller of the two in each sample.
+Example: (sampled [1, 5] min 3) samples gives [1, 3]
+
+### < (in the gene uncertain)
+comparing an uncertain number is an error that points to its odds.
+Example: sampled [1, 2] odds-under 1 gives 0.5
+
+### > (in the gene uncertain)
+as <.
+Example: sampled [1, 2] odds-over 1 gives 0.5
+
+### <= (in the gene uncertain)
+as <.
+Example: sampled [1, 2] p-80 <= 2 gives true
+
+### >= (in the gene uncertain)
+as <.
+Example: sampled [1, 2] p-80 >= 2 gives true
+
+### p-at (in the gene uncertain)
+p-at n: the value n in a hundred of the samples come in at or under (as percentile counts it: the samples sorted, the one at place n% of them plus 1).
+Example: sampled [5, 1, 4, 2, 3] p-at 20 gives 2
+
+### p-50 (in the gene uncertain)
+the P50: the value half the samples come in at or under.
+Example: sampled [5, 1, 4, 2, 3] p-50 gives 3
+
+### p-80 (in the gene uncertain)
+the P80: the value four in five of the samples come in at or under.
+Example: sampled [5, 1, 4, 2, 3] p-80 gives 5
+
+### on-average (in the gene uncertain)
+the mean of the samples.
+Example: sampled [1, 2, 6] on-average gives 3
+
+### odds-under (in the gene uncertain)
+odds-under x: the share of the samples at x or under, 0 to 1 (the chance it's done within x days).
+Example: sampled [19, 20, 21, 22] odds-under 21 gives 0.75
+
+### odds-over (in the gene uncertain)
+odds-over x: the share of the samples over x, 0 to 1: what odds-under leaves.
+Example: sampled [19, 20, 21, 22] odds-over 21 gives 0.25
+
+### as-range (in the gene uncertain)
+the number as its range, P50 to P80, to one decimal: never a single figure.
+Example: sampled [20.04, 21, 22.38, 19, 25] as-range gives 21 to 25 (P50 to P80)
+
+### is-certain (on a number)
+a plain number is certain.
+Example: 5 is-certain gives true
+
+### certain (on a number)
+the number as an uncertain one, the same in every sample, so it can stand on the left.
+Example: (100 certain / (4 certain)) on-average gives 25
 
 ### amount (on a number)
 a plain number is its own amount, so it multiplies a quantity.
@@ -492,6 +600,22 @@ Example: [[status : "Open"] rank, [status : "Draft"] rank, [status : "Answered"]
 before other: true when this one comes first, by rank, then the earlier due date.
 Example: [status : "Open", due : "2027-04-01"] before [status : "Open", due : "2027-04-02"] gives true
 
+### drawn
+the words an uncertain number drawn from a shape answers (tri, pert, ± and normal, with the schedule's curves below). Reads curve, numbers, seed, stream.
+Example: tri [8, 10, 16] drawn-as "pour" seeded 7 seed gives 7
+
+### drawn-as (in the gene drawn)
+drawn-as name: the number given its own draws by its name (stream-of), so it moves on its own. Two shapes without names that are written the same are the same samples: name each thing that can turn out differently.
+Example: (a : tri [8, 10, 16], b : a drawn-as "pour", [b stream, (a - b) on-average != 0, (b - (tri [8, 10, 16] drawn-as "pour")) on-average]) gives [16191597, true, 0]
+
+### seeded (in the gene drawn)
+seeded n: the number drawn again from the seed n: the same seed, the same samples, on every device.
+Example: (a : tri [8, 10, 16], [a seeded 7 seed, (a seeded 2026 - a) on-average, (a seeded 7 - a) on-average != 0]) gives [7, 0, true]
+
+### ± (on a number)
+x ± y: an uncertain number most likely x and never further from it than y either way: a triangle from x - y to x + y (not a bell curve, which has no ends: normal [x, sd] is that one).
+Example: [(12 ± 3) numbers, 12 ± 3 odds-under 12] gives [[9, 12, 15], 0.498]
+
 ### is-late
 is-late [record, today]: the record's own is-late (the gene dated), for the pages that send it this way until they move to r is-late today.
 Example: is-late [[status : "Open", due : "2027-04-12"], "2027-04-19"] gives true
@@ -590,6 +714,49 @@ Example: curve [[low : 2, likely : 4, high : 8, shape : []], 0.5] * 1000 floor g
 ### draws
 draws seed: the library's own draws, a cell [run k | …] giving a number between 0 and 1 for each run and each activity, the same every time for the same seed (rounds of squaring modulo the prime 67,108,859: plain arithmetic, so the numbers strategy wasm can run it). 1.0's engine hashes with bit operations, which Sprout has none of; to match its numbers, hand monte-carlo a cell that gives them.
 Example: draws 7 [3, 2] * 1000 floor gives 243
+
+### uncertain-shapes
+Uncertain numbers from shapes (ring 2's gene uncertain gives them their words): tri, pert, ± and normal each give a number that carries sample-count samples, drawn from its curve with the library's own draws (draws seed, at the number's own stream). It keeps where it came from (curve, numbers), its stream and its seed; drawn-as and seeded (the gene drawn) give it drawn again. The seed is 2026 unless seeded says. The host is to give a page its seed as a name (as it gives today), so a what-if rolls the same dice as the real one; until the core hands that name to these words, a page writes seeded seed.
+
+### stream-of
+stream-of name: the number that keeps a name's draws its own (its letters hashed; capitals as small letters), so adding an input never changes another's draws.
+Example: [stream-of "pour", stream-of "Pour" = (stream-of "pour")] gives [16191597, true]
+
+### shaped
+shaped [curve, numbers, seed, stream]: an uncertain number drawn from a curve ("tri", "pert", "normal"); without a seed, 2026; without a stream, its curve and numbers hashed, so two written the same are the same samples until each is given a name (drawn-as).
+Example: (shaped ["tri", [8, 10, 16]]) seed gives 2026
+
+### shape-samples
+shape-samples [curve, numbers, seed, stream]: the samples of a curve: for each of sample-count runs, the curve's value at draws seed [run, stream]. A curve of no width is its likely value every time.
+Example: shape-samples ["tri", [8, 10, 16], 2026, 5] count gives 500
+
+### triangle-samples
+triangle-samples [[low, likely, high], n, draw, stream]: n samples of the triangle, sample r at draw [r, stream] (numbers in, numbers out, so the numbers strategy wasm runs it).
+Example: triangle-samples [[2, 4, 8], 2, [r k | r / 4], 1] each [x | x * 1000 floor] gives [3732, 4535]
+
+### table-samples
+table-samples [table, n, draw, stream]: n samples read from a curve's table (pert-table's), sample r at draw [r, stream].
+Example: table-samples [[2, 4, 8], 2, [r k | r / 4], 1] gives [3, 4]
+
+### three-guesses
+three-guesses [low, likely, high, word]: the three guesses, or an error when they aren't in order.
+Example: three-guesses [8, 10, 16, "tri"] gives [8, 10, 16]
+
+### tri
+tri [low, likely, high]: an uncertain number from three guesses, a triangle highest at likely (as the schedule draws an activity's days).
+Example: [tri [8, 10, 16] p-50 * 1000 floor, tri [8, 10, 16] odds-under 12] gives [11169, 0.644]
+
+### pert
+pert [low, likely, high]: as tri, on PERT's curve (weighted four to one toward likely, so its tails are thinner).
+Example: pert [8, 10, 16] odds-under 12 gives 0.836
+
+### normal-at
+normal-at u: how many standard deviations from the mean a normal curve is at u (0 to 1, neither end): its cumulative turned round (after Peter Acklam's rational approximation, free to use; good to nine digits).
+Example: [normal-at 0.5, normal-at 0.975 * 1000 floor] gives [0, 1959]
+
+### normal
+normal [mean, sd]: an uncertain number on the bell curve, sd its standard deviation (0 or more): two thirds of it within one sd of the mean, and no end either side, so it can go below 0.
+Example: normal [100, 15] p-50 + 0.5 floor gives 101
 
 ### risk-chance
 risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast).
