@@ -2916,7 +2916,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // records (one store, decision 80): the demonstration's project in view, today the demonstration's 19APR2027
     { const actx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), ap = await actx.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 apps: " + e.message));
       const aviews = () => ap.evaluate(() => +document.body.dataset.views || 0), aafter = n => ap.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
-      const notice = () => ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth, late: document.querySelectorAll(".box .v-chip.late").length }));
+      const notice = () => ap.evaluate(() => ({ notice: /© 2026 TaskIAP\. Released under the MIT licence\. Demonstration only: every project, company, person and number here is fictional\./.test(document.querySelector("footer").innerText) && document.body.innerText.match(/Demonstration only/g).length === 1 && !document.querySelector(".experiment, .demochip"), wide: document.documentElement.scrollWidth <= innerWidth, late: document.querySelectorAll(".box .v-chip.late").length }));
       const idsOf = re => ap.evaluate(re => [...document.querySelectorAll(".box")].map(b => (b.innerText.match(new RegExp(re)) || [])[0]).filter(Boolean).join(" "), re);
       const pickProject = async id => { const n = await aviews(); await ap.selectOption("select[aria-label=Project]", id); await aafter(n); };
       // the 2.0 front page: its sections, every app and register in the apps list one tap away, and the split of features between 1.0 and 2.0 (2/progress.json), every link in the table working
@@ -2964,7 +2964,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       let n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n);
       await ap.fill("input[aria-label=Subject]", "Stair nosing profile"); await ap.fill("input[aria-label=Question]", "Which nosing profile?"); await ap.fill("input[type=date]", "2027-04-26");
       n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
-      const made = ap.locator(".box", { hasText: "rfi-019" }); n = await aviews(); await made.locator("button:text-is('Rui Costa')").click(); await aafter(n);
+      // the log is calm rows now (the owner, 12DEC2026): the row opens the RFI, where Send to is one button that opens the people it can go to
+      const row19 = await ap.evaluate(() => { const r = [...document.querySelectorAll(".v-row.calm")].find(r => /rfi-019/.test(r.innerText)), k = [...r.children].filter(c => !c.classList.contains("v-nothing")); return { kids: k.map(c => c.textContent).join(" | "), buttons: r.querySelectorAll("button, input").length, rows: document.querySelectorAll(".v-row.calm").length } });
+      { const b = await ap.locator(".v-row.calm", { hasText: "rfi-019" }).locator(".v-label").boundingBox(); n = await aviews(); await ap.mouse.click(b.x + b.width - 4, b.y + b.height / 2); await aafter(n); await ap.waitForSelector("text=Linked from"); }   // tapped on its subject, not its number: the whole row opens it
+      const folded = await ap.locator("button:text-is('Rui Costa')").count();
+      n = await aviews(); await ap.click("button:text-is('Send to')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Rui Costa')"); await aafter(n);
+      const sent = { text: await ap.innerText("#app"), closed: await ap.locator("button:text-is('Aiko Tanaka')").count() };
+      n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const kept = await ap.locator(".box", { hasText: "rfi-019" }).innerText().catch(() => "");
       const filters = ap.locator(".box", { has: ap.locator("input[aria-label='Search the RFIs']") });
@@ -2976,8 +2982,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(held && !/rfi-019/.test(held) && found === "rfi-019" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who has the ball (Contractor: ${held}, the button says ${filterSays}) and searched (${found})`);
       ok(firstScreen.boxes >= 4 && !firstScreen.form && !firstScreen.filter && firstScreen.project === "riverside-tower-site-offices" && firstScreen.today, `2.0 apps: on a phone RFIs' first screen is the counts, the project in view (CORE's, ${firstScreen.project}) and CORE's RFIs; the form and the filters fold behind Add and Filter (${firstScreen.boxes} boxes)`);
       ok(other.ids === "rfi-014" && other.late >= 1 && other.kept === "pipe-rack-pr-12", `2.0 apps: another project picked shows its RFIs (${other.ids}), the late one marked, and the pick kept for CORE (${other.kept})`);
-      ok(first.notice && first.wide && /Stair nosing profile/.test(kept) && /due 26APR2027/.test(kept) && /To Rui Costa/.test(kept) && /with Rui Costa/.test(kept),
-        `2.0 apps: RFIs opens from the list on a phone with the notice, no sideways scroll; an RFI raised and sent is CORE's next number and still there after a reload (${kept.split("\n")[0]})`);
+      ok(first.notice && first.wide && /Stair nosing profile/.test(kept) && /due 26APR2027/.test(kept) && /To Rui Costa/.test(sent.text) && /with Rui Costa/.test(kept),
+        `2.0 apps: RFIs opens from the list on a phone with the notice, no sideways scroll; an RFI raised and sent is CORE's next number and still there after a reload (${kept.replace(/\n/g, " ")})`);
+      ok(row19.kids === "rfi-019 | Stair nosing profile | Draft | due 26APR2027 | with us" && row19.buttons === 1 && row19.rows >= 4 && folded === 0 && sent.closed === 0 && /with Rui Costa/.test(sent.text),
+        `2.0 apps: an RFI in the log is one calm row (${row19.kids}; nothing else, ${row19.rows} rows); tapping the row opens it, where Send to is one button: the people show when it's pressed (${folded} before) and fold away once it's sent`);
+      // an iPhone's status bar and home indicator (the owner's phone, 12DEC2026), emulated: Chromium told the safe area is 47 px at the top and 34 px at the foot.
+      // The frame's bar stays on top and takes the status bar's height, so nothing of the page is drawn under the clock, scrolled or not; the foot of the page clears the home indicator
+      { const cdp = await actx.newCDPSession(ap), inset = (top, bottom) => cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top, bottom } }).then(() => true, () => false);
+        const can = await inset(47, 34); await ap.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector(".top")).paddingTop) >= 47, null, { timeout: 5000 }).catch(() => {});
+        const safe = await ap.evaluate(async () => { const top = document.querySelector(".top"), at = () => top.getBoundingClientRect();
+          scrollTo(0, 400); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const under = document.elementFromPoint(innerWidth / 2, 20), menu = document.querySelector("#menu").getBoundingClientRect(), hit = document.elementFromPoint(menu.x + menu.width / 2, menu.y + menu.height / 2);
+          const out = { pad: parseFloat(getComputedStyle(top).paddingTop), y: at().top, sticky: getComputedStyle(top).position, bar: !!under.closest(".top"), solid: getComputedStyle(top).backgroundColor === getComputedStyle(document.body).backgroundColor, menuY: menu.top, menu: !!hit.closest("#menu"),
+            foot: parseFloat(getComputedStyle(document.querySelector(".page")).paddingBottom), fit: /viewport-fit=cover/.test(document.querySelector("meta[name=viewport]").content) };
+          scrollTo(0, 0); return out });
+        await inset(0, 0);
+        ok(can && safe.fit && safe.sticky === "sticky" && safe.y === 0 && safe.pad >= 47 && safe.bar && safe.solid && safe.menuY >= 47 && safe.menu && safe.foot >= 34 + 20,
+          `2.0 apps under a phone's status bar (emulated: a 47 px inset at the top, 34 px at the foot): scrolled, the frame's bar stays on top, solid, its buttons below the clock (the menu at ${Math.round(safe.menuY)} px) and nothing of the page above them; the page's foot clears the home indicator (${safe.foot} px) ${JSON.stringify(safe)}`); }
       // one store (decision 80): an RFI changed in CORE shows in 2.0's RFI app, and one changed there shows in CORE, with
       // both open at once in two tabs, live (round 12: neither reloads); the change log names who and, for 2.0's, the turn that made it
       { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("CORE beside 2.0: " + e.message));
@@ -2985,13 +3006,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await core.evaluate(async () => { const D = document.querySelector("#drawer"); D.querySelector('dd[data-edit="status"]').click(); const s = D.querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await (await import("../engine/store.js")).idle(); });
         const live2 = await ap.waitForFunction(() => [...document.querySelectorAll(".box")].some(b => /rfi-004/.test(b.innerText) && /Answered/.test(b.innerText)) && document.body.dataset.idle === "1", null, { timeout: 15000 }).then(() => true, () => false);
         const seen2 = await ap.locator(".box", { hasText: "rfi-004" }).innerText().catch(() => "");
-        n = await aviews(); await ap.locator(".box", { hasText: "rfi-004" }).locator("button:text-is('Close')").click(); await aafter(n);
+        n = await aviews(); await ap.click("button:text-is('rfi-004')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Close')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
         const live1 = await core.waitForFunction(() => document.querySelector("#drawer .dhead .pill")?.textContent === "Closed" && /Closed/.test(document.querySelector('tr[data-id="rfi-004"]')?.innerText || ""), null, { timeout: 15000 }).then(() => true, () => false);
         const seen1 = await core.evaluate(async () => ({ pill: document.querySelector("#drawer .dhead .pill").textContent, row: (document.querySelector('tr[data-id="rfi-004"]') || {}).innerText || "",
           log: (await (await import("../engine/store.js")).query("select coalesce(who, '') who, turn from changes where kind = 'rfis' and id = 'rfi-004' order by n desc limit 2")).map(r => `${r.turn ? "turn " + r.turn : "CORE"}`).join(", ") }));
         const piled = await core.evaluate(async () => (await (await import("../engine/store.js")).query("select count(*) n from events where state = 'waiting' and kind = 'changed'"))[0].n);
         ok(live2 && live1 && /Answered/.test(seen2) && seen1.pill === "Closed" && /Closed/.test(seen1.row) && /^turn \d+, CORE$/.test(seen1.log) && piled === 0,
-          `one store, live: rfi-004 answered in CORE shows in the open 2.0 RFI app without a reload (${seen2.split("\n")[1]}), closed there it shows in the open CORE tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
+          `one store, live: rfi-004 answered in CORE shows in the open 2.0 RFI app without a reload (${seen2.replace(/\n/g, " ")}), closed there it shows in the open CORE tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
         await core.close(); }
       // RFI at 1.0's parity (round 13): an RFI opened on its own (CORE's drawer, for a phone): its links both ways, a field
       // changed in place, an id linked; after a reload all kept, and its history from the change log says what changed
@@ -3076,7 +3097,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await tp.click("button:text-is('Go through the skipped ones')"); await tp.waitForSelector(".swipe"); await idle();
         const toClose = async () => { while (!(await tp.$(".thumbs button:text-is('Close')")) && await tp.$(".swipe")) await tp.click(".thumbs button:text-is('Skip')").then(() => idle()); return (await head()).split(" ")[0] };
         const rp = await actx.newPage(); await rp.goto(BASE + "../2/apps/app.html?name=rfi"); await rp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-        const other = await toClose(); await rp.locator(".box", { hasText: other }).first().locator("button:text-is('Close')").click();
+        const other = await toClose(); await rp.click(`button:text-is('${other}')`); await rp.click("button:text-is('Close')");
         const live = await tp.waitForFunction(o => !((document.querySelector(".swipe h2") || {}).textContent || "").startsWith(o) && document.body.dataset.idle === "1", other, { timeout: 15000 }).then(() => true, () => false);
         const id = await toClose(), b = await tp.locator(".swipe .why").boundingBox(); await tp.mouse.click(b.x + b.width / 2, b.y + 10);
         const opened = await tp.waitForFunction(() => /History/.test(document.querySelector(".swipe").innerText), null, { timeout: 15000 }).then(() => true, () => false);
