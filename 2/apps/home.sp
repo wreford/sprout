@@ -56,11 +56,11 @@ draw :
   column
     row [heading (if (named count = 0) ["Everything", named 1 title]), today-label (s today)]
     project-pick (s view)
-    column (s tiles each [t | tile [t title, t figures, "app.html?name={t name}"]]) .. [class : "tiles"]
+    column (s tiles each [t | tile [t title, t figures, "{t name}.html"]]) .. [class : "tiles"]
     changed s
 
 #tests-run-the-pieces : "the tiles drawn from figures, the changes in view said as sentences, and Seen emptying the list"
 tests :
-  (d : draw (start .. [view := view-for-tests, tiles := [[name : "rfi", title : "RFIs", figures : [[4, "open"], [1, "late", late : true]]]]]), [d 1 1 text, d 3 1 go, d 3 1 2 4 class]) = ["Riverside Tower site offices", "app.html?name=rfi", "late"]
+  (d : draw (start .. [view := view-for-tests, tiles := [[name : "rfi", title : "RFIs", figures : [[4, "open"], [1, "late", late : true]]]]]), [d 1 1 text, d 3 1 go, d 3 1 2 4 class]) = ["Riverside Tower site offices", "rfi.html", "late"]
   (d : changed (start .. [view := view-for-tests, log := log-for-tests]), [d 2 count, d 2 1 1 text]) = [1, "rfi-004 Ramp length for 1 in 15 within the pad changed by Priya Raman"]
   (s : update [start .. [view := view-for-tests, log := log-for-tests], [on : "seen"]], [s looked, s log changes count, (changed s) 2 text]) = [812, 0, "Nothing new."]

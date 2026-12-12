@@ -471,7 +471,7 @@ export function start(boot, place = document.querySelector('#app')) {
     if (data.looked != null) try { localStorage.setItem(LOOKED + boot.app, data.looked) } catch (e) {}   // the log's end when this app opened: since you last looked, next time
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }
-    if (data.view && root.firstElementChild?.classList.contains('opening')) root.textContent = '';   // the bars shown while it started (app.html)
+    if (data.view && root.querySelector(':scope > .opening, :scope > .snap')) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
     if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }

@@ -1,7 +1,7 @@
 title : "PULSE"
 kind : "app"
 about : "The project's chat (decision 67), with the field built in. A channel for the project in view, one for each trade on it, and a thread on every record (an RFI, a change, a punch item); a record named in a message (rfi-004) shows as a live card that changes when the record does. One box does three things: plain text is talk to people; a line starting with / runs an app's action, sending that app's update the very events its own buttons send (/rfi raise \"Slab edge at grid C\" \"Is the edge form to stay?\" 2027-04-26; /rfi rfi-004 answer \"Use a platform lift\"), the commands found from the apps' own pages, not listed here (a record's too: its choices and fields, as its app draws them shown); Tab completes an app, a command, a record's id or a person, the up arrow brings back what was sent, an app or a record can be written as 1.0's glossary writes it (/RFI rfi-4), and a command's answer carries the record as a live card and an Undo; a line starting with ? asks the assistant, which answers from the records, citing each one it used, makes reports you refine in a few words (? show me all resources named Steve; ? less detail; ? add DOB; ? show Stephens too), and proposes changes as commands a person applies or dismisses. With no model connected it works by plain rules and says so. A photo and the place it was taken attach to a message, and the camera button reports from the field as 1.0's PULSE does (a hazard, an RFI, progress and the rest: a photo, the details, the GPS fix and the heading), posting a card and keeping a field report, held in an outbox on the phone while there's no signal; Time clocks in to the work, where you are going with it. Messages are records in the one store, only ever added, with who and when. The project, people and records are CORE's demonstration: made up."
-requires : ["save", "apps"]
+requires : ["save", "apps", "later"]
 
 #examples-for-tests : "a few of CORE's records and messages, for the tests cell; the app reads the store's own"
 examples :
@@ -49,16 +49,18 @@ threads : [s | ms : in-view [s messages, s view], channels s .. ((ms each [m | m
 last-at : [s t | ms : in-thread [s, t], if (ms count = 0) ["", ms last id]]
 thread-title : [s t | r : s records keep [x | x id = t], o : s trades keep [x | x id = t], if (o count > 0) [o 1 name, if (t = (channel s)) [if (t = "ALL") ["Everything", (p : s view projects keep [x | x id = t], if (p count = 0) [t, p 1 title])], if (r count = 0) [t, "{t} {text-of (r 1 get "title")}"]]]]
 
-#first-open : "the messages and the reader's marks, what waits in their outbox and their clock, the apps in the list of apps (but those that drive the apps, as this one does), the records the messages name (so their cards are live: when one of those kinds changes, this is sent begin again), and the people; opened by another page (the project home), nothing marked seen; the channel of the project in view to start"
+#first-open : "the messages and the reader's marks, what waits in their outbox and their clock, the records the messages name (so their cards are live: when one of those kinds changes, this is sent begin again), and the people; opened by another page (the project home), nothing marked seen; the channel of the project in view to start"
 opened :
   s e |
   ms : "messages" records
   me : e who
-  listed : e get "apps"
-  s1 : s .. [today := e today, who := me, view := e project view-of, begin := e, messages := ms, seen := "seen" records keep [x | x id = (seen-id me)], apps := if (listed = none) [[], listed keep [x | x name app get "kind" = "app" and (drives (x name) = false)]], menu := start menu]
+  go : [on : "apps"] later
+  s1 : s .. [today := e today, who := me, view := e project view-of, begin := e, messages := ms, seen := "seen" records keep [x | x id = (seen-id me)], menu := start menu]
   s2 : if (e get "again" = true and (s thread != "")) [s1, s1 .. [thread := channel s1]]
   s3 : s2 .. [records := named-records s2, people := "contacts" records, trades := "orgs" records keep [o | o get "type" = "Subcontractor"], outbox := "pulse-outbox" records keep [x | text-of (x get "who") = me and (x state = "waiting")], clock := clock-of me]
   if (e get "again" = true or (e get "by" != none)) [s3 .. [results := results-for s3], open-thread [s3, here s3]]
+#apps-listed : "the apps in the list of apps (but those that drive the apps, as this one does), each page checked, in a turn of their own after the first draw (apps)"
+listed-apps : [s | listed : s begin get "apps", s .. [apps := if (listed = none) [[], listed keep [x | x name app get "kind" = "app" and (drives (x name) = false)]]]]
 #drives-the-apps : "a page that drives the other apps (this one, the project home): it requires apps"
 drives : [name | rs : name app get "requires", rs != none and ("apps" is-in (rs))]
 #records-named : "the records the messages in view name (their kinds read, not every record kept)"
@@ -373,6 +375,7 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
+    "apps", listed-apps state
     "project", (s : state .. [view := state view .. [project := event is], chan := ""], open-thread [s, channel s])
     "draft", typing [state, event text]
     "complete", typing [state, event text]

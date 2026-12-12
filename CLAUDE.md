@@ -100,6 +100,8 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Chromium here only has software WebGPU; iPhone Safari is only emulated: say so when reporting numbers.
 - Tabs share the store through a Web Lock; a tab opening asks the holder to let go (store-worker.js), else a busy tab
   leaves it on an empty copy in memory.
+- 2.0's pages as built (`2/apps/<name>.html`, and the bodies of budget, metrics, atlas, calculators and library) are
+  written by `tools/prerender/build.mjs` (vp.sh runs it): edit `app.html`, the scripts or the `.sp` pages, not them.
 - A 2.0 turn past 5 s is stopped; a page that opens many apps' pages in one turn (the project home) can hit it.
 
 ## Open threads (update as they land)

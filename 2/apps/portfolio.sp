@@ -42,7 +42,7 @@ bar-of :
   v : weekdays index fin - (weekdays index bfin)
   ms : s milestones keep [m | m project = (p id)] sort [x y | x date < (y date)]
   said : if (v = 0) ["on the baseline", if (v > 0) ["{v} working days past the baseline", "{0 - v} working days ahead of the baseline"]]
-  [id : p id, name : p title, start : st, finish : fin, bstart : bst, bfinish : bfin, variance : v, pct : pct, critical : false, milestone : false, after : [], marks : ms each [m | [m date, m title, field-or [m, "done", false]]], go : "app.html?name=schedule&project={p id}", tip : "{p title}: {st ddmmmyyyy} to {fin ddmmmyyyy}, {pct}% done; baseline finish {bfin ddmmmyyyy}, {said}. Tap to open its Schedule."]
+  [id : p id, name : p title, start : st, finish : fin, bstart : bst, bfinish : bfin, variance : v, pct : pct, critical : false, milestone : false, after : [], marks : ms each [m | [m date, m title, field-or [m, "done", false]]], go : "schedule.html?project={p id}", tip : "{p title}: {st ddmmmyyyy} to {fin ddmmmyyyy}, {pct}% done; baseline finish {bfin ddmmmyyyy}, {said}. Tap to open its Schedule."]
 
 #the-rows : "the timeline's rows: a heading for each portfolio with projects in view, then its projects, earliest start first"
 rows-of :
@@ -79,7 +79,7 @@ draw :
 s0 : start .. [portfolios := examples portfolios, projects := examples projects, milestones := examples milestones, acts := examples activities]
 tests :
   rows-of s0 each [r | r id] = ["capital-projects", "sunfield-fourplex", "lakeview-warehouse", "project-office-construction", "riverside-tower-site-offices"]
-  (r : rows-of s0 5, [r start, r finish, r bfinish, r variance, r pct, r go]) = ["2027-03-23", "2027-05-10", "2027-05-03", 5, 50, "app.html?name=schedule&project=riverside-tower-site-offices"]
+  (r : rows-of s0 5, [r start, r finish, r bfinish, r variance, r pct, r go]) = ["2027-03-23", "2027-05-10", "2027-05-03", 5, 50, "schedule.html?project=riverside-tower-site-offices"]
   (r : rows-of s0 3, [r finish, r variance, r pct]) = ["2027-10-29", 0, 50]
   rows-of s0 2 marks = [["2027-04-30", "Substantial completion", true], ["2027-05-21", "Deficiencies closed", false]]
   rows-of (update [s0, [on : "pick", id : "project-office-construction"]]) count = 2

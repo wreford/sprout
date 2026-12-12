@@ -13,24 +13,26 @@ const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const de = document.documentElement, dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
 try { const t = localStorage.getItem(THEME); if (t) de.dataset.theme = t } catch (e) {}
 
-// which page this is: app.html?name=rfi is rfi, budget.html budget, the SQLite page sqlite, the list apps
+// which page this is: app.html?name=rfi or rfi.html is rfi, budget.html budget, the SQLite page sqlite, the list apps
 const here = (() => { const u = new URL(location.href), f = u.pathname.split('/').filter(Boolean);
   if (f.at(-1) === 'app.html') return u.searchParams.get('name') || ''; if (f.at(-2) === 'sqlite' || f.at(-1) === 'sqlite') return 'sqlite';
   const last = (f.at(-1) || '').replace(/\.html$/, ''); return last === 'index' || last === 'apps' ? 'apps' : last })();
 const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.get('name') || (u.pathname.includes('/parametricIDE/') ? 'parametricIDE' : u.pathname.split('/').filter(Boolean).at(-1).replace(/\.html$/, '')) };
 
-const page = document.querySelector('.page'), top = page?.querySelector('.top');
+const page = document.querySelector('.page'), top = document.querySelector('.top');
+const made = document.querySelector('.shell');   // the page as built (tools/prerender): the frame is there already, only wired here
 if (page && top) {
   document.body.classList.add('framed');
-  const shell = Object.assign(document.createElement('div'), { className: 'shell' });
-  shell.innerHTML = `<aside id="side" aria-label="Apps"><a class="brand" href="${new URL('./', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> 2.0</span><small>Sprout apps, one store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
-  shell.querySelector('.brandic').setAttribute('src', '/icons/core-64.png');   // set, not written in the HTML: the one-file build maps it as it's set (offline/single.js), before the browser asks for it
-  page.before(shell); shell.querySelector('.mainwrap').append(top, page);
-  // the bar: its own links go to the menu; Edit (an app's) stays, Find (the host's) comes in before it
-  const edit = top.querySelector('#edit'); top.textContent = '';
-  top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Apps" title="Apps">${icon('menu')}</button><label class="proj" hidden><span class="sr">Project</span><select id="project"></select></label>`);
-  if (edit) top.append(edit);
-  top.insertAdjacentHTML('beforeend', `<span class="sp"></span><span class="demochip" title="Not production software: built to show how project information connects. All data is fictional.">Demo · fictional data</span><a class="btn small one" href="/workspace/" title="TaskIAP 1.0 (CORE), the same records">1.0</a><button id="theme" class="iconbtn">${icon('theme')}</button>`);
+  const shell = made || Object.assign(document.createElement('div'), { className: 'shell' });
+  if (!made) {
+    shell.innerHTML = `<aside id="side" aria-label="Apps"><a class="brand" href="${new URL('./', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> 2.0</span><small>Sprout apps, one store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
+    shell.querySelector('.brandic').setAttribute('src', '/icons/core-64.png');   // set, not written in the HTML: the one-file build maps it as it's set (offline/single.js), before the browser asks for it
+    page.before(shell); shell.querySelector('.mainwrap').append(top, page);
+    // the bar: its own links go to the menu; Edit (an app's) stays, Find (the host's) comes in before it
+    const edit = top.querySelector('#edit'); top.textContent = '';
+    top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Apps" title="Apps">${icon('menu')}</button><label class="proj" hidden><span class="sr">Project</span><select id="project"></select></label>`);
+    if (edit) top.append(edit);
+    top.insertAdjacentHTML('beforeend', `<span class="sp"></span><span class="demochip" title="Not production software: built to show how project information connects. All data is fictional.">Demo · fictional data</span><a class="btn small one" href="/workspace/" title="TaskIAP 1.0 (CORE), the same records">1.0</a><button id="theme" class="iconbtn">${icon('theme')}</button>`) }
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
   menu.onclick = e => { e.stopPropagation(); side.classList.toggle('open') };
   document.addEventListener('click', e => { if (side.classList.contains('open') && !side.contains(e.target)) side.classList.remove('open') });
@@ -38,7 +40,7 @@ if (page && top) {
   theme.onclick = () => { de.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem(THEME, de.dataset.theme) } catch (e) {} label() };
   // the menu: the list of apps, then 1.0's registers folded (open when one of them is in view), then the tools
   const link = (href, name, text) => `<a href="${esc(href)}"${name === here ? ' class="on" aria-current="page"' : ''}><i>${iconOf(name)}</i><span>${esc(text)}</span></a>`;
-  fetch(LIST).then(r => r.text()).then(html => {
+  if (!made) fetch(LIST).then(r => r.text()).then(html => {
     const d = new DOMParser().parseFromString(html, 'text/html'), items = sel => [...d.querySelectorAll(`${sel} > li > a:first-child`)].map(a => [new URL(a.getAttribute('href'), LIST).href, nameOf(a.getAttribute('href')), a.textContent]);
     const apps = items('#apps'), regs = items('#registers'), inRegs = regs.some(([, n]) => n === here);
     shell.querySelector('#nav').innerHTML = `<div class="ng"><h4>Apps</h4>${apps.map(a => link(...a)).join('')}</div>`

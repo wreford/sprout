@@ -23,8 +23,8 @@ const nameOf = k => (app1.get(k) || {}).name || k;
 const apps2 = new Map(), titles = new Map();
 async function readApps() {
   const html = await fetch("index.html").then(r => r.text()).catch(() => "");
-  for (const [, n, t] of html.matchAll(/<a href="app\.html\?name=([a-z][a-z0-9-]*)">([^<]*)<\/a>/g)) titles.set(n, t);
-  const cut = html.indexOf('id="registers"'), of = h => [...h.matchAll(/<a href="app\.html\?name=([a-z][a-z0-9-]*)">/g)].map(m => m[1]);
+  for (const [, n, t] of html.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>([^<]*)<\/a>/g)) titles.set(n, t);
+  const cut = html.indexOf('id="registers"'), of = h => [...h.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>/g)].map(m => m[1]);
   const names = of(cut < 0 ? html : html.slice(0, cut)), regs = cut < 0 ? [] : of(html.slice(cut));   // 2.0's own pages; 1.0's registers, run by register.sp
   for (const n of regs) { const a = APPS.find(x => x.id === n); if (a && a.data && !apps2.has(a.data)) apps2.set(a.data, n); }
   const srcs = await Promise.all(names.map(n => fetch(`${n}.sp`).then(r => r.ok ? r.text() : "").catch(() => "")));
@@ -32,7 +32,7 @@ async function readApps() {
     if (/requires[^\n]*apps/.test(s.slice(0, 400))) return;   // a page that reads every app (home, TODAY) is no kind's own
     for (const [, k] of s.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!apps2.has(k)) apps2.set(k, n); });
 }
-const open = (k, id) => apps2.has(k) ? { href: `app.html?name=${apps2.get(k)}&show=${enc(id)}`, where: "2.0" }
+const open = (k, id) => apps2.has(k) ? { href: `${apps2.get(k)}.html?show=${enc(id)}`, where: "2.0" }
   : app1.has(k) ? { href: `/workspace/#/${app1.get(k).id}/${enc(id)}`, where: "1.0" }
   : { href: `/workspace/#/${k === "milestones" || k === "projects" || k === "portfolios" ? "portfolio" : "atlas"}`, where: "1.0" };
 
@@ -89,7 +89,7 @@ function kind(k) {
   const all = recs.filter(x => x.kind === k), w = find.toLowerCase(), rs = w ? all.filter(x => (x.id + " " + titleOf(x.r)).toLowerCase().includes(w)) : all;
   const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), a2 = apps2.get(k);
   return `${trail(esc(nameOf(k)))}<h1>${esc(nameOf(k))} <span class="a-mut">${num(all.length)}</span></h1>
-    <p class="a-small">Kept as <b>${esc(k)}</b> records. ${a2 ? `In 2.0 they open in <a href="app.html?name=${esc(a2)}">${esc(titles.get(a2) || a2)}</a>.` : app1.has(k) ? `They open in 1.0's <a href="/workspace/#/${esc(app1.get(k).id)}">${esc(nameOf(k))}</a>; 2.0 has no app for them yet.` : "No app shows them on their own yet."}</p>
+    <p class="a-small">Kept as <b>${esc(k)}</b> records. ${a2 ? `In 2.0 they open in <a href="${esc(a2)}.html">${esc(titles.get(a2) || a2)}</a>.` : app1.has(k) ? `They open in 1.0's <a href="/workspace/#/${esc(app1.get(k).id)}">${esc(nameOf(k))}</a>; 2.0 has no app for them yet.` : "No app shows them on their own yet."}</p>
     ${map(k)}
     <div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>
     <h2>The records</h2>

@@ -14,23 +14,24 @@
 <h1>Apps</h1>
 <p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
 <p>What you enter stays in this browser, and nothing is ever overwritten: each change is added beside what was there, so you can look back or undo. Edit, at the top of each app, shows how the app is written, beside it, and lets you change it; the <a href="../editor/">editor</a> starts new ones.</p>
+<!-- a Sprout app's link is marked data-sprout: the host lists it, and tools/prerender/build.mjs builds its page (<name>.html) -->
 <ul id="apps">
-<li><a href="app.html?name=home">Project home</a>: one calm page for the project: each app a tile with its few figures now (RFIs open, late and with you; the finish and P80), what changed since you last looked, and the project picker. Find (Ctrl-K or ⌘-K) on every page finds any app, record or person as you type.</li>
-<li><a href="app.html?name=today">TODAY</a>: what needs you today, one thing at a time, for a phone: RFIs with you or late, submittals waiting on review, punch items to check, changes to decide, PATH's forecast when it moves, actions due; each with its app's own actions as big buttons, Later and Skip; and then it ends.</li>
-<li><a href="app.html?name=pulse">PULSE</a>: the project's chat, with the field built in: a thread on every record, live cards, / to run any app's action, ? to ask the assistant (reports you refine in a few words), a photo and the place.</li>
-<li><a href="app.html?name=rfi">RFIs</a>: raise one, send it to a consultant, record the answer, close it.</li>
-<li><a href="app.html?name=minutes">Meeting minutes</a>: who came, the items discussed, and the action items, with who and by when.</li>
-<li><a href="app.html?name=site">Site</a>: the site on a map and the model in 3D in one view, from its one anchor: the lot, the trailers, the laydown and the crane's reach; tap a component for when it goes in, what it costs and what links to it; a date slider shows it as built that day.</li>
-<li><a href="app.html?name=punch">Punch list</a>: what's left to fix, where, which trade, by when; the trade marks it done and we check it.</li>
-<li><a href="app.html?name=submittals">Submittals</a>: a trade submits for a spec section, the consultant reviews it; a resubmission is the next revision.</li>
-<li><a href="app.html?name=daily">Daily site report</a>: the day on site (weather, crews by trade, work, delays, visitors); submitted, then read-only, a correction, with its reason, a new version.</li>
-<li><a href="app.html?name=change-orders">Change orders</a>: a potential change, priced (cost and schedule days), submitted, then approved as a numbered change order or rejected.</li>
-<li><a href="app.html?name=toolbox-talks">Toolbox talks</a>: a short safety talk before work (date, topic, who gives it), and the people who heard it signing. The first app written in the Sprout editor itself.</li>
-<li><a href="app.html?name=report">Monthly report</a>: the report to the owner as prose with live figures (progress against PATH, cost, RFIs and submittals, risks, safety, next month's critical work), each one tap from what it was worked out from; frozen when issued, printed or saved as a PDF.</li>
-<li><a href="app.html?name=path">PATH</a>: the schedule (Plan, Assess, Track, Hedge): each activity's dates, float and critical ones as bars, today marked, and the finish and cost from P10 to P90 from Monte Carlo runs that take in the project's risks and the open items holding work, each activity's P50 to P80 on its bar, refining in the background; change an activity's working days and it is all worked out again; try a what-if (working days, a start, a crew, a risk, an open item held longer) beside the real schedule, and apply it with a why.</li>
-<li><a href="app.html?name=schedule">Schedule</a>: 1.0's Gantt and Interactive Planning: bars over a date axis with today, the critical path, float, logic links, the baseline and the variance; drag a bar or its end and what follows moves at once; milestones, the look-ahead, PATH's P50 to P80 on each bar; and a pull-planning wall of notes per trade, committed into activities.</li>
-<li><a href="app.html?name=wbs">WBS and work packages</a>: 1.0's work breakdown as a tree, the project down through each CWA, CWP and the EWP, PWP and IWP under it: discipline, owner, budget rolled up and status; open, fold and find; a node's activities, commitments and history, and its fields changed in place.</li>
-<li><a href="app.html?name=portfolio">Portfolio schedule</a>: every project of the portfolio on one timeline, grouped by portfolio: each a bar from its start to its forecast finish against the baseline, its milestones as diamonds, today the line; zoom by quarter or month, and tap a project to open its Schedule.</li>
+<li><a href="home.html" data-sprout>Project home</a>: one calm page for the project: each app a tile with its few figures now (RFIs open, late and with you; the finish and P80), what changed since you last looked, and the project picker. Find (Ctrl-K or ⌘-K) on every page finds any app, record or person as you type.</li>
+<li><a href="today.html" data-sprout>TODAY</a>: what needs you today, one thing at a time, for a phone: RFIs with you or late, submittals waiting on review, punch items to check, changes to decide, PATH's forecast when it moves, actions due; each with its app's own actions as big buttons, Later and Skip; and then it ends.</li>
+<li><a href="pulse.html" data-sprout>PULSE</a>: the project's chat, with the field built in: a thread on every record, live cards, / to run any app's action, ? to ask the assistant (reports you refine in a few words), a photo and the place.</li>
+<li><a href="rfi.html" data-sprout>RFIs</a>: raise one, send it to a consultant, record the answer, close it.</li>
+<li><a href="minutes.html" data-sprout>Meeting minutes</a>: who came, the items discussed, and the action items, with who and by when.</li>
+<li><a href="site.html" data-sprout>Site</a>: the site on a map and the model in 3D in one view, from its one anchor: the lot, the trailers, the laydown and the crane's reach; tap a component for when it goes in, what it costs and what links to it; a date slider shows it as built that day.</li>
+<li><a href="punch.html" data-sprout>Punch list</a>: what's left to fix, where, which trade, by when; the trade marks it done and we check it.</li>
+<li><a href="submittals.html" data-sprout>Submittals</a>: a trade submits for a spec section, the consultant reviews it; a resubmission is the next revision.</li>
+<li><a href="daily.html" data-sprout>Daily site report</a>: the day on site (weather, crews by trade, work, delays, visitors); submitted, then read-only, a correction, with its reason, a new version.</li>
+<li><a href="change-orders.html" data-sprout>Change orders</a>: a potential change, priced (cost and schedule days), submitted, then approved as a numbered change order or rejected.</li>
+<li><a href="toolbox-talks.html" data-sprout>Toolbox talks</a>: a short safety talk before work (date, topic, who gives it), and the people who heard it signing. The first app written in the Sprout editor itself.</li>
+<li><a href="report.html" data-sprout>Monthly report</a>: the report to the owner as prose with live figures (progress against PATH, cost, RFIs and submittals, risks, safety, next month's critical work), each one tap from what it was worked out from; frozen when issued, printed or saved as a PDF.</li>
+<li><a href="path.html" data-sprout>PATH</a>: the schedule (Plan, Assess, Track, Hedge): each activity's dates, float and critical ones as bars, today marked, and the finish and cost from P10 to P90 from Monte Carlo runs that take in the project's risks and the open items holding work, each activity's P50 to P80 on its bar, refining in the background; change an activity's working days and it is all worked out again; try a what-if (working days, a start, a crew, a risk, an open item held longer) beside the real schedule, and apply it with a why.</li>
+<li><a href="schedule.html" data-sprout>Schedule</a>: 1.0's Gantt and Interactive Planning: bars over a date axis with today, the critical path, float, logic links, the baseline and the variance; drag a bar or its end and what follows moves at once; milestones, the look-ahead, PATH's P50 to P80 on each bar; and a pull-planning wall of notes per trade, committed into activities.</li>
+<li><a href="wbs.html" data-sprout>WBS and work packages</a>: 1.0's work breakdown as a tree, the project down through each CWA, CWP and the EWP, PWP and IWP under it: discipline, owner, budget rolled up and status; open, fold and find; a node's activities, commitments and history, and its fields changed in place.</li>
+<li><a href="portfolio.html" data-sprout>Portfolio schedule</a>: every project of the portfolio on one timeline, grouped by portfolio: each a bar from its start to its forecast finish against the baseline, its milestones as diamonds, today the line; zoom by quarter or month, and tap a project to open its Schedule.</li>
 <li><a href="waiting.html">Changes waiting</a>: the queue of changes assistants and procedures propose, each before and after with who or what proposed it and why, filtered by kind and source; a person applies one or turns it down, the change written with their name and recorded in TRACE, the receipt after. Nothing applies without a person's tap.</li>
 <li><a href="sops.html">Procedures</a>: the company's procedures, each with its purpose, roles, steps and checks; who approved the current revision to run on its own, who has read it, its runs and what each step said, and what it proposed (applied by a person in Changes waiting). Read-only: the steps' programs are in the older Sprout and run in 1.0.</li>
 <li><a href="metrics.html">Metrics</a>: how the work is going for a project, a portfolio or everything: CPI and SPI with their trends, PPC, open RFIs, late actions, requirements met, IWPs ready, risk exposure, the next milestone, people on site, commitments and safety, each a tap from the records behind it; earned value, PPC week by week and headcount by month. Big screen is the control centre's wall: dark, full screen, refreshed every minute. Read-only.</li>
@@ -45,27 +46,27 @@
 <h2>1.0's registers</h2>
 <p>Each of these is one 2.0 page (register.sp) running one of 1.0's registers on the same records, generated from 1.0's own table: open ones first, add, change any field in place, a list, a grid or a board, and every record's history.</p>
 <ul id="registers">
-<li><a href="app.html?name=fleet">Trailer fleet</a>: Every site trailer Project Office Construction has, one record wherever it goes: which project has it, until when, what it costs a month and where it goes next.</li>
-<li><a href="app.html?name=modules">Offsite modules</a>: Modules made in a factory, certified there to CSA A277, shipped and set on site: each one from shop drawings to set, tied to the activity that sets it.</li>
-<li><a href="app.html?name=standards">Standard items</a>: What the portfolio builds the same way every time.</li>
-<li><a href="app.html?name=factors">Estimating factors</a>: What every estimate is adjusted by: weather, crew proficiency, location, the learning curve, escalation, contingency, and the corrections closed jobs say our estimates need.</li>
-<li><a href="app.html?name=requirements">Requirements</a>: What the codes, acts and standards ask, traced to the needs they serve and weighed against the design.</li>
-<li><a href="app.html?name=assumptions">Assumptions</a>: What the plan and the estimate take as true, until someone checks.</li>
-<li><a href="app.html?name=decisions">Decisions</a>: What was decided, by whom, when, and why: the record a project argues from later.</li>
-<li><a href="app.html?name=packages">Design packages</a>: The design deliverables, package by package: revision, status, and the date each is planned and forecast to be issued for construction.</li>
-<li><a href="app.html?name=actions">Action log</a>: One owner, one date, done or not.</li>
-<li><a href="app.html?name=issues">Issues</a>: Problems in hand now, unlike risks, which might happen.</li>
-<li><a href="app.html?name=inventory">Inventory</a>: Materials from order to installation: what's ordered, received and issued, where it lies, and the work that needs it.</li>
-<li><a href="app.html?name=permits">Permits</a>: Permits and approvals: applied, issued, expiring.</li>
-<li><a href="app.html?name=field-reports">Field reports</a>: RFIs, hazards, deficiencies, progress, deliveries and the rest, as PULSE reported them from the field: who, when, the level and location typed, and the GPS fix with how sure it was, kept as they came.</li>
-<li><a href="app.html?name=commitments">Commitments</a>: Subcontracts, purchase orders and rentals against their budgets: what's committed, what's been invoiced, and what's left.</li>
-<li><a href="app.html?name=risks">Risks</a>: The risk register: cause, effect, likelihood and impact (1 to 5), exposure, owner and response.</li>
-<li><a href="app.html?name=safety">Safety</a>: Observations, near misses and incidents: the leading indicators come first.</li>
-<li><a href="app.html?name=lessons">Lessons learned</a>: What happened, what we learned, and where it has been applied since, from every project in the company.</li>
-<li><a href="app.html?name=orgs">Organizations</a>: Clients, consultants, trades, suppliers, authorities and prospects: one record each, linked to everything they're part of.</li>
-<li><a href="app.html?name=contacts">Contacts</a>: People at those organizations, and when we last spoke.</li>
-<li><a href="app.html?name=pipeline">Opportunities</a>: The pipeline: work we're pursuing, its stage, value and chance.</li>
-<li><a href="app.html?name=interactions">Interactions</a>: Calls, meetings and emails with clients and partners, linked to what they were about.</li>
+<li><a href="fleet.html" data-sprout>Trailer fleet</a>: Every site trailer Project Office Construction has, one record wherever it goes: which project has it, until when, what it costs a month and where it goes next.</li>
+<li><a href="modules.html" data-sprout>Offsite modules</a>: Modules made in a factory, certified there to CSA A277, shipped and set on site: each one from shop drawings to set, tied to the activity that sets it.</li>
+<li><a href="standards.html" data-sprout>Standard items</a>: What the portfolio builds the same way every time.</li>
+<li><a href="factors.html" data-sprout>Estimating factors</a>: What every estimate is adjusted by: weather, crew proficiency, location, the learning curve, escalation, contingency, and the corrections closed jobs say our estimates need.</li>
+<li><a href="requirements.html" data-sprout>Requirements</a>: What the codes, acts and standards ask, traced to the needs they serve and weighed against the design.</li>
+<li><a href="assumptions.html" data-sprout>Assumptions</a>: What the plan and the estimate take as true, until someone checks.</li>
+<li><a href="decisions.html" data-sprout>Decisions</a>: What was decided, by whom, when, and why: the record a project argues from later.</li>
+<li><a href="packages.html" data-sprout>Design packages</a>: The design deliverables, package by package: revision, status, and the date each is planned and forecast to be issued for construction.</li>
+<li><a href="actions.html" data-sprout>Action log</a>: One owner, one date, done or not.</li>
+<li><a href="issues.html" data-sprout>Issues</a>: Problems in hand now, unlike risks, which might happen.</li>
+<li><a href="inventory.html" data-sprout>Inventory</a>: Materials from order to installation: what's ordered, received and issued, where it lies, and the work that needs it.</li>
+<li><a href="permits.html" data-sprout>Permits</a>: Permits and approvals: applied, issued, expiring.</li>
+<li><a href="field-reports.html" data-sprout>Field reports</a>: RFIs, hazards, deficiencies, progress, deliveries and the rest, as PULSE reported them from the field: who, when, the level and location typed, and the GPS fix with how sure it was, kept as they came.</li>
+<li><a href="commitments.html" data-sprout>Commitments</a>: Subcontracts, purchase orders and rentals against their budgets: what's committed, what's been invoiced, and what's left.</li>
+<li><a href="risks.html" data-sprout>Risks</a>: The risk register: cause, effect, likelihood and impact (1 to 5), exposure, owner and response.</li>
+<li><a href="safety.html" data-sprout>Safety</a>: Observations, near misses and incidents: the leading indicators come first.</li>
+<li><a href="lessons.html" data-sprout>Lessons learned</a>: What happened, what we learned, and where it has been applied since, from every project in the company.</li>
+<li><a href="orgs.html" data-sprout>Organizations</a>: Clients, consultants, trades, suppliers, authorities and prospects: one record each, linked to everything they're part of.</li>
+<li><a href="contacts.html" data-sprout>Contacts</a>: People at those organizations, and when we last spoke.</li>
+<li><a href="pipeline.html" data-sprout>Opportunities</a>: The pipeline: work we're pursuing, its stage, value and chance.</li>
+<li><a href="interactions.html" data-sprout>Interactions</a>: Calls, meetings and emails with clients and partners, linked to what they were about.</li>
 </ul>
 <p>Under the apps: <a href="../sqlite/">SQLite</a>, the database they all share, read-only: browse its tables and records, and run SQL.</p>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>

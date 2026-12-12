@@ -1482,6 +1482,26 @@ with 2.0's). Copying 1.0's rules into tab.css (two looks to keep alike). Restyli
 
 **Why.** One product to move through: the same frame, colours and type, from one file.
 
+## 102. 2.0's pages as built: each app's first view in plain HTML, replaced by the live one (12DEC2026)
+
+**Decided (the owner, "Make it load faster. No JS needed to show something").** `tools/prerender/build.mjs`, run by the
+publish's rebuild of the generated files, runs each 2.0 app headless on the demonstration's records and writes its first
+view, with the frame (bar, menu), into a page of its own: `2/apps/<name>.html` for every Sprout app in the list (app.html
+with the view in it; the list marks them `data-sprout`), and the bodies of the plain pages whose first view is static
+(budget, metrics, atlas, calculators, library) in their own files. Links across the site go to these pages;
+`app.html?name=` still works. A phone shows the page at once, with JavaScript off or while it loads; then the same
+JavaScript runs on the person's own store and its first live view replaces the snapshot in one step (tab.js; the plain
+pages draw over `#app` as before), with a quiet line in a corner until then. frame.js wires a frame that is already there
+instead of making it. Off-site pictures (map tiles) are left out. The `.sp` pages are now kept by the browser for the
+host's 5 minutes, as the scripts are, and PULSE checks every other app's page in a turn after its first draw.
+
+**Alternatives.** Drawing the first view in the worker and posting HTML (still needs JavaScript). Rendering on a server
+(there is none yet). A snapshot kept in the browser from the last visit (nothing on a first visit, and JavaScript again).
+
+**Why.** The page is readable as soon as the HTML arrives; the live app follows on the same records it will show.
+Trade-offs: the snapshot is the demonstration's records, not yours, until the live view comes; a page just published
+can take 5 minutes to show on a reload.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

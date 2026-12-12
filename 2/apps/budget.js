@@ -109,7 +109,7 @@ function draw() {
       <fieldset><legend>The design</legend><label><span>The office building we want</span><select class="v-pick" name="want"><option value="modular"${sel("modular", p.want)}>Factory modules</option><option value="site-built"${sel("site-built", p.want)}>Built on site</option></select></label>
         <label><span>Design stage</span><select class="v-pick" name="stage"><option value="concept"${sel("concept", p.stage)}>Concept (10% contingency)</option><option value="design"${sel("design", p.stage)}>Standard adapted (5%)</option></select></label>
         <label class="b-check"><input type="checkbox" name="standard"${p.standard ? " checked" : ""}> Reuse the standard compound design</label></fieldset>
-      <details class="b-fx"><summary>The factors (${fx.length}) <span class="b-mut">from the portfolio's library</span></summary>${fx.map(([l, id]) => `<div class="b-frow"><a href="app.html?name=factors&amp;show=${id}">${esc(l)}</a><b>× ${F(id)}</b></div>`).join("")}<p class="b-small b-mut">Change a factor in Estimating factors and every estimate here follows.</p></details>
+      <details class="b-fx"><summary>The factors (${fx.length}) <span class="b-mut">from the portfolio's library</span></summary>${fx.map(([l, id]) => `<div class="b-frow"><a href="factors.html?show=${id}">${esc(l)}</a><b>× ${F(id)}</b></div>`).join("")}<p class="b-small b-mut">Change a factor in Estimating factors and every estimate here follows.</p></details>
     </form>
     ${said ? `<p class="b-said" role="status">${esc(said)}</p>` : ""}
     <div class="b-compare">${["trailers", p.want].map(k => { const o = opts[k], inB = k === "trailers", d = o.total - base.total;

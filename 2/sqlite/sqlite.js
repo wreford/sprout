@@ -31,9 +31,9 @@ export function refused(sql) {
 }
 
 // ---- each record kind's app: the first 2.0 app whose page reads "kind" records (as the quick switcher does), else PULSE
-const apps = new Map(); const at = (name, id) => `../apps/app.html?name=${name}${id != null ? "&show=" + encodeURIComponent(id) : ""}`;
+const apps = new Map(); const at = (name, id) => `../apps/${name}.html${id != null ? "?show=" + encodeURIComponent(id) : ""}`;
 const appsKnown = fetch("../apps/index.html").then(r => r.text()).then(async html => {
-  const names = [...html.matchAll(/<a href="app\.html\?name=([a-z][a-z0-9-]*)">/g)].map(m => m[1]);
+  const names = [...html.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>/g)].map(m => m[1]);
   const srcs = await Promise.all(names.map(n => fetch(`../apps/${n}.sp`).then(r => r.ok ? r.text() : "").catch(() => "")));
   names.forEach((n, i) => { if (/requires[^\n]*apps/.test(srcs[i].slice(0, 400))) return; for (const [, k] of srcs[i].matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!apps.has(k)) apps.set(k, n); });
 }).catch(() => {});

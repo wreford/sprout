@@ -2590,7 +2590,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       g.kept = await fp.evaluate(() => /Raised in the file/.test(document.body.innerText));
       await open("?open=2/apps/index.html", () => document.querySelectorAll("#apps a").length > 10); g.list = await fp.evaluate(() => document.querySelectorAll("#apps a, #registers a").length);
     } catch (e) { g.error = String(e.message || e).slice(0, 300); }
-    ok(!g.error && g.cards >= 12 && g.home[0] === "2/apps/app.html" && g.home[1] === "home" && g.home[2] > 2 && /from a file/.test(g.banner) && /^[1-9]/.test(g.risks) && g.kept && g.list > 40,
+    ok(!g.error && g.cards >= 12 && g.home[0] === "2/apps/home.html" && g.home[2] > 2 && /from a file/.test(g.banner) && /^[1-9]/.test(g.risks) && g.kept && g.list > 40,
       `offline: 2.0 in the same file, opened from file://: the main page's ${g.cards} cards open inside it, the project home draws (${g.home && g.home[2]} links), a register (risks, ${g.risks}) and the RFIs too, SQLite in memory with its banner, an RFI raised is kept across a reload; the apps list has ${g.list} apps ${JSON.stringify(g)}`);
     await fctx.close(); fs.unlinkSync(file);
     ok(!f.error && f.mb > 2 && f.mb < 10 && /TaskIAP/.test(f.home) && f.records > 100 && !f.lasting && f.saved && f.after === "Edited in the file" && /tieback/i.test(f.found) && f.xtrud > 3 && /plan|Planning/i.test(f.plan) && /PULSE/i.test(f.pulse) && /^notes\//.test(f.note[0]),
@@ -2948,7 +2948,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const navWant = "/2/apps/ /2/lab/ /download.html /about.html", navHTML = '<a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/download.html">Download</a><a href="/about.html">About</a>';
         ok(check.status === 0 && /^2\.0 is the apps above/.test(hp.split) && hp.figs === figs && hp.areas === 5 && hp.rows === want.length && /\d+ of \d+ items on its beta checklist ticked/.test(hp.beta)
           && hp.links === "/2/ /2/apps/ /2/lab/ /2/#progress" && hp.before && hp.bloom && hp.wide && !hp.green
-          && hp.lead === "/2/apps/app.html?name=home" && hp.apps.length >= 12 && hp.apps.every(u => u.startsWith("/2/")) && ["home", "today", "pulse", "schedule", "site", "rfi"].every(n => hp.apps.includes("/2/apps/app.html?name=" + n)) && ["/2/apps/budget.html", "/2/apps/metrics.html", "/2/apps/", "/2/lab/bloom/", "/2/lab/"].every(u => hp.apps.includes(u)) && !deadCards.length
+          && hp.lead === "/2/apps/home.html" && hp.apps.length >= 12 && hp.apps.every(u => u.startsWith("/2/")) && ["home", "today", "pulse", "schedule", "site", "rfi"].every(n => hp.apps.includes("/2/apps/" + n + ".html")) && ["/2/apps/budget.html", "/2/apps/metrics.html", "/2/apps/", "/2/lab/bloom/", "/2/lab/"].every(u => hp.apps.includes(u)) && !deadCards.length
           && hp.nav === navWant && navs.every(n => n === navHTML) && hp.off && hp.oldLast && hp.old === "/workspace/ /pulse/ /parametricIDE/ /parametricIDE/plan.html /pmp-field-drill/" && !hp.oneOnly,
           `the home page leads with 2.0: the project home first, ${hp.apps.length} cards into 2.0's apps, Bloom and the lab${deadCards.length ? " (dead: " + deadCards.join(", ") + ")" : ""}, the offline file linked; the 1.0-to-2.0 section short and current with its files (${check.stdout.trim()}): ${hp.areas} areas, ${hp.rows} features, figures ${hp.figs}, beta: ${(hp.beta.match(/\d+ of \d+/) || [""])[0]} ticked; 1.0 one line at the foot (${hp.old}) and nowhere else; the same header on about and download${hp.nav === navWant && navs.every(n => n === navHTML) ? "" : " (not: " + JSON.stringify([hp.nav, ...navs]) + ")"}; Bloom's icon in the footer; nothing green; no sideways scroll on a phone`); }
       { // the journals are hidden for now (the owner, 12DEC2026): no page that stays visible links to the field notes, their lists, the feed, the 2.0 log or the
@@ -3173,6 +3173,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const s = await sheetTest(dp, false); await dctx.close();
         ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 RFIs/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.to && s.landed === s.to,
           `2.0 apps: the RFIs as a grid on a desktop: a cell edited in place, three rows pasted (${s.plan.split("\n")[0]}), and as a board ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
+      // the pages as built (tools/prerender/build.mjs): with JavaScript off a phone sees the app's first view and the frame; with it on, the
+      // snapshot stays until the first live view, which replaces it, and the frame it came with is wired (the menu opens)
+      { const off = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false }), op = await off.newPage(), seen = [];
+        for (const n of ["rfi", "home", "pulse", "budget", "library"]) { await op.goto(BASE + `../2/apps/${n}.html`);
+          seen.push(await op.evaluate(n => ({ n, snap: !!document.querySelector("#app > .snap"), text: document.querySelector("#app").innerText.length, nav: document.querySelectorAll("#nav a").length,
+            note: [...document.querySelectorAll(".snapnote")].filter(e => getComputedStyle(e).display !== "none").map(e => e.textContent).join("") }), n)) }
+        await off.close();
+        const on = await browser.newContext({ viewport: { width: 390, height: 844 } }), lp = await on.newPage(); lp.on("pageerror", e => pageErrors.push("2.0 as built: " + e.message));
+        await lp.addInitScript(() => addEventListener("DOMContentLoaded", () => { window.__snap = document.querySelector("#app > .snap")?.innerText.length || 0 }));
+        await lp.goto(BASE + "../2/apps/rfi.html"); await lp.waitForFunction(() => document.body.dataset.views && document.body.dataset.idle === "1", null, { timeout: 60000 });
+        const live = await lp.evaluate(() => { document.querySelector("#menu").click(); return { snap: window.__snap, left: document.querySelectorAll(".snap, .snapnote").length, boxes: document.querySelectorAll("#app .box").length,
+          menu: document.querySelector("#side").classList.contains("open"), on: document.querySelector("#nav a.on")?.getAttribute("href"), find: !!document.querySelector(".top #find"), edit: !document.querySelector("#edit").hidden } });
+        await on.close();
+        const bad = seen.filter(x => !x.snap || x.text < 200 || x.nav < 40 || !/as built/.test(x.note));
+        ok(!bad.length && live.snap > 200 && !live.left && live.boxes > 3 && live.menu && live.on === "/2/apps/rfi.html" && live.find && live.edit,
+          `2.0 apps as built: with JavaScript off, ${seen.map(x => `${x.n} ${x.text} characters`).join(", ")}, each with the menu and its quiet line${bad.length ? " (not: " + bad.map(x => x.n).join(", ") + ")" : ""}; with it on, rfi.html's snapshot (${live.snap} characters) replaced by the live view (${live.boxes} RFIs, ${live.left} left of the snapshot), the menu opens, Find and Edit there`); }
       // WBS and work packages (2.0, revision 1): 1.0's breakdown as a tree on a phone: open all, find, a node opened and its status changed in place
       { const wctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }), wp = await wctx.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 wbs: " + e.message));
         const widle = () => wp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -3333,7 +3349,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await ap.waitForFunction(() => document.querySelectorAll(".v-gantt.fixed .gt-bar").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
       const pfs = await ap.evaluate(() => ({ bars: document.querySelectorAll(".gt-bar").length, marks: document.querySelectorAll(".gt-mk").length, groups: document.querySelectorAll(".gt-names .grp").length, wide: document.documentElement.scrollWidth <= innerWidth, notice: /Demonstration only/.test(document.body.innerText) }));
       const pfwas = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project"));
-      await ap.click(".gt-names [data-id='lakeview-site-office']"); await ap.waitForURL(/name=schedule&project=lakeview-site-office/);
+      await ap.click(".gt-names [data-id='lakeview-site-office']"); await ap.waitForURL(/schedule\.html\?project=lakeview-site-office/);
       await ap.waitForFunction(() => document.querySelectorAll(".gt-bar").length > 0 && document.body.dataset.idle === "1", null, { timeout: 60000 });
       const pfpick = await ap.evaluate(() => document.querySelector("select").value);
       await ap.evaluate(w => w === null ? localStorage.removeItem("taskiap.workspace.project") : localStorage.setItem("taskiap.workspace.project", w), pfwas);   // the pick as it was, for what follows
@@ -3363,7 +3379,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await ap.keyboard.press("Escape"); const sclosed = await ap.evaluate(() => document.querySelector(".finder").hidden);
       await ap.keyboard.press("Control+k"); await ap.waitForSelector(".finder:not([hidden]) input"); await ap.fill(".finder input", "rfi-004");
       await ap.waitForFunction(() => /rfi-004/.test(document.querySelector(".finder a.found")?.textContent || ""), null, { timeout: 15000 }); await ap.keyboard.press("Enter");
-      const sshown = await ap.waitForFunction(() => /name=rfi&show=rfi-004/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Ramp length/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
+      const sshown = await ap.waitForFunction(() => /rfi\.html\?show=rfi-004/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Ramp length/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
       ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-004 from "ramp" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-004 and Enter open it in the RFI app on its own ${sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
       // the monthly report (a notebook): open it from the list, a figure opens what it was worked out from, the narrative
       // written, the assistant's paragraph applied, issued, reload; the issued one keeps its words and figures (frozen)
@@ -3411,7 +3427,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await sp.fill("#ed", "delete from records where kind = 'rfis'"); await sp.click("#run"); const refusedMsg = await sp.innerText("#msg");
     const still = await sp.evaluate(async () => (await (await import("/engine/store.js")).sql("select count(*) n from records where kind = 'rfis'")).rows[0][0]);
     await sp.click("[data-tab=browse]"); await sp.selectOption("#kind", "rfis"); await sp.waitForSelector("#bgrid a[data-rec]"); await sp.click("#bgrid a[data-rec]");
-    await sp.waitForFunction(() => /name=rfi&show=rfi-/.test(location.href) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    await sp.waitForFunction(() => /rfi\.html\?show=rfi-/.test(location.href) && document.body.dataset.idle === "1", null, { timeout: 30000 });
     const opened = await sp.evaluate(() => /rfi-001/.test(document.querySelector("#app").innerText));
     ok(["records", "changes", "search"].every(t => tl.includes(t)) && rowsN > 5 && /only reads.+through the loop.+open rfi/s.test(refusedMsg) && still > 0 && opened,
       `the SQLite browser lists ${tl.length} tables and views, records by kind gives ${rowsN} rows, a delete is refused (${refusedMsg.slice(0, 40)}…) and ${still} RFIs are still there, and rfi-001 opens in the RFI app`);
@@ -3463,7 +3479,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const nodes = await ap.$$eval(".a-map circle", x => x.length);
     await ap.click('a.go[href="#kind=rfis"]'); await ap.waitForSelector('a.go[href="#rec=rfis/rfi-001"]'); await ap.click('a.go[href="#rec=rfis/rfi-001"]'); await ap.waitForSelector(".a-open");
     const href = await ap.getAttribute(".a-open", "href"), both = await ap.$$eval(".a-cols section", x => x.map(e => e.querySelectorAll("a.go").length));
-    ok(nodes > 20 && href === "app.html?name=rfi&show=rfi-001" && both[0] > 0 && both[1] > 0,
+    ok(nodes > 20 && href === "rfi.html?show=rfi-001" && both[0] > 0 && both[1] > 0,
       `2.0's atlas: ${nodes} kinds on the map; rfi-001 links to ${both[0]} and from ${both[1]} records, and opens in the RFI app`);
     await ac.close(); }
   // metrics and the control centre in 2.0 (2/apps/metrics.html): 1.0's figures from the store, each a tap from its records
@@ -3472,12 +3488,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await mp.selectOption("[name=scope]", "riverside-tower-site-offices"); const figs = await mp.$eval("#app", e => e.dataset.figures);
     await mp.click("[data-fig=rfis]"); const rf = await mp.$$eval(".m-behind li a", x => x.map(a => a.getAttribute("href")));
     const green = await mp.$$eval(".m-tile", x => x.filter(e => /good/.test(e.className)).length);
-    ok(/cpi=0\.95;spi=0\.90;ppc=83%;rfis=4;/.test(figs) && rf.length === 4 && rf.every(h => /^app\.html\?name=rfi&show=rfi-/.test(h)) && green === 0,
+    ok(/cpi=0\.95;spi=0\.90;ppc=83%;rfis=4;/.test(figs) && rf.length === 4 && rf.every(h => /^rfi\.html\?show=rfi-/.test(h)) && green === 0,
       `2.0's metrics: Riverside Tower's site offices at 1.0's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
     await mc.close(); }
   // the component library and 3D charts in 2.0 (2/apps/library.html, charts3d.html): 1.0's library and tables from the store
   { const lc = await browser.newContext(), lp = await lc.newPage(); lp.on("pageerror", e => pageErrors.push("2.0 Library: " + e.message));
-    await lp.goto(BASE + "../2/apps/library.html#assembly-standard-compound"); await lp.waitForSelector(".l-item", { timeout: 60000 });
+    await lp.goto(BASE + "../2/apps/library.html#assembly-standard-compound"); await lp.waitForFunction(() => !document.querySelector("#app > .snap") && document.querySelector(".l-item"), null, { timeout: 60000 });   // the live view, not the page as built
     const lf = await lp.$eval("#app", e => e.dataset.figures); await lp.fill("[data-q]", "cribbing"); const found = await lp.$$eval(".l-item", x => x.length);
     await lp.goto(BASE + "../2/apps/charts3d.html"); await lp.waitForSelector(".c-view canvas", { timeout: 60000 }); const cf = await lp.$eval("#app", e => e.dataset.figures);
     ok(/cost=221620;pieces=83;used=1;/.test(lf) && found >= 1 && /set=people;.*bars=\d+/.test(cf), `2.0's library: the standard compound at 1.0's roll-up (${lf}), find gives ${found}; 3D charts drawn (${cf})`);

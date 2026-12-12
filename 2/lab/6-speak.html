@@ -37,7 +37,7 @@ const show = t => { const h = t.trim() ? H.heard(t) : null; command = h?.command
 $('#said').oninput = () => show($('#said').value);
 // applying is PULSE's: the command copied, and PULSE opened to paste it and send
 $('#apply').onclick = async () => { try { await navigator.clipboard.writeText(command); $('#state').textContent = 'Copied. Paste it into PULSE and send it.' } catch (e) { $('#state').textContent = 'Copy it by hand: ' + command }
-  window.open('../apps/app.html?name=pulse', '_blank') };
+  window.open('../apps/pulse.html', '_blank') };
 if (!R) { $('#mic').disabled = true; $('#state').textContent = 'This browser has no speech recognition: type what you would say.' }
 else { let rec = null;
   $('#mic').onclick = () => { if (rec) { rec.stop(); return }

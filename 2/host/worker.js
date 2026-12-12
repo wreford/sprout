@@ -470,12 +470,12 @@ function openApp(name, tries, today) {
 // it (less the app itself), the pages that drive the apps fetch each, and the quick switcher finds them
 const LIST = new URL('../apps/index.html', import.meta.url);
 let catalogue = [];
-const listed = html => [...html.matchAll(/<a href="app\.html\?name=([a-z][a-z0-9-]*)">([^<]*)<\/a>/g)].map(m => ({ name: m[1], title: m[2] }));
+const listed = html => [...html.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>([^<]*)<\/a>/g)].map(m => ({ name: m[1], title: m[2] }));
 // the quick switcher (tab.js, on every page): what's typed found among the apps by name, and among the store's records
 // (people too: CORE's contacts) through its full-text index, by id or words; each found [what, id, title, go], go the
 // address that opens it: an app; a record (those an app shows first) in the first app whose page reads its kind ("rfis" records), sent show with
 // its id, else in PULSE, its thread. Drawn by the view word switcher.
-const at = (name, id) => new URL(`../apps/app.html?name=${name}${id ? '&show=' + encodeURIComponent(id) : ''}`, import.meta.url).href;
+const at = (name, id) => new URL(`../apps/${name}.html${id ? '?show=' + encodeURIComponent(id) : ''}`, import.meta.url).href;   // each listed app's page as built (tools/prerender)
 function find(q) {
   const w = q.trim().toLowerCase(), apps = catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) }));
   const records = !w ? [] : use(d => { const shows = new Map();   // each kind an app's page reads, and the first such app
@@ -492,8 +492,9 @@ const drained = async () => { while (live || inbox.length || loop.nextDue() !== 
 export async function opened(name, source, today, who) { if (who) boot = { ...boot, who }; time = { ...time, open: false, back: '', since: '', seen: null }; loop.cut = null; await openApp(name, [{ n: 0, source }], today); await drained(); return S.show(state, 1, 1) }   // as it's stored: canonical text
 export async function sent(event) { await onmessage({ data: { event } }); await drained(); return S.toJS(state) }
 export { check, drawing }; export const scopeUp = () => up, store = () => db, looper = () => loop;
-// a file's text, fetched once (an app with no page of its own is one of 1.0's registers, register.sp)
-const got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };
+// a file's text, fetched once (an app with no page of its own is one of 1.0's registers, register.sp); kept by the browser
+// for the host's 5 minutes, as the scripts are (so a page just published can take that long to show on a reload)
+const got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };
 // in a tab's worker, begun as soon as it loads, before the tab's boot comes (the app's shell starts the worker first):
 // SQLite opened; the library's files and the view words fetched and compiled (and the numbers' WebAssembly loaded)
 const early = typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope ? (() => {
