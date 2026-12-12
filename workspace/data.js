@@ -382,6 +382,18 @@ const FMC = {
 for (const a of activities) Object.assign(a, FMC[a.id] || {});
 // what the open items' owners have said about when they'll clear, and what clearing them takes: the cost of not acting
 // prices waiting on them from these (forecast.js). Illustrative, like everything here.
+// (the ones dated on 12DEC2026, after stores were first written: a store from before gets them once, demo.js expectMissing)
+export const EXPECT_LATER = {
+  "requirement-101": { expected: "2027-04-23", answerCost: 900, note: "two more toilets on rent, or the tower's peak crew confirmed: action-04's date" },
+  "requirement-301": { expected: "2027-04-26", answerHours: 2, note: "with rfi-004's answer" },
+  "requirement-203": { expected: "2027-04-27", answerHours: 1 },
+  "requirement-201": { expected: "2027-05-04", answerHours: 1, note: "with rfi-002's answer" },
+  "issue-01": { expected: "2027-05-05", answerHours: 2, note: "rev B the day after the designer's answer" },
+  "commitment-04": { expected: "2027-05-05", answerHours: 1, note: "off hold when rev B is issued" },
+  "installation-work-package-00.2.04": { expected: "2027-05-07", answerHours: 1, note: "released once rev B and the kits are in hand" },
+  "commitment-19": { expected: "2027-07-16", answerHours: 2 },
+  "installation-work-package-northshore-1.2.01": { expected: "2027-07-30", answerHours: 2, note: "the sewage system permit, then the tanks" },
+};
 const EXPECT = {
   "rfi-007": { expected: "2027-08-13", answerHours: 6, note: "no agreement yet: the neighbour's board meets in August; rakers are the fallback" },
   "permit-03": { expected: "2027-05-14", answerCost: 1500, note: "the city's review is running three weeks; an expediter could shorten it" },
@@ -390,6 +402,7 @@ const EXPECT = {
   "submittal-01": { expected: "2027-04-28", answerHours: 3 },
   "rfi-010": { expected: "2027-06-04", answerHours: 2 },
   "commitment-09": { expected: "2028-02-15", answerCost: 4000, note: "award after the second tender round" },
+  ...EXPECT_LATER,
 };
 const expectOn = list => { for (const r of list) if (EXPECT[r.id]) { const { note, ...x } = EXPECT[r.id]; Object.assign(r, x); } };
 // the forecast's results, one record a project, written by FMC and read by everything else
@@ -810,7 +823,7 @@ export const time = (() => {
     out.push({ id: `time-${String(n++).padStart(3, "0")}`, project: "riverside-tower-site-offices", person: p, scope: b, date: d, hours: i === 4 ? 1 : 2, note: i === 2 ? "Toolbox talk and the crane pre-lift meeting" : "", status: "Submitted" }); });
   return out;
 })();
-expectOn(rfis); expectOn(permits); expectOn(submittals); expectOn(commitments);
+expectOn(rfis); expectOn(permits); expectOn(submittals); expectOn(commitments); expectOn(requirements); expectOn(issues); expectOn(wbs);
 // PULSE's field reports from the site offices, as phones would have sent them (decision 52), invented like the rest:
 // where each GPS fix said it was (from site metres about the anchor #compound has) with how sure it was, and what a
 // person confirmed each is about. By the stair, on the upper office, across the yard.

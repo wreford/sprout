@@ -24,6 +24,12 @@ export function seedRows(stored) {
 // anything it holds: have is that store's [kind, id] of these three kinds. A store with any position is left alone.
 export const orgRows = () => [...D.contacts.map((r, i) => ["contacts", r.id, r, i]).filter(([, id]) => !/\d$/.test(id)), ...D.positions.map((r, i) => ["positions", r.id, r, i]), ...D.grants.map((r, i) => ["grants", r.id, r, i])].map(x => structuredClone(x));
 export const orgMissing = have => have.some(([k]) => k === "positions") ? [] : orgRows().filter(([k, id]) => !have.some(h => h[0] === k && h[1] === id));
+// Expected to clear, for the open items holding work that had none when stores were first written (data.js
+// EXPECT_LATER): expectMissing gives a store from before those records with the fields added, to write once as nobody's.
+// rows is what EXPECT_SQL finds, [kind, id, json, place]: only the ones nobody has changed since the demonstration was
+// written (no change after meta's), and only where no date is there; nothing else on a record is touched.
+export const EXPECT_SQL = `select kind, id, data, pos from records r where id in (${Object.keys(D.EXPECT_LATER).map(id => `'${id}'`).join(", ")}) and not exists (select 1 from changes c where c.kind = r.kind and c.id = r.id and c.n > (select min(n) from changes where kind = 'meta'))`;
+export const expectMissing = rows => rows.flatMap(([k, id, json, pos]) => { const r = JSON.parse(json), { note, ...x } = D.EXPECT_LATER[id] || {}; return x.expected && !r.expected ? [[k, id, { ...r, ...x }, pos]] : []; });
 // The demonstration's past, for the change log (decision 94): each record's versions, oldest first, the last one the
 // record as written, each [at, kind, id, json, who], dated 09:00 on a day of the demonstration's own calendar, so a page
 // can be shown as it was on a date. A record of a project's is added on its earliest date (04JAN2027 at the soonest,

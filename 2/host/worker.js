@@ -11,7 +11,7 @@ import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
 import { blocks, edit as blockEdit } from '../sprout/blocks.js';
-import { seedRows, past, orgMissing, PROJECT } from '../../workspace/demo.js';
+import { seedRows, past, orgMissing, expectMissing, EXPECT_SQL, PROJECT } from '../../workspace/demo.js';
 import { APPS } from '../../workspace/apps.js';
 import { TODAY } from '../../workspace/data.js';
 const { RUNAWAY } = S;   // 5 s: a check, a draw or a turn past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
@@ -41,8 +41,9 @@ const FIELDS = Object.fromEntries(APPS.filter(a => a.data && a.fields).map(a => 
 Object.assign(FIELDS, { positions: ['id', 'project', 'title', 'reports-to', 'held-by', 'held-from', 'held-to'], grants: ['id', 'from', 'to', 'what', 'project', 'starts', 'ends', 'by', 'note'] });   // the org chart's kinds, 2.0's own (decision 103)
 // the demonstration, written once when nothing is kept yet (as CORE would; workspace/demo.js), as one event
 // (a store written before the org chart gets its positions, grants and the company's own people once, as plain additions
-// by nobody: nothing it holds is touched; demo.js orgMissing)
-const seedOrg = () => { const rows = orgMissing(db.selectArrays("select kind, id from records where kind in ('positions', 'grants', 'contacts')")); if (rows.length) { E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]) }); E.wrote() } };
+// by nobody: nothing it holds is touched; demo.js orgMissing; and the open items holding work that had no Expected to
+// clear get theirs, where nobody has changed the record: demo.js expectMissing)
+const seedOrg = () => { const rows = [...orgMissing(db.selectArrays("select kind, id from records where kind in ('positions', 'grants', 'contacts')")), ...expectMissing(db.selectArrays(EXPECT_SQL))]; if (rows.length) { E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]) }); E.wrote() } };
 const seedDemo = () => { if (db.selectValue("select 1 from records where kind = 'meta'")) return seedOrg();
   const had = db.selectValues("select data from records where kind = 'field-reports'").map(t => JSON.parse(t));
   const rows = seedRows({ 'field-reports': had }); E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }); E.wrote() };
