@@ -1,6 +1,6 @@
 # Proposal: uncertain numbers in Sprout
 
-Status: a proposal by the assistant, 12DEC2026, for the owner to rule on. Nothing here is built. One page.
+Status: proposed by the assistant, 12DEC2026; the owner said yes to all four core questions the same day (docs/REVIEW-SPROUT-2.md). Nothing here is built yet. One page.
 
 ## The idea
 A number can carry its doubt. `duration : 12 ± 3` is a value like any other; sums and products of such values carry

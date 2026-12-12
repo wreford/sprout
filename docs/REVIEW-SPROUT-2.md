@@ -160,3 +160,13 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 | Exhaustive `match` over a field's allowed texts (from Gleam). Owner: yes if it can be a library word. | A missing case found, without growing the core. |
 | `keep`, `sort` and totals over stored records run as SQL inside SQLite, nobody writing SQL (from SQL; idea 5). Owner: yes, if it's fast. | One pass in the store instead of loading every record. |
 | A spec: a record's shape described once, checking values, generating examples and documenting fields (from Clojure). Owner: maybe. | Held until the library work shows whether genes and notes already cover it. |
+
+## Rulings of 12DEC2026: uncertain numbers (the owner: yes to all four, on the assistant's proposal, docs/PROPOSAL-UNCERTAIN-NUMBERS.md)
+| Ruling | Why |
+|---|---|
+| Comparing an uncertain number (`finish < 21`) is an error that says to ask its odds (`finish odds-under 21`) or compare a percentile. | A yes or no that hides a 62% is how schedules lie. |
+| `if` and `match` on an uncertain number: the same error. | The same reason. |
+| The seed comes from the host, a name given to the page by the cells around. | The same page gives the same answer every run; a what-if uses the same dice as the real one. |
+| A bare uncertain number shown in a view shows its range (P50 to P80), never a single figure. | One figure hides the doubt. |
+
+First step agreed: the library part only (the gene, `tri`, `pert`, `±`, the percentile and odds words), then one real page written with it and checked against PATH. The core parts land in a later batch.
