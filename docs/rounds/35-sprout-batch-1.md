@@ -39,8 +39,11 @@ No other app page, lab page or game needed a change: every 2.0 app's tests and f
 2.0's seed and the labs pass both suites. The games run the older Sprouts and don't load 2.0.
 
 ## After the batch
-- `node 2/sprout/tests.js`: all 581 passed (30 new), about 8 min.
+- `node 2/sprout/tests.js`: all 579 passed (28 new), 7 min 39 s.
 - The site suite: all passed, 455 checks, the generated files rebuilt first as `vp.sh` does.
+- Both on the branch's head, 2efaad23, which carries the tag `sprout-2.0-beta.0`. Pushing the tag to GitHub was
+  refused by this session's git connection four times ("the remote end hung up"); it is in the local repository, to
+  push from a session that may push tags (`git push origin sprout-2.0-beta.0`).
 
 ## Timings (Node 22, the cloud machine, nothing else running; medians, base and new alternated)
 | | before | after |
