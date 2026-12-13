@@ -4,7 +4,10 @@
 // logged). A change to several records at once (a paste, a fill down) is shown first, to apply or cancel.
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const iso = t => { const m = /^(\d{2})([A-Za-z]{3})(\d{4})$/.exec(t.trim()), k = m && M.indexOf(m[2].toUpperCase()); return m && k >= 0 ? `${m[3]}-${String(k + 1).padStart(2, '0')}-${m[1]}` : t.trim() };   // a date copied out (DDMMMYYYY) pastes back
+// a date typed or pasted (28APR2027, 28 apr 2027, Apr 28, 2027, 2027-04-28) as it's kept (2027-04-28); nothing as nothing, and null for what isn't a date
+export const iso = t => { const s = String(t).trim(), w = s.toLowerCase().match(/\d+|[a-z]+/g) || [], k = M.indexOf(w.find(x => /[a-z]/.test(x))?.slice(0, 3).toUpperCase());
+  const y = w.find(x => /^\d{4}$/.test(x)), d = w.find(x => /^\d\d?$/.test(x)), two = n => String(n).padStart(2, '0'), date = new Date(Date.UTC(+y, k, +d));
+  return !s || /^\d{4}-\d\d-\d\d$/.test(s) ? s : w.length !== 3 || k < 0 || !y || !d || date.getUTCDate() !== +d ? null : `${y}-${two(k + 1)}-${two(d)}` };
 export const dmy = t => String(t).replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, (d, y, m, n) => M[+m - 1] ? n + M[+m - 1] + y : d);   // dates, as they're shown (DDMMMYYYY)
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 const cmp = (a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'en-CA', { numeric: true });
@@ -30,11 +33,11 @@ function editIn(el, box, row, c, typed) {
   st.busy = true; box.classList.add('editing');
   const opts = col.options.includes(v) || v === '' ? col.options : [v, ...col.options];
   const f = col.options.length ? Object.assign(document.createElement('select'), { innerHTML: opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('') })
-    : Object.assign(document.createElement('input'), { type: col.kind === 'date' ? 'date' : 'text', value: typed ?? String(v), inputMode: col.kind === 'number' ? 'decimal' : 'text' });
+    : Object.assign(document.createElement('input'), { type: 'text', value: typed ?? (col.kind === 'date' ? dmy(v) : String(v)), placeholder: col.kind === 'date' ? 'DDMMMYYYY' : '', inputMode: col.kind === 'number' ? 'decimal' : 'text' });
   f.className = 'g-in'; f.setAttribute('aria-label', col.label); box.replaceChildren(f); f.focus();
   let done = false;
-  const end = (keep, move) => { if (done) return; done = true; const t = f.value;
-    if (keep && t !== String(v)) send(el, row.id, c, t); again(el); if (move && el._tag === 'grid') go(el, ...move); el.querySelector('.g-wrap, .b-lanes')?.focus({ preventScroll: true }) };
+  const end = (keep, move) => { if (done) return; done = true; const t = col.kind === 'date' ? iso(f.value) : f.value;
+    if (keep && t !== null && t !== String(v)) send(el, row.id, c, t); again(el); if (move && el._tag === 'grid') go(el, ...move); el.querySelector('.g-wrap, .b-lanes')?.focus({ preventScroll: true }) };
   f.addEventListener('keydown', e => { e.stopPropagation();
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); end(true, [1, 0]) } if (e.key === 'Tab') { e.preventDefault(); end(true, [0, e.shiftKey ? -1 : 1]) } if (e.key === 'Escape') end(false) });
   f.addEventListener('paste', e => { const t = e.clipboardData.getData('text/plain'); if (!/[\t\n]/.test(t.trim())) return; e.preventDefault(); done = true; again(el); paste(el, t) });   // a block, pasted on a phone into the cell
@@ -58,7 +61,7 @@ function paste(el, text) {   // a block copied from a spreadsheet: tab between c
   const { cols, what } = el._n, rows = shown(el), [r0, c0] = sel(el), lines = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
   const plan = []; let locked = 0;
   lines.forEach((l, i) => l.forEach((t, j) => { const row = rows[r0 + i], c = c0 + j; if (!row || c >= cols.length) return; if (cols[c].lock) return void locked++;
-    const v = cols[c].kind === 'date' ? iso(t) : t.trim(); if (v !== String(row.cells[c].v)) plan.push({ id: row.id, c, text: v }) }));
+    const v = cols[c].kind === 'date' ? iso(t) : t.trim(); if (v !== null && v !== String(row.cells[c].v)) plan.push({ id: row.id, c, text: v }) }));
   const into = new Set(plan.map(p => p.id)).size, fit = Math.min(lines.length, rows.length - r0);
   propose(el, plan, `Paste ${lines.length} ${lines.length === 1 ? 'row' : 'rows'} into ${into} ${into === 1 ? what[0] : what[1]}`
     + (fit < lines.length ? `; ${lines.length - fit} more than there are ${what[1]} below, left out` : '') + (locked ? `; ${locked} read-only ${locked === 1 ? 'cell' : 'cells'} left as ${locked === 1 ? 'it is' : 'they are'}` : ''));

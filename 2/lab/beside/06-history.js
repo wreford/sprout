@@ -4,8 +4,8 @@ const versions = [
 ];
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const shown = v => v === undefined || v === "" ? "—" : v;
 const dmy = t => { const [y, m, d] = t.slice(0, 10).split("-"); return `${d}${MONTHS[m - 1]}${y}${t.slice(10)}`; };
+const shown = v => v === undefined || v === "" ? "—" : /^\d{4}-\d\d-\d\d$/.test(v) ? dmy(v) : v;
 
 const changedFields = (a, b) => Object.keys(b).sort()
   .filter(k => k !== "logged" && k !== "logged-by" && a[k] !== b[k])

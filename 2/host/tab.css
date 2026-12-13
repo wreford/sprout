@@ -38,6 +38,7 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .v-button:hover, .v-ask:hover { border-color: var(--mut); }
 .v-button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .v-text-box { font: inherit; font-size: 14px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 40px; min-width: 0; flex: 1 1 12em; }
+.v-text-box:invalid { border-color: var(--bad); }
 .v-column > .v-text-box { flex: none; }   /* in a column it takes its own height */
 .v-pick { font: inherit; font-size: 14px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 40px; min-width: 0; max-width: 100%; flex: 1 1 12em; }
 .v-column.box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; gap: 8px; }   /* an app's record or form */
@@ -344,8 +345,8 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 .m-day { min-height: 76px; padding: 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
 .m-day.out { background: var(--soft); } .m-n { font-size: 12px; color: var(--muted); } .m-day.today .m-n { color: var(--ink); font-weight: 700; text-decoration: underline; }
 .m-item { font: inherit; font-size: 12px; text-align: left; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; }
-.m-item b { font-weight: 600; } .m-item span { color: var(--muted); } .m-item.on { border-color: var(--ink); background: var(--panel); }
-@media (max-width: 640px) { .m-day { min-height: 56px; padding: 2px; } .m-item { font-size: 10.5px; padding: 1px 3px; } .m-item span { display: none; } }
+.m-more { font: inherit; font-size: 11px; color: var(--muted); background: none; border: 0; padding: 0 3px; text-align: left; cursor: pointer; } .m-item.on { border-color: var(--ink); background: var(--panel); }
+@media (max-width: 640px) { .m-day { min-height: 56px; padding: 2px; } .m-item { font-size: 10.5px; padding: 1px 3px; } }
 .v-row.headline { gap: 4px 16px; } .v-row.headline .v-label { color: var(--muted); font-weight: 400; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .b-card, .b-lane, .g-wrap { transition: none; scroll-behavior: auto; } .b-card.landed { animation: none; } }
 @media (max-width: 760px) { .g th, .g td { max-width: 15em; } }

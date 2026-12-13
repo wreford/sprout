@@ -2,7 +2,7 @@
 // text box being typed into is never replaced), and sends back the `on` of what's pressed or typed into. No Sprout runs
 // here. Code is typed into a native text area (the phone's own keyboard, selection and undo), over its colouring.
 import { me, setMe } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
-import { sheet, dmy, saveCsv } from './sheet.js';   // the grid and the board; dates as DDMMMYYYY; a sheet saved as CSV
+import { sheet, dmy, iso, saveCsv } from './sheet.js';   // the grid and the board; dates as DDMMMYYYY, and typed back; a sheet saved as CSV
 import { month } from './month.js';   // a month's calendar of an app's dated records
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
 import { site } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
@@ -85,8 +85,9 @@ function patch(el, n) {
   if (tag === 'home-hint') F.homeHint(el);
   // kind signed (a temperature, a credit): no inputmode keyboard has a minus key on every phone (iPhone's decimal and
   // numeric pads have none), so it's the plain keyboard; the page reads the text with number
-  if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { if (tag === 'text-box') el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
-    if ((document.activeElement !== el || el._take) && el.value !== String(n.text ?? '')) { el.value = n.text ?? ''; grow(el); if (el._take) { el._take = false; el.setSelectionRange(el.value.length, el.value.length) } } }   // what's being typed is never replaced (but by what its own Tab or arrow asked for)
+  if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { if (tag === 'text-box') el.type = n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.kind === 'date' ? `${n.hint || 'Date'} (DDMMMYYYY)` : n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
+    const shown = n.kind === 'date' ? dmy(n.text ?? '') : String(n.text ?? '');   // a date as DDMMMYYYY, not the phone's own picker (which shows mm/dd/yyyy)
+    if ((document.activeElement !== el || el._take) && el.value !== shown) { el.value = shown; grow(el); if (el._take) { el._take = false; el.setSelectionRange(el.value.length, el.value.length) } } }   // what's being typed is never replaced (but by what its own Tab or arrow asked for)
   if (tag === 'pick') { const h = (n.options || []).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (el._h !== h) el.innerHTML = el._h = h;
     el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
   if (tag === 'slider') { el.type = 'range'; el.min = n.min ?? 0; el.max = n.max ?? 100; el.setAttribute('aria-label', n.hint || ''); if (document.activeElement !== el) el.value = n.value ?? 0 }
@@ -106,7 +107,8 @@ function make(el, tag) {
   if (tag === 'button') el.onclick = () => el._n.jump ? document.getElementById(el._n.jump)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : send(eventFor(el, el._on));
   if (tag === 'para') el.onclick = e => { const b = e.target.closest('.cite'); if (b) send(eventFor(el, el._n.links[+b.dataset.k][1])) };   // an id in the text: its record
   if (tag === 'text-area') { el.rows = 1; el.addEventListener('input', () => grow(el)) }
-  if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));   // live: each keystroke sent too (completion as you type); enter: Enter sends it
+  if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { el.onchange = () => { const t = el._n?.kind === 'date' ? iso(el.value) : el.value; el.setCustomValidity(t === null ? 'Type a date as 28APR2027' : '');   // not a date: said, and not sent
+      if (t === null) el.reportValidity(); else send(eventFor(el, { ...el._on, text: t })) };   // live: each keystroke sent too (completion as you type); enter: Enter sends it
     el.oninput = () => el._n?.live && send(eventFor(el, { ...el._on, text: el.value }));
     el.onkeydown = e => { const k = e.key === 'Tab' && !e.shiftKey && el.value.trim() ? el._n?.tab : (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !el.value.includes('\n') ? el._n?.up : null;   // tab: Tab completes; up: the arrows go back and forward through what was sent (a command line's history)
       if (k && !e.isComposing) { e.preventDefault(); el._take = true; return send(eventFor(el, { ...k, text: el.value, back: e.key === 'ArrowDown' ? -1 : 1 })) }

@@ -182,8 +182,8 @@ literal-text : literal-text .. [
   days-to : [d | d day-number - (text day-number)]
   #weekday : "the day of the week a date falls on. Example: \"2026-12-05\" weekday gives Saturday"
   weekday : ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"] (text day-number mod 7 + 1)
-  #ddmmmyyyy : "the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is. Example: \"2026-12-05\" ddmmmyyyy gives 05DEC2026"
-  ddmmmyyyy : (p : text split "-", if (p count < 3) [text, (m : p 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, "?"], "{p 3}{m}{p 1}")])
+  #ddmmmyyyy : "the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is. Example: [\"2026-12-05\" ddmmmyyyy, \"pad-at-bay\" ddmmmyyyy] gives [\"05DEC2026\", \"pad-at-bay\"]"
+  ddmmmyyyy : (parts : text split "-", month : if (parts count = 3 and (text count = 10)) [parts 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, ""], ""], if (month = "") [text, "{parts 3}{month}{parts 1}"])
   #ddmmmyyyy-time : "a date and time (2027-04-19 14:05, as the change log and messages keep them) as it's shown; nothing for an empty text. Example: \"2027-04-19 14:05\" ddmmmyyyy-time gives 19APR2027 14:05"
   ddmmmyyyy-time : (p : text words, if (p count = 0) ["", "{p 1 ddmmmyyyy}{if (p count > 1) [" " .. (p 2), ""]}"])
   #numbered : "numbered [n, width]: an id from a word and a number, width digits at least (3 unless given), so ids sort as texts. Example: [\"rfi\" numbered [5], \"action\" numbered [23, 2]] gives [\"rfi-005\", \"action-23\"]"

@@ -34,7 +34,7 @@ update :
 draw :
   s |
   column
-    heading "Punch list, {s today}"
+    heading "Punch list, {s today ddmmmyyyy}"
     column (s items each [i | row [chip (status [i, s today]), label (i what), chip (i trade), if (i done) [nothing, button ["Close", [on : "close", id : i id]]]]])
 
 tests :

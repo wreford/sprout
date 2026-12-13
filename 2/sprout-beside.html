@@ -216,7 +216,7 @@ false</pre></figure>
   <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-018&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Open&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;&quot;</i>, <i class="bind">logged</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12 09:30&quot;</i>, <i class="bind">logged-by</i> <i class="punct">:</i> <i class="text">&quot;Aiko Tanaka&quot;</i><i class="punct">]</i>
   <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-018&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Answered&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-26&quot;</i>, <i class="bind">logged</i> <i class="punct">:</i> <i class="text">&quot;2027-04-16 14:05&quot;</i>, <i class="bind">logged-by</i> <i class="punct">:</i> <i class="text">&quot;Rui Costa&quot;</i><i class="punct">]</i>
 <i class="punct">]</i>
-<i class="lib">history-of</i> <i class="punct">[</i><i class="own">versions</i>, <i class="punct">[</i><i class="punct">]</i><i class="punct">]</i></pre><pre class="out" data-of="06-history.sp">[[when : "16APR2027 14:05", who : "Rui Costa", what : ["Due: — → 2027-04-26", "Status: Open → Answered"]], [when : "12APR2027 09:30", who : "Aiko Tanaka", what : ["Added"]]]</pre></figure>
+<i class="lib">history-of</i> <i class="punct">[</i><i class="own">versions</i>, <i class="punct">[</i><i class="punct">]</i><i class="punct">]</i></pre><pre class="out" data-of="06-history.sp">[[when : "16APR2027 14:05", who : "Rui Costa", what : ["Due: — → 26APR2027", "Status: Open → Answered"]], [when : "12APR2027 09:30", who : "Aiko Tanaka", what : ["Added"]]]</pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">from datetime import datetime
 
 versions = [
@@ -225,8 +225,16 @@ versions = [
 ]
 
 
+def shown(v):
+    if v in (None, ""):
+        return "—"
+    try:
+        return datetime.strptime(v, "%Y-%m-%d").strftime("%d%b%Y").upper()
+    except ValueError:
+        return v
+
+
 def changed_fields(a, b):
-    shown = lambda v: "—" if v in (None, "") else v
     return [f"{k.capitalize()}: {shown(a.get(k))} → {shown(b[k])}"
             for k in sorted(b) if k not in ("logged", "logged-by") and a.get(k) != b[k]]
 
@@ -240,15 +248,15 @@ def history_of(versions):
     return out[::-1]
 
 
-print(history_of(versions))</pre><pre class="out" data-of="06-history.py">[{'when': '16APR2027 14:05', 'who': 'Rui Costa', 'what': ['Due: — → 2027-04-26', 'Status: Open → Answered']}, {'when': '12APR2027 09:30', 'who': 'Aiko Tanaka', 'what': ['Added']}]</pre></figure>
+print(history_of(versions))</pre><pre class="out" data-of="06-history.py">[{'when': '16APR2027 14:05', 'who': 'Rui Costa', 'what': ['Due: — → 26APR2027', 'Status: Open → Answered']}, {'when': '12APR2027 09:30', 'who': 'Aiko Tanaka', 'what': ['Added']}]</pre></figure>
 <figure><figcaption>JavaScript</figcaption><pre class="code">const versions = [
   { id: "rfi-018", status: "Open", due: "", logged: "2027-04-12 09:30", "logged-by": "Aiko Tanaka" },
   { id: "rfi-018", status: "Answered", due: "2027-04-26", logged: "2027-04-16 14:05", "logged-by": "Rui Costa" },
 ];
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const shown = v =&gt; v === undefined || v === "" ? "—" : v;
 const dmy = t =&gt; { const [y, m, d] = t.slice(0, 10).split("-"); return `${d}${MONTHS[m - 1]}${y}${t.slice(10)}`; };
+const shown = v =&gt; v === undefined || v === "" ? "—" : /^\d{4}-\d\d-\d\d$/.test(v) ? dmy(v) : v;
 
 const changedFields = (a, b) =&gt; Object.keys(b).sort()
   .filter(k =&gt; k !== "logged" &amp;&amp; k !== "logged-by" &amp;&amp; a[k] !== b[k])
@@ -264,12 +272,12 @@ console.log(historyOf(versions));</pre><pre class="out" data-of="06-history.js">
   {
     when: '16APR2027 14:05',
     who: 'Rui Costa',
-    what: [ 'Due: — → 2027-04-26', 'Status: Open → Answered' ]
+    what: [ 'Due: — → 26APR2027', 'Status: Open → Answered' ]
   },
   { when: '12APR2027 09:30', who: 'Aiko Tanaka', what: [ 'Added' ] }
 ]</pre></figure>
 </div>
-<p class="counted">Counted: Sprout 5 lines, 102 tokens; Python 17 lines, 356 tokens; JavaScript 16 lines, 437 tokens.</p>
+<p class="counted">Counted: Sprout 5 lines, 102 tokens; Python 23 lines, 398 tokens; JavaScript 16 lines, 467 tokens.</p>
 <!-- /beside -->
 <p>history-of is ring 3's: the library, not the language. In the apps, the versions come from the change log, so no app writes any of this; it says what changed in CORE's words. Python and JavaScript could have such a word, but they don't come with one, so here it is written out.</p>
 </section>

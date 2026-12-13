@@ -538,7 +538,7 @@ Example: "2026-12-05" weekday gives Saturday
 
 ### ddmmmyyyy (on a text)
 the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is.
-Example: "2026-12-05" ddmmmyyyy gives 05DEC2026
+Example: ["2026-12-05" ddmmmyyyy, "pad-at-bay" ddmmmyyyy] gives ["05DEC2026", "pad-at-bay"]
 
 ### ddmmmyyyy-time (on a text)
 a date and time (2027-04-19 14:05, as the change log and messages keep them) as it's shown; nothing for an empty text.
@@ -907,8 +907,8 @@ own-links record: the ids in the record's own links, the ones that can be taken 
 Example: own-links [from : "m", links : "a, b"] gives ["a", "b"]
 
 ### changed-fields
-changed-fields [before, after, labels]: what changed from one version of a record to the next, as sentences (CORE's Status: Open → Answered); a field is called by its label in labels, else its name with a capital; nothing shows as —; links say what was linked or taken off; the log's own logged and logged-by are left out; in the order of the fields' names.
-Example: changed-fields [[status : "Open", due : ""], [status : "Answered", due : "2027-04-26"], [status : "Status"]] gives ["Due: — → 2027-04-26", "Status: Open → Answered"]
+changed-fields [before, after, labels]: what changed from one version of a record to the next, as sentences (CORE's Status: Open → Answered); a field is called by its label in labels, else its name with a capital; nothing shows as —, a date as 26APR2027; links say what was linked or taken off; the log's own logged and logged-by are left out; in the order of the fields' names.
+Example: changed-fields [[status : "Open", due : ""], [status : "Answered", due : "2027-04-26"], [status : "Status"]] gives ["Due: — → 26APR2027", "Status: Open → Answered"]
 
 ### history-of
 history-of [versions, labels]: a record's history from the change log (the host's history: each version with logged, its date and time, and logged-by, who; logged "" for one this page has just kept), newest first, each [when, who, what]: the first version says Added, each later one what changed (changed-fields).
