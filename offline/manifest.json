@@ -1,5 +1,5 @@
 {
- "bytes": 7741705,
+ "bytes": 7744077,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -89,6 +89,8 @@
   "2/editor/pages/punch-list.sp",
   "2/host/capture.js",
   "2/host/changes.js",
+  "2/host/colour.css",
+  "2/host/colour.js",
   "2/host/complete.js",
   "2/host/frame.js",
   "2/host/gantt.js",
