@@ -36,17 +36,19 @@ export async function forecast() {
 }
 
 const LABELS = { alone: 'The critical path alone', merged: 'Every path merged', path: 'PATH, with its risks' };
+const MARKS = { alone: 'Critical path P50', merged: 'Merged P50', path: 'PATH P50' };
 const range = x => `${dmy(x['p50-date'])} to ${dmy(x['p80-date'])}`;
 
 // where the merged finish lands, as 24 bars from the first day to the last (the bars from its P50 to its P80 lit, as
-// the home page's finish), and under them each of the three P50 to P80 as a band on the same days
+// the home page's finish), a thin mark at each of the three P50s, and under them each P50 to P80 as a band
 function chart(f) {
   const [lo, hi] = f.ends, w = (hi - lo + 1) / 24, at = n => ((n - lo) / (hi - lo + 1) * 100).toFixed(2) + '%';
   const counts = Array.from({ length: 24 }, (_, k) => f.samples.filter(s => Math.min(23, Math.floor((s - lo) / w)) === k).length), top = Math.max(...counts);
   const bars = counts.map((c, k) => { const mid = lo + (k + 0.5) * w, part = mid < f.merged.p50 ? 'early' : mid <= f.merged.p80 + 1 ? 'likely' : 'late';
     return `<span class="b h${Math.round(c * 7 / top) + 1} ${part}"></span>` }).join('');
   const bands = Object.keys(LABELS).map(k => `<div class="band"><span class="name">${LABELS[k]}</span><span class="track"><span style="left:${at(f[k].p50)};width:calc(${at(f[k].p80 + 1)} - ${at(f[k].p50)})"></span></span></div>`).join('');
-  return `<div class="spark" role="img" aria-label="Where the merged finish lands in ${K(f.samples.length)} ways, from ${dmy(f.endDates[0])} to ${dmy(f.endDates[1])}">${bars}</div>
+  const marks = Object.keys(MARKS).map((k, row) => `<span class="mark${(f[k].p50 - lo) / (hi - lo + 1) > 0.6 ? ' flip' : ''}" style="left:${at(f[k].p50)};top:${row * 16}px"><span>${MARKS[k]}</span></span>`).join('');
+  return `<div class="plot">${marks}<div class="spark" role="img" aria-label="Where the merged finish lands in ${K(f.samples.length)} ways, from ${dmy(f.endDates[0])} to ${dmy(f.endDates[1])}">${bars}</div></div>
 <div class="ends"><span>${dmy(f.endDates[0])}</span><span>${dmy(f.endDates[1])}</span></div>${bands}`;
 }
 

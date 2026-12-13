@@ -18,13 +18,18 @@
   @media (min-width: 640px) { .dates { grid-template-columns: repeat(3, 1fr); gap: 16px; } .date b { font-size: 22px; } }
   #chart { margin: 18px 0 8px; }
   .spark { display: flex; align-items: flex-end; gap: 2px; height: 72px; }
+  .plot { position: relative; padding-top: 48px; }
+  .mark { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--muted); }
+  .mark span { position: absolute; top: 0; left: 4px; white-space: nowrap; font-size: 11px; line-height: 16px; color: var(--muted); }
+  .mark.flip span { left: auto; right: 4px; }
   .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 2px 0 10px; }
   .band { display: grid; grid-template-columns: 11em 1fr; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; color: var(--muted); }
   .band .track { position: relative; height: 8px; border-radius: 4px; background: var(--mutbg); }
   .band .track span { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 4px; background: var(--ink); }
   details { margin: 18px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
   summary { cursor: pointer; font-weight: 600; }
-  pre { margin: 8px 0 0; font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre { margin: 8px 0 0; font: 12px/1.5 var(--mono); white-space: pre; overflow-x: auto; max-width: 100%; }
+  details { min-width: 0; overflow: hidden; }
 </style>
 </head>
 <body>
@@ -32,6 +37,7 @@
 <div class="top"><a href="../">TaskIAP 2.0</a><a href="./">The lab</a></div>
 <h1>Uncertain numbers</h1>
 <p class="lead">Each activity's days are a range, not a number. Add them up 500 ways and you get when the job really finishes.</p>
+<p class="lead">The bars show P50 to P80 of when it finishes: an even chance of being done by the first, four in five by the second.</p>
 <div class="dates">
   <div class="date" id="alone"><span>The critical path alone</span><b>Working it out…</b><i>P50 to P80</i></div>
   <div class="date" id="merged"><span>Every path merged</span><b>Working it out…</b><i>P50 to P80</i></div>
