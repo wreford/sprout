@@ -517,8 +517,8 @@ const listed = html => [...html.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data
 const at = (name, id) => new URL(`../apps/${name}.html${id ? '?show=' + encodeURIComponent(id) : ''}`, import.meta.url).href;   // each listed app's page as built (tools/prerender)
 function find(q) {
   const w = q.trim().toLowerCase(), apps = catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) }));
-  const records = !w ? [] : use(d => { const shows = new Map();   // each kind an app's page reads, and the first such app
-    for (const a of catalogue) { const src = latest(a.name)?.source ?? ''; if (!requiresOf(src).includes('apps')) for (const [, k] of src.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!shows.has(k)) shows.set(k, a.name) }
+  const records = !w ? [] : use(d => { const shows = new Map();   // each kind an app's page reads as it opens (its cell opened; not what it reads aside, as an RFI's links), and the first such app
+    for (const a of catalogue) { const src = latest(a.name)?.source ?? '', opened = src.match(/^opened :.*(\n[ \t].*)*/m)?.[0] ?? ''; if (!requiresOf(src).includes('apps')) for (const [, k] of opened.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!shows.has(k)) shows.set(k, a.name) }
     const mine = E.search(d, { q, kinds: JSON.stringify([...shows.keys()]), limit: 12 }), seen = new Set(mine.map(r => r.kind + '/' + r.id));
     return [...mine, ...E.search(d, { q, limit: 24 }).filter(r => !seen.has(r.kind + '/' + r.id))].sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
       .map(r => ({ what: r.kind === 'contacts' ? 'person' : r.kind, id: r.id, title: r.title === r.id ? '' : r.title, go: at(shows.get(r.kind) ?? 'pulse', r.id) })) });   // those an app shows first, each as ranked
