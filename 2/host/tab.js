@@ -515,10 +515,11 @@ export function start(boot, place = document.querySelector('#app')) {
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    waiting = false; if (held.length) send(held.shift()); else if (!data.busy && !resting) { document.body.dataset.idle = '1'; document.body.dataset.working = '' }
+    if (data.busy) return;   // a turn paused part way (the page's opening too): its end is still to come, so what's sent meanwhile isn't answered by this view
+    waiting = false; if (held.length) send(held.shift()); else if (!resting) { document.body.dataset.idle = '1'; document.body.dataset.working = '' }
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
   if (p.get('project')) try { localStorage.setItem(PICKED, p.get('project')) } catch (e) {}   // ?project=id: opened with that project in view (the portfolio schedule's tap), kept as CORE's pick
-  worker.postMessage({ boot: { ...boot, who: me(), project: p.get('project') || kept(PICKED) || '', looked: kept(LOOKED + boot.app) === null ? null : +kept(LOOKED + boot.app), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
+  waiting = true; worker.postMessage({ boot: { ...boot, who: me(), project: p.get('project') || kept(PICKED) || '', looked: kept(LOOKED + boot.app) === null ? null : +kept(LOOKED + boot.app), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
 }
