@@ -503,10 +503,27 @@ function switcher(open) {
 }
 function found(v) { if (!v) return; const el = patch(finder.firstElementChild, v); if (!el.parentNode) finder.appendChild(el) }
 
+// ---- the wall view (decision 115; app.html sets data-view): a clock beside the page's today (the demonstration's day,
+// the time now, as the host's at-now), the page moved a few px each hour against burn-in, the arrow keys moving the focus
+// to the nearest thing in that direction (Enter opens it)
+const de = document.documentElement, isWall = () => de.dataset.view === 'wall', two = n => String(n).padStart(2, '0');
+function wallView() {
+  const tick = () => { const d = new Date(), h = d.getHours(); de.style.setProperty('--clock', `" ${two(h)}:${two(d.getMinutes())}"`); de.style.setProperty('--shift', `${h % 4 > 1 ? 4 : 0}px ${h % 2 ? 4 : 0}px`) };
+  tick(); setInterval(tick, 10000);
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  addEventListener('keydown', e => { const d = ARROWS[e.key]; if (!isWall() || !d || e.target.closest?.('input, textarea, select')) return;
+    const items = [...root.querySelectorAll('a[href], button')].filter(x => x.getClientRects().length && !x.disabled), here = document.activeElement, mid = x => { const b = x.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2] };
+    e.preventDefault(); if (!items.includes(here)) return items[0]?.focus();
+    const [ax, ay] = mid(here); let best = null, least = Infinity;
+    for (const x of items) { const [bx, by] = mid(x), along = (bx - ax) * d[0] + (by - ay) * d[1], across = Math.abs((bx - ax) * d[1]) + Math.abs((by - ay) * d[0]);
+      if (x !== here && along > 0 && along + 2 * across < least) { least = along + 2 * across; best = x } }
+    best?.focus() });
+}
+
 // Edit (an app's shell): the editor over the app, its page in place; Done back to the app, as saved (the worker keeps the rest as a draft)
 export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
-  root = place;
+  root = place; if (boot.app === 'home') wallView();
   addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.shiftKey) { e.preventDefault(); switcher(!!finder?.hidden || !finder) } });
   addEventListener('keydown', e => { const k = !e.defaultPrevented && !e.isComposing && keyOf(e), b = k && [...root.querySelectorAll('[data-key]')].find(b => b.dataset.key === k && b.getClientRects().length);   // a button's key, if it's on screen
     if (b) { e.preventDefault(); b.click() } });

@@ -3584,6 +3584,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(rfirst.notice && rfirst.wide && /Worked out from/.test(rwhy) && /rfi-0\d\d/.test(rwhy) && /^As of 19APR2027, Approved changes: \$[\d,.]+;/m.test(rcard) && /Issued, figures as they were then/.test(rissued.text) && /the stair waits for its revised design/.test(rissued.text) && /As of 19APR2027, Approved changes/.test(rissued.text) && rissued.boxes === 0 && rlive && rissued.fig === r0,
           `2.0 apps: the monthly report opens from the list on a phone with the notice, no sideways scroll; a figure opens what it was worked out from (${rwhy.split("\n").filter(Boolean)[2]}); the narrative written and the assistant's cost paragraph applied, issued, kept frozen after a reload (${rissued.fig}), while an RFI raised in the RFI app moves the live draft to ${r1}`); }
       await actx.close(); }
+    // the project home's wall view (decision 115): an 82-inch 4K screen as a TV browser reports it, 3840x2160 at 1x or 1920x1080 at 2x, with ?view=wall: one screen with no
+    // scroll, the finish, the site and what's holding work side by side over the apps' strip, the finish's figures at least 5% of the screen's height, a ticking clock; the arrow keys move the focus
+    for (const [w, h, dpr] of [[3840, 2160, 1], [1920, 1080, 2]]) {
+      const wctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr }), wp = await wctx.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 wall: " + e.message));
+      await wp.goto(BASE + "../2/apps/app.html?name=home&view=wall");
+      await wp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 90000 });
+      const seen = await wp.evaluate(() => { const box = s => { const e = document.querySelector(s), b = e?.getBoundingClientRect(); return b && b.width > 0 && b.top >= 0 && b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1 ? b : null };
+        const [fin, wait, site] = [".knows > a.know:first-child", ".knows > a.know:nth-child(2)", ".knows > a.know.site"].map(box), strip = box(".home > .tiles");
+        return { flat: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth, cols: !!(fin && wait && site && strip && fin.right <= site.left && site.right <= wait.left && strip.top >= site.bottom),
+          big: parseFloat(getComputedStyle(document.querySelector(".knows > a.know:first-child h2")).fontSize) / innerHeight, menu: !document.querySelector("#side")?.getClientRects().length, dark: document.documentElement.dataset.theme,
+          clock: getComputedStyle(document.querySelector(".home > .head > .v-label"), "::after").content } });
+      await wp.keyboard.press("ArrowDown"); const k0 = await wp.evaluate(() => document.activeElement.className);
+      await wp.keyboard.press("ArrowRight"); const k1 = await wp.evaluate(() => [document.activeElement.className, getComputedStyle(document.activeElement).outlineStyle]);
+      await wp.keyboard.press("ArrowDown"); const k2 = await wp.evaluate(() => document.activeElement.className);
+      ok(seen.flat && seen.cols && seen.big >= 0.05 && seen.menu && seen.dark === "dark" && /^" \d\d:\d\d"$/.test(seen.clock) && k0 && k1[0] !== k0 && k1[1] === "solid" && /tile/.test(k2),
+        `2.0 home's wall view at ${w}x${h}, ${dpr}x: one screen, no scroll, no side menu, dark; the finish, the site and what's holding work side by side over the apps' strip; the finish ${(seen.big * 100).toFixed(1)}% of the screen's height; the clock says${seen.clock.replace(/"/g, "")}; arrows move a ring (${k0} > ${k1[0]} > ${k2}) ${JSON.stringify(seen)}`);
+      await wctx.close(); }
     // real work, measured (2/lab/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/lab/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
