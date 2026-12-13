@@ -122,7 +122,7 @@ db.exec('create table designed (round integer, by text, gene text, source text, 
 // ---- tabs, controls
 function tab(p) { if (p === 'code') { codePane(); if (!$('#newgene').children.length) newGene() } const top = ['splice', 'watch'].includes(p) ? p : 'more'; for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.p === top); for (const s of document.querySelectorAll('.pane')) s.hidden = s.id !== 'p-' + p; if (p === 'watch') panel(); if (p === 'sandbox') tray(); if (p === 'play') playPane() }
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => tab(b.dataset.p);
-for (const b of document.querySelectorAll('.morelist button')) b.onclick = () => tab(b.dataset.go);
+for (const b of document.querySelectorAll('.morelist button[data-go]')) b.onclick = () => tab(b.dataset.go);
 // the bar: one main action (Release, then Pause and Play), speed and 3D; Step, Fast-forward and the history bar one tap away on a phone
 $('#tint').onchange = e => { world.tint = e.target.value; caption() };
 $('#more').onclick = () => { const open = !$('#bar').classList.contains('open'); $('#bar').classList.toggle('open', open); $('.extra').hidden = !open; $('#more').setAttribute('aria-expanded', open) };
@@ -205,8 +205,8 @@ $('#max').onclick = () => { maxOn = !maxOn; $('#max').setAttribute('aria-pressed
 $('#noscreen').onclick = () => { noScreen = !noScreen; $('#noscreen').textContent = noScreen ? 'Show the sea' : 'No screen'; $('#stage').classList.toggle('dark', noScreen) };
 // pixel density: the screen's own up to 2 on a desk, 1.5 on a phone; lowered while frames run long, raised again when they don't
 const base = () => matchMedia('(max-width: 860px)').matches ? 1.5 : 2; let dprCap = base(), slow = 0, quick = 0, lastFrame = 0;
-const bloomDPR = globalThis.bloomDPR = () => Math.min(dprCap, devicePixelRatio || 1);
-function adapt(now) { const dt = now - lastFrame; lastFrame = now; if (dt > 2000 || maxOn) return;   // two seconds of long frames lower it, eight of quick ones raise it
+const bloomDPR = globalThis.bloomDPR = () => screensaverOn ? Math.min(devicePixelRatio || 1, Math.sqrt(3840 * 2160 / (canvas.clientWidth * canvas.clientHeight || 1))) : Math.min(dprCap, devicePixelRatio || 1);   // the screensaver: the screen's own pixels, up to 4K
+function adapt(now) { const dt = now - lastFrame; lastFrame = now; if (dt > 2000 || maxOn || screensaverOn) return;   // two seconds of long frames lower it, eight of quick ones raise it
   if (dt > 34) { slow += dt; quick = 0 } else if (dt < 20) { quick += dt; slow = 0 }
   if (slow > 2000 && dprCap > 1) { dprCap = Math.max(1, dprCap - 0.5); slow = 0 } else if (quick > 8000 && dprCap < base()) { dprCap = Math.min(base(), dprCap + 0.5); quick = 0 } }
 function frame(now) {
@@ -221,6 +221,21 @@ function frame(now) {
   if (now - t0 > (maxOn ? 400 : 1500) && !$('#p-watch').hidden) { t0 = now; panel() }
   requestAnimationFrame(frame);
 }
+// the screensaver (the owner, 13DEC2026, for an 82-inch 4K screen): full screen, no controls and no cursor, a fresh sea
+// that goes on forever and is seeded again if it dies out; any key, click or touch leaves
+let screensaverOn = false, screensaverAt = 0, wake = null;
+function screensaver(on) {
+  if (on === screensaverOn) return; screensaverOn = on; screensaverAt = performance.now(); document.body.classList.toggle('screensaver', on);
+  if (on) { if (maxOn) $('#max').click(); ff = 0; speed = 1; $('#speed').value = '1'; $('#length').value = 'forever'; release(true); sheet(false);
+    document.documentElement.requestFullscreen?.()?.catch(() => {}); navigator.wakeLock?.request('screen').then(w => wake = w, () => {}) }   // full screen where allowed, else the window
+  else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); wake?.release().catch(() => {}); wake = null }
+}
+$('#screensaver').onclick = () => screensaver(true);
+const swallow = e => e.stopPropagation();   // the click after the touch that leaves: not a tap on the sea
+for (const kind of ['keydown', 'pointerdown']) addEventListener(kind, e => { if (!screensaverOn || performance.now() - screensaverAt < 400) return;
+  e.preventDefault(); e.stopImmediatePropagation(); screensaver(false); addEventListener('click', swallow, true); setTimeout(() => removeEventListener('click', swallow, true), 600) }, true);
+document.addEventListener('fullscreenchange', () => { if (screensaverOn && !document.fullscreenElement && performance.now() - screensaverAt > 400) screensaver(false) });   // Escape
+setInterval(() => { if (screensaverOn && !world.alive()) release(true) }, 2000);
 function hud() {
   const sh = world.shares();   // credit follows genes: each designer's share of the living sea's genes
   const designed = sh.filter((s, d) => d !== 5 && s.share >= 0.01).length + (sh[5].share >= 0.01 ? 1 : 0);
@@ -595,6 +610,6 @@ function coach(i = 0) {
   c.hidden = false; setTimeout(go, 260); $('#coachnext').onclick = () => coach(i + 1); $('#coachskip').onclick = () => coach(99);
 }
 if (!store1.get('bloom-coach')) coach();
-fromHash();
+fromHash(); if (/[?&]screensaver/.test(location.search)) screensaver(true);
 requestAnimationFrame(frame);
 window.bloom = { world, db, S, R: () => R, sides };
