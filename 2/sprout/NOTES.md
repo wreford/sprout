@@ -35,7 +35,11 @@ does what is written until the owner says otherwise. Most important first.
    called `f` or `go` never breaks the library. Booleans are a fourth kind (`literal-boolean`, `boolean`): the review
    names three.
 6. **Field first, then kind, then a name.** `x y` is x's own field y, else its kind's word y (from where it's used),
-   else the value of the name y sent to x; when y is none of these the error says "x has no field y".
+   else the value of the name y sent to x; when y is none of these the error says "x has no field y". After a word
+   still waiting for its message (a cell with `|`, a method, a word of the host or of a kind sent to a value), a name
+   in reach always means its value: `xs take count` with a page's own `count`, `r .. shown`, `i >= p50` (the first
+   batch, 13DEC2026, problem 11). A cell with `|` has no fields, so it answers no word of the cells' but `=` and `!=`:
+   `f get "a"` says so (problem 20).
 7. **`!` and round brackets** (owner, 06DEC2026: `( … )` is exactly `[ … ]!`). `x!` gives a cell's last step's value, in
    the order written: a value step's (if that is a function, it's called with no message, so `(f)` is the error the
    review describes, "x is missing"), or a name made or changed last (its value, not called). A cell with no step gives
@@ -56,9 +60,19 @@ does what is written until the owner says otherwise. Most important first.
 12. **Depth.** 100 of the page's own calls waiting on each other, every one counted (a tail call, a lazy name or a gene's
     word written in the page too), the library's own calls not; brackets 100 deep when written (decision 96, round 29). Is
     100 the number?
-12a. **No Infinity, no NaN** (owner, 07DEC2026): a step that would give one is an error at the writer's line: `/` by 0 (and -0, 0 / 0), `mod 0`, an answer past about 10^308 (`*`, `+`, `-`, `/`, `exp`, `raised-to`), `sqrt` of a negative number, `ln` of 0 or less, a number written or a text read past 10^308; on both engines and in WebAssembly (round 30). `%` divides by 100, so never. Sprout has no trigonometry yet (no `asin`, `acos`); when it does, the same rule holds.
+12a. **No Infinity, no NaN** (owner, 07DEC2026): a step that would give one is an error at the writer's line: `/` by 0 (and -0, 0 / 0), `mod 0`, an answer past about 10^308 (`*`, `+`, `-`, `/`, `exp`, `raised-to`), `sqrt` of a negative number, `ln` of 0 or less, a number written or a text read past 10^308; on both engines and in WebAssembly (round 30). `%` divides by 100, so never. Trigonometry is ring 2's, in Sprout (`sin`, `cos`, `tan`, `atan`, `atan2`, `asin`, `acos`, `radians`, `degrees`), and the same rule holds: `asin` or `acos` of a number outside -1 to 1 is an error.
 13. **`#` notes are held (the trial).** A `#` field is a real field, worked out when read, like any other: code wrapped in a
     `#` field runs only if something reads it (showing the cell does). Is that enough to turn code off?
+12b. **The first batch of language fixes** (the owner, 13DEC2026: "Fix Sprout."; decision 108, tag `sprout-2.0-beta.0`).
+    A step of a run (not its last) whose value is a word still waiting for its message is an error: it would do
+    nothing (problem 3). An effect sent by a word the page gives a kind or a gene (`literal-number : … .. [ping : [m |
+    print m]]`) counts wherever it is written in a held step's chain, so `[a : 5 ping 1]` is the load error (5); `wait`
+    and `print` count only first in a step, so `p wait` reads a field (13); `ask` is the view word until the host gives
+    the effect (8). `try [ … ]` gives `[ok : value]` or `[error : "line …: …"]`, every effect inside refused (10);
+    `when (test) [value]` gives the value or `none` (9). `x := x` is an error: inside `s .. [ ]` the right-hand `x` is
+    `s`'s own (2). A word on the right of `<` or `+` that is still waiting, `a < f [x]`, says to write `a < (f [x])`
+    (1). A copy works out again a field that reads the fields above it through a `[ ]` it sends (18). A kind's or a
+    gene's word may name `true` (19); a gene's word reading a field the cell lacks says which on both engines (21).
 13a. **Holding, as built (the trial, round 20; owner, 06DEC2026: every field follows a copy).** A cell's step is held and
     worked out when read, in the cell asked: it sees the names made above it (a copy's newest version of each), its own
     name as the version before it, then the names outside (`2/sprout/hold.js`, shared by both engines). So `order ..
@@ -95,9 +109,9 @@ does what is written until the owner says otherwise. Most important first.
     hiding outer names the wanted reading, or should the right side see only the left's fields it changes?
 17. **Units.** `quantity [number, scale]` makes a quantity in metres with a power (`mm : quantity [number, 0.001]`), plain data, its `*` and `+` a gene (`quantities`; its own `m` would make a quantity endless to show, and `m` on every cell clashed with names);
     a plain number has `amount` (itself) and `power` 0, so a quantity times a number works.
-17b. **Uncertain numbers** (the owner's rulings, 12DEC2026; the library step, decision 107). `tri [low, likely, high]`, `pert [low, likely, high]`, `x ± y` (a triangle from x - y to x + y) and `normal [mean, sd]` give a number that carries 500 samples (`sample-count`), plain data
-    (`[#kind : "uncertain", is-certain : false, samples : …]`), drawn with `draws` from seed 2026 at its own stream: `drawn-as "pour"` names the stream, `seeded n` the seed (the host is to give a page its seed as a name). `+ - * /`, `max` and `min` work sample by sample (a gene, `uncertain`, with quantities'), a plain number on the right; the same name twice is the same
-    samples. Reading: `p-50`, `p-80`, `p-at n`, `on-average`, `odds-under x`, `odds-over x`, `as-range`. `<`, `>`, `<=`, `>=` on one are an error pointing to its odds. Waiting for the core: the spellings `p50`, `p80`, `mean`, `shown`, `named` (a gene's words are words of every cell, and pages use those names), a plain number on the left (`2 + x`), and `if`, `match` and `=` on one.
+17b. **Uncertain numbers** (the owner's rulings, 12DEC2026; the library step, decision 107; the core, decision 108). `tri [low, likely, high]`, `pert [low, likely, high]`, `x ± y` (a triangle from x - y to x + y) and `normal [mean, sd]` give a number that carries 500 samples (`sample-count`), plain data
+    (`[#kind : "uncertain", is-certain : false, samples : …]`), drawn with `draws` from the page's seed (`page-seed`, which the host gives; 2026 when it gives none) at its own stream: `named "pour"` names the stream, `seeded n` the seed. `+ - * /`, `max` and `min` work sample by sample (a gene, `uncertain`, with quantities'), a plain number on either side (on the left the core makes it one of the same samples first); the same name twice is the same
+    samples. Reading: `p50`, `p80`, `p-at n` (a one-letter `p` on every cell would take a page's `xs p`), `mean`, `odds-under x`, `odds-over x`, `shown`. Comparing one (`<`, `>`, `<=`, `>=`, on either side), `=` or `!=` against a number or another, `if` and `match` are errors that point to its odds (`= none` is still asked, so `else` works). In a text (`"{x}"`) or a view it shows its range, P50 to P80. Not yet: the stream taken from the name a number is bound to (`named` until then).
 
 ## Questions: the host and the editor
 

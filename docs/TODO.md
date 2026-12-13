@@ -95,10 +95,12 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       positions as ghosts.
 
 ## Phase 6: Sprout (owner's rulings first; nothing here starts without them)
-- [ ] 6.1 Owner rules on the 11 items in `docs/SPROUT-PROBLEMS.md` and Bloom's `SPROUT-FRICTION.md`, in one sitting.
-- [ ] 6.2 Land the rulings as one batch with a test run showing what broke in TaskIAP; fix TaskIAP; then
-- [ ] 6.3 Tag `sprout-2.0-beta.0`, pin TaskIAP to it, write the one short rules file (CLAUDE.md's Sprout section).
-- [ ] 6.4 Resume the paused core jobs one at a time: an error for a word left waiting; hot reload; tree shaking.
+- [x] 6.1 Owner rules on the 11 items in `docs/SPROUT-PROBLEMS.md` and Bloom's `SPROUT-FRICTION.md`, in one sitting.
+- [x] 6.2 Land the rulings as one batch with a test run showing what broke in TaskIAP; fix TaskIAP; then
+- [x] 6.3 Tag `sprout-2.0-beta.0`, pin TaskIAP to it, write the one short rules file (CLAUDE.md's Sprout section).
+      Done 13DEC2026 (the owner: "Fix Sprout."; decision 108, round 35): 18 of the 22 problems landed, `2/sprout/RULES.md`;
+      6, 7, 14, 15 and the stream from a binding's name wait for the owner.
+- [ ] 6.4 Resume the paused core jobs one at a time: hot reload; tree shaking (an error for a word left waiting landed in 6.2).
 - [ ] 6.5 The beta checklist (`docs/SPROUT-BETA.md`), box by box.
 
 ## Phase 7: later (owner's list; don't start unasked)

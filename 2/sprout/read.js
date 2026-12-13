@@ -49,8 +49,16 @@ export const noChange = (shown, w, names) => `${shown} has no field ${w} to chan
 export function unknown(w, names) {
   const m = /^([^\d+*/-][^+*/]*?)([-+*/])(.+)$/.exec(w), all = [...names];
   if (m && all.includes(m[1]) && (NUMBER.test(m[3]) || all.includes(m[3]))) return `unknown name ${w}: a name can hold ${m[2]}, so write ${m[1]} ${m[2]} ${m[3]}, with spaces`;
+  if (w[0] === '-' && all.includes(w.slice(1))) return `unknown name ${w}: - is a word, not part of a name, so write 0 - ${w.slice(1)} for the number the other way`;   // problem 16
   const n = near(w, all); return `unknown name ${w}${n ? `: did you mean ${n}?` : ''}`;
 }
+// an uncertain number (the owner's rulings, 12DEC2026): a cell that says is-certain : false (ring 2's uncertain numbers).
+// The core: comparing one, = against a number, if and match on one are errors that point to its odds; a plain number on
+// the left is made an uncertain one of the same samples first, so 2 + x is (x - x + 2) + x
+export const unsure = v => v instanceof Object && v.f && typeof v.f.get === 'function' && v.f.get('is-certain')?.v === false;
+export const unsureRight = (a, w) => `${a} ${w} x: x is an uncertain number, a range rather than one figure, so ${w} has no yes or no. Ask its odds: x ${w[0] === '<' ? 'odds-over' : 'odds-under'} ${a}, or compare a percentile: ${a} ${w} (x p80)`;
+export const unsureTest = w => `${w} on an uncertain number: it is a range rather than one figure, so it has no yes or no. Ask its odds (x odds-under 21 > 0.8) or compare a percentile (x p80 < 21)`;
+export const ARITH = new Set(['+', '-', '*', '/']);
 // a name made or a change written bare as a result of if or match: picked, it would never run (only a result is worked out)
 export function bareStep(c) { const it = c.items.find(i => i.change || i.name !== undefined); if (!it) return;
   const step = it.change ? `${it.change.join(' ')} := ${it.text}` : `${it.lazy ? '~' : ''}${it.name} : ${it.text}`;
@@ -76,6 +84,16 @@ export const noName = (path, t, back, near, held) => held ? `${back ? `${t.w ?? 
 export const reads = it => it.name !== undefined ? `${it.name} reads itself: working out ${it.name} (${it.text}) needs ${it.name} again, through a name that leads back to it. Give ${it.name} a value that doesn't read it, as in ${it.name} : 0`
   : `this step reads itself: working out ${it.text} needs its own value again, through a name that leads back to it`;
 export const unordered ='this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)';
+// a step of a run whose value is a word still waiting for its message (a word sent to a value, given nothing after it): its
+// value is thrown away, so the word never runs (problem 3)
+export const waiting = v => !!((v?.host && 'recv' in v) || (v?.fn && (v.recv || v.whole)));
+export const idle = (v, it) => `${it.text}: ${v.name ?? v.fn?.word ?? 'this word'} is still waiting for its message here, so this step does nothing. Send it what it takes (as in ${it.text} [ … ]), or if it takes nothing, the host gives it as a word that runs at once`;
+// a cell with inputs (or a word still waiting) asked for its fields: it has none until it is sent its message (problem 20)
+export const noFields = (shown, w) => `${shown} takes a message, so it has no fields for ${w}: send it its message first, and ask what it gives`;
+// a word on the right of + or < that is still waiting for its message (a < f [x] compares a with f: problem 1)
+export const notNumber = (w, shown, m) => m?.fn || m?.host ? `${w} takes a number, not ${shown}: that is a word still waiting for its message, because a line is read strictly left to right (a ${w} f [x] sends ${w} the word f). Put the right side in round brackets: a ${w} (f [x])` : `${w} takes a number, not ${shown}`;
+// x := x: a change to itself (in s .. [c := c], the right-hand c is s's own field, not the name outside: problem 2)
+export const toItself = w => `${w} := ${w} changes ${w} to itself, so it does nothing: inside a cell (as in s .. [${w} := ${w}]) the right-hand ${w} is the cell's own field, not the ${w} outside. Give the outside one another name first: new-${w} : ${w}, then s .. [${w} := new-${w}]`;
 // an input missing: what the cell takes, and how to send it
 export function missing(d, name, sent) {
   const who = d.word ?? 'this cell', ins = d.inputs.map(x => x.name);
@@ -126,7 +144,7 @@ function tokens(src, u, line = 1) {
     if (r[0] === 'n') { if (+m - +m !== 0) fail(`this number, ${m.length} digits long, ${BIG}`, { line, u }); push('n', +m, s) }
     else if (r[0] === 'w') { if (m === '!') push('!', m, s); else if (m.endsWith('!') && m !== '!=') { push('w', m.slice(0, -1), s, i - 1); push('!', '!', i - 1) } else push('w', m, s) }
     else { if ('[('.includes(m)) { open.push({ c: m, line }); frames.push([{ n: here }]) }
-      if ('])'.includes(m)) { if (open.pop()?.c !== (m === ']' ? '[' : '(')) fail(`this ${m} matches nothing`, { line, u }); close() } push(m, m, s) }
+      if ('])'.includes(m)) { const o = open.pop(); if (o?.c !== (m === ']' ? '[' : '(')) fail(o ? `this ${m} would close the ${o.c} on line ${o.line}, which is never closed: close it with ${o.c === '(' ? ')' : ']'} first` : `this ${m} matches nothing`, { line, u }); close() } push(m, m, s) }   // Bloom's friction 12
   }
   if (open.length) fail(`a ${open.at(-1).c} is never closed`, { line: open.at(-1).line, u });
   close(); return out;
@@ -138,7 +156,7 @@ export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 
 // read, so it might never happen: an error when the page is read. Known effects: the host's, and a cell with | or a method
 // of this page whose steps send one (found to a fixed point). A page's tests cell runs its steps with every effect stood
 // in, so it may call update; an effect reached through anything else is the same error when it is first reached (hold.js).
-export const EFFECTS = ['save', 'swap', 'notify', 'later', 'wait', 'ask', 'print', 'records-or', 'begun-with'];
+export const EFFECTS = ['save', 'swap', 'notify', 'later', 'wait', 'print', 'records-or', 'begun-with'], FIRST = new Set(['wait', 'print']);   // ask: the view word until the host gives the effect (problem 8)
 export const heldEffect = (w, it) => `${w} waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … ${w} …, then use r), or into round brackets where the run reaches it: ${it?.text ?? ''}`;
 // the words of a chain, and of the chains inside it: any (every word written) and heads (the first word of each chain)
 const words = (ts, o = { any: new Set(), heads: new Set() }) => { if (ts[0]?.w !== undefined) o.heads.add(ts[0].w);
@@ -160,11 +178,16 @@ function pureWords(d) {
 function heldEffects(d) {
   // a step's words: any of them may be a host's effect sent to a value (r save); a word of this page sends only when it is
   // called, first in its chain (figures [s, x], not start price, a field that happens to share the name)
-  const host = new Set(EFFECTS), sends = new Set();
-  const sent = o => [...o.any].find(w => host.has(w)) ?? [...o.heads].find(w => sends.has(w));
+  const host = new Set(EFFECTS), sends = new Set(), kinds = new Set();   // wait and print are sent first in a step (wait [for : …], print x): after a value, a field of that name (p wait: problem 13)
+  const sent = o => [...o.any].find(w => (host.has(w) && !FIRST.has(w)) || kinds.has(w)) ?? [...o.heads].find(w => sends.has(w) || FIRST.has(w));
+  // a word this page gives a kind or a gene (literal-k : literal-k .. gene .. [ … ]) is sent after a value (x ping), so it
+  // sends wherever it is written in a chain, not only first (problem 5)
+  const own = []; for (const it of d.items) if (String(it.name).startsWith('literal-')) for (const t of it.chain) { if (t.c && !t.run) own.push(...t.c.items);
+    const g = t.w !== undefined && d.items.find(x => x.name === t.w && x.chain.length === 1 && x.chain[0].c && !x.chain[0].run && !x.chain[0].c.inputs.length); if (g) own.push(...g.chain[0].c.items) }
   const defs = []; (function collect(c) { for (const it of c.items) { const t = it.chain; if (it.name !== undefined && t.length === 1 && t[0].c && !t[0].run && (t[0].c.inputs.length || t[0].c.method)) defs.push([String(it.name), words([t[0]])]);
     for (const x of t) { if (x.c) collect(x.c); if (x.chain) collect({ items: [{ chain: x.chain }] }) } } })(d);
-  for (let grew = true; grew;) { grew = false; for (const [n, ws] of defs) if (!sends.has(n) && sent(ws)) { sends.add(n); grew = true } }
+  for (let grew = true; grew;) { grew = false; for (const [n, ws] of defs) if (!sends.has(n) && sent(ws)) { sends.add(n); grew = true }
+    for (const it of own) if (it.name !== undefined && !kinds.has(String(it.name)) && sent(words(it.chain))) { kinds.add(String(it.name)); grew = true } }
   const walk = (c, held) => { for (const it of c.items) { if (c === d && it.name === 'tests') continue; const ts = it.chain, def = ts.length === 1 && ts[0].c && !ts[0].run;
       if (held && !def) { const w = sent(words(ts)); if (w) fail(heldEffect(w, it), it) }
       chain(ts) } };
@@ -211,13 +234,15 @@ function step(it, p, last) {
     fail(`${one} gives the whole new ${c.change[0]} here, not ${c.text}: a change along a path gives its root's new value. Make the change its own step (${one}), then use ${c.change.join(' ')}`, c) }
   if (!it.lhs) return s;
   const x = it.lhs[0], name = x.w ?? x.n;
-  if (it.op === ':') { if (it.lhs.length > 1 || name === undefined) fail(': makes one name: to change a field, write cell field := …', it);
+  if (it.op === ':') { const y = it.lhs.at(-1); if (it.lhs.length > 1 && y.w !== undefined && it.lhs.slice(0, -1).some(z => z.w === undefined)) fail(`${y.w} : follows a value with no comma between: what : gives (a default too) runs to the next comma, so put one before ${y.w}, as in [a b : 1, ${y.w} : 2 | …]`, it);   // problem 22
+    if (it.lhs.length > 1 || name === undefined) fail(': makes one name: to change a field, write cell field := …', it);
     if (name === '#count') fail('#count is worked out by the core', it);
     if (it.chain.length === 1 && it.chain[0].c && !it.chain[0].run) it.chain[0].c.word = String(name);   // a cell knows the name it was made as
     const own = String(name).startsWith('literal-') && it.chain.at(-1)?.c && !it.chain.at(-1).run && it.chain.at(-1).c;   // literal-k : … .. [ … ]: the words written in a kind's own cell
     if (own) for (const w of own.items) { w.whole = true; if (w.chain.length === 1 && w.chain[0].c) w.chain[0].c.whole = true }   // see the value as the kind's name (cell); a gene's words see its fields
     return { ...s, name, lazy: !!x.held } }
   if (x.w === undefined || it.lhs.some(y => y.held || (y.w ?? y.n) === undefined)) fail('only a name, and the fields to one, may stand before :=', it);
+  if (it.lhs.length === 1 && it.chain.length === 1 && it.chain[0].w === x.w && !it.chain[0].held) fail(toItself(x.w), it);
   return { ...s, change: it.lhs.map(y => y.w ?? y.n) };
 }
 const inputs = (d, it) => (it.lhs || it.chain).forEach((x, k, ws) => {

@@ -1,5 +1,5 @@
 #note : "Sprout's standard library (ring 1), written in Sprout on the core's few words. Ring 2 (ext.sp) runs inside this file's cell, and pages inside the top ring's, so they see every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell). Each word's #note ends with an example and what it gives, and the suite runs every one."
-#human-first : "Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), take-until for a take that stops at a test. Kept together so the next round can find them."
+#human-first : "Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (not a bare total, which pages use as a name for their own: xs total would take the word), take-until for a take that stops at a test. Kept together so the next round can find them."
 
 #if : "if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out. Example: if (2 < 3) [10, 20] gives 10"
 if : [x | x]
@@ -9,6 +9,8 @@ if : [x | x]
 any : [#any : true]
 #none : "what a word gives where there is nothing to give (get on a field that isn't there); test for it with = none. Example: [a : 1] get \"b\" = none gives true"
 none : [#none : true]
+#when : "when (test) [value]: the value when the test is true, else none (an if with nothing to give otherwise: problem 9); the value is worked out only when it is given. Example: [when (2 < 3) [10] else 0, when (2 > 3) [10] else 0] gives [10, 0]"
+when : [t | if (t) [[~v | v 1], [~v | none]]]
 #match-in : "match-in [value, pairs]: what each kind's match is made of. Example: match-in [2, [1, 10, 2, 20]] gives 20"
 match-in : [v ~pairs |
   n : pairs #count
@@ -45,7 +47,7 @@ literal-cell : literal-cell .. [
   ]
   #scan : "scan [start, f]: fold's running totals, every so-far after each item (fold gives only the last). Example: [1, 2, 3, 4] scan [0, [a b | a + b]] gives [1, 3, 6, 10]"
   scan : [start f | cell fold [[start], [acc x | acc .. [f [acc (acc #count), x]]]] drop 1]
-  #count-word : "how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word). Example: [4, 5, 6] count gives 3"
+  #count-word : "how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word). Named fields aren't items, so a cell of only named fields (as from-pairs gives) counts 0: count its fields with pairs count (problem 4). Example: [[4, 5, 6] count, [a : 1, b : 2] count, [a : 1, b : 2] pairs count] gives [3, 0, 2]"
   count : cell #count
   #last : "the last numbered item. Example: [1, 2, 3] last gives 3"
   last : cell (cell #count)

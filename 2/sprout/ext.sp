@@ -11,12 +11,12 @@ quantities : [
 #quantity : "quantity [number, scale]: a length of number times scale metres. Example: quantity [3, 0.01] amount gives 0.03"
 quantity : [number scale | measure [number * scale, 1]]
 
-#uncertain-numbers : "Uncertain numbers (the owner's rulings of 12DEC2026; docs/PROPOSAL-UNCERTAIN-NUMBERS.md, decision 107): a number that carries its doubt as samples, a cell of plain numbers, each one way things could turn out. It is plain data ([#kind : \"uncertain\", is-certain : false, samples : …]); its words are a gene (uncertain, joined onto the words cells answer below, as quantities is). Arithmetic is sample by sample: the 37th sample of a + b is a's 37th plus b's, so the same name used twice is the same doubt (x - x is exactly 0) and something used in two places moves both. A plain number mixes in on the right (x + 2); on the left the + is the core's, so write x + 2, or 100 certain / x. The reading words give plain numbers (p-50, p-80, p-at, on-average, odds-under, odds-over) and a text (as-range). They are spelled so because a gene's words are words of every cell, and a page's own name of the same spelling, sent after a cell or a word, would be taken for them (p50, p80, mean and shown are names pages use): the short spellings wait for the core. Comparing one (< > <= >=) is an error that points to its odds: a yes or no would hide them (if, match, = and a plain number on the left are the core's, and wait for it). Ring 3 makes them from shapes: tri, pert, ± and normal."
+#uncertain-numbers : "Uncertain numbers (the owner's rulings of 12DEC2026; docs/PROPOSAL-UNCERTAIN-NUMBERS.md, decision 107): a number that carries its doubt as samples, a cell of plain numbers, each one way things could turn out. It is plain data ([#kind : \"uncertain\", is-certain : false, samples : …]); its words are a gene (uncertain, joined onto the words cells answer below, as quantities is). Arithmetic is sample by sample: the 37th sample of a + b is a's 37th plus b's, so the same name used twice is the same doubt (x - x is exactly 0) and something used in two places moves both. A plain number mixes in on either side (x + 2, 2 + x, 100 / x: the core makes the plain one an uncertain number of the same samples first). The reading words give plain numbers (p50, p80, p-at, mean, odds-under, odds-over) and a text (shown); a page's own name of one of these spellings still means its value after a word waiting for its message (r .. shown, xs each named). p-at keeps its dash: a one-letter p on every cell would take the place of a name p in xs p. Comparing one (< > <= >=, on either side), = against a number, if and match are errors that point to its odds: a yes or no would hide them. Shown in a view or in a text (\"\{x\}\"), one gives its range, never a single figure. Ring 3 makes them from shapes: tri, pert, ± and normal."
 #sample-count : "how many samples an uncertain number drawn from a shape carries: the one setting. A P50 and a P80 are steady at 500; a P99 is not. Example: sample-count gives 500"
 sample-count : 500
-#sampled : "sampled xs: an uncertain number from its samples (a forecast's runs, or measurements). Example: sampled [1, 2, 3, 4] p-50 gives 3"
+#sampled : "sampled xs: an uncertain number from its samples (a forecast's runs, or measurements). Example: sampled [1, 2, 3, 4] p50 gives 3"
 sampled : [xs | [#kind : "uncertain", is-certain : false, samples : xs]]
-#samples-of : "samples-of [a, word]: an uncertain number's samples; for any other cell the error it had before these words came, word being the one written. Example: samples-of [sampled [4, 5], \"p-50\"] gives [4, 5]"
+#samples-of : "samples-of [a, word]: an uncertain number's samples; for any other cell the error it had before these words came, word being the one written. Example: samples-of [sampled [4, 5], \"p50\"] gives [4, 5]"
 samples-of : [a word | if (a is-certain) [fail "{a} has no field {word}", a samples]]
 #paired : "paired [xs, ys, f]: f of the two samples at each place (numbers in, numbers out, so the numbers strategy wasm can run it). Example: paired [[1, 2], [10, 20], [x y | x + y]] gives [11, 22]"
 paired : [xs ys f | xs count times [i | f [xs i, ys i]]]
@@ -27,12 +27,12 @@ sample-by-sample : [a b f word |
   xs : samples-of [a, word]
   sampled (if (b is-certain) [each-with [xs, b, f], (ys : b samples, if (ys count = (xs count)) [paired [xs, ys, f], fail "the number on the left has {xs count} samples and the one on the right {ys count}: uncertain numbers mix sample by sample, so both need the same number of them (drawn ones have {sample-count})"])])
 ]
-#no-yes-or-no : "no-yes-or-no [b, word, odds]: what the error for comparing an uncertain number says (the owner's ruling: a yes or no that hides a 62% is how schedules lie): it points to the odds and to a percentile. Example: no-yes-or-no [21, \"<\", \"odds-under\"] gives the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p-80 < 21"
-no-yes-or-no : [b word odds | "the number on the left is uncertain, so {word} {b} has no yes or no. Ask its odds: x {odds} {b}, or compare a percentile: x p-80 {word} {b}"]
+#no-yes-or-no : "no-yes-or-no [b, word, odds]: what the error for comparing an uncertain number says (the owner's ruling: a yes or no that hides a 62% is how schedules lie): it points to the odds and to a percentile. Example: no-yes-or-no [21, \"<\", \"odds-under\"] gives the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p80 < 21"
+no-yes-or-no : [b word odds | "the number on the left is uncertain, so {word} {b} has no yes or no. Ask its odds: x {odds} {b}, or compare a percentile: x p80 {word} {b}"]
 #uncertain : "the words an uncertain number answers (a gene, joined onto the words cells answer below; * and + are with quantities'). Reads samples. Example: (sampled [4, 6] - (sampled [1, 2])) samples gives [3, 4]"
 uncertain : [
   #is-certain : "true for anything but an uncertain number (a plain number too), which says false itself, as a field: so the question reads nothing, and is safe to ask of any cell. Example: [sampled [1, 2] is-certain, [1, 2] is-certain, 5 is-certain] gives [false, true, true]"
-  is-certain : 1 = 1
+  is-certain : true
   #- : "takes b away, sample by sample; the same name twice is the same samples, so x - x is exactly 0. Example: (x : sampled [4, 6, 9], (x - x) samples) gives [0, 0, 0]"
   - : [b | sample-by-sample [cell, b, [x y | x - y], "-"]]
   #/ : "divides by b, sample by sample; a sample of 0 to divide by is an error, as dividing by zero always is. Example: (sampled [4, 6] / 2) samples gives [2, 3]"
@@ -45,30 +45,30 @@ uncertain : [
   < : [b | xs : samples-of [cell, "<"], fail (no-yes-or-no [b, "<", "odds-under"])]
   #> : "as <. Example: sampled [1, 2] odds-over 1 gives 0.5"
   > : [b | xs : samples-of [cell, ">"], fail (no-yes-or-no [b, ">", "odds-over"])]
-  #<= : "as <. Example: sampled [1, 2] p-80 <= 2 gives true"
+  #<= : "as <. Example: sampled [1, 2] p80 <= 2 gives true"
   <= : [b | xs : samples-of [cell, "<="], fail (no-yes-or-no [b, "<=", "odds-under"])]
-  #>= : "as <. Example: sampled [1, 2] p-80 >= 2 gives true"
+  #>= : "as <. Example: sampled [1, 2] p80 >= 2 gives true"
   >= : [b | xs : samples-of [cell, ">="], fail (no-yes-or-no [b, ">=", "odds-over"])]
   #p-at : "p-at n: the value n in a hundred of the samples come in at or under (as percentile counts it: the samples sorted, the one at place n% of them plus 1). Example: sampled [5, 1, 4, 2, 3] p-at 20 gives 2"
   p-at : [n | xs : samples-of [cell, "p-at"] sort [a b | a < b], xs ((n / 100 * (xs count) floor + 1) min (xs count))]
-  #p-50 : "the P50: the value half the samples come in at or under. Example: sampled [5, 1, 4, 2, 3] p-50 gives 3"
-  p-50 : cell p-at 50
-  #p-80 : "the P80: the value four in five of the samples come in at or under. Example: sampled [5, 1, 4, 2, 3] p-80 gives 5"
-  p-80 : cell p-at 80
-  #on-average : "the mean of the samples. Example: sampled [1, 2, 6] on-average gives 3"
-  on-average : (xs : samples-of [cell, "on-average"], xs fold [0, [a x | a + x]] / (xs count))
+  #p50 : "the P50: the value half the samples come in at or under. Example: sampled [5, 1, 4, 2, 3] p50 gives 3"
+  p50 : cell p-at 50
+  #p80 : "the P80: the value four in five of the samples come in at or under. Example: sampled [5, 1, 4, 2, 3] p80 gives 5"
+  p80 : cell p-at 80
+  #mean : "the mean of the samples. Example: sampled [1, 2, 6] mean gives 3"
+  mean : (xs : samples-of [cell, "mean"], xs fold [0, [a x | a + x]] / (xs count))
   #odds-under : "odds-under x: the share of the samples at x or under, 0 to 1 (the chance it's done within x days). Example: sampled [19, 20, 21, 22] odds-under 21 gives 0.75"
   odds-under : [x | xs : samples-of [cell, "odds-under"], xs keep [s | s <= x] count / (xs count)]
   #odds-over : "odds-over x: the share of the samples over x, 0 to 1: what odds-under leaves. Example: sampled [19, 20, 21, 22] odds-over 21 gives 0.25"
   odds-over : [x | xs : samples-of [cell, "odds-over"], xs keep [s | s > x] count / (xs count)]
-  #as-range : "the number as its range, P50 to P80, to one decimal: never a single figure. Example: sampled [20.04, 21, 22.38, 19, 25] as-range gives 21 to 25 (P50 to P80)"
-  as-range : (xs : samples-of [cell, "as-range"] sort [a b | a < b], n : xs count, r : [x | x * 10 + 0.5 floor / 10], "{r (xs ((n * 0.5 floor + 1) min n))} to {r (xs ((n * 0.8 floor + 1) min n))} (P50 to P80)")
+  #shown : "the number as its range, P50 to P80, to one decimal: never a single figure. Example: sampled [20.04, 21, 22.38, 19, 25] shown gives 21 to 25 (P50 to P80)"
+  shown : (xs : samples-of [cell, "shown"] sort [a b | a < b], n : xs count, r : [x | x * 10 + 0.5 floor / 10], "{r (xs ((n * 0.5 floor + 1) min n))} to {r (xs ((n * 0.8 floor + 1) min n))} (P50 to P80)")
 ]
 
 literal-number : literal-number .. [
   #is-certain : "a plain number is certain. Example: 5 is-certain gives true"
-  is-certain : number = number
-  #certain : "the number as an uncertain one, the same in every sample, so it can stand on the left. Example: (100 certain / (4 certain)) on-average gives 25"
+  is-certain : true
+  #certain : "the number as an uncertain one, the same in every sample, so it can stand on the left. Example: (100 certain / (4 certain)) mean gives 25"
   certain : sampled (sample-count times [i | number])
   #amount : "a plain number is its own amount, so it multiplies a quantity. Example: (2 m * 3) amount gives 6"
   amount : number
@@ -168,8 +168,8 @@ literal-text : literal-text .. [
   small : (to : letters from-pairs, text split "" fold ["", [a c | l : to get c, a .. (if (l = none) [c, l])]])
   #capitalized : "the text with its first letter made a capital (a field's name as a label). Example: \"cost impact\" capitalized gives Cost impact"
   capitalized : (to : letters each [p | [p 2, p 1]] from-pairs, cs : text split "", if (cs count = 0) [text, (u : to get (cs 1), (if (u = none) [cs 1, u]) .. ((cs drop 1) join ""))])
-  #as-id : "the text as a word in an id (a person's name in their own record's id): small, its words joined by -; someone for an empty text. Example: [\"Priya Raman\" as-id, \"\" as-id] gives [\"priya-raman\", \"someone\"]"
-  as-id : if (text words count = 0) ["someone", text small words join "-"]
+  #as-id : "the text as a word in an id (a person's name in their own record's id, a title in a position's): small, its punctuation dropped (letters, digits and accents kept), its words joined by -; someone for a text with none. Example: [\"Priya Raman\" as-id, \"\" as-id, \"Director, capital projects\" as-id] gives [\"priya-raman\", \"someone\", \"director-capital-projects\"]"
+  as-id : (ws : text small split "" each [c | if (c is-in ("!\"#$%&'()*+,./:;<=>?@[\\]^_`\{|\}~" split "")) [" ", c]] join "" words, if (ws count = 0) ["someone", ws join "-"])
   #includes : "includes part: true when the text has that part in it, anywhere. Example: \"Issued for tender\" includes \"for t\" gives true"
   includes : [part | text split part count > 1]
   #starts-with : "starts-with t: true when the text begins with t (what's typed so far, for completion). Example: [\"/rfi raise\" starts-with \"/rf\", \"rfi\" starts-with \"rfi-\"] gives [true, false]"

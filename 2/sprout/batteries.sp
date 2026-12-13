@@ -26,11 +26,11 @@ ranked : [
   #before : "before other: true when this one comes first, by rank, then the earlier due date. Example: [status : \"Open\", due : \"2027-04-01\"] before [status : \"Open\", due : \"2027-04-02\"] gives true"
   before : [other | rank < (other rank) or (rank = (other rank) and (due < (other due)))]
 ]
-#drawn : "the words an uncertain number drawn from a shape answers (tri, pert, ± and normal, with the schedule's curves below). Reads curve, numbers, seed, stream. Example: tri [8, 10, 16] drawn-as \"pour\" seeded 7 seed gives 7"
+#drawn : "the words an uncertain number drawn from a shape answers (tri, pert, ± and normal, with the schedule's curves below). Reads curve, numbers, seed, stream. Example: tri [8, 10, 16] named \"pour\" seeded 7 seed gives 7"
 drawn : [
-  #drawn-as : "drawn-as name: the number given its own draws by its name (stream-of), so it moves on its own. Two shapes without names that are written the same are the same samples: name each thing that can turn out differently. Example: (a : tri [8, 10, 16], b : a drawn-as \"pour\", [b stream, (a - b) on-average != 0, (b - (tri [8, 10, 16] drawn-as \"pour\")) on-average]) gives [16191597, true, 0]"
-  drawn-as : [name | if (cell has "stream") [shaped [curve, numbers, seed, stream-of name], fail "only a number made from a shape (tri, pert, ±, normal) has draws of its own to name: name it where it is made, before any arithmetic"]]
-  #seeded : "seeded n: the number drawn again from the seed n: the same seed, the same samples, on every device. Example: (a : tri [8, 10, 16], [a seeded 7 seed, (a seeded 2026 - a) on-average, (a seeded 7 - a) on-average != 0]) gives [7, 0, true]"
+  #named : "named name: the number given its own draws by its name (stream-of), so it moves on its own. Two shapes without names that are written the same are the same samples: name each thing that can turn out differently. Example: (a : tri [8, 10, 16], b : a named \"pour\", [b stream, (a - b) mean != 0, (b - (tri [8, 10, 16] named \"pour\")) mean]) gives [16191597, true, 0]"
+  named : [name | if (cell has "stream") [shaped [curve, numbers, seed, stream-of name], fail "only a number made from a shape (tri, pert, ±, normal) has draws of its own to name: name it where it is made, before any arithmetic"]]
+  #seeded : "seeded n: the number drawn again from the seed n: the same seed, the same samples, on every device. Example: (a : tri [8, 10, 16], [a seeded 7 seed, (a seeded 2026 - a) mean, (a seeded 7 - a) mean != 0]) gives [7, 0, true]"
   seeded : [n | if (cell has "seed") [shaped [curve, numbers, n, stream], fail "only a number made from a shape (tri, pert, ±, normal) is drawn from a seed: seed it where it is made, before any arithmetic"]]
 ]
 literal-cell : literal-cell .. dated .. ball-in-court .. ranked .. drawn
@@ -198,11 +198,11 @@ draws : [seed | [run k |
   h5 : h4 * h4 + 7 mod p
   h5 + 0.5 / p
 ]]
-#uncertain-shapes : "Uncertain numbers from shapes (ring 2's gene uncertain gives them their words): tri, pert, ± and normal each give a number that carries sample-count samples, drawn from its curve with the library's own draws (draws seed, at the number's own stream). It keeps where it came from (curve, numbers), its stream and its seed; drawn-as and seeded (the gene drawn) give it drawn again. The seed is 2026 unless seeded says. The host is to give a page its seed as a name (as it gives today), so a what-if rolls the same dice as the real one; until the core hands that name to these words, a page writes seeded seed."
+#uncertain-shapes : "Uncertain numbers from shapes (ring 2's gene uncertain gives them their words): tri, pert, ± and normal each give a number that carries sample-count samples, drawn from its curve with the library's own draws (draws seed, at the number's own stream). It keeps where it came from (curve, numbers), its stream and its seed; named and seeded (the gene drawn) give it drawn again. The seed is the page's own unless seeded says: page-seed, which the host gives each page (2026 when it gives none), so a page gives the same answer every run and a what-if rolls the same dice as the real one."
 #stream-of : "stream-of name: the number that keeps a name's draws its own (its letters hashed; capitals as small letters), so adding an input never changes another's draws. Example: [stream-of \"pour\", stream-of \"Pour\" = (stream-of \"pour\")] gives [16191597, true]"
 stream-of : [name | name small split "" fold [17, [h c | h * 31 + (("abcdefghijklmnopqrstuvwxyz0123456789-. " split c) 1 count) + 1 mod 67108859]]]
-#shaped : "shaped [curve, numbers, seed, stream]: an uncertain number drawn from a curve (\"tri\", \"pert\", \"normal\"); without a seed, 2026; without a stream, its curve and numbers hashed, so two written the same are the same samples until each is given a name (drawn-as). Example: (shaped [\"tri\", [8, 10, 16]]) seed gives 2026"
-shaped : [curve ns seed : 2026, stream : (stream-of "{curve} {ns join " "}") | [#kind : "uncertain", is-certain : false, curve : curve, numbers : ns, stream : stream, seed : seed, samples : shape-samples [curve, ns, seed, stream]]]
+#shaped : "shaped [curve, numbers, seed, stream]: an uncertain number drawn from a curve (\"tri\", \"pert\", \"normal\"); without a seed, the page's (page-seed); without a stream, its curve and numbers hashed, so two written the same are the same samples until each is given a name (named). Example: (shaped [\"tri\", [8, 10, 16]]) seed gives 2026"
+shaped : [curve ns seed : page-seed, stream : (stream-of "{curve} {ns join " "}") | [#kind : "uncertain", is-certain : false, curve : curve, numbers : ns, stream : stream, seed : seed, samples : shape-samples [curve, ns, seed, stream]]]
 #shape-samples : "shape-samples [curve, numbers, seed, stream]: the samples of a curve: for each of sample-count runs, the curve's value at draws seed [run, stream]. A curve of no width is its likely value every time. Example: shape-samples [\"tri\", [8, 10, 16], 2026, 5] count gives 500"
 shape-samples : [curve ns seed k | curve match [
   "tri", triangle-samples [ns, sample-count, draws seed, k]
@@ -215,7 +215,7 @@ triangle-samples : [ns n draw k | n times [r | triangular [ns 1, ns 2, ns 3, dra
 table-samples : [t n draw k | n times [r | from-table [t, draw [r, k]]]]
 #three-guesses : "three-guesses [low, likely, high, word]: the three guesses, or an error when they aren't in order. Example: three-guesses [8, 10, 16, \"tri\"] gives [8, 10, 16]"
 three-guesses : [lo m hi word | if (lo <= m and (m <= hi)) [[lo, m, hi], fail "{word} [{lo}, {m}, {hi}]: the three are low, likely and high, in that order, each no less than the one before"]]
-#tri : "tri [low, likely, high]: an uncertain number from three guesses, a triangle highest at likely (as the schedule draws an activity's days). Example: [tri [8, 10, 16] p-50 * 1000 floor, tri [8, 10, 16] odds-under 12] gives [11169, 0.644]"
+#tri : "tri [low, likely, high]: an uncertain number from three guesses, a triangle highest at likely (as the schedule draws an activity's days). Example: [tri [8, 10, 16] p50 * 1000 floor, tri [8, 10, 16] odds-under 12] gives [11169, 0.644]"
 tri : [lo m hi | shaped ["tri", three-guesses [lo, m, hi, "tri"]]]
 #pert : "pert [low, likely, high]: as tri, on PERT's curve (weighted four to one toward likely, so its tails are thinner). Example: pert [8, 10, 16] odds-under 12 gives 0.836"
 pert : [lo m hi | shaped ["pert", three-guesses [lo, m, hi, "pert"]]]
@@ -227,7 +227,7 @@ normal-at : [u |
     -39.69683028665376 * r + 220.9460984245205 * r - 275.9285104469687 * r + 138.357751867269 * r - 30.66479806614716 * r + 2.506628277459239 * q / (-54.47609879822406 * r + 161.5858368580409 * r - 155.6989798598866 * r + 66.80131188771972 * r - 13.28068155288572 * r + 1)
   )]]
 ]
-#normal : "normal [mean, sd]: an uncertain number on the bell curve, sd its standard deviation (0 or more): two thirds of it within one sd of the mean, and no end either side, so it can go below 0. Example: normal [100, 15] p-50 + 0.5 floor gives 101"
+#normal : "normal [mean, sd]: an uncertain number on the bell curve, sd its standard deviation (0 or more): two thirds of it within one sd of the mean, and no end either side, so it can go below 0. Example: normal [100, 15] p50 + 0.5 floor gives 101"
 normal : [m sd | if (sd >= 0) [shaped ["normal", [m, sd]], fail "normal [{m}, {sd}]: the second number is the standard deviation, 0 or more"]]
 #risk-chance : "risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast). Example: risk-chance 3 gives 0.5"
 risk-chance : [p | p match [1, 0.1, 2, 0.3, 3, 0.5, 4, 0.7, 5, 0.9, any, 0]]

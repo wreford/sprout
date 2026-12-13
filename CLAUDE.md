@@ -20,10 +20,10 @@ Tokens
 - No speculative builds, extra features or unasked cleanup.
 - Run the tests that cover what changed; the full suite only before publishing.
 Sprout and TaskIAP
-- Pin TaskIAP to a tagged Sprout version and build only against that tag (to be set up; talk it through first).
+- TaskIAP builds against the tag `sprout-2.0-beta.0` (13DEC2026): its rules are `2/sprout/RULES.md`, one page; read it before any task that writes Sprout.
 - While working on TaskIAP, never change Sprout's rules: log each language problem in one list instead.
 - Land language changes in batches, each with a test run showing exactly what broke in TaskIAP, then move the tag.
-- Keep one short file of the current rules and read it before any task. Language problems go in `docs/SPROUT-PROBLEMS.md`.
+- `2/sprout/RULES.md` is the one short file of the current rules; it changes only with a batch. Language problems go in `docs/SPROUT-PROBLEMS.md`.
 
 ## The aim (the owner, 04DEC2026)
 Ten people, with some help from language models, able to run a giga project. So: very manageable data, calculations on
@@ -38,9 +38,9 @@ FMC is the core of it, because a project needs to know when to do what and how m
 - `docs/DECISIONS.md`: every architecture decision with alternatives and why. Add one for every new
   decision, before "## Next candidates", next free number (agents working in parallel: renumber after merging).
 - In `docs/`: `ARCHITECTURE.md` (the rings and where things stand), `EVENT-LOOP.md` (agreed rules), `SYNC.md` (the future server).
-- Sprout: the language TaskIAP 2.0 is written in is Sprout 2.0, in `2/sprout/` (rulings in `docs/REVIEW-SPROUT-2.md`,
-  the rules in `2/sprout/NOTES.md`; strictly left to right, `:` binds and `:=` rebinds, `[x, y]` is `[x] .. [y]`,
-  square brackets hold). `sproutsql/` and `sprout3/` are the older languages that 1.0, the games and experiments still
+- Sprout: the language TaskIAP 2.0 is written in is Sprout 2.0, in `2/sprout/`, tagged `sprout-2.0-beta.0` (its rules on
+  one page: `2/sprout/RULES.md`, read first; rulings in `docs/REVIEW-SPROUT-2.md`, the details in `2/sprout/NOTES.md`;
+  strictly left to right, `:` binds and `:=` rebinds, `[x, y]` is `[x] .. [y]`, square brackets hold). `sproutsql/` and `sprout3/` are the older languages that 1.0, the games and experiments still
   use (no `:=` there; `with` makes a changed copy). Check a language rule in the code before explaining it.
 - 2.0: apps are Sprout pages in `2/apps/` (one shell, `app.html?name=…`; 1.0's plain registers all run `register.sp`,
   generated from 1.0's table by `tools/registers/build.mjs`), the host in `2/host/`, shared view words in `2/host/view.sp`.

@@ -7,7 +7,7 @@ whole : [x | sampled (x samples each [d | d + 0.5 floor max 1])]
 days : [net seed round | net acts count times [k |
   a : net acts k
   if (a likely = 0 or (a low = (a high))) [length [a, a likely, 0], (
-    guess : (if (a shape count > 0) [pert [a low, a likely, a high], tri [a low, a likely, a high]]) drawn-as (net ids k) seeded seed * (a left)
+    guess : (if (a shape count > 0) [pert [a low, a likely, a high], tri [a low, a likely, a high]]) named (net ids k) seeded seed * (a left)
     (if (round) [whole guess, guess]) + (a begun)
   )]
 ]]
@@ -22,7 +22,7 @@ merged : [net ds |
 ]
 
 #said : "what an uncertain finish (a working-day number) says: its P50 and P80 as day numbers and dates, and its range"
-said : [net x | day : [n | net calendar date-at (n + 0.5 floor)], [p50 : x p-50, p80 : x p-80, p50-date : day (x p-50), p80-date : day (x p-80), range : x as-range]]
+said : [net x | day : [n | net calendar date-at (n + 0.5 floor)], [p50 : x p50, p80 : x p80, p50-date : day (x p50), p80-date : day (x p80), range : x shown]]
 
 #proof : "proof [net, sch, seed]: the critical path's activities and its sum; every path merged, in whole days; and ring 3's Monte Carlo over the same network at the same draws (each activity's own stream), to check the merged finish run by run"
 proof : [net sch seed |

@@ -4,13 +4,13 @@
 // is kept with the versions of the names it read (a name's version is its binding; := makes a new one) and worked out
 // again only when one has a new version; a step with an effect (print included) runs at most once a turn.
 import { Fail, fail, reads, heldEffect } from './read.js';
-export const H = { VER: 0, TURN: 0, FR: null, BIRTH: 0, EARLY: false, CELL: null };   // CELL: the step of a cell being worked out   // FR: the held step being worked out; EARLY: worked out as made (the compiler's)
+export const H = { TRY: 0, VER: 0, TURN: 0, FR: null, BIRTH: 0, EARLY: false, CELL: null };   // CELL: the step of a cell being worked out   // FR: the held step being worked out; EARLY: worked out as made (the compiler's)
 export const made = { straight: 0, held: 0, early: 0 }, reworked = { n: 0 };   // for the measurements and the memo rule's tests
 export const turn = () => ++H.TURN, born = () => ++H.BIRTH;
 export const ABORT = { abort: true };   // an effect met while a step is worked out early: it is kept held instead
 // an effect sent: in a held step of a cell while a turn of the loop carries effects out (real), the error the reader
 // gives for one it can see; early (the compiler working a step out as it makes the cell, stood in), kept held instead
-export const effected = (w, real) => { if (real && H.CELL) { try { fail(heldEffect(w, H.CELL), H.CELL) } catch (e) { e.held = true; throw e } } if (H.EARLY) throw ABORT; if (H.FR) H.FR.fx = true };
+export const effected = (w, real) => { if (real && H.CELL) { try { fail(heldEffect(w, H.CELL), H.CELL) } catch (e) { e.held = true; throw e } } if (H.EARLY) throw ABORT; if (H.TRY) fail(`${w} inside try: try refuses effects, so nothing it tries can change anything. Try the work alone, then send ${w} after, with what try gave`); if (H.FR) H.FR.fx = true };   // TRY: inside try (problem 10)
 export const slotOf = f => f.slot ?? f.pos ?? -1;   // where a field's name sits in its cell (a change keeps the place of what it changed)
 // a held step: it (the step), env (the names outside), home (the cell's fields it reads the names above it from), pos (its
 // place), slot (its name's place), prev (for a change, the version it changed). The engine gives work(h).
@@ -25,7 +25,8 @@ export class Hold {
 export function see(h, k) { if (k === h.name) return h.prev ?? undefined; const f = h.home.get(k); return f !== undefined && slotOf(f) < h.pos ? f : undefined }
 class View {
   constructor(h) { this.h = h; this.b = Infinity; this.names = this; this.up = h.env; this.depth = h.env.depth; this.fixed = true; this.blank = null }
-  get(k) { const f = see(this.h, k), F = H.FR; if (F && f !== undefined && F.box === this.h) add(F, 'own', k, f, null); return f }   // a cell's names read by its own held step
+  get(k) { const f = see(this.h, k); if (f !== undefined) for (let F = H.FR; F; F = F.up) { if (F.box === this.h) { add(F, 'own', k, f, null); break } F.outer = true } return f }   // a cell's names read by its own held step,
+  // also from inside a step it runs on the way (a [ ] it sends, as in y : f [x]): that step's frame is marked, so it isn't kept as a plain value (problem 18)
   has(k) { return see(this.h, k) !== undefined }
   *keys() { for (const k of this.h.home.keys()) if (see(this.h, k) !== undefined) yield k }
 }
@@ -56,7 +57,7 @@ export function memo(box, go, it) {   // box: a held step (or a lazy name as one
   const m = box.memo, F = H.FR;
   if (m && (m.fx === H.TURN || fresh(m, box))) { if (F) { if (live(m)) add(F, 'held', box, m); if (m.fx >= 0) F.fx = true } return m.v }
   if (box.busy) fail(reads(it), it);
-  const fr = { names: NONE, own: NONE, held: NONE, fx: false, b0: H.BIRTH, box }; H.FR = fr; box.busy = true; reworked.n++; let v;   // NONE until something is read
+  const fr = { names: NONE, own: NONE, held: NONE, fx: false, b0: H.BIRTH, box, up: F, outer: false }; H.FR = fr; box.busy = true; reworked.n++; let v;   // NONE until something is read
   const C = H.CELL; if (box instanceof Hold && !box.it.free) H.CELL = box.it;   // free: a step of a message (read.js)
   try { v = go ? go() : box.work() } finally { H.FR = F; box.busy = false; H.CELL = C }
   for (let i = 1; i < fr.own.length; i += 3) if (fr.own[i] instanceof Hold) fr.own[i + 1] = fr.own[i].memo;
@@ -91,8 +92,8 @@ export function place(s, it, kept, mk) {
 const countOf = f => { let n = 0; while (f.has(n + 1)) n++; return n };
 // x! runs every held step of a cell, in order, as ( … ) does (the versions a later := replaced included)
 export const every = f => [...f].flatMap(([, x]) => { const o = []; for (; x; x = x.prev) if (x instanceof Hold) o.push(x); return o }).sort((a, b) => a.pos - b.pos).forEach(x => x.v);
-export const lazyOf = f => f.lazy ?? (f instanceof Hold ? f.it : null);   // a kind's or a gene's word: its step
-export const valOf = f => f instanceof Hold ? undefined : f.v;   // a word's value when it is one, without working a held step out
+export const lazyOf = f => f.lazy ?? (f instanceof Hold && f.env ? f.it : null);   // a kind's or a gene's word: its step (one that let go of its outside, read nothing that changes: its value, as true: problem 19)
+export const valOf = f => f instanceof Hold && f.env ? undefined : f.v;   // a word's value when it is one, without working a held step out
 // a field changed in a copy of a cell (along a path, or by a method): the new version takes the old one's place
 export const changed = (c, k, v) => { const old = c.get(k), slot = old ? slotOf(old) : -1; c.set(k, { v, slot }); if (old) rebind(c, slot, k); return c };
 // the names a cell's steps use (to tell a [ ] that reads no name above it, made straight away)

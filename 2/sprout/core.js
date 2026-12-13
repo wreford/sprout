@@ -3,10 +3,10 @@
 // engine must give the same results. Slow on purpose, and meant to be read.
 // The evaluator is written as generators: before each step (one compound expression) it yields, so a host can pause a run
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
-export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null, effect: null };   // pause: may the run stop before this step?
-import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, noChange, arithmetic } from './read.js';
+export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null, effect: null, seed: null };   // seed: the page's seed, given by the host (page-seed; 2026 when none)   // pause: may the run stop before this step?
+import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, noChange, arithmetic, unsure, unsureRight, unsureTest, ARITH, waiting, idle, noFields, notNumber } from './read.js';
 import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, named, ended, usesAny, turn, made, reworked } from './hold.js';
-export { Fail, fail, load };
+export { Fail, fail, load, unsure };
 
 // ---- Values: a number, a text, true or false; a cell { f: fields } (a field is { v }, or { lazy, env } worked out when
 // asked); a function { fn, env } (a cell with |); a method { m, env } (a cell without | that changes); a word of the host
@@ -55,7 +55,7 @@ function* term(t, sc) {
   if (t.s !== undefined) return t.s;
   if (t.chain) return yield chain(t.chain, sc);
   if (t.bang) return yield bang(yield term(t.bang, sc), t, sc);
-  if (t.parts) { let s = ''; for (const [k, p] of t.parts.entries()) s += k % 2 ? show(yield chain(p, sc)) : p; return s }
+  if (t.parts) { let s = ''; for (const [k, p] of t.parts.entries()) s += k % 2 ? yield asText(yield chain(p, sc), t, sc) : p; return s }
   if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) { const m = missingIn(sc, t.w); fail(m ?? unknown(t.w, inReach(sc)), t, !!m) } if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t);
     if (s.self) return yield getField(s.self.cell, { f, kind: 'cell', kc: s.kc }, t, sc);   // a word of the cells' words, named in a gene's word: on the same cell
     return yield read(f, s, t, sc.depth) }
@@ -86,7 +86,7 @@ function* steps(d, s) {
       if (it.change) { last = yield assign(s, it.change, yield chain(it.chain, s), it); s.key = it.change[0]; continue }   // a change gives what it changed
       if (it.name !== undefined) { const v = it.lazy ? undefined : seeded !== undefined ? seeded : yield chain(it.chain, s);
         yield bindIn(s, it, v); if (!it.lazy) { hooks.watch?.(it, v, s); last = v; s.key = it.name } continue }   // a name made gives its value
-      last = seeded !== undefined ? seeded : yield chain(it.chain, s); s.names.set(count(s.names) + 1, { v: last }); s.key = undefined; hooks.watch?.(it, last, s);
+      last = seeded !== undefined ? seeded : yield chain(it.chain, s); if (it !== d.items.at(-1) && waiting(last)) fail(idle(last, it), it); s.names.set(count(s.names) + 1, { v: last }); s.key = undefined; hooks.watch?.(it, last, s);
     } catch (e) { if (!s.keepGoing || !(e instanceof Fail)) throw e; s.errors.push([it, e]) }
   }
   return last;
@@ -129,7 +129,7 @@ function* chain(ts, sc) {
     const x = t.w !== undefined && !t.held ? field(v, t.w, sc) : null; let r;
     if (x) { r = x.own && 'v' in x.f && !x.f.v?.fn && !x.f.v?.m && !x.f.v?.host ? x.f.v : x.kind && valOf(x.f)?.host && !x.f.v.now ? { ...x.f.v, recv: v, of: path?.join(' ') } : yield getField(v, x, t, sc); if (!(r instanceof Changed)) { if (!(x.own && r?.recv === v)) path = path && x.own && !x.f.lazy ? [...path, t.w] : null; v = r; continue } }
     else {
-      if (t.w !== undefined && !t.held && !find(sc, t.w)[0]) fail(v?.fn || v?.host ? unknown(t.w, inReach(sc)) : nofield(v, t.w, sc), t);   // a word waiting for its message: the name is what's wrong
+      if (t.w !== undefined && !t.held && !find(sc, t.w)[0]) fail(v?.fn || v?.host ? missingIn(sc, t.w) ?? unknown(t.w, inReach(sc)) : nofield(v, t.w, sc), t);   // a word waiting for its message: the name is what's wrong (in a gene's word, the field it needs: problem 21)
       let m; if (t.held) { const [f] = find(sc, t.w); if (!f?.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); m = holds(v) ? f.h : yield force(f.h) }
       else if (holds(v)) m = { t, env: sc }; else { m = plain(t, sc); if (m === NO) m = yield term(t, sc) }
       if (v?.host) { r = v.host(v.recv, m, t, sc); if (r?.next) r = yield r } else r = yield send(v, m, t, sc); if (!(r instanceof Changed)) { path = path && isCell(v) && typeof m === 'number' ? [...path, m] : null; v = r; continue }
@@ -141,18 +141,20 @@ function* chain(ts, sc) {
   }
   return v?.t ? yield force(v) : v;
 }
+const waits = v => !!(v?.fn || v?.host || v?.m);   // a word waiting for its message
 const holds = v => typeof v === 'boolean' || !!(v?.fn?.inputs.some(x => x.held) || v?.host?.held);   // takes its message unworked
 function kindCell(v, sc) { const k = 'literal-' + kindOf(v), [f, s] = find(sc, k); return f && 'v' in f ? f.v : G.names.get(k).v }
 function field(v, name, sc) {
   if (isCell(v)) { if (name === '#count') return { count: true }; const f = v.f.get(name); if (f) return { f, own: true } }
-  const kc = kindCell(v, sc), f = kc.f.get(name); return f ? { f, kind: kindOf(v), kc } : null;
+  else if (waits(v)) { if (name === '#count') return { count: true }; if (find(sc, name)[0]) return null }   // a name after a word waiting for its message is its value, sent (problem 11)
+  const kc = kindCell(v, sc), f = kc.f.get(name); return !f ? null : name !== '=' && name !== '!=' && (v?.fn || v?.host || v?.m) ? { none: name } : { f, kind: kindOf(v), kc };   // a cell with | has no fields, so no word for them (problem 20)
 }
 // a gene's word: a word of the cells' words (found where it's used) not written in a literal- cell's own, sent to a cell
 const gene = (v, x) => { const L = lazyOf(x.f), w = L ? null : x.f.v; return x.kind === 'cell' && isCell(v) && !w?.host && !w?.m && !(L ? L.whole : w?.fn?.whole) && (!!L || !!w?.fn) };
 const layer = (kc, self, gene, env) => ({ names: kc.f, kc, self, gene, up: { names: new Map([['cell', { get v() { return self.cell } }]]), up: env } });
 function missingIn(sc, w) { for (let s = sc; s; s = s.up) if (s.self) return needs(s.gene, w, s.self.cell) }   // a name a gene's word reads that the cell hasn't
 function* getField(v, x, t, sc) {
-  if (x.count) return count(v.f);
+  if (x.count || x.none) return isCell(v) ? count(v.f) : fail(noFields(brief(v), x.none ?? '#count'), t);
   if (x.own) { if (x.f.lazy) return yield read(x.f, { names: v.f, depth: sc.depth }, t);   // worked out inside the cell that was asked
     const w = x.f.v ?? (yield read(x.f, { names: v.f, depth: sc.depth }, t));
     if (w?.fn || w?.host) return { ...w, recv: v };   // a method: it will run inside v, with v's fields as its names
@@ -172,12 +174,14 @@ function* getField(v, x, t, sc) {
   if (w?.host) { if (!w.now) return { ...w, recv: v }; const r = w.host(v, undefined, t, sc); return r?.next ? yield r : r }
   return w;
 }
+function* asText(v, t, sc) { const x = unsure(v) && field(v, 'shown', sc); return x ? yield getField(v, x, t, sc) : show(v) }   // in a text, an uncertain number gives its range ("{x}")
 function* send(v, m, t, sc) {
   if (typeof v === 'boolean') return yield pick(m, v ? 1 : 2, t, sc);   // true gives the first field of the cell sent, false the second
   if (v?.fn) return yield run(v.fn, v.env, m, v, t, sc);
   if (v?.host) { const r = v.host(v.recv, m, t, sc); return r?.next ? yield r : r }
   if (v?.m) fail('a method runs when it is sent to its cell: write cell method', t);
   if (isCell(v)) { if (typeof m === 'number') { const f = v.f.get(m); if (!f) fail(`${brief(v)} has no field ${m}`, t); return yield read(f, { names: v.f, depth: sc.depth }, t) }
+    if (unsure(v) && (m?.t || isCell(m))) fail(unsureTest('if'), t);   // if (x) [a, b]: x picks one
     fail(t.w !== undefined ? nofield(v, t.w, sc) : typeof m === 'string' && v.f.has(m) ? `${brief(v)} was sent the text ${brief(m)}: a text never names a field; write ${m}, without quotes` : `a cell is sent a number, to give that field; ${brief(v)} was sent ${brief(m)}`, t) }
   fail(t.w !== undefined ? nofield(v, t.w, sc) : `${brief(v)} takes no message`, t);
 }
@@ -240,11 +244,16 @@ const nofield = (v, w, sc) => noField(brief(v), v, w, [...(isCell(v) ? v.f.keys(
 function inReach(sc) { const out = []; for (let s = sc; s; s = s.up) out.push(...s.names.keys()); return out }   // the names an unknown one may have meant
 export const same = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' ? show(a) === show(b) : typeof a === 'object' && typeof b === 'object' && show(a, 1, 1) === show(b, 1, 1));   // identity is content (numbers to 15 digits; functions: their text)
 export const word = (name, fn, o = {}) => ({ host: fn, name, ...o });
-const num = (m, t, w) => typeof m === 'number' ? m : fail(`${w} takes a number, not ${brief(m)}`, t);
+const num = (m, t, w) => typeof m === 'number' ? m : fail(notNumber(w, brief(m), m), t);
 const txt = (m, t, w) => typeof m === 'string' ? m : fail(`${w} takes a text, not ${brief(m)}`, t);
 const cellOf = (m, t, w) => isCell(m) && !m.fn ? m : fail(`${w} takes a cell, not ${brief(m)}`, t);
 const cmp = (w, ok, f) => word(w, (l, m, t) => f(l, ok(m, t, w), t));
-const eq = { '=': word('=', (l, m) => same(l, m)), '!=': word('!=', (l, m) => !same(l, m)) };
+const sureEq = (l, m, t, w) => { if ((unsure(l) && (typeof m === 'number' || unsure(m))) || (unsure(m) && (typeof l === 'number' || unsure(l)))) fail(unsureTest(w), t) };   // = on an uncertain number and a number, or two (= none is still asked)
+const eq = { '=': word('=', (l, m, t) => (sureEq(l, m, t, '='), same(l, m))), '!=': word('!=', (l, m, t) => (sureEq(l, m, t, '!='), !same(l, m))) };
+function* lifted(l, w, m, t, sc) {   // a plain number on the left of an uncertain one: made one with the same samples, each l (x - x + l), then w sent
+  if (!ARITH.has(w)) fail(unsureRight(show(l), w), t);
+  const to = function* (c, w, b) { const y = field(c, w, sc); if (!y) fail(`${w} takes a number, not ${brief(m)}`, t); return yield send(yield getField(c, y, t, sc), b, t, sc) };
+  return yield to(yield to(yield to(m, '-', m), '+', l), w, m) }
 const order = ok => Object.fromEntries([['<', (a, b) => a < b], ['>', (a, b) => a > b], ['<=', (a, b) => a <= b], ['>=', (a, b) => a >= b]].map(([w, f]) => [w, cmp(w, ok, f)]));
 export const fields = o => ({ f: new Map(Object.entries(o).map(([k, v]) => [k, { v }])) });
 // x .. y: [x, y] is exactly [x] .. [y]. A cell written in place on the right runs its steps after x's, on a copy of x's
@@ -259,16 +268,18 @@ const joinCells = (l, m, t) => { const r = cellOf(m, t, '..'), n = count(l.f), k
 export const join = word('..', function (l, m, t) { cellOf(typeof l === 'string' ? {f: new Map()} : l, t, '..'); return typeof l === 'string' ? (m?.t ? (function* () { return l + show(yield force(m)) })() : l + show(m)) : m?.t ? joinHeld(l, m, t, this?.of) : joinCells(l, m, t) });   // a text: what's on the right shown after it
 join.host.held = true;   // takes its message held
 const AR = arithmetic(show);
+const sure = ws => { for (const w in ws) { const h = ws[w].host; ws[w] = word(w, (l, m, t, sc) => unsure(m) ? lifted(l, w, m, t, sc) : h(l, m, t, sc)) } return ws };   // a number's words, an uncertain one on the right
 const kinds = {
-  number: { ...eq, ...order(num), ...Object.fromEntries(['+', '-', '*', '/'].map(w => [w, AR[w]]).map(([w, f]) => [w, cmp(w, num, f)])),
+  number: { ...eq, ...sure({ ...order(num), ...Object.fromEntries(['+', '-', '*', '/'].map(w => [w, AR[w]]).map(([w, f]) => [w, cmp(w, num, f)])) }),
     floor: word('floor', l => Math.floor(l), { now: true }), sqrt: word('sqrt', AR.sqrt, { now: true }) },
   text: { ...eq, ...order(txt), '..': join, count: word('count', l => l.length, { now: true }),
     split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
   boolean: { ...eq },
-  cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(l.f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))),
-    pairs: word('pairs', (l, m, t) => list(order1(l.f).map(k => list([k, drive(read(l.f.get(k), { names: l.f, depth: 0 }, t))]))), { now: true }),
-    'from-pairs': word('from-pairs', (l, m, t) => fromPairs(l, t), { now: true }) },
+  cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(fieldsOf(l, t, 'join').f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))),
+    pairs: word('pairs', (l, m, t) => list(order1(fieldsOf(l, t, 'pairs').f).map(k => list([k, drive(read(l.f.get(k), { names: l.f, depth: 0 }, t))]))), { now: true }),
+    'from-pairs': word('from-pairs', (l, m, t) => fromPairs(fieldsOf(l, t, 'from-pairs'), t), { now: true }) },
 };
+const fieldsOf = (l, t, w) => isCell(l) ? l : fail(noFields(brief(l), w), t);   // the core's words on a cell's fields
 const asName = k => typeof k === 'string' && /^[^\s[\]():,|"~{}]+$/.test(k) && !/^-?\d/.test(k);   // a text that reads back as a name
 // pairs: a cell's fields as [key, value]: the numbered ones in order, then the rest in name order (as = and the hash see them)
 const order1 = f => { const n = count(f), rest = [...f.keys()].filter(k => !(typeof k === 'number' && k >= 1 && k <= n)).sort((a, b) => String(a) < String(b) ? -1 : 1); return [...Array.from({ length: n }, (_, i) => i + 1), ...rest] };
@@ -282,6 +293,12 @@ function fromPairs(l, t) {   // the other way: each [key, value] a field; a key 
 export const list = vs => ({ f: new Map(vs.map((v, i) => [i + 1, { v }])) });
 for (const k in kinds) G.names.set('literal-' + k, { v: fields(kinds[k]) });
 for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (effected('print', !!hooks.effect?.real), hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t, true)) })) G.names.set(k, { v });
+// try [ … ] (problem 10): its steps run as a run of their own, with every effect refused; [ok : the last value], or
+// [error : the message] when one stops it (a run stopped by the time limit is not caught)
+const tried = word('try', function* (l, m, t) { H.TRY++; try { let v; if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { const s = { names: names(), up: m.env, depth: m.env.depth }; v = yield steps(m.t.c, s); ended(s.names) } else v = m?.t ? yield force(m) : m;
+  if (v === undefined) fail('try was given nothing to try: send it a step in [ ], as in try [x / y]', t); return fields({ ok: v }) } catch (e) { if (!(e instanceof Fail) || e.late) throw e; return fields({ error: e.message }) } finally { H.TRY-- } });
+tried.host.held = true; G.names.set('try', { v: tried });
+G.names.set('page-seed', { get v() { return hooks.seed ?? 2026 } });   // the page's seed, given by the host as it runs the page (2026 when it gives none): ring 3's draws read it
 
 // ---- For hosts: run a file (a cell made from its steps) to the end, answering effects; values to and from JavaScript ----
 // a run's generators kept on an array, not on JavaScript's stack, so how deep a run may go is the depth limit alone

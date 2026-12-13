@@ -1657,6 +1657,39 @@ the dice (500 samples against 2,000 runs). Trade-offs: the names are longer than
 ruled; the referee is slow at 500 samples (a second or more for each sort), so the suite's examples stay small; a
 drawn number is drawn twice when named.
 
+## 108. Sprout's first batch of fixes, tagged sprout-2.0-beta.0 (13DEC2026)
+
+**Decided (the owner, 13DEC2026: "Fix Sprout.", the go for the batch, core files included; the choices where a problem
+had no fix, or its fix was wrong, are the assistant's, each a row in `docs/REVIEW-SPROUT-2.md`).** Eighteen of the 22
+problems in `docs/SPROUT-PROBLEMS.md` landed as one batch, in order of harm, each with a test that failed before and
+that both engines and every set of strategies pass; then TaskIAP was fixed where it broke, both suites passed, and the
+commit was tagged `sprout-2.0-beta.0`. TaskIAP builds against that tag; `2/sprout/RULES.md` is the one page of rules
+every session reads.
+- **Wrong answers and disagreements first.** A copy works out again a field that reads the fields above it through a
+  `[ ]` it sends (18: the compiled engine kept the old value). A name after a word still waiting for its message is
+  that name's value when it is in reach (11), which also lets the ruled `p50`, `p80`, `mean`, `shown` and `named`
+  be library words (17); `p` stays `p-at`. A kind's word may name `true` (19); a gene's word missing a field says
+  which, on both engines (21).
+- **Silent failures.** A run's step left as a word still waiting is an error (3); an effect sent by a page's kind or
+  gene word in a held step is the load error (5).
+- **The uncertain-number core rulings of 12DEC2026.** Comparing one on either side, `=` against a number, `if` and
+  `match` give the ruled error; a plain number on the left mixes in (made one of the same samples); a bare one shows
+  its range in a view and in a text; the shapes draw from `page-seed`, which the host gives (2026 when none).
+- **The rest.** `try [ … ]` (10), `when (test) [value]` (9), `x := x` an error (2), `a < f [x]` says how to bracket
+  it (1), Sprout errors for a cell with `|` asked for fields (20), the missing comma between defaults (22), `-name`
+  (16), `p wait` a field (13), `ask` the view word (8), `as-id` without punctuation (12), `count`'s note (4), and a
+  `]` that would close a `(` names the one left open.
+- **Left for the owner:** 6, 7, 14, 15, the stream from the name a number is bound to, a channel for warnings, and
+  Bloom's wishes for `page get name`, `map-values`, `kind` and examples that aren't escaped strings.
+
+**Alternatives.** One rule for every name after anything, a cell included (a page's name in reach before the cells'
+words): it would let `p` be a library word, but every page's `xs count` with a `count` of its own would change
+meaning. A kind of its own for uncertain numbers (`literal-uncertain`): a new idea in the core where fixing 11 was
+enough. Warnings for problems 1 and 2: there is no channel for them yet, and `x := x` never means anything.
+
+**Why.** The owner's rule (11DEC2026): language changes land in batches, each with a run showing what broke in
+TaskIAP, then the tag moves. What broke, and the timings before and after, are in `docs/rounds/35-sprout-batch-1.md`.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

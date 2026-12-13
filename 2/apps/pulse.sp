@@ -272,12 +272,12 @@ typing :
   name : if (ws count = 0 or ((t split "" 1) != "/")) ["", app-of [s, ws 1 split "" drop 1 join ""]]
   id : if (name = "" or (ws count < 2) or (is-id (ws 2) = false)) ["", (i : id-of (ws 2), if (known i) [i, ""])]
   tip : if (ws count = 0 or ((t split "" last) = " ")) ["", ws last]
-  ids : if (name = "" or (ws count < 2) or (tip split "-" count < 2)) [[], (k : kind-of tip, if (k = "") [[], k records keep [r | r id starts-with (tip small) and (r id != (tip small))] take 8 each [r | [r id, first-line r]]])]
-  typed : if (name = "") [t, "/{name}" .. (ws drop 1 each [w | " " .. (if (is-id w) [id-of w, w])] join "") .. (if ((t split "" last) = " ") [" ", ""])]
-  s2 : s .. [draft := t, menu := s menu .. [ids := ids, typed := typed]]
+  found : if (name = "" or (ws count < 2) or (tip split "-" count < 2)) [[], (k : kind-of tip, if (k = "") [[], k records keep [r | r id starts-with (tip small) and (r id != (tip small))] take 8 each [r | [r id, first-line r]]])]
+  now-typed : if (name = "") [t, "/{name}" .. (ws drop 1 each [w | " " .. (if (is-id w) [id-of w, w])] join "") .. (if ((t split "" last) = " ") [" ", ""])]
+  s2 : s .. [draft := t, menu := s menu .. [ids := found, typed := now-typed]]
   if (name = "" or (name = (s menu app) and (id = (s menu id))) or (ws count < 2 and ((t split "" last) != " ")))
     s2
-    (cs : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), s2 .. [menu := [app : name, id : id, commands : cs, ids : ids, typed : typed]])
+    (cs : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), s2 .. [menu := [app : name, id : id, commands : cs, ids : found, typed : now-typed]])
 first-line : [r | t : text-of (r get "title"), if (t = "") [text-of (r get "name"), t]]
 
 #capture : "the field, as 1.0's PULSE captures it, from the big button in the box: what's being recorded (1.0's kinds), a photo (the phone's camera, taken again as often as wanted), the details (1.0's fields for the kind; ids, people and dates completed as CORE's minutes complete them), and where (the GPS fix with how sure it is, and the compass heading; the host's, asked at the tap that picks the kind). It posts as a card in the thread it was made in, and is kept as a field-reports record the shape 1.0 keeps (decision 52: the raw facts as they came), so CORE's Field reports shows it. With no signal it waits in the outbox on this phone, said plainly, and posts itself when the signal returns."

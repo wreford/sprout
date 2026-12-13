@@ -39,7 +39,7 @@ The rules as the code settles them (NOTES.md, Questions: the core):
 
 Sprout's standard library (ring 1), written in Sprout on the core's few words. Ring 2 (ext.sp) runs inside this file's cell, and pages inside the top ring's, so they see every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell). Each word's #note ends with an example and what it gives, and the suite runs every one.
 
-Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (a bare total waits for the core: a page name total read after a word would be taken as the word), take-until for a take that stops at a test. Kept together so the next round can find them.
+Words that read as English in a sentence (round 32, 10DEC2026), each the long way it replaces written once: is-in and has-any for keep … count > 0, else for if (v = none), find and place-of for (keep …) 1, sort-by and reversed for a hand-written comparison, total-of for fold [0, …] (not a bare total, which pages use as a name for their own: xs total would take the word), take-until for a take that stops at a test. Kept together so the next round can find them.
 
 ### if
 if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out.
@@ -56,6 +56,10 @@ Example: 7 match [1, 10, any, 20] gives 20
 ### none
 what a word gives where there is nothing to give (get on a field that isn't there); test for it with = none.
 Example: [a : 1] get "b" = none gives true
+
+### when
+when (test) [value]: the value when the test is true, else none (an if with nothing to give otherwise: problem 9); the value is worked out only when it is given.
+Example: [when (2 < 3) [10] else 0, when (2 > 3) [10] else 0] gives [10, 0]
 
 ### match-in
 match-in [value, pairs]: what each kind's match is made of.
@@ -98,8 +102,8 @@ scan [start, f]: fold's running totals, every so-far after each item (fold gives
 Example: [1, 2, 3, 4] scan [0, [a b | a + b]] gives [1, 3, 6, 10]
 
 ### count (on a cell)
-how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word).
-Example: [4, 5, 6] count gives 3
+how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word). Named fields aren't items, so a cell of only named fields (as from-pairs gives) counts 0: count its fields with pairs count (problem 4).
+Example: [[4, 5, 6] count, [a : 1, b : 2] count, [a : 1, b : 2] pairs count] gives [3, 0, 2]
 
 ### last (on a cell)
 the last numbered item.
@@ -291,20 +295,17 @@ Example: (2 m * (3 m)) power gives 2
 quantity [number, scale]: a length of number times scale metres.
 Example: quantity [3, 0.01] amount gives 0.03
 
-### uncertain-numbers
-Uncertain numbers (the owner's rulings of 12DEC2026; docs/PROPOSAL-UNCERTAIN-NUMBERS.md, decision 107): a number that carries its doubt as samples, a cell of plain numbers, each one way things could turn out. It is plain data ([#kind : "uncertain", is-certain : false, samples : …]); its words are a gene (uncertain, joined onto the words cells answer below, as quantities is). Arithmetic is sample by sample: the 37th sample of a + b is a's 37th plus b's, so the same name used twice is the same doubt (x - x is exactly 0) and something used in two places moves both. A plain number mixes in on the right (x + 2); on the left the + is the core's, so write x + 2, or 100 certain / x. The reading words give plain numbers (p-50, p-80, p-at, on-average, odds-under, odds-over) and a text (as-range). They are spelled so because a gene's words are words of every cell, and a page's own name of the same spelling, sent after a cell or a word, would be taken for them (p50, p80, mean and shown are names pages use): the short spellings wait for the core. Comparing one (< > <= >=) is an error that points to its odds: a yes or no would hide them (if, match, = and a plain number on the left are the core's, and wait for it). Ring 3 makes them from shapes: tri, pert, ± and normal.
-
 ### sample-count
 how many samples an uncertain number drawn from a shape carries: the one setting. A P50 and a P80 are steady at 500; a P99 is not.
 Example: sample-count gives 500
 
 ### sampled
 sampled xs: an uncertain number from its samples (a forecast's runs, or measurements).
-Example: sampled [1, 2, 3, 4] p-50 gives 3
+Example: sampled [1, 2, 3, 4] p50 gives 3
 
 ### samples-of
 samples-of [a, word]: an uncertain number's samples; for any other cell the error it had before these words came, word being the one written.
-Example: samples-of [sampled [4, 5], "p-50"] gives [4, 5]
+Example: samples-of [sampled [4, 5], "p50"] gives [4, 5]
 
 ### paired
 paired [xs, ys, f]: f of the two samples at each place (numbers in, numbers out, so the numbers strategy wasm can run it).
@@ -320,7 +321,7 @@ Example: (sample-by-sample [sampled [1, 2], sampled [10, 20], [x y | x + y], "+"
 
 ### no-yes-or-no
 no-yes-or-no [b, word, odds]: what the error for comparing an uncertain number says (the owner's ruling: a yes or no that hides a 62% is how schedules lie): it points to the odds and to a percentile.
-Example: no-yes-or-no [21, "<", "odds-under"] gives the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p-80 < 21
+Example: no-yes-or-no [21, "<", "odds-under"] gives the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p80 < 21
 
 ### uncertain
 the words an uncertain number answers (a gene, joined onto the words cells answer below; * and + are with quantities'). Reads samples.
@@ -356,27 +357,27 @@ Example: sampled [1, 2] odds-over 1 gives 0.5
 
 ### <= (in the gene uncertain)
 as <.
-Example: sampled [1, 2] p-80 <= 2 gives true
+Example: sampled [1, 2] p80 <= 2 gives true
 
 ### >= (in the gene uncertain)
 as <.
-Example: sampled [1, 2] p-80 >= 2 gives true
+Example: sampled [1, 2] p80 >= 2 gives true
 
 ### p-at (in the gene uncertain)
 p-at n: the value n in a hundred of the samples come in at or under (as percentile counts it: the samples sorted, the one at place n% of them plus 1).
 Example: sampled [5, 1, 4, 2, 3] p-at 20 gives 2
 
-### p-50 (in the gene uncertain)
+### p50 (in the gene uncertain)
 the P50: the value half the samples come in at or under.
-Example: sampled [5, 1, 4, 2, 3] p-50 gives 3
+Example: sampled [5, 1, 4, 2, 3] p50 gives 3
 
-### p-80 (in the gene uncertain)
+### p80 (in the gene uncertain)
 the P80: the value four in five of the samples come in at or under.
-Example: sampled [5, 1, 4, 2, 3] p-80 gives 5
+Example: sampled [5, 1, 4, 2, 3] p80 gives 5
 
-### on-average (in the gene uncertain)
+### mean (in the gene uncertain)
 the mean of the samples.
-Example: sampled [1, 2, 6] on-average gives 3
+Example: sampled [1, 2, 6] mean gives 3
 
 ### odds-under (in the gene uncertain)
 odds-under x: the share of the samples at x or under, 0 to 1 (the chance it's done within x days).
@@ -386,9 +387,9 @@ Example: sampled [19, 20, 21, 22] odds-under 21 gives 0.75
 odds-over x: the share of the samples over x, 0 to 1: what odds-under leaves.
 Example: sampled [19, 20, 21, 22] odds-over 21 gives 0.25
 
-### as-range (in the gene uncertain)
+### shown (in the gene uncertain)
 the number as its range, P50 to P80, to one decimal: never a single figure.
-Example: sampled [20.04, 21, 22.38, 19, 25] as-range gives 21 to 25 (P50 to P80)
+Example: sampled [20.04, 21, 22.38, 19, 25] shown gives 21 to 25 (P50 to P80)
 
 ### is-certain (on a number)
 a plain number is certain.
@@ -396,7 +397,7 @@ Example: 5 is-certain gives true
 
 ### certain (on a number)
 the number as an uncertain one, the same in every sample, so it can stand on the left.
-Example: (100 certain / (4 certain)) on-average gives 25
+Example: (100 certain / (4 certain)) mean gives 25
 
 ### amount (on a number)
 a plain number is its own amount, so it multiplies a quantity.
@@ -507,8 +508,8 @@ the text with its first letter made a capital (a field's name as a label).
 Example: "cost impact" capitalized gives Cost impact
 
 ### as-id (on a text)
-the text as a word in an id (a person's name in their own record's id): small, its words joined by -; someone for an empty text.
-Example: ["Priya Raman" as-id, "" as-id] gives ["priya-raman", "someone"]
+the text as a word in an id (a person's name in their own record's id, a title in a position's): small, its punctuation dropped (letters, digits and accents kept), its words joined by -; someone for a text with none.
+Example: ["Priya Raman" as-id, "" as-id, "Director, capital projects" as-id] gives ["priya-raman", "someone", "director-capital-projects"]
 
 ### includes (on a text)
 includes part: true when the text has that part in it, anywhere.
@@ -602,15 +603,15 @@ Example: [status : "Open", due : "2027-04-01"] before [status : "Open", due : "2
 
 ### drawn
 the words an uncertain number drawn from a shape answers (tri, pert, ± and normal, with the schedule's curves below). Reads curve, numbers, seed, stream.
-Example: tri [8, 10, 16] drawn-as "pour" seeded 7 seed gives 7
+Example: tri [8, 10, 16] named "pour" seeded 7 seed gives 7
 
-### drawn-as (in the gene drawn)
-drawn-as name: the number given its own draws by its name (stream-of), so it moves on its own. Two shapes without names that are written the same are the same samples: name each thing that can turn out differently.
-Example: (a : tri [8, 10, 16], b : a drawn-as "pour", [b stream, (a - b) on-average != 0, (b - (tri [8, 10, 16] drawn-as "pour")) on-average]) gives [16191597, true, 0]
+### named (in the gene drawn)
+named name: the number given its own draws by its name (stream-of), so it moves on its own. Two shapes without names that are written the same are the same samples: name each thing that can turn out differently.
+Example: (a : tri [8, 10, 16], b : a named "pour", [b stream, (a - b) mean != 0, (b - (tri [8, 10, 16] named "pour")) mean]) gives [16191597, true, 0]
 
 ### seeded (in the gene drawn)
 seeded n: the number drawn again from the seed n: the same seed, the same samples, on every device.
-Example: (a : tri [8, 10, 16], [a seeded 7 seed, (a seeded 2026 - a) on-average, (a seeded 7 - a) on-average != 0]) gives [7, 0, true]
+Example: (a : tri [8, 10, 16], [a seeded 7 seed, (a seeded 2026 - a) mean, (a seeded 7 - a) mean != 0]) gives [7, 0, true]
 
 ### ± (on a number)
 x ± y: an uncertain number most likely x and never further from it than y either way: a triangle from x - y to x + y (not a bell curve, which has no ends: normal [x, sd] is that one).
@@ -716,14 +717,14 @@ draws seed: the library's own draws, a cell [run k | …] giving a number betwee
 Example: draws 7 [3, 2] * 1000 floor gives 243
 
 ### uncertain-shapes
-Uncertain numbers from shapes (ring 2's gene uncertain gives them their words): tri, pert, ± and normal each give a number that carries sample-count samples, drawn from its curve with the library's own draws (draws seed, at the number's own stream). It keeps where it came from (curve, numbers), its stream and its seed; drawn-as and seeded (the gene drawn) give it drawn again. The seed is 2026 unless seeded says. The host is to give a page its seed as a name (as it gives today), so a what-if rolls the same dice as the real one; until the core hands that name to these words, a page writes seeded seed.
+Uncertain numbers from shapes (ring 2's gene uncertain gives them their words): tri, pert, ± and normal each give a number that carries sample-count samples, drawn from its curve with the library's own draws (draws seed, at the number's own stream). It keeps where it came from (curve, numbers), its stream and its seed; named and seeded (the gene drawn) give it drawn again. The seed is the page's own unless seeded says: page-seed, which the host gives each page (2026 when it gives none), so a page gives the same answer every run and a what-if rolls the same dice as the real one.
 
 ### stream-of
 stream-of name: the number that keeps a name's draws its own (its letters hashed; capitals as small letters), so adding an input never changes another's draws.
 Example: [stream-of "pour", stream-of "Pour" = (stream-of "pour")] gives [16191597, true]
 
 ### shaped
-shaped [curve, numbers, seed, stream]: an uncertain number drawn from a curve ("tri", "pert", "normal"); without a seed, 2026; without a stream, its curve and numbers hashed, so two written the same are the same samples until each is given a name (drawn-as).
+shaped [curve, numbers, seed, stream]: an uncertain number drawn from a curve ("tri", "pert", "normal"); without a seed, the page's (page-seed); without a stream, its curve and numbers hashed, so two written the same are the same samples until each is given a name (named).
 Example: (shaped ["tri", [8, 10, 16]]) seed gives 2026
 
 ### shape-samples
@@ -744,7 +745,7 @@ Example: three-guesses [8, 10, 16, "tri"] gives [8, 10, 16]
 
 ### tri
 tri [low, likely, high]: an uncertain number from three guesses, a triangle highest at likely (as the schedule draws an activity's days).
-Example: [tri [8, 10, 16] p-50 * 1000 floor, tri [8, 10, 16] odds-under 12] gives [11169, 0.644]
+Example: [tri [8, 10, 16] p50 * 1000 floor, tri [8, 10, 16] odds-under 12] gives [11169, 0.644]
 
 ### pert
 pert [low, likely, high]: as tri, on PERT's curve (weighted four to one toward likely, so its tails are thinner).
@@ -756,7 +757,7 @@ Example: [normal-at 0.5, normal-at 0.975 * 1000 floor] gives [0, 1959]
 
 ### normal
 normal [mean, sd]: an uncertain number on the bell curve, sd its standard deviation (0 or more): two thirds of it within one sd of the mean, and no end either side, so it can go below 0.
-Example: normal [100, 15] p-50 + 0.5 floor gives 101
+Example: normal [100, 15] p50 + 0.5 floor gives 101
 
 ### risk-chance
 risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast).

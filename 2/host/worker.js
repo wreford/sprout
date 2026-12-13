@@ -348,7 +348,7 @@ function viewOf(v, at, was, now) {
   const keep = (v, at) => { now.set(at, v); for (let k = 1; k <= S.count(v.f); k++) if (S.isCell(v.f.get(k).v)) keep(v.f.get(k).v, at + '/' + k) };
   if (was.get(at) === v) { keep(v, at); return { same: 1 } }
   now.set(at, v); const o = {}, n = S.count(v.f);
-  for (const [k, f] of v.f) if (!(typeof k === 'number' && k <= n) && 'v' in f) o[k] = S.toJS(f.v);
+  for (const [k, f] of v.f) if (!(typeof k === 'number' && k <= n) && 'v' in f) o[k] = S.unsure(f.v) ? S.get(f.v, 'shown', up) ?? S.toJS(f.v) : S.toJS(f.v);   // an uncertain number in a view: its range, never one figure (the owner, 12DEC2026)
   if (n) o.$ = Array.from({ length: n }, (_, i) => viewOf(v.f.get(i + 1).v, at + '/' + (i + 1), was, now));
   return o;
 }
@@ -500,7 +500,7 @@ function find(q) {
 const drained = async () => { while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)) };
 export async function opened(name, source, today, who) { if (who) boot = { ...boot, who }; time = { ...time, open: false, back: '', since: '', seen: null }; loop.cut = null; await openApp(name, [{ n: 0, source }], today); await drained(); return S.show(state, 1, 1) }   // as it's stored: canonical text
 export async function sent(event) { await onmessage({ data: { event } }); await drained(); return S.toJS(state) }
-export { check, drawing }; export const scopeUp = () => up, store = () => db, looper = () => loop;
+export { check, drawing, viewOf }; export const scopeUp = () => up, store = () => db, looper = () => loop;
 // a file's text, fetched once (an app with no page of its own is one of 1.0's registers, register.sp); kept by the browser
 // for the host's 5 minutes, as the scripts are (so a page just published can take that long to show on a reload)
 const got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };
