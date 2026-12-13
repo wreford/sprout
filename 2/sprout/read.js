@@ -2,7 +2,7 @@
 // by the compiler (compile.js) and the referee the tests check it against.
 export class Fail extends Error {}   // an error stops the run; the host turns it into an event
 const where = t => `${t?.u?.name ? t.u.name + ' ' : ''}line ${t?.line ?? '?'}`;
-export const fail = (msg, t, said) => { throw Object.assign(new Fail(t ? `${where(t)}: ${msg}` : msg), { line: t?.line, unit: t?.u, msg, said }) };   // said: by fail in Sprout
+export const fail = (msg, t, said, of) => { throw Object.assign(new Fail(t ? `${where(t)}: ${msg}` : msg), { line: t?.line, unit: t?.u, msg, said, of }) };   // said: by fail in Sprout; of: the value it was asked of (the IDE shows it)
 // How deep a run may go (decision 96): the page's own calls count (a cell sent a message, a tail call too, a lazy name or
 // a gene's word written in the page), at most LIMIT waiting on each other; a library word's own calls don't (of: the
 // cell or step called, from the library or not), so both engines count the same however a word is made underneath.
@@ -20,7 +20,7 @@ export const outOfStack = e => { if (!(e instanceof RangeError)) return e; try {
 export function across(e, d, t) {
   if (!(e instanceof Fail) || !e.unit?.lib) return e;
   const msg = `${d.word && !e.msg.startsWith(d.word + ' ') && e.msg.split(/[ :]/)[1] !== d.word ? d.word + ': ' : ''}${e.msg}${!e.said && !e.late && d.example ? ` (as in ${d.example})` : ''}`;
-  return Object.assign(new Fail(`${where(t)}: ${msg}`), { line: t.line, unit: t.u, msg, said: e.said, late: e.late });   // late: stopped by the time limit
+  return Object.assign(new Fail(`${where(t)}: ${msg}`), { line: t.line, unit: t.u, msg, said: e.said, late: e.late, of: e.of });   // late: stopped by the time limit
 }
 // No step gives Infinity or NaN (the owner, 07DEC2026): dividing by zero, a number too big to hold, a square root or a
 // logarithm with no answer are errors, each in these words on both engines (a, b: the numbers as shown)

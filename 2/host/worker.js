@@ -149,12 +149,12 @@ function checking(src, typing) {
     if (start !== undefined && draw && (ran('start') || ran('draw'))) { const [, e] = quietly(() => S.toJS(S.call(draw, start, up, standIn)));   // the whole view, worked out
       for (const x of e) s.errors.push([its.find(it => it.name === 'draw'), x]) }
     if (ran('tests') && S.isCell(tests)) { const t = its.find(it => it.name === 'tests'), steps = t?.chain.at(-1).c?.items.filter(i => i.name === undefined) || [];
-      for (let k = 1; k <= S.count(tests.f); k++) if (tests.f.get(k).v !== true) s.errors.push([steps[k - 1] || t, Object.assign(new S.Fail(`this test gives ${S.show(tests.f.get(k).v, 1)}`), { line: (steps[k - 1] || t).line, unit: u })]) }
+      for (let k = 1; k <= S.count(tests.f); k++) if (tests.f.get(k).v !== true) s.errors.push([steps[k - 1] || t, Object.assign(new S.Fail(`this test gives ${S.show(tests.f.get(k).v, 1)}`), { line: (steps[k - 1] || t).line, unit: u }, sides(lines[(steps[k - 1] || t).line - 1] ?? "", s))]) }
   }, short ? KEY : RUNAWAY);
   const late = [...errors, ...(s?.errors || []).map(x => x[1])].filter(e => e.late); stuck = late.length > 0;
   if (short) for (const e of late) e.message = `line ${e.line}: still running after ${KEY} ms. The last check ran ${RUNAWAY / 1000} s without finishing, so while you type it is given ${KEY} ms, and ${RUNAWAY / 1000} s again when you stop: does a cell go through far more items than meant, or call itself with the same message?`;
   Object.assign(S.hooks, was, { effect: standIn });
-  const errs = [...(s?.errors || []).map(([it, e]) => ({ line: e.unit === u && e.line ? e.line : it?.line ?? last, message: plain(e.message) })), ...errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) }))];
+  const errs = [...(s?.errors || []).map(([it, e]) => mistake(e, e.unit === u && e.line ? e.line : it?.line ?? last)), ...errors.map(e => mistake(e, e.unit === u ? e.line : last))];
   const fresh = new Map(), same = cells.every(c => prev.has(c.key));
   if (on >= 0) spent[on] += performance.now() - t0;
   cells.forEach((c, k) => { c.ms = Math.round(spent[k]) });
@@ -189,18 +189,45 @@ function checking(src, typing) {
   S.define(r, 'page', page); return r;
 }
 
+// a mistake as the IDE shows it: its line and words, the value it was asked of (seen) and why that couldn't answer (why),
+// or for a failed test the two sides of its last = (expected, got)
+const mistake = (e, line) => ({ line, message: plain(e.message), ...(e.expected !== undefined ? { expected: e.expected, got: e.got } : told(e)) });
+const nameOf = c => { for (const k of ['id', 'name', 'title']) { const x = c.f.get(k); if (x && typeof x.v === 'string') return x.v } return brief(c) };
+function told(e) {
+  const v = e.of, w = /has no field ([^\s:]+)/.exec(e.msg ?? '')?.[1]; if (v === undefined || v?.fn || v?.host || v?.m || !w) return {};
+  try { if (!S.isCell(v)) return { seen: brief(v), why: `${w} is asked of ${typeof v === 'string' ? 'a text' : typeof v === 'number' ? 'a number' : 'a yes or no'}, which has no fields: only a cell has` };
+    const n = S.count(v.f), named = [...v.f.keys()].filter(k => typeof k === 'string' && k[0] !== '#');
+    if (/^\d+$/.test(w)) return { seen: n ? `there ${n > 1 ? 'are' : 'is'} ${n}; the last is ${S.isCell(v.f.get(n).v) ? nameOf(v.f.get(n).v) : brief(v.f.get(n).v)}` : 'an empty cell', why: n ? `there's no part ${w}: ask for 1 to ${n}` : `there's no part ${w} yet` };
+    if (!named.length && n) return { seen: `${n} part${n > 1 ? 's' : ''}`, why: `${w} is asked of the list, not of a part: a part's fields are asked of the part, as in list 1 ${w}` };
+    return { seen: named.length ? `its fields: ${named.slice(0, 8).join(', ')}${named.length > 8 ? '…' : ''}` : 'an empty cell', why: `${w} isn't one of them` } } catch (x) { return {} }
+}
+// a failed test's two sides: the text before its last = at the top (outside brackets and texts) and after it, each worked out
+// on its own with the page's cells in reach; none when the test has no = there
+function sides(text, s) {
+  let d = 0, at = -1, q = false; for (let i = 0; i < text.length; i++) { const c = text[i]; if (c === '"' && text[i - 1] !== '\\') q = !q; if (q) continue; d += '[('.includes(c) ? 1 : ')]'.includes(c) ? -1 : 0; if (d === 0 && c === '=' && text[i - 1] === ' ' && text[i + 1] === ' ') at = i }
+  if (at < 0) return {}; const one = t => { try { return S.show(S.exec(S.load(t), S.scope({ f: s.names }, up), { effect: standIn }).last, 1).slice(0, 200) } catch (e) { return e instanceof S.Fail ? plain(e.message) : '…' } };
+  return { expected: one(text.slice(at + 1).trim()), got: one(text.slice(0, at).trim()) };
+}
+// a value's shape for completion: its fields (each with its shape), how many parts, its first part's shape, and for a
+// plain value what it is; three deep at most (shape-of: the IDE's preview's state)
+function shapeOf(v, d = 0) {
+  const k = KIND(v); if (k !== 'cell') return { kind: k, s: k ? S.show(v, 1).slice(0, 60) : '' };
+  const n = S.count(v.f), named = [...v.f.keys()].filter(x => typeof x === 'string' && x[0] !== '#').slice(0, 40), of = x => { try { const f = v.f.get(x); return 'v' in f ? f.v : undefined } catch (e) { if (!(e instanceof S.Fail)) throw e } };   // a held field with a mistake: its own line says so
+  return { kind: k, s: n ? `${n} parts` : `${named.length} fields`, n, fields: d > 2 ? named.map(x => [x, { kind: '', s: '' }]) : named.map(x => [x, shapeOf(of(x), d + 1)]), part: n && d < 3 ? shapeOf(of(1), d + 1) : false };
+}
 // completion: a name in reach, what it is (a word's note's example, or a cell's value now), and for a cell its kind and fields;
 // of: the kind a kind word belongs to ('' for a plain name)
 const hintOf = note => { const m = / Example: (.*)$/.exec(note); return m ? m[1] : note.length > 90 ? note.slice(0, 89) + '…' : note };
+const aboutOf = note => { const m = / Example: /.exec(note), t = m ? note.slice(0, m.index) : ''; return t.length > 90 ? t.slice(0, 89) + '…' : t };   // a word's note before its example: its card's line
 const KIND = v => typeof v === 'number' ? 'number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'boolean' : S.isCell(v) ? 'cell' : '';
 function inReach(w, f) {
   const v = f && 'v' in f ? f.v : undefined, k = KIND(v), fields = k === 'cell' ? [...v.f.keys()].filter(x => typeof x === 'string' && x[0] !== '#').slice(0, 40) : [];
-  return { w, of: '', hint: v === undefined ? '' : k ? brief(v) : shown(v).s, kind: k, fields };
+  return { w, of: '', hint: v === undefined ? '' : k ? brief(v) : shown(v).s, kind: k, fields, ...(k === 'cell' ? { shape: shapeOf(v) } : {}) };
 }
 function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example and the place it's from (its family)
-  const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [], from }); else if (!o.hint) o.hint = hint };
+  const all = new Map(), add = (w, of, [hint, about]) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, about, kind: '', fields: [], from }); else if (!o.hint) Object.assign(o, { hint, about }) };
   let from = 0;
-  const note = (c, w) => { const f = c.f.get('#' + (w === 'count' ? 'count-word' : w)); return typeof f?.v === 'string' ? hintOf(f.v) : '' };
+  const note = (c, w) => { const f = c.f.get('#' + (w === 'count' ? 'count-word' : w)); return typeof f?.v === 'string' ? [hintOf(f.v), aboutOf(f.v)] : ['', ''] };
   for (const c of cells) for (const k of (from++, c.f.keys())) { if (typeof k !== 'string' || k[0] === '#') continue;
     if (!k.startsWith('literal-')) { add(k, '', note(c, k)); continue }
     const kc = c.f.get(k).v; for (const w of kc.f.keys()) if (typeof w === 'string' && w[0] !== '#') add(w, k.slice(8), note(kc, w)) }
@@ -220,6 +247,7 @@ const host = { 'changes-since': since,
   'check-typed': S.word('check-typed', (l, m, t) => typeof m === 'string' ? check(m, true) : S.fail('check-typed takes a page\'s source', t)),   // as check, the tests cell left for when typing rests
   // guard [f, x]: f sent x with its errors kept apart, and its effects not carried out (the editor runs other pages this way)
   // (line: where the first mistake is, when it's in the page itself, else 0)
+  'shape-of': S.word('shape-of', (l, m) => cellJS(shapeOf(m))),   // a value's shape, for completion from live values (the IDE's preview's state)
   guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
     const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)), line: +(/^line (\d+): /.exec(errs[0]?.message ?? '')?.[1] ?? 0) }); if (v !== undefined) S.define(r, 'value', v); return r }),
 };

@@ -371,10 +371,10 @@ function send(v, m, t, sc, tail) {
   if (v?.fn) return tail && !v.recv ? new Tail(v, m, t) : call(v, m, t, sc);
   if (v?.host) { if (!v.pure) unpure++; return v.host(v.recv, m, t, sc) }
   if (v?.m) fail('a method runs when it is sent to its cell: write cell method', t);
-  if (isCell(v)) { if (typeof m === 'number') { const f = v.f.get(m); if (!f) fail(`${brief(v)} has no field ${m}`, t); return read(f, { names: v.f, depth: sc.depth }, t) }
+  if (isCell(v)) { if (typeof m === 'number') { const f = v.f.get(m); if (!f) fail(`${brief(v)} has no field ${m}`, t, undefined, v); return read(f, { names: v.f, depth: sc.depth }, t) }
     if (unsure(v) && isCell(m)) fail(unsureTest('if'), t);   // if (x) [a, b]: x picks one
-    fail(t.w !== undefined ? nofield(v, t.w, sc) : typeof m === 'string' && v.f.has(m) ? `${brief(v)} was sent the text ${brief(m)}: a text never names a field; write ${m}, without quotes` : `a cell is sent a number, to give that field; ${brief(v)} was sent ${brief(m)}`, t) }
-  fail(t.w !== undefined ? nofield(v, t.w, sc) : `${brief(v)} takes no message`, t);
+    fail(t.w !== undefined ? nofield(v, t.w, sc) : typeof m === 'string' && v.f.has(m) ? `${brief(v)} was sent the text ${brief(m)}: a text never names a field; write ${m}, without quotes` : `a cell is sent a number, to give that field; ${brief(v)} was sent ${brief(m)}`, t, undefined, v) }
+  fail(t.w !== undefined ? nofield(v, t.w, sc) : `${brief(v)} takes no message`, t, undefined, v);
 }
 function pick(m, k, t, sc, tail) {   // a held [a, b] gives one field and works out only that one
   if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0; bareStep(m.t.c);
@@ -398,9 +398,9 @@ function next(v, t, s, X, tail, pre) {   // pre: the message's value, when it is
   else {
     let m;
     if (t.held) { const [f] = look(s, t); if (!f?.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); m = holds(v) ? f.h : force(f.h) }
-    else if (holds(v)) { if (t.w !== undefined && !look(s, t)[0]) fail(v?.fn || v?.host ? missingIn(s, t.w) ?? unknown(t.w, inReach(s)) : nofield(v, t.w, s), t); m = { t, env: s } }   // as the referee: a name that is nowhere is what's wrong
+    else if (holds(v)) { if (t.w !== undefined && !look(s, t)[0]) fail(v?.fn || v?.host ? missingIn(s, t.w) ?? unknown(t.w, inReach(s)) : nofield(v, t.w, s), t, undefined, v); m = { t, env: s } }   // as the referee: a name that is nowhere is what's wrong
     else if (pre !== undefined) m = pre;
-    else if (t.w !== undefined) { const [f, o] = look(s, t); if (!f) fail(v?.fn || v?.host ?  missingIn(s, t.w) ?? unknown(t.w, inReach(s)) : nofield(v, t.w, s), t); m = 'v' in f ? f.v : read(f, o, t, s.depth) }
+    else if (t.w !== undefined) { const [f, o] = look(s, t); if (!f) fail(v?.fn || v?.host ?  missingIn(s, t.w) ?? unknown(t.w, inReach(s)) : nofield(v, t.w, s), t, undefined, v); m = 'v' in f ? f.v : read(f, o, t, s.depth) }
     else m = runChain(chainOf(t), s);
     r = send(v, m, t, s, tail); if (r instanceof Tail) return r;
     if (!(r instanceof Changed)) { if (X) X.p = X.p && isCell(v) && typeof m === 'number' ? [...X.p, m] : null; return r }
