@@ -13,7 +13,7 @@ orgs-for-tests : [[id : "organization-06", name : "Arcbridge Rentals", type : "S
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : "", record : "", others : [], link : ""
 
 #revisions-count : "CORE's demonstration gives no revision: it's rev 0"
 rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
@@ -37,6 +37,14 @@ keep-sub :
   "submittals" save r
   kept : held [s subs, r]
   s .. [subs := kept, log := s log .. [r], note := ""]
+
+#open-one : "a submittal open on its own (its number tapped): every other kind's records, for its links both ways"
+show : [s id | kin : record-kinds keep [k | k != "submittals"] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, link := "", note := "", open := ""]]
+#link-one : "the id typed linked from the submittal (ring 3's link-refusal says why not); Take off unlinks one"
+add-link : [s id | r : s subs find [x | x id = id], other : s link words join " ", why : link-refusal [s others .. (s subs), r, other], if (why = "") [(keep-sub [s, link-added [r, other]]) .. [link := ""], s .. [note := why]]]
+take-off : [s id other | keep-sub [s, link-taken-off [s subs find [x | x id = id], other]]]
+#delete-one : "a submittal deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it), and gone from the list"
+delete-sub : [s id | "submittals" save ((s subs find [x | x id = id]) .. [removed : true]), s .. [subs := s subs keep [x | x id != id], record := "", open := "", note := "{id} deleted."]]
 
 #a-submittal-needs : "a spec section, what it is, the firm submitting, the reviewer, and when it's due back; its number follows CORE's highest"
 submit :
@@ -83,6 +91,12 @@ update :
     "status", state .. [status := event is]
     "held", state .. [held := event is]
     "open", state .. [open := event is]
+    "show", show [state, event id]
+    "back", state .. [record := "", others := [], link := "", open := "", note := ""]
+    "link-text", state .. [link := event text]
+    "link", add-link [state, event id]
+    "take-off", take-off [state, event id, event link]
+    "delete", delete-sub [state, event id]
     any, state
 
 #the-form : "a new submittal: its spec section and what it is, the firm and the reviewer picked from CORE's, and when it's due back"
@@ -111,7 +125,7 @@ sub-box :
   late : is-late [r, s today]
   typed : s dues get (r id)
   box
-    row [label "{r id} rev {r rev}", chip (r status), due-chip [r due, late], late-chip late, ball-chip (ball [s, r])]
+    row [button [r id, [on : "show", id : r id]], label "rev {r rev}", chip (r status), due-chip [r due, late], late-chip late, ball-chip (ball [s, r])]
     para "{r spec} {r title}"
     para "{if (r from = "") ["No firm yet", name-of [s, r from]]}{if (r reviewer = "") ["", " to {r reviewer}"]}{if (r submitted = "") ["", ", submitted {r submitted ddmmmyyyy}"]}" .. [class : "quiet"]
     column (revisions-before [s log, r] each [x | para "rev {x rev}: {x status}{if (x reviewed = "") ["", ", {x reviewed ddmmmyyyy}"]}" .. [class : "quiet"]])
@@ -124,6 +138,9 @@ sub-box :
       "Waiting on design", row [button ["Submitted", [on : "send-in", id : r id]]]
       any, nothing
 
+#one-on-its-own : "a submittal on its own: back to the list; the submittal; its links both ways; Delete (asked once)"
+sub-view : [s r | column [row [button ["All submittals", [on : "back"]]], if (s note = "") [nothing, para (s note)], sub-box [s, r], links-box [r, s others .. (s subs), s link, [x | if (s subs keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]], delete-ask [r id, s open = "delete"]]]
+
 #summary : "the submittals of the project in view in a few figures, for the project's home: open (someone has the ball) and late"
 summary : [s | mine : in-view [s subs, s view], [[mine keep [r | ball [s, r] != ""] count, "open"], [mine keep [r | is-late [r, s today]] count, "late", late : true]]]
 
@@ -132,13 +149,16 @@ draw :
   mine : in-view [s subs, s view]
   waiting : mine keep [r | ball [s, r] != ""]
   late : mine keep [r | is-late [r, s today]]
-  column
-    counts [title, "{waiting count} open", late count, s today]
-    project-pick (s view)
-    if (s note = "") [nothing, para (s note)]
-    folds [s open, new-sub s, filters-set [s, start, ["status", "held"]], filters s]
-    (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
-    column ((in-order (shown s)) each [r | sub-box [s, r]])
+  one : s subs keep [r | r id = (s record)]
+  if (one count > 0)
+    sub-view [s, one 1]
+    column
+      counts [title, "{waiting count} open", late count, s today]
+      project-pick (s view)
+      if (s note = "") [nothing, para (s note)]
+      folds [s open, new-sub s, filters-set [s, start, ["status", "held"]], filters s]
+      (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
+      column ((in-order (shown s)) each [r | sub-box [s, r]])
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's submittals: submit, review, resubmit as the next revision with the one before in the log, the project in view, and a late one marked"
 tests :
@@ -162,3 +182,5 @@ tests :
   shown (start .. [subs := examples, status := "Not yet due"]) count = 1
   (draw (start .. [subs := examples, orgs := orgs-for-tests, view := view-for-tests])) 1 2 text = "2 open"
   draw (start .. [subs := examples]) tag = "column"
+  (s : update [start .. [subs := examples, link := "submittal-04"], [on : "link", id : "submittal-03"]], [s subs 1 links, linked-from [s subs, "submittal-04"] each [r | r id], (update [s, [on : "take-off", id : "submittal-03", link : "submittal-04"]]) subs 1 links]) = ["rfi-006, submittal-04", ["submittal-03"], "rfi-006"]
+  (s : update [start .. [subs := examples, record := "submittal-03"], [on : "delete", id : "submittal-03"]], [s subs count, s record, s note]) = [2, "", "submittal-03 deleted."]

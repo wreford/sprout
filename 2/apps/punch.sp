@@ -12,13 +12,13 @@ examples :
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "sunfield-fourplex", title : "Sunfield fourplex", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], items : [], trades : [], draft : [title : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all", open : "", as : "list"
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], items : [], trades : [], draft : [title : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all", open : "", as : "list", record : "", others : [], link : "", hidden : []
 
 #who-does-it : "the trades to pick from: those on the list already, then CORE's subcontractors"
 trades : [items orgs | ((items each [i | i trade]) .. (orgs keep [o | o type = "Subcontractor"] each [o | o name])) keep [t | t != ""] unique]
 
 #first-open : "CORE's punch list, the project in view, and the trades"
-opened : [s e | found : "punch" records, firms : trades [found, "orgs" records], s .. [today := e today, view := e project view-of, items := found, trades := firms]]
+opened : [s e | found : "punch" records, firms : trades [found, "orgs" records], s .. [today := e today, view := e project view-of, items := found, trades := firms, hidden := e get "columns" else []]]
 
 #an-item-needs : "what's wrong, where (level and area), which trade, and by when; its number follows CORE's highest"
 add-item :
@@ -33,7 +33,16 @@ set-field :
   s id part v |
   if (part = "title" and (v words count = 0))
     (s note := "An item needs what's wrong.")
-    (i : (s items find [x | x id = id]) with [part, v], j : if (part = "level" or (part = "area")) [i .. [location := "{i level} · {i area}"], i], "punch" save j, s .. [items := held [s items, j], note := ""])
+    (i : (s items find [x | x id = id]) with [part, v], keep-item [s, if (part = "level" or (part = "area")) [i .. [location := "{i level} · {i area}"], i]])
+keep-item : [s i | "punch" save i, s .. [items := held [s items, i], note := ""]]
+
+#open-one : "an item open on its own: every other kind's records, for its links both ways"
+show : [s id | kin : record-kinds keep [k | k != "punch"] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, link := "", note := "", open := ""]]
+#link-one : "the id typed linked from the item (ring 3's link-refusal says why not); Take off unlinks one"
+add-link : [s id | i : s items find [x | x id = id], other : s link words join " ", why : link-refusal [s others .. (s items), i, other], if (why = "") [(keep-item [s, link-added [i, other]]) .. [link := ""], s .. [note := why]]]
+take-off : [s id other | keep-item [s, link-taken-off [s items find [x | x id = id], other]]]
+#delete-one : "an item deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it), and gone from the list"
+delete-item : [s id | "punch" save ((s items find [x | x id = id]) .. [removed : true]), s .. [items := s items keep [x | x id != id], record := "", open := "", note := "{id} deleted."]]
 
 #ball-in-court : "who has to act next: the trade while it's open, us to check it once the trade says it's done (so it still counts as open), nobody once closed"
 ball : [i | i status match ["Open", i trade, "Done", "us", any, ""]]
@@ -59,6 +68,13 @@ update :
     "area", (state area := event is)
     "open", (state open := event is)
     "as", (state as := event is)
+    "show", show [state, event id]
+    "back", state .. [record := "", others := [], link := "", open := "", note := ""]
+    "link-text", (state link := event text)
+    "link", add-link [state, event id]
+    "take-off", take-off [state, event id, event link]
+    "delete", delete-item [state, event id]
+    "columns", (state hidden := event is)
     any, state
 
 #the-form : "a new item: what's wrong, its level and area (the made-up page's), the trade, and a due date"
@@ -86,12 +102,15 @@ item-box :
   s i |
   late : is-late [i, s today]
   box
-    row [label "{i id} {i title}", chip (i status), if (i due = "") [nothing, due-chip [i due, late]], late-chip late, ball-chip (ball i)]
+    row [button [i id, [on : "show", id : i id]], label (i title), chip (i status), if (i due = "") [nothing, due-chip [i due, late]], late-chip late, ball-chip (ball i)]
     para "{i location}; {i trade}" .. [class : "quiet"]
     i status match
       "Open", row [button ["Done", [on : "set", id : i id, part : "status", is : "Done"]]]
       "Done", row [button ["Checked", [on : "set", id : i id, part : "status", is : "Closed"]], button ["Not done", [on : "set", id : i id, part : "status", is : "Open"]]]
       any, nothing
+
+#one-on-its-own : "an item on its own (its number tapped): back to the list; the item; its links both ways; Delete (asked once)"
+item-view : [s i | column [row [button ["All items", [on : "back"]]], if (s note = "") [nothing, para (s note)], item-box [s, i], links-box [i, s others .. (s items), s link, [x | if (s items keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]], delete-ask [i id, s open = "delete"]]]
 
 #the-columns : "the punch list as a grid and a board: every field changed in place, the location worked out from the level and area, and who has the ball and whether it's late as formulas"
 columns : [s | [[field : "id", label : "Item", lock : true], [field : "title", label : "What's wrong"], [field : "status", label : "Status", options : ["Open", "Done", "Closed"]], [field : "level", label : "Level", options : made-up levels], [field : "area", label : "Area", options : made-up areas], [field : "trade", label : "Trade", options : s trades], [field : "due", label : "Due", kind : "date"], [label : "Ball with", step : [i | ball i]], [label : "Late", step : [i | if (is-late [i, s today]) ["late", ""]]]]]
@@ -104,14 +123,17 @@ draw :
   seen : shown s
   open : mine keep [i | ball i != ""]
   late : mine keep [i | is-late [i, s today]]
-  column
-    counts [title, "{open count} open", late count, s today]
-    project-pick (s view)
-    if (s note = "") [nothing, para (s note)]
-    folds [s open, new-item s, filters-set [s, start, ["trade", "level", "area"]], filters s]
-    if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
-    view-as (s as)
-    shown-as [s as, column ((in-order seen) each [i | item-box [s, i]]), [records : in-order seen, columns : columns s, field : "status", what : ["punch item", "punch items"], on : [on : "set"]]]
+  one : s items keep [i | i id = (s record)]
+  if (one count > 0)
+    item-view [s, one 1]
+    column
+      counts [title, "{open count} open", late count, s today]
+      project-pick (s view)
+      if (s note = "") [nothing, para (s note)]
+      folds [s open, new-item s, filters-set [s, start, ["trade", "level", "area"]], filters s]
+      if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
+      row [view-as (s as), if (s as = "list") [nothing, column-menu [columns s, s hidden, s open = "columns"]]]
+      shown-as [s as, column ((in-order seen) each [i | item-box [s, i]]), [records : in-order seen, columns : columns-shown [columns s, s hidden], field : "status", what : ["punch item", "punch items"], on : [on : "set"]]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's items: add, done, checked, reopened, filtered, the project in view, and a late one marked"
 tests :
@@ -137,3 +159,7 @@ tests :
   (update [start .. [items := examples], [on : "set", id : "punch-08", part : "title", text : " "]]) note = "An item needs what's wrong."
   (g : (draw (start .. [items := examples, as := "grid"])) 7, [g tag, g rows count, g cols 1 lock, g cols 8 lock, g rows 3 cells 7 s, g rows 3 cells 8 v, g rows 3 cells 9 s]) = ["grid", 4, true, true, "16APR2027", "Keel Shoring", "late"]
   (b : (draw (start .. [items := examples, as := "board"])) 7, [b tag, b field, b cols 3 options]) = ["board", "status", ["Open", "Done", "Closed"]]
+  (s : update [start .. [items := examples, link := "punch-06"], [on : "link", id : "punch-05"]], [s items 2 links, linked-from [s items, "punch-06"] each [i | i id], (update [s, [on : "take-off", id : "punch-05", link : "punch-06"]]) items 2 links]) = ["punch-06", ["punch-05"], ""]
+  (v : draw (start .. [items := examples, record := "punch-05", open := "delete"]), [v 3 1 1 text, v 5 1 text]) = ["punch-05", "Delete punch-05?"]
+  (s : update [start .. [items := examples, record := "punch-05"], [on : "delete", id : "punch-05"]], [s items count, s record]) = [3, ""]
+  (g : (draw (update [start .. [items := examples, as := "grid"], [on : "columns", is : ["level", "area"]]])) 7, g cols count) = 7

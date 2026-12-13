@@ -387,6 +387,14 @@ link-ids : [r | ((["from", "links"] each [f | v : r get f, if (v = none) ["", "{
 links-to : [rs r | link-ids r each [i | found : rs keep [x | x id = i], if (found count > 0) [found 1, [id : i]]]]
 #linked-from : "linked-from [records, id]: the records that name that id (CORE's Linked from: worked out each time, never stored). Example: linked-from [[[id : \"a\", links : \"b\"], [id : \"c\", from : \"b\"], [id : \"d\"]], \"b\"] each [x | x id] gives [\"a\", \"c\"]"
 linked-from : [rs id | rs keep [x | link-ids x keep [i | i = id] count > 0]]
+#link-refusal : "link-refusal [all, record, other]: why the id other can't be linked from the record, CORE's way (no record in all has it, it is the record itself, or the record links to it already), else \"\". Example: [link-refusal [[[id : \"a\"], [id : \"b\"]], [id : \"a\", links : \"b\"], \"b\"], link-refusal [[[id : \"a\"]], [id : \"a\"], \"c\"], link-refusal [[[id : \"a\"], [id : \"b\"]], [id : \"a\"], \"b\"]] gives [\"a links to b already.\", \"There is no other record called c to link to.\", \"\"]"
+link-refusal : [all record other | if (all keep [x | x id = other] count = 0 or (other = (record id))) ["There is no other record called {other} to link to.", if (other is-in (link-ids record)) ["{record id} links to {other} already.", ""]]]
+#link-added : "link-added [record, other]: the record with the id other added to its own links (CORE's \"a, b\"). Example: [(link-added [[links : \"a\"], \"b\"]) links, (link-added [[id : \"c\"], \"b\"]) links] gives [\"a, b\", \"b\"]"
+link-added : [record other | was : record get "links" else "", record with ["links", if (was words count = 0) [other, "{was}, {other}"]]]
+#link-taken-off : "link-taken-off [record, other]: the record with the id other taken out of its own links (what it came from stays). Example: (link-taken-off [[links : \"a, b, c\"], \"b\"]) links gives a, c"
+link-taken-off : [record other | record with ["links", (record get "links" else "") split "," each [i | i words join " "] keep [i | i != "" and (i != other)] join ", "]]
+#own-links : "own-links record: the ids in the record's own links, the ones that can be taken off (not what it came from). Example: own-links [from : \"m\", links : \"a, b\"] gives [\"a\", \"b\"]"
+own-links : [record | link-ids (record without "from")]
 #changed-fields : "changed-fields [before, after, labels]: what changed from one version of a record to the next, as sentences (CORE's Status: Open → Answered); a field is called by its label in labels, else its name with a capital; nothing shows as —; links say what was linked or taken off; the log's own logged and logged-by are left out; in the order of the fields' names. Example: changed-fields [[status : \"Open\", due : \"\"], [status : \"Answered\", due : \"2027-04-26\"], [status : \"Status\"]] gives [\"Due: — → 2027-04-26\", \"Status: Open → Answered\"]"
 changed-fields : [a b labels |
   shown : [v | if (v = none or (v = "")) ["—", "{v}"]]

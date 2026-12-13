@@ -282,7 +282,8 @@ const effects = {
       const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
       r.versions ??= {}; const n = r.versions[name] = (r.versions[name] ?? latest(name)?.n ?? 0) + 1; return cellJS({ version: n, at: stamp(), pages: [...new Set([...names(), name])].sort() }) },
     carry(e, r) { if (!e.kind) return add(S.get(e.cell, 'name', up), S.get(e.cell, 'source', up), e.cell.f.has('origin') ? S.get(e.cell, 'origin', up) : 'edited');
-      loop.store(String(e.kind), e.cell, r); (r.kinds ??= new Set()).add(String(e.kind)) },
+      if (e.cell.f.has('removed') && S.get(e.cell, 'removed', up) === true) loop.restore(String(e.kind), String(S.get(e.cell, 'id', up)), null, r);   // r .. [removed : true] saved: deleted, the log keeping its versions and who took it out (decision 110)
+      else loop.store(String(e.kind), e.cell, r); (r.kinds ??= new Set()).add(String(e.kind)) },
     adds: e => !!e.kind && !loop.exists(String(e.kind), String(S.get(e.cell, 'id', up))) },
   swap: { carry(e, r) { const name = S.get(e.cell, 'name', up), n = name === app?.name && code(name, S.get(e.cell, 'source', up));
       if (n) n.why ? (r.later ??= []).push({ on: 'swap-failed', message: n.why }) : app.code = n }, adds: () => true },
@@ -472,7 +473,7 @@ function openApp(name, tries, today) {
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
   // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
   if (!app) throw new Error(notes.join('; '));
-  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
+  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', columns: boot.columns ?? [], again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
   if (boot.show) inbox.push({ on: 'show', id: boot.show });   // a record found (the quick switcher): its app shows it, if it can
   return pump();
 }

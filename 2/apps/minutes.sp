@@ -10,7 +10,7 @@ examples :
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], meetings : [], actions : [], at : "", draft : [title : "", on : ""], item : "", action : [title : "", owner : "", due : ""], note : ""
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], meetings : [], actions : [], at : "", draft : [title : "", on : ""], item : "", action : [title : "", owner : "", due : ""], note : "", open : ""
 
 #first-open : "CORE's meetings and actions, the project in view, and who is using it (a new meeting's chair)"
 opened : [s e | s .. [today := e today, who := e who, view := e project view-of, meetings := "meetings" records, actions := "actions" records]]
@@ -65,6 +65,8 @@ add-action :
     s .. [note := "An action needs what, who and a due date."]
     (n : [id : "action" next-id (s actions each [x | x id]), project : m project, title : a title, owner : a owner, due : a due, status : "Open", from : m id], t : put [s, "actions", "actions", n], (put [t, "meetings", "meetings", m .. [items := m items .. [["Action", a title, n id]]]]) .. [action := start action])
 
+#delete-one : "a meeting deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it); its actions stay, records of their own"
+delete-meeting : [s id | "meetings" save ((s meetings find [m | m id = id]) .. [removed : true]), s .. [meetings := s meetings keep [m | m id != id], at := "", open := "", note := "{id} deleted."]]
 finish : [s id | put [s, "actions", "actions", (s actions find [a | a id = id]) .. [status := "Done"]]]
 issue : [s | put [s, "meetings", "meetings", meeting s .. [status := "Issued"]]]
 
@@ -84,6 +86,8 @@ update :
     "add-action", add-action state
     "done", finish [state, event id]
     "issue", issue state
+    "open", state .. [open := event is]
+    "delete", delete-meeting [state, event id]
     any, state
 
 #one-action : "an action: what, who, when it's due; done, or a button to mark it done"
@@ -108,6 +112,7 @@ meeting-box :
     text-box [text : s action title, on : [on : "action", part : "title"], hint : "What is to be done"]
     row ([label "Who"] .. (names-of m each [n | button [n, [on : "who", name : n]] .. [active : s action owner = n]]))
     row [label "Due", text-box [text : s action due, on : [on : "action", part : "due"], hint : "Due date", kind : "date"], button ["Add action", [on : "add-action"]]]
+    delete-ask [m id, s open = "delete"]
 
 #the-meetings : "every meeting of the project in view, newest first, to pick one; and a form for a new one"
 meetings-row :
@@ -155,3 +160,4 @@ tests :
   (update [begun, [on : "issue"]]) meetings 2 status = "Issued"
   (draw (begun .. [view := view-for-tests])) 1 2 text = "2 actions open"
   draw (begun) tag = "column"
+  (s : update [begun .. [at := "meeting-13", open := "delete"], [on : "delete", id : "meeting-13"]], [s meetings keep [m | m id = "meeting-13"] count, s at, s note]) = [0, "", "meeting-13 deleted."]

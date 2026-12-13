@@ -113,10 +113,7 @@
    "status": "started",
    "gaps": [
     "no headline figures (on site, spare, in repair, moving soon, rent)",
-    "no calendar view",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "no calendar view"
    ],
    "checked": "13DEC2026"
   },
@@ -128,11 +125,7 @@
    "status": "started",
    "gaps": [
     "no headline figures (in the factory, set on site, first ships)",
-    "no calendar view",
-    "board and stage filter are empty (they read status, not stage)",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "no calendar view"
    ],
    "checked": "13DEC2026"
   },
@@ -141,12 +134,7 @@
    "one": "/workspace/#/standards",
    "two": "apps/standards.html",
    "area": "money",
-   "status": "started",
-   "gaps": [
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -154,12 +142,7 @@
    "one": "/workspace/#/factors",
    "two": "apps/factors.html",
    "area": "money",
-   "status": "started",
-   "gaps": [
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -178,7 +161,6 @@
    "status": "started",
    "gaps": [
     "can't add or delete a node",
-    "can't link records or see what links to them",
     "can't plan the packages with the crews",
     "no CSV export"
    ],
@@ -192,10 +174,7 @@
    "status": "started",
    "gaps": [
     "no headline figures (not met, open, met, in the library)",
-    "doesn't show the work it holds up",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "doesn't show the work it holds up"
    ],
    "checked": "13DEC2026"
   },
@@ -207,10 +186,7 @@
    "status": "started",
    "gaps": [
     "no headline figures (open, past their date, validated)",
-    "no calendar view",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "no calendar view"
    ],
    "checked": "13DEC2026"
   },
@@ -219,12 +195,7 @@
    "one": "/workspace/#/decisions",
    "two": "apps/decisions.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -236,10 +207,7 @@
    "gaps": [
     "no headline figures (late to plan, in revision, issued)",
     "no calendar view",
-    "doesn't show the work it holds up",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "doesn't show the work it holds up"
    ],
    "checked": "13DEC2026"
   },
@@ -250,10 +218,8 @@
    "area": "field and records",
    "status": "started",
    "gaps": [
-    "can't delete an RFI",
     "no calendar view",
-    "doesn't show the work it holds up or what waiting costs",
-    "can't choose the list's columns"
+    "doesn't show the work it holds up or what waiting costs"
    ],
    "checked": "13DEC2026",
    "main": true
@@ -266,8 +232,6 @@
    "status": "started",
    "gaps": [
     "can't change a field in place (spec, reviewer, from)",
-    "can't link records or see what links to them",
-    "can't delete a submittal",
     "no grid, board or CSV export",
     "no calendar view",
     "doesn't show the work it holds up"
@@ -282,10 +246,7 @@
    "status": "started",
    "gaps": [
     "no headline figures (open, late, done)",
-    "no calendar view",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "no calendar view"
    ],
    "checked": "13DEC2026"
   },
@@ -301,7 +262,6 @@
     "can't change or take off a line",
     "can't set the meeting's kind",
     "no calendar view",
-    "can't delete a meeting",
     "no CSV export"
    ],
    "checked": "13DEC2026",
@@ -314,10 +274,7 @@
    "area": "field and records",
    "status": "started",
    "gaps": [
-    "doesn't show the work it holds up",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "doesn't show the work it holds up"
    ],
    "checked": "13DEC2026"
   },
@@ -330,10 +287,7 @@
    "gaps": [
     "no headline figures (short for the work, on hold, on site)",
     "no calendar view",
-    "doesn't show the work it holds up",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "doesn't show the work it holds up"
    ],
    "checked": "13DEC2026"
   },
@@ -345,10 +299,7 @@
    "status": "started",
    "gaps": [
     "no calendar view",
-    "doesn't show the work it holds up",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "doesn't show the work it holds up"
    ],
    "checked": "13DEC2026"
   },
@@ -362,10 +313,7 @@
     "no headline figures (placed, safety)",
     "can't paste a report from a text message",
     "no GPS fix or photo shown",
-    "can't write on a report or make records from its lines",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "can't write on a report or make records from its lines"
    ],
    "checked": "13DEC2026"
   },
@@ -378,10 +326,7 @@
    "gaps": [
     "no headline figures (committed, frameworks, over budget)",
     "no calendar view",
-    "doesn't show the work it holds up",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "doesn't show the work it holds up"
    ],
    "checked": "13DEC2026"
   },
@@ -409,10 +354,7 @@
    "status": "started",
    "gaps": [
     "no headline figures (high, exposure, rising)",
-    "no heat map",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "no heat map"
    ],
    "checked": "13DEC2026"
   },
@@ -421,12 +363,7 @@
    "one": "/workspace/#/safety",
    "two": "apps/safety.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -436,10 +373,7 @@
    "area": "field and records",
    "status": "started",
    "gaps": [
-    "can't link records or see what links to them",
-    "can't delete an item",
-    "no record history",
-    "can't choose the list's columns"
+    "no record history"
    ],
    "checked": "13DEC2026",
    "main": true
@@ -449,12 +383,7 @@
    "one": "/workspace/#/lessons",
    "two": "apps/lessons.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -480,12 +409,7 @@
    "one": "/workspace/#/orgs",
    "two": "apps/orgs.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -493,12 +417,7 @@
    "one": "/workspace/#/contacts",
    "two": "apps/contacts.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -509,11 +428,7 @@
    "status": "started",
    "gaps": [
     "no headline figures (weighted pipeline, closing soon, won)",
-    "no calendar view",
-    "board and stage filter are empty (they read status, not stage)",
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
+    "no calendar view"
    ],
    "checked": "13DEC2026"
   },
@@ -522,12 +437,7 @@
    "one": "/workspace/#/interactions",
    "two": "apps/interactions.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "can't link records or see what links to them",
-    "can't delete a record",
-    "can't choose the list's columns"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {

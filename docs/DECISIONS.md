@@ -1754,6 +1754,25 @@ change to update wouldn't show on the way back).
 **Why.** The owner's brief: live coding, amazing errors, LLM hooks, visual aids for architecture, a library browser and
 the best completion, very simple to look at. Being a page keeps it one way of drawing and one way of changing things.
 
+## 110. Links, chosen columns and delete, built once for every 2.0 app (13DEC2026)
+Three gaps repeated across most of 2.0's apps (parity batch 1). Each is built once and used everywhere:
+- **Links** stay as CORE keeps them: a record's own `links` text, saved through the loop, so TRACE names who linked it.
+  Ring 3 gives `link-refusal`, `link-added`, `link-taken-off` and `own-links`; `view.sp` gives `links-box` (both ways,
+  Take off, a box to type an id). It sits in the record's own view, never on a list's rows.
+- **Columns**: `column-menu` (a Columns menu of toggles beside Show as, for a grid or a board) sends the fields hidden;
+  the tab keeps them per app in this browser and gives them back in the begin event (`columns`); `columns-shown`
+  filters a sheet's columns.
+- **Delete**: a page saves the record marked `removed : true`; the host's save takes it out of the records (the store's
+  own delete), and the change log keeps every version and a removal row naming who did it. Undo is the log's. One ask
+  first (`delete-ask`: "Delete rfi-004?"), in the record's own view.
+
+**Alternatives.** A `removed` field left on the record (every list, count, backlink and search, in 2.0 and CORE, would
+need to filter it); a new `remove` effect (a change to Sprout's effects list, outside a batch); links as records of
+their own kind (a second shape for what CORE already keeps on the record).
+
+**Why.** One piece each means one place to fix. The calm look holds: links and delete sit behind the record, columns
+behind a menu.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
