@@ -4,21 +4,43 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Uncertain numbers</title>
-<meta name="description" content="An experiment in TaskIAP 2.0's lab, measured on the device that opens it.">
+<meta name="description" content="When the job really finishes: each activity's days a range, added up 500 ways, in TaskIAP 2.0's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="../host/tab.css">
-<style>#out li { margin: 6px 0; overflow-wrap: anywhere; }</style>
+<style>
+  .page { max-width: 720px; }
+  .lead { font-size: 16px; margin: 0 0 8px; }
+  .dates { display: grid; gap: 0; margin: 8px 0 4px; }
+  .date { padding: 14px 2px; border-bottom: 1px solid var(--line); }
+  .date span { display: block; font: 700 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .date b { display: block; font: 800 26px/1.1 var(--head); margin: 4px 0 2px; overflow-wrap: anywhere; }
+  .date i { font-style: normal; font-size: 12px; color: var(--muted); }
+  @media (min-width: 640px) { .dates { grid-template-columns: repeat(3, 1fr); gap: 16px; } .date b { font-size: 22px; } }
+  #chart { margin: 18px 0 8px; }
+  .spark { display: flex; align-items: flex-end; gap: 2px; height: 72px; }
+  .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 2px 0 10px; }
+  .band { display: grid; grid-template-columns: 11em 1fr; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; color: var(--muted); }
+  .band .track { position: relative; height: 8px; border-radius: 4px; background: var(--mutbg); }
+  .band .track span { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 4px; background: var(--ink); }
+  details { margin: 18px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  summary { cursor: pointer; font-weight: 600; }
+  pre { margin: 8px 0 0; font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
 </head>
 <body>
 <div class="page">
 <div class="top"><a href="../">TaskIAP 2.0</a><a href="./">The lab</a></div>
 <h1>Uncertain numbers</h1>
-<p class="experiment">An experiment, with made-up data; a demonstration only. The numbers below are this device's; the lab's page has the verdict.</p>
-<p id="about"></p>
-<p><button id="run" class="v-button">Run it</button></p>
-<ul id="out"></ul>
-<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
+<p class="lead">Each activity's days are a range, not a number. Add them up 500 ways and you get when the job really finishes.</p>
+<div class="dates">
+  <div class="date" id="alone"><span>The critical path alone</span><b>Working it out…</b><i>P50 to P80</i></div>
+  <div class="date" id="merged"><span>Every path merged</span><b>Working it out…</b><i>P50 to P80</i></div>
+  <div class="date" id="path"><span>PATH, with its risks</span><b>Working it out…</b><i>P50 to P80</i></div>
 </div>
-<script type="module">import * as x from './5-uncertain.js'; import { page } from './lab.js'; page(x);</script>
+<div id="chart"></div>
+<details><summary>The Sprout that makes the forecast</summary><pre id="code"></pre></details>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Demonstration only: every project, company, person and number here is fictional.</footer>
+</div>
+<script type="module">import { show } from './5-uncertain.js'; show();</script>
 </body>
 </html>
