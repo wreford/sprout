@@ -2556,7 +2556,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     fp.on("pageerror", e => errs.push(e.message)); fp.on("console", c => { if (c.type() === "error") errs.push(c.text()); });
     const open = async (q, ready) => { await fp.goto("file://" + file + q); await fp.waitForFunction(ready, null, { timeout: 60000 }); };
     try {
-      await open("", () => /TaskIAP from a file/.test(document.body.textContent) && document.querySelector(".hero .btn"));   // (the main page links 2.0 only; 1.0 opens by its address) f.home = await fp.title();
+      await open("", () => /TaskIAP from a file/.test(document.body.textContent) && document.querySelector(".hero .btn")); f.home = await fp.title();   // (the main page links 2.0 only; 1.0 opens by its address)
       await open("?open=workspace/index.html#/home", () => document.querySelector(".nopersist"));
       Object.assign(f, await fp.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), c = await import(TASKIAP_ROOT + "workspace/core.js"), S = await import(TASKIAP_ROOT + "engine/store.js");
         const out = { records: Object.values(c.db).filter(Array.isArray).reduce((t, l) => t + l.length, 0), lasting: S.lasting, why: S.why };
