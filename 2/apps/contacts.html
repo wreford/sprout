@@ -9,6 +9,9 @@
 <script>// the app: ?name=rfi, or the page's own name (rfi.html, the page as built: tools/prerender; its base, from the one-file download); light or dark set before the first paint
 self.appName = new URLSearchParams(location.search).get('name') || (new URL(document.baseURI).pathname.match(/\/([a-z][a-z0-9-]*)\.html$/) || [])[1] || ''; if (self.appName === 'app') self.appName = '';
 try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}
+// the project home's wall view (decision 115): a landscape screen 2560 CSS px wide or more, or ?view=wall; dark unless light was chosen
+if (self.appName === 'home') { const de = document.documentElement, forced = new URLSearchParams(location.search).get('view') === 'wall', wide = matchMedia('(orientation: landscape) and (min-width: 2560px)');
+  const set = () => { if (forced || wide.matches) de.dataset.view = 'wall'; else delete de.dataset.view }; set(); wide.addEventListener('change', set); if (de.dataset.view && !de.dataset.theme) de.dataset.theme = 'dark' }
 // the host's worker started first, before this page's modules load: SQLite opens and the library comes while they do (tab.js takes it); before the styles, which would hold it
 try { if (/^[a-z][a-z0-9-]*$/.test(self.appName)) self.earlyWorker = new Worker('../host/worker.js', { type: 'module' }) } catch (e) {}</script>
 <link rel="stylesheet" href="../host/tab.css">
