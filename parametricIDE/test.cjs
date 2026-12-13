@@ -2988,9 +2988,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await iact(() => ip.keyboard.press("ArrowDown")); await iact(() => ip.keyboard.press("Enter"));
       const jumped = await ip.evaluate(() => ({ cell: document.querySelector(".live .cell-name")?.textContent || "", vs: document.querySelector(".code-errs .vs")?.innerText.replace(/\s+/g, " ") || "", palette: !!document.querySelector(".command-palette") }));
       ok(hintMs.ms < 2 && hintMs.shown > 0 && live.items.slice(0, 5).map(x => x[1]).sort().join(" ") === "done due id trade what" && live.items.slice(0, 5).every(x => x[0] === "field") && /now "door-12"/.test(live.card) && /^done field\s*now true$/.test(doneCard)
-        && fuzzy.items[0]?.[1] === "earliest-count" && /there are 3; the last is lamp-7/.test(told.ghost) && /has no field 9 Got there are 3; the last is lamp-7\s*there's no part 9: ask for 1 to 3/i.test(told.strip) && told.bar === "2 problems"
+        && fuzzy.items[0]?.[1] === "earliest-count" && /there are 3; the last is lamp-7/.test(told.ghost) && /^Line \d+ there's no part 9: ask for 1 to 3 Got there are 3; the last is lamp-7/i.test(told.strip) && told.bar === "2 problems"
         && useIt === "Use items" && fixed && problems.length === 2 && /^line \d+: this test gives false: expected "open", got "late"$/.test(problems[1]) && /^line \d+: there's no part 9: ask for 1 to 3 \(there are 3; the last is lamp-7\)$/.test(problems[0]) && /^tests, line \d+/.test(jumped.cell) && /^expected\s*"open"\s*got\s*"late"$/i.test(jumped.vs) && !jumped.palette,
         `2.0 IDE, errors and completion: a suggestion shows in ${hintMs.ms} ms on the IDE's own page; after state items 1, the record's real fields (${live.items.slice(0, 5).map(x => x[1]).join(", ")}; ${doneCard.replace(/\s+/g, " ")}, live from the preview); ercnt finds ${fuzzy.items[0]?.[1]}; a mistake says what it was asked of (${told.ghost}); ${useIt} fixes one in a tap; ${told.bar}, listed (${problems.join("; ")}) and Enter jumps (${jumped.cell}); a failed test: ${jumped.vs}`);
+      // step 3, the library and the map: scan found by the library's search, its card from lib.sp's own note; Insert puts
+      // it at the caret; Show or hide the map draws the page's cells, and a box tapped goes to that cell
+      await iact(() => ip.keyboard.press("Control+Shift+P")); await iact(() => ip.keyboard.type("find a word")); await iact(() => ip.keyboard.press("Enter"));
+      await ip.waitForFunction(() => document.activeElement?.classList.contains("lib-find")); await ip.keyboard.type("scan"); await ip.waitForFunction(() => /^scan/.test(document.querySelector(".lib-words button")?.textContent || ""));
+      await ip.click(".lib-words button"); const scanCard = await ip.evaluate(() => document.querySelector(".lib-card").innerText.replace(/\s+/g, " "));
+      const at = await ip.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("\n\n") + 1; t.setSelectionRange(i, i); return i });
+      await iact(() => ip.click(".lib-card .insert"));
+      const inserted = await ip.evaluate(at => { const t = document.querySelector(".code-ta"); return { put: t.value.slice(at, at + 5), caret: t.selectionStart - at } }, at);
+      await iact(() => ip.evaluate(at => { const t = document.querySelector(".code-ta"); t.value = t.value.slice(0, at) + t.value.slice(at + 4); t.dispatchEvent(new Event("input")) }, at));
+      await iact(() => ip.keyboard.press("Control+Shift+P")); await iact(() => ip.keyboard.type("map")); await iact(() => ip.keyboard.press("Enter"));
+      await ip.waitForFunction(() => document.querySelectorAll(".v-page-map svg .box").length > 5 && document.querySelector(".v-page-map svg path"));
+      const map = await ip.evaluate(() => ({ boxes: document.querySelectorAll(".v-page-map .box").length, lines: document.querySelectorAll(".v-page-map path").length, said: document.querySelector(".v-page-map").innerText.replace(/\s+/g, " ") }));
+      await iact(() => ip.click(".v-page-map .box[data-name='close']")); const mapWent = await ip.evaluate(() => document.querySelector(".live .cell-name")?.textContent || "");
+      ok(/^scan a word of a cell, Standard, line \d+ Insert scan \[start, f\]: fold's running totals/.test(scanCard) && / gives \[1, 3, 6, 10\]/.test(scanCard) && /scan : \[/.test(scanCard) && inserted.put === "scan\n" && inserted.caret === 4 && map.boxes >= 8 && map.lines >= 4
+        && /punch-list saved in close/.test(map.said) && /Standard \d+: .*each/.test(map.said) && /^close, line \d+/.test(mapWent),
+        `2.0 IDE, library and map: Find a word in the library, scan typed, finds it (${scanCard.slice(0, 90)}…); Insert puts it at the caret; the map draws ${map.boxes} cells and ${map.lines} uses, the records (punch-list saved in close) and the rings; a box clicked goes to ${mapWent}`);
       await ictx.close(); }
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own
