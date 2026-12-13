@@ -1,53 +1,31 @@
-// The home page's 1.0-to-2.0 section (index.html, between <!--two--> and <!--/two-->), written from the files that
-// keep it true, so its numbers can't go stale and it works from the one-file download:
-//   2/progress.json (every feature, 1.0 and 2.0, by area), docs/SPROUT-BETA.md (the beta checklist),
-//   and the glossary in workspace/apps.js (acronyms with their full term on hover).
+// The 1.0-to-2.0 figures, written from the files that keep them true, so their numbers can't go stale and they work from
+// the one-file download: one line on the home page (index.html), and the figures with the beta checklist on 2.0's page
+// (2/index.html), each between <!--two ...--> and <!--/two-->.
+//   2/progress.json (every feature, 1.0 and 2.0) and docs/SPROUT-BETA.md (the beta checklist).
 //   node tools/home/build.mjs           (the publish's rebuild runs it; the suite runs it with --check, which changes nothing)
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const ROOT = new URL("../../", import.meta.url).pathname, read = p => readFileSync(join(ROOT, p), "utf8");
-const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const glossary = new Map([...read("workspace/apps.js").matchAll(/^\s*\["([A-Z]{2,})", "([^"]+)"/gm)].map(m => [m[1], m[2]]));
-const ab = h => h.replace(new RegExp(`\\b(${[...glossary.keys()].join("|")})(s?)\\b`, "g"), (_, s, p) => `<abbr title="${esc(glossary.get(s))}">${s}</abbr>${p}`);
-const src = p => `/source/#${p}`;
 
 // the split, from 2/progress.json
 const { rows } = JSON.parse(read("2/progress.json"));
-const AREAS = ["field and records", "schedule and FMC", "model", "money", "the platform"];
 const old = rows.filter(r => r.one), only = rows.filter(r => !r.one), started = old.filter(r => r.status !== "not started");
 const level = old.filter(r => r.status === "at 1.0's level"), better = old.filter(r => r.status === "better than 1.0");
-const place = (u, two) => u ? (two && !u.startsWith("/") ? "/2/" + u : u) : null;
-const status = r => { const k = r.status === "not started" ? "not" : r.status === "2.0 only" ? "only" : /level|better/.test(r.status) ? "level" : "on";
-  const s = esc(r.status === "2.0 only" ? "in 2.0" : r.status), u = place(r.two, true), more = r.gaps ? `: ${r.gaps.length} gap${r.gaps.length === 1 ? "" : "s"}` : "";
-  const why = r.why ? `<small>${ab(esc(r.why))}</small>` : r.gaps ? `<small>${r.gaps.map(g => ab(esc(g))).join("; ")}</small>` : "";
-  return `<td class="st ${k}">${u ? `<a href="${esc(u)}">${s}</a>` : s}${more}${why}</td>`; };   // the gaps: what 1.0 does that 2.0 doesn't yet
-const area = a => { const rs = rows.filter(r => (AREAS.includes(r.area) ? r.area : "the platform") === a), o = rs.filter(r => r.one), on = o.filter(r => r.status !== "not started").length, x = rs.length - o.length;
-  return `<details><summary><b>${esc(a[0].toUpperCase() + a.slice(1))}</b><span>${on} of ${o.length} started${x ? `, ${x} only in 2.0` : ""}</span></summary>
-<table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
-${rs.map(r => `<tr><td>${ab(esc(r.name))}</td><td class="one">${r.one ? `<a href="${esc(r.one)}">live</a>` : `<span class="none">none</span>`}</td>${status(r)}</tr>`).join("\n")}
-</tbody></table></details>`; };
 
-// the beta checklist, from docs/SPROUT-BETA.md: ticked of total, and each part's
-const beta = [], md = read("docs/SPROUT-BETA.md");
-for (const line of md.split("\n")) { const h = line.match(/^## \d+\. (.+?)(?: \(.*\))?$/); if (h) beta.push({ name: h[1], done: 0, all: 0 });
-  const b = line.match(/^- \[( |x)\]/); if (b && beta.length) { beta.at(-1).all++; if (b[1] === "x") beta.at(-1).done++; } }
-const ticked = beta.reduce((s, p) => s + p.done, 0), boxes = beta.reduce((s, p) => s + p.all, 0);
+// the beta checklist, from docs/SPROUT-BETA.md: ticked of total
+let ticked = 0, boxes = 0;
+for (const line of read("docs/SPROUT-BETA.md").split("\n")) { const b = line.match(/^- \[( |x)\]/); if (b) { boxes++; if (b[1] === "x") ticked++; } }
 
-const body = `<section class="two" id="two" aria-labelledby="two-h">
-<h2 class="sec" id="two-h">From 1.0 to 2.0</h2>
-<p class="split">2.0 is the apps above. It rebuilds what 1.0, the earlier version, could do, one feature at a time; 1.0 stays online, frozen, until 2.0 has all of it.</p>
-<dl class="figs"><div><dt>Started in 2.0</dt><dd>${started.length}<small> of ${old.length}</small></dd></div><div><dt>At 1.0's level</dt><dd>${level.length}</dd></div><div><dt>Better than 1.0</dt><dd>${better.length}</dd></div><div><dt>Only in 2.0</dt><dd>${only.length}</dd></div></dl>
-<h3>Feature by feature</h3>
-<div class="areas">
-${AREAS.map(area).join("\n")}
-</div>
-<p class="beta">Sprout, the language 2.0 is written in: ${ticked} of ${boxes} items on its <a href="${src("docs/SPROUT-BETA.md")}">beta checklist</a> ticked.</p>
-<p class="more"><a href="/2/">TaskIAP 2.0 →</a><a href="/2/apps/">2.0's apps</a><a href="/2/lab/">The lab</a><a href="/2/#progress">Every feature</a></p>
-</section>`;
+const blocks = {
+  "index.html": `<p class="two" id="two"><a href="/2/#progress">${level.length} of ${old.length} features at 1.0's level →</a></p>`,
+  "2/index.html": `<dl class="figs"><div><dt>Started in 2.0</dt><dd>${started.length}<small> of ${old.length}</small></dd></div><div><dt>At 1.0's level</dt><dd>${level.length}</dd></div><div><dt>Better than 1.0</dt><dd>${better.length}</dd></div><div><dt>Only in 2.0</dt><dd>${only.length}</dd></div></dl>
+<p class="beta">Sprout, the language 2.0 is written in: ${ticked} of ${boxes} items on its <a href="/source/#docs/SPROUT-BETA.md">beta checklist</a> ticked.</p>` };
 
-const page = read("index.html"), at = page.indexOf("<!--two"), open = page.indexOf("-->", at) + 3, end = page.indexOf("<!--/two-->");
-if (at < 0 || end < open) { console.log("index.html has no <!--two ...--> ... <!--/two--> block"); process.exit(1); }
-const out = page.slice(0, open) + "\n" + body + "\n" + page.slice(end);
-if (process.argv.includes("--check")) { if (out !== page) { console.log("index.html's 1.0 and 2.0 section is out of date: run node tools/home/build.mjs"); process.exit(1); } console.log("index.html's 1.0 and 2.0 section is current"); process.exit(0); }
-if (out !== page) writeFileSync(join(ROOT, "index.html"), out);
-console.log(`home: ${started.length} of ${old.length} started, ${only.length} only in 2.0; beta ${ticked} of ${boxes}`);
+const check = process.argv.includes("--check"), stale = [];
+for (const [file, body] of Object.entries(blocks)) {
+  const page = read(file), at = page.indexOf("<!--two"), open = page.indexOf("-->", at) + 3, end = page.indexOf("<!--/two-->");
+  if (at < 0 || end < open) { console.log(`${file} has no <!--two ...--> ... <!--/two--> block`); process.exit(1); }
+  const out = page.slice(0, open) + "\n" + body + "\n" + page.slice(end);
+  if (out !== page) { stale.push(file); if (!check) writeFileSync(join(ROOT, file), out); } }
+if (check) { if (stale.length) { console.log(`the 1.0-to-2.0 figures are out of date in ${stale.join(", ")}: run node tools/home/build.mjs`); process.exit(1); } console.log("the 1.0-to-2.0 figures are current"); process.exit(0); }
+console.log(`home: ${level.length} of ${old.length} at 1.0's level, ${started.length} started, ${only.length} only in 2.0; beta ${ticked} of ${boxes}`);
