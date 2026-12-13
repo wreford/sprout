@@ -6,8 +6,16 @@ versions = [
 ]
 
 
+def shown(v):
+    if v in (None, ""):
+        return "—"
+    try:
+        return datetime.strptime(v, "%Y-%m-%d").strftime("%d%b%Y").upper()
+    except ValueError:
+        return v
+
+
 def changed_fields(a, b):
-    shown = lambda v: "—" if v in (None, "") else v
     return [f"{k.capitalize()}: {shown(a.get(k))} → {shown(b[k])}"
             for k in sorted(b) if k not in ("logged", "logged-by") and a.get(k) != b[k]]
 

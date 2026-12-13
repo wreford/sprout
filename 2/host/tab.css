@@ -40,6 +40,7 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .side .thread .v-button, .pop .v-button, .plus-sheet > .v-button, .plus-sheet > .v-ask, .v-button.start, .v-ask.kind, .v-row.tree .v-button.name, .segments .v-button, .b-back .v-button { font-family: var(--sans); letter-spacing: 0; }   /* a list's line, not a button's word */
 .v-text-box, .v-pick, .v-prose-box { font: inherit; font-size: 17px; color: var(--fg); background: var(--bg); border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 44px; min-width: 0; flex: 1 1 12em; }
 .v-text-box:focus, .v-pick:focus, .v-prose-box:focus, .v-text-area:focus { border-color: var(--hv); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--hv) 35%, transparent); }   /* PULSE's focus */
+.v-text-box:invalid { border-color: var(--bad); }
 .v-column > .v-text-box { flex: none; }   /* in a column it takes its own height */
 .v-pick { max-width: 100%; }
 .v-column.box { background: var(--soft); border: 0; border-radius: 14px; padding: 14px; gap: 10px; }   /* an app's record or form: PULSE's soft panel */
@@ -345,8 +346,8 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 .m-day { min-height: 76px; padding: 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
 .m-day.out { background: var(--soft); } .m-n { font-size: 12px; color: var(--muted); } .m-day.today .m-n { color: var(--ink); font-weight: 700; text-decoration: underline; }
 .m-item { font: inherit; font-size: 12px; text-align: left; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; }
-.m-item b { font-weight: 600; } .m-item span { color: var(--muted); } .m-item.on { border-color: var(--ink); background: var(--panel); }
-@media (max-width: 640px) { .m-day { min-height: 56px; padding: 2px; } .m-item { font-size: 10.5px; padding: 1px 3px; } .m-item span { display: none; } }
+.m-more { font: inherit; font-size: 11px; color: var(--muted); background: none; border: 0; padding: 0 3px; text-align: left; cursor: pointer; } .m-item.on { border-color: var(--ink); background: var(--panel); }
+@media (max-width: 640px) { .m-day { min-height: 56px; padding: 2px; } .m-item { font-size: 10.5px; padding: 1px 3px; } }
 .v-row.headline { gap: 4px 16px; } .v-row.headline .v-label { color: var(--muted); font-weight: 400; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .b-card, .b-lane, .g-wrap { transition: none; scroll-behavior: auto; } .b-card.landed { animation: none; } }
 @media (max-width: 760px) { .g th, .g td { max-width: 15em; } }
@@ -477,7 +478,7 @@ i { font-style: normal; }
 .keybar .chips button.field, .keybar .chips button.name { color: var(--fg); border-color: var(--accent); }   /* a field or a name in reach: the thing in hand */
 /* a mistake: what it was asked of, quiet beside its words; in the strip, why, or a failed test's expected beside what it got */
 .gh .seen { padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--bad) 10%, transparent); color: var(--fg); }
-.code-errs .seen { flex-basis: 100%; font-size: 13px; color: var(--fg); } .code-errs .seen small, .code-errs .vs small { margin-right: 6px; font: 600 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.code-errs .seen { flex-basis: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--fg); } .code-errs .seen small, .code-errs .vs small { margin-right: 6px; font: 600 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .code-errs code { font: 13px var(--mono); } .code-errs .seen span::before { content: "·"; margin: 0 8px; color: var(--muted); }
 .code-errs .vs { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .code-errs .vs > div { min-width: 0; padding: 4px 8px; border-radius: 6px; background: var(--card); overflow-wrap: anywhere; }
 .code-errs .vs > div:last-child code { color: var(--bad); }

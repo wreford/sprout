@@ -395,9 +395,9 @@ link-added : [record other | was : record get "links" else "", record with ["lin
 link-taken-off : [record other | record with ["links", (record get "links" else "") split "," each [i | i words join " "] keep [i | i != "" and (i != other)] join ", "]]
 #own-links : "own-links record: the ids in the record's own links, the ones that can be taken off (not what it came from). Example: own-links [from : \"m\", links : \"a, b\"] gives [\"a\", \"b\"]"
 own-links : [record | link-ids (record without "from")]
-#changed-fields : "changed-fields [before, after, labels]: what changed from one version of a record to the next, as sentences (CORE's Status: Open → Answered); a field is called by its label in labels, else its name with a capital; nothing shows as —; links say what was linked or taken off; the log's own logged and logged-by are left out; in the order of the fields' names. Example: changed-fields [[status : \"Open\", due : \"\"], [status : \"Answered\", due : \"2027-04-26\"], [status : \"Status\"]] gives [\"Due: — → 2027-04-26\", \"Status: Open → Answered\"]"
+#changed-fields : "changed-fields [before, after, labels]: what changed from one version of a record to the next, as sentences (CORE's Status: Open → Answered); a field is called by its label in labels, else its name with a capital; nothing shows as —, a date as 26APR2027; links say what was linked or taken off; the log's own logged and logged-by are left out; in the order of the fields' names. Example: changed-fields [[status : \"Open\", due : \"\"], [status : \"Answered\", due : \"2027-04-26\"], [status : \"Status\"]] gives [\"Due: — → 26APR2027\", \"Status: Open → Answered\"]"
 changed-fields : [a b labels |
-  shown : [v | if (v = none or (v = "")) ["—", "{v}"]]
+  shown : [v | if (v = none or (v = "")) ["—", "{v}" ddmmmyyyy]]
   ids : [r | link-ids (r without "from")]
   said : [f | l : labels get f, if (f = "links") [((ids b) keep [i | (ids a) keep [j | j = i] count = 0] each [i | "Linked to {i}"]) .. ((ids a) keep [i | (ids b) keep [j | j = i] count = 0] each [i | "Link to {i} taken off"]), ["{if (l = none) [f capitalized, l]}: {shown (a get f)} → {shown (b get f)}"]]]
   b fields keep [f | f != "logged" and (f != "logged-by") and (a get f != (b get f))] fold [[], [x f | x .. (said f)]]

@@ -1,6 +1,6 @@
 title : "Sprout IDE"
 kind : "app"
-about : "A page's code in the middle, each cell's value quiet at its end, the page running beside it as you type: its preview, its events this session to step back and forth through, and the cell the caret is in, inspected. The library sits on the left (step 3 fills it).
+about : "A page's code in the middle, each cell's value quiet at its end, the page running beside it as you type: its preview, its events this session to step back and forth through, and the cell the caret is in, inspected. The library sits on the left: its rings, their words, and each word's note, example, source and uses here, to drag into the code. The map shows the page's cells and what each uses, the records it reads and saves, and the rings its words come from.
 
 The IDE is a page too, so it can be changed while it runs: open ide with Go to anything (Ctrl-P or ⌘-P) and edit it. Every command is in one list, command-list, which the palette (Ctrl-Shift-P or ⌘-Shift-P) finds by a few letters."
 requires : ["save", "swap", "draft", "apps"]
@@ -9,7 +9,7 @@ start :
   self : "ide", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0
   pages : [], result : false, good : false, lines : 0, preview : false, note : "", history : [], draft : false, drafted : ""
   typing : false, line : 1, jump : [0, 0], zone : "code", library : true, live : true
-  palette : false, query : "", chosen : 1
+  palette : false, query : "", chosen : 1, map : false, finding : 0
 
 #command-list : "every command, in one place: the palette finds them by name, and the later steps add theirs here. Each [words, event, key]"
 command-list : [
@@ -23,6 +23,8 @@ command-list : [
   ["Step the preview back an event", [on : "step", is : "back"], ""]
   ["Step the preview forward an event", [on : "step", is : "forward"], ""]
   ["Step the preview to now", [on : "now"], ""]
+  ["Find a word in the library", [on : "library"], ""]
+  ["Show or hide the map", [on : "map"], ""]
 ]
 
 #preview-kept : "the page running in the preview, from its start and the begin event an app is given (its saves not carried out); its state is kept while the page's start stays the same, and with it the events it was sent this session (first: the state they start from; replay: how many of them the preview shows, false for all)"
@@ -183,6 +185,8 @@ update :
     "step", if (state preview = false) [state, travel [state, moment state + (if (event is = "back") [0 - 1, 1])]]
     "now", if (state preview = false) [state, travel [state, state preview events count]]
     "zone", (state zone := event is, state)
+    "library", (state library := true, state zone := "library", state finding := state finding + 1, state)
+    "map", (state map := state map = false, state zone := if (state map) ["live", state zone], state)
     "fold", if (event is = "library") [(state library := state library = false, state), (state live := state live = false, state)]
     "palette", (state palette := event is, state query := "", state chosen := 1, state history := if (event is = "versions") [state name versions, state history], state)
     "query", (state chosen := if (event text = (state query)) [state chosen, 1], state query := event text, state)
@@ -244,9 +248,10 @@ inspector :
     if (cell from count = 0) [nothing, column ([label "Worked out from"] .. (cell from each [source | para "{source 1}: {source 2}" .. [class : "quiet"]])) .. [class : "why"]]
   ]]
 
-#the-zones : "the library under the brand, in the dark of TaskIAP's side menu (step 3 fills it), and the live zone: the preview, its events, the cell under the caret"
-library-view : [ide | column [link ["../", [label "TaskIAP 2.0"]] .. [class : "brand"], label "Library" .. [class : "zone-head"], para "The words in reach, by ring, each with its note and example, come here next." .. [class : "quiet"]]]
-live-view : [ide | column [label "Preview" .. [class : "zone-head"], preview-view ide, label "Events" .. [class : "zone-head"], events-view ide, label "Cell" .. [class : "zone-head"], inspector ide]]
+#the-zones : "the library under the brand, in the dark of TaskIAP's side menu: the rings, a ring's words, a word's card, drawn by the host from Sprout's own files (a word's uses go to their line; Insert puts it at the caret, then shows the code on a phone; finding : a new number puts the keys in its search); and the live zone: the map when it's shown (a box tapped goes to its cell), the preview, its events, the cell under the caret"
+library-view : [ide | column [link ["../", [label "TaskIAP 2.0"]] .. [class : "brand"], label "Library" .. [class : "zone-head"], [tag : "library", on : [on : "goto"], done : [on : "zone", is : "code"], find : ide finding]]]
+map-view : [ide | if (ide map) [[label "Map" .. [class : "zone-head"], [tag : "page-map", text : ide source, line : ide line, on : [on : "goto"]]], []]]
+live-view : [ide | column (map-view ide .. [label "Preview" .. [class : "zone-head"], preview-view ide, label "Events" .. [class : "zone-head"], events-view ide, label "Cell" .. [class : "zone-head"], inspector ide])]
 
 #the-palette : "the command palette and Go to anything: a box to type a few letters into, what fits under it, the one chosen lit (arrow keys move, Enter does it, Escape closes)"
 palette-view :
@@ -270,7 +275,7 @@ bar :
     if (problems = 0) [nothing, button ["{problems} problem{if (problems = 1) ["", "s"]}", [on : "palette", is : "problems"]] .. [key : "Mod-Shift-m", class : "problems"]]
     button ["Run", [on : "run"]] .. [key : "Mod-Enter"]
     button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s"]
-    button ["Commands", [on : "palette", is : "commands"]] .. [key : "Mod-Shift-p"]
+    button ["Commands", [on : "palette", is : "commands"]] .. [key : "Mod-Shift-p", class : "commands", hint : "Commands"]
     button ["Library", [on : "fold", is : "library"]] .. [active : ide library, class : "wide"]
     button ["Live", [on : "fold", is : "live"]] .. [active : ide live, class : "wide"]
   ]
@@ -308,5 +313,7 @@ tests :
   (found (start .. [palette := "anything", query := "zzq", pages := ["counter"]])) 1 2 = "New page zzq"
   (running : [first : [clicks : 0], state : [clicks : 2], events : ["add", "add"], replay : false], tried : start .. [preview := running, good := [page : [update : [state event | state clicks := state clicks + 1, state]]]], [moment tried, (shown-state (travel [tried, 1])) clicks, moment (travel [tried, 9])]) = [2, 1, 2]
   (update [start, [on : "fold", is : "library"]]) library = false
+  (shown : update [start, [on : "map"]], [shown map, shown zone, (update [shown, [on : "map"]]) map]) = [true, "live", false]
+  (found (start .. [palette := "commands", query := "map"])) 1 2 = "Show or hide the map"
   (update [start .. [palette := "commands"], [on : "move", back : 0 - 1]]) chosen = 2
   (found (look [start .. [name := "counter", palette := "problems"], "x : 1\ny : z"])) each [item | item 2] = ["line 2: unknown name z"]

@@ -2585,7 +2585,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await open("?open=2/apps/app.html&name=risks", () => document.body.dataset.idle === "1" && /\d+ open/.test(document.querySelector("#app").innerText)); g.risks = await fp.evaluate(() => document.querySelector("#app").innerText.match(/(\d+) open/)[0]);
       await open("?open=2/apps/app.html&name=rfi", () => document.body.dataset.idle === "1" && document.querySelectorAll(".box").length > 3);
       let n = await gviews(); await fp.click("button:text-is('Add')"); await gafter(n);
-      await fp.fill("input[aria-label=Subject]", "Raised in the file"); await fp.fill("input[aria-label=Question]", "Which nosing profile?"); await fp.fill("input[type=date]", "2027-04-26");
+      await fp.fill("input[aria-label=Subject]", "Raised in the file"); await fp.fill("input[aria-label=Question]", "Which nosing profile?"); await fp.fill("input[placeholder$='(DDMMMYYYY)']", "2027-04-26");
       n = await gviews(); await fp.click("button:text-is('Raise')"); await gafter(n); await fp.waitForTimeout(1500);   // (the copy is saved a second after a write)
       await fp.reload(); await fp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelectorAll(".box").length > 3, null, { timeout: 60000 });
       g.kept = await fp.evaluate(() => /Raised in the file/.test(document.body.innerText));
@@ -2988,9 +2988,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await iact(() => ip.keyboard.press("ArrowDown")); await iact(() => ip.keyboard.press("Enter"));
       const jumped = await ip.evaluate(() => ({ cell: document.querySelector(".live .cell-name")?.textContent || "", vs: document.querySelector(".code-errs .vs")?.innerText.replace(/\s+/g, " ") || "", palette: !!document.querySelector(".command-palette") }));
       ok(hintMs.ms < 2 && hintMs.shown > 0 && live.items.slice(0, 5).map(x => x[1]).sort().join(" ") === "done due id trade what" && live.items.slice(0, 5).every(x => x[0] === "field") && /now "door-12"/.test(live.card) && /^done field\s*now true$/.test(doneCard)
-        && fuzzy.items[0]?.[1] === "earliest-count" && /there are 3; the last is lamp-7/.test(told.ghost) && /has no field 9 Got there are 3; the last is lamp-7\s*there's no part 9: ask for 1 to 3/i.test(told.strip) && told.bar === "2 problems"
+        && fuzzy.items[0]?.[1] === "earliest-count" && /there are 3; the last is lamp-7/.test(told.ghost) && /^Line \d+ there's no part 9: ask for 1 to 3 Got there are 3; the last is lamp-7/i.test(told.strip) && told.bar === "2 problems"
         && useIt === "Use items" && fixed && problems.length === 2 && /^line \d+: this test gives false: expected "open", got "late"$/.test(problems[1]) && /^line \d+: there's no part 9: ask for 1 to 3 \(there are 3; the last is lamp-7\)$/.test(problems[0]) && /^tests, line \d+/.test(jumped.cell) && /^expected\s*"open"\s*got\s*"late"$/i.test(jumped.vs) && !jumped.palette,
         `2.0 IDE, errors and completion: a suggestion shows in ${hintMs.ms} ms on the IDE's own page; after state items 1, the record's real fields (${live.items.slice(0, 5).map(x => x[1]).join(", ")}; ${doneCard.replace(/\s+/g, " ")}, live from the preview); ercnt finds ${fuzzy.items[0]?.[1]}; a mistake says what it was asked of (${told.ghost}); ${useIt} fixes one in a tap; ${told.bar}, listed (${problems.join("; ")}) and Enter jumps (${jumped.cell}); a failed test: ${jumped.vs}`);
+      // step 3, the library and the map: scan found by the library's search, its card from lib.sp's own note; Insert puts
+      // it at the caret; Show or hide the map draws the page's cells, and a box tapped goes to that cell
+      await iact(() => ip.keyboard.press("Control+Shift+P")); await iact(() => ip.keyboard.type("find a word")); await iact(() => ip.keyboard.press("Enter"));
+      await ip.waitForFunction(() => document.activeElement?.classList.contains("lib-find")); await ip.keyboard.type("scan"); await ip.waitForFunction(() => /^scan/.test(document.querySelector(".lib-words button")?.textContent || ""));
+      await ip.click(".lib-words button"); const scanCard = await ip.evaluate(() => document.querySelector(".lib-card").innerText.replace(/\s+/g, " "));
+      const at = await ip.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("\n\n") + 1; t.setSelectionRange(i, i); return i });
+      await iact(() => ip.click(".lib-card .insert"));
+      const inserted = await ip.evaluate(at => { const t = document.querySelector(".code-ta"); return { put: t.value.slice(at, at + 5), caret: t.selectionStart - at } }, at);
+      await iact(() => ip.evaluate(at => { const t = document.querySelector(".code-ta"); t.value = t.value.slice(0, at) + t.value.slice(at + 4); t.dispatchEvent(new Event("input")) }, at));
+      await iact(() => ip.keyboard.press("Control+Shift+P")); await iact(() => ip.keyboard.type("map")); await iact(() => ip.keyboard.press("Enter"));
+      await ip.waitForFunction(() => document.querySelectorAll(".v-page-map svg .box").length > 5 && document.querySelector(".v-page-map svg path"));
+      const map = await ip.evaluate(() => ({ boxes: document.querySelectorAll(".v-page-map .box").length, lines: document.querySelectorAll(".v-page-map path").length, said: document.querySelector(".v-page-map").innerText.replace(/\s+/g, " ") }));
+      await iact(() => ip.click(".v-page-map .box[data-name='close']")); const mapWent = await ip.evaluate(() => document.querySelector(".live .cell-name")?.textContent || "");
+      ok(/^scan a word of a cell, Standard, line \d+ Insert scan \[start, f\]: fold's running totals/.test(scanCard) && / gives \[1, 3, 6, 10\]/.test(scanCard) && /scan : \[/.test(scanCard) && inserted.put === "scan\n" && inserted.caret === 4 && map.boxes >= 8 && map.lines >= 4
+        && /punch-list saved in close/.test(map.said) && /Standard \d+: .*each/.test(map.said) && /^close, line \d+/.test(mapWent),
+        `2.0 IDE, library and map: Find a word in the library, scan typed, finds it (${scanCard.slice(0, 90)}…); Insert puts it at the caret; the map draws ${map.boxes} cells and ${map.lines} uses, the records (punch-list saved in close) and the rings; a box clicked goes to ${mapWent}`);
       await ictx.close(); }
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own
@@ -3045,7 +3061,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
       let n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n);
-      await ap.fill("input[aria-label=Subject]", "Stair nosing profile"); await ap.fill("input[aria-label=Question]", "Which nosing profile?"); await ap.fill("input[type=date]", "2027-04-26");
+      await ap.fill("input[aria-label=Subject]", "Stair nosing profile"); await ap.fill("input[aria-label=Question]", "Which nosing profile?"); await ap.fill("input[placeholder$='(DDMMMYYYY)']", "2027-04-26");
       n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
       // the log is calm rows now (the owner, 12DEC2026): the row opens the RFI, where Send to is one button that opens the people it can go to
       const row19 = await ap.evaluate(() => { const r = [...document.querySelectorAll(".v-row.calm")].find(r => /rfi-019/.test(r.innerText)), k = [...r.children].filter(c => !c.classList.contains("v-nothing")); return { kids: k.map(c => c.textContent).join(" | "), buttons: r.querySelectorAll("button, input").length, rows: document.querySelectorAll(".v-row.calm").length } });
@@ -3251,14 +3267,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const pform = ap.locator(".box", { hasText: "New item" });
       n = await aviews(); await ap.fill("input[aria-label=\"What's wrong\"]", "Stair nosing loose at the landing"); await ap.press("input[aria-label=\"What's wrong\"]", "Enter"); await aafter(n);
       for (const b of ["Upper", "Stair", "Keel Shoring"]) { n = await aviews(); await pform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
-      await ap.fill("input[type=date]", "2027-04-16"); n = await aviews(); await ap.click("button:text-is('Add item')"); await aafter(n);
+      await ap.fill("input[placeholder$='(DDMMMYYYY)']", "16 apr 2027"); n = await aviews(); await ap.click("button:text-is('Add item')"); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => /punch-06/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const pkept = await ap.locator(".box", { hasText: "punch-08" }).innerText().catch(() => ""), plate = (await notice()).late;
       n = await aviews(); await ap.click("button:text-is('Filter')"); await aafter(n);
       const pfilters = ap.locator(".box", { has: ap.locator("button:text-is('all')") }); n = await aviews(); await pfilters.locator("button:text-is('Keel Shoring')").click(); await aafter(n);
       const pids = await idsOf("^punch-\\d+");
       ok(pfirst.notice && pfirst.wide && /Stair nosing loose at the landing/.test(pkept) && /Upper · Stair; Keel Shoring/.test(pkept) && /due 16APR2027/.test(pkept) && plate >= 1 && pids === "punch-08",
-        `2.0 apps: punch list opens from the list on a phone with the notice, no sideways scroll; an item added is CORE's next number, late, and still there after a reload (${pkept.split("\n")[0]}), and shown by trade (${pids})`);
+        `2.0 apps: punch list opens from the list on a phone with the notice, no sideways scroll; an item added (its date typed as 16 apr 2027) is CORE's next number, late, and still there after a reload (${pkept.split("\n")[0]}), and shown by trade (${pids})`);
       // the grid and the board (view.sp's grid and board), on a phone (punch list) and a desktop (RFIs): a cell edited in
       // place, three rows pasted from a spreadsheet (shown first, then applied), a card dragged to another column; each a
       // change through the app's own event, drawn again from what the app kept
@@ -3350,19 +3366,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await open("assumptions"); const head = await cp.innerText("#app .headline").catch(() => ""), green = await cp.evaluate(() => [...document.querySelectorAll("#app .headline *")].some(e => /\b(good|ok)\b/.test(e.className)));
         await press(cp.locator("button:text-is('calendar')")); const month = await cp.innerText("#app .m-title").catch(() => "");
         await cp.locator(".m-item[data-id='assumption-04']").click(); const n = await cviews(); await cp.locator(".m-day[data-day='2027-04-28']").click(); await cafter(n);
-        await cp.screenshot({ path: "/tmp/claude-0/-home-user-sprout/12b11e48-c931-5cfc-8740-403ce467b352/scratchpad/parity-calendar.png" }).catch(() => {});
+        const fault = await cp.innerText("#notes").catch(() => ""), receipt = await cp.innerText(".timebar").catch(() => ""), chip = await cp.innerText(".m-day[data-day='2027-04-28'] .m-item").catch(() => "");
         const wide = await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         await open("assumptions"); await press(cp.locator("button:text-is('calendar')"));
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
         await open("issues"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
-        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds),
-          `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
+        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /26APR2027 → 28APR2027/.test(receipt) && !/\d{4}-\d\d-\d\d/.test(receipt) && /^The subgrade/.test(chip),
+          `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt in DDMMMYYYY (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
       // the time machine (decision 94), under every app with no code of the app's: a change's receipt and Undo (a reverse
       // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
       { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");
         const settle = re => ap.waitForFunction(re => new RegExp(re).test(document.body.innerText) && document.body.dataset.idle === "1", re, { timeout: 15000 });
-        const day = async (nth, d) => { const n = await aviews(); await ap.evaluate(([k, d]) => { const i = document.querySelectorAll(".timebar input[type=date]")[k]; i.value = d; i.dispatchEvent(new Event("change")); }, [nth, d]); await aafter(n); };
+        const day = async (nth, d) => { const n = await aviews(); await ap.evaluate(([k, d]) => { const i = document.querySelectorAll(".timebar input[placeholder$='(DDMMMYYYY)']")[k]; i.value = d; i.dispatchEvent(new Event("change")); }, [nth, d]); await aafter(n); };
         await ap.reload(); await settle("punch-06");
         const id = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => [...b.querySelectorAll("button")].some(x => x.textContent === "Done"))?.innerText.match(/punch-\d+/)[0]);   // an open item
         n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
@@ -3393,10 +3409,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const sform = ap.locator(".box", { hasText: "New submittal" });
       for (const [hint, text] of [["Spec section", "07 92 00"], ["What it is", "Joint sealants, product data"]]) { n = await aviews(); await ap.fill(`input[aria-label='${hint}']`, text); await ap.press(`input[aria-label='${hint}']`, "Enter"); await aafter(n); }
       for (const b of ["Keel Shoring", "Rui Costa"]) { n = await aviews(); await sform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
-      await sform.locator("input[type=date]").fill("2027-04-23"); n = await aviews(); await ap.click("button:text-is('Submit')"); await aafter(n);
+      await sform.locator("input[placeholder$='(DDMMMYYYY)']").fill("2027-04-23"); n = await aviews(); await ap.click("button:text-is('Submit')"); await aafter(n);
       const sbox = () => ap.locator(".box", { hasText: "submittal-11" });
       n = await aviews(); await sbox().locator("button:text-is('Revise and resubmit')").click(); await aafter(n);
-      await sbox().locator("input[type=date]").fill("2027-04-28"); n = await aviews(); await sbox().locator("button:text-is('Resubmit')").click(); await aafter(n);
+      await sbox().locator("input[placeholder$='(DDMMMYYYY)']").fill("2027-04-28"); n = await aviews(); await sbox().locator("button:text-is('Resubmit')").click(); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const skept = await sbox().innerText().catch(() => "");
       ok(sfirst.notice && sfirst.wide && /submittal-11\s+rev 1/.test(skept) && /rev 0: Revise and resubmit, 19APR2027/.test(skept) && /due 28APR2027/.test(skept) && /with Rui Costa/.test(skept) && /Keel Shoring to Rui Costa/.test(skept),
@@ -3564,7 +3580,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const rissued = { text: await ap.innerText("#app"), boxes: await ap.locator("textarea").count(), fig: await rfig() };
         const other = await actx.newPage(); await other.goto(BASE + "../2/apps/app.html?name=rfi"); await other.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
         let m = await other.evaluate(() => +document.body.dataset.views); await other.click("button:text-is('Add')"); await other.waitForFunction(m => +document.body.dataset.views > m && document.body.dataset.idle === "1", m);
-        await other.fill("input[aria-label=Subject]", "Landing drain"); await other.fill("input[aria-label=Question]", "Where does the landing drain?"); await other.fill("input[type=date]", "2027-04-30");
+        await other.fill("input[aria-label=Subject]", "Landing drain"); await other.fill("input[aria-label=Question]", "Where does the landing drain?"); await other.fill("input[placeholder$='(DDMMMYYYY)']", "2027-04-30");
         m = await other.evaluate(() => +document.body.dataset.views); await other.click("button:text-is('Raise')"); await other.waitForFunction(m => +document.body.dataset.views > m && document.body.dataset.idle === "1", m); await other.close();
         await ap.click("button:text-is('Draft')"); const rlive = await ap.waitForFunction(was => { const b = [...document.querySelectorAll("button.figure")].find(b => b.textContent.startsWith("Open RFIs:")); return b && b.textContent !== was && /Draft, figures as they are now/.test(document.body.innerText) }, rissued.fig, { timeout: 30000 }).then(() => true, () => false);
         const r1 = await rfig();
