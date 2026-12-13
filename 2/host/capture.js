@@ -83,7 +83,7 @@ export function write(el, n, send) {
   if (!el._box) { const box = el._box = document.createElement(n.lines > 1 ? 'textarea' : 'input'); if (n.lines > 1) box.rows = n.lines; else box.type = 'text';
     box.className = 'v-text-box'; el.appendChild(box);
     box.onchange = () => send({ ...el._n.on, text: box.value });
-    (cx ??= import('../../workspace/complete.js')).then(C => C.attach(box, { mode: 'notes', get today() { return el._n.known?.today || '' },
+    (cx ??= import('./complete.js')).then(C => C.attach(box, { mode: 'notes', get today() { return el._n.known?.today || '' },
       ids: () => (el._n.known?.ids || []).map(r => r[0]), people: () => el._n.known?.people || [],
       person: w => { w = String(w || '').toLowerCase(); return (el._n.known?.people || []).find(p => p.split(' ')[0].toLowerCase() === w) || null },
       rec: id => { const r = (el._n.known?.ids || []).find(x => x[0] === id), s = r && String(r[2] || ''); return r ? { title: r[1] || id, status: s, open: !!s && !/^(Closed|Done|Answered|Approved|Resolved|Issued)$/.test(s) } : null } })).catch(() => {}) }

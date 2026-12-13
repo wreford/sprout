@@ -1,13 +1,10 @@
 // Field calculators, in 2.0: 1.0's three calculator screens on one page, a tab each. Field (1.0's workspace/#/tools: a
 // crane lift, a concrete pour, toilets for a crew), Quantities (#/quantities: earthworks from a survey grid, the pad,
 // trenches and their cost) and Water (#/water: runoff before and after, storage, orifice, pipe, dewatering, sediment).
-// The same sums give the same answers: the field sums are 1.0's own calc(), imported from workspace/tools.js (plain
-// JavaScript, no imports); the civil sums are copied from workspace/civil.js (earthworks, trenches, water), because
-// that file loads all of 1.0's workspace. The inputs are kept where 1.0 keeps them (taskiap.tools.v1, taskiap.civil.v1
+// The field sums are 1.0's calc() (workspace/tools.js) and the civil sums 1.0's workspace/civil.js (earthworks, trenches,
+// water), copied here; 2.0's own from then (decision 105). The inputs are kept where 1.0 keeps them (taskiap.tools.v1, taskiap.civil.v1
 // in this browser), so a number typed here shows in 1.0 and back. Nothing writes a record: 1.0's screens don't either.
 // Plain JavaScript: no Sprout runs here.
-import { calc } from "../../workspace/tools.js";
-
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const f0 = v => Math.round(v).toLocaleString("en-CA"), f1 = v => (Math.round(v * 10) / 10).toLocaleString("en-CA");
@@ -15,10 +12,16 @@ const money = v => v == null || v === "" ? "—" : (v < 0 ? "−$" : "$") + Math
 const load = (key, def) => { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ? { ...structuredClone(def), ...v } : structuredClone(def); } catch (e) { return structuredClone(def); } };
 const keep = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} };
 
-// ---------------------------------------------------------------- field (workspace/tools.js: its defaults; its calc() is imported)
+// ---------------------------------------------------------------- field (copied from workspace/tools.js: its defaults and calc())
 const TKEY = "taskiap.tools.v1";
 const TDEF = { load: 9800, rigging: 450, radius: 22, capacity: 14200, critical: 75, length: 30, width: 12, depth: 0.25, waste: 5, truck: 9, rate: 30, gap: 10, workers: 140, shifts: 1, have: 8 };
 let T = load(TKEY, TDEF);
+function calc(s) {
+  const lift = s.load + s.rigging, pct = s.capacity > 0 ? lift / s.capacity * 100 : Infinity;
+  const vol = s.length * s.width * s.depth, order = vol * (1 + s.waste / 100), trucks = s.truck > 0 ? Math.ceil(order / s.truck) : 0, hours = s.rate > 0 ? order / s.rate : 0;
+  const toilets = Math.ceil(s.workers / 15);
+  return { lift, pct, liftTone: pct > 100 ? "bad" : pct >= s.critical ? "warn" : "good", vol, order, trucks, hours, every: s.rate > 0 ? s.truck / s.rate * 60 : 0, toilets, short: Math.max(0, toilets - s.have) };
+}
 
 // ---------------------------------------------------------------- civil (copied from workspace/civil.js, lines 9 to 72 and 141 to 143)
 const CKEY = "taskiap.civil.v1";

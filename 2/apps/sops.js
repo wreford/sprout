@@ -5,11 +5,11 @@
 // workspace/sop-run.js loads 1.0's language), which nothing under 2/ may load, so they run in 1.0 and are shown here as text.
 // The records are 1.0's own sops, read from the shared store; a procedure 1.0 has not opened yet has its text from
 // workspace/sop-docs.js (plain data). Plain JavaScript: no Sprout runs here.
-import * as St from "../../engine/store.js";
+import * as St from "../host/store.js";
 import { fdate } from "../../engine/time.js";
-import { seedRows, past } from "../../workspace/demo.js";
-import { TODAY } from "../../workspace/data.js";
-import { SOP_DOCS } from "../../workspace/sop-docs.js";
+import { seedRows, past } from "../demo/demo.js";
+import { TODAY } from "../demo/data.js";
+import { SOP_DOCS } from "../demo/sop-docs.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

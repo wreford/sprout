@@ -56,7 +56,7 @@ function capture(note) {
 }
 // the view as built, in the page: replaced by the first live one; a quiet line says so (another, with JavaScript off)
 const NOTE = `<p class="snapnote" role="status">Loading your records…</p><noscript><style>.snapnote[role]{display:none}</style><p class="snapnote">The demonstration's records, as built</p></noscript>`;
-const PRELOAD = `<link rel="preload" href="../../workspace/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style">`;   // what tab.css imports, asked for at once
+const PRELOAD = `<link rel="preload" href="../host/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style">`;   // what tab.css imports, asked for at once
 const THEME = `<script>try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>`;   // light or dark before the first paint
 
 async function built(url, ready) {

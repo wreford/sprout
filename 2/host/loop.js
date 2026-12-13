@@ -4,10 +4,10 @@
 // own done, in one transaction; if anything fails, nothing is kept and the event stays. Every change to the store goes
 // through an effect in a turn: triggers add the event each change causes, in the same transaction, pointing at its cause.
 // A person's event with nothing ahead of it is written in its own turn's transaction (decision 77): one commit, not two.
-// The store is 1.0's (decision 80): records (current) and changes (the log, only ever added) are its, and so are the
-// queue (events) and now; a record is JSON there, as CORE keeps it. This file adds what only the loop needs.
+// The store is 2.0's own (store-worker.js; decision 105): records (current) and changes (the log, only ever added) are its,
+// and so are the queue (events) and now; a record is JSON there. This file adds what only the loop needs.
 import * as S from '../sprout/compile.js';
-import { keep } from '../../engine/store-worker.js';
+import { keep } from './store-worker.js';
 
 export const SCHEMA = `
 create table if not exists code(hash text primary key, source text not null) without rowid;

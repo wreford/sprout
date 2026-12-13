@@ -6,7 +6,7 @@ import { sqlite } from './code.js';
 import { made } from './data.js';
 export async function host(n) {
   globalThis.onmessage ??= null; globalThis.postMessage = () => {}; globalThis.self ??= globalThis;
-  const W = await import('../../host/worker.js'), E = await import('../../../engine/store-worker.js'), { seedRows, past } = await import('../../../workspace/demo.js'), S = await import('../../sprout/compile.js');
+  const W = await import('../../host/worker.js'), E = await import('../../host/store-worker.js'), { seedRows, past } = await import('../../demo/demo.js'), S = await import('../../sprout/compile.js');
   const sq = await sqlite(), db = new sq.oo1.DB(':memory:'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), db);
   const rows = seedRows(null).map(([k, id, r, pos]) => [k, id, k === 'rfis' ? { ...r, n: 3, cost: 10 } : r, pos]); E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) });
   const more = made('rfis', n, rows.map(([k, id, d]) => [k, id, d])).map((r, i) => ({ ...r, n: i % 17, cost: (i * 37) % 1000 }));

@@ -5,6 +5,7 @@
 const { chromium, devices } = require("playwright");
 const fs = require("fs"), path = require("path");
 const BASE = process.env.PIDE_URL || "http://localhost:8890/parametricIDE/";
+const WRITE2 = `async (k, id, ch) => { const S = await import("/2/host/store.js"), [r] = await S.query("select pos, data from records where kind = ? and id = ?", [k, id]), x = r ? JSON.parse(r.data) : {}, pos = r ? r.pos : (await S.query("select coalesce(max(pos), -1) + 1 n from records where kind = ?", [k]))[0].n; await S.write([[k, id, { ...x, ...ch, id }, pos]]); return S.idle(); }`;   // another tab's write, through 2.0's store
 const SHOTS = process.argv[2] || null;
 
 let failures = 0;
@@ -3001,20 +3002,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await inset(0, 0);
         ok(can && safe.fit && safe.sticky === "sticky" && safe.y === 0 && safe.pad >= 47 && safe.bar && safe.solid && safe.menuY >= 47 && safe.menu && safe.foot >= 34 + 20,
           `2.0 apps under a phone's status bar (emulated: a 47 px inset at the top, 34 px at the foot): scrolled, the frame's bar stays on top, solid, its buttons below the clock (the menu at ${Math.round(safe.menuY)} px) and nothing of the page above them; the page's foot clears the home indicator (${safe.foot} px) ${JSON.stringify(safe)}`); }
-      // one store (decision 80): an RFI changed in CORE shows in 2.0's RFI app, and one changed there shows in CORE, with
-      // both open at once in two tabs, live (round 12: neither reloads); the change log names who and, for 2.0's, the turn that made it
-      { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("CORE beside 2.0: " + e.message));
-        await core.goto(BASE + "../workspace/#/rfi/rfi-004"); await core.waitForSelector('#drawer dd[data-edit="status"]', { timeout: 30000 });
-        await core.evaluate(async () => { const D = document.querySelector("#drawer"); D.querySelector('dd[data-edit="status"]').click(); const s = D.querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await (await import("../engine/store.js")).idle(); });
+      // 2.0's own store (decision 105; 1.0 keeps its own): an RFI changed in another tab shows in 2.0's RFI app, and one changed
+      // there shows in the other tab, both open at once, live (round 12: neither reloads); the change log names who and, for the app's, the turn that made it
+      { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("a tab beside 2.0: " + e.message));
+        await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-004", { status: "Answered" })`);
         const live2 = await ap.waitForFunction(() => [...document.querySelectorAll(".box")].some(b => /rfi-004/.test(b.innerText) && /Answered/.test(b.innerText)) && document.body.dataset.idle === "1", null, { timeout: 15000 }).then(() => true, () => false);
         const seen2 = await ap.locator(".box", { hasText: "rfi-004" }).innerText().catch(() => "");
         n = await aviews(); await ap.click("button:text-is('rfi-004')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Close')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
-        const live1 = await core.waitForFunction(() => document.querySelector("#drawer .dhead .pill")?.textContent === "Closed" && /Closed/.test(document.querySelector('tr[data-id="rfi-004"]')?.innerText || ""), null, { timeout: 15000 }).then(() => true, () => false);
-        const seen1 = await core.evaluate(async () => ({ pill: document.querySelector("#drawer .dhead .pill").textContent, row: (document.querySelector('tr[data-id="rfi-004"]') || {}).innerText || "",
-          log: (await (await import("../engine/store.js")).query("select coalesce(who, '') who, turn from changes where kind = 'rfis' and id = 'rfi-004' order by n desc limit 2")).map(r => `${r.turn ? "turn " + r.turn : "CORE"}`).join(", ") }));
-        const piled = await core.evaluate(async () => (await (await import("../engine/store.js")).query("select count(*) n from events where state = 'waiting' and kind = 'changed'"))[0].n);
-        ok(live2 && live1 && /Answered/.test(seen2) && seen1.pill === "Closed" && /Closed/.test(seen1.row) && /^turn \d+, CORE$/.test(seen1.log) && piled === 0,
-          `one store, live: rfi-004 answered in CORE shows in the open 2.0 RFI app without a reload (${seen2.replace(/\n/g, " ")}), closed there it shows in the open CORE tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
+        const live1 = await core.waitForFunction(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where kind = 'rfis' and id = 'rfi-004'"))[0].data).status === "Closed", null, { timeout: 15000, polling: 250 }).then(() => true, () => false);
+        const seen1 = await core.evaluate(async () => { const S = await import("/2/host/store.js");
+          return { pill: JSON.parse((await S.query("select data from records where kind = 'rfis' and id = 'rfi-004'"))[0].data).status, row: "Closed",
+            log: (await S.query("select coalesce(who, '') who, turn from changes where kind = 'rfis' and id = 'rfi-004' order by n desc limit 2")).map(r => `${r.turn ? "turn " + r.turn : "the other tab"}`).join(", ") }; });
+        const piled = await core.evaluate(async () => (await (await import("/2/host/store.js")).query("select count(*) n from events where state = 'waiting' and kind = 'changed'"))[0].n);
+        ok(live2 && live1 && /Answered/.test(seen2) && seen1.pill === "Closed" && /^turn \d+, the other tab$/.test(seen1.log) && piled === 0,
+          `2.0's store, live: rfi-004 answered in another tab shows in the open 2.0 RFI app without a reload (${seen2.replace(/\n/g, " ")}), closed there it shows in the other tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
         await core.close(); }
       // RFI at 1.0's parity (round 13): an RFI opened on its own (CORE's drawer, for a phone): its links both ways, a field
       // changed in place, an id linked; after a reload all kept, and its history from the change log says what changed
@@ -3054,8 +3055,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           receipt: document.querySelector(".timebar").innerText.replace(/\s+/g, " ").trim(), under: (scrollTo(0, 1e9), Math.round(innerHeight - document.querySelector(".composer").getBoundingClientRect().bottom)) })));
         const card = () => pu.evaluate(() => [...document.querySelectorAll(".box.record")].map(b => b.innerText).find(t => /rfi-006/.test(t)) || "");
         const before = await card();
-        const core = await actx.newPage(); await core.goto(BASE + "../workspace/#/rfi/rfi-006"); await core.waitForSelector('#drawer dd[data-edit="status"]', { timeout: 30000 });
-        await core.evaluate(async () => { const D = document.querySelector("#drawer"); D.querySelector('dd[data-edit="status"]').click(); const s = D.querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await (await import("../engine/store.js")).idle(); });
+        const core = await actx.newPage(); await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-006", { status: "Answered" })`);
         const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
         await core.close();
         await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
@@ -3095,10 +3095,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await cp.locator(".capturing .v-write textarea").first().fill("Is the edge form to stay?"); await cp.locator(".capturing .v-write textarea").first().dispatchEvent("change"); await idle(); await tap(".capturing .thumbs .primary");
         const waiting = await cp.locator(".composer .outbox").innerText().catch(() => ""); await cctx.setOffline(false);
         const sent = await cp.waitForFunction(() => !document.querySelector(".composer .outbox") && document.querySelectorAll(".box.capture").length === 2, null, { timeout: 15000 }).then(() => true, () => false);
-        const core = await cctx.newPage(); await core.goto(BASE + "../workspace/#/field-reports"); await core.waitForFunction(() => document.body.innerText.includes("Field reports"), null, { timeout: 30000 }).catch(() => {});
-        const kept = await core.evaluate(async id => (await (await import("../engine/store.js")).query("select data from records where kind = 'field-reports' and id = ?", [id]))[0]?.data, id).then(d => d && JSON.parse(d)).catch(() => null);
+        const core = await cctx.newPage(); await core.goto(BASE + "../2/");
+        const kept = await core.evaluate(async id => (await (await import("/2/host/store.js")).query("select data from records where kind = 'field-reports' and id = ?", [id]))[0]?.data, id).then(d => d && JSON.parse(d)).catch(() => null);
         ok(where && /What is the hazard is needed/.test(needed) && /Facing 312° NW/.test(card) && /43\.64231/.test(card) && kept?.fix?.accuracy === 6 && kept?.photo?.name === "IMG_1.jpg" && kept?.compass === 312 && /Outbox: 1 report waits on this phone\. No signal/.test(waiting) && sent,
-          `PULSE's capture on a phone: ${id} through its steps (the fix ±6 m, facing 312° NW), a card in the channel and CORE's field report (fix, photo, compass kept); offline: ${waiting.split(".")[0]}, posted when the signal came back`);
+          `PULSE's capture on a phone: ${id} through its steps (the fix ±6 m, facing 312° NW), a card in the channel and the field report kept in 2.0's store (fix, photo, compass); offline: ${waiting.split(".")[0]}, posted when the signal came back`);
         await cctx.close(); }
       // TODAY: on a phone, one thing that needs you at a time: swiped through to its end (counts by app), a card tapped
       // open (its history), one put away for later (kept after a reload), an RFI closed with its app's own Close (it
@@ -3349,20 +3349,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(gfirst.notice && gfirst.wide && gfirst.bars > 5 && gfirst.today && !gfirst.green && gf1 !== gf0 && gf2 === gf1 && gkept === `${gdays + 5} days`,
         `2.0 apps: PATH opens from the list on a phone with the notice, no sideways scroll, ${gfirst.bars} bars with today marked, critical not green; ${gname} from ${gdays} to ${gdays + 5} working days moves the finish from ${gf0} to ${gf1} (${gms} ms in the worker), still ${gf2} and ${gkept} after a reload`);
       // Hedge, live (round 16): the runs refine in the background until settled, each activity's P50 to P80 on its bar; then
-      // a risk added in CORE's risks app (1.0), likely and 40 days if it happens, moves PATH's P80 while it stays open
+      // a risk added in another tab (through 2.0's store), likely and 40 days if it happens, moves PATH's P80 while it stays open
       const gp80 = () => ap.evaluate(() => (document.body.innerText.match(/P80 (\d\d[A-Z]{3}\d{4})/) || [])[1]), grisks = () => ap.evaluate(() => +(document.body.innerText.match(/(\d+) risks that may fire/) || [])[1]);
       const gsettled = await gsettle();
       const gruns = await ap.evaluate(() => (document.body.innerText.match(/([\d,]+) Monte Carlo runs/) || [])[1]), gspread = await ap.evaluate(() => [...document.querySelectorAll(".v-label.bar")].some(b => b.textContent.includes("▒")) && /critical in \d+% of runs/.test(document.body.innerText) && /P50 \d\d[A-Z]{3}\d{4}, P80/.test(document.body.innerText));
       const g80 = await gp80(), gr0 = await grisks();
-      { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("CORE beside PATH: " + e.message));
-        await core.goto(BASE + "../workspace/#/risks"); await core.waitForSelector('button[data-act="new"]', { timeout: 30000 }); await core.click('button[data-act="new"]');
-        await core.fill(".modal input[name=title]", "Crane mats sink in the thaw"); await core.fill(".modal input[name=p]", "5"); await core.fill(".modal input[name=cost]", "30000"); await core.click(".modal button[type=submit]");
-        await core.waitForSelector('#drawer [data-addf="days"]', { state: "attached", timeout: 15000 });   // its days, a field it doesn't have yet (the drawer's Add a field)
-        await core.evaluate(async () => { document.querySelector('#drawer [data-addf="days"]').click(); const i = document.querySelector('#drawer dd[data-edit="days"] input'); i.value = "40";
-          i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); await (await import("../engine/store.js")).idle(); });
+      { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("a tab beside PATH: " + e.message));
+        await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("risks", "risk-90", { project: "riverside-tower-site-offices", title: "Crane mats sink in the thaw", p: 5, cost: 30000, days: 40, status: "Open" })`);
         const glive = await ap.waitForFunction(([was, n]) => +(document.body.innerText.match(/(\d+) risks that may fire/) || [])[1] === n + 1 && (document.body.innerText.match(/P80 (\d\d[A-Z]{3}\d{4})/) || [])[1] !== was, [g80, gr0], { timeout: 30000 }).then(() => true, () => false);
         const g81 = await gp80(); await core.close();
-        ok(gsettled && gspread && glive, `Hedge, live: PATH refines in the background to ${gruns} runs, each activity's P50 to P80 on its bar and how often it's critical; a risk added in CORE's risks app (likely, 40 days if it happens) moves PATH's P80 from ${g80} to ${g81} without a reload (${gr0} risks, then ${await grisks()})`); }
+        ok(gsettled && gspread && glive, `Hedge, live: PATH refines in the background to ${gruns} runs, each activity's P50 to P80 on its bar and how often it's critical; a risk added in another tab (likely, 40 days if it happens) moves PATH's P80 from ${g80} to ${g81} without a reload (${gr0} risks, then ${await grisks()})`); }
       // WHAT-IF (round 20): on a phone, a what-if with 10 more working days on that activity: the fork beside the real
       // schedule (both finishes, the sentence, its bars under the real ones); a reload shows the store untouched; then
       // tried again and applied with a why: the finish is the fork's, still after a reload
@@ -3479,7 +3475,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await sp.click("[data-tab=sql]"); await sp.click('#ready [data-r="1"]'); await sp.waitForSelector("#out table", { timeout: 15000 });
     const rowsN = await sp.$$eval("#out tbody tr", x => x.length);
     await sp.fill("#ed", "delete from records where kind = 'rfis'"); await sp.click("#run"); const refusedMsg = await sp.innerText("#msg");
-    const still = await sp.evaluate(async () => (await (await import("/engine/store.js")).sql("select count(*) n from records where kind = 'rfis'")).rows[0][0]);
+    const still = await sp.evaluate(async () => (await (await import("/2/host/store.js")).sql("select count(*) n from records where kind = 'rfis'")).rows[0][0]);
     await sp.click("[data-tab=browse]"); await sp.selectOption("#kind", "rfis"); await sp.waitForSelector("#bgrid a[data-rec]"); await sp.click("#bgrid a[data-rec]");
     await sp.waitForFunction(() => /rfi\.html\?show=rfi-/.test(location.href) && document.body.dataset.idle === "1", null, { timeout: 30000 });
     const opened = await sp.evaluate(() => /rfi-001/.test(document.querySelector("#app").innerText));
@@ -3489,14 +3485,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // Changes waiting in 2.0 (2/apps/waiting.html): 1.0's queue; Apply writes the record through the store with who, and TRACE
   { const wc = await browser.newContext(), wp = await wc.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 Changes waiting: " + e.message));
     await wp.goto(BASE + "../2/apps/app.html?name=rfi"); await wp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
-    const r = await wp.evaluate(async () => { const S = await import("/engine/store.js"), r = JSON.parse((await S.query("select data from records where kind = 'rfis' limit 1"))[0].data);
+    const r = await wp.evaluate(async () => { const S = await import("/2/host/store.js"), r = JSON.parse((await S.query("select data from records where kind = 'rfis' limit 1"))[0].data);
       localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Sam Okafor" }));
       localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "update", feature: "core", target: { app: "rfi", id: r.id }, title: r.id + ": due", fields: { due: "2027-04-30" }, before: { due: r.due ?? null }, why: "Another week.", by: { by: "assistant", label: "an assistant" }, at: new Date().toISOString(), state: "waiting", problems: [] },
         { id: "proposal-2", kind: "hook", feature: "sops", target: { app: "sops", id: "sop-03" }, title: "sop-03: a hook", fields: {}, by: { by: "procedure", label: "sop-03 rev 2" }, at: new Date().toISOString(), state: "waiting", problems: [] }])); return r; });
     await wp.goto(BASE + "../2/apps/waiting.html"); await wp.waitForSelector('[data-apply="proposal-1"]', { timeout: 30000 });
     await wp.selectOption("#fsource", "sop-03 rev 2"); const filtered = await wp.$$eval("[data-card]", x => x.map(e => e.dataset.card).join());
     await wp.selectOption("#fsource", ""); await wp.click('[data-apply="proposal-1"]'); await wp.waitForSelector(".w-receipt", { timeout: 30000 });
-    const w = await wp.evaluate(async id => { const S = await import("/engine/store.js"), rec = JSON.parse((await S.query("select data from records where id = ?", [id]))[0].data), who = (await S.query("select who from changes where id = ? order by n desc limit 1", [id]))[0].who;
+    const w = await wp.evaluate(async id => { const S = await import("/2/host/store.js"), rec = JSON.parse((await S.query("select data from records where id = ?", [id]))[0].data), who = (await S.query("select who from changes where id = ? order by n desc limit 1", [id]))[0].who;
       return { due: rec.due, who, receipt: document.querySelector(".w-receipt").textContent, trace: JSON.parse(localStorage.getItem("taskiap.trace.v1") || "[]").length }; }, r.id);
     ok(filtered === "proposal-2" && w.due === "2027-04-30" && w.who === "Sam Okafor" && /Applied by Sam Okafor.+TRACE \d/.test(w.receipt) && w.trace > 0,
       `2.0's Changes waiting: the source filter shows ${filtered}; Apply wrote ${r.id}'s due through the store as ${w.who}, the receipt says ${w.receipt.slice(0, 40)}…`);
@@ -3518,10 +3514,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const drawn = await op.evaluate(() => ({ charts: document.querySelectorAll(".org-chart").length, lines: document.querySelectorAll(".org-chart .tree").length, vacant: document.querySelectorAll(".org-chart .v-chip.vacant").length, first: document.querySelector(".org-chart").innerText.replace(/\s+/g, " ").slice(0, 60) }));
     await op.click(".org-chart button.name:text-is('Superintendent')"); await idle("Held by\\s+Vacant");   // Riverside Tower's, vacant
     await op.selectOption("select[aria-label=Holder]", "contact-jen-walsh"); await idle("Held by"); await op.fill("input[aria-label=From]", "2027-04-26"); await op.click("button:text-is('Assign')"); await idle("Jen Walsh holds Superintendent from 26APR2027");
-    const held = await op.evaluate(async () => { const S = await import("/engine/store.js"), vs = await S.query("select data, who from changes where kind = 'positions' and id = 'position-superintendent-riverside' order by n");
+    const held = await op.evaluate(async () => { const S = await import("/2/host/store.js"), vs = await S.query("select data, who from changes where kind = 'positions' and id = 'position-superintendent-riverside' order by n");
       return { by: vs.at(-1).who, now: JSON.parse(vs.at(-1).data)["held-by"], before: JSON.parse(vs.at(-2).data)["held-by"] || "", n: vs.length, holders: /Holders\s+Jen Walsh: 26APR2027 to now, recorded by Farah Siddiqui/.test(document.querySelector("#app").innerText) }; });
     await op.selectOption("select[aria-label='Reports to']", "position-shoring-foreman-riverside"); await idle("can't report to Foreman, shoring.+the chain would loop");   // the foreman reports to it
-    const loop = await op.evaluate(async () => JSON.parse((await (await import("/engine/store.js")).query("select data from records where id = 'position-superintendent-riverside'"))[0].data)["reports-to"]);
+    const loop = await op.evaluate(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where id = 'position-superintendent-riverside'"))[0].data)["reports-to"]);
     await op.click("button:text-is('Back')"); await idle("\\d+ positions"); await op.fill("input[aria-label='Find a person or a title']", "tremblay"); await idle("2 found");
     ok(drawn.charts >= 6 && drawn.lines >= 25 && drawn.vacant >= 3 && /^The company 4 positions, 1 vacant/.test(drawn.first) && held.by === "Farah Siddiqui" && held.now === "contact-jen-walsh" && held.before === "" && held.n === 2 && held.holders && loop === "position-project-manager-riverside",
       `2.0's org chart: ${drawn.charts} charts (${drawn.first}…), ${drawn.lines} positions, ${drawn.vacant} vacant said plainly; Jen Walsh assigned to a vacant one is logged as ${held.by}, version ${held.n} of the record; reporting to its own foreman is refused (still ${loop}); find gives Marc Tremblay's two positions ${JSON.stringify(held.holders ? "" : held)}`);
@@ -3532,12 +3528,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await tp.goto(BASE + "../2/apps/time.html"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
     const can = await tp.textContent('[data-can="Sam Okoro"]');
     await as("Helen Brooks"); await tp.click('[data-approve^="Sam Okoro|"]'); await says("Only Marc Tremblay \\(Project manager\\), or Andre Bouchard by delegation can approve Sam Okoro's week");   // her grant lapsed 31MAR2027; she isn't his supervisor
-    const still = await tp.evaluate(async () => [...new Set((await (await import("/engine/store.js")).query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)).filter(t => t.person === "Sam Okoro").map(t => t.status))].join());
+    const still = await tp.evaluate(async () => [...new Set((await (await import("/2/host/store.js")).query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)).filter(t => t.person === "Sam Okoro").map(t => t.status))].join());
     await as("Sam Okoro"); const own = await tp.$('[data-approve^="Sam Okoro|"]');   // nobody approves their own
     await as("Andre Bouchard"); await tp.click('[data-approve^="Luc Gagnon|"]'); await says("Approved Luc Gagnon");   // the delegate, grant-01, in date on 19APR2027
     await as("Marc Tremblay"); await tp.click('[data-approve^="Sam Okoro|"]'); await says("Approved Sam Okoro");   // the supervisor by the chart
     await as("Sam Okoro"); await tp.click('[data-approve^="Jen Walsh|"]'); await says("Approved Jen Walsh");   // and he is hers
-    const tm = await tp.evaluate(async () => { const S = await import("/engine/store.js"), ts = (await S.query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)), of = p => [...new Set(ts.filter(t => t.person === p).map(t => [t.status, t.approvedBy, t.approvedUnder || ""].join(" ")))].join();
+    const tm = await tp.evaluate(async () => { const S = await import("/2/host/store.js"), ts = (await S.query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)), of = p => [...new Set(ts.filter(t => t.person === p).map(t => [t.status, t.approvedBy, t.approvedUnder || ""].join(" ")))].join();
       return { sam: of("Sam Okoro"), luc: of("Luc Gagnon"), jen: of("Jen Walsh"), who: (await S.query("select who from changes where kind = 'time' order by n desc limit 1"))[0].who, total: document.querySelector(".t-table:not(.t-sheet) .tot td:nth-child(3)").textContent, old: performance.getEntriesByType("resource").filter(r => /sproutsql|sprout3/.test(r.name)).length }; });
     ok(/Marc Tremblay \(Project manager\), or Andre Bouchard by delegation/.test(can) && still === "Submitted" && !own && tm.sam === "Approved Marc Tremblay " && tm.luc === "Approved Andre Bouchard grant-01" && tm.jen === "Approved Sam Okoro " && tm.who === "Sam Okoro" && tm.total === "160" && tm.old === 0,
       `2.0's Time: approval follows the org chart (${can.trim()}): Helen Brooks is refused and told who can, nobody approves their own, the delegate approves Luc Gagnon's week under grant-01 (${tm.luc}), the supervisor Sam Okoro's (${tm.sam.trim()}), and he Jen Walsh's; ${tm.total} h to date by package`);

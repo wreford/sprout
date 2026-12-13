@@ -14,7 +14,7 @@ export const plan = [
 ];
 // a loop over a store in memory, with pages that listen to events (kind → [source, word]); as tests.js's world()
 export async function world(pages = {}, extra = {}) {
-  const { C, up, L } = await both(), LP = await import('../../host/loop.js'), E = await import('../../../engine/store-worker.js'), sq = await sqlite(), db = new sq.oo1.DB(':memory:');
+  const { C, up, L } = await both(), LP = await import('../../host/loop.js'), E = await import('../../host/store-worker.js'), sq = await sqlite(), db = new sq.oo1.DB(':memory:');
   E.ready(db); LP.ready(db, LP.SCHEMA);
   const mine = C.fields({}), sc = C.scope(mine, up.C), w = { db, results: [], fails: [], carried: {} }, codeOf = new Map();
   const effects = { save: { carry: (e, r) => { w.carried.save = (w.carried.save || 0) + 1; w.loop.store(e.kind, e.cell, r) }, adds: e => !w.loop.exists(e.kind, String(C.get(e.cell, 'id', sc))) },

@@ -33,11 +33,14 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       and lists what's wrong; each item becomes a task here. Nothing here has been seen on a real phone.
 
 ## Phase 2: one of everything (the copies made during the parity sprint)
-- [ ] 2.1 **2.0 off 1.0's code and store** (decision 105): each 2.0 page that still imports from `workspace/` or
+- [x] 2.1 **2.0 off 1.0's code and store** (decision 105): each 2.0 page that still imports from `workspace/` or
       `pulse/` (calculators' `tools.js`, metrics' `data.js` and `apps.js`, the host's demo seed and app table, capture's
       glue) gets its own copy under `2/`, one task per page; then 2.0 opens its own store and 1.0 keeps its frozen one.
       Done when: nothing under `2/` imports from `workspace/`, `pulse/` or `parametricIDE/` except vendored libraries,
       and a test says so.
+      Done 13DEC2026: the demo data, app table and procedures in `2/demo/`; the store in `2/host/store-worker.js` and
+      `store.js` (OPFS pool `taskiap2`, lock and channels `taskiap2.store`); the look, icons, notes completion and map in
+      `2/host/`; `2/sprout/tests.js` checks. `tools/registers/build.mjs` still reads 1.0's table.
 - [ ] 2.2 **Xtrůd publishes real element rows** (id, mesh or box, anchor offset, activity, cost) into the store, so
       Site stops carrying hand-worked boxes in `site.sp`. Done when: Site draws from `model-elements` written by
       Xtrůd's publish step and its own boxes are deleted.

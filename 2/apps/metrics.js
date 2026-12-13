@@ -6,11 +6,11 @@
 // Read-only, as 1.0's screens are. No green for a summary: a figure that crosses no line is neutral and says
 // "no known issues"; green is kept for a satisfied constraint (a requirement met). Never ranks people.
 // Plain JavaScript: no Sprout runs here.
-import * as St from "../../engine/store.js";
+import * as St from "../host/store.js";
 import { fdate, dayOf as day, isoOf } from "../../engine/time.js";
-import { seedRows, past } from "../../workspace/demo.js";
-import { TODAY, evm, ppc as PPC, headcount, headcountMonths } from "../../workspace/data.js";
-import { late } from "../../workspace/apps.js";
+import { seedRows, past } from "../demo/demo.js";
+import { TODAY, evm, ppc as PPC, headcount, headcountMonths } from "../demo/data.js";
+import { late } from "../demo/apps.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

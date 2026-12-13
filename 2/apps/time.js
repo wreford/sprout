@@ -7,13 +7,13 @@
 // vacancies, or someone that position has delegated time approval to by a grant in date; nobody approves their own.
 // That rule is ring 3's approvers (2/sprout/batteries.sp), run here from Sprout's own library: one definition. The
 // rest is plain JavaScript. The scopes and the $95 an hour are 1.0's (workspace/time.js).
-import * as St from "../../engine/store.js";
+import * as St from "../host/store.js";
 import * as T from "../../engine/trust.js";
 import { fdate, dayOf as day, isoOf as iso, weekday } from "../../engine/time.js";
-import { seedRows, past, orgMissing } from "../../workspace/demo.js";
+import { seedRows, past, orgMissing } from "../demo/demo.js";
 import * as S from "../sprout/compile.js";
 import { library, files } from "../sprout/rings.js";
-import { TODAY } from "../../workspace/data.js";
+import { TODAY } from "../demo/data.js";
 
 const RATE = 95, PICKED = "taskiap.workspace.project";
 const GENERAL = [["general-supervision", "Supervision"], ["general-safety", "Safety: talks, inspections, orientation"], ["general-meetings", "Meetings and coordination"], ["general-travel", "Travel between sites"], ["general-training", "Training"]];

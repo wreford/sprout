@@ -3,8 +3,8 @@
 // bill of materials roll up through every level, worked out the same way as 1.0 (roll and usedIn copied from
 // workspace/library.js, which loads 1.0's core, so it isn't imported). Read from 1.0's own records (kind library) in the
 // shared store. Read-only here: a change is made in 1.0's library, which records who. Plain JavaScript: no Sprout runs here.
-import * as St from "../../engine/store.js";
-import { seedRows, past } from "../../workspace/demo.js";
+import * as St from "../host/store.js";
+import { seedRows, past } from "../demo/demo.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

@@ -5,11 +5,11 @@
 // which logs who made it and queues the loop's event, and recorded in TRACE (engine/trust.js) with who proposed it and
 // who applied it, as 1.0 does. Changes to records (change, add, delete) apply here; the other kinds (a procedure's hook,
 // a control-centre tile, an Xtrůd change) apply in 1.0, where their code is. Plain JavaScript: no Sprout runs here.
-import * as St from "../../engine/store.js";
+import * as St from "../host/store.js";
 import * as T from "../../engine/trust.js";
 import { fdate, ftime } from "../../engine/time.js";
-import { appById } from "../../workspace/apps.js";
-import { TODAY } from "../../workspace/data.js";
+import { appById } from "../demo/apps.js";
+import { TODAY } from "../demo/data.js";
 
 const QKEY = "taskiap.ai.queue", LKEY = "taskiap.trace.v1", PICKED = "taskiap.workspace.project";
 const KINDS = { update: "Change a record", add: "Add a record", delete: "Delete a record", hook: "A procedure's step", tile: "A control-centre tile", "tile-change": "A control-centre tile", layout: "The control centre's layout", xtrud: "An Xtrůd change" };

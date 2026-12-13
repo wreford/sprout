@@ -29,7 +29,7 @@ export function made(kind, n, demo) {
 // the host on a store in memory, the demonstration written, then n more records of the kind
 async function host(kind, n) {
   globalThis.onmessage ??= null; let views = [], notes = []; globalThis.postMessage = m => { if (m?.view) views.push(performance.now()); if (m?.notes?.length) notes.push(...m.notes) };
-  const W = await import('../../host/worker.js'), E = await import('../../../engine/store-worker.js'), { seedRows, past } = await import('../../../workspace/demo.js');
+  const W = await import('../../host/worker.js'), E = await import('../../host/store-worker.js'), { seedRows, past } = await import('../../demo/demo.js');
   const sq = await sqlite(), db = new sq.oo1.DB(':memory:'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), db);
   const rows = seedRows(null); E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) });
   const demo = rows.map(([k, id, d]) => [k, id, d]), more = made(kind, n, demo);

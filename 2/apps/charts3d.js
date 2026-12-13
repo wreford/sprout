@@ -4,10 +4,10 @@
 // the bars are laid out as its chartBoxes lays them out. 1.0 has Xtrůd build and render them; 2.0 runs no Xtrůd language,
 // so three.js (parametricIDE/vendor, MIT) draws the same blocks here, and they turn with a drag.
 // Read-only, as 1.0's is. Plain JavaScript: no Sprout runs here.
-import * as St from "../../engine/store.js";
+import * as St from "../host/store.js";
 import * as THREE from "../../parametricIDE/vendor/three.min.js";
-import { seedRows, past } from "../../workspace/demo.js";
-import { headcount, headcountMonths } from "../../workspace/data.js";
+import { seedRows, past } from "../demo/demo.js";
+import { headcount, headcountMonths } from "../demo/data.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

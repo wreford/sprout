@@ -149,7 +149,7 @@ async function ground(el, n, a) {
   if (u.ground) { u.sc.remove(u.ground); u.ground.material.map?.dispose(); u.ground.material.dispose(); u.ground.geometry.dispose(); u.ground = null }
   const credit = el.querySelector('.site-credit'); credit.innerHTML = '';
   if (!n.ground) { const g = new T.Mesh(new T.CircleGeometry(120, 64), new T.MeshLambertMaterial({ color: 0xcfd6cc })); g.rotation.x = -Math.PI / 2; g.position.y = -0.32; u.sc.add(u.ground = g); u.draw?.(); return }
-  const { mapAround } = await import('../../parametricIDE/gis.js'), metres = 240, m = await mapAround(a, metres, 1024);
+  const { mapAround } = await import('./gis.js'), metres = 240, m = await mapAround(a, metres, 1024);
   if (u.groundKey !== want) return;
   const tex = new T.CanvasTexture(m.canvas); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
   const g = new T.Mesh(new T.PlaneGeometry(m.metres, m.metres), new T.MeshBasicMaterial({ map: tex })); g.rotation.x = -Math.PI / 2; g.rotation.z = (a.turn || 0) * RAD; g.position.y = -0.32;

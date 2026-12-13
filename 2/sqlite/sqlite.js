@@ -1,10 +1,10 @@
-// TaskIAP's SQLite browser: the database every 1.0 and 2.0 page shares (engine/store.js: SQLite in a worker, on the
+// TaskIAP's SQLite browser: 2.0's database, every 2.0 page's (2/host/store.js: SQLite in a worker, on the
 // browser's private file system under the store's lock; in memory in a private window), read-only. Records change only
 // through the loop, so anything but SELECT, WITH, EXPLAIN, VALUES and reading PRAGMAs is refused here, and the store's
 // sql() runs the rest with query_only on, inside a savepoint it rolls back.
 // The editor's keys (Tab indents, Ctrl/Cmd-Enter runs, paste as plain text) and the result table's escaping follow
 // sqlime by Anton Zhiyanov (MIT, https://github.com/nalgeon/sqlime; THIRD-PARTY.md); the rest is TaskIAP's.
-import * as St from "../../engine/store.js";
+import * as St from "../host/store.js";
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const qi = s => '"' + String(s).replace(/"/g, '""') + '"', lit = s => "'" + String(s).replace(/'/g, "''") + "'";

@@ -1,26 +1,26 @@
 // The host's worker, one per tab (a dedicated worker: on iPhone a shared one isn't reliable). It holds Sprout and the
-// loop, over 1.0's store (decision 80): the same SQLite database CORE, Xtrůd and PULSE use, opened by the engine's own
-// store-worker.js, taken in turn with the other tabs under its Web Lock (in memory, saved to IndexedDB, where there's no
+// loop, over 2.0's own store (decision 105; 1.0 keeps its frozen one): SQLite, opened by store-worker.js beside this,
+// taken in turn with 2.0's other tabs under its Web Lock (in memory, saved to IndexedDB, where there's no
 // private file system). The tab only draws the views it's sent and sends back what people press and type. Pages' source
 // is kept in SQLite as versions, only ever added; records are CORE's, in CORE's kinds. One app page runs here; its
 // update and draw are Sprout. A turn (one event) is all or nothing: the effects its run sends (`"rfis" save r`, `page
 // save`) get their results at once and are held, then carried out in one transaction when the run finishes cleanly.
 import * as S from '../sprout/compile.js';
-import * as E from '../../engine/store-worker.js';
+import * as E from './store-worker.js';
 import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
 import { blocks, edit as blockEdit } from '../sprout/blocks.js';
-import { seedRows, past, orgMissing, expectMissing, EXPECT_SQL, PROJECT } from '../../workspace/demo.js';
-import { APPS } from '../../workspace/apps.js';
-import { TODAY } from '../../workspace/data.js';
+import { seedRows, past, orgMissing, expectMissing, EXPECT_SQL, PROJECT } from '../demo/demo.js';
+import { APPS } from '../demo/apps.js';
+import { TODAY } from '../demo/data.js';
 const { RUNAWAY } = S;   // 5 s: a check, a draw or a turn past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
 let views, db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], loop, live = null, timer = 0, inbox = [], boot = {};
 const say = m => postMessage(m);
 let t0 = 0, stages = {}, marks = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/lab/perf.html
 const mark = k => { if (stages && !(k in marks)) marks[k] = Math.round(performance.now() - t0) };   // and when each finer step ended, ms after the boot (marks.origin: the boot, on the clock all pages share)
 
-// ---- SQLite: the store, opened by the engine (store-worker.js); what 2.0 keeps beside CORE's tables: pages' versions,
+// ---- SQLite: the store (store-worker.js); what 2.0 keeps beside the records' tables: pages' versions,
 // and the editor's drafts (edits not saved yet, only ever added: a page's draft is its newest row, if that row was made
 // from the version now latest and holds a source; Discard adds one with none, and Save makes the version it was made from old)
 const SCHEMA = `create table if not exists versions(name text not null, n integer not null, at text not null, origin text not null, source text not null, primary key (name, n)) without rowid;
@@ -39,7 +39,7 @@ const use = fn => given ? Promise.resolve().then(() => fn(given)) : E.withDb(d =
 // the record kinds' fields, as CORE lists them for each app (a page reads every one; "" where a record has none)
 const FIELDS = Object.fromEntries(APPS.filter(a => a.data && a.fields).map(a => [a.data, ['id', ...a.fields.map(f => f.k)]]));
 Object.assign(FIELDS, { positions: ['id', 'project', 'title', 'reports-to', 'held-by', 'held-from', 'held-to'], grants: ['id', 'from', 'to', 'what', 'project', 'starts', 'ends', 'by', 'note'] });   // the org chart's kinds, 2.0's own (decision 103)
-// the demonstration, written once when nothing is kept yet (as CORE would; workspace/demo.js), as one event
+// the demonstration, written once when nothing is kept yet (2/demo/demo.js), as one event
 // (a store written before the org chart gets its positions, grants and the company's own people once, as plain additions
 // by nobody: nothing it holds is touched; demo.js orgMissing; and the open items holding work that had no Expected to
 // clear get theirs, where nobody has changed the record: demo.js expectMissing)
@@ -299,7 +299,7 @@ const seed = S.word('seed', (l, m) => { const ps = S.get(m, 'pages', up); for (l
 // the store's channel: CORE's tabs hear which kinds a turn wrote, as from its own store.js; and this app hears what CORE
 // (or another tab) wrote: when it's a kind the app has read, the app gets its begin event again (with the project it has
 // in view), so it reads them anew; a burst is one event, a tenth of a second after its last message
-const heard = typeof BroadcastChannel === 'function' ? new BroadcastChannel('taskiap.store') : null; heard?.unref?.();
+const heard = typeof BroadcastChannel === 'function' ? new BroadcastChannel('taskiap2.store') : null; heard?.unref?.();
 let news = new Set(), newsAt = 0;
 if (heard) heard.onmessage = ({ data }) => { for (const k of data?.changed || []) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again, 100) };
 function again() {

@@ -2,7 +2,7 @@
 // the top with the menu (a phone's), the project picker, Find, the light-or-dark button and the way to 1.0. One list of
 // apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the footer,
 // where the demonstration's one line is); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
-import { icon } from '../../workspace/icons.js';
+import { icon } from './icons.js';
 const PICKED = 'taskiap.workspace.project', THEME = 'taskiap.workspace.theme';   // CORE's keys: the same project and look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's

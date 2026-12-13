@@ -12,7 +12,7 @@ try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document
 // the host's worker started first, before this page's modules load: SQLite opens and the library comes while they do (tab.js takes it); before the styles, which would hold it
 try { if (/^[a-z][a-z0-9-]*$/.test(self.appName)) self.earlyWorker = new Worker('../host/worker.js', { type: 'module' }) } catch (e) {}</script>
 <link rel="stylesheet" href="../host/tab.css">
-<link rel="preload" href="../../workspace/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style"><!-- what tab.css imports, asked for at once -->
+<link rel="preload" href="../host/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style"><!-- what tab.css imports, asked for at once -->
 </head>
 <body class="framed">
 <!-- written by tools/prerender/build.mjs from app.html and change-orders's first view on the demonstration's records: edit app.html -->

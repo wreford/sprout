@@ -310,7 +310,7 @@ extra.push(['blocks: every cell of every page, to blocks and back, is the same t
 const quiet = console.error, warn = console.warn; console.error = console.warn = () => {};   // SQLite says it has no OPFS in Node
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(new URL('../../engine/vendor/sqlite/sqlite3.wasm', import.meta.url)) });
 console.error = quiet; console.warn = warn;
-const LP = await import('../host/loop.js'), E = await import('../../engine/store-worker.js');
+const LP = await import('../host/loop.js'), E = await import('../host/store-worker.js');
 function world(pages = {}, db = new sq.oo1.DB(':memory:'), limit) {   // the compiled code: a store (1.0's, in memory unless given), a loop over it, and pages that listen to events (kind → [source, word])
   E.ready(db); LP.ready(db, LP.SCHEMA);
   const mine = C.fields({ 'made-up': C.exec(C.load(readFileSync(new URL('../apps/made-up.sp', import.meta.url), 'utf8'), 'made-up'), cup).cell }), sc = C.scope(mine, cup), w = { db, results: [], fails: [] };
@@ -443,13 +443,13 @@ const W = await import('../host/worker.js'); await W.prepare(async u => readFile
 extra.push(['every shipped page reads in the editor, with no mistakes', () => ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]
   .map(f => { const r = C.toJS(W.check(read(f))); return r.loads && r.ok ? '' : `${f}: ${r.errors[0]?.line}: ${r.errors[0]?.message}` }).filter(Boolean).join(' | ') || 'all read', 'all read']);
 // CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
-const { seedRows, past } = await import('../../workspace/demo.js');
+const { seedRows, past } = await import('../demo/demo.js');
 { const rows = seedRows(null); E.write(W.store(), { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }) }
 { const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
   extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
 // the open items holding work that had no Expected to clear (data.js EXPECT_LATER): a new store has them dated; a store from
 // before gets the dates once, on records nobody has changed since the demonstration was written, and nothing else moves
-{ const d = W.store(), { expectMissing, EXPECT_SQL } = await import('../../workspace/demo.js'), rec = (k, id) => JSON.parse(d.selectValue('select data from records where kind = ? and id = ?', [k, id]));
+{ const d = W.store(), { expectMissing, EXPECT_SQL } = await import('../demo/demo.js'), rec = (k, id) => JSON.parse(d.selectValue('select data from records where kind = ? and id = ?', [k, id]));
   const dated = rec('issues', 'issue-01').expected, as = d.selectArrays(EXPECT_SQL), none = expectMissing(as).length, old = as.map(([k, id, j, pos]) => { const { expected, answerHours, answerCost, ...r } = JSON.parse(j); return [k, id, JSON.stringify(r), pos] });
   const more = expectMissing(old), one = more.find(x => x[1] === 'issue-01')[2], { expected, answerHours, ...rest } = one, same = JSON.stringify(rest) === old.find(x => x[1] === 'issue-01')[2];
   const at = more.find(x => x[1] === 'issue-01')[3]; E.write(d, { put: [['issues', 'issue-01', JSON.stringify({ ...rest, title: 'Changed by hand' }), at]], who: 'Priya Raman' }); const left = d.selectArrays(EXPECT_SQL).some(x => x[1] === 'issue-01');
@@ -482,14 +482,18 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 { const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
   const hits = execSync(`git -C ${root} grep -l -I -E "sprout3|sproutsql|parametricIDE/(lang|sprout|interp)" -- 2 ':!*.md' ':!2/log.html' ':!2/architecture.html' ':!2/sprout/tests.js' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean).filter(f => !['2/lab/perf.html', '2/perf-real.js'].includes(f));
   extra.push(['2.0 loads only Sprout 2.0: no older Sprout under 2/, except the pages that time it', () => hits.join(', ') || 'none', 'none']); }
-// PULSE's capture (11DEC2026): its kinds of report are 1.0's (pulse/share.js owns their words); a report taken through
-// the steps (a kind, its fix, a photo, a needed field left empty then written) posts as a card and is kept as the
-// field-reports record 1.0 makes (share.js record's fields); with no signal it waits in the outbox and posts when the
-// signal returns; the clock books CORE time records to the quarter hour
-{ await import('../../pulse/share.js'); const T = globalThis.PulseShare.TYPES, said = o => o.t + (o.s ? ' ' + o.s : '');
-  const page = C.toJS(C.get(C.exec(C.load(read('../apps/pulse.sp') + '\nkinds-for-tests : report-kinds'), W.scopeUp(), { effect: () => true }).cell, 'kinds-for-tests', W.scopeUp()));
-  const one = ks => ks.map(k => [k.key, k.label, k.hint, k.fields.map(f => [f.id, f.label, !!(f.need ?? f.req), (f.options || []).map(o => Array.isArray(o) ? o[1] : typeof o === 'string' ? o : said(o)).join('/')].join(':')).join(',')].join(' ')).join('\n');
-  extra.push(['PULSE 2.0\'s kinds of report are 1.0\'s: keys, labels, hints, fields, what\'s needed and the choices', () => one(page) === one(T) ? 'the same' : one(page), 'the same']);
+// 2.0 off 1.0's code (decision 105): nothing under 2/ loads a file from 1.0's workspace/, pulse/ or parametricIDE/ (an
+// import, a script, a style or a picture by its path: ../, src=/ or url(/), except the vendored libraries in
+// parametricIDE/vendor/; a link to one of 1.0's pages is fine. The journals and this file are left out (they name them in prose)
+{ const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
+  const hits = execSync(`git -C ${root} grep -n -o -I --untracked -E "(\\.\\./|src=.?/|url\\(.?/)(workspace|pulse|parametricIDE)/[^\\"'\\\` )]*" -- 2 ':!*.md' ':!2/log.html' ':!2/log' ':!2/architecture.html' ':!2/sprout/tests.js' || true`, { encoding: 'utf8' })
+    .split('\n').filter(l => l && !l.includes('parametricIDE/vendor/'));
+  extra.push(['2.0 loads nothing from 1.0 (workspace/, pulse/, parametricIDE/) but the vendored libraries', () => hits.join(', ') || 'none', 'none']); }
+// PULSE's capture (11DEC2026): a report taken through the steps (a kind, its fix, a photo, a needed field left empty then
+// written) posts as a card and is kept as a field-reports record with 2.0's fields (as 1.0's PULSE made them when 2.0 copied
+// them, 13DEC2026; 2.0's own since: decision 105); with no signal it waits in the outbox and posts when the signal
+// returns; the clock books time records to the quarter hour
+{ const like = ['id', 'type', 'title', 'project', 'at', 'level', 'location', 'fields', 'notes', 'by', 'fix', 'photo', 'compass', 'about'];
   const d = W.store(), n = k => d.selectValue('select count(*) from records where kind = ?', [k]);
   await W.opened('pulse', read('../apps/pulse.sp'), '2027-04-19', 'Priya Raman');
   const steps = [{ on: 'signal', online: true }, { on: 'capture' }, { on: 'kind', is: 'hazard' }, { on: 'fix', latitude: 43.6532, longitude: -79.3832, accuracy: 8, compass: 312.4, time: '2027-04-19T14:00:00.000Z', zone: '-04:00', text: '43.65320, -79.38320 ±8.0 m' },
@@ -497,11 +501,11 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   for (const e of steps) await W.sent(e); const refused = (await W.sent({ on: 'file' })).took.say;
   for (const e of [{ on: 'value', part: 'what', text: 'Open edge at stair 2, no guardrail' }, { on: 'value', part: 'severity', is: '4' }]) await W.sent(e);
   const s = await W.sent({ on: 'file' }), m = s.messages.at(-1), rec = JSON.parse(d.selectValue("select data from records where kind = 'field-reports' and id = ?", [m.capture.id]));
-  const like = Object.keys(globalThis.PulseShare.record({ id: 'x', type: 'hazard', time: { capturedUtc: '' }, reportedBy: {}, fields: {}, location: { latitude: 1, longitude: 2, accuracy_m: 3 }, photo: { original: { name: 'a' } }, compass: { heading_deg: 1 } })), have = Object.keys(rec).every(k => like.includes(k)) && ['id', 'type', 'title', 'at', 'fields', 'by', 'fix', 'photo', 'compass', 'about'].every(k => k in rec);
+  const have = Object.keys(rec).every(k => like.includes(k)) && ['id', 'type', 'title', 'at', 'fields', 'by', 'fix', 'photo', 'compass', 'about'].every(k => k in rec);
   await W.sent({ on: 'signal', online: false }); for (const e of [{ on: 'capture' }, { on: 'kind', is: 'rfi' }, { on: 'value', part: 'question', text: 'Is the edge form to stay?' }]) await W.sent(e);
   const off = await W.sent({ on: 'file' }), waiting = [off.outbox.length, n('field-reports')], back = await W.sent({ on: 'signal', online: true });
   await W.sent({ on: 'time' }); await W.sent({ on: 'clock-in', is: 'general-safety' }); await W.sent({ on: 'fix', for: 'clock', text: '43.65320, -79.38320 ±8.0 m' }); const t = await W.sent({ on: 'stop' });
-  extra.push(['PULSE 2.0 captures as 1.0 did: a report through its steps posts as a card and is kept as 1.0\'s field-reports record; offline it waits in the outbox and posts when the signal returns; the clock books time', () =>
+  extra.push(['PULSE 2.0 captures: a report through its steps posts as a card and is kept as a field-reports record with 2.0\'s fields; offline it waits in the outbox and posts when the signal returns; the clock books time', () =>
     [refused, m.kind, m.text, rec.title, rec.fields.severity, rec.fix.accuracy, rec.compass, rec.photo.name, have, waiting.join('/'), back.outbox.length, back.messages.at(-1).text.split(':')[0], n('field-reports') - waiting[1], t.hours.at(-1).hours, t.hours.at(-1).note].join(' | '),
     'What is the hazard is needed. | field-report | Hazard hazard-20270419-' + m.capture.id.split('-').slice(2).join('-') + ': Open edge at stair 2, no guardrail | Open edge at stair 2, no guardrail | 4 | 8 | 312.4 | IMG_1.jpg | true | 1/' + waiting[1] + ' | 0 | RFI ' + back.messages.at(-1).capture.id + ' | 1 | 0.25 | From PULSE, clocked in at 43.65320, -79.38320 ±8.0 m']) }
 // the held-brackets trial: an effect first read by draw (a step held in [ ]) is refused, saying where to move it

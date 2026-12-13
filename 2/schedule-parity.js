@@ -16,8 +16,17 @@ const isMilestone = a => a.start === a.finish && !a.crew;   // workspace/schedul
 // Sprout run on values handed in by name; its last step, as JavaScript
 function sprout(up, src, names = {}) { const sc = C.scope(C.fields(Object.fromEntries(Object.entries(names).map(([k, v]) => [k, v?.f ? v : C.fromJS(v)]))), up); return C.toJS(C.exec(C.load(src), sc).last) }
 
-// 1.0's Ontario holidays, the lab's own code (workspace/lab.js imports the page, so its function is read out of the file)
-function holidays1(read) { const s = read('../workspace/lab.js'), a = s.indexOf('function easter'), b = s.indexOf('// ----', a); return new Function('DAY', s.slice(a, b).replace('export ', '') + '\nreturn holidays')(864e5) }
+// 1.0's Ontario holidays (workspace/lab.js's, copied here on 13DEC2026 as the referee: decision 105)
+const DAY = 864e5;
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1; return Date.UTC(y, mo - 1, da); }
+const nth = (y, m, wd, n) => { const d = new Date(Date.UTC(y, m, 1)); d.setUTCDate(1 + (7 + wd - d.getUTCDay()) % 7 + 7 * (n - 1)); return d.getTime(); };
+const observed = t => { const d = new Date(t), w = d.getUTCDay(); return w === 6 ? t + 2 * DAY : w === 0 ? t + DAY : t; };
+function holidays(y) {
+  const vic = (() => { const d = new Date(Date.UTC(y, 4, 24)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() - 1); return d.getTime(); })();
+  const xmas = Date.UTC(y, 11, 25), xw = new Date(xmas).getUTCDay();
+  return [["New Year's Day", observed(Date.UTC(y, 0, 1))], ["Family Day", nth(y, 1, 1, 3)], ["Good Friday", easter(y) - 2 * DAY], ["Victoria Day", vic], ["Canada Day", observed(Date.UTC(y, 6, 1))],
+    ["Labour Day", nth(y, 8, 1, 1)], ["Thanksgiving", nth(y, 9, 1, 2)], ["Christmas Day", xw === 6 ? xmas + 2 * DAY : xw === 0 ? xmas + DAY : xmas], ["Boxing Day", xw === 5 || xw === 6 ? xmas + 3 * DAY : xw === 0 ? xmas + 2 * DAY : xmas + DAY]].map(([n, t]) => [n, Math.floor(t / DAY)]);
+}
 
 // a network for both: 1.0's engine input (as workspace/forecast.js builds it, with risks, open items and cost; no weather)
 // and the same activities as Sprout's network takes them (low and high as 1.0's engine works them out, ranges assumed
@@ -95,7 +104,7 @@ export function parity(read, { dates = 400, random = 12, runs = 200, size = 40 }
   let calBad = 0;
   ds.forEach((d, i) => { const [w, add, between, back] = cal[i], want = [T.wdOf(T.dayOf(d)), T.isoOf(T.addWork(T.dayOf(d), ns[i])), T.workdays(d, to(i)), T.isoOf(T.dayOfWd(T.wdOf(T.dayOf(d))))];
     if (JSON.stringify([w, add, between, back]) !== JSON.stringify(want)) calBad++ });
-  const hol = holidays1(read), years = [2020, 2045], h2 = sprout(up, `(${years[1] - years[0] + 1}) times [i | ontario-holidays (${years[0]} + i - 1)]`);
+  const hol = holidays, years = [2020, 2045], h2 = sprout(up, `(${years[1] - years[0] + 1}) times [i | ontario-holidays (${years[0]} + i - 1)]`);
   const holBad = h2.filter((hs, i) => JSON.stringify(hs) !== JSON.stringify(hol(years[0] + i).map(x => x[1]))).length;
   const off = hol(2026).concat(hol(2027)).map(x => x[1]), spans = Array.from({ length: 50 }, () => { const a = T.dayOf('2026-01-01') + Math.floor(rand() * 700); return [T.isoOf(a), T.isoOf(a + Math.floor(rand() * 90))] });
   const on2 = sprout(up, 'cal : ontario [2026, 2027]\nspans each [s | cal working-days [s 1, s 2]]', { spans }), onBad = spans.filter((s, i) => on2[i] !== T.workdays(s[0], s[1], off)).length;
@@ -105,7 +114,7 @@ export function parity(read, { dates = 400, random = 12, runs = 200, size = 40 }
 function networks(up, read, rand, { random, runs, size }) {
   const out = []; let ok = true;
   // 2. every project of 1.0's demo data: its schedule both ways, then seeded runs
-  return import('../workspace/data.js').then(D => {
+  return import('./demo/data.js').then(D => {
     const pids = [...new Set(D.activities.map(a => a.project))]; let n = 0, bad = [];
     for (const pid of pids) { const acts = D.activities.filter(a => a.project === pid).slice().sort((a, b) => a.id < b.id ? -1 : 1), ids = new Set(acts.map(a => a.id));
       const acts1 = acts.map(a => ({ id: a.id, start: a.start, finish: a.finish, pct: +a.pct || 0, fastest: a.fastest ?? null, slowest: a.slowest ?? null, milestone: isMilestone(a), after: list(a.after).filter(x => ids.has(x)), with: list(a.with).filter(x => ids.has(x)) }));

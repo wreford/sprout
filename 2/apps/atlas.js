@@ -3,10 +3,10 @@
 // its 2.0 app where one reads its kind (as the quick switcher finds it), else in 1.0. What links to what is 1.0's rule
 // (workspace/core.js linksOf): ids in links, after and with, in the reference fields, in a meeting's items, and ids
 // written in notes and text. Read-only, as 1.0's atlas is. Plain JavaScript: no Sprout runs here.
-import * as St from "../../engine/store.js";
+import * as St from "../host/store.js";
 import { fdate } from "../../engine/time.js";
-import { seedRows, past } from "../../workspace/demo.js";
-import { APPS } from "../../workspace/apps.js";
+import { seedRows, past } from "../demo/demo.js";
+import { APPS } from "../demo/apps.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

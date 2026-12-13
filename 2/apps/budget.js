@@ -5,9 +5,9 @@
 // curves, read from 1.0's own records in the shared store (kinds factors, standards, projects): change a factor in
 // Estimating factors and this follows. Read-only, as 1.0's screen is: the choices are this page's, nothing is written.
 // The pricing is 1.0's (workspace/budget.js), carried over line for line. Plain JavaScript: no Sprout runs here.
-import * as St from "../../engine/store.js";
+import * as St from "../host/store.js";
 import { fdate, pdate, dayOf as day, isoOf as iso } from "../../engine/time.js";
-import { seedRows, past } from "../../workspace/demo.js";
+import { seedRows, past } from "../demo/demo.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

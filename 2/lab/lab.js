@@ -36,14 +36,14 @@ export async function sqlite(ours = false) {
 // 1.0's store in memory, made by the engine's own store-worker.js (its schema, triggers, search index and writes), with
 // the demonstration written in once. Never the visitor's own store: no OPFS, no IndexedDB copy is read or saved.
 export async function store(ours = false) {
-  const E = await import('../../engine/store-worker.js'), { seedRows } = await import('../../workspace/demo.js'), S = await sqlite(ours);
+  const E = await import('../host/store-worker.js'), { seedRows } = await import('../demo/demo.js'), S = await sqlite(ours);
   const db = new S.oo1.DB(':memory:'); E.ready(db);
   E.write(db, { put: seedRows(null).map(([k, id, d, pos]) => [k, id, JSON.stringify(d), pos]), seed: true });
   return { S, db, E };
 }
 // 2.0's reading of a record (2/host/loop.js's fromRecord) and the fields CORE lists for each kind
 export async function reader() {
-  const { fromRecord } = await import('../host/loop.js'), { APPS } = await import('../../workspace/apps.js');
+  const { fromRecord } = await import('../host/loop.js'), { APPS } = await import('../demo/apps.js');
   const FIELDS = Object.fromEntries(APPS.filter(a => a.data && a.fields).map(a => [a.data, ['id', ...a.fields.map(f => f.k)]]));
   return { fromRecord, FIELDS };
 }
