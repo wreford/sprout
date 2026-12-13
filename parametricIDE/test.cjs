@@ -3620,7 +3620,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     { const bp = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 }); bp.on("pageerror", e => pageErrors.push("bloom: " + e.message)); await bp.goto(BASE + "../2/lab/bloom/?screensaver");
       await bp.waitForFunction(() => window.bloom && document.querySelector("#arena").width === 2560, null, { timeout: 60000 });
       const on = await bp.evaluate(() => ({ saver: document.body.classList.contains("screensaver"), button: !!document.querySelector(".morelist #screensaver"), stage: document.querySelector("#stage").getBoundingClientRect().width, controls: getComputedStyle(document.querySelector("#hud")).display, cursor: getComputedStyle(document.querySelector("#arena")).cursor, alive: bloom.world.alive() }));
-      await bp.keyboard.press("x"); const left = await bp.evaluate(() => !document.body.classList.contains("screensaver"));
+      await bp.waitForTimeout(600); await bp.keyboard.press("x"); const left = await bp.evaluate(() => !document.body.classList.contains("screensaver"));
       ok(on.saver && on.button && on.stage === 1280 && on.controls === "none" && on.cursor === "none" && on.alive > 0 && left, `Bloom's screensaver: the whole window at 2560 px wide, controls ${on.controls}, cursor ${on.cursor}, ${on.alive} alive; a key leaves it (${left})`);
       await bp.close(); } }
   // the SQLite browser (2/sqlite/): the shared store read-only; tables listed, a query, a write refused, a record opening in its app
