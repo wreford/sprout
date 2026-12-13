@@ -717,7 +717,7 @@ function heldSteps(rand, one) {   // a few steps: names made and changed, values
     () => d < 2 ? `(${val(d + 1)} max 0)` : '3', () => rand() < .3 ? 'fail "broken"' : '4', () => d < 2 ? `[${val(d + 1)}, ${val(d + 1)}] ${1 + r(2)}` : '5'])();
   if (one) return val();
   const out = []; for (let k = 1, n = 1 + r(5); k <= n; k++) { const c = rand();
-    if (c < .4) { out.push(`a${k} : ${val()}`); made.push(`a${k}`) } else if (c < .55 && made.length) { const m = pick(made), v = val(); out.push(`${m} := ${v === m ? v + ' + 1' : v}`) }   // never a1 := a1, an error (problem 2) else out.push(val()) }
+    if (c < .4) { out.push(`a${k} : ${val()}`); made.push(`a${k}`) } else if (c < .55 && made.length) { const m = pick(made), v = val(); out.push(`${m} := ${v === m ? v + ' + 1' : v}`) } else out.push(val()) }   // never a1 := a1, an error (problem 2)
   return out.join(', ');
 }
 extra.push(['[ ]! is ( ), ~( ) is [ ], ~x is [x]: 200 random programs agree (value, x afterwards, errors), compiled and on the referee', () => {
