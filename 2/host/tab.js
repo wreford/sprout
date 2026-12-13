@@ -464,7 +464,8 @@ function hints(el) {   // at a desk, just under the caret: up to eight, the one 
   h.innerHTML = !x ? '' : got.list.slice(0, 8).map((x, i) => `<button data-i="${i}" data-kind="${x.kind}"${i === got.sel ? ' class="on"' : ''}><b>${lit(x.w, got.word)}</b> <span>${esc(dmy(x.hint || ''))}</span></button>`).join('')
     + `<div class="card"><b>${esc(x.of ? `${x.of} ${x.w}` : x.w)}</b> <small>${x.kind}${x.of ? ` of a ${x.of}` : ''}</small>${about ? `<p>${esc(dmy(about))}</p>` : ''}${example ? `<code>${esc(example)}</code>` : ''}</div>`;
   document.body.dataset.hint = (performance.now() - t0).toFixed(2);   // how long it took to show, ms (the suite holds it under 2), before the frame lays it out
-  if (x) requestAnimationFrame(() => { const over = h.getBoundingClientRect().right - el.querySelector('.code-scroll').getBoundingClientRect().right + 8; if (over > 0) h.style.left = `calc(${h.style.left.slice(5, -1)} - ${over}px)` });   // kept inside the code's edge, read in the frame's own layout (none forced)
+  if (x) requestAnimationFrame(() => { const r = h.getBoundingClientRect(), box = el.querySelector('.code-scroll').getBoundingClientRect(), strip = el.querySelector('.code-errs').getBoundingClientRect(), over = r.right - box.right + 8; if (over > 0) h.style.left = `calc(${h.style.left.slice(5, -1)} - ${over}px)`;
+    const lh = (r.top - box.top - 8) / k; if (r.bottom > Math.min(innerHeight, box.bottom, strip.height ? strip.top : innerHeight) && r.top - lh - r.height > Math.max(0, box.top)) h.style.top = `calc(${k - 1} * var(--lh) + 6px - ${r.height}px)` });   // kept inside the code's edge, and put over the line where there's no room under it; read in the frame's own layout (none forced)
 }
 // ---- on a touch screen, a row on the keyboard: Sprout's symbols, an indent, the names in scope that fit the word being
 // typed, and above them the first name's example, else the caret's line's mistake (with its fix), else its value
@@ -485,7 +486,7 @@ function bar(ta) {
   const errs = el?._n ? errsOf(el._n) : [], e = errs.find(e => e.line === line) || errs[0], sp = !list[0] && e && spotOf(e.message, ta.value.split('\n')[e.line - (el._n.line || 1)] ?? '');
   const said = list[0] ? `${list[0].w}, ${list[0].kind}: ${list[0].about || list[0].hint || ''}` : e ? `line ${e.line}: ${e.seen ? `${e.seen}; ${e.why}` : e.got !== undefined ? `expected ${e.expected}, got ${e.got}` : e.message}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));
   const fixer = sp?.put ? `<button class="fix" data-line="${e.line}" data-at="${sp.at}" data-end="${sp.end}" data-put="${esc(sp.put)}">Use ${esc(sp.put)}</button>` : '';
-  keybar.innerHTML = `<div class="said"><div class="hint${!list[0] && e ? ' bad' : ''}">${esc(dmy(said))}</div>${fixer}</div><div class="chips">${list.map((x, i) => `<button data-i="${i}" class="${x.kind.split(' ')[0]}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
+  keybar.innerHTML = `<div class="said"><div class="hint${!list[0] && e ? ' bad' : ''}">${esc(dmy(said))}</div>${fixer}</div><div class="chips">${list.map((x, i) => `<button data-i="${i}" data-kind="${x.kind.split(' ')[0]}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
 // ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's

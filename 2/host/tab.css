@@ -475,7 +475,7 @@ i { font-style: normal; }
 .code-hints .card > b { font: 600 13px var(--mono); } .code-hints .card > small { color: var(--muted); margin-left: 4px; }
 .code-hints .card p { margin: 3px 0 0; color: var(--fg); }
 .code-hints .card code { display: block; margin-top: 5px; padding: 4px 8px; font: 12px/1.4 var(--mono); background: var(--code); border-radius: 6px; color: var(--muted); white-space: pre-wrap; }
-.keybar .chips button.field, .keybar .chips button.name { color: var(--fg); border-color: var(--accent); }   /* a field or a name in reach: the thing in hand */
+.keybar .chips button[data-kind=field], .keybar .chips button[data-kind=name] { color: var(--fg); border-color: var(--accent); }   /* a field or a name in reach: the thing in hand */
 /* a mistake: what it was asked of, quiet beside its words; in the strip, why, or a failed test's expected beside what it got */
 .gh .seen { padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--bad) 10%, transparent); color: var(--fg); }
 .code-errs .seen { flex-basis: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--fg); } .code-errs .seen small, .code-errs .vs small { margin-right: 6px; font: 600 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }

@@ -78,7 +78,9 @@ const walk = (terms, out = new Set()) => { for (const t of terms) { if (t.w !== 
 export function pageMap(el, n, send) {
   el._n = n; el._send = send;
   if (!el._made) { el._made = 1; el.addEventListener('click', e => { const b = e.target.closest('[data-line]'); if (b) el._send({ ...el._n.on, line: +b.dataset.line }) });
-    el.addEventListener('mouseover', e => { const name = e.target.closest('.box')?.dataset.name; el.querySelectorAll('path').forEach(p => p.classList.toggle('over', !!name && (p.dataset.from === name || p.dataset.to === name))) }) }   // a box pointed at: its lines lit too
+    el.addEventListener('keydown', e => { const b = (e.key === 'Enter' || e.key === ' ') && e.target.closest('.box'); if (b) { e.preventDefault(); el._send({ ...el._n.on, line: +b.dataset.line }) } });
+    const over = e => { const name = e.target.closest?.('.box')?.dataset.name; el.querySelectorAll('path').forEach(p => p.classList.toggle('over', !!name && (p.dataset.from === name || p.dataset.to === name))) };
+    el.addEventListener('mouseover', over); el.addEventListener('focusin', over) }   // a box pointed at, or reached by Tab: its lines lit too
   const key = `${n.text}\0${n.line}\0${el.clientWidth}`; if (el._key === key) return; el._key = key;
   clearTimeout(el._wait); el._wait = setTimeout(() => readRings().then(rs => drawMap(el, rs)), el.firstChild ? 200 : 0);   // while typing, drawn when it rests a moment
 }
@@ -92,7 +94,7 @@ function drawMap(el, rs) {
   cells.forEach(c => depth(c));
   const here = [...cells].reverse().find(c => c.line <= n.line), bands = [];
   for (const c of cells) (bands[c.depth] ??= []).push(c);
-  const wide = Math.max(280, el.clientWidth || 340), H = 26, GAP = 8, STEP = 34, across = bands.length * (128 + STEP) - STEP <= wide;
+  const wide = Math.max(280, el.clientWidth || 340), H = matchMedia('(pointer: coarse)').matches ? 36 : 26, GAP = 8, STEP = 34, across = bands.length * (128 + STEP) - STEP <= wide;
   let W = 128, height = 0;
   if (across) bands.forEach((b, k) => b.forEach((c, i) => { c.x = k * (W + STEP); c.y = i * (H + GAP); height = Math.max(height, c.y + H) }));
   else { const per = Math.max(1, Math.floor((wide + GAP) / (104 + GAP))); W = (wide - (per - 1) * GAP) / per;
@@ -101,7 +103,7 @@ function drawMap(el, rs) {
   const line = (a, b) => across ? `M${a.x + W},${a.y + H / 2} C${a.x + W + STEP / 2},${a.y + H / 2} ${b.x - STEP / 2},${b.y + H / 2} ${b.x},${b.y + H / 2}`
     : `M${a.x + W / 2},${a.y + H} C${a.x + W / 2},${a.y + H + STEP / 2} ${b.x + W / 2},${b.y - STEP / 2} ${b.x + W / 2},${b.y}`;
   const lines = cells.flatMap(c => c.uses.map(u => `<path class="${c === here || u === here ? 'lit' : ''}" data-from="${esc(u.name)}" data-to="${esc(c.name)}" d="${line(u, c)}"/>`)).sort();   // the lit ones drawn last, over the rest
-  const boxes = cells.map(c => `<g class="box${c === here ? ' here' : ''}" data-line="${c.line}" data-name="${esc(c.name)}" role="button" aria-label="${esc(c.name)}, line ${c.line}"><title>${esc(c.name)}, line ${c.line}${c.uses.length ? `: uses ${esc(c.uses.map(u => u.name).join(', '))}` : ''}</title><rect x="${c.x}" y="${c.y}" width="${W}" height="${H}" rx="7"/><text x="${c.x + 8}" y="${c.y + 17}">${esc(c.name.length > fits ? c.name.slice(0, fits - 1) + '…' : c.name)}</text></g>`);
+  const boxes = cells.map(c => `<g class="box${c === here ? ' here' : ''}" data-line="${c.line}" data-name="${esc(c.name)}" role="button" tabindex="0" aria-label="${esc(c.name)}, line ${c.line}"><title>${esc(c.name)}, line ${c.line}${c.uses.length ? `: uses ${esc(c.uses.map(u => u.name).join(', '))}` : ''}</title><rect x="${c.x}" y="${c.y}" width="${W}" height="${H}" rx="7"/><text x="${c.x + 8}" y="${c.y + H / 2 + 4}">${esc(c.name.length > fits ? c.name.slice(0, fits - 1) + '…' : c.name)}</text></g>`);
   // the records: "rfis" records, records-or or history reads that kind; "rfis" save saves it
   const cellAt = l => [...cells].reverse().find(c => c.line <= l), kinds = new Map();
   for (const m of text.matchAll(/"([a-z][a-z0-9-]*)"\s+(records-or|records|history|save)(?![^\s[\]():,|"~{}])/g)) { const c = cellAt(text.slice(0, m.index).split('\n').length); if (!c) continue;
@@ -111,7 +113,7 @@ function drawMap(el, rs) {
   // the rings its words come from: each word the page doesn't make itself, in the first ring that has it
   const used = new Set(cells.flatMap(c => [...c.words]).filter(w => typeof w === 'string' && !mine.has(w)));
   const rings = rs.map(r => [r.name, [...new Set(r.words.map(x => x.word))].filter(w => used.has(w) && used.delete(w))]).filter(([, ws]) => ws.length);
-  el.innerHTML = `<p class="map-said">Each cell sits ${across ? 'right of' : 'under'} the cells it uses; the caret's cell and its lines are lit. Tap one for its code.</p><div class="map-scroll"><svg class="map" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="The page's cells, each joined to the cells it uses">${lines.join('')}${boxes.join('')}</svg></div>`
+  el.innerHTML = `<p class="map-said">Each cell sits ${across ? 'right of' : 'under'} the cells it uses; the caret's cell and its lines are lit. Tap one for its code.</p><div class="map-scroll"><svg class="map${lines.length > 40 ? ' dense' : ''}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="The page's cells, each joined to the cells it uses">${lines.join('')}${boxes.join('')}</svg></div>`
     + `<p class="map-head">Records</p>${records || '<p>It reads and saves no records.</p>'}`
     + `<p class="map-head">Rings</p>${rings.map(([r, ws]) => `<p><b>${esc(r)}</b> ${ws.length}: ${esc(ws.slice(0, 10).join(', '))}${ws.length > 10 ? '…' : ''}</p>`).join('') || '<p>It uses no library words.</p>'}`;
 }
