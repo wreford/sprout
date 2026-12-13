@@ -27,13 +27,14 @@ The rules as the code settles them (NOTES.md, Questions: the core):
 - Depth: 100 of the page's own calls waiting on each other, every one counted (a tail call, a lazy name or a gene's word written in the page too), the library's own calls not; brackets 100 deep when written (decision 96, round 29).
 - No Infinity, no NaN: (owner, 07DEC2026): a step that would give one is an error at the writer's line: `/` by 0 (and -0, 0 / 0), `mod 0`, an answer past about 10^308 (`*`, `+`, `-`, `/`, `exp`, `raised-to`), `sqrt` of a negative number, `ln` of 0 or less, a number written or a text read past 10^308; on both engines and in WebAssembly (round 30).
 - `#` notes are held (the trial): A `#` field is a real field, worked out when read, like any other: code wrapped in a `#` field runs only if something reads it (showing the cell does).
+- The first batch of language fixes: (the owner, 13DEC2026: "Fix Sprout."; decision 108, tag `sprout-2.0-beta.0`).
 - Holding, as built (the trial, round 20; owner, 06DEC2026: every field follows a copy): A cell's step is held and worked out when read, in the cell asked: it sees the names made above it (a copy's newest version of each), its own name as the version before it, then the names outside (`2/sprout/hold.js`, shared by both engines).
 - Paths only with `:=`: `rfi due : 5` is an error; to add a field, `rfi := rfi .. [due : 5]`.
 - `..` on text: shows what's on its right (`"a" .. 5` is `"a5"`).
 - Pausing costs nothing unless asked: The evaluator is written as generators, so a run can stop before any step (inside a call too) and go on later; it yields only when the host's `hooks.pause` says so (each turn's clock, or always, for the pause fuzzer).
 - Joining (`[x, y]` is `[x] .. [y]`, owner, 06DEC2026): A cell written in place on the right of `..` runs its steps on a copy of the left's names, so they see them (`s .. [today := e today]` reads `s`'s own `today` if it names `today`; an outer name the left also has is hidden, so `s .. [rfis := rfis]` reads the state's `rfis`: give the outer one another name first).
 - Units: `quantity [number, scale]` makes a quantity in metres with a power (`mm : quantity [number, 0.001]`), plain data, its `*` and `+` a gene (`quantities`; its own `m` would make a quantity endless to show, and `m` on every cell clashed with names); a plain number has `amount` (itself) and `power` 0, so a quantity times a number works.
-- Uncertain numbers: (the owner's rulings, 12DEC2026; the library step, decision 107).
+- Uncertain numbers: (the owner's rulings, 12DEC2026; the library step, decision 107; the core, decision 108).
 
 ## Ring 1. Standard (always there)
 
