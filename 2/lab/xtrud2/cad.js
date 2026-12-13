@@ -1,7 +1,8 @@
 // Xtrůd 2.0's geometry, the seed: the pure pieces of Xtrůd 1.0's kernel (parametricIDE/cad.js, © 2026 TaskIAP, MIT),
 // copied on 12DEC2026 as plain JavaScript with nothing of Xtrůd's language, its feature tree or its line notes: the
 // vector and matrix helpers, the sharp and straight edges of a mesh, the cutter a fillet takes off one straight convex
-// edge, a mesh out of a solid, and binary STL. The copied lines are unchanged but for `keep` (below) and STL's header.
+// edge, a mesh out of a solid, and binary STL. The copied lines are unchanged but for `keep` (below), STL's header, the two triangles each edge
+// joins (`tris`, so an edge can be named by its faces) and a fillet giving back its cutter (build.js takes it away).
 // The solids are Manifold's (Apache 2.0, © the Manifold authors), loaded as a vendored library from
 // parametricIDE/vendor with its licence beside it (LICENSE-manifold.txt), as the Site app and Bloom do; three.js (MIT)
 // is loaded from the same folder by the page that draws.
@@ -83,11 +84,11 @@ export function sharpEdges(pos, tri) {
     const [t1, u, v, t2] = f, n1 = normals[t1], n2 = normals[t2];
     if (dot(n1, n2) > SHARP) continue;
     const third = t => { for (let k = 0; k < 3; k++) { const i = tri[t * 3 + k]; if (i !== u && i !== v) return P(i); } };
-    out.push({ a: P(u), b: P(v), n1, n2, c1: third(t1), c2: third(t2) });
+    out.push({ a: P(u), b: P(v), n1, n2, c1: third(t1), c2: third(t2), tris: [t1, t2] });
   }
   return out;
 }
-function straightEdges(solid) {
+export function straightEdges(solid) {
   const m = solid.getMesh(), stride = m.numProp, pos = new Float64Array(m.vertProperties.length / stride * 3);
   for (let i = 0; i < pos.length / 3; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = m.vertProperties[i * stride + k];
   const groups = new Map(), r = v => Math.round(v * 1e3) / 1e3;
@@ -106,7 +107,7 @@ function straightEdges(solid) {
       const a = add(g.foot, mulv(g.d, cur[0])), b = add(g.foot, mulv(g.d, cur[1])), { n1, n2, c1, c2 } = g.s;
       const t1 = unit(cross(n1, g.d)), t2 = unit(cross(n2, g.d)), s1 = dot(sub(c1, a), t1) < 0 ? -1 : 1, s2 = dot(sub(c2, a), t2) < 0 ? -1 : 1;
       const T1 = mulv(t1, s1), T2 = mulv(t2, s2), convex = dot(sub(c2, a), n1) < 0;
-      edges.push({ a, b, dir: g.d, length: cur[1] - cur[0], mid: mulv(add(a, b), 0.5), n1, n2, t1: T1, t2: T2, convex });
+      edges.push({ a, b, dir: g.d, length: cur[1] - cur[0], mid: mulv(add(a, b), 0.5), n1, n2, t1: T1, t2: T2, convex, tris: g.s.tris });
     };
     for (const sp of g.spans.slice(1)) { if (sp[0] <= cur[1] + 1e-4) cur[1] = Math.max(cur[1], sp[1]); else { flush(); cur = sp.slice(); } }
     flush();
@@ -115,7 +116,7 @@ function straightEdges(solid) {
 }
 // "|Y" edges parallel to Y, ">Y" the highest ones, "<X" the lowest in X, "all"; joined with "and". Also [x, y, z]
 // points (the edge nearest each), or a function of an edge.
-function nearestEdge(edges, p) {
+export function nearestEdge(edges, p) {
   let best = null, bd = Infinity;
   for (const e of edges) { const t = Math.max(0, Math.min(e.length, dot(sub(p, e.a), e.dir))), d = len(sub(p, add(e.a, mulv(e.dir, t)))); if (d < bd) { bd = d; best = e; } }
   return best;
@@ -137,15 +138,14 @@ function edgeCutter(e, size, round) {
   return keep(keep(cs.extrude(along)).transform(mat.basis(e.t1, Y, Z, sub(start, mulv(Z, eps)))));
 }
 
-// a pattern's count: whole copies, the original among them. A count of 0 or less copies nothing; NaN is not a count.
-// a fillet of radius r on the straight convex edge nearest each point: the solid with the slivers taken off, or an
-// error that says why not (1.0's _edgeFeature, without its feature row)
-export function fillet(solid, r, points) {
+// a fillet of radius r on the straight convex edges pick(edges) chooses: the material to take off, as its own
+// original (so its faces can be named), or an error that says why not (1.0's _edgeFeature, without its feature row)
+export function fillet(solid, r, pick) {
   if (!(r > 0)) throw new Error("a fillet's radius must be more than 0");
   const outer = straightEdges(solid).filter(e => e.convex && e.length > r * 0.5);
-  const picked = [...new Set(points.map(p => nearestEdge(outer, p)).filter(Boolean))];
+  const picked = [...new Set(pick(outer).filter(Boolean))];
   if (!picked.length) throw new Error("a fillet found no straight outside edge near its points");
-  return solid.subtract(keep(MF.Manifold.union(picked.map(e => edgeCutter(e, r, true)))));
+  return keep(MF.Manifold.union(picked.map(e => edgeCutter(e, r, true)))).asOriginal();
 }
 
 // a solid's mesh: positions and triangles, and its sharp edges as lines when asked (1.0's meshOf, without the feature runs)

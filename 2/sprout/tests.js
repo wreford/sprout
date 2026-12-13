@@ -877,6 +877,20 @@ extra.push(['forecast runs its Monte Carlo in WebAssembly, inside the library, a
 // …and against 1.0's engine (2/schedule-parity.js): the calendar, every project of the demo data, random networks, seeded runs
 const SP = await import('../schedule-parity.js'), par = SP.parity(f => read('../' + f), { dates: 300, random: 4, runs: 60, size: 25 }), par2 = await par.more();
 extra.push(['the schedule\'s core gives 1.0\'s engine\'s working days, dates, floats and seeded P50 and P80', () => par.ok && par2.ok ? 'the same' : [...par.text, ...par2.text].join(' | '), 'the same']);
+// Xtrůd 2.0 (2/lab/xtrud2/): reference parts against the maths, and faces named by what made them (decision 109)
+const XA = await import('../lab/xtrud2/accuracy.js'), XB = await import('../lab/xtrud2/build.js'), XL = await import('../lab/lab.js');
+const xacc = await XA.accuracy(), xS = await XL.sprout(), xwords = read('../lab/xtrud2/words.sp'), xbracket = read('../lab/xtrud2/bracket.sp');
+// where a named face lies: its box, rounded to 0.1 mm, or the error the build gave
+const xface = async (src, face) => { try { const p = (await XB.build(XB.treeOf(xS, xwords, src))).parts[0], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  p.names.forEach((n, t) => { if (n === face) for (let k = 0; k < 3; k++) { const v = p.mesh.tri[t * 3 + k]; for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], p.mesh.pos[v * 3 + j]); hi[j] = Math.max(hi[j], p.mesh.pos[v * 3 + j]) } } });
+  return lo[0] > hi[0] ? 'no ' + face : lo.map((v, j) => `${+v.toFixed(1)}..${+hi[j].toFixed(1)}`).join(' ') } catch (e) { return e.message } };
+const xslots = n => `plate : named [box [100, 40, 10], "plate"]\nslot : named [at [box [6, 20, 12], [10, 10, -1]], "slot"]\nmodel : fillet [subtract [plate, row [slot, ${n}, [20, 0, 0]]], 1, [["slot-3.left", "plate.top"]]]`;
+const xnamed = [await xface(xbracket, 'fillet-2.face'), await xface(xbracket.replace('leg : 80', 'leg : 100').replace('thickness : 8', 'thickness : 10'), 'fillet-2.face'),
+  await xface(xbracket.replace('leg : 80', 'leg : 100'), 'fillet-1.face'), await xface(xslots(4), 'fillet.face'), await xface(xslots(6), 'fillet.face'), await xface(xslots(2), 'fillet.face')];
+extra.push(['Xtrůd 2.0: the box, cylinder, bracket, spool and rack give the exact volume, area and centre of mass, within each part\'s tolerance', () =>
+  xacc.filter(r => !r.ok).map(r => `${r.id}: volume ${r.volume}, area ${r.area}, centre ${r.centre} mm off`).join('; ') || xacc.map(r => r.id).join(', '), 'box, cylinder, bracket, spool, rack']);
+extra.push(['Xtrůd 2.0: a fillet named by its faces stays on its edge when the leg and the plate change; a hole count that drops its face says so', () => xnamed.join(' | '),
+  '77..80 5..8 0..60 | 97..100 7..10 0..60 | 0..4 0..4 0..60 | 49..50 10..30 9..10 | 49..50 10..30 9..10 | fillet: nothing called slot-3 is left; there are plate, slot-1, slot-2']);
 extra.push(['a bare uncertain number shown in a view shows its range, never one figure (the owner, 12DEC2026; the worker\'s view for the tab)', () => {
   const v = C.exec(C.load('label (sampled [20.04, 21, 22.38, 19, 25])'), W.scopeUp()).last; return W.viewOf(v, '', new Map(), new Map()).text }, '21 to 25 (P50 to P80)']);
 for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC = goC(src, bare); ran++;

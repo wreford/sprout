@@ -12,7 +12,7 @@ revolve : [profile | [op : "revolve", profile : profile]]
 union : [solids | [op : "union", of : solids]]
 #subtract : "subtract [body, tool]: the body with the tool taken away"
 subtract : [body tool | [op : "subtract", body : body, tool : tool]]
-#fillet : "fillet [body, radius, points]: rounds the straight outside edge nearest each [x, y, z] point"
+#fillet : "fillet [body, radius, edges]: rounds straight outside edges, each given by two face names (the edge where they meet, [\"plate.top\", \"plate.side-2\"]) or by an [x, y, z] point (the edge nearest it)"
 fillet : [body r near | [op : "fillet", body : body, r : r, near : near]]
 #at : "at [thing, [x, y, z]]: the thing moved"
 at : [thing by | [op : "at", of : thing, by : by]]
@@ -22,6 +22,8 @@ turn : [thing axis deg | [op : "turn", of : thing, axis : axis, deg : deg]]
 row : [thing n step | [op : "row", of : thing, n : n, step : step]]
 #ring : "ring [thing, count]: a pattern in a circle about Z, evenly spaced (a bolt circle)"
 ring : [thing n | [op : "ring", of : thing, n : n]]
+#named : "named [thing, name]: the solids the thing is made of take this name, and their faces are called by it (plate.top); a pattern numbers its copies (hole-1, hole-2)"
+named : [thing name | [op : "named", of : thing, name : name]]
 #part : "part [name, solid]: a solid with a name. A part that is moved or patterned is drawn again, not built again"
 part : [name solid | [op : "part", name : name, of : solid]]
 #assembly : "assembly [a, b, …]: parts and patterns of parts together"
