@@ -7,7 +7,7 @@ const PICKED = 'taskiap.workspace.project', THEME = 'taskiap.workspace.theme';  
 const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's
 const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'weather', 'change-orders': 'changes', 'toolbox-talks': 'announce',
-  report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code' };
+  report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code', ide: 'customize' };
 const iconOf = n => icon(ICON[n] || n);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const de = document.documentElement, dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -46,7 +46,7 @@ if (page && top) {
     const apps = items('#apps'), regs = items('#registers'), inRegs = regs.some(([, n]) => n === here);
     shell.querySelector('#nav').innerHTML = `<div class="ng"><h4>Apps</h4>${apps.map(a => link(...a)).join('')}</div>`
       + `<details class="ng moreapps"${inRegs ? ' open' : ''}><summary><h4>1.0's registers <small>(${regs.length})</small></h4></summary>${regs.map(a => link(...a)).join('')}</details>`
-      + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link(new URL('../editor/', LIST).href, 'editor', 'Sprout editor')}<a href="/workspace/"><i>${icon('home')}</i><span>TaskIAP 1.0 (CORE)</span></a></div>`;
+      + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link(new URL('../editor/', LIST).href, 'editor', 'Sprout editor')}${link(new URL('../ide/', LIST).href, 'ide', 'Sprout IDE')}<a href="/workspace/"><i>${icon('home')}</i><span>TaskIAP 1.0 (CORE)</span></a></div>`;
   }).catch(() => {});
 }
 

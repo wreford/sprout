@@ -1731,6 +1731,29 @@ and can't keep a line's colouring); keeping the regex colouring (a path and a ta
 field and a word sent are told apart only as far as the page shows it: a step is a field when the page makes that
 name (or no word has it), so a field named like a library word (`state find`) reads as a field.
 
+## 111. The Sprout IDE at 2/ide/, replacing the editor when it's better (13DEC2026)
+
+**Decided (the owner's brief, 13DEC2026).** A new IDE for Sprout 2.0, built in four steps: the shell, live coding, an
+events slider and a command palette (step 1); errors and completion (2); the library browser and the architecture map
+(3); VB6 drag-to-code and LLM hooks (4). It is a Sprout page, `2/ide/ide.sp`, run by the host as the editor is, so it
+can be changed while it runs (Textadept's way); its look is `2/ide/ide.css` on 2.0's own tokens. One quiet screen: a
+slim bar (the page's name is Go to anything, Run, Save, Commands), the library on the left in the side menu's dark,
+the code in the middle (the host's `code-edit`, each cell's value at its end), the live zone on the right (the preview,
+the events slider, the cell under the caret); the side zones fold away, and a phone shows one zone at a time. The
+preview keeps the events it was sent this session; the slider replays the first n through the page's update as it
+reads now (Elm's time travel; nothing saved, and a step back then a new event drops the ones after it). Every command
+is in one list, `command-list`, which the palette (Mod-Shift-P) fuzzy-matches; Go to anything (Mod-P) finds cells,
+pages and commands. The host gained only Mod-Shift keys and a palette's box taking the keys when it opens. The editor
+(`2/editor/`) stays as it is until the IDE does all it does, then the IDE replaces it.
+
+**Alternatives.** Growing the editor in place (its layout is a split of two panes, and every step would change what
+people use now); an IDE in JavaScript (fast to build, but it couldn't be changed while it runs, and it would be a
+second way of drawing pages); keeping each state the preview passes through instead of replaying (fewer turns, but a
+change to update wouldn't show on the way back).
+
+**Why.** The owner's brief: live coding, amazing errors, LLM hooks, visual aids for architecture, a library browser and
+the best completion, very simple to look at. Being a page keeps it one way of drawing and one way of changing things.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

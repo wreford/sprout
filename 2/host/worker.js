@@ -357,7 +357,7 @@ function viewOf(v, at, was, now) {
 const drawing = e => S.fail(`${e.effect} was sent while the page was drawn, so it was not carried out: a step written in [ ] runs when it is first read, and draw read this one. Make it a step of the update's own run, where it runs in its turn, as in found : "daily" records-or samples, then reports := found`);
 function draw(t0) {
   const was = S.hooks.effect; S.hooks.effect = drawing; const now = new Map(), [v, errs] = quietly(() => { const v = viewOf(S.call(app.code.draw, state, up, drawing), '', drawnAt, now);   // an app's view, and under it the time machine's (not the editor's: it edits pages, not records)
-    return parked || app.name === 'editor' ? v : { tag: 'column', class: time.back ? 'past' : '', $: [v, { tag: 'frame', class: 'timebar', on: { host: 'time' }, $: [viewOf(S.call(timeBar, cellJS(timeNow()), up, drawing), 'time', drawnAt, now)] }] } }); S.hooks.effect = was;   // the view read whole under draw's refusal
+    return parked || app.name === 'editor' || app.name === 'ide' ? v : { tag: 'column', class: time.back ? 'past' : '', $: [v, { tag: 'frame', class: 'timebar', on: { host: 'time' }, $: [viewOf(S.call(timeBar, cellJS(timeNow()), up, drawing), 'time', drawnAt, now)] }] } }); S.hooks.effect = was;   // the view read whole under draw's refusal
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), { ...stages, marks }); stages = null;

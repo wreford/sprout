@@ -1,0 +1,297 @@
+title : "Sprout IDE"
+kind : "app"
+about : "A page's code in the middle, each cell's value quiet at its end, the page running beside it as you type: its preview, its events this session to step back and forth through, and the cell the caret is in, inspected. The library sits on the left (step 3 fills it).
+
+The IDE is a page too, so it can be changed while it runs: open ide with Go to anything (Ctrl-P or ⌘-P) and edit it. Every command is in one list, command-list, which the palette (Ctrl-Shift-P or ⌘-Shift-P) finds by a few letters."
+requires : ["save", "swap", "draft", "apps"]
+
+start :
+  self : "ide", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0
+  pages : [], result : false, good : false, lines : 0, preview : false, note : "", history : [], draft : false, drafted : ""
+  typing : false, line : 1, jump : [0, 0], zone : "code", library : true, live : true
+  palette : false, query : "", chosen : 1
+
+#command-list : "every command, in one place: the palette finds them by name, and the later steps add theirs here. Each [words, event, key]"
+command-list : [
+  ["Run the page again from its start", [on : "run"], "Mod-Enter"]
+  ["Save a version", [on : "save"], "Mod-s"]
+  ["Go to a cell or a page", [on : "palette", is : "anything"], "Mod-p"]
+  ["Open an earlier version", [on : "palette", is : "versions"], ""]
+  ["Show or fold the library", [on : "fold", is : "library"], ""]
+  ["Show or fold the live zone", [on : "fold", is : "live"], ""]
+  ["Step the preview back an event", [on : "step", is : "back"], ""]
+  ["Step the preview forward an event", [on : "step", is : "forward"], ""]
+  ["Step the preview to now", [on : "now"], ""]
+]
+
+#preview-kept : "the page running in the preview, from its start and the begin event an app is given (its saves not carried out); its state is kept while the page's start stays the same, and with it the events it was sent this session (first: the state they start from; replay: how many of them the preview shows, false for all)"
+preview-of :
+  old page today |
+  answer : true match
+    old != false and (old start = (page start)), false
+    any, guard [page update, [page start, [on : "begin", today : today]]]
+  if (answer = false) [old, [start : page start, state : if (answer ok) [answer value, page start], first : if (answer ok) [answer value, page start], events : [], replay : false, fault : if (answer ok) ["", answer errors 1], line : 0, failed : false]]
+
+#look-checks : "new text: the page checked (each cell's value and mistakes; while typing, the tests cell waits until typing rests); the last check that reads is kept as good, and while the page doesn't read the preview stays, so nothing jumps under the fingers"
+look :
+  ide text |
+  checked : if (ide typing) [check-typed text, check text]
+  runs : checked loads and (checked runs) and (ide name != (ide self))
+  ide source := text
+  ide result := checked
+  ide good := if (checked loads) [checked, ide good]
+  ide lines := if (checked loads) [text split "\n" count, ide lines]
+  ide preview := if (runs) [preview-of [ide preview, checked page, ide today], if (checked loads) [false, ide preview]]
+  ide
+
+#swaps-itself : "an edit; when the page is the IDE itself and it runs, the IDE swaps to it at once"
+apply :
+  ide text |
+  next : look [ide, text]
+  if (next result ok and (next name = (next self))) [([name : next name, source : next source] swap, next), next]
+
+#a-whole-page : "a page opened: its text in the code, its caret on line 1, the palette closed"
+opened :
+  ide page |
+  ide name := page name
+  ide saved := page source
+  ide version := page version
+  ide at := page at
+  ide opens := ide opens + 1
+  ide preview := false
+  ide note := ""
+  ide palette := false
+  ide line := 1
+  ide draft := if (page has "draft") [page draft, false]
+  ide drafted := ""
+  look [ide, page source]
+
+#drafts-in-sqlite : "edits not saved are kept as a draft in SQLite: when typing rests, on Run, or when the page is left; one back where it was saved clears it. The next open offers it: keep or discard"
+drafting :
+  ide on |
+  due : on match ["rest", true, "run", true, "leaving", true, any, false]
+  want : if (ide source = (ide saved)) ["", ide source]
+  go : due and (ide name != "") and (want != (ide drafted))
+  if (go) [[name : ide name, base : ide version, source : want] draft, false]
+  ide drafted := if (go) [want, ide drafted]
+  ide
+keep-draft : [ide | kept : ide draft, next : opened [ide, [name : ide name, source : kept source, version : ide version, at : ide at]], next saved := ide saved, next drafted := kept source, next note := "the draft from {kept at} kept: Save makes it a version", next]
+discard-draft : [ide | [name : ide name, base : ide version, source : ""] draft, ide draft := false, ide note := "the draft was discarded", ide]
+old-version : [ide number | earlier : (ide history keep [one | one version = number]) 1, next : opened [ide, earlier], next note := "version {number} of {ide name}, {earlier at}, {earlier origin}: Save makes it the latest", next]
+#changes-as-sentences : "said [sentences, lead]: what changed, in plain words: the first four, and how many more"
+said : [sentences lead | many : sentences count, if (many = 0) [nothing, para "{lead}{(sentences take 4) join "; "}{if (many > 4) ["; and {many - 4} more", ""]}" .. [class : "quiet"]]]
+saved : [ide kept | ide saved := ide source, ide version := kept version, ide at := kept at, ide pages := kept pages, ide draft := false, ide drafted := "", ide note := "saved {ide name} as version {kept version}, {kept at}", ide]
+
+#new-page : "a page started from a name (spaces become hyphens): a title cell, nothing saved until Save; a name already kept opens that page"
+new-page :
+  ide name |
+  fresh : [ide | next : opened [ide, [name : name, source : "title : \"{name}\"\n", version : 0, at : ""]], next note := "a new page, {name}: Save keeps it", next]
+  true match
+    name = "", ide
+    ide pages keep [page-name | page-name = name] count > 0, opened [ide, name read]
+    any, fresh ide
+
+#run : "Run (Ctrl-Enter, ⌘-Enter): the page checked now, its tests too, and its preview started again from its start"
+run : [ide | ide typing := false, ide preview := false, apply [ide, ide source]]
+
+#poke-the-preview : "an event inside the preview goes to the page's own update, from the state shown (a step back drops the events after it, as Elm's debugger does); its effects are not carried out; a mistake shows under the preview with its line and the event kept, to run again once fixed"
+poke :
+  ide event |
+  running : ide preview
+  kept : running events take (moment ide)
+  answer : guard [ide good page update, [shown-state ide, event]]
+  running state := if (answer ok) [answer value, running state]
+  running events := if (answer ok) [kept .. [event], running events]
+  running replay := if (answer ok) [false, running replay]
+  running fault := if (answer ok) ["", answer errors 1]
+  running line := if (answer ok) [running line, answer line]
+  running failed := if (answer ok) [false, event]
+  ide preview := running
+  ide
+
+#time-travel : "the preview's events this session, stepped back and forth (Elm's time travel): the state after the first n events, each sent again from where the preview began through the page's update as it reads now, so a change to update shows at once on the way. Nothing is saved; it only replays"
+moment : [ide | running : ide preview, if (running replay = false) [running events count, running replay]]
+replayed : [ide place | running : ide preview, (running events take place) fold [running first, [state event | answer : guard [ide good page update, [state, event]], if (answer ok) [answer value, state]]]]
+shown-state : [ide | running : ide preview, if (running replay = false) [running state, replayed [ide, running replay]]]
+travel :
+  ide place |
+  running : ide preview
+  running replay := if (place >= (running events count)) [false, place max 0]
+  ide preview := running
+  ide
+
+#cells-of-the-page : "the cell holding line n: the last that starts at or before it (0 above the first, or while the page doesn't read)"
+cell-at : [ide line-number | if (ide result != false and (ide result loads)) [(ide result cells keep [cell | cell line <= line-number]) count, 0]]
+here : [ide | place : cell-at [ide, ide line], if (place = 0) [false, ide result cells place]]
+
+#fits : "a fuzzy match, as Sublime Text's Go to Anything: the letters typed, in order, anywhere in the words, case aside. Example: [fits [\"svv\", \"Save a version\"], fits [\"vs\", \"Save\"]] gives [true, false]"
+fits :
+  typed words |
+  left : typed small split "" fold [words small, [rest letter | if (rest = false) [false, (parts : rest split letter, if (parts count < 2) [false, (parts drop 1) join letter])]]]
+  typed = "" or (left != false)
+
+#found : "what the palette offers for what's typed, fuzzy-matched, those starting with it first: the commands; or the page's cells, the pages and the commands (Go to anything), and a new page by that name; or the page's versions. Each [kind, words, event, key]"
+found :
+  ide |
+  typed : ide query
+  cells : if (ide result != false and (ide result loads)) [ide result cells keep [entry | entry name != "" and (entry name starts-with "#" = false)] each [entry | ["cell", entry name, [on : "goto", line : entry line], ""]], []]
+  pages : ide pages each [page-name | ["page", page-name, [on : "open", name : page-name], ""]]
+  commands : command-list each [entry | ["command", entry 1, entry 2, entry 3]]
+  versions : ide history each [earlier | ["version", "version {earlier version}, {earlier at}, {earlier origin}", [on : "version", page-name : earlier version], ""]]
+  all : ide palette match ["commands", commands, "versions", versions, any, cells .. pages .. commands]
+  hits : all keep [item | fits [typed, item 2]] sort-by [item | if (item 2 small starts-with (typed small)) [0, 1]]
+  fresh : if (ide palette = "anything" and (typed != "") and (pages keep [item | item 2 = typed] count = 0)) [[["page", "New page {typed}", [on : "new", text : typed], ""]], []]
+  hits take 12 .. fresh
+
+#picked : "the k-th thing found, done as its event, the palette closed"
+pick :
+  ide place |
+  items : found ide
+  closed : ide .. [palette := false, query := ""]
+  if (items count = 0) [closed, update [closed, items (place min (items count)) 3]]
+
+update :
+  before event |
+  #leaving-keeps-a-draft : "opening another page keeps this one's edits not saved as its draft first"
+  state : if (event on match ["open", true, "new", true, "version", true, any, false]) [drafting [before, "leaving"], before]
+  next : event on match
+    "begin", if (event again) [state, opened [state .. [self := event self, pages := event pages, today := event today], "counter" read]]
+    "open", opened [state, event name read]
+    "new", new-page [state, event text words join "-"]
+    "version", old-version [state, event jumps]
+    "edit", (state typing := true, apply [state, event text])
+    "rest", (was : state typing, state typing := false, if (was) [apply [state, state source], state])
+    "caret", (state line := event line, state)
+    "goto", (jumps : state jump 2 + 1, state line := event line, state jump := [event line, jumps], state zone := "code", state)
+    "run", run state
+    "save", saved [state, [name : state name, source : state source] save]
+    "preview", poke [state, event event]
+    "again", if (state preview = false or (state preview failed = false)) [state, poke [state, state preview failed]]
+    "travel", if (state preview = false) [state, travel [state, event is]]
+    "step", if (state preview = false) [state, travel [state, moment state + (if (event is = "back") [0 - 1, 1])]]
+    "now", if (state preview = false) [state, travel [state, state preview events count]]
+    "zone", (state zone := event is, state)
+    "fold", if (event is = "library") [(state library := state library = false, state), (state live := state live = false, state)]
+    "palette", (state palette := event is, state query := "", state chosen := 1, state history := if (event is = "versions") [state name versions, state history], state)
+    "query", (state chosen := if (event text = (state query)) [state chosen, 1], state query := event text, state)
+    "move", (state chosen := state chosen - (event back) max 1, state)
+    "pick", (place : event get "is", pick [state, place else (state chosen)])
+    "close", (state palette := false, state)
+    "keep-draft", keep-draft state
+    "discard-draft", discard-draft state
+    "swap-failed", (state note := "the IDE kept running its last good version: {event message}", state)
+    any, state
+  drafting [next, event on]
+
+#the-code : "the page's code, one surface: each line's value at its end (a cell waiting on a mistake says which), each mistake underlined at its line. While the page doesn't read, the values of its last good check stay (dimmed) if its lines haven't moved"
+code-of :
+  ide |
+  checked : ide result
+  reads : checked != false and (checked loads)
+  kept : ide good != false and (ide lines = (ide source split "\n" count))
+  said : [cells | cells fold [[], [so-far cell | so-far .. (if (cell status = "stale") [[[cell line, "waits for {cell why}"]], cell values])]]]
+  values : if (reads) [said (checked cells), if (kept) [said (ide good cells), []]]
+  errors : if (checked = false) [[], if (reads) [checked cells fold [[], [so-far cell | so-far .. (cell errors each [mistake | [mistake line, mistake message]])]], checked errors each [mistake | [mistake line, mistake message]]]]
+  code-edit [text : ide source, line : 1, key : "{ide name} {ide opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : ide jump, values : values, errors : errors, stale : reads = false, words : if (checked = false) [[], checked words], names : if (reads) [checked names, none], pure : if (reads) [checked pure, []]]
+
+#the-preview : "the page running, drawn from the state at the moment chosen, its events going to its own update (nothing saved); else why there's nothing to show"
+preview-view :
+  ide |
+  running : ide preview
+  true match
+    ide name = (ide self), para "This is the IDE itself: a change that runs takes effect here as you type." .. [class : "quiet"]
+    running = false, para (if (ide good != false and (ide good kind = "app")) ["The preview runs once start, update and draw read.", "{ide name} draws nothing: a page with start, update and draw runs here."]) .. [class : "quiet"]
+    any, column [frame [[on : "preview"], (guard [ide good page draw, shown-state ide]) value], fault-of ide] .. [class : "preview"]
+
+#fault-of : "a preview's mistake: what it was, the line to go to, and the event to run again once it's fixed"
+fault-of : [ide | running : ide preview, if (running fault = "") [nothing, column [para "The preview's last event was not kept: {running fault}" .. [class : "fault"], row [if (running line > 0) [button ["Go to line {running line}", [on : "goto", line : running line]], nothing], button ["Run it again", [on : "again"]]]]]]
+
+#the-events : "the slider under the preview: one notch for each event this session, the preview redrawn at the one chosen"
+events-view :
+  ide |
+  running : ide preview
+  total : if (running = false) [0, running events count]
+  place : if (running = false) [0, moment ide]
+  said : if (place = 0) ["the start", "event {place} of {total}: {running events place}"]
+  column [
+    row [
+      button ["‹", [on : "step", is : "back"]] .. [hint : "Step back an event", class : "step"]
+      [tag : "slider", min : 0, max : total, value : place, on : [on : "travel"], hint : "the preview's events this session"]
+      button ["›", [on : "step", is : "forward"]] .. [hint : "Step forward an event", class : "step"]
+    ]
+    label (if (total = 0) ["No events yet: use the preview, and step back through them here.", said]) .. [class : "quiet"]
+  ] .. [class : "events"]
+
+#inspector : "the cell the caret is in: its name and line, how long it took, its value in full (a table, a tree) and what it was worked out from"
+inspector :
+  ide |
+  cell : here ide
+  if (cell = false) [para "Put the caret in a cell to see its value." .. [class : "quiet"], column [
+    label "{if (cell name = "") ["a step", cell name]}, line {cell line}{if (cell ms >= 1) [", {cell ms} ms", ""]}" .. [class : "cell-name"]
+    if (cell out = false) [nothing, output (cell out)]
+    if (cell from count = 0) [nothing, column ([label "Worked out from"] .. (cell from each [source | para "{source 1}: {source 2}" .. [class : "quiet"]])) .. [class : "why"]]
+  ]]
+
+#the-zones : "the library under the brand, in the dark of TaskIAP's side menu (step 3 fills it), and the live zone: the preview, its events, the cell under the caret"
+library-view : [ide | column [link ["../", [label "TaskIAP 2.0"]] .. [class : "brand"], label "Library" .. [class : "zone-head"], para "The words in reach, by ring, each with its note and example, come here next." .. [class : "quiet"]]]
+live-view : [ide | column [label "Preview" .. [class : "zone-head"], preview-view ide, label "Events" .. [class : "zone-head"], events-view ide, label "Cell" .. [class : "zone-head"], inspector ide]]
+
+#the-palette : "the command palette and Go to anything: a box to type a few letters into, what fits under it, the one chosen lit (arrow keys move, Enter does it, Escape closes)"
+palette-view :
+  ide |
+  items : found ide
+  lit : ide chosen min (items count)
+  hint : ide palette match ["commands", "Type a command", "versions", "Find a version", any, "Go to a cell, a page or a command"]
+  box : text-box [text : ide query, hint : hint, kind : "name", live : true, on : [on : "query"], enter : [on : "pick"], up : [on : "move"]]
+  shown : items count times [place | item : items place, button [item 2, [on : "pick", is : place]] .. [active : place = lit, class : "found {item 1}", hint : item 1, key : item 4]]
+  none : if (items count = 0) [para "Nothing fits." .. [class : "quiet"], nothing]
+  column ([box] .. shown .. [none, button ["Close", [on : "close"]] .. [key : "Escape", class : "close"]]) .. [class : "pop command-palette {ide palette}"]
+
+#the-bar : "the page's name is Go to anything (Ctrl-P); then its version, Run, Save (lit while changed), the commands (Ctrl-Shift-P), and at a desk the two zones' switches"
+bar :
+  ide |
+  changed : ide source != (ide saved)
+  top-bar [
+    button [if (ide name = "") ["Pages", ide name], [on : "palette", is : "anything"]] .. [key : "Mod-p", class : "name"]
+    label "version {ide version}{if (changed) [", changed", ""]}" .. [class : "quiet"]
+    button ["Run", [on : "run"]] .. [key : "Mod-Enter"]
+    button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s"]
+    button ["Commands", [on : "palette", is : "commands"]] .. [key : "Mod-Shift-p"]
+    button ["Library", [on : "fold", is : "library"]] .. [active : ide library, class : "wide"]
+    button ["Live", [on : "fold", is : "live"]] .. [active : ide live, class : "wide"]
+  ]
+
+#said-under-the-bar : "one quiet line under the bar: what isn't saved yet, in sentences; a draft to keep or discard; the last thing done"
+told :
+  ide |
+  changed : ide source != (ide saved)
+  column [
+    if (changed and (ide name != "")) [said [ide saved changes-to (ide source), "Not saved yet: "], nothing]
+    if (ide draft = false) [nothing, row [para "Your draft from {ide draft at} isn't saved.", button ["Keep", [on : "keep-draft"]], button ["Discard", [on : "discard-draft"]]] .. [class : "draft"]]
+    if (ide note = "") [nothing, para (ide note) .. [class : "quiet"]]
+  ] .. [class : "told"]
+
+draw :
+  ide |
+  column [
+    bar ide
+    told ide
+    row [
+      column [library-view ide] .. [class : "library"]
+      column [code-of ide] .. [class : "code"]
+      column [live-view ide] .. [class : "live"]
+    ] .. [class : "zones"]
+    dock [segments [[["library", "Library"], ["code", "Code"], ["live", "Live"]], ide zone, [on : "zone"]]]
+    if (ide palette = false) [nothing, palette-view ide]
+  ] .. [class : "bench zone-{ide zone}{if (ide library) [" with-library", ""]}{if (ide live) [" with-live", ""]}", unsaved : ide source != (ide saved)]
+
+tests :
+  look [start .. [name := "counter"], "title : 1"] result ok
+  draw start tag = "column"
+  (palette-view (start .. [palette := "commands"])) class = "pop command-palette commands"
+  [fits ["svv", "Save a version"], fits ["vs", "Save"], fits ["", "x"]] = [true, false, true]
+  (found (start .. [palette := "commands", query := "back"])) 1 2 = "Step the preview back an event"
+  (found (start .. [palette := "anything", query := "zzq", pages := ["counter"]])) 1 2 = "New page zzq"
+  (running : [first : [clicks : 0], state : [clicks : 2], events : ["add", "add"], replay : false], tried : start .. [preview := running, good := [page : [update : [state event | state clicks := state clicks + 1, state]]]], [moment tried, (shown-state (travel [tried, 1])) clicks, moment (travel [tried, 9])]) = [2, 1, 2]
+  (update [start, [on : "fold", is : "library"]]) library = false
+  (update [start .. [palette := "commands"], [on : "move", back : 0 - 1]]) chosen = 2

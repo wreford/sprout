@@ -63,7 +63,7 @@ function patch(el, n) {
   el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
   if (tag === 'link') el.href = n.go ?? '';
   if (n.anchor || el.id) el.id = n.anchor || '';   // what a pill jumps to
-  if (n.class === 'pop' && !el._shown) { el._shown = 1; if (!matchMedia('(pointer: coarse)').matches) requestAnimationFrame(() => el.querySelector('input')?.focus()) }   // a menu just opened (⌃P): its box takes the keys
+  if (/^pop( |$)/.test(n.class ?? '') && !el._shown) { el._shown = 1; if (!matchMedia('(pointer: coarse)').matches) requestAnimationFrame(() => el.querySelector('input')?.focus()) }   // a menu just opened (⌃P), or the IDE's palette: its box takes the keys
   if (n.key) { el.dataset.key = n.key; el.dataset.show = keyShown(n.key) } else if (el.dataset.key) { delete el.dataset.key; delete el.dataset.show }   // a button's key: pressed by it, shown beside it
   if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
@@ -126,9 +126,9 @@ function swiping(el) { let x0 = null, y0 = 0, dx = 0;
 const edge = el => el.classList.toggle('more', el.scrollWidth - el.scrollLeft - el.clientWidth > 2);   // more of a line past the right edge
 // ---- a button's key (view word button's key): pressed by it anywhere on the page, shown beside its words at a desk
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
-const keyShown = k => k.split('-').map(p => p === 'Mod' ? (MAC ? '⌘' : 'Ctrl') : p === 'Enter' ? '↵' : p === 'Escape' ? 'Esc' : p.toUpperCase()).join(MAC ? '' : '-');
+const keyShown = k => k.split('-').map(p => p === 'Mod' ? (MAC ? '⌘' : 'Ctrl') : p === 'Shift' ? (MAC ? '⇧' : 'Shift') : p === 'Enter' ? '↵' : p === 'Escape' ? 'Esc' : p.toUpperCase()).join(MAC ? '' : '-');
 const keyOf = e => { const k = e.key === 'Enter' || e.key === 'Escape' ? e.key : e.key?.length === 1 ? e.key.toLowerCase() : '';
-  return !k || e.altKey ? '' : e.metaKey || e.ctrlKey ? 'Mod-' + k : k === 'Escape' ? k : '' };
+  return !k || e.altKey ? '' : e.metaKey || e.ctrlKey ? `Mod-${e.shiftKey ? 'Shift-' : ''}${k}` : k === 'Escape' && !e.shiftKey ? k : '' };   // Mod-Shift-p: the IDE's commands
 // ---- the code surface (code-edit): a gutter of line numbers (a dot on a line with a mistake); the code typed into a
 // native text area over its colouring (the phone's own keyboard, selection and undo); each line's value, or its mistake,
 // quiet at its end, the mistake's spot underlined; under it one strip with the caret's mistake (or the first) and its
@@ -451,7 +451,7 @@ export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') do
 export function start(boot, place = document.querySelector('#app')) {
   root = place;
   addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.shiftKey) { e.preventDefault(); switcher(!!finder?.hidden || !finder) } });
-  addEventListener('keydown', e => { const k = !e.defaultPrevented && !e.isComposing && !e.shiftKey && keyOf(e), b = k && [...root.querySelectorAll('[data-key]')].find(b => b.dataset.key === k && b.getClientRects().length);   // a button's key, if it's on screen
+  addEventListener('keydown', e => { const k = !e.defaultPrevented && !e.isComposing && keyOf(e), b = k && [...root.querySelectorAll('[data-key]')].find(b => b.dataset.key === k && b.getClientRects().length);   // a button's key, if it's on screen
     if (b) { e.preventDefault(); b.click() } });
   const top = document.querySelector('.top'); if (top) top.insertBefore(Object.assign(document.createElement('button'), { id: 'find', className: 'v-button', textContent: 'Find', title: 'Find an app, a record or a person (Ctrl-K or ⌘-K)', onclick: () => switcher(true) }), top.querySelector('#edit'));
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });

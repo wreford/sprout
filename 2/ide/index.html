@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Sprout IDE · TaskIAP 2.0</title>
+<meta name="description" content="Sprout 2.0's IDE, written in Sprout: live coding with each cell's value as you type, the page running beside it, its events to step back through, and a command palette.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<link rel="stylesheet" href="ide.css">
+</head>
+<body class="ide-page">
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><span>Sprout IDE</span></div>
+<p id="banner" hidden>This browser can't keep files for this page (a private window, or another tab has them open), so saves last only until this tab closes.</p>
+<div id="app"></div>
+<div id="notes" role="status"></div>
+<footer><p class="experiment"><b>Demonstration only.</b> Pages and their versions stay in this browser.</p><p>© 2026 TaskIAP. Released under the MIT licence.</p></footer>
+</div>
+<script type="module">
+import { start } from '../host/tab.js';
+start({ app: 'ide', pages: { ide: 'ide.sp', counter: '../editor/pages/counter.sp', 'punch-list': '../editor/pages/punch-list.sp' } });
+</script>
+</body>
+</html>

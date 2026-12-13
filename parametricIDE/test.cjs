@@ -2930,6 +2930,38 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(end > 0 && broken.lines === 1 && broken.dots === 1 && /^Line \d+ .+/.test(broken.says) && broken.stale && broken.ghosts > 3 && /^line \d+: /.test(broken.bar) && mended.strip === "" && mended.bad === 0,
         `2.0 editor: a page that doesn't read says so once, at its line (${broken.says}), on the key row (${broken.bar}), ${broken.ghosts} other values kept, dimmed; mended, it goes`); }
     await pp.close();
+    // the Sprout IDE (2/ide/, step 1): the library, the code and the live zone; a typed change redraws the preview from the
+    // state it had; the events slider steps the preview back; the palette (Ctrl-Shift-P) finds commands, Go to anything
+    // (Ctrl-P) a cell; a keystroke on the IDE's own page costs what the editor's does
+    { const ictx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), ip = await ictx.newPage(); ip.on("pageerror", e => pageErrors.push("2.0 IDE: " + e.message));
+      ip.on("console", m => { if (m.type() === "error") pageErrors.push("2.0 IDE: " + m.text()); });
+      const iviews = () => ip.evaluate(() => +document.body.dataset.views || 0), iafter = n => ip.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
+      const iact = async f => { const n = await iviews(); await f(); await iafter(n); }, shown = () => ip.evaluate(() => document.querySelector(".live .v-frame")?.textContent || "");
+      await ip.goto(BASE + "../2/ide/"); await ip.waitForFunction(() => document.querySelectorAll(".code-hl .ln").length > 5 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const zones = await ip.evaluate(() => [".library", ".code", ".live"].map(z => document.querySelector(".bench " + z)?.getBoundingClientRect().width | 0));
+      for (let i = 0; i < 3; i++) await iact(() => ip.click(".live .v-frame .v-button:text-is('Add one')"));
+      await iact(() => ip.evaluate(() => { const t = document.querySelector(".code-ta"); t.value = t.value.replace('"Count: {state count}"', '"Total: {state count}"'); t.dispatchEvent(new Event("input")) }));
+      const typed = await shown();
+      await iact(() => ip.click(".events .step[title='Step back an event']"));
+      const back = { preview: await shown(), said: await ip.evaluate(() => document.querySelector(".events .v-label").textContent), at: await ip.evaluate(() => document.querySelector(".events .v-slider").value) };
+      await iact(() => ip.evaluate(() => { const s = document.querySelector(".events .v-slider"); s.value = 0; s.dispatchEvent(new Event("change")) }));
+      const start = await shown();
+      await iact(() => ip.keyboard.press("Control+Shift+P"));
+      const pal = await ip.evaluate(() => ({ open: !!document.querySelector(".command-palette"), focus: document.activeElement === document.querySelector(".command-palette .v-text-box"), found: [...document.querySelectorAll(".command-palette .found")].map(b => b.textContent) }));
+      await iact(() => ip.keyboard.type("fold lib")); await iact(() => ip.keyboard.press("Enter"));
+      const folded = await ip.evaluate(() => ({ palette: !!document.querySelector(".command-palette"), library: document.querySelector(".bench .library").getBoundingClientRect().width }));
+      await iact(() => ip.keyboard.press("Control+p")); await iact(() => ip.keyboard.type("upd")); await iact(() => ip.keyboard.press("Enter"));
+      const went = await ip.evaluate(() => document.querySelector(".live .cell-name")?.textContent || "");
+      await iact(() => ip.keyboard.press("Control+p")); await iact(() => ip.keyboard.type("ide")); await iact(() => ip.keyboard.press("Enter"));
+      await ip.waitForFunction(() => document.querySelectorAll(".code-hl .ln").length > 200 && document.body.dataset.idle === "1");
+      const cost = await ip.evaluate(() => { const t = document.querySelector(".code-ta"), was = t.value, at = was.indexOf("state line := event line"), ms = [];
+        for (let n = 1; n <= 40; n++) { t.value = was.slice(0, at) + "x".repeat(n) + was.slice(at); const t0 = performance.now(); t.dispatchEvent(new Event("input")); ms.push(performance.now() - t0) }
+        t.value = was; t.dispatchEvent(new Event("input")); ms.sort((a, b) => a - b); return { ms: ms[20], lines: was.split("\n").length } });
+      await ip.waitForFunction(() => document.body.dataset.idle === "1");
+      ok(zones.every(w => w > 150) && /Total: 3/.test(typed) && /Total: 2/.test(back.preview) && /^event 2 of 3/.test(back.said) && back.at === "2" && /Total: 0/.test(start)
+        && pal.open && pal.focus && pal.found[0] === "Run the page again from its start" && !folded.palette && folded.library === 0 && /^update, line \d+/.test(went) && cost.ms < 3 && cost.lines > 250,
+        `2.0 IDE: library, code and live zones (${zones.join(", ")} px); a typed change redraws the preview from its state (${typed}); the slider steps back (${back.preview}, ${back.said}) and to the start (${start}); Ctrl-Shift-P opens the palette, its box taking the keys (${pal.found.length} commands), fold lib and Enter folds the library; Ctrl-P, upd, Enter goes to ${went}; a keystroke ${cost.ms.toFixed(2)} ms on the IDE's own ${cost.lines} lines (median of 40)`);
+      await ictx.close(); }
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own
     // records (one store, decision 80): the demonstration's project in view, today the demonstration's 19APR2027

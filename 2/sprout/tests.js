@@ -278,7 +278,7 @@ tests.push(...examples.values());
 // format: every page, the editor and the library, written out canonically, read back as the same cells
 const shape = d => JSON.stringify(d, (k, v) => ['line', 'u', 'col', 'at', 'end', 'text', 'method'].includes(k) ? undefined : v);
 const APPS = readdirSync(new URL('../apps/', import.meta.url)).filter(f => f.endsWith('.sp')).map(f => '../apps/' + f);   // every 2.0 app (docs/ROUNDS.md, how an app is made)
-for (const f of ['lib.sp', 'ext.sp', 'batteries.sp', '../host/view.sp', '../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]) {
+for (const f of ['lib.sp', 'ext.sp', 'batteries.sp', '../host/view.sp', '../editor/editor.sp', '../ide/ide.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]) {
   const src = readFileSync(new URL(f, import.meta.url), 'utf8');
   extra.push([`format reads back the same: ${f}`, () => { const o = format(src); return [shape(S.load(o)) === shape(S.load(src)), format(o) === o].join() }, 'true,true']);
 }
@@ -288,7 +288,7 @@ const cellsOf = src => { const lines = src.split('\n'), its = S.load(src).items;
 const stepsIn = d => d.items.length + d.items.reduce((n, it) => n + it.chain.reduce((m, t) => m + (t.c ? stepsIn(t.c) : t.bang?.c ? stepsIn(t.bang.c) : 0), 0), 0);
 const rowsIn = rs => rs.reduce((n, r) => n + (r.k === 'pair' ? 2 : 1) + [...r.chips, ...(r.val || [])].reduce((m, c) => m + (c.rows ? rowsIn(c.rows) : c.t === 'bang' && c.$[0].rows ? rowsIn(c.$[0].rows) : 0), 0), 0);
 extra.push(['blocks: every cell of every page, to blocks and back, is the same text, a row for each step', () => { const bad = []; let n = 0;
-  for (const f of ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]) for (const t of cellsOf(read(f))) { n++; const b = B.blocks(t);
+  for (const f of ['../editor/editor.sp', '../ide/ide.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]) for (const t of cellsOf(read(f))) { n++; const b = B.blocks(t);
     if (B.text(b) !== t || rowsIn(b.rows) !== stepsIn(S.load(t))) bad.push(`${f}: ${t.slice(0, 40)}`) }
   return bad.length ? bad.join(' | ') : `${n > 500} the same` }, 'true the same']);
 { const u = 'update :\n  state event |\n  event match\n    "add", (state count := state count + 1, state)\n    "take", (state count := state count - 1, state)\n    any, state';
@@ -311,7 +311,7 @@ extra.push(['blocks: every cell of every page, to blocks and back, is the same t
     B.edit(v, { act: 'delete', rows: [[12, 13], [15, 16]], row: 0 }).error, B.edit(v, { act: 'fill', from: 30, to: 42, put: '[1, 2, 3]' }).error, B.edit(v, { act: 'fill', from: 11, to: 17, put: '[3, 4]' }).ok,
     B.blocks(v).rows[2].chips.at(-1).needs, B.blocks('w : if (a) []').rows[0].chips.at(-1).needs].join(' | '),
     `0 | 5 can't go in place of [1, 2]: a held slot takes a cell, so nothing was changed. Write it in [ ], as [r | r status = "Open"] | that delete would break a rule, so nothing was changed: if takes [when true, when false], two steps, and the one on line 1 has 1: put back the step it lost, or use match for more than two | that fill would break a rule, so nothing was changed: match takes pairs, a key and then what it gives, and the one on line 2 has 3 steps, so 3 gives nothing: add what it gives after it, or delete the pair | true | needs a cell to keep | needs [when true, when false]`]);
-  extra.push(['blocks: no shipped page breaks a slot rule', () => ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS].flatMap(f => B.rules(read(f))).join(' | ') || 'none', 'none']); }
+  extra.push(['blocks: no shipped page breaks a slot rule', () => ['../editor/editor.sp', '../ide/ide.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS].flatMap(f => B.rules(read(f))).join(' | ') || 'none', 'none']); }
 
 // ---- the loop in SQLite (2/host/loop.js): turns, effects held to the end, waits, pausing, the safety rule, cascades
 const quiet = console.error, warn = console.warn; console.error = console.warn = () => {};   // SQLite says it has no OPFS in Node
@@ -447,7 +447,7 @@ globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the wor
 const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), new sq.oo1.DB(':memory:'));   // the worker's scope on a database in memory
 // every shipped page reads in the editor (the owner's phone once showed a page that didn't): the worker's own check, as the
 // editor opens a page, loads it and finds no mistake, the editor's own tests cell included
-extra.push(['every shipped page reads in the editor, with no mistakes', () => ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]
+extra.push(['every shipped page reads in the editor, with no mistakes', () => ['../editor/editor.sp', '../ide/ide.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]
   .map(f => { const r = C.toJS(W.check(read(f))); return r.loads && r.ok ? '' : `${f}: ${r.errors[0]?.line}: ${r.errors[0]?.message}` }).filter(Boolean).join(' | ') || 'all read', 'all read']);
 // CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
 const { seedRows, past } = await import('../demo/demo.js');
