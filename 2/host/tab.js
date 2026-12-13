@@ -518,6 +518,20 @@ function wallView() {
     for (const x of items) { const [bx, by] = mid(x), along = (bx - ax) * d[0] + (by - ay) * d[1], across = Math.abs((bx - ax) * d[1]) + Math.abs((by - ay) * d[0]);
       if (x !== here && along > 0 && along + 2 * across < least) { least = along + 2 * across; best = x } }
     best?.focus() });
+  // on a phone held landscape (its screen mirrored to a TV, say): Wall view, and Leave wall view in it, quiet in a corner and gone
+  // after a few seconds with no touch; the choice kept on the device (app.html reads it); the screen kept awake while it's on
+  const wall = self.homeWall; if (!wall) return;
+  const toggle = Object.assign(document.createElement('button'), { className: 'v-button wallswitch', type: 'button' }); document.body.append(toggle);
+  let lock = null, quiet = 0;
+  const awake = () => { if (isWall() && !lock && document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then(l => { lock = l; l.addEventListener('release', () => { lock = null }) }, () => {}) };
+  const shown = () => { toggle.textContent = isWall() ? 'Leave wall view' : 'Wall view'; toggle.dataset.quiet = ''; clearTimeout(quiet); if (isWall()) quiet = setTimeout(() => { toggle.dataset.quiet = '1' }, 4000);
+    if (isWall()) awake(); else { lock?.release().catch(() => {}); lock = null } };
+  toggle.onclick = () => { const on = !isWall(); try { localStorage.setItem('taskiap.home.wall', on ? '1' : '0') } catch (e) {}
+    if (!on && wall.forced) { wall.forced = false; const u = new URL(location.href); u.searchParams.delete('view'); history.replaceState(history.state, '', u) }
+    wall.set() };
+  new MutationObserver(shown).observe(de, { attributes: true, attributeFilter: ['data-view'] });
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (isWall()) shown() }, true);
+  document.addEventListener('visibilitychange', awake); shown();
 }
 
 // Edit (an app's shell): the editor over the app, its page in place; Done back to the app, as saved (the worker keeps the rest as a draft)
