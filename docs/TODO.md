@@ -106,6 +106,24 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] 6.4 Resume the paused core jobs one at a time: hot reload; tree shaking (an error for a word left waiting landed in 6.2).
 - [ ] 6.5 The beta checklist (`docs/SPROUT-BETA.md`), box by box.
 
+## Phase 6b: the Sprout IDE (`2/ide/`, decision 111; the owner's rulings of 13DEC2026)
+For Sprout, not TaskIAP: nothing here is TaskIAP-specific. Simple, polished, the 2.0 vapourwave look.
+- [x] I.1 Shell and look, live values as you type, the event slider, the palette (Mod-Shift-P) and go to anything (Mod-P).
+- [ ] I.2 Amazing errors (the value at fault, why, a one-tap fix, a problems list) and completion from live values.
+- [ ] I.3 Library browser (rings, words, notes, examples, source, uses) and the architecture map.
+- [ ] I.4 VB6 drag-to-code; LLM hooks (explain, fix, tests, names), each a proposal people accept.
+- [ ] I.5 Values as pictures (by kind; a gene can draw its own kind). Doppelgängers: any cell may have a twin that
+      should agree (the other engine, a WebAssembly build, the last version, an LLM's rewrite, a pasted reference);
+      both run on the same inputs, disagreement is loud with the first input where they split.
+- [ ] I.6 Format on save, one layout; a `#no-format` note leaves a cell as written. Sticky values: pin a value to a
+      corner, from the right-click menu only. Dead-code fog: off by default, and honest about certainty (fades only
+      what is surely unreached; "maybe unused" says so). Cost per line (time and memory in the margin), a toggle.
+      Undo as a tree. Contracts at the edges: a check the IDE is asked to run (e.g. `check durations all-positive`),
+      not a new language rule; a broken one points to where the bad value was made. Sprout in the margin of anything:
+      select a number or table on any page, a CSV or a paste, and write a Sprout line beside it.
+- Later (owner): the library's examples as its tests; a shared live session, a person and an LLM first ("I'll bring
+  my bear"). Not wanted: programs as gardens.
+
 ## Phase 7: later (owner's list; don't start unasked)
 TaskIAP as its own project (atoms, a charter, its own schedule, the architecture in Xtrůd); the journals rewritten in
 the owner's voice; sign-in and sync on a Canadian host (Postgres or SQLite: decide then); Sprout compiled to Lua;
