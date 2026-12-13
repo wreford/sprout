@@ -110,7 +110,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 For Sprout, not TaskIAP: nothing here is TaskIAP-specific. Simple, polished, the 2.0 vapourwave look.
 - [x] I.1 Shell and look, live values as you type, the event slider, the palette (Mod-Shift-P) and go to anything (Mod-P).
 - [ ] I.2 Amazing errors (the value at fault, why, a one-tap fix, a problems list) and completion from live values.
-- [ ] I.3 Library browser (rings, words, notes, examples, source, uses) and the architecture map.
+- [x] I.3 Library browser (rings, words, notes, examples, source, uses) and the architecture map.
 - [ ] I.4 VB6 drag-to-code; LLM hooks (explain, fix, tests, names), each a proposal people accept.
 - [ ] I.5 Values as pictures (by kind; a gene can draw its own kind). Doppelgängers: any cell may have a twin that
       should agree (the other engine, a WebAssembly build, the last version, an LLM's rewrite, a pasted reference);

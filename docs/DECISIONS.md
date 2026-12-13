@@ -1745,6 +1745,10 @@ reads now (Elm's time travel; nothing saved, and a step back then a new event dr
 is in one list, `command-list`, which the palette (Mod-Shift-P) fuzzy-matches; Go to anything (Mod-P) finds cells,
 pages and commands. The host gained only Mod-Shift keys and a palette's box taking the keys when it opens. The editor
 (`2/editor/`) stays as it is until the IDE does all it does, then the IDE replaces it.
+Step 3 (13DEC2026): the library browser and the page's map are two host views (`2/host/library.js`, tags `library` and
+`page-map`) drawn in the tab from Sprout's own files, read where they live (the rings in `2/sprout/`, the view words),
+never copied; the map is columns by depth in plain SVG (a band per depth where they don't fit). The IDE only places them
+and takes their events (goto a line; Insert shows the code on a phone).
 
 **Alternatives.** Growing the editor in place (its layout is a split of two panes, and every step would change what
 people use now); an IDE in JavaScript (fast to build, but it couldn't be changed while it runs, and it would be a

@@ -39,12 +39,47 @@ body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the li
 .bench .command-palette .found.on { background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
 .bench .command-palette .close { align-self: flex-end; width: auto; min-height: 28px; font-size: 12px; font-weight: 500; color: var(--muted); }
 .bench .command-palette .v-para.quiet p { padding: 6px 12px; }
+/* the library (library.js): a search, the rings as tabs, a ring's words (each dragged onto the code), and a word's card,
+   light, lifted off the dark; the side's own cyan for what's chosen */
+.bench .v-library { display: flex; flex-direction: column; gap: 10px; --lit: #3ad7ea; }
+.bench .v-library button { min-height: 0; cursor: pointer; font-family: inherit; }
+.bench .lib-find { min-height: 36px; padding: 6px 10px; border: 1px solid rgb(255 255 255 / .16); border-radius: 8px; background: rgb(255 255 255 / .06); color: var(--sideink); font: 14px var(--sans); }
+.bench .lib-find::placeholder { color: var(--sidemut); } .bench .lib-find:focus { outline: none; border-color: var(--lit); }
+.bench .lib-rings { display: flex; flex-wrap: wrap; gap: 4px; }
+.bench .lib-rings button { padding: 3px 10px; border: 1px solid rgb(255 255 255 / .14); border-radius: 999px; background: none; color: var(--sidemut); font: 600 12px var(--sans); }
+.bench .lib-rings button.on { background: var(--lit); border-color: var(--lit); color: #101216; } .bench .lib-rings small { font-weight: 400; opacity: .75; }
+.bench .lib-words { display: flex; flex-direction: column; max-height: 42vh; overflow-y: auto; margin: 0 -6px; scrollbar-width: thin; }
+.bench .lib-words button { flex: none; display: flex; gap: 8px; align-items: baseline; padding: 3px 6px; border: 0; border-radius: 6px; background: none; color: var(--sideink); text-align: left; cursor: grab; }
+.bench .lib-words b { font: 400 13px var(--mono); } .bench .lib-words small { font: 11px var(--sans); color: var(--sidemut); }
+.bench .lib-words button:hover { background: rgb(255 255 255 / .07); } .bench .lib-words button.on { background: rgb(58 215 234 / .16); box-shadow: inset 2px 0 0 var(--lit); }
+.bench .lib-words p { margin: 4px 6px; font-size: 13px; color: var(--sidemut); }
+.bench .lib-card:not(:empty) { padding: 10px 12px 12px; border-radius: 10px; background: var(--card); color: var(--fg); font-size: 13.5px; box-shadow: 0 6px 20px rgb(0 0 0 / .25); }
+.bench .lib-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.bench .lib-head b { font: 700 15px var(--mono); cursor: grab; } .bench .lib-head small { flex: 1 1 auto; color: var(--muted); }
+.bench .lib-head .insert { min-height: 30px; padding: 2px 12px; font-size: 13px; }
+.bench .lib-card p { margin: 8px 0 0; line-height: 1.45; }
+.bench .lib-card code { padding: 1px 4px; border-radius: 4px; background: var(--code); font: 12px var(--mono); overflow-wrap: anywhere; } .bench .lib-example small { color: var(--muted); }
+.bench .lib-source { max-height: 30vh; margin: 8px 0 0; padding: 8px; overflow: auto; border-radius: 6px; background: var(--code); font: 12px/1.5 var(--mono);  white-space: pre-wrap; overflow-wrap: anywhere; }
+.bench .lib-source i.unknown { text-decoration: none; }   /* a name the library makes, not this page */
+.bench .lib-used button, .bench .v-page-map p button { padding: 0 6px; border: 0; border-radius: 5px; background: var(--tint); color: var(--accent); font: 12px var(--mono); }
+/* the map (library.js): boxes in columns by depth, a quiet line for each use, the caret's cell and its lines lit */
+.bench .v-page-map { display: flex; flex-direction: column; gap: 2px; font-size: 13px; } .bench .v-page-map.stale { opacity: .5; }
+.bench .map-scroll { overflow-x: auto; padding: 4px 0 8px; }
+.bench svg.map { display: block; } .bench svg.map path { fill: none; stroke: var(--muted); stroke-opacity: .18; stroke-width: 1.2; }
+.bench svg.map path.over { stroke: var(--fg); stroke-opacity: .7; stroke-width: 1.6; }
+.bench svg.map path.lit { stroke: var(--accent); stroke-opacity: .95; stroke-width: 1.8; }
+.bench svg.map .box { cursor: pointer; } .bench svg.map rect { fill: var(--bg); stroke: var(--line); }
+.bench svg.map text { font: 12px var(--mono); fill: var(--fg); pointer-events: none; }
+.bench svg.map .box:hover rect { stroke: var(--accent); } .bench svg.map .box.here rect { fill: var(--tint); stroke: var(--accent); stroke-width: 1.6; }
+.bench .map-said { margin: 0 0 2px; color: var(--muted); }
+.bench .map-head { margin: 10px 0 2px; font: 700 10.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.bench .v-page-map p { margin: 2px 0; line-height: 1.6; }
 @media (min-width: 900px) {   /* a desk: the zones side by side, each scrolling on its own, the page the window's height */
   #app > .bench { flex: 1 1 auto; min-height: 0; }
   .bench > .zones { flex: 1 1 auto; min-height: 0; margin: 0 -16px; border-top: 1px solid var(--line); }
-  .bench.with-library > .zones { grid-template-columns: 220px minmax(0, 1fr); }
+  .bench.with-library > .zones { grid-template-columns: 264px minmax(0, 1fr); }
   .bench.with-live > .zones { grid-template-columns: minmax(0, 1fr) minmax(340px, 40%); }
-  .bench.with-library.with-live > .zones { grid-template-columns: 220px minmax(0, 1fr) minmax(340px, 38%); }
+  .bench.with-library.with-live > .zones { grid-template-columns: 264px minmax(0, 1fr) minmax(340px, 38%); }
   .bench .zones > .v-column { overflow: auto; }
   .bench:not(.with-library) .library, .bench:not(.with-live) .live { display: none; }
   .bench .library { border-right: 1px solid var(--line); }
@@ -62,4 +97,7 @@ body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the li
   .bench .command-palette { top: calc(8px + env(safe-area-inset-top)); max-height: 80vh; }
   .bench > .top-bar > .v-label.quiet { display: none; }
   .bench > .top-bar > .name { margin-right: auto; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .bench > .top-bar > .v-button { padding: 3px 8px; } }
+  .bench > .top-bar > .v-button { padding: 3px 8px; }
+  .bench > .top-bar > .name { flex-shrink: 0; max-width: 46%; }   /* the page's name first: the other buttons make room */
+  .bench > .top-bar > .commands { font-size: 0; min-width: 40px; } .bench > .top-bar > .commands::before { content: "⋯"; font-size: 20px; line-height: 1; }
+  .bench .lib-words { max-height: 36vh; } }
