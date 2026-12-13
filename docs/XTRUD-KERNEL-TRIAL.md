@@ -79,3 +79,36 @@ A B-rep kernel in the page is feasible and its answers are exact, but at 20 MB g
 ship as is, and a 15-minute Rust build is a build step the repo does not have. Next step if the owner wants one: the
 size build alone, to see whether it lands near 5 MB or stays in the tens. Owner decisions: whether Zlib (foldhash) is
 acceptable; what download size is too big; whether a Rust build step may enter the repo.
+
+## 7. Size build, 13DEC2026
+The same binding and runner, rebuilt for size. Still nothing in the repo: the build stayed in the scratch folder.
+Node 22, 4 cores, machine shared with a test run (load about 4), so timings are rough; the 80.9 MB build was re-timed
+in the same conditions for a fair pair.
+
+| Build | Raw | gzip -9 | brotli 11 | Bracket rebuild (corners, holes) | With R1 top round |
+|---|---|---|---|---|---|
+| release, as in §3 | 80.9 MB | 19.8 MB | 10.9 MB | 47 to 53 ms | 165 to 180 ms |
+| release + `wasm-opt -Oz` | 60.1 MB | 19.8 MB | | | |
+| **size profile** (`opt-level = "s"`, LTO, 1 codegen unit, `panic = "abort"`, stripped) | **40.5 MB** | **14.6 MB** | **8.2 MB** | 72 to 73 ms | 153 to 211 ms |
+| size profile + `wasm-opt -Oz` | 36.6 MB | 14.2 MB | 8.8 MB | 76 to 92 ms | 279 to 291 ms |
+
+- Answers unchanged in every build: volume exact to the digits printed (17,927.893783; with the round 1.2e-10% off
+  17,879.637980), 12 and 20 faces, closed meshes of 1,276 and 3,544 triangles at 0.05 mm.
+- Build time: the size profile took 13 min 52 s from clean, about the same as release. `wasm-opt` (binaryen 132 from
+  npm, Apache 2.0; the npm build is itself WebAssembly, single-threaded) took 22 min on the 80 MB file, 13 min on the
+  40 MB one. Compile in Node 75 to 150 ms (lazy tiering; the first build pays for the rest: 300 ms).
+- What made the difference: LTO and stripping. The 7.6 MB name section goes, and the code section halves (72.2 to
+  39.6 MB, 41,824 to 28,182 functions). `wasm-opt -Oz` adds 10% raw and almost nothing compressed. `opt-level = "s"`
+  costs about 40% on the plain rebuild.
+- What makes it big: the code itself, not debug info or a dependency. Of 72 MB of code, `solidcore_kernel` is 56 MB
+  (26 MB of it generic copies: the curve and surface intersection routines are instantiated once per pair of curve
+  and surface types, up to 343 copies each), blends 5.7, Rust's core and alloc 6.2, offsets 2.3, the mesher 0.4.
+  Every other crate together is under 0.7 MB. The offset machinery is linked although the bracket never offsets, so
+  calls reach it through the kernel's general paths.
+- Not tried, because it changes the kernel: cutting the generic intersections to one dynamic version, or features
+  that leave out offsets and sweeps. The binding already exports only the eight calls the runner uses, and the
+  crates have no optional features to turn off. Only the bracket was re-run: the spool and the rack of `XTRUD-GAP.md`
+  §5 were never built in the trial and need new binding calls.
+- Reading: 8 to 15 MB compressed is still 40 to 70 times Manifold's 0.2 MB. A phone could hold it once cached, but
+  the first download and compiling 40 MB of WebAssembly on a phone's memory budget make it a download-on-demand
+  option at best, not part of the page. Getting near 5 MB would need the kernel's own authors to trim generics.
