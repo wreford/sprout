@@ -662,3 +662,56 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 /* the page as built (tools/prerender): the demonstration's first view, shown at once and replaced by the live one; a quiet
    line in a corner says so (no room taken, so nothing moves when it goes) */
 .snapnote { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; margin: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; color: var(--mut); background: var(--panel); border: 1px solid var(--line); opacity: .9; pointer-events: none; }
+/* the project home's wall view (decision 115; app.html sets data-view): an 82-inch 4K screen read from 3 to 5 m, with no
+   input needed. Everything sized from the viewport (--u: a hundredth of a 16:9 screen's width), so 3840x2160 at 1x and
+   1920x1080 at 2x look the same; one screen, nothing scrolls, no side menu, no bar, no time machine; text twice a desk's,
+   the headline figures huge; dark unless light was chosen, text 7:1 or better; the page moved a few px each hour (tab.js) */
+:root[data-view=wall] { --u: min(1vw, 1.7778vh); --mut: #474e59; --bad: #a31b1b; }
+:root[data-view=wall][data-theme=dark] { --mut: #a4abb6; --bad: #ff8a85; }
+@media (prefers-color-scheme: dark) { :root[data-view=wall]:not([data-theme=light]) { --mut: #a4abb6; --bad: #ff8a85; } }
+:root[data-view=wall], :root[data-view=wall] body { height: 100%; overflow: hidden; }
+:root[data-view=wall] body { font-size: calc(.9 * var(--u)); line-height: 1.35; }
+:root[data-view=wall] .shell { display: block; min-height: 0; }
+:root[data-view=wall] #side, :root[data-view=wall] .top, :root[data-view=wall] .v-frame.timebar, :root[data-view=wall] .snapnote { display: none; }
+:root[data-view=wall] .page { max-width: none; width: 100vw; height: 100vh; margin: 0; display: flex; flex-direction: column; padding: calc(1.2 * var(--u)) calc(1.8 * var(--u)) calc(.5 * var(--u)); translate: var(--shift, 0 0); }
+:root[data-view=wall] #app, :root[data-view=wall] #app > .v-column, :root[data-view=wall] #app > .snap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+:root[data-view=wall] footer { margin: calc(.4 * var(--u)) 0 0; padding: calc(.3 * var(--u)) 0 0; font-size: calc(.5 * var(--u)); }
+:root[data-view=wall] :focus-visible, :root[data-view=wall] a.v-link:focus-visible { outline: calc(.3 * var(--u)) solid var(--focus); outline-offset: calc(.15 * var(--u)); }
+:root[data-view=wall] .v-column.home { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head since" "knows knows" "tiles tiles"; gap: calc(.8 * var(--u)) calc(2 * var(--u)); }
+/* the top: the project, the day and the time (a clock), and what changed since you last looked, two columns of one line each */
+.home > .head { grid-area: head; } .home > .since { grid-area: since; } .home > .knows { grid-area: knows; } .home > .tiles { grid-area: tiles; }
+:root[data-view=wall] .home > .head { flex-direction: column; align-items: flex-start; gap: calc(.3 * var(--u)); }
+:root[data-view=wall] #app > .v-column > .v-column.home:first-child > .v-row.head:first-child > .v-heading:first-child { font-size: calc(2.6 * var(--u)); margin: 0; }
+:root[data-view=wall] .home > .head > .v-label { font-size: calc(1.5 * var(--u)); font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+:root[data-view=wall] .home > .head > .v-label::after { content: var(--clock, ""); }
+:root[data-view=wall] .home > .since { gap: calc(.3 * var(--u)); min-width: 0; }
+:root[data-view=wall] .since > .v-row:first-child { gap: calc(.8 * var(--u)); }
+:root[data-view=wall] .since > .v-row:first-child > .v-label { font: 700 calc(.75 * var(--u)) var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+:root[data-view=wall] .home .v-button { font-size: calc(.8 * var(--u)); min-height: calc(1.6 * var(--u)); padding: calc(.15 * var(--u)) calc(.6 * var(--u)); border-radius: calc(.4 * var(--u)); border-width: calc(.08 * var(--u)); }
+:root[data-view=wall] .since > .v-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 calc(1.2 * var(--u)); }
+:root[data-view=wall] .v-row.changed { font-size: calc(.72 * var(--u)); padding-top: calc(.15 * var(--u)); gap: calc(.5 * var(--u)); }
+:root[data-view=wall] .v-row.changed .v-para p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+:root[data-view=wall] .home .v-label { font-size: inherit; }
+:root[data-view=wall] .home .v-para.quiet p, :root[data-view=wall] .home .v-para p { font-size: inherit; max-width: none; margin: 0; }
+/* the middle: the finish on the left, the site as built today large in the centre, what's holding work on the right */
+:root[data-view=wall] .v-column.knows { grid-template-columns: minmax(0, 30fr) minmax(0, 38fr) minmax(0, 32fr); grid-template-rows: minmax(0, 1fr); gap: 0 calc(2 * var(--u)); min-height: 0; border-bottom: 1px solid var(--line); }
+:root[data-view=wall] .knows > a.know { grid-row: 1; min-height: 0; overflow: hidden; gap: calc(.5 * var(--u)); padding: calc(.7 * var(--u)) 0; border-bottom: 0; }
+:root[data-view=wall] .knows > a.know:first-child { grid-column: 1; } :root[data-view=wall] .knows > a.know:nth-child(2) { grid-column: 3; } :root[data-view=wall] .knows > a.know.site { grid-column: 2; }
+:root[data-view=wall] a.know > .v-label:first-child, :root[data-view=wall] .v-column.tiles > .v-label:first-child { font-size: calc(.75 * var(--u)); letter-spacing: .1em; }
+:root[data-view=wall] a.know > .v-label:first-child::after { font-size: inherit; }
+:root[data-view=wall] a.know > .v-heading { font-size: calc(3.4 * var(--u)); line-height: 1; }
+:root[data-view=wall] a.know .v-para { font-size: calc(.9 * var(--u)); }
+:root[data-view=wall] .v-row.spark { height: calc(10 * var(--u)); gap: calc(.12 * var(--u)); }
+:root[data-view=wall] .ends .v-label { font-size: calc(.65 * var(--u)); }
+:root[data-view=wall] .v-row.wait { gap: calc(.15 * var(--u)) calc(.5 * var(--u)); padding-top: calc(.4 * var(--u)); }
+:root[data-view=wall] .wait .id { font-size: calc(.65 * var(--u)); } :root[data-view=wall] .wait .line { font-size: calc(.78 * var(--u)); }
+:root[data-view=wall] .home .v-chip { font-size: calc(.7 * var(--u)); padding: 0 calc(.4 * var(--u)); color: var(--fg); background: none; border: calc(.06 * var(--u)) solid var(--line); }
+:root[data-view=wall] a.know.site .v-scene, :root[data-view=wall] a.know.site .v-map, :root[data-view=wall] a.know.site > .v-nothing { flex: 1; height: auto; min-height: 0; }
+/* the foot: each app's few figures, a strip of tiles */
+:root[data-view=wall] .v-column.tiles { grid-template-columns: repeat(auto-fill, minmax(calc(11 * var(--u)), 1fr)); gap: 0 calc(1 * var(--u)); }
+:root[data-view=wall] .v-column.tiles > .v-label:first-child { padding: 0 0 calc(.2 * var(--u)); }
+:root[data-view=wall] a.tile { flex-direction: column; align-items: flex-start; gap: calc(.1 * var(--u)); min-height: 0; padding: calc(.35 * var(--u)) calc(.2 * var(--u)); }
+:root[data-view=wall] a.tile > .v-label:first-child { flex: none; font-size: calc(1 * var(--u)); }
+:root[data-view=wall] a.tile::after { display: none; }
+:root[data-view=wall] .figs { flex: none; font-size: calc(.75 * var(--u)); gap: 0 calc(.25 * var(--u)); } :root[data-view=wall] .figs .fig { margin-left: calc(.4 * var(--u)); } :root[data-view=wall] .figs .fig:first-child { margin-left: 0; }

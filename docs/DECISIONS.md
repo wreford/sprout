@@ -1817,6 +1817,29 @@ no green for a summary, the footer's disclaimer and the copyright line are uncha
 
 **Why.** One look across the field app and the desk apps, from one set of tokens and one stylesheet.
 
+## 115. A wall: the project home on a big screen, the fourth screen 2.0 is built for (13DEC2026)
+2.0 is built for a phone, a desk and a tablet; the owner adds a wall: an 82-inch 4K screen in a site office, read from
+3 to 5 m, with nobody touching it. Only the project home has a wall view. It is on when the window is landscape and
+2560 CSS px wide or more, or forced with `?view=wall` (`2/apps/app.html` sets `data-view` before the first paint, dark
+unless light was chosen). The page is the same page: `home.sp` only marks its blocks (home, head, knows, since, tiles),
+and one block of `2/host/tab.css` lays them out on one 16:9 screen with no scroll: the top, the project, the day and a
+ticking clock (the demonstration's day, the time now, as the host's `at-now`) and what changed since you last looked;
+then the finish on the left, the site as built today large in the centre, what's holding work on the right (the item
+whose float runs out first on top, with who holds it); the apps' figures as a strip of tiles across the foot. No side
+menu, bar or time machine; the footer's disclaimer stays. Sizes come from the viewport (`--u`, a hundredth of a 16:9
+screen's width), so 3840×2160 at 1x and 1920×1080 at 2x (how 4K TV browsers report themselves) look the same: body
+text about twice a desk's, the headline figures huge, text 7:1 or better in both themes. Nothing needs input; with a
+keyboard or a TV remote the arrow keys move a large focus ring to the nearest item that way and Enter opens it, and a
+mouse works as at a desk (`2/host/tab.js`). It redraws on every change through the loop, as the home always has. Each
+hour the page moves a few px against burn-in.
+
+**Alternatives.** A separate wall page (a second home to keep in step); a CSS media query alone (no way to force it on a
+smaller screen to try it); fixed px for a 4K screen (a TV browser that reports 1920×1080 at 2x would show it half
+again too big); a clock drawn by the page (a turn of the loop every minute for a number on a screen).
+
+**Why.** The project's state where the crew meets, at a glance from across the room, from the same page and the same
+records as every other screen.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

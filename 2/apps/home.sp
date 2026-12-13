@@ -109,14 +109,14 @@ waiting-view :
 #the-site : "the site as built today, small (the Site app's scene); a tap opens Site"
 site-view : [s | link ["site.html", [label "The site, as built today", s scene]] .. [class : "know site"]]
 
+#draw-marks : "the page's blocks marked (home, head, knows, since, tiles), so a wall screen lays them out on one screen (decision 115) with no other change to the page"
 draw :
   s |
   named : (s view projects .. (s view portfolios)) keep [x | x id = (s view project)]
-  column
-    row [heading (if (named count = 0) ["Everything", named 1 title]), today-label (s today)]
-    column [finish-view s, waiting-view s, site-view s] .. [class : "knows"]
-    changed s
-    column ([label "Apps"] .. (s tiles each [t | tile [t title, t figures, "{t name}.html"]])) .. [class : "tiles"]
+  column [row [heading (if (named count = 0) ["Everything", named 1 title]), today-label (s today)] .. [class : "head"],
+    column [finish-view s, waiting-view s, site-view s] .. [class : "knows"],
+    changed s .. [class : "since"],
+    column ([label "Apps"] .. (s tiles each [t | tile [t title, t figures, "{t name}.html"]])) .. [class : "tiles"]] .. [class : "home"]
 
 #tests-run-the-pieces : "the tiles drawn from figures, the changes in view said as sentences, and Seen emptying the list"
 tests :
