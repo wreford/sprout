@@ -24,6 +24,8 @@ Sprout and TaskIAP
 - While working on TaskIAP, never change Sprout's rules: log each language problem in one list instead.
 - Land language changes in batches, each with a test run showing exactly what broke in TaskIAP, then move the tag.
 - `2/sprout/RULES.md` is the one short file of the current rules; it changes only with a batch. Language problems go in `docs/SPROUT-PROBLEMS.md`.
+- No cryptic names in Sprout (the owner, 13DEC2026): whole words (`durations`, `predecessor`, `latest`), not `ds`, `q`,
+  `m`, `x`. Rename as you go: fix the names in whatever Sprout a task touches; no sweeping rename.
 
 ## The aim (the owner, 04DEC2026)
 Ten people, with some help from language models, able to run a giga project. So: very manageable data, calculations on
