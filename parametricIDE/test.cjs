@@ -3598,7 +3598,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     { const xp = await browser.newPage(); xp.on("pageerror", e => pageErrors.push("xtrud2: " + e.message)); await xp.goto(BASE + "../2/lab/xtrud2/"); await xp.waitForSelector("body[data-done]", { timeout: 120000 });
       const xr = await xp.evaluate(() => ({ done: document.body.dataset.done, models: [...document.querySelectorAll(".model")].map(m => m.dataset.id + ":" + m.dataset.ok + ":" + (m.querySelector("canvas").width > 0)).join(" "), parts: document.querySelector(".model[data-id=rack] dd").textContent }));
       ok(xr.done === "passed" && xr.models === "bracket:true:true spool:true:true rack:true:true" && /^200 instances of 5 parts/.test(xr.parts), `Xtrůd 2.0's seed: ${xr.models}; the rack is ${xr.parts} (${xr.done})`);
-      await xp.close(); } }
+      await xp.close(); }
+    // Bloom's screensaver (2/lab/bloom/?screensaver): the sea alone over the whole window at its pixels, no controls or cursor; a key leaves it
+    { const bp = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 }); bp.on("pageerror", e => pageErrors.push("bloom: " + e.message)); await bp.goto(BASE + "../2/lab/bloom/?screensaver");
+      await bp.waitForFunction(() => window.bloom && document.querySelector("#arena").width === 2560, null, { timeout: 60000 });
+      const on = await bp.evaluate(() => ({ saver: document.body.classList.contains("screensaver"), button: !!document.querySelector(".morelist #screensaver"), stage: document.querySelector("#stage").getBoundingClientRect().width, controls: getComputedStyle(document.querySelector("#hud")).display, cursor: getComputedStyle(document.querySelector("#arena")).cursor, alive: bloom.world.alive() }));
+      await bp.keyboard.press("x"); const left = await bp.evaluate(() => !document.body.classList.contains("screensaver"));
+      ok(on.saver && on.button && on.stage === 1280 && on.controls === "none" && on.cursor === "none" && on.alive > 0 && left, `Bloom's screensaver: the whole window at 2560 px wide, controls ${on.controls}, cursor ${on.cursor}, ${on.alive} alive; a key leaves it (${left})`);
+      await bp.close(); } }
   // the SQLite browser (2/sqlite/): the shared store read-only; tables listed, a query, a write refused, a record opening in its app
   { const sc = await browser.newContext(), sp = await sc.newPage(); sp.on("pageerror", e => pageErrors.push("2.0 SQLite: " + e.message));
     await sp.goto(BASE + "../2/apps/app.html?name=rfi"); await sp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
