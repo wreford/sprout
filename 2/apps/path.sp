@@ -75,7 +75,7 @@ more :
   done : fs2 count >= (s target) or (fs2 count >= 2000 and (f band <= 1) and (f cost band <= (f cost p80 * 0.005 max 1)))
   go : if (done) [true, [on : "refine", gen : s gen] later]
   w : p waits, same : w today p80 > 0 and (money-range [w today p50, w today p80] = (w today p50 to-the-100))
-  w2 : if (same) [wait-said [p free, p items, w rows .. (wait-runs [p free, held-places [p free, p items], p day, s slice, d])], w]
+  w2 : if (same) [wait-said [p free, p items, w rows .. (wait-runs [p free acts, p free risks, held-places [p free, p items], p day, s slice, d])], w]
   s .. [plan := p .. [waits := w2, fs := fs2, cs := cs2, said := f, counts := all, slices := k, settled := done, rows := rows-of [p acts, p sch, odds-of [all, p net acts, p net calendar], span-of (p sch)]]]
 
 #span : "the working days a schedule's bars stretch over: its first activity's start to its finish"
