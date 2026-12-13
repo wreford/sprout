@@ -1773,6 +1773,28 @@ their own kind (a second shape for what CORE already keeps on the record).
 **Why.** One piece each means one place to fix. The calm look holds: links and delete sit behind the record, columns
 behind a menu.
 
+## 113. A calendar, headline figures, the work held up and CSV, built once for every 2.0 app (13DEC2026)
+Parity batch 2. Each is one piece in `2/host/view.sp`, used by every app that lacked it:
+- **Calendar**: `month-view`, a fourth way beside list, grid and board (Show as: calendar), drawn by the host
+  (`2/host/month.js`) from the same sheet as the grid. A record dragged to a day, or tapped and then the day tapped (a
+  phone), sends the app's own `set` with the date field: its rules apply and the change goes through the loop. Only
+  looking (which month, which record is picked) stays in the page. A register goes on the calendar by its date that can
+  be late, else the first date its list shows.
+- **Headline figures**: `headline`, one quiet row of [value, words] under the app's top line, in text inks, never green.
+  The figures themselves are each app's (1.0's kpis), written in Sprout: `figures` in `register.sp` and the schedule's.
+- **The work it holds up**: `holds-up`, in the record's own view, from ring 3's `holds-work` and `holds-through` (the
+  links the records carry, one step, as PATH finds open items: decision 106); nothing when it holds none.
+- **CSV**: `csv-export`, a quiet button that saves a sheet (each cell as a grid shows it); the file is made by the host
+  when pressed, as the grid's Copy is, so no draw pays for it.
+
+**Alternatives.** A calendar written in Sprout views (a month of rows and buttons: no drag, and the picked record would be
+state in every app); dates moved by a new event (a second way to change a field; `set` already carries the app's rules);
+headline figures as data in 1.0's generated register table (1.0's are JavaScript functions; Sprout says them in fewer lines);
+the CSV text worked out in every draw (a cost on each turn for a button seldom pressed).
+
+**Why.** One piece each, one place to fix; the calm look holds: the calendar and CSV sit behind Show as and a button,
+the figures in one quiet line, the held work behind the record.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

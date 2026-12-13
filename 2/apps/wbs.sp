@@ -126,7 +126,10 @@ draw :
   s |
   if (s record != "")
     (one [s, s nodes find [n | n id = (s record)]])
-    (m : mine s, i : m keep [n | n type = "IWP"], held-up : i keep [n | n status = "Constrained"] count, column [counts [title, "{m count} nodes", 0, s today], para "{m keep [n | n type = "CWA"] count} CWA, {m keep [n | n type = "CWP"] count} CWP, {i count} IWP{if (held-up = 0) ["", ", {held-up} constrained"]}; budget at the top {money (roots m total-of [n | amount n])}." .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], text-box [text : s find, on : [on : "find"], hint : "Find a node", live : true], if (s find != "") [(f : found s, column ([para "{f count} found" .. [class : "quiet"]] .. (f each [n | line [s, m, n, 0]]))), column ([row [button ["Open all", [on : "all", is : "open"]], button ["Fold all", [on : "all", is : "fold"]]]] .. (roots m fold [[], [x n | x .. (rows [s, m, n, 0])]]))]])
+    (m : mine s, i : m keep [n | n type = "IWP"], held-up : i keep [n | n status = "Constrained"] count, column [counts [title, "{m count} nodes", 0, s today], para "{m keep [n | n type = "CWA"] count} CWA, {m keep [n | n type = "CWP"] count} CWP, {i count} IWP{if (held-up = 0) ["", ", {held-up} constrained"]}; budget at the top {money (roots m total-of [n | amount n])}." .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], text-box [text : s find, on : [on : "find"], hint : "Find a node", live : true], if (s find != "") [(f : found s, column ([para "{f count} found" .. [class : "quiet"]] .. (f each [n | line [s, m, n, 0]]))), column ([row [button ["Open all", [on : "all", is : "open"]], button ["Fold all", [on : "all", is : "fold"]], csv-export ["wbs", table s]]] .. (roots m fold [[], [x n | x .. (rows [s, m, n, 0])]]))]])
+
+#the-table : "the nodes of the project in view, as a CSV file is drawn from them, each with its budget rolled up from what's under it"
+table : [s | m : mine s, [records : m, columns : [[field : "id", label : "Id", lock : true], [field : "name", label : "Name", lock : true], [field : "type", label : "Level", lock : true], [field : "parent", label : "Parent", lock : true], [field : "discipline", label : "Discipline", lock : true], [field : "owner", label : "Owner", lock : true], [field : "status", label : "Status", lock : true], [field : "budget", label : "Budget", kind : "number", lock : true], [label : "Rolled up", step : [n | rolled [m, n]]]], what : ["node", "nodes"], on : [on : "set"]]]
 
 #tests-run-the-update : "the tree, rolled-up budgets, find, folding, and a field changed (and refused) through the update"
 tests :
@@ -149,3 +152,4 @@ tests :
   (draw (start .. [nodes := examples, acts := acts-for-tests, commits := commits-for-tests, record := "cwp-1"])) tag = "column"
   summary (start .. [nodes := examples]) each [f | f 1] = [1, 1, 2, 1]
   (s : update [start .. [nodes := examples, link := "activity-pad", others := acts-for-tests], [on : "link", id : "cwp-1"]], [(s nodes find [n | n id = "cwp-1"]) links, linked-from [s nodes, "activity-pad"] each [n | n id], (update [s, [on : "take-off", id : "cwp-1", link : "activity-pad"]]) nodes find [n | n id = "cwp-1"] get "links"]) = ["activity-pad", ["cwp-1"], ""]
+  (c : table (start .. [nodes := examples]), [c records count, (csv-export ["wbs", c]) rows 1 cells 9 v]) = [8, 670]

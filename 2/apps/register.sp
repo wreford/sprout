@@ -1,12 +1,12 @@
 title : "Register"
 kind : "app"
-about : "Any of 1.0's plain registers (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one 2.0 page: the app's name picks the register from the table below, generated from 1.0's own (tools/registers/build.mjs), so 1.0 and 2.0 read the same records in the same words. Open ones first; add one; change any field in place, as a list, a grid or a board by status (a grid's columns chosen, kept in this browser); open one to see every field, its links both ways (an id typed links it), its history, and Delete (asked once). The records are CORE's demonstration: made up."
+about : "Any of 1.0's plain registers (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one 2.0 page: the app's name picks the register from the table below, generated from 1.0's own (tools/registers/build.mjs), so 1.0 and 2.0 read the same records in the same words. Open ones first; add one; change any field in place, as a list, a grid or a board by status (a grid's columns chosen, kept in this browser); as a calendar by its date (a record dragged, or tapped then its new day tapped, moves it); its few figures at the top, as 1.0 showed them; open one to see every field, the schedule work it holds up, its links both ways (an id typed links it), its history, and Delete (asked once). The records are CORE's demonstration: made up."
 
 #which : "the register this page is running: the app's name (its begin's self) picks the row; one this table lacks runs as issues"
 which : [name | registers find [x | x name = name] else (registers find [x | x name = "issues"])]
 
 start :
-  today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], status : "open", open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : []
+  today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], status : "open", open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : []
 
 #labels : "the register's field labels as a cell (field : label), for the record's view and its history in sentences"
 labels : [c | c fields fold [[], [a f | a with [f 1, f 2]]]]
@@ -31,6 +31,36 @@ shown :
   picked : s status match ["open", mine keep [r | (is-open [c, r])], "all", mine, any, mine keep [r | status-of [c, r] = (s status)]]
   picked sort-by [r | [if (is-open [c, r]) [1, 2], said-of [r, c due]]]
 
+#date-field : "the date a register's records go on a calendar by: the one that can be late, else the first date its list shows, else its first date; \"\" for a register without one"
+date-field : [c | dates : c fields keep [f | f 3 = "date"] each [f | f 1], listed : (c columns keep [k | k is-in dates]) .. dates, if (c due != "") [c due, if (listed count = 0) ["", listed 1]]]
+
+#figures : "1.0's headline figures for each register (its kpis, workspace/apps.js), of the records in view, each [value, words]; none for a register 1.0 gave none"
+figures :
+  c records today |
+  how-many : [test | records keep test count]
+  with-status : [status | how-many [r | status-of [c, r] = status]]
+  amount : [r f | v : r get f else "", if (v = "") [0, v]]
+  total : [some f | some fold [0, [sum r | sum + (amount [r, f])]]]
+  soon : [r f days | d : said-of [r, f], d != "" and (d >= today) and (today days-to d <= days)]
+  open-risk : [r | status-of [c, r] != "Closed"]
+  site : [r | (r id starts-with "need-" or (r id starts-with "standard-requirement-")) = false]
+  framework : [r | said-of [r, "kind"] is-in ["Master agreement", "Standing offer"]]
+  own : records keep [r | framework r = false]
+  ships : records each [r | said-of [r, "ship"]] keep [d | d != ""] sort-by [d | d]
+  c name match
+    "fleet", [[with-status "On site", "on site"], [with-status "In the yard", "spare"], [with-status "In repair", "in repair"], [how-many [r | soon [r, "until", 60]], "moving in 60 days"], [total [records, "rate"] to-the-100, "rent a month"]]
+    "modules", [[records count, "modules"], [how-many [r | status-of [c, r] is-in ["First article", "In production", "Factory inspection"]], "in the factory"], [with-status "Set", "set on site"], [if (ships count = 0) ["—", ships 1 ddmmmyyyy], "first ships"]]
+    "requirements", [[how-many [r | site r and (status-of [c, r] = "Not met")], "not met"], [how-many [r | site r and (status-of [c, r] = "Open")], "open"], [how-many [r | site r and (status-of [c, r] = "Met")], "met, of {how-many site} on site"], [how-many [r | r id starts-with "standard-requirement-"], "in the library"]]
+    "assumptions", [[with-status "Open", "open"], [how-many [r | status-of [c, r] = "Open" and (said-of [r, "verify"] != "") and (said-of [r, "verify"] < today)], "past their date"], [with-status "Validated", "validated"]]
+    "packages", [[how-many [r | said-of [r, "forecast"] > (said-of [r, "planned"]) and (said-of [r, "planned"] != "")], "late to plan"], [with-status "In revision", "in revision"], [with-status "Issued for construction", "issued for construction"]]
+    "actions", [[with-status "Open", "open"], [how-many [r | is-late-in [c, r, today]], "late"], [with-status "Done", "done"]]
+    "inventory", [[how-many [r | amount [r, "received"] < (amount [r, "ordered"]) and (said-of [r, "need"] != "") and (said-of [r, "need"] <= (today day-number + 7 date))], "short for the work"], [with-status "On hold", "on hold"], [how-many [r | amount [r, "received"] > (amount [r, "issued"])], "on site"]]
+    "field-reports", [[records count, "reports"], [how-many [r | said-of [r, "fix"] != "" or (said-of [r, "photo"] includes "latitude")], "placed"], [how-many [r | said-of [r, "type"] is-in ["hazard", "near-miss"]], "safety"]]
+    "commitments", [[total [own, "value"] to-the-100, "committed of {total [own, "budget"] to-the-100} budget"], [how-many framework, "frameworks"], [how-many [r | amount [r, "value"] > (amount [r, "budget"])], "over budget"], [how-many [r | status-of [c, r] is-in ["On hold", "Late"]], "on hold or late"]]
+    "risks", [[how-many [r | open-risk r and (amount [r, "p"] * (amount [r, "i"]) >= 15)], "high"], [records keep open-risk fold [0, [sum r | sum + (amount [r, "cost"] * (amount [r, "p"]) / 5)]] to-the-100, "exposure"], [how-many [r | open-risk r and (said-of [r, "trend"] = "up")], "rising"]]
+    "pipeline", [[records keep [r | status-of [c, r] != "Won"] fold [0, [sum r | sum + (amount [r, "value"] * (amount [r, "chance"]))]] to-the-100, "weighted pipeline"], [how-many [r | status-of [c, r] != "Won" and (said-of [r, "close"] != "") and (said-of [r, "close"] <= (today day-number + 60 date))], "closing in 60 days"], [with-status "Won", "won"]]
+    any, []
+
 #prefix : "the word before a record's number (risk in risk-07), from the register's own ids"
 prefix : [s | ids : s items each [r | r id], if (ids count = 0) [s c name, (ids 1 split "-") take ((ids 1 split "-") count - 1) join "-"]]
 
@@ -51,8 +81,8 @@ keep-one :
 
 set-field : [s id part v | keep-one [s, (s items find [x | x id = id]) with [part, v]]]
 
-#open-one : "a record open on its own: every other kind's records (for its links both ways) and its versions from the change log, read as it opens"
-show : [s id | kin : record-kinds keep [k | k != (s c kind)] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, log := s c kind history keep [h | h id = id], note := "", link := "", open := ""]]
+#open-one : "a record open on its own: every other kind's records (for its links both ways), its versions from the change log, and, for a kind that can hold work, the schedule's activities and what work is held through (components, requirements), read as it opens"
+show : [s id | kin : record-kinds keep [k | k != (s c kind)] each [k | k records] fold [[], [a x | a .. x]], holds : s c kind is-in holding-kinds, s .. [record := id, others := kin, log := s c kind history keep [h | h id = id], note := "", link := "", open := "", activities := if (holds) ["activities" records, []], held-through := if (holds) [[components : "components" records, requirements : "requirements" records], []]]]
 
 #link-one : "the id typed linked from the record (ring 3's link-refusal says why not)"
 add-link : [s id | r : s items find [x | x id = id], other : s link words join " ", why : link-refusal [s others .. (s items), r, other], if (why = "") [(keep-one [s, link-added [r, other]]) .. [link := ""], s .. [note := why]]]
@@ -92,7 +122,7 @@ line :
   state : status-of [c, r]
   row [button [r id, [on : "show", id : r id]], label (name-of r), if (state = "") [nothing, chip state .. [class : if (state is-in (c bad)) ["late", ""]]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late]
 
-#one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), its links both ways, its history, then Delete (asked once)"
+#one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), the schedule work it holds up, its links both ways, its history, then Delete (asked once)"
 one :
   s r |
   c : s c
@@ -102,6 +132,7 @@ one :
     heading "{r id} {name-of r}"
     if (s note = "") [nothing, para (s note)]
     box (c fields keep [f | f 1 != "project"] each [f | edit f])
+    holds-up [c kind, r, s activities, s held-through]
     links-box [r, s others .. (s items), s link, [x | if (s items keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]]
     history-view (history-of [s log, labels c])
     delete-ask [r id, s open = "delete"]
@@ -114,7 +145,7 @@ draw :
   c : s c
   if (s record != "")
     (one [s, (s items find [r | r id = (s record)])])
-    (seen : shown s, mine : in-view [s items, s view], late : summary s 2 1, column [counts [c title, "{mine keep [r | (is-open [c, r])] count} open", late, s today], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], row [view-as (s as), if (s as = "list") [nothing, column-menu [columns s, s hidden, s open = "columns"]]], shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns-shown [columns s, s hidden], field : status-field c, what : [c title, c title], on : [on : "set"]]]])
+    (seen : shown s, mine : in-view [s items, s view], late : summary s 2 1, figured : figures [c, mine, s today], dated : date-field c, column [counts [c title, "{mine keep [r | (is-open [c, r])] count} open", late, s today], if (figured count = 0) [nothing, headline figured], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], row [view-as [s as, ["list", "grid", "board"] .. (if (dated = "") [[], ["calendar"]])], if (s as = "grid" or (s as = "board")) [column-menu [columns s, s hidden, s open = "columns"], nothing]], shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns-shown [columns s, s hidden], field : status-field c, what : [c title, c title], on : [on : "set"], date : dated, today : s today]]])
 
 tests :
   which "risks" kind = "risks"
@@ -134,6 +165,12 @@ tests :
   (s : update [start .. [c := which "issues", items := [[id : "issue-01", status : "Open"], [id : "issue-02", status : "Open"]], record := "issue-01", open := "delete"], [on : "delete", id : "issue-01"]], [s items each [r | r id], s record, s note]) = [["issue-02"], "", "issue-01 deleted."]
   (one [start .. [c := which "issues", items := [[id : "issue-01", title : "a", status : "Open"]], open := "delete"], [id : "issue-01", title : "a", status : "Open"]]) last 1 text = "Delete issue-01?"
   (s : start .. [c := which "pipeline", items := [[id : "opportunity-01", stage : "Proposal"], [id : "opportunity-02", stage : "Won"]]], [status-field (s c), shown s each [r | r id], (shown (s .. [status := "Won"])) each [r | r id]]) = ["stage", ["opportunity-01"], ["opportunity-02"]]
+  (d : draw (start .. [c := which "assumptions", items := [[id : "assumption-01", title : "Soil is clay", status : "Open", verify : "2027-04-30"]], as := "calendar"]), m : d 9, s : update [start .. [c := which "assumptions", items := [[id : "assumption-01", title : "Soil is clay", status : "Open", verify : "2027-04-30"]]], (m on) .. [id : m items 1 id, part : m part, text : "2027-05-03"]], [m tag, m part, m items 1 day, m items 1 text, d 8 1 count, s items 1 verify]) = ["month", "verify", "2027-04-30", "Soil is clay", 5, "2027-05-03"]
+  [date-field (which "fleet"), date-field (which "packages"), date-field (which "risks")] = ["until", "planned", ""]
+  figures [which "fleet", [[id : "a", status : "On site", rate : 1000, until : "2027-05-01"], [id : "b", status : "In repair", rate : 520, until : ""]], "2027-04-19"] each [f | "{f 1} {f 2}"] = ["1 on site", "0 spare", "1 in repair", "1 moving in 60 days", "$1,500 rent a month"]
+  figures [which "field-reports", [[id : "a", type : "hazard", fix : [latitude : 43.6], photo : ""], [id : "b", type : "deficiency", fix : "", photo : ""]], "2027-04-19"] each [f | "{f 1} {f 2}"] = ["2 reports", "1 placed", "1 safety"]
+  [(draw (start .. [c := which "actions", items := [[id : "action-01", status : "Open", due : "2027-04-01"]]])) 2 each [l | l text], (draw (start .. [c := which "decisions"])) 2 tag] = [["1 open", "1 late", "0 done"], "nothing"]
+  (s : start .. [c := which "permits", activities := [[id : "activity-pad", name : "Gravel pad", start : "2027-04-21", pct : 0, wbs : ""], [id : "activity-done", name : "Survey", start : "2027-04-01", pct : 100, wbs : ""]]], held : [id : "permit-01", title : "Road occupancy", status : "In review", links : "activity-pad, activity-done"], [(one [s, held]) 5 2 text, (one [s, held .. [status := "Issued"]]) 5 tag]) = ["activity-pad Gravel pad, starts 21APR2027", "nothing"]
 
 #registers : "1.0's plain registers as 2.0 runs them, generated from workspace/apps.js by tools/registers/build.mjs: change 1.0's table, run the build. Each: name (the app), kind (the records), title, about, fields [key, label, type, options], columns (the list's), statuses (open, done, bad), due (the date that can be late)"
 registers :

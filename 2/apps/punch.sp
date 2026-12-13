@@ -132,7 +132,7 @@ draw :
       if (s note = "") [nothing, para (s note)]
       folds [s open, new-item s, filters-set [s, start, ["trade", "level", "area"]], filters s]
       if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
-      row [view-as (s as), if (s as = "list") [nothing, column-menu [columns s, s hidden, s open = "columns"]]]
+      row [view-as [s as, ["list", "grid", "board"]], if (s as = "list") [nothing, column-menu [columns s, s hidden, s open = "columns"]]]
       shown-as [s as, column ((in-order seen) each [i | item-box [s, i]]), [records : in-order seen, columns : columns-shown [columns s, s hidden], field : "status", what : ["punch item", "punch items"], on : [on : "set"]]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's items: add, done, checked, reopened, filtered, the project in view, and a late one marked"
