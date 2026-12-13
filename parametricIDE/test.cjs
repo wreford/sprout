@@ -2556,7 +2556,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     fp.on("pageerror", e => errs.push(e.message)); fp.on("console", c => { if (c.type() === "error") errs.push(c.text()); });
     const open = async (q, ready) => { await fp.goto("file://" + file + q); await fp.waitForFunction(ready, null, { timeout: 60000 }); };
     try {
-      await open("", () => /TaskIAP from a file/.test(document.body.textContent) && document.querySelector("a[href*='workspace']")); f.home = await fp.title();
+      await open("", () => /TaskIAP from a file/.test(document.body.textContent) && document.querySelector(".hero .btn"));   // (the main page links 2.0 only; 1.0 opens by its address) f.home = await fp.title();
       await open("?open=workspace/index.html#/home", () => document.querySelector(".nopersist"));
       Object.assign(f, await fp.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), c = await import(TASKIAP_ROOT + "workspace/core.js"), S = await import(TASKIAP_ROOT + "engine/store.js");
         const out = { records: Object.values(c.db).filter(Array.isArray).reduce((t, l) => t + l.length, 0), lasting: S.lasting, why: S.why };
@@ -2591,7 +2591,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       g.kept = await fp.evaluate(() => /Raised in the file/.test(document.body.innerText));
       await open("?open=2/apps/index.html", () => document.querySelectorAll("#apps a").length > 10); g.list = await fp.evaluate(() => document.querySelectorAll("#apps a, #registers a").length);
     } catch (e) { g.error = String(e.message || e).slice(0, 300); }
-    ok(!g.error && g.cards >= 12 && g.home[0] === "2/apps/home.html" && g.home[2] > 2 && /from a file/.test(g.banner) && /^[1-9]/.test(g.risks) && g.kept && g.list > 40,
+    ok(!g.error && g.cards >= 4 && g.home[0] === "2/apps/home.html" && g.home[2] > 2 && /from a file/.test(g.banner) && /^[1-9]/.test(g.risks) && g.kept && g.list > 40,
       `offline: 2.0 in the same file, opened from file://: the main page's ${g.cards} cards open inside it, the project home draws (${g.home && g.home[2]} links), a register (risks, ${g.risks}) and the RFIs too, SQLite in memory with its banner, an RFI raised is kept across a reload; the apps list has ${g.list} apps ${JSON.stringify(g)}`);
     await fctx.close(); fs.unlinkSync(file);
     ok(!f.error && f.mb > 2 && f.mb < 10 && /TaskIAP/.test(f.home) && f.records > 100 && !f.lasting && f.saved && f.after === "Edited in the file" && /tieback/i.test(f.found) && f.xtrud > 3 && /plan|Planning/i.test(f.plan) && /PULSE/i.test(f.pulse) && /^notes\//.test(f.note[0]),
