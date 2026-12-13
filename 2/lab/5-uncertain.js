@@ -3,6 +3,7 @@
 // written as an uncertain number (5-uncertain.sp); the critical path summed, then every path merged; beside PATH's own
 // P50 and P80 for the same project. The page runs it when it opens and draws three dates and where the finish lands.
 import { store, sprout, reader, text, K, dmy, TODAY, cli } from './lab.js';
+import { colourCode } from '../host/colour.js';
 
 export const title = 'Uncertain numbers';
 const PROJECT = 'riverside-tower-site-offices', RUNS = 500, SEED = 2026, HOLDING = ['rfis', 'submittals', 'permits', 'inventory', 'packages', 'requirements', 'issues', 'commitments', 'wbs'];
@@ -47,8 +48,10 @@ function chart(f) {
   const bars = counts.map((c, k) => { const mid = lo + (k + 0.5) * w, part = mid < f.merged.p50 ? 'early' : mid <= f.merged.p80 + 1 ? 'likely' : 'late';
     return `<span class="b h${Math.round(c * 7 / top) + 1} ${part}"></span>` }).join('');
   const bands = Object.keys(LABELS).map(k => `<div class="band"><span class="name">${LABELS[k]}</span><span class="track"><span style="left:${at(f[k].p50)};width:calc(${at(f[k].p80 + 1)} - ${at(f[k].p50)})"></span></span></div>`).join('');
-  const marks = Object.keys(MARKS).map((k, row) => `<span class="mark${(f[k].p50 - lo) / (hi - lo + 1) > 0.6 ? ' flip' : ''}" style="left:${at(f[k].p50)};top:${row * 16}px"><span>${MARKS[k]}</span></span>`).join('');
-  return `<div class="plot">${marks}<div class="spark" role="img" aria-label="Where the merged finish lands in ${K(f.samples.length)} ways, from ${dmy(f.endDates[0])} to ${dmy(f.endDates[1])}">${bars}</div></div>
+  // the critical path's and the merged P50 as one mark when they fall within a bar of each other, so their labels don't stack
+  const one = Math.abs(f.alone.p50 - f.merged.p50) < w, shown = one ? [['merged', 'Critical path and merged P50'], ['path', MARKS.path]] : Object.entries(MARKS);
+  const marks = shown.map(([k, label], row) => `<span class="mark${(f[k].p50 - lo) / (hi - lo + 1) > 0.6 ? ' flip' : ''}" style="left:${at(f[k].p50)};top:${row * 16}px"><span>${label}</span></span>`).join('');
+  return `<div class="plot" style="padding-top:${shown.length * 16}px">${marks}<div class="spark" role="img" aria-label="Where the merged finish lands in ${K(f.samples.length)} ways, from ${dmy(f.endDates[0])} to ${dmy(f.endDates[1])}">${bars}</div></div>
 <div class="ends"><span>${dmy(f.endDates[0])}</span><span>${dmy(f.endDates[1])}</span></div>${bands}`;
 }
 
@@ -58,7 +61,7 @@ export async function show() {
   try {
     const f = await forecast();
     for (const k of Object.keys(LABELS)) $(`#${k} b`).textContent = range(f[k]);
-    $('#chart').innerHTML = chart(f); $('#code').textContent = f.code;
+    $('#chart').innerHTML = chart(f); $('#code').textContent = f.code; colourCode();   // Sprout in colour, as the editor colours it
   } catch (e) { $('#chart').textContent = 'It stopped: ' + e.message; console.error(e) }
 }
 
