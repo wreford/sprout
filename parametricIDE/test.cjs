@@ -2961,6 +2961,36 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(zones.every(w => w > 150) && /Total: 3/.test(typed) && /Total: 2/.test(back.preview) && /^event 2 of 3/.test(back.said) && back.at === "2" && /Total: 0/.test(start)
         && pal.open && pal.focus && pal.found[0] === "Run the page again from its start" && !folded.palette && folded.library === 0 && /^update, line \d+/.test(went) && cost.ms < 3 && cost.lines > 250,
         `2.0 IDE: library, code and live zones (${zones.join(", ")} px); a typed change redraws the preview from its state (${typed}); the slider steps back (${back.preview}, ${back.said}) and to the start (${start}); Ctrl-Shift-P opens the palette, its box taking the keys (${pal.found.length} commands), fold lib and Enter folds the library; Ctrl-P, upd, Enter goes to ${went}; a keystroke ${cost.ms.toFixed(2)} ms on the IDE's own ${cost.lines} lines (median of 40)`);
+      // step 2, errors and completion: on the IDE's own page a suggestion shows in under 2 ms; then in punch-list, with a
+      // record closed in the preview, after state items 1 it offers that record's real fields, its value now (done: true,
+      // not start's false); ercnt finds earliest-count; a mistake shows the value it was asked of and why; Use items fixes
+      // one in a tap; Ctrl-Shift-M lists every problem and Enter jumps to one; a failed test shows expected beside got
+      const hintMs = await ip.evaluate(() => { const t = document.querySelector(".code-ta"), was = t.value, at = was.indexOf("\n  next : event on match") + 1, ms = [];
+        for (let n = 1; n <= 30; n++) { const typed = "  x : ide " + "pa".slice(0, 1 + n % 2) + "\n"; t.value = was.slice(0, at) + typed + was.slice(at); t.focus(); t.setSelectionRange(at + typed.length - 1, at + typed.length - 1); t.dispatchEvent(new Event("input")); ms.push(+document.body.dataset.hint) }
+        const shown = document.querySelectorAll(".code-hints [data-i]").length; t.value = was; t.dispatchEvent(new Event("input")); ms.sort((a, b) => a - b); return { ms: ms[15], shown } });
+      await ip.waitForFunction(() => document.body.dataset.idle === "1");
+      await iact(() => ip.keyboard.press("Control+p")); await iact(() => ip.keyboard.type("punch-list")); await iact(() => ip.keyboard.press("Enter"));
+      await ip.waitForFunction(() => document.querySelector(".code-ta").value.startsWith('title : "Punch list"') && document.querySelector(".live .v-frame") && document.body.dataset.idle === "1");
+      await iact(() => ip.click(".live .v-frame .v-button:text-is('Close')"));
+      const edit = async (from, to, caret) => iact(() => ip.evaluate(([from, to, caret]) => { const t = document.querySelector(".code-ta"); t.value = t.value.replace(from, to); const i = t.value.indexOf(caret) + caret.length; t.focus(); t.setSelectionRange(i, i); t.dispatchEvent(new Event("input")) }, [from, to, caret]));
+      const offered = () => ip.evaluate(() => ({ items: [...document.querySelectorAll(".code-hints [data-i]")].map(b => [b.dataset.kind, b.querySelector("b").textContent]), card: document.querySelector(".code-hints .card")?.textContent || "" }));
+      await edit("  state event |\n", "  state event |\n  x : state items 1 \n", "x : state items 1 "); const live = await offered();
+      for (let k = live.items.findIndex(x => x[1] === "done"); k > 0; k--) await ip.keyboard.press("ArrowDown"); const doneCard = (await offered()).card;
+      await edit("about :", "earliest-count : 1\nabout :", "earliest-count"); await edit("\n  x : state items 1 \n", "\n  x : ercnt\n", "x : ercnt"); const fuzzy = await offered();
+      await edit("\n  x : ercnt\n", "\n", "earliest-count : 1"); await edit("earliest-count : 1\n", "late : start items 9\nlast : start itmes\n", "late");
+      const told = await ip.evaluate(() => { const t = document.querySelector(".code-ta"), k = t.value.split("\n").findIndex(l => l.startsWith("late :")), ln = document.querySelectorAll(".code-hl .ln")[k];
+        return { ghost: ln.querySelector(".gh.err")?.textContent || "", strip: document.querySelector(".code-errs").innerText.replace(/\s+/g, " "), bar: document.querySelector(".top-bar .problems")?.textContent } });
+      await ip.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("last :"); t.focus(); t.setSelectionRange(i, i); t.dispatchEvent(new Event("keyup")) });
+      const useIt = await ip.evaluate(() => document.querySelector(".code-errs .fix")?.textContent);
+      await iact(() => ip.click(".code-errs .fix")); const fixed = await ip.evaluate(() => document.querySelector(".code-ta").value.includes("last : start items\n"));
+      await edit('"2026-12-04"] = "late"', '"2026-12-04"] = "open"', "late :");
+      await iact(() => ip.keyboard.press("Control+Shift+M")); const problems = await ip.evaluate(() => [...document.querySelectorAll(".command-palette .found")].map(b => b.textContent));
+      await iact(() => ip.keyboard.press("ArrowDown")); await iact(() => ip.keyboard.press("Enter"));
+      const jumped = await ip.evaluate(() => ({ cell: document.querySelector(".live .cell-name")?.textContent || "", vs: document.querySelector(".code-errs .vs")?.innerText.replace(/\s+/g, " ") || "", palette: !!document.querySelector(".command-palette") }));
+      ok(hintMs.ms < 2 && hintMs.shown > 0 && live.items.slice(0, 5).map(x => x[1]).sort().join(" ") === "done due id trade what" && live.items.slice(0, 5).every(x => x[0] === "field") && /now "door-12"/.test(live.card) && /^done field\s*now true$/.test(doneCard)
+        && fuzzy.items[0]?.[1] === "earliest-count" && /there are 3; the last is lamp-7/.test(told.ghost) && /has no field 9 Got there are 3; the last is lamp-7\s*there's no part 9: ask for 1 to 3/i.test(told.strip) && told.bar === "2 problems"
+        && useIt === "Use items" && fixed && problems.length === 2 && /^line \d+: this test gives false: expected "open", got "late"$/.test(problems[1]) && /^line \d+: there's no part 9: ask for 1 to 3 \(there are 3; the last is lamp-7\)$/.test(problems[0]) && /^tests, line \d+/.test(jumped.cell) && /^expected\s*"open"\s*got\s*"late"$/i.test(jumped.vs) && !jumped.palette,
+        `2.0 IDE, errors and completion: a suggestion shows in ${hintMs.ms} ms on the IDE's own page; after state items 1, the record's real fields (${live.items.slice(0, 5).map(x => x[1]).join(", ")}; ${doneCard.replace(/\s+/g, " ")}, live from the preview); ercnt finds ${fuzzy.items[0]?.[1]}; a mistake says what it was asked of (${told.ghost}); ${useIt} fixes one in a tap; ${told.bar}, listed (${problems.join("; ")}) and Enter jumps (${jumped.cell}); a failed test: ${jumped.vs}`);
       await ictx.close(); }
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own

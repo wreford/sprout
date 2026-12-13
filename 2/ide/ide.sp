@@ -17,6 +17,7 @@ command-list : [
   ["Save a version", [on : "save"], "Mod-s"]
   ["Go to a cell or a page", [on : "palette", is : "anything"], "Mod-p"]
   ["Open an earlier version", [on : "palette", is : "versions"], ""]
+  ["Show problems", [on : "palette", is : "problems"], "Mod-Shift-m"]
   ["Show or fold the library", [on : "fold", is : "library"], ""]
   ["Show or fold the live zone", [on : "fold", is : "live"], ""]
   ["Step the preview back an event", [on : "step", is : "back"], ""]
@@ -124,13 +125,23 @@ travel :
 cell-at : [ide line-number | if (ide result != false and (ide result loads)) [(ide result cells keep [cell | cell line <= line-number]) count, 0]]
 here : [ide | place : cell-at [ide, ide line], if (place = 0) [false, ide result cells place]]
 
+#mistakes : "every mistake on the page as the checker gives it, each once, in line order: its line and message, and what it was asked of (seen) and why, or a failed test's two sides (expected, got)"
+mistakes-of :
+  ide |
+  checked : ide result
+  all : if (checked = false) [[], if (checked loads) [checked cells fold [[], [so-far cell | so-far .. (cell errors)]], checked errors]]
+  all fold [[], [kept mistake | if (kept keep [one | one line = (mistake line) and (one message = (mistake message))] count > 0) [kept, kept .. [mistake]]]]
+
+#said-plainly : "a mistake in a line: why, and what it was asked of, when the checker says; a failed test's two sides; else its message. Example: said-plainly [line : 3, message : \"x has no field 9\", seen : \"there are 2\", why : \"ask for 1 to 2\"] gives \"ask for 1 to 2 (there are 2)\""
+said-plainly : [mistake | why : mistake get "why", expected : mistake get "expected", if (why != none) ["{why} ({mistake seen})", if (expected != none) ["{mistake message}: expected {expected}, got {mistake got}", mistake message]]]
+
 #fits : "a fuzzy match, as Sublime Text's Go to Anything: the letters typed, in order, anywhere in the words, case aside. Example: [fits [\"svv\", \"Save a version\"], fits [\"vs\", \"Save\"]] gives [true, false]"
 fits :
   typed words |
   left : typed small split "" fold [words small, [rest letter | if (rest = false) [false, (parts : rest split letter, if (parts count < 2) [false, (parts drop 1) join letter])]]]
   typed = "" or (left != false)
 
-#found : "what the palette offers for what's typed, fuzzy-matched, those starting with it first: the commands; or the page's cells, the pages and the commands (Go to anything), and a new page by that name; or the page's versions. Each [kind, words, event, key]"
+#found : "what the palette offers for what's typed, fuzzy-matched, those starting with it first: the commands; or the page's cells, the pages and the commands (Go to anything), and a new page by that name; or the page's versions; or its problems, each going to its line. Each [kind, words, event, key]"
 found :
   ide |
   typed : ide query
@@ -138,7 +149,8 @@ found :
   pages : ide pages each [page-name | ["page", page-name, [on : "open", name : page-name], ""]]
   commands : command-list each [entry | ["command", entry 1, entry 2, entry 3]]
   versions : ide history each [earlier | ["version", "version {earlier version}, {earlier at}, {earlier origin}", [on : "version", page-name : earlier version], ""]]
-  all : ide palette match ["commands", commands, "versions", versions, any, cells .. pages .. commands]
+  problems : mistakes-of ide each [mistake | ["problem", "line {mistake line}: {said-plainly mistake}", [on : "goto", line : mistake line], ""]]
+  all : ide palette match ["commands", commands, "versions", versions, "problems", problems, any, cells .. pages .. commands]
   hits : all keep [item | fits [typed, item 2]] sort-by [item | if (item 2 small starts-with (typed small)) [0, 1]]
   fresh : if (ide palette = "anything" and (typed != "") and (pages keep [item | item 2 = typed] count = 0)) [[["page", "New page {typed}", [on : "new", text : typed], ""]], []]
   hits take 12 .. fresh
@@ -183,7 +195,7 @@ update :
     any, state
   drafting [next, event on]
 
-#the-code : "the page's code, one surface: each line's value at its end (a cell waiting on a mistake says which), each mistake underlined at its line. While the page doesn't read, the values of its last good check stay (dimmed) if its lines haven't moved"
+#the-code : "the page's code, one surface: each line's value at its end (a cell waiting on a mistake says which), each mistake underlined at its spot with the value it was asked of. While the page doesn't read, the values of its last good check stay (dimmed) if its lines haven't moved. Completion reads the preview's state as it is now (live)"
 code-of :
   ide |
   checked : ide result
@@ -191,8 +203,8 @@ code-of :
   kept : ide good != false and (ide lines = (ide source split "\n" count))
   said : [cells | cells fold [[], [so-far cell | so-far .. (if (cell status = "stale") [[[cell line, "waits for {cell why}"]], cell values])]]]
   values : if (reads) [said (checked cells), if (kept) [said (ide good cells), []]]
-  errors : if (checked = false) [[], if (reads) [checked cells fold [[], [so-far cell | so-far .. (cell errors each [mistake | [mistake line, mistake message]])]], checked errors each [mistake | [mistake line, mistake message]]]]
-  code-edit [text : ide source, line : 1, key : "{ide name} {ide opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : ide jump, values : values, errors : errors, stale : reads = false, words : if (checked = false) [[], checked words], names : if (reads) [checked names, none], pure : if (reads) [checked pure, []]]
+  live : if (ide preview = false) [false, [state : shape-of (shown-state ide)]]
+  code-edit [text : ide source, line : 1, key : "{ide name} {ide opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : ide jump, values : values, errors : mistakes-of ide, stale : reads = false, words : if (checked = false) [[], checked words], names : if (reads) [checked names, none], pure : if (reads) [checked pure, []], live : live]
 
 #the-preview : "the page running, drawn from the state at the moment chosen, its events going to its own update (nothing saved); else why there's nothing to show"
 preview-view :
@@ -241,19 +253,21 @@ palette-view :
   ide |
   items : found ide
   lit : ide chosen min (items count)
-  hint : ide palette match ["commands", "Type a command", "versions", "Find a version", any, "Go to a cell, a page or a command"]
+  hint : ide palette match ["commands", "Type a command", "versions", "Find a version", "problems", "Find a problem", any, "Go to a cell, a page or a command"]
   box : text-box [text : ide query, hint : hint, kind : "name", live : true, on : [on : "query"], enter : [on : "pick"], up : [on : "move"]]
   shown : items count times [place | item : items place, button [item 2, [on : "pick", is : place]] .. [active : place = lit, class : "found {item 1}", hint : item 1, key : item 4]]
-  none : if (items count = 0) [para "Nothing fits." .. [class : "quiet"], nothing]
+  none : if (items count = 0) [para (if (ide palette = "problems" and (ide query = "")) ["No problems: the page reads, and its tests pass.", "Nothing fits."]) .. [class : "quiet"], nothing]
   column ([box] .. shown .. [none, button ["Close", [on : "close"]] .. [key : "Escape", class : "close"]]) .. [class : "pop command-palette {ide palette}"]
 
-#the-bar : "the page's name is Go to anything (Ctrl-P); then its version, Run, Save (lit while changed), the commands (Ctrl-Shift-P), and at a desk the two zones' switches"
+#the-bar : "the page's name is Go to anything (Ctrl-P); then its version, how many problems it has (when it has any: the list, Ctrl-Shift-M), Run, Save (lit while changed), the commands (Ctrl-Shift-P), and at a desk the two zones' switches"
 bar :
   ide |
   changed : ide source != (ide saved)
+  problems : mistakes-of ide count
   top-bar [
     button [if (ide name = "") ["Pages", ide name], [on : "palette", is : "anything"]] .. [key : "Mod-p", class : "name"]
     label "version {ide version}{if (changed) [", changed", ""]}" .. [class : "quiet"]
+    if (problems = 0) [nothing, button ["{problems} problem{if (problems = 1) ["", "s"]}", [on : "palette", is : "problems"]] .. [key : "Mod-Shift-m", class : "problems"]]
     button ["Run", [on : "run"]] .. [key : "Mod-Enter"]
     button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s"]
     button ["Commands", [on : "palette", is : "commands"]] .. [key : "Mod-Shift-p"]
@@ -295,3 +309,4 @@ tests :
   (running : [first : [clicks : 0], state : [clicks : 2], events : ["add", "add"], replay : false], tried : start .. [preview := running, good := [page : [update : [state event | state clicks := state clicks + 1, state]]]], [moment tried, (shown-state (travel [tried, 1])) clicks, moment (travel [tried, 9])]) = [2, 1, 2]
   (update [start, [on : "fold", is : "library"]]) library = false
   (update [start .. [palette := "commands"], [on : "move", back : 0 - 1]]) chosen = 2
+  (found (look [start .. [name := "counter", palette := "problems"], "x : 1\ny : z"])) each [item | item 2] = ["line 2: unknown name z"]

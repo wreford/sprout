@@ -14,7 +14,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 // 40, without quotes): the text the message names on its line, and what to put there. Until the error catalogue
 // (docs/SPROUT-IMPROVEMENTS.md) gives them as fields, the sentences are the contract (tests.js holds them).
 const plainOf = m => String(m).replace(/^(\S+ )?line \d+: /, '');
-const errsOf = n => (n.errors || []).map(e => Array.isArray(e) ? { line: e[0], message: plainOf(e[1]) } : { line: e.line, message: plainOf(e.message) });
+const errsOf = n => (n.errors || []).map(e => Array.isArray(e) ? { line: e[0], message: plainOf(e[1]) } : { ...e, message: plainOf(e.message) });   // (the IDE's carry what it was asked of, seen, and why; a test's, expected and got)
 const EDGE = '[\\s[\\]():,|"~{}]', SPOTS = [/("[^"]*") has no field \S+: "[^"]*" is a text/, /unknown name (\S+?)(?=:|$)/, /has no field (\S+?)(?=:|$)/, /^(\S+) isn't a name of this cell/],
   FIXES = [/did you mean (\S+?)\?/, /so write (.+), with spaces/, /; write (\S+), without quotes/];
 export function spotOf(message, line) {   // { at, end, put }: where on the line it is, and the fix ('' when there's none)
@@ -24,10 +24,12 @@ export function spotOf(message, line) {   // { at, end, put }: where on the line
     if (at) return { at: at.index + at[1].length, end: at.index + at[1].length + m[1].length, put } }
   const at = line.search(/\S/); return { at: Math.max(0, at), end: at < 0 ? 0 : line.trimEnd().length, put: '' };   // no word named: the line, and no fix (it would replace the wrong text)
 }
-// a line of code: its colours, then its value (or its mistake) quiet at its end, the mistake's spot underlined
-const lineHTML = (l, v, e) => { const sq = e && spotOf(e, l);
-  return `<div class="ln${e ? ' bad' : ''}"><span class="tx">${colour(l)}</span>${e ? `<span class="gh err">${esc(e)}</span>` : v !== undefined ? `<span class="gh">${esc(dmy(v))}</span>` : ''}${sq && sq.end > sq.at ? `<i class="sq" style="left:${sq.at}ch">${' '.repeat(sq.end - sq.at)}</i>` : ''}</div>` };
-const lines = (text, from, values, errors) => { const val = new Map(values || []), err = new Map(errsOf({ errors }).map(e => [e.line, e.message]));
+// a line of code: its colours, then its value quiet at its end, or its mistake: what it was asked of and why, when the
+// checker says (the whole message in the strip), else its words; the mistake's spot underlined
+const seenOf = e => e.got !== undefined ? `got ${e.got}` : e.seen ?? '';
+const lineHTML = (l, v, e) => { const sq = e && spotOf(e.message, l), seen = e && seenOf(e);
+  return `<div class="ln${e ? ' bad' : ''}"><span class="tx">${colour(l)}</span>${e ? `<span class="gh err"${seen ? ` title="${esc(e.message)}"><span class="seen">${esc(dmy(seen))}</span> ${esc(e.why ?? (e.got !== undefined ? `expected ${e.expected}` : ''))}` : `>${esc(e.message)}`}</span>` : v !== undefined ? `<span class="gh">${esc(dmy(v))}</span>` : ''}${sq && sq.end > sq.at ? `<i class="sq" style="left:${sq.at}ch">${' '.repeat(sq.end - sq.at)}</i>` : ''}</div>` };
+const lines = (text, from, values, errors) => { const val = new Map(values || []), err = new Map(errsOf({ errors }).map(e => [e.line, e]));
   return text.split('\n').map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k))).join('') };
 
 // ---- what an ask button asks the phone for: a photo (a picture, or with camera the phone's camera; made at most 1024 px,
@@ -141,13 +143,15 @@ function coding(el) {
   scroll.addEventListener('scroll', () => edge(scroll), { passive: true });
   ta.addEventListener('input', () => { el.classList.add('waiting'); paint(el); bar(ta); hints(el); brackets(el); send(eventFor(el, { ...el._n.on, text: ta.value }));   // waiting: the values shown are the last answer's until the next comes
     clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
-  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { moved(el); bar(ta); hints(el); brackets(el) });
+  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, k => { if (k.key === 'Escape' || (el._got?.moved && /^Arrow(Up|Down)$/.test(k.key))) return; moved(el); bar(ta); hints(el); brackets(el) });
   ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = ''; el.querySelectorAll('.code-match i').forEach(x => { x.hidden = true }) }, 150));
-  el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
+  el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('[data-i]'); e.preventDefault(); if (b) take(ta, el._got, el._got.list[+b.dataset.i]) });
   el.querySelector('.code-errs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.dataset.go ? goLine(el, +b.dataset.go) : fix(el, b.dataset) });
   ta.addEventListener('keydown', e => {
-    const first = e.key === 'Tab' && !e.shiftKey && suggest(ta, el._n).list[0];   // Tab after part of a word takes the first name offered
-    if (first) { e.preventDefault(); return put(ta, first.rest) }
+    const got = el._got, x = got?.list[got.sel], live = x && !e.altKey && !e.metaKey && !e.ctrlKey && !e.isComposing;   // the suggestions open: arrows choose, Tab takes (after part of a word, or once chosen), Enter takes one chosen, Escape shuts them
+    if (live && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); got.sel = (got.sel + (e.key === 'ArrowDown' ? 1 : -1) + Math.min(8, got.list.length)) % Math.min(8, got.list.length); got.moved = true; return hints(el) }
+    if (live && !e.shiftKey && ((e.key === 'Tab' && (got.word || got.moved)) || (e.key === 'Enter' && got.moved))) { e.preventDefault(); return take(ta, got, x) }
+    if (live && e.key === 'Escape') { e.preventDefault(); el._shut = got.key; return hints(el) }
     const b = ta.selectionStart, from = ta.value.lastIndexOf('\n', b - 1) + 1;   // Backspace in a line's leading spaces takes one indent (two spaces) back
     if (e.key === 'Backspace' && b === ta.selectionEnd && b - from >= 2 && /^ +$/.test(ta.value.slice(from, b))) { e.preventDefault(); ta.setRangeText('', b - 2 + (b - from) % 2, b, 'end'); return ta.dispatchEvent(new Event('input')) }
     const indent = e.key === 'Tab' ? '  ' : e.key === 'Enter' && !e.isComposing ? '\n' + ta.value.slice(from).match(/^ */)[0] : null;   // Enter keeps the line's indent
@@ -168,7 +172,7 @@ function moved(el) {   // the caret on another line: the strip says that line's 
 }
 function paint(el) {
   const n = el._n, ta = el.querySelector('textarea'), from = n.line || 1, ls = ta.value.split('\n'), val = new Map(n.values || []), err = new Map();
-  for (const e of errsOf(n)) if (!err.has(e.line)) err.set(e.line, e.message);
+  for (const e of errsOf(n)) if (!err.has(e.line)) err.set(e.line, e);
   const rows = ls.map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k))), pre = el.querySelector('pre'), old = el._rows;
   if (rows.length !== old.length) pre.innerHTML = rows.join('');
   else for (let k = 0; k < rows.length; k++) if (rows[k] !== old[k]) pre.children[k].outerHTML = rows[k];
@@ -181,10 +185,13 @@ function paint(el) {
 function strip(el) {   // the caret's line's mistake, else the first: its words, its fix (Use …), and the other lines with one
   const errs = errsOf(el._n), box = el.querySelector('.code-errs'), here = errs.find(e => e.line === el._caret) || errs[0];
   const text = here ? el.querySelector('textarea').value.split('\n')[here.line - (el._n.line || 1)] ?? '' : '', sp = here && spotOf(here.message, text), others = [...new Set(errs.map(e => e.line))].filter(l => l !== here?.line);
-  const h = !here ? '' : `<p><b>Line ${here.line}</b> ${esc(dmy(here.message))}</p>${sp.put ? `<button class="v-button fix" data-line="${here.line}" data-at="${sp.at}" data-end="${sp.end}" data-put="${esc(sp.put)}">Use ${esc(sp.put)}</button>` : ''}`
+  const h = !here ? '' : `<p><b>Line ${here.line}</b> ${esc(dmy(here.message))}</p>${toldHTML(here)}${sp.put ? `<button class="v-button fix" data-line="${here.line}" data-at="${sp.at}" data-end="${sp.end}" data-put="${esc(sp.put)}">Use ${esc(sp.put)}</button>` : ''}`
     + `${here.line !== el._caret ? `<button class="v-button" data-go="${here.line}">Go to line ${here.line}</button>` : ''}${others.slice(0, 3).map(l => `<button class="v-button quiet" data-go="${l}">Line ${l}</button>`).join('')}`;
   if (el._strip !== h) box.innerHTML = el._strip = h;
 }
+// what the mistake was asked of and why that couldn't answer, or a failed test's expected beside what it got
+const toldHTML = e => e.got !== undefined ? `<div class="vs"><div><small>expected</small><code>${esc(dmy(e.expected))}</code></div><div><small>got</small><code>${esc(dmy(e.got))}</code></div></div>`
+  : e.seen ? `<p class="seen"><small>got</small> <code>${esc(dmy(e.seen))}</code>${e.why ? `<span>${esc(e.why)}</span>` : ''}</p>` : '';
 function fix(el, d) {   // a one-tap fix: the spot replaced, as typing it would (so Undo takes it back)
   const ta = el.querySelector('textarea'), at = lineStart(ta.value, +d.line - (el._n.line || 1));
   ta.focus({ preventScroll: true }); ta.setSelectionRange(at + +d.at, at + +d.end); put(ta, d.put);
@@ -196,10 +203,11 @@ function goLine(el, line) {   // the caret to a line's start, the line in view (
 }
 function edit(el, n) {   // the text area keeps what's typed; the worker's copy replaces it only when the key changes (another page, an edit made with blocks)
   const ta = el.querySelector('textarea'); el._n = n; el.classList.remove('waiting');
+  if (el._key !== n.key) el._live = null; if (n.live) el._live = n.live; else n.live = el._live;   // live: the preview's state, kept while a half-typed line stops it
   if (el._key !== n.key) { const first = el._key === undefined, at = ta.selectionStart; el._key = n.key; ta.value = String(n.text ?? ''); ta.setSelectionRange(Math.min(at, ta.value.length), Math.min(at, ta.value.length)); el._caret = 0;
     if (first && !matchMedia('(pointer: coarse)').matches) setTimeout(() => { if (ta.isConnected && document.activeElement === document.body) ta.focus({ preventScroll: true }) }) }   // at a desk the code takes the keys at once
   const j = JSON.stringify(n.jump ?? null); if (el._jump !== j) { const first = el._jump === undefined; el._jump = j; if (!first && n.jump?.[0] > 0) requestAnimationFrame(() => goLine(el, n.jump[0])) }
-  know({ words: n.words, names: n.names }); paint(el); if (document.activeElement === ta) bar(ta);   // the page's answer (a mistake, values) reaches the key bar too
+  n.uses = usesOf(ta.value); know({ words: n.words, names: n.names }); paint(el); if (document.activeElement === ta) bar(ta);   // the page's answer (a mistake, values) reaches the key bar too
 }
 function splitting(el) {   // at a desk the line between the first pane and the next, dragged, shares the width (kept in this browser)
   try { const w = localStorage.getItem('taskiap.split'); if (w) el.style.setProperty('--left', w) } catch (e) {}
@@ -391,26 +399,55 @@ function output(o) {
   const rows = [...fields.map(([k, v]) => `<li><b>${esc(k)}</b> ${output(v)}</li>`), ...parts.map((v, i) => `<li><b>${i + 1}</b> ${output(v)}</li>`)].join('');
   return `<details class="out-tree"${n <= 6 ? ' open' : ''}><summary>${fields.length ? fields.length + (fields.length === 1 ? ' field' : ' fields') : ''}${fields.length && parts.length ? ', ' : ''}${parts.length ? parts.length + (parts.length === 1 ? ' part' : ' parts') : ''}</summary><ul>${rows}</ul>${more}</details>`;
 }
-// ---- completion: as a word is typed, the names in reach that start with it: the cell's own (its inputs and the names it
-// makes), the page's cells, the rings' words, and, after a page cell whose value is known, its fields and its kind's words
-// first. Each shows what it is: a word's note's example, or a cell's value now.
+// ---- completion (the world's best, the owner's brief): as a word is typed, or after a value and a space, what can go
+// there, fuzzy-matched (ercnt finds earliest-count) and ranked: after a value whose shape is known (the preview's state
+// now, live; a page cell's value), its real fields first, then its kind's words; else the names in reach (the cell's
+// inputs and the names it makes above the caret), the page's own words, the library's. A word used more on this page, or
+// picked lately, ranks up. Each says what it is, a line about it and, for a library word, its example.
 const NAME = /[^\s[\]():,|"~{}]+/g, put = (ta, s) => { ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')) };
-function suggest(ta, n) {
-  const before = ta.value.slice(0, ta.selectionStart), word = before.match(/[^\s[\]():,|"~{}]*$/)[0];
-  const line = before.split('\n').pop(), inText = (line.match(/"/g) || []).length % 2 && line.lastIndexOf('{') <= line.lastIndexOf('}');   // in a text, outside its { }
-  if (!word || /^-?\d/.test(word) || inText) return { word, list: [] };
-  const reach = n?.words || [], prev = before.slice(0, before.length - word.length).match(/([^\s[\]():,|"~{}]+)[ \t]+$/)?.[1], of = prev && reach.find(x => x.w === prev && x.kind);
-  const own = new Set(); for (const m of ta.value.matchAll(/([^\s[\]():,|"~{}]+)\s*:(?!=)/g)) own.add(m[1].replace(/^#.*/, ''));
-  for (const m of ta.value.matchAll(/(?:^|\[)([^[\]|\n"]*)\|/gm)) for (const w of m[1].match(NAME) || []) own.add(w);
-  const kinds = reach.filter(x => x.of), list = of ? [...of.fields.map(w => ({ w, hint: `a field of ${prev}` })), ...kinds.filter(x => x.of === of.kind)]
-    : [...[...own].filter(w => w && !/^-?\d/.test(w)).map(w => reach.find(x => x.w === w && !x.of) || { w, hint: 'a name in this cell' }), ...reach.filter(x => !x.of), ...kinds];
-  const seen = new Set(); return { word, list: list.filter(x => x.w.startsWith(word) && x.w !== word && !seen.has(x.w) && seen.add(x.w)).slice(0, 6).map(x => ({ ...x, rest: x.w.slice(word.length) })) };
+const PICKS = 'taskiap.picks', picks = (() => { try { return new Map(JSON.parse(localStorage.getItem(PICKS) || '[]')) } catch (e) { return new Map() } })();
+const take = (ta, got, x) => { ta.setSelectionRange(got.from, ta.selectionEnd); put(ta, x.w); picks.delete(x.w); picks.set(x.w, 1); if (picks.size > 100) picks.delete(picks.keys().next().value);   // recent picks rank up (the newest last)
+  try { localStorage.setItem(PICKS, JSON.stringify([...picks])) } catch (e) {} };
+function fuzzy(q, w) {   // how well the letters typed fit a word, in order: its start best, then a part's start (the c of -count), then next to the last; -1 when they don't
+  if (w.startsWith(q)) return 1000 - w.length; let at = 0, score = 0, last = -2;
+  for (const c of q) { const i = w.indexOf(c, at); if (i < 0) return -1; score += i === 0 || w[i - 1] === '-' ? 10 : i === last + 1 ? 5 : 1; last = i; at = i + 1 }
+  return score;
 }
-function hints(el) {   // at a desk, just under the caret
-  if (matchMedia('(pointer: coarse)').matches) return; const ta = el.querySelector('textarea'), { list } = suggest(ta, el._n), h = el.querySelector('.code-hints');
-  const before = ta.value.slice(0, ta.selectionStart), k = before.split('\n').length; h.style.top = `calc(${k} * var(--lh) + 8px)`; h.style.left = `calc(${before.length - before.lastIndexOf('\n') - 1}ch + 4px)`;
-  h.innerHTML = list.map((x, i) => `<button data-rest="${esc(x.rest)}"${i ? '' : ' class="first"'}><b>${esc(x.w)}</b> <span>${esc(x.hint || '')}</span></button>`).join('');
-  const over = list.length && h.getBoundingClientRect().right - el.querySelector('.code-scroll').getBoundingClientRect().right + 8; if (over > 0) h.style.left = `calc(${h.style.left.slice(5, -1)} - ${over}px)`;   // kept inside the code's edge
+const usesOf = t => { const n = new Map(); for (const [w] of t.matchAll(NAME)) n.set(w, (n.get(w) || 0) + 1); return n };   // how often each word is written on the page (counted when the page answers, not as a key is pressed)
+const shapeOf = (st, n) => n.live?.[st] || (x => x && (x.shape || { kind: x.kind, fields: [] }))((n.words || []).find(x => x.w === (st === 'state' && !n.live ? 'start' : st) && !x.of && x.kind));   // a root: the preview's state, else a page cell's value (state is start's before the preview runs)
+const stepOf = (sh, st) => sh?.kind === 'cell' && ((sh.fields || []).find(f => f[0] === st)?.[1] || (/^\d+$/.test(st) && +st >= 1 && sh.part) || null);
+const cellOf = t => { for (let i = t.length; ;) { i = i > 0 ? t.lastIndexOf('\n', i - 1) : -1; if (i < 0) return t; if (/\S/.test(t[i + 1] || '')) return t.slice(i + 1) } };   // from the start of the top-level cell the text ends in
+function suggest(ta, n = {}) {
+  const at = ta.selectionStart, before = ta.value.slice(0, at), word = before.match(/[^\s[\]():,|"~{}]*$/)[0], from = at - word.length, none = { word, from, list: [] };
+  const line = before.slice(before.lastIndexOf('\n') + 1), inText = (line.match(/"/g) || []).length % 2 && line.lastIndexOf('{') <= line.lastIndexOf('}');   // in a text, outside its { }
+  if (/^-?\d/.test(word) || inText || at !== ta.selectionEnd) return none;
+  const cell = cellOf(before), mine = /^(?:draw|update) :\s*\[?\s*([^\s|,\]]+)/.exec(cell)?.[1];   // the top-level cell the caret is in, up to it; in draw and update, the first input is the state
+  let shape = null; for (const st of (/(?:[^\s[\]():,|"~{}]+ )+$/.exec(line.slice(0, line.length - word.length))?.[0] ?? '').trim().split(' ').filter(Boolean)) shape = stepOf(shape, st) || shapeOf(st === mine ? 'state' : st, n);   // the value the word is asked of: the steps before it, one space apart
+  if (!word && !shape) return none;
+  const words = n.words || [], q = word.toLowerCase(), all = [];
+  const add = (x, kind, tier) => { const f = q ? fuzzy(q, x.w.toLowerCase()) : 1; if (f >= 0 && x.w !== word) all.push({ ...x, kind, f, tier }) };
+  if (shape) { for (const [w, sh] of shape.fields || []) add({ w, hint: sh.s }, 'field', 3); for (const x of words) if (x.of && x.of === shape.kind) add(x, 'library word', 0) }
+  else { const own = new Set();
+    for (const m of cell.matchAll(/([^\s[\]():,|"~{}#][^\s[\]():,|"~{}]*)\s*:(?!=)/g)) own.add(m[1]);
+    for (const m of cell.matchAll(/(?:^|\[)([^[\]|\n"]*)\|/gm)) for (const [w] of m[1].matchAll(NAME)) own.add(w);
+    for (const w of own) if (!/^-?\d/.test(w)) add(words.find(x => x.w === w && !x.of) || { w, hint: '' }, 'name', 3);
+    for (const x of words) if (!x.of && x.from === undefined) add(x, 'page word', 2); else add(x, 'library word', x.of ? 0 : 1) }
+  const count = n.uses || new Map(), seen = new Set();
+  for (const x of all) x.score = (x.f >= 1000 ? 1000 : x.f * 4) + x.tier * 100 + Math.min(count.get(x.w) || 0, 20) * 3 + (picks.has(x.w) ? 60 : 0) - x.w.length / 100;
+  return { word, from, list: all.sort((a, b) => b.score - a.score).filter(x => !seen.has(x.w) && seen.add(x.w)).slice(0, 12) };
+}
+// a suggestion's letters, those typed lit
+const lit = (w, q) => { let at = 0, h = ''; q = q.toLowerCase(); for (const c of w) { if (at < q.length && c.toLowerCase() === q[at]) { h += `<u>${esc(c)}</u>`; at++ } else h += esc(c) } return h };
+function hints(el) {   // at a desk, just under the caret: up to eight, the one chosen with its card (what it is, a line about it, its example)
+  if (matchMedia('(pointer: coarse)').matches) return; const t0 = performance.now(), ta = el.querySelector('textarea'), got = suggest(ta, el._n), h = el.querySelector('.code-hints'), key = got.from + ' ' + got.word;
+  const was = el._got; el._got = got; got.key = key; got.sel = was?.key === key ? Math.min(was.sel, got.list.length - 1) : 0; got.moved = was?.key === key && was.moved;
+  if (el._shut === key || document.activeElement !== ta) { got.list = []; h.innerHTML = ''; return }
+  const before = ta.value.slice(0, ta.selectionStart), k = before.split('\n').length; h.style.top = `calc(${k} * var(--lh) + 8px)`; h.style.left = `calc(${got.from - before.lastIndexOf('\n') - 1}ch + 4px)`;
+  const x = got.list[got.sel], about = x && (x.kind === 'library word' ? x.about || x.hint : x.hint ? (x.kind === 'name' ? x.hint : `now ${x.hint}`) : ''), example = x?.kind === 'library word' && x.about && x.hint;
+  h.innerHTML = !x ? '' : got.list.slice(0, 8).map((x, i) => `<button data-i="${i}" data-kind="${x.kind}"${i === got.sel ? ' class="on"' : ''}><b>${lit(x.w, got.word)}</b> <span>${esc(dmy(x.hint || ''))}</span></button>`).join('')
+    + `<div class="card"><b>${esc(x.of ? `${x.of} ${x.w}` : x.w)}</b> <small>${x.kind}${x.of ? ` of a ${x.of}` : ''}</small>${about ? `<p>${esc(dmy(about))}</p>` : ''}${example ? `<code>${esc(example)}</code>` : ''}</div>`;
+  document.body.dataset.hint = (performance.now() - t0).toFixed(2);   // how long it took to show, ms (the suite holds it under 2), before the frame lays it out
+  if (x) requestAnimationFrame(() => { const over = h.getBoundingClientRect().right - el.querySelector('.code-scroll').getBoundingClientRect().right + 8; if (over > 0) h.style.left = `calc(${h.style.left.slice(5, -1)} - ${over}px)` });   // kept inside the code's edge, read in the frame's own layout (none forced)
 }
 // ---- on a touch screen, a row on the keyboard: Sprout's symbols, an indent, the names in scope that fit the word being
 // typed, and above them the first name's example, else the caret's line's mistake (with its fix), else its value
@@ -421,16 +458,17 @@ function bar(ta) {
   if (!keybar) { keybar = document.createElement('div'); keybar.className = 'keybar'; document.body.appendChild(keybar);
     keybar.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || !keybar._ta) return; e.preventDefault(); const t = keybar._ta;
       if (b.dataset.put !== undefined) return fix(t.closest('.v-code-edit'), b.dataset);
-      const put = b.dataset.k === 'Tab' ? '  ' : b.dataset.rest ?? b.dataset.k; t.setRangeText(put, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')) });
+      if (b.dataset.i !== undefined) return take(t, keybar._got, keybar._got.list[+b.dataset.i]);
+      const put = b.dataset.k === 'Tab' ? '  ' : b.dataset.k; t.setRangeText(put, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')) });
     const place = () => { const v = visualViewport; keybar.style.bottom = Math.max(0, innerHeight - v.height - v.offsetTop) + 'px' };
     visualViewport?.addEventListener('resize', place); visualViewport?.addEventListener('scroll', place); keybar._place = place;
     document.addEventListener('selectionchange', () => { if (keybar._ta && document.activeElement === keybar._ta) bar(keybar._ta) }) }
   keybar._ta = ta; keybar.hidden = !ta; if (!ta) return; keybar._place?.();
-  const el = ta.closest('.v-code-edit'), { list } = suggest(ta, el?._n), line = (el?._n?.line || 1) + ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
+  const el = ta.closest('.v-code-edit'), got = keybar._got = suggest(ta, el?._n), list = got.list, line = (el?._n?.line || 1) + ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
   const errs = el?._n ? errsOf(el._n) : [], e = errs.find(e => e.line === line) || errs[0], sp = !list[0] && e && spotOf(e.message, ta.value.split('\n')[e.line - (el._n.line || 1)] ?? '');
-  const said = list[0] ? `${list[0].w}: ${list[0].hint || ''}` : e ? `line ${e.line}: ${e.message}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));
+  const said = list[0] ? `${list[0].w}, ${list[0].kind}: ${list[0].about || list[0].hint || ''}` : e ? `line ${e.line}: ${e.seen ? `${e.seen}; ${e.why}` : e.got !== undefined ? `expected ${e.expected}, got ${e.got}` : e.message}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));
   const fixer = sp?.put ? `<button class="fix" data-line="${e.line}" data-at="${sp.at}" data-end="${sp.end}" data-put="${esc(sp.put)}">Use ${esc(sp.put)}</button>` : '';
-  keybar.innerHTML = `<div class="said"><div class="hint${!list[0] && e ? ' bad' : ''}">${esc(dmy(said))}</div>${fixer}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
+  keybar.innerHTML = `<div class="said"><div class="hint${!list[0] && e ? ' bad' : ''}">${esc(dmy(said))}</div>${fixer}</div><div class="chips">${list.map((x, i) => `<button data-i="${i}" class="${x.kind.split(' ')[0]}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
 // ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's
