@@ -2,12 +2,11 @@
    slim bar, the library on the left, the code in the middle, the live zone on the right; the side zones fold away. On a
    phone one zone at a time, chosen at the bottom. One accent (the cyan of actions); the library in the side menu's dark, the brand's stripe under its name. */
 .v-column.bench { gap: 0; }
-.bench > .top-bar { gap: 4px; padding: 6px 2px; }
-.bench > .top-bar .wide.on { background: var(--tint); color: var(--accent); }   /* a zone shown: tinted, not filled */
+.bench > .top-bar { gap: 4px; padding: 6px 2px 0; border-bottom: 0; }   /* the bar and the line under it are one head */
+.bench > .top-bar .wide.on { background: var(--tint); color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }   /* a zone shown: tinted and underlined, not filled */
 body.ide-page footer .experiment { margin-right: 14px; }
 .bench > .top-bar .name { font: 700 17px var(--head); letter-spacing: .02em; }
-.bench .told { gap: 2px; padding: 6px 2px 0; }
-.bench .told:not(:has(> :not(.v-nothing))) { display: none; }
+.bench .told { gap: 2px; min-height: 26px; padding: 0 12px 4px; justify-content: center; }   /* always there, so the code doesn't jump when it first has something to say */
 .bench .told .v-para p { margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: none; }
 .bench .told .draft { flex-wrap: nowrap; } .bench .told .draft .v-button { min-height: 32px; padding: 2px 10px; }
 .bench > .zones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: stretch; }
@@ -15,7 +14,7 @@ body.ide-page footer .experiment { margin-right: 14px; }
 .bench .zone-head { margin: 4px 0 -4px; font: 700 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the library's head */
 .bench .library { padding: 16px 14px; background: var(--side); color: var(--sideink); }
-.bench .library .brand { padding: 2px 2px 12px; border-bottom: 2px solid transparent; border-image: var(--grad) 1; color: var(--sideink); text-decoration: none; }
+.bench .library .brand { height: auto; margin: 0; padding: 2px 0 12px; border-bottom: 2px solid transparent; border-image: var(--grad) 1; color: var(--sideink); text-decoration: none; }
 .bench .library .brand .v-label { font: 800 22px var(--head); letter-spacing: .02em; }
 .bench .library .zone-head, .bench .library .v-para.quiet p { color: var(--sidemut); }
 .bench .live { padding: 16px 18px 24px; }
@@ -44,14 +43,14 @@ body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the li
 .bench .v-library { display: flex; flex-direction: column; gap: 10px; --lit: #3ad7ea; }
 .bench .v-library button { min-height: 0; cursor: pointer; font-family: inherit; }
 .bench .lib-find { min-height: 36px; padding: 6px 10px; border: 1px solid rgb(255 255 255 / .16); border-radius: 8px; background: rgb(255 255 255 / .06); color: var(--sideink); font: 14px var(--sans); }
-.bench .lib-find::placeholder { color: var(--sidemut); } .bench .lib-find:focus { outline: none; border-color: var(--lit); }
+.bench .lib-find::placeholder { color: var(--sidemut); } .bench .lib-find:focus { outline: none; border-color: var(--lit); box-shadow: 0 0 0 2px rgb(58 215 234 / .35); }
 .bench .lib-rings { display: flex; flex-wrap: wrap; gap: 4px; }
 .bench .lib-rings button { padding: 3px 10px; border: 1px solid rgb(255 255 255 / .14); border-radius: 999px; background: none; color: var(--sidemut); font: 600 12px var(--sans); }
 .bench .lib-rings button.on { background: var(--lit); border-color: var(--lit); color: #101216; } .bench .lib-rings small { font-weight: 400; opacity: .75; }
 .bench .lib-words { display: flex; flex-direction: column; max-height: 42vh; overflow-y: auto; margin: 0 -6px; scrollbar-width: thin; }
 .bench .lib-words button { flex: none; display: flex; gap: 8px; align-items: baseline; padding: 3px 6px; border: 0; border-radius: 6px; background: none; color: var(--sideink); text-align: left; cursor: grab; }
 .bench .lib-words b { font: 400 13px var(--mono); } .bench .lib-words small { font: 11px var(--sans); color: var(--sidemut); }
-.bench .lib-words button:hover { background: rgb(255 255 255 / .07); } .bench .lib-words button.on { background: rgb(58 215 234 / .16); box-shadow: inset 2px 0 0 var(--lit); }
+.bench .lib-words button:hover { background: rgb(255 255 255 / .07); } .bench .lib-words button.on { background: rgb(58 215 234 / .16); box-shadow: inset 2px 0 0 var(--lit); } .bench .lib-words button.on small { color: var(--sideink); }
 .bench .lib-words p { margin: 4px 6px; font-size: 13px; color: var(--sidemut); }
 .bench .lib-card:not(:empty) { padding: 10px 12px 12px; border-radius: 10px; background: var(--card); color: var(--fg); font-size: 13.5px; box-shadow: 0 6px 20px rgb(0 0 0 / .25); }
 .bench .lib-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
@@ -66,11 +65,12 @@ body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the li
 .bench .v-page-map { display: flex; flex-direction: column; gap: 2px; font-size: 13px; } .bench .v-page-map.stale { opacity: .5; }
 .bench .map-scroll { overflow-x: auto; padding: 4px 0 8px; }
 .bench svg.map { display: block; } .bench svg.map path { fill: none; stroke: var(--muted); stroke-opacity: .18; stroke-width: 1.2; }
+.bench svg.map.dense path { stroke-opacity: .1; stroke-width: 1; } .bench svg.map:has(path.over) path:not(.over, .lit) { stroke-opacity: .07; }   /* a crowded map: the lines a quiet texture, the ones asked for clear */
 .bench svg.map path.over { stroke: var(--fg); stroke-opacity: .7; stroke-width: 1.6; }
 .bench svg.map path.lit { stroke: var(--accent); stroke-opacity: .95; stroke-width: 1.8; }
 .bench svg.map .box { cursor: pointer; } .bench svg.map rect { fill: var(--bg); stroke: var(--line); }
 .bench svg.map text { font: 12px var(--mono); fill: var(--fg); pointer-events: none; }
-.bench svg.map .box:hover rect { stroke: var(--accent); } .bench svg.map .box.here rect { fill: var(--tint); stroke: var(--accent); stroke-width: 1.6; }
+.bench svg.map .box:hover rect { stroke: var(--accent); } .bench svg.map .box:focus { outline: none; } .bench svg.map .box:focus-visible rect { stroke: var(--focus); stroke-width: 2.5; } .bench svg.map .box.here rect { fill: var(--tint); stroke: var(--accent); stroke-width: 1.6; }
 .bench .map-said { margin: 0 0 2px; color: var(--muted); }
 .bench .map-head { margin: 10px 0 2px; font: 700 10.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .bench .v-page-map p { margin: 2px 0; line-height: 1.6; }
@@ -87,17 +87,35 @@ body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the li
   .bench > .v-column.dock { display: none; } }
 @media (max-width: 899px) {   /* a phone: one zone at a time, chosen at the bottom, in thumb reach */
   .bench:not(.zone-library) .library, .bench:not(.zone-code) .code, .bench:not(.zone-live) .live { display: none; }
-  .bench .code { margin: 0 -14px; min-height: calc(100dvh - 150px); }
+  .bench .code { margin: 0 -14px; min-height: calc(100dvh - 150px); } .bench .told { border-bottom: 1px solid var(--line); }
+  body.ide-page { min-height: 100dvh; }   /* a short zone: the page's own colour to the bottom */
   .bench .library, .bench .live { margin: 0 -14px; padding: 16px; }
   .bench > .v-column.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; margin: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--bg); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
   body:has(.bench) .page { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   body:has(.keybar:not([hidden])) .bench > .v-column.dock { display: none; }
   .bench .code-errs { bottom: calc(57px + env(safe-area-inset-bottom)); }
-  body:has(.keybar:not([hidden])) .bench .code-errs { bottom: 0; }
+  body:has(.keybar:not([hidden])) .bench .code-errs { position: static; } body:has(.keybar:not([hidden])) .bench .code > .v-code-edit { grid-template-rows: auto auto; align-content: start; }   /* typing: the strip right under the code, clear of the key row (which says the caret's mistake too) */
   .bench .command-palette { top: calc(8px + env(safe-area-inset-top)); max-height: 80vh; }
   .bench > .top-bar > .v-label.quiet { display: none; }
   .bench > .top-bar > .name { margin-right: auto; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .bench > .top-bar > .v-button { padding: 3px 8px; }
   .bench > .top-bar > .name { flex-shrink: 0; max-width: 46%; }   /* the page's name first: the other buttons make room */
-  .bench > .top-bar > .commands { font-size: 0; min-width: 40px; } .bench > .top-bar > .commands::before { content: "⋯"; font-size: 20px; line-height: 1; }
+  .bench > .top-bar > .commands { font-size: 0; min-width: 44px; } .bench > .top-bar > .commands::before { content: "⋯"; font-size: 20px; line-height: 1; }
   .bench .lib-words { max-height: 36vh; } }
+/* polish (13DEC2026). The code fills its zone: the mistakes' strip at its foot, and room under the last line for the
+   completion list (the code's own scroll cut it off there; with no room under, tab.js puts it over the line). Values and line numbers darkened to 4.5:1 on both themes */
+.bench .code > .v-code-edit { grid-template-rows: minmax(0, 1fr) auto; }
+.bench .code .code-scroll { align-self: stretch; }
+.bench { --ghost: #6b7280; --gutter: #6b7280; --lettered: color-mix(in srgb, var(--accent) 72%, var(--fg)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .bench { --ghost: #949ca8; --gutter: #8b93a0; } }
+:root[data-theme=dark] .bench { --ghost: #949ca8; --gutter: #8b93a0; }
+.bench .code-hints button u, body.ide-page .keybar .chips button:not([data-kind=field], [data-kind=name]) { color: var(--lettered, color-mix(in srgb, var(--accent) 72%, var(--fg))); }
+.bench .library :focus-visible { outline-color: #3ad7ea; }   /* on the dark side, the side's own cyan */
+@media (pointer: coarse) {   /* a thumb: 44 px for everything tapped */
+  .bench .events .step { min-width: 44px; min-height: 44px; } .bench .events .v-slider { min-height: 44px; }
+  .bench .command-palette .found, .bench .command-palette .close { min-height: 44px; } .bench .command-palette .close { padding: 0 14px; font-size: 14px; }
+  .bench .lib-find { min-height: 44px; font-size: 16px; } .bench .lib-rings { gap: 6px; } .bench .lib-rings button { min-height: 44px; padding: 3px 14px; font-size: 13px; }
+  .bench .lib-words button { min-height: 44px; align-items: center; } .bench .lib-head .insert { min-height: 44px; padding: 2px 16px; }
+  .bench .lib-used button, .bench .v-page-map p button { min-width: 44px; min-height: 44px; margin: 2px 0; font-size: 13px; }
+  .bench .told .draft .v-button, .bench .code-errs .v-button { min-height: 44px; } body.ide-page .keybar button { min-width: 44px; min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .bench *, .bench *::before, .bench *::after, .keybar * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

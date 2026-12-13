@@ -260,7 +260,7 @@ palette-view :
   lit : ide chosen min (items count)
   hint : ide palette match ["commands", "Type a command", "versions", "Find a version", "problems", "Find a problem", any, "Go to a cell, a page or a command"]
   box : text-box [text : ide query, hint : hint, kind : "name", live : true, on : [on : "query"], enter : [on : "pick"], up : [on : "move"]]
-  shown : items count times [place | item : items place, button [item 2, [on : "pick", is : place]] .. [active : place = lit, class : "found {item 1}", hint : item 1, key : item 4]]
+  shown : items count times [place | item : items place, button [item 2, [on : "pick", is : place]] .. [active : place = lit, class : "found", hint : item 1, key : item 4]]
   none : if (items count = 0) [para (if (ide palette = "problems" and (ide query = "")) ["No problems: the page reads, and its tests pass.", "Nothing fits."]) .. [class : "quiet"], nothing]
   column ([box] .. shown .. [none, button ["Close", [on : "close"]] .. [key : "Escape", class : "close"]]) .. [class : "pop command-palette {ide palette}"]
 
