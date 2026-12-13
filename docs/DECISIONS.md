@@ -1711,6 +1711,26 @@ full topological naming history as in the B-rep kernels (far more than the seed 
 its faces it stays on its edge (tested: the bracket's toe with the leg and plate changed, a slot's edge with the slot
 count changed). The cost: copies in a pattern inside a solid are built one by one, so each has its own name.
 
+## 110. Sprout coloured by meaning, one colouring on every page (13DEC2026)
+
+**Decided (the owner approved the plan, 13DEC2026).** One small browser module, `2/host/colour.js`, colours Sprout in
+the editor, the blocks, the code views and every `<pre><code class="sprout">` (with `colour.css`, which `tab.css`
+imports). What a name is comes from what the compiler knows: the library's words and the page's own from the check's
+`words`, and every name the page makes from a new field of the check, `names`; what a line shows itself (a bind, a
+message's names, the target of `:=`) is read from the line. Following the highlighting experiment (06DEC2026: b's
+underline with f's bold target, no blue on numbers): texts brown; notes, brackets and operators quiet; the library's
+words purple, the page's own purple and bold; a name being made bold, a message's names bold in a quiet box; a path one
+unit over a faint line; what `:=` changes bold over an amber line; a name nothing makes underlined with red dots
+before the page runs; the bracket matching the caret's lit. A line is coloured once and kept, so a keystroke colours
+only its own line; what's known changing (a check's answer with new names) colours them again.
+
+**Alternatives.** Colour from the reader's tree with positions (exact, but it comes a check later than the keystroke
+and can't keep a line's colouring); keeping the regex colouring (a path and a target look like any other words).
+
+**Why.** Sprout has no dots, so only the editor can show where a path starts and ends and what a rebind changes. A
+field and a word sent are told apart only as far as the page shows it: a step is a field when the page makes that
+name (or no word has it), so a field named like a library word (`state find`) reads as a field.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

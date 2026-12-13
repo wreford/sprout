@@ -6,23 +6,9 @@ import { sheet, dmy } from './sheet.js';   // the grid and the board; dates as D
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
 import { site } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
 import * as F from './capture.js';   // PULSE's field capture: the camera, the fix and the compass, a map pin, the signal, completion, the home-screen hint
+import { colour, know, wordClass, matching } from './colour.js';   // Sprout in colour, by meaning: one line at a time, the same on every page
 const PICKED = 'taskiap.workspace.project', LOOKED = 'taskiap.looked.';   // the project in view, CORE's and 2.0's alike
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const WORDS = new Set(['if', 'match', 'any', 'and', 'or', 'not', 'true', 'false', 'left', 'right', 'save', 'read', 'swap', 'check', 'guard', 'print']);
-const TOKEN = /(#[^\s[\]():,|"~{}]*)|("(?:[^"\\]|\\.)*"?)|(-?\b\d+(?:\.\d+)?\b)|([^\s[\]():,|"~{}]+)|([[\]()|~])/g, OPS = /^(\+|-|\*|\/|<|>|<=|>=|=|!=|\.\.|@)$/;
-const hues = new Map();   // each line's colouring, kept: a keystroke colours only the line it changed
-export function colour(line) { let h = hues.get(line); if (h === undefined) { if (hues.size > 20000) hues.clear(); hues.set(line, h = colouring(line)) } return h }
-function colouring(line) {   // one line of Sprout, in colour: the same characters, so the text area above lines up
-  if (/^\s*#\S* :/.test(line)) return `<i class="c">${esc(line)}</i>`;   // a #name field: a note, by convention
-  let out = '', at = 0, m; TOKEN.lastIndex = 0;
-  while ((m = TOKEN.exec(line))) {
-    const [t, com, str, num, word, punct] = m; out += esc(line.slice(at, m.index)); at = TOKEN.lastIndex;
-    const name = word && /^\s*$/.test(line.slice(0, m.index)) && /^\s*:/.test(line.slice(at));   // a name being bound
-    const c = com ? 'c' : str ? 's' : num ? 'n' : punct ? 'p' : OPS.test(t) ? 'o' : name ? 'm' : WORDS.has(t) ? 'k' : '';
-    out += c ? `<i class="${c}">${str ? esc(t).replace(/\{[^}]*\}/g, b => `<b>${b}</b>`) : esc(t)}</i>` : esc(t);
-  }
-  return out + esc(line.slice(at));
-}
 // ---- a mistake's spot and its one-tap fix, from the message's own words (did you mean…; write a - 1, with spaces; write
 // 40, without quotes): the text the message names on its line, and what to put there. Until the error catalogue
 // (docs/SPROUT-IMPROVEMENTS.md) gives them as fields, the sentences are the contract (tests.js holds them).
@@ -148,13 +134,13 @@ const keyOf = e => { const k = e.key === 'Enter' || e.key === 'Escape' ? e.key :
 // quiet at its end, the mistake's spot underlined; under it one strip with the caret's mistake (or the first) and its
 // fix. A keystroke paints only the lines that changed.
 function coding(el) {
-  el.innerHTML = '<div class="code-gut" aria-hidden="true"></div><div class="code-scroll"><div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea><div class="code-hints"></div></div></div><div class="code-errs" role="status"></div>';
+  el.innerHTML = '<div class="code-gut" aria-hidden="true"></div><div class="code-scroll"><div class="code-in"><pre class="code-hl"></pre><div class="code-match" aria-hidden="true"><i hidden></i><i hidden></i></div><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea><div class="code-hints"></div></div></div><div class="code-errs" role="status"></div>';
   const ta = el.querySelector('textarea'), scroll = el.querySelector('.code-scroll'); el._rows = [];
   scroll.addEventListener('scroll', () => edge(scroll), { passive: true });
-  ta.addEventListener('input', () => { el.classList.add('waiting'); paint(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value }));   // waiting: the values shown are the last answer's until the next comes
+  ta.addEventListener('input', () => { el.classList.add('waiting'); paint(el); bar(ta); hints(el); brackets(el); send(eventFor(el, { ...el._n.on, text: ta.value }));   // waiting: the values shown are the last answer's until the next comes
     clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
-  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { moved(el); bar(ta); hints(el) });
-  ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = '' }, 150));
+  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { moved(el); bar(ta); hints(el); brackets(el) });
+  ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = ''; el.querySelectorAll('.code-match i').forEach(x => { x.hidden = true }) }, 150));
   el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
   el.querySelector('.code-errs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.dataset.go ? goLine(el, +b.dataset.go) : fix(el, b.dataset) });
   ta.addEventListener('keydown', e => {
@@ -169,6 +155,11 @@ function coding(el) {
 }
 const lineStart = (t, k) => { let i = 0; for (let j = 0; j < k; j++) { const n = t.indexOf('\n', i); if (n < 0) return t.length; i = n + 1 } return i };
 const caretLine = el => { const ta = el.querySelector('textarea'); let n = el._n.line || 1; for (let i = ta.value.indexOf('\n'); i >= 0 && i < ta.selectionStart; i = ta.value.indexOf('\n', i + 1)) n++; return n };
+function brackets(el) {   // the bracket beside the caret and the one that matches it, lit
+  const ta = el.querySelector('textarea'), t = ta.value, m = ta.selectionStart === ta.selectionEnd && matching(t, ta.selectionStart);
+  el.querySelectorAll('.code-match i').forEach((x, k) => { x.hidden = !m; if (!m) return; const at = m[k], from = t.lastIndexOf('\n', at - 1) + 1;
+    x.style.top = `calc(8px + ${t.slice(0, from).split('\n').length - 1} * var(--lh))`; x.style.left = `calc(4px + ${at - from}ch)` });
+}
 function moved(el) {   // the caret on another line: the strip says that line's mistake, and the page is told (its inspector, its blocks)
   const l = caretLine(el); if (l === el._caret) return; el._caret = l; strip(el);
   if (el._n.caret) send(eventFor(el, { ...el._n.caret, line: l }));
@@ -206,7 +197,7 @@ function edit(el, n) {   // the text area keeps what's typed; the worker's copy 
   if (el._key !== n.key) { const first = el._key === undefined, at = ta.selectionStart; el._key = n.key; ta.value = String(n.text ?? ''); ta.setSelectionRange(Math.min(at, ta.value.length), Math.min(at, ta.value.length)); el._caret = 0;
     if (first && !matchMedia('(pointer: coarse)').matches) setTimeout(() => { if (ta.isConnected && document.activeElement === document.body) ta.focus({ preventScroll: true }) }) }   // at a desk the code takes the keys at once
   const j = JSON.stringify(n.jump ?? null); if (el._jump !== j) { const first = el._jump === undefined; el._jump = j; if (!first && n.jump?.[0] > 0) requestAnimationFrame(() => goLine(el, n.jump[0])) }
-  paint(el); if (document.activeElement === ta) bar(ta);   // the page's answer (a mistake, values) reaches the key bar too
+  know({ words: n.words, names: n.names }); paint(el); if (document.activeElement === ta) bar(ta);   // the page's answer (a mistake, values) reaches the key bar too
 }
 function splitting(el) {   // at a desk the line between the first pane and the next, dragged, shares the width (kept in this browser)
   try { const w = localStorage.getItem('taskiap.split'); if (w) el.style.setProperty('--left', w) } catch (e) {}
@@ -221,7 +212,7 @@ function splitting(el) {   // at a desk the line between the first pane and the 
 // what its path's steps give); a path one joined group; [ ] a mouth, ( ) a rounded reporter; match's pairs key → result;
 // a bind reads "is", a rebind "becomes". In a tall cell, long rows fold to one line (tap to open); a row holding a body
 // (a cell of more than two steps) stays open, its own rows fold. No colour for kinds of
-// block: shape and a small label; blue only for what's chosen, red only for a mistake. Dates show as DDMMMYYYY.
+// block: shape and a small label; a word and a text in the code's colours (colour.js); blue only for what's chosen, red only for a mistake. Dates show as DDMMMYYYY.
 const field = (o, k) => o.fields?.find(f => f[0] === k)?.[1]?.s;
 const gist = o => !o ? '' : o.t === 'num' || o.t === 'fn' ? o.s : o.t === 'text' ? `"${o.s.length > 40 ? o.s.slice(0, 39) + '…' : o.s}"` : o.t === 'table' ? `${o.rows.length + (o.more || 0)} records`
   : field(o, 'tag') ? `a ${field(o, 'tag')}${field(o, 'text') !== undefined ? ` "${field(o, 'text').slice(0, 30)}"` : ''}`   // a view: what it draws
@@ -231,7 +222,7 @@ function blocksHTML(n, ui) {
   const vals = new Map(n.values || []), errs = new Map((n.errors || []).map(e => [e[0], e[1]])), said = new Set();
   let count = 0; const all = rs => rs.forEach(r => { count++; [...r.chips, ...(r.val || [])].forEach(c => c.rows && all(c.rows)) }); all(n.tree.rows);
   const tall = count > 24;   // a cell taller than a phone screen as blocks: its long rows fold
-  const leaf = (l, before, k) => `<button class="bk-c t-${l.t}" data-at="${l.at}" data-end="${l.end}"${before ? ` data-before="${esc(before)}"` : ''}${k !== undefined ? ` data-k="${k}"` : ''}>${esc(l.t === 's' || l.t === 'n' ? dmy(l.s) : l.s)}</button>`;
+  const leaf = (l, before, k) => `<button class="bk-c t-${l.t}${l.t === 'w' ? ' ' + wordClass(l.s) : ''}" data-at="${l.at}" data-end="${l.end}"${before ? ` data-before="${esc(before)}"` : ''}${k !== undefined ? ` data-k="${k}"` : ''}>${esc(l.t === 's' || l.t === 'n' ? dmy(l.s) : l.s)}</button>`;
   const chip = (c, prev) => c.t === 'path' ? `<span class="bk-path" role="group" aria-label="a path: ${esc(c.$.map(l => l.s).join(' '))}" data-at="${c.$[0].at}" data-end="${c.$.at(-1).end}" data-s="${esc(c.$.map((l, k) => (k ? l.glue : '') + l.s).join(''))}">${c.$.map((l, k) => leaf(l, k ? c.$[k - 1].s : '', k)).join('')}</span>`
     : c.t === 'bang' ? `<span class="bk-bang">${chips(c.$)}<small>!</small></span>`
     : c.t === 'held' || c.t === 'run' ? mouth(c) : leaf(c, prev?.t === 'w' ? prev.s : prev?.t === 'path' ? prev.$.at(-1).s : '');

@@ -1,14 +1,15 @@
 /* The host's views, in 1.0's look (workspace/look.css: its colours, type and frame, imported, not copied): light and dark,
    a phone first. Code is a text area over its own colouring, the same font and size. */
 @import url("look.css");
-@import url("../../fonts/fonts.css");   /* the web fonts, served from this site (fonts/) */
+@import url("../../fonts/fonts.css");
+@import url("colour.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */   /* the web fonts, served from this site (fonts/) */
 /* 2.0's names for 1.0's colours, then what only 2.0 has: code's colours, the time machine's old paper */
 :root { --fg: var(--ink); --muted: var(--mut); --card: var(--panel); --accent: var(--hv); --on: #fff; --code: var(--mutbg); --surface: var(--panel); --raised: var(--panel); --rule: var(--line);
-  --str: #8a5a00; --num: #1f5fa8; --name: var(--ink); --word: #6f42c1; --past: #fbf0d9; --pastline: #9a6200; --gutter: #9aa1ac; --ghost: #8a919c;
+  --num: #1f5fa8; --past: #fbf0d9; --gutter: #9aa1ac; --ghost: #8a919c;
   --tint: color-mix(in srgb, var(--accent) 11%, transparent); --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --quick: 160ms; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --on: #0b1d21; --str: #f0b429; --num: #8fc1ff; --word: #b48cff; --past: #3a2b0d; --pastline: #f0b429;
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --on: #0b1d21; --num: #8fc1ff; --past: #3a2b0d;
   --gutter: #5d646f; --ghost: #7d8591; --tint: color-mix(in srgb, var(--accent) 16%, transparent); } }
-:root[data-theme=dark] { --on: #0b1d21; --str: #f0b429; --num: #8fc1ff; --word: #b48cff; --past: #3a2b0d; --pastline: #f0b429;
+:root[data-theme=dark] { --on: #0b1d21; --num: #8fc1ff; --past: #3a2b0d;
   --gutter: #5d646f; --ghost: #7d8591; --tint: color-mix(in srgb, var(--accent) 16%, transparent); }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone otherwise enlarges text in wide blocks */
@@ -48,8 +49,6 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .v-para.quiet p { color: var(--muted); font-size: 14px; margin: 0; }
 .v-frame { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; background: var(--card); }
 ::placeholder { color: var(--muted); opacity: 1; }
-i.c { color: var(--muted); font-style: normal; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); }
-i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }
 .v-para.note p { color: var(--muted); font-size: 14px; margin: 0; }
 .v-para.fault p { color: var(--bad); font-size: 14px; margin: 0; }
 .v-nothing { display: none; }
@@ -443,8 +442,7 @@ a.found .v-label.quiet { font-weight: 400; }
 .sq { position: absolute; top: 0; white-space: pre; color: transparent; pointer-events: none; text-decoration: underline wavy var(--bad); text-decoration-skip-ink: none; text-underline-offset: 4px; }   /* the mistake's spot */
 .v-code-edit.stale .gh:not(.err), .v-code-edit.waiting .gh:not(.err) { opacity: .45; }   /* the last answer's values, while the page doesn't read or the next is worked out */
 i { font-style: normal; }
-i.c { color: var(--muted); } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); font-weight: 600; }
-i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }
+.code-match i { position: absolute; width: 1ch; height: var(--lh); border-radius: 3px; background: color-mix(in srgb, var(--accent) 24%, transparent); pointer-events: none; }   /* the bracket beside the caret and its match */
 .code-errs { grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px 6px 14px; background: var(--badbg); border-top: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .code-errs:empty { display: none; }
 .code-errs p { flex: 1 1 18em; min-width: 0; margin: 0; } .code-errs b { color: var(--bad); margin-right: 4px; }

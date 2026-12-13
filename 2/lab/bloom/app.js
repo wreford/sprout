@@ -6,6 +6,7 @@ import { renderer, drawTerrain } from './draw.js';
 import { physics as worldPhysics } from './physics.js';
 import * as D from './designers.js';
 import { play } from './play.js';
+import { colourBlock, libraryWords } from '../../host/colour.js';   // Sprout in colour, as the editor colours it
 const $ = s => document.querySelector(s), el = (t, a = {}, ...kids) => { const e = Object.assign(document.createElement(t), a); e.append(...kids); return e };
 const store1 = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 const K = n => Math.round(n).toLocaleString('en-CA');
@@ -447,15 +448,14 @@ $('#wasmask').onclick = async () => {
 $('#ratev').textContent = $('#rate').value + '%';
 splicer(); release(true); pause(false);
 // ---- the Code tab: every gene and drop as its Sprout, a plain line above each, coloured as the editor colours it
-const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-const colour = t => esc(t).replace(/("(?:[^"\\]|\\.)*")|(-?\b\d+(?:\.\d+)?\b)|(\.\.|:=|\|)/g, (m, s, n, w) => s ? `<span class="s">${s}</span>` : n ? `<span class="n">${n}</span>` : `<span class="w">${w}</span>`);
+let words = []; libraryWords(p => fetch('../../' + p).then(r => r.text())).then(w => { words = w });   // the library's words, for the colouring
 function sourceOf(name, src) { return src.split('\n').filter(l => l.startsWith(name + ' : ') || l.startsWith(name + '-pull : ')).join('\n') }
 let dropsSrc = '';
 fetch('drops.sp').then(r => r.text()).then(t => dropsSrc = t);
 function codePane(focus) {
   const box = $('#code'); box.textContent = '';
   const item = (name, note, src, wild) => { const d = el('div', { className: 'codeitem', id: 'code-' + name });
-    d.append(el('p', { className: 'note', textContent: `${name}${wild ? ' (wild)' : ''}: ${note}` })); const pre = el('pre', { className: 'sp' }); pre.innerHTML = colour(src); d.append(pre); return d };
+    d.append(el('p', { className: 'note', textContent: `${name}${wild ? ' (wild)' : ''}: ${note}` })); const pre = el('pre', { className: 'sp' }); pre.innerHTML = colourBlock(src, words); d.append(pre); return d };
   box.append(el('h2', { textContent: 'Genes' }));
   for (const n of S.names) box.append(item(n, S.notes[n], S.made.get(n)?.src ?? sourceOf(n, S.src), META[n]?.family === 'wild'));
   box.append(el('h2', { textContent: 'Drops' }));
