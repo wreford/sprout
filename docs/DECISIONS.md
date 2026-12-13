@@ -1690,6 +1690,27 @@ enough. Warnings for problems 1 and 2: there is no channel for them yet, and `x 
 **Why.** The owner's rule (11DEC2026): language changes land in batches, each with a run showing what broke in
 TaskIAP, then the tag moves. What broke, and the timings before and after, are in `docs/rounds/35-sprout-batch-1.md`.
 
+## 109. Xtrůd 2.0 names faces by what made them, on Manifold's face ids (13DEC2026)
+
+**Decided (the owner approved the idea from SolidCraft, 13DEC2026; written fresh, nothing of its source).** Each
+solid a model makes (box, cylinder, extrude, revolve, fillet) takes the nearest name given above it (`named [thing,
+"plate"]`), else its word; a pattern inside a solid numbers its copies (`hole-1`, `hole-2`), and a name used more than
+once is numbered in order. Its faces are named by the word: a box's left, right, front, back, bottom, top; a
+cylinder's bottom, top, wall; an extrude's bottom, top and `side-k` on the outline's k-th edge; a revolve's `side-k`;
+a fillet's `face`. So `plate.top`, `hole-2.wall`, `fillet-1.face`. An edge is the two faces it joins: `fillet [body,
+3, [["plate.side-2", "plate.side-3"]]]`; a point still picks the nearest edge. Each made solid is its own Manifold
+original, its faces labelled once where they are plain, and Manifold carries each triangle's original and face id
+through every boolean and move, so a name holds wherever the face goes. A name that is gone is an error that says so
+and lists what there is (`fillet: nothing called slot-3 is left; there are plate, slot-1, slot-2`).
+
+**Alternatives.** Matching faces by geometry after each boolean (fragile, and what Manifold's ids make unneeded); a
+full topological naming history as in the B-rep kernels (far more than the seed needs); names by index in build order
+(the problem this solves).
+
+**Why.** A fillet picked by a point moves to another edge when a dimension moves the part under the point; picked by
+its faces it stays on its edge (tested: the bracket's toe with the leg and plate changed, a slot's edge with the slot
+count changed). The cost: copies in a pattern inside a solid are built one by one, so each has its own name.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
