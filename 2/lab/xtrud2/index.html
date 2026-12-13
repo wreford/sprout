@@ -36,6 +36,7 @@ import { measure, pct } from './bench.js';
 import { show } from './view.js';
 import { stl, glb, threeMF } from './export.js';
 import { K, ms, where } from '../lab.js';
+import { colourCode } from '../../host/colour.js';   // the model's Sprout, coloured as the editor colours it
 const $ = s => document.querySelector(s), el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const save = (data, name, type) => { const a = el('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 try {
@@ -51,11 +52,11 @@ try {
     row('With circles as flats', `${K(r.mesh)} mm³ (built is ${pct(r.off)}): ${r.ok ? 'passed' : 'failed'}`);
     const sums = el('ol'); for (const s of r.sums) sums.append(el('li', s));
     const hand = el('details'); hand.append(el('summary', 'The volume by hand'), sums);
-    const code = el('details'); code.append(el('summary', `The model in Sprout 2.0 (${r.id}.sp)`), el('pre', r.source));
+    const code = el('details'); code.append(el('summary', `The model in Sprout 2.0 (${r.id}.sp)`), el('pre', r.source, 'sprout'));
     const out = el('div', null, 'out');
     for (const [label, ext, make, type] of [['STL', 'stl', () => stl(b), 'model/stl'], ['glTF', 'glb', () => glb(b, r.title), 'model/gltf-binary'], ['3MF', '3mf', () => threeMF(b, r.title), 'model/3mf']]) {
       const bt = el('button', label, 'v-button'); bt.onclick = async () => save(await make(), `${r.id}.${ext}`, type); out.append(bt); }
-    card.append(el('h2', r.title), canvas, dl, hand, code, out); $('#models').append(card);
+    card.append(el('h2', r.title), canvas, dl, hand, code, out); $('#models').append(card); colourCode(card);
     await show(canvas, b);
   });
   $('#say').textContent = `Measured on ${where()}. The kernel (Manifold, WebAssembly) was ready in ${ms(rows[0].kernel)}.`;

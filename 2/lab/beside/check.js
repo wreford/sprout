@@ -6,9 +6,10 @@ import { spawnSync } from 'node:child_process';
 import * as S from '../../sprout/core.js';
 import * as C from '../../sprout/compile.js';
 import { library } from '../../sprout/rings.js';
-import { colour } from '../../host/tab.js';
+import { colourBlock, libraryWords } from '../../host/colour.js';   // the one colouring of Sprout
 const here = new URL('./', import.meta.url), dir = here.pathname, PAGE = new URL('../../sprout-beside.html', here);
 const read = f => readFileSync(new URL(f, here), 'utf8'), lib = f => read('../../sprout/' + f);
+const words = await libraryWords(p => readFileSync(new URL('../../' + p, here), 'utf8'));
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { cwd: dir, encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8', NO_COLOR: '1' } });
   return { out: r.stdout.trimEnd(), err: r.stderr.replaceAll(dir, '').trimEnd() } };   // what it prints, and where and why it stopped
@@ -28,7 +29,7 @@ for (const stem of readdirSync(dir).filter(f => f.endsWith('.sp')).map(f => f.sl
   if (shown(a) !== shown(b)) bad.push(`${stem}.sp: the engines differ:\n  ${shown(a)}\n  ${shown(b)}`);
   const ran = { sp: a, py: run('python3', ['-I', '-B', stem + '.py']), js: run('node', [stem + '.js']) };
   const fig = (k, name, code) => `<figure><figcaption>${name}</figcaption><pre class="code">${code}</pre><pre class="out" data-of="${stem}.${k}">${shown(ran[k])}</pre></figure>`;
-  blocks.set(stem, `<div class="three">\n${fig('sp', 'Sprout', src.sp.trimEnd().split('\n').map(colour).join('\n'))}\n${fig('py', 'Python', esc(src.py.trimEnd()))}\n${fig('js', 'JavaScript', esc(src.js.trimEnd()))}\n</div>\n` +
+  blocks.set(stem, `<div class="three">\n${fig('sp', 'Sprout', colourBlock(src.sp.trimEnd(), words))}\n${fig('py', 'Python', esc(src.py.trimEnd()))}\n${fig('js', 'JavaScript', esc(src.js.trimEnd()))}\n</div>\n` +
     `<p class="counted">Counted: Sprout ${lines(src.sp)} lines, ${tokens(src.sp)} tokens; Python ${lines(src.py)} lines, ${tokens(src.py)} tokens; JavaScript ${lines(src.js)} lines, ${tokens(src.js)} tokens.</p>`);
 }
 // the library example is ring 3's own word, as written there, and Python's doctest of the same passes

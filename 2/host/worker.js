@@ -10,6 +10,7 @@ import * as E from './store-worker.js';
 import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
+import { made } from './colour.js';   // every name a page makes: the editor marks a name nothing makes
 import { blocks, edit as blockEdit } from '../sprout/blocks.js';
 import { seedRows, past, orgMissing, expectMissing, EXPECT_SQL, PROJECT } from '../demo/demo.js';
 import { APPS } from '../demo/apps.js';
@@ -184,7 +185,7 @@ function checking(src, typing) {
     cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses.map(String), note: c.note, ran: c.ran, ms: c.ms, errors: c.errors, values: c.values, out: c.out,
       gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '',
       status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', '), from: from(c) })),
-    pure: cells.filter(c => d.pure?.includes(c.name)).map(c => [c.line, c.name]) });   // words found pure (decision 99): a quiet mark in the editor's gutter
+    pure: cells.filter(c => d.pure?.includes(c.name)).map(c => [c.line, c.name]), names: [...made(d)].filter(n => typeof n === 'string') });   // words found pure (decision 99): a quiet mark in the editor's gutter
   S.define(r, 'page', page); return r;
 }
 

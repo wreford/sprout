@@ -2811,6 +2811,24 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `2.0 editor: a mistake is underlined at its line with a dot in the gutter, said once under the code (${bad.strip}), a cell using it says ${bad.about.ghost}; a near miss has a one-tap fix (${near.strip}), and the tap mends it`);
     // the editor's own page: a change to its bar takes effect without a reload
     await open("editor"); await ep.waitForFunction(() => document.querySelectorAll(".code-hl .ln").length > 100);
+    // the colouring by meaning (2/host/colour.js), on the editor's own page: each name's span says what it is (made, a
+    // message's, what := changes as one path, the page's word, the library's), the bracket beside the caret lights its
+    // match, and a keystroke recolours only its own line, under a millisecond on a page of 200 lines and more (all a
+    // keystroke does, its line painted, the gutter, the key bar and the hints, under 3 ms on this loaded machine)
+    await ep.waitForFunction(() => document.body.dataset.idle === "1");
+    const hue = await ep.evaluate(async () => { const t = document.querySelector(".code-ta"), rows = document.querySelectorAll(".code-hl .ln"), k = s => rows[t.value.split("\n").findIndex(l => l.includes(s))];
+      const said = s => [...k(s).querySelectorAll(".tx i:not(.punct), .tx span")].map(x => `${x.className}:${x.textContent}`);
+      const i = t.value.indexOf("opened [state") + 7; t.focus(); t.setSelectionRange(i, i); t.dispatchEvent(new Event("keyup"));
+      const lit = [...document.querySelectorAll(".code-match i")].filter(x => !x.hidden).map(x => x.style.left);
+      const was = t.value, at = was.indexOf("state line := event line"), ms = [];
+      for (let n = 1; n <= 40; n++) { t.value = was.slice(0, at) + "x".repeat(n) + was.slice(at); const t0 = performance.now(); t.dispatchEvent(new Event("input")); ms.push(performance.now() - t0) }
+      t.value = was; t.dispatchEvent(new Event("input")); ms.sort((a, b) => a - b);
+      const C = await import("/2/host/colour.js"), line = was.split("\n").find(l => l.includes("state line := event line")), one = [];   // the page's own instance: the colouring a keystroke does, one line not seen before
+      for (let n = 1; n <= 40; n++) { const t0 = performance.now(); C.colour(line + " " + "y".repeat(n)); one.push(performance.now() - t0) } one.sort((a, b) => a - b);
+      return { update: said("update :"), inputs: said("before event |"), caret: said('"caret", (state line'), open: said('"open", opened'), fold: said("said : [cs | cs fold"), lit, ms: ms[20], one: one[20], lines: was.split("\n").length } });
+    ok(hue.update.includes("bind:update") && hue.inputs.join() === "input:before,input:event" && hue.caret.includes("path change:state line") && hue.caret.includes("path:event line") && hue.open.includes("own:opened") && hue.open.includes("path:event name")
+      && hue.fold.includes("bind:said") && hue.fold.includes("input:cs") && hue.fold.includes("lib:fold") && hue.lit.length === 2 && hue.lit[0] !== hue.lit[1] && hue.one < 1 && hue.ms < 3 && hue.lines >= 200,
+      `2.0 editor colours by meaning: ${hue.caret.join(" ")}; ${hue.open.join(" ")}; ${hue.fold.slice(0, 4).join(" ")}; the bracket and its match lit at ${hue.lit.join(" and ")}; a keystroke's colouring ${hue.one.toFixed(3)} ms, all it does ${hue.ms.toFixed(2)} ms, on ${hue.lines} lines (medians of 40)`);
     const was = await bar(); await setText('button ["Inspect", [on : "inspect"]]', 'button ["Inspector", [on : "inspect"]]');
     await ep.waitForFunction(() => /Inspector/.test(document.querySelector(".top-bar").innerText), null, { timeout: 15000 }).catch(() => {});
     const swapped = await bar();

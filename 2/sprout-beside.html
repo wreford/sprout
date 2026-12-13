@@ -38,9 +38,9 @@
 <p>RFI 18 is answered: a copy of it with its status changed, the field's name mistyped.</p>
 <!-- beside 01-typo -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">rfi</i> : <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-12&quot;</i><i class="p">]</i>
-<i class="m">answered</i> : rfi
-answered stauts :<i class="o">=</i> <i class="s">&quot;Answered&quot;</i></pre><pre class="out" data-of="01-typo.sp"><span class="stopped">line 3: [id : "rfi-018", status : "Open", due : "2027-04-12"] has no field stauts to change: did you mean status?</span></pre></figure>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">rfi</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-018&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Open&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12&quot;</i><i class="punct">]</i>
+<i class="bind">answered</i> <i class="punct">:</i> <i class="own">rfi</i>
+<span class="path change"><i class="change">answered</i> <i class="change">stauts</i></span> <i class="punct">:=</i> <i class="text">&quot;Answered&quot;</i></pre><pre class="out" data-of="01-typo.sp"><span class="stopped">line 3: [id : "rfi-018", status : "Open", due : "2027-04-12"] has no field stauts to change: did you mean status?</span></pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">rfi = {"id": "rfi-018", "status": "Open", "due": "2027-04-12"}
 answered = {**rfi, "stauts": "Answered"}
 print(answered)</pre><pre class="out" data-of="01-typo.py">{'id': 'rfi-018', 'status': 'Open', 'due': '2027-04-12', 'stauts': 'Answered'}</pre></figure>
@@ -63,9 +63,9 @@ console.log(answered);</pre><pre class="out" data-of="01-typo.js">{
 <p>A crew's cost spread over its days, when the days haven't been entered.</p>
 <!-- beside 02-divide -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">crew</i> : <i class="p">[</i>cost : <i class="n">4800</i>, days : <i class="n">0</i><i class="p">]</i>
-<i class="m">per-day</i> : crew cost <i class="o">/</i> <i class="p">(</i>crew days<i class="p">)</i>
-per-day <i class="o">*</i> <i class="n">5</i></pre><pre class="out" data-of="02-divide.sp"><span class="stopped">line 2: 4800 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]</span></pre></figure>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">crew</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">cost</i> <i class="punct">:</i> 4800, <i class="bind">days</i> <i class="punct">:</i> 0<i class="punct">]</i>
+<i class="bind">per-day</i> <i class="punct">:</i> <i class="own">crew</i> cost <i class="op">/</i> <i class="punct">(</i><i class="own">crew</i> days<i class="punct">)</i>
+<i class="own">per-day</i> <i class="op">*</i> 5</pre><pre class="out" data-of="02-divide.sp"><span class="stopped">line 2: 4800 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]</span></pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">crew = {"cost": 4800, "days": 0}
 per_day = crew["cost"] / crew["days"]
 print(per_day * 5)</pre><pre class="out" data-of="02-divide.py"><span class="stopped">Traceback (most recent call last):
@@ -87,13 +87,13 @@ console.log(perDay * 5);</pre><pre class="out" data-of="02-divide.js">Infinity</
 <p>The open RFIs, soonest due first, the first two, their ids.</p>
 <!-- beside 03-left-to-right -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">rfis</i> : <i class="p">[</i>
-  <i class="p">[</i>id : <i class="s">&quot;rfi-016&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-21&quot;</i><i class="p">]</i>
-  <i class="p">[</i>id : <i class="s">&quot;rfi-017&quot;</i>, status : <i class="s">&quot;Closed&quot;</i>, due : <i class="s">&quot;2027-04-09&quot;</i><i class="p">]</i>
-  <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-12&quot;</i><i class="p">]</i>
-  <i class="p">[</i>id : <i class="s">&quot;rfi-019&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-30&quot;</i><i class="p">]</i>
-<i class="p">]</i>
-rfis keep <i class="p">[</i>r <i class="p">|</i> r status <i class="o">=</i> <i class="s">&quot;Open&quot;</i><i class="p">]</i> sort <i class="p">[</i>a b <i class="p">|</i> a due <i class="o">&lt;</i> <i class="p">(</i>b due<i class="p">)</i><i class="p">]</i> take <i class="n">2</i> each <i class="p">[</i>r <i class="p">|</i> r id<i class="p">]</i></pre><pre class="out" data-of="03-left-to-right.sp">["rfi-018", "rfi-016"]</pre></figure>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">rfis</i> <i class="punct">:</i> <i class="punct">[</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-016&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Open&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-21&quot;</i><i class="punct">]</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-017&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Closed&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-09&quot;</i><i class="punct">]</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-018&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Open&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12&quot;</i><i class="punct">]</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-019&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Open&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-30&quot;</i><i class="punct">]</i>
+<i class="punct">]</i>
+<i class="own">rfis</i> <i class="lib">keep</i> <i class="punct">[</i><i class="input">r</i> <i class="punct">|</i> <span class="path">r status</span> <i class="op">=</i> <i class="text">&quot;Open&quot;</i><i class="punct">]</i> <i class="lib">sort</i> <i class="punct">[</i><i class="input">a</i> <i class="input">b</i> <i class="punct">|</i> <span class="path">a due</span> <i class="op">&lt;</i> <i class="punct">(</i><span class="path">b due</span><i class="punct">)</i><i class="punct">]</i> <i class="lib">take</i> 2 <i class="lib">each</i> <i class="punct">[</i><i class="input">r</i> <i class="punct">|</i> <span class="path">r id</span><i class="punct">]</i></pre><pre class="out" data-of="03-left-to-right.sp">["rfi-018", "rfi-016"]</pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">rfis = [
     {"id": "rfi-016", "status": "Open", "due": "2027-04-21"},
     {"id": "rfi-017", "status": "Closed", "due": "2027-04-09"},
@@ -120,10 +120,10 @@ console.log(rfis.filter(r =&gt; r.status === "Open").sort((a, b) =&gt; a.due.loc
 <p>A copy of an order with more in it: its cost should follow.</p>
 <!-- beside 04-follow -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">order</i> : <i class="p">[</i>quantity : <i class="n">40</i>, rate : <i class="n">125</i>, cost : quantity <i class="o">*</i> rate<i class="p">]</i>
-<i class="m">more</i> : order
-more quantity :<i class="o">=</i> <i class="n">50</i>
-<i class="p">[</i>order cost, more cost<i class="p">]</i></pre><pre class="out" data-of="04-follow.sp">[5000, 6250]</pre></figure>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">order</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">quantity</i> <i class="punct">:</i> 40, <i class="bind">rate</i> <i class="punct">:</i> 125, <i class="bind">cost</i> <i class="punct">:</i> <i class="lib">quantity</i> <i class="op">*</i> rate<i class="punct">]</i>
+<i class="bind">more</i> <i class="punct">:</i> <i class="own">order</i>
+<span class="path change"><i class="change">more</i> <i class="change">quantity</i></span> <i class="punct">:=</i> 50
+<i class="punct">[</i><i class="own">order</i> cost, <i class="own">more</i> cost<i class="punct">]</i></pre><pre class="out" data-of="04-follow.sp">[5000, 6250]</pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">from dataclasses import dataclass, replace
 
 
@@ -163,12 +163,12 @@ console.log([order.cost, more.cost]);</pre><pre class="out" data-of="04-follow.j
 <p>Which records are late, an RFI and a punch item alike; then a photo, which has no due date.</p>
 <!-- beside 05-genes -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">today</i> : <i class="s">&quot;2027-04-19&quot;</i>
-<i class="m">rfi</i> : <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;2027-04-12&quot;</i><i class="p">]</i>
-<i class="m">punch</i> : <i class="p">[</i>id : <i class="s">&quot;punch-07&quot;</i>, trade : <i class="s">&quot;Painting&quot;</i>, status : <i class="s">&quot;Done&quot;</i>, due : <i class="s">&quot;2027-04-02&quot;</i><i class="p">]</i>
-<i class="m">photo</i> : <i class="p">[</i>id : <i class="s">&quot;photo-31&quot;</i>, status : <i class="s">&quot;Open&quot;</i><i class="p">]</i>
-<i class="k">print</i> <i class="p">(</i><i class="p">[</i>rfi, punch<i class="p">]</i> keep <i class="p">[</i>r <i class="p">|</i> r is-late today<i class="p">]</i> each <i class="p">[</i>r <i class="p">|</i> r id<i class="p">]</i><i class="p">)</i>
-photo is-late today</pre><pre class="out" data-of="05-genes.sp">["rfi-018"]
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">today</i> <i class="punct">:</i> <i class="text">&quot;2027-04-19&quot;</i>
+<i class="bind">rfi</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-018&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Open&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12&quot;</i><i class="punct">]</i>
+<i class="bind">punch</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;punch-07&quot;</i>, <i class="bind">trade</i> <i class="punct">:</i> <i class="text">&quot;Painting&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Done&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-02&quot;</i><i class="punct">]</i>
+<i class="bind">photo</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;photo-31&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Open&quot;</i><i class="punct">]</i>
+<i class="lib">print</i> <i class="punct">(</i><i class="punct">[</i><i class="own">rfi</i>, <i class="own">punch</i><i class="punct">]</i> <i class="lib">keep</i> <i class="punct">[</i><i class="input">r</i> <i class="punct">|</i> r <i class="lib">is-late</i> <i class="own">today</i><i class="punct">]</i> <i class="lib">each</i> <i class="punct">[</i><i class="input">r</i> <i class="punct">|</i> <span class="path">r id</span><i class="punct">]</i><i class="punct">)</i>
+<i class="own">photo</i> <i class="lib">is-late</i> <i class="own">today</i></pre><pre class="out" data-of="05-genes.sp">["rfi-018"]
 <span class="stopped">line 6: is-late needs a due field; this cell has id, status</span></pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">CLOSED = {"Closed", "Done", "Answered", "Validated", "Approved", "Approved as noted", "Rejected", "Resolved", "Issued", "Met"}
 
@@ -212,11 +212,11 @@ false</pre></figure>
 <p>What changed in RFI 18, newest first, in plain words.</p>
 <!-- beside 06-history -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">versions</i> : <i class="p">[</i>
-  <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Open&quot;</i>, due : <i class="s">&quot;&quot;</i>, logged : <i class="s">&quot;2027-04-12 09:30&quot;</i>, logged-by : <i class="s">&quot;Aiko Tanaka&quot;</i><i class="p">]</i>
-  <i class="p">[</i>id : <i class="s">&quot;rfi-018&quot;</i>, status : <i class="s">&quot;Answered&quot;</i>, due : <i class="s">&quot;2027-04-26&quot;</i>, logged : <i class="s">&quot;2027-04-16 14:05&quot;</i>, logged-by : <i class="s">&quot;Rui Costa&quot;</i><i class="p">]</i>
-<i class="p">]</i>
-history-of <i class="p">[</i>versions, <i class="p">[</i><i class="p">]</i><i class="p">]</i></pre><pre class="out" data-of="06-history.sp">[[when : "16APR2027 14:05", who : "Rui Costa", what : ["Due: — → 2027-04-26", "Status: Open → Answered"]], [when : "12APR2027 09:30", who : "Aiko Tanaka", what : ["Added"]]]</pre></figure>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">versions</i> <i class="punct">:</i> <i class="punct">[</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-018&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Open&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;&quot;</i>, <i class="bind">logged</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12 09:30&quot;</i>, <i class="bind">logged-by</i> <i class="punct">:</i> <i class="text">&quot;Aiko Tanaka&quot;</i><i class="punct">]</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;rfi-018&quot;</i>, <i class="bind">status</i> <i class="punct">:</i> <i class="text">&quot;Answered&quot;</i>, <i class="bind">due</i> <i class="punct">:</i> <i class="text">&quot;2027-04-26&quot;</i>, <i class="bind">logged</i> <i class="punct">:</i> <i class="text">&quot;2027-04-16 14:05&quot;</i>, <i class="bind">logged-by</i> <i class="punct">:</i> <i class="text">&quot;Rui Costa&quot;</i><i class="punct">]</i>
+<i class="punct">]</i>
+<i class="lib">history-of</i> <i class="punct">[</i><i class="own">versions</i>, <i class="punct">[</i><i class="punct">]</i><i class="punct">]</i></pre><pre class="out" data-of="06-history.sp">[[when : "16APR2027 14:05", who : "Rui Costa", what : ["Due: — → 2027-04-26", "Status: Open → Answered"]], [when : "12APR2027 09:30", who : "Aiko Tanaka", what : ["Added"]]]</pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">from datetime import datetime
 
 versions = [
@@ -279,10 +279,10 @@ console.log(historyOf(versions));</pre><pre class="out" data-of="06-history.js">
 <p>What if curing takes 10 days, not 7? The plan itself must stay as it is.</p>
 <!-- beside 07-what-if -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">plan</i> : <i class="p">[</i>activities : <i class="p">[</i><i class="p">[</i>id : <i class="s">&quot;pour&quot;</i>, days : <i class="n">3</i><i class="p">]</i>, <i class="p">[</i>id : <i class="s">&quot;cure&quot;</i>, days : <i class="n">7</i><i class="p">]</i><i class="p">]</i><i class="p">]</i>
-<i class="m">what-if</i> : plan
-what-if activities <i class="n">2</i> days :<i class="o">=</i> <i class="n">10</i>
-<i class="p">[</i>plan activities <i class="n">2</i> days, what-if activities <i class="n">2</i> days<i class="p">]</i></pre><pre class="out" data-of="07-what-if.sp">[7, 10]</pre></figure>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">plan</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">activities</i> <i class="punct">:</i> <i class="punct">[</i><i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;pour&quot;</i>, <i class="bind">days</i> <i class="punct">:</i> 3<i class="punct">]</i>, <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;cure&quot;</i>, <i class="bind">days</i> <i class="punct">:</i> 7<i class="punct">]</i><i class="punct">]</i><i class="punct">]</i>
+<i class="bind">what-if</i> <i class="punct">:</i> <i class="own">plan</i>
+<span class="path change"><i class="change">what-if</i> <span class="path"><i class="change">activities</i> <i class="change">2</i> <i class="change">days</i></span> <i class="punct">:=</i> 10
+<i class="punct">[</i><i class="own">plan</i> <span class="path">activities 2 days</span>, <i class="own">what-if</i> <span class="path">activities 2 days</span><i class="punct">]</i></pre><pre class="out" data-of="07-what-if.sp">[7, 10]</pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">from copy import deepcopy
 
 plan = {"activities": [{"id": "pour", "days": 3}, {"id": "cure", "days": 7}]}
@@ -304,9 +304,9 @@ console.log([plan.activities[1].days, whatIf.activities[1].days]);</pre><pre cla
 <p>A word from the library, with the note that says what it does.</p>
 <!-- beside 08-example -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="c">#risk-chance : &quot;risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast). Example: risk-chance 3 gives 0.5&quot;</i>
-<i class="m">risk-chance</i> : <i class="p">[</i>p <i class="p">|</i> p <i class="k">match</i> <i class="p">[</i><i class="n">1</i>, <i class="n">0.1</i>, <i class="n">2</i>, <i class="n">0.3</i>, <i class="n">3</i>, <i class="n">0.5</i>, <i class="n">4</i>, <i class="n">0.7</i>, <i class="n">5</i>, <i class="n">0.9</i>, <i class="k">any</i>, <i class="n">0</i><i class="p">]</i><i class="p">]</i>
-risk-chance <i class="n">4</i></pre><pre class="out" data-of="08-example.sp">0.7</pre></figure>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="note">#risk-chance : &quot;risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast). Example: risk-chance 3 gives 0.5&quot;</i>
+<i class="bind">risk-chance</i> <i class="punct">:</i> <i class="punct">[</i><i class="input">p</i> <i class="punct">|</i> p <i class="lib">match</i> <i class="punct">[</i>1, 0.1, 2, 0.3, 3, 0.5, 4, 0.7, 5, 0.9, <i class="lib">any</i>, 0<i class="punct">]</i><i class="punct">]</i>
+<i class="lib">risk-chance</i> 4</pre><pre class="out" data-of="08-example.sp">0.7</pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">def risk_chance(likelihood):
     """A risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast).
 
@@ -336,14 +336,14 @@ console.log(riskChance(4));</pre><pre class="out" data-of="08-example.js">0.7</p
 <p>Four activities, each after the ones it waits for: the finish, and each one's float in working days.</p>
 <!-- beside 09-critical-path -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">acts</i> : <i class="p">[</i>
-  <i class="p">[</i>id : <i class="s">&quot;excavate&quot;</i>, start : <i class="s">&quot;2027-04-12&quot;</i>, days : <i class="n">5</i><i class="p">]</i>
-  <i class="p">[</i>id : <i class="s">&quot;footings&quot;</i>, start : <i class="s">&quot;2027-04-12&quot;</i>, days : <i class="n">4</i>, after : <i class="p">[</i><i class="s">&quot;excavate&quot;</i><i class="p">]</i><i class="p">]</i>
-  <i class="p">[</i>id : <i class="s">&quot;underground&quot;</i>, start : <i class="s">&quot;2027-04-12&quot;</i>, days : <i class="n">2</i>, after : <i class="p">[</i><i class="s">&quot;excavate&quot;</i><i class="p">]</i><i class="p">]</i>
-  <i class="p">[</i>id : <i class="s">&quot;slab&quot;</i>, start : <i class="s">&quot;2027-04-12&quot;</i>, days : <i class="n">3</i>, after : <i class="p">[</i><i class="s">&quot;footings&quot;</i>, <i class="s">&quot;underground&quot;</i><i class="p">]</i><i class="p">]</i>
-<i class="p">]</i>
-<i class="m">s</i> : schedule <i class="p">(</i>network <i class="p">[</i>acts, weekdays, <i class="s">&quot;2027-04-12&quot;</i><i class="p">]</i><i class="p">)</i>
-<i class="p">[</i>s finish, s activities each <i class="p">[</i>a <i class="p">|</i> <i class="s">&quot;<b>{a id}</b> <b>{a float}</b>&quot;</i><i class="p">]</i><i class="p">]</i></pre><pre class="out" data-of="09-critical-path.sp">["2027-04-27", ["excavate 0", "footings 0", "underground 2", "slab 0"]]</pre></figure>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">acts</i> <i class="punct">:</i> <i class="punct">[</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;excavate&quot;</i>, <i class="bind">start</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12&quot;</i>, <i class="bind">days</i> <i class="punct">:</i> 5<i class="punct">]</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;footings&quot;</i>, <i class="bind">start</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12&quot;</i>, <i class="bind">days</i> <i class="punct">:</i> 4, <i class="bind">after</i> <i class="punct">:</i> <i class="punct">[</i><i class="text">&quot;excavate&quot;</i><i class="punct">]</i><i class="punct">]</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;underground&quot;</i>, <i class="bind">start</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12&quot;</i>, <i class="bind">days</i> <i class="punct">:</i> 2, <i class="bind">after</i> <i class="punct">:</i> <i class="punct">[</i><i class="text">&quot;excavate&quot;</i><i class="punct">]</i><i class="punct">]</i>
+  <i class="punct">[</i><i class="bind">id</i> <i class="punct">:</i> <i class="text">&quot;slab&quot;</i>, <i class="bind">start</i> <i class="punct">:</i> <i class="text">&quot;2027-04-12&quot;</i>, <i class="bind">days</i> <i class="punct">:</i> 3, <i class="bind">after</i> <i class="punct">:</i> <i class="punct">[</i><i class="text">&quot;footings&quot;</i>, <i class="text">&quot;underground&quot;</i><i class="punct">]</i><i class="punct">]</i>
+<i class="punct">]</i>
+<i class="bind">s</i> <i class="punct">:</i> <i class="lib">schedule</i> <i class="punct">(</i><i class="lib">network</i> <i class="punct">[</i><i class="own">acts</i>, <i class="lib">weekdays</i>, <i class="text">&quot;2027-04-12&quot;</i><i class="punct">]</i><i class="punct">)</i>
+<i class="punct">[</i><i class="own">s</i> finish, <i class="own">s</i> activities <i class="lib">each</i> <i class="punct">[</i><i class="input">a</i> <i class="punct">|</i> <i class="text">&quot;<b>{a id}</b> <b>{a float}</b>&quot;</i><i class="punct">]</i><i class="punct">]</i></pre><pre class="out" data-of="09-critical-path.sp">["2027-04-27", ["excavate 0", "footings 0", "underground 2", "slab 0"]]</pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">from datetime import date, timedelta
 from graphlib import TopologicalSorter
 
@@ -426,9 +426,9 @@ console.log([finish, acts.map(a =&gt; `${a.id} ${late[a.id] - early[a.id]}`)]);<
 <p>A wall's area, then a slip: a height added to it.</p>
 <!-- beside 10-units -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="m">wall</i> : <i class="n">3.6</i> m <i class="o">*</i> <i class="p">(</i><i class="n">2.4</i> m<i class="p">)</i>
-<i class="k">print</i> <i class="p">(</i>wall amount<i class="p">)</i>
-wall <i class="o">+</i> <i class="p">(</i><i class="n">2.4</i> m<i class="p">)</i></pre><pre class="out" data-of="10-units.sp">8.64
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">wall</i> <i class="punct">:</i> 3.6 <i class="lib">m</i> <i class="op">*</i> <i class="punct">(</i>2.4 <i class="lib">m</i><i class="punct">)</i>
+<i class="lib">print</i> <i class="punct">(</i><i class="lib">wall</i> <i class="lib">amount</i><i class="punct">)</i>
+<i class="lib">wall</i> <i class="op">+</i> <i class="punct">(</i>2.4 <i class="lib">m</i><i class="punct">)</i></pre><pre class="out" data-of="10-units.sp">8.64
 <span class="stopped">line 3: +: can't add 2.4 (power 1) to 8.64 (power 2)</span></pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">wall = 3.6 * 2.4
 print(wall)

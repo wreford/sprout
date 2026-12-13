@@ -7,6 +7,7 @@
 <title>Bloom</title>
 <meta name="description" content="Bloom: two colonies of glowing creatures, genes spliced in Sprout 2.0, brains compiled to WebAssembly as they become common, every generation kept in SQLite. An experiment in TaskIAP 2.0's lab.">
 <link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../../host/colour.css">
 <style>
 :root { --bg: #16181d; --panel: #1f2228; --line: #30343c; --fg: #eef0f3; --muted: #a4abb6; --a: #3ad7ea; --b: #ff4fa8; --bad: #ff4fa8; --code: #101216; --accent: #3ad7ea; --raised: #1f2228; --on: #0b1d21;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color-scheme: dark; }   /* TaskIAP's own palette: its teal and pink, its neutrals */
@@ -54,7 +55,6 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: 
 .gene[aria-pressed="true"] { border-color: currentColor; box-shadow: 0 0 12px -2px currentColor; }
 #ga .gene[aria-pressed="true"] { color: inherit; }
 pre.sp { font: 13px/1.5 var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-pre.sp .w { color: #b9a6e0; } pre.sp .s { color: #cdb48f; }
 .clash { border: 1px solid var(--bad); background: linear-gradient(135deg, rgba(255,122,138,0.12), rgba(255,122,138,0.03)); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
 .clash b { color: var(--bad); display: block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
 .clash code { font: 13px var(--mono); }
@@ -87,7 +87,6 @@ button.small, select { font: 13px system-ui; background: var(--code); color: var
 .inherit .maybe { animation: maybe 3s ease-in-out infinite; } @keyframes maybe { 50% { opacity: 0.35 } }
 ul.how { padding-left: 18px; font-size: 14px; } ul.how li { margin: 4px 0; }
 .codeitem { margin: 10px 0; } .codeitem .note { margin: 0; } .codeitem.focus pre { border-color: #f2c94c; }
-pre.sp .n { color: #9fb6e6; }
 #explain a { color: inherit; font-weight: 600; }
 #arena[hidden] { display: none; }
 #terrain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #terrain[hidden] { display: none; }

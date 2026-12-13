@@ -248,6 +248,13 @@ for (const f of readdirSync(new URL(BESIDE, import.meta.url)).filter(f => f.ends
 let failed = 0, ran = 0;
 const extra = [];
 extra.push(['the page beside Python and JavaScript shows each program as it is, what it prints and the counts measured', () => spawnSync('node', [new URL(BESIDE + 'check.js', import.meta.url).pathname], { encoding: 'utf8' }).stdout.trim(), 'all match']);
+// one colouring of Sprout (2/host/colour.js), by what the compiler knows: a sample line's spans carry what each name is
+const K = await import('../host/colour.js'), libWords = await K.libraryWords(f => read('../' + f));
+extra.push(['the colouring marks what each name is: made, a message\'s, what := changes (one path), the page\'s word, a path, a name nothing makes, the library\'s word; and the bracket that matches', () => {
+  K.know({ words: [...libWords, { w: 'close-rfi', of: '' }], names: ['update', 'state', 'event', 'rfis', 'i', 'status'] });
+  const line = 'update : [state event | state rfis i status := "Closed", close-rfi [state, event id], totl count]';
+  return [...K.colour(line).matchAll(/<(?:i|span) class="([^"]+)">([^<]*)/g)].filter(m => m[1] !== 'punct').map(m => `${m[1]} ${m[2]}`.trim()).join(', ') + ' | ' + K.matching(line, 9) },
+  'bind update, input state, input event, path change, change state, change rfis, change i, change status, text &quot;Closed&quot;, own close-rfi, path event id, unknown totl, lib count | 9,96']);
 // the rings (docs/SPROUT-LIBRARY.md): loading fails when a ring's file names a word made only in a higher ring
 const misread = (f, more) => g => read(g) + (g === f ? more : '');
 const loading = r => { try { library(S, r); return 'loaded' } catch (e) { return e.message } };
