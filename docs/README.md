@@ -37,6 +37,7 @@ Outside `docs/`, kept beside what they describe:
 | [PMI.md](PMI.md) | How TaskIAP uses PMI, and where it improves on it | current |
 | [SYNC.md](SYNC.md) | Sync: one shared copy, many browsers, offline allowed | proposal (not built) |
 | [XTRUD-GAP.md](XTRUD-GAP.md) | Xtrůd against SolidCraft: features, performance, what to borrow and where the work lives (12DEC2026) | proposal |
+| [XTRUD-KERNEL-TRIAL.md](XTRUD-KERNEL-TRIAL.md) | solidcore compiled to WebAssembly: a one-hour trial with sizes, times, licences and a filleted bracket (12DEC2026) | proposal |
 
 ## TaskIAP 1.0
 
