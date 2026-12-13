@@ -715,3 +715,22 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 :root[data-view=wall] a.tile > .v-label:first-child { flex: none; font-size: calc(1 * var(--u)); }
 :root[data-view=wall] a.tile::after { display: none; }
 :root[data-view=wall] .figs { flex: none; font-size: calc(.75 * var(--u)); gap: 0 calc(.25 * var(--u)); } :root[data-view=wall] .figs .fig { margin-left: calc(.4 * var(--u)); } :root[data-view=wall] .figs .fig:first-child { margin-left: 0; }
+/* a phone held landscape (its screen mirrored to a TV, say): the wall view on a 2:1 screen. Sized from its height (--u is
+   1.78vh there), so no text under .9u (1.6vh, legible scaled up to the TV); it fits by leaving out the least of it: what
+   changed shows four lines.
+   Wall view and Leave wall view (tab.js): a plain switch in a corner, only on such a phone; in the wall view, gone after a
+   few seconds with no touch */
+.wallswitch { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .wallswitch { display: block; position: fixed; z-index: 6; right: calc(12px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 32px; padding: 2px 12px; font-size: 13px; transition: opacity .4s; }
+  :root[data-view=wall] .wallswitch { bottom: auto; top: calc(6px + env(safe-area-inset-top)); right: calc(6px + env(safe-area-inset-right)); min-height: 0; font-size: calc(.9 * var(--u)); padding: calc(.15 * var(--u)) calc(.6 * var(--u)); color: var(--mut); background: var(--bg); }
+  .wallswitch[data-quiet="1"] { opacity: 0; pointer-events: none; }
+  :root[data-view=wall] .page { padding: calc(.8 * var(--u) + env(safe-area-inset-top)) calc(1.2 * var(--u) + env(safe-area-inset-right)) calc(.7 * var(--u) + env(safe-area-inset-bottom)) calc(1.2 * var(--u) + env(safe-area-inset-left)); }   /* the bottom: room for the hourly shift */
+  :root[data-view=wall] .v-column.home { gap: calc(.5 * var(--u)) calc(1.5 * var(--u)); }
+  :root[data-view=wall] footer, :root[data-view=wall] .since > .v-row:first-child > .v-label, :root[data-view=wall] .home .v-button, :root[data-view=wall] .v-row.changed,
+  :root[data-view=wall] a.know > .v-label:first-child, :root[data-view=wall] .v-column.tiles > .v-label:first-child, :root[data-view=wall] .ends .v-label, :root[data-view=wall] .wait .id,
+  :root[data-view=wall] .wait .line, :root[data-view=wall] .home .v-chip, :root[data-view=wall] .figs { font-size: calc(.9 * var(--u)); }
+  :root[data-view=wall] .since > .v-column > .v-row.changed:nth-child(n+5), :root[data-view=wall] .since > .v-para.quiet { display: none; }
+  :root[data-view=wall] .v-row.spark { height: calc(7 * var(--u)); }
+  :root[data-view=wall] a.know > .v-heading { font-size: calc(3 * var(--u)); }
+}

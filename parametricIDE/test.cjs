@@ -3601,6 +3601,24 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(seen.flat && seen.cols && seen.big >= 0.05 && seen.menu && seen.dark === "dark" && /^" \d\d:\d\d"$/.test(seen.clock) && k0 && k1[0] !== k0 && k1[1] === "solid" && /tile/.test(k2),
         `2.0 home's wall view at ${w}x${h}, ${dpr}x: one screen, no scroll, no side menu, dark; the finish, the site and what's holding work side by side over the apps' strip; the finish ${(seen.big * 100).toFixed(1)}% of the screen's height; the clock says${seen.clock.replace(/"/g, "")}; arrows move a ring (${k0} > ${k1[0]} > ${k2}) ${JSON.stringify(seen)}`);
       await wctx.close(); }
+    // and on a phone held landscape, as when its screen is mirrored to the TV (844x390 at 3x): Wall view turns it on, the choice kept on the phone, so the home reopens in it;
+    // one screen, no scroll, the three columns over the strip, no text under 1.6vh; Leave wall view in a corner goes quiet with no touch; held upright, the normal home
+    { const pctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), pp = await pctx.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 wall on a phone: " + e.message));
+      const ready = () => pp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 90000 });
+      await pp.goto(BASE + "../2/apps/app.html?name=home"); await ready();
+      const before = await pp.evaluate(() => [document.documentElement.dataset.view || "", document.querySelector(".wallswitch")?.textContent]);
+      await pp.click(".wallswitch"); await pp.reload(); await ready();
+      const seen = await pp.evaluate(() => { const box = s => { const e = document.querySelector(s), b = e?.getBoundingClientRect(); return b && b.width > 0 && b.top >= 0 && b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1 ? b : null };
+        const [fin, wait, site] = [".knows > a.know:first-child", ".knows > a.know:nth-child(2)", ".knows > a.know.site"].map(box), strip = box(".home > .tiles"), foot = box("footer");
+        const sizes = [...document.querySelectorAll("#app *, footer")].filter(e => e.getClientRects().length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize));
+        return { view: document.documentElement.dataset.view, flat: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth, cols: !!(fin && wait && site && strip && foot && fin.right <= site.left && site.right <= wait.left && strip.top >= site.bottom),
+          least: Math.min(...sizes) / innerHeight, leave: document.querySelector(".wallswitch")?.textContent } });
+      const hid = await pp.waitForFunction(() => getComputedStyle(document.querySelector(".wallswitch")).opacity === "0", null, { timeout: 10000 }).then(() => "0", () => "shown");
+      await pp.setViewportSize({ width: 390, height: 844 }); await pp.waitForFunction(() => !document.documentElement.dataset.view, null, { timeout: 10000 });
+      const upright = await pp.evaluate(() => ({ top: !!document.querySelector(".top")?.getClientRects().length, switch: !!document.querySelector(".wallswitch").getClientRects().length, flat: document.documentElement.scrollWidth <= innerWidth }));
+      ok(before[0] === "" && before[1] === "Wall view" && seen.view === "wall" && seen.flat && seen.cols && seen.least >= 0.0155 && seen.leave === "Leave wall view" && hid === "0" && upright.top && !upright.switch && upright.flat,
+        `2.0 home's wall view on a phone held landscape (844x390, 3x): Wall view kept on the phone, the home reopens in it: one screen, no scroll, the three columns over the strip, the least text ${(seen.least * 100).toFixed(2)}vh; Leave wall view goes quiet; held upright, the normal home ${JSON.stringify({ before, seen, hid, upright })}`);
+      await pctx.close(); }
     // real work, measured (2/lab/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/lab/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
