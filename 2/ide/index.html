@@ -19,7 +19,9 @@
 </div>
 <script type="module">
 import { start } from '../host/tab.js';
-start({ app: 'ide', pages: { ide: 'ide.sp', counter: '../editor/pages/counter.sp', 'punch-list': '../editor/pages/punch-list.sp' } });
+// the examples (examples/index.json, in order) are shipped as pages named example-…: Open an example lists them
+const examples = await fetch('examples/index.json').then(r => r.json(), () => []);
+start({ app: 'ide', pages: { ide: 'ide.sp', counter: '../editor/pages/counter.sp', 'punch-list': '../editor/pages/punch-list.sp', ...Object.fromEntries(examples.map(name => [`example-${name}`, `examples/${name}.sp`])) } });
 </script>
 </body>
 </html>

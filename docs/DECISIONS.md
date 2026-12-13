@@ -1840,6 +1840,28 @@ again too big); a clock drawn by the page (a turn of the loop every minute for a
 **Why.** The project's state where the crew meets, at a glance from across the room, from the same page and the same
 records as every other screen.
 
+## 116. The IDE's examples are shipped pages; its libraries are copied in, word by word (13DEC2026)
+
+**Decision.** The Sprout IDE's examples (`2/ide/examples/*.sp`, in the order of `index.json`) are about Sprout the
+language only, each short, each starting with two notes (`#notice`, `#try`). The IDE's shell ships them as pages named
+`example-…`, the one way the host already gives a page another page's text; Open an example (the commands, Go to
+anything) lists them, and one picked opens as a page not saved yet under a name no kept page has, so nothing of the
+person's is written over. The IDE's libraries (`2/ide/libraries/*.sp`: Text, Sequences, Statistics, Colour, Shapes) are
+plain words, each with a note ending in an example, each file using only its own words and the rings'. They show in the
+library browser after the rings, marked IDE, and Copy into the page puts a word, its note and the words of its file it
+uses above the cell the caret is in. `2/ide/check.mjs` runs every example on both engines and through the host's own
+check, and every library word's example; the browser suite runs it and opens one.
+
+**Alternatives.** Loading a library into the scope every page runs in (the host's core, and every page would pay for
+it); a library read and checked by the page itself (`"text" read source check`: the editor's words, run again on every
+keystroke); joining a library's text in front of the page (problem 15: two notes of one name, and every line number
+moved); the examples fetched by the tab and sent to the page as an event (a second way for text to reach a page);
+the examples as kind words (`"tea" padded 5`), which reads better but can't be copied a word at a time.
+
+**Why.** Nothing in the language or the host's core changes for it (the owner: log language problems, don't fix them
+on the spot), and a copied word is plain Sprout the person can read and change. When a page can name the libraries it
+uses (problem 23), the same files load by name and the copying goes.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

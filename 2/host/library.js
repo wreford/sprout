@@ -6,7 +6,11 @@ import { colour, made } from './colour.js';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const RINGS = [['Standard', '../sprout/lib.sp'], ['Extended', '../sprout/ext.sp'], ['Batteries', '../sprout/batteries.sp'], ['Views', 'view.sp']];
 let rings = null;   // once read: [{ name, words: [{ word, kind, about, example, gives, source, line }] }]
-const readRings = () => rings ??= Promise.all(RINGS.map(async ([name, file]) => ({ name, words: wordsOf(await (await fetch(new URL(file, import.meta.url))).text()) })));
+// after them the IDE's own libraries (2/ide/libraries/, listed in its index.json), marked ide: a page can't bring in another
+// file's words (docs/SPROUT-PROBLEMS.md, 15), so a word of theirs is copied into the page, with the words of its file it uses
+const IDE = new URL('../ide/libraries/', import.meta.url);
+const readRings = () => rings ??= fetch(new URL('index.json', IDE)).then(r => r.ok ? r.json() : [], () => []).then(more => Promise.all([...RINGS, ...more.map(l => [l.name, new URL(l.file, IDE), true])]
+  .map(async ([name, file, ide]) => ({ name, ide: !!ide, words: wordsOf(await (await fetch(new URL(file, import.meta.url))).text()) }))));
 
 // a file's words: its top-level names and its kinds' words (literal-cell : literal-cell .. [ … ]), each with its note
 // (before its example), its example and what that gives, and its own lines
@@ -17,7 +21,8 @@ function wordsOf(text) {
     let last = (items[k + 1]?.line ?? end + 1) - 1; while (last > item.line && !lines[last - 1].trim()) last--;
     const inner = item.chain.at(-1)?.c; if (word.startsWith('literal-') && inner) return each(inner.items, last - 1, word.slice(8));   // its closing ] left out
     const note = String(items.find(x => x.name === '#' + (word === 'count' ? 'count-word' : word))?.chain[0]?.s ?? ''), m = /^(.*?) ?Example: (.*) gives (.*)$/s.exec(note);
-    out.push({ word, kind, about: m ? m[1] : note, example: m?.[2] ?? '', gives: m?.[3] ?? '', source: lines.slice(item.line - 1, last).map(l => l.slice(lines[item.line - 1].search(/\S/))).join('\n'), line: item.line });   // a kind's word without its indent
+    out.push({ word, kind, about: m ? m[1] : note, example: m?.[2] ?? '', gives: m?.[3] ?? '', source: lines.slice(item.line - 1, last).map(l => l.slice(lines[item.line - 1].search(/\S/))).join('\n'), line: item.line,   // a kind's word without its indent
+      noted: lines[(items.find(x => x.name === '#' + word)?.line ?? 0) - 1] ?? '', uses: kind ? [] : [...walk(item.chain)].filter(w => w !== word && items.some(x => x.name === w)) });   // its note as written, and the words of its file it uses (to copy an IDE library's word)
   });
   each(load(text).items, lines.length, '');
   return out;
@@ -29,6 +34,18 @@ function insert(word) {
   const text = (at > 0 && !/[\s[(]/.test(v[at - 1]) ? ' ' : '') + word + (end < v.length && !/[\s\])]/.test(v[end]) ? ' ' : '');
   if (!matchMedia('(pointer: coarse)').matches) ta.focus({ preventScroll: true });
   ta.setRangeText(text, at, end, 'end'); ta.dispatchEvent(new Event('input'));
+}
+
+// an IDE library's word copied into the page: its note and its lines, after the words of its library it uses that the page
+// lacks, put above the cell the caret is in (a page's step sees only the words made above it), as typing would (so Undo takes it back)
+function copyIn(x) {
+  const ta = codeArea(); if (!ta) return; const v = ta.value, text = v.split('\n'), need = [];
+  const add = w => { if (!w || need.includes(w) || text.some(l => l.startsWith(w.word + ' :'))) return; w.uses.forEach(u => add(all.find(y => y.ring === w.ring && y.word === u))); need.push(w) };
+  add(x); if (!need.length) return;
+  let k = v.slice(0, ta.selectionStart).split('\n').length - 1; while (k > 0 && /^(\s|$)/.test(text[k])) k--; while (k > 0 && text[k - 1][0] === '#') k--;
+  const at = text.slice(0, k).join('\n').length + (k ? 1 : 0);
+  if (!matchMedia('(pointer: coarse)').matches) ta.focus({ preventScroll: true });
+  ta.setRangeText(need.map(w => `${w.noted}\n${w.source}`).join('\n\n') + '\n\n', at, at, 'end'); ta.dispatchEvent(new Event('input'));
 }
 
 // ---- the library (Pharo's browser): the rings, then a ring's words, then a word's card (its note, example, source and the
@@ -43,6 +60,7 @@ export function library(el, n, send) {
       if (d.word) u.word = d.word;
       if (d.line) return el._send({ ...el._n.on, line: +d.line });
       if (d.insert !== undefined) { insert(u.word.split(' ').at(-1)); return el._n.done && el._send(el._n.done) }
+      if (d.copy !== undefined) { copyIn(all.find(x => named(x) === u.word)); return el._n.done && el._send(el._n.done) }
       show(el) });
     el.addEventListener('dragstart', e => { const b = e.target.closest('[data-word]'); if (b) e.dataTransfer.setData('text/plain', b.dataset.word.split(' ').at(-1)) });
     readRings().then(() => show(el), e => { el.querySelector('.lib-card').textContent = `The library could not be read: ${e.message}` }) }
@@ -52,10 +70,10 @@ export function library(el, n, send) {
 const named = x => x.kind ? `${x.kind} ${x.word}` : x.word;   // a kind's word with its kind: two rings can give a cell word of one name
 let all = null;   // every word once read, each with its ring
 function show(el) {
-  rings.then(rs => { all ??= rs.flatMap((r, k) => r.words.map(x => ({ ...x, ring: k })));
+  rings.then(rs => { all ??= rs.flatMap((r, k) => r.words.map(x => ({ ...x, ring: k, ide: r.ide, from: r.ide ? `the IDE's ${r.name} library` : r.name })));
     const u = el._ui, q = u.find, rank = x => x.word.startsWith(q) ? 0 : x.word.includes(q) ? 1 : x.about.toLowerCase().includes(q) ? 2 : 3;
     const list = q ? all.map(x => [rank(x), x]).filter(([r]) => r < 3).sort((a, b) => a[0] - b[0]).map(([, x]) => x).slice(0, 60) : rs[u.ring].words.map(x => ({ ...x, ring: u.ring }));
-    el.querySelector('.lib-rings').innerHTML = rs.map((r, k) => `<button class="${!q && k === u.ring ? 'on' : ''}" data-ring="${k}" role="tab" aria-selected="${!q && k === u.ring}">${esc(r.name)} <small>${r.words.length}</small></button>`).join('');
+    el.querySelector('.lib-rings').innerHTML = rs.map((r, k) => `<button class="${!q && k === u.ring ? 'on' : ''}" data-ring="${k}" role="tab" aria-selected="${!q && k === u.ring}"${r.ide ? ' title="An IDE library: its words are copied into the page"' : ''}>${esc(r.name)} <small>${r.ide ? 'IDE · ' : ''}${r.words.length}</small></button>`).join('');
     el.querySelector('.lib-words').innerHTML = list.length ? list.map(x => `<button draggable="true" class="${named(x) === u.word ? 'on' : ''}" data-word="${esc(named(x))}" role="option" title="Drag onto the code, or open it and Insert"><b>${esc(x.word)}</b>${x.kind ? `<small>${esc(x.kind)}</small>` : ''}${q ? `<small>${esc(rs[x.ring].name)}</small>` : ''}</button>`).join('') : '<p>No word fits.</p>';
     card(el) });
 }
@@ -63,7 +81,7 @@ function card(el) {
   const u = el._ui, x = all?.find(x => named(x) === u.word), box = el.querySelector('.lib-card'); if (!x) { box.innerHTML = ''; return }
   const re = new RegExp(`(^|[\\s[\\]():,|~{}])${x.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s[\\]():,|~{}])`), used = [];
   (codeArea()?.value ?? '').split('\n').forEach((l, k) => { if (re.test(l.replace(/"(?:[^"\\]|\\.)*"/g, '""'))) used.push(k + 1) });   // not inside a text
-  const h = `<div class="lib-head"><b draggable="true" data-word="${esc(named(x))}">${esc(x.word)}</b><small>${x.kind ? `a word of a ${esc(x.kind)}, ` : ''}${esc(rings && RINGS[x.ring][0])}, line ${x.line}</small><button class="v-button insert" data-insert>Insert</button></div>`
+  const h = `<div class="lib-head"><b draggable="true" data-word="${esc(named(x))}">${esc(x.word)}</b><small>${x.kind ? `a word of a ${esc(x.kind)}, ` : ''}${esc(x.from)}, line ${x.line}</small><button class="v-button insert" ${x.ide ? 'data-copy title="Copies it above the cell the caret is in, with the words of its library it uses">Copy into the page' : 'data-insert>Insert'}</button></div>`
     + (x.about ? `<p>${esc(x.about)}</p>` : '') + (x.example ? `<p class="lib-example"><code>${esc(x.example)}</code> <small>gives</small> <code>${esc(x.gives)}</code></p>` : '')
     + `<pre class="lib-source">${x.source.split('\n').map(colour).join('\n')}</pre>`
     + `<p class="lib-used">${used.length ? `Used here on line${used.length > 1 ? 's' : ''} ${used.slice(0, 12).map(l => `<button data-line="${l}">${l}</button>`).join(' ')}${used.length > 12 ? ` and ${used.length - 12} more` : ''}` : 'Not used on this page yet.'}</p>`;

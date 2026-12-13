@@ -1,0 +1,7 @@
+[
+ { "file": "text.sp", "name": "Text" },
+ { "file": "sequences.sp", "name": "Sequences" },
+ { "file": "statistics.sp", "name": "Statistics" },
+ { "file": "colour.sp", "name": "Colour" },
+ { "file": "shapes.sp", "name": "Shapes" }
+]

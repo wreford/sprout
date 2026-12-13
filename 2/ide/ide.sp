@@ -25,6 +25,7 @@ command-list : [
   ["Step the preview to now", [on : "now"], ""]
   ["Find a word in the library", [on : "library"], ""]
   ["Show or hide the map", [on : "map"], ""]
+  ["Open an example", [on : "palette", is : "examples"], ""]
 ]
 
 #preview-kept : "the page running in the preview, from its start and the begin event an app is given (its saves not carried out); its state is kept while the page's start stays the same, and with it the events it was sent this session (first: the state they start from; replay: how many of them the preview shows, false for all)"
@@ -94,6 +95,16 @@ new-page :
     ide pages keep [page-name | page-name = name] count > 0, opened [ide, name read]
     any, fresh ide
 
+#examples : "the examples (2/ide/examples/, in the order of its index.json), shipped as pages named example-…: each is found by its name in plain words, and one picked opens as a page not saved yet, under a name no kept page has, so nothing of the person's is written over. Example: example-words \"example-03-cells-and-fields\" gives \"Cells and fields\""
+example-words : [page-name | (page-name split "-" drop 2) join " " capitalized]
+example :
+  ide page-name |
+  plain : (page-name split "-" drop 2) join "-"
+  free : ([plain] .. (9 times [again | "{plain}-{again + 1}"])) find [name | name is-in (ide pages) = false] else plain
+  next : opened [ide, [name : free, source : page-name read source, version : 0, at : ""]]
+  next note := "an example, not saved yet: Save keeps it as {free}"
+  next
+
 #run : "Run (Ctrl-Enter, ⌘-Enter): the page checked now, its tests too, and its preview started again from its start"
 run : [ide | ide typing := false, ide preview := false, apply [ide, ide source]]
 
@@ -148,14 +159,15 @@ found :
   ide |
   typed : ide query
   cells : if (ide result != false and (ide result loads)) [ide result cells keep [entry | entry name != "" and (entry name starts-with "#" = false)] each [entry | ["cell", entry name, [on : "goto", line : entry line], ""]], []]
-  pages : ide pages each [page-name | ["page", page-name, [on : "open", name : page-name], ""]]
+  pages : ide pages keep [page-name | page-name starts-with "example-" = false] each [page-name | ["page", page-name, [on : "open", name : page-name], ""]]
+  examples : ide pages keep [page-name | page-name starts-with "example-"] each [page-name | ["example", example-words page-name, [on : "example", name : page-name], ""]]
   commands : command-list each [entry | ["command", entry 1, entry 2, entry 3]]
   versions : ide history each [earlier | ["version", "version {earlier version}, {earlier at}, {earlier origin}", [on : "version", page-name : earlier version], ""]]
   problems : mistakes-of ide each [mistake | ["problem", "line {mistake line}: {said-plainly mistake}", [on : "goto", line : mistake line], ""]]
-  all : ide palette match ["commands", commands, "versions", versions, "problems", problems, any, cells .. pages .. commands]
+  all : ide palette match ["commands", commands, "versions", versions, "problems", problems, "examples", examples, any, cells .. pages .. commands .. examples]
   hits : all keep [item | fits [typed, item 2]] sort-by [item | if (item 2 small starts-with (typed small)) [0, 1]]
   fresh : if (ide palette = "anything" and (typed != "") and (pages keep [item | item 2 = typed] count = 0)) [[["page", "New page {typed}", [on : "new", text : typed], ""]], []]
-  hits take 12 .. fresh
+  hits take (if (ide palette = "anything") [12, 40]) .. fresh
 
 #picked : "the k-th thing found, done as its event, the palette closed"
 pick :
@@ -167,11 +179,12 @@ pick :
 update :
   before event |
   #leaving-keeps-a-draft : "opening another page keeps this one's edits not saved as its draft first"
-  state : if (event on match ["open", true, "new", true, "version", true, any, false]) [drafting [before, "leaving"], before]
+  state : if (event on match ["open", true, "new", true, "version", true, "example", true, any, false]) [drafting [before, "leaving"], before]
   next : event on match
     "begin", if (event again) [state, opened [state .. [self := event self, pages := event pages, today := event today], "counter" read]]
     "open", opened [state, event name read]
     "new", new-page [state, event text words join "-"]
+    "example", example [state, event name]
     "version", old-version [state, event jumps]
     "edit", (state typing := true, apply [state, event text])
     "rest", (was : state typing, state typing := false, if (was) [apply [state, state source], state])
@@ -258,7 +271,7 @@ palette-view :
   ide |
   items : found ide
   lit : ide chosen min (items count)
-  hint : ide palette match ["commands", "Type a command", "versions", "Find a version", "problems", "Find a problem", any, "Go to a cell, a page or a command"]
+  hint : ide palette match ["commands", "Type a command", "versions", "Find a version", "problems", "Find a problem", "examples", "Find an example", any, "Go to a cell, a page or a command"]
   box : text-box [text : ide query, hint : hint, kind : "name", live : true, on : [on : "query"], enter : [on : "pick"], up : [on : "move"]]
   shown : items count times [place | item : items place, button [item 2, [on : "pick", is : place]] .. [active : place = lit, class : "found", hint : item 1, key : item 4]]
   none : if (items count = 0) [para (if (ide palette = "problems" and (ide query = "")) ["No problems: the page reads, and its tests pass.", "Nothing fits."]) .. [class : "quiet"], nothing]
@@ -317,3 +330,6 @@ tests :
   (found (start .. [palette := "commands", query := "map"])) 1 2 = "Show or hide the map"
   (update [start .. [palette := "commands"], [on : "move", back : 0 - 1]]) chosen = 2
   (found (look [start .. [name := "counter", palette := "problems"], "x : 1\ny : z"])) each [item | item 2] = ["line 2: unknown name z"]
+  (found (start .. [palette := "examples", pages := ["counter", "example-03-cells-and-fields"]])) each [item | item 2] = ["Cells and fields"]
+  (found (start .. [palette := "anything", query := "an exam"])) 1 2 = "Open an example"
+  (found (start .. [palette := "commands"])) last 2 = "Open an example"

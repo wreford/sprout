@@ -3007,6 +3007,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(/^scan a word of a cell, Standard, line \d+ Insert scan \[start, f\]: fold's running totals/.test(scanCard) && / gives \[1, 3, 6, 10\]/.test(scanCard) && /scan : \[/.test(scanCard) && inserted.put === "scan\n" && inserted.caret === 4 && map.boxes >= 8 && map.lines >= 4
         && /punch-list saved in close/.test(map.said) && /Standard \d+: .*each/.test(map.said) && /^close, line \d+/.test(mapWent),
         `2.0 IDE, library and map: Find a word in the library, scan typed, finds it (${scanCard.slice(0, 90)}…); Insert puts it at the caret; the map draws ${map.boxes} cells and ${map.lines} uses, the records (punch-list saved in close) and the rings; a box clicked goes to ${mapWent}`);
+      // examples and libraries (2/ide/examples/, 2/ide/libraries/): 2/ide/check.mjs runs every example on both engines and in
+      // the host's check, and every library word's example; Open an example lists them in order, and one picked opens as a
+      // page not saved yet, running; an IDE library's word is copied into the page above the caret's cell, with the words it uses
+      { const run = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "../2/ide/check.mjs")], { encoding: "utf8" }), checked = run.stdout.trim().split("\n").pop();
+        const names = JSON.parse(fs.readFileSync(path.join(__dirname, "../2/ide/examples/index.json"), "utf8"));
+        await iact(() => ip.keyboard.press("Control+Shift+P")); await iact(() => ip.keyboard.type("open an ex")); await iact(() => ip.keyboard.press("Enter"));
+        const listed = await ip.evaluate(() => [...document.querySelectorAll(".command-palette.examples .found")].map(b => b.textContent));
+        await iact(() => ip.keyboard.type("life")); await iact(() => ip.keyboard.press("Enter"));
+        await ip.waitForFunction(() => /Turn 0: 5 alive/.test(document.querySelector(".live .v-frame")?.textContent || "") && document.body.dataset.idle === "1");
+        await iact(() => ip.click(".live .v-frame .v-button:text-is('Step')"));
+        const life = await ip.evaluate(() => ({ name: document.querySelector(".top-bar .name").textContent, told: document.querySelector(".told").innerText, turn: document.querySelector(".live .v-frame .v-heading").textContent, problems: !!document.querySelector(".top-bar .problems"), text: document.querySelector(".code-ta").value }));
+        const copy = async word => { await ip.fill(".lib-find", word); await ip.waitForFunction(w => document.querySelector(".lib-words button b")?.textContent === w, word); await ip.click(".lib-words button");
+          const card = await ip.evaluate(() => document.querySelector(".lib-card .lib-head").innerText.replace(/\s+/g, " ")); await iact(() => ip.click(".lib-card .insert")); return card };
+        await ip.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("glider :"); t.focus(); t.setSelectionRange(i + 3, i + 3) });
+        const card = await copy("deviation"), copied = await ip.evaluate(() => { const v = document.querySelector(".code-ta").value, at = w => v.indexOf("\n" + w + " :"); return { order: [at("#average"), at("average"), at("#deviation"), at("deviation"), at("glider")], problems: !!document.querySelector(".top-bar .problems") } });
+        await copy("average"); const twice = await ip.evaluate(() => document.querySelector(".code-ta").value.split("\naverage :").length - 1);
+        ok(/^all passed: \d+ examples/.test(checked) && run.status === 0 && listed.length === names.length && names.length >= 12 && listed[0] === "Hello and names" && life.name === "life" && /an example, not saved yet/.test(life.told) && /^Turn 1: 5 alive/.test(life.turn) && !life.problems
+          && life.text === fs.readFileSync(path.join(__dirname, "../2/ide/examples/11-life.sp"), "utf8") && /^deviation the IDE's Statistics library, line \d+ Copy into the page$/.test(card) && copied.order.every((at, k, all) => at > 0 && (!k || at > all[k - 1])) && !copied.problems && twice === 1,
+          `2.0 IDE, examples and libraries: ${checked}; Open an example lists ${listed.length} (${listed.slice(0, 3).join(", ")}…); Life opens as ${life.name}, not saved (${life.told.trim()}), running (${life.turn} after a Step); Copy into the page puts deviation and the average it uses above the caret's cell (${card}), once`); }
       await ictx.close(); }
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own
