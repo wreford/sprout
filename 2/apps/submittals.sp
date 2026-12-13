@@ -1,6 +1,6 @@
 title : "Submittals"
 kind : "app"
-about : "The submittals of the project in view, CORE's own (one store, decision 80): a trade submits shop drawings, product data or samples for a spec section; the reviewer gives a result (Approved, Approved as noted, Revise and resubmit, Rejected); one sent back is resubmitted as its next revision. A submittal is one record, as CORE keeps it; its earlier revisions are its earlier versions in CORE's change log, shown beneath it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its due date and not done is marked late. Each says who has to act next. The project, firms, people and submittals are CORE's demonstration: made up."
+about : "The submittals of the project in view, CORE's own (one store, decision 80): a trade submits shop drawings, product data or samples for a spec section; the reviewer gives a result (Approved, Approved as noted, Revise and resubmit, Rejected); one sent back is resubmitted as its next revision. A submittal is one record, as CORE keeps it; its earlier revisions are its earlier versions in CORE's change log, shown beneath it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its due date and not done is marked late. Each says who has to act next. The list can be shown as a grid, a board by status or a calendar by due date (a submittal dragged, or tapped then its new day tapped, moves it), and saved as CSV. One open on its own shows the schedule work it holds up. The project, firms, people and submittals are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "three of CORE's demonstration submittals, as CORE keeps them (every field there, empty ones too), one of them resubmitted once, with its versions in the log, and two organizations, for the tests cell; the app reads CORE's own"
@@ -13,7 +13,7 @@ orgs-for-tests : [[id : "organization-06", name : "Arcbridge Rentals", type : "S
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : "", record : "", others : [], link : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : "", record : "", others : [], link : "", as : "list", activities : [], held-through : []
 
 #revisions-count : "CORE's demonstration gives no revision: it's rev 0"
 rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
@@ -38,8 +38,8 @@ keep-sub :
   kept : held [s subs, r]
   s .. [subs := kept, log := s log .. [r], note := ""]
 
-#open-one : "a submittal open on its own (its number tapped): every other kind's records, for its links both ways"
-show : [s id | kin : record-kinds keep [k | k != "submittals"] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, link := "", note := "", open := ""]]
+#open-one : "a submittal open on its own (its number tapped): every other kind's records, for its links both ways, and the schedule's activities and what work is held through (components, requirements)"
+show : [s id | kin : record-kinds keep [k | k != "submittals"] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, link := "", note := "", open := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]]
 #link-one : "the id typed linked from the submittal (ring 3's link-refusal says why not); Take off unlinks one"
 add-link : [s id | r : s subs find [x | x id = id], other : s link words join " ", why : link-refusal [s others .. (s subs), r, other], if (why = "") [(keep-sub [s, link-added [r, other]]) .. [link := ""], s .. [note := why]]]
 take-off : [s id other | keep-sub [s, link-taken-off [s subs find [x | x id = id], other]]]
@@ -97,6 +97,8 @@ update :
     "link", add-link [state, event id]
     "take-off", take-off [state, event id, event link]
     "delete", delete-sub [state, event id]
+    "as", state .. [as := event is]
+    "set", keep-sub [state, (state subs find [x | x id = (event id)]) with [event part, said event]]
     any, state
 
 #the-form : "a new submittal: its spec section and what it is, the firm and the reviewer picked from CORE's, and when it's due back"
@@ -138,8 +140,12 @@ sub-box :
       "Waiting on design", row [button ["Submitted", [on : "send-in", id : r id]]]
       any, nothing
 
-#one-on-its-own : "a submittal on its own: back to the list; the submittal; its links both ways; Delete (asked once)"
-sub-view : [s r | column [row [button ["All submittals", [on : "back"]]], if (s note = "") [nothing, para (s note)], sub-box [s, r], links-box [r, s others .. (s subs), s link, [x | if (s subs keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]], delete-ask [r id, s open = "delete"]]]
+#one-on-its-own : "a submittal on its own: back to the list; the submittal; the schedule work it holds up; its links both ways; Delete (asked once)"
+sub-view : [s r | column [row [button ["All submittals", [on : "back"]]], if (s note = "") [nothing, para (s note)], sub-box [s, r], holds-up ["submittals", r, s activities, s held-through], links-box [r, s others .. (s subs), s link, [x | if (s subs keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]], delete-ask [r id, s open = "delete"]]]
+
+#the-table : "the submittals shown, as a grid, a board, a calendar and a CSV file are drawn from them: each field changed in place (the app's set), the firm by its name"
+statuses : ["Not yet due", "Waiting on design", "Submitted", "Under review", "Revise and resubmit", "Rejected", "Approved", "Approved as noted"]
+table : [s | [records : in-order (shown s), columns : [[field : "id", label : "Submittal", lock : true], [field : "title", label : "What"], [field : "spec", label : "Spec section"], [field : "rev", label : "Rev", lock : true], [field : "status", label : "Status", options : statuses], [field : "due", label : "Due back", kind : "date"], [field : "reviewer", label : "Reviewer"], [label : "From", step : [r | name-of [s, r from]]]], field : "status", what : ["submittal", "submittals"], on : [on : "set"], date : "due", today : s today]]
 
 #summary : "the submittals of the project in view in a few figures, for the project's home: open (someone has the ball) and late"
 summary : [s | mine : in-view [s subs, s view], [[mine keep [r | ball [s, r] != ""] count, "open"], [mine keep [r | is-late [r, s today]] count, "late", late : true]]]
@@ -158,7 +164,8 @@ draw :
       if (s note = "") [nothing, para (s note)]
       folds [s open, new-sub s, filters-set [s, start, ["status", "held"]], filters s]
       (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
-      column ((in-order (shown s)) each [r | sub-box [s, r]])
+      row [view-as [s as, ["list", "grid", "board", "calendar"]], csv-export ["submittals", table s]]
+      shown-as [s as, column ((in-order (shown s)) each [r | sub-box [s, r]]), table s]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's submittals: submit, review, resubmit as the next revision with the one before in the log, the project in view, and a late one marked"
 tests :
@@ -184,3 +191,5 @@ tests :
   draw (start .. [subs := examples]) tag = "column"
   (s : update [start .. [subs := examples, link := "submittal-04"], [on : "link", id : "submittal-03"]], [s subs 1 links, linked-from [s subs, "submittal-04"] each [r | r id], (update [s, [on : "take-off", id : "submittal-03", link : "submittal-04"]]) subs 1 links]) = ["rfi-006, submittal-04", ["submittal-03"], "rfi-006"]
   (s : update [start .. [subs := examples, record := "submittal-03"], [on : "delete", id : "submittal-03"]], [s subs count, s record, s note]) = [2, "", "submittal-03 deleted."]
+  (d : draw (start .. [subs := examples, orgs := orgs-for-tests, as := "calendar"]), m : d 7, s : update [start .. [subs := examples], (m on) .. [id : "submittal-04", part : m part, text : "2027-04-23"]], [m tag, m items each [i | i day], s subs 2 due, d 6 2 file, d 6 2 rows count, d 6 2 rows 1 cells 8 s]) = ["month", ["2027-04-16", "2027-04-20", "2027-08-02"], "2027-04-23", "submittals.csv", 3, "Arcbridge Rentals"]
+  (s : start .. [subs := examples, activities := [[id : "activity-office", name : "Upper office set", start : "2027-04-22", pct : 0, wbs : ""]]], [(sub-view [s, examples 2 .. [links := "activity-office"]]) 4 2 text, (sub-view [s, examples 2 .. [links := "activity-office", status := "Approved"]]) 4 tag]) = ["activity-office Upper office set, starts 22APR2027", "nothing"]

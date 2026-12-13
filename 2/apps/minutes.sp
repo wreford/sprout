@@ -1,6 +1,6 @@
 title : "Meeting minutes"
 kind : "app"
-about : "The meetings of the project in view, CORE's own (one store, decision 80): who came, the items discussed, and the actions, each with who does it and by when. A meeting keeps its items as CORE does, lines in the meeting (Info, Decision, Action); an action is a record of its own in CORE's action log, from its meeting, and the meeting gains its Action line. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; an open action past its due date is marked late. The project, people and meetings are CORE's demonstration: made up."
+about : "The meetings of the project in view, CORE's own (one store, decision 80): who came, the items discussed, and the actions, each with who does it and by when. A meeting keeps its items as CORE does, lines in the meeting (Info, Decision, Action); an action is a record of its own in CORE's action log, from its meeting, and the meeting gains its Action line. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; an open action past its due date is marked late. The meetings can be shown as a calendar (one dragged, or tapped then its new day tapped, moves to that day) and saved as CSV. The project, people and meetings are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "two of CORE's demonstration meetings and three actions, as CORE keeps them (shortened), for the tests cell; the app reads CORE's own"
@@ -10,7 +10,7 @@ examples :
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], meetings : [], actions : [], at : "", draft : [title : "", on : ""], item : "", action : [title : "", owner : "", due : ""], note : "", open : ""
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], meetings : [], actions : [], at : "", draft : [title : "", on : ""], item : "", action : [title : "", owner : "", due : ""], note : "", open : "", as : "list"
 
 #first-open : "CORE's meetings and actions, the project in view, and who is using it (a new meeting's chair)"
 opened : [s e | s .. [today := e today, who := e who, view := e project view-of, meetings := "meetings" records, actions := "actions" records]]
@@ -88,6 +88,8 @@ update :
     "issue", issue state
     "open", state .. [open := event is]
     "delete", delete-meeting [state, event id]
+    "as", state .. [as := event is]
+    "set", put [state, "meetings", "meetings", (state meetings find [m | m id = (event id)]) with [event part, said event]]
     any, state
 
 #one-action : "an action: what, who, when it's due; done, or a button to mark it done"
@@ -121,6 +123,9 @@ meetings-row :
     row ((in-view [s meetings, s view] sort-by [m | m on] reversed) each [m | button ["{m on ddmmmyyyy} {m title}", [on : "pick", id : m id]] .. [active : meeting s != none and (m id = (meeting s id))]])
     row [text-box [text : s draft title, on : [on : "draft", part : "title"], hint : "New meeting's title"], text-box [text : s draft on, on : [on : "draft", part : "on"], hint : "Date", kind : "date"], button ["New meeting", [on : "new"]]]
 
+#the-table : "the meetings of the project in view, as the calendar and a CSV file are drawn from them"
+table : [s | [records : in-view [s meetings, s view] sort-by [m | m on], columns : [[field : "id", label : "Meeting", lock : true], [field : "title", label : "Title"], [field : "kind", label : "Kind"], [field : "on", label : "On", kind : "date"], [field : "chair", label : "Chair"], [field : "attendees", label : "Attendees"], [field : "status", label : "Status", lock : true]], what : ["meeting", "meetings"], on : [on : "set"], date : "on", today : s today]]
+
 #summary : "the action items of the project in view in a few figures, for the project's home: open and late"
 summary : [s | mine : in-view [s actions, s view], [[mine keep [a | a status = "Open"] count, "actions open"], [mine keep [a | is-late [a, s today]] count, "late", late : true]]]
 
@@ -134,7 +139,8 @@ draw :
     counts [title, "{open count} actions open", late count, s today]
     project-pick (s view)
     if (s note = "") [nothing, para (s note)]
-    meetings-row s
+    row [view-as [s as, ["list", "calendar"]], csv-export ["meetings", table s]]
+    shown-as [s as, meetings-row s, table s]
     if (m = none) [nothing, meeting-box [s, m]]
 
 #begun-for-tests : "the start with CORE's meetings and actions in it, for the tests cell"
@@ -161,3 +167,4 @@ tests :
   (draw (begun .. [view := view-for-tests])) 1 2 text = "2 actions open"
   draw (begun) tag = "column"
   (s : update [begun .. [at := "meeting-13", open := "delete"], [on : "delete", id : "meeting-13"]], [s meetings keep [m | m id = "meeting-13"] count, s at, s note]) = [0, "", "meeting-13 deleted."]
+  (d : draw (begun .. [as := "calendar"]), m : d 5, s : update [begun, (m on) .. [id : "meeting-13", part : m part, text : "2027-04-08"]], [m tag, m items 1 day, s meetings 1 on, d 4 2 file, d 4 2 rows count]) = ["month", "2027-04-07", "2027-04-08", "meetings.csv", 2]

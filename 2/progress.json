@@ -29,9 +29,7 @@
     "can't change percent done, crew or owner",
     "can't add an activity except from the pull plan",
     "can't change what an activity follows",
-    "no headline figures (critical, in progress, next two weeks)",
-    "can't group by work package",
-    "no CSV export"
+    "can't group by work package"
    ],
    "checked": "13DEC2026",
    "main": true
@@ -110,11 +108,7 @@
    "one": "/workspace/#/fleet",
    "two": "apps/fleet.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no headline figures (on site, spare, in repair, moving soon, rent)",
-    "no calendar view"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -122,11 +116,7 @@
    "one": "/workspace/#/modules",
    "two": "apps/modules.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no headline figures (in the factory, set on site, first ships)",
-    "no calendar view"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -161,8 +151,7 @@
    "status": "started",
    "gaps": [
     "can't add or delete a node",
-    "can't plan the packages with the crews",
-    "no CSV export"
+    "can't plan the packages with the crews"
    ],
    "checked": "13DEC2026"
   },
@@ -171,11 +160,7 @@
    "one": "/workspace/#/requirements",
    "two": "apps/requirements.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no headline figures (not met, open, met, in the library)",
-    "doesn't show the work it holds up"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -183,11 +168,7 @@
    "one": "/workspace/#/assumptions",
    "two": "apps/assumptions.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no headline figures (open, past their date, validated)",
-    "no calendar view"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -203,12 +184,7 @@
    "one": "/workspace/#/packages",
    "two": "apps/packages.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no headline figures (late to plan, in revision, issued)",
-    "no calendar view",
-    "doesn't show the work it holds up"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -218,8 +194,7 @@
    "area": "field and records",
    "status": "started",
    "gaps": [
-    "no calendar view",
-    "doesn't show the work it holds up or what waiting costs"
+    "doesn't show what waiting on it costs"
    ],
    "checked": "13DEC2026",
    "main": true
@@ -231,10 +206,7 @@
    "area": "field and records",
    "status": "started",
    "gaps": [
-    "can't change a field in place (spec, reviewer, from)",
-    "no grid, board or CSV export",
-    "no calendar view",
-    "doesn't show the work it holds up"
+    "can't change a field in place (spec, reviewer, from)"
    ],
    "checked": "13DEC2026"
   },
@@ -243,11 +215,7 @@
    "one": "/workspace/#/actions",
    "two": "apps/actions.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no headline figures (open, late, done)",
-    "no calendar view"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -260,9 +228,7 @@
     "can't make a decision, risk, RFI or issue from a line",
     "no free-text minutes whose ids link themselves",
     "can't change or take off a line",
-    "can't set the meeting's kind",
-    "no calendar view",
-    "no CSV export"
+    "can't set the meeting's kind"
    ],
    "checked": "13DEC2026",
    "main": true
@@ -272,10 +238,7 @@
    "one": "/workspace/#/issues",
    "two": "apps/issues.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "doesn't show the work it holds up"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -283,12 +246,7 @@
    "one": "/workspace/#/inventory",
    "two": "apps/inventory.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no headline figures (short for the work, on hold, on site)",
-    "no calendar view",
-    "doesn't show the work it holds up"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -296,11 +254,7 @@
    "one": "/workspace/#/permits",
    "two": "apps/permits.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no calendar view",
-    "doesn't show the work it holds up"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -310,7 +264,6 @@
    "area": "field and records",
    "status": "started",
    "gaps": [
-    "no headline figures (placed, safety)",
     "can't paste a report from a text message",
     "no GPS fix or photo shown",
     "can't write on a report or make records from its lines"
@@ -322,12 +275,7 @@
    "one": "/workspace/#/commitments",
    "two": "apps/commitments.html",
    "area": "money",
-   "status": "started",
-   "gaps": [
-    "no headline figures (committed, frameworks, over budget)",
-    "no calendar view",
-    "doesn't show the work it holds up"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {
@@ -340,9 +288,7 @@
     "can't change its reason or cause after raising",
     "no links beyond the RFI it comes from",
     "no record history",
-    "can't delete a change",
-    "no grid, board or CSV export",
-    "no calendar view"
+    "no grid or board"
    ],
    "checked": "13DEC2026"
   },
@@ -353,7 +299,6 @@
    "area": "schedule and FMC",
    "status": "started",
    "gaps": [
-    "no headline figures (high, exposure, rising)",
     "no heat map"
    ],
    "checked": "13DEC2026"
@@ -425,11 +370,7 @@
    "one": "/workspace/#/pipeline",
    "two": "apps/pipeline.html",
    "area": "field and records",
-   "status": "started",
-   "gaps": [
-    "no headline figures (weighted pipeline, closing soon, won)",
-    "no calendar view"
-   ],
+   "status": "at 1.0's level",
    "checked": "13DEC2026"
   },
   {

@@ -3310,6 +3310,24 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const linkedOk = new RegExp(`Links to[^]*\\n${b}\\n[^]*Linked from`).test(linked) && new RegExp(`Linked from[^]*\\n${a}\\n`).test(back);
         ok(ids.length > 2 && linkedOk && asked.includes(`Delete ${b}?`) && gone.includes(`${b} deleted.`) && !after.includes(b) && after.includes(a) && /Status/.test(hid) && !/Owner/.test(hid) && !/Owner/.test(kept) && /Status/.test(kept),
           `2.0 apps: links, columns and delete in a register on a phone: ${a} linked to ${b} (Links to), ${b} shows ${a} under Linked from (${linkedOk}); Delete asks once (${asked.includes(`Delete ${b}?`)}) and ${b} leaves the list, still gone after a reload (${!after.includes(b)}); the grid's Columns menu hides Owner (${hid}), kept after a reload (${kept})`); }
+      // parity batch 2, built once for every app (view.sp's headline, month-view and holds-up), in registers on a phone: the
+      // headline figures as one quiet row; the calendar, a record tapped then a day tapped moving it (the app's own change,
+      // through the loop), still there after a reload; and an open issue showing the schedule work it holds up
+      { const cctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), cp = await cctx.newPage(); cp.on("pageerror", e => pageErrors.push("2.0 calendar: " + e.message));
+        const cviews = () => cp.evaluate(() => +document.body.dataset.views || 0), cafter = n => cp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
+        const press = async loc => { const n = await cviews(); await loc.first().click(); await cafter(n); };
+        const open = async name => { await cp.goto(BASE + `../2/apps/app.html?name=${name}`); await cp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 }); };
+        await open("assumptions"); const head = await cp.innerText("#app .headline").catch(() => ""), green = await cp.evaluate(() => [...document.querySelectorAll("#app .headline *")].some(e => /\b(good|ok)\b/.test(e.className)));
+        await press(cp.locator("button:text-is('calendar')")); const month = await cp.innerText("#app .m-title").catch(() => "");
+        await cp.locator(".m-item[data-id='assumption-04']").click(); const n = await cviews(); await cp.locator(".m-day[data-day='2027-04-28']").click(); await cafter(n);
+        await cp.screenshot({ path: "/tmp/claude-0/-home-user-sprout/12b11e48-c931-5cfc-8740-403ce467b352/scratchpad/parity-calendar.png" }).catch(() => {});
+        const wide = await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        await open("assumptions"); await press(cp.locator("button:text-is('calendar')"));
+        const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
+        await open("issues"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('issue-01')"));
+        const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
+        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds),
+          `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
       // the time machine (decision 94), under every app with no code of the app's: a change's receipt and Undo (a reverse
       // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
       { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");

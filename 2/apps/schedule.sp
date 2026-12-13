@@ -231,13 +231,19 @@ wall-view :
 key-line : "Red: critical. Thin line after a bar: its float. Grey line under it: the baseline (+3d: late against it). Hatched: PATH's P50 to P80 finish. Dashed: where it would start but for what it waits on."
 
 #one-line-and-one-bar : "the page as a phone wants it (the frame's header has the project picker): one line with the title, the finish against the baseline and the counts; one slim bar with Gantt or Pull plan, a View menu (the zoom and the look-ahead) and Key; then the chart"
+#figures : "1.0's headline figures for the activities in view: how many, critical and not done, in progress, and starting in the next two weeks"
+figures : [s | rows : s plan rows, fortnight : s today day-number + 14 date, [[rows count, "activities"], [rows keep [r | r critical] count, "critical"], [rows keep [r | r pct > 0 and (r pct < 100)] count, "in progress"], [rows keep [r | r start >= (s today) and (r start <= fortnight)] count, "start in the next two weeks"]]]
+#the-table : "the activities in view, as a CSV file is drawn from them: each one's plan as worked out"
+table : [s | [records : s plan rows, columns : [[field : "id", label : "Activity", lock : true], [field : "name", label : "Name", lock : true], [field : "crew", label : "Crew", lock : true], [field : "start", label : "Start", kind : "date", lock : true], [field : "finish", label : "Finish", kind : "date", lock : true], [field : "days", label : "Working days", kind : "number", lock : true], [field : "float", label : "Float", kind : "number", lock : true], [field : "pct", label : "% done", kind : "number", lock : true], [label : "Critical", step : [r | if (r critical) ["critical", ""]]], [field : "constraint", label : "Constraint", lock : true]], what : ["activity", "activities"], on : [on : "set"]]]
+
 draw :
   s |
   p : s plan
   gantt-on : s tab != "wall"
   column
-    row [heading title, label (finish-said p) .. [class : if (lateness p > 0) ["late", ""]], label "{p rows count} activities, {p rows keep [r | r critical] count} critical, today {s today ddmmmyyyy}" .. [class : "quiet"]] .. [class : "sched-head"]
-    row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], if (gantt-on) [menu [button ["View: {s zoom}{if (s only = "ahead") [", look-ahead", ""]}", [on : "menu"]], s menu, [segments [[["day", "Day"], ["week", "Week"], ["month", "Month"]], s zoom, [on : "zoom"]], segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], button ["Close", [on : "menu"]] .. [key : "Escape"]]], nothing], if (gantt-on) [button ["Key", [on : "key"]] .. [active : s key], nothing]] .. [class : "sched-bar"]
+    row [heading title, label (finish-said p) .. [class : if (lateness p > 0) ["late", ""]], today-label (s today)] .. [class : "sched-head"]
+    headline (figures s)
+    row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], if (gantt-on) [menu [button ["View: {s zoom}{if (s only = "ahead") [", look-ahead", ""]}", [on : "menu"]], s menu, [segments [[["day", "Day"], ["week", "Week"], ["month", "Month"]], s zoom, [on : "zoom"]], segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], button ["Close", [on : "menu"]] .. [key : "Escape"]]], nothing], if (gantt-on) [button ["Key", [on : "key"]] .. [active : s key], nothing], csv-export ["schedule", table s]] .. [class : "sched-bar"]
     if (s key and gantt-on) [para key-line .. [class : "quiet"], nothing]
     if (s note = "") [nothing, para (s note)]
     if (gantt-on) [gantt-view s, wall-view s]
@@ -258,3 +264,5 @@ tests :
   (t : update [s0, [on : "step", id : "activity-power", part : "move", n : 1]], [t acts 3 start, t acts 3 finish, t plan rows 4 start]) = ["2027-04-22", "2027-04-26", "2027-04-27"]
   (t : update [s0, [on : "step", id : "activity-power", part : "end", n : -1]], [t acts 3 finish, (update [t, [on : "step", id : "activity-wash", part : "move", n : 1]]) note starts-with "Washroom"]) = ["2027-04-22", true]
   (d : detail [s0, s0 plan rows 3], [d 3 text, d count]) = ["Waits on Gravel pad, Washroom trailer and portable toilets. Waited on by Inspection, site offices.", 5]
+  ((draw s0) 2 each [l | l text]) = ["4 activities", "3 critical", "1 in progress", "3 start in the next two weeks"]
+  (c : (draw s0) 3 last, [c tag, c file, c rows count, c rows 3 cells 9 s]) = ["csv", "schedule.csv", 4, "critical"]

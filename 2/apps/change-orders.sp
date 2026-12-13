@@ -1,6 +1,6 @@
 title : "Change orders"
 kind : "app"
-about : "The changes of the project in view, CORE's own (one store, decision 80). A change starts as a potential change, in draft: what it is and its cause (an owner request, a design change, a site condition, or an RFI, linked by its number). It's priced (its value in dollars, less than 0 for a credit, and the days it adds to the schedule, with the basis of the price), sent to the owner (pending), then approved, when it becomes a change order, or rejected. Every change is kept in CORE's records, so CORE shows it too. Totals at the top; the list can be shown by status. The project and the changes are CORE's demonstration: made up."
+about : "The changes of the project in view, CORE's own (one store, decision 80). A change starts as a potential change, in draft: what it is and its cause (an owner request, a design change, a site condition, or an RFI, linked by its number). It's priced (its value in dollars, less than 0 for a credit, and the days it adds to the schedule, with the basis of the price), sent to the owner (pending), then approved, when it becomes a change order, or rejected. Every change is kept in CORE's records, so CORE shows it too. Totals at the top; the list can be shown by status, or as a calendar by the day each was raised (a change dragged, or tapped then its new day tapped, moves it), and saved as CSV; each change can be deleted (asked once; the change log keeps it). The project and the changes are CORE's demonstration: made up."
 requires : ["save"]
 
 causes : ["owner request", "design change", "site condition", "RFI"]
@@ -16,7 +16,7 @@ examples :
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], changes : [], rfis : [], draft : [title : "", cause : "", rfi : ""], price : [id : "", value : "", days : "", basis : ""], note : "", status : "all", open : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], changes : [], rfis : [], draft : [title : "", cause : "", rfi : ""], price : [id : "", value : "", days : "", basis : ""], note : "", status : "all", open : "", asked : "", as : "list"
 
 #first-open : "CORE's changes, the project in view, and its RFIs' numbers, for linking"
 opened : [s e | seen : e project view-of, ids : in-view ["rfis" records, seen] each [r | r id], s .. [today := e today, view := seen, changes := "changes" records, rfis := ids]]
@@ -39,6 +39,9 @@ change :
   c : f (s changes find [x | x id = id])
   "changes" save c
   s .. [changes := held [s changes, c], note := ""]
+
+#delete-one : "a change deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it), and gone from the list"
+delete-change : [s id | "changes" save ((s changes find [x | x id = id]) .. [removed : true]), s .. [changes := s changes keep [x | x id != id], open := "", asked := "", note := "{id} deleted."]]
 
 #pricing-needs : "a value and the days (numbers, either may be less than 0) and the basis for them"
 price :
@@ -66,7 +69,10 @@ update :
     "submit", change [state, event id, [c | c .. [status := "Pending", submitted := state today]]]
     "decide", decide [state, event id, event result]
     "status", state .. [status := event is]
-    "open", state .. [open := event is]
+    "open", state .. [open := event is, asked := event get "id" else ""]
+    "delete", delete-change [state, event id]
+    "as", state .. [as := event is]
+    "set", change [state, event id, [c | c with [event part, said event]]]
     any, state
 
 #in-order : "pending ones first, in the order they go (draft, priced, with the owner), then approved, then rejected; each by number"
@@ -105,11 +111,15 @@ change-box :
       "Priced", row [button ["Send to the owner", [on : "submit", id : c id]]]
       "Pending", row [label "Owner", button ["Approved", [on : "decide", id : c id, result : "Approved"]], button ["Rejected", [on : "decide", id : c id, result : "Rejected"]]]
       any, nothing
+    delete-ask [c id, s open = "delete" and (s asked = (c id))]
 
 #rejected-chip : "what was rejected, in dollars; nothing when none was"
 rejected-chip : [r | if (r = 0) [nothing, chip "{r dollars} rejected"]]
 #totals : "the top line: approved, pending and rejected, in dollars, for the project in view"
 totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{total (mine keep [c | c status = "Approved"]) dollars} approved", chip "{total (mine keep [c | pending c]) dollars} pending", rejected-chip (total (mine keep [c | c status = "Rejected"])), today-label (s today)]]
+
+#the-table : "the changes shown, as a calendar and a CSV file are drawn from them"
+table : [s | [records : in-order (shown s), columns : [[field : "id", label : "Change", lock : true], [field : "title", label : "What"], [field : "kind", label : "Kind", lock : true], [field : "cause", label : "Cause", lock : true], [field : "status", label : "Status", lock : true], [field : "value", label : "Value", kind : "number", lock : true], [field : "days", label : "Days", kind : "number", lock : true], [field : "raised", label : "Raised", kind : "date"], [field : "submitted", label : "Sent", kind : "date", lock : true], [field : "decided", label : "Decided", kind : "date", lock : true], [field : "links", label : "Linked", lock : true]], what : ["change", "changes"], on : [on : "set"], date : "raised", today : s today]]
 
 #summary : "the changes of the project in view in a few figures, for the project's home: approved and pending, in dollars"
 summary : [s | mine : in-view [s changes, s view], [[total (mine keep [c | c status = "Approved"]) dollars, "approved"], [total (mine keep [c | pending c]) dollars, "pending"]]]
@@ -123,7 +133,8 @@ draw :
     if (s note = "") [nothing, para (s note)]
     folds [s open, new-change s, filters-set [s, start, ["status"]], filters s]
     (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
-    column ((in-order (shown s)) each [c | change-box [s, c]])
+    row [view-as [s as, ["list", "calendar"]], csv-export ["changes", table s]]
+    shown-as [s as, column ((in-order (shown s)) each [c | change-box [s, c]]), table s]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's changes: raise, price, send, approve as a change order, reject, the project in view, and the totals"
 tests :
@@ -141,3 +152,5 @@ tests :
   shown (update [start .. [changes := examples, view := view-for-tests], [on : "project", is : "riverside-tower"]]) each [c | c id] = ["potential-change-03"]
   (draw (start .. [changes := examples, view := view-for-tests])) 1 2 text = "$6,400.00 approved"
   (draw (start .. [changes := examples, view := view-for-tests])) 1 3 text = "$26,520.00 pending"
+  (s : update [update [start .. [changes := examples], [on : "open", is : "delete", id : "potential-change-06"]], [on : "delete", id : "potential-change-06"]], [s changes count, s note, (change-box [start .. [open := "delete", asked := "potential-change-01"], examples 1]) last 1 text, (change-box [start .. [open := "delete", asked := "potential-change-01"], examples 2]) last 1 text]) = [4, "potential-change-06 deleted.", "Delete potential-change-01?", "Delete"]
+  (d : draw (start .. [changes := examples, as := "calendar"]), m : d 7, s : update [start .. [changes := examples], (m on) .. [id : "potential-change-06", part : m part, text : "2027-04-20"]], [m tag, m items count, s changes 4 raised, d 6 2 file, d 6 2 rows 1 cells 1 s]) = ["month", 5, "2027-04-20", "changes.csv", "potential-change-03"]

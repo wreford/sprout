@@ -35,15 +35,16 @@ export const expectMissing = rows => rows.flatMap(([k, id, json, pos]) => { cons
 // can be shown as it was on a date. A record of a project's is added on its earliest date (04JAN2027 at the soonest,
 // today at the latest); the rest (the projects themselves, firms, people) and one with no date, on 04JAN2027; an RFI answered or closed was open first, answered by whom it was sent to on
 // its due date and closed two days after; an activity was planned on 15FEB2027 (or when added), then made progress; the
-// gravel pad slipped two working days on 08APR2027; a punch item closed was open until 15APR2027. Made up. Meta, CORE's
-// list of kinds, comes last, so a change after it is an edit.
+// gravel pad slipped two working days on 08APR2027; a punch item closed was open until 15APR2027. Who made a version:
+// the person who raised it or owns it, else its project's manager (raised can be a date, never a who). Made up. Meta,
+// CORE's list of kinds, comes last, so a change after it is an edit.
 export function past(rows) {
   const FIRST = "2027-01-04", PLAN = "2027-02-15", at = d => { const [y, m, n] = d.split("-").map(Number); return new Date(y, m - 1, n, 9).getTime(); };
   const within = d => d < FIRST ? FIRST : d > D.TODAY ? D.TODAY : d, after = (d, n) => new Date(Date.UTC(...d.split("-").map((x, i) => +x - (i === 1))) + n * 864e5).toISOString().slice(0, 10);
-  const out = [];
+  const out = [], pm = Object.fromEntries(rows.filter(([k]) => k === "projects").map(([, id, r]) => [id, r.pm])), person = v => typeof v === "string" && !/^\d{4}-\d\d-\d\d$/.test(v) ? v : null;
   for (const [k, id, r] of rows) {
     const born = r.project ? within(Object.values(r).filter(v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)).sort()[0] ?? FIRST) : FIRST;
-    let vs = [[k === "meta" ? D.TODAY : born, r, r.raised || r.owner || null]];
+    let vs = [[k === "meta" ? D.TODAY : born, r, person(r.raised) || person(r.owner) || pm[r.project] || null]];
     if (k === "rfis" && /Answered|Closed/.test(r.status)) { const said = within(r.due < born ? born : r.due);
       vs = [[born, { ...r, status: "Open", answer: "", court: "Designer" }, r.raised], [said, { ...r, status: "Answered", court: "Contractor" }, r.to]];
       if (r.status === "Closed") vs.push([within(after(said, 2)), r, r.raised]); }

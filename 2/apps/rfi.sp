@@ -1,6 +1,6 @@
 title : "RFIs"
 kind : "app"
-about : "The RFIs of the project in view, CORE's own (one store, decision 80): raise one, send it to the person who can answer it, record the answer, close it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its date needed and not answered is marked late, as CORE marks it. Each says who has the ball (CORE's ball in court: us, the designer or the owner) and an open one how many days it has been open. The log can be searched, and shown by status (late ones too) and by who has the ball. The log is one calm row an RFI: its number, subject, status, the date an answer is needed by (late said) and who has it. Tapping a row opens the RFI on its own (CORE's drawer, one at a time, for a phone): its question and next step first (Send to opens the people it can go to), every field changed in place, its cost and schedule impact, its links both ways (an id typed links it; Take off unlinks), its history from the change log, in sentences, and Delete (asked once). The log can be shown as a grid (every field changed in place, a block pasted from a spreadsheet; its columns chosen, kept in this browser) or a board of cards by status. The project, people and RFIs are CORE's demonstration: made up."
+about : "The RFIs of the project in view, CORE's own (one store, decision 80): raise one, send it to the person who can answer it, record the answer, close it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its date needed and not answered is marked late, as CORE marks it. Each says who has the ball (CORE's ball in court: us, the designer or the owner) and an open one how many days it has been open. The log can be searched, and shown by status (late ones too) and by who has the ball. The log is one calm row an RFI: its number, subject, status, the date an answer is needed by (late said) and who has it. Tapping a row opens the RFI on its own (CORE's drawer, one at a time, for a phone): its question and next step first (Send to opens the people it can go to), every field changed in place, its cost and schedule impact, the schedule work it holds up, its links both ways (an id typed links it; Take off unlinks), its history from the change log, in sentences, and Delete (asked once). The log can be shown as a grid (every field changed in place, a block pasted from a spreadsheet; its columns chosen, kept in this browser), a board of cards by status, or a calendar by the date an answer is needed by (an RFI dragged, or tapped then its new day tapped, moves it). The project, people and RFIs are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "four of CORE's demonstration RFIs, as CORE keeps them (every field there, empty ones too), for the tests cell; the app reads CORE's own"
@@ -14,7 +14,7 @@ log-for-tests : [(examples 1) .. [status := "Draft", to := "", court := "Contrac
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : "", record : "", others : [], log : [], link : "", as : "list", hidden : []
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : []
 
 #who-answers : "who an RFI can go to: the people RFIs have gone to, and the contacts at the consultants (CORE's organizations and contacts)"
 answerers : [rfis orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], ((rfis each [r | r to]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
@@ -59,11 +59,11 @@ set-field :
       (s note := "The schedule impact is a whole number of days (0 for none).")
       change [s, id, [r | r with [part, if (part = "days") [days, v]]]]
 
-#open-one : "an RFI open on its own: every other kind's records (for its links both ways; its own kind is s rfis) and its versions from the change log, read as it opens"
+#open-one : "an RFI open on its own: every other kind's records (for its links both ways; its own kind is s rfis), its versions from the change log, and the schedule's activities and what work is held through (components, requirements), read as it opens"
 show :
   s id |
   kin : record-kinds keep [k | k != "rfis"] each [k | k records] fold [[], [a x | a .. x]]
-  s .. [record := id, others := kin, log := "rfis" history keep [v | v id = id], link := "", note := ""]
+  s .. [record := id, others := kin, log := "rfis" history keep [v | v id = id], link := "", note := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]
 
 #link-one : "an id typed links it (CORE's Link to…): it must be a record CORE has, not this one, and not linked already (ring 3's link-refusal)"
 add-link :
@@ -156,7 +156,7 @@ rfi-row :
   late : r is-late (s today)
   row [button [r id, [on : "show", id : r id]], label (r title), chip (r status), chip "due {r due ddmmmyyyy}{if (late) [", late", ""]}" .. [class : if (late) ["late", ""]], ball-chip (r ball)] .. [class : "box calm"]
 
-#one-on-its-own : "an RFI on its own, for a phone: back to the log; its state and next step first; then every field changed in place; its links both ways; its history"
+#one-on-its-own : "an RFI on its own, for a phone: back to the log; its state and next step first; then every field changed in place; the schedule work it holds up; its links both ways; its history"
 rfi-panel :
   s r |
   late : r is-late (s today)
@@ -182,6 +182,7 @@ rfi-panel :
       edit ["expected", "date"]
       choices [labels court, ["Contractor", "Designer", "Owner", "—"], r court, [on : "set", id : r id, part : "court"]]
       para "Raised {r on ddmmmyyyy}{if (r raised = "") ["", " by {r raised}"]}{if (r to = "") ["", ", to {r to}"]}" .. [class : "quiet"]
+    holds-up ["rfis", r, s activities, s held-through]
     links-box [r, all, s link, [x | if (s rfis keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]]
     box
       history-view (history-of [s log, labels])
@@ -207,8 +208,8 @@ draw :
       if (s note = "") [nothing, para (s note)]
       folds [s open, new-rfi s, filters-set [s, start, ["find", "status", "held"]], filters s]
       if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
-      row [view-as (s as), if (s as = "list") [nothing, column-menu [columns s, s hidden, s open = "columns"]]]
-      shown-as [s as, column (seen each [r | rfi-row [s, r]]), [records : seen, columns : columns-shown [columns s, s hidden], field : "status", what : ["RFI", "RFIs"], on : [on : "set"]]]
+      row [view-as [s as, ["list", "grid", "board", "calendar"]], if (s as = "grid" or (s as = "board")) [column-menu [columns s, s hidden, s open = "columns"], nothing]]
+      shown-as [s as, column (seen each [r | rfi-row [s, r]]), [records : seen, columns : columns-shown [columns s, s hidden], field : "status", what : ["RFI", "RFIs"], on : [on : "set"], date : "due", today : s today]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's RFIs: raise, send, answer, close, the project in view, and a late one marked"
 tests :
@@ -260,3 +261,5 @@ tests :
   (b : (draw (start .. [rfis := examples, as := "board"])) 6, [b tag, b field, b cols 3 options, b on on]) = ["board", "status", ["Draft", "Open", "Answered", "Closed"], "set"]
   (s : update [start .. [rfis := examples, record := "rfi-004", open := "delete"], [on : "delete", id : "rfi-004"]], [s rfis each [r | r id], s record, s note]) = [["rfi-002", "rfi-003", "rfi-008"], "", "rfi-004 deleted."]
   (d : draw (update [start .. [rfis := examples, as := "grid"], [on : "columns", is : ["court", "to"]]]), [d 6 cols count, d 5 2 1 text]) = [8, "Columns"]
+  (m : (draw (start .. [rfis := examples, as := "calendar"])) 6, s : update [start .. [rfis := examples], (m on) .. [id : "rfi-004", part : m part, text : "2027-04-22"]], [m tag, m items each [i | i day], s rfis 3 due, s rfis 3 is-late (s today)]) = ["month", ["2027-04-15", "2027-04-21", "2027-04-30", "2027-04-16"], "2027-04-22", false]
+  (s : start .. [rfis := examples, activities := [[id : "activity-stair", name : "Stair, landing and ramp", start : "2027-04-23", pct : 0, wbs : ""]], held-through := [components : [[id : "component-stair", activity : "activity-stair"]], requirements : [[id : "requirement-201", links : "component-stair"]]]], p : rfi-panel [s, examples 1], [p 5 2 text, (rfi-panel [s, examples 2]) 5 tag]) = ["activity-stair Stair, landing and ramp, starts 23APR2027 through requirement-201, component-stair", "nothing"]

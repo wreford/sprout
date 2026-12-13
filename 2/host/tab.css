@@ -335,6 +335,18 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 .b-back dt { color: var(--muted); font-size: 13px; }
 .b-back dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .b-back dd.editing .g-in { border: 1px solid var(--accent); border-radius: 6px; height: 34px; }
+/* the month (month-view): a calm calendar, today's day marked, each record a small line that moves to another day */
+.v-month { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.m-bar { display: flex; align-items: center; gap: 8px; } .m-bar .v-button { min-height: 34px; padding: 2px 12px; } .m-title { min-width: 9em; text-align: center; font-size: 15px; }
+.m-said { color: var(--muted); font-size: 13px; }
+.m-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.m-wd { padding: 4px 6px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.m-day { min-height: 76px; padding: 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
+.m-day.out { background: var(--soft); } .m-n { font-size: 12px; color: var(--muted); } .m-day.today .m-n { color: var(--ink); font-weight: 700; text-decoration: underline; }
+.m-item { font: inherit; font-size: 12px; text-align: left; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; }
+.m-item b { font-weight: 600; } .m-item span { color: var(--muted); } .m-item.on { border-color: var(--ink); background: var(--panel); }
+@media (max-width: 640px) { .m-day { min-height: 56px; padding: 2px; } .m-item { font-size: 10.5px; padding: 1px 3px; } .m-item span { display: none; } }
+.v-row.headline { gap: 4px 16px; } .v-row.headline .v-label { color: var(--muted); font-weight: 400; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .b-card, .b-lane, .g-wrap { transition: none; scroll-behavior: auto; } .b-card.landed { animation: none; } }
 @media (max-width: 760px) { .g th, .g td { max-width: 15em; } }
 /* the quick switcher (Ctrl-K or ⌘-K, Find): a box over the page, near the top (a phone's keyboard below it), what's found under it */

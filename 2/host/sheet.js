@@ -19,6 +19,11 @@ export function sheet(el, n, tag, emit) {
 const again = el => { el._s.busy = false; (el._tag === 'grid' ? gridDraw : boardDraw)(el) };
 const send = (el, id, c, text) => { el._s.wait.set(id + '/' + c, text); el._emit({ ...el._n.on, id, part: el._n.cols[c].field, text }) };   // shown at once, until the app answers
 
+// ---- view.sp's csv-export: the sheet saved as a file, each cell as shown (a comma, a quote or a line in one: quoted)
+export function saveCsv(n) { const q = v => /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  const text = [n.cols.map(c => c.label), ...n.rows.map(r => r.cells.map(x => x.s))].map(l => l.map(v => q(String(v))).join(',')).join('\r\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' })), download: n.file }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
+
 // ---- a cell changed in place: a text box (a date's or a number's keys), or a choice; Enter or leaving it sends it
 function editIn(el, box, row, c, typed) {
   const col = el._n.cols[c], v = row.cells[c].v, st = el._s; if (col.lock) return false;
