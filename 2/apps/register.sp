@@ -1,31 +1,34 @@
 title : "Register"
 kind : "app"
-about : "Any of 1.0's plain registers (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one 2.0 page: the app's name picks the register from the table below, generated from 1.0's own (tools/registers/build.mjs), so 1.0 and 2.0 read the same records in the same words. Open ones first; add one; change any field in place, as a list, a grid or a board by status; open one to see every field, its links and its history. The records are CORE's demonstration: made up."
+about : "Any of 1.0's plain registers (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one 2.0 page: the app's name picks the register from the table below, generated from 1.0's own (tools/registers/build.mjs), so 1.0 and 2.0 read the same records in the same words. Open ones first; add one; change any field in place, as a list, a grid or a board by status (a grid's columns chosen, kept in this browser); open one to see every field, its links both ways (an id typed links it), its history, and Delete (asked once). The records are CORE's demonstration: made up."
 
 #which : "the register this page is running: the app's name (its begin's self) picks the row; one this table lacks runs as issues"
 which : [name | registers find [x | x name = name] else (registers find [x | x name = "issues"])]
 
 start :
-  today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], status : "open", open : "", as : "list", record : "", log : [], draft : "", due : "", note : ""
+  today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], status : "open", open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : []
 
 #labels : "the register's field labels as a cell (field : label), for the record's view and its history in sentences"
 labels : [c | c fields fold [[], [a f | a with [f 1, f 2]]]]
 
+#status-field : "the field that holds a record's status: the register's field of type status (stage for modules and opportunities), else status"
+status-field : [c | f : c fields find [x | x 3 = "status"], if (f = none) ["status", f 1]]
+status-of : [c r | said-of [r, status-field c]]
 #is-open : "open: its status is none of the ones that end it (1.0's good and muted)"
-is-open : [c r | r get "status" is-in (c done) = false]
+is-open : [c r | status-of [c, r] is-in (c done) = false]
 #is-late-in : "late by the register's own date field (verify, expires, …), read by the gene dated through due-field; a record without that field isn't late"
-is-late-in : [c r today | c due != "" and (r has (c due)) and (r .. [due-field : c due] is-late today)]
+is-late-in : [c r today | c due != "" and (r has (c due)) and (r with ["status", status-of [c, r]] .. [due-field : c due] is-late today)]
 said-of : [r f | "{r get f else ""}"]
 name-of : [r | ["title", "name", "summary"] each [f | said-of [r, f]] find [t | t != ""] else ""]
 
-opened : [s e | reg : which (e self), found : reg kind records, s .. [today := e today, c := reg, view := e project view-of, items := found]]
+opened : [s e | reg : which (e self), found : reg kind records, s .. [today := e today, c := reg, view := e project view-of, items := found, hidden := e get "columns" else []]]
 
 #what-is-shown : "the records of the project in view, by the status picked (open, all, or one status), open ones first then by due date"
 shown :
   s |
   c : s c
   mine : in-view [s items, s view]
-  picked : s status match ["open", mine keep [r | (is-open [c, r])], "all", mine, any, mine keep [r | said-of [r, "status"] = (s status)]]
+  picked : s status match ["open", mine keep [r | (is-open [c, r])], "all", mine, any, mine keep [r | status-of [c, r] = (s status)]]
   picked sort-by [r | [if (is-open [c, r]) [1, 2], said-of [r, c due]]]
 
 #prefix : "the word before a record's number (risk in risk-07), from the register's own ids"
@@ -38,15 +41,25 @@ add :
   s |
   if (s draft words count = 0)
     (s note := "Write what it is first.")
-    (key : s c fields 1 1, r : ([id : prefix s next-id (s items each [x | x id]), project : project-for (s view), status : fresh (s c)] with [key, s draft]) .. (if (s due = "" or (s c due = "")) [[], [] with [s c due, s due]]), s c kind save r, s .. [items := s items .. [r], draft := "", due := "", note := "{r id} added."])
+    (key : s c fields 1 1, r : ([id : prefix s next-id (s items each [x | x id]), project : project-for (s view)] with [status-field (s c), fresh (s c)] with [key, s draft]) .. (if (s due = "" or (s c due = "")) [[], [] with [s c due, s due]]), s c kind save r, s .. [items := s items .. [r], draft := "", due := "", note := "{r id} added."])
 
-set-field :
-  s id part v |
-  r : (s items find [x | x id = id]) with [part, v]
+#keep-one : "a changed record kept: saved through the loop (TRACE names who), the list holding the new one, its history read again when it's the one open"
+keep-one :
+  s r |
   s c kind save r
-  s .. [items := s items each [x | if (x id = id) [r, x]], log := if (s record = id) [s c kind history keep [h | h id = id], s log], note := ""]
+  s .. [items := s items each [x | if (x id = (r id)) [r, x]], log := if (s record = (r id)) [s c kind history keep [h | h id = (r id)], s log], note := ""]
 
-show : [s id | s .. [record := id, log := s c kind history keep [h | h id = id], note := ""]]
+set-field : [s id part v | keep-one [s, (s items find [x | x id = id]) with [part, v]]]
+
+#open-one : "a record open on its own: every other kind's records (for its links both ways) and its versions from the change log, read as it opens"
+show : [s id | kin : record-kinds keep [k | k != (s c kind)] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, log := s c kind history keep [h | h id = id], note := "", link := "", open := ""]]
+
+#link-one : "the id typed linked from the record (ring 3's link-refusal says why not)"
+add-link : [s id | r : s items find [x | x id = id], other : s link words join " ", why : link-refusal [s others .. (s items), r, other], if (why = "") [(keep-one [s, link-added [r, other]]) .. [link := ""], s .. [note := why]]]
+take-off : [s id other | keep-one [s, link-taken-off [s items find [x | x id = id], other]]]
+
+#delete-one : "a record deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it, for undo), and gone from the list"
+delete-one : [s id | s c kind save ((s items find [x | x id = id]) .. [removed : true]), s .. [items := s items keep [x | x id != id], record := "", open := "", note := "{id} deleted."]]
 
 update :
   state event |
@@ -61,7 +74,12 @@ update :
     "add", add state
     "set", set-field [state, event id, event part, said event]
     "show", show [state, event id]
-    "back", state .. [record := "", log := []]
+    "back", state .. [record := "", log := [], others := [], link := "", open := "", note := ""]
+    "link-text", (state link := event text)
+    "link", add-link [state, event id]
+    "take-off", take-off [state, event id, event link]
+    "delete", delete-one [state, event id]
+    "columns", (state hidden := event is)
     any, state
 
 #columns : "the list as a grid and a board: the register's own columns from 1.0, each changed in place; statuses and choices as options"
@@ -71,9 +89,10 @@ line :
   s r |
   c : s c
   late : is-late-in [c, r, s today]
-  row [button [r id, [on : "show", id : r id]], label (name-of r), if (said-of [r, "status"] = "") [nothing, chip (r status) .. [class : if (r status is-in (c bad)) ["late", ""]]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late]
+  state : status-of [c, r]
+  row [button [r id, [on : "show", id : r id]], label (name-of r), if (state = "") [nothing, chip state .. [class : if (state is-in (c bad)) ["late", ""]]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late]
 
-#one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), then its history"
+#one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), its links both ways, its history, then Delete (asked once)"
 one :
   s r |
   c : s c
@@ -81,18 +100,21 @@ one :
   column
     row [button ["Back", [on : "back"]]]
     heading "{r id} {name-of r}"
+    if (s note = "") [nothing, para (s note)]
     box (c fields keep [f | f 1 != "project"] each [f | edit f])
+    links-box [r, s others .. (s items), s link, [x | if (s items keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]]
     history-view (history-of [s log, labels c])
+    delete-ask [r id, s open = "delete"]
 
 #summary : "the register in a few figures for the project's home: open, late, and the ones 1.0 marks bad"
-summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | (is-open [c, r])] count, "open"], [mine keep [r | is-late-in [c, r, s today]] count, "late", late : true], [mine keep [r | said-of [r, "status"] is-in (c bad)] count, "flagged"]]]
+summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | (is-open [c, r])] count, "open"], [mine keep [r | is-late-in [c, r, s today]] count, "late", late : true], [mine keep [r | status-of [c, r] is-in (c bad)] count, "flagged"]]]
 
 draw :
   s |
   c : s c
   if (s record != "")
     (one [s, (s items find [r | r id = (s record)])])
-    (seen : shown s, mine : in-view [s items, s view], late : summary s 2 1, column [counts [c title, "{mine keep [r | (is-open [c, r])] count} open", late, s today], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], view-as (s as), shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns s, field : "status", what : [c title, c title], on : [on : "set"]]]])
+    (seen : shown s, mine : in-view [s items, s view], late : summary s 2 1, column [counts [c title, "{mine keep [r | (is-open [c, r])] count} open", late, s today], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], row [view-as (s as), if (s as = "list") [nothing, column-menu [columns s, s hidden, s open = "columns"]]], shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns-shown [columns s, s hidden], field : status-field c, what : [c title, c title], on : [on : "set"]]]])
 
 tests :
   which "risks" kind = "risks"
@@ -106,6 +128,12 @@ tests :
   name-of [name : "Jo"] = "Jo"
   [is-late-in [which "assumptions", [status : "Open", verify : "2027-04-01"], "2027-04-19"], is-late-in [which "assumptions", [status : "Open"], "2027-04-19"]] = [true, false]
   shown (start .. [c := which "issues", items := [[id : "issue-01", status : "Resolved"], [id : "issue-02", status : "Open"], [id : "issue-03", status : "Open"]], status := "all"]) each [r | r id] = ["issue-02", "issue-03", "issue-01"]
+  (s : update [start .. [c := which "issues", items := [[id : "issue-01", title : "a", status : "Open"], [id : "issue-02", title : "b", status : "Open"]], link := "issue-02"], [on : "link", id : "issue-01"]], [s items 1 links, links-to [s items, s items 1] each [x | x id], linked-from [s items, "issue-02"] each [x | x id], (update [s, [on : "take-off", id : "issue-01", link : "issue-02"]]) items 1 links]) = ["issue-02", ["issue-02"], ["issue-01"], ""]
+  (update [start .. [c := which "issues", items := [[id : "issue-01", status : "Open"]], link := "issue-09"], [on : "link", id : "issue-01"]]) note = "There is no other record called issue-09 to link to."
+  (s : update [start .. [c := which "issues"], [on : "columns", is : ["owner"]]], [s hidden, columns-shown [columns s, s hidden] each [k | k field]]) = [["owner"], ["id", "title", "priority", "status"]]
+  (s : update [start .. [c := which "issues", items := [[id : "issue-01", status : "Open"], [id : "issue-02", status : "Open"]], record := "issue-01", open := "delete"], [on : "delete", id : "issue-01"]], [s items each [r | r id], s record, s note]) = [["issue-02"], "", "issue-01 deleted."]
+  (one [start .. [c := which "issues", items := [[id : "issue-01", title : "a", status : "Open"]], open := "delete"], [id : "issue-01", title : "a", status : "Open"]]) last 1 text = "Delete issue-01?"
+  (s : start .. [c := which "pipeline", items := [[id : "opportunity-01", stage : "Proposal"], [id : "opportunity-02", stage : "Won"]]], [status-field (s c), shown s each [r | r id], (shown (s .. [status := "Won"])) each [r | r id]]) = ["stage", ["opportunity-01"], ["opportunity-02"]]
 
 #registers : "1.0's plain registers as 2.0 runs them, generated from workspace/apps.js by tools/registers/build.mjs: change 1.0's table, run the build. Each: name (the app), kind (the records), title, about, fields [key, label, type, options], columns (the list's), statuses (open, done, bad), due (the date that can be late)"
 registers :

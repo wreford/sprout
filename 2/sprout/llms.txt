@@ -890,6 +890,22 @@ Example: links-to [[[id : "a", title : "A"]], [links : "a, b"]] each [x | x get 
 linked-from [records, id]: the records that name that id (CORE's Linked from: worked out each time, never stored).
 Example: linked-from [[[id : "a", links : "b"], [id : "c", from : "b"], [id : "d"]], "b"] each [x | x id] gives ["a", "c"]
 
+### link-refusal
+link-refusal [all, record, other]: why the id other can't be linked from the record, CORE's way (no record in all has it, it is the record itself, or the record links to it already), else "".
+Example: [link-refusal [[[id : "a"], [id : "b"]], [id : "a", links : "b"], "b"], link-refusal [[[id : "a"]], [id : "a"], "c"], link-refusal [[[id : "a"], [id : "b"]], [id : "a"], "b"]] gives ["a links to b already.", "There is no other record called c to link to.", ""]
+
+### link-added
+link-added [record, other]: the record with the id other added to its own links (CORE's "a, b").
+Example: [(link-added [[links : "a"], "b"]) links, (link-added [[id : "c"], "b"]) links] gives ["a, b", "b"]
+
+### link-taken-off
+link-taken-off [record, other]: the record with the id other taken out of its own links (what it came from stays).
+Example: (link-taken-off [[links : "a, b, c"], "b"]) links gives a, c
+
+### own-links
+own-links record: the ids in the record's own links, the ones that can be taken off (not what it came from).
+Example: own-links [from : "m", links : "a, b"] gives ["a", "b"]
+
 ### changed-fields
 changed-fields [before, after, labels]: what changed from one version of a record to the next, as sentences (CORE's Status: Open → Answered); a field is called by its label in labels, else its name with a capital; nothing shows as —; links say what was linked or taken off; the log's own logged and logged-by are left out; in the order of the fields' names.
 Example: changed-fields [[status : "Open", due : ""], [status : "Answered", due : "2027-04-26"], [status : "Status"]] gives ["Due: — → 2027-04-26", "Status: Open → Answered"]

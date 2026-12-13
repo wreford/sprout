@@ -21,7 +21,7 @@ levels : [["Project", "the whole job"], ["WBS", "work breakdown structure: an el
 level-note : [t | (levels find [l | l 1 = t] else ["", ""]) 2]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], nodes : [], acts : [], commits : [], open : ["riverside-tower", "riverside-tower-site-offices", "riverside-tower-site-offices.1", "construction-work-area-00", "northshore-office-campus"], find : "", record : "", log : [], note : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], nodes : [], acts : [], commits : [], open : ["riverside-tower", "riverside-tower-site-offices", "riverside-tower-site-offices.1", "construction-work-area-00", "northshore-office-campus"], find : "", record : "", log : [], note : "", others : [], link : ""
 
 #first-open : "CORE's breakdown, its activities and commitments, and the project in view"
 opened : [s e | found : "wbs" records, a : "activities" records, c : "commitments" records, s .. [today := e today, view := e project view-of, nodes := found, acts := a, commits := c]]
@@ -57,11 +57,16 @@ set-field :
       (s note := "{part capitalized} is a number.")
       (if (part = "parent" and (v != "") and (v = id or (s nodes find [x | x id = v] = none)))
         (s note := "The parent is another node's id.")
-        (r : n with [part, if ((part = "budget" or (part = "seq")) and (v != "")) [num, v]], "wbs" save r, s .. [nodes := held [s nodes, r], log := ("wbs" history keep [h | h id = id]) .. [r], note := ""])))
+        (keep-node [s, n with [part, if ((part = "budget" or (part = "seq")) and (v != "")) [num, v]]])))
+keep-node : [s r | "wbs" save r, s .. [nodes := held [s nodes, r], log := ("wbs" history keep [h | h id = (r id)]) .. [r], note := ""]]
 
 fold-node : [s id | if (id is-in (s open)) [s .. [open := s open keep [x | x != id]], s .. [open := s open .. [id]]]]
 
-show : [s id | s .. [record := id, log := "wbs" history keep [h | h id = id], note := ""]]
+#open-one : "a node open on its own: its versions from the change log, and every other kind's records, for its links both ways"
+show : [s id | kin : record-kinds keep [k | k != "wbs"] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, log := "wbs" history keep [h | h id = id], note := "", link := ""]]
+#link-one : "the id typed linked from the node (ring 3's link-refusal says why not); Take off unlinks one"
+add-link : [s id | n : s nodes find [x | x id = id], other : s link words join " ", why : link-refusal [s others .. (s nodes), n, other], if (why = "") [(keep-node [s, link-added [n, other]]) .. [link := ""], s .. [note := why]]]
+take-off : [s id other | keep-node [s, link-taken-off [s nodes find [x | x id = id], other]]]
 
 update :
   state event |
@@ -72,7 +77,10 @@ update :
     "all", (state open := if (event is = "open") [mine state each [n | n id], []])
     "find", (state find := event text)
     "show", show [state, event id]
-    "back", state .. [record := "", log := []]
+    "back", state .. [record := "", log := [], others := [], link := "", note := ""]
+    "link-text", (state link := event text)
+    "link", add-link [state, event id]
+    "take-off", take-off [state, event id, event link]
     "set", set-field [state, event id, event part, said event]
     any, state
 
@@ -105,6 +113,7 @@ one :
     (a : s acts keep [x | x get "wbs" = (n id)], if (a count = 0) [para "No activity does it yet." .. [class : "quiet"], column (a each [x | row [label (x id), label (x name), label "{x get "start" else "" ddmmmyyyy} to {x get "finish" else "" ddmmmyyyy}" .. [class : "quiet"], label "{x get "pct" else 0}%" .. [class : "n"]]])])
     label "Commitments"
     (c : s commits keep [x | x get "wbs" = (n id)], if (c count = 0) [para "No commitment against it." .. [class : "quiet"], column (c each [x | row [label (x id), label (x get "title" else ""), label (money (amount [budget : x get "value" else 0])) .. [class : "n"], chip (x get "status" else "")]])])
+    links-box [n, s others .. ns, s link, [x | if (ns keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]]
     history-view (history-of [s log, [name : "Name", type : "Level", parent : "Parent", discipline : "Discipline", owner : "Owner", budget : "Budget", status : "Status", seq : "Path of construction", start : "Planned start", finish : "Planned finish", notes : "Notes"]])
 
 #statuses : "the statuses CORE's nodes use (1.0 keeps no fixed list for them)"
@@ -139,3 +148,4 @@ tests :
   (draw (start .. [nodes := examples])) 1 2 text = "8 nodes"
   (draw (start .. [nodes := examples, acts := acts-for-tests, commits := commits-for-tests, record := "cwp-1"])) tag = "column"
   summary (start .. [nodes := examples]) each [f | f 1] = [1, 1, 2, 1]
+  (s : update [start .. [nodes := examples, link := "activity-pad", others := acts-for-tests], [on : "link", id : "cwp-1"]], [(s nodes find [n | n id = "cwp-1"]) links, linked-from [s nodes, "activity-pad"] each [n | n id], (update [s, [on : "take-off", id : "cwp-1", link : "activity-pad"]]) nodes find [n | n id = "cwp-1"] get "links"]) = ["activity-pad", ["cwp-1"], ""]

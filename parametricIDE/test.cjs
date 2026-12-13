@@ -3289,6 +3289,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const one = await wp.innerText("#app"); await wctx.close();
         ok(rows > 10 && small === 0 && wide && /IWP Hoarding and gate/.test(one) && /Status: In progress → Released/.test(one),
           `2.0 apps: WBS and work packages on a phone: the tree opened (${rows} nodes, ${small} targets under 44 px, no sideways scroll ${wide}), a node found and opened, its status changed in place and in its history (${(one.match(/Status: [^\n]*/) || ["none"])[0]})`); }
+      // links, chosen columns and delete, built once for every app (decision 110), in a register (issues) on a phone: a record
+      // linked to another by its id shows it under Links to, and that one shows it under Linked from; the grid's Columns menu
+      // hides a column, kept after a reload; a record deleted after one ask leaves the list, and stays gone after a reload
+      { const lctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), lp = await lctx.newPage(); lp.on("pageerror", e => pageErrors.push("2.0 links: " + e.message));
+        const lviews = () => lp.evaluate(() => +document.body.dataset.views || 0), lafter = n => lp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
+        const press = async (loc) => { const n = await lviews(); await loc.first().click(); await lafter(n); }, text = () => lp.innerText("#app");
+        const open = async () => { await lp.goto(BASE + "../2/apps/app.html?name=issues"); await lp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 }); };
+        await open(); await press(lp.locator("button:text-is('all')"));
+        const ids = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent).filter(t => /^issue-\d+$/.test(t))), [a, b] = ids;
+        await press(lp.locator(`button:text-is('${a}')`)); let n = await lviews(); await lp.fill("input[aria-label='Link to an id']", b); await lp.keyboard.press("Enter"); await lafter(n);
+        await press(lp.locator("button:text-is('Link')"));
+        const linked = await text(); await lp.locator("text=Links to").scrollIntoViewIfNeeded(); await lp.screenshot({ path: "/tmp/claude-0/-home-user-sprout/12b11e48-c931-5cfc-8740-403ce467b352/scratchpad/parity-links.png" }).catch(() => {});
+        await press(lp.locator(".box button", { hasText: b })); const back = await text();
+        await press(lp.locator("button:text-is('Delete')")); const asked = await text(); await press(lp.locator("button:text-is('Delete')"));
+        const gone = await text(); await open(); await press(lp.locator("button:text-is('all')")); const after = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent));
+        await press(lp.locator("button:text-is('grid')")); await press(lp.locator("button:text-is('Columns')")); await press(lp.locator(".pop button:text-is('Owner')"));
+        const heads = () => lp.evaluate(() => [...document.querySelectorAll("#app th")].map(t => t.textContent.trim()).join(" | ")), hid = await heads();
+        await open(); await press(lp.locator("button:text-is('grid')")); const kept = await heads(); await lctx.close();
+        const linkedOk = new RegExp(`Links to[^]*\\n${b}\\n[^]*Linked from`).test(linked) && new RegExp(`Linked from[^]*\\n${a}\\n`).test(back);
+        ok(ids.length > 2 && linkedOk && asked.includes(`Delete ${b}?`) && gone.includes(`${b} deleted.`) && !after.includes(b) && after.includes(a) && /Status/.test(hid) && !/Owner/.test(hid) && !/Owner/.test(kept) && /Status/.test(kept),
+          `2.0 apps: links, columns and delete in a register on a phone: ${a} linked to ${b} (Links to), ${b} shows ${a} under Linked from (${linkedOk}); Delete asks once (${asked.includes(`Delete ${b}?`)}) and ${b} leaves the list, still gone after a reload (${!after.includes(b)}); the grid's Columns menu hides Owner (${hid}), kept after a reload (${kept})`); }
       // the time machine (decision 94), under every app with no code of the app's: a change's receipt and Undo (a reverse
       // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
       { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");
@@ -3330,7 +3351,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await sbox().locator("input[type=date]").fill("2027-04-28"); n = await aviews(); await sbox().locator("button:text-is('Resubmit')").click(); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const skept = await sbox().innerText().catch(() => "");
-      ok(sfirst.notice && sfirst.wide && /submittal-11 rev 1/.test(skept) && /rev 0: Revise and resubmit, 19APR2027/.test(skept) && /due 28APR2027/.test(skept) && /with Rui Costa/.test(skept) && /Keel Shoring to Rui Costa/.test(skept),
+      ok(sfirst.notice && sfirst.wide && /submittal-11\s+rev 1/.test(skept) && /rev 0: Revise and resubmit, 19APR2027/.test(skept) && /due 28APR2027/.test(skept) && /with Rui Costa/.test(skept) && /Keel Shoring to Rui Costa/.test(skept),
         `2.0 apps: submittals opens from the list on a phone with the notice, no sideways scroll; one submitted, sent back and resubmitted is one record at rev 1 after a reload, rev 0's result beneath from CORE's change log (${skept.split("\n").slice(0, 2).join(" / ")})`);
       // daily site report: open it from the list, start today's, fill it in (weather, a crew, work done), submit it, reload, find it read-only; Correct makes version 1
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Daily site report')");
