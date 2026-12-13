@@ -18,7 +18,9 @@ const old = rows.filter(r => r.one), only = rows.filter(r => !r.one), started = 
 const level = old.filter(r => r.status === "at 1.0's level"), better = old.filter(r => r.status === "better than 1.0");
 const place = (u, two) => u ? (two && !u.startsWith("/") ? "/2/" + u : u) : null;
 const status = r => { const k = r.status === "not started" ? "not" : r.status === "2.0 only" ? "only" : /level|better/.test(r.status) ? "level" : "on";
-  const s = esc(r.status === "2.0 only" ? "in 2.0" : r.status), u = place(r.two, true); return `<td class="st ${k}">${u ? `<a href="${esc(u)}">${s}</a>` : s}</td>`; };
+  const s = esc(r.status === "2.0 only" ? "in 2.0" : r.status), u = place(r.two, true), more = r.gaps ? `: ${r.gaps.length} gap${r.gaps.length === 1 ? "" : "s"}` : "";
+  const why = r.why ? `<small>${ab(esc(r.why))}</small>` : r.gaps ? `<small>${r.gaps.map(g => ab(esc(g))).join("; ")}</small>` : "";
+  return `<td class="st ${k}">${u ? `<a href="${esc(u)}">${s}</a>` : s}${more}${why}</td>`; };   // the gaps: what 1.0 does that 2.0 doesn't yet
 const area = a => { const rs = rows.filter(r => (AREAS.includes(r.area) ? r.area : "the platform") === a), o = rs.filter(r => r.one), on = o.filter(r => r.status !== "not started").length, x = rs.length - o.length;
   return `<details><summary><b>${esc(a[0].toUpperCase() + a.slice(1))}</b><span>${on} of ${o.length} started${x ? `, ${x} only in 2.0` : ""}</span></summary>
 <table><thead><tr><th>Feature</th><th>1.0</th><th>2.0</th></tr></thead><tbody>
@@ -33,7 +35,7 @@ const ticked = beta.reduce((s, p) => s + p.done, 0), boxes = beta.reduce((s, p) 
 
 const body = `<section class="two" id="two" aria-labelledby="two-h">
 <h2 class="sec" id="two-h">From 1.0 to 2.0</h2>
-<p class="split">2.0 is the apps above. It rebuilds 1.0, the earlier version, one feature at a time on the same project data, and 1.0 stays live until it has.</p>
+<p class="split">2.0 is the apps above. It rebuilds what 1.0, the earlier version, could do, one feature at a time; 1.0 stays online, frozen, until 2.0 has all of it.</p>
 <dl class="figs"><div><dt>Started in 2.0</dt><dd>${started.length}<small> of ${old.length}</small></dd></div><div><dt>At 1.0's level</dt><dd>${level.length}</dd></div><div><dt>Better than 1.0</dt><dd>${better.length}</dd></div><div><dt>Only in 2.0</dt><dd>${only.length}</dd></div></dl>
 <h3>Feature by feature</h3>
 <div class="areas">

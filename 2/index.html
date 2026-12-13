@@ -27,7 +27,7 @@
 .front table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .front th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
 .front td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-.st { white-space: nowrap; color: var(--accent); }
+.st { color: var(--accent); } .st small { display: block; color: var(--muted); }
 .st.not { color: var(--muted); } .st.level, .st.only { color: var(--fg); }
 @media (max-width: 759px) { .front table, .front tbody, .front tr, .front td { display: block; } .front thead { display: none; }
   .front tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
@@ -150,7 +150,7 @@
   document.getElementById('counts').textContent = `${started} of 1.0's ${old.length} features started in 2.0, ${level} at 1.0's level${better ? `, ${better} better than 1.0` : ''}; ${only} things only 2.0 has.`;
   const kind = s => s === 'not started' ? 'not' : s === "at 1.0's level" || s === 'better than 1.0' ? 'level' : s === '2.0 only' ? 'only' : '';
   const place = (u, what) => u ? `<a href="${esc(u)}">${what}</a>` : '';
-  document.querySelector('#features tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.name)}</td><td class="at">${place(r.one, 'Open in 1.0')}</td><td class="at">${place(r.two, 'Open in 2.0')}</td><td class="st ${kind(r.status)}">${esc(r.status)}</td></tr>`).join('');
+  document.querySelector('#features tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.name)}</td><td class="at">${place(r.one, 'Open in 1.0')}</td><td class="at">${place(r.two, 'Open in 2.0')}</td><td class="st ${kind(r.status)}">${esc(r.status)}${r.gaps ? `: ${r.gaps.length} gap${r.gaps.length === 1 ? '' : 's'}<small>${r.gaps.map(esc).join('; ')}</small>` : r.why ? `<small>${esc(r.why)}</small>` : ''}</td></tr>`).join('');
   document.getElementById('features').dataset.done = 1;
 })();
 </script>

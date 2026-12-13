@@ -1,12 +1,21 @@
 {
- "about": "What 1.0 does and where 2.0 stands on it, one row a feature: its 1.0 place, its 2.0 place (none: not yet), and a status: not started, started (revision N), at 1.0's level, better than 1.0, or 2.0 only. area (field and records, schedule and FMC, model, money, the platform) groups it on the home page (index.html, built by tools/home/build.mjs); main: true marks the main rows. Each round updates the rows it touched (docs/ROUNDS.md). Read by 2/index.html and index.html.",
+ "about": "What 1.0 does and where 2.0 stands on it, one row a feature: its 1.0 place, its 2.0 place (none: not yet), and a status: not started; started, with gaps (what 1.0 does that 2.0 doesn't yet, each a few words); at 1.0's level; better than 1.0, with why (a few words); or 2.0 only. checked: the day the row was last compared, 1.0's page against 2.0's, on what a person can do (decision 105: a 2.0 number that differs from 1.0's is not a gap; a missing ability is). area (field and records, schedule and FMC, model, money, the platform) groups it on the home page (index.html, built by tools/home/build.mjs); main: true marks the main rows. Each round updates the rows it touched (docs/ROUNDS.md). Read by 2/index.html and index.html.",
  "rows": [
   {
    "name": "Home",
    "one": "/workspace/#/home",
    "two": "apps/home.html",
    "area": "the platform",
-   "status": "started (revision 1)",
+   "status": "started",
+   "gaps": [
+    "no needs-attention list from the procedures",
+    "no budget and forecast figures",
+    "no next two weeks",
+    "no last meeting",
+    "no portfolio view with each project's health",
+    "no list of what the portfolio shares"
+   ],
+   "checked": "13DEC2026",
    "main": true
   },
   {
@@ -14,127 +23,239 @@
    "one": "/workspace/#/schedule",
    "two": "apps/schedule.html",
    "area": "schedule and FMC",
-   "status": "started (revision 1: the Gantt to drag)",
+   "status": "started",
+   "gaps": [
+    "no list of activities",
+    "can't change percent done, crew or owner",
+    "can't add an activity except from the pull plan",
+    "can't change what an activity follows",
+    "no headline figures (critical, in progress, next two weeks)",
+    "can't group by work package",
+    "no CSV export"
+   ],
+   "checked": "13DEC2026",
    "main": true
   },
   {
    "name": "Action board",
    "one": "/workspace/#/board",
-   "two": "apps/rfi.html",
+   "two": "apps/actions.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "at 1.0's level",
+   "checked": "13DEC2026"
   },
   {
    "name": "Metrics",
    "one": "/workspace/#/metrics",
    "two": "apps/metrics.html",
    "area": "money",
-   "status": "started (revision 1)"
+   "status": "at 1.0's level",
+   "checked": "13DEC2026"
   },
   {
    "name": "Calendar",
    "one": "/workspace/#/calendar",
-   "two": "apps/schedule.html",
+   "two": null,
    "area": "schedule and FMC",
-   "status": "started (the pull-plan wall)"
+   "status": "not started",
+   "checked": "13DEC2026"
   },
   {
    "name": "Reports",
    "one": "/workspace/#/reports",
    "two": "apps/report.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no portfolio summary",
+    "no three-week look-ahead",
+    "no requirements compliance report",
+    "no risk report by exposure",
+    "no actions by owner",
+    "no list printed as a table",
+    "can't copy the text or save it as a web page"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Portfolio schedule",
    "one": "/workspace/#/portfolio",
    "two": "apps/portfolio.html",
    "area": "schedule and FMC",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no budget and forecast totals",
+    "no forecast against budget by project",
+    "no people-on-site chart",
+    "no at-risk health"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Model (6D)",
    "one": "/workspace/#/model",
    "two": "apps/site.html",
    "area": "model",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no table of every component with 3D to 6D totals",
+    "can't change a component's fields (tag, maintainer, service)",
+    "6D links don't open their records",
+    "doesn't flag linked records that need attention"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Trailer fleet",
    "one": "/workspace/#/fleet",
    "two": "apps/fleet.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (on site, spare, in repair, moving soon, rent)",
+    "no calendar view",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Offsite modules",
    "one": "/workspace/#/modules",
    "two": "apps/modules.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (in the factory, set on site, first ships)",
+    "no calendar view",
+    "board and stage filter are empty (they read status, not stage)",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Standard items",
    "one": "/workspace/#/standards",
    "two": "apps/standards.html",
    "area": "money",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Estimating factors",
    "one": "/workspace/#/factors",
    "two": "apps/factors.html",
    "area": "money",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Budget builder",
    "one": "/workspace/#/budget",
    "two": "apps/budget.html",
    "area": "money",
-   "status": "started (revision 1)"
+   "status": "at 1.0's level",
+   "checked": "13DEC2026"
   },
   {
    "name": "WBS and work packages",
    "one": "/workspace/#/wbs",
    "two": "apps/wbs.html",
    "area": "schedule and FMC",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't add or delete a node",
+    "can't link records or see what links to them",
+    "can't plan the packages with the crews",
+    "no CSV export"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Requirements",
    "one": "/workspace/#/requirements",
    "two": "apps/requirements.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (not met, open, met, in the library)",
+    "doesn't show the work it holds up",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Assumptions",
    "one": "/workspace/#/assumptions",
    "two": "apps/assumptions.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (open, past their date, validated)",
+    "no calendar view",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Decisions",
    "one": "/workspace/#/decisions",
    "two": "apps/decisions.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Design packages",
    "one": "/workspace/#/packages",
    "two": "apps/packages.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (late to plan, in revision, issued)",
+    "no calendar view",
+    "doesn't show the work it holds up",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "RFIs",
    "one": "/workspace/#/rfi",
    "two": "apps/rfi.html",
    "area": "field and records",
-   "status": "started (revision 4)",
+   "status": "started",
+   "gaps": [
+    "can't delete an RFI",
+    "no calendar view",
+    "doesn't show the work it holds up or what waiting costs",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026",
    "main": true
   },
   {
@@ -142,21 +263,48 @@
    "one": "/workspace/#/submittals",
    "two": "apps/submittals.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't change a field in place (spec, reviewer, from)",
+    "can't link records or see what links to them",
+    "can't delete a submittal",
+    "no grid, board or CSV export",
+    "no calendar view",
+    "doesn't show the work it holds up"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Action log",
    "one": "/workspace/#/actions",
-   "two": "apps/minutes.html",
+   "two": "apps/actions.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (open, late, done)",
+    "no calendar view",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Meetings",
    "one": "/workspace/#/meetings",
    "two": "apps/minutes.html",
    "area": "field and records",
-   "status": "started (revision 1)",
+   "status": "started",
+   "gaps": [
+    "can't make a decision, risk, RFI or issue from a line",
+    "no free-text minutes whose ids link themselves",
+    "can't change or take off a line",
+    "can't set the meeting's kind",
+    "no calendar view",
+    "can't delete a meeting",
+    "no CSV export"
+   ],
+   "checked": "13DEC2026",
    "main": true
   },
   {
@@ -164,63 +312,136 @@
    "one": "/workspace/#/issues",
    "two": "apps/issues.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "doesn't show the work it holds up",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Inventory",
    "one": "/workspace/#/inventory",
    "two": "apps/inventory.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (short for the work, on hold, on site)",
+    "no calendar view",
+    "doesn't show the work it holds up",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Permits",
    "one": "/workspace/#/permits",
    "two": "apps/permits.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no calendar view",
+    "doesn't show the work it holds up",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Field reports",
    "one": "/workspace/#/field-reports",
    "two": "apps/field-reports.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (placed, safety)",
+    "can't paste a report from a text message",
+    "no GPS fix or photo shown",
+    "can't write on a report or make records from its lines",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Commitments",
    "one": "/workspace/#/commitments",
    "two": "apps/commitments.html",
    "area": "money",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (committed, frameworks, over budget)",
+    "no calendar view",
+    "doesn't show the work it holds up",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Changes",
    "one": "/workspace/#/changes",
    "two": "apps/change-orders.html",
    "area": "money",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't change its reason or cause after raising",
+    "no links beyond the RFI it comes from",
+    "no record history",
+    "can't delete a change",
+    "no grid, board or CSV export",
+    "no calendar view"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Risks",
    "one": "/workspace/#/risks",
    "two": "apps/risks.html",
    "area": "schedule and FMC",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (high, exposure, rising)",
+    "no heat map",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Safety",
    "one": "/workspace/#/safety",
    "two": "apps/safety.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Punch list",
    "one": "/workspace/#/punch",
    "two": "apps/punch.html",
    "area": "field and records",
-   "status": "started (revision 1)",
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete an item",
+    "no record history",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026",
    "main": true
   },
   {
@@ -228,63 +449,129 @@
    "one": "/workspace/#/lessons",
    "two": "apps/lessons.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Procedures (SOPs)",
    "one": "/workspace/#/sops",
    "two": "apps/sops.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't use one on the day and record it",
+    "automated steps don't run",
+    "can't automate a step",
+    "can't edit one and issue a revision",
+    "can't suggest a change",
+    "can't say you've read it",
+    "can't approve a revision or mark it reviewed",
+    "can't see what changed between revisions"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Organizations",
    "one": "/workspace/#/orgs",
    "two": "apps/orgs.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Contacts",
    "one": "/workspace/#/contacts",
    "two": "apps/contacts.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Opportunities",
    "one": "/workspace/#/pipeline",
    "two": "apps/pipeline.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no headline figures (weighted pipeline, closing soon, won)",
+    "no calendar view",
+    "board and stage filter are empty (they read status, not stage)",
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Interactions",
    "one": "/workspace/#/interactions",
    "two": "apps/interactions.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't link records or see what links to them",
+    "can't delete a record",
+    "can't choose the list's columns"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Atlas: all the data",
    "one": "/workspace/#/atlas",
    "two": "apps/atlas.html",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no needs-attention shading or filter",
+    "no records by status",
+    "no projects by kinds grid",
+    "no dated records by month"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Control centre",
    "one": "/workspace/#/control",
    "two": "apps/metrics.html",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't pick, arrange or resize widgets",
+    "no saved layouts or presets",
+    "no project or threshold per widget",
+    "no look-ahead, critical path, lifts or milestones widgets",
+    "no announcement, drawing, weather or QR widgets",
+    "can't ask about the wall"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Forecast (FMC)",
    "one": "/workspace/#/forecast",
    "two": "apps/path.html",
    "area": "schedule and FMC",
-   "status": "started (revision 2)",
+   "status": "started",
+   "gaps": [
+    "no what moved it, with its causes",
+    "no day-by-day history of the finish",
+    "can't set how many runs"
+   ],
+   "checked": "13DEC2026",
    "main": true
   },
   {
@@ -292,126 +579,209 @@
    "one": "/workspace/#/chase",
    "two": "apps/path.html",
    "area": "money",
-   "status": "started (revision 2)"
+   "status": "started",
+   "gaps": [
+    "no worth-chasing-today ranking",
+    "no cost so far",
+    "can't set what a day of delay costs"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Changes waiting",
    "one": "/workspace/#/proposals",
    "two": "apps/waiting.html",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't apply a procedure's step, a tile or an Xtrůd change",
+    "no Undo on an applied change",
+    "no what-if before applying",
+    "can't edit a proposal before applying"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Undo, and the receipt after a change",
    "one": "/workspace/#/proposals",
    "two": "apps/punch.html",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "the receipt doesn't say what the change did to the forecast"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Time",
    "one": "/workspace/#/time",
    "two": "apps/time.html",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't copy last week's work",
+    "can't add a note to an entry"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Import data",
    "one": "/workspace/#/import",
    "two": "apps/rfi.html",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no CSV or Excel file import",
+    "no MS Project or P6 import",
+    "no iCalendar or vCard import",
+    "no JSON, BCF or GeoJSON import",
+    "no column mapping",
+    "can't undo an import"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "SQL (SQLite)",
    "one": "/workspace/#/sql",
    "two": "sqlite/",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "an UPDATE, INSERT or DELETE can't be proposed",
+    "can't open a .sqlite file beside it",
+    "can't export the database file"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "The assistant",
    "one": "/workspace/#/claude",
    "two": "apps/pulse.html",
    "area": "the platform",
-   "status": "started (revision 2)"
+   "status": "started",
+   "gaps": [
+    "no language model to ask (Claude or the browser's own)",
+    "can't draft reports, RFIs or risks",
+    "no before and after of a proposed change"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Sign in (OAuth)",
    "one": "/workspace/#/oauth",
    "two": null,
    "area": "the platform",
-   "status": "not started"
+   "status": "not started",
+   "checked": "13DEC2026"
   },
   {
    "name": "The lab",
    "one": "/workspace/#/lab",
    "two": "lab/",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no site sums (units, wind chill, humidex, slopes, ladders)",
+    "no money sums (holdback, rentals, a meeting's cost)",
+    "no schedule pictures (transit map, spiral, takt train)",
+    "no simulations (trucks at the gate, fit it on the pad)",
+    "no data art (constellation, risk landscape, city)"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Component library",
    "one": "/workspace/#/library",
    "two": "apps/library.html",
    "area": "model",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't add a component or assembly",
+    "can't change parts or quantities",
+    "can't open an assembly in Xtrůd",
+    "no rendered picture of an assembly"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Civil: quantities",
    "one": "/workspace/#/quantities",
    "two": "apps/calculators.html#quantities",
    "area": "model",
-   "status": "started (revision 1)"
+   "status": "at 1.0's level",
+   "checked": "13DEC2026"
   },
   {
    "name": "Civil: water",
    "one": "/workspace/#/water",
    "two": "apps/calculators.html#water",
    "area": "model",
-   "status": "started (revision 1)"
+   "status": "at 1.0's level",
+   "checked": "13DEC2026"
   },
   {
    "name": "Field calculators",
    "one": "/workspace/#/tools",
    "two": "apps/calculators.html#field",
    "area": "field and records",
-   "status": "started (revision 1)"
+   "status": "at 1.0's level",
+   "checked": "13DEC2026"
   },
   {
    "name": "3D charts",
    "one": "/workspace/#/charts3d",
    "two": "apps/charts3d.html",
    "area": "model",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't open the chart's model in Xtrůd without 1.0"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Search",
    "one": "/workspace/",
    "two": "apps/home.html",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "at 1.0's level",
+   "checked": "13DEC2026"
   },
   {
    "name": "The critical path and the working calendar",
    "one": "/workspace/#/schedule",
    "two": "apps/path.html",
    "area": "schedule and FMC",
-   "status": "at 1.0's level"
+   "status": "at 1.0's level",
+   "checked": "13DEC2026"
   },
   {
    "name": "FMC, the Monte Carlo runs",
    "one": "/workspace/#/forecast",
    "two": "apps/path.html",
    "area": "schedule and FMC",
-   "status": "at 1.0's level"
+   "status": "started",
+   "gaps": [
+    "no weather in the runs"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Xtrůd, the model",
    "one": "/parametricIDE/",
-   "two": "/parametricIDE/",
+   "two": "lab/xtrud2/",
    "area": "model",
-   "status": "started (linked to 1.0)",
+   "status": "started",
+   "gaps": [
+    "no sketcher with constraints",
+    "no editor or feature tree",
+    "no assemblies or mates",
+    "no drawings or PDF sheets",
+    "no IFC4, COBie, GeoJSON or KML out",
+    "no files in (SVG, DXF, STL, OBJ)",
+    "no schedule or cost on the model",
+    "doesn't publish results to the records"
+   ],
+   "checked": "13DEC2026",
    "main": true
   },
   {
@@ -419,14 +789,29 @@
    "one": "/parametricIDE/",
    "two": "apps/site.html",
    "area": "model",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "no sun, daylight and shadows",
+    "no UTM coordinates of the corners",
+    "no setback and site coverage check",
+    "no GeoJSON or KML export"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "PULSE",
    "one": "/pulse/",
    "two": "apps/pulse.html",
    "area": "field and records",
-   "status": "started (revision 3)",
+   "status": "started",
+   "gaps": [
+    "can't mark up a photo",
+    "no photo stamped with the report",
+    "can't send a report by text or email",
+    "doesn't read a photo's own position",
+    "no live camera with a level"
+   ],
+   "checked": "13DEC2026",
    "main": true
   },
   {
@@ -434,105 +819,134 @@
    "one": "/parametricIDE/plan.html",
    "two": "apps/schedule.html",
    "area": "schedule and FMC",
-   "status": "started (the pull-plan wall)"
+   "status": "started",
+   "gaps": [
+    "no room each trade joins from a phone",
+    "no review of last session's commitments",
+    "no crew loads or bigger crews to shorten",
+    "no constraint log by week",
+    "no trade's commitments as a calendar file",
+    "can't plan work packages with the crews"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Offline, as one file",
    "one": "/download.html",
    "two": "/download.html",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't save a backup of 2.0's records from the file"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "Today",
    "one": null,
    "two": "apps/today.html",
    "area": "field and records",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "A project home of tiles, and what changed",
    "one": null,
    "two": "apps/home.html",
    "area": "the platform",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "Any app as of a date, and what changed since, in sentences",
    "one": null,
    "two": "apps/rfi.html",
    "area": "the platform",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "The monthly report as a notebook",
    "one": null,
    "two": "apps/report.html",
    "area": "field and records",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "The editor over every app",
    "one": null,
    "two": "apps/rfi.html",
    "area": "the platform",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "Blocks",
    "one": null,
    "two": "editor/",
    "area": "the platform",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "PULSE commands and reports",
    "one": null,
    "two": "apps/pulse.html",
    "area": "field and records",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "Command line (aliases, Tab, history)",
    "one": "/workspace/",
    "two": "apps/pulse.html",
    "area": "the platform",
-   "status": "started (revision 1)"
+   "status": "started",
+   "gaps": [
+    "can't type a query over any list (keep, count, sum)"
+   ],
+   "checked": "13DEC2026"
   },
   {
    "name": "What-if",
    "one": null,
    "two": "apps/path.html",
    "area": "schedule and FMC",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "The grid and the board, for any app",
    "one": null,
    "two": "apps/rfi.html",
    "area": "the platform",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "Daily site report",
    "one": null,
    "two": "apps/daily.html",
    "area": "field and records",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "Toolbox talks",
    "one": null,
    "two": "apps/toolbox-talks.html",
    "area": "field and records",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   },
   {
    "name": "Org chart, and approvals that follow it",
    "one": null,
    "two": "apps/org-chart.html",
    "area": "the platform",
-   "status": "2.0 only"
+   "status": "2.0 only",
+   "checked": "13DEC2026"
   }
  ]
 }
