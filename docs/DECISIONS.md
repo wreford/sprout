@@ -1754,7 +1754,7 @@ change to update wouldn't show on the way back).
 **Why.** The owner's brief: live coding, amazing errors, LLM hooks, visual aids for architecture, a library browser and
 the best completion, very simple to look at. Being a page keeps it one way of drawing and one way of changing things.
 
-## 110. Links, chosen columns and delete, built once for every 2.0 app (13DEC2026)
+## 112. Links, chosen columns and delete, built once for every 2.0 app (13DEC2026)
 Three gaps repeated across most of 2.0's apps (parity batch 1). Each is built once and used everywhere:
 - **Links** stay as CORE keeps them: a record's own `links` text, saved through the loop, so TRACE names who linked it.
   Ring 3 gives `link-refusal`, `link-added`, `link-taken-off` and `own-links`; `view.sp` gives `links-box` (both ways,

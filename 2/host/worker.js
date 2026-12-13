@@ -282,7 +282,7 @@ const effects = {
       const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
       r.versions ??= {}; const n = r.versions[name] = (r.versions[name] ?? latest(name)?.n ?? 0) + 1; return cellJS({ version: n, at: stamp(), pages: [...new Set([...names(), name])].sort() }) },
     carry(e, r) { if (!e.kind) return add(S.get(e.cell, 'name', up), S.get(e.cell, 'source', up), e.cell.f.has('origin') ? S.get(e.cell, 'origin', up) : 'edited');
-      if (e.cell.f.has('removed') && S.get(e.cell, 'removed', up) === true) loop.restore(String(e.kind), String(S.get(e.cell, 'id', up)), null, r);   // r .. [removed : true] saved: deleted, the log keeping its versions and who took it out (decision 110)
+      if (e.cell.f.has('removed') && S.get(e.cell, 'removed', up) === true) loop.restore(String(e.kind), String(S.get(e.cell, 'id', up)), null, r);   // r .. [removed : true] saved: deleted, the log keeping its versions and who took it out (decision 112)
       else loop.store(String(e.kind), e.cell, r); (r.kinds ??= new Set()).add(String(e.kind)) },
     adds: e => !!e.kind && !loop.exists(String(e.kind), String(S.get(e.cell, 'id', up))) },
   swap: { carry(e, r) { const name = S.get(e.cell, 'name', up), n = name === app?.name && code(name, S.get(e.cell, 'source', up));
