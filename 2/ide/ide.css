@@ -32,7 +32,7 @@ body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the li
 .bench .command-palette .v-text-box { min-height: 44px; margin: 0 0 6px; font-size: 16px; border-color: var(--accent); }
 .bench .command-palette .found { gap: 12px; font-weight: 500; align-items: baseline; }
 .bench .command-palette .found::before { content: attr(title); flex: none; width: 5.2em; font: 600 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.bench .command-palette.commands .found::before, .bench .command-palette.problems .found::before { display: none; }   /* all of them are commands, or problems */
+.bench .command-palette.commands .found::before, .bench .command-palette.problems .found::before, .bench .command-palette.examples .found::before { display: none; }   /* all of them are commands, or problems */
 .bench .command-palette.problems .found { justify-content: flex-start; text-align: left; font-weight: 400; box-shadow: inset 3px 0 0 var(--bad); }
 .bench > .top-bar .problems { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }   /* how many mistakes: the list, a tap away */
 .bench .command-palette .found[data-show]::after { margin-left: auto; }   /* a command's key at the right */

@@ -121,6 +121,11 @@ For Sprout, not TaskIAP: nothing here is TaskIAP-specific. Simple, polished, the
       Undo as a tree. Contracts at the edges: a check the IDE is asked to run (e.g. `check durations all-positive`),
       not a new language rule; a broken one points to where the bad value was made. Sprout in the margin of anything:
       select a number or table on any page, a CSV or a paste, and write a Sprout line beside it.
+- [x] I.7 Examples and libraries (the owner, 13DEC2026: "Add amazing examples and libraries."; decision 116): 13 examples
+      in `2/ide/examples/` (Open an example, in the commands and Go to anything; each opens as a page not saved yet) and
+      five IDE libraries in `2/ide/libraries/` (Text, Sequences, Statistics, Colour, Shapes), in the library browser,
+      marked IDE, a word copied into the page with the words it uses. `node 2/ide/check.mjs` checks them all (test.cjs
+      runs it). Waits on problem 23 (a page naming its libraries) to bring one in by name.
 - Later (owner): the library's examples as its tests; a shared live session, a person and an LLM first ("I'll bring
   my bear"). Not wanted: programs as gardens.
 
