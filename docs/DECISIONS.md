@@ -1795,6 +1795,24 @@ the CSV text worked out in every draw (a cost on each turn for a button seldom p
 **Why.** One piece each, one place to fix; the calm look holds: the calendar and CSV sit behind Show as and a button,
 the figures in one quiet line, the held work behind the record.
 
+## 114. 2.0 wears PULSE 1.0's look (13DEC2026)
+The owner: PULSE 1.0 is the best looking app; make 2.0 look like it. Done in the shared pieces only, so every app changes
+at once: `2/host/look.css` takes PULSE's tokens (`pulse/app.css`: a white page, `--soft` panels, `--bar` with the
+pink-to-teal line, `--hv` teal for actions, `--pk` pink for now and counts, and its dark set), and the frame becomes
+PULSE's bar: dark, white buttons in Barlow Condensed capitals, Find a box in it; the side menu in the bar's colours, its
+brand line running on under the bar's. `2/host/tab.css` takes PULSE's components: 17px/1.5 Atkinson Hyperlegible, 44px
+targets, buttons with a 2px line on soft grey (chosen or primary: teal), segmented choices as separate buttons, inputs
+with a 2px line and the teal focus ring, records as soft panels without a border, steps with a bar on top, pink count
+badges, small uppercase Barlow labels and table heads, the dashed empty frame. The bar's height moved to `--barh`
+(`--bar` is now the colour). One markup line: 1.0's registers draw their rows as the RFIs' calm row (`register.sp`).
+Lists stop at 920px at a desk, the page at 1280px; tables and the Gantt use the page's width. Colour by meaning in code,
+no green for a summary, the footer's disclaimer and the copyright line are unchanged; text is 4.5:1 or better in both themes.
+
+**Alternatives.** PULSE's 640px column everywhere (a desk's grid, Gantt and board need the width); restyling app by app
+(many lines, drift); keeping 1.0's grey page with white cards (the owner chose PULSE's).
+
+**Why.** One look across the field app and the desk apps, from one set of tokens and one stylesheet.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

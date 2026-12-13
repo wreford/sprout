@@ -120,7 +120,7 @@ line :
   c : s c
   late : is-late-in [c, r, s today]
   state : status-of [c, r]
-  row [button [r id, [on : "show", id : r id]], label (name-of r), if (state = "") [nothing, chip state .. [class : if (state is-in (c bad)) ["late", ""]]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late]
+  row [button [r id, [on : "show", id : r id]], label (name-of r), if (state = "") [nothing, chip state .. [class : if (state is-in (c bad)) ["late", ""]]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late] .. [class : "calm"]
 
 #one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), the schedule work it holds up, its links both ways, its history, then Delete (asked once)"
 one :

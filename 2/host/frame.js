@@ -33,7 +33,7 @@ if (page && top) {
     top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Apps" title="Apps">${icon('menu')}</button><label class="proj" hidden><span class="sr">Project</span><select id="project"></select></label>`);
     if (edit) top.append(edit);
     top.insertAdjacentHTML('beforeend', `<span class="sp"></span><a class="btn small one" href="/workspace/" title="TaskIAP 1.0 (CORE), the same records">1.0</a><button id="theme" class="iconbtn">${icon('theme')}</button>`) }
-  new ResizeObserver(() => de.style.setProperty('--bar', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
+  new ResizeObserver(() => de.style.setProperty('--barh', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
   menu.onclick = e => { e.stopPropagation(); side.classList.toggle('open') };
   document.addEventListener('click', e => { if (side.classList.contains('open') && !side.contains(e.target)) side.classList.remove('open') });

@@ -3076,7 +3076,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const safe = await ap.evaluate(async () => { const top = document.querySelector(".top"), at = () => top.getBoundingClientRect();
           scrollTo(0, 400); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
           const under = document.elementFromPoint(innerWidth / 2, 20), menu = document.querySelector("#menu").getBoundingClientRect(), hit = document.elementFromPoint(menu.x + menu.width / 2, menu.y + menu.height / 2);
-          const out = { pad: parseFloat(getComputedStyle(top).paddingTop), y: at().top, sticky: getComputedStyle(top).position, bar: !!under.closest(".top"), solid: getComputedStyle(top).backgroundColor === getComputedStyle(document.body).backgroundColor, menuY: menu.top, menu: !!hit.closest("#menu"),
+          const out = { pad: parseFloat(getComputedStyle(top).paddingTop), y: at().top, sticky: getComputedStyle(top).position, bar: !!under.closest(".top"), solid: /^rgb\(/.test(getComputedStyle(top).backgroundColor), menuY: menu.top, menu: !!hit.closest("#menu"),
             foot: parseFloat(getComputedStyle(document.querySelector(".page")).paddingBottom), fit: /viewport-fit=cover/.test(document.querySelector("meta[name=viewport]").content) };
           scrollTo(0, 0); return out });
         await inset(0, 0);
@@ -3187,7 +3187,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const idle = () => tp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
         const head = () => tp.evaluate(() => (document.querySelector(".swipe h2") || {}).textContent || "");
         const moved = from => tp.waitForFunction(h => ((document.querySelector(".swipe h2") || {}).textContent || "") !== h && document.body.dataset.idle === "1", from, { timeout: 30000 });
-        const swipe = async dir => { const h = await head(), b = await tp.locator(".swipe .why").boundingBox(); await tp.mouse.move(b.x + b.width / 2, b.y + 10); await tp.mouse.down(); await tp.mouse.move(b.x + b.width / 2 + dir * 220, b.y + 15, { steps: 8 }); await tp.mouse.up(); await moved(h) };
+        const swipe = async dir => { const h = await head(); await tp.evaluate(() => scrollTo(0, 0)); const b = await tp.locator(".swipe .why").boundingBox(); await tp.mouse.move(b.x + b.width / 2, b.y + 10); await tp.mouse.down(); await tp.mouse.move(b.x + b.width / 2 + dir * 220, b.y + 15, { steps: 8 }); await tp.mouse.up(); await moved(h) };
         await tp.goto(BASE + "../2/apps/"); await tp.click("a:text-is('TODAY')"); await tp.waitForSelector(".swipe", { timeout: 60000 }); await idle();
         const cards = []; while (await tp.$(".swipe")) { cards.push(await tp.evaluate(() => { const s = document.querySelector(".swipe"); return { head: s.querySelector("h2").textContent, why: s.querySelector(".why").innerText, app: s.querySelector(".v-chip").textContent, acts: [...s.querySelectorAll(".thumbs button")].map(b => b.textContent) } })); await swipe(-1) }
         const end = await tp.innerText("#app"), wide = await tp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -3196,7 +3196,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const rp = await actx.newPage(); await rp.goto(BASE + "../2/apps/app.html?name=rfi"); await rp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
         const other = await toClose(); await rp.click(`button:text-is('${other}')`); await rp.click("button:text-is('Close')");
         const live = await tp.waitForFunction(o => !((document.querySelector(".swipe h2") || {}).textContent || "").startsWith(o) && document.body.dataset.idle === "1", other, { timeout: 15000 }).then(() => true, () => false);
-        const id = await toClose(), b = await tp.locator(".swipe .why").boundingBox(); await tp.mouse.click(b.x + b.width / 2, b.y + 10);
+        const id = await toClose(); await tp.evaluate(() => scrollTo(0, 0)); const b = await tp.locator(".swipe .why").boundingBox(); await tp.mouse.click(b.x + b.width / 2, b.y + 10);
         const opened = await tp.waitForFunction(() => /History/.test(document.querySelector(".swipe").innerText), null, { timeout: 15000 }).then(() => true, () => false);
         await tp.click(".thumbs button:text-is('Close')");
         const left = await tp.waitForFunction(id => /: done\./.test(document.querySelector("#app").innerText) && !((document.querySelector(".swipe h2") || {}).textContent || "").startsWith(id), id, { timeout: 30000 }).then(() => true, () => false);
