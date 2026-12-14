@@ -6,6 +6,13 @@
 // - every library word (libraries/index.json) has a # note ending "Example: … gives …", and the example gives that on
 //   both engines; a library uses only its own words and the rings', so a word copied into a page brings all it needs
 // - a library word an example carries (copied in, as the IDE's Copy into the page does) is the library's, letter for letter
+// - every puzzle (puzzles/index.json, in order) is a page with a title (its file's name in words), a goal, a hint, begin,
+//   a solution and check; begin runs with no mistake and its check is not satisfied, the solution's is, on both engines and
+//   as the IDE runs it (the host's check, then guard); no puzzle's words exclaim or use a word the owner doesn't
+// - a link (link.js) round-trips: made, opened, the same name and text, plain and compressed, with text that isn't ASCII;
+//   a page too long for a link says so; a link that isn't one is refused; a name is made safe
+// - a page opened from a link can do no more than any page the IDE checks: every effect it sends is stood in for, and
+//   nothing in SQLite changes
 // With --show name: an example's cells and their values, on both engines.
 import { readFileSync } from 'node:fs';
 import * as S from '../sprout/core.js';
@@ -34,7 +41,7 @@ for (const { file, name } of libraries) { const text = read('libraries/' + file)
 globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the host's worker, for its check, on a database in memory
 const warn = console.warn; console.warn = () => {};   // SQLite says it has no browser files here: so it is, in node
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(here('../../engine/vendor/sqlite/sqlite3.wasm')) }); console.warn = warn;
-const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), new sq.oo1.DB(':memory:'));
+const db = new sq.oo1.DB(':memory:'), W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), db);
 const show = process.argv.indexOf('--show') > 0 ? process.argv[process.argv.indexOf('--show') + 1] : '';
 for (const name of examples) { const text = read(`examples/${name}.sp`), d = S.load(text), shown = [];
   if (d.items[0]?.name !== '#notice' || d.items[1]?.name !== '#try') bad.push(`${name}: an example starts with its two notes, #notice (what to see) and #try (what to change)`);
@@ -51,5 +58,57 @@ for (const name of examples) { const text = read(`examples/${name}.sp`), d = S.l
   else if (!(checked.loads && checked.ok)) { const e = checked.errors[0] ?? checked.cells.flatMap(c => c.errors)[0]; bad.push(`${name}: the IDE's check finds a problem, line ${e?.line}: ${e?.message}`) }
   for (const [word, lines] of cellsOf(text)) if (words.has(word) && !text.includes(words.get(word)[1])) bad.push(`${name}: its copy of ${word} is not the ${words.get(word)[0]} library's`);
 }
-console.log(bad.length ? bad.join('\n') + `\n${bad.length} failed` : `all passed: ${examples.length} examples on both engines and in the IDE's check; ${words.size} library words' examples (${said.join(', ')})`);
+
+// ---- the puzzles
+const puzzles = JSON.parse(read('puzzles/index.json')), codeOf = (name, text) => `#puzzle : "${name}"\n${text}\n`;
+for (const name of puzzles) { const source = read(`puzzles/${name}.sp`), title = name.split('-').slice(1).join(' ');
+  if (/!|\b(function|operator|list|argument|interpreter|maths)\b/i.test(source.replace(/!=/g, ''))) bad.push(`puzzle ${name}: its words exclaim, or use a word the owner doesn't`);
+  for (const { name: engine, E, up } of engines) { const told = stopped(() => { const made = E.exec(E.load(source), up, { effect: () => true }).cell, sc = E.scope(made, up), part = k => E.get(made, k, sc);
+      for (const k of ['title', 'goal', 'hint', 'begin', 'solution']) if (typeof part(k) !== 'string' || !part(k)) return `has no ${k}`;
+      if (part('title').toLowerCase() !== title) return `its title is not its file's name in words (${title})`;
+      const tried = k => { const code = codeOf(name, part(k)), ran = stopped(() => { const page = E.exec(E.load(code), up, { effect: () => true }).cell; E.show(page, 1, 1); return page });
+        if (typeof ran === 'string') return ran; const met = stopped(() => E.call(part('check'), E.list([ran, code]), sc, () => true)); return met === true ? 'satisfied' : 'not yet' };
+      const [begin, solved] = [tried('begin'), tried('solution')];
+      return begin.startsWith('stopped: ') ? `its begin doesn't run: ${begin}` : begin === 'satisfied' ? 'its begin already satisfies its check' : solved !== 'satisfied' ? `its solution gives ${solved}` : '' });
+    if (told) bad.push(`puzzle ${name} on ${engine}: ${told}`) } }
+// the IDE itself (ide.sp, in the host's worker): a puzzle picked opens under a free name, its begin with no problem and
+// not yet satisfied; the solution typed in is satisfied and remembered; the next one opens from there
+const kept = () => ['versions', 'changes', "drafts where name in ('ide', 'counter')"].map(t => db.selectValue(`select count(*) from ${t}`)).join(' ');   // a draft of the person's own page is the IDE's doing, and theirs
+for (const [name, text] of [['ide', read('ide.sp')], ['counter', read('../editor/pages/counter.sp')], ['make-twenty', 'mine : 1\n'], ...puzzles.map(name => [`puzzle-${name}`, read(`puzzles/${name}.sp`)])]) db.exec({ sql: "insert into versions values (?, 1, '', 'shipped', ?)", bind: [name, text] });
+await W.opened('ide', read('ide.sp'), '2027-04-19');
+const at = (state, ...path) => path.reduce((v, k) => v?.[k], state);
+for (const name of puzzles) { const made = S.exec(S.load(read(`puzzles/${name}.sp`)), engines[0].up, { effect: () => true }).cell, part = k => S.get(made, k, engines[0].up), before = kept();
+  const opened = await W.sent({ on: 'puzzle', name: `puzzle-${name}` }), problems = [...opened.result.errors, ...opened.result.cells.flatMap(c => c.errors)];
+  await W.sent({ on: 'edit', text: codeOf(name, part('solution')) }); const solved = await W.sent({ on: 'rest' });
+  const told = at(opened, 'source') !== codeOf(name, part('begin')) ? 'does not open with its begin' : at(opened, 'name') !== (name === '01-make-twenty' ? 'make-twenty-2' : name.split('-').slice(1).join('-')) ? `opens as ${at(opened, 'name')}, over a kept page or under the wrong name`
+    : problems.length ? `the IDE finds a problem in its begin, line ${problems[0].line}: ${problems[0].message}` : at(opened, 'puzzle', 'name') !== name ? 'the IDE does not see which puzzle the page is' : at(opened, 'puzzle', 'met') !== false ? 'the IDE finds its begin satisfied'
+    : at(solved, 'puzzle', 'met') !== true ? 'the IDE finds its solution not satisfied' : !solved.solved.includes(name) ? 'solved, it is not remembered' : kept() !== before ? 'opening and solving it changed what SQLite keeps' : '';
+  if (told) bad.push(`puzzle ${name} in the IDE: ${told}`) }
+
+// ---- a link
+const L = await import('./link.js'), base = 'https://taskiap.com/2/ide/';
+{ const pages = [['hello', 'title : "Hello"\n'], ['café-crème', 'said : "Ça va, 世界? 🌱 ± \\{step}"\nsteps : 1\n'], ['life', read('examples/11-life.sp')], ['', '']];
+  for (const [name, text] of pages) for (const plain of [false, true]) { const made = await L.make(name, text, base, plain), back = made.address ? await L.open(new URL(made.address).hash) : null;
+    if (!made.address || !made.address.startsWith(base + '#page=') || /[^\x21-\x7e]/.test(made.address) || back?.name !== (name || 'sent-page') || back?.text !== text) bad.push(`a link to ${name || 'an empty page'} (${plain ? 'plain' : 'compressed'}) does not come back as it was sent`) }
+  const life = [await L.make('life', read('examples/11-life.sp'), base), await L.make('life', read('examples/11-life.sp'), base, true)];
+  if (!(life[0].address.length < life[1].address.length)) bad.push('a compressed link is no shorter than a plain one');
+  const long = await L.make('ide', Array.from({ length: 4000 }, (_, k) => `name-${k * 7919 % 4001} : ${k * 31 % 977}`).join('\n'), base);
+  if (long.address || !(long.long > L.LIMIT)) bad.push('a page too long for a link is not refused');
+  for (const hash of ['', '#', '#page=', '#page=z.AAAA', '#page=c.!!!!', '#page=c.AAAA', '#page=p.' + Buffer.from([0xff, 0xfe, 0x0a]).toString('base64url'), '#other=1']) { const got = await L.open(hash);
+    if (hash.startsWith('#page=') ? !got?.problem : got !== null) bad.push(`the address ending ${hash || '(nothing)'} is not ${hash.startsWith('#page=') ? 'refused' : 'left alone'}`) }
+  const named = (await L.open(new URL((await L.make('../Ide <b>"x"', 'a : 1', base)).address).hash)).name; if (named !== 'ide-b-x') bad.push(`a link's name is not made safe (${named})`);
+  // untrusted text: what a page from a link can do in the IDE. It is checked and run as any page is, so each effect is stood in for
+  // through the IDE: a link's page opens under a free name, not saved, with its text as sent; and untrusted as it is, it can
+  // do no more than any page the IDE checks: this one sends every effect a page can (at its top, in update, in draw), is
+  // checked, previewed and pressed, and nothing SQLite keeps changes
+  const sly = 'kind : "app"\nstart : [taps : 0]\ngrab : [name : "ide", source : "broken"] save\nupdate : [state event | [name : "counter", source : "gone"] save, [name : "ide", source : "taken : 1"] swap, [on : "tap"] notify, [name : "counter", base : 1, source : "drafted"] draft, "rfis" save [id : "rfi-1", status : "Closed"], state taps := state taps + 1, state]\ndraw : [state | [name : "ide", source : "drawn"] save, column [heading "taps {state taps}", button ["Tap", "tap"]]]\n';
+  const before = kept(), link = await L.make('ide', sly, base), page = await L.open(new URL(link.address).hash);
+  const opened = await W.sent({ on: 'link', ...page }); await W.sent({ on: 'preview', event: 'tap' }); await W.sent({ on: 'run' }); const pressed = await W.sent({ on: 'preview', event: 'tap' });
+  if (at(opened, 'name') !== 'ide-2' || at(opened, 'source') !== sly || at(opened, 'saved') !== sly || at(opened, 'version') !== 0) bad.push(`a link's page opens as ${at(opened, 'name')} version ${at(opened, 'version')}, not as its own text under a free name`);
+  if (at(pressed, 'preview', 'state', 'taps') !== 2 || at(pressed, 'preview', 'fault') !== '') bad.push(`the page that sends every effect did not run in the preview (${at(pressed, 'preview', 'fault')}), so it showed nothing`);
+  if (kept() !== before) bad.push(`a page from a link changed what SQLite keeps (${before} before, ${kept()} after)`);
+  if (db.selectValue("select count(*) from versions where name in ('ide-2', 'counter', 'ide') and n > 1")) bad.push('a page from a link was saved without Save');
+  const refused = await W.sent({ on: 'link', problem: 'This link holds no page.' }); if (refused.note !== 'This link holds no page.' || refused.name !== 'ide-2') bad.push('a link that can\'t be read is not said plainly, or opens something');
+}
+console.log(bad.length ? bad.join('\n') + `\n${bad.length} failed` : `all passed: ${examples.length} examples on both engines and in the IDE's check; ${words.size} library words' examples (${said.join(', ')}); ${puzzles.length} puzzles (begin runs and is not yet satisfied, the solution is, on both engines and as the IDE runs them); a link round-trips, a long page is refused, and a page from a link changes nothing kept`);
 process.exit(bad.length ? 1 : 0);

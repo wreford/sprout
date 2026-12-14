@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Sprout IDE · TaskIAP 2.0</title>
 <meta name="description" content="Sprout 2.0's IDE, written in Sprout: live coding with each cell's value as you type, the page running beside it, its events to step back through, and a command palette.">
+<!-- a page here may have come in a link (decision 118): pictures only from this site, a data address or the map's tiles, so a page can't send what it reads anywhere by drawing a picture -->
+<meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob: https://tile.openstreetmap.org">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="../host/tab.css">
 <link rel="stylesheet" href="ide.css">
+<link rel="stylesheet" href="puzzles.css">
 </head>
 <body class="ide-page">
 <div class="page">
@@ -19,9 +22,10 @@
 </div>
 <script type="module">
 import { start } from '../host/tab.js';
+import { shipped, more } from './more.js';   // the puzzles as pages; which are done, links opened and Send this page
 // the examples (examples/index.json, in order) are shipped as pages named example-…: Open an example lists them
 const examples = await fetch('examples/index.json').then(r => r.json(), () => []);
-start({ app: 'ide', pages: { ide: 'ide.sp', counter: '../editor/pages/counter.sp', 'punch-list': '../editor/pages/punch-list.sp', ...Object.fromEntries(examples.map(name => [`example-${name}`, `examples/${name}.sp`])) } });
+start({ app: 'ide', pages: { ide: 'ide.sp', counter: '../editor/pages/counter.sp', 'punch-list': '../editor/pages/punch-list.sp', ...Object.fromEntries(examples.map(name => [`example-${name}`, `examples/${name}.sp`])), ...await shipped() } }); more();
 </script>
 </body>
 </html>

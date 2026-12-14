@@ -126,6 +126,15 @@ For Sprout, not TaskIAP: nothing here is TaskIAP-specific. Simple, polished, the
       five IDE libraries in `2/ide/libraries/` (Text, Sequences, Statistics, Colour, Shapes), in the library browser,
       marked IDE, a word copied into the page with the words it uses. `node 2/ide/check.mjs` checks them all (test.cjs
       runs it). Waits on problem 23 (a page naming its libraries) to bring one in by name.
+- [x] I.8 Puzzles and Send this page (the owner, 14DEC2026: "much more fun"; decision 118): twelve puzzles in
+      `2/ide/puzzles/` (Puzzles, in the commands and Go to anything; each a page with a goal, a hint and a check the
+      IDE runs after every run; which are done is kept on the device, nothing counted), and a link that holds a whole
+      page (`2/ide/link.js`; 8,000 characters at most), copied or shared, opened as a page not saved. `node
+      2/ide/check.mjs` checks every puzzle on both engines and in the IDE, the link there and back, and that a page
+      from a link changes nothing kept.
+- [ ] I.9 The host's check, run again on a page that hasn't changed, gives `page` its names as first made when a
+      nameless step changed one (`jar eat` at a page's top: `checked page jar` is the jar before it; found by puzzle 5,
+      whose check works round it). Replay those steps, or keep the changed value with the step.
 - Later (owner): the library's examples as its tests; a shared live session, a person and an LLM first ("I'll bring
   my bear"). Not wanted: programs as gardens.
 

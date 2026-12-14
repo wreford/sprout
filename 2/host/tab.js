@@ -47,7 +47,7 @@ function ask(what) {
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
 let worker, waiting = false, held = [], root, last = null, resting = 0;   // resting: typing paused, its rest event not sent yet
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
-function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
+export function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   if (event?.switch) return worker.postMessage({ find: event.text ?? '' });   // the quick switcher's box: found by the worker, apart from the page's turns
   if (event?.me === true && String(event.text ?? '').trim()) worker.postMessage({ who: setMe(event.text) });   // a page's box for the person's name (PULSE's first send): kept as CORE keeps it, and the worker told
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for

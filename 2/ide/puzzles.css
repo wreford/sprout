@@ -1,0 +1,43 @@
+/* The IDE's puzzles and Send this page (ide.sp's puzzle-view and sheet-view; decision 118). Nothing here leans on the
+   IDE's layout: a panel in the flow, and sheets over the page. TaskIAP 2.0's tokens only. Green (--good) shows in one
+   place: a puzzle's check, satisfied. */
+.puzzle { gap: 4px; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--card); }
+.puzzle .puzzle-head { flex-wrap: nowrap; align-items: center; gap: 8px; }
+.puzzle .puzzle-check { flex: none; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font: 600 12px var(--sans); letter-spacing: .02em; color: var(--muted); }
+.puzzle .puzzle-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 15px var(--head, var(--sans)); }
+.puzzle .v-button { flex: none; min-height: 30px; padding: 2px 12px; font-size: 13px; }
+.puzzle .v-para p { margin: 0; max-width: 78ch; font-size: 14px; line-height: 1.45; }
+.puzzle .puzzle-hint p { padding: 6px 10px; border-radius: 8px; background: var(--tint); }
+.puzzle.met { border-left-color: var(--good); }
+.puzzle.met .puzzle-check { position: relative; border-color: var(--good); background: var(--goodbg); color: var(--good); animation: puzzle-met 900ms cubic-bezier(.2, .9, .3, 1.2) both; }
+.puzzle.met .puzzle-check::before { content: "✓ "; }
+.puzzle.met .puzzle-check::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 2px solid var(--good); opacity: 0; pointer-events: none; animation: puzzle-ring 900ms ease-out 120ms both; }
+.puzzle.met .next { border-color: var(--good); }
+@keyframes puzzle-met { 0% { transform: scale(.6); opacity: 0; } 55% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes puzzle-ring { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9, 2.6); opacity: 0; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .puzzle.met { --good: #5fd39a; --goodbg: #12301f; } }
+:root[data-theme=dark] .puzzle.met { --good: #5fd39a; --goodbg: #12301f; }
+/* a sheet: over the page, the rest dimmed; from the bottom on a phone, in thumb reach */
+.v-column.sheet { position: fixed; z-index: 40; top: 12vh; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); max-height: 76vh; overflow-y: auto; overscroll-behavior: contain;
+  gap: 2px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .28), 0 24px 60px rgb(0 0 0 / .3); }
+.sheet .sheet-head { font: 800 20px var(--head, var(--sans)); letter-spacing: .02em; }
+.sheet .v-para.quiet p { margin: 2px 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.sheet .v-button.close { align-self: flex-end; width: auto; min-height: 32px; margin-left: auto; font-size: 13px; font-weight: 500; color: var(--muted); }
+.puzzle-sheet { counter-reset: puzzle; }
+.puzzle-sheet .pick { align-items: center; gap: 12px; min-height: 40px; font-size: 15px; font-weight: 600; }
+.puzzle-sheet .pick::before { counter-increment: puzzle; content: counter(puzzle); flex: none; width: 1.6em; text-align: right; font: 500 13px var(--mono); color: var(--muted); }
+.puzzle-sheet .pick.on { box-shadow: inset 3px 0 0 var(--accent); }
+.puzzle-sheet .pick.done::after { content: "done"; margin-left: auto; font: 500 12px var(--sans); color: var(--muted); }
+.send-sheet .send-text { display: none; }
+.send-sheet .send-link { display: block; max-height: 5.2em; overflow: hidden; padding: 8px 10px; border-radius: 8px; background: var(--code); font: 12px/1.45 var(--mono); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.send-sheet .send-said p { margin: 8px 0; font-size: 14px; }
+.send-sheet .v-row { gap: 8px; flex-wrap: nowrap; }
+.send-sheet .send-copy, .send-sheet .send-share { width: auto; min-height: 40px; padding: 4px 16px; border: 1px solid var(--accent); border-radius: 10px; font-weight: 600; }
+.send-sheet .send-copy { background: var(--accent); color: var(--on); }
+.send-sheet .send-copy:hover { background: var(--accent); filter: brightness(1.06); }
+@media (max-width: 899px) {
+  .puzzle { margin: 0 -14px; padding: 6px 14px 8px; } .puzzle .v-para p { font-size: 13.5px; }
+  .v-column.sheet { top: auto; bottom: 0; left: 0; transform: none; width: 100%; max-height: 84dvh; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; border-width: 1px 0 0; }
+  .puzzle-sheet .pick { min-height: 44px; } }
+@media (pointer: coarse) { .puzzle .v-button { min-height: 44px; } .sheet .v-button.close { min-height: 44px; padding: 0 14px; } .send-sheet .send-copy, .send-sheet .send-share { min-height: 48px; } }
+@media (prefers-reduced-motion: reduce) { .puzzle.met .puzzle-check, .puzzle.met .puzzle-check::after { animation: none; } }
