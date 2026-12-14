@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Trailer fleet · TaskIAP 2.0</title>
 <meta name="description" content="Every site trailer Project Office Construction has, one record wherever it goes: which project has it, until when, what it costs a month and where it goes next.">
+<!-- a page draws what it likes (decision 119): pictures only from this site, a data or blob address or the map's tiles, so a page can't send what it reads anywhere by drawing a picture -->
+<meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob: https://tile.openstreetmap.org">
 <link rel="icon" href="/icons/home-180.png">
 <script>// the app: ?name=rfi, or the page's own name (rfi.html, the page as built: tools/prerender; its base, from the one-file download); light or dark set before the first paint
 self.appName = new URLSearchParams(location.search).get('name') || (new URL(document.baseURI).pathname.match(/\/([a-z][a-z0-9-]*)\.html$/) || [])[1] || ''; if (self.appName === 'app') self.appName = '';
