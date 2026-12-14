@@ -114,7 +114,7 @@ card-view :
   s c left |
   all : s open = (c id)
   boxes : c acts fold [[], [bs a | bs .. (a needs keep [n | n kind = "text-box" and (bs keep [b | b text = (n text)] count = 0)])]]
-  own : c acts count times [k | button [c acts k text, [on : "act", id : c id, k : k]]] .. (if (c app = "path") [[button ["Seen", [on : "look"]]], []])
+  own : c acts count times [k | button [c acts k text, [on : "act", id : c id, k : k]]] .. (if (c app = "path") [[button ["Reviewed", [on : "look"]]], []])
   swipe [[on : "skip", id : c id], [on : "later", id : c id], [on : "open", id : c id], [
     row [chip (c title), chip "{left} left"]
     para (c why) .. [class : "why"]

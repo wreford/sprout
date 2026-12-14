@@ -27,8 +27,8 @@ command-list : [
   ["Step the preview to now", [on : "now"], ""]
   ["Find a word in the library", [on : "library"], ""]
   ["Show or hide the map", [on : "map"], ""]
-  ["Surprise me: change one number", [on : "surprise"], ""]
-  ["Remix: keep this page as your own", [on : "remix"], ""]
+  ["Random change: change one number", [on : "surprise"], ""]
+  ["Copy: keep this example as your own page", [on : "remix"], ""]
   ["Show or hide the live values", [on : "values"], ""]
   ["Show or hide the line numbers", [on : "numbers"], ""]
   ["Open an example", [on : "palette", is : "examples"], ""]
@@ -95,7 +95,7 @@ old-version : [ide number | earlier : (ide history keep [one | one version = num
 #changes-as-sentences : "said [sentences, lead]: what changed, in plain words: the first four, and how many more"
 said : [sentences lead | many : sentences count, if (many = 0) [nothing, para "{lead}{(sentences take 4) join "; "}{if (many > 4) ["; and {many - 4} more", ""]}" .. [class : "quiet"]]]
 saved : [ide kept | ide saved := ide source, ide version := kept version, ide at := kept at, ide pages := kept pages, ide draft := false, ide drafted := "", ide fresh := false, ide note := "saved {ide name} as version {kept version}, {kept at}", ide]
-#remix : "Remix: an example becomes the person's own page in one tap, kept under its name. Example: (remixed [start .. [name := \"life\", fresh := true], [version : 1, at : \"\", pages : [\"life\"]]]) fresh gives false"
+#remix : "Copy: an example becomes the person's own page in one tap, kept under its name. Example: (remixed [start .. [name := \"life\", fresh := true], [version : 1, at : \"\", pages : [\"life\"]]]) fresh gives false"
 remixed : [ide kept | next : saved [ide, kept], next note := "{ide name} is yours now: change anything", next]
 
 #new-page : "a page started from a name (spaces become hyphens): a title cell, nothing saved until Save; a name already kept opens that page"
@@ -115,7 +115,7 @@ example :
   free : ([plain] .. (9 times [again | "{plain}-{again + 1}"])) find [name | name is-in (ide pages) = false] else plain
   next : opened [ide, [name : free, source : page-name read source, version : 0, at : ""]]
   next fresh := true
-  next note := "an example, not saved yet: Remix keeps it as {free}"
+  next note := "an example, not saved yet: Copy keeps it as {free}"
   next
 
 #opens-alive : "the IDE opens on something alive: the page the person had last, when it is still kept; else an example, running, to change (the first visit)"
@@ -370,7 +370,7 @@ preview-view :
   ide |
   running : ide preview
   true match
-    ide name = (ide self), para "This is the IDE itself: a change that runs takes effect here as you type." .. [class : "quiet"]
+    ide name = (ide self), para "The IDE itself: changes take effect here as you type." .. [class : "quiet"]
     running = false, para (if (ide good != false and (ide good kind = "app")) ["The preview runs once start, update and draw read.", "{ide name} draws nothing: a page with start, update and draw runs here."]) .. [class : "quiet"]
     any, column [frame [[on : "preview"], (guard [ide good page draw, shown-state ide]) value], fault-of ide] .. [class : "preview"]
 
@@ -420,7 +420,7 @@ palette-view :
   none : if (items count = 0) [para (if (ide palette = "problems" and (ide query = "")) ["No problems: the page reads, and its tests pass.", "Nothing fits."]) .. [class : "quiet"], nothing]
   column ([box] .. shown .. [none, button ["Close", [on : "close"]] .. [key : "Escape", class : "close"]]) .. [class : "pop command-palette {ide palette}"]
 
-#the-bar : "one slim bar: the page's name is Go to anything (Ctrl-P); its version; one line of what there is to say (told); how many problems it has (when it has any: the list, Ctrl-Shift-M); at a desk Surprise me and Run; Save (lit while changed; Remix on an example, which keeps it as the person's own); the commands (Ctrl-Shift-P); and at a desk the two zones' switches"
+#the-bar : "one slim bar: the page's name is Go to anything (Ctrl-P); its version; one line of what there is to say (told); how many problems it has (when it has any: the list, Ctrl-Shift-M); at a desk Random change and Run; Save (lit while changed; Copy on an example, which keeps it as the person's own); the commands (Ctrl-Shift-P); and at a desk the two zones' switches"
 bar :
   ide problems |
   changed : ide source != (ide saved)
@@ -428,23 +428,23 @@ bar :
     button [if (ide name = "") ["Pages", ide name], [on : "palette", is : "anything"]] .. [key : "Mod-p", class : "name", hint : "{if (ide version = 0) ["not saved yet", "version {ide version}"]}{if (changed and (ide version > 0)) [", changed", ""]}: go to a cell, a page or a command"]
     told ide
     if (problems = 0) [nothing, button ["{problems} problem{if (problems = 1) ["", "s"]}", [on : "palette", is : "problems"]] .. [key : "Mod-Shift-m", class : "problems"]]
-    button ["Surprise me", [on : "surprise"]] .. [class : "wide surprise", hint : "Change one number at random"]
+    button ["Random change", [on : "surprise"]] .. [class : "wide surprise", hint : "Change one number at random"]
     button ["Run", [on : "run"]] .. [key : "Mod-Enter", class : "wide run"]
-    if (ide fresh) [button ["Remix", [on : "remix"]] .. [key : "Mod-s", class : "remix", hint : "Keep this example as your own page"], button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s", class : "save", hint : if (changed) ["Not saved yet: {(ide saved changes-to (ide source)) take 4 join "; "}", "Saved"]]]
+    if (ide fresh) [button ["Copy", [on : "remix"]] .. [key : "Mod-s", class : "remix", hint : "Keep this example as your own page"], button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s", class : "save", hint : if (changed) ["Not saved yet: {(ide saved changes-to (ide source)) take 4 join "; "}", "Saved"]]]
     button ["Commands", [on : "palette", is : "commands"]] .. [key : "Mod-Shift-p", class : "commands", hint : "Commands"]
     button ["Library", [on : "fold", is : "library"]] .. [active : ide library, class : "wide"]
     button ["Result", [on : "fold", is : "live"]] .. [active : ide live, class : "wide"]
   ]
 
-#said-in-the-bar : "one line, only when there is something to say (the owner, 14DEC2026: show less at once, keep it a tap away), in the bar at a desk and a quiet strip over the foot of a phone's screen, so nothing is kept empty for it and nothing moves when it speaks: a draft to keep or discard; else a number just changed, with Undo; else the last thing done (said, then gone); else, on an example, Surprise me alone (its first number is marked Change me in the code). The version is the name's hint; what isn't saved yet is Save's (lit while there is any)"
+#said-in-the-bar : "one line, only when there is something to say (the owner, 14DEC2026: show less at once, keep it a tap away), in the bar at a desk and a quiet strip over the foot of a phone's screen, so nothing is kept empty for it and nothing moves when it speaks: a draft to keep or discard; else a number just changed, with Undo; else the last thing done (said, then gone); else, on an example, Random change alone (its first number is marked Drag to change in the code). The version is the name's hint; what isn't saved yet is Save's (lit while there is any)"
 told :
   ide |
   changed : ide source != (ide saved)
   said-now : true match
     ide draft != false, [para "Your draft from {ide draft at} isn't saved.", button ["Keep", [on : "keep-draft"]], button ["Discard", [on : "discard-draft"]]]
-    ide undo != "", [para (ide undo), button ["Undo", [on : "undo"]] .. [class : "undo"], button ["Another", [on : "surprise"]] .. [class : "another"]]
+    ide undo != "", [para (ide undo), button ["Undo", [on : "undo"]] .. [class : "undo"], button ["Next", [on : "surprise"]] .. [class : "another"]]
     ide note != "", [para (ide note) .. [class : "quiet note flash-{ide noted mod 2}"]]
-    ide fresh, [button ["Surprise me", [on : "surprise"]] .. [class : "another more invite"]]
+    ide fresh, [button ["Random change", [on : "surprise"]] .. [class : "another more invite"]]
     any, []
   row said-now .. [class : "told"]
 
@@ -488,7 +488,7 @@ tests :
   (update [start, [on : "surprise"]]) nudges = 1
   (changed : update [start, [on : "changed", said : "line 3: 2 became 5"]], [changed undo, (update [changed, [on : "undo"]]) backs, (update [changed, [on : "edit", text : "title : 1"]]) undo]) = ["line 3: 2 became 5", 1, ""]
   (remixed [start .. [name := "life", fresh := true], [version : 1, at : "", pages : ["life"]]]) fresh = false
-  (told (start .. [fresh := true])) 1 text = "Surprise me"
+  (told (start .. [fresh := true])) 1 text = "Random change"
   (draw (start .. [zone := "code"])) class starts-with "bench zone-code with-live"
   (found (start .. [palette := "anything", query := "cookie", pages := ["counter", "puzzle-05-the-cookie-jar"]])) each [item | item 2] = ["The cookie jar", "New page cookie"]
   free-name [start .. [pages := ["jar", "jar-2", "ide"]], "jar"] = "jar-3"

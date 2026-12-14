@@ -7,7 +7,7 @@
 // - on a phone the code, the result and the library sit side by side in one strip that scrolls by itself (the browser's
 //   own snapping, so a swipe costs none of our work); the foot's three words and the page's zone follow it
 // - at a desk the lines between the zones drag, and stay where they were put
-// - Surprise me changes one number at random; Undo takes a slide or a surprise back
+// - Random change changes one number at random; Undo takes a slide or a random change back
 // - the first time a page runs clean a shimmer crosses its result (not with reduced motion)
 // - the page a person had last is kept by name, for the next visit
 import { over, tell, charBox } from '../host/tab.js';
@@ -103,7 +103,7 @@ function thumbs(code) {
     e.preventDefault(); begin(w, w.x, w.y); move(t.clientX, t.clientY) }, { passive: false });
   for (const kind of ['touchend', 'touchcancel']) code.addEventListener(kind, () => { touched = Date.now(); wait = null; if (slide?.touch) end() }, { passive: true }) }
 
-// ---- Change me: on an example not yet the person's own, the first number worth sliding is marked, until one is slid
+// ---- Drag to change: on an example not yet the person's own, the first number worth sliding is marked, until one is slid
 let nudged = null;
 function nudge() { nudged?.remove(); nudged = null; const el = edit(), bench = document.querySelector('#app > .bench'); if (slid || !el || !bench?.classList.contains('fresh')) return;
   const ta = el.querySelector('.code-ta'), hit = knobs(ta.value)[0]; if (!hit) return; const { ls } = linesOf(ta.value), room = l => l === undefined || l.length < hit.at - 1;

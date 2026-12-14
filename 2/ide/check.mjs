@@ -74,13 +74,13 @@ for (const name of puzzles) { const source = read(`puzzles/${name}.sp`), title =
 // the IDE itself (ide.sp, in the host's worker): a puzzle picked opens under a free name, its begin with no problem and
 // not yet satisfied; the solution typed in is satisfied and remembered; the next one opens from there
 const kept = () => ['versions', 'changes', "drafts where name in ('ide', 'counter')"].map(t => db.selectValue(`select count(*) from ${t}`)).join(' ');   // a draft of the person's own page is the IDE's doing, and theirs
-for (const [name, text] of [['ide', read('ide.sp')], ['counter', read('../editor/pages/counter.sp')], ['make-twenty', 'mine : 1\n'], ...puzzles.map(name => [`puzzle-${name}`, read(`puzzles/${name}.sp`)])]) db.exec({ sql: "insert into versions values (?, 1, '', 'shipped', ?)", bind: [name, text] });
+for (const [name, text] of [['ide', read('ide.sp')], ['counter', read('../editor/pages/counter.sp')], ['get-20-with-brackets', 'mine : 1\n'], ...puzzles.map(name => [`puzzle-${name}`, read(`puzzles/${name}.sp`)])]) db.exec({ sql: "insert into versions values (?, 1, '', 'shipped', ?)", bind: [name, text] });
 await W.opened('ide', read('ide.sp'), '2027-04-19');
 const at = (state, ...path) => path.reduce((v, k) => v?.[k], state);
 for (const name of puzzles) { const made = S.exec(S.load(read(`puzzles/${name}.sp`)), engines[0].up, { effect: () => true }).cell, part = k => S.get(made, k, engines[0].up), before = kept();
   const opened = await W.sent({ on: 'puzzle', name: `puzzle-${name}` }), problems = [...opened.result.errors, ...opened.result.cells.flatMap(c => c.errors)];
   await W.sent({ on: 'edit', text: codeOf(name, part('solution')) }); const solved = await W.sent({ on: 'rest' });
-  const told = at(opened, 'source') !== codeOf(name, part('begin')) ? 'does not open with its begin' : at(opened, 'name') !== (name === '01-make-twenty' ? 'make-twenty-2' : name.split('-').slice(1).join('-')) ? `opens as ${at(opened, 'name')}, over a kept page or under the wrong name`
+  const told = at(opened, 'source') !== codeOf(name, part('begin')) ? 'does not open with its begin' : at(opened, 'name') !== (name === '01-get-20-with-brackets' ? 'get-20-with-brackets-2' : name.split('-').slice(1).join('-')) ? `opens as ${at(opened, 'name')}, over a kept page or under the wrong name`
     : problems.length ? `the IDE finds a problem in its begin, line ${problems[0].line}: ${problems[0].message}` : at(opened, 'puzzle', 'name') !== name ? 'the IDE does not see which puzzle the page is' : at(opened, 'puzzle', 'met') !== false ? 'the IDE finds its begin satisfied'
     : at(solved, 'puzzle', 'met') !== true ? 'the IDE finds its solution not satisfied' : !solved.solved.includes(name) ? 'solved, it is not remembered' : kept() !== before ? 'opening and solving it changed what SQLite keeps' : '';
   if (told) bad.push(`puzzle ${name} in the IDE: ${told}`) }

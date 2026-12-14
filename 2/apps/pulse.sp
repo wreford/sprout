@@ -261,8 +261,8 @@ recall : [s b | h : history s, n : s back + b, k : if (n < 0) [0, if (n > (h cou
 #tab : "Tab completes: the one way on, else what every way on starts with, else the first"
 lead : [a b | n : if (a count < (b count)) [a count, b count], k : n times [i | i] keep [i | (a split "" take i join "") = (b split "" take i join "")], if (k count = 0) ["", a split "" take (k last) join ""]]
 tabbed : [s t | s1 : typing [s, t], os : options s1 each [o | o 2], c : if (os count = 0) [t, os fold [os 1, [a o | lead [a, o]]]], typing [s1, if (os count = 1) [os 1, if (c count > (t count)) [c, if (os count = 0) [t, os 1]]]]]
-#reactions : "a reaction: a few plain words (seen it, on it, done), each kept as a message (kind reaction) answering the one it's about, once a person and word"
-reaction-words : ["Seen it", "On it", "Done"]
+#reactions : "a reaction: a few plain words (read, on it, done), each kept as a message (kind reaction) answering the one it's about, once a person and word"
+reaction-words : ["Read", "On it", "Done"]
 react : [s id say | m : (s messages find [x | x id = id]), if (reactions [s, id] keep [x | x who = (s who) and (x text = say)] count > 0) [s, post [s, [text : say, kind : "reaction", thread : m thread, reply-to : id]]]]
 reactions : [s id | s messages keep [x | x kind = "reaction" and (x reply-to = id)]]
 #completion : "while a / is typed: the app named (by its name or another, RFI for rfi) and the record (rfi-4 for rfi-004), the commands of both (worked out once, then kept), and the ids that start with a word being typed"
@@ -396,7 +396,7 @@ update :
     "panel", state .. [panel := event is]
     "name", gave-name [state, event text]
     "anon", send (state .. [anon := true, asking := false])
-    "react", react [state, event id, if (event get "say" = none) ["Seen it", event say]]
+    "react", react [state, event id, if (event get "say" = none) ["Read", event say]]
     "find", state .. [find := event text]
     "take-back", take-back [state, event id]
     "up", recall [state, event back]
@@ -451,7 +451,7 @@ time-of : [at | ws : at words, if (ws count < 2) ["", ws 2]]
 day-of : [at | ws : at words, if (ws count = 0) ["", ws 1]]
 links-of : [m | (ids-in (m text) .. (m cites)) unique each [i | [i, [on : "thread", id : i]]]]
 mentions-in : [s t | s people each [p | "@{p name}"] keep [x | t split x count > 1]]
-#one-message : "a message in its turn: what was said (a command as code, the rest as prose with its records as chips), its photo and place, the records in shown as live cards, the cited ones not in its words as chips, its report, a proposal's card, and its reactions (Seen it, on another's talk)"
+#one-message : "a message in its turn: what was said (a command as code, the rest as prose with its records as chips), its photo and place, the records in shown as live cards, the cited ones not in its words as chips, its report, a proposal's card, and its reactions (Read, on another's talk)"
 message-box :
   s m more shown |
   body : if (m kind = "command") [code-view [text : m text, line : 1] .. [class : "bare"], if (m kind = "field-report") [capture-card [s, m], prose [m text, links-of m, mentions-in [s, m text]]]]
@@ -538,7 +538,7 @@ side-list :
   item : [x | n : unread [s, x], m : mentions [s, x], row [button [if (is-channel [s, x]) ["# {thread-title [s, x]}", thread-title [s, x]], [on : "thread", id : x]] .. [active : x = (s thread)], if (m = 0) [nothing, chip "@{m}" .. [class : "unread mention", hint : "Mentions you"]], if (n = 0) [nothing, chip "{n}" .. [class : "unread"]]] .. [class : if (n = 0) ["thread", "thread new"]]]
   column ([row [heading "PULSE", today-label (s today), button ["Close", [on : "threads"]] .. [class : "phone"]], project-pick (s view), label "Channels" .. [class : "section"]] .. (all take k each item) .. (if (all count > k) [[label "Threads" .. [class : "section"]], []]) .. (all drop k each item))
 
-#a-field-report : "a report from the field as its card: its kind (in 1.0's colour), id and title, the photo, what was said for each field, where (a small map pin and how sure) and which way the camera faced; under it Seen it, On it and Done, a Reply that opens the report's own thread, and what its app makes of it (an RFI raised, a punch item added) put in the box for the person to send"
+#a-field-report : "a report from the field as its card: its kind (in 1.0's colour), id and title, the photo, what was said for each field, where (a small map pin and how sure) and which way the camera faced; under it Read, On it and Done, a Reply that opens the report's own thread, and what its app makes of it (an RFI raised, a punch item added) put in the box for the person to send"
 capture-card : [s m |
   r : m capture
   kd : report-kind (r type)
@@ -560,7 +560,7 @@ capture-steps : [s |
 kind-step : [s | column [heading "What are you recording?", para "Pick one. A few fields, then the photo, where and when go with it." .. [class : "quiet"], row (report-kinds each [k | ask ["{k label}\n{k hint}", "fix", [on : "fix"]] .. [first : [on : "kind", is : k key], class : "kind kind-{k key}"]]) .. [class : "kinds"]]]
 photo-step : [s | t : s took, column [heading "Photo", if (t photo = "") [photo-none t, photo-have t], thumbs [button ["Back", [on : "step", is : "kind"]], button [if (t photo = "") ["Skip photo", "Next: details"], [on : "step", is : "details"]] .. [class : "primary"]]]]
 photo-none : [t | column [ask ["Take photo", "camera", [on : "shot"]] .. [class : "big"], ask ["Choose a photo", "photo", [on : "shot"]], para "The photo is taken with the phone's own camera. No photo? Skip to the details; a report can go without one." .. [class : "quiet"]]]
-photo-have : [t | column [image [t photo, "The photo for {t id}"], row [ask ["Retake", "camera", [on : "shot"]], ask ["Choose another", "photo", [on : "shot"]]]]]
+photo-have : [t | column [image [t photo, "The photo for {t id}"], row [ask ["Retake", "camera", [on : "shot"]], ask ["Choose photo", "photo", [on : "shot"]]]]]
 asked-view : [t f |
   v : text-of (t values get (f id))
   o : [on : "value", part : f id]

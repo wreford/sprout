@@ -158,7 +158,7 @@ draw :
   column
     counts [title, "{now keep [x | x status = "draft"] count} in draft", now keep [x | late [s, x]] count, s today]
     project-pick (s view)
-    row [heading "{s at weekday} {s at ddmmmyyyy}", text-box [text : s at, on : [on : "day"], hint : "Another day", kind : "date"]]
+    row [heading "{s at weekday} {s at ddmmmyyyy}", text-box [text : s at, on : [on : "day"], hint : "Pick a day", kind : "date"]]
     if (s note = "") [nothing, para (s note)]
     if (r = none) [button ["Start the report for {s at ddmmmyyyy}", [on : "new"]], day [s, r]]
     label "Reports"

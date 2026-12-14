@@ -1,6 +1,6 @@
 #notice : "curve works out the points; svg-line and svg-picture (the IDE's Shapes library) draw them."
 #try : "Slide the loops, or change points from 96 to 8 and see the corners."
-title : "A curve to play with"
+title : "A curve with sliders"
 kind : "app"
 start : [across : 3, down : 2]
 points : 96

@@ -66,13 +66,13 @@ body:has(#app > .bench) .page > .top { display: none; }   /* Sprout's name heads
 .bench .library :focus-visible { outline-color: #3ad7ea; }   /* on the dark side, the side's own cyan */
 /* the foot (a phone's): the three zones by name and Run. Hidden at a desk */
 .bench > .v-column.dock { display: none; }
-/* a number that slides (play.js): under the mouse a faint band; sliding, its value in the accent over the hand; Change me on the first one of an example */
+/* a number that slides (play.js): under the mouse a faint band; sliding, its value in the accent over the hand; Drag to change on the first one of an example */
 .num-mark { position: absolute; z-index: 3; height: var(--lh); border-radius: 4px; pointer-events: none; background: linear-gradient(90deg, rgb(25 198 220 / .2), rgb(255 79 168 / .2)); box-shadow: 0 2px 0 -0.5px var(--pk); }
 .num-mark.slide { background: linear-gradient(90deg, rgb(25 198 220 / .32), rgb(255 79 168 / .32)); }
 .num-mark.slide::after { content: attr(data-now); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; background: var(--grad); color: #101216; font: 700 17px/1.4 var(--mono); white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .28); }
 .num-mark.slide.under::after { bottom: auto; top: calc(100% + 8px); }
 .num-mark.nudge { animation: nudge 2.4s ease-in-out infinite; }
-.num-mark.nudge.over::after, .num-mark.nudge.below::after { content: "Change me"; position: absolute; left: 0; padding: 0 7px; border-radius: 999px; background: var(--grad); color: #101216; font: 700 10.5px/16px var(--sans); letter-spacing: .04em; white-space: nowrap; }
+.num-mark.nudge.over::after, .num-mark.nudge.below::after { content: "Drag to change"; position: absolute; left: 0; padding: 0 7px; border-radius: 999px; background: var(--grad); color: #101216; font: 700 10.5px/16px var(--sans); letter-spacing: .04em; white-space: nowrap; }
 .num-mark.nudge.over::after { bottom: calc(100% + 2px); } .num-mark.nudge.below::after { top: calc(100% + 3px); }
 @keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateX(3px); } }
 body.sliding, body.sliding * { cursor: ew-resize !important; user-select: none; -webkit-user-select: none; }
@@ -142,7 +142,7 @@ body.sliding, body.sliding * { cursor: ew-resize !important; user-select: none; 
   .bench .zones > .library { order: -1; } .bench .zones > .live { border-left: 1px solid var(--line); }
   .bench:not(.with-library) .library, .bench:not(.with-live) .live { display: none; }
   .bench .library .fine { display: none; }   /* the page's own foot says it here */
-  .bench .told { margin: 0 10px; } .bench .told .more { display: none; }   /* Surprise me is in the bar here */
+  .bench .told { margin: 0 10px; } .bench .told .more { display: none; }   /* Random change is in the bar here */
   body.ide-page footer { flex: none; margin: 0; padding: 3px 12px 4px; border: 0; background: var(--bar); color: var(--sidemut); font-size: 11.5px; text-align: right; }
   body.ide-page footer p { display: inline; margin: 0 0 0 1em; } body.ide-page footer .experiment { margin: 0; font-size: inherit; } body.ide-page footer .experiment b { font-size: inherit; color: inherit; font-weight: 400; }
   .page:has(.bench.with-library) .split-library, .page:has(.bench.with-live) .split-live { display: block; position: fixed; z-index: 7; top: 46px; bottom: 24px; width: 9px; cursor: col-resize; }
