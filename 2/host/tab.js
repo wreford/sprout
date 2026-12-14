@@ -58,16 +58,23 @@ export function send(event) {   // events go in the order made; while one is wor
 }
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
+// ---- where a page's link may go and its picture come from (decision 119). A page draws what it likes, so a link never
+// runs script (http, https, mailto, tel or this site) and a picture never tells another site what the page read (this
+// site, a data or blob address, the map's tiles: the shells' img-src policy says the same, and holds where this isn't asked)
+const TILES = 'https://tile.openstreetmap.org';   // the one other host pictures come from (site.js, gis.js, capture.js)
+export const allowed = (address, picture) => { let u, here; try { here = new URL(document.baseURI); u = new URL(String(address ?? ''), here) } catch (e) { return false }
+  return u.protocol === here.protocol && u.host === here.host || (picture ? u.protocol === 'data:' || u.protocol === 'blob:' || u.origin === TILES : ['http:', 'https:', 'mailto:', 'tel:'].includes(u.protocol)) };
 // ---- views to elements, patched in place: same tag in the same place keeps its element
 const TAGS = { pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
+  if (n.tag === 'image' && !allowed(n.src, true)) n = { tag: 'label', text: 'A picture from another site is not shown here.', class: 'quiet' };
   const tag = TAGS[n.tag] ? n.tag : 'nothing';
   if (!el || el._tag !== tag) { const fresh = document.createElement(TAGS[tag]); fresh._tag = tag; fresh.className = 'v-' + tag; if (el) el.replaceWith(fresh); el = fresh; make(el, tag) }
   el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
   el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
-  if (tag === 'link') el.href = n.go ?? '';
+  if (tag === 'link') { if (allowed(n.go)) el.href = n.go ?? ''; else el.removeAttribute('href') }   // an address not allowed: its kids as plain text
   if (n.anchor || el.id) el.id = n.anchor || '';   // what a pill jumps to
   if (/^pop( |$)/.test(n.class ?? '') && !el._shown) { el._shown = 1; if (!matchMedia('(pointer: coarse)').matches) requestAnimationFrame(() => el.querySelector('input')?.focus()) }   // a menu just opened (⌃P), or the IDE's palette: its box takes the keys
   if (n.key) { el.dataset.key = n.key; el.dataset.show = keyShown(n.key) } else if (el.dataset.key) { delete el.dataset.key; delete el.dataset.show }   // a button's key: pressed by it, shown beside it

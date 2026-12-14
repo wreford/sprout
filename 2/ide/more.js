@@ -5,7 +5,7 @@
 // - a link opened: the page the address holds (link.js) sent to the IDE as an event, then the address cleared, so a
 //   reload doesn't open a second copy. The IDE opens it not saved, under a free name (link-opened)
 // - Send this page: when the IDE's sheet shows, the link made from the name and text it carries; Copy and Share act on it
-// - a link the IDE draws (a preview's too) goes only to an http or https address: a page can't make one that runs script
+// (where a link may go and a picture come from is the host's, for every page: tab.js allowed, decision 119)
 import { send } from '../host/tab.js';
 import { make, open, LIMIT } from './link.js';
 const KEY = 'taskiap.ide.puzzles';
@@ -29,7 +29,6 @@ export function more(app = document.querySelector('#app')) {
       say(link ? `The link is ready: ${link.length.toLocaleString("en-CA")} characters.` : `This page is too long for a link: its address would be ${got.long.toLocaleString('en-CA')} characters, and a link holds ${LIMIT.toLocaleString('en-CA')} at most.`, got.long || 0) });
   }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   app.addEventListener('click', e => {
-    const a = e.target.closest('a[href]'); if (a && !/^https?:$/.test(a.protocol)) return e.preventDefault();
     const b = e.target.closest('.send-copy, .send-share'); if (!b || !link) return;
     if (b.matches('.send-share')) return void navigator.share({ title: made.split('\n')[0], url: link }).then(() => say('Shared.'), () => {});
     const byHand = () => { const shown = app.querySelector('.send-link'); if (shown) getSelection().selectAllChildren(shown); say('This browser kept its clipboard to itself. The link is selected: copy it by hand.') };

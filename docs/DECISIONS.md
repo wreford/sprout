@@ -1894,6 +1894,30 @@ solved puzzle something to send a friend. A link that is the page keeps the prom
 unless the person sends it themselves. The only new thing the host gives is `send`, exported from `tab.js`, so the
 IDE's own script (`more.js`) can hand the page an event; everything else is Sprout in `ide.sp` and two new files.
 
+## 119. What a page may draw: pictures from this site only, links that can't run script (14DEC2026)
+
+**Decision.** A Sprout page draws what it likes, so the host decides where its `image` may come from and its `link` may
+go, in one helper (`allowed`, in `2/host/tab.js`) asked at the two places they are drawn. A picture comes from this
+site, a `data:` or `blob:` address, or the map's tiles (`tile.openstreetmap.org`, the one other host 2.0 uses); any
+other address is never asked for, and one plain sentence stands in its place. A link goes to an http, https, mailto or
+tel address, or one on this site (relative addresses and fragments); any other (`javascript:` above all) is drawn as
+its kids in plain text, with no address. Behind the check, every shell that runs Sprout carries the same picture policy
+in its head (`<meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob: https://tile.openstreetmap.org">`):
+`2/apps/app.html`, so every page `tools/prerender/build.mjs` writes from it, `2/editor/index.html` and
+`2/ide/index.html`. The IDE's own click check (decision 118) is gone: the host's stands for it.
+
+**Alternatives.** The policy alone (the browser refuses, but the page shows a broken picture and says nothing, and a
+shell added later without the line has no cover); the check alone (one forgotten draw spot, or a host view that builds
+its own `<img>`, and the hole is back); a full Content-Security-Policy with `script-src` and `connect-src` (wanted, but
+the shells carry inline scripts and the host starts workers, so it is its own job); the check in Sprout's `image` and
+`link` words in `view.sp` (a page can write the view by hand, `[tag : "image", …]`, and go round it).
+
+**Why.** A page reads the project's records, and a picture's address is a way to send them anywhere without asking;
+a link that runs script is a way out of everything the host stands in for. Pages now arrive in links (decision 118)
+and people will write their own, so this belongs to every page, not only the IDE's. The photos 2.0 shows are data
+addresses, the icons are this site's and the map draws its tiles itself, so nothing shown today changes. What it rules
+out: a page showing a picture hosted elsewhere, until someone asks for that host by name.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
