@@ -1,30 +1,92 @@
-/* The Sprout IDE (2/ide/ide.sp): one quiet screen in TaskIAP 2.0's look (look.css and tab.css's tokens, nothing new): a
-   slim bar, the library on the left, the code in the middle, the live zone on the right; the side zones fold away. On a
-   phone one zone at a time, chosen at the bottom. One accent (the cyan of actions); the library in the side menu's dark, the brand's stripe under its name. */
-.v-column.bench { gap: 0; }
-.bench > .top-bar { gap: 4px; padding: 6px 2px 0; border-bottom: 0; }   /* the bar and the line under it are one head */
-.bench > .top-bar .wide.on { background: var(--tint); color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }   /* a zone shown: tinted and underlined, not filled */
-body.ide-page footer .experiment { margin-right: 14px; }
-.bench > .top-bar .name { font: 700 17px var(--head); letter-spacing: .02em; }
-.bench .told { gap: 2px; min-height: 26px; padding: 0 12px 4px; justify-content: center; }   /* always there, so the code doesn't jump when it first has something to say */
-.bench .told .v-para p { margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: none; }
-.bench .told .draft { flex-wrap: nowrap; } .bench .told .draft .v-button { min-height: 32px; padding: 2px 10px; }
-.bench > .zones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: stretch; }
-.bench .zones > .v-column { min-width: 0; gap: 12px; }
-.bench .zone-head { margin: 4px 0 -4px; font: 700 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the library's head */
-.bench .library { padding: 16px 14px; background: var(--side); color: var(--sideink); }
-.bench .library .brand { height: auto; margin: 0; padding: 2px 0 12px; border-bottom: 2px solid transparent; border-image: var(--grad) 1; color: var(--sideink); text-decoration: none; }
-.bench .library .brand .v-label { font: 800 22px var(--head); letter-spacing: .02em; }
-.bench .library .zone-head, .bench .library .v-para.quiet p { color: var(--sidemut); }
-.bench .live { padding: 16px 18px 24px; }
-.bench .live .v-frame { border-style: solid; border-radius: 12px; padding: 16px; }
+/* The Sprout IDE (2/ide/ide.sp; decisions 111 and 117), in the PULSE look (look.css and tab.css's tokens; decision 114):
+   a dark frame (one slim bar, the library, a phone's foot) with the pink-to-teal line where it meets the work, and the
+   work itself (the code, the result) on the page's own white or dark. Nothing is kept empty: the bar's one line says
+   what there is to say, and on a phone it floats over the foot of the screen. At a desk the three zones sit side by
+   side and their lines drag; on a phone they are one strip that snaps, a swipe apart, with Run under the thumb; held
+   sideways the code and the result share the screen and the foot is a rail under the right thumb. */
+body.ide-page { overflow: hidden; overscroll-behavior: none; }
+body.ide-page .page { max-width: none; margin: 0; padding: 0; height: var(--tall, 100dvh); display: flex; flex-direction: column; }
+body.ide-page #app { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body.ide-page #banner { margin: 0; border-radius: 0; } body.ide-page #notes:empty { display: none; } body.ide-page #notes { padding: 0 12px 6px; }
+body:has(#app > .bench) .page > .top { display: none; }   /* Sprout's name heads the library */
+#app > .v-column.bench { flex: 1 1 auto; min-height: 0; min-width: 0; max-width: 100vw; gap: 0; --frame: var(--bar); --lit: #3ad7ea; --hot: #ff4fa8; --dim: #a4abb6;
+  --ghost: #6b7280; --gutter: #6b7280; --lettered: color-mix(in srgb, var(--accent) 72%, var(--fg)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .bench { --ghost: #949ca8; --gutter: #8b93a0; } }
+:root[data-theme=dark] .bench { --ghost: #949ca8; --gutter: #8b93a0; }
+/* the bar: the page's name, one line of what there is to say, then what's done to the page */
+.bench > .top-bar { position: static; flex: none; gap: 2px; min-height: 44px; padding: 0 8px 0 calc(8px + env(safe-area-inset-left)); padding-top: env(safe-area-inset-top); background: var(--frame); color: #fff;
+  border-bottom: 2px solid transparent; border-image: var(--grad) 1; }
+.bench > .top-bar .v-button { min-height: 36px; padding: 2px 10px; color: #fff; font-size: 16px; border-radius: 9px; }
+.bench > .top-bar .v-button:hover { background: #ffffff1a; }
+.bench > .top-bar .v-button[data-show]::after { color: var(--dim); }
+.bench > .top-bar .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 800 21px/1 var(--head); letter-spacing: .02em; }
+.bench > .top-bar .wide.on { background: #ffffff14; color: #fff; box-shadow: inset 0 -2px 0 var(--lit); }   /* a zone shown: underlined, not filled */
+.bench > .top-bar .save.on { background: var(--lit); color: #0b1d21; }
+.bench > .top-bar .problems { color: var(--hot); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hot) 60%, transparent); }   /* how many mistakes: the list, a tap away */
+.bench .run, .bench > .top-bar .remix { background: var(--grad); color: #101216; border: 0; font-weight: 800; }
+.bench > .top-bar .run, .bench > .top-bar .remix { margin: 0 2px; padding: 2px 14px; }
+.bench > .top-bar .run:hover, .bench > .top-bar .remix:hover { background: var(--grad); filter: brightness(1.08); }
+.bench > .top-bar .run[data-show]::after, .bench > .top-bar .remix[data-show]::after { color: #101216; opacity: .7; }
+.bench > .top-bar .remix, .bench > .top-bar .remix:hover { background: var(--lit); color: #0b1d21; }
+.bench > .top-bar .name[data-show]::after, .bench > .top-bar .commands[data-show]::after { display: none; }   /* their keys are in the palette's own list */
+.bench > .top-bar .surprise { color: var(--dim); } .bench > .top-bar .surprise:hover { color: #fff; }
+/* told: one line. In the bar at a desk; on a phone a quiet strip over the foot of the screen */
+.bench .told { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: 6px; margin: 0 6px; }
+.bench .told .v-para { flex: 0 1 auto; min-width: 0; } .bench .told .v-para p { margin: 0; max-width: none; font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bench .told .v-para.invite p { color: #fff; } .bench .told .v-para.invite p::first-line { font-weight: 700; }
+.bench .told .v-button { flex: none; min-height: 28px; padding: 1px 10px; font-size: 14px; box-shadow: inset 0 0 0 1.5px #ffffff3d; }
+.bench .told .v-button.undo { box-shadow: none; background: var(--lit); color: #0b1d21; }
+.bench .told > .note.flash-0:only-child { animation: said-0 4.5s forwards; } .bench .told > .note.flash-1:only-child { animation: said-1 4.5s forwards; }   /* a thing done: said, then gone */
+/* the zones */
+.bench > .zones { position: relative; flex: 1 1 auto; min-height: 0; flex-wrap: nowrap; gap: 0; align-items: stretch; }
+.bench .zones > .v-column { min-width: 0; gap: 12px; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
+.bench .zones > .code { gap: 0; background: var(--surface); }
+.bench .code > .v-code-edit { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto; }   /* the code fills its zone, the mistakes' strip at its foot */
+.bench .code .code-scroll { align-self: stretch; padding-bottom: 40vh; }   /* room under the last line: for the completion list, and to bring any line up to the eye */
+.bench .zone-head { margin: 6px 0 -6px; font: 700 12px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+/* the result: the page running, edge to edge; then what its notes say, its events, the cell under the caret */
+.bench .live { padding: 0 0 24px; background: var(--bg); }
+.bench .live > .v-column { gap: 14px; padding: 0 18px; }
+.bench .live .preview { margin: 0 -18px; gap: 0; }
+.bench .live .v-frame { border: 0; border-radius: 0; padding: 18px 18px 20px; border-bottom: 1px solid var(--line); gap: 14px; }
+.bench .live .v-frame .v-heading { font-size: 30px; } .bench .live .v-frame .v-image { display: block; width: 100%; max-width: 520px; max-height: 56vh; margin: 0 auto; object-fit: contain; }
+.bench .live .v-frame .v-row:has(> .v-slider) { flex-wrap: nowrap; } .bench .live .v-frame .v-slider { flex: 1 1 auto; min-width: 0; accent-color: var(--pk); }
+.bench .live .preview > .v-para.quiet, .bench .live .preview > .v-column { padding: 14px 18px; }
+.bench .live .tips { gap: 4px; padding: 2px 0 2px 12px; border-left: 3px solid transparent; border-image: linear-gradient(180deg, #19c6dc, #ff4fa8) 1; }
+.bench .live .tips .v-para p { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.4; } .bench .live .tips .try p { color: var(--muted); }
 .bench .live .v-output { max-height: 36vh; overflow: auto; }
 .bench .live .cell-name { font: 600 13px var(--mono); }
-.bench .events > .v-row { flex-wrap: nowrap; gap: 8px; }
+.bench .events { gap: 2px; } .bench .events > .v-row { flex-wrap: nowrap; gap: 8px; } .bench .events .v-slider { flex: 1 1 auto; min-width: 0; accent-color: var(--accent); }
 .bench .events .step { min-width: 36px; min-height: 36px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; }
 .bench .events .v-label.quiet, .bench .v-label.quiet { font-weight: 400; font-size: 13px; color: var(--muted); }
-.bench .code > .v-code-edit { flex: 1 1 auto; }   /* the code fills its zone */
+/* the library, in the frame's dark under Sprout's name */
+.bench .library { padding: 12px 14px 16px; background: var(--frame); color: var(--sideink); }
+.bench .library > .v-column { flex: 1 1 auto; min-height: min-content; } .bench .library .lib-card { flex: none; }
+.bench .library .brand { height: auto; margin: 0; padding: 0; border: 0; color: #fff; text-decoration: none; }
+.bench .library .brand .v-label { font: 800 26px/1 var(--head); letter-spacing: .02em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bench .library .zone-head, .bench .library .v-para.quiet p { color: var(--sidemut); }
+.bench .library .fine { margin-top: auto; padding-top: 16px; } .bench .library .fine p { margin: 0; max-width: none; font-size: 11.5px; line-height: 1.4; color: var(--sidemut); }
+.bench .library :focus-visible { outline-color: #3ad7ea; }   /* on the dark side, the side's own cyan */
+/* the foot (a phone's): the three zones by name and Run. Hidden at a desk */
+.bench > .v-column.dock { display: none; }
+/* a number that slides (play.js): under the mouse a faint band; sliding, its value in the accent over the hand; Change me on the first one of an example */
+.num-mark { position: absolute; z-index: 3; height: var(--lh); border-radius: 4px; pointer-events: none; background: linear-gradient(90deg, rgb(25 198 220 / .2), rgb(255 79 168 / .2)); box-shadow: 0 2px 0 -0.5px var(--pk); }
+.num-mark.slide { background: linear-gradient(90deg, rgb(25 198 220 / .32), rgb(255 79 168 / .32)); }
+.num-mark.slide::after { content: attr(data-now); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; background: var(--grad); color: #101216; font: 700 17px/1.4 var(--mono); white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .28); }
+.num-mark.slide.under::after { bottom: auto; top: calc(100% + 8px); }
+.num-mark.nudge { animation: nudge 2.4s ease-in-out infinite; }
+.num-mark.nudge.over::after, .num-mark.nudge.below::after { content: "Change me"; position: absolute; left: 0; padding: 0 7px; border-radius: 999px; background: var(--grad); color: #101216; font: 700 10.5px/16px var(--sans); letter-spacing: .04em; white-space: nowrap; }
+.num-mark.nudge.over::after { bottom: calc(100% + 2px); } .num-mark.nudge.below::after { top: calc(100% + 3px); }
+@keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateX(3px); } }
+body.sliding, body.sliding * { cursor: ew-resize !important; user-select: none; -webkit-user-select: none; }
+@media (pointer: coarse) { .num-mark.slide::after { bottom: calc(100% + 34px); padding: 5px 16px; font-size: 22px; } .num-mark.slide.under::after { top: calc(100% + 34px); } }
+/* the first clean run: one pass of the accent across the result (play.js; none with reduced motion) */
+.shimmer { position: fixed; z-index: 30; pointer-events: none; overflow: hidden; } .shimmer[hidden] { display: none; }
+.shimmer::before { content: ""; position: absolute; inset: 0 -60%; background: linear-gradient(105deg, transparent 38%, rgb(25 198 220 / .22) 46%, rgb(255 255 255 / .2) 50%, rgb(255 79 168 / .22) 54%, transparent 62%); transform: translateX(-70%); }
+.shimmer.go::before { animation: shimmer 1100ms cubic-bezier(.3, .1, .3, 1) forwards; }
+.shimmer.go { animation: shimmer-end 1100ms linear forwards; }
+@keyframes shimmer { to { transform: translateX(70%); } } @keyframes shimmer-end { to { opacity: 1; } }
+.split { display: none; }
 /* the palette: a box over the page, the rest dimmed; each thing found with its kind beside it, the chosen one lit */
 .bench .command-palette { position: fixed; z-index: 40; top: 12vh; left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto;
   gap: 2px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .28), 0 24px 60px rgb(0 0 0 / .3); }
@@ -40,14 +102,14 @@ body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the li
 .bench .command-palette .v-para.quiet p { padding: 6px 12px; }
 /* the library (library.js): a search, the rings as tabs, a ring's words (each dragged onto the code), and a word's card,
    light, lifted off the dark; the side's own cyan for what's chosen */
-.bench .v-library { display: flex; flex-direction: column; gap: 10px; --lit: #3ad7ea; }
+.bench .v-library { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .bench .v-library button { min-height: 0; cursor: pointer; font-family: inherit; }
 .bench .lib-find { min-height: 36px; padding: 6px 10px; border: 1px solid rgb(255 255 255 / .16); border-radius: 8px; background: rgb(255 255 255 / .06); color: var(--sideink); font: 14px var(--sans); }
 .bench .lib-find::placeholder { color: var(--sidemut); } .bench .lib-find:focus { outline: none; border-color: var(--lit); box-shadow: 0 0 0 2px rgb(58 215 234 / .35); }
 .bench .lib-rings { display: flex; flex-wrap: wrap; gap: 4px; }
 .bench .lib-rings button { padding: 3px 10px; border: 1px solid rgb(255 255 255 / .14); border-radius: 999px; background: none; color: var(--sidemut); font: 600 12px var(--sans); }
 .bench .lib-rings button.on { background: var(--lit); border-color: var(--lit); color: #101216; } .bench .lib-rings small { font-weight: 400; opacity: .75; }
-.bench .lib-words { display: flex; flex-direction: column; max-height: 42vh; overflow-y: auto; margin: 0 -6px; scrollbar-width: thin; }
+.bench .lib-words { flex: 1 1 0; min-height: 180px; display: flex; flex-direction: column; overflow-y: auto; margin: 0 -6px; scrollbar-width: thin; }
 .bench .lib-words button { flex: none; display: flex; gap: 8px; align-items: baseline; padding: 3px 6px; border: 0; border-radius: 6px; background: none; color: var(--sideink); text-align: left; cursor: grab; }
 .bench .lib-words b { font: 400 13px var(--mono); } .bench .lib-words small { font: 11px var(--sans); color: var(--sidemut); }
 .bench .lib-words button:hover { background: rgb(255 255 255 / .07); } .bench .lib-words button.on { background: rgb(58 215 234 / .16); box-shadow: inset 2px 0 0 var(--lit); } .bench .lib-words button.on small { color: var(--sideink); }
@@ -74,48 +136,87 @@ body:has(#app > .bench) .page > .top { display: none; }   /* the brand is the li
 .bench .map-said { margin: 0 0 2px; color: var(--muted); }
 .bench .map-head { margin: 10px 0 2px; font: 700 10.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .bench .v-page-map p { margin: 2px 0; line-height: 1.6; }
-@media (min-width: 900px) {   /* a desk: the zones side by side, each scrolling on its own, the page the window's height */
-  #app > .bench { flex: 1 1 auto; min-height: 0; }
-  .bench > .zones { flex: 1 1 auto; min-height: 0; margin: 0 -16px; border-top: 1px solid var(--line); }
-  .bench.with-library > .zones { grid-template-columns: 264px minmax(0, 1fr); }
-  .bench.with-live > .zones { grid-template-columns: minmax(0, 1fr) minmax(340px, 40%); }
-  .bench.with-library.with-live > .zones { grid-template-columns: 264px minmax(0, 1fr) minmax(340px, 38%); }
-  .bench .zones > .v-column { overflow: auto; }
-  .bench:not(.with-library) .library, .bench:not(.with-live) .live { display: none; }
-  .bench .library { border-right: 1px solid var(--line); }
-  .bench .live { border-left: 1px solid var(--line); background: var(--card); }
-  .bench > .v-column.dock { display: none; } }
-@media (max-width: 899px) {   /* a phone: one zone at a time, chosen at the bottom, in thumb reach */
-  .bench:not(.zone-library) .library, .bench:not(.zone-code) .code, .bench:not(.zone-live) .live { display: none; }
-  .bench .code { margin: 0 -14px; min-height: calc(100dvh - 150px); } .bench .told { border-bottom: 1px solid var(--line); }
-  body.ide-page { min-height: 100dvh; }   /* a short zone: the page's own colour to the bottom */
-  .bench .library, .bench .live { margin: 0 -14px; padding: 16px; }
-  .bench > .v-column.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; margin: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--bg); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
-  body:has(.bench) .page { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  body:has(.keybar:not([hidden])) .bench > .v-column.dock { display: none; }
-  .bench .code-errs { bottom: calc(57px + env(safe-area-inset-bottom)); }
-  body:has(.keybar:not([hidden])) .bench .code-errs { position: static; } body:has(.keybar:not([hidden])) .bench .code > .v-code-edit { grid-template-rows: auto auto; align-content: start; }   /* typing: the strip right under the code, clear of the key row (which says the caret's mistake too) */
-  .bench .command-palette { top: calc(8px + env(safe-area-inset-top)); max-height: 80vh; }
-  .bench > .top-bar > .v-label.quiet { display: none; }
-  .bench > .top-bar > .name { margin-right: auto; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .bench > .top-bar > .v-button { padding: 3px 8px; }
-  .bench > .top-bar > .name { flex-shrink: 0; max-width: 46%; }   /* the page's name first: the other buttons make room */
-  .bench > .top-bar > .commands { font-size: 0; min-width: 44px; } .bench > .top-bar > .commands::before { content: "⋯"; font-size: 20px; line-height: 1; }
-  .bench .lib-words { max-height: 36vh; } }
-/* polish (13DEC2026). The code fills its zone: the mistakes' strip at its foot, and room under the last line for the
-   completion list (the code's own scroll cut it off there; with no room under, tab.js puts it over the line). Values and line numbers darkened to 4.5:1 on both themes */
-.bench .code > .v-code-edit { grid-template-rows: minmax(0, 1fr) auto; }
-.bench .code .code-scroll { align-self: stretch; }
-.bench { --ghost: #6b7280; --gutter: #6b7280; --lettered: color-mix(in srgb, var(--accent) 72%, var(--fg)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .bench { --ghost: #949ca8; --gutter: #8b93a0; } }
-:root[data-theme=dark] .bench { --ghost: #949ca8; --gutter: #8b93a0; }
 .bench .code-hints button u, body.ide-page .keybar .chips button:not([data-kind=field], [data-kind=name]) { color: var(--lettered, color-mix(in srgb, var(--accent) 72%, var(--fg))); }
-.bench .library :focus-visible { outline-color: #3ad7ea; }   /* on the dark side, the side's own cyan */
+@media (min-width: 900px) {   /* a desk: the zones side by side, each scrolling on its own; the lines between them drag */
+  .bench > .zones { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .bench.with-library > .zones { grid-template-columns: var(--library-wide, 264px) minmax(0, 1fr); }
+  .bench.with-live > .zones { grid-template-columns: minmax(0, 1fr) var(--live-wide, 40vw); }
+  .bench.with-library.with-live > .zones { grid-template-columns: var(--library-wide, 264px) minmax(0, 1fr) var(--live-wide, 38vw); }
+  .bench .zones > .library { order: -1; } .bench .zones > .live { border-left: 1px solid var(--line); }
+  .bench:not(.with-library) .library, .bench:not(.with-live) .live { display: none; }
+  .bench .library .fine { display: none; }   /* the page's own foot says it here */
+  .bench .told { margin: 0 10px; } .bench .told .more { display: none; }   /* Surprise me is in the bar here */
+  body.ide-page footer { flex: none; margin: 0; padding: 3px 12px 4px; border: 0; background: var(--bar); color: var(--sidemut); font-size: 11.5px; text-align: right; }
+  body.ide-page footer p { display: inline; margin: 0 0 0 1em; } body.ide-page footer .experiment { margin: 0; font-size: inherit; } body.ide-page footer .experiment b { font-size: inherit; color: inherit; font-weight: 400; }
+  .page:has(.bench.with-library) .split-library, .page:has(.bench.with-live) .split-live { display: block; position: fixed; z-index: 7; top: 46px; bottom: 24px; width: 9px; cursor: col-resize; }
+  .split-library { left: calc(var(--library-wide, 264px) - 5px); } .split-live { right: calc(var(--live-wide, 38vw) - 5px); } .page:has(.bench.with-live:not(.with-library)) .split-live { right: calc(var(--live-wide, 40vw) - 5px); }
+  .split::after { content: ""; position: absolute; inset: 0 3px; border-radius: 2px; transition: background var(--quick); } .split:hover::after, .split.on::after { background: var(--grad); } }
+@media (max-width: 899px) {   /* a phone: one strip of three zones that snaps, the foot under the thumb */
+  body.ide-page footer { display: none; }   /* said at the library's foot */
+  .bench > .top-bar { min-height: 40px; padding-right: calc(4px + env(safe-area-inset-right)); }
+  .bench > .top-bar > .name { margin-right: auto; font-size: 20px; max-width: 52%; } .bench > .top-bar .v-button.name::after { color: var(--dim); }
+  .bench > .top-bar > .commands { font-size: 0; min-width: 40px; } .bench > .top-bar > .commands::before { content: "⋯"; font-size: 22px; line-height: 1; }
+  .bench > .top-bar > .v-button { min-height: 36px; }
+  .bench > .zones { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; } .bench > .zones::-webkit-scrollbar { display: none; }
+  .bench .zones > .v-column { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .bench:not(.numbers) .code-gut { min-width: 0; padding: 8px 0 8px 16px; font-size: 0; } .bench:not(.numbers) .code-gut div.bad::before { left: -11px; } .bench:not(.numbers) .code-gut div.pure::before { display: none; }   /* no line numbers on a phone until asked for (the commands): a dot marks a line with a problem, and the strip under the code says its number */
+  .bench .library { padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); } .bench .lib-words { flex: none; max-height: none; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } .bench .lib-words p { grid-column: 1 / -1; } .bench .library > .v-column, .bench .v-library { flex: none; }
+  .bench .lib-words button { min-width: 0; overflow: hidden; } .bench .lib-words small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bench .lib-rings { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; } .bench .lib-rings::-webkit-scrollbar { display: none; } .bench .lib-rings button { flex: none; white-space: nowrap; }
+  .bench .live { padding-bottom: 64px; } .bench .code .code-scroll { padding-bottom: 50vh; }
+  .bench .live .v-frame .v-image { max-height: 52vh; }
+  /* the foot: Code, Result, Library as words, the one in view lit by where the strip rests (play.js: body's zone); Run the biggest thing on it */
+  .bench > .v-column.box.dock { display: flex; position: static; flex: none; flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
+    background: var(--frame); border: 0; border-top: 2px solid transparent; border-image: var(--grad) 1; border-radius: 0; box-shadow: none; }
+  .bench > .dock .segments { flex: 1 1 auto; gap: 0; }
+  .bench > .dock .segments .v-button { min-height: 48px; padding: 0 4px; background: none; border: 0; border-radius: 10px; color: var(--dim); font: 700 17px/1 var(--head); letter-spacing: .06em; text-transform: uppercase; }
+  .bench > .dock .segments .v-button.on { background: none; color: var(--dim); }
+  body[data-zone=code] .bench > .dock .segments .v-button:nth-child(1), body[data-zone=live] .bench > .dock .segments .v-button:nth-child(2), body[data-zone=library] .bench > .dock .segments .v-button:nth-child(3) { color: #fff; box-shadow: inset 0 -3px 0 var(--lit); border-radius: 10px 10px 0 0; }
+  .bench > .dock .run { flex: none; min-width: 104px; min-height: 48px; padding: 0 22px; border-radius: 999px; font: 800 21px/1 var(--head); letter-spacing: .06em; text-transform: uppercase; }
+  .bench > .dock .run::before { content: "▶"; margin-right: 8px; font-size: 13px; vertical-align: 2px; }
+  /* told: over the foot of the zone, off the bar; nothing is held open for it */
+  .bench .told { position: fixed; z-index: 9; left: 8px; right: 8px; bottom: calc(70px + env(safe-area-inset-bottom)); margin: 0; padding: 5px 6px 5px 14px; min-height: 40px; border-radius: 999px; background: color-mix(in srgb, var(--frame) 92%, transparent); box-shadow: 0 6px 20px rgb(0 0 0 / .25); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .bench .told:not(:has(> :not(.v-nothing))) { display: none; }
+  .bench .told .v-para { flex: 1 1 auto; } .bench .told .v-para p { color: #fff; } .bench .told .v-button { min-height: 32px; }
+  .bench .told:has(> .note:only-child) { pointer-events: none; }
+  .bench .told:has(> .note.flash-0:only-child) { animation: said-0 4.5s forwards; } .bench .told:has(> .note.flash-1:only-child) { animation: said-1 4.5s forwards; }   /* a thing done: said, then gone */
+  .bench .command-palette { top: calc(8px + env(safe-area-inset-top)); max-height: 80vh; }
+  /* typing: the bars and the line step aside; the code has all the keyboard leaves, the key row on the keyboard */
+  body.typing .bench > .top-bar, body.typing .bench > .v-column.box.dock, body.typing .bench .told, body[data-zone=library] .bench .told:has(.invite) { display: none; }
+  body.ide-page.typing .page, body.ide-page:has(.keybar:not([hidden])) .page { padding-bottom: var(--keys, 52px); }
+  body.typing .bench > .zones { overflow-x: hidden; }
+  body:has(.keybar:not([hidden])) .bench .code-errs { position: sticky; bottom: 0; }
+  /* the key row, one line: the words that fit first, then Sprout's marks; what the caret's line says over them only when it has something to say */
+  body.ide-page .keybar:not([hidden]) { display: flex; flex-wrap: wrap; gap: 0 4px; padding: 4px calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left)); background: var(--bar); border-top: 2px solid transparent; border-image: var(--grad) 1; }
+  body.ide-page .keybar .said { flex: 1 1 100%; } body.ide-page .keybar .hint { color: #a4abb6; } body.ide-page .keybar .hint.bad { color: #ff8f8a; }
+  body.ide-page .keybar .chips { flex: 0 1 auto; max-width: 58%; margin: 0; scrollbar-width: none; } body.ide-page .keybar .keys { flex: 1 1 0; min-width: 0; scrollbar-width: none; }
+  body.ide-page .keybar .chips::-webkit-scrollbar, body.ide-page .keybar .keys::-webkit-scrollbar { display: none; }
+  body.ide-page .keybar button { flex: none; background: #ffffff14; border-color: transparent; color: #fff; }
+  body.ide-page .keybar .chips button { background: none; border: 1.5px solid #3ad7ea; color: #fff; border-radius: 999px; padding: 0 12px; }
+  body.ide-page .keybar .chips button:not([data-kind=field], [data-kind=name]) { border-color: #ffffff3d; color: #fff; }
+  body.ide-page .keybar .keys button[data-k=Done] { position: sticky; right: 0; order: 1; margin-left: auto; padding: 0 14px; background: var(--bar); box-shadow: -8px 0 8px var(--bar); color: #3ad7ea; font: 700 16px var(--head); letter-spacing: .06em; text-transform: uppercase; } }   /* Done: the keyboard put away, the bars back */
+@keyframes said-0 { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } } @keyframes said-1 { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@media (max-width: 899px) and (orientation: landscape) {   /* held sideways: the code and the result share the screen, the library a swipe on; the foot a rail under the right thumb */
+  #app > .v-column.bench { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
+  .bench > .top-bar { grid-column: 1 / -1; min-height: 36px; } .bench > .zones { grid-column: 1; grid-row: 2; }
+  .bench .zones > .v-column { flex-basis: 50%; } .bench .zones > .live { border-left: 1px solid var(--line); }
+  .bench > .v-column.box.dock { grid-column: 2; grid-row: 2; flex-direction: column; justify-content: space-between; width: calc(84px + env(safe-area-inset-right)); padding: 6px calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) 6px; border-top: 0; border-left: 2px solid transparent; border-image: linear-gradient(180deg, #19c6dc, #ff4fa8) 1; }
+  .bench > .dock .segments { flex-direction: column; flex: 0 0 auto; align-self: stretch; } .bench > .dock .segments .v-button { flex: none; min-height: 44px; font-size: 14px; }
+  body[data-zone] .bench > .dock .segments .v-button:nth-child(n) { box-shadow: none; }
+  body[data-zone=code] .bench > .dock .segments .v-button:nth-child(-n+2), body[data-zone=library] .bench > .dock .segments .v-button:nth-child(n+2), body[data-zone=live] .bench > .dock .segments .v-button:nth-child(n+2) { color: #fff; }
+  .bench > .dock .run { min-width: 0; width: 100%; min-height: 56px; padding: 0; font-size: 18px; } .bench > .dock .run::before { display: none; }
+  .bench .told { left: calc(8px + env(safe-area-inset-left)); right: auto; max-width: 56vw; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .bench .live .v-frame .v-image { max-height: 62vh; } }
 @media (pointer: coarse) {   /* a thumb: 44 px for everything tapped */
-  .bench .events .step { min-width: 44px; min-height: 44px; } .bench .events .v-slider { min-height: 44px; }
+  .bench .events .step { min-width: 44px; min-height: 44px; } .bench .events .v-slider, .bench .live .v-frame .v-slider { min-height: 44px; }
   .bench .command-palette .found, .bench .command-palette .close { min-height: 44px; } .bench .command-palette .close { padding: 0 14px; font-size: 14px; }
   .bench .lib-find { min-height: 44px; font-size: 16px; } .bench .lib-rings { gap: 6px; } .bench .lib-rings button { min-height: 44px; padding: 3px 14px; font-size: 13px; }
   .bench .lib-words button { min-height: 44px; align-items: center; } .bench .lib-head .insert { min-height: 44px; padding: 2px 16px; }
   .bench .lib-used button, .bench .v-page-map p button { min-width: 44px; min-height: 44px; margin: 2px 0; font-size: 13px; }
-  .bench .told .draft .v-button, .bench .code-errs .v-button { min-height: 44px; } body.ide-page .keybar button { min-width: 44px; min-height: 44px; } }
-@media (prefers-reduced-motion: reduce) { .bench *, .bench *::before, .bench *::after, .keybar * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+  .bench .code-errs .v-button { min-height: 44px; } body.ide-page .keybar button { min-width: 44px; min-height: 44px; }
+  .bench > .top-bar > .v-button { min-width: 44px; } }
+@media (prefers-reduced-motion: reduce) { .bench *, .bench *::before, .bench *::after, .keybar *, .num-mark, .shimmer { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+/* a puzzle (decision 118), calm: one slim line over the zones; its goal heads the result */
+.bench > .puzzle { flex: none; min-width: 0; overflow: hidden; margin: 0; padding: 4px 10px; border-left: 0; } .bench > .puzzle .puzzle-head { min-width: 0; } .bench > .puzzle .v-button { min-width: 0; } .bench > .puzzle .v-button { min-height: 30px; }
+.bench .live > .v-column > .puzzle-said { margin: 14px 0 0; } .bench .live .puzzle-said .v-para p { font-size: 16px; }
+body.typing .bench > .puzzle { display: none; }

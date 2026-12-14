@@ -12,12 +12,13 @@ let library = new Set(CORE), own = new Map(), names = null, said = '', kept = ne
 // what the compiler knows: words ([{w, of, from, kind}], a check's: the library's have a from or an of, the page's neither)
 // and names (every name the page makes, anywhere; null: names nothing makes aren't marked). Names that are neither (a page
 // that doesn't read yet, half typed) keep the page's last words and names. The kept lines go when what's known changes.
+let knew = 0; export const knowing = () => knew;   // a count that moves when what's known does: what was coloured before is stale then
 export function know({ words, names: made } = {}) {
   const fresh = made === null || Array.isArray(made), isLib = x => x.from !== undefined || x.of;
   const lib = words?.some(isLib) ? new Set([...CORE, ...words.filter(isLib).map(x => x.w)]) : library;
   const mine = fresh ? new Map((words || []).filter(x => !isLib(x)).map(x => [x.w, x.kind === 'cell'])) : own, seen = fresh ? made && new Set(made) : names;
   const key = `${lib.size} ${[...mine].join(' ')} ${seen ? [...seen].join(' ') : '-'}`;
-  if (key !== said) { said = key; kept.clear(); library = lib; own = mine; names = seen }
+  if (key !== said) { said = key; kept.clear(); knew++; library = lib; own = mine; names = seen }
 }
 export const wordClass = w => library.has(w) ? 'lib' : own.has(w) ? 'own' : names && !names.has(w) && !/^-?\d/.test(w) ? 'unknown' : '';   // a word on its own (a block)
 export function made(d, out = new Set()) {   // every name a parsed page makes, anywhere: its cells' names and fields, and the names their messages bring
@@ -26,10 +27,25 @@ export function made(d, out = new Set()) {   // every name a parsed page makes, 
   for (const it of d.items) { if (it.name !== undefined) out.add(it.name); terms(it.chain) }
   return out;
 }
-export function colour(line) { let h = kept.get(line); if (h === undefined) { if (kept.size > 20000) kept.clear(); kept.set(line, h = colouring(line)) } return h }
+export function colour(line, open = '') { const key = open ? open + '\0' + line : line; let h = kept.get(key); if (h === undefined) { if (kept.size > 20000) kept.clear(); kept.set(key, h = colouring(line, open)) } return h }
+// a text runs on until its " (over several lines, when it's written so): what each line starts inside, from the lines
+// before it ('', 'text', or 'note' for a note's text). While a " on the page is never closed nothing carries, so a text
+// half typed doesn't recolour the lines under it
+const NOTE = /^\s*#\S* :/, CLOSED = new RegExp(`^${TEXT.slice(0, -1)}$`), ends = new Map();
+function endOf(line, open) { const key = open ? open + '\0' + line : line; let end = ends.get(key);
+  if (end === undefined) { const note = open === 'note' || (!open && NOTE.test(line)); let m, last = null; TOKEN.lastIndex = 0; const s = open ? '"' + line : line;
+    while ((m = TOKEN.exec(s))) if (m[2]) last = m[2];
+    if (ends.size > 20000) ends.clear(); ends.set(key, end = last !== null && !CLOSED.test(last) ? (note ? 'note' : 'text') : '') }
+  return end }
+export const noted = (line, open = '') => open === 'note' || (!open && NOTE.test(line));   // a line of a note: its #name, or its text carried on
+export function opens(lines) { let open = ''; const all = lines.map(l => { const was = open; open = endOf(l, open); return was }); return open ? all.fill('') : all }
+// the numbers written on a line as code (not in a text or a note), each [where, as written]: what a thumb can slide (the IDE)
+export function numbers(line, open = '') { if (open === 'note' || (!open && NOTE.test(line))) return [];
+  const s = open ? '"' + line : line, out = []; let m; TOKEN.lastIndex = 0; while ((m = TOKEN.exec(s))) if (m[3]) out.push([m.index - (open ? 1 : 0), m[3]]); return out }
 
-function colouring(line) {
-  if (/^\s*#\S* :/.test(line)) return `<i class="note">${esc(line)}</i>`;   // a #name field: a note, by convention
+function colouring(line, inside) {
+  if (inside === 'note' || (!inside && NOTE.test(line))) return `<i class="note">${esc(line)}</i>`;   // a #name field: a note, by convention (and the lines its text runs over)
+  if (inside) return colouring('"' + line, '').replace('&quot;', '');   // the rest of a text begun above: coloured as one, without the " lent to it
   const ts = []; let m; TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(line))) ts.push({ t: m[0], at: m.index, k: m[1] ? 'note' : m[2] ? 'text' : m[3] ? 'num' : m[4] ? 'colon' : m[5] ? 'word' : 'punct', c: '' });
   // a message's names: the words before a | at its own depth, back to its [ (or the line's start), but a default's
@@ -86,7 +102,7 @@ export async function libraryWords(read) {   // the rings' and the view's words,
 }
 export function colourBlock(text, words) {   // a block of Sprout on its own: the library's words, its own top-level names as the page's
   know({ words: [...words, ...[...text.matchAll(/^([^\s#[\]():,|"~{}]+) :/gm)].map(m => ({ w: m[1], of: '' }))], names: null });
-  return text.split('\n').map(colour).join('\n');
+  const ls = text.split('\n'), open = opens(ls); return ls.map((l, k) => colour(l, open[k])).join('\n');
 }
 let fetched = null;
 export async function colourCode(root = document) {

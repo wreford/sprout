@@ -451,7 +451,20 @@ a.found .v-label.quiet { font-weight: 400; }
 .ln { position: relative; display: flex; min-height: var(--lh); }
 .ln .tx { flex: none; }
 .gh { flex: 1 1 0; min-width: 0; contain: inline-size; margin-left: 4ch; overflow: hidden; text-overflow: ellipsis; color: var(--ghost); font-size: .9em; }   /* a line's value: it never widens the code */
+/* wrap (the IDE's code): lines fold at the zone's edge, in the text area and its colouring alike; a note is prose over its own letters, but on the caret's row */
+.v-code-edit.wrap .code-scroll { overflow-x: hidden; } .v-code-edit.wrap .code-in { display: block; }
+.v-code-edit.wrap .code-hl, .v-code-edit.wrap .code-ta { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; line-break: auto; }
+.v-code-edit.wrap .ln .tx { flex: 0 1 auto; min-width: 0; } .v-code-edit.wrap .gh { margin-left: 0; text-indent: 4ch; white-space: nowrap; }
+.v-code-edit.wrap .code-gut div { height: auto; min-height: var(--lh); }
+.sq.flow { left: 0; right: 0; white-space: pre-wrap; overflow-wrap: anywhere; text-decoration: none; } .sq.flow u { text-decoration: underline wavy var(--bad); text-decoration-skip-ink: none; text-underline-offset: 4px; }
+.ln .prose { display: none; }
+.v-code-edit.wrap .ln.note:not(.at) .tx { visibility: hidden; }
+.v-code-edit.wrap .ln.note:not(.at) .prose { display: block; position: absolute; inset: 0; overflow: hidden; font: 15px/var(--lh) var(--sans); white-space: normal; overflow-wrap: anywhere; color: var(--muted); }
+.ln .prose small { font: 11px/1 var(--mono); color: var(--gutter); } .ln .prose > span { margin: 0 1px; }
+.ln .prose.tag small + small, .ln .prose.tag span + small { display: none; }
+.v-code-edit.wrap .ln.note:not(.at) .prose.tag > span { padding: 1px 9px; border-radius: 99px; background: var(--mutbg); font: 600 12px var(--sans); color: var(--muted); }
 .gh.err { color: var(--bad); }
+.gh.unsure { color: var(--fg); } .gh.unsure::before { content: ""; display: inline-block; width: 1.6em; height: .5em; margin-right: .6em; border-radius: 99px; background: var(--grad); opacity: .85; }   /* an uncertain number: its range, P50 to P80, behind the band of the accent */
 .ln.bad { background: color-mix(in srgb, var(--bad) 6%, transparent); }
 .sq { position: absolute; top: 0; white-space: pre; color: transparent; pointer-events: none; text-decoration: underline wavy var(--bad); text-decoration-skip-ink: none; text-underline-offset: 4px; }   /* the mistake's spot */
 .v-code-edit.stale .gh:not(.err), .v-code-edit.waiting .gh:not(.err) { opacity: .45; }   /* the last answer's values, while the page doesn't read or the next is worked out */

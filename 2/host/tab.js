@@ -7,7 +7,7 @@ import { month } from './month.js';   // a month's calendar of an app's dated re
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
 import { site } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
 import * as F from './capture.js';   // PULSE's field capture: the camera, the fix and the compass, a map pin, the signal, completion, the home-screen hint
-import { colour, know, wordClass, matching } from './colour.js';   // Sprout in colour, by meaning: one line at a time, the same on every page
+import { colour, know, wordClass, matching, opens, noted, knowing } from './colour.js';   // Sprout in colour, by meaning: one line at a time, the same on every page
 import { library, pageMap } from './library.js';   // the IDE's library browser and the page's map
 const PICKED = 'taskiap.workspace.project', LOOKED = 'taskiap.looked.', COLUMNS = 'taskiap.columns.';   // the project in view, CORE's and 2.0's alike; the columns hidden in an app's list, in this browser
 let columnsKey = COLUMNS;   // COLUMNS and this app's name, once it starts
@@ -29,10 +29,25 @@ export function spotOf(message, line) {   // { at, end, put }: where on the line
 // a line of code: its colours, then its value quiet at its end, or its mistake: what it was asked of and why, when the
 // checker says (the whole message in the strip), else its words; the mistake's spot underlined
 const seenOf = e => e.got !== undefined ? `got ${e.got}` : e.seen ?? '';
-const lineHTML = (l, v, e) => { const sq = e && spotOf(e.message, l), seen = e && seenOf(e);
-  return `<div class="ln${e ? ' bad' : ''}"><span class="tx">${colour(l)}</span>${e ? `<span class="gh err"${seen ? ` title="${esc(e.message)}"><span class="seen">${esc(dmy(seen))}</span> ${esc(e.why ?? (e.got !== undefined ? `expected ${e.expected}` : ''))}` : `>${esc(e.message)}`}</span>` : v !== undefined ? `<span class="gh">${esc(dmy(v))}</span>` : ''}${sq && sq.end > sq.at ? `<i class="sq" style="left:${sq.at}ch">${' '.repeat(sq.end - sq.at)}</i>` : ''}</div>` };
+const RANGE = /^-?[\d.]+ to -?[\d.]+ \(P50 to P80\)$/;   // an uncertain number's value: its range, marked as one
+// wrap (a code-edit's wrap, the IDE's): lines fold at the zone's edge, and a note (#name : "…") is drawn as prose over
+// its own letters: its name and quotes small and quiet, its text in the body face; a one-word note (#puzzle) a quiet tag.
+// The letters stay under it (hidden), so the line is as tall as the text area's and the caret's line shows them again
+const proseHTML = (l, open) => { const m = open ? null : /^\s*(#\S*) :\s?(.*)$/.exec(l), body = m ? m[2] : l.trim(), starts = !open && body[0] === '"', ends = body.length > (starts ? 1 : 0) && /(^|[^\\])"$/.test(body), q = '<small>"</small>';
+  return `<span class="prose${m && /^"[\w.-]+"$/.test(body) ? ' tag' : ''}">${m ? `<small>${esc(m[1])} :</small> ` : ''}${starts ? q : ''}<span>${esc(body.slice(starts ? 1 : 0, ends ? -1 : undefined).replace(/\\(["{])/g, '$1'))}</span>${ends ? q : ''}</span>` };
+// wrap shows less: no value beside a line that already says it, and a long cell as how many it holds (the whole in the inspector)
+const flat = s => s.replace(/\s/g, '');
+const calm = (l, v) => { if (v === undefined || flat(l).endsWith(flat(v))) return undefined; if (v.length <= 28 || v[0] !== '[') return v; let deep = 0, text = false, from = 1; const parts = [];
+  for (let i = 0; i < v.length; i++) { const c = v[i]; if (c === '"' && v[i - 1] !== '\\') text = !text; else if (!text) { if (c === '[') deep++; else if (c === ']') { if (--deep === 0) parts.push(v.slice(from, i)) } else if (c === ',' && deep === 1) { parts.push(v.slice(from, i)); from = i + 1 } } }
+  if (deep > 0) parts.push(v.slice(from));   // (cut short by the host: the last part isn't whole)
+  const plain = parts.map(p => p.trim()).filter(p => / : /.test(p) && !/[[\]…]/.test(p)).map(p => p.replace(' : ', ' ')).join(', ');   // a cell's plain fields say it (cookies 5); else how many it holds
+  return plain && plain.length <= 28 ? plain + (plain.split(', ').length < parts.length ? ', …' : '') : `a cell of ${parts.length}${deep > 0 ? ' or more' : ''}` };
+const drawn = new Map(); let drawnFor = -1;   // lines drawn before, by all that goes into one (a keystroke draws only its own), while what the colouring knows stays
+const lineHTML = (l, v, e, open, wrap) => { if (e) return lineDrawn(l, v, e, open, wrap); if (drawnFor !== knowing()) { drawnFor = knowing(); drawn.clear() } const key = `${wrap ? 1 : 0}${open}\0${v ?? ''}\0${l}`; let h = drawn.get(key); if (h === undefined) { if (drawn.size > 20000) drawn.clear(); drawn.set(key, h = lineDrawn(l, v, e, open, wrap)) } return h };
+const lineDrawn = (l, v, e, open, wrap) => { if (wrap) v = calm(l, v); const sq = e && spotOf(e.message, l), seen = e && seenOf(e), note = wrap && noted(l, open);
+  return `<div class="ln${e ? ' bad' : ''}${note ? ' note' : ''}"><span class="tx">${colour(l, open)}</span>${note ? proseHTML(l, open) : ''}${e ? `<span class="gh err"${seen ? ` title="${esc(e.message)}"><span class="seen">${esc(dmy(seen))}</span> ${esc(e.why ?? (e.got !== undefined ? `expected ${e.expected}` : ''))}` : `>${esc(e.message)}`}</span>` : v !== undefined ? `<span class="gh${RANGE.test(v) ? ' unsure' : ''}">${esc(dmy(v))}</span>` : ''}${!sq || sq.end <= sq.at ? '' : wrap ? `<i class="sq flow">${esc(l.slice(0, sq.at))}<u>${esc(l.slice(sq.at, sq.end))}</u></i>` : `<i class="sq" style="left:${sq.at}ch">${' '.repeat(sq.end - sq.at)}</i>`}</div>` };
 const lines = (text, from, values, errors) => { const val = new Map(values || []), err = new Map(errsOf({ errors }).map(e => [e.line, e]));
-  return text.split('\n').map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k))).join('') };
+  const ls = text.split('\n'), open = opens(ls); return ls.map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k), open[k])).join('') };
 
 // ---- what an ask button asks the phone for: a photo (a picture, or with camera the phone's camera; made at most 1024 px,
 // as a JPEG data address, with its file's name), the place (latitude, longitude and how sure), or a fix (capture.js: the
@@ -150,6 +165,7 @@ function coding(el) {
   scroll.addEventListener('scroll', () => edge(scroll), { passive: true });
   ta.addEventListener('input', () => { el.classList.add('waiting'); paint(el); bar(ta); hints(el); brackets(el); send(eventFor(el, { ...el._n.on, text: ta.value }));   // waiting: the values shown are the last answer's until the next comes
     clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
+  for (const e of ['focus', 'blur', 'select', 'keyup', 'mouseup', 'touchend']) ta.addEventListener(e, () => caretRows(el)); new ResizeObserver(() => el._n?.wrap && rowed(el)).observe(el.querySelector('pre'));
   for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, k => { if (k.key === 'Escape' || (el._got?.moved && /^Arrow(Up|Down)$/.test(k.key))) return; moved(el); bar(ta); hints(el); brackets(el) });
   ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = ''; el.querySelectorAll('.code-match i').forEach(x => { x.hidden = true }) }, 150));
   el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('[data-i]'); e.preventDefault(); if (b) take(ta, el._got, el._got.list[+b.dataset.i]) });
@@ -173,24 +189,42 @@ const caretLine = el => { const ta = el.querySelector('textarea'); let n = el._n
 function brackets(el) {   // the bracket beside the caret and the one that matches it, lit
   const ta = el.querySelector('textarea'), t = ta.value, m = ta.selectionStart === ta.selectionEnd && matching(t, ta.selectionStart);
   el.querySelectorAll('.code-match i').forEach((x, k) => { x.hidden = !m; if (!m) return; const at = m[k], from = t.lastIndexOf('\n', at - 1) + 1;
+    if (el._n.wrap) { const b = charBox(el, t.slice(0, from).split('\n').length - 1, at - from); x.style.top = (b?.top ?? 0) + 'px'; x.style.left = (b?.left ?? 0) + 'px'; return }
     x.style.top = `calc(8px + ${t.slice(0, from).split('\n').length - 1} * var(--lh))`; x.style.left = `calc(4px + ${at - from}ch)` });
 }
 function moved(el) {   // the caret on another line: the strip says that line's mistake, and the page is told (its inspector, its blocks)
   const l = caretLine(el); if (l === el._caret) return; el._caret = l; strip(el);
   if (el._n.caret) send(eventFor(el, { ...el._n.caret, line: l }));
 }
+// a text shown and sent as if typed while the text area keeps its own (a number being slid: the IDE's play.js): painted and
+// sent as a keystroke is; null: the text area's own again (what's let go is then typed in once, so Undo takes it back in
+// one step). tell: what such a part of the host has to say to the page, as an event
+export function over(el, text) { el._over = text; if (text === null) return; el.classList.add('waiting'); paint(el); send(eventFor(el, { ...el._n.on, text })) }
+export const tell = (el, event) => send(eventFor(el, event));
 function paint(el) {
-  const n = el._n, ta = el.querySelector('textarea'), from = n.line || 1, ls = ta.value.split('\n'), val = new Map(n.values || []), err = new Map();
+  const n = el._n, ta = el.querySelector('textarea'), from = n.line || 1, ls = (el._over ?? ta.value).split('\n'), open = opens(ls), val = new Map(n.values || []), err = new Map();
   for (const e of errsOf(n)) if (!err.has(e.line)) err.set(e.line, e);
-  const rows = ls.map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k))), pre = el.querySelector('pre'), old = el._rows;
+  const rows = ls.map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k), open[k], n.wrap)), pre = el.querySelector('pre'), old = el._rows;
   if (rows.length !== old.length) pre.innerHTML = rows.join('');
   else for (let k = 0; k < rows.length; k++) if (rows[k] !== old[k]) pre.children[k].outerHTML = rows[k];
   el._rows = rows;
   const pure = new Map(n.pure || []), gut = ls.length + ' ' + [...err.keys()].join(' ') + ' ' + [...pure.keys()].join(' ');   // the gutter drawn again only when the lines, the mistakes' lines or the pure words' lines change
   const mark = l => err.has(l) ? ' class="bad"' : pure.has(l) ? ` class="pure" title="${esc(pure.get(l))} is pure: it sends no effect and reads nothing that changes during a turn, so its answer for the same message is remembered (and it could run in parallel)"` : '';   // decision 99
   if (el._gut !== gut) { el._gut = gut; el.querySelector('.code-gut').innerHTML = ls.map((_, k) => `<div${mark(from + k)}>${from + k}</div>`).join('') }
-  el.classList.toggle('stale', !!n.stale); strip(el); requestAnimationFrame(() => edge(el.querySelector('.code-scroll')));
+  el.classList.toggle('stale', !!n.stale); strip(el); if (n.wrap) { el._at = null; caretRows(el); el._rowed ||= requestAnimationFrame(() => { el._rowed = 0; rowed(el) }) } else requestAnimationFrame(() => edge(el.querySelector('.code-scroll')));
 }
+// wrap: each line number as tall as its line, folded; the rows the caret or the selection is on marked (a note there shows
+// its letters); and where a letter is drawn, within the code (lines fold, so a place isn't a row and a column times a size)
+function rowed(el) { const pre = el.querySelector('pre').children, gut = el.querySelector('.code-gut').children, high = []; for (let k = 0; k < pre.length; k++) high.push(pre[k].offsetHeight);
+  for (let k = 0; k < high.length; k++) if (gut[k] && gut[k]._h !== high[k]) { gut[k]._h = high[k]; gut[k].style.height = high[k] + 'px' } }
+// (the caret at the page's very start, as it opens, marks nothing)
+function caretRows(el) { if (!el._n?.wrap) return; const ta = el.querySelector('textarea'), pre = el.querySelector('pre').children, on = document.activeElement === ta, t = ta.value;
+  const lineOf = i => { let n = 0; for (let j = t.indexOf('\n'); j >= 0 && j < i; j = t.indexOf('\n', j + 1)) n++; return n }, a = on && ta.selectionEnd ? lineOf(ta.selectionStart) : 1, b = on && ta.selectionEnd ? (ta.selectionEnd === ta.selectionStart ? a : lineOf(ta.selectionEnd)) : 0, was = el._at;
+  if (was && was[0] === a && was[1] === b) return; if (was) for (let k = was[0]; k <= was[1]; k++) pre[k]?.classList.remove('at'); for (let k = a; k <= b; k++) pre[k]?.classList.add('at'); el._at = [a, b] }
+export function charBox(el, k, col) { const row = el.querySelector('pre').children[k]?.querySelector('.tx'), inside = el.querySelector('.code-in').getBoundingClientRect(); if (!row) return null;
+  const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT), r = document.createRange(); let n, last = null, at = col; while ((n = walk.nextNode())) { last = n; if (at < n.length) break; at -= n.length }
+  if (n) { r.setStart(n, at); r.setEnd(n, at + 1) } else if (last) { r.setStart(last, last.length); r.collapse(true) } else { r.selectNodeContents(row); r.collapse(true) }
+  const b = r.getClientRects()[0] || r.getBoundingClientRect(), box = b.height ? b : row.getBoundingClientRect(); return { top: box.top - inside.top, left: (b.height ? b.left : box.left) - inside.left } }
 function strip(el) {   // the caret's line's mistake, else the first: its words, its fix (Use …), and the other lines with one
   const errs = errsOf(el._n), box = el.querySelector('.code-errs'), here = errs.find(e => e.line === el._caret) || errs[0];
   const text = here ? el.querySelector('textarea').value.split('\n')[here.line - (el._n.line || 1)] ?? '' : '', sp = here && spotOf(here.message, text), others = [...new Set(errs.map(e => e.line))].filter(l => l !== here?.line);
@@ -215,7 +249,7 @@ function goLine(el, line) {   // the caret to a line's start, the line in view (
   el.querySelector('pre').children[k]?.scrollIntoView({ block: 'center' }); moved(el);
 }
 function edit(el, n) {   // the text area keeps what's typed; the worker's copy replaces it only when the key changes (another page, an edit made with blocks)
-  const ta = el.querySelector('textarea'); el._n = n; el.classList.remove('waiting');
+  const ta = el.querySelector('textarea'); el._n = n; el.classList.remove('waiting'); el.classList.toggle('wrap', !!n.wrap); if (ta.wrap !== (n.wrap ? 'soft' : 'off')) ta.wrap = n.wrap ? 'soft' : 'off';
   if (el._key !== n.key) el._live = null; if (n.live) el._live = n.live; else n.live = el._live;   // live: the preview's state, kept while a half-typed line stops it
   if (el._key !== n.key) { const first = el._key === undefined, at = ta.selectionStart; el._key = n.key; ta.value = String(n.text ?? ''); ta.setSelectionRange(Math.min(at, ta.value.length), Math.min(at, ta.value.length)); el._caret = 0;
     if (first && !matchMedia('(pointer: coarse)').matches) setTimeout(() => { if (ta.isConnected && document.activeElement === document.body) ta.focus({ preventScroll: true }) }) }   // at a desk the code takes the keys at once
@@ -464,8 +498,10 @@ function hints(el) {   // at a desk, just under the caret: up to eight, the one 
   h.innerHTML = !x ? '' : got.list.slice(0, 8).map((x, i) => `<button data-i="${i}" data-kind="${x.kind}"${i === got.sel ? ' class="on"' : ''}><b>${lit(x.w, got.word)}</b> <span>${esc(dmy(x.hint || ''))}</span></button>`).join('')
     + `<div class="card"><b>${esc(x.of ? `${x.of} ${x.w}` : x.w)}</b> <small>${x.kind}${x.of ? ` of a ${x.of}` : ''}</small>${about ? `<p>${esc(dmy(about))}</p>` : ''}${example ? `<code>${esc(example)}</code>` : ''}</div>`;
   document.body.dataset.hint = (performance.now() - t0).toFixed(2);   // how long it took to show, ms (the suite holds it under 2), before the frame lays it out
-  if (x) requestAnimationFrame(() => { const r = h.getBoundingClientRect(), box = el.querySelector('.code-scroll').getBoundingClientRect(), strip = el.querySelector('.code-errs').getBoundingClientRect(), over = r.right - box.right + 8; if (over > 0) h.style.left = `calc(${h.style.left.slice(5, -1)} - ${over}px)`;
-    const lh = (r.top - box.top - 8) / k; if (r.bottom > Math.min(innerHeight, box.bottom, strip.height ? strip.top : innerHeight) && r.top - lh - r.height > Math.max(0, box.top)) h.style.top = `calc(${k - 1} * var(--lh) + 6px - ${r.height}px)` });   // kept inside the code's edge, and put over the line where there's no room under it; read in the frame's own layout (none forced)
+  const wrapAt = x && el._n.wrap ? [k - 1, got.from - before.lastIndexOf('\n') - 1] : null;
+  if (x) requestAnimationFrame(() => { const spot = wrapAt && charBox(el, ...wrapAt); if (spot) { h.style.top = `calc(${spot.top}px + var(--lh))`; h.style.left = `calc(${spot.left}px + 0px)` }
+    const r = h.getBoundingClientRect(), box = el.querySelector('.code-scroll').getBoundingClientRect(), strip = el.querySelector('.code-errs').getBoundingClientRect(), over = r.right - box.right + 8; if (over > 0) h.style.left = `calc(${h.style.left.slice(5, -1)} - ${over}px)`;
+    const lh = (r.top - box.top - 8) / k; if (r.bottom > Math.min(innerHeight, box.bottom, strip.height ? strip.top : innerHeight) && r.top - lh - r.height > Math.max(0, box.top)) h.style.top = spot ? `${spot.top - 2 - r.height}px` : `calc(${k - 1} * var(--lh) + 6px - ${r.height}px)` });   // kept inside the code's edge, and put over the line where there's no room under it; read in the frame's own layout (none forced)
 }
 // ---- on a touch screen, a row on the keyboard: Sprout's symbols, an indent, the names in scope that fit the word being
 // typed, and above them the first name's example, else the caret's line's mistake (with its fix), else its value
@@ -481,12 +517,14 @@ function bar(ta) {
     const place = () => { const v = visualViewport; keybar.style.bottom = Math.max(0, innerHeight - v.height - v.offsetTop) + 'px' };
     visualViewport?.addEventListener('resize', place); visualViewport?.addEventListener('scroll', place); keybar._place = place;
     document.addEventListener('selectionchange', () => { if (keybar._ta && document.activeElement === keybar._ta) bar(keybar._ta) }) }
-  keybar._ta = ta; keybar.hidden = !ta; if (!ta) return; keybar._place?.();
+  const shut = keybar.hidden || !keybar._ta; keybar._ta = ta; keybar.hidden = !ta; if (!ta) return; if (shut) keybar._place?.();   // placed as it opens (the keyboard's own moves place it after): asking where on every keystroke made the page lay itself out in the key's own turn
   const el = ta.closest('.v-code-edit'), got = keybar._got = suggest(ta, el?._n), list = got.list, line = (el?._n?.line || 1) + ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
   const errs = el?._n ? errsOf(el._n) : [], e = errs.find(e => e.line === line) || errs[0], sp = !list[0] && e && spotOf(e.message, ta.value.split('\n')[e.line - (el._n.line || 1)] ?? '');
   const said = list[0] ? `${list[0].w}, ${list[0].kind}: ${list[0].about || list[0].hint || ''}` : e ? `line ${e.line}: ${e.seen ? `${e.seen}; ${e.why}` : e.got !== undefined ? `expected ${e.expected}, got ${e.got}` : e.message}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));
   const fixer = sp?.put ? `<button class="fix" data-line="${e.line}" data-at="${sp.at}" data-end="${sp.end}" data-put="${esc(sp.put)}">Use ${esc(sp.put)}</button>` : '';
-  keybar.innerHTML = `<div class="said"><div class="hint${!list[0] && e ? ' bad' : ''}">${esc(dmy(said))}</div>${fixer}</div><div class="chips">${list.map((x, i) => `<button data-i="${i}" data-kind="${x.kind.split(' ')[0]}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
+  const keys = el?._n?.keys || KEYS;   // a page's own row of keys (the IDE's), else Sprout's symbols
+  const rowHTML = `<div class="said"><div class="hint${!list[0] && e ? ' bad' : ''}">${esc(dmy(said))}</div>${fixer}</div><div class="chips">${list.map((x, i) => `<button data-i="${i}" data-kind="${x.kind.split(' ')[0]}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${keys.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
+  if (keybar._h !== rowHTML) keybar.innerHTML = keybar._h = rowHTML;   // drawn again only when it says something else (a key held, a word typed on: most keystrokes change nothing in it)
 }
 
 // ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's

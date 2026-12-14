@@ -132,6 +132,15 @@ For Sprout, not TaskIAP: nothing here is TaskIAP-specific. Simple, polished, the
       page (`2/ide/link.js`; 8,000 characters at most), copied or shared, opened as a page not saved. `node
       2/ide/check.mjs` checks every puzzle on both engines and in the IDE, the link there and back, and that a page
       from a link changes nothing kept.
+- [x] I.10 Play (the owner, 14DEC2026; decision 117): numbers slide (one Undo a slide); a phone opens on the result,
+      the code and the library a swipe away, Run at the foot, one key row while typing, side by side held sideways;
+      the zones' lines drag at a desk; it opens on a running example (Change me, Remix, Surprise me) or the page a
+      person had last; notes as prose and lines folded in the code; an uncertain value's range; less shown at once
+      (the library, line numbers on a phone, the events row and standing lines wait until asked for or needed).
+      Left for later: a value tapped or hovered opening whole in a small sheet (it is in the inspector, under the
+      result, for the caret's cell); a step that changes a cell shown as the change (`cookies 6 → 5`: the host's check
+      gives the whole value); a long note folded to its first line (the text area holds the whole note, and its
+      colouring must be as tall); the speed on a real phone (measured here on an emulated one).
 - [ ] I.9 The host's check, run again on a page that hasn't changed, gives `page` its names as first made when a
       nameless step changed one (`jar eat` at a page's top: `checked page jar` is the jar before it; found by puzzle 5,
       whose check works round it). Replay those steps, or keep the changed value with the step.

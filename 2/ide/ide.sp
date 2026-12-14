@@ -1,15 +1,16 @@
 title : "Sprout IDE"
 kind : "app"
-about : "A page's code in the middle, each cell's value quiet at its end, the page running beside it as you type: its preview, its events this session to step back and forth through, and the cell the caret is in, inspected. The library sits on the left: its rings, their words, and each word's note, example, source and uses here, to drag into the code. The map shows the page's cells and what each uses, the records it reads and saves, and the rings its words come from.
+about : "A page's code, each cell's value quiet at its end, and the page running beside it as you type: its result, its events this session to step back and forth through, and the cell the caret is in, inspected. Any number in the code slides under a thumb, the page running again as it moves. On a phone the code, the result and the library are a swipe apart, with Run under the thumb. The library sits on the left: its rings, their words, and each word's note, example, source and uses here, to drag into the code. The map shows the page's cells and what each uses, the records it reads and saves, and the rings its words come from.
 
 The IDE is a page too, so it can be changed while it runs: open ide with Go to anything (Ctrl-P or ⌘-P) and edit it. Every command is in one list, command-list, which the palette (Ctrl-Shift-P or ⌘-Shift-P) finds by a few letters."
-requires : ["save", "swap", "draft", "apps"]
+requires : ["save", "swap", "draft"]
 
 start :
   self : "ide", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0
   pages : [], result : false, good : false, lines : 0, preview : false, note : "", history : [], draft : false, drafted : ""
-  typing : false, line : 1, jump : [0, 0], zone : "code", library : true, live : true
+  typing : false, line : 1, jump : [0, 0], zone : "live", library : false, live : true
   palette : false, query : "", chosen : 1, map : false, finding : 0
+  fresh : false, undo : "", noted : 0, nudges : 0, backs : 0, values : true, numbers : false
   puzzle : false, solved : [], sheet : false, sending : [link : "", said : "", share : false]
 
 #command-list : "every command, in one place: the palette finds them by name, and the later steps add theirs here. Each [words, event, key]"
@@ -26,6 +27,10 @@ command-list : [
   ["Step the preview to now", [on : "now"], ""]
   ["Find a word in the library", [on : "library"], ""]
   ["Show or hide the map", [on : "map"], ""]
+  ["Surprise me: change one number", [on : "surprise"], ""]
+  ["Remix: keep this page as your own", [on : "remix"], ""]
+  ["Show or hide the live values", [on : "values"], ""]
+  ["Show or hide the line numbers", [on : "numbers"], ""]
   ["Open an example", [on : "palette", is : "examples"], ""]
   ["Puzzles", [on : "puzzles"], ""]
   ["Send this page", [on : "send"], ""]
@@ -71,6 +76,8 @@ opened :
   ide line := 1
   ide draft := if (page has "draft") [page draft, false]
   ide drafted := ""
+  ide fresh := false
+  ide undo := ""
   look [ide, page source]
 
 #drafts-in-sqlite : "edits not saved are kept as a draft in SQLite: when typing rests, on Run, or when the page is left; one back where it was saved clears it. The next open offers it: keep or discard"
@@ -87,7 +94,9 @@ discard-draft : [ide | [name : ide name, base : ide version, source : ""] draft,
 old-version : [ide number | earlier : (ide history keep [one | one version = number]) 1, next : opened [ide, earlier], next note := "version {number} of {ide name}, {earlier at}, {earlier origin}: Save makes it the latest", next]
 #changes-as-sentences : "said [sentences, lead]: what changed, in plain words: the first four, and how many more"
 said : [sentences lead | many : sentences count, if (many = 0) [nothing, para "{lead}{(sentences take 4) join "; "}{if (many > 4) ["; and {many - 4} more", ""]}" .. [class : "quiet"]]]
-saved : [ide kept | ide saved := ide source, ide version := kept version, ide at := kept at, ide pages := kept pages, ide draft := false, ide drafted := "", ide note := "saved {ide name} as version {kept version}, {kept at}", ide]
+saved : [ide kept | ide saved := ide source, ide version := kept version, ide at := kept at, ide pages := kept pages, ide draft := false, ide drafted := "", ide fresh := false, ide note := "saved {ide name} as version {kept version}, {kept at}", ide]
+#remix : "Remix: an example becomes the person's own page in one tap, kept under its name. Example: (remixed [start .. [name := \"life\", fresh := true], [version : 1, at : \"\", pages : [\"life\"]]]) fresh gives false"
+remixed : [ide kept | next : saved [ide, kept], next note := "{ide name} is yours now: change anything", next]
 
 #new-page : "a page started from a name (spaces become hyphens): a title cell, nothing saved until Save; a name already kept opens that page"
 new-page :
@@ -105,8 +114,18 @@ example :
   plain : (page-name split "-" drop 2) join "-"
   free : ([plain] .. (9 times [again | "{plain}-{again + 1}"])) find [name | name is-in (ide pages) = false] else plain
   next : opened [ide, [name : free, source : page-name read source, version : 0, at : ""]]
-  next note := "an example, not saved yet: Save keeps it as {free}"
+  next fresh := true
+  next note := "an example, not saved yet: Remix keeps it as {free}"
   next
+
+#opens-alive : "the IDE opens on something alive: the page the person had last, when it is still kept; else an example, running, to change (the first visit)"
+first-example : "example-13-a-curve-to-play-with"
+first-open :
+  ide last |
+  true match
+    last != "" and (last is-in (ide pages)), opened [ide, last read]
+    first-example is-in (ide pages), (shown : example [ide, first-example], shown note := "", shown)
+    any, opened [ide, "counter" read]
 
 #run : "Run (Ctrl-Enter, ⌘-Enter): the page checked now, its tests too, and its preview started again from its start"
 run : [ide | ide typing := false, ide preview := false, apply [ide, ide source]]
@@ -215,6 +234,7 @@ puzzle-opened :
   next : if (made = false) [kept, opened [kept, [name : free, source : "#puzzle : \"{made name}\"\n{made page begin}\n", version : 0, at : ""]]]
   next note := if (made = false) ["{page-name} is not a puzzle: it needs a goal, a hint, begin and check", "a puzzle, not saved yet: Save keeps it as {free}"]
   next sheet := false
+  next zone := if (next preview = false) ["code", "live"]
   next
 
 #a-page-from-a-link : "a page that came in a link (more.js reads the address; decision 118): opened as a page not saved yet, under a free name, so nothing kept is written over. Its text is untrusted and gets no more than any page here: it is checked and previewed with every effect stood in for (check, guard)"
@@ -225,6 +245,7 @@ link-opened :
   next : opened [kept, [name : free, source : event text, version : 0, at : ""]]
   next note := "a page from a link, running here and not saved: Save keeps it as {free}"
   next sheet := false
+  next zone := if (next preview = false) ["code", "live"]
   next
 
 puzzles-and-links :
@@ -243,7 +264,7 @@ puzzles-and-links :
 #puzzles-found : "the puzzles for Go to anything, each found by its name in plain words"
 puzzles-found : [ide | puzzle-pages ide each [page-name | ["puzzle", puzzle-words page-name, [on : "puzzle", name : page-name], ""]]]
 
-#the-puzzle : "one small panel while the page is a puzzle: its goal, whether its check is satisfied (green only then), the hint when asked for, and the way to the next one"
+#the-puzzle : "one line while the page is a puzzle: whether its check is satisfied (green only then), its name, Hint, and the way to the next one; its goal and hint are with the result (puzzle-said)"
 puzzle-view :
   ide |
   puzzle : ide puzzle
@@ -256,9 +277,9 @@ puzzle-view :
       button ["Hint", [on : "hint"]] .. [active : puzzle hinted, hint : "Show or hide the hint"]
       if (puzzle met and (place > 0) and (place < (names count))) [button ["Next puzzle", [on : "puzzle", name : names (place + 1)]] .. [class : "next"], button ["Puzzles", [on : "puzzles"]]]
     ] .. [class : "puzzle-head"]
-    para (puzzle page goal) .. [class : "puzzle-goal"]
-    if (puzzle hinted) [para (puzzle page hint) .. [class : "puzzle-hint"], nothing]
   ] .. [class : "puzzle{if (puzzle met) [" met", ""]}", anchor : "puzzle-{puzzle name}"]]
+#the-puzzle-said : "a puzzle's goal, over its result where it is read, and its hint when asked for: out of the code's way"
+puzzle-said : [ide | puzzle : ide puzzle, if (puzzle = false) [nothing, column [para (puzzle page goal) .. [class : "puzzle-goal"], if (puzzle hinted) [para (puzzle page hint) .. [class : "puzzle-hint"], nothing]] .. [class : "tips puzzle-said"]]]
 
 #the-sheets : "the puzzles, gentle first, a quiet mark on those done on this device; and Send this page: the tab (more.js) makes the link from the name and text carried here and says how it went"
 puzzles-sheet :
@@ -292,17 +313,23 @@ update :
   #leaving-keeps-a-draft : "opening another page keeps this one's edits not saved as its draft first"
   state : if (event on match ["open", true, "new", true, "version", true, "example", true, any, false]) [drafting [before, "leaving"], before]
   next : event on match
-    "begin", if (event again) [state, opened [state .. [self := event self, pages := event pages, today := event today], "counter" read]]
+    "begin", if (event again) [state, first-open [state .. [self := event self, pages := event pages, today := event today], event get "last" else ""]]
     "open", opened [state, event name read]
     "new", new-page [state, event text words join "-"]
     "example", example [state, event name]
     "version", old-version [state, event jumps]
-    "edit", (state typing := true, apply [state, event text])
+    "edit", (state typing := true, state undo := "", apply [state, event text])
     "rest", (was : state typing, state typing := false, if (was) [apply [state, state source], state])
     "caret", (state line := event line, state)
     "goto", (jumps : state jump 2 + 1, state line := event line, state jump := [event line, jumps], state zone := "code", state)
     "run", run state
     "save", saved [state, [name : state name, source : state source] save]
+    "remix", remixed [state, [name : state name, source : state source] save]
+    "surprise", (state nudges := state nudges + 1, state)
+    "values", (state values := state values = false, state)
+    "numbers", (state numbers := state numbers = false, state)
+    "changed", (state undo := event said, state)
+    "undo", (state backs := state backs + 1, state undo := "", state note := "taken back", state)
     "preview", poke [state, event event]
     "again", if (state preview = false or (state preview failed = false)) [state, poke [state, state preview failed]]
     "travel", if (state preview = false) [state, travel [state, event is]]
@@ -321,18 +348,22 @@ update :
     "discard-draft", discard-draft state
     "swap-failed", (state note := "the IDE kept running its last good version: {event message}", state)
     any, puzzles-and-links [state, event]
-  drafting [next, event on]
+  settled : drafting [next, event on]
+  settled noted := if (settled note = (before note)) [settled noted, settled noted + 1]
+  settled
 
+#key-row : "the row on a phone's keyboard: Sprout's marks, the ones typed most first, then Done (the keyboard put away: the host's play does it); the words that fit what's being typed are chips beside them"
+key-row : [":", ":=", "[", "]", "|", "..", "\"", "(", ")", "\{", "}", "Tab", "Done"]
 #the-code : "the page's code, one surface: each line's value at its end (a cell waiting on a mistake says which), each mistake underlined at its spot with the value it was asked of. While the page doesn't read, the values of its last good check stay (dimmed) if its lines haven't moved. Completion reads the preview's state as it is now (live)"
 code-of :
-  ide |
+  ide problems |
   checked : ide result
   reads : checked != false and (checked loads)
   kept : ide good != false and (ide lines = (ide source split "\n" count))
   said : [cells | cells fold [[], [so-far cell | so-far .. (if (cell status = "stale") [[[cell line, "waits for {cell why}"]], cell values])]]]
   values : if (reads) [said (checked cells), if (kept) [said (ide good cells), []]]
   live : if (ide preview = false) [false, [state : shape-of (shown-state ide)]]
-  code-edit [text : ide source, line : 1, key : "{ide name} {ide opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : ide jump, values : values, errors : mistakes-of ide, stale : reads = false, words : if (checked = false) [[], checked words], names : if (reads) [checked names, none], pure : if (reads) [checked pure, []], live : live]
+  code-edit [text : ide source, line : 1, key : "{ide name} {ide opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : ide jump, values : if (ide values) [values, []], errors : problems, keys : key-row, wrap : true, stale : reads = false, words : if (checked = false) [[], checked words], names : if (reads) [checked names, none], pure : if (reads) [checked pure, []], live : live]
 
 #the-preview : "the page running, drawn from the state at the moment chosen, its events going to its own update (nothing saved); else why there's nothing to show"
 preview-view :
@@ -353,14 +384,14 @@ events-view :
   total : if (running = false) [0, running events count]
   place : if (running = false) [0, moment ide]
   said : if (place = 0) ["the start", "event {place} of {total}: {running events place}"]
-  column [
+  if (total = 0) [nothing, column [
     row [
       button ["‹", [on : "step", is : "back"]] .. [hint : "Step back an event", class : "step"]
       [tag : "slider", min : 0, max : total, value : place, on : [on : "travel"], hint : "the preview's events this session"]
       button ["›", [on : "step", is : "forward"]] .. [hint : "Step forward an event", class : "step"]
     ]
-    label (if (total = 0) ["No events yet: use the preview, and step back through them here.", said]) .. [class : "quiet"]
-  ] .. [class : "events"]
+    label said .. [class : "quiet"]
+  ] .. [class : "events"]]
 
 #inspector : "the cell the caret is in: its name and line, how long it took, its value in full (a table, a tree) and what it was worked out from"
 inspector :
@@ -372,10 +403,19 @@ inspector :
     if (cell from count = 0) [nothing, column ([label "Worked out from"] .. (cell from each [source | para "{source 1}: {source 2}" .. [class : "quiet"]])) .. [class : "why"]]
   ]]
 
-#the-zones : "the library under the brand, in the dark of TaskIAP's side menu: the rings, a ring's words, a word's card, drawn by the host from Sprout's own files (a word's uses go to their line; Insert puts it at the caret, then shows the code on a phone; finding : a new number puts the keys in its search); and the live zone: the map when it's shown (a box tapped goes to its cell), the preview, its events, the cell under the caret"
-library-view : [ide | column [link ["../", [label "TaskIAP 2.0"]] .. [class : "brand"], label "Library" .. [class : "zone-head"], [tag : "library", on : [on : "goto"], done : [on : "zone", is : "code"], find : ide finding]]]
+#the-zones : "the result: the map when it's shown (a box tapped goes to its cell), the page running, what its notes say to notice and to try, its events, the cell under the caret. And the library under Sprout's name, in the side's dark: the rings, a ring's words, a word's card, drawn by the host from Sprout's own files (a word's uses go to their line; Insert puts it at the caret, then shows the code on a phone; finding : a new number puts the keys in its search); the demonstration's line at its foot on a phone"
+library-view : [ide | column [link ["../", [label "Sprout"]] .. [class : "brand"], [tag : "library", on : [on : "goto"], done : [on : "zone", is : "code"], find : ide finding], para "Demonstration only. Pages and their versions stay in this browser. © 2026 TaskIAP. Released under the MIT licence." .. [class : "fine"]]]
 map-view : [ide | if (ide map) [[label "Map" .. [class : "zone-head"], [tag : "page-map", text : ide source, line : ide line, on : [on : "goto"]]], []]]
-live-view : [ide | column (map-view ide .. [label "Preview" .. [class : "zone-head"], preview-view ide, label "Events" .. [class : "zone-head"], events-view ide, label "Cell" .. [class : "zone-head"], inspector ide])]
+live-view : [ide | column (map-view ide .. [puzzle-said ide, preview-view ide, tips ide, events-view ide, label "Cell" .. [class : "zone-head"], inspector ide])]
+
+#said-by-a-note : "what a note of the page says, whole (an example's #notice and #try), \"\" when the page has none. Example: note-of [start, \"#try\"] gives \"\""
+note-of : [ide name | if (ide good = false) ["", (said-there : ide good page get name else "", "{said-there}")]]
+#tips : "an example's two notes as plain sentences under the result, whole (in the code a long note runs past the edge)"
+tips :
+  ide |
+  notice : note-of [ide, "#notice"]
+  try-this : note-of [ide, "#try"]
+  if (notice = "" and (try-this = "")) [nothing, column [if (notice = "") [nothing, para notice], if (try-this = "") [nothing, para "Try: {try-this}" .. [class : "try"]]] .. [class : "tips"]]
 
 #the-palette : "the command palette and Go to anything: a box to type a few letters into, what fits under it, the one chosen lit (arrow keys move, Enter does it, Escape closes)"
 palette-view :
@@ -388,47 +428,54 @@ palette-view :
   none : if (items count = 0) [para (if (ide palette = "problems" and (ide query = "")) ["No problems: the page reads, and its tests pass.", "Nothing fits."]) .. [class : "quiet"], nothing]
   column ([box] .. shown .. [none, button ["Close", [on : "close"]] .. [key : "Escape", class : "close"]]) .. [class : "pop command-palette {ide palette}"]
 
-#the-bar : "the page's name is Go to anything (Ctrl-P); then its version, how many problems it has (when it has any: the list, Ctrl-Shift-M), Run, Save (lit while changed), the commands (Ctrl-Shift-P), and at a desk the two zones' switches"
+#the-bar : "one slim bar: the page's name is Go to anything (Ctrl-P); its version; one line of what there is to say (told); how many problems it has (when it has any: the list, Ctrl-Shift-M); at a desk Surprise me and Run; Save (lit while changed; Remix on an example, which keeps it as the person's own); the commands (Ctrl-Shift-P); and at a desk the two zones' switches"
 bar :
-  ide |
+  ide problems |
   changed : ide source != (ide saved)
-  problems : mistakes-of ide count
   top-bar [
-    button [if (ide name = "") ["Pages", ide name], [on : "palette", is : "anything"]] .. [key : "Mod-p", class : "name"]
-    label "version {ide version}{if (changed) [", changed", ""]}" .. [class : "quiet"]
+    button [if (ide name = "") ["Pages", ide name], [on : "palette", is : "anything"]] .. [key : "Mod-p", class : "name", hint : "{if (ide version = 0) ["not saved yet", "version {ide version}"]}{if (changed and (ide version > 0)) [", changed", ""]}: go to a cell, a page or a command"]
+    told ide
     if (problems = 0) [nothing, button ["{problems} problem{if (problems = 1) ["", "s"]}", [on : "palette", is : "problems"]] .. [key : "Mod-Shift-m", class : "problems"]]
-    button ["Run", [on : "run"]] .. [key : "Mod-Enter"]
-    button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s"]
+    button ["Surprise me", [on : "surprise"]] .. [class : "wide surprise", hint : "Change one number at random"]
+    button ["Run", [on : "run"]] .. [key : "Mod-Enter", class : "wide run"]
+    if (ide fresh) [button ["Remix", [on : "remix"]] .. [key : "Mod-s", class : "remix", hint : "Keep this example as your own page"], button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s", class : "save", hint : if (changed) ["Not saved yet: {(ide saved changes-to (ide source)) take 4 join "; "}", "Saved"]]]
     button ["Commands", [on : "palette", is : "commands"]] .. [key : "Mod-Shift-p", class : "commands", hint : "Commands"]
     button ["Library", [on : "fold", is : "library"]] .. [active : ide library, class : "wide"]
-    button ["Live", [on : "fold", is : "live"]] .. [active : ide live, class : "wide"]
+    button ["Result", [on : "fold", is : "live"]] .. [active : ide live, class : "wide"]
   ]
 
-#said-under-the-bar : "one quiet line under the bar: what isn't saved yet, in sentences; a draft to keep or discard; the last thing done"
+#said-in-the-bar : "one line, only when there is something to say (the owner, 14DEC2026: show less at once, keep it a tap away), in the bar at a desk and a quiet strip over the foot of a phone's screen, so nothing is kept empty for it and nothing moves when it speaks: a draft to keep or discard; else a number just changed, with Undo; else the last thing done (said, then gone); else, on an example, the invitation to change it. The version is the name's hint; what isn't saved yet is Save's (lit while there is any)"
 told :
   ide |
   changed : ide source != (ide saved)
-  column [
-    if (changed and (ide name != "")) [said [ide saved changes-to (ide source), "Not saved yet: "], nothing]
-    if (ide draft = false) [nothing, row [para "Your draft from {ide draft at} isn't saved.", button ["Keep", [on : "keep-draft"]], button ["Discard", [on : "discard-draft"]]] .. [class : "draft"]]
-    if (ide note = "") [nothing, para (ide note) .. [class : "quiet"]]
-  ] .. [class : "told"]
+  said-now : true match
+    ide draft != false, [para "Your draft from {ide draft at} isn't saved.", button ["Keep", [on : "keep-draft"]], button ["Discard", [on : "discard-draft"]]]
+    ide undo != "", [para (ide undo), button ["Undo", [on : "undo"]] .. [class : "undo"], button ["Another", [on : "surprise"]] .. [class : "another"]]
+    ide note != "", [para (ide note) .. [class : "quiet note flash-{ide noted mod 2}"]]
+    ide fresh, [para "Change me: slide any number in the code." .. [class : "invite"], button ["Surprise me", [on : "surprise"]] .. [class : "another more"]]
+    any, []
+  row said-now .. [class : "told"]
 
+#the-foot : "on a phone, under the thumb: Code, Result and Library (a swipe goes between them too), and Run, the biggest thing on it"
+foot : [ide | dock [segments [[["code", "Code"], ["live", "Result"], ["library", "Library"]], ide zone, [on : "zone"]], button ["Run", [on : "run"]] .. [key : "Mod-Enter", class : "run"]]]
+
+#drawn : "the bar, the three zones (the code, the result, the library; side by side at a desk, a swipe apart on a phone) and the foot. The bench's class tells the host's play (2/ide/play.js) what it needs: the zone to show, clean when the page reads with no problem (its first clean run shimmers), fresh on an example not yet the person's own, kept and the page's name (the page a returning person gets), and two counts, nudge and back, that ask it to change a number at random and to take the last slide back"
 draw :
   ide |
+  problems : mistakes-of ide
+  reads : ide result != false and (ide result loads)
   column [
-    bar ide
-    told ide
+    bar [ide, problems count]
     puzzle-view ide
     row [
-      column [library-view ide] .. [class : "library"]
-      column [code-of ide] .. [class : "code"]
+      column [code-of [ide, problems]] .. [class : "code"]
       column [live-view ide] .. [class : "live"]
+      column [library-view ide] .. [class : "library"]
     ] .. [class : "zones"]
-    dock [segments [[["library", "Library"], ["code", "Code"], ["live", "Live"]], ide zone, [on : "zone"]]]
+    foot ide
     if (ide palette = false) [nothing, palette-view ide]
     sheet-view ide
-  ] .. [class : "bench zone-{ide zone}{if (ide library) [" with-library", ""]}{if (ide live) [" with-live", ""]}", unsaved : ide source != (ide saved)]
+  ] .. [class : "bench zone-{ide zone}{if (ide library) [" with-library", ""]}{if (ide live) [" with-live", ""]}{if (reads and (problems count = 0)) [" clean", ""]}{if (ide fresh) [" fresh", ""]}{if (ide version > 0) [" kept", ""]}{if (ide numbers) [" numbers", ""]} nudge-{ide nudges} back-{ide backs} page-{ide name}", unsaved : ide source != (ide saved)]
 
 tests :
   look [start .. [name := "counter"], "title : 1"] result ok
@@ -438,7 +485,7 @@ tests :
   (found (start .. [palette := "commands", query := "back"])) 1 2 = "Step the preview back an event"
   (found (start .. [palette := "anything", query := "zzq", pages := ["counter"]])) 1 2 = "New page zzq"
   (running : [first : [clicks : 0], state : [clicks : 2], events : ["add", "add"], replay : false], tried : start .. [preview := running, good := [page : [update : [state event | state clicks := state clicks + 1, state]]]], [moment tried, (shown-state (travel [tried, 1])) clicks, moment (travel [tried, 9])]) = [2, 1, 2]
-  (update [start, [on : "fold", is : "library"]]) library = false
+  (update [start, [on : "fold", is : "library"]]) library = true
   (shown : update [start, [on : "map"]], [shown map, shown zone, (update [shown, [on : "map"]]) map]) = [true, "live", false]
   (found (start .. [palette := "commands", query := "map"])) 1 2 = "Show or hide the map"
   (update [start .. [palette := "commands"], [on : "move", back : 0 - 1]]) chosen = 2
@@ -446,6 +493,11 @@ tests :
   (found (start .. [palette := "examples", pages := ["counter", "example-03-cells-and-fields"]])) each [item | item 2] = ["Cells and fields"]
   (found (start .. [palette := "anything", query := "an exam"])) 1 2 = "Open an example"
   (found (start .. [palette := "commands"])) last 2 = "Send this page"
+  (update [start, [on : "surprise"]]) nudges = 1
+  (changed : update [start, [on : "changed", said : "line 3: 2 became 5"]], [changed undo, (update [changed, [on : "undo"]]) backs, (update [changed, [on : "edit", text : "title : 1"]]) undo]) = ["line 3: 2 became 5", 1, ""]
+  (remixed [start .. [name := "life", fresh := true], [version : 1, at : "", pages : ["life"]]]) fresh = false
+  (told (start .. [fresh := true])) 1 text = "Change me: slide any number in the code."
+  (draw (start .. [zone := "code"])) class starts-with "bench zone-code with-live"
   (found (start .. [palette := "anything", query := "cookie", pages := ["counter", "puzzle-05-the-cookie-jar"]])) each [item | item 2] = ["The cookie jar", "New page cookie"]
   free-name [start .. [pages := ["jar", "jar-2", "ide"]], "jar"] = "jar-3"
   (shown : update [start, [on : "puzzles"]], [shown sheet, (sheet-view shown) class, (update [shown, [on : "sheet"]]) sheet]) = ["puzzles", "pop sheet puzzle-sheet", false]

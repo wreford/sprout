@@ -97,6 +97,7 @@ function describe(v, depth = 0) {   // a value as an output: a number, text, a t
   if (typeof v !== 'object' || v === null) return typeof v === 'string' ? { t: 'text', s: v } : { t: 'num', s: show(v) };
   if (v.fn || v.m || v.host) return { t: 'fn', s: v.fn?.inputs.length ? `a cell that takes ${v.fn.inputs.map(x => x.name).join(', ')}` : v.m ? 'a method' : 'a word of the host' };
   const f = v.f, n = S.count(f), val = k => f.get(k), out = s => 'v' in s ? describe(s.v, depth + 1) : { t: 'fn', s: 'worked out when asked' };
+  if (S.unsure(v)) { const s = shownOf(v); if (s) return { t: 'num', s } }
   if (val('#kind')?.v === 'quantity') { const p = val('power').v; return { t: 'num', s: show(val('amount').v) + (p ? ' m' + ({ 1: '', 2: '²', 3: '³' }[p] ?? '^' + p) : '') } }
   const named = [...f.keys()].filter(k => !(typeof k === 'number' && k <= n) && String(k)[0] !== '#'), parts = Array.from({ length: Math.min(n, 50) }, (_, i) => val(i + 1).v);
   // records (cells of named fields) as a grid: a column for every field any of them has, blank where one hasn't it
@@ -106,9 +107,10 @@ function describe(v, depth = 0) {   // a value as an output: a number, text, a t
   return { t: 'tree', fields: named.slice(0, 50).map(k => [String(k), out(val(k))]), parts: parts.map(p => describe(p, depth + 1)), more: n - parts.length };
 }
 // a line's values: its steps' that sit least deep (a line with two steps shows both; a step inside a [ ] on the line, none)
+const shownOf = v => { try { const s = S.get(v, 'shown', up); return typeof s === 'string' ? s : null } catch (e) { if (!(e instanceof S.Fail)) throw e; return null } };   // an uncertain number's range, P50 to P80, as a text shows it: never its samples (the owner, 12DEC2026)
 const shown = v => { try { return describe(v) } catch (e) { if (!(e instanceof S.Fail)) throw e; return { t: 'num', s: '…' } } };   // a held step that fails shows as … (its mistake is on its own line)
 const viewSaid = v => { const t = v.f.get('tag')?.v, x = v.f.get('text')?.v; return typeof t === 'string' ? `a ${t}${typeof x === 'string' ? ` "${x.length > 40 ? x.slice(0, 39) + '…' : x}"` : ''}` : null };   // a view: what it draws (the preview shows it whole)
-const brief = v => { const s = (S.isCell(v) && viewSaid(v)) || (shown(v).s ?? S.show(v, 1, 0, 1)); return s.length > 60 ? s.slice(0, 59) + '…' : s };
+const brief = v => { const s = (S.unsure(v) && shownOf(v)) || (S.isCell(v) && viewSaid(v)) || (shown(v).s ?? S.show(v, 1, 0, 1)); return s.length > 60 ? s.slice(0, 59) + '…' : s };
 function onLines(values, deep, from, to) {
   const at = new Map(); for (const [it, v] of values) if (it.line >= from && it.line <= to) (at.get(it.line) ?? at.set(it.line, []).get(it.line)).push([it, v]);
   return [...at].map(([l, xs]) => { const d = Math.min(...xs.map(([it]) => deep.get(it))); return [l, xs.filter(([it]) => deep.get(it) === d).sort((a, b) => a[0].col - b[0].col).map(([, v]) => brief(v)).join('   ')] });
@@ -501,7 +503,7 @@ function openApp(name, tries, today) {
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
   // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
   if (!app) throw new Error(notes.join('; '));
-  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', columns: boot.columns ?? [], again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
+  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', columns: boot.columns ?? [], last: boot.last ?? '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
   if (boot.show) inbox.push({ on: 'show', id: boot.show });   // a record found (the quick switcher): its app shows it, if it can
   return pump();
 }

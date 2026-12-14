@@ -1862,6 +1862,51 @@ the examples as kind words (`"tea" padded 5`), which reads better but can't be c
 on the spot), and a copied word is plain Sprout the person can read and change. When a page can name the libraries it
 uses (problem 23), the same files load by name and the copying goes.
 
+## 117. The IDE plays: numbers slide, a phone is three zones a swipe apart, and less shows at once (14DEC2026)
+
+**Decided (the owner, 14DEC2026: "Be bold. Don't waste screen real estate. Be fast as hell. Be beautiful."; then "Show less
+crap at once but make the info available."; and of notes, "Why do comments show up weird looking?").**
+- A number in the code slides. A drag sideways from it (mouse or thumb) changes it by a step the size of its last place
+  (ten times finer with the hand 48 px off the line) and the page runs again as it moves. The text area keeps its own
+  text until the hand lets go, the host painting and sending the text as it would be (`over`, tab.js); then the number
+  is typed in once, so Undo takes a slide back in one step. A thumb's first move decides: sideways from a number
+  slides, any other way scrolls or swipes as before; a long press still selects. With the keyboard down on a phone the
+  text is set without waking it, and Undo is the IDE's own button.
+- The IDE's code folds its lines at the zone's edge (`wrap` on `code-edit`, opt-in: the editor and the apps are as they
+  were), in the text area and its colouring alike. A note (`#name : "…"`) is drawn as prose over its own letters: its
+  name and quotes small, its text in the body face, a one-word note (`#puzzle`) a quiet tag; the caret's row shows the
+  letters again, so editing is the text area's own. A text over several lines is coloured as one text.
+- One slim bar, no band under it: what there is to say (a draft, a number just changed with Undo, the last thing done,
+  the invitation on an example) is one line in the bar at a desk and a strip floating over the foot of a phone's
+  screen, there only when it has something to say. The version is the name's hint; what isn't saved is Save's.
+- On a phone the code, the result and the library are one strip that snaps (the browser's own scrolling, none of our
+  work per frame), opened on the result; the foot holds their three names and Run, the biggest thing on it. Typing,
+  the bars step aside for one key row (the words that fit, then Sprout's marks, then Done). Held sideways the code and
+  the result share the screen and the foot is a rail under the right thumb. At a desk the zones sit side by side and
+  the lines between them drag.
+- It opens on something alive: the page the person had last (its name kept in this browser), else an example running,
+  its first number marked Change me. Remix keeps an example as the person's own in one tap; Surprise me changes one
+  number at random, with Undo.
+- Calm by default: the library folded, no events row before an event, no line numbers on a phone (a dot marks a line
+  with a problem; the commands turn numbers and live values on and off), no value beside a line that already says it,
+  a long cell as how many it holds (whole in the inspector), a puzzle one line over the zones with its goal heading
+  the result. An uncertain number's value shows its range, P50 to P80.
+- The first time a page runs clean a shimmer crosses its result (not with reduced motion).
+The part of the host only the IDE uses is `2/ide/play.js`; the page says what it needs in the bench's class (the zone,
+clean, fresh, kept and its name, two counts that ask for a surprise and an undo) and hears back as events (`tell`). The
+IDE no longer requires `apps`, so it fetches and keeps none of TaskIAP's pages as it opens.
+
+**Alternatives.** Changing the text area's text as the number slides (its Undo history is cut by text set from code,
+measured here); a slider popped open beside the number (a second thing to aim at, and nothing to do with a thumb
+already on the number); panes moved by our own touch handling (work on every frame; the browser's snapping is free);
+the band under the bar kept, or shown only when needed (wasted, or the code jumps); folding only the notes (a text
+area folds all its lines or none, and the colouring must fold where it does); notes folded to one line with "more"
+(the colouring's row must be as tall as the text area's, which holds the whole note); keeping the last page in SQLite
+(a table for one name).
+
+**Why.** A number that moves under the thumb is the shortest way from reading a page to changing it. A phone's screen
+is the result first, with the code a swipe away and nothing standing that has nothing to say.
+
 ## 118. The IDE's puzzles are pages with a check; a page is sent as a link that holds it (14DEC2026)
 
 **Decision.** Two things for the Sprout IDE, both kept out of its layout. *Puzzles* (`2/ide/puzzles/*.sp`, in the order
