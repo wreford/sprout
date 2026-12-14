@@ -60,11 +60,12 @@ function ask(what) {
   return Promise.resolve('');
 }
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
-let worker, waiting = false, held = [], root, last = null, resting = 0;   // resting: typing paused, its rest event not sent yet
+let worker, waiting = false, held = [], root, last = null, resting = 0, warnUntil = 0;   // resting: typing paused, its rest event not sent yet; warnUntil: the no-files banner shows until then
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 export function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   if (event?.switch) return worker.postMessage({ find: event.text ?? '' });   // the quick switcher's box: found by the worker, apart from the page's turns
   if (event?.me === true && String(event.text ?? '').trim()) worker.postMessage({ who: setMe(event.text) });   // a page's box for the person's name (PULSE's first send): kept as CORE keeps it, and the worker told
+  if (event) { warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b) b.hidden = true }, 8000) }   // a change saves: the no-files warning shows for a few seconds, not all the time
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
   if (waiting) { if (same(held.at(-1), event)) held[held.length - 1] = event; else held.push(event); return }
   if (event?.on === 'project' && event.is) try { localStorage.setItem(PICKED, event.is) } catch (e) {}   // the same pick next time, in CORE too
@@ -601,7 +602,7 @@ export function start(boot, place = document.querySelector('#app')) {
     if (data.view && root.querySelector(':scope > .opening, :scope > .snap')) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
     if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
-    const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
+    const banner = document.querySelector('#banner'); if (banner) { banner.hidden = !(data.where === 'memory' && Date.now() < warnUntil); banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
     if (data.busy) return;   // a turn paused part way (the page's opening too): its end is still to come, so what's sent meanwhile isn't answered by this view

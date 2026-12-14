@@ -2581,12 +2581,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await open("", () => document.querySelector(".hero .btn")); g.cards = await fp.evaluate(() => [...document.querySelectorAll(".apps a.app")].filter(a => /^2\/apps\//.test(a.getAttribute("href"))).length);
       await Promise.all([fp.waitForNavigation(), fp.click(".hero .btn")]); await idle();
       g.home = await fp.evaluate(() => [new URLSearchParams(location.search).get("open"), new URLSearchParams(location.search).get("name"), document.querySelectorAll("#app a").length]);
-      g.banner = await fp.evaluate(() => { const b = document.querySelector("#banner"); return !b.hidden && b.textContent; });
       await open("?open=2/apps/app.html&name=risks", () => document.body.dataset.idle === "1" && /\d+ open/.test(document.querySelector("#app").innerText)); g.risks = await fp.evaluate(() => document.querySelector("#app").innerText.match(/(\d+) open/)[0]);
       await open("?open=2/apps/app.html&name=rfi", () => document.body.dataset.idle === "1" && document.querySelectorAll(".box").length > 3);
       let n = await gviews(); await fp.click("button:text-is('Add')"); await gafter(n);
       await fp.fill("input[aria-label=Subject]", "Raised in the file"); await fp.fill("input[aria-label=Question]", "Which nosing profile?"); await fp.fill("input[placeholder$='(DDMMMYYYY)']", "2027-04-26");
-      n = await gviews(); await fp.click("button:text-is('Raise')"); await gafter(n); await fp.waitForTimeout(1500);   // (the copy is saved a second after a write)
+      n = await gviews(); await fp.click("button:text-is('Raise')"); await gafter(n); g.banner = await fp.evaluate(() => { const b = document.querySelector("#banner"); return !b.hidden && b.textContent; }); await fp.waitForTimeout(1500);   // (the copy is saved a second after a write)
       await fp.reload(); await fp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelectorAll(".box").length > 3, null, { timeout: 60000 });
       g.kept = await fp.evaluate(() => /Raised in the file/.test(document.body.innerText));
       await open("?open=2/apps/index.html", () => document.querySelectorAll("#apps a").length > 10); g.list = await fp.evaluate(() => document.querySelectorAll("#apps a, #registers a").length);
