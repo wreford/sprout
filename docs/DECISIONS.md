@@ -1862,6 +1862,38 @@ the examples as kind words (`"tea" padded 5`), which reads better but can't be c
 on the spot), and a copied word is plain Sprout the person can read and change. When a page can name the libraries it
 uses (problem 23), the same files load by name and the copying goes.
 
+## 118. The IDE's puzzles are pages with a check; a page is sent as a link that holds it (14DEC2026)
+
+**Decision.** Two things for the Sprout IDE, both kept out of its layout. *Puzzles* (`2/ide/puzzles/*.sp`, in the order
+of `index.json`): twelve short challenges about Sprout itself, gentle to hard, on the examples' themes. A puzzle is a
+plain page with a goal, a hint, `begin` (the code it opens with, which runs but doesn't meet the goal), a solution (the
+suite's) and `check`, a cell that takes `[page, text]` and gives true once the goal is met: a contract the IDE runs,
+not a language rule (the owner's earlier ruling). The shell ships them as pages named `puzzle-…`; one picked opens as
+the person's own page, not saved, under a free name, its first line the note `#puzzle` naming it. From then on the page
+itself says which puzzle it is, so the IDE runs the check after every check of the page (as a preview runs: `guard`),
+whether the page was kept, reloaded or sent on. Satisfied, the check turns green, the one green there, with a short
+animation that reduced motion drops. Nothing is counted, timed, ranked or compared, ever: which puzzles are done is a
+set of names in this device's localStorage. *Send this page* makes a link holding the whole page, its name and text,
+after the `#` of the address (`#page=c.…`, deflated with the browser's CompressionStream; `#page=p.…`, plain, where
+there is none or plain is shorter; base64url either way), which no server sees. It is copied, or handed to the phone's
+share sheet. A link holds 8,000 characters of address at most; a longer page says so plainly. Opened, the page shows
+running, not saved, under a free name, so no kept page is written over, and the address is cleared. A link's text is
+untrusted: it gets no more than any page the IDE checks and previews (every effect stood in for), its name is made a
+plain id, what it inflates to is cut off at 400,000 bytes, and the IDE's page allows pictures only from this site, a
+data address or the map's tiles, and follows only http and https links.
+
+**Alternatives.** The puzzle kept in the IDE's state (lost on a reload or a save, and one more thing every way of
+opening a page must clear); a check that reads only the page's text (a puzzle would then test spelling, not Sprout); a
+check written in JavaScript (not the owner's ruling, and no use to a person writing their own puzzle); points, streaks
+or a count of puzzles done (the owner: never). For sending: a server that keeps the page and gives a short link (the
+first thing 2.0 would send anywhere, and a page that could be read by whoever runs it); the page in the address's query
+(sent to the host with every request); a file to pass along (no share sheet, and nothing to tap).
+
+**Why.** A page that names its own puzzle needs nothing from the IDE's layout, which is being rebuilt, and makes a
+solved puzzle something to send a friend. A link that is the page keeps the promise that nothing leaves the device
+unless the person sends it themselves. The only new thing the host gives is `send`, exported from `tab.js`, so the
+IDE's own script (`more.js`) can hand the page an event; everything else is Sprout in `ide.sp` and two new files.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

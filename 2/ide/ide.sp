@@ -10,6 +10,7 @@ start :
   pages : [], result : false, good : false, lines : 0, preview : false, note : "", history : [], draft : false, drafted : ""
   typing : false, line : 1, jump : [0, 0], zone : "code", library : true, live : true
   palette : false, query : "", chosen : 1, map : false, finding : 0
+  puzzle : false, solved : [], sheet : false, sending : [link : "", said : "", share : false]
 
 #command-list : "every command, in one place: the palette finds them by name, and the later steps add theirs here. Each [words, event, key]"
 command-list : [
@@ -26,6 +27,8 @@ command-list : [
   ["Find a word in the library", [on : "library"], ""]
   ["Show or hide the map", [on : "map"], ""]
   ["Open an example", [on : "palette", is : "examples"], ""]
+  ["Puzzles", [on : "puzzles"], ""]
+  ["Send this page", [on : "send"], ""]
 ]
 
 #preview-kept : "the page running in the preview, from its start and the begin event an app is given (its saves not carried out); its state is kept while the page's start stays the same, and with it the events it was sent this session (first: the state they start from; replay: how many of them the preview shows, false for all)"
@@ -46,7 +49,7 @@ look :
   ide good := if (checked loads) [checked, ide good]
   ide lines := if (checked loads) [text split "\n" count, ide lines]
   ide preview := if (runs) [preview-of [ide preview, checked page, ide today], if (checked loads) [false, ide preview]]
-  ide
+  puzzled ide
 
 #swaps-itself : "an edit; when the page is the IDE itself and it runs, the IDE swaps to it at once"
 apply :
@@ -159,12 +162,12 @@ found :
   ide |
   typed : ide query
   cells : if (ide result != false and (ide result loads)) [ide result cells keep [entry | entry name != "" and (entry name starts-with "#" = false)] each [entry | ["cell", entry name, [on : "goto", line : entry line], ""]], []]
-  pages : ide pages keep [page-name | page-name starts-with "example-" = false] each [page-name | ["page", page-name, [on : "open", name : page-name], ""]]
+  pages : ide pages keep [page-name | page-name starts-with "example-" = false and (page-name starts-with "puzzle-" = false)] each [page-name | ["page", page-name, [on : "open", name : page-name], ""]]
   examples : ide pages keep [page-name | page-name starts-with "example-"] each [page-name | ["example", example-words page-name, [on : "example", name : page-name], ""]]
   commands : command-list each [entry | ["command", entry 1, entry 2, entry 3]]
   versions : ide history each [earlier | ["version", "version {earlier version}, {earlier at}, {earlier origin}", [on : "version", page-name : earlier version], ""]]
   problems : mistakes-of ide each [mistake | ["problem", "line {mistake line}: {said-plainly mistake}", [on : "goto", line : mistake line], ""]]
-  all : ide palette match ["commands", commands, "versions", versions, "problems", problems, "examples", examples, any, cells .. pages .. commands .. examples]
+  all : ide palette match ["commands", commands, "versions", versions, "problems", problems, "examples", examples, any, cells .. pages .. commands .. examples .. (puzzles-found ide)]
   hits : all keep [item | fits [typed, item 2]] sort-by [item | if (item 2 small starts-with (typed small)) [0, 1]]
   fresh : if (ide palette = "anything" and (typed != "") and (pages keep [item | item 2 = typed] count = 0)) [[["page", "New page {typed}", [on : "new", text : typed], ""]], []]
   hits take (if (ide palette = "anything") [12, 40]) .. fresh
@@ -175,6 +178,114 @@ pick :
   items : found ide
   closed : ide .. [palette := false, query := ""]
   if (items count = 0) [closed, update [closed, items (place min (items count)) 3]]
+
+#free-name : "a name no kept page has: the plain one, else the first of plain-2, plain-3 and so on that is free, so a page opened from a puzzle or a link never lands on a kept page (nor on the IDE's own). Example: free-name [[pages : [\"jar\", \"jar-2\"], opens : 0], \"jar\"] gives \"jar-3\""
+free-name : [ide plain | ([plain] .. (98 times [again | "{plain}-{again + 1}"])) find [name | name is-in (ide pages) = false] else "{plain}-{ide opens + 100}"]
+
+#puzzles : "the puzzles (2/ide/puzzles/, in the order of its index.json; decision 118), shipped as pages named puzzle-…. A puzzle is a page with a goal, a hint, begin (the code it opens with), a solution (the suite's) and check, a cell that takes [page, text] and gives true once the goal is met. One picked opens as a page not saved yet, under a free name, its first line the note #puzzle naming it. From then on the page itself says which puzzle it is, so it is checked after every run, kept or sent on as it may be. Nothing is counted, timed or compared: the tab remembers which are done, on this device only (more.js). Example: puzzle-words \"puzzle-05-the-cookie-jar\" gives \"The cookie jar\""
+puzzle-words : [page-name | (page-name split "-" drop 2) join " " capitalized]
+puzzle-pages : [ide | ide pages keep [page-name | page-name starts-with "puzzle-"]]
+puzzle-of :
+  ide name |
+  page-name : "puzzle-{name}"
+  made : if (page-name is-in (ide pages)) [check (page-name read source), false]
+  whole : made != false and (made loads) and (["goal", "hint", "begin", "check"] keep [part | made page has part] count = 4)
+  if (whole) [[name : name, page : made page, met : false, hinted : false], false]
+
+#puzzled : "after every check of the page (look): the puzzle its #puzzle note names, read once and kept, and whether its check is satisfied now. The check runs as a preview does (guard): its mistakes kept apart, its effects not carried out. While the page doesn't read, the puzzle stays and waits"
+puzzled :
+  ide |
+  checked : ide result
+  reads : checked != false and (checked loads)
+  named : if (reads) ["{checked page get "#puzzle" else ""}", if (ide puzzle = false) ["", ide puzzle name]]
+  current : true match
+    named = "", false
+    ide puzzle != false and (ide puzzle name = named), ide puzzle
+    any, puzzle-of [ide, named]
+  satisfied : current != false and (reads) and ((guard [[sent | current page check sent = true], [checked page, ide source]]) get "value" = true)
+  ide puzzle := if (current = false) [false, current .. [met := satisfied]]
+  ide solved := if (satisfied and (named is-in (ide solved) = false)) [ide solved .. [named], ide solved]
+  ide
+
+puzzle-opened :
+  ide page-name |
+  kept : drafting [ide, "leaving"]
+  free : free-name [kept, (page-name split "-" drop 2) join "-"]
+  made : puzzle-of [kept, (page-name split "-" drop 1) join "-"]
+  next : if (made = false) [kept, opened [kept, [name : free, source : "#puzzle : \"{made name}\"\n{made page begin}\n", version : 0, at : ""]]]
+  next note := if (made = false) ["{page-name} is not a puzzle: it needs a goal, a hint, begin and check", "a puzzle, not saved yet: Save keeps it as {free}"]
+  next sheet := false
+  next
+
+#a-page-from-a-link : "a page that came in a link (more.js reads the address; decision 118): opened as a page not saved yet, under a free name, so nothing kept is written over. Its text is untrusted and gets no more than any page here: it is checked and previewed with every effect stood in for (check, guard)"
+link-opened :
+  ide event |
+  kept : drafting [ide, "leaving"]
+  free : free-name [kept, event name]
+  next : opened [kept, [name : free, source : event text, version : 0, at : ""]]
+  next note := "a page from a link, running here and not saved: Save keeps it as {free}"
+  next sheet := false
+  next
+
+puzzles-and-links :
+  state event |
+  event on match
+    "puzzles", (state sheet := "puzzles", state)
+    "puzzle", puzzle-opened [state, event name]
+    "hint", if (state puzzle = false) [state, (state puzzle hinted := state puzzle hinted = false, state)]
+    "solved", (state solved := event names, state)
+    "send", (state sheet := "send", state sending := [link : "", said : "Making the link…", share : false], state)
+    "sent", (state sending := [link : event link, said : event said, share : event share], state)
+    "link", if (event get "problem" = none) [link-opened [state, event], (state note := event problem, state)]
+    "sheet", (state sheet := false, state)
+    any, state
+
+#puzzles-found : "the puzzles for Go to anything, each found by its name in plain words"
+puzzles-found : [ide | puzzle-pages ide each [page-name | ["puzzle", puzzle-words page-name, [on : "puzzle", name : page-name], ""]]]
+
+#the-puzzle : "one small panel while the page is a puzzle: its goal, whether its check is satisfied (green only then), the hint when asked for, and the way to the next one"
+puzzle-view :
+  ide |
+  puzzle : ide puzzle
+  names : puzzle-pages ide
+  place : if (puzzle = false) [0, names place-of [page-name | page-name = "puzzle-{puzzle name}"] else 0]
+  if (puzzle = false) [nothing, column [
+    row [
+      label (if (puzzle met) ["Satisfied", "Not yet"]) .. [class : "puzzle-check"]
+      label (puzzle-words "puzzle-{puzzle name}") .. [class : "puzzle-name"]
+      button ["Hint", [on : "hint"]] .. [active : puzzle hinted, hint : "Show or hide the hint"]
+      if (puzzle met and (place > 0) and (place < (names count))) [button ["Next puzzle", [on : "puzzle", name : names (place + 1)]] .. [class : "next"], button ["Puzzles", [on : "puzzles"]]]
+    ] .. [class : "puzzle-head"]
+    para (puzzle page goal) .. [class : "puzzle-goal"]
+    if (puzzle hinted) [para (puzzle page hint) .. [class : "puzzle-hint"], nothing]
+  ] .. [class : "puzzle{if (puzzle met) [" met", ""]}", anchor : "puzzle-{puzzle name}"]]
+
+#the-sheets : "the puzzles, gentle first, a quiet mark on those done on this device; and Send this page: the tab (more.js) makes the link from the name and text carried here and says how it went"
+puzzles-sheet :
+  ide |
+  names : puzzle-pages ide
+  column ([
+    label "Puzzles" .. [class : "sheet-head"]
+    para "Small challenges about Sprout itself, gentle first. Nothing is counted or timed; this device remembers which are done." .. [class : "quiet"]
+  ] .. (names each [page-name | name : (page-name split "-" drop 1) join "-", button [puzzle-words page-name, [on : "puzzle", name : page-name]] .. [class : "pick{if (name is-in (ide solved)) [" done", ""]}", active : ide puzzle != false and (ide puzzle name = name)]]) .. [
+    button ["Close", [on : "sheet"]] .. [key : "Escape", class : "close"]
+  ]) .. [class : "pop sheet puzzle-sheet"]
+send-sheet :
+  ide |
+  sending : ide sending
+  column [
+    label "Send this page" .. [class : "sheet-head"]
+    para "The link holds the whole page, its name and its text, after the # of the address, where no server sees it. Whoever opens it gets a copy of their own, running, and not saved until they save it." .. [class : "quiet"]
+    label (ide source) .. [class : "send-text", hint : ide name]
+    if (sending link = "") [nothing, label (sending link) .. [class : "send-link"]]
+    para (sending said) .. [class : "send-said"]
+    row [
+      if (sending link = "") [nothing, button ["Copy the link", [on : "sending"]] .. [class : "send-copy"]]
+      if (sending share) [button ["Share", [on : "sending"]] .. [class : "send-share"], nothing]
+      button ["Close", [on : "sheet"]] .. [key : "Escape", class : "close"]
+    ]
+  ] .. [class : "pop sheet send-sheet"]
+sheet-view : [ide | ide sheet match ["puzzles", puzzles-sheet ide, "send", send-sheet ide, any, nothing]]
 
 update :
   before event |
@@ -209,7 +320,7 @@ update :
     "keep-draft", keep-draft state
     "discard-draft", discard-draft state
     "swap-failed", (state note := "the IDE kept running its last good version: {event message}", state)
-    any, state
+    any, puzzles-and-links [state, event]
   drafting [next, event on]
 
 #the-code : "the page's code, one surface: each line's value at its end (a cell waiting on a mistake says which), each mistake underlined at its spot with the value it was asked of. While the page doesn't read, the values of its last good check stay (dimmed) if its lines haven't moved. Completion reads the preview's state as it is now (live)"
@@ -308,6 +419,7 @@ draw :
   column [
     bar ide
     told ide
+    puzzle-view ide
     row [
       column [library-view ide] .. [class : "library"]
       column [code-of ide] .. [class : "code"]
@@ -315,6 +427,7 @@ draw :
     ] .. [class : "zones"]
     dock [segments [[["library", "Library"], ["code", "Code"], ["live", "Live"]], ide zone, [on : "zone"]]]
     if (ide palette = false) [nothing, palette-view ide]
+    sheet-view ide
   ] .. [class : "bench zone-{ide zone}{if (ide library) [" with-library", ""]}{if (ide live) [" with-live", ""]}", unsaved : ide source != (ide saved)]
 
 tests :
@@ -332,4 +445,12 @@ tests :
   (found (look [start .. [name := "counter", palette := "problems"], "x : 1\ny : z"])) each [item | item 2] = ["line 2: unknown name z"]
   (found (start .. [palette := "examples", pages := ["counter", "example-03-cells-and-fields"]])) each [item | item 2] = ["Cells and fields"]
   (found (start .. [palette := "anything", query := "an exam"])) 1 2 = "Open an example"
-  (found (start .. [palette := "commands"])) last 2 = "Open an example"
+  (found (start .. [palette := "commands"])) last 2 = "Send this page"
+  (found (start .. [palette := "anything", query := "cookie", pages := ["counter", "puzzle-05-the-cookie-jar"]])) each [item | item 2] = ["The cookie jar", "New page cookie"]
+  free-name [start .. [pages := ["jar", "jar-2", "ide"]], "jar"] = "jar-3"
+  (shown : update [start, [on : "puzzles"]], [shown sheet, (sheet-view shown) class, (update [shown, [on : "sheet"]]) sheet]) = ["puzzles", "pop sheet puzzle-sheet", false]
+  (sent : update [update [start, [on : "send"]], [on : "sent", link : "https://example.org/#page=p.YQ", said : "ready", share : false]], [sent sheet, sent sending link, (sheet-view sent) class]) = ["send", "https://example.org/#page=p.YQ", "pop sheet send-sheet"]
+  (linked : update [start .. [pages := ["ide", "counter"]], [on : "link", name : "ide", text : "answer : 6 * 7\n"]], [linked name, linked source, linked saved = (linked source), linked result ok]) = ["ide-2", "answer : 6 * 7\n", true, true]
+  (update [start, [on : "link", problem : "This link holds no page."]]) note = "This link holds no page."
+  puzzled (look [start, "answer : 1"]) puzzle = false
+  puzzle-view start tag = "nothing"
