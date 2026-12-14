@@ -120,6 +120,26 @@ body.sliding, body.sliding * { cursor: ew-resize !important; user-select: none; 
 .bench .lib-source { max-height: 30vh; margin: 8px 0 0; padding: 8px; overflow: auto; border-radius: 6px; background: var(--code); font: 12px/1.5 var(--mono);  white-space: pre-wrap; overflow-wrap: anywhere; }
 .bench .lib-source i.unknown { text-decoration: none; }   /* a name the library makes, not this page */
 .bench .lib-used button, .bench .v-page-map p button { padding: 0 6px; border: 0; border-radius: 5px; background: var(--tint); color: var(--accent); font: 12px var(--mono); }
+/* the browser's words (library.js, decision 121): grouped by kind, each word's uses and used by, its examples run in place; beside the
+   list a word on a desk, a sheet with a back button on a phone */
+.bench .lib-group { margin: 10px 6px 2px; font: 600 11px var(--sans); letter-spacing: .04em; text-transform: lowercase; color: var(--sidemut); }
+.bench .lib-group small { font-weight: 400; opacity: .8; }
+.bench .lib-back { display: none; min-height: 30px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--accent); font: 600 13px var(--sans); cursor: pointer; }
+.bench .lib-example { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; } .bench .lib-example.differs .lib-got { color: var(--accent); }
+.bench .lib-got { overflow-wrap: anywhere; }
+.bench .lib-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; } .bench .lib-links button { padding: 0 6px; border: 0; border-radius: 5px; background: var(--tint); color: var(--accent); font: 12px var(--mono); cursor: pointer; }
+.bench .lib-cant { color: var(--muted); } .bench .v-button:disabled { opacity: .5; }
+@media (min-width: 900px) {   /* a desk: the list on the left, a word on the right */
+  .bench .v-library[data-sheet=word] { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 14px; align-items: start; }
+  .bench .v-library[data-sheet=word] > .lib-find { grid-column: 1; grid-row: 1; }
+  .bench .v-library[data-sheet=word] > .lib-rings { grid-column: 1; grid-row: 2; }
+  .bench .v-library[data-sheet=word] > .lib-words { grid-column: 1; grid-row: 3; max-height: 62vh; }
+  .bench .v-library[data-sheet=word] > .lib-card { grid-column: 2; grid-row: 1 / span 3; max-height: 88vh; overflow-y: auto; }
+}
+@media (max-width: 899px) {   /* a phone: a word is a sheet over the list, with a back button */
+  .bench .v-library[data-sheet=word] > .lib-find, .bench .v-library[data-sheet=word] > .lib-rings, .bench .v-library[data-sheet=word] > .lib-words { display: none; }
+  .bench .v-library[data-sheet=word] .lib-back { display: inline-flex; align-items: center; margin-bottom: 4px; }
+}
 /* the map (library.js): boxes in columns by depth, a quiet line for each use, the caret's cell and its lines lit */
 .bench .v-page-map { display: flex; flex-direction: column; gap: 2px; font-size: 13px; } .bench .v-page-map.stale { opacity: .5; }
 .bench .map-scroll { overflow-x: auto; padding: 4px 0 8px; }

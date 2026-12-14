@@ -3032,16 +3032,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // it at the caret; Show or hide the map draws the page's cells, and a box tapped goes to that cell
       await iact(() => ip.keyboard.press("Control+Shift+P")); await iact(() => ip.keyboard.type("find a word")); await iact(() => ip.keyboard.press("Enter"));
       await ip.waitForFunction(() => document.activeElement?.classList.contains("lib-find")); await ip.keyboard.type("scan"); await ip.waitForFunction(() => /^scan/.test(document.querySelector(".lib-words button")?.textContent || ""));
-      await ip.click(".lib-words button"); const scanCard = await ip.evaluate(() => document.querySelector(".lib-card").innerText.replace(/\s+/g, " "));
+      await ip.keyboard.press("Enter"); await ip.waitForFunction(() => document.querySelector(".lib-card .lib-head b")?.textContent === "scan");
+      const scanCard = await ip.evaluate(() => document.querySelector(".lib-card").innerText.replace(/\s+/g, " "));
+      // the keys reach the list too: a Down from the search box lands on the first word, and Down again on the next one
+      await ip.fill(".lib-find", "scan"); await ip.keyboard.press("ArrowDown"); const arrowed = await ip.evaluate(() => document.activeElement?.textContent?.replace(/\s+/g, " ") || "");
       const at = await ip.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("\n\n") + 1; t.setSelectionRange(i, i); return i });
-      await iact(() => ip.click(".lib-card .insert"));
+      await iact(() => ip.click(".lib-card [data-insert]"));
       const inserted = await ip.evaluate(at => { const t = document.querySelector(".code-ta"); return { put: t.value.slice(at, at + 5), caret: t.selectionStart - at } }, at);
       await iact(() => ip.evaluate(at => { const t = document.querySelector(".code-ta"); t.value = t.value.slice(0, at) + t.value.slice(at + 4); t.dispatchEvent(new Event("input")) }, at));
       await iact(() => ip.keyboard.press("Control+Shift+P")); await iact(() => ip.keyboard.type("map")); await iact(() => ip.keyboard.press("Enter"));
       await ip.waitForFunction(() => document.querySelectorAll(".v-page-map svg .box").length > 5 && document.querySelector(".v-page-map svg path"));
       const map = await ip.evaluate(() => ({ boxes: document.querySelectorAll(".v-page-map .box").length, lines: document.querySelectorAll(".v-page-map path").length, said: document.querySelector(".v-page-map").innerText.replace(/\s+/g, " ") }));
       await iact(() => ip.click(".v-page-map .box[data-name='close']")); const mapWent = await ip.evaluate(() => document.querySelector(".live .cell-name")?.textContent || "");
-      ok(/^scan a word of a cell, Standard, line \d+ Insert scan \[start, f\]: fold's running totals/.test(scanCard) && / gives \[1, 3, 6, 10\]/.test(scanCard) && /scan : \[/.test(scanCard) && inserted.put === "scan\n" && inserted.caret === 4 && map.boxes >= 8 && map.lines >= 4
+      ok(/^scan a word of a cell, Standard \(lib\.sp\), line \d+ Copy into the page Insert scan \[start, f\]: fold's running totals/.test(scanCard) && / gives \[1, 3, 6, 10\]/.test(scanCard) && /scan : \[/.test(scanCard) && /^scan/.test(arrowed) && inserted.put === "scan\n" && inserted.caret === 4 && map.boxes >= 8 && map.lines >= 4
         && /punch-list saved in close/.test(map.said) && /Standard \d+: .*each/.test(map.said) && /^close, line \d+/.test(mapWent),
         `2.0 IDE, library and map: Find a word in the library, scan typed, finds it (${scanCard.slice(0, 90)}…); Insert puts it at the caret; the map draws ${map.boxes} cells and ${map.lines} uses, the records (punch-list saved in close) and the rings; a box clicked goes to ${mapWent}`);
       // examples and libraries (2/ide/examples/, 2/ide/libraries/): 2/ide/check.mjs runs every example on both engines and in
@@ -3056,12 +3059,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await iact(() => ip.click(".live .v-frame .v-button:text-is('Step')"));
         const life = await ip.evaluate(() => ({ name: document.querySelector(".top-bar .name").textContent, told: document.querySelector(".told").innerText, turn: document.querySelector(".live .v-frame .v-heading").textContent, problems: !!document.querySelector(".top-bar .problems"), text: document.querySelector(".code-ta").value }));
         const copy = async word => { await ip.fill(".lib-find", word); await ip.waitForFunction(w => document.querySelector(".lib-words button b")?.textContent === w, word); await ip.click(".lib-words button");
-          const card = await ip.evaluate(() => document.querySelector(".lib-card .lib-head").innerText.replace(/\s+/g, " ")); await iact(() => ip.click(".lib-card .insert")); return card };
+          const card = await ip.evaluate(() => document.querySelector(".lib-card .lib-head").innerText.replace(/\s+/g, " ")); await iact(() => ip.click(".lib-card [data-copy]")); return card };
         await ip.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("glider :"); t.focus(); t.setSelectionRange(i + 3, i + 3) });
         const card = await copy("deviation"), copied = await ip.evaluate(() => { const v = document.querySelector(".code-ta").value, at = w => v.indexOf("\n" + w + " :"); return { order: [at("#average"), at("average"), at("#deviation"), at("deviation"), at("glider")], problems: !!document.querySelector(".top-bar .problems") } });
         await copy("average"); const twice = await ip.evaluate(() => document.querySelector(".code-ta").value.split("\naverage :").length - 1);
+        // a Sprout word (lib.sp's spread, which its page lacks until copied) copied in: the page has it once, and no problem
+        await iact(() => ip.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("glider :"); t.focus(); t.setSelectionRange(i + 3, i + 3) }));
+        await copy("spread"); const sprout = await ip.evaluate(() => ({ once: document.querySelector(".code-ta").value.split("\nspread :").length - 1, problems: !!document.querySelector(".top-bar .problems") }));
         ok(/^all passed: \d+ examples/.test(checked) && run.status === 0 && listed.length === names.length && names.length >= 12 && listed[0] === "Hello and names" && life.name === "life" && /an example, not saved yet/.test(life.told) && /^Turn 1: 5 alive/.test(life.turn) && !life.problems
-          && life.text === fs.readFileSync(path.join(__dirname, "../2/ide/examples/11-life.sp"), "utf8") && /^deviation the IDE's Statistics library, line \d+ Copy into the page$/.test(card) && copied.order.every((at, k, all) => at > 0 && (!k || at > all[k - 1])) && !copied.problems && twice === 1,
+          && life.text === fs.readFileSync(path.join(__dirname, "../2/ide/examples/11-life.sp"), "utf8") && /^deviation the IDE's Statistics library \(statistics\.sp\), line \d+ Copy into the page Insert$/.test(card) && copied.order.every((at, k, all) => at > 0 && (!k || at > all[k - 1])) && !copied.problems && twice === 1 && sprout.once === 1 && !sprout.problems,
           `2.0 IDE, examples and libraries: ${checked}; Open an example lists ${listed.length} (${listed.slice(0, 3).join(", ")}…); Life opens as ${life.name}, not saved (${life.told.trim()}), running (${life.turn} after a Step); Copy into the page puts deviation and the average it uses above the caret's cell (${card}), once`); }
       // puzzles and Send this page (2/ide/puzzles/, link.js, more.js; decision 118): Puzzles in the command list shows them,
       // gentle first; one picked opens as the person's own page, not saved, its check not yet satisfied; solved, the check

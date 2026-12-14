@@ -59,6 +59,29 @@ for (const name of examples) { const text = read(`examples/${name}.sp`), d = S.l
   for (const [word, lines] of cellsOf(text)) if (words.has(word) && !text.includes(words.get(word)[1])) bad.push(`${name}: its copy of ${word} is not the ${words.get(word)[0]} library's`);
 }
 
+// ---- the library browser's index (2/host/library.js, decision 121): every word of Sprout's rings and the IDE's libraries is
+// listed once, its examples run on both engines and give their notes' values, and a copy of a word into a page runs the same
+const B = await import('../host/library.js'), RG = await import('../sprout/rings.js'), named = x => x.kind ? `${x.kind} ${x.word}` : x.word;
+const sources = await B.sourcesOf(u => readFileSync(u, 'utf8'), new URL('../host/library.js', import.meta.url).href), ix = B.indexOf(sources);
+const browse = [['the referee', S], ['compiled', C]].map(([name, E]) => ({ name, E, eng: B.engineOf(E, RG, sources) }));
+const gaps = ix.all.filter(w => !w.host && !w.examples.length).map(named), owed = ['boolean match', 'cell match', 'number match', 'text match', 'quantities *', 'quantities +'];   // Sprout's own words with no # note yet (2/sprout is not changed here)
+if (gaps.join('|') !== owed.join('|')) bad.push(`the browser's words with no example in their note are ${gaps.join(', ')}, not ${owed.join(', ')}`);
+for (const w of ix.all) { const key = `${w.ring}|${w.kind}|${w.word}`; if (ix.all.filter(x => `${x.ring}|${x.kind}|${x.word}` === key).length > 1) bad.push(`${w.from}: ${named(w)} is in the browser more than once`) }
+sources.forEach((s, ring) => { for (const it of S.load(s.text).items) if (typeof it.name === 'string' && it.name[0] !== '#' && !it.name.startsWith('literal-') && !ix.all.some(w => w.ring === ring && !w.kind && w.word === it.name)) bad.push(`${s.name}: ${it.name} is not in the browser`) });
+let copies = 0;
+// the words a page can't yet load a copy of (docs/SPROUT-PROBLEMS.md, 26: a word of a kind or a gene reads a record's field inside a cell literal)
+const cant = [...new Set(ix.all.filter(w => !w.host && !B.copyLoads(browse[0].eng, w, ix)).map(named))].sort(), owedCant = ['ball-in-court', 'ball-in-court ball', 'dated', 'dated days-open', 'dated due-date', 'dated is-late', 'drawn', 'drawn named', 'drawn seeded', 'quantities', 'ranked', 'ranked before', 'ranked rank'];
+if (cant.join('|') !== owedCant.join('|')) bad.push(`the words a copy can't yet load are ${cant.join(', ')}, not the owed ${owedCant.join(', ')}`);
+for (const w of ix.all) for (const x of w.examples) for (const { name: engine, E, eng } of browse) {
+  const direct = B.runExample(eng, w, x.example);
+  if (!w.host && direct !== x.gives) bad.push(`${w.from} ${named(w)}: its example gives ${direct} on ${engine}, not ${x.gives}`);
+  if (w.host || cant.includes(named(w))) continue;
+  // a copy into an empty page: the word and the words it uses, with probe holding the example; it gives what the library's word does
+  const page = B.copyText(ix, w, '') + `probe : (${x.example})\n`; copies++;
+  let got; try { const made = E.exec(E.load(page), eng.up).cell; got = E.show(E.get(made, 'probe', E.scope(made, eng.up))) } catch (e) { got = 'stopped: ' + (e.message ?? e) }
+  if (got !== direct) bad.push(`a copy of ${named(w)} into a page gives ${got} on ${engine}, not ${direct}`);
+}
+
 // ---- the puzzles
 const puzzles = JSON.parse(read('puzzles/index.json')), codeOf = (name, text) => `#puzzle : "${name}"\n${text}\n`;
 for (const name of puzzles) { const source = read(`puzzles/${name}.sp`), title = name.split('-').slice(1).join(' ');
@@ -110,5 +133,5 @@ const L = await import('./link.js'), base = 'https://taskiap.com/2/ide/';
   if (db.selectValue("select count(*) from versions where name in ('ide-2', 'counter', 'ide') and n > 1")) bad.push('a page from a link was saved without Save');
   const refused = await W.sent({ on: 'link', problem: 'This link holds no page.' }); if (refused.note !== 'This link holds no page.' || refused.name !== 'ide-2') bad.push('a link that can\'t be read is not said plainly, or opens something');
 }
-console.log(bad.length ? bad.join('\n') + `\n${bad.length} failed` : `all passed: ${examples.length} examples on both engines and in the IDE's check; ${words.size} library words' examples (${said.join(', ')}); ${puzzles.length} puzzles (begin runs and is not yet satisfied, the solution is, on both engines and as the IDE runs them); a link round-trips, a long page is refused, and a page from a link changes nothing kept`);
+console.log(bad.length ? bad.join('\n') + `\n${bad.length} failed` : `all passed: ${examples.length} examples on both engines and in the IDE's check; ${ix.all.length} words in the browser, ${copies} copies into a page run on both engines (${cant.length} words owed, docs/SPROUT-PROBLEMS.md 26); ${words.size} library words' examples (${said.join(', ')}); ${puzzles.length} puzzles (begin runs and is not yet satisfied, the solution is, on both engines and as the IDE runs them); a link round-trips, a long page is refused, and a page from a link changes nothing kept`);
 process.exit(bad.length ? 1 : 0);

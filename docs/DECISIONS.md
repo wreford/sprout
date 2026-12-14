@@ -1980,6 +1980,33 @@ would never see it); a shorter disclaimer ("Demonstration.", still a disclaimer 
 lines on a phone and sat under every screen. The copyright line is the one line 2.0 needs. Seed records keep their
 names (CORE's demonstration) in the code's notes; only the sentences saying the data is made up leave the screen.
 
+## 121. The library browser: every word of the libraries, grouped, searched, run and copied (14DEC2026)
+
+**Decision.** The IDE's library browser (`2/host/library.js`, in the Library zone and under Find a word) lists every word
+of Sprout's three rings (`lib.sp`, `ext.sp`, `batteries.sp`), the host's view words (`view.sp`, shown as Views), and the
+IDE's five libraries, each once. A ring's words are grouped by kind as the files write them (a literal kind's words; a
+gene's words under the gene's name; the top-level words with no label), and each ring's count is a small label. A word's
+card has its note as prose, its examples with what each gives (run on Sprout's engine when the card opens, and marked
+where the note disagrees), its uses and used by (computed from the source and from the words its examples name, the
+top-level ones), its source read-only with its file and line, and the lines of this page that use it. Search finds a word
+by its name or words in its note, ranked by name first; Enter opens the first, and Down moves into the words; the arrows
+and Enter are the only keys. On a desk the words are on the left and the word on the right (the library widens to fit it);
+on a phone a word is a sheet over the words with a back button. Copy into the page copies the word, above the cell the caret is in: a top-level word as its note and lines; a kind's or a gene's words as one join per literal kind, each changed in it (`name := …`), since the library already has those names. A Sprout word copies only itself: every page already has the words of the rings, so the words it uses are not copied (an IDE library's word also brings the words of its file it uses, which the page lacks). A word whose copy Sprout can't yet load in a page says so on its card (problem 26; thirteen words, the ones that read a record's field in a join). Insert puts the name at the caret.
+
+**Alternatives.** Showing the words in the library's own order with no kinds (a flat run of about 350 to scroll); running
+the examples in the worker that runs pages (a message per example, and an effect-free run is all the browser needs);
+copying a kind's word as a new name (`boolean-and`), which a kind can't take, since a gene's words are joined onto the
+cell; a separate page for each word (a second place to read the same note); a standing text for each word (the note is
+the text, and the rest is a label).
+
+**Why.** The library is what a person reads to learn Sprout, and a word that can't be run, searched and copied from the
+place it is read makes them go to the files. The index is computed from the files the suite already checks (`node
+2/ide/check.mjs` lists every word once, runs every example on both engines and copies every word into an empty page), so
+a word added to a file appears without a line of the browser changing. Sprout's own files are not changed (the owner's
+rule for 2.0: log a language problem, don't fix it on the spot); the words with no example yet (boolean and cell `match`,
+the units' `*` and `+`) are listed in the check as owed, and the host's view words are listed apart because not all of
+them have an example in the same form.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
