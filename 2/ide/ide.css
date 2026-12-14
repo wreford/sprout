@@ -33,7 +33,6 @@ body:has(#app > .bench) .page > .top { display: none; }   /* Sprout's name heads
 /* told: one line. In the bar at a desk; on a phone a quiet strip over the foot of the screen */
 .bench .told { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: 6px; margin: 0 6px; }
 .bench .told .v-para { flex: 0 1 auto; min-width: 0; } .bench .told .v-para p { margin: 0; max-width: none; font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bench .told .v-para.invite p { color: #fff; } .bench .told .v-para.invite p::first-line { font-weight: 700; }
 .bench .told .v-button { flex: none; min-height: 28px; padding: 1px 10px; font-size: 14px; box-shadow: inset 0 0 0 1.5px #ffffff3d; }
 .bench .told .v-button.undo { box-shadow: none; background: var(--lit); color: #0b1d21; }
 .bench .told > .note.flash-0:only-child { animation: said-0 4.5s forwards; } .bench .told > .note.flash-1:only-child { animation: said-1 4.5s forwards; }   /* a thing done: said, then gone */
@@ -52,8 +51,6 @@ body:has(#app > .bench) .page > .top { display: none; }   /* Sprout's name heads
 .bench .live .v-frame .v-heading { font-size: 30px; } .bench .live .v-frame .v-image { display: block; width: 100%; max-width: 520px; max-height: 56vh; margin: 0 auto; object-fit: contain; }
 .bench .live .v-frame .v-row:has(> .v-slider) { flex-wrap: nowrap; } .bench .live .v-frame .v-slider { flex: 1 1 auto; min-width: 0; accent-color: var(--pk); }
 .bench .live .preview > .v-para.quiet, .bench .live .preview > .v-column { padding: 14px 18px; }
-.bench .live .tips { gap: 4px; padding: 2px 0 2px 12px; border-left: 3px solid transparent; border-image: linear-gradient(180deg, #19c6dc, #ff4fa8) 1; }
-.bench .live .tips .v-para p { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.4; } .bench .live .tips .try p { color: var(--muted); }
 .bench .live .v-output { max-height: 36vh; overflow: auto; }
 .bench .live .cell-name { font: 600 13px var(--mono); }
 .bench .events { gap: 2px; } .bench .events > .v-row { flex-wrap: nowrap; gap: 8px; } .bench .events .v-slider { flex: 1 1 auto; min-width: 0; accent-color: var(--accent); }

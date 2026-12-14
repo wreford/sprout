@@ -55,7 +55,7 @@ function capture(note) {
   return copy.outerHTML.replaceAll(location.host, "taskiap.com");   // (PULSE's line to open it on a phone)
 }
 // the view as built, in the page: replaced by the first live one; a quiet line says so (another, with JavaScript off)
-const NOTE = `<p class="snapnote" role="status">Loading your records…</p><noscript><style>.snapnote[role]{display:none}</style><p class="snapnote">The demonstration's records, as built</p></noscript>`;
+const NOTE = `<p class="snapnote" role="status">Loading your records…</p>`;
 const PRELOAD = `<link rel="preload" href="../host/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style">`;   // what tab.css imports, asked for at once
 const THEME = `<script>try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>`;   // light or dark before the first paint
 
@@ -77,7 +77,7 @@ const jobs = [...sprout.map(a => async () => {
     const html = await built(`${n}.html`, () => { const a = document.querySelector("#app"), f = a?.firstElementChild; return a && document.querySelector("#nav a") && !a.querySelector(":scope > .snap") && f && !(a.children.length === 1 && f.tagName === "P" && /…$/.test(f.textContent)) });
     let page = read(`2/apps/${n}.html`); if (!page.includes(THEME)) page = page.replace(/(<link rel="icon"[^>]*>\n)/, `$1${THEME}\n`);
     if (!page.includes(PRELOAD)) page = page.replace(/(<link rel="stylesheet" href="..\/host\/tab.css">\n)/, `$1${PRELOAD}\n`);
-    page = page.replace(/<body[^>]*>[\s\S]*?(?=<script type="module" src="..\/host\/frame.js">)/, `<body class="framed">\n<!-- the frame and the first view below are written by tools/prerender/build.mjs from the page as built (edit the bar and the footer, where the demonstration's one line is, in place) -->\n${html}\n`);
+    page = page.replace(/<body[^>]*>[\s\S]*?(?=<script type="module" src="..\/host\/frame.js">)/, `<body class="framed">\n<!-- the frame and the first view below are written by tools/prerender/build.mjs from the page as built (edit the bar and the footer in place) -->\n${html}\n`);
     out.push([`2/apps/${n}.html`, page]) })];
 // four at a time, each in a browser context of its own (a store of its own)
 const pool = async () => { for (let j; (j = jobs.shift());) try { await j() } catch (e) { failed.push(e.message) } };

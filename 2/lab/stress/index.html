@@ -17,7 +17,7 @@ td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabul
 <div class="page">
 <div class="top"><a href="../../">TaskIAP 2.0</a><a href="../">The lab</a><span>Stress test</span></div>
 <h1>Sprout stress test</h1>
-<p class="experiment">An experiment, with made-up programs; a demonstration only. The numbers below are this device's; docs/rounds/28-stress-test.md has the findings.</p>
+<p class="experiment">An experiment, with made-up programs. The numbers below are this device's; docs/rounds/28-stress-test.md has the findings.</p>
 <p>The engine-only cases of the stress kit (2/lab/stress/, run in full from Node with <code>node 2/lab/stress/run.js</code>), on this device: big pages, a cell with many fields, long chains, cells nested deep, recursion run eight times in a row (the limit should not change as the engine warms), sorting, odd input, and 500 random programs, each on the compiled engine and on the referee. A row in red is a disagreement, a wrong answer or a limit that moves. It takes a minute or two and keeps the page busy.</p>
 <p><button class="v-button" id="go">Run it</button> <span id="state" class="experiment"></span></p>
 <div class="wrap"><table id="t"><thead><tr><th>Suite</th><th>Case</th><th class="n">Compiled</th><th class="n">Referee</th><th>What it gave</th></tr></thead><tbody></tbody></table></div>

@@ -1963,6 +1963,23 @@ and people will write their own, so this belongs to every page, not only the IDE
 addresses, the icons are this site's and the map draws its tiles itself, so nothing shown today changes. What it rules
 out: a page showing a picture hosted elsewhere, until someone asks for that host by name.
 
+## 120. 2.0 carries no demonstration disclaimer; the copyright line stays (14DEC2026)
+
+**Decision.** No 2.0 screen says the demonstration is fictional or not production software: not the shell and its
+prerendered app pages, not the project home or the wall, the IDE, the editor, the lab, the front page, About or the
+download page. Each footer keeps the copyright line and nothing else: "© 2026 TaskIAP. Released under the MIT licence."
+1.0 is frozen and keeps its own disclaimer on every workspace app (`workspace/`, `parametricIDE/`, `pulse/`,
+`sproutsql/`, `sprout3/`, the games). The same change takes off the standing lines that said nothing: "Nothing new.",
+the "Apps" label over the home's tiles, the IDE's result-pane tips (the example's `#notice` and `#try` stay in its code)
+and the IDE's "Change me" sentence (the number itself is marked). Anything taken off stays a tap away.
+
+**Alternatives.** One short line in each footer (the earlier rule); the disclaimer on About only (a reader of one app
+would never see it); a shorter disclaimer ("Demonstration.", still a disclaimer and read the same way).
+
+**Why.** The owner (14DEC2026): "Get rid of disclaimers and other screen real estate." The sentence wrapped to two
+lines on a phone and sat under every screen. The copyright line is the one line 2.0 needs. Seed records keep their
+names (CORE's demonstration) in the code's notes; only the sentences saying the data is made up leave the screen.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

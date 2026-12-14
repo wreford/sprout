@@ -68,8 +68,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Canadian spelling (math, never maths); Ontario terminology; dates DDMMMYYYY, times DDMMMYYYY HH:MM (24-hour); ids are lowercase words.
 - Acronyms first (RFI, CWP, BIM…), the full term on hover from one glossary; don't spell them out in text.
 - No green for a summary; green only for a satisfied constraint. Never rank people.
-- Every 1.0 workspace app carries the demonstration disclaimer; the demonstration disclaimer lives once in each page's footer in 2.0 (the owner, 12DEC2026),
-  one plain sentence beside the copyright line, and on the main page and About: nothing of it on a 2.0 app's screen. Copyright line: "© 2026 TaskIAP. Released under the MIT licence."
+- 1.0 is frozen and keeps the demonstration disclaimer on every workspace app. 2.0 carries no demonstration disclaimer: its footers hold the copyright line only, on every page (the owner, 14DEC2026; decision 120). Copyright line: "© 2026 TaskIAP. Released under the MIT licence."
 - No AI model identifiers in code, comments or commits (family names only in a post when the owner asks).
 - The owner's email and personal details stay private. No real client project data in this public repo.
 - No copyleft: dependencies and anything ported in are MIT, Apache 2.0, BSD or public domain only (never GPL, LGPL, AGPL

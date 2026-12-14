@@ -403,19 +403,11 @@ inspector :
     if (cell from count = 0) [nothing, column ([label "Worked out from"] .. (cell from each [source | para "{source 1}: {source 2}" .. [class : "quiet"]])) .. [class : "why"]]
   ]]
 
-#the-zones : "the result: the map when it's shown (a box tapped goes to its cell), the page running, what its notes say to notice and to try, its events, the cell under the caret. And the library under Sprout's name, in the side's dark: the rings, a ring's words, a word's card, drawn by the host from Sprout's own files (a word's uses go to their line; Insert puts it at the caret, then shows the code on a phone; finding : a new number puts the keys in its search); the demonstration's line at its foot on a phone"
-library-view : [ide | column [link ["../", [label "Sprout"]] .. [class : "brand"], [tag : "library", on : [on : "goto"], done : [on : "zone", is : "code"], find : ide finding], para "Demonstration only. Pages and their versions stay in this browser. © 2026 TaskIAP. Released under the MIT licence." .. [class : "fine"]]]
+#the-zones : "the result: the map when it's shown (a box tapped goes to its cell), the page running, its events, the cell under the caret. And the library under Sprout's name, in the side's dark: the rings, a ring's words, a word's card, drawn by the host from Sprout's own files (a word's uses go to their line; Insert puts it at the caret, then shows the code on a phone; finding : a new number puts the keys in its search); the copyright line at its foot on a phone"
+library-view : [ide | column [link ["../", [label "Sprout"]] .. [class : "brand"], [tag : "library", on : [on : "goto"], done : [on : "zone", is : "code"], find : ide finding], para "Pages and their versions stay in this browser. © 2026 TaskIAP. Released under the MIT licence." .. [class : "fine"]]]
 map-view : [ide | if (ide map) [[label "Map" .. [class : "zone-head"], [tag : "page-map", text : ide source, line : ide line, on : [on : "goto"]]], []]]
-live-view : [ide | column (map-view ide .. [puzzle-said ide, preview-view ide, tips ide, events-view ide, label "Cell" .. [class : "zone-head"], inspector ide])]
+live-view : [ide | column (map-view ide .. [puzzle-said ide, preview-view ide, events-view ide, label "Cell" .. [class : "zone-head"], inspector ide])]
 
-#said-by-a-note : "what a note of the page says, whole (an example's #notice and #try), \"\" when the page has none. Example: note-of [start, \"#try\"] gives \"\""
-note-of : [ide name | if (ide good = false) ["", (said-there : ide good page get name else "", "{said-there}")]]
-#tips : "an example's two notes as plain sentences under the result, whole (in the code a long note runs past the edge)"
-tips :
-  ide |
-  notice : note-of [ide, "#notice"]
-  try-this : note-of [ide, "#try"]
-  if (notice = "" and (try-this = "")) [nothing, column [if (notice = "") [nothing, para notice], if (try-this = "") [nothing, para "Try: {try-this}" .. [class : "try"]]] .. [class : "tips"]]
 
 #the-palette : "the command palette and Go to anything: a box to type a few letters into, what fits under it, the one chosen lit (arrow keys move, Enter does it, Escape closes)"
 palette-view :
@@ -444,7 +436,7 @@ bar :
     button ["Result", [on : "fold", is : "live"]] .. [active : ide live, class : "wide"]
   ]
 
-#said-in-the-bar : "one line, only when there is something to say (the owner, 14DEC2026: show less at once, keep it a tap away), in the bar at a desk and a quiet strip over the foot of a phone's screen, so nothing is kept empty for it and nothing moves when it speaks: a draft to keep or discard; else a number just changed, with Undo; else the last thing done (said, then gone); else, on an example, the invitation to change it. The version is the name's hint; what isn't saved yet is Save's (lit while there is any)"
+#said-in-the-bar : "one line, only when there is something to say (the owner, 14DEC2026: show less at once, keep it a tap away), in the bar at a desk and a quiet strip over the foot of a phone's screen, so nothing is kept empty for it and nothing moves when it speaks: a draft to keep or discard; else a number just changed, with Undo; else the last thing done (said, then gone); else, on an example, Surprise me alone (its first number is marked Change me in the code). The version is the name's hint; what isn't saved yet is Save's (lit while there is any)"
 told :
   ide |
   changed : ide source != (ide saved)
@@ -452,7 +444,7 @@ told :
     ide draft != false, [para "Your draft from {ide draft at} isn't saved.", button ["Keep", [on : "keep-draft"]], button ["Discard", [on : "discard-draft"]]]
     ide undo != "", [para (ide undo), button ["Undo", [on : "undo"]] .. [class : "undo"], button ["Another", [on : "surprise"]] .. [class : "another"]]
     ide note != "", [para (ide note) .. [class : "quiet note flash-{ide noted mod 2}"]]
-    ide fresh, [para "Change me: slide any number in the code." .. [class : "invite"], button ["Surprise me", [on : "surprise"]] .. [class : "another more"]]
+    ide fresh, [button ["Surprise me", [on : "surprise"]] .. [class : "another more invite"]]
     any, []
   row said-now .. [class : "told"]
 
@@ -496,7 +488,7 @@ tests :
   (update [start, [on : "surprise"]]) nudges = 1
   (changed : update [start, [on : "changed", said : "line 3: 2 became 5"]], [changed undo, (update [changed, [on : "undo"]]) backs, (update [changed, [on : "edit", text : "title : 1"]]) undo]) = ["line 3: 2 became 5", 1, ""]
   (remixed [start .. [name := "life", fresh := true], [version : 1, at : "", pages : ["life"]]]) fresh = false
-  (told (start .. [fresh := true])) 1 text = "Change me: slide any number in the code."
+  (told (start .. [fresh := true])) 1 text = "Surprise me"
   (draw (start .. [zone := "code"])) class starts-with "bench zone-code with-live"
   (found (start .. [palette := "anything", query := "cookie", pages := ["counter", "puzzle-05-the-cookie-jar"]])) each [item | item 2] = ["The cookie jar", "New page cookie"]
   free-name [start .. [pages := ["jar", "jar-2", "ide"]], "jar"] = "jar-3"
