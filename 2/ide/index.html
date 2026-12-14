@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../host/tab.css">
 <link rel="stylesheet" href="ide.css">
 <link rel="stylesheet" href="puzzles.css">
+<link rel="stylesheet" href="tutorial.css">
 </head>
 <body class="ide-page">
 <div class="page">
@@ -25,10 +26,12 @@
 <script type="module">
 import { start } from '../host/tab.js';
 import { play, last } from './play.js';   // sliding numbers, a phone's panes, the page a person had last
+import { tutorials } from './tutorial.js';   // the tutorials' steps as pages, and their index told to the IDE
 import { shipped, more } from './more.js';   // the puzzles as pages; which are done, links opened and Send this page
 // the examples (examples/index.json, in order) are shipped as pages named example-…: Open an example lists them
+const lessons = await tutorials();
 const examples = await fetch('examples/index.json').then(r => r.json(), () => []);
-start({ app: 'ide', last: last(), pages: { ide: 'ide.sp', counter: '../editor/pages/counter.sp', 'punch-list': '../editor/pages/punch-list.sp', ...Object.fromEntries(examples.map(name => [`example-${name}`, `examples/${name}.sp`])), ...await shipped() } }); more(); play();
+start({ app: 'ide', last: last(), pages: { ide: 'ide.sp', counter: '../editor/pages/counter.sp', 'punch-list': '../editor/pages/punch-list.sp', ...Object.fromEntries(examples.map(name => [`example-${name}`, `examples/${name}.sp`])), ...await shipped(), ...lessons.pages } }); more(); lessons.tell(); play();
 </script>
 </body>
 </html>

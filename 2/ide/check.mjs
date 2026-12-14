@@ -9,6 +9,13 @@
 // - every puzzle (puzzles/index.json, in order) is a page with a title (its file's name in words), a goal, a hint, begin,
 //   a solution and check; begin runs with no mistake and its check is not satisfied, the solution's is, on both engines and
 //   as the IDE runs it (the host's check, then guard); no puzzle's words exclaim or use a word the owner doesn't
+// - every tutorial step (tutorials/index.json: each tutorial's steps in order, each a page like an example, with its own #notice
+//   and #try) is checked as an example is; each step has every word the step before it has (it builds on it) and differs from it;
+//   the index and the files agree; no step's words exclaim or use a word the owner doesn't; the last step of Five Letters
+//   is played through a scripted win and a scripted loss on both engines, by events sent to its own update; and in the IDE
+//   (ide.sp, in the host's worker) a step opens as a page not saved yet, Next and Previous move through the series, What
+//   changed lists the lines a step adds, and nothing the person had kept or left as a draft is written over
+// - ide.sp's own tests cell is satisfied at every step
 // - a link (link.js) round-trips: made, opened, the same name and text, plain and compressed, with text that isn't ASCII;
 //   a page too long for a link says so; a link that isn't one is refused; a name is made safe
 // - a page opened from a link can do no more than any page the IDE checks: every effect it sends is stood in for, and
@@ -19,7 +26,8 @@ import * as S from '../sprout/core.js';
 import * as C from '../sprout/compile.js';
 import { library } from '../sprout/rings.js';
 const here = f => new URL(f, import.meta.url), read = f => readFileSync(here(f), 'utf8'), ring = f => read('../sprout/' + f);
-const examples = JSON.parse(read('examples/index.json')), libraries = JSON.parse(read('libraries/index.json'));
+const examples = JSON.parse(read('examples/index.json')), libraries = JSON.parse(read('libraries/index.json')), tutorials = JSON.parse(read('tutorials/index.json'));
+const steps = tutorials.flatMap(t => t.steps.map(step => [`${t.name}/${step.file}`, read(`tutorials/${t.name}/${step.file}.sp`)]));
 const engines = [['the referee', S], ['compiled', C]].map(([name, E]) => { const L = library(E, ring); return { name, E, up: E.scope(E.exec(E.load(read('../host/view.sp'), 'view'), L.up).cell, L.up) } });
 const bad = [], said = [];
 const stopped = f => { try { return f() } catch (e) { if (!(e instanceof S.Fail)) throw e; return 'stopped: ' + e.message } };
@@ -42,8 +50,10 @@ globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the hos
 const warn = console.warn; console.warn = () => {};   // SQLite says it has no browser files here: so it is, in node
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(here('../../engine/vendor/sqlite/sqlite3.wasm')) }); console.warn = warn;
 const db = new sq.oo1.DB(':memory:'), W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), db);
+const idePage = C.toJS(W.check(read('ide.sp'))), ideTests = idePage.cells.find(c => c.name === 'tests');   // ide.sp's own tests cell: every step true
+if (!(idePage.loads && idePage.ok) || !ideTests || ideTests.values.slice(0, -1).some(([line, shown]) => shown !== 'true')) bad.push("ide.sp's own tests are not all satisfied");
 const show = process.argv.indexOf('--show') > 0 ? process.argv[process.argv.indexOf('--show') + 1] : '';
-for (const name of examples) { const text = read(`examples/${name}.sp`), d = S.load(text), shown = [];
+for (const [name, text] of [...examples.map(name => [name, read(`examples/${name}.sp`)]), ...steps]) { const d = S.load(text), shown = [];
   if (d.items[0]?.name !== '#notice' || d.items[1]?.name !== '#try') bad.push(`${name}: an example starts with its two notes, #notice (what to see) and #try (what to change)`);
   for (const { name: engine, E, up } of engines) shown.push(stopped(() => { const page = E.exec(E.load(text), up, { effect: () => true }).cell, out = E.show(page, 1, 1), sc = E.scope(page, up);
     if (name === show) for (const it of d.items) { const k = it.name ?? it.change?.[0]; if (k !== undefined && String(k)[0] !== '#') console.log(engine.padEnd(12), String(k).padEnd(18), stopped(() => E.show(E.get(page, k, sc), 1)).slice(0, 400)) }
@@ -58,6 +68,36 @@ for (const name of examples) { const text = read(`examples/${name}.sp`), d = S.l
   else if (!(checked.loads && checked.ok)) { const e = checked.errors[0] ?? checked.cells.flatMap(c => c.errors)[0]; bad.push(`${name}: the IDE's check finds a problem, line ${e?.line}: ${e?.message}`) }
   for (const [word, lines] of cellsOf(text)) if (words.has(word) && !text.includes(words.get(word)[1])) bad.push(`${name}: its copy of ${word} is not the ${words.get(word)[0]} library's`);
 }
+
+// ---- the tutorials: each builds on the one before; the index and the files agree
+const banned = /!|\b(function|operator|list|argument|interpreter|maths)\b/i, topWords = text => S.load(text).items.map(it => it.name).filter(name => typeof name === 'string' && name[0] !== '#' && name !== 'tests');
+for (const t of tutorials) { const names = t.steps.map(step => step.file);
+  if (!t.title || !t.summary || /\n/.test(t.summary + t.title) || new Set(names).size !== names.length) bad.push(`tutorial ${t.name}: its index needs a title, a one-line summary and steps named once each`);
+  t.steps.forEach((step, k) => { const text = read(`tutorials/${t.name}/${step.file}.sp`), label = `tutorial ${t.name}, step ${k + 1}`;
+    if (!step.title || !step.summary || /\n/.test(step.summary)) bad.push(`${label}: it needs a title and a one-line summary in the index`);
+    if (!new RegExp(`^0*${k + 1}-`).test(step.file)) bad.push(`${label}: its file ${step.file} is not numbered ${k + 1}`);
+    if (banned.test(text.replace(/!=/g, ''))) bad.push(`${label}: its words exclaim, or use a word the owner doesn't`);
+    const d = S.load(text), note = key => d.items.find(it => it.name === key)?.chain[0]?.s;
+    if (typeof note('#notice') !== 'string' || note('#notice').split(/(?<=\.) /).length > 3 || typeof note('#try') !== 'string' || note('#try').split(/(?<=\.) /).length > 2) bad.push(`${label}: #notice is two or three sentences (what was added and why) and #try one thing to change`);
+    if (k > 0) { const before = read(`tutorials/${t.name}/${t.steps[k - 1].file}.sp`), now = new Set(topWords(text)), lost = topWords(before).filter(word => !now.has(word));
+      if (lost.length) bad.push(`${label}: it does not build on the step before: ${lost.join(', ')} gone`) } })
+  const texts = t.steps.map(step => read(`tutorials/${t.name}/${step.file}.sp`)); texts.forEach((text, k) => { if (k && texts[k - 1] === text) bad.push(`tutorial ${t.name}, step ${k + 1}: it is the same page as the step before`) }) }
+
+
+// the last step of Five Letters, played by events sent to its own update: a word turned away, then the secret (a win); and six
+// words that are not the secret (a loss); the secret differs from one day to the next; every state draws
+const game = read('tutorials/five-letters/' + tutorials.find(t => t.name === 'five-letters').steps.at(-1).file + '.sp'), script = `
+check-day : update [start, [on : "begin", today : "2026-12-14"]]
+check-play : [state word | update [update [state, [on : "typed", text : word]], [on : "guess"]]]
+check-won : check-play [check-play [check-day, "zzzzz"], check-day secret]
+check-lost : (dictionary keep [word | word != (check-day secret)] take 6) fold [check-day, check-play]
+check-late : check-play [check-lost, check-day secret]
+check-report : [status (check-won), check-won guesses count, check-won message = "Right. The word is {check-day secret}.", share-text (check-won) count, status (check-lost), check-lost guesses count, check-lost message = "Out of tries. The word was {check-day secret}.", share-text (check-lost) count, check-late guesses count, check-day secret != (update [start, [on : "begin", today : "2026-12-15"]] secret), check-lost shake, [draw (check-won), draw (check-lost), draw (check-day)] each [view | view tag]]
+`;
+const played = [['the referee', S], ['compiled', C]].map(([name, E]) => { const L = library(E, ring), up = E.scope(E.exec(E.load(read('../host/view.sp'), 'view'), L.up).cell, L.up);
+  return stopped(() => { const page = E.exec(E.load(game + script), up, { effect: () => true }).cell; return JSON.stringify(E.toJS(E.get(page, 'check-report', E.scope(page, up)))) }) });
+if (played[0] !== played[1]) bad.push(`Five Letters, scripted: the referee gives ${played[0]} and the compiled code ${played[1]}`);
+else if (played[0] !== '["won",1,true,2,"lost",6,true,7,6,true,0,["column","column","column"]]') bad.push(`Five Letters, scripted: a win and a loss give ${played[0]}`);
 
 // ---- the library browser's index (2/host/library.js, decision 121): every word of Sprout's rings and the IDE's libraries is
 // listed once, its examples run on both engines and give their notes' values, and a copy of a word into a page runs the same
@@ -97,7 +137,7 @@ for (const name of puzzles) { const source = read(`puzzles/${name}.sp`), title =
 // the IDE itself (ide.sp, in the host's worker): a puzzle picked opens under a free name, its begin with no problem and
 // not yet satisfied; the solution typed in is satisfied and remembered; the next one opens from there
 const kept = () => ['versions', 'changes', "drafts where name in ('ide', 'counter')"].map(t => db.selectValue(`select count(*) from ${t}`)).join(' ');   // a draft of the person's own page is the IDE's doing, and theirs
-for (const [name, text] of [['ide', read('ide.sp')], ['counter', read('../editor/pages/counter.sp')], ['get-20-with-brackets', 'mine : 1\n'], ...puzzles.map(name => [`puzzle-${name}`, read(`puzzles/${name}.sp`)])]) db.exec({ sql: "insert into versions values (?, 1, '', 'shipped', ?)", bind: [name, text] });
+for (const [name, text] of [['ide', read('ide.sp')], ['counter', read('../editor/pages/counter.sp')], ['get-20-with-brackets', 'mine : 1\n'], ...puzzles.map(name => [`puzzle-${name}`, read(`puzzles/${name}.sp`)]), ...steps.map(([name, text]) => [`tutorial-${name.replace('/', '-')}`, text])]) db.exec({ sql: "insert into versions values (?, 1, '', 'shipped', ?)", bind: [name, text] });
 await W.opened('ide', read('ide.sp'), '2027-04-19');
 const at = (state, ...path) => path.reduce((v, k) => v?.[k], state);
 for (const name of puzzles) { const made = S.exec(S.load(read(`puzzles/${name}.sp`)), engines[0].up, { effect: () => true }).cell, part = k => S.get(made, k, engines[0].up), before = kept();
@@ -107,6 +147,27 @@ for (const name of puzzles) { const made = S.exec(S.load(read(`puzzles/${name}.s
     : problems.length ? `the IDE finds a problem in its begin, line ${problems[0].line}: ${problems[0].message}` : at(opened, 'puzzle', 'name') !== name ? 'the IDE does not see which puzzle the page is' : at(opened, 'puzzle', 'met') !== false ? 'the IDE finds its begin satisfied'
     : at(solved, 'puzzle', 'met') !== true ? 'the IDE finds its solution not satisfied' : !solved.solved.includes(name) ? 'solved, it is not remembered' : kept() !== before ? 'opening and solving it changed what SQLite keeps' : '';
   if (told) bad.push(`puzzle ${name} in the IDE: ${told}`) }
+
+// tutorials in the IDE: with a page of the person's own open and changed (kept as its draft), a step opens as a page not saved yet
+// under a free name; Next step twice, then Previous step, each a page of its own; What changed lists the lines a step adds and puts
+// them away; the last step has no next; and the person's page, its version and its draft are as they were
+{ const tut = tutorials[0], file = k => read(`tutorials/${tut.name}/${tut.steps[k - 1].file}.sp`), person = at(await W.sent({ on: 'open', name: 'counter' }), 'source'), edited = person + 'extra : 1\n';
+  await W.sent({ on: 'edit', text: edited }); await W.sent({ on: 'rest' }); await W.sent({ on: 'tutorial-index', index: tutorials });
+  const problem = state => [...state.result.errors, ...state.result.cells.flatMap(c => c.errors)][0], told = [];
+  const first = await W.sent({ on: 'tutorial', name: tut.name, number: 1 }), second = await W.sent({ on: 'tutorial-move', by: 1 }), third = await W.sent({ on: 'tutorial-move', by: 1 }), back = await W.sent({ on: 'tutorial-move', by: 0 - 1 });
+  for (const [state, number] of [[first, 1], [second, 2], [third, 3], [back, 2]]) { const got = `${tut.name}-${number}`, here = `step ${number}`;
+    if (at(state, 'name') !== got || at(state, 'source') !== file(number) || at(state, 'version') !== 0 || at(state, 'saved') !== at(state, 'source') || at(state, 'tutorial', 'number') !== number) told.push(`${here} opens as ${at(state, 'name')}, not as its own text under ${got}, not saved`);
+    if (problem(state)) told.push(`${here}: the IDE finds a problem, line ${problem(state).line}: ${problem(state).message}`) }
+  if (!/step 1 of 8: not saved yet/.test(at(first, 'note'))) told.push(`the first step says ${at(first, 'note')}`);
+  const shown = await W.sent({ on: 'tutorial-changes' }), lines = at(shown, 'tutorial', 'changes'), hidden = await W.sent({ on: 'tutorial-changes' });
+  if (!Array.isArray(lines) || !lines.length || lines.some(line => !file(2).includes(line.replace(/…$/, '')) || /^#(notice|try)/.test(line)) || !lines.some(line => line.startsWith('typed') || line.includes('"typed"')) || at(hidden, 'tutorial', 'changes') !== false) told.push(`What changed gives ${JSON.stringify(lines)?.slice(0, 120)}, and put away ${at(hidden, 'tutorial', 'changes')}`);
+  const last = await W.sent({ on: 'tutorial', name: tut.name, number: tut.steps.length }), past = await W.sent({ on: 'tutorial-move', by: 1 }), none = await W.sent({ on: 'tutorial', name: tut.name, number: 99 });
+  if (at(past, 'name') !== at(last, 'name') || at(past, 'tutorial', 'number') !== tut.steps.length || at(none, 'tutorial', 'number') !== tut.steps.length || !/not here/.test(at(none, 'note'))) told.push('past the last step, or at a step that is not there, the IDE moved');
+  const home = await W.sent({ on: 'open', name: 'counter' });
+  if (at(home, 'source') !== person || at(home, 'version') !== 1 || at(home, 'draft', 'source') !== edited || at(home, 'tutorial') !== false) told.push("the person's own page, its version or its draft is not as it was left");
+  if (db.selectValue("select count(*) from versions where name like ?", [`${tut.name}-%`]) !== 0) told.push('a step was saved without Save');
+  if (process.env.SHOW) console.log(JSON.stringify({ names: [first, second, third, back].map(x => at(x, 'name')), lines, past: at(past, 'tutorial'), none: at(none, 'note'), home: [at(home, 'version'), at(home, 'tutorial')] }));
+  if (told.length) bad.push('tutorials in the IDE: ' + told.join('; ')) }
 
 // ---- a link
 const L = await import('./link.js'), base = 'https://taskiap.com/2/ide/';
@@ -133,5 +194,5 @@ const L = await import('./link.js'), base = 'https://taskiap.com/2/ide/';
   if (db.selectValue("select count(*) from versions where name in ('ide-2', 'counter', 'ide') and n > 1")) bad.push('a page from a link was saved without Save');
   const refused = await W.sent({ on: 'link', problem: 'This link holds no page.' }); if (refused.note !== 'This link holds no page.' || refused.name !== 'ide-2') bad.push('a link that can\'t be read is not said plainly, or opens something');
 }
-console.log(bad.length ? bad.join('\n') + `\n${bad.length} failed` : `all passed: ${examples.length} examples on both engines and in the IDE's check; ${ix.all.length} words in the browser, ${copies} copies into a page run on both engines (${cant.length} words owed, docs/SPROUT-PROBLEMS.md 26); ${words.size} library words' examples (${said.join(', ')}); ${puzzles.length} puzzles (begin runs and is not yet satisfied, the solution is, on both engines and as the IDE runs them); a link round-trips, a long page is refused, and a page from a link changes nothing kept`);
+console.log(bad.length ? bad.join('\n') + `\n${bad.length} failed` : `all passed: ${examples.length} examples on both engines and in the IDE's check; ${ix.all.length} words in the browser, ${copies} copies into a page run on both engines (${cant.length} words owed, docs/SPROUT-PROBLEMS.md 26); ${words.size} library words' examples (${said.join(', ')}); ${puzzles.length} puzzles (begin runs and is not yet satisfied, the solution is, on both engines and as the IDE runs them); ${steps.length} tutorial steps (each builds on the one before, runs on both engines; Five Letters is played through a win and a loss; in the IDE a step opens unsaved, Next and Previous move, What changed lists the added lines, and the person's page and draft are as left); a link round-trips, a long page is refused, and a page from a link changes nothing kept`);
 process.exit(bad.length ? 1 : 0);

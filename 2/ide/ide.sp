@@ -12,6 +12,7 @@ start :
   palette : false, query : "", chosen : 1, map : false, finding : 0
   fresh : false, undo : "", noted : 0, nudges : 0, backs : 0, values : true, numbers : false
   puzzle : false, solved : [], sheet : false, sending : [link : "", said : "", share : false]
+  tutorials : [], tutorial : false
 
 #command-list : "every command, in one place: the palette finds them by name, and the later steps add theirs here. Each [words, event, key]"
 command-list : [
@@ -33,6 +34,9 @@ command-list : [
   ["Show or hide the line numbers", [on : "numbers"], ""]
   ["Open an example", [on : "palette", is : "examples"], ""]
   ["Puzzles", [on : "puzzles"], ""]
+  ["Tutorials", [on : "tutorials"], ""]
+  ["Next tutorial step", [on : "tutorial-move", by : 1], ""]
+  ["Previous tutorial step", [on : "tutorial-move", by : 0 - 1], ""]
   ["Send this page", [on : "send"], ""]
 ]
 
@@ -77,6 +81,7 @@ opened :
   ide draft := if (page has "draft") [page draft, false]
   ide drafted := ""
   ide fresh := false
+  ide tutorial := false
   ide undo := ""
   look [ide, page source]
 
@@ -181,12 +186,12 @@ found :
   ide |
   typed : ide query
   cells : if (ide result != false and (ide result loads)) [ide result cells keep [entry | entry name != "" and (entry name starts-with "#" = false)] each [entry | ["cell", entry name, [on : "goto", line : entry line], ""]], []]
-  pages : ide pages keep [page-name | page-name starts-with "example-" = false and (page-name starts-with "puzzle-" = false)] each [page-name | ["page", page-name, [on : "open", name : page-name], ""]]
+  pages : ide pages keep [page-name | page-name starts-with "example-" = false and (page-name starts-with "puzzle-" = false and (page-name starts-with "tutorial-" = false))] each [page-name | ["page", page-name, [on : "open", name : page-name], ""]]
   examples : ide pages keep [page-name | page-name starts-with "example-"] each [page-name | ["example", example-words page-name, [on : "example", name : page-name], ""]]
   commands : command-list each [entry | ["command", entry 1, entry 2, entry 3]]
   versions : ide history each [earlier | ["version", "version {earlier version}, {earlier at}, {earlier origin}", [on : "version", page-name : earlier version], ""]]
   problems : mistakes-of ide each [mistake | ["problem", "line {mistake line}: {said-plainly mistake}", [on : "goto", line : mistake line], ""]]
-  all : ide palette match ["commands", commands, "versions", versions, "problems", problems, "examples", examples, any, cells .. pages .. commands .. examples .. (puzzles-found ide)]
+  all : ide palette match ["commands", commands, "versions", versions, "problems", problems, "examples", examples, any, cells .. pages .. commands .. examples .. (puzzles-found ide) .. (tutorials-found ide)]
   hits : all keep [item | fits [typed, item 2]] sort-by [item | if (item 2 small starts-with (typed small)) [0, 1]]
   fresh : if (ide palette = "anything" and (typed != "") and (pages keep [item | item 2 = typed] count = 0)) [[["page", "New page {typed}", [on : "new", text : typed], ""]], []]
   hits take (if (ide palette = "anything") [12, 40]) .. fresh
@@ -278,8 +283,72 @@ puzzle-view :
       if (puzzle met and (place > 0) and (place < (names count))) [button ["Next puzzle", [on : "puzzle", name : names (place + 1)]] .. [class : "next"], button ["Puzzles", [on : "puzzles"]]]
     ] .. [class : "puzzle-head"]
   ] .. [class : "puzzle{if (puzzle met) [" met", ""]}", anchor : "puzzle-{puzzle name}"]]
+#the-tutorial : "one line while the page is a tutorial step, over the foot where a thumb reaches: Previous, where it is (3 of 8, its title) and Next step (Tutorials at the last); the step's notes are with the result (tutorial-said)"
+tutorial-view :
+  ide |
+  current : ide tutorial
+  chosen : if (current = false) [false, tutorial-of [ide, current name]]
+  many : if (chosen = false) [0, chosen steps count]
+  if (chosen = false) [nothing, column [row [
+    if (current number > 1) [button ["‹ Previous", [on : "tutorial-move", by : 0 - 1]] .. [class : "previous"], nothing]
+    label "{current number} of {many}: {chosen steps (current number) title}" .. [class : "tutorial-name"]
+    if (current number < many) [button ["Next step ›", [on : "tutorial-move", by : 1]] .. [class : "next"], button ["Tutorials", [on : "tutorials"]]]
+  ] .. [class : "tutorial-head"]] .. [class : "tutorial"]]
+#the-tutorial-said : "what the step adds and one thing to try (the page's own #notice and #try), under the result where it runs, and What changed on request: the lines added, marked"
+tutorial-said :
+  ide |
+  current : ide tutorial
+  reads : current != false and (ide good != false)
+  notice : if (reads) [ide good page get "#notice" else "", ""]
+  try-this : if (reads) [ide good page get "#try" else "", ""]
+  if (current = false) [nothing, column [
+    label "What this step adds" .. [class : "zone-head"]
+    para notice .. [class : "tutorial-notice"]
+    para "Try: {try-this}" .. [class : "quiet tutorial-try"]
+    button [if (current changes = false) ["What changed", "Hide what changed"], [on : "tutorial-changes"]] .. [class : "changes"]
+    if (current changes = false) [nothing, column (current changes each [line | label line .. [class : "bar added"]]) .. [class : "added-lines"]]
+  ] .. [class : "tips tutorial-said"]]
 #the-puzzle-said : "a puzzle's goal, over its result where it is read, and its hint when asked for: out of the code's way"
 puzzle-said : [ide | puzzle : ide puzzle, if (puzzle = false) [nothing, column [para (puzzle page goal) .. [class : "puzzle-goal"], if (puzzle hinted) [para (puzzle page hint) .. [class : "puzzle-hint"], nothing]] .. [class : "tips puzzle-said"]]]
+
+#tutorials : "the tutorials (2/ide/tutorials/, in the order of their index.json; decision 122), each a series of steps, every step a whole page that builds on the one before, shipped as pages named tutorial-name-file. A step picked opens as a page not saved yet, under a free name; Next step and Previous step move through the series, and What changed shows the lines a step adds. While the page is a step its tutorial is kept in tutorial, [name, number, changes]. Example: step-page [[name : \"words\", steps : [[file : \"01-a\"], [file : \"02-b\"]]], 2] gives \"tutorial-words-02-b\""
+tutorial-of : [ide name | ide tutorials find [one | one name = name] else false]
+step-page : [tutorial number | "tutorial-{tutorial name}-{tutorial steps (number) file}"]
+tutorial-opened :
+  ide name number |
+  kept : drafting [ide, "leaving"]
+  chosen : tutorial-of [kept, name]
+  in-range : chosen != false and (number >= 1) and (number <= (chosen steps count))
+  here : in-range and (step-page [chosen, number] is-in (kept pages))
+  free : free-name [kept, "{name}-{number}"]
+  next : if (here) [opened [kept, [name : free, source : step-page [chosen, number] read source, version : 0, at : ""]], kept]
+  next tutorial := if (here) [[name : name, number : number, changes : false], kept tutorial]
+  next note := if (here) ["{chosen title}, step {number} of {chosen steps count}: not saved yet, Save keeps it as {free}", "That tutorial step is not here."]
+  next sheet := false
+  next zone := if (here and (next preview = false)) ["code", next zone]
+  next
+tutorial-moved : [ide by | if (ide tutorial = false) [ide, tutorial-opened [ide, ide tutorial name, ide tutorial number + by]]]
+#what-changed : "What changed: the lines this step has that the one before does not (the step's own two notes left out), a long one cut short; asked again, put away"
+tutorial-changes :
+  ide |
+  current : ide tutorial
+  chosen : tutorial-of [ide, current name]
+  after : step-page [chosen, current number] read source lines
+  before : if (current number = 1) [[], step-page [chosen, current number - 1] read source lines]
+  added : after keep [line | line != "" and (line is-in before = false) and (line starts-with "#notice" = false) and (line starts-with "#try" = false)] each [line | if (line count > 90) ["{line split "" take 89 join ""}…", line]]
+  ide tutorial := current .. [changes := if (current changes = false) [added, false]]
+  ide
+#tutorials-found : "the steps of the tutorials for Go to anything, each found by its tutorial and its title"
+tutorials-found : [ide | ide tutorials each [tutorial | tutorial steps count times [number | ["tutorial", "{tutorial title}, step {number}: {tutorial steps (number) title}", [on : "tutorial", name : tutorial name, number : number], ""]]] fold [[], [so-far steps | so-far .. steps]]]
+tutorial-events :
+  state event |
+  event on match
+    "tutorials", (state sheet := "tutorials", state)
+    "tutorial-index", (state tutorials := event index, state)
+    "tutorial", tutorial-opened [state, event name, event number]
+    "tutorial-move", tutorial-moved [state, event by]
+    "tutorial-changes", if (state tutorial = false) [state, tutorial-changes state]
+    any, puzzles-and-links [state, event]
 
 #the-sheets : "the puzzles, gentle first, a quiet mark on those done on this device; and Send this page: the tab (more.js) makes the link from the name and text carried here and says how it went"
 puzzles-sheet :
@@ -291,6 +360,17 @@ puzzles-sheet :
   ] .. (names each [page-name | name : (page-name split "-" drop 1) join "-", button [puzzle-words page-name, [on : "puzzle", name : page-name]] .. [class : "pick{if (name is-in (ide solved)) [" done", ""]}", active : ide puzzle != false and (ide puzzle name = name)]]) .. [
     button ["Close", [on : "sheet"]] .. [key : "Escape", class : "close"]
   ]) .. [class : "pop sheet puzzle-sheet"]
+tutorials-sheet :
+  ide |
+  column ([
+    label "Tutorials" .. [class : "sheet-head"]
+    para "Each step is a whole page that runs, and builds on the one before. It opens as a page of its own, not saved, so nothing you have is changed." .. [class : "quiet"]
+  ] .. (ide tutorials each [tutorial | column ([label (tutorial title) .. [class : "tutorial-title"]] .. (tutorial steps count times [number | column [
+      button [tutorial steps (number) title, [on : "tutorial", name : tutorial name, number : number]] .. [class : "pick", active : ide tutorial != false and (ide tutorial name = (tutorial name)) and (ide tutorial number = number)]
+      para (tutorial steps (number) summary) .. [class : "quiet step-summary"]
+    ] .. [class : "step"]])) .. [class : "tutorial-series"]]) .. [
+    button ["Close", [on : "sheet"]] .. [key : "Escape", class : "close"]
+  ]) .. [class : "pop sheet tutorial-sheet"]
 send-sheet :
   ide |
   sending : ide sending
@@ -306,7 +386,7 @@ send-sheet :
       button ["Close", [on : "sheet"]] .. [key : "Escape", class : "close"]
     ]
   ] .. [class : "pop sheet send-sheet"]
-sheet-view : [ide | ide sheet match ["puzzles", puzzles-sheet ide, "send", send-sheet ide, any, nothing]]
+sheet-view : [ide | ide sheet match ["puzzles", puzzles-sheet ide, "tutorials", tutorials-sheet ide, "send", send-sheet ide, any, nothing]]
 
 update :
   before event |
@@ -347,7 +427,7 @@ update :
     "keep-draft", keep-draft state
     "discard-draft", discard-draft state
     "swap-failed", (state note := "the IDE kept running its last good version: {event message}", state)
-    any, puzzles-and-links [state, event]
+    any, tutorial-events [state, event]
   settled : drafting [next, event on]
   settled noted := if (settled note = (before note)) [settled noted, settled noted + 1]
   settled
@@ -406,7 +486,7 @@ inspector :
 #the-zones : "the result: the map when it's shown (a box tapped goes to its cell), the page running, its events, the cell under the caret. And the library under Sprout's name, in the side's dark: the rings, a ring's words, a word's card, drawn by the host from Sprout's own files (a word's uses go to their line; Insert puts it at the caret, then shows the code on a phone; finding : a new number puts the keys in its search); the copyright line at its foot on a phone"
 library-view : [ide | column [link ["../", [label "Sprout"]] .. [class : "brand"], [tag : "library", on : [on : "goto"], done : [on : "zone", is : "code"], find : ide finding], para "Pages and their versions stay in this browser. © 2026 TaskIAP. Released under the MIT licence." .. [class : "fine"]]]
 map-view : [ide | if (ide map) [[label "Map" .. [class : "zone-head"], [tag : "page-map", text : ide source, line : ide line, on : [on : "goto"]]], []]]
-live-view : [ide | column (map-view ide .. [puzzle-said ide, preview-view ide, events-view ide, label "Cell" .. [class : "zone-head"], inspector ide])]
+live-view : [ide | column (map-view ide .. [puzzle-said ide, preview-view ide, tutorial-said ide, events-view ide, label "Cell" .. [class : "zone-head"], inspector ide])]
 
 
 #the-palette : "the command palette and Go to anything: a box to type a few letters into, what fits under it, the one chosen lit (arrow keys move, Enter does it, Escape closes)"
@@ -464,6 +544,7 @@ draw :
       column [live-view ide] .. [class : "live"]
       column [library-view ide] .. [class : "library"]
     ] .. [class : "zones"]
+    tutorial-view ide
     foot ide
     if (ide palette = false) [nothing, palette-view ide]
     sheet-view ide
@@ -497,4 +578,11 @@ tests :
   (linked : update [start .. [pages := ["ide", "counter"]], [on : "link", name : "ide", text : "answer : 6 * 7\n"]], [linked name, linked source, linked saved = (linked source), linked result ok]) = ["ide-2", "answer : 6 * 7\n", true, true]
   (update [start, [on : "link", problem : "This link holds no page."]]) note = "This link holds no page."
   puzzled (look [start, "answer : 1"]) puzzle = false
+  step-page [[name : "words", steps : [[file : "01-a"], [file : "02-b"]]], 2] = "tutorial-words-02-b"
+  (found (start .. [palette := "anything", query := "secret", tutorials := [[name : "five-letters", title : "Five Letters", steps : [[file : "03-a-secret-word", title : "A secret word"]]]], pages := ["counter", "tutorial-five-letters-03-a-secret-word"]])) each [item | item 2] = ["Five Letters, step 1: A secret word", "New page secret"]
+  (shown : update [start, [on : "tutorials"]], [shown sheet, (sheet-view shown) class]) = ["tutorials", "pop sheet tutorial-sheet"]
+  (indexed : update [start, [on : "tutorial-index", index : [[name : "words", title : "Words", steps : [[file : "01-a", title : "A", summary : "x"], [file : "02-b", title : "B", summary : "y"]]]]]], [indexed tutorials 1 title, (tutorial-of [indexed, "words"]) steps count, tutorial-of [indexed, "none"]]) = ["Words", 2, false]
+  tutorial-view start tag = "nothing"
+  tutorial-said start tag = "nothing"
+  (tutorial-view (start .. [tutorials := [[name : "words", title : "Words", steps : [[file : "01-a", title : "A", summary : "x"], [file : "02-b", title : "B", summary : "y"]]]], tutorial := [name : "words", number : 1, changes : false]])) class = "tutorial"
   puzzle-view start tag = "nothing"

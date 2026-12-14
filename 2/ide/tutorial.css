@@ -1,0 +1,27 @@
+/* The IDE's tutorials (ide.sp's tutorial-view, tutorial-said and tutorials-sheet; decision 122). Nothing here leans on the
+   IDE's layout: one quiet line over the foot, notes under the result, a sheet over the page. the host's colour tokens only, and
+   no green: a step is not a check. */
+.bench > .tutorial { flex: none; min-width: 0; overflow: hidden; gap: 0; padding: 4px 10px; border-top: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--card); }
+.tutorial .tutorial-head { flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+.tutorial .tutorial-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 14px var(--sans); color: var(--muted); }
+.tutorial .v-button { flex: none; min-width: 0; min-height: 36px; padding: 2px 12px; font-size: 14px; }
+.tutorial .v-button.next { border-color: var(--accent); background: var(--accent); color: var(--on); font-weight: 700; }
+.tutorial .v-button.previous { color: var(--muted); }
+.tutorial-said .v-para p { margin: 0; max-width: 62ch; font-size: 16px; line-height: 1.5; }
+.tutorial-said .v-para.quiet p { font-size: 14px; color: var(--muted); }
+.tutorial-said .v-button.changes { align-self: flex-start; width: auto; min-height: 36px; padding: 2px 14px; font-size: 14px; }
+.tutorial-said .added-lines { gap: 2px; margin-top: 4px; }
+.tutorial-said .added-lines .v-label.bar { white-space: pre-wrap; overflow-wrap: anywhere; padding: 2px 8px; border-left: 3px solid var(--accent); background: var(--tint); color: var(--fg); font-size: 12px; line-height: 1.45; }
+body.typing .bench > .tutorial { display: none; }
+.tutorial-sheet .tutorial-title { margin-top: 4px; font: 700 15px var(--head, var(--sans)); }
+.tutorial-sheet .tutorial-series { counter-reset: step; gap: 0; }
+.tutorial-sheet .step { gap: 0; }
+.tutorial-sheet .pick { align-items: center; gap: 12px; min-height: 40px; font-size: 15px; font-weight: 600; }
+.tutorial-sheet .pick::before { counter-increment: step; content: counter(step); flex: none; width: 1.6em; text-align: right; font: 500 13px var(--mono); color: var(--muted); }
+.tutorial-sheet .pick.on { box-shadow: inset 3px 0 0 var(--accent); }
+.tutorial-sheet .v-para.step-summary p { margin: -4px 0 4px calc(1.6em + 24px); font-size: 12.5px; line-height: 1.35; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 899px) {
+  .bench > .tutorial { margin: 0; padding: 4px 8px 4px 10px; }
+  .bench:has(> .tutorial) .told { bottom: calc(122px + env(safe-area-inset-bottom)); }
+  .tutorial-sheet .pick { min-height: 44px; } .tutorial-sheet .step { gap: 0; } }
+@media (pointer: coarse) { .tutorial .v-button { min-height: 44px; } .tutorial-said .v-button.changes { min-height: 44px; } }

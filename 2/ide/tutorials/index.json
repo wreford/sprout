@@ -1,0 +1,49 @@
+[
+ {
+  "name": "five-letters",
+  "title": "Five Letters",
+  "summary": "A five-letter word game, built in eight steps.",
+  "steps": [
+   {
+    "file": "01-a-row-of-squares",
+    "title": "A row of squares",
+    "summary": "A title and five empty squares, drawn as one picture."
+   },
+   {
+    "file": "02-typing-into-the-squares",
+    "title": "Typing into the squares",
+    "summary": "A box to type into, and the letters appear in the squares."
+   },
+   {
+    "file": "03-a-secret-word",
+    "title": "A secret word",
+    "summary": "A secret, a Guess button, and a message that says right or wrong."
+   },
+   {
+    "file": "04-right-place-or-wrong-place",
+    "title": "Right place, wrong place",
+    "summary": "Each letter is marked: right place, elsewhere in the word, or not in it."
+   },
+   {
+    "file": "05-six-tries",
+    "title": "Six tries",
+    "summary": "Six rows, one guess a row, and a message when the game is won or lost."
+   },
+   {
+    "file": "06-a-keyboard-that-remembers",
+    "title": "A keyboard that remembers",
+    "summary": "A keyboard picture shows which letters are used and how."
+   },
+   {
+    "file": "07-real-words-a-new-one-each-day",
+    "title": "Real words, a new one each day",
+    "summary": "Only words in the dictionary are accepted, and the secret comes from the date."
+   },
+   {
+    "file": "08-polish",
+    "title": "Polish: shake, share, next ideas",
+    "summary": "A shake for a word that is turned away, a result to share as text, and ideas to try next."
+   }
+  ]
+ }
+]

@@ -144,6 +144,11 @@ For Sprout, not TaskIAP: nothing here is TaskIAP-specific. Simple, polished, the
       result, for the caret's cell); a step that changes a cell shown as the change (`cookies 6 → 5`: the host's check
       gives the whole value); a long note folded to its first line (the text area holds the whole note, and its
       colouring must be as tall); the speed on a real phone (measured here on an emulated one).
+- [x] I.11 Tutorials (the owner, 14DEC2026: "better examples, maybe a tutorial that builds games"; decision 122): Tutorials in
+      the commands and Go to anything; each step a whole page that builds on the one before, with a #notice and a #try, Next and
+      Previous step in one quiet line at the foot, What changed on request (`2/ide/tutorials/`, `tutorial.js`). The first is Five
+      Letters, a word game in eight steps. Later: a platformer (it needs what problems 29 and 31 name: keys and motion), and more
+      games (a tutorial is a folder and a line in `index.json`).
 - [ ] I.9 The host's check, run again on a page that hasn't changed, gives `page` its names as first made when a
       nameless step changed one (`jar eat` at a page's top: `checked page jar` is the jar before it; found by puzzle 5,
       whose check works round it). Replay those steps, or keep the changed value with the step.

@@ -2007,6 +2007,36 @@ rule for 2.0: log a language problem, don't fix it on the spot); the words with 
 the units' `*` and `+`) are listed in the check as owed, and the host's view words are listed apart because not all of
 them have an example in the same form.
 
+## 122. Tutorials in the IDE: a game built step by step, each step a whole page (14DEC2026)
+
+**Decision.** The IDE has Tutorials (in the commands and Go to anything; `2/ide/tutorials/`, `tutorial.js`, `tutorial.css`).
+A tutorial is an ordered series of steps, each described by a title and a one-line summary in `tutorials/index.json`; each
+step is a whole Sprout page (`tutorials/<name>/NN-<step>.sp`) that runs by itself and holds every word of the step before
+it, with its own `#notice` (what was added and why, two or three sentences) and `#try` (one thing to change). A step opens
+as a page not saved yet, under a free name, as the examples and puzzles do, so nothing the person has is written over (a
+page of theirs with changes is kept as its draft first). While the page is a step, one quiet line over the foot of a phone's
+screen (where the thumb is) says where it is and holds Previous step and Next step (Tutorials at the last); under the result
+are the step's notice and try, and What changed, on request, shows the lines the step adds to the one before, marked. The
+IDE's side is Sprout in `ide.sp`; the tab only ships the steps as pages and tells the IDE the index (`tutorial.js`). The
+first tutorial is Five Letters, a word game of the mechanics of a five-letter guessing game with its own name, look (the
+IDE's vapour-wave palette, marks that are also signs, so colour is not the only clue) and its own 150 words, in eight
+steps: a row of squares, typing into them, a secret word, right place or wrong place (a repeated letter is marked
+elsewhere no more times than the secret has spare copies of it), six tries, a keyboard that remembers, real words with a
+new one each day from the date, and polish (a shake for a refused word, a result to share as plain text, next ideas).
+`node 2/ide/check.mjs` runs every step on both engines, checks each builds on the one before, plays the last through a
+scripted win and loss, and opens the series in the IDE (Next and Previous, What changed, the person's page and draft as left).
+
+**Alternatives.** One long page with the game finished and a reading order (no step runs by itself, and a person can't change
+what an early step does); steps as a diff to apply to the page being edited (a step that can't be run alone, and it would
+write over what the person is doing); a tutorial in prose with code blocks beside the IDE (it can't be run or tested here);
+keeping the person's place in a tutorial between visits (a step is a free page, and Save keeps one as theirs).
+
+**Why.** The owner asked for better examples, perhaps a tutorial that builds a game. A step that runs shows its result at once
+and a person can break it, change it, and go on from it; a step that must hold the one before keeps the series honest, and
+the check says when it doesn't. What a game needs that Sprout can't give yet is in `docs/SPROUT-PROBLEMS.md` (28 to 31: a held
+item that follows a name, tappable coloured keys and key events, the clipboard, motion); each has a nearest thing that works
+(a keyboard that is a picture, a text box, a result to copy by hand, a style inside the picture) rather than a change to Sprout.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
