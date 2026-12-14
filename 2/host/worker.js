@@ -305,8 +305,9 @@ function code(name, source) {   // a page's source made runnable, or the reason 
 }
 // the loop's effects: save (a record, "rfis" save r, or a page's new version), swap (this editor runs a new version), notify (an event)
 const isPage = c => S.isCell(c) && c.f.has('source');
+let savedNow = false;   // a save wrote something since the last view: the page shows the no-files warning if nothing is kept
 const effects = {
-  save: { result(e, r) { if (e.kind && loop.cut !== null) lookingBack(S.isCell(e.cell) ? S.get(e.cell, 'id', up) : e.kind, 'saved');
+  save: { result(e, r) { savedNow = true; if (e.kind && loop.cut !== null) lookingBack(S.isCell(e.cell) ? S.get(e.cell, 'id', up) : e.kind, 'saved');
       if (e.kind) return S.isCell(e.cell) && S.get(e.cell, 'id', up) !== undefined || S.fail(`a record is saved with its id: "${e.kind}" save [id : …]`);
       if (!isPage(e.cell)) S.fail('a record is saved with its kind: "rfis" save r (a page: [name : …, source : …] save)');
       const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
@@ -392,7 +393,7 @@ function draw(t0) {
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), { ...stages, marks }); stages = null;
-  app.good = app.code; drawnAt = now; say({ view: v, looked: time.seen, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live });   // busy: a turn is paused part way, more is coming notes = [];
+  app.good = app.code; drawnAt = now; say({ view: v, looked: time.seen, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live, saved: savedNow });   // busy: a turn is paused part way, more is coming notes = []; savedNow = false;
 }
 
 // ---- The time machine (decision 94), for every app at once, from the change log: the app as it was on a date (the loop
