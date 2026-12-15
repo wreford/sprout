@@ -103,7 +103,7 @@ function draw() {
   const q = queue(), pick = k => (!filter.kind || kindOf(k) === filter.kind) && (!filter.source || sourceOf(k) === filter.source);
   const all = q.filter(k => k.state === "waiting" || k.state === "undone"), w = all.filter(pick), done = q.filter(k => k.state === "applied" || k.state === "dropped").filter(pick).slice(-20).reverse();
   const tr = read(LKEY), who = T.me();
-  document.title = `${all.length ? `(${all.length}) ` : ""}Changes waiting · TaskIAP 2.0`;
+  document.title = `${all.length ? `(${all.length}) ` : ""}Changes waiting · TaskIAP BETA`;
   $("#app").innerHTML = `<h1>Changes waiting</h1>
     <p class="w-lede">Assistants and procedures propose; people apply. Nothing here changes anything until a person applies it, and each one applied goes into TRACE with who proposed it and who applied it.</p>
     <form class="w-me" id="me"><label for="who">You are</label><input id="who" class="v-text-box" value="${esc(who)}" placeholder="Your name, for TRACE" autocomplete="name"><button class="v-button">${who ? "Change" : "Save"}</button></form>

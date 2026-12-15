@@ -2067,6 +2067,28 @@ activity, so it would propose nothing; add one when the data has a case.
 **Why.** The owner (15DEC2026): "Just do it. Be fast." Rules anyone can read keep to the standing rule that figures and
 proposals run on written assumptions, and a proposal in the store is one more record the loop, TRACE and SQL all see.
 
+## 124. TaskIAP is one product, BETA; 1.0 and the rest are hidden (15DEC2026)
+
+**Decision.** The owner (15DEC2026): "update taskiap to not be 2.0. All current stuff should be renamed to BETA (small
+font). Hide everything else. Continue to use the old stuff as inspiration. Including the journal and Bootcamp." So the
+pages under `2/` (the apps, the IDE, the SQLite page, the tour, the lab) read "TaskIAP" with a small BETA tag (one
+`small.beta` style in `2/host/tab.css` and the front page's own), in titles, the app bar (`2/host/frame.js`) and the
+menu; the visible links to 1.0 (the bar's 1.0 button, "Xtrůd (1.0)", "TaskIAP 1.0 (CORE)", "1.0's registers") are
+gone, and so is the 1.0-to-2.0 progress table and its line on the front page (`tools/home/build.mjs` now writes
+nothing). Everything else stays at its address, hidden as the field notes are: `<meta name="robots" content="noindex">`
+and no link from a visible page: 1.0's workspace, PULSE, Xtrůd, Bootcamp (`/pmp-field-drill/`), the manual, perf, the
+download, the source viewer and the games and experiments (56 entry pages). The front page's nav is Apps · Lab · About
+and its footer About and Bloom's icon. The site suite's two front-page checks say so. Nothing hidden is deleted: the
+journals and Bootcamp stay as material for what comes next. "2.0" stays where it names the language (Sprout 2.0) or an
+experiment, in code comments, the log and the decisions.
+
+**Alternatives.** Keeping 2.0 as the name until the new Sprout lands: the owner wants one product now. Deleting the
+hidden folders: they are the inspiration the owner asked to keep. Blocking them in robots.txt: a crawler then never
+reads the noindex, so the pages linger in an index.
+
+**Why.** One product with one name, honest about its state, and nothing a visitor can reach that the owner no longer
+stands behind.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>App · TaskIAP 2.0</title>
-<meta name="description" content="A TaskIAP 2.0 app: a Sprout page run by the 2.0 host.">
+<title>App · TaskIAP BETA</title>
+<meta name="description" content="A TaskIAP app: a Sprout page run by the host.">
 <!-- a page draws what it likes (decision 119): pictures only from this site, a data or blob address or the map's tiles, so a page can't send what it reads anywhere by drawing a picture -->
 <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob: https://tile.openstreetmap.org">
 <link rel="icon" href="/icons/home-180.png">
@@ -26,7 +26,7 @@ try { if (/^[a-z][a-z0-9-]*$/.test(self.appName)) self.earlyWorker = new Worker(
 </head>
 <body>
 <div class="page">
-<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a><button id="edit" class="v-button" hidden>Edit</button></div>
+<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><a href="./">Apps</a><button id="edit" class="v-button" hidden>Edit</button></div>
 <p id="banner" hidden>This browser can't keep records for this page (a private window, or another tab has them open), so changes last only until this tab closes.</p>
 <div id="app"><div class="opening" aria-busy="true"><span class="sr">Opening the app…</span><i></i><i></i><i></i></div></div>
 <div id="notes" role="status"></div>

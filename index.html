@@ -27,6 +27,7 @@ a{color:inherit}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
 .bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
 .bar .iap{color:#19c6dc;font-weight:inherit}
+.bar .beta{font:600 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:2px;color:#ffffff99;vertical-align:middle;margin-left:2px}
 @media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
 .bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
 .bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
@@ -50,14 +51,13 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .app span{display:block;font-size:14.5px;line-height:1.45;color:var(--mut)}
 .every{margin:12px 0 0;font-weight:700}.every a{color:var(--hv);text-decoration:none}.every a:hover{text-decoration:underline}
 .off{margin:16px 0 0;font-size:15px;color:var(--mut)}.off a{color:var(--mut)}.off a:hover{color:var(--hv)}
-.two{margin:24px 0 0;padding-top:12px;border-top:1px solid var(--line)}.two a{color:var(--hv);font-weight:700;text-decoration:none}.two a:hover{text-decoration:underline}
 @media (max-width:640px){.apps{grid-template-columns:repeat(2,minmax(0,1fr))}.app span{font-size:14px}.hero h1{font-size:36px}}
 @media (max-width:360px){.apps{grid-template-columns:1fr}}
 @media (max-width:420px){.hero h1{font-size:33px}.app{padding:10px 12px}.hero .acts .btn{flex:1 1 100%}}
 </style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/download.html">Download</a><a href="/about.html">About</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/about.html">About</a></nav></header>
 <main>
 <section class="hero">
 <h1>A project's records, its schedule and its model, linked</h1>
@@ -71,11 +71,8 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <a class="app" href="/2/apps/path.html"><b>PATH</b><span>The critical path, FMC and what-if: when to do what.</span></a>
 </div>
 <p class="every"><a href="/2/apps/">Every app →</a></p>
-<p class="off"><a href="/2/lab/bloom/">Bloom</a> · <a href="/2/lab/">The lab</a> · <a href="/2/ide/">Sprout IDE</a> · <a href="/download.html">Offline</a></p>
-<!--two: written by tools/home/build.mjs from 2/progress.json; don't edit by hand-->
-<p class="two" id="two"><a href="/2/#progress">27 of 63 features at 1.0's level →</a></p>
-<!--/two-->
+<p class="off"><a href="/2/lab/bloom/">Bloom</a> · <a href="/2/lab/">The lab</a> · <a href="/2/ide/">Sprout IDE</a></p>
 </main>
-<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/help/">Manual</a> · <a href="/source/">Source code</a> · <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a class="bloom" href="/2/lab/bloom/" title="Bloom: an evolution game, in Sprout 2.0" aria-label="Bloom, an evolution game"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.4" fill="#ff5fa2"/><circle cx="7" cy="2.6" r="1.6" fill="#ffb3d1"/><circle cx="11.2" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="2.8" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="7" cy="11.6" r="1.2" fill="#ffb3d1"/></svg></a> · <a href="/perf/" title="Performance tests" aria-label="Performance tests"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M2.5 12a5.5 5.5 0 1 1 11 0"/><path d="M8 12l3-4"/></svg></a></footer>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/about.html">About</a> · <a class="bloom" href="/2/lab/bloom/" title="Bloom: an evolution game, in Sprout 2.0" aria-label="Bloom, an evolution game"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.4" fill="#ff5fa2"/><circle cx="7" cy="2.6" r="1.6" fill="#ffb3d1"/><circle cx="11.2" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="2.8" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="7" cy="11.6" r="1.2" fill="#ffb3d1"/></svg></a></footer>
 </body>
 </html>

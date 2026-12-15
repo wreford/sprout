@@ -27,6 +27,14 @@ Sprout and TaskIAP
 - No cryptic names in Sprout (the owner, 13DEC2026): whole words (`durations`, `predecessor`, `latest`), not `ds`, `q`,
   `m`, `x`. Rename as you go: fix the names in whatever Sprout a task touches; no sweeping rename.
 
+## Naming and what is shown (the owner, 15DEC2026; decision 124)
+- The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is still
+  Sprout 2.0 in code and docs). The pages under `2/` are the product. Everything else (1.0's workspace, PULSE, Xtrůd,
+  Bootcamp at `/pmp-field-drill/`, the manual, the games) is hidden: noindex, no links, kept as inspiration.
+- Sprout's target design is `docs/SPROUT-DESIGN.md` (the owner's doc of 15DEC2026). Path A: its rules land on the
+  current engine in batches, TaskIAP's pages as the test run of each; `tools/sprout/batch.mjs` rewrites pages where a
+  new rule would stop them. Don't change a rule of the design while building: log problems in `docs/SPROUT-PROBLEMS.md`.
+
 ## The aim (the owner, 04DEC2026)
 Ten people, with some help from language models, able to run a giga project. So: very manageable data, calculations on
 an enormous scale, and everything easy for language models and people to reason about.

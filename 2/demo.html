@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>See it work · TaskIAP 2.0</title>
-<meta name="description" content="A five-minute walk through TaskIAP 2.0 with the apps live: one store and one loop, FMC, AI that proposes and people who apply, and Sprout pages you can change.">
+<title>See it work · TaskIAP BETA</title>
+<meta name="description" content="A five-minute walk through TaskIAP with the apps live: one store and one loop, FMC, AI that proposes and people who apply, and Sprout pages you can change.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="host/tab.css">
 <style>
@@ -34,7 +34,7 @@ html, body { height: 100%; }
 </head>
 <body>
 <div class="page tour">
-<div class="top"><a href="/">TaskIAP</a><a href="./">2.0</a><span>See it work</span></div>
+<div class="top"><a href="./">TaskIAP <small class="beta">BETA</small></a><span>See it work</span></div>
 <h1>See it work</h1>
 <p class="lede">Five steps, about five minutes, with the apps live below. Everything runs in your browser.</p>
 <ol class="steps" id="steps"></ol>
@@ -75,7 +75,7 @@ function show() {
   const f = document.createElement('iframe'); f.name = 'demo'; f.title = s.name; f.src = s.src;   // one frame at a time: the store is shared
   $('frame').replaceChildren(f);
   $('prev').disabled = n === 1; $('next').textContent = n === N ? 'Done' : 'Next'; $('next').disabled = n === N;
-  document.title = `${n}. ${s.name} · See it work · TaskIAP 2.0`;
+  document.title = `${n}. ${s.name} · See it work · TaskIAP BETA`;
 }
 $('prev').onclick = () => { location.hash = at() - 1 };
 $('next').onclick = () => { location.hash = at() + 1 };

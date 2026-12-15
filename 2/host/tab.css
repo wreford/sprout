@@ -624,6 +624,9 @@ i { font-style: normal; }
 .v-row.org-head { padding: 8px 0 6px; align-items: baseline; } .v-row.org-head .v-label:first-child { font-weight: 700; font-size: 1.05rem; }
 .v-row.tree.org { align-items: center; } .v-row.tree.org:not([class*=" d"]) { border-top: 0; }
 .v-chip.vacant { background: none; border: 1px dashed var(--muted); color: var(--muted); }
+/* the BETA tag after the name: small, muted, letter-spaced, a quiet tag (the owner, 15DEC2026) */
+small.beta { font: 600 11px/1 var(--sans); letter-spacing: 2px; color: var(--muted); vertical-align: middle; margin-left: 2px; }
+.brand small.beta { display: inline; color: #ffffff99; }
 /* ---- 1.0's frame on 2.0's pages (frame.js; the frame itself is workspace/look.css): the page beside the menu, the bar on top */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 a.brand, .framed .top a.one { color: inherit; }

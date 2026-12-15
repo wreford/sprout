@@ -27,6 +27,7 @@ a{color:inherit}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
 .bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
 .bar .iap{color:#19c6dc;font-weight:inherit}
+.bar .beta{font:600 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:2px;color:#ffffff99;vertical-align:middle;margin-left:2px}
 @media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
 .bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
 .bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
@@ -46,28 +47,26 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .about a{color:var(--hv)}.what{margin:0;border-top:1px solid var(--line)}.what dt{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:0;padding-top:12px}.what dt a{text-decoration:none}.what dt a:hover{text-decoration:underline}.what dd{margin:2px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:16.5px}</style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/download.html">Download</a><a href="/about.html" aria-current="page">About</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/about.html" aria-current="page">About</a></nav></header>
 <main class="about">
 <h1>About</h1>
 <p>TaskIAP is about construction project management. What I'm working on is making a massive project small enough to reason about. I build and write it on my own, from Ontario, and the site is anonymous.</p>
 <h2>What's here</h2>
 <dl class="what">
-<dt><a href="/workspace/">CORE</a></dt><dd>A project's schedule, requirements, RFIs, risks, commitments, work packages and meetings, each linked to the others and to the model.</dd>
-<dt><a href="/6d.html">6D BIM</a></dt><dd>How CORE ties the model, the schedule, the cost and every other record to each component.</dd>
-<dt><a href="/parametricIDE/">Xtrůd</a></dt><dd>Parametric CAD where the model is written as code. The same file holds the estimate and the requirements, and the model shows the project's schedule.</dd>
-<dt><a href="/help/">User manual</a></dt><dd>How to use each tool, section by section, with pictures.</dd>
-<dt><a href="/pulse/">PULSE</a></dt><dd>Project/Plant Update Live Sensor Evidence: the field app. Time by scope and site reports with photos, GPS and time, sent as structured data from a phone.</dd>
-<dt><a href="/parametricIDE/plan.html">TaskIAP Interactive Planning</a></dt><dd>Pull planning with the crews on their phones. The plan they build goes into the project's schedule.</dd>
-<dt><a href="/pmp-field-drill/">Bootcamp</a></dt><dd>Free PMP exam practice, set on a fictional Ontario nuclear project.</dd>
+<dt>CORE</dt><dd>A project's schedule, requirements, RFIs, risks, commitments, work packages and meetings, each linked to the others and to the model.</dd>
+<dt>6D BIM</dt><dd>How CORE ties the model, the schedule, the cost and every other record to each component.</dd>
+<dt>Xtrůd</dt><dd>Parametric CAD where the model is written as code. The same file holds the estimate and the requirements, and the model shows the project's schedule.</dd>
+<dt>User manual</dt><dd>How to use each tool, section by section, with pictures.</dd>
+<dt>PULSE</dt><dd>Project/Plant Update Live Sensor Evidence: the field app. Time by scope and site reports with photos, GPS and time, sent as structured data from a phone.</dd>
+<dt>TaskIAP Interactive Planning</dt><dd>Pull planning with the crews on their phones. The plan they build goes into the project's schedule.</dd>
+<dt>Bootcamp</dt><dd>Free PMP exam practice, set on a fictional Ontario nuclear project.</dd>
 </dl>
 <h2>Your data</h2>
-<p>The whole site is an experiment: ideas built far enough to try, not products. The tools marked Experimental, and <a href="/workspace/#/lab">the lab</a>, are more so.</p>
+<p>The whole site is an experiment: ideas built far enough to try, not products. The tools marked Experimental, and <a href="/2/lab/">the lab</a>, are more so.</p>
 <p>There are no accounts and nothing tracks you. Your models, your Bootcamp progress and your settings stay in your browser. The one exception is TaskIAP Interactive Planning: phones joining from another network find the room through a public relay (ntfy.sh) and public connection servers (Google's and Cloudflare's STUN), and then the plan goes from each phone straight to the room's screen. The web fonts come from Google Fonts.</p>
-<h2>If the site is blocked at work</h2>
-<p><a href="/download.html">Download the site</a> as one HTML file. It opens with a double-click, with no install and no network.</p>
 <h2>Not advice</h2>
 <p>This is practice and opinion. Nothing here is professional, legal or safety advice. Check anything that matters against your contract, your codes and the people responsible for them.</p>
 </main>
-<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/about.html">About</a> · <a href="/download.html">Download</a></footer>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/about.html">About</a></footer>
 </body>
 </html>
