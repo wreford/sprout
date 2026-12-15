@@ -2037,6 +2037,36 @@ the check says when it doesn't. What a game needs that Sprout can't give yet is 
 item that follows a name, tappable coloured keys and key events, the clipboard, motion); each has a nearest thing that works
 (a keyboard that is a picture, a text box, a result to copy by hand, a style inside the picture) rather than a change to Sprout.
 
+## 123. See it work: one guided walk-through of 2.0, and the assistant's rules that propose in 2.0 (15DEC2026)
+
+**Decision.** One page, `2/demo.html` ("See it work", about five minutes), walks a visitor with no setup through the four
+ideas, each step a few plain sentences, one thing to do, and the app itself live under it (one iframe at a time, since the
+tabs share the store under a Web Lock): the project (Home: the finish as P50 to P80, what waiting costs); one store, one
+loop (RFIs: raise one, read its History, then the change log on the SQLite page); FMC (PATH: change an activity's working
+days, try a what-if); AI proposes, people apply (Changes waiting); Sprout (the RFI page in Edit, one line changed live,
+then the IDE). It is linked from the top of 2/ and from the site's front page. All the data is the demonstration's, made up.
+
+Nothing in 2.0 proposed a change before: Changes waiting listed and applied 1.0's queue (localStorage, written by 1.0's
+Ask Claude and procedures), so a visitor saw nothing waiting. Now 2.0 has the assistant's rules (`2/apps/assistant.js`):
+written rules, no model, each with the why it gives; Look over the project, on Changes waiting, runs them over the project
+in view. A proposal is a record of the kind `proposals` in the one store (not localStorage), made once (one waiting for
+the same record and fields is not made again), listed beside 1.0's queue and applied the same way: the change is written
+through the store as the person who applied it, the proposal record keeps who applied it and when, and TRACE records who
+proposed and who applied. The first rule: an RFI with its answer recorded and still open is proposed closed. A change
+applied in 2.0 no longer appends 1.0's `log` line to the record: the change log already names who and when, and the
+record's History in its app reads "Sam Okafor: Status: Answered → Closed"; the why lives on the receipt and in TRACE.
+The SQLite page writes the demonstration itself when nothing is kept yet, as the host does, so it shows records when
+opened first.
+
+**Alternatives.** A real model with the visitor's own key (5.4): no visitor has one, so the step would show nothing.
+Proposals kept in 1.0's localStorage queue: an open 1.0 tab can overwrite it (1.2), and it isn't a record in the one
+store. A tour drawn over each app's own page (4.5's three steps): more code in every app, and the walk-through's order is
+the point. A rule that proposes a schedule change (an activity past its start at 0%): the demonstration has no such
+activity, so it would propose nothing; add one when the data has a case.
+
+**Why.** The owner (15DEC2026): "Just do it. Be fast." Rules anyone can read keep to the standing rule that figures and
+proposals run on written assumptions, and a proposal in the store is one more record the loop, TRACE and SQL all see.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

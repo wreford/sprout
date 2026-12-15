@@ -73,6 +73,9 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       time bar covers the map; Bloom's long captions wrap; app names shown as raw ids in Procedures.
 - [ ] 4.4 **Accessibility**: keyboard reach of every control, focus rings, contrast in both themes, colour-blind check
       of Bloom's gene colours, screen-reader names on icon buttons. One report, then fixes.
+- [x] 4.0 **See it work** (the owner, 15DEC2026; decision 123): `2/demo.html`, five steps with the app live under each (the project, one
+      store and one loop, FMC, AI proposes and people apply, Sprout). The assistant's rules (`2/apps/assistant.js`) propose in 2.0,
+      as records of the kind proposals; the site suite checks them. Left: more rules as the data gives cases; a real model (5.4).
 - [ ] 4.5 **The first minute.** A guided tour on the project home (three steps, skippable, shown once): what needs
       you, the schedule's forecast, the site in 3D. Owner approves the three steps first.
 

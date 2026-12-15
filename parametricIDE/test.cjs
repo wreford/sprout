@@ -3850,6 +3850,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(filtered === "proposal-2" && w.due === "2027-04-30" && w.who === "Sam Okafor" && /Applied by Sam Okafor.+TRACE \d/.test(w.receipt) && w.trace > 0,
       `2.0's Changes waiting: the source filter shows ${filtered}; Apply wrote ${r.id}'s due through the store as ${w.who}, the receipt says ${w.receipt.slice(0, 40)}…`);
     await wp.evaluate(() => { localStorage.removeItem("taskiap.ai.queue"); localStorage.removeItem("taskiap.trace.v1"); }); await wc.close(); }
+  // the assistant's rules in 2.0 (2/apps/assistant.js): Look over the project proposes closing the answered RFIs as records of the kind proposals, once each;
+  // Apply writes the RFI through the store as the person, the receipt names both, and the RFI's history in its app names who closed it
+  { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 assistant rules: " + e.message));
+    await ap.goto(BASE + "../2/apps/waiting.html"); await ap.waitForSelector("#look", { timeout: 30000 }); await ap.waitForTimeout(1500);
+    await ap.fill("#who", "Sam Okafor"); await ap.click("#me button"); await ap.click("#look"); await ap.waitForSelector('[data-apply="proposal-001"]', { timeout: 60000 });
+    const made = await ap.$$eval("[data-card]", x => x.map(e => e.dataset.card).join()), why = await ap.$eval(".w-why", e => e.textContent);
+    await ap.click("#look"); await ap.waitForFunction(() => /found nothing to propose/.test(document.querySelector("#app").innerText), null, { timeout: 30000 });
+    const again = await ap.$$eval("[data-card]", x => x.length);
+    await ap.click('[data-apply="proposal-001"]'); await ap.waitForSelector(".w-receipt", { timeout: 30000 });
+    const a = await ap.evaluate(async () => { const S = await import("/2/host/store.js"), rec = JSON.parse((await S.query("select data from records where kind = 'rfis' and id = 'rfi-001'"))[0].data);
+      const who = (await S.query("select who from changes where kind = 'rfis' and id = 'rfi-001' order by n desc limit 1"))[0].who, kept = JSON.parse((await S.query("select data from records where kind = 'proposals' and id = 'proposal-001'"))[0].data);
+      return { status: rec.status, who, state: kept.state, by: kept.appliedBy, receipt: document.querySelector(".w-card.done").textContent }; });
+    await ap.goto(BASE + "../2/apps/app.html?name=rfi&show=rfi-001"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && /History/.test(document.querySelector("#app").innerText), null, { timeout: 60000 });
+    const hist = await ap.evaluate(() => document.querySelector("#app").innerText.replace(/\s+/g, " "));
+    ok(made === "proposal-001,proposal-002" && /answer recorded/.test(why) && again === 2 && a.status === "Closed" && a.who === "Sam Okafor" && a.state === "applied" && a.by === "Sam Okafor" && /proposed by The assistant's rules.+Applied by Sam Okafor.+TRACE \d/s.test(a.receipt) && /Sam Okafor: Status: Answered → Closed/.test(hist),
+      `the assistant's rules proposed ${made} (${why.slice(0, 50)}…), asked again proposed nothing new (${again} cards), Apply closed rfi-001 through the store as ${a.who}, and its history reads ${(/[^.]*Status: Answered → Closed/.exec(hist) || ["(no line)"])[0].slice(-60)}`);
+    await ap.evaluate(() => localStorage.removeItem("taskiap.trace.v1")); await ac.close(); }
   // the budget builder in 2.0 (2/apps/budget.html): 1.0's factors from the store, 1.0's totals; a choice moves every line
   { const bc = await browser.newContext(), bp = await bc.newPage(); bp.on("pageerror", e => pageErrors.push("2.0 Budget builder: " + e.message));
     await bp.goto(BASE + "../2/apps/budget.html"); await bp.waitForSelector("[data-opt=trailers]", { timeout: 60000 });

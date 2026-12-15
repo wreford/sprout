@@ -5,6 +5,7 @@
 // The editor's keys (Tab indents, Ctrl/Cmd-Enter runs, paste as plain text) and the result table's escaping follow
 // sqlime by Anton Zhiyanov (MIT, https://github.com/nalgeon/sqlime; THIRD-PARTY.md); the rest is TaskIAP's.
 import * as St from "../host/store.js";
+import { seedRows, past } from "../demo/demo.js";
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const qi = s => '"' + String(s).replace(/"/g, '""') + '"', lit = s => "'" + String(s).replace(/'/g, "''") + "'";
@@ -31,9 +32,10 @@ export function refused(sql) {
 }
 
 // ---- each record kind's app: the first 2.0 app whose page reads "kind" records (as the quick switcher does), else PULSE
+// (the apps list's first list, #apps: each runs its own <name>.sp; the registers below it all run register.sp)
 const apps = new Map(); const at = (name, id) => `../apps/${name}.html${id != null ? "?show=" + encodeURIComponent(id) : ""}`;
 const appsKnown = fetch("../apps/index.html").then(r => r.text()).then(async html => {
-  const names = [...html.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>/g)].map(m => m[1]);
+  const names = [...(html.match(/<ul id="apps">[\s\S]*?<\/ul>/) || [""])[0].matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>/g)].map(m => m[1]);
   const srcs = await Promise.all(names.map(n => fetch(`../apps/${n}.sp`).then(r => r.ok ? r.text() : "").catch(() => "")));
   names.forEach((n, i) => { if (/requires[^\n]*apps/.test(srcs[i].slice(0, 400))) return; for (const [, k] of srcs[i].matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!apps.has(k)) apps.set(k, n); });
 }).catch(() => {});
@@ -218,6 +220,8 @@ St.heard(() => tables().then(() => B.table && browse()));   // another tab wrote
 (async () => {
   drawLists(); paint();
   try { await tables(); } catch (e) { say("SQLite didn't open: " + esc(e.message || e)); tab("sql"); return; }
+  // nothing kept yet (no 2.0 app opened before this page): the demonstration, written as the host writes it (2/host/worker.js seedDemo), by nobody
+  if (!await St.list("meta")) { const rows = seedRows({ "field-reports": await St.list("field-reports") }); await St.write(rows, [], true, past(rows), null); await tables(); }
   $("#ver").textContent = "SQLite " + St.version;
   if (!St.lasting) { $("#banner").hidden = false; $("#banner").textContent = "This browser can't keep records for this page (a private window, or another tab has them open), so this is a copy in memory that lasts until this tab closes."; $("#banner").title = St.why; }
   await appsKnown; openTable(new URLSearchParams(location.search).get("table") || "records");
