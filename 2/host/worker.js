@@ -305,9 +305,9 @@ function code(name, source) {   // a page's source made runnable, or the reason 
 }
 // the loop's effects: save (a record, "rfis" save r, or a page's new version), swap (this editor runs a new version), notify (an event)
 const isPage = c => S.isCell(c) && c.f.has('source');
-let savedNow = false;   // a save wrote something since the last view: the page shows the no-files warning if nothing is kept
+let savedNow = false, startingUp = false;   // savedNow: a person's save wrote something since the last view, so the page shows the no-files warning if nothing is kept; startingUp: this turn is the page opening or the shipped pages being kept, not a save
 const effects = {
-  save: { result(e, r) { savedNow = true; if (e.kind && loop.cut !== null) lookingBack(S.isCell(e.cell) ? S.get(e.cell, 'id', up) : e.kind, 'saved');
+  save: { result(e, r) { if (!startingUp) savedNow = true; if (e.kind && loop.cut !== null) lookingBack(S.isCell(e.cell) ? S.get(e.cell, 'id', up) : e.kind, 'saved');
       if (e.kind) return S.isCell(e.cell) && S.get(e.cell, 'id', up) !== undefined || S.fail(`a record is saved with its id: "${e.kind}" save [id : …]`);
       if (!isPage(e.cell)) S.fail('a record is saved with its kind: "rfis" save r (a page: [name : …, source : …] save)');
       const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
@@ -356,7 +356,7 @@ function pumpNow() {
   const t0 = performance.now(); for (const e of inbox.splice(0)) loop.push('ui', e, { retries: 0, now: !live });   // what the tab sent while another tab had the store
   try {
     for (;;) {
-      if (!live) { const ev = loop.next(); if (!ev) break; live = loop.begin(ev);
+      if (!live) { const ev = loop.next(); if (!ev) break; try { startingUp = ev.kind === 'seed' || JSON.parse(ev.data ?? '{}').on === 'begin' } catch { startingUp = false } live = loop.begin(ev);
         if (!live) { db.exec({ sql: `update events set state = 'done' where id = ?`, bind: [ev.id] }); continue } }   // no one listens to it
       if (!loop.step(live, 16)) { timer = setTimeout(pump); break }
       live = null; if (later) { later = false; break }   // an app's own work for later: its view is drawn first
