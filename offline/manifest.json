@@ -1,8 +1,9 @@
 {
- "bytes": 7886217,
+ "bytes": 7888281,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
+  "2/apps/assistant.js",
   "2/apps/assumptions.html",
   "2/apps/atlas.html",
   "2/apps/atlas.js",
