@@ -3011,9 +3011,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await iact(() => ip.click(".live .v-frame .v-button:text-is('Close')"));
       const edit = async (from, to, caret) => iact(() => ip.evaluate(([from, to, caret]) => { const t = document.querySelector(".code-ta"); t.value = t.value.replace(from, to); const i = t.value.indexOf(caret) + caret.length; t.focus(); t.setSelectionRange(i, i); t.dispatchEvent(new Event("input")) }, [from, to, caret]));
       const offered = () => ip.evaluate(() => ({ items: [...document.querySelectorAll(".code-hints [data-i]")].map(b => [b.dataset.kind, b.querySelector("b").textContent]), card: document.querySelector(".code-hints .card")?.textContent || "" }));
+      await edit("about :", "earliest-count : 1\nabout :", "earliest-count");   // (first: the page must run with it before the half-typed line below leaves a bracket open, which drops the page's names from reach)
       await edit("  state event |\n", "  state event |\n  x : (state items 1 \n", "x : (state items 1 "); const live = await offered();
       for (let k = live.items.findIndex(x => x[1] === "done"); k > 0; k--) await ip.keyboard.press("ArrowDown"); const doneCard = (await offered()).card;
-      await edit("about :", "earliest-count : 1\nabout :", "earliest-count"); await edit("\n  x : (state items 1 \n", "\n  x : ercnt\n", "x : ercnt"); const fuzzy = await offered();
+      await edit("\n  x : (state items 1 \n", "\n  x : ercnt\n", "x : ercnt");   // (the hints are worked out as the key goes down, from the names known then: a key up once the page has run again brings the page's)
+      await ip.evaluate(() => document.querySelector(".code-ta").dispatchEvent(new KeyboardEvent("keyup", { key: "t" }))); const fuzzy = await offered();
       await edit("\n  x : ercnt\n", "\n", "earliest-count : 1"); await edit("earliest-count : 1\n", "late : (start items 9)\nlast : start itmes\n", "late");
       const told = await ip.evaluate(() => { const t = document.querySelector(".code-ta"), k = t.value.split("\n").findIndex(l => l.startsWith("late :")), ln = document.querySelectorAll(".code-hl .ln")[k];
         return { ghost: ln.querySelector(".gh.err")?.textContent || "", strip: document.querySelector(".code-errs").innerText.replace(/\s+/g, " "), bar: document.querySelector(".top-bar .problems")?.textContent } });
