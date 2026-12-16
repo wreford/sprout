@@ -7,8 +7,8 @@ requires : ["save"]
 about : "The site on a map and the model in 3D in one view (1.0's GIS and 6D model, together). One stored coordinate per site, the model's anchor (its latitude, longitude and turn, as Xtrůd writes it); everything spatial is worked out from it by the engine (engine/geo.js). The map shows the lot, the compound and its trailers (CORE's fleet records), the laydown areas and the crane's reach; the model shows Xtrůd's published elements over the map at the same place. Tap a component to see its record: what it is (3D), when it goes in (4D, its activity), what it costs (5D) and every record linked to it (6D: RFIs, risks, actions, requirements, commitments). The date slider shows the compound as built by that day from the schedule, with the crane and the laydown on site that day. Map tiles are OpenStreetMap's (data © OpenStreetMap contributors, ODbL), fetched as a person pans, as their tile usage policy allows for light use with the attribution shown. The site, its model and its records are CORE's demonstration: made up."
 
 #the-model-frame : "Xtrůd's published rows for the site offices (decision 52): each element's box in site metres from the anchor (x east, y north, z up, as [min x, max x, min y, max y, min z, max z]), and the solids it is drawn with: a box, or a beam [from, to, size] for what leans (the boom, the ramp, the stair's flight, the line). Worked out from the compound's own numbers in Xtrůd (#compound): the pad 31 × 27 m, the offices 12.2 × 3.66 m stacked on 900 mm of cribbing, the boom 24 m at 48°."
-cribs : 12 times [i | k : (i - 1) mod 6, y : if (i <= 6) [-4.9, -7.36], [6.3 + (k * 2.2), 6.9 + (k * 2.2), y, y + 0.6, 0, 0.9]]
-toilets : 4 times [i | [15.6 + (i - 1 * 1.4), 16.75 + (i - 1 * 1.4), -14.31, -13.16, 0, 2.25]]
+cribs : (12 times [i | k : ((i - 1) mod 6), y : (if (i <= 6) [-4.9, -7.36]), [6.3 + (k * 2.2), 6.9 + (k * 2.2), y, y + 0.6, 0, 0.9]])
+toilets : (4 times [i | [15.6 + (i - 1 * 1.4), 16.75 + (i - 1 * 1.4), -14.31, -13.16, 0, 2.25]])
 extinguishers : [[15.4, 15.58, -9.95, -9.77, 0, 0.56], [24.51, 24.69, -8.15, -7.97, 0, 0.56], [14.31, 14.49, -13.25, -13.07, 0, 0.56]]
 published :
   [id : "compound-pad", model : "compound", element : "Gravel Pad<1>", colour : "#b9b2a4", box : [0, 31, -27, 0, -0.3, 0], shapes : [[0, 31, -27, 0, -0.3, 0]]]
@@ -48,42 +48,42 @@ start :
 #the-slider : "the dates the slider runs over: from the first of the month the compound is set up to a fortnight after it opens, a day a step"
 first-day : "2027-04-01"
 last-day : "2027-05-14"
-span : first-day days-to last-day
+span : (first-day days-to last-day)
 day-at : [n | first-day day-number + n date]
 
 #first-open : "the site (its anchor), Xtrůd's elements, the laydown, and CORE's components, activities, fleet and every record that can link to a component"
 opened :
   s e |
-  kin : record-kinds keep [k | k != "components"] each [k | k records] fold [[], [a x | a .. x]]
-  here : "model-sites" records-or anchored
-  els : "model-elements" records-or published
-  lay : "laydown" records-or laid
-  s .. [today := e today, day := e today, view := e project view-of, sites := here, elements := els, laydown := lay, comps := "components" records, acts := "activities" records, fleet := "fleet" records, others := kin]
+  kin : (record-kinds keep [k | k != "components"] each [k | k records] fold [[], [a x | a .. x]])
+  here : ("model-sites" records-or anchored)
+  els : ("model-elements" records-or published)
+  lay : ("laydown" records-or laid)
+  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := "components" records, acts := "activities" records, fleet := "fleet" records, others := kin]
 
 #the-site-in-view : "the site of the project in view (its own, or with everything in view, the first one)"
-site-of : [s | here : s sites keep [x | s view project = "ALL" or (x project = (s view project))], if (here count = 0) [none, here 1]]
+site-of : [s | here : (s sites keep [x | s view project = "ALL" or (x project = (s view project))]), if (here count = 0) [none, here 1]]
 
 #got : "got [record, field]: the field as CORE keeps it, \"\" when the record has none (the store keeps no empty fields)"
-got : [r f | v : r get f, if (v = none) ["", v]]
+got : [r f | v : (r get f), if (v = none) ["", v]]
 
 #a-component-of : "the component an element is (CORE's component names the element, as Xtrůd's Gravel Pad<1>), its activity, and its fleet record (a trailer's tag)"
-comp-of : [s el | c : s comps keep [x | x name = (el element)], if (c count = 0) [none, c 1]]
-act-of : [s c | a : s acts keep [x | x id = (c get "activity")], if (a count = 0) [none, a 1]]
-trailer-of : [s c | t : s fleet keep [x | x id = (got [c, "tag"])], if (t count = 0) [none, t 1]]
+comp-of : [s el | c : (s comps keep [x | x name = (el element)]), if (c count = 0) [none, c 1]]
+act-of : [s c | a : (s acts keep [x | x id = (c get "activity")]), if (a count = 0) [none, a 1]]
+trailer-of : [s c | t : (s fleet keep [x | x id = (got [c, "tag"])]), if (t count = 0) [none, t 1]]
 
 #as-built-that-day : "where a component stands on a day (4D): gone after its until (the crane leaves), later before its activity starts, going in while it runs, built after; there for what no activity puts in (the utility's line)"
 state-on : [s el d |
   c : comp-of [s, el]
-  a : if (c = none) [none, act-of [s, c]]
-  until : if (c = none) ["", got [c, "until"]]
-  gone : until != "" and (d > until)
+  a : (if (c = none) [none, act-of [s, c]])
+  until : (if (c = none) ["", got [c, "until"]])
+  gone : (until != "" and (d > until))
   if (gone) ["gone", if (a = none) ["there", if (d < (got [a, "start"])) ["later", if (d > (got [a, "finish"])) ["built", "going-in"]]]]
 ]
 
 #what-is-drawn : "each element as the host's map and scene draw it: id, its label (the part, and the trailer's fleet id), colour, solids, where it stands that day and whether it is chosen"
-drawn : [s | s elements each [el | c : comp-of [s, el], t : if (c = none) [none, trailer-of [s, c]], [id : el id, label : if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"], colour : el colour, box : el box, shapes : el shapes, state : state-on [s, el, s day], chosen : el id = (s chosen)]]]
+drawn : [s | s elements each [el | c : comp-of [s, el], t : (if (c = none) [none, trailer-of [s, c]]), [id : el id, label : (if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"]), colour : el colour, box : el box, shapes : el shapes, state : state-on [s, el, s day], chosen : (el id = (s chosen))]]]
 areas : [s | s laydown keep [l | s day >= (l from) and (s day <= (l until))] each [l | [id : l id, label : l title, box : l box]]]
-crane-on : [s | cr : s elements keep [el | el id = "compound-crane"], cr count > 0 and (["going-in", "built", "there"] keep [x | x = (state-on [s, cr 1, s day])] count > 0)]
+crane-on : [s | cr : (s elements keep [el | el id = "compound-crane"]), cr count > 0 and (["going-in", "built", "there"] keep [x | x = (state-on [s, cr 1, s day])] count > 0)]
 rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at reach, label : "crane reach at 48°"], [x : crane-at x, y : crane-at y, r : crane-at limit, label : "at the limiter, 32°"]], []]]
 
 #the-view-tags : "the map (OpenStreetMap under the lot, the compound's footprints and labels, north arrow and scale) and the scene (the model in 3D, over the map in both): what is shown, from the anchor"
@@ -95,8 +95,8 @@ view-of-site :
 #a-components-record : "a component's record (CORE's 6D model, one at a time): what it is (3D), when it goes in (4D), what it costs (5D) and everything linked to it (6D); its trailer's fleet record when it is one"
 picked :
   s |
-  el : s elements keep [x | x id = (s chosen)]
-  c : if (el count = 0) [none, comp-of [s, el 1]]
+  el : (s elements keep [x | x id = (s chosen)])
+  c : (if (el count = 0) [none, comp-of [s, el 1]])
   if (c = none) [nothing, record-box [s, el 1, c]]
 record-box :
   s el c |
@@ -123,7 +123,7 @@ update :
     "show", (state show := event is)
     "day", (state day := day-at (event is))
     "today", (state day := state today)
-    "pick", (state chosen := if (event is = (state chosen)) ["", event is])
+    "pick", (state chosen := (if (event is = (state chosen)) ["", event is]))
     any, state
 
 draw :
@@ -136,7 +136,7 @@ draw :
       project-pick (s view)
       para "{site title}: {site latitude}° N, {0 - (site longitude)}° W. The anchor is the one stored coordinate; the rest is worked out from it." .. [class : "quiet"]
       segments [[["map", "Map"], ["model", "Model"], ["both", "Both"]], s show, [on : "show"]]
-      row [label "As built by", [tag : "slider", min : 0, max : span, value : first-day days-to (s day), on : [on : "day"], hint : "The day"], label (s day ddmmmyyyy), button ["Today", [on : "today"]]]
+      row [label "As built by", [tag : "slider", min : 0, max : span, value : (first-day days-to (s day)), on : [on : "day"], hint : "The day"], label (s day ddmmmyyyy), button ["Today", [on : "today"]]]
       view-of-site [s, site]
       row [chip "built", chip "going in" .. [class : "late"], chip "not yet: faint", if (crane-on s) [chip "crane on site", nothing], chip "{areas s count} laydown"]
       picked s

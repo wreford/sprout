@@ -34,7 +34,7 @@ export async function world(pages = {}, extra = {}) {
 }
 export async function run(name, a) {
   if (name.startsWith('a long run')) {   // a turn's run paused at every chance (a budget of 0 ms), against the same run unpaused
-    const src = 'go : [m | xs : 2000 times [i | i * 3], ys : xs each [x | x mod 7], zs : ys keep [x | x > 2], t : zs fold [0, [a b | a + b]], k : 300 times [i | i * i] fold [0, [a b | a + b]], [t, k]]';
+    const src = 'go : [m | xs : (2000 times [i | i * 3]), ys : (xs each [x | x mod 7]), zs : (ys keep [x | x > 2]), t : (zs fold [0, [a b | a + b]]), k : (300 times [i | i * i] fold [0, [a b | a + b]]), [t, k]]';
     const a1 = await world({ go: [src, 'go'] }), a2 = await world({ go: [src, 'go'] }); let pauses = 0;
     a1.loop.push('go', {}); const [whole] = timed(() => a1.run()); a2.loop.push('go', {}); const [paused] = timed(() => a2.run(0, () => pauses++));
     // the referee paused before every step, a long program: the same answer?
@@ -65,11 +65,11 @@ export async function run(name, a) {
   if (name.startsWith('effects')) {   // a notify carried out once however the turn goes: plain, run again by the safety rule, failed then retried, woken after a wait
     const out = {};
     { const w = await world({ go: ['go : [m | [kind : "x"] notify, "ok"]', 'go'] }); w.loop.push('go', {}); w.run(); out.plain = w.carried.notify ?? 0 }
-    { const w = await world({ go: ['go : [m | n : "rfis" records count, [kind : "x", n : n] notify, "counts" save [id : "c", n : n], n]', 'go'], seed: ['go : [m | "rfis" save [id : "{m k}"], true]', 'go'], zero: ['go : [m | "counts" save [id : "c", n : 0], true]', 'go'] });
+    { const w = await world({ go: ['go : [m | n : ("rfis" records count), [kind : "x", n : n] notify, "counts" save [id : "c", n : n], n]', 'go'], seed: ['go : [m | "rfis" save [id : "{m k}"], true]', 'go'], zero: ['go : [m | "counts" save [id : "c", n : 0], true]', 'go'] });
       w.loop.push('zero', {}); w.loop.push('seed', { k: 1 }); w.run(); w.carried = {}; w.loop.push('go', {}); const r = w.loop.begin(w.loop.next()); w.loop.step(r, 0); w.loop.step(r, 0);
       w.loop.push('seed', { k: 2 }); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed' and state = 'waiting'"); w.loop.step(w.loop.begin(e2));
       while (!w.loop.step(r)); out.rerun = { reruns: r.reruns, notify: w.carried.notify ?? 0, notifyRows: +w.q("select count(*) from events where kind = 'notify'") } }
-    { const w = await world({ go: ['go : [m | [kind : "x"] notify, n : "tries" records count, "tries" save [id : "t{n}"], if (n < 1) [fail "first time", "ok"]]', 'go'] });
+    { const w = await world({ go: ['go : [m | [kind : "x"] notify, n : ("tries" records count), "tries" save [id : "t{n}"], if (n < 1) [fail "first time", "ok"]]', 'go'] });
       w.loop.push('go', {}, { retries: 3 }); w.run(); out.failingTurnsCarryNothing = { notify: w.carried.notify ?? 0, tries: w.q("select tries from events where kind = 'go'"), fails: w.fails.length, saved: +w.q("select count(*) from records where kind = 'tries'") } }
     { const w = await world({ go: ['go : [m | [kind : "before"] notify, got : wait [for : "ok"], [kind : "after"] notify, got v]', 'go'] });
       w.loop.push('go', {}); w.run(); const first = w.carried.notify ?? 0; w.loop.push('ok', { v: 1 }); w.run();

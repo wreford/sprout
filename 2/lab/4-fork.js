@@ -18,7 +18,7 @@ export async function run(say) {
   // what PATH works out on a change, as a word over its own: the open items, then hedged, the critical path and the runs
   const said = C.exec(C.load(`said : [s kinds |
   h : hedged [s .. [open := open-items [kinds, s acts]], []], sc : schedule (h net), fc : forecast [h net, ${RUNS}, draws 7]
-  [finish : sc finish, p50 : fc p50, p80 : fc p80, cost : fc cost p80, rows : sc activities]
+  [finish : sc finish, p50 : fc p50, p80 : fc p80, cost : (fc cost p80), rows : sc activities]
 ]`), C.scope(path, quiet)).cell;
   // the store's records as PATH reads them ("activities" records …), and what PATH says
   const records = (d, kind) => C.list(d.selectObjects('select id, data from records where kind = ? order by pos', [kind]).map(x => fromRecord(x.data, FIELDS[kind])));

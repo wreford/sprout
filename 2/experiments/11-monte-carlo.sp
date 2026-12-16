@@ -6,7 +6,7 @@ draw : [run k | s : next (next (next (run * 7919 + (k * 104729) + 1))), s / 2147
 sqrt : [x | if (x <= 0) [0, 30 times [i | i] fold [x / 2 + 0.5, [g i | g + (x / g) / 2]]]]
 #triangular : "the inverse of the triangular distribution's cumulative"
 tri : [lo mode hi u |
-  c : mode - lo / (hi - lo)
+  c : (mode - lo / (hi - lo))
   if (u < c) [lo + (sqrt (u * (hi - lo) * (mode - lo))), hi - (sqrt (1 - u * (hi - lo) * (hi - mode)))]
 ]
 net : [
@@ -22,12 +22,12 @@ net : [
 ]
 #one-run : "the forward pass with drawn durations; the network's order is its predecessors' order"
 one-run : [run |
-  ef : net fold [[], [acc a | k : acc count + 1, start : a preds fold [0, [m p | m max (acc p)]], acc .. [start + (tri [a lo, a mode, a hi, draw [run, k]])]]]
+  ef : (net fold [[], [acc a | k : (acc count + 1), start : (a preds fold [0, [m p | m max (acc p)]]), acc .. [start + (tri [a lo, a mode, a hi, draw [run, k]])]]])
   ef last
 ]
 runs : 1000
-finishes : (runs times one-run) sort [a b | a < b]
-mean : finishes fold [0, [s x | s + x]] / runs
+finishes : ((runs times one-run) sort [a b | a < b])
+mean : (finishes fold [0, [s x | s + x]] / runs)
 p : [q | finishes (q * runs / 100 floor)]
 round2 : [x | x * 100 + 0.5 floor / 100]
-[mean : round2 mean, p10 : round2 (p 10), p50 : round2 (p 50), p80 : round2 (p 80), p90 : round2 (p 90), deterministic : 10 + 20 + 25 + 35 + 5]
+[mean : round2 mean, p10 : round2 (p 10), p50 : round2 (p 50), p80 : round2 (p 80), p90 : round2 (p 90), deterministic : (10 + 20 + 25 + 35 + 5)]

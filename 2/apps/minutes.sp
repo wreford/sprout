@@ -13,13 +13,13 @@ start :
   today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], meetings : [], actions : [], at : "", draft : [title : "", on : ""], item : "", action : [title : "", owner : "", due : ""], note : "", open : "", as : "list"
 
 #first-open : "CORE's meetings and actions, the project in view, and who is using it (a new meeting's chair)"
-opened : [s e | s .. [today := e today, who := e who, view := e project view-of, meetings := "meetings" records, actions := "actions" records]]
+opened : [s e | s .. [today := e today, who := e who, view := (e project view-of), meetings := "meetings" records, actions := "actions" records]]
 
 #the-meeting-shown : "the one picked, or else the latest by date of the project in view; none when there's none"
 meeting :
   s |
   mine : in-view [s meetings, s view]
-  picked : mine keep [m | m id = (s at)]
+  picked : (mine keep [m | m id = (s at)])
   if (picked count > 0) [picked 1, if (mine count = 0) [none, mine sort-by [m | m on] last]]
 
 #attendees-are-text : "CORE keeps a meeting's attendees as one text, names after commas"
@@ -39,14 +39,14 @@ new-meeting :
   d : s draft
   if (d title words count = 0 or (d on = ""))
     s .. [note := "A meeting needs a title and a date."]
-    (m : [id : "meeting" next-id (s meetings each [x | x id]), project : project-for (s view), title : d title, kind : "Project", on : d on, chair : s who, attendees : s who, status : "Draft", items : []], (put [s, "meetings", "meetings", m]) .. [at := m id, draft := start draft])
+    (m : [id : ("meeting" next-id (s meetings each [x | x id])), project : project-for (s view), title : d title, kind : "Project", on : d on, chair : s who, attendees : s who, status : "Draft", items : []], (put [s, "meetings", "meetings", m]) .. [at := m id, draft := start draft])
 
 #attending-toggles : "pressing a person adds them to the meeting, or takes them off"
 attend :
   s name |
   m : meeting s
   ns : names-of m
-  put [s, "meetings", "meetings", m .. [attendees := (if (name is-in ns) [ns keep [n | n != name], ns .. [name]]) join ", "]]
+  put [s, "meetings", "meetings", m .. [attendees := ((if (name is-in ns) [ns keep [n | n != name], ns .. [name]]) join ", ")]]
 
 #an-item-is-a-line : "an item discussed: an Info line of the meeting, as CORE writes one"
 add-item :
@@ -63,10 +63,10 @@ add-action :
   m : meeting s
   if (a title words count = 0 or (a owner = "") or (a due = ""))
     s .. [note := "An action needs what, who and a due date."]
-    (n : [id : "action" next-id (s actions each [x | x id]), project : m project, title : a title, owner : a owner, due : a due, status : "Open", from : m id], t : put [s, "actions", "actions", n], (put [t, "meetings", "meetings", m .. [items := m items .. [["Action", a title, n id]]]]) .. [action := start action])
+    (n : [id : ("action" next-id (s actions each [x | x id])), project : m project, title : a title, owner : a owner, due : a due, status : "Open", from : m id], t : put [s, "actions", "actions", n], (put [t, "meetings", "meetings", m .. [items := m items .. [["Action", a title, n id]]]]) .. [action := start action])
 
 #delete-one : "a meeting deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it); its actions stay, records of their own"
-delete-meeting : [s id | "meetings" save ((s meetings find [m | m id = id]) .. [removed : true]), s .. [meetings := s meetings keep [m | m id != id], at := "", open := "", note := "{id} deleted."]]
+delete-meeting : [s id | "meetings" save ((s meetings find [m | m id = id]) .. [removed : true]), s .. [meetings := (s meetings keep [m | m id != id]), at := "", open := "", note := "{id} deleted."]]
 finish : [s id | put [s, "actions", "actions", (s actions find [a | a id = id]) .. [status := "Done"]]]
 issue : [s | put [s, "meetings", "meetings", meeting s .. [status := "Issued"]]]
 
@@ -76,12 +76,12 @@ update :
     "begin", opened [state, event]
     "project", state .. [view := state view .. [project := event is], at := ""]
     "pick", state .. [at := event id, note := ""]
-    "draft", state .. [draft := state draft with [event part, event text]]
+    "draft", state .. [draft := (state draft with [event part, event text])]
     "new", new-meeting state
     "attend", attend [state, event name]
     "item-text", state .. [item := event text]
     "add-item", add-item state
-    "action", state .. [action := state action with [event part, event text]]
+    "action", state .. [action := (state action with [event part, event text])]
     "who", state .. [action := state action .. [owner := event name]]
     "add-action", add-action state
     "done", finish [state, event id]
@@ -105,26 +105,26 @@ meeting-box :
   s m |
   box
     row [heading "{m title}", chip (m on ddmmmyyyy), chip (m id), chip (m status), if (m status = "Draft") [button ["Issue", [on : "issue"]], nothing]]
-    row ([label "Attendees"] .. (people s each [p | button [p, [on : "attend", name : p]] .. [active : names-of m keep [n | n = p] count > 0]]))
+    row ([label "Attendees"] .. (people s each [p | button [p, [on : "attend", name : p]] .. [active : (names-of m keep [n | n = p] count > 0)]]))
     label "Items discussed"
     column (m items each [i | para "{i 1}: {i 2}"])
     row [text-box [text : s item, on : [on : "item-text"], hint : "An item discussed"], button ["Add item", [on : "add-item"]]]
     label "Action items"
     column ((s actions keep [a | a from = (m id)]) each [a | action-box [s, a]])
-    text-box [text : s action title, on : [on : "action", part : "title"], hint : "What is to be done"]
-    row ([label "Who"] .. (names-of m each [n | button [n, [on : "who", name : n]] .. [active : s action owner = n]]))
-    row [label "Due", text-box [text : s action due, on : [on : "action", part : "due"], hint : "Due date", kind : "date"], button ["Add action", [on : "add-action"]]]
+    text-box [text : (s action title), on : [on : "action", part : "title"], hint : "What is to be done"]
+    row ([label "Who"] .. (names-of m each [n | button [n, [on : "who", name : n]] .. [active : (s action owner = n)]]))
+    row [label "Due", text-box [text : (s action due), on : [on : "action", part : "due"], hint : "Due date", kind : "date"], button ["Add action", [on : "add-action"]]]
     delete-ask [m id, s open = "delete"]
 
 #the-meetings : "every meeting of the project in view, newest first, to pick one; and a form for a new one"
 meetings-row :
   s |
   box
-    row ((in-view [s meetings, s view] sort-by [m | m on] reversed) each [m | button ["{m on ddmmmyyyy} {m title}", [on : "pick", id : m id]] .. [active : meeting s != none and (m id = (meeting s id))]])
-    row [text-box [text : s draft title, on : [on : "draft", part : "title"], hint : "New meeting's title"], text-box [text : s draft on, on : [on : "draft", part : "on"], hint : "Date", kind : "date"], button ["New meeting", [on : "new"]]]
+    row ((in-view [s meetings, s view] sort-by [m | m on] reversed) each [m | button ["{m on ddmmmyyyy} {m title}", [on : "pick", id : m id]] .. [active : (meeting s != none and (m id = (meeting s id)))]])
+    row [text-box [text : (s draft title), on : [on : "draft", part : "title"], hint : "New meeting's title"], text-box [text : (s draft on), on : [on : "draft", part : "on"], hint : "Date", kind : "date"], button ["New meeting", [on : "new"]]]
 
 #the-table : "the meetings of the project in view, as the calendar and a CSV file are drawn from them"
-table : [s | [records : in-view [s meetings, s view] sort-by [m | m on], columns : [[field : "id", label : "Meeting", lock : true], [field : "title", label : "Title"], [field : "kind", label : "Kind"], [field : "on", label : "On", kind : "date"], [field : "chair", label : "Chair"], [field : "attendees", label : "Attendees"], [field : "status", label : "Status", lock : true]], what : ["meeting", "meetings"], on : [on : "set"], date : "on", today : s today]]
+table : [s | [records : (in-view [s meetings, s view] sort-by [m | m on]), columns : [[field : "id", label : "Meeting", lock : true], [field : "title", label : "Title"], [field : "kind", label : "Kind"], [field : "on", label : "On", kind : "date"], [field : "chair", label : "Chair"], [field : "attendees", label : "Attendees"], [field : "status", label : "Status", lock : true]], what : ["meeting", "meetings"], on : [on : "set"], date : "on", today : s today]]
 
 #summary : "the action items of the project in view in a few figures, for the project's home: open and late"
 summary : [s | mine : in-view [s actions, s view], [[mine keep [a | a status = "Open"] count, "actions open"], [mine keep [a | is-late [a, s today]] count, "late", late : true]]]
@@ -132,8 +132,8 @@ summary : [s | mine : in-view [s actions, s view], [[mine keep [a | a status = "
 draw :
   s |
   mine : in-view [s actions, s view]
-  open : mine keep [a | a status = "Open"]
-  late : mine keep [a | is-late [a, s today]]
+  open : (mine keep [a | a status = "Open"])
+  late : (mine keep [a | is-late [a, s today]])
   m : meeting s
   column
     counts [title, "{open count} actions open", late count, s today]

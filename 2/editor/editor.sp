@@ -14,22 +14,22 @@ start :
 #preview-kept : "an app page runs in the preview, from its start and the begin event the host gives an app (today, and its records or samples: their saves not carried out); or, opened over the app (Edit), from the app's live state; its state is kept while the page's start stays the same"
 preview-of :
   old page today live |
-  r : true match
+  r : (true match
     old != false and (old start = (page start)), false
     old = false and (live != false), [ok : true, value : live]
-    any, guard [page update, [page start, [on : "begin", today : today]]]
-  if (r = false) [old, [start : page start, state : if (r ok) [r value, page start], fault : if (r ok) ["", r errors 1], line : 0, failed : false]]
+    any, guard [page update, [page start, [on : "begin", today : today]]])
+  if (r = false) [old, [start : page start, state : (if (r ok) [r value, page start]), fault : (if (r ok) ["", r errors 1]), line : 0, failed : false]]
 
 #look-checks : "new text: the page checked (each cell's value and mistakes; while typing, the tests cell waits until typing rests); the last check that reads is kept as good, with its count of lines, and while the page doesn't read the preview stays (drawn by that check's page), so nothing jumps under the fingers"
 look :
   s text |
-  r : if (s typing) [check-typed text, check text]
-  runs : r loads and (r runs) and (s name != (s self))
+  r : (if (s typing) [check-typed text, check text])
+  runs : (r loads and (r runs) and (s name != (s self)))
   s source := text
   s result := r
-  s good := if (r loads) [r, s good]
-  s lines := if (r loads) [text split "\n" count, s lines]
-  s preview := if (runs) [preview-of [s preview, r page, s today, if (s name = (s live-of)) [s live, false]], if (r loads) [false, s preview]]
+  s good := (if (r loads) [r, s good])
+  s lines := (if (r loads) [text split "\n" count, s lines])
+  s preview := (if (runs) [preview-of [s preview, r page, s today, if (s name = (s live-of)) [s live, false]], if (r loads) [false, s preview]])
   s
 
 #swaps-itself : "an edit; when the page is this editor and it runs, the editor swaps to it at once"
@@ -45,25 +45,25 @@ opened :
   s saved := p source
   s version := p version
   s at := p at
-  s opens := s opens + 1
+  s opens := (s opens + 1)
   s preview := false
   s note := ""
   s menu := ""
   s history := []
   s line := 1
-  s draft := if (p has "draft") [p draft, false]
+  s draft := (if (p has "draft") [p draft, false])
   s drafted := ""
-  s shared := if (p has "shipped") [p shipped, s shared]
+  s shared := (if (p has "shipped") [p shipped, s shared])
   look [s, p source]
 
 #drafts-in-sqlite : "edits not saved are kept as a draft in SQLite (iPhone Safari leaves a page without asking): when typing rests, a block edit or Run, or the page is left; one back where it was saved clears it. The next open offers it: keep or discard"
 drafting :
   s on |
-  due : on match ["rest", true, "block", true, "run", true, "leaving", true, any, false]
-  want : if (s source = (s saved)) ["", s source]
-  go : due and (s name != "") and (want != (s drafted))
+  due : (on match ["rest", true, "block", true, "run", true, "leaving", true, any, false])
+  want : (if (s source = (s saved)) ["", s source])
+  go : (due and (s name != "") and (want != (s drafted)))
   if (go) [[name : s name, base : s version, source : want] draft, false]
-  s drafted := if (go) [want, s drafted]
+  s drafted := (if (go) [want, s drafted])
   s
 keep-draft : [s | d : s draft, t : opened [s, [name : s name, source : d source, version : s version, at : s at]], t saved := s saved, t drafted := d source, t note := "the draft from {d at} kept: Save makes it a version", t]
 discard-draft : [s | [name : s name, base : s version, source : ""] draft, s draft := false, s note := "the draft was discarded", s]
@@ -71,9 +71,9 @@ discard-draft : [s | [name : s name, base : s version, source : ""] draft, s dra
 #history-from-sqlite : "the page's earlier versions (kept in SQLite, only ever added): History opens them, newest first; pressing one opens it, and the preview runs it; Save makes it the latest again"
 history :
   s |
-  open : s menu != "history"
-  s menu := if (open) ["history", ""]
-  s history := if (open) [s name versions, []]
+  open : (s menu != "history")
+  s menu := (if (open) ["history", ""])
+  s history := (if (open) [s name versions, []])
   s
 old-version : [s n | v : (s history keep [x | x version = n]) 1, t : opened [s, v], t note := "version {n} of {s name}, {v at}, {v origin}: Save makes it the latest", t]
 #changes-as-sentences : "said [sentences, lead]: what changed, in plain words (the host's versions gives them for each version, changes-to for an edit not saved yet): the first four, and how many more"
@@ -97,10 +97,10 @@ poke :
   s e |
   p : s preview
   r : guard [s good page update, [p state, e]]
-  p state := if (r ok) [r value, p state]
-  p fault := if (r ok) ["", r errors 1]
-  p line := if (r ok) [p line, r line]
-  p failed := if (r ok) [false, e]
+  p state := (if (r ok) [r value, p state])
+  p fault := (if (r ok) ["", r errors 1])
+  p line := (if (r ok) [p line, r line])
+  p failed := (if (r ok) [false, e])
   s preview := p
   s
 
@@ -110,26 +110,26 @@ here : [s | i : cell-at [s, s line], if (i = 0) [false, s result cells i]]
 #a-cell-edited : "a cell's lines replaced with new text (an edit made with blocks): the rest of the page as it was, the code box given the new text"
 edited :
   s c t |
-  ls : s source split "\n"
-  s opens := s opens + 1
+  ls : (s source split "\n")
+  s opens := (s opens + 1)
   apply [s, ((ls take (c line - 1)) .. (t split "\n") .. (ls drop (c line - 1 + (c text split "\n" count)))) join "\n"]
 
 #in-place : "the editor opened over an app (its Edit button): that app's own page, its preview the app's live state (the records it shows now); else the counter"
 begun :
   s page |
   s live-of := page
-  s live := if (page = "") [false, page live]
+  s live := (if (page = "") [false, page live])
   opened [s, if (page = "") ["counter" read, page read]]
 
 #console : "one step run against the preview's state (named state) and the page's cells, as irb's or Lua's prompt: its value shown in full (any kind's records too: \"rfis\" records is a grid); a step that would save says so, and is carried out only when Run it is pressed"
-console : [s t | if (s preview = false or (t = "")) [s .. [console := false], s .. [console := (t run-step [page : s good page, state : s preview state, real : false]) .. [text : t, done : false]]]]
-run-it : [s | c : s console, s .. [console := (c text run-step [page : s good page, state : s preview state, real : true]) .. [text : c text, done : true]]]
+console : [s t | if (s preview = false or (t = "")) [s .. [console := false], s .. [console := (t run-step [page : (s good page), state : (s preview state), real : false]) .. [text : t, done : false]]]]
+run-it : [s | c : s console, s .. [console := (c text run-step [page : (s good page), state : (s preview state), real : true]) .. [text : c text, done : true]]]
 console-view :
   s |
   c : s console
-  said : if (c = false or (c ok and (c effects count > 0))) [nothing, if (c ok) [output (c out) .. [class : "open"], para (c error) .. [class : "fault"]]]
-  saves : if (c = false or (c effects count = 0)) [nothing, if (c done) [para "Carried out: {c effects join "; "}", row [para "Not carried out: {c effects join "; "}" .. [class : "fault"], button ["Run it", [on : "run-it"]]]]]
-  column [text-box [text : if (c = false) ["", c text], hint : "a step, as state rfis count", kind : "name", on : [on : "console"]], said, saves] .. [class : "console"]
+  said : (if (c = false or (c ok and (c effects count > 0))) [nothing, if (c ok) [output (c out) .. [class : "open"], para (c error) .. [class : "fault"]]])
+  saves : (if (c = false or (c effects count = 0)) [nothing, if (c done) [para "Carried out: {c effects join "; "}", row [para "Not carried out: {c effects join "; "}" .. [class : "fault"], button ["Run it", [on : "run-it"]]]]])
+  column [text-box [text : (if (c = false) ["", c text]), hint : "a step, as state rfis count", kind : "name", on : [on : "console"]], said, saves] .. [class : "console"]
 
 #fault-of : "a preview's mistake: what it was, the line to go to, and the event to run again once it's fixed"
 fault-of : [s | p : s preview, if (p fault = "") [nothing, column [para "The preview's last event was not kept: {p fault}" .. [class : "fault"], row [if (p line > 0) [button ["Go to line {p line}", [on : "goto", line : p line]], nothing], button ["Run it again", [on : "again"]]]]]]
@@ -139,13 +139,13 @@ block :
   s e |
   c : here s
   ~was : c text
-  ~r : e act match ["peek", false, "undo", false, "redo", false, any, was block-edit e]
+  ~r : (e act match ["peek", false, "undo", false, "redo", false, any, was block-edit e])
   #undo-redo : "every edit made with blocks can be taken back (undo) and made again (redo): the cell's text before it is kept"
-  back : [a b | xs : s get a, if (xs count = 0) [s, (edited [s .. [note := ""], c, xs last]) with [a, xs take (xs count - 1)] with [b, (s get b) .. [was]]]]
+  back : [a b | xs : (s get a), if (xs count = 0) [s, (edited [s .. [note := ""], c, xs last]) with [a, xs take (xs count - 1)] with [b, (s get b) .. [was]]]]
   #peek : "the palette asks what some steps give here (a path's steps, a row, each word in place): each run on its own against the preview's state, nothing carried out (Smalltalk's inspect)"
   true match
     c = false, s
-    e act = "peek", (s peeked := if (s preview = false) [[], e texts each [t | [t, t run-step [page : s good page, state : s preview state, real : false]]]], s)
+    e act = "peek", (s peeked := (if (s preview = false) [[], e texts each [t | [t, t run-step [page : (s good page), state : (s preview state), real : false]]]]), s)
     e act = "undo", back ["undo", "redo"]
     e act = "redo", back ["redo", "undo"]
     r ok, (s note := "", s undo := s undo .. [was], s redo := [], edited [s, c, r text])
@@ -155,61 +155,61 @@ block :
 blocks-of :
   s |
   c : here s
-  t : if (c = false) [false, c text blocks]
+  t : (if (c = false) [false, c text blocks])
   own : [l | l - (c line) + 1]
   true match
     c = false, para (if (s result != false and (s result loads)) ["Put the caret in a cell to see it as blocks.", "Blocks show a page that reads: mend the line marked first."]) .. [class : "quiet"]
     t ok = false, para "Blocks show a cell that reads: {t error}" .. [class : "fault"]
     any, column [
-      block-view [tree : t, on : [on : "block"], values : c values each [v | [own (v 1), v 2]], errors : c errors each [e | [own (e line), e message]], words : s result words, peeked : s peeked, note : s note]
-      row [button ["Undo", [on : "block", act : "undo"]] .. [class : if (s undo count = 0) ["quiet", ""]], button ["Redo", [on : "block", act : "redo"]] .. [class : if (s redo count = 0) ["quiet", ""]]] .. [class : "tools"]
+      block-view [tree : t, on : [on : "block"], values : (c values each [v | [own (v 1), v 2]]), errors : (c errors each [e | [own (e line), e message]]), words : (s result words), peeked : s peeked, note : s note]
+      row [button ["Undo", [on : "block", act : "undo"]] .. [class : (if (s undo count = 0) ["quiet", ""])], button ["Redo", [on : "block", act : "redo"]] .. [class : (if (s redo count = 0) ["quiet", ""])]] .. [class : "tools"]
     ]
 
 update :
   before event |
   #leaving-keeps-a-draft : "opening another page keeps this one's edits not saved as its draft first"
-  state : if (event on match ["open", true, "new", true, "version", true, any, false]) [drafting [before, "leaving"], before]
-  next : event on match
+  state : (if (event on match ["open", true, "new", true, "version", true, any, false]) [drafting [before, "leaving"], before])
+  next : (event on match
     "begin", if (event again) [state, begun [state .. [self := event self, pages := event pages, today := event today], event edit]]
     "open", opened [state, event name read]
     "new", new-page [state, event text words join "-"]
-    "menu", (state menu := if (state menu = (event is)) ["", event is], state)
+    "menu", (state menu := (if (state menu = (event is)) ["", event is]), state)
     "history", history state
     "version", old-version [state, event n]
     "edit", (state typing := true, apply [state, event text])
     "rest", (was : state typing, state typing := false, if (was) [apply [state, state source], state])
     "caret", (state line := event line, state)
-    "goto", (n : state jump 2 + 1, state line := event line, state jump := [event line, n], state show := "code", state)
+    "goto", (n : (state jump 2 + 1), state line := event line, state jump := [event line, n], state show := "code", state)
     "run", run state
     "save", saved [state, [name : state name, source : state source] save]
     "preview", poke [state, event event]
     "again", if (state preview = false or (state preview failed = false)) [state, poke [state, state preview failed]]
     "console", console [state, event text]
     "show", (state show := event is, state peeked := [], state note := "", state)
-    "inspect", (state inspect := state inspect = false, state)
+    "inspect", (state inspect := (state inspect = false), state)
     "block", block [state, event]
     "run-it", run-it state
     "keep-draft", keep-draft state
     "discard-draft", discard-draft state
     "swap-failed", (state note := "the editor kept running its last good version: {event message}", state)
-    any, state
+    any, state)
   drafting [next, event on]
 
 #the-code : "the page's code, one surface: each line's value at its end (a cell waiting on a mistake says which), each mistake underlined at its line. While the page doesn't read, the values of its last good check stay (dimmed) if its lines haven't moved"
 code-of :
   s |
   r : s result
-  reads : r != false and (r loads)
-  kept : s good != false and (s lines = (s source split "\n" count))
+  reads : (r != false and (r loads))
+  kept : (s good != false and (s lines = (s source split "\n" count)))
   said : [cs | cs fold [[], [a c | a .. (if (c status = "stale") [[[c line, "waits for {c why}"]], c values])]]]
-  values : if (reads) [said (r cells), if (kept) [said (s good cells), []]]
-  errors : if (r = false) [[], if (reads) [r cells fold [[], [a c | a .. (c errors each [e | [e line, e message]])]], r errors each [e | [e line, e message]]]]
-  code-edit [text : s source, line : 1, key : "{s name} {s opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : s jump, values : values, errors : errors, stale : reads = false, words : if (r = false) [[], r words], names : if (reads) [r names, none], pure : if (reads) [r pure, []]]
+  values : (if (reads) [said (r cells), if (kept) [said (s good cells), []]])
+  errors : (if (r = false) [[], if (reads) [r cells fold [[], [a c | a .. (c errors each [e | [e line, e message]])]], r errors each [e | [e line, e message]]]])
+  code-edit [text : s source, line : 1, key : "{s name} {s opens}", on : [on : "edit"], rest : [on : "rest"], caret : [on : "caret"], jump : s jump, values : values, errors : errors, stale : (reads = false), words : (if (r = false) [[], r words]), names : (if (reads) [r names, none]), pure : (if (reads) [r pure, []])]
 
 #the-preview : "the page running: its draw from its state now, its events going to its own update (nothing saved); over an app (Edit) the app as it is now; else why there's nothing to show"
 preview-view :
   s |
-  live : s live-of != "" and (s name = (s live-of))
+  live : (s live-of != "" and (s name = (s live-of)))
   true match
     s name = (s self), para "This is the editor itself: a change that runs takes effect here as you type." .. [class : "quiet"]
     s preview = false, para (if (s good != false and (s good kind = "app")) ["The preview runs once start, update and draw read.", "{s name} draws nothing: a page with start, update and draw runs here."]) .. [class : "quiet"]
@@ -219,33 +219,33 @@ preview-view :
 inspector :
   s |
   c : here s
-  about : if (c = false) [para "Put the caret in a cell to see its value." .. [class : "quiet"], column [
+  about : (if (c = false) [para "Put the caret in a cell to see its value." .. [class : "quiet"], column [
     label "{if (c name = "") ["a step", c name]}, line {c line}{if (c ms >= 1) [", {c ms} ms", ""]}"
     if (c out = false) [nothing, output (c out)]
     if (c from count = 0) [nothing, column ([label "Worked out from"] .. (c from each [p | para "{p 1}: {p 2}" .. [class : "quiet"]])) .. [class : "why"]]
-  ]]
+  ]])
   column [about, if (s preview = false) [nothing, console-view s]] .. [class : "inspector"]
 
 #the-bar : "the page's name is the page switcher (New page, a name typed and Enter, then its pages; not over an app), then its version, Run, History, Save (lit while changed), Blocks and Inspect; each button's key beside it at a desk"
 bar :
   s |
-  changed : s source != (s saved)
-  ~pages : column ([text-box [text : "", hint : "New page", kind : "name", on : [on : "new"]]] .. (s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [button ["Close", [on : "menu", is : ""]] .. [key : "Escape"]]) .. [class : "pages"]
-  ~versions : column ((s history each [v | column [button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : v version = (s version)], said [v changes, ""]]]) .. [button ["Close", [on : "menu", is : ""]] .. [key : "Escape"]]) .. [class : "history"]
+  changed : (s source != (s saved))
+  ~pages : column ([text-box [text : "", hint : "New page", kind : "name", on : [on : "new"]]] .. (s pages each [n | button [n, [on : "open", name : n]] .. [active : (n = (s name))]]) .. [button ["Close", [on : "menu", is : ""]] .. [key : "Escape"]]) .. [class : "pages"]
+  ~versions : column ((s history each [v | column [button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : (v version = (s version))], said [v changes, ""]]]) .. [button ["Close", [on : "menu", is : ""]] .. [key : "Escape"]]) .. [class : "history"]
   top-bar [
     if (s live-of != "") [label (s name) .. [class : "name"], menu [button [s name, [on : "menu", is : "pages"]] .. [key : "Mod-p", class : "name"], s menu = "pages", [pages]]]
     label "version {s version}{if (changed) [", changed", ""]}" .. [class : "quiet"]
     button ["Run", [on : "run"]] .. [key : "Mod-Enter", class : "wide"]
     menu [button ["History", [on : "history"]], s menu = "history", [versions]]
     button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s"]
-    button ["Blocks", [on : "show", is : if (s show = "blocks") ["code", "blocks"]]] .. [active : s show = "blocks", class : "wide"]
+    button ["Blocks", [on : "show", is : (if (s show = "blocks") ["code", "blocks"])]] .. [active : (s show = "blocks"), class : "wide"]
     button ["Inspect", [on : "inspect"]] .. [active : s inspect, key : "Mod-i", class : "wide"]
   ]
 
 #said-under-the-bar : "one quiet line under the bar: a page that came with the site is everyone's (said every time it's open); what isn't saved yet, in sentences; a draft to keep or discard; the last thing done"
 told :
   s |
-  changed : s source != (s saved)
+  changed : (s source != (s saved))
   column [
     if (s shared) [para "Everyone who opens {s name} gets what you save. Until you save, your changes are a draft only you see." .. [class : "quiet"], nothing]
     if (changed and (s name != "")) [said [s saved changes-to (s source), "Not saved yet: "], nothing]
@@ -260,7 +260,7 @@ draw :
     told s
     split [column [code-of s] .. [class : "code"], column [if (s show = "blocks") [blocks-of s, preview-view s]] .. [class : "side"], inspector s]
     dock [segments [[["code", "Code"], ["preview", "Preview"], ["blocks", "Blocks"], ["inspect", "Inspect"]], s show, [on : "show"]]]
-  ] .. [class : "ide show-{s show}{if (s inspect) [" inspect", ""]}", unsaved : s source != (s saved)]
+  ] .. [class : "ide show-{s show}{if (s inspect) [" inspect", ""]}", unsaved : (s source != (s saved))]
 
 tests :
   look [start .. [name := "counter"], "title : 1"] result ok

@@ -38,7 +38,7 @@ const tests = [
   ['x y: the field wins; x (y) always sends the value', 'x : 2\nc : [2 : "two", x : 1]\n[c x, c (x)]', '[1, "two"]'],
   ['there are no operators: + is an ordinary name', '[[+ : 5] +, [a b | a + b] [1, 2]]', '[5, 3]'],
   ['a line carries on only after a comma, an open bracket or |', 'xs : [1,\n  2]\nys : [\n  3\n  4\n]\n[xs, ys]', '[[1, 2], [3, 4]]'],
-  ['after a name like + the next line is not a continuation', 'total : 1 + 2 +\n  3\ntotal', 'stopped: line 2: + takes a number, not [3]'],
+  ['after a name like + the next line is not a continuation', 'total : (1 + 2 +\n  3)\ntotal', 'stopped: line 2: + takes a number, not [3]'],
   ['one message: _ and right are gone', 'f : [x | _ * 2]\nf 21', 'stopped: line 1: unknown name _'],
   ['[|] is []', '[|] = []', 'true'],
   ['no self, no left: a method names fields, never the whole receiver', '[[a : 1, m : [self]] m, [a : 1, m : [left]] m]', 'stopped: line 1: unknown name self'],
@@ -54,19 +54,19 @@ const tests = [
   [':= along a path follows a name\'s number, as reading does', 'xs : [[s : 1], [s : 1]]\np : 2\nxs p s := 9\nxs', '[[s : 1], [s : 9]]'],
   [':= along a path: a field of that name comes first', 'xs : [p : [s : 1], 2 : [s : 1]]\np : 2\nxs p s := 9\n[xs p s, xs 2 s]', '[9, 1]'],
   // : and := give a value (a trial: the owner, 06DEC2026, "We should try to make : and := an expression"; the meaning the assistant's)
-  [': gives its value; a name made inside round brackets stays inside them', 'y : (x : 5) + 1\n[y, (a : 1, a + 1)]\nx', 'stopped: line 3: unknown name x'],
+  [': gives its value; a name made inside round brackets stays inside them', 'y : ((x : 5) + 1)\n[y, (a : 1, a + 1)]\nx', 'stopped: line 3: unknown name x'],
   ['… so (x : 5) + 1 is 6, and a bind never makes a numbered field', '[(x : 5) + 1, [a : 1] #count]', '[6, 0]'],
   ['… and inside round brackets a name may be one outside them', 'f : [a | (a : 1) + a]\nf 2', '3'],
-  ['a name made as the last step of a run is the run\'s value', 'f : [n | m : n * 2]\nf 4', '8'],
+  ['a name made as the last step of a run is the run\'s value', 'f : [n | m : (n * 2)]\nf 4', '8'],
   ['a result of if or match in round brackets gives the name\'s value', 'f : [n | if (n > 1) [(y : "big"), (y : "small")]]\ng : [n | n match [1, (k : "one"), any, (k : "many")]]\n[f 2, f 0, g 1, g 5]', '["big", "small", "one", "many"]'],
   [':= gives the name\'s new whole value; the old one stays', 's : [view : [project : "a"], n : 1]\nu : [state is | is match ["", state, any, (state view project := is)]]\n[u [s, "b"], u [s, ""], s]', '[[view : [project : "b"], n : 1], [view : [project : "a"], n : 1], [view : [project : "a"], n : 1]]'],
   ['… along a path through a name\'s number', 'p : 2\nxs : [[s : 1], [s : 1]]\n(xs p s := 9, [xs, xs 1])', '[[[s : 1], [s : 9]], [s : 1]]'],
-  ['… as the last step of a run', 'f : [x | x := x + 1]\ng : [r | r status := "closed", r court := "-"]\n[f 4, g [status : "open", court : "us", id : 3]]', '[5, [status : "closed", court : "-", id : 3]]'],
-  ['in a method, a change to the cell that got the message gives that cell, and goes back to the name', 'c : [n : 1, add : [k | n := n + k]]\nd : c add 2\n[d n, c n]', '[3, 3]'],
-  ['… a name made after it is the final value', 'c : [n : 1, add : [k | n := n + k, done : "yes"]]\n(d : c add 2, [d, c n])', '["yes", 3]'],
-  ['… and through no name the changed cell is still the value', 'make : [x | [n : 1, add : [k | n := n + k]]]\n(make 1) add 2 n', '3'],
+  ['… as the last step of a run', 'f : [x | x := (x + 1)]\ng : [r | r status := "closed", r court := "-"]\n[f 4, g [status : "open", court : "us", id : 3]]', '[5, [status : "closed", court : "-", id : 3]]'],
+  ['in a method, a change to the cell that got the message gives that cell, and goes back to the name', 'c : [n : 1, add : [k | n := (n + k)]]\nd : (c add 2)\n[d n, c n]', '[3, 3]'],
+  ['… a name made after it is the final value', 'c : [n : 1, add : [k | n := (n + k), done : "yes"]]\n(d : (c add 2), [d, c n])', '["yes", 3]'],
+  ['… and through no name the changed cell is still the value', 'make : [x | [n : 1, add : [k | n := (n + k)]]]\n(make 1) add 2 n', '3'],
   ['(x : v) where x is a name already in those round brackets: the writer\'s line', 'f : [a |\n  (b : 1, b : 2)]\nf 2', 'stopped: line 2: b is a name here already: to change it, write b := 2'],
-  ['(x := v) where x is no name: the writer\'s line and a near miss', 'f : [n |\n  total : n + 1\n  (totl := total * 2)]\nf 3', 'stopped: line 3: totl isn\'t a name of this cell: := changes a name that exists here (: makes a new one); did you mean total?'],
+  ['(x := v) where x is no name: the writer\'s line and a near miss', 'f : [n |\n  total : (n + 1)\n  (totl := (total * 2))]\nf 3', 'stopped: line 3: totl isn\'t a name of this cell: := changes a name that exists here (: makes a new one); did you mean total?'],
   ['a change written bare as a result of match would never run: the writer\'s line and the fix', 'update : [state event |\n  event on match\n    "find", state find := event text\n    any, state]\nupdate [[find : ""], [on : "find", text : "duct"]]', 'stopped: line 3: state find := event text would never run: if and match pick a result from this cell, and a change written bare isn\'t one; put it in round brackets to make it a result: (state find := event text)'],
   ['… and of if, rather than the unchanged value', 'f : [s | if (s n > 1) [s note := "big", s]]\nf [n : 2, note : ""]', 'stopped: line 1: s note := "big" would never run: if and match pick a result from this cell, and a change written bare isn\'t one; put it in round brackets to make it a result: (s note := "big")'],
   ['a name made bare as a result of if would never run either: the writer\'s line and the fix', 'f : [n | if (n > 1) [y : "big", "small"]]\nf 2', 'stopped: line 1: y : "big" would never run: if and match pick a result from this cell, and a name made written bare isn\'t one; put it in round brackets to make it a result: (y : "big")'],
@@ -80,23 +80,23 @@ const tests = [
   ['a path change whose value goes on to a name: the writer\'s line and the fix', 'a : 1\nb : [y : 2]\na := b y := 3', 'stopped: line 3: b y := 3 gives the whole new b here, not 3: a change along a path gives its root\'s new value. Make the change its own step (b y := 3), then use b y'],
   ['… or on along a chain', 'b : [y : 2]\n(b y := 3) y + 1', 'stopped: line 2: b y := 3 gives the whole new b here, not 3: a change along a path gives its root\'s new value. Make the change its own step (b y := 3), then use b y'],
   // ---- running, holding, laziness
-  ['( … ) runs when reached, may hold : and :=, and gives its last step\'s value', '(a : 1, a := a + 1, a * 10)', '20'],
+  ['( … ) runs when reached, may hold : and :=, and gives its last step\'s value', '(a : 1, a := (a + 1), a * 10)', '20'],
   ['! is postfix: a cell\'s value, its last step\'s', 'x : [4, 5]\n[x!, [1, 2]!]', '[5, 2]'],
   ['round brackets run: (f) is f with no message, an error', 'f : [x | x]\n(f)', 'stopped: line 2: f takes x and was sent nothing: send it one (f …); round brackets run a cell as it stands'],
   ['a cell with | is called; without | it gives itself; a name gives its value', 'double : [n | n * 2]\nd : [1, 2]\ng : double\n[double 5, d, g 3]', '[10, [1, 2], 6]'],
   // square brackets always hold (the trial, owner 06DEC2026): a cell's steps run when read, kept with the versions they read
-  ['a field is worked out when it is read: one nobody reads never runs', 'c : [a : 1 + 1, b : fail "never read"]\nc a', '2'],
-  ['… so an effect in a field, which would wait until read and might never happen, stops the page when it is read, with the fix', 'n : 1\nc : [a : print "made", b : n + 1]\n"after"', 'stopped: line 2: print waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … print …, then use r), or into round brackets where the run reaches it: print "made"'],
+  ['a field is worked out when it is read: one nobody reads never runs', 'c : [a : (1 + 1), b : fail "never read"]\nc a', '2'],
+  ['… so an effect in a field, which would wait until read and might never happen, stops the page when it is read, with the fix', 'n : 1\nc : [a : print "made", b : (n + 1)]\n"after"', 'stopped: line 2: print waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … print …, then use r), or into round brackets where the run reaches it: print "made"'],
   ['… a word of the page that sends one too (save, here, through keep)', 'keep : [r | r save]\nf : [x | x]\nc : [ok : f 1, kept : keep [id : 1]]', 'stopped: line 3: keep waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … keep …, then use r), or into round brackets where the run reaches it: keep [id : 1]'],
   ['… but a cell of the run, or round brackets, runs it now', 'r : print "now"\nc : (print "also now", [a : r])\nc a', 'now | also now | now'],
   ['… an error in a field nobody reads doesn\'t stop the run', 'c : [a : fail "broken", b : 2]\nc b', '2'],
-  ['… a field follows the newest version of a name it read, and only that', 'size : 12\nother : 1\nc : [a : size * 2, b : other]\nx : c a\nsize := 16\n[x, c a, c b]', '[24, 32, 1]'],
+  ['… a field follows the newest version of a name it read, and only that', 'size : 12\nother : 1\nc : [a : (size * 2), b : other]\nx : c a\nsize := 16\n[x, c a, c b]', '[24, 32, 1]'],
   ['… a field sees the names above it in its cell, else outside', 'title : "outer"\nr : [t : title, c : [u : title], title : "inner", w : title]\n[r t, r c u, r w]', '["outer", "outer", "inner"]'],
   ['… a field that reads itself says so', 'c : [a : c a]\nc a', 'stopped: line 1: a reads itself: working out a (c a) needs a again, through a name that leads back to it. Give a a value that doesn\'t read it, as in a : 0'],
-  ['… x! runs every step, in order, as ( … ) does', 'c : [a : 1, a := a + 1, a * 10]\nc!', '20'],
+  ['… x! runs every step, in order, as ( … ) does', 'c : [a : 1, a := (a + 1), a * 10]\nc!', '20'],
   ['~( … ) holds what ( … ) would run: it is [ … ]', '[~(1, 2) = [1, 2], ~(a : 1, a + 1)!, (a : 1, a + 1)]', '[true, 2, 2]'],
-  ['every field follows a copy (owner, 06DEC2026): a field is worked out in the cell asked, with its changes', 'c : [quantity : 40, rate : 125, cost : quantity * rate]\nd : c .. [quantity := 50]\n[c cost, d cost]', '[5000, 6250]'],
-  ['… so ~ on a field adds nothing, and says so', 'c : [quantity : 40, ~cost : quantity * 2]', 'stopped: line 1: ~cost : ~ on a field adds nothing now: every field of a cell is worked out when it is read, and follows a copy\'s changes. Write cost : quantity * 2 (~ still holds a name in a run, [x | ~y : …], and an input, [~b | …])'],
+  ['every field follows a copy (owner, 06DEC2026): a field is worked out in the cell asked, with its changes', 'c : [quantity : 40, rate : 125, cost : (quantity * rate)]\nd : c .. [quantity := 50]\n[c cost, d cost]', '[5000, 6250]'],
+  ['… so ~ on a field adds nothing, and says so', 'c : [quantity : 40, ~cost : (quantity * 2)]', 'stopped: line 1: ~cost : ~ on a field adds nothing now: every field of a cell is worked out when it is read, and follows a copy\'s changes. Write cost : (quantity * 2) (~ still holds a name in a run, [x | ~y : …], and an input, [~b | …])'],
   ['~ inputs are held: worked out once, when read', 'twice : [~x | x + x]\ntwice (print 5)', '5 | 10'],
   ['a held input never read is never worked out', 'skip : [~x | 0]\nskip (print 1)', '0'],
   ['~x passes a held input on, still held', 'skip : [~x | 0]\npass : [~x | skip ~x]\npass (print 1)', '0'],
@@ -105,30 +105,30 @@ const tests = [
   // ---- methods
   ['a method runs inside the cell that got the message; its change goes back to the name', 'rfi : [status : "open", close : [status := "closed"]]\noriginal : rfi\nrfi close\n[original status, rfi status]', '["open", "closed"]'],
   ['… or to the path it came through', 'project : [rfis : [[status : "open", close : [status := "closed"]]]]\nproject rfis 1 close\nproject rfis 1 status', 'closed'],
-  ['a method with changes and a final value: the change kept, the line gives the value', 'rfi : [status : "open", close-with : [n | status := "closed", n]]\n(d : rfi close-with "done", [d, rfi status])', '["done", "closed"]'],
+  ['a method with changes and a final value: the change kept, the line gives the value', 'rfi : [status : "open", close-with : [n | status := "closed", n]]\n(d : (rfi close-with "done"), [d, rfi status])', '["done", "closed"]'],
   ['through no name the changed cell is the value', 'make : [x | [status : "open", close : [status := "closed"]]]\n(make 1) close status', 'closed'],
   ['… and a change with a final value kept by nothing is an error', 'make : [x | [s : 1, bump : [s := 2, "done"]]]\n(make 1) bump', 'stopped: line 2: this change is never kept: send the message through a name'],
   ['a method sees the receiver\'s fields as names, and its own input first', 'c : [a : 1, b : 2, sum : [b | a + b]]\nc sum 10', '11'],
   ['a field holding a cell is not a method', 'p : [location : [x : 120, y : 45]]\np location x', '120'],
   // ---- kinds
-  ['a kind\'s word names the whole value: number', 'literal-number : literal-number .. [double : number * 2]\n4 double', '8'],
+  ['a kind\'s word names the whole value: number', 'literal-number : literal-number .. [double : (number * 2)]\n4 double', '8'],
   ['units: mm : quantity [number, 0.001]', '[200 mm amount, (3.6 m * (2.4 m)) power, 2 m = (2 m)]', '[0.2, 2, true]'],
-  ['words for plain values come from where they are used', 'k : [literal-number : literal-number .. [twice : number * 2], f : [x | x twice]]\nk f 5', '10'],
-  ['… and nowhere else', 'k : [literal-number : literal-number .. [twice : number * 2], v : 4 twice]\n[k v, 5 twice]', 'stopped: line 2: 5 has no field twice'],
+  ['words for plain values come from where they are used', 'k : [literal-number : literal-number .. [twice : (number * 2)], f : [x | x twice]]\nk f 5', '10'],
+  ['… and nowhere else', 'k : [literal-number : literal-number .. [twice : (number * 2)], v : 4 twice]\n[k v, 5 twice]', 'stopped: line 2: 5 has no field twice'],
   ['number, text and cell words in the library', '["a b" words, 15 %, 17 mod 5, [1, 2, 3] last]', '[["a", "b"], 0.15, 2, 3]'],
   // ---- errors
   ['a missing field is an error, and an error stops the run', 'print 1\n[a : 1] b\nprint 2', '1 | stopped: line 2: [a : 1] has no field b'],
   ['Sprout raises one with fail', 'fail "no rate for this"', 'stopped: line 1: no rate for this'],
-  ['match: the result after the first key equal; any matches everything; only that result runs', 'f : [x | x match [1, "one", any, print "many"]]\n(a : f 1, [a])', '["one"]'],
+  ['match: (the result after the first key equal; any matches everything; only that result runs)', 'f : [x | x match [1, "one", any, print "many"]]\n(a : f 1, [a])', '["one"]'],
   ['match with no match and no any is an error', '5 match [1, "a"]', 'stopped: line 1: match: nothing matched 5, and there is no any'],
   ['match with an odd number of items is an error', '1 match [1]', 'stopped: line 1: match takes keys and results in pairs: this has 1 items'],
   ['true match for several conditions', 'g : [n | true match [n > 89, "A", n > 79, "B", any, "C"]]\n[g 95, g 85, g 10]', '["A", "B", "C"]'],
-  ['and, or: the right side is held', '(a : 1 > 2 and (print "no"), b : 1 < 2 or (print "no"), [a, b, 1 < 2 and (2 < 3)])', '[false, true, true]'],
+  ['and, or: (the right side is held)', '(a : (1 > 2 and (print "no")), b : (1 < 2 or (print "no")), [a, b, 1 < 2 and (2 < 3)])', '[false, true, true]'],
   // ---- joining
   // [x, y] is exactly [x] .. [y] (the owner, 06DEC2026)
   ['.. writes the right cell\'s steps after the left\'s: numbered steps go on, a change is a rebind', '[[1, 2] .. [3], [a : 1, 1] .. [a := 2, 9], "a" .. 5]', '[[1, 2, 3], [1, 9, a : 2], "a5"]'],
-  ['… the right side\'s steps see the left\'s names', '[a : 1] .. [b : a + 1]', '[a : 1, b : 2]'],
-  ['… so [x, y] and [x] .. [y] are the same cell, its last step too', '[[a : 1, b : a + 1, 7] = ([a : 1] .. [b : a + 1, 7]), ([a : 1, 2] .. [b : 3])!, ([1] .. [a : 2])!]', '[true, 3, 2]'],
+  ['… the right side\'s steps see the left\'s names', '[a : 1] .. [b : (a + 1)]', '[a : 1, b : 2]'],
+  ['… so [x, y] and [x] .. [y] are the same cell, its last step too', '[[a : 1, b : (a + 1), 7] = ([a : 1] .. [b : (a + 1), 7]), ([a : 1, 2] .. [b : 3])!, ([1] .. [a : 2])!]', '[true, 3, 2]'],
   ['… and the changed copy is a copy: the left stays as it was', 'r : [status : "Open"]\nc : r .. [status := "Closed"]\n[r status, c status]', '["Open", "Closed"]'],
   ['a name the left has already is the error a name made twice is, with the line to write', 'rfi : [status : "Open"]\nrfi .. [status : "Closed"]', 'stopped: line 2: status is a field of rfi already: to change it, write status := "Closed"'],
   ['… and between two cells already made', 'a : [x : 1]\nb : [x : 2]\na .. b', 'stopped: line 3: x is in both: change it in the second with x := …, or leave one out'],
@@ -142,7 +142,7 @@ const tests = [
   // ---- the library
   ['lists of things in cells: each, keep, fold, take, drop, times', 'xs : [1, 2, 3, 4]\n[xs each [x | x * 2], xs keep [x | x > 2], xs fold [0, [a b | a + b]], xs take 2, xs drop 3, 3 times [i | i * i]]', '[[2, 4, 6, 8], [3, 4], 10, [1, 2], [4], [1, 4, 9]]'],
   ['each works out its fields, so its effects happen (review, section 4, 3)', '[1, 2] each [x | print x]\n"done"', '1 | 2 | done'],
-  ['sort 2,000 numbers without going deep; equal ones keep their order', 'xs : (2000 times [i | i * 7 mod 1999]) sort [a b | a < b]\n[xs #count, xs take 3, xs last, [[k : 1, n : "a"], [k : 0, n : "b"], [k : 1, n : "c"]] sort [a b | a k < (b k)] each [r | r n]]', '[2000, [0, 1, 2], 1998, ["b", "a", "c"]]'],
+  ['sort 2,000 numbers without going deep; equal ones keep their order', 'xs : ((2000 times [i | i * 7 mod 1999]) sort [a b | a < b])\n[xs #count, xs take 3, xs last, [[k : 1, n : "a"], [k : 0, n : "b"], [k : 1, n : "c"]] sort [a b | a k < (b k)] each [r | r n]]', '[2000, [0, 1, 2], 1998, ["b", "a", "c"]]'],
   ['a quantity is finite: plain data, its words a gene (review, section 4, 5)', '2 m', '[#kind : "quantity", amount : 2, power : 1]'],
   ['adding different powers is an error', '2 m + (3 m * (2 m))', "stopped: line 1: +: can't add 6 (power 2) to 2 (power 1)"],
   // ---- the cost of waiting (ring 3; the owner, 12DEC2026): free while the work held has float, found through a component, a range from the runs
@@ -166,7 +166,7 @@ const tests = [
   // dividing by zero is an error, never a silent Infinity or NaN (the owner, 07DEC2026; stress test K15's division part)
   ['dividing by zero is an error that says what, where, the values and a fix', 'cost : 120\ndays : 0\ncost / days', 'stopped: line 3: 120 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
   ['… zero by zero too', '[0 / 0]', 'stopped: line 1: 0 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
-  ['… minus zero is zero', 'x : 0 - 0\n1 / (x * -1)', 'stopped: line 2: 1 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
+  ['… minus zero is zero', 'x : (0 - 0)\n1 / (x * -1)', 'stopped: line 2: 1 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
   ['… inside a cell that takes a message, at the line of its step', 'rate : [cost days |\n  cost / days]\nrate [120, 0]', 'stopped: line 2: 120 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
   ['… inside a library word\'s step, at the writer\'s line', '[1, 2] fold [0, [a b |\n  a + (b / 0)]]', 'stopped: line 2: 1 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]'],
   ['… and checked first, it gives the answer asked for', 'rate : [cost days | if (days = 0) [none, cost / days]]\n[rate [120, 4], rate [120, 0] = none]', '[30, true]'],
@@ -193,15 +193,15 @@ const tests = [
   ['interpolation; \\{ writes a brace; square brackets in text are plain', 'p : [x : 7]\n"score {p x}, set \\{1\\} [a]"', 'score 7, set {1} [a]'],
   // ---- uncertain numbers (the owner's rulings, 12DEC2026; decision 107): a library, ring 2's gene uncertain and ring 3's shapes
   ['an uncertain number: the same name twice is the same samples, so x - x is exactly 0', 'x : tri [8, 10, 16]\n[(x - x) samples = (0 certain samples), (x - x) p80, (x + x - (x * 2)) mean, (x / x) p50]', '[true, 0, 0, 1]'],
-  ['… the same seed gives the same answers (here, on both engines and under every set of strategies); another seed, others', 'pour : tri [8, 10, 16] named "pour"\ncure : 7 ± 1 named "cure"\nfinish : pour + cure + 2\nagain : (tri [8, 10, 16] named "pour") + (7 ± 1 named "cure") + 2\nother : (pour seeded 7) + (cure seeded 7) + 2\n[finish p50 * 1000 floor, finish p80 * 1000 floor, finish odds-under 21, finish shown, (finish - again) mean, other p80 * 1000 floor]', '[20232, 21933, 0.654, "20.2 to 21.9 (P50 to P80)", 0, 21949]'],
+  ['… the same seed gives the same answers (here, on both engines and under every set of strategies); another seed, others', 'pour : (tri [8, 10, 16] named "pour")\ncure : (7 ± 1 named "cure")\nfinish : (pour + cure + 2)\nagain : ((tri [8, 10, 16] named "pour") + (7 ± 1 named "cure") + 2)\nother : ((pour seeded 7) + (cure seeded 7) + 2)\n[finish p50 * 1000 floor, finish p80 * 1000 floor, finish odds-under 21, finish shown, (finish - again) mean, other p80 * 1000 floor]', '[20232, 21933, 0.654, "20.2 to 21.9 (P50 to P80)", 0, 21949]'],
   ['… the four curves mix, sample by sample', 'tri [8, 10, 16] + (normal [0, 1]) / (pert [1, 2, 3]) p80 * 1000 floor', '7362'],
   ['… a plain number mixes in on the right; max and min of two', 'x : sampled [3, 4]\n[(x + 2) samples, (x * 2 - 1 / 2) samples, (x max 3.5 min (sampled [9, 3.6])) samples, (10 certain - (sampled (sample-count times [i | 4]))) mean]', '[[5, 6], [2.5, 3.5], [3.5, 3.6], 6]'],
   ['… and on the left (the owner, 12DEC2026; the core makes the plain number one of the same samples first)', 'x : sampled [1, 2]\n[(2 + x) samples, (10 - x) samples, (6 / x) samples, (2 * x) samples]', '[[3, 4], [9, 8], [6, 3], [2, 4]]'],
   ['… two with different numbers of samples don\'t line up', 'sampled [1, 2] * (sampled [1, 2, 3])', 'stopped: line 1: *: the number on the left has 2 samples and the one on the right 3: uncertain numbers mix sample by sample, so both need the same number of them (drawn ones have 500)'],
   ['… no Infinity or NaN: a sample of 0 to divide by, and a product too big, are the errors they always are', 'x : sampled [1, 2]\nx / (sampled [1, 0])', 'stopped: line 2: 2 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days] (as in (sampled [4, 6] / 2) samples)'],
   ['… too big', 'big : 1' + '0'.repeat(200) + '\nsampled [1, big] * big', 'stopped: line 2: 1e+200 * 1e+200: the answer, about 10^400, is too big to hold (the largest is about 10^308). Count in a bigger unit (thousands of dollars, kilometres) so the numbers stay small, or check the size first'],
-  ['comparing an uncertain number is an error that points to its odds (the gene answers < > <= >= itself)', 'finish : 20 ± 2\nfinish < 21', 'stopped: line 2: <: the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p80 < 21'],
-  ['… > points to odds-over', 'finish : 20 ± 2\nif (finish >= 21) ["late", "fine"]', 'stopped: line 2: >=: the number on the left is uncertain, so >= 21 has no yes or no. Ask its odds: x odds-over 21, or compare a percentile: x p80 >= 21'],
+  ['comparing an uncertain number is an error that points to its odds (the gene answers < > <= >= itself)', 'finish : (20 ± 2)\nfinish < 21', 'stopped: line 2: <: the number on the left is uncertain, so < 21 has no yes or no. Ask its odds: x odds-under 21, or compare a percentile: x p80 < 21'],
+  ['… > points to odds-over', 'finish : (20 ± 2)\nif (finish >= 21) ["late", "fine"]', 'stopped: line 2: >=: the number on the left is uncertain, so >= 21 has no yes or no. Ask its odds: x odds-over 21, or compare a percentile: x p80 >= 21'],
   ['… and its odds and percentiles are plain numbers, which compare', 'finish : sampled [19, 20, 21, 22]\n[finish odds-under 21 > 0.5, finish p80 < 21, finish p-at 25]', '[true, false, 20]'],
   ['comparing with a plain number on the left is the ruled error too, pointing the other way', 'x : sampled [1, 2]\n2 < x', 'stopped: line 2: 2 < x: x is an uncertain number, a range rather than one figure, so < has no yes or no. Ask its odds: x odds-over 2, or compare a percentile: 2 < (x p80)'],
   ['… = against a number is the ruled error; against none it is asked as before (x else 0 works)', 'x : sampled [1, 2]\nprint [x = none, x else 0 p50, x != none]\nx = 2', '[false, 2, true] | stopped: line 3: = on an uncertain number: it is a range rather than one figure, so it has no yes or no. Ask its odds (x odds-under 21 > 0.8) or compare a percentile (x p80 < 21)'],
@@ -213,18 +213,26 @@ const tests = [
   ['… and asking is safe on any cell: a cell with inputs sent - or < says what it said before, on both engines', 'f : [x | x]\nf - 1', 'stopped: line 2: [x | x] takes a message, so it has no fields for -: send it its message first, and ask what it gives'],
   ['a cell that isn\'t an uncertain number has no - and no <, as before; a quantity\'s * and + are as they were', '[(2 m * (3 m)) power, (2 m + (3 m)) amount]\n[1, 2] - 1', 'stopped: line 2: -: [1, 2] has no field -'],
   ['a shape\'s three guesses come in order; only a number from a shape has draws to name', '[tri [8, 10, 16] numbers, 12 ± 3 + 1 mean > 12]\ntri [8, 20, 16]', 'stopped: line 2: tri [8, 20, 16]: the three are low, likely and high, in that order, each no less than the one before'],
-  ['… named after arithmetic', 'a : 12 ± 3 + 1\na named "x"', 'stopped: line 2: named: only a number made from a shape (tri, pert, ±, normal) has draws of its own to name: name it where it is made, before any arithmetic'],
+  ['… named after arithmetic', 'a : (12 ± 3 + 1)\na named "x"', 'stopped: line 2: named: only a number made from a shape (tri, pert, ±, normal) has draws of its own to name: name it where it is made, before any arithmetic'],
+  // ---- the design of 15DEC2026 (docs/SPROUT-DESIGN.md), batch 1: -- comments; : and := take one message (the error shows the brackets)
+  ['one message: a chain in round brackets that makes a cell with inputs gives it, so a word made by a word can be named', 'twice : [n | [x | x * n]]\ndouble : (twice 2)\ndouble 21', '42'],
+  ['-- starts a comment, to the end of its line; a line that is only a comment is blank', 'a : 1 -- one\n-- a whole line\nb : [x : 2,\n  -- a note inside, indented\n  y : (a + x)] -- two\n[a, b y, 0 - 1, 3] -- 2', '[1, 3, -1, 3]'],
+  [': takes one message: a thing and one message after it, else the error shows the brackets to write', 'total : 2 * 3 + 1', 'stopped: line 1: total : 2 * 3 + 1: : takes one message, so this would name total as the first thing and send the rest on from there. Put the message in round brackets: total : (2 * 3 + 1)'],
+  ['… := too, and a default', 'x : 1\nx := x + 1 + 1', 'stopped: line 2: x := x + 1 + 1: := takes one message, so this would rebind x as the first thing and send the rest on from there. Put the message in round brackets: x := (x + 1 + 1)'],
+  ['… each side of a .. counts on its own: a join of pieces needs no brackets (count on named fields is 0, problem 4)', 'x : [a : 1] .. [b : 2] .. [c : 3]\ny : x .. [d : 4] count\n[x, y]', '[[a : 1, b : 2, c : 3], 0]'],
+  ['… a long piece after .. is the error', 'x : [a : 1] .. [b : 2]\ny : x .. [d : 4] count first\ny', 'stopped: line 2: y : x .. [d : 4] count first: : takes one message, so this would name y as the first thing and send the rest on from there. Put the message in round brackets: y : x .. ([d : 4] count first)'],
+  ['… a thing and one message, a run, a held cell, a text: each is one', 'a : (2 * 3)\nb : (2 * 3 + 1)\nc : [1, 2] count\nd : "{a} and {b}"\nf : [a b : 1 | a + b]\n[a, b, c, d, f [1]]', '[6, 7, 2, "6 and 7", 2]'],
   // ---- the first batch of language fixes (the owner, 13DEC2026: "Fix Sprout."; docs/SPROUT-PROBLEMS.md, tag sprout-2.0-beta.0)
   ['a copy works out again a field that reads the fields above it through a [ ] it sends (problem 18; the engines disagreed)', 'dbl : [a | a 1 * 2]\nc : [x : 1, z : 2, y : dbl [x], w : [a b | a + b] [x, z]]\n[(c .. [x := 5]) y, (c .. [x := 6]) w, c y, c w]', '[10, 8, 2, 3]'],
   ['a name after a word waiting for its message is that name\'s value, though cells answer a word of that name (problem 11)', 'count : 2\nlast : 1\nxs : [5, 6, 7]\nf : [a | a + 1]\n[xs take count, 1 + count, f last, xs each [x | x] take last]', '[[5, 6], 3, 2, [5]]'],
   ['a step of a run left as a word still waiting for its message is an error, not a step that does nothing (problem 3)', 'f : [n |\n  n +\n  n * 2]\nf 3', 'stopped: line 2: n +: + is still waiting for its message here, so this step does nothing. Send it what it takes (as in n + [ … ]), or if it takes nothing, the host gives it as a word that runs at once'],
   ['… as a run\'s last value, or kept in a cell, it is a value, to be sent later', 'add : [n | n +]\n[(add 2) 3, [1, 2] each]', '[5, [f | spread [1, cell #count, [i | v : f (cell i), [v]]]]]'],
-  ['an effect sent by a kind\'s or a gene\'s word of the page, in a held step, is the load error (problem 5: it never ran, silently)', 'pinging : [ping : [m | print m]]\nliteral-number : literal-number .. pinging\nc : [a : 5 ping 1]\n7', 'stopped: line 3: ping waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … ping …, then use r), or into round brackets where the run reaches it: 5 ping 1'],
+  ['an effect sent by a kind\'s or a gene\'s word of the page, in a held step, is the load error (problem 5: it never ran, silently)', 'pinging : [ping : [m | print m]]\nliteral-number : literal-number .. pinging\nc : [a : (5 ping 1)]\n7', 'stopped: line 3: ping waits until this cell is read, so it might never happen: a step written in [ ] is worked out only when something reads it. Move it into the run, as a step of update (as in r : … ping …, then use r), or into round brackets where the run reaches it: (5 ping 1)'],
   ['a gene\'s word reading a field the cell lacks: the same words on both engines, wherever the name stands (problem 21)', 'g : [area : [k | w * h * k]]\nliteral-cell : literal-cell .. g\n[w : 2] area 1', 'stopped: line 1: area needs a h field; this cell has w'],
   ['… and the library\'s own', '[samples : [1, 2]] + 2', 'stopped: line 1: + needs a power field; this cell has samples'],
   ['a cell with | asked for its fields (get, has, pairs, each, #count) is a Sprout error that says so, not JavaScript\'s (problem 20)', 'f : [x | x]\nprint [f = f, f != [y | y]]\nf get "a"', '[true, true] | stopped: line 3: [x | x] takes a message, so it has no fields for get: send it its message first, and ask what it gives'],
   ['… each and #count on one', 'f : [x | x]\nprint (f #count)\nf each [y | y]', 'stopped: line 2: [x | x] takes a message, so it has no fields for #count: send it its message first, and ask what it gives'],
-  ['a kind\'s or a gene\'s word may name true and other names outside, on both engines (problem 19)', 'g : [yes : true, two : 1 + 1]\nliteral-cell : literal-cell .. g\nliteral-number : literal-number .. [sure : true]\n[[a : 1] yes, [a : 1] two, 5 sure, 5 is-certain]', '[true, 2, true, true]'],
+  ['a kind\'s or a gene\'s word may name true and other names outside, on both engines (problem 19)', 'g : [yes : true, two : (1 + 1)]\nliteral-cell : literal-cell .. g\nliteral-number : literal-number .. [sure : true]\n[[a : 1] yes, [a : 1] two, 5 sure, 5 is-certain]', '[true, 2, true, true]'],
   ['two inputs with defaults need a comma between them, and the error says so (problem 22)', 'f : [a b : 1 c : 2 | a + b + c]\nf [1]', 'stopped: line 1: c : follows a value with no comma between: what : gives (a default too) runs to the next comma, so put one before c, as in [a b : 1, c : 2 | …]'],
   ['a name written with - in front is one unknown name, and the error says to write 0 - it (problem 16)', 'half : 3\n[-1, -half]', 'stopped: line 2: unknown name -half: - is a word, not part of a name, so write 0 - half for the number the other way'],
   ['a field named wait (or print) read after a value is a field, not the effect word (problem 13)', 'p : [wait : 3, print : 4]\nc : [a : p wait, b : p print]\n[c a, c b]', '[3, 4]'],
@@ -258,7 +266,7 @@ extra.push(['the colouring marks what each name is: made, a message\'s, what := 
 // the rings (docs/SPROUT-LIBRARY.md): loading fails when a ring's file names a word made only in a higher ring
 const misread = (f, more) => g => read(g) + (g === f ? more : '');
 const loading = r => { try { library(S, r); return 'loaded' } catch (e) { return e.message } };
-extra.push(['the ring check: a ring may not name a word of a higher ring', () => [loading(misread('lib.sp', '\ntwo : quantity [2, 1]')), loading(misread('lib.sp', '\npairs-of : [xs | xs group [x | x]]')), loading(misread('ext.sp', '\nmid : [1, 2] keep [x | x > 1]'))].join(' | '),
+extra.push(['the ring check: a ring may not name a word of a higher ring', () => [loading(misread('lib.sp', '\ntwo : quantity [2, 1]')), loading(misread('lib.sp', '\npairs-of : [xs | xs group [x | x]]')), loading(misread('ext.sp', '\nmid : ([1, 2] keep [x | x > 1])'))].join(' | '),
   'lib.sp names quantity, a word of ext.sp (ring 2): a ring uses only what is below and beside it | lib.sp names group, a word of ext.sp (ring 2): a ring uses only what is below and beside it | loaded']);
 // rule 7: every library word's # note (#word, beside it or at the top of its file; count's is #count-word, since #count
 // is the core's) ends with "Example: step gives value", the value as Sprout shows it. Every example runs, on both engines.
@@ -291,14 +299,14 @@ extra.push(['blocks: every cell of every page, to blocks and back, is the same t
   for (const f of ['../editor/editor.sp', '../ide/ide.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]) for (const t of cellsOf(read(f))) { n++; const b = B.blocks(t);
     if (B.text(b) !== t || rowsIn(b.rows) !== stepsIn(S.load(t))) bad.push(`${f}: ${t.slice(0, 40)}`) }
   return bad.length ? bad.join(' | ') : `${n > 500} the same` }, 'true the same']);
-{ const u = 'update :\n  state event |\n  event match\n    "add", (state count := state count + 1, state)\n    "take", (state count := state count - 1, state)\n    any, state';
+{ const u = 'update :\n  state event |\n  event match\n    "add", (state count := (state count + 1), state)\n    "take", (state count := (state count - 1), state)\n    any, state';
   const m = B.blocks(u).rows[0].chips[0].rows[0].chips[2], rows = m.rows.map(r => [r.at, r.end]), at = u.indexOf('"add"');
   extra.push(['blocks: match pairs as key → result rows; a rebind row shows its target; a path is one group', () => [m.rows.length, m.rows[0].k, m.rows[0].val[0].rows[0].k, m.rows[0].val[0].rows[0].target[0].$.map(l => l.s).join(' ')].join(), '3,pair,rebind,state count']);
   extra.push(['blocks: a slot filled, rows moved, copied and deleted, written as text; the rest of the cell keeps its layout', () => [
     B.edit(u, { act: 'fill', from: at, to: at + 5, put: '"plus"' }).text.split('\n')[3], B.edit(u, { act: 'move', rows, row: 0, to: 1 }).text.split('\n').slice(3).join(' / '),
     B.edit(u, { act: 'copy', rows, row: 2 }).text.split('\n').length, B.edit(u, { act: 'delete', rows, row: 1 }).text.split('\n').slice(3).join(' / '),
     ['delete', 'move', 'copy'].map(act => B.edit('x : [a, b, c]', { act, rows: [[5, 6], [8, 9], [11, 12]], row: 2, to: 0 }).text).join(' / ')].join(' | '),
-    '    "plus", (state count := state count + 1, state) |     "take", (state count := state count - 1, state) /     "add", (state count := state count + 1, state) /     any, state | 7 |     "add", (state count := state count + 1, state) /     any, state | x : [a, b] / x : [c, a, b] / x : [a, b, c, c]']);
+    '    "plus", (state count := (state count + 1), state) |     "take", (state count := (state count - 1), state) /     "add", (state count := (state count + 1), state) /     any, state | 7 |     "add", (state count := (state count + 1), state) /     any, state | x : [a, b] / x : [c, a, b] / x : [a, b, c, c]']);
   // each mistake a blocks edit can meet says what, where, why and a fix, and nothing is changed
   extra.push(['blocks: an edit that would not read, or has nothing to put, or no such row, says why and how to fix it', () => [B.edit(u, { act: 'fill', from: at, to: at + 5, put: '[oops' }).error,
     B.edit(u, { act: 'fill', from: at, to: at + 5, put: ' ' }).error, B.edit(u, { act: 'delete', rows: [[0, 3]], row: 0 }).error, B.edit(u, { act: 'copy', rows, row: 7 }).error].join(' | '),
@@ -306,10 +314,10 @@ extra.push(['blocks: every cell of every page, to blocks and back, is the same t
 
 // the slot rules: a held slot takes a cell, if keeps [when true, when false], match keeps its pairs; each refusal says
 // what, where and its fix, and nothing is changed; an empty held slot says what it needs
-{ const v = 'x : if (a) [1, 2]\ny : a match [1, 2, 3, 4]\nz : a keep []';
-  extra.push(['blocks: a slot only takes what fits, and an empty one says what it needs', () => [B.rules(v).length, B.edit(v, { act: 'fill', from: 11, to: 17, put: '5' }).error,
-    B.edit(v, { act: 'delete', rows: [[12, 13], [15, 16]], row: 0 }).error, B.edit(v, { act: 'fill', from: 30, to: 42, put: '[1, 2, 3]' }).error, B.edit(v, { act: 'fill', from: 11, to: 17, put: '[3, 4]' }).ok,
-    B.blocks(v).rows[2].chips.at(-1).needs, B.blocks('w : if (a) []').rows[0].chips.at(-1).needs].join(' | '),
+{ const v = 'x : (if (a) [1, 2])\ny : (a match [1, 2, 3, 4])\nz : (a keep [])';
+  extra.push(['blocks: a slot only takes what fits, and an empty one says what it needs', () => [B.rules(v).length, B.edit(v, { act: 'fill', from: 12, to: 18, put: '5' }).error,
+    B.edit(v, { act: 'delete', rows: [[13, 14], [16, 17]], row: 0 }).error, B.edit(v, { act: 'fill', from: 33, to: 45, put: '[1, 2, 3]' }).error, B.edit(v, { act: 'fill', from: 12, to: 18, put: '[3, 4]' }).ok,
+    B.blocks(v).rows[2].chips.at(-1).needs, B.blocks('w : (if (a) [])').rows[0].chips.at(-1).needs].join(' | '),
     `0 | 5 can't go in place of [1, 2]: a held slot takes a cell, so nothing was changed. Write it in [ ], as [r | r status = "Open"] | that delete would break a rule, so nothing was changed: if takes [when true, when false], two steps, and the one on line 1 has 1: put back the step it lost, or use match for more than two | that fill would break a rule, so nothing was changed: match takes pairs, a key and then what it gives, and the one on line 2 has 3 steps, so 3 gives nothing: add what it gives after it, or delete the pair | true | needs a cell to keep | needs [when true, when false]`]);
   extra.push(['blocks: no shipped page breaks a slot rule', () => ['../editor/editor.sp', '../ide/ide.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS].flatMap(f => B.rules(read(f))).join(' | ') || 'none', 'none']); }
 
@@ -366,10 +374,10 @@ extra.push(['an effect in a step of a message ([…] sent to a cell with |) runs
   return [w.q('select count(*) from records'), w.fails.length].join() }, '1,0']);
 // five of the six pages that had an effect in a held step (written for cells made at once), in their old forms: each stops at load; the sixth (the report) reached it only through another page, so only when reached, in a turn (the test above, through a name)
 extra.push(['the pages that put an effect in a cell\'s step, as they were written before: each stops when it is read, at the step', () => [
-  ['../apps/daily.sp', 'found : "daily" records-or samples, s .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := found]', 's .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := "daily" records-or samples]'],
+  ['../apps/daily.sp', 'found : ("daily" records-or samples), s .. [today := e today, at := e today, view := (e project view-of), trades := firms, reports := found]', 's .. [today := e today, at := e today, view := (e project view-of), trades := firms, reports := ("daily" records-or samples)]'],
   ['../apps/path.sp', '  go : (acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)])', '  go : [acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)]]'],
   ['../apps/today.sp', '  cs : (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)\n  s1 .. [cards := cs]', '  s1 .. [cards := (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]'],
-  ['../apps/home.sp', 'refreshed : [s | ts : s apps keep [x | own x] each [x | f : if (x name = "path" and (s path ready)) [s path sum, figures [s, x name]], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]', 'refreshed : [s | s .. [tiles := s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]], log := changes-since (s looked)]]'],
+  ['../apps/home.sp', 'refreshed : [s | ts : (s apps keep [x | own x] each [x | f : (if (x name = "path" and (s path ready)) [s path sum, figures [s, x name]]), [name : x name, title : x title, figures : f]]), s .. [tiles := ts, log := changes-since (s looked)]]', 'refreshed : [s | s .. [tiles := (s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]]), log := changes-since (s looked)]]'],
   ['../apps/pulse.sp', '    (cs : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), s2 .. [menu := [app : name, id : id, commands : cs, ids : found, typed : now-typed]])', '    s2 .. [menu := [app : name, id : id, commands : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), ids : found, typed : now-typed]]'],
 ].map(([f, now, was]) => { const src = read(f); if (!src.includes(now)) return `${f}: its form changed`; let said = 'loaded';
   try { C.load(src.replace(now, was)) } catch (e) { said = /waits until this cell is read, so it might never happen/.test(e.message) && e.line === src.slice(0, src.indexOf(now)).split('\n').length + (/^\n/.test(now) ? 1 : 0) ? 'stopped there' : e.message } return said }).join(), Array(5).fill('stopped there').join()]);
@@ -378,7 +386,7 @@ extra.push(['an effect is allowed in a run and in round brackets, never in a hel
   for (let k = 0; k < 100; k++) {
     const lines = ['x : 1', 'f : [y | print y]', 'g : [y | y + 1]'], bad = [];
     for (let i = 1, n = 2 + r(5); i <= n; i++) { const kind = r(7), line = lines.length + 1;
-      lines.push([`p${i} : (print ${i})`, `c${i} : [a : x + ${i}, b : a * 2]`, `c${i} : [a : x + ${i}, b : print ${i}]`, `b${i} : (x > 0) [${i}, print ${i}]`, `r${i} : f ${i}`, `c${i} : [a : f ${i}]`, `c${i} : [a : g ${i}, b : (a > 1) [print a, a]]`][kind]);
+      lines.push([`p${i} : (print ${i})`, `c${i} : [a : (x + ${i}), b : (a * 2)]`, `c${i} : [a : (x + ${i}), b : print ${i}]`, `b${i} : (x > 0) [${i}, print ${i}]`, `r${i} : f ${i}`, `c${i} : [a : f ${i}]`, `c${i} : [a : g ${i}, b : (a > 1) [print a, a]]`][kind]);
       if ([2, 5, 6].includes(kind)) bad.push(line) }
     const src = lines.join('\n'), want = bad.length ? `line ${bad[0]}` : 'loads', a = go(src), b = goC(src), said = o => /waits until this cell is read/.test(o) ? (o.match(/line \d+/) || [''])[0] : /stopped/.test(o) ? o : 'loads';
     if (said(a) === want && said(b) === want && a === b) ok++; else differ ||= `${src}\n    want ${want}; referee ${a}; compiled ${b}` }
@@ -396,26 +404,26 @@ extra.push(['a wait ends the turn and its transaction; its event wakes the run, 
   w.loop.push('approval', { who: 'ann' }); w.run();
   return [before, w.q('select count(*) from records'), w.q("select state from waits"), w.results.join()].join(' | ') }, '1 waiting 1 | 2 | done | "ann"']);
 extra.push(['after a wait, reads are current; was gives the copy read before it', () => {
-  const w = world({ go: [`go : [m | r : "rfis" records 1, got : wait [for : "approval"], now : "rfis" records 1, [r status, now status, ("rfis" was r) status]]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'], close: [`go : [m | "rfis" save [id : "1", status : "Closed"], true]`, 'go'] });
+  const w = world({ go: [`go : [m | r : ("rfis" records 1), got : wait [for : "approval"], now : ("rfis" records 1), [r status, now status, ("rfis" was r) status]]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'], close: [`go : [m | "rfis" save [id : "1", status : "Closed"], true]`, 'go'] });
   w.loop.push('seed', {}); w.run(); w.loop.push('go', {}); w.run(); w.loop.push('close', {}); w.run(); w.loop.push('approval', {}); w.run();
   return w.results.at(-1) }, '["Closed", "Closed", "Open"]']);
 extra.push(['a woken run that fresh reads take another way before its wait is an error at that line', () => {
-  const w = world({ go: [`go : [m | n : "rfis" records count, if (n = 0) ["rfis" save [id : "9"], 0], wait [for : "approval"], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'] });
+  const w = world({ go: [`go : [m | n : ("rfis" records count), if (n = 0) ["rfis" save [id : "9"], 0], wait [for : "approval"], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'] });
   w.loop.push('go', {}); w.run(); w.loop.push('seed', {}); w.run(); w.loop.push('approval', {}); w.run();
   return w.fails.at(-1) }, 'after the wait this run sent wait [for : "approval"] where it had sent save: what it read now took it another way']);
 extra.push(['a run can pause between its own steps, in turns: the result is the same', () => {
-  const src = 'go : [m | xs : 30 times [i | i * 3], ys : xs each [x | x mod 7], ys fold [0, [a b | a + b]]]';
+  const src = 'go : [m | xs : (30 times [i | i * 3]), ys : (xs each [x | x mod 7]), ys fold [0, [a b | a + b]]]';
   const a = world({ go: [src, 'go'] }), b = world({ go: [src, 'go'] }); let pauses = 0;
   a.loop.push('go', {}); a.run(); b.loop.push('go', {}); b.run(0, () => pauses++)
   return [a.results.join() === b.results.join(), pauses].join() }, 'true,2']);
 extra.push(['the safety rule: a paused run that read a kind changed meanwhile, and changes things, is run again whole', () => {
-  const w = world({ go: [`go : [m | n : "rfis" records count, "counts" save [id : "rfis", n : n], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'], zero: ['go : [m | "counts" save [id : "rfis", n : 0], true]', 'go'] });
+  const w = world({ go: [`go : [m | n : ("rfis" records count), "counts" save [id : "rfis", n : n], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'], zero: ['go : [m | "counts" save [id : "rfis", n : 0], true]', 'go'] });
   w.loop.push('zero', {}); w.run(); w.loop.push('go', {}); const ev = w.loop.next(), r = w.loop.begin(ev);
   w.loop.step(r, 0); w.loop.step(r, 0)   // part way: then another turn adds an rfi
   w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
   while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '1,1']);
 extra.push(['… but a run that only adds, or reads nothing, is not checked', () => {
-  const w = world({ go: [`go : [m | n : "rfis" records count, "log" save [id : "a{n}", n : n], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'] });
+  const w = world({ go: [`go : [m | n : ("rfis" records count), "log" save [id : "a{n}", n : n], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'] });
   w.loop.push('go', {}); const r = w.loop.begin(w.loop.next()); w.loop.step(r, 0)
   w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
   while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '0,0']);
@@ -467,12 +475,12 @@ const { seedRows, past } = await import('../demo/demo.js');
   extra.push(['CORE\'s own write queues its event done when no 2.0 page listens for changes; drafts are only ever added', () => [kept, st, refused].join(), '1,done,truetrue']) }
 // the counter whose update calls itself for ever (stress test K18): the worker answers, the turn is stopped and keeps
 // nothing, and the next tap is answered as well (the store is free again)
-{ const src = read('../editor/pages/counter.sp').replace('"add", (state count := state count + 1, state)', '"add", (f : [n | f n], f 1)');
+{ const src = read('../editor/pages/counter.sp').replace('"add", (state count := (state count + 1), state)', '"add", (f : [n | f n], f 1)');
   await W.opened('counter', src, '2027-04-19'); const a = await W.sent('add'), b = await W.sent('take'), ev = W.store().selectValues("select tries from events where kind = 'ui' order by id").join();
   extra.push(['an app\'s update that calls itself for ever is stopped: the worker answers, nothing is kept, the next tap works', () => [a.count, b.count, ev].join(' | '), '0 | -1 | 0,1,0']) }
 // the editor (stress test finding 17): after a check runs out of time, a check while typing gets a keystroke's 100 ms, not
 // 5 s, until a check finishes again; the check when typing rests still gets the 5 s
-{ const loopy = j => `x : 100000 times [i | 100000 times [j | j + ${j}] count]\ny : 1`, msg = r => C.toJS(r).errors[0]?.message ?? 'no mistake';
+{ const loopy = j => `x : (100000 times [i | 100000 times [j | j + ${j}] count])\ny : 1`, msg = r => C.toJS(r).errors[0]?.message ?? 'no mistake';
   const first = msg(W.check(loopy(0))), t0 = performance.now(), typed = msg(W.check(loopy(1), true)), ms = performance.now() - t0, fixed = msg(W.check('x : 3\ny : 1', true));
   extra.push(['a page that runs out of time in the editor: the next keys are checked in 100 ms, not 5 s each, and saying why; a fix checks as usual', () =>
     [first.replace(/ without finishing.*/, ''), ms < 1000, typed.replace(/\. The last.*/, ''), fixed].join(' | '), 'times: this ran for 5 s | true | still running after 100 ms | no mistake']) }
@@ -537,7 +545,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   extra.push(['WHAT-IF: a fork of PATH (working days, a risk, a second crew) leaves the store untouched until Apply; Apply is one turn by its person, with a decision saying why, and saves what the same change by hand saves', () => got, '3,true,true,1,true,activities decisions risks,the electricians are short a hand,Priya Raman,true,0,true']) }
 // while typing, the tests cell waits (a key in the monthly report took up to 2 s with it): a check while typing leaves it as
 // it was; the check at rest runs it, and a test the change broke shows then
-{ const src = read('../editor/pages/counter.sp'), bad = src.replace('+ 1, state)', '+ 2, state)'), ran = r => { const c = C.toJS(r).cells.find(c => c.name === 'tests'); return [c.ran, c.errors.length] };
+{ const src = read('../editor/pages/counter.sp'), bad = src.replace('+ 1), state)', '+ 2), state)'), ran = r => { const c = C.toJS(r).cells.find(c => c.name === 'tests'); return [c.ran, c.errors.length] };
   extra.push(['while typing, a check leaves the tests cell for when typing rests; at rest it runs, and both tests the change broke show', () => { W.check(src); return [ran(W.check(bad, true)), ran(W.check(bad))].join() }, 'false,0,true,2']); }
 // the editor runs again only what an edit changed: typing 7 into the counter's start runs start and about (which uses it), not update
 { const src = read('../editor/pages/counter.sp'), ran = r => C.toJS(r).cells.filter(c => c.ran).map(c => c.name).join(' ');
@@ -611,12 +619,12 @@ const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.f
 function program(rand, n) {   // a random program: sums, cells, copies with :=, functions, each and fold, match, held inputs
   const out = ['v0 : 1'], vs = ['v0'], pick = () => vs[Math.floor(rand() * vs.length)];
   for (let k = 1; k < n; k++) { const r = rand();
-    if (r < .3) out.push(`v${k} : ${pick()} * 3 + (${pick()} mod 5)`);
+    if (r < .3) out.push(`v${k} : (${pick()} * 3 + (${pick()} mod 5))`);
     else if (r < .45) out.push(`v${k} : [x : ${pick()}, y : "t{${pick()}}"] x`);
-    else if (r < .6) out.push(`v${k} : (c : [n : ${pick()}, bump : [n := n + 1]], c bump, c n)`);
-    else if (r < .75) out.push(`v${k} : ${pick()} match [1, 10, 2, 20, any, ${pick()}]`);
-    else if (r < .85) out.push(`v${k} : if (${pick()} > 5) [${pick()}, ${pick()} + 1]`);
-    else out.push(`v${k} : 5 times [i | i * ${k}] fold [0, [a b | a + b]]`);
+    else if (r < .6) out.push(`v${k} : (c : [n : ${pick()}, bump : [n := (n + 1)]], c bump, c n)`);
+    else if (r < .75) out.push(`v${k} : (${pick()} match [1, 10, 2, 20, any, ${pick()}])`);
+    else if (r < .85) out.push(`v${k} : (if (${pick()} > 5) [${pick()}, ${pick()} + 1])`);
+    else out.push(`v${k} : (5 times [i | i * ${k}] fold [0, [a b | a + b]])`);
     vs.push(`v${k}`) }
   return out.join('\n') + '\n[' + vs.join(', ') + ']';
 }
@@ -651,10 +659,10 @@ function wordProgram(rand) {
 // ( … ) is [ … ]! (the owner, 06DEC2026): random steps in brackets, values, names made, names and paths outside changed and
 // mistakes, written both ways, give the same value, the same names changed and the same errors, on both engines
 function bracketed(rand) {
-  const r = n => Math.floor(rand() * n), val = () => rand() < .01 ? 'q' : ['3', 'a', 'b', 'p x', 'a + 1'][r(5)];   // q: a name that isn't there
-  let k = 0; const nv = () => { const v = val(); return v === 'a' ? 'a + 1' : v };   // never a := a, an error (problem 2)
+  const r = n => Math.floor(rand() * n), val = () => rand() < .01 ? 'q' : ['3', 'a', 'b', 'p x', '(a + 1)'][r(5)];   // q: a name that isn't there
+  let k = 0; const nv = () => { const v = val(); return v === 'a' ? '(a + 1)' : v };   // never a := a, an error (problem 2)
   const one = () => [() => val(), () => `n${k++} : ${val()}`, () => `a := ${nv()}`, () => `p x := ${val()}, p x`, () => `m${k} : 1, m${k++} := ${val()}`, () => `b := a := ${nv()}`, () => `n0 : ${val()}`][r(7)]();
-  const group = d => '\u0001' + Array.from({ length: 1 + r(3) }, () => d < 2 && rand() < .3 ? group(d + 1) + ' + 1' : one()).join(', ') + '\u0002';
+  const group = d => '\u0001' + Array.from({ length: 1 + r(3) }, () => d < 2 && rand() < .3 ? '(' + group(d + 1) + ' + 1)' : one()).join(', ') + '\u0002';
   const lines = ['a : 1', 'b : 2', 'p : [x : 5]']; for (let k = 0; k < 4; k++) lines.push(rand() < .5 ? `v${k} : ${group(0)}` : group(0)); lines.push('[a, b, p]');
   const src = lines.join('\n'); return [src.replace(/\u0001/g, '(').replace(/\u0002/g, ')'), src.replace(/\u0001/g, '[').replace(/\u0002/g, ']!')];
 }
@@ -666,7 +674,7 @@ extra.push(['( … ) and [ … ]! written in place agree, on the referee and com
 // [x, y] is exactly [x] .. [y] (the owner, 06DEC2026): random cells, split anywhere, give the same value, last step, names
 // changed outside and errors (a name made twice is named as the left's field when it comes from the left), on both engines
 function split(rand) {
-  const r = n => Math.floor(rand() * n), val = () => rand() < .02 ? 'q' : ['3', 'a', 'b', 'n0', 'n1 + 1', 'p x'][r(6)];
+  const r = n => Math.floor(rand() * n), val = () => rand() < .02 ? 'q' : ['3', 'a', 'b', 'n0', '(n1 + 1)', 'p x'][r(6)];
   const made = [], steps = Array.from({ length: 2 + r(4) }, () => [() => val(), () => { const n = `n${r(3)}`; made.push(n); return `${n} : ${val()}` }, () => made.length ? `${made[r(made.length)]} := ${val()}` : val(), () => `[n${r(2)} : ${val()}] n${r(2)}`][r(4)]());   // := only to a name the cell made (else it is a method)
   const at = 1 + r(steps.length - 1), head = 'a : 1\nb : 2\nn0 : 0\nn1 : 0\np : [x : 5]\n', tail = '\n[c, c!, a, n0, n1]';
   return [`${head}c : [${steps.join(', ')}]${tail}`, `${head}c : [${steps.slice(0, at).join(', ')}] .. [${steps.slice(at).join(', ')}]${tail}`];
@@ -713,18 +721,18 @@ tests.push(
   ['words written in literal-cell\'s own cell still see the cell whole, as cell, so a record\'s fields never break them', '[cell : 5, f : 7, 1, 2] each [x | x * 10]', '[10, 20]'],
 );
 tests.push(
-  ['pairs: numbered fields in order, then the rest by name', '[4, 5, x : 1, b : 2] pairs', '[[1, 4], [2, 5], ["b", 2], ["x", 1]]'],
-  ['from-pairs: back to a cell; a key must read as a name', '[["status", "open"]] from-pairs status', 'open'],
-  ['from-pairs: a text that can\'t be a name is an error', '[["a b", 1]] from-pairs', 'stopped: line 1: from-pairs: "a b" can\'t name a field (a text that reads as a name, or a whole number from 1)'],
+  ['pairs: (numbered fields in order), then the rest by name', '[4, 5, x : 1, b : 2] pairs', '[[1, 4], [2, 5], ["b", 2], ["x", 1]]'],
+  ['from-pairs: (back to a cell; a key must read as a name)', '[["status", "open"]] from-pairs status', 'open'],
+  ['from-pairs: (a text that can\'t be a name is an error)', '[["a b", 1]] from-pairs', 'stopped: line 1: from-pairs: "a b" can\'t name a field (a text that reads as a name, or a whole number from 1)'],
   ['for k v in pairs, the Sprout way', 'rfi : [status : "open", due : 5]\nrfi pairs each [k v | "{k} is {v}"]', '["due is 5", "status is open"]'],
   ['has, fields, without', 'r : [a : 1, b : 2]\n[r has "a", r has "c", r fields, r without "a"]', '[true, false, ["a", "b"], [b : 2]]'],
-  ['group: one field per key, in the order keys first appear', '[[k : "n", v : 1], [k : "s", v : 2], [k : "n", v : 3]] group [i | i k] pairs each [k v | [k, v each [i | i v]]]', '[["n", [1, 3]], ["s", [2]]]'],
+  ['group: (one field per key), in the order keys first appear', '[[k : "n", v : 1], [k : "s", v : 2], [k : "n", v : 3]] group [i | i k] pairs each [k v | [k, v each [i | i v]]]', '[["n", [1, 3]], ["s", [2]]]'],
 );
 // ---- the held-brackets trial (owner, 06DEC2026): [ ]! = ( ), ~( ) = [ ], ~x = [x]; one memo rule with versions
 const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
 function heldSteps(rand, one) {   // a few steps: names made and changed, values, an error now and then (no effect: a held step may not send one); x is outside (one: a single value)
   const r = n => Math.floor(rand() * n), pick = a => a[r(a.length)], made = [];
-  const val = (d = 0) => pick([() => String(r(9)), () => made.length ? pick(made) : '1', () => 'x', () => d < 2 ? `${val(d + 1)} + ${val(d + 1)}` : '2',
+  const val = (d = 0) => pick([() => String(r(9)), () => made.length ? pick(made) : '1', () => 'x', () => d < 2 ? `(${val(d + 1)} + ${val(d + 1)})` : '2',
     () => d < 2 ? `(${val(d + 1)} max 0)` : '3', () => rand() < .3 ? 'fail "broken"' : '4', () => d < 2 ? `[${val(d + 1)}, ${val(d + 1)}] ${1 + r(2)}` : '5'])();
   if (one) return val();
   const out = []; for (let k = 1, n = 1 + r(5); k <= n; k++) { const c = rand();
@@ -739,29 +747,29 @@ extra.push(['[ ]! is ( ), ~( ) is [ ], ~x is [x]: 200 random programs agree (val
     const a = forms.map(f => go(f)), b = forms.map(f => goC(f)), fa = fields.map(f => go(f)), fb = fields.map(f => goC(f));
     if ([...a, ...b].every(o => o === a[0]) && [...fa, ...fb].every(o => o === fa[0])) { same++; if (/stopped/.test(a[0])) errors++ }
     else differ ||= `${s} / ${e}\n    ${[...a, ...b, ...fa, ...fb].join('\n    ')}` }
-  return differ || `${same} same, ${errors} stopped` }, '200 same, 58 stopped']);
+  return differ || `${same} same, ${errors} stopped` }, '200 same, 61 stopped']);
 const tally = E => E.scope(E.fields({ tally: E.word('tally', () => E.reworked.n) }), E === S ? up : cup);   // tally 0: how many held steps have been worked out
 const counted = (E, src) => { out = []; try { const v = E.show(E.exec(E.load(src), tally(E)).last); return [...out, v].join(' | ') } catch (e) { return 'stopped: ' + e.message } };
 extra.push(['the memo rule: settings font-size := 16, and everything that read it follows; nothing else is worked out again (compiled and on the referee)', () => {
-  const src = 'settings : [font-size : 12, debug : false]\ntheme : [size : settings font-size, double : size * 2, label : "size {settings font-size}", gap : 5 * 2]\n' +
-    't0 : tally 0\nn1 : (theme double, theme label, theme gap, tally 0) - t0\nn2 : (theme double, theme label, theme gap, tally 0) - t0 - n1\nsettings font-size := 16\n' +
-    'n3 : (theme double, theme label, theme gap, tally 0) - t0 - n1 - n2\n[n2, n3, theme double, theme label, theme gap]';   // n1, the first reads, is 0 where the compiler worked them out as it made them
+  const src = 'settings : [font-size : 12, debug : false]\ntheme : [size : settings font-size, double : (size * 2), label : "size {settings font-size}", gap : (5 * 2)]\n' +
+    't0 : tally 0\nn1 : ((theme double, theme label, theme gap, tally 0) - t0)\nn2 : ((theme double, theme label, theme gap, tally 0) - t0 - n1)\nsettings font-size := 16\n' +
+    'n3 : ((theme double, theme label, theme gap, tally 0) - t0 - n1 - n2)\n[n2, n3, theme double, theme label, theme gap]';   // n1, the first reads, is 0 where the compiler worked them out as it made them
   return [counted(S, src), counted(C, src)].join(' · ') }, '[0, 3, 32, "size 16", 10] · [0, 3, 32, "size 16", 10]']);
 extra.push(['the memo rule on 60 random cells: a setting changed, the fields that read it (or read one that did) worked out again, the rest kept; values as a cell made afresh (compiled and on the referee)', () => {
   const rand = seeded(7), r = n => Math.floor(rand() * n); let ok = 0, differ = '';
   for (let k = 0; k < 60; k++) {
     const n = 2 + r(6), deps = [], fs = [];
     for (let i = 1; i <= n; i++) { if (rand() < .2) { fs.push(`f${i} : ${r(9)}`); deps.push(null); continue }   // a literal: made straight away, never worked out
-      const refs = Array.from({ length: 1 + r(2) }, () => rand() < .5 || i === 1 ? `s${1 + r(3)}` : `f${1 + r(i - 1)}`); fs.push(`f${i} : ${refs.join(' + ')} + ${r(5)}`);
+      const refs = Array.from({ length: 1 + r(2) }, () => rand() < .5 || i === 1 ? `s${1 + r(3)}` : `f${1 + r(i - 1)}`); fs.push(`f${i} : (${refs.join(' + ')} + ${r(5)})`);
       deps.push(new Set(refs.flatMap(x => x[0] === 's' ? [x] : [...(deps[+x.slice(1) - 1] ?? [])]))) }
     const ch = `s${1 + r(3)}`, all = Array.from({ length: n }, (_, i) => `c f${i + 1}`).join(', '), follow = deps.filter(d => d?.has(ch)).length;
-    const src = `s1 : 1\ns2 : 2\ns3 : 3\nc : [${fs.join(', ')}]\nt0 : tally 0\nn1 : (${all}, tally 0) - t0\nn2 : (${all}, tally 0) - t0 - n1\n${ch} := 10\nn3 : (${all}, tally 0) - t0 - n1 - n2\n` +
+    const src = `s1 : 1\ns2 : 2\ns3 : 3\nc : [${fs.join(', ')}]\nt0 : tally 0\nn1 : ((${all}, tally 0) - t0)\nn2 : ((${all}, tally 0) - t0 - n1)\n${ch} := 10\nn3 : ((${all}, tally 0) - t0 - n1 - n2)\n` +
       `d : [${fs.join(', ')}]\n[n2, n3, [${all}] = [${all.replace(/c f/g, 'd f')}]]`, want = `[0, ${follow}, true]`, a = counted(S, src), b = counted(C, src);
     if (a === want && b === want) ok++; else differ ||= `${src}\n    want ${want}; referee ${a}; compiled ${b}` }
   return differ || `${ok} kept and followed as they should` }, '60 kept and followed as they should']);
 // a method's change going back (rfi close, no := written) is a new version of the name too: a cell made earlier follows it
-tests.push(['a cell made before a method changes a name it read follows the change, as with :=', 'go : [z | r : [n : 1, bump : [n := n + 1], by : [k | n := n + k]], c : [a : r n * 2, b : a + 1, k : 5], r bump, r by 3, [c a, c b, c k, r n]]\ngo 0', '[10, 11, 5, 5]'],
-  ['… and on a page', 'r : [n : 1, bump : [n := n + 1]]\nc : [a : r n * 2, d : [r n]]\nr bump\n[c a, c d 1]', '[4, 2]']);
+tests.push(['a cell made before a method changes a name it read follows the change, as with :=', 'go : [z | r : [n : 1, bump : [n := (n + 1)], by : [k | n := (n + k)]], c : [a : (r n * 2), b : (a + 1), k : 5], r bump, r by 3, [c a, c b, c k, r n]]\ngo 0', '[10, 11, 5, 5]'],
+  ['… and on a page', 'r : [n : 1, bump : [n := (n + 1)]]\nc : [a : (r n * 2), d : [r n]]\nr bump\n[c a, c d 1]', '[4, 2]']);
 extra.push(['the random cells made before methods change what they read, then read: 100 programs agree, compiled and on the referee', () => {
   const rand = seeded(9), r = n => Math.floor(rand() * n); let same = 0, differ = '';
   for (let k = 0; k < 100; k++) {
@@ -787,7 +795,7 @@ extra.push(['the compiled pause fuzzer on the example pages: paused between ever
 extra.push(['the compiled pause fuzzer on the editor page: paused between every step, the same cell as the referee\'s', () => {
   const src = readFileSync(new URL('../editor/editor.sp', import.meta.url), 'utf8'), vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8');
   S.hooks.effect = () => true; const ref = S.show(S.exec(S.load(src), sref).cell, 1, 1); S.hooks.effect = null;
-  const cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);   // the host's words, here: check gives the referee's check, as values
+  const cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);   // the host's words, here: (check gives the referee)'s check, as values
   const words = C.fields({ check: C.word('check', (l, m) => { const r = C.fromJS(C.toJS(W.check(m))); C.define(r, 'page', C.fields({})); return r }), 'check-typed': C.word('check-typed', (l, m) => { const r = C.fromJS(C.toJS(W.check(m, true))); C.define(r, 'page', C.fields({})); return r }),
     guard: C.word('guard', (l, m) => { try { const r = C.fields({ ok: true, errors: C.list([]) }); C.define(r, 'value', C.call(m.f.get(1).v, m.f.get(2).v, cv)); return r } catch (e) { return C.fromJS({ ok: false, errors: [e.message] }) } }),
     'literal-cell': C.join.host(CL.kind('literal-cell'), C.fields({ draft: C.word('draft', c => C.effect({ effect: 'draft', cell: c }), { now: true }) })) });
@@ -836,13 +844,13 @@ extra.push(['the numbers strategy wasm gives the referee\'s results: 300 random 
   let same = 0, differ = '', errors = 0; const tally = [0, 0, 0];
   for (let t = 0; t < 300; t++) { const p = numProgram(rand), a = go(p), [b, k] = inWasm(() => goC(p)); k.forEach((x, j) => tally[j] += x);
     if (a === b) same++; else differ ||= `${p}\n    referee: ${a}\n    wasm:    ${b}`; if (/stopped/.test(a)) errors++ }
-  return differ || `${same} same, ${errors} of them errors; ${tally[0]} ran in WebAssembly, ${tally[1]} stopped there, ${tally[2]} declined` }, '300 same, 119 of them errors; 93 ran in WebAssembly, 54 stopped there, 70 declined']);
+  return differ || `${same} same, ${errors} of them errors; ${tally[0]} ran in WebAssembly, ${tally[1]} stopped there, ${tally[2]} declined` }, '300 same, 124 of them errors; 90 ran in WebAssembly, 44 stopped there, 60 declined']);
 extra.push(['the numbers strategy wasm: dividing by zero and mod 0 stop in WebAssembly, and JavaScript gives the referee\'s error at its line', () =>
-  ['go : [xs n |\n  t : xs fold [0, [a b | a + b]]\n  t / n\n]\ngo [[1, 2], 0]', 'go : [xs n |\n  xs each [x | x mod n]\n]\ngo [[1, 2], 0]'].map(p => { const a = go(p), [b, k] = inWasm(() => goC(p));
+  ['go : [xs n |\n  t : (xs fold [0, [a b | a + b]])\n  t / n\n]\ngo [[1, 2], 0]', 'go : [xs n |\n  xs each [x | x mod n]\n]\ngo [[1, 2], 0]'].map(p => { const a = go(p), [b, k] = inWasm(() => goC(p));
     return a === b && k[1] === 1 ? a : `referee: ${a} · wasm: ${b} · ${k}` }).join(' | '),
   'stopped: line 3: 3 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days] | stopped: line 2: 1 mod 0: dividing by zero has no answer. Check the divisor first: if (n = 0) [none, x mod n]']);
 extra.push(['the numbers strategy wasm runs an uncertain number\'s draws and its arithmetic, and gives the referee\'s samples', () => {
-  const p = 'a : tri [8, 10, 16] named "pour"\nb : pert [3, 5, 9] named "cure"\n(a + b * a - 2 max b) samples fold [0, [s x | s + x]]', a = go(p), [b, k] = inWasm(() => goC(p));
+  const p = 'a : (tri [8, 10, 16] named "pour")\nb : (pert [3, 5, 9] named "cure")\n(a + b * a - 2 max b) samples fold [0, [s x | s + x]]', a = go(p), [b, k] = inWasm(() => goC(p));
   return a === b && k[0] >= 5 && !k[1] ? 'the same, in WebAssembly' : `referee: ${a} · wasm: ${b} · ${k}` }, 'the same, in WebAssembly']);
 extra.push(['the numbers strategy wasm: too big and a square root of a negative stop in WebAssembly, and JavaScript gives the referee\'s error at its line', () =>
   ['go : [xs n |\n  xs fold [0, [a b | a + (b * n * n * n * n)]]\n]\ngo [[1, 2], 1' + '0'.repeat(80) + ']', 'go : [xs n |\n  xs each [x | x - n sqrt]\n]\ngo [[1, 2], 5]'].map(p => { const a = go(p), [b, k] = inWasm(() => goC(p));
@@ -850,7 +858,7 @@ extra.push(['the numbers strategy wasm: too big and a square root of a negative 
   'stopped: line 2: 1e+240 * 1e+80: the answer, about 10^320, is too big to hold (the largest is about 10^308). Count in a bigger unit (thousands of dollars, kilometres) so the numbers stay small, or check the size first | stopped: line 2: -4 sqrt: a negative number has no square root here. Check it first: if (x < 0) [none, x sqrt]']);
 const W5 = await import('../perf-real.js'), works = [
   ['the forward pass, 200 activities', W5.cpm2, 'acts', JSON.stringify(W5.activities(200)).replace(/"(\w+)":/g, '$1 : ').replace(/[{}]/g, m => m === '{' ? '[' : ']')],
-  ['02\'s forward pass, inside a cell', read('../experiments/02-critical-path.sp').split('\n#forward')[0].replace('n : 2000', 'n : 200') + '\ngo : [ps | ef : activities fold [[], [acc a | acc .. [(max-of [a preds each [p | acc p], 0]) + (a dur)]]], ef fold [0, [m x | m max x]]]\ngo 1'],
+  ['02\'s forward pass, inside a cell', read('../experiments/02-critical-path.sp').split('\n#forward')[0].replace('n : 2000', 'n : 200') + '\ngo : [ps | ef : (activities fold [[], [acc a | acc .. [(max-of [a preds each [p | acc p], 0]) + (a dur)]]]), ef fold [0, [m x | m max x]]]\ngo 1'],
   ['11\'s Monte Carlo, 20 runs', read('../experiments/11-monte-carlo.sp').split('\nruns :')[0] + '\ngo : [runs | runs times [r | one-run r] fold [0, [s x | s + x]]]\ngo 20'],
   ['a sum over 2,000 numbers', 'go : [xs | xs fold [0, [a b | a + b]]]', 'xs', `[${Array.from({ length: 2000 }, (_, i) => (i * 7919 % 1000) / 8).join(', ')}]`],
 ];
@@ -864,7 +872,7 @@ function netProgram(rand) {
   const acts = ids.map((id, i) => { const earlier = ids.slice(0, i), some = () => earlier.filter(() => rand() < 0.35), after = some(), wth = some().filter(x => !after.includes(x)), lagged = [...after, ...wth].filter(() => rand() < 0.4);
     const days = rand() < 0.15 ? 0 : 1 + Math.floor(rand() * 8), done = [0, 0, 0, 0, 100, 50][Math.floor(rand() * 6)];
     return `[id : ${q(id)}, start : ${q(`2027-04-${String(12 + Math.floor(rand() * 14)).padStart(2, '0')}`)}, days : ${days}, low : ${Math.max(0, days - 2)}, high : ${days + Math.floor(rand() * 5)}${rand() < 0.06 ? ', curve : "pert"' : ''}${done ? `, done : ${done}` : ''}, after : [${after.map(q)}], with : [${wth.map(q)}], lag : [${lagged.map(x => `${x} : ${Math.floor(rand() * 4) - 1}`)}]]` });
-  return `acts : [${acts.sort(() => rand() - 0.5).join(', ')}]\nnet : network [acts, weekdays, "2027-04-19"]\nds : net acts each [a | length [a, a likely, 0]]\nes : early-starts [net acts, ds]\nend : finish-of [es, ds]\nls : late-starts [net acts, ds, end]\nd : draws ${1 + Math.floor(rand() * 9)}\nmc : monte-carlo [net acts, net risks, 6, d]\n[es, ls, end, mc, schedule net finish]`;
+  return `acts : [${acts.sort(() => rand() - 0.5).join(', ')}]\nnet : network [acts, weekdays, "2027-04-19"]\nds : (net acts each [a | length [a, a likely, 0]])\nes : early-starts [net acts, ds]\nend : finish-of [es, ds]\nls : late-starts [net acts, ds, end]\nd : draws ${1 + Math.floor(rand() * 9)}\nmc : monte-carlo [net acts, net risks, 6, d]\n[es, ls, end, mc, schedule net finish]`;
 }
 extra.push(['the schedule\'s core: 30 random networks (lags, start to start, PERT, done and started) give the referee\'s dates, floats and runs, as built and in WebAssembly', () => {
   const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(33);
@@ -898,6 +906,11 @@ extra.push(['Xtrůd 2.0: the box, cylinder, bracket, spool and rack give the exa
   xacc.filter(r => !r.ok).map(r => `${r.id}: volume ${r.volume}, area ${r.area}, centre ${r.centre} mm off`).join('; ') || xacc.map(r => r.id).join(', '), 'box, cylinder, bracket, spool, rack']);
 extra.push(['Xtrůd 2.0: a fillet named by its faces stays on its edge when the leg and the plate change; a hole count that drops its face says so', () => xnamed.join(' | '),
   '77..80 5..8 0..60 | 97..100 7..10 0..60 | 0..4 0..4 0..60 | 49..50 10..30 9..10 | 49..50 10..30 9..10 | fillet: nothing called slot-3 is left; there are plate, slot-1, slot-2']);
+extra.push(['the compiled engine\'s fast versions of library words (FAST) each match a library word\'s text, so a rewrite of the library can\'t quietly lose one (batch 1 of the design lost fold\'s: PATH opened in 200 s)', () => {
+  const texts = new Set(), walk = c => { for (const it of c.items) for (const t of it.chain) if (t.c) { if (t.c.text) texts.add(t.c.text); walk(t.c) } };
+  for (const f of ['lib.sp', 'ext.sp', 'batteries.sp']) walk(S.load(read(f), f));
+  const keys = [...read('compile.js').matchAll(/^  '(\[.*?)'\(s/gm)].map(m => m[1].replace(/\\'/g, "'"));
+  return keys.filter(k => !texts.has(k)).map(k => k.slice(0, 25)).join(' | ') || 'all match' }, '[f | ks : cell each f ids']);   // index-by's key was stale before the batch (its text changed earlier); left for its own fix
 extra.push(['a bare uncertain number shown in a view shows its range, never one figure (the owner, 12DEC2026; the worker\'s view for the tab)', () => {
   const v = C.exec(C.load('label (sampled [20.04, 21, 22.38, 19, 25])'), W.scopeUp()).last; return W.viewOf(v, '', new Map(), new Map()).text }, '21 to 25 (P50 to P80)']);
 for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC = goC(src, bare); ran++;

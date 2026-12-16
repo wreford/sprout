@@ -19,7 +19,7 @@ const leaf = () => pick([`r status = "${pick(['Open', 'Draft', 'Closed', 'Answer
 const pred = () => { let p = leaf(); for (let k = Math.floor(Math.random() * 3); k > 0; k--) p += ` ${pick(['and', 'or'])} (${leaf()})`; return `[r | ${p}]` };
 const step = () => pick([`keep ${pred()}`, `keep ${pred()}`, `sort [a b | a ${pick(['n', 'cost', 'due', 'status', 'title'])} ${pick(['<', '>'])} (b ${pick(['n', 'cost', 'due', 'status'])})]`, `sort [a b | a n < (b n)]`, `sort [a b | a due > (b due)]`, `take ${Math.floor(Math.random() * 30)}`]);
 export function program() { let p = '"rfis" records'; for (let k = 1 + Math.floor(Math.random() * 3); k > 0; k--) p += ' ' + step();
-  return pick([`x : ${p} #count`, `x : ${p} each [r | r id]`, `x : (${p} take 5) each [r | r id]`, `x : ${p} sum-by [[r | r status], [r | r cost]]`, `x : ${p} sum-by [[r | r court], [r | r n]]`]) }
+  return pick([`x : ${p} #count`, `x : (${p} each [r | r id])`, `x : ((${p} take 5) each [r | r id])`, `x : (${p} sum-by [[r | r status], [r | r cost]])`, `x : (${p} sum-by [[r | r court], [r | r n]])`]) }
 export function both(h, src) { const out = {};
   for (const q of ['load', 'sql']) { h.S.choose({ query: q }); const t = performance.now(); let v; try { v = h.S.show(h.S.exec(h.S.load(src), h.up).last) } catch (e) { v = 'ERROR ' + e.message } out[q] = { v, ms: performance.now() - t } }
   h.S.choose({ query: 'sql' }); return out }

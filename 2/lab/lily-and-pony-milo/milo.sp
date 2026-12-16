@@ -43,8 +43,8 @@ cared : [who state care | given [who, state, who helps get care]]
 
 #mood : "how one of them feels: happy when nothing is low; sleepy when three or more are (neglected, they only nap and wait); otherwise by the lowest need"
 mood : [who state |
-  lows : who needs keep [n | (state get n) < low]
-  least : who needs fold [who needs 1, [a n | if ((state get n) < (state get a)) [n, a]]]
+  lows : (who needs keep [n | (state get n) < low])
+  least : (who needs fold [who needs 1, [a n | if ((state get n) < (state get a)) [n, a]]])
   if (lows is-empty) ["happy", if (lows count > 2) ["sleepy", who moods get least]]
 ]
 
@@ -77,8 +77,8 @@ item : [id | shop find [x | x id = id]]
 
 #tune : "one of them with one upgrade of theirs: a need it eases drops half as fast; a care it adds or makes better"
 tune : [w x |
-  d : if (x has "eases") [w drops with [x eases, (w drops get (x eases)) / 2], w drops]
-  h : if (x has "care") [w helps with [x care, x gives], w helps]
+  d : (if (x has "eases") [w drops with [x eases, (w drops get (x eases)) / 2], w drops])
+  h : (if (x has "care") [w helps with [x care, x gives], w helps])
   w with ["drops", d] with ["helps", h]
 ]
 

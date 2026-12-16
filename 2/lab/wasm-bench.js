@@ -22,7 +22,7 @@ export async function bench(read) {
   const mcJS = () => { let s = 0; for (let run = 1; run <= 1000; run++) { const ef = []; net.forEach(([lo, mode, hi, preds], i) => ef.push(preds.reduce((m, p) => Math.max(m, ef[p - 1]), 0) + tri(lo, mode, hi, draw(run, i + 1)))); s += ef.at(-1) } return s };
   const work = [   // [what, page, message, plain JavaScript]
     ['the forward pass: 1,000 activities, 4,985 constraints (2/perf-real.js)', W5.cpm2, C.fromJS(acts), fwdJS],
-    ['02\'s forward pass, 2,000 activities, max-of inlined', cp + '\ngo : [ps | ef : activities fold [[], [acc a | acc .. [(max-of [a preds each [p | acc p], 0]) + (a dur)]]], ef fold [0, [m x | m max x]]]', 1, cpJS],
+    ['02\'s forward pass, 2,000 activities, max-of inlined', cp + '\ngo : [ps | ef : (activities fold [[], [acc a | acc .. [(max-of [a preds each [p | acc p], 0]) + (a dur)]]]), ef fold [0, [m x | m max x]]]', 1, cpJS],
     ['11\'s Monte Carlo: 1,000 runs, the finishes summed', mc + '\ngo : [runs | runs times [r | one-run r] fold [0, [s x | s + x]]]', 1000, mcJS],
     ['a sum over 100,000 numbers', 'go : [xs | xs fold [0, [a b | a + b]]]', C.list(xs), () => xs.reduce((a, b) => a + b, 0)],
   ];

@@ -7,11 +7,11 @@ update : [state event | state]
 draw : [state | column [heading \"Taps: \{state taps}\"]]"
 solution : "kind : \"app\"
 start : [taps : 0]
-update : [state event | event match [\"tap\", (state taps := state taps + 1, state), any, state]]
+update : [state event | event match [\"tap\", (state taps := (state taps + 1), state), any, state]]
 draw : [state | column [heading \"Taps: \{state taps}\", button [\"Tap\", \"tap\"]]]"
 check :
   page text |
-  taps : controls (page draw (page start)) keep [control | control kind = "button" and (control text = "Tap")]
-  once : page update [page start, taps 1 on]
-  twice : page update [once, taps 1 on]
+  taps : (controls (page draw (page start)) keep [control | control kind = "button" and (control text = "Tap")])
+  once : (page update [page start, taps 1 on])
+  twice : (page update [once, taps 1 on])
   [taps count, once taps, twice taps] = [1, 1, 2]

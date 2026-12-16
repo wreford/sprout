@@ -25,4 +25,4 @@ zipped : [left right | (left count min (right count)) times [place | [left (plac
 flattened : [items | items fold [[], [so-far inner | so-far .. inner]]]
 
 #rotated : "rotated [items, places]: the items moved round by that many places, the first ones going to the end (below 0, the other way). Example: [rotated [[1, 2, 3, 4], 1], rotated [[1, 2, 3, 4], -1]] gives [[2, 3, 4, 1], [4, 1, 2, 3]]"
-rotated : [items places | if (items count = 0) [[], (shift : places mod (items count), (items drop shift) .. (items take shift))]]
+rotated : [items places | if (items count = 0) [[], (shift : (places mod (items count)), (items drop shift) .. (items take shift))]]

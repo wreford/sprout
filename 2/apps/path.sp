@@ -27,55 +27,55 @@ start :
 days-of : [a | if (a start = (a finish) and (a crew = "")) [0, weekdays index (a finish) - (weekdays index (a start)) + 1 max 1]]
 
 #a-length : "an activity with a new length in working days: its start kept, its finish moved to match"
-with-days : [a n | a .. [finish := weekdays add [a start, n - 1]]]
+with-days : [a n | a .. [finish := (weekdays add [a start, n - 1])]]
 
 #as-the-engine-reads-them : "CORE's activities (each with its length, days-of) as the schedule's core takes them: days, percent done, fastest and slowest when both are given (else 1.0's assumed range, network's own), after and with (ids, with commas; CORE lists neither among the fields, so they may not be there) only to activities among them, and held-until: the latest day an open item holding it clears"
 network-of : [acts today items |
-  ids : acts each [a | a id]
-  links : [a k | t : a get k, if (t = none) [[], (t words join "") split "," keep [x | x is-in (ids)]]]
+  ids : (acts each [a | a id])
+  links : [a k | t : (a get k), if (t = none) [[], (t words join "") split "," keep [x | x is-in (ids)]]]
   range : [a | if (a fastest != "" and (a slowest != "")) [[low : a fastest, high : a slowest], []]]
   held : [a | items keep [i | i date != "" and ((a id) is-in (i holds))] fold ["", [m i | if (i date > m) [i date, m]]]]
-  network [acts each [a | [id : a id, start : a start, days : a length, done : if (a pct = "") [0, a pct], after : links [a, "after"], with : links [a, "with"], held-until : held a] .. (range a)], weekdays, today]
+  network [acts each [a | [id : a id, start : a start, days : a length, done : (if (a pct = "") [0, a pct]), after : links [a, "after"], with : links [a, "with"], held-until : held a] .. (range a)], weekdays, today]
 ]
 
 #hedged : "the activities in view as the runs take them: the network with the open items holding them (each date moved later for those in late), the project's risks and, with one project in view, its cost basis; and for what waiting costs, the same with no open item holding anything (free) and what a day of delay costs as a range (day)"
 hedged :
   s late |
-  mine : in-view [s acts, s view] each [a | a .. [length : days-of a]]
-  ids : mine each [a | a id]
-  items : s open each [i | i .. [holds := i holds keep [h | h is-in (ids)]]] keep [i | i holds count > 0]
-  moved : items each [i | if ((i id) is-in (late)) [i .. [date := weekdays add [i date, 7]], i]]
-  p : s projects keep [x | x id = (s view project)]
-  basis : if (p count = 1) [cost-basis [p 1, mine], [base : 0, per-day : 0, planned : s today, day : [0, 0, 0]]]
+  mine : (in-view [s acts, s view] each [a | a .. [length : days-of a]])
+  ids : (mine each [a | a id])
+  items : (s open each [i | i .. [holds := (i holds keep [h | h is-in (ids)])]] keep [i | i holds count > 0])
+  moved : (items each [i | if ((i id) is-in (late)) [i .. [date := (weekdays add [i date, 7])], i]])
+  p : (s projects keep [x | x id = (s view project)])
+  basis : (if (p count = 1) [cost-basis [p 1, mine], [base : 0, per-day : 0, planned : s today, day : [0, 0, 0]]])
   rs : risks-in [in-view [s risks, s view], mine]
-  [acts : mine, items : items, cost : p count = 1, day : basis day, net : hedge [network-of [mine, s today, moved], rs, basis], free : hedge [network-of [mine, s today, []], rs, basis]]
+  [acts : mine, items : items, cost : (p count = 1), day : basis day, net : hedge [network-of [mine, s today, moved], rs, basis], free : hedge [network-of [mine, s today, []], rs, basis]]
 
 #the-plan : "the activities in view worked out again: the critical path's dates, float and critical ones, the first runs' P10 to P90 finish and cost (500 runs, seeded: the same each time), and what waiting on the open items costs by the same runs; then more in the background (refine)"
 planned :
   s |
   h : hedged [s, []]
-  g : s gen + 1
+  g : (s gen + 1)
   if (h acts count = 0)
     s .. [gen := g, plan := start plan]
-    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, t : s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, counts : [], slices : 1, settled : false, free : h free, day : h day, waits : cost-of-waiting [h free, h items, h day, s first, draws 7], rows : rows-of [h acts, sc, [], span-of sc]]], t .. [forks := t forks each [f | f .. [seen := compared [t, f changes, none]]]])
+    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, t : s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, counts : [], slices : 1, settled : false, free : h free, day : h day, waits : cost-of-waiting [h free, h items, h day, s first, draws 7], rows : rows-of [h acts, sc, [], span-of sc]]], t .. [forks := (t forks each [f | f .. [seen := compared [t, f changes, none]]])])
 
 #more-runs : "the next slice in the background, a turn each (EVENT-LOOP.md rules 16 and 17): one more slice of runs (its own draws) with each activity's odds counted, until the P80 finish is known to a working day and its cost to half a per cent (2,000 runs at least, as 1.0's FMC) or the target is reached. While the first runs can't tell the P50 of today's cost of waiting from its P80, each slice's runs are added to it too (wait-runs, the slice's draws). An event from an older plan is let go."
 refine : [s e | p : s plan, if (e gen != (s gen) or (p said runs = 0) or (p settled)) [s, more s]]
 more :
   s |
   p : s plan
-  k : p slices + 1
+  k : (p slices + 1)
   d : draws (6 + k)
   fc : forecast [p net, s slice, d]
   h : activity-odds [p net acts, p net risks, s slice, d]
-  all : if (p counts count = 0) [h, h count times [i | p counts i + (h i)]]
+  all : (if (p counts count = 0) [h, h count times [i | p counts i + (h i)]])
   fs2 : p fs .. (fc finishes)
   cs2 : p cs .. (fc costs)
   f : forecast-said [p net calendar, fs2, cs2]
-  done : fs2 count >= (s target) or (fs2 count >= 2000 and (f band <= 1) and (f cost band <= (f cost p80 * 0.005 max 1)))
-  go : if (done) [true, [on : "refine", gen : s gen] later]
-  w : p waits, same : w today p80 > 0 and (money-range [w today p50, w today p80] = (w today p50 to-the-100))
-  w2 : if (same) [wait-said [p free, p items, w rows .. (wait-runs [p free acts, p free risks, held-places [p free, p items], p day, s slice, d])], w]
+  done : (fs2 count >= (s target) or (fs2 count >= 2000 and (f band <= 1) and (f cost band <= (f cost p80 * 0.005 max 1))))
+  go : (if (done) [true, [on : "refine", gen : s gen] later])
+  w : p waits, same : (w today p80 > 0 and (money-range [w today p50, w today p80] = (w today p50 to-the-100)))
+  w2 : (if (same) [wait-said [p free, p items, w rows .. (wait-runs [p free acts, p free risks, held-places [p free, p items], p day, s slice, d])], w])
   s .. [plan := p .. [waits := w2, fs := fs2, cs := cs2, said := f, counts := all, slices := k, settled := done, rows := rows-of [p acts, p sch, odds-of [all, p net acts, p net calendar], span-of (p sch)]]]
 
 #span : "the working days a schedule's bars stretch over: its first activity's start to its finish"
@@ -84,20 +84,20 @@ span-of : [sch | [sch activities fold [sch end, [m r | m min (r at)]], sch end]]
 #rows : "each activity of a schedule with what its line shows, earliest first: its bar's places (1 to 40) over span (working-day numbers, from and to: a what-if's bars and the real ones share one), today's (0 when outside), and, once runs have counted them, how often it was critical and its P50 and P80 finish"
 rows-of :
   acts sch odds span |
-  by : acts group [a | a id]
-  ob : if (odds count = 0) [[], (sch activities count times [k | [sch activities k id, odds k]]) from-pairs]
+  by : (acts group [a | a id])
+  ob : (if (odds count = 0) [[], (sch activities count times [k | [sch activities k id, odds k]]) from-pairs])
   lo : span 1, hi : span 2
   place : [n | n - lo * 39 / (hi - lo max 1) floor + 1]
-  now : if (sch today >= lo and (sch today <= hi)) [place (sch today), 0]
+  now : (if (sch today >= lo and (sch today <= hi)) [place (sch today), 0])
   sch activities sort-by [a | a at] each [r |
-    a : by get (r id) 1, o : if (odds count = 0) [none, ob get (r id)]
+    a : (by get (r id) 1), o : (if (odds count = 0) [none, ob get (r id)])
     mark : [d | if (o = none) [0, place (weekdays index d) min 40]]
-    shown : [name : a name, pct : a pct, length : a length, from : place (r at), to : if (r days = 0) [place (r at) - 1, place (r at + (r days) - 1)], slack : r float * 39 / (hi - lo max 1) floor, now : now]
-    r .. shown .. [odds : o, p50 : if (o = none) [0, mark (o p50)], p80 : if (o = none) [0, mark (o p80)]]
+    shown : [name : a name, pct : a pct, length : a length, from : place (r at), to : (if (r days = 0) [place (r at) - 1, place (r at + (r days) - 1)]), slack : (r float * 39 / (hi - lo max 1) floor), now : now]
+    r .. shown .. [odds : o, p50 : (if (o = none) [0, mark (o p50)]), p80 : (if (o = none) [0, mark (o p80)])]
   ]
 
 #first-open : "CORE's activities, risks and projects, the open items holding its activities, the components read too so an item is found through one it names (worked out once here, not at each change), today, and the project in view"
-opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["components"]) each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, view := e project view-of, acts := found, risks := "risks" records, projects := "projects" records, open := open-items [ks, found], kinds := ks, decisions := "decisions" records each [d | d id]])]
+opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["components"]) each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, view := (e project view-of), acts := found, risks := "risks" records, projects := "projects" records, open := open-items [ks, found], kinds := ks, decisions := ("decisions" records each [d | d id])])]
 
 #a-new-length : "an activity's working days changed: its finish moves to match (its start kept), it is saved, and the schedule is worked out again; a number of 1 or more, or nothing changes"
 change-days :
@@ -110,7 +110,7 @@ change-days :
 
 #what-ifs : "WHAT-IF (Hedge, decision 65): a what-if is a fork of the project: its changes, kept by name in the page's state and made on copies of the activities, risks and open items (cells never change, so the copy costs nothing and can't touch the real ones); nothing on it reaches the store until a person applies it. Several are kept side by side; each is worked out against the real schedule with the same dice."
 fork-of : [s | (s forks find [x | x name = (s at)])]
-act-of : [s id | found : s acts keep [x | x id = id], if (found count = 0) [none, found 1]]
+act-of : [s id | found : (s acts keep [x | x id = id]), if (found count = 0) [none, found 1]]
 plural : [n | if (n = 1) ["", "s"]]
 and-list : [xs | n : xs count, if (n < 2) [xs join "", "{(xs take (n - 1)) join ", "} and {xs last}"]]
 likelihood : [p | ["rare", "unlikely", "possible", "likely", "almost certain"] (p max 1 min 5)]
@@ -119,35 +119,35 @@ likelihood : [p | ["rare", "unlikely", "possible", "likely", "almost certain"] (
 forked :
   s changes |
   one : [t c |
-    a : if (c has "act") [act-of [t, c act], none]
+    a : (if (c has "act") [act-of [t, c act], none])
     c what match
       "days", t .. [acts := held [t acts, with-days [a, c n]]]
       "start", t .. [acts := held [t acts, with-days [a .. [start := c date], days-of a max 1]]]
-      "crews", t .. [acts := t acts each [x | if (x crew = (c crew) and (x pct < 100) and (days-of x > 0)) [with-days [x, days-of x + (c n) - 1 / (c n) floor], x]]]
+      "crews", t .. [acts := (t acts each [x | if (x crew = (c crew) and (x pct < 100) and (days-of x > 0)) [with-days [x, days-of x + (c n) - 1 / (c n) floor], x]])]
       "risk", t .. [risks := t risks .. [c risk]]
-      "hold", t .. [open := t open each [i | if (i id = (c item)) [i .. [date := weekdays add [i date, c n]], i]]]
+      "hold", t .. [open := (t open each [i | if (i id = (c item)) [i .. [date := (weekdays add [i date, c n])], i]])]
   ]
   changes fold [s, [t c | one [t, c]]]
 
 #runs-alike : "s fork-runs runs in slices as PATH's own refining draws them (draws 7, then 8, 9 …), so a what-if and the real schedule meet the same dice and differ only by what changed"
 runs-of : [s net |
-  got : s fork-runs / (s slice) floor max 1 times [i | forecast [net, s slice, draws (6 + i)]]
+  got : (s fork-runs / (s slice) floor max 1 times [i | forecast [net, s slice, draws (6 + i)]])
   forecast-said [net calendar, got fold [[], [a f | a .. (f finishes)]], got fold [[], [a f | a .. (f costs)]]]
 ]
 
 #in-words : "a what-if's change said plainly, against the real activities"
 change-words :
   s c |
-  a : if (c has "act") [act-of [s, c act], none]
+  a : (if (c has "act") [act-of [s, c act], none])
   c what match
-    "days", (d : c n - (days-of a), if (d > 0) ["{d} more working day{plural d} on {a name}", if (d < 0) ["{0 - d} fewer working day{plural (0 - d)} on {a name}", "{a name} at {c n} working days"]])
+    "days", (d : (c n - (days-of a)), if (d > 0) ["{d} more working day{plural d} on {a name}", if (d < 0) ["{0 - d} fewer working day{plural (0 - d)} on {a name}", "{a name} at {c n} working days"]])
     "start", "{a name} starting {c date ddmmmyyyy}"
     "crews", if (c n = 2) ["a second crew of {c crew}", "{c n} crews of {c crew}"]
     "risk", "a {likelihood (c risk p)} risk on {a name} of {c risk days} working day{plural (c risk days)} and {c risk cost to-the-100}"
     "hold", "{c item} clearing {c n} working day{plural (c n)} later"
 
 #how-far : "how far a date moved, in calendar days, said plainly: by weeks when it's whole weeks"
-how-far : [d | n : d max (0 - d), "{if (n mod 7 = 0) ["{n / 7} week{plural (n / 7)}", "{n} day{plural n}"]} {if (d > 0) ["later", "earlier"]}"]
+how-far : [d | n : (d max (0 - d)), "{if (n mod 7 = 0) ["{n / 7} week{plural (n / 7)}", "{n} day{plural n}"]} {if (d > 0) ["later", "earlier"]}"]
 
 #against : "a what-if worked out beside the real schedule: its critical path and runs, the finish, P50 and P80 and the cost's both ways, the activities that became critical or stopped being critical, both sets of bars over one span, and the difference in a sentence. was: the last time (the real schedule's runs are kept while it hasn't changed)"
 compared :
@@ -156,65 +156,65 @@ compared :
   h : hedged [f, []]
   fs : schedule (h net)
   fr : runs-of [f, h net]
-  rr : if (was != none and (was gen = (s gen))) [was real, runs-of [s, s plan net]]
-  rs : s plan sch
+  rr : (if (was != none and (was gen = (s gen))) [was real, runs-of [s, s plan net]])
+  rs : (s plan sch)
   span : [(span-of rs) 1 min ((span-of fs) 1), rs end max (fs end)]
-  real-rows : rows-of [s plan acts, rs, [], span] keep [r | r pct < 100]
+  real-rows : (rows-of [s plan acts, rs, [], span] keep [r | r pct < 100])
   fork-rows : rows-of [h acts, fs, [], span]
   crit : [rows | rows keep [r | r critical and (r pct < 100)] each [r | r id]]
   rc : crit real-rows, fc : crit fork-rows
   named : [id | (real-rows find [r | r id = id]) name]
   moved : [["finish", rs finish days-to (fs finish)], ["P80", rr p80 days-to (fr p80)]]
-  went : moved keep [m | m 2 != 0], stayed : moved keep [m | m 2 = 0]
+  went : (moved keep [m | m 2 != 0]), stayed : (moved keep [m | m 2 = 0])
   subject : and-list (changes each [c | change-words [s, c]])
-  verb : if (changes count = 1) ["s", ""]
-  cost : if (s plan cost) [(d : fr cost p80 - (rr cost p80), if (d = 0) ["", "; the cost P80 goes {if (d > 0) ["up", "down"]} {d max (0 - d) to-the-100}"]), ""]
-  sentence : if (changes count = 0) ["Nothing changed yet: change something below and it's worked out against the real schedule at once.", if (went count = 0) ["{subject} leave{verb} the finish and the P80 where they were{cost}.", "{subject} move{verb} {and-list (went each [m | "the {m 1} {how-far (m 2)}"])}{if (stayed count = 0) ["", "; the {stayed 1 1} stays"]}{cost}."]]
-  [gen : s gen, real : rr, fork : fr, finish : fs finish, said : sentence, on : fc keep [x | x is-in rc = false] each named, off : rc keep [x | x is-in fc = false] each named, rows : real-rows each [r | [real : r, fork : (fork-rows find [x | x id = (r id)])]]]
+  verb : (if (changes count = 1) ["s", ""])
+  cost : (if (s plan cost) [(d : (fr cost p80 - (rr cost p80)), if (d = 0) ["", "; the cost P80 goes {if (d > 0) ["up", "down"]} {d max (0 - d) to-the-100}"]), ""])
+  sentence : (if (changes count = 0) ["Nothing changed yet: change something below and it's worked out against the real schedule at once.", if (went count = 0) ["{subject} leave{verb} the finish and the P80 where they were{cost}.", "{subject} move{verb} {and-list (went each [m | "the {m 1} {how-far (m 2)}"])}{if (stayed count = 0) ["", "; the {stayed 1 1} stays"]}{cost}."]])
+  [gen : s gen, real : rr, fork : fr, finish : fs finish, said : sentence, on : (fc keep [x | x is-in rc = false] each named), off : (rc keep [x | x is-in fc = false] each named), rows : (real-rows each [r | [real : r, fork : (fork-rows find [x | x id = (r id)])]])]
 
 #a-change : "the form's change checked and added to the what-if in view, then worked out again; a mistake says what to write instead, with an example"
 add-change :
   s |
-  d : s draft, f : fork-of s, a : act-of [s, d act], n : d n number
+  d : s draft, f : fork-of s, a : act-of [s, d act], n : (d n number)
   z : [t | if (t = "") [0, t number]], rn : z (d n), k : z (d cost)
   whole : [v least | v != none and (v >= least) and (v = (v floor))]
-  c : s form match
+  c : (s form match
     "Working days", if (a = none) [[note : "Pick an activity first."], if (whole [n, 1]) [[change : [what : "days", act : a id, n : n]], [note : "Working days are a whole number, 1 or more: \"{d n}\" isn't one. Example: 12."]]]
-    "Start", if (a = none) [[note : "Pick an activity first."], if (d date = "") [[note : "Pick the day it starts."], [change : [what : "start", act : a id, date : if (weekdays is-working (d date)) [d date, weekdays add [d date, 1]]]]]]
+    "Start", if (a = none) [[note : "Pick an activity first."], if (d date = "") [[note : "Pick the day it starts."], [change : [what : "start", act : a id, date : (if (weekdays is-working (d date)) [d date, weekdays add [d date, 1]])]]]]
     "Crew", if (d crew = "") [[note : "Pick a crew first."], if (whole [n, 2]) [[change : [what : "crews", crew : d crew, n : n]], [note : "Crews are a whole number, 2 or more: \"{d n}\" isn't one. Example: 2 for a second crew."]]]
-    "Risk", if (a = none) [[note : "Pick the activity the risk bears on first."], if (whole [rn, 0] and (whole [k, 0]) and (rn + k > 0)) [[change : [what : "risk", act : a id, risk : [id : "risk" next-id (forked [s, f changes] risks each [r | r id]), project : a project, title : "What-if: a risk on {a name}", cause : "", effect : "", owner : s who, p : d p number, i : 3, cost : k, days : rn, response : "", status : "Open", trend : "", links : a id]]], [note : "A risk needs whole working days or a cost if it happens, or both: \"{d n}\" days and \"{d cost}\" dollars won't do. Example: 8 days and 9000."]]]
-    "Open item", if (d item = "") [[note : "Pick an open item first."], if (whole [n, 1]) [[change : [what : "hold", item : d item, n : n]], [note : "How much longer is a whole number of working days, 1 or more: \"{d n}\" isn't one. Example: 10."]]]
-  if (c has "note") [s .. [note := c note], (cs : f changes .. [c change], s .. [note := "", forks := s forks each [x | if (x name = (f name)) [x .. [changes := cs, seen := compared [s, cs, x seen]], x]]])]
+    "Risk", if (a = none) [[note : "Pick the activity the risk bears on first."], if (whole [rn, 0] and (whole [k, 0]) and (rn + k > 0)) [[change : [what : "risk", act : a id, risk : [id : ("risk" next-id (forked [s, f changes] risks each [r | r id])), project : a project, title : "What-if: a risk on {a name}", cause : "", effect : "", owner : s who, p : (d p number), i : 3, cost : k, days : rn, response : "", status : "Open", trend : "", links : a id]]], [note : "A risk needs whole working days or a cost if it happens, or both: \"{d n}\" days and \"{d cost}\" dollars won't do. Example: 8 days and 9000."]]]
+    "Open item", if (d item = "") [[note : "Pick an open item first."], if (whole [n, 1]) [[change : [what : "hold", item : d item, n : n]], [note : "How much longer is a whole number of working days, 1 or more: \"{d n}\" isn't one. Example: 10."]]])
+  if (c has "note") [s .. [note := c note], (cs : f changes .. [c change], s .. [note := "", forks := (s forks each [x | if (x name = (f name)) [x .. [changes := cs, seen := compared [s, cs, x seen]], x]])])]
 
 #take-back : "a change taken off the what-if in view (its place, from 1)"
-take-back : [s k | f : fork-of s, cs : f changes count times [i | i] keep [i | i != k] each [i | f changes i], s .. [forks := s forks each [x | if (x name = (f name)) [x .. [changes := cs, seen := compared [s, cs, x seen]], x]]]]
+take-back : [s k | f : fork-of s, cs : (f changes count times [i | i] keep [i | i != k] each [i | f changes i]), s .. [forks := (s forks each [x | if (x name = (f name)) [x .. [changes := cs, seen := compared [s, cs, x seen]], x]])]]
 
 #a-new-what-if : "a new what-if, named What-if 1, 2 … (the first number free), nothing changed yet, in view"
-try : [s | names : s forks each [x | x name], k : (s forks count + 1 times [i | i] keep [i | "What-if {i}" is-in names = false]) 1, n : "What-if {k}", s .. [forks := s forks .. [[name : n, changes : [], seen : compared [s, [], none]]], at := n, note := "", why := ""]]
+try : [s | names : (s forks each [x | x name]), k : (s forks count + 1 times [i | i] keep [i | "What-if {i}" is-in names = false]) 1, n : "What-if {k}", s .. [forks := s forks .. [[name : n, changes : [], seen : compared [s, [], none]]], at := n, note := "", why := ""]]
 
 #renamed : "the what-if in view under a new name: not empty, and not another's"
-renamed : [s t | n : t words join " ", if (n = "" or (s forks keep [x | x name = n and (n != (s at))] count > 0)) [s .. [note := "A what-if needs a name of its own: \"{t}\" is empty or taken. Example: Second crane."], s .. [forks := s forks each [x | if (x name = (s at)) [x .. [name := n], x]], at := n, note := ""]]]
+renamed : [s t | n : (t words join " "), if (n = "" or (s forks keep [x | x name = n and (n != (s at))] count > 0)) [s .. [note := "A what-if needs a name of its own: \"{t}\" is empty or taken. Example: Second crane."], s .. [forks := (s forks each [x | if (x name = (s at)) [x .. [name := n], x]]), at := n, note := ""]]]
 
 #apply : "a person applies a what-if (an assistant never does): its changed activities, new risks and open items cleared later are saved to the project in this one turn (one transaction, the change log naming who), with a decision of CORE's kind saying what was decided, by whom, when and why; then the what-if is gone and the schedule is as it was on it. Without a why nothing is saved."
 apply :
   s |
   f : fork-of s
-  if (s why words count = 0 or (f changes count = 0)) [s .. [note := if (f changes count = 0) ["Nothing to apply: change something on {f name} first.", "Say why first, in a few words (as: the crane hire is confirmed): Apply keeps who and why with the change."]], applied [s, f]]
+  if (s why words count = 0 or (f changes count = 0)) [s .. [note := (if (f changes count = 0) ["Nothing to apply: change something on {f name} first.", "Say why first, in a few words (as: the crane hire is confirmed): Apply keeps who and why with the change."])], applied [s, f]]
 applied :
   s f |
   t : forked [s, f changes]
-  acts : t acts keep [a | was : act-of [s, a id], a start != (was start) or (a finish != (was finish))]
-  risks : t risks drop (s risks count)
-  items : t open keep [i | was : (s open find [x | x id = (i id)]), i date != (was date)]
-  kept : items each [i | (s kinds get (i kind) keep [r | r id = (i id)]) 1 with ["expected", i date]]
+  acts : (t acts keep [a | was : act-of [s, a id], a start != (was start) or (a finish != (was finish))])
+  risks : (t risks drop (s risks count))
+  items : (t open keep [i | was : (s open find [x | x id = (i id)]), i date != (was date)])
+  kept : (items each [i | (s kinds get (i kind) keep [r | r id = (i id)]) 1 with ["expected", i date]])
   go : (acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)])
   ids : (acts each [a | a id]) .. (risks each [r | r id]) .. (items each [i | i id])
-  d : [id : "decision" next-id (s decisions), project : project-for (s view), title : "What-if applied: {f name}", by : s who, on : s today, why : s why words join " ", links : ids join ", "]
-  saved : "decisions" save d
-  planned (s .. [acts := t acts, risks := t risks, open := t open, decisions := s decisions .. [d id], forks := s forks keep [x | x name != (f name)], at := "", why := "", note := "Applied {f name}: {f seen said} Kept with your name and why as {d id}."])
+  d : [id : ("decision" next-id (s decisions)), project : project-for (s view), title : "What-if applied: {f name}", by : s who, on : s today, why : (s why words join " "), links : (ids join ", ")]
+  saved : ("decisions" save d)
+  planned (s .. [acts := t acts, risks := t risks, open := t open, decisions := s decisions .. [d id], forks := (s forks keep [x | x name != (f name)]), at := "", why := "", note := "Applied {f name}: {f seen said} Kept with your name and why as {d id}."])
 
 #discard : "the what-if in view thrown away: nothing on it was ever saved"
-discard : [s | s .. [forks := s forks keep [x | x name != (s at)], at := "", why := "", note := "{s at} discarded: nothing on it was saved."]]
+discard : [s | s .. [forks := (s forks keep [x | x name != (s at)]), at := "", why := "", note := "{s at} discarded: nothing on it was saved."]]
 
 #what-if-list : "the what-ifs kept, each a button with what it does in a sentence, and Try a what-if"
 what-ifs : [s | box ([row [label "What-ifs", button ["Try a what-if", [on : "try"]]]] .. (s forks each [f | column [button [f name, [on : "fork", is : f name]], para (f seen said) .. [class : "quiet"]]]))]
@@ -225,8 +225,8 @@ change-form :
   d : s draft
   box-for : [k hint kind | field-edit [hint, d get k, [on : "draft", field : k], kind]]
   activity : pick ["Activity", [["", "Pick one"]] .. (s plan rows keep [r | r pct < 100 and (r length > 0)] each [r | [r id, r name]]), d act, [on : "draft", field : "act"]]
-  crews : s plan acts keep [a | a crew != "" and (a pct < 100)] each [a | a crew] unique
-  items : s plan items keep [i | i date != ""] each [i | [i id, "{i id}, clears {i date ddmmmyyyy}"]]
+  crews : (s plan acts keep [a | a crew != "" and (a pct < 100)] each [a | a crew] unique)
+  items : (s plan items keep [i | i date != ""] each [i | [i id, "{i id}, clears {i date ddmmmyyyy}"]])
   box
     choices ["Change", ["Working days", "Start", "Crew", "Risk", "Open item"], s form, [on : "form"]]
     s form match
@@ -245,7 +245,7 @@ what-if-view :
   bars : [r fork | b : bar [r from, r to, r slack, 0, 0, r now, r critical and (r pct < 100)], if (fork) [b .. [class := "{b class} fork"], b]]
   column
     row [heading "What-if", chip "{f changes count} change{plural (f changes count)}", today-label (s today)]
-    row ([button ["Real schedule", [on : "fork", is : ""]]] .. (s forks each [x | button [x name, [on : "fork", is : x name]] .. [active : x name = (s at)]]) .. [button ["New", [on : "try"]]])
+    row ([button ["Real schedule", [on : "fork", is : ""]]] .. (s forks each [x | button [x name, [on : "fork", is : x name]] .. [active : (x name = (s at))]]) .. [button ["New", [on : "try"]]])
     if (s note = "") [nothing, para (s note)]
     box
       text-box [text : f name, on : [on : "name"], hint : "Name of this what-if"]
@@ -269,14 +269,14 @@ update :
   event on match
     "begin", opened [state, event]
     "project", planned (state .. [view := state view .. [project := event is]])
-    "pick", state .. [sel := if (state sel = (event is)) ["", event is], note := ""]
+    "pick", state .. [sel := (if (state sel = (event is)) ["", event is]), note := ""]
     "days", change-days [state, event id, event text]
     "refine", refine [state, event]
     "try", try state
     "fork", state .. [at := event is, note := "", why := ""]
     "name", renamed [state, event text]
     "form", state .. [form := event is, note := ""]
-    "draft", state .. [draft := state draft with [event field, said event]]
+    "draft", state .. [draft := (state draft with [event field, said event])]
     "add-change", add-change state
     "take-back", take-back [state, event k]
     "why", state .. [why := event text]
@@ -308,7 +308,7 @@ act-box :
   box
     row [label (r name), if (r pct >= 100) [chip "done", if (r critical) [chip "critical" .. [class : "critical"], chip "float {r float}"]], if (r odds = none or (r pct >= 100)) [nothing, chip "critical in {r odds critical * 100 + 0.5 floor}% of runs"]]
     bar [r from, r to, r slack, r p50, r p80, r now, r critical and (r pct < 100)]
-    row [label "{r start ddmmmyyyy} to {r finish ddmmmyyyy}", if (r length = 0) [chip "milestone", button ["{r length} day{if (r length = 1) ["", "s"]}", [on : "pick", is : r id]] .. [active : s sel = (r id)]], chip "{r pct}% done"]
+    row [label "{r start ddmmmyyyy} to {r finish ddmmmyyyy}", if (r length = 0) [chip "milestone", button ["{r length} day{if (r length = 1) ["", "s"]}", [on : "pick", is : r id]] .. [active : (s sel = (r id))]], chip "{r pct}% done"]
     if (r odds = none or (r pct >= 100)) [nothing, para "P50 {r odds p50 ddmmmyyyy}, P80 {r odds p80 ddmmmyyyy}{if (r odds beyond) [" or later", ""]}" .. [class : "quiet"]]
     if (s sel = (r id)) [row [label "Working days", text-box [text : "{r length}", on : [on : "days", id : r id], hint : "Working days", kind : "number"]], nothing]
 
@@ -327,7 +327,7 @@ draw :
       if (p rows count = 0) [para "No activities with this project in view.", column [odds s, what-ifs s]]
       waiting s
       column (p rows keep [r | r pct < 100] each [r | act-box [s, r]])
-      (done : p rows keep [r | r pct >= 100], if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))])
+      (done : (p rows keep [r | r pct >= 100]), if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))])
 
 #what-if-tests : "the what-if tests' states: the examples with a risk, an RFI holding the last activity (until 26APR2027), their project and a few runs; then a what-if with 2 more working days on the last"
 w0 : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], kinds := item-examples, projects := project-examples, view := view-for-tests, first := 20, slice := 20, fork-runs := 40, who := "Priya Raman", decisions := ["decision-03"]])
@@ -341,7 +341,7 @@ tests :
   (s : planned (start .. [acts := examples, view := view-for-tests, first := 20]), [s plan finish, s plan sch activities 3 float, s plan sch activities 3 critical]) = ["2027-04-23", 0, true]
   (s : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20]), [s plan finish, s plan cost, s plan said p50 >= "2027-04-29", s plan said cost p50 > 512520]) = ["2027-04-29", true, true, true]
   (s : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), t : refine [s, [gen : 1]], [t plan said runs, t plan settled, t plan rows 3 odds critical, t plan rows 3 p80 > 0]) = [40, true, 1, true]
-  (s : planned (start .. [acts := examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), w : s plan waits, [w items 1 id, w items 1 free, w items 1 costing, wait-today w, wait-line [w items 1, w], (waiting s) 2 text]) = ["rfi-006", "2027-04-20", false, "nothing a day today", "free until 20APR2027, then $700 a day", "Waiting costs nothing a day today. The next float runs out after 20APR2027."]
+  (s : planned (start .. [acts := examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), w : (s plan waits), [w items 1 id, w items 1 free, w items 1 costing, wait-today w, wait-line [w items 1, w], (waiting s) 2 text]) = ["rfi-006", "2027-04-20", false, "nothing a day today", "free until 20APR2027, then $700 a day", "Waiting costs nothing a day today. The next float runs out after 20APR2027."]
   (refine [planned (start .. [acts := examples, view := view-for-tests, first := 20]), [gen : 7]]) plan said runs = 20
   (s : update [planned (start .. [acts := examples, view := view-for-tests, first := 20]), [on : "days", id : "activity-power", text : "5"]], [s acts 3 finish, s plan finish]) = ["2027-04-27", "2027-04-27"]
   (update [start .. [acts := examples, first := 20], [on : "days", id : "activity-power", text : "x"]]) note = "Working days are a whole number, 1 or more."

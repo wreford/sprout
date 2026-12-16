@@ -4,6 +4,6 @@ title : "Hello and names"
 name : "world"
 greeting : "hello, {name}"
 steps : 1
-steps := steps + 1
-steps := steps * 10
+steps := (steps + 1)
+steps := (steps * 10)
 said : "{greeting}: {steps} steps so far"

@@ -46,7 +46,7 @@ function hedgeFor(rand, acts1, today) {
   return { risks, gates, cost: { base: 500000, perDay: 1000 + Math.floor(rand() * 9) * 1000 }, planned: acts1.reduce((m, a) => a.finish > m ? a.finish : m, '') };
 }
 const NUMBERS = `net : network [acts, weekdays, today]
-ds : net acts each [a | length [a, a likely, 0]]
+ds : (net acts each [a | length [a, a likely, 0]])
 es : early-starts [net acts, ds]
 end : finish-of [es, ds]
 [ids : net ids, es : es, ds : ds, ls : late-starts [net acts, ds, end], end : end]`;
@@ -69,7 +69,7 @@ function compare(up, acts1, today, seed, runs, hedge) {
   const mc = both(acts1, today, seed, false, hedge), C2 = mc.c, r2 = F.runRange(C2, 0, runs), s = F.summarize(C2, F.merge(C2, [r2]));
   const ids = s2.ids, risks = (hedge?.risks || []).slice().sort((a, b) => a.id < b.id ? -1 : 1), w = ids.length + risks.length, tab = new Float64Array(runs * w), atom = ids.map(F.hashId), ratom = risks.map(r => F.hashId(r.id));
   for (let r = 0; r < runs; r++) { for (let k = 0; k < ids.length; k++) tab[r * w + k] = F.u(C2.seed, atom[k], r, F.SLOT.length); for (let j = 0; j < risks.length; j++) tab[r * w + ids.length + j] = F.u(C2.seed, ratom[j], r, F.SLOT.fires) }
-  const m2 = sprout(up, `net : hedge [network [acts, weekdays, today], risks, cost]\nw : net acts count + (risks count)\ndraw : [r k | table (r - 1 * w + k)]\nfc : forecast [net, runs, draw]\nodds : odds-of [activity-odds [net acts, net risks, runs, draw], net acts, weekdays]
+  const m2 = sprout(up, `net : hedge [network [acts, weekdays, today], risks, cost]\nw : (net acts count + (risks count))\ndraw : [r k | table (r - 1 * w + k)]\nfc : forecast [net, runs, draw]\nodds : odds-of [activity-odds [net acts, net risks, runs, draw], net acts, weekdays]
 [fs : fc finishes, cs : fc costs, p : [fc p10, fc p50, fc p80, fc p90], band : fc band, cost : fc cost, ids : net ids, odds : odds]`,
     { acts: mc.acts2, today, runs, table: C.list(Array.from(tab)), risks: risks.map(r => ({ ...r, on: r.on ?? '' })), cost: { base: C2.base, 'per-day': C2.perDay, planned: hedge?.planned || acts1.reduce((m, a) => a.finish > m ? a.finish : m, '') } });
   if (m2.fs.some((x, r) => x !== r2.finish[r])) bad.push('a run\'s finish differs');

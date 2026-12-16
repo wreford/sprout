@@ -9,7 +9,7 @@ export const about = 'pages of 1,000 to 20,000 lines, cells nested 50 to 5,000 d
 export function page(n) {
   const out = ['v0 : 1'];
   for (let k = 1; out.length < n; k++) {
-    out.push(`v${k} : v${k - 1} + 1`);
+    out.push(`v${k} : (v${k - 1} + 1)`);
     out.push(`c${k} : [a : v${k}, b : "t{v${k}}", ~d : a * 2]`);
     out.push(`g${k} : [x | if (x > ${k}) [x * 2, x match [1, "one", any, x + ${k}]]]`);
     out.push(`w${k} : g${k} (c${k} a)`);
@@ -23,7 +23,7 @@ const wide = n => `c : [${Array.from({ length: n }, (_, i) => `f${i + 1} : ${i +
 const wideList = n => `xs : [${Array.from({ length: n }, (_, i) => i).join(', ')}]\nxs fold [0, [a b | a + b]]`;
 const sumChain = n => '0' + ' + 1'.repeat(n);
 const textChain = n => '"a"' + ' .. "b"'.repeat(n) + ' count';
-const sendChain = n => 'c : [x : 1, me : [x := x + 1]]\n' + 'c me\n'.repeat(n) + 'c x';
+const sendChain = n => 'c : [x : 1, me : [x := (x + 1)]]\n' + 'c me\n'.repeat(n) + 'c x';
 const forms = {   // recursion: the largest n that runs, on each engine
   'not tail, 1 + (f …)': n => `f : [n | if (n = 0) [0, 1 + (f (n - 1))]]\nf ${n}`,
   'not tail, (f …) + 1': n => `f : [n | if (n = 0) [0, (f (n - 1)) + 1]]\nf ${n}`,

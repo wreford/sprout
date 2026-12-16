@@ -20,12 +20,12 @@ overheads : [
 has : [xs v | (xs keep [x | x = v]) count > 0]
 cost : [s |
   ps : s phases
-  each-item : overheads each [o | m : (ps keep [p | has [o in, p name]]) fold [0, [t p | t + (p months)]], [what : o what, months : m, cost : m * (o rate)]]
-  [months : ps fold [0, [t p | t + (p months)]], items : each-item, total : each-item fold [0, [t i | t + (i cost)]]]
+  each-item : (overheads each [o | m : ((ps keep [p | has [o in, p name]]) fold [0, [t p | t + (p months)]]), [what : o what, months : m, cost : (m * (o rate))]])
+  [months : (ps fold [0, [t p | t + (p months)]]), items : each-item, total : (each-item fold [0, [t i | t + (i cost)]])]
 ]
 planned : cost schedule
 #a-delay : "the structure phase two months longer: a deep change through a path, on a copy"
 late : schedule
-late phases 2 months := late phases 2 months + 2
+late phases 2 months := (late phases 2 months + 2)
 delayed : cost late
 [planned months, planned total, delayed months, delayed total, delayed total - (planned total), schedule phases 2 months]

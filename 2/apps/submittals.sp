@@ -18,13 +18,13 @@ start :
 #revisions-count : "CORE's demonstration gives no revision: it's rev 0"
 rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
 #who-reviews : "the contacts at the consultants (CORE's organizations and contacts)"
-reviewers : [orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], contacts keep [c | (c org) is-in firms] each [c | c name]]
+reviewers : [orgs contacts | firms : (orgs keep [o | o type = "Consultant"] each [o | o id]), contacts keep [c | (c org) is-in firms] each [c | c name]]
 
 #first-open : "CORE's submittals and their versions in the log, the project in view, the firms and the reviewers"
-opened : [s e | firms : "orgs" records, them : reviewers [firms, "contacts" records], s .. [today := e today, view := e project view-of, subs := "submittals" records each rev-of, log := "submittals" history each rev-of, orgs := firms, reviewers := them]]
+opened : [s e | firms : "orgs" records, them : reviewers [firms, "contacts" records], s .. [today := e today, view := (e project view-of), subs := ("submittals" records each rev-of), log := ("submittals" history each rev-of), orgs := firms, reviewers := them]]
 
 #firms : "a firm's name from its id (CORE's from field), and the firms that submit (subcontractors and suppliers)"
-name-of : [s id | o : s orgs keep [x | x id = id], if (o count = 0) [id, o 1 name]]
+name-of : [s id | o : (s orgs keep [x | x id = id]), if (o count = 0) [id, o 1 name]]
 trades : [s | s orgs keep [o | o type = "Subcontractor" or (o type = "Supplier")]]
 
 #ball-in-court : "who has to act next: the reviewer while it waits for review, the firm when it's to be submitted or came back to be revised, the design team while it waits on design; nobody once it's done"
@@ -39,21 +39,21 @@ keep-sub :
   s .. [subs := kept, log := s log .. [r], note := ""]
 
 #open-one : "a submittal open on its own (its number tapped): every other kind's records, for its links both ways, and the schedule's activities and what work is held through (components, requirements)"
-show : [s id | kin : record-kinds keep [k | k != "submittals"] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, link := "", note := "", open := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]]
+show : [s id | kin : (record-kinds keep [k | k != "submittals"] each [k | k records] fold [[], [a x | a .. x]]), s .. [record := id, others := kin, link := "", note := "", open := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]]
 #link-one : "the id typed linked from the submittal (ring 3's link-refusal says why not); Take off unlinks one"
-add-link : [s id | r : s subs find [x | x id = id], other : s link words join " ", why : link-refusal [s others .. (s subs), r, other], if (why = "") [(keep-sub [s, link-added [r, other]]) .. [link := ""], s .. [note := why]]]
+add-link : [s id | r : (s subs find [x | x id = id]), other : (s link words join " "), why : link-refusal [s others .. (s subs), r, other], if (why = "") [(keep-sub [s, link-added [r, other]]) .. [link := ""], s .. [note := why]]]
 take-off : [s id other | keep-sub [s, link-taken-off [s subs find [x | x id = id], other]]]
 #delete-one : "a submittal deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it), and gone from the list"
-delete-sub : [s id | "submittals" save ((s subs find [x | x id = id]) .. [removed : true]), s .. [subs := s subs keep [x | x id != id], record := "", open := "", note := "{id} deleted."]]
+delete-sub : [s id | "submittals" save ((s subs find [x | x id = id]) .. [removed : true]), s .. [subs := (s subs keep [x | x id != id]), record := "", open := "", note := "{id} deleted."]]
 
 #a-submittal-needs : "a spec section, what it is, the firm submitting, the reviewer, and when it's due back; its number follows CORE's highest"
 submit :
   s |
   d : s draft
-  firm : trades s keep [o | o name = (d from)]
+  firm : (trades s keep [o | o name = (d from)])
   if (d spec words count = 0 or (d title words count = 0) or (firm count = 0) or (d reviewer = "") or (d due = ""))
     s .. [note := "A submittal needs the spec section, what it is, the firm, the reviewer and a due back date."]
-    (r : [id : "submittal" next-id (s subs each [x | x id]), project : project-for (s view), title : d title, from : firm 1 id, spec : d spec, rev : 0, reviewer : d reviewer, submitted : s today, due : d due, reviewed : "", status : "Submitted"], (keep-sub [s, r]) .. [draft := start draft, note := "{r id} submitted.", open := ""])
+    (r : [id : ("submittal" next-id (s subs each [x | x id])), project : project-for (s view), title : d title, from : (firm 1 id), spec : d spec, rev : 0, reviewer : d reviewer, submitted : s today, due : d due, reviewed : "", status : "Submitted"], (keep-sub [s, r]) .. [draft := start draft, note := "{r id} submitted.", open := ""])
 
 #a-review-is-saved : "the reviewer's result on the revision in hand"
 review : [s id result | keep-sub [s, (s subs find [x | x id = id]) .. [status := result, reviewed := s today]]]
@@ -63,11 +63,11 @@ send-in : [s id | keep-sub [s, (s subs find [x | x id = id]) .. [status := "Subm
 #resubmit-is-the-next-revision : "the firm sends it again: the same record, its next rev, due back on the date typed (kept in dues by id until then); the one before stays in the log"
 resubmit :
   s id |
-  back : s dues get id
+  back : (s dues get id)
   r : (s subs find [x | x id = id])
   if (back = none or (back = ""))
     s .. [note := "Give the new revision a due back date first."]
-    (n : r .. [rev := r rev + 1, submitted := s today, due := back, status := "Submitted", reviewed := ""], (keep-sub [s, n]) .. [dues := s dues without id, note := "{id} rev {n rev} submitted."])
+    (n : r .. [rev := (r rev + 1), submitted := s today, due := back, status := "Submitted", reviewed := ""], (keep-sub [s, n]) .. [dues := (s dues without id), note := "{id} rev {n rev} submitted."])
 
 #what-is-shown : "the submittals of the project in view that the status and who holds it let through"
 shown : [s | in-view [s subs, s view] keep [r | (s status = "all" or (r status = (s status))) and (s held = "anyone" or (ball [s, r] = (s held)))]]
@@ -81,12 +81,12 @@ update :
   event on match
     "begin", opened [state, event]
     "project", state .. [view := state view .. [project := event is]]
-    "draft", state .. [draft := state draft with [event part, event text]]
-    "pick", state .. [draft := state draft with [event part, event is]]
+    "draft", state .. [draft := (state draft with [event part, event text])]
+    "pick", state .. [draft := (state draft with [event part, event is])]
     "submit", submit state
     "review", review [state, event id, event result]
     "send-in", send-in [state, event id]
-    "due", state .. [dues := state dues with [event id, event text]]
+    "due", state .. [dues := (state dues with [event id, event text])]
     "resubmit", resubmit [state, event id]
     "status", state .. [status := event is]
     "held", state .. [held := event is]
@@ -125,7 +125,7 @@ filters :
 sub-box :
   s r |
   late : is-late [r, s today]
-  typed : s dues get (r id)
+  typed : (s dues get (r id))
   box
     row [button [r id, [on : "show", id : r id]], label "rev {r rev}", chip (r status), due-chip [r due, late], late-chip late, ball-chip (ball [s, r])]
     para "{r spec} {r title}"
@@ -134,8 +134,8 @@ sub-box :
     r status match
       "Submitted", row ([label "Result"] .. (results each [x | button [x, [on : "review", id : r id, result : x]]]))
       "Under review", row ([label "Result"] .. (results each [x | button [x, [on : "review", id : r id, result : x]]]))
-      "Revise and resubmit", row [label "Rev {r rev + 1} due", text-box [text : typed else "", on : [on : "due", id : r id], hint : "Due back", kind : "date"], button ["Resubmit", [on : "resubmit", id : r id]]]
-      "Rejected", row [label "Rev {r rev + 1} due", text-box [text : typed else "", on : [on : "due", id : r id], hint : "Due back", kind : "date"], button ["Resubmit", [on : "resubmit", id : r id]]]
+      "Revise and resubmit", row [label "Rev {r rev + 1} due", text-box [text : (typed else ""), on : [on : "due", id : r id], hint : "Due back", kind : "date"], button ["Resubmit", [on : "resubmit", id : r id]]]
+      "Rejected", row [label "Rev {r rev + 1} due", text-box [text : (typed else ""), on : [on : "due", id : r id], hint : "Due back", kind : "date"], button ["Resubmit", [on : "resubmit", id : r id]]]
       "Not yet due", row [button ["Submitted", [on : "send-in", id : r id]]]
       "Waiting on design", row [button ["Submitted", [on : "send-in", id : r id]]]
       any, nothing
@@ -153,9 +153,9 @@ summary : [s | mine : in-view [s subs, s view], [[mine keep [r | ball [s, r] != 
 draw :
   s |
   mine : in-view [s subs, s view]
-  waiting : mine keep [r | ball [s, r] != ""]
-  late : mine keep [r | is-late [r, s today]]
-  one : s subs keep [r | r id = (s record)]
+  waiting : (mine keep [r | ball [s, r] != ""])
+  late : (mine keep [r | is-late [r, s today]])
+  one : (s subs keep [r | r id = (s record)])
   if (one count > 0)
     sub-view [s, one 1]
     column
@@ -179,7 +179,7 @@ tests :
   (s : update [start .. [subs := examples, orgs := orgs-for-tests, view := view-for-tests, draft := [spec : "07 92 00", title : "Joint sealants, product data", from : "Talon Crane", reviewer : "Rui Costa", due : "2027-04-30"]], [on : "submit"]], [s subs last id, s subs last from, s subs last rev, ball [s, s subs last], s log count]) = ["submittal-07", "organization-07", 0, "Rui Costa", 1]
   (s : update [start .. [subs := examples, log := log-for-tests], [on : "review", id : "submittal-03", result : "Revise and resubmit"]], [s subs 1 status, s subs 1 reviewed, s log count]) = ["Revise and resubmit", "2027-04-19", 4]
   (update [start .. [subs := examples], [on : "resubmit", id : "submittal-03"]]) note = "Give the new revision a due back date first."
-  (s : [[on : "review", id : "submittal-03", result : "Rejected"], [on : "due", id : "submittal-03", text : "2027-04-28"], [on : "resubmit", id : "submittal-03"]] fold [start .. [subs := examples, log := log-for-tests], [t e | update [t, e]]], [s subs 1 rev, s subs 1 status, s subs count, revisions-before [s log, s subs 1] each [x | x status]]) = [2, "Submitted", 3, ["Revise and resubmit", "Rejected"]]
+  (s : ([[on : "review", id : "submittal-03", result : "Rejected"], [on : "due", id : "submittal-03", text : "2027-04-28"], [on : "resubmit", id : "submittal-03"]] fold [start .. [subs := examples, log := log-for-tests], [t e | update [t, e]]]), [s subs 1 rev, s subs 1 status, s subs count, revisions-before [s log, s subs 1] each [x | x status]]) = [2, "Submitted", 3, ["Revise and resubmit", "Rejected"]]
   revisions-before [log-for-tests, examples 1] each [x | "{x rev} {x status}"] = ["0 Revise and resubmit"]
   (update [start .. [subs := examples], [on : "send-in", id : "submittal-06"]]) subs 3 status = "Submitted"
   in-order examples each [r | r id] = ["submittal-03", "submittal-04", "submittal-06"]

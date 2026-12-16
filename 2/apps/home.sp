@@ -23,16 +23,16 @@ looked-id : [who | "looked-{if (who = "") ["someone", who small words join "-"]}
 #first-open : "the list of apps, who is using it, the project in view, the reader's mark (the change log's number when they last looked) and the changes since, drawn at once; then, a turn each so the page is never held: the finish and what waiting costs (knows), each app's figures (figures), the site (site)"
 opened :
   s e |
-  mark : "seen" records keep [x | x id = (looked-id (e who))]
+  mark : ("seen" records keep [x | x id = (looked-id (e who))])
   go : [on : "knows"] later
-  t : s .. [today := e today, who := e who, view := e project view-of, begin := e, apps := if (e get "apps" = none) [[], e apps], looked := if (mark count = 0) [0, mark 1 n]]
+  t : s .. [today := e today, who := e who, view := (e project view-of), begin := e, apps := (if (e get "apps" = none) [[], e apps]), looked := (if (mark count = 0) [0, mark 1 n])]
   t .. [log := changes-since (t looked)]
 #own-pages : "the apps with a page of their own: 1.0's registers (one shared page, register.sp) aren't tiles yet, since working out 21 more summaries in one turn took the home past its time"
 own : [x | x name app get "title" != "Register"]
-refreshed : [s | ts : s apps keep [x | own x] each [x | f : if (x name = "path" and (s path ready)) [s path sum, figures [s, x name]], [name : x name, title : x title, figures : f]], s .. [tiles := ts, log := changes-since (s looked)]]
+refreshed : [s | ts : (s apps keep [x | own x] each [x | f : (if (x name = "path" and (s path ready)) [s path sum, figures [s, x name]]), [name : x name, title : x title, figures : f]]), s .. [tiles := ts, log := changes-since (s looked)]]
 
 #rec-name : "a record's title, or its name, or nothing"
-rec-name : [r | t : r get "title", n : r get "name", if (t = none or (t = "")) [n else "", t]]
+rec-name : [r | t : (r get "title"), n : (r get "name"), if (t = none or (t = "")) [n else "", t]]
 
 #what-path-knows : "the finish and what waiting costs, from PATH's own page run with the project in view (one definition: decision 85, as the monthly report reads it): its critical path and first runs (500, the same as PATH's tile below shows: one P80 on the page), and what waiting on each open item holding work costs (ring 3's cost of waiting, PATH's own figures). Kept: the P10 to P90 finish, where the runs land as 24 bars (each a height 1 to 8, and whether it is before the P50, from P50 to P80, or after), the baseline (the latest baseline finish of the activities in view, as the report takes it) and how many working days the critical path's finish is past it, today's figure in words, what a day of delay costs, and the items still holding work to begin, the one whose float runs out first on top, each with its title, who holds it (its ball in court), what it holds and through what, and what waiting on it costs (the library's words, as PATH and TODAY print them)"
 knows :
@@ -40,22 +40,22 @@ knows :
   a : "path" app
   if (a get "update" = none)
     s .. [path := [ready : true, has : false, sum : []]]
-    (t : a update [a start, s begin with ["project", s view project]], p : t plan, s .. [path := if (p said runs = 0) [[ready : true, has : false, sum : a summary t], (known [t, p]) .. [sum : a summary t]]])
+    (t : (a update [a start, s begin with ["project", s view project]]), p : t plan, s .. [path := (if (p said runs = 0) [[ready : true, has : false, sum : (a summary t)], (known [t, p]) .. [sum : (a summary t)]])])
 known :
   t p |
   fs : p fs
-  lo : fs fold [fs 1, [m f | m min f]]
-  hi : fs fold [fs 1, [m f | m max f]]
-  w : hi - lo + 1 / 24
-  counts : 24 times [k | fs keep [f | f - lo / w floor + 1 = k] count]
-  top : counts fold [1, [m c | m max c]]
-  i50 : weekdays index (p said p50)
-  i80 : weekdays index (p said p80)
-  bars : 24 times [k | mid : k - 0.5 * w + lo, [h : (counts k * 7 / top + 0.5 floor + 1), part : if (mid < i50) ["early", if (mid <= (i80 + 1)) ["likely", "late"]]]]
-  base : in-view [t acts, t view] fold ["", [m x | if (x get "bfinish" != none and (x bfinish > m)) [x bfinish, m]]]
+  lo : (fs fold [fs 1, [m f | m min f]])
+  hi : (fs fold [fs 1, [m f | m max f]])
+  w : (hi - lo + 1 / 24)
+  counts : (24 times [k | fs keep [f | f - lo / w floor + 1 = k] count])
+  top : (counts fold [1, [m c | m max c]])
+  i50 : (weekdays index (p said p50))
+  i80 : (weekdays index (p said p80))
+  bars : (24 times [k | mid : (k - 0.5 * w + lo), [h : (counts k * 7 / top + 0.5 floor + 1), part : (if (mid < i50) ["early", if (mid <= (i80 + 1)) ["likely", "late"]])]])
+  base : (in-view [t acts, t view] fold ["", [m x | if (x get "bfinish" != none and (x bfinish > m)) [x bfinish, m]]])
   ws : p waits
-  waits : ws items keep [x | x under-way = false] sort-by [x | x free] each [x | r : x kind records keep [z | z id = (x id)], [id : x id, title : if (r count = 0) ["", rec-name (r 1)], who : if (r count = 0) ["", r 1 ball], holds : holds-said [x, p acts], line : wait-line [x, ws]]]
-  [ready : true, has : true, finish : p finish, p10 : p said p10, p50 : p said p50, p80 : p said p80, p90 : p said p90, runs : p said runs, bars : bars, base : base, slip : if (base = "") [0, weekdays index (p finish) - (weekdays index base)], slip50 : if (base = "") [0, i50 - (weekdays index base)], slip80 : if (base = "") [0, i80 - (weekdays index base)], priced : p cost, held : ws items count, costing : ws items keep [x | x costing] count, figure : wait-today ws, day : money-range [ws day p50, ws day p80], next : ws next, rows : waits take 3, more : waits count - 3 max 0]
+  waits : (ws items keep [x | x under-way = false] sort-by [x | x free] each [x | r : (x kind records keep [z | z id = (x id)]), [id : x id, title : (if (r count = 0) ["", rec-name (r 1)]), who : (if (r count = 0) ["", r 1 ball]), holds : holds-said [x, p acts], line : wait-line [x, ws]]])
+  [ready : true, has : true, finish : p finish, p10 : (p said p10), p50 : (p said p50), p80 : (p said p80), p90 : (p said p90), runs : (p said runs), bars : bars, base : base, slip : (if (base = "") [0, weekdays index (p finish) - (weekdays index base)]), slip50 : (if (base = "") [0, i50 - (weekdays index base)]), slip80 : (if (base = "") [0, i80 - (weekdays index base)]), priced : p cost, held : (ws items count), costing : (ws items keep [x | x costing] count), figure : wait-today ws, day : money-range [ws day p50, ws day p80], next : ws next, rows : (waits take 3), more : (waits count - 3 max 0)]
 
 #the-site-now : "the site as built today, from the Site app's own page (its view-of-site, the model alone): small on the home, and a tap opens Site"
 sited :
@@ -63,10 +63,10 @@ sited :
   a : "site" app
   if (a get "view-of-site" = none)
     s
-    (st : "site" begun-with (s begin with ["project", s view project]), here : a site-of st, s .. [scene := if (here = none) [nothing, (a view-of-site [st .. [show := "model"], here]) .. [class : "small"]]])
+    (st : ("site" begun-with (s begin with ["project", s view project])), here : (a site-of st), s .. [scene := (if (here = none) [nothing, (a view-of-site [st .. [show := "model"], here]) .. [class : "small"]])])
 
 #seen : "the changes marked read: the reader's mark kept (the log's number now), and the list empties"
-seen : [s | "seen" save [id : looked-id (s who), who : s who, n : s log last], s .. [looked := s log last, log := s log .. [changes := [], more := 0]]]
+seen : [s | "seen" save [id : looked-id (s who), who : s who, n : (s log last)], s .. [looked := (s log last), log := s log .. [changes := [], more := 0]]]
 
 update :
   state event |
@@ -112,7 +112,7 @@ site-view : [s | link ["site.html", [label "The site, as built today", s scene]]
 #draw-marks : "the page's blocks marked (home, head, knows, since, tiles), so a wall screen lays them out on one screen (decision 115) with no other change to the page"
 draw :
   s |
-  named : (s view projects .. (s view portfolios)) keep [x | x id = (s view project)]
+  named : ((s view projects .. (s view portfolios)) keep [x | x id = (s view project)])
   column [row [heading (if (named count = 0) ["Everything", named 1 title]), today-label (s today)] .. [class : "head"],
     column [finish-view s, waiting-view s, site-view s] .. [class : "knows"],
     changed s .. [class : "since"],

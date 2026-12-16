@@ -36,7 +36,7 @@ export function program(rand, size = 8) {
       case 15: return `([c : ${x()}, ~d : c * 2] .. [c := ${x()}]) ${p(['d', 'c'])}`;   // a copy follows a ~ field
       case 16: return `(${p(['skip', 'twice'])} ${ch(.2) ? '(fail "held")' : w(x())})`;
       case 17: return `[n : ${x()}] ${p(['double', 'half', 'n'])}`;   // the gene's words
-      case 18: { const j = k++; return `(m${j} : [n : ${x()}, bump : [n := n + 1]], m${j} bump, m${j} n)` }   // a method changes the name
+      case 18: { const j = k++; return `(m${j} : [n : ${x()}, bump : [n := (n + 1)]], m${j} bump, m${j} n)` }   // a method changes the name
       case 19: return `[${x()}, ${x()}]!`;
       case 20: return `(p x := ${x()}, p x)`;   // a path changed inside round brackets, then read
       case 21: return `${w(txt(d + 1))} count`;
@@ -44,8 +44,8 @@ export function program(rand, size = 8) {
       case 24: return `fact ((${x()}) mod 8)`;   // a little recursion, not tail
       case 25: return `mk ${w(x())} ${w(x())}`;   // a cell made by a call keeps what it saw
       case 26: return `(rs keep [r | r s = ${p(['"Open"', '"Closed"', '(p s)'])}]) count`;
-      case 27: return `(rs each [r | r .. [n := r n + ${w(x())}]]) ${p(['1', '2'])} n`;
-      case 28: { const j = k++; return `(c${j} : [n : 1, add : [g | n := n + g, n * 10]], o${j} : c${j} add ${w(x())}, o${j} + (c${j} n))` }   // a method's change and its value
+      case 27: return `(rs each [r | r .. [n := (r n + ${w(x())})]]) ${p(['1', '2'])} n`;
+      case 28: { const j = k++; return `(c${j} : [n : 1, add : [g | n := (n + g), n * 10]], o${j} : (c${j} add ${w(x())}), o${j} + (c${j} n))` }   // a method's change and its value
       case 29: return `([a : ${x()}, ~h : a + 1] .. [a := ${x()}]) h`;
       case 30: return `([1] .. [a : ${x()}])!`;
       case 31: return `(${w(txt(d + 1))} match ["Open", 1, "a", 2, any, ${x()}])`;

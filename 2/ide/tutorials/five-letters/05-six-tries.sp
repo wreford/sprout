@@ -14,8 +14,8 @@ svg-picture : [wide high parts | "data:image/svg+xml;utf8,<svg xmlns='http://www
 #square : "one square of the picture: its letter, drawn at its place in its row, its colour from its mark, and a small sign of the mark in the corner, so colour is not the only clue"
 square :
   letter mark place row-number |
-  left : place - 1 * 64
-  top : row-number - 1 * 64
+  left : (place - 1 * 64)
+  top : (row-number - 1 * 64)
   "<rect x='{left}' y='{top}' width='56' height='56' rx='8' fill='{fills get mark}' stroke='rgb(120, 112, 190)' stroke-width='{if (mark = "empty") [2, 0]}'/><text x='{left + 28}' y='{top + 38}' text-anchor='middle' font-family='sans-serif' font-size='30' font-weight='700' fill='{inks get mark}'>{letter capitalized}</text><text x='{left + 50}' y='{top + 14}' text-anchor='end' font-family='sans-serif' font-size='13' font-weight='700' fill='{inks get mark}'>{marks-shown get mark}</text>"
 
 #row-of-squares : "five squares side by side: the letters typed so far, each with its mark (empty when it has none)"
@@ -26,11 +26,11 @@ row-of-squares :
 #score : "a mark for each letter of the guess: right, elsewhere or absent. A letter in its right place is marked first and uses up its copy of the secret. A wrong-place letter is marked elsewhere only while the secret still has a spare copy of it, so a letter you typed twice is not marked twice when the secret has it once."
 score :
   guess secret |
-  guess-letters : guess split ""
-  secret-letters : secret split ""
-  places : 5 times [place | place]
-  exact : places each [place | guess-letters (place) = (secret-letters (place))]
-  spare : places keep [place | exact (place) = false] each [place | secret-letters (place)]
+  guess-letters : (guess split "")
+  secret-letters : (secret split "")
+  places : (5 times [place | place])
+  exact : (places each [place | guess-letters (place) = (secret-letters (place))])
+  spare : (places keep [place | exact (place) = false] each [place | secret-letters (place)])
   copies-so-far : [place | places keep [other | other <= place and (exact (other) = false) and (guess-letters (other) = (guess-letters (place)))] count]
   copies-spare : [place | spare keep [one | one = (guess-letters (place))] count]
   mark-at : [place | if (exact (place)) ["right", if (copies-so-far (place) <= (copies-spare (place))) ["elsewhere", "absent"]]]
@@ -56,12 +56,12 @@ status :
 #row-shown : "one row of the picture: a guess already made (marked), the guess being typed, or an empty row"
 row-shown :
   state row-number |
-  made : state guesses count
-  word : true match
+  made : (state guesses count)
+  word : (true match
     row-number <= made, state guesses (row-number)
     row-number = (made + 1) and (status (state) = "playing"), state guess
-    any, ""
-  marks : if (row-number <= made) [score [word, state secret], []]
+    any, "")
+  marks : (if (row-number <= made) [score [word, state secret], []])
   row-of-squares [word split "", marks, row-number]
 
 rows-picture :
@@ -71,25 +71,25 @@ rows-picture :
 #spoken-board : "the board in words, for the picture's description"
 spoken-board :
   state |
-  tried : state guesses each [word | "{word}: {score [word, state secret] join ", "}"]
+  tried : (state guesses each [word | "{word}: {score [word, state secret] join ", "}"])
   "Six rows of five squares. {if (tried is-empty) ["No guesses yet.", tried join "; "]}"
 
 #guessed : "a guess made: kept when it is five letters and the game is still on; the message says what happened"
 guessed :
   state |
-  playing : status (state) = "playing"
-  fine : playing and (state guess count = 5)
+  playing : (status (state) = "playing")
+  fine : (playing and (state guess count = 5))
   reply : verdict (state)
   made : state guess
-  state guesses := if (fine) [state guesses .. [made], state guesses]
-  state guess := if (fine) ["", state guess]
-  state message := if (playing) [reply, ""]
+  state guesses := (if (fine) [state guesses .. [made], state guesses])
+  state guess := (if (fine) ["", state guess])
+  state message := (if (playing) [reply, ""])
   state
 
 update :
   state event |
   event on match
-    "typed", (state guess := event text small split "" keep [letter | letter >= "a" and (letter <= "z")] take 5 join "", state message := "", state)
+    "typed", (state guess := (event text small split "" keep [letter | letter >= "a" and (letter <= "z")] take 5 join ""), state message := "", state)
     "guess", guessed (state)
     "again", (state guesses := [], state guess := "", state message := "", state)
     any, state
