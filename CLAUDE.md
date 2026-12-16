@@ -31,8 +31,12 @@ Sprout and TaskIAP
 - The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is still
   Sprout 2.0 in code and docs). The pages under `2/` are the product. Shown beside it (the owner, 16DEC2026; decision
   126): Bootcamp at `/pmp-field-drill/`, the best half of the field notes (`notes/shown.json` lists them;
-  `node tools/notes/build.mjs` writes their lists, feed and search index) and the lab. Everything else (1.0's workspace,
-  PULSE, Xtrůd, the manual, the games, the other half of the notes) is hidden: noindex, no links, kept as inspiration.
+  `node tools/notes/build.mjs` writes their lists, feed and search index) and the lab's ten experiments. Everything else
+  (1.0's workspace, PULSE, Xtrůd, the manual, the games, the editor and the IDE, the language pages, the whitepaper, the
+  other half of the notes) is hidden: noindex, no links, kept as inspiration (decisions 124, 129). The Edit button on an
+  app shows only with `?edit` or `taskiap.edit` in local storage.
+- The owner's voice (16DEC2026; decision 129): bullet points and simple direct language on every visible page. Short
+  sentences. What it is, what it does, where the data is. No flourish.
 - Sprout's target design is `docs/SPROUT-DESIGN.md` (the owner's doc of 15DEC2026). Path A: its rules land on the
   current engine in batches, TaskIAP's pages as the test run of each; `tools/sprout/batch.mjs` rewrites pages where a
   new rule would stop them. Don't change a rule of the design while building: log problems in `docs/SPROUT-PROBLEMS.md`.
@@ -45,8 +49,8 @@ FMC is the core of it, because a project needs to know when to do what and how m
 ## Read before deciding anything
 - `docs/TODO.md`: what's next, as self-contained tasks in order. Pick from the top.
 - `docs/README.md`: the index of every doc and its status (current, proposal, superseded, historical).
-- `whitepaper/index.html`: the construction theory (the whitepaper). Ask the owner before reversing anything it
-  settles.
+- `whitepaper/index.html`: the early construction theory; hidden and not the owner's voice (16DEC2026). Ask the owner
+  before leaning on it or reversing it.
 - `docs/DECISIONS.md`: every architecture decision with alternatives and why. Add one for every new
   decision, before "## Next candidates", next free number (agents working in parallel: renumber after merging).
 - In `docs/`: `ARCHITECTURE.md` (the rings and where things stand), `EVENT-LOOP.md` (agreed rules), `SYNC.md` (the future server).

@@ -4,7 +4,7 @@ kind : "app"
 
 requires : ["save", "later", "apps"]
 
-about : "Schedule, 1.0's Gantt and its Interactive Planning in one app: the activities of the project in view (CORE's own records), worked out by ring 3's schedule core (the forward and backward pass, as PATH does), drawn as bars over a date axis you can drag. Drag a bar to move it, or its end to change its working days: the change is saved as this app's own event (the loop, the change log) and what follows it moves at once. Each bar shows its baseline and the variance in days, its float, whether it's critical, and the P50 to P80 finish from PATH's Monte Carlo runs. Pull plan: notes per trade on a wall of weeks, dragged into place, a constraint marked, then committed into activities."
+about : "Schedule, 1.0's Gantt and its Interactive Planning in one app: the activities of the project in view (CORE's own records), worked out by ring 3's schedule core (the forward and backward pass, as PATH does), drawn as bars over a date axis you can drag. Drag a bar to move it, or its end to change its working days: the change is saved as this app's own event (the loop, the change log) and what follows it moves at once. Each bar shows its baseline and the variance in days, its float, whether it's critical, and the P50 to P80 finish from PATH's Monte Carlo runs. Pull plan: notes per trade on a wall of weeks, dragged into place, a constraint marked, then committed into activities. The project's home draws its chart: the people on site by week for the twelve weeks ahead, from the activities' sizes."
 
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"]], portfolios : []]
 
@@ -233,6 +233,18 @@ key-line : "Red: critical. Thin line after a bar: its float. Grey line under it:
 #one-line-and-one-bar : "the page as a phone wants it (the frame's header has the project picker): one line with the title, the finish against the baseline and the counts; one slim bar with Gantt or Pull plan, a View menu (the zoom and the look-ahead) and Key; then the chart"
 #figures : "1.0's headline figures for the activities in view: how many, critical and not done, in progress, and starting in the next two weeks"
 figures : [s | rows : (s plan rows), fortnight : (s today day-number + 14 date), [[rows count, "activities"], [rows keep [r | r critical] count, "critical"], [rows keep [r | r pct > 0 and (r pct < 100)] count, "in progress"], [rows keep [r | r start >= (s today) and (r start <= fortnight)] count, "start in the next two weeks"]]]
+#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
+heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
+#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
+spark-chart :
+  hs labels |
+  if (hs keep [h | h > 0] count = 0)
+    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
+    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
+#chart : "the people on site by week for the twelve weeks from this week's Monday, for the project's home's tile: each week's bar the sum of the size of the activities in view running in it (as People on site counts by day; one with no size counts nobody), against the busiest week, then the first and last Monday; Nothing yet when nobody is on site in them"
+people-by-week : [s | acts : (in-view [s acts, s view] keep [a | a get "size" else 0 > 0]), 12 times [k | from : week-start [s, k], to : (week-start [s, k + 1] day-number - 1 date), acts fold [0, [t a | if (a start <= to and (a finish >= from)) [t + (a size), t]]]]]
+chart : [s | spark-chart [heights (people-by-week s), [week-start [s, 1] ddmmmyyyy, "12 weeks", week-start [s, 12] ddmmmyyyy]]]
+
 #the-table : "the activities in view, as a CSV file is drawn from them: each one's plan as worked out"
 table : [s | [records : (s plan rows), columns : [[field : "id", label : "Activity", lock : true], [field : "name", label : "Name", lock : true], [field : "crew", label : "Crew", lock : true], [field : "start", label : "Start", kind : "date", lock : true], [field : "finish", label : "Finish", kind : "date", lock : true], [field : "days", label : "Working days", kind : "number", lock : true], [field : "float", label : "Float", kind : "number", lock : true], [field : "pct", label : "% done", kind : "number", lock : true], [label : "Critical", step : [r | if (r critical) ["critical", ""]]], [field : "constraint", label : "Constraint", lock : true]], what : ["activity", "activities"], on : [on : "set"]]]
 
@@ -266,3 +278,5 @@ tests :
   (d : detail [s0, s0 plan rows 3], [d 3 text, d count]) = ["Waits on Gravel pad, Washroom trailer and portable toilets. Waited on by Inspection, site offices.", 5]
   ((draw s0) 2 each [l | l text]) = ["4 activities", "3 critical", "1 in progress", "3 start in the next two weeks"]
   (c : ((draw s0) 3 last), [c tag, c file, c rows count, c rows 3 cells 9 s]) = ["csv", "schedule.csv", 4, "critical"]
+  (c : chart (start .. [acts := (examples each [a | a .. [size : 4]]), view := view-for-tests]), [c 1 count, c 1 1 class, c 1 2 class, c 1 3 class, c 2 1 text, c 2 3 text]) = [12, "b h8", "b h5", "b h0", "19APR2027", "05JUL2027"]
+  (chart s0) 2 1 text = "Nothing yet"

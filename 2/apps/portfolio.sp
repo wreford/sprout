@@ -4,7 +4,7 @@ kind : "app"
 
 requires : []
 
-about : "1.0's Portfolio schedule: every project of the portfolio on one timeline, grouped by portfolio. Each project is one bar from its start to its forecast finish (its activities as the store keeps them, never before the project's own finish), the baseline under it, its milestones as diamonds (filled when done), and how far its finish is from the baseline in working days. Today is the line. Zoom by quarter or month. Tap a project to open its Schedule with it in view; tap a portfolio to see only its projects. Read-only, as 1.0's is."
+about : "1.0's Portfolio schedule: every project of the portfolio on one timeline, grouped by portfolio. Each project is one bar from its start to its forecast finish (its activities as the store keeps them, never before the project's own finish), the baseline under it, its milestones as diamonds (filled when done), and how far its finish is from the baseline in working days. Today is the line. Zoom by quarter or month. Tap a project to open its Schedule with it in view; tap a portfolio to see only its projects. Read-only, as 1.0's is. The project's home draws its chart: the milestones ahead of the project in view, taller when nearer."
 
 #examples-are-cores : "two of CORE's portfolios, three of its projects, a few milestones and activities as the store gives them (trimmed)"
 examples :
@@ -63,6 +63,18 @@ update :
     "zoom", state .. [zoom := event is]
     any, state
 
+#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
+spark-chart :
+  hs labels |
+  if (hs keep [h | h > 0] count = 0)
+    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
+    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
+#chart : "the milestones ahead of the project in view, for the project's home's tile: one bar a milestone, the nearest first, eight at most, taller when nearer (8 within the week, one less each week away, 1 at seven weeks or more), then the first and last dates; Nothing yet when none is ahead"
+chart :
+  s |
+  ahead : (in-view [s milestones, s view] keep [m | m date >= (s today)] sort-by [m | m date] take 8)
+  spark-chart [ahead each [m | 8 - (s today days-to (m date) / 7 floor) max 1], if (ahead count > 1) [[ahead 1 date ddmmmyyyy, ahead last date ddmmmyyyy], ahead each [m | m date ddmmmyyyy]]]
+
 draw :
   s |
   rs : rows-of s
@@ -86,3 +98,5 @@ tests :
   rows-of (s0 .. [view := s0 view .. [project := "lakeview-warehouse"]]) count = 3
   (update [s0, [on : "zoom", is : "month"]]) zoom = "month"
   (draw s0) 1 1 text = "Portfolio schedule"
+  (c : chart (s0 .. [view := s0 view .. [project := "sunfield-fourplex"]]), [c 1 count, c 1 1 class, c 1 2 class, c 2 2 text]) = [2, "b h7", "b h4", "21MAY2027"]
+  (chart start) 2 1 text = "Nothing yet"

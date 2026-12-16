@@ -46,7 +46,7 @@ if (page && top) {
     const apps = items('#apps'), regs = items('#registers'), inRegs = regs.some(([, n]) => n === here);
     shell.querySelector('#nav').innerHTML = `<div class="ng"><h4>Apps</h4>${apps.map(a => link(...a)).join('')}</div>`
       + `<details class="ng moreapps"${inRegs ? ' open' : ''}><summary><h4>Registers <small>(${regs.length})</small></h4></summary>${regs.map(a => link(...a)).join('')}</details>`
-      + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link(new URL('../editor/', LIST).href, 'editor', 'Sprout editor')}${link(new URL('../ide/', LIST).href, 'ide', 'Sprout IDE')}</div>`;
+      + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}</div>`;
   }).catch(() => {});
 }
 

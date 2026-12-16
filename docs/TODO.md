@@ -78,9 +78,14 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       time bar covers the map; Bloom's long captions wrap; app names shown as raw ids in Procedures.
 - [ ] 4.4 **Accessibility**: keyboard reach of every control, focus rings, contrast in both themes, colour-blind check
       of Bloom's gene colours, screen-reader names on icon buttons. One report, then fixes.
-- [x] 4.0 **See it work** (the owner, 15DEC2026; decision 123): `2/demo.html`, five steps with the app live under each (the project, one
-      store and one loop, FMC, AI proposes and people apply, Sprout). The assistant's rules (`2/apps/assistant.js`) propose in 2.0,
+- [x] 4.0 **See it work** (the owner, 15DEC2026; decision 123): `2/demo.html`, four steps with the app live under each (the project, one
+      store and one loop, FMC, AI proposes and people apply; the step on changing a page's source went with decision 129). The assistant's rules (`2/apps/assistant.js`) propose in 2.0,
       as records of the kind proposals; the site suite checks them. Left: more rules as the data gives cases; a real model (5.4).
+- [ ] 4.6 **The host's patch by place** (round 38): the worker marks a kid `same : 1` by its place in the tree even when
+      its parent's tag changed (a tile's link became an arranging row), and tab.js then draws it as nothing; the home
+      sidesteps it with a class on the row's title. Fix it in the worker, then drop the class.
+- [ ] 4.7 **Run view.sp's examples in the suite**: one indexed a field the view does not have and nothing caught it
+      (round 38).
 - [ ] 4.5 **The first minute.** A guided tour on the project home (three steps, skippable, shown once): what needs
       you, the schedule's forecast, the site in 3D. Owner approves the three steps first.
 
@@ -103,6 +108,9 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       P50 and P80 tied to the schedule. Owner approves a one-page plan first.
 - [ ] 5.7 **4D you can scrub**: Site's date slider driven by Schedule's live dates, with the forecast's P50 and P80
       positions as ghosts.
+- [ ] 5.8 **The home as the dashboard, second slice** (decision 128; the first slice landed in round 38): presets (the
+      trailer's wall, the office, a trade's), tiles the assistant proposes, a chart for the apps without one. Owner
+      agrees the presets first.
 
 ## Phase 6: Sprout (owner's rulings first; nothing here starts without them)
 - [x] 6.1 Owner rules on the 11 items in `docs/SPROUT-PROBLEMS.md` and Bloom's `SPROUT-FRICTION.md`, in one sitting.

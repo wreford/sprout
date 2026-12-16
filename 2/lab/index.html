@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The lab · TaskIAP BETA</title>
-<meta name="description" content="The TaskIAP lab: real work measured, and small experiments for TaskIAP and Sprout 2.0, each ending in a verdict: keep, change or drop.">
+<meta name="description" content="The TaskIAP lab: small experiments on the demonstration project's records, each ending in a verdict.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="../host/tab.css">
 <style>
@@ -21,16 +21,10 @@
 <div class="page">
 <div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><span>The lab</span></div>
 <h1>The lab</h1>
-<p class="experiment">Experiments with made-up data. Each page measures again on the device that opens it.</p>
-
-<h2>Measuring</h2>
-<ul class="lab">
-<li><a href="perf.html">Real work, measured</a><p>A notebook keystroke, a punch list tap, a critical path and start-up, in Sprout, the older engine and plain JavaScript, timed on this device.</p></li>
-<li><a href="stress/">Stress test</a><p>Sprout 2.0 pushed until it breaks: big pages, deep cells, odd input and 500 random programs.</p><p class="verdict"><b>Findings, not fixes.</b> The language agrees with itself; scale and limits don't hold yet.</p></li>
-</ul>
+<p class="experiment">Small experiments on the demonstration project's records, made-up data. Each ends with a verdict.</p>
 
 <h2>Experiments</h2>
-<p>Ten of 1.0's experiments, redone over the BETA's own records and store (decision 127): eight are Sprout pages like any app (the list here is what builds their pages), two are drawn in plain JavaScript.</p>
+<p>Ten experiments, each on the demonstration project's own records in this browser.</p>
 <ul class="lab" id="ten">
 <li><a href="../apps/holdback.html" data-sprout>Holdback and prompt payment</a><p>The Construction Act's clocks from an invoice date, and the 10% held back on each invoiced commitment of the project in view.</p><p class="verdict"><b>Keep.</b> From a proper invoice given 19APR2027 the clocks run to 17MAY2027 (28 days), 24MAY2027 (35 days) and 18JUN2027 (60 days); the site offices hold back $5,458.00 on three invoiced commitments, $54,580.00 invoiced.</p></li>
 <li><a href="../apps/milestones-ahead.html" data-sprout>Working days to each milestone</a><p>Every milestone ahead, counted in working days from today without Ontario's statutory holidays.</p><p class="verdict"><b>Keep, small.</b> Ten working days (fourteen calendar days) to Site offices open on 03MAY2027, then 388 to the move into the podium on 31OCT2028 and 410 to the compound removed on 30NOV2028; 24 milestones ahead across the company, the farthest 1,648 working days off.</p></li>
@@ -44,22 +38,7 @@
 <li><a href="weather-years.html">Thirty years of weather</a><p>The forecast engine's thirty illustrative years of wind, rain and cold, a ring a year, with the work in view that each kind of weather stops.</p><p class="verdict"><b>Keep.</b> Thirty rings of made-up weather (wind on 32 days a year, rain 36, cold 24, on average) with each weather-tagged activity's span as a band outside them: the site offices' four activities meet 0 to 6 days of their weather across the years, Riverside Tower's five meet 4 to 31. Illustrative; PATH does not use these years yet.</p></li>
 </ul>
 
-<h2>Sprout 2.0's own</h2>
-<ul class="lab">
-<li><a href="1-queries.html">Queries instead of loading</a><p>Asking SQLite with an index instead of reading every RFI into the page, at 10,000 and 100,000 RFIs.</p><p class="verdict"><b>Keep, and sooner.</b> An indexed question answers in milliseconds; reading 10,000 RFIs takes longer than a response should.</p></li>
-<li><a href="2-in-place.html">Records read in place</a><p>RFIs as fixed bytes in memory, counted by a small WebAssembly kernel.</p><p class="verdict"><b>Keep.</b> Five times less memory than cells, and a count in a third of a millisecond.</p></li>
-<li><a href="3-as-of.html">As-of and undo from the change log</a><p>Any record as it was on a date, and undo, from the log that's already kept.</p><p class="verdict"><b>Keep, and sooner.</b> No new table: a few queries over what's there.</p></li>
-<li><a href="4-fork.html">A scenario as a fork</a><p>A what-if on a copy of the store, forecast beside the real one.</p><p class="verdict"><b>Keep.</b> A what-if costs about as much as the forecast itself.</p></li>
-<li><a href="5-uncertain.html">Uncertain numbers</a><p>Durations written as uncertain numbers (<code>tri [20, 22, 31]</code>, <code>12 ± 3</code>), now words of Sprout's library: the site offices' critical path summed, beside PATH's P50 and P80.</p><p class="verdict"><b>Kept: in the library.</b> Plain arithmetic gives ring 3's Monte Carlo run for run; the short spellings and comparing wait for the core.</p></li>
-<li><a href="6-speak.html">Speaking to PULSE</a><p>A spoken sentence turned into a PULSE command and read back before anything applies.</p><p class="verdict"><b>Keep, small.</b> Try it on a phone first.</p></li>
-<li><a href="xtrud2/">Xtrůd 2.0, the seed</a><p>A bracket, a flanged pipe spool and a 200-instance rack written as Sprout 2.0 pages, built by Xtrůd's geometry kernel, timed, and checked against volumes worked out by hand; STL, glTF and 3MF out.</p><p class="verdict"><b>Keep.</b> A model as plain data from a dozen words builds in a tenth of a second; curved faces stay flat-sided until a second kernel is tried.</p></li>
-</ul>
 
-<h2>Games</h2>
-<ul class="lab">
-<li><a href="bloom/">Bloom</a><p>An evolution battle: two colonies of creatures whose genes are Sprout, every generation kept in SQLite.</p></li>
-<li><a href="lily-and-pony-milo/">Lily and Pony Milo</a><p>A small pet-care game for a child on a phone, written in Sprout 2.0.</p></li>
-</ul>
 
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>

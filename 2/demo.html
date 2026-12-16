@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>See it work · TaskIAP BETA</title>
-<meta name="description" content="A five-minute walk through TaskIAP with the apps live: one store and one loop, FMC, AI that proposes and people who apply, and Sprout pages you can change.">
+<meta name="description" content="A five-minute walk through TaskIAP with the apps live: one store and one loop, FMC, AI that proposes and people who apply.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="host/tab.css">
 <style>
@@ -59,10 +59,7 @@ const STEPS = [
     do: 'Change one activity\'s working days (tap its working-days button) and watch the finish, P50 and P80 move. Then try a what-if: a fork beside the real schedule that touches nothing until a person applies it.' },
   { name: 'AI proposes, people apply', src: 'apps/waiting.html',
     words: ['Nothing changes a record without a person. Assistants and procedures put proposed changes in this queue, each with its before and after and why.', 'A person applies one or turns it down, and TRACE records who proposed it and who applied it.'],
-    do: 'Tap Look over the project: the assistant\'s rules propose changes, such as an RFI answered but still open. Apply one and read its receipt. The RFI\'s History in the RFIs app shows it too.' },
-  { name: 'Sprout: the apps are pages you can change', src: 'apps/app.html?name=rfi',
-    words: ['Every app is a Sprout page. Edit, at the top right of the app, opens its source beside it, and a change redraws the app live.', 'The IDE has more: the language on one page, examples and a place to write your own page.'],
-    do: 'Tap Edit, find the line <code>title : "RFIs"</code> near the top, change the text and watch the heading follow. Then <a href="ide/" target="_blank" rel="noopener">open the IDE</a>.' }];
+    do: 'Tap Look over the project: the assistant\'s rules propose changes, such as an RFI answered but still open. Apply one and read its receipt. The RFI\'s History in the RFIs app shows it too.' }];
 const $ = id => document.getElementById(id), N = STEPS.length;
 const at = () => Math.min(N, Math.max(1, parseInt(location.hash.slice(1), 10) || 1));
 function show() {

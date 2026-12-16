@@ -1,6 +1,6 @@
 title : "Punch list"
 kind : "app"
-about : "The punch list of the project in view, CORE's own (one store, decision 80): what's left to finish or fix, where it is, which trade does it, and by when. The trade marks an item done; we check it and close it. Every change is kept in CORE's records, so CORE shows it too. Where is CORE's location, written from the level and area picked (Upper · Stair), with the level and area kept beside it so the list can be shown by them. Dates read DDMMMYYYY; an item past its due date and not done is marked late. The list can be shown by trade, level and area, and as a grid (every field changed in place, a block pasted from a spreadsheet) or a board of cards by status. The project, trades and items are CORE's demonstration: made up."
+about : "The punch list of the project in view, CORE's own (one store, decision 80): what's left to finish or fix, where it is, which trade does it, and by when. The trade marks an item done; we check it and close it. Every change is kept in CORE's records, so CORE shows it too. Where is CORE's location, written from the level and area picked (Upper · Stair), with the level and area kept beside it so the list can be shown by them. Dates read DDMMMYYYY; an item past its due date and not done is marked late. The list can be shown by trade, level and area, and as a grid (every field changed in place, a block pasted from a spreadsheet) or a board of cards by status. The project's home draws its chart: the open items by trade. The project, trades and items are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "three of CORE's demonstration items, as CORE keeps them (every field there, empty ones too), and one added here, for the tests cell; the app reads CORE's own"
@@ -117,6 +117,21 @@ columns : [s | [[field : "id", label : "Item", lock : true], [field : "title", l
 #summary : "the punch list of the project in view in a few figures, for the project's home: open, done and waiting to be checked, late"
 summary : [s | mine : in-view [s items, s view], [[mine keep [i | i status = "Open"] count, "open"], [mine keep [i | i status = "Done"] count, "to check"], [mine keep [i | is-late [i, s today]] count, "late", late : true]]]
 
+#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
+heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
+#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
+spark-chart :
+  hs labels |
+  if (hs keep [h | h > 0] count = 0)
+    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
+    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
+#chart : "the open punch items (the trade's, or done and waiting to be checked) of the project in view by trade, for the project's home's tile: one bar a trade with items, the most first, eight at most, each against the biggest, then the first and last trade named; Nothing yet when none is open"
+chart :
+  s |
+  open : (in-view [s items, s view] keep [i | ball i != ""])
+  by : (open each [i | i trade] unique each [t | [t, open keep [i | i trade = t] count]] sort-by [p | 0 - (p 2)] take 8)
+  spark-chart [heights (by each [p | p 2]), if (by count > 1) [[by 1 1, by last 1], by each [p | p 1]]]
+
 draw :
   s |
   mine : in-view [s items, s view]
@@ -163,3 +178,5 @@ tests :
   (v : draw (start .. [items := examples, record := "punch-05", open := "delete"]), [v 3 1 1 text, v 5 1 text]) = ["punch-05", "Delete punch-05?"]
   (s : update [start .. [items := examples, record := "punch-05"], [on : "delete", id : "punch-05"]], [s items count, s record]) = [3, ""]
   (g : (draw (update [start .. [items := examples, as := "grid"], [on : "columns", is : ["level", "area"]]])) 7, g cols count) = 7
+  (c : chart (start .. [items := examples, view := view-for-tests]), [c 1 count, c 1 1 class, c 1 2 class, c 2 each [l | l text]]) = [2, "b h8", "b h5", ["Rental (Arcbridge)", "Keel Shoring"]]
+  (chart start) 2 1 text = "Nothing yet"

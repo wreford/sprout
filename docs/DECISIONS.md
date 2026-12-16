@@ -2156,6 +2156,44 @@ every app's begin event, the quick switcher and the home's tiles would take them
 demonstration's records show the BETA's store and language doing that work, and each ends in a verdict a visitor can
 check against the figure on the page.
 
+## 128. The project home is the dashboard (16DEC2026)
+
+**Decision.** The owner (16DEC2026), asked whether the slick wall screen should be the project home itself or a
+separate Control centre app as 1.0 had: "Home Screen". So the home is the dashboard, in slices. The first: each
+app's tile shows a small chart under its figures when the app's own page gives one (a word `chart`, drawn in the home's
+spark style from the same state as the tile's figures: RFIs by age, punch items by trade, submittals by status, people
+on site by week, milestones ahead, crews by trade on the latest daily report); the reader arranges the tiles (Up, Down,
+Hide, Show; no drag) and the order and the hidden names are one record per person, kind `layouts`, saved through the
+loop, so TRACE names who changed the wall and an assistant can later propose a layout through Changes waiting; and the
+wall view gains 1.0's two best extras, a three-week look-ahead strip from the activities in view and an announcement
+line a person types on the home, saved as a record, shown big on the wall. Everything stays inside the home's one turn
+and its 5 s cap: each chart is the app's page's own work from a state the home already has. Presets and the assistant
+proposing tiles are a second slice, after the owner has seen the first.
+
+**Alternatives.** A separate Control centre app, as 1.0's (widgets picked from a catalogue, presets, the assistant
+proposing tiles and layouts): a second page to keep in step with the home, and a second place a project's state is
+summarized; the owner chose the home. Drag to arrange: more host code and worse on a phone than four buttons. Charts
+drawn by the home from records: the apps own their figures (decision 85, one definition), so the charts are theirs too.
+
+**Why.** One page for the project, on a phone, a desktop and a wall, that gets richer rather than a second page that
+competes with it; and the arrangement is a record like everything else, so it is kept, attributed and proposable.
+
+## 129. Games, the language and the whitepaper off the visitor's pages; plain copy (16DEC2026)
+
+**Decision.** The owner (16DEC2026): "Remove games. Remove sprout stuff. Remove the cringe (ace white paper). I talk
+in bullet points and simple direct language." So: the games (Bloom, Lily and Pony Milo), the editor, the IDE, Sprout
+beside Python, the lab's measuring and language experiments and the whitepaper are off every visible page (no links,
+noindex; the files stay, as 1.0 does, decision 124); the Edit button on an app shows only when asked for (`?edit`, or
+`taskiap.edit` in local storage; the suite asks); the pinned note no longer points at the whitepaper; and the copy of
+the home page, About, the front page under 2/, the apps list and the lab is short and direct: what it is, what it does,
+where your data is. The language is still how the product is written, in code and docs; a visitor sees the apps.
+
+**Alternatives.** Deleting the games and the language pages: the owner keeps old work as inspiration. Keeping the Edit
+button: it is the one place a visitor meets the language, and the owner asked for none.
+
+**Why.** The site is for people who run construction projects. The owner's voice is plain and direct; the pages should
+read the same, and nothing on them should need the language explained.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

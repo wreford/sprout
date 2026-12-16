@@ -1,6 +1,6 @@
 title : "Daily site report"
 kind : "app"
-about : "The site's report for each day, for the project in view: the weather (conditions, high and low in °C, precipitation in mm), the crews on site by trade with their head counts (a trade is added when it arrives), the work done, delays and their causes, and who visited. It's filled in on site through the day and submitted at its end; a submitted report is read-only, and a correction is a new version of it, with a short reason, the earlier ones kept. Every change is saved as a record where it happens, in the one store CORE keeps (decision 80); CORE has no daily report of its own yet, so its kind, daily, is 2.0's, and its first days are made up. The trades are CORE's firms. Dates read DDMMMYYYY; a day still in draft after it's over is marked late. The project, the firms and the reports are made up."
+about : "The site's report for each day, for the project in view: the weather (conditions, high and low in °C, precipitation in mm), the crews on site by trade with their head counts (a trade is added when it arrives), the work done, delays and their causes, and who visited. It's filled in on site through the day and submitted at its end; a submitted report is read-only, and a correction is a new version of it, with a short reason, the earlier ones kept. Every change is saved as a record where it happens, in the one store CORE keeps (decision 80); CORE has no daily report of its own yet, so its kind, daily, is 2.0's, and its first days are made up. The trades are CORE's firms. Dates read DDMMMYYYY; a day still in draft after it's over is marked late. The project's home draws its chart: the crews by trade on the latest submitted report. The project, the firms and the reports are made up."
 requires : ["save"]
 
 #firms-on-site : "who can be on site: CORE's subcontractors and suppliers"
@@ -151,6 +151,22 @@ days :
 #summary : "the daily reports of the project in view in a few figures, for the project's home: in draft and late"
 summary : [s | now : latest-revisions (in-view [s reports, s view]), [[now keep [x | x status = "draft"] count, "in draft"], [now keep [x | late [s, x]] count, "late", late : true]]]
 
+#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
+heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
+#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
+spark-chart :
+  hs labels |
+  if (hs keep [h | h > 0] count = 0)
+    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
+    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
+#chart : "the crews on the latest submitted report of the project in view, for the project's home's tile: one bar a trade (twelve at most), its head count against the biggest, then the day and how many were on site; Nothing yet when no report is submitted"
+chart :
+  s |
+  done : (in-view [s reports, s view] keep [r | r status = "submitted"] sort-by [r | [r date, r rev]])
+  if (done count = 0)
+    spark-chart [[], []]
+    (r : done last, spark-chart [heights (r crews take 12 each [c | c heads number else 0]), [r date ddmmmyyyy, "{on-site r} on site"]])
+
 draw :
   s |
   now : latest-revisions (in-view [s reports, s view])
@@ -181,3 +197,5 @@ tests :
   late [start, samples 1] = false
   (draw (start .. [reports := samples])) 1 2 text = "0 in draft"
   draw (start .. [reports := samples, at := "2027-04-16"]) tag = "column"
+  (c : chart (start .. [reports := samples]), [c 1 count, c 1 1 class, c 1 3 class, c 2 1 text, c 2 2 text]) = [4, "b h8", "b h3", "16APR2027", "15 on site"]
+  (chart start) 2 1 text = "Nothing yet"

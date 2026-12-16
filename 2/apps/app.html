@@ -40,7 +40,7 @@ import { start, mode } from '../host/tab.js';
 const p = new URLSearchParams(location.search), name = self.appName || '';
 if (/^[a-z][a-z0-9-]*$/.test(name)) { start({ app: name, pages: { [name]: `${name}.sp` }, show: p.get('show') || '' });
   // Edit: a deliberate tap, never a gesture; the editor is loaded only then (an app's start-up never pays for it)
-  const b = document.querySelector('#edit'); b.hidden = false; b.onclick = () => { const on = b.textContent === 'Edit'; b.textContent = on ? 'Done' : 'Edit'; mode(on ? 'edit' : 'browse') } }
+  const b = document.querySelector('#edit'), asked = p.has('edit') || (() => { try { return localStorage.getItem('taskiap.edit') === '1' } catch (e) { return false } })(); b.hidden = !asked; b.onclick = () => { const on = b.textContent === 'Edit'; b.textContent = on ? 'Done' : 'Edit'; mode(on ? 'edit' : 'browse') } }
 else document.querySelector('#app').textContent = 'No app by that name: see the list of apps.';
 </script>
 </body>

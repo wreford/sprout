@@ -1,6 +1,6 @@
 title : "Submittals"
 kind : "app"
-about : "The submittals of the project in view, CORE's own (one store, decision 80): a trade submits shop drawings, product data or samples for a spec section; the reviewer gives a result (Approved, Approved as noted, Revise and resubmit, Rejected); one sent back is resubmitted as its next revision. A submittal is one record, as CORE keeps it; its earlier revisions are its earlier versions in CORE's change log, shown beneath it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its due date and not done is marked late. Each says who has to act next. The list can be shown as a grid, a board by status or a calendar by due date (a submittal dragged, or tapped then its new day tapped, moves it), and saved as CSV. One open on its own shows the schedule work it holds up. The project, firms, people and submittals are CORE's demonstration: made up."
+about : "The submittals of the project in view, CORE's own (one store, decision 80): a trade submits shop drawings, product data or samples for a spec section; the reviewer gives a result (Approved, Approved as noted, Revise and resubmit, Rejected); one sent back is resubmitted as its next revision. A submittal is one record, as CORE keeps it; its earlier revisions are its earlier versions in CORE's change log, shown beneath it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its due date and not done is marked late. Each says who has to act next. The list can be shown as a grid, a board by status or a calendar by due date (a submittal dragged, or tapped then its new day tapped, moves it), and saved as CSV. One open on its own shows the schedule work it holds up. The project's home draws its chart: the submittals by where they stand, submitted to approved. The project, firms, people and submittals are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "three of CORE's demonstration submittals, as CORE keeps them (every field there, empty ones too), one of them resubmitted once, with its versions in the log, and two organizations, for the tests cell; the app reads CORE's own"
@@ -150,6 +150,21 @@ table : [s | [records : in-order (shown s), columns : [[field : "id", label : "S
 #summary : "the submittals of the project in view in a few figures, for the project's home: open (someone has the ball) and late"
 summary : [s | mine : in-view [s subs, s view], [[mine keep [r | ball [s, r] != ""] count, "open"], [mine keep [r | is-late [r, s today]] count, "late", late : true]]]
 
+#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
+heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
+#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
+spark-chart :
+  hs labels |
+  if (hs keep [h | h > 0] count = 0)
+    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
+    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
+#chart : "the submittals of the project in view by where they stand, for the project's home's tile: four bars, how many are submitted, under review, returned (revise and resubmit, or rejected) and approved (as noted too), each against the biggest, then the buckets named; Nothing yet when none stands in those"
+chart :
+  s |
+  mine : in-view [s subs, s view]
+  of : [sts | mine keep [r | r status is-in sts] count]
+  spark-chart [heights [of ["Submitted"], of ["Under review"], of ["Revise and resubmit", "Rejected"], of ["Approved", "Approved as noted"]], ["Submitted", "Under review", "Returned, Approved"]]
+
 draw :
   s |
   mine : in-view [s subs, s view]
@@ -193,3 +208,5 @@ tests :
   (s : update [start .. [subs := examples, record := "submittal-03"], [on : "delete", id : "submittal-03"]], [s subs count, s record, s note]) = [2, "", "submittal-03 deleted."]
   (d : draw (start .. [subs := examples, orgs := orgs-for-tests, as := "calendar"]), m : d 7, s : update [start .. [subs := examples], (m on) .. [id : "submittal-04", part : m part, text : "2027-04-23"]], [m tag, m items each [i | i day], s subs 2 due, d 6 2 file, d 6 2 rows count, d 6 2 rows 1 cells 8 s]) = ["month", ["2027-04-16", "2027-04-20", "2027-08-02"], "2027-04-23", "submittals.csv", 3, "Arcbridge Rentals"]
   (s : start .. [subs := examples, activities := [[id : "activity-office", name : "Upper office set", start : "2027-04-22", pct : 0, wbs : ""]]], [(sub-view [s, examples 2 .. [links := "activity-office"]]) 4 2 text, (sub-view [s, examples 2 .. [links := "activity-office", status := "Approved"]]) 4 tag]) = ["activity-office Upper office set, starts 22APR2027", "nothing"]
+  (c : chart (start .. [subs := examples, view := view-for-tests]), [c 1 count, c 1 2 class, c 1 4 class, c 2 3 text]) = [4, "b h8", "b h0", "Returned, Approved"]
+  (chart start) 2 1 text = "Nothing yet"

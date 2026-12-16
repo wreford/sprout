@@ -294,3 +294,4 @@ Each round's entry is its own file in `rounds/`, one line each here, in round or
 - [Round 35](rounds/35-sprout-batch-1.md): Sprout's first batch of fixes, eighteen problems and the uncertain-number core rulings, tagged sprout-2.0-beta.0 (decision 108; 13DEC2026)
 - [Round 36](rounds/36-sprout-design-batch-1.md): the design of 15DEC2026, batch 1: `--` comments and one message after `:` and `:=`, the migration tool, 1,900 places bracketed (decision 125; 15DEC2026)
 - [Round 37](rounds/37-shown-beside-the-product.md): Bootcamp, the best half of the field notes (every post read and scored, 60 chosen, lists generated) and the lab's ten best experiments shown beside the product; Edge checked (decisions 126 and 127; 16DEC2026)
+- [Round 38](rounds/38-the-home-as-the-dashboard.md): the project home is the dashboard, first slice: charts in the apps' tiles, Arrange kept per person as a record, the wall's look-ahead strip and announcement (decision 128).

@@ -80,3 +80,10 @@ Logged, never fixed on the spot; the owner rules.
 - L9 (the store's shape): ids are not unique across kinds (a project's id is also its WBS root's; component-gate is
   a component and a library record), so a link by id can name two records.
 
+## Found building the home as the dashboard (16DEC2026; decision 128)
+- L10: no way to ask a word what it takes: `a get "chart" != none` says a page has the word, not that it takes one
+  state; Org chart's `chart : [s proj | …]` stopped the home ("s is missing: chart takes [s, proj]") until the call was
+  wrapped in `try [a chart st]`, which also swallows a chart's real mistakes.
+- L11: the reader refuses a local name that matches an effect word elsewhere on the page: `kept : ("layouts" records
+  keep […])` inside `opened` was read as the page word `kept` (which saves) and refused ("kept waits until this cell is
+  read"); renamed the word `layout-kept` and the local `arrangement`.
