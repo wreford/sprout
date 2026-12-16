@@ -40,7 +40,15 @@ shrinks and scrolls as it does on a phone. Its fonts are self-hosted now too, an
 on this device, not this phone.
 
 ## The lab
-RESULT_LAB
+Ten of 1.0's fifty experiments, chosen by reading each against the BETA's records (two plain, five useful, one odd,
+two beautiful: decision 127), each built by one builder from a brief (what it reads, the figures a first reading
+expected, the doubts) and checked the way the suites check it: the tests cell on both engines, the formatter and the
+editor's blocks round trips, then the page built from its first view on the demonstration. Eight are Sprout pages in
+`2/apps/` (60 to 120 lines each, read-only, each with a tests cell); two are plain pages in `2/lab/` (the constellation
+of records, the thirty years of weather). The verdicts and the figures are on the lab page; the first reading's
+figures were often off (the Act's clocks, the links' count, what is in view), and the builders reported the real ones
+from the built pages. The suite's new check opens all ten: the slowest first turn is lessons ahead at 1.3 s. Nine
+language and store problems met on the way are in `docs/SPROUT-PROBLEMS.md` (L1 to L9); none was fixed on the spot.
 
 ## Edge
 An audit of the site as Edge runs it, read from the code (Edge is Chromium, so the layout, the storage and the
@@ -63,8 +71,12 @@ workers are Chrome's; what differs is its settings), then the fixes:
   opens the visible pages with Edge's user agent, then four with WebAssembly removed, and prints what each shows.
 
 ## After the round
-- `node 2/sprout/tests.js`: unchanged by this round (batch 1's run stands: all 595 passed).
-- The site suite, in the publish: RESULT_SITE
+- `node 2/sprout/tests.js`: the eight lab pages join every per-page check (tests cell on both engines, format, blocks); the publish's run covers them.
+- The site suite, in the publish: the publish's full run on this commit passed before it went live (vp.sh pushes only on "all passed"); the run of 16DEC2026 02:05 on batch 1 merged with main: 472 checks, nothing slower than usual.
 
 ## Reflection
-RESULT_REFLECTION
+- A first reading of the data is a guess until a page runs over it: every builder found a figure the brief had wrong.
+- Two builders at a time from one brief, each checking its page with the suite's own checks, was cheap and clean; the
+  one thing they could not share was the list with the verdicts, so the verdicts came back as data and one hand wrote them.
+- The account's five-hour limit stopped six builders once; what was built stayed on disk and the second run only built
+  what was missing. Builds should always leave their files where a later run finds them.

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The records as a constellation</title>
+<meta name="description" content="Every record in view a star, every link a line, pulled into the shape the project really has, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  :root { --violet: #6b4fd8; --orange: #c2410c; --brown: #7c5a2a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --violet: #b48cff; --orange: #ff9a6b; --brown: #d2a46a; } }
+  :root[data-theme=dark] { --violet: #b48cff; --orange: #ff9a6b; --brown: #d2a46a; }
+  .page { max-width: 960px; }
+  .lead { font-size: 16px; margin: 0 0 8px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 14px 0 6px; }
+  .pick select { font: inherit; min-height: 36px; padding: 4px 8px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
+  .head { font-size: 15px; margin: 6px 0 10px; color: var(--muted); }
+  .head b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .sky { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  canvas { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; }
+  .name { min-height: 44px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .name b { color: var(--fg); }
+  .name .id { font: 13px var(--mono); }
+  .legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+  .legend li { display: flex; align-items: center; gap: 6px; min-height: 24px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .legend b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .groups { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1>The records as a constellation</h1>
+<p class="lead">Every record in view is a star and every link a line. A few hundred rounds of pushing stars apart and pulling linked ones together, and the project settles into the shape it really has.</p>
+<p class="experiment">An experiment, with made-up data: the lab's copy of the demonstration, never your own records. Where a star sits is illustrative: only the lines mean anything. The outer ring is the records with no link at all: nothing links to them and they link to nothing.</p>
+<div class="pick"><label for="project">Project</label><select id="project"></select></div>
+<p class="head" id="head">Reading the store…</p>
+<div class="sky"><canvas id="sky" role="img" aria-label="The records in view as stars, their links as lines"></canvas></div>
+<p class="name" id="name">Point at a star to name it; tap one to open it in its app.</p>
+<ul class="legend" id="kinds"></ul>
+<ul class="legend groups" id="groups"></ul>
+<p class="note">In view: the records whose project is the one picked, and the records those link to, wherever they belong. Colour is the group of the app that shows the kind. A link names an id, so where a project and its WBS root share one, the line goes to both.</p>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './constellation.js'; show();</script>
+</body>
+</html>

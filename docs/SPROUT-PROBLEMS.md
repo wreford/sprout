@@ -60,3 +60,23 @@ Logged, never fixed on the spot; the owner rules.
   With one message after `:`, round brackets are the only way to name a word made by a word (`rank : (statuses
   every-case […])`, `double : (twice 2)`), so those ran and stopped. Landed as: `(f)`, a lone name, still sends nothing;
   a chain in round brackets that makes a cell with inputs gives the cell. The owner may want `!` to never call.
+
+## Found building the lab's ten (16DEC2026; decision 127)
+- L1: no word gives a date's year, and `split` (a core word) is not in llms.txt; `"2027-04-19" digits / 10000 floor`
+  gives 202700 because each dash counts as a 0 digit. The milestones page writes `date split "-" 1 number`.
+- L2: `ontario [from, to]` takes years, not dates, so a page over dates works the years out first;
+  `ontario [today, farthest]` on the dates would read better.
+- L3: `in-view` keeps a record with no project field as the company's, so the project records themselves can't be
+  narrowed by it; the rentals page stands each in for by `[id : p id, project : p id]`. A small word for the project
+  ids a view shows would save that.
+- L4: no word gives a text's length; `word split "" count > 3` stands in for "four letters or more" (lessons page).
+- L5 (the store's shape, not the language): the demonstration drops empty fields, so an owned trailer has no `rate`
+  or `until` field at all; pages read `t get "rate" else 0`, and `t rate = ""` would stop with "no field rate".
+- L6: `"components" records-or samples` inside `s .. [components := (…)]` stops at load (an effect in a held step);
+  the message's fix works (a step of `opened` first, then `components := found`), but every read-only page learns it.
+- L7: no `lowercase` on a text (the factor is found with `includes "earning curve"` to match both spellings) and no
+  `round` on a number (a whole percent is `part * 100 + 0.5 floor`).
+- L8: `pairs` has no note in llms.txt though count's example uses it.
+- L9 (the store's shape): ids are not unique across kinds (a project's id is also its WBS root's; component-gate is
+  a component and a library record), so a link by id can name two records.
+
