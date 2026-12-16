@@ -30,6 +30,21 @@
 </ul>
 
 <h2>Experiments</h2>
+<p>Ten of 1.0's experiments, redone over the BETA's own records and store (decision 127): eight are Sprout pages like any app (the list here is what builds their pages), two are drawn in plain JavaScript.</p>
+<ul class="lab" id="ten">
+<li><a href="../apps/holdback.html" data-sprout>Holdback and prompt payment</a><p>The Construction Act's clocks from an invoice date, and the 10% held back on each invoiced commitment of the project in view.</p><p class="verdict"></p></li>
+<li><a href="../apps/milestones-ahead.html" data-sprout>Working days to each milestone</a><p>Every milestone ahead, counted in working days from today without Ontario's statutory holidays.</p><p class="verdict"></p></li>
+<li><a href="../apps/rentals.html" data-sprout>Rentals against the work</a><p>Each rented trailer's off-hire date against the last day of work on the schedule where it stands.</p><p class="verdict"></p></li>
+<li><a href="../apps/people-on-site.html" data-sprout>People on site</a><p>The schedule in view as a crew histogram: how many people each working day, from each activity's crew size.</p><p class="verdict"></p></li>
+<li><a href="../apps/lessons-ahead.html" data-sprout>Lessons for what's next</a><p>The next ten pieces of work in view, each searched against every lesson learned by the words in its name.</p><p class="verdict"></p></li>
+<li><a href="../apps/learning-curve.html" data-sprout>The learning curve</a><p>How much cheaper the next one of each standard item is, from the items built so far and the portfolio's own learning-curve factor.</p><p class="verdict"></p></li>
+<li><a href="../apps/carbon.html" data-sprout>Carbon by component</a><p>The embodied carbon each component of the compound carries in its record, largest first, with what happens to it at the end.</p><p class="verdict"></p></li>
+<li><a href="../apps/till-receipt.html" data-sprout>The job as a till receipt</a><p>Every commitment of the project in view rung up as a line, the approved changes added, HST on top, and what's left of the budget.</p><p class="verdict"></p></li>
+<li><a href="constellation.html">The records as a constellation</a><p>Every record in view a star, every link a line, pulled into the shape the project really has; point at one to name it, tap to open it.</p><p class="verdict"></p></li>
+<li><a href="weather-years.html">Thirty years of weather</a><p>The forecast engine's thirty illustrative years of wind, rain and cold, a ring a year, with the work in view that each kind of weather stops.</p><p class="verdict"></p></li>
+</ul>
+
+<h2>Sprout 2.0's own</h2>
 <ul class="lab">
 <li><a href="1-queries.html">Queries instead of loading</a><p>Asking SQLite with an index instead of reading every RFI into the page, at 10,000 and 100,000 RFIs.</p><p class="verdict"><b>Keep, and sooner.</b> An indexed question answers in milliseconds; reading 10,000 RFIs takes longer than a response should.</p></li>
 <li><a href="2-in-place.html">Records read in place</a><p>RFIs as fixed bytes in memory, counted by a small WebAssembly kernel.</p><p class="verdict"><b>Keep.</b> Five times less memory than cells, and a count in a third of a millisecond.</p></li>

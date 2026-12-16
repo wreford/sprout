@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Make It Easy to Ask Questions · TaskIAP</title>
 <meta name="description" content="On every site, asking a question costs something. Part of it is time: finding the person who knows and waiting for an answer. Part of it is looking like you should already know. When asking costs too much, people guess, and some of those guesses get built.">
@@ -14,8 +13,7 @@
 <meta name="theme-color" content="#2b2f36">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 
 :root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
@@ -29,6 +27,7 @@ a{color:inherit}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
 .bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
 .bar .iap{color:#19c6dc;font-weight:inherit}
+.bar .beta{font:600 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:2px;color:#ffffff99;vertical-align:middle;margin-left:2px}
 @media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
 .bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
 .bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
@@ -140,7 +139,7 @@ article.post{border-top:0}
 </style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Field notes</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html" aria-current="page">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a></nav></header>
 <main>
 <p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
 <article class="single">
@@ -152,11 +151,11 @@ article.post{border-top:0}
 <p>Track how many questions get asked and how long the answers take, and answer first the ones holding up the most work. Give instructions with a range (&quot;next week, a couple of days late is fine&quot;) so fewer questions are needed.</p>
 
 <p class="pmp">Studying for the PMP? <a href="/pmp-field-drill/#learn=stakeholder-engagement">Bootcamp primer: Stakeholder engagement →</a></p>
-<div class="posttags">Topics<div class="chips"><a class="tagchip" href="/tag/people.html">People<small>36</small></a><a class="tagchip" href="/tag/site-work.html">Site work<small>29</small></a></div></div>
+<div class="posttags">Topics<div class="chips"><a class="tagchip" href="/tag/people.html">People<small>16</small></a><a class="tagchip" href="/tag/site-work.html">Site work<small>21</small></a></div></div>
 </article>
-<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/bad-news-latency.html">Measure How Long Bad News Takes to Reach the Schedule</a><small>Field notes · 27JAN2026</small></li><li><a href="/notes/count-the-handoffs.html">Count the Handoffs</a><small>Field notes · 18FEB2026</small></li><li><a href="/notes/everything-is-a-constraint.html">Everything That Stops Work Is a Constraint</a><small>Field notes · 02AUG2025</small></li><li><a href="/notes/every-open-item-should-explain-itself.html">Follow Every Open Item to a Name and a Date</a><small>Field notes · 02OCT2026</small></li><li><a href="/notes/signatures-should-be-easy.html">Make Signing Off Quick</a><small>Field notes · 10SEP2025</small></li></ul></section>
-<nav class="postnav" aria-label="Posts"><a class="prev" href="/notes/plan-mobilization.html"><small>← Previous post</small><b>Plan Mobilization Like a Phase</b></a><a class="next" href="/notes/sticky-meeting-length.html"><small>Next post →</small><b>How long should a coordination meeting be?</b></a></nav>
+<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/done-should-be-calculated.html">Base Percent Complete on Records</a><small>Field notes · 09NOV2026</small></li><li><a href="/notes/every-open-item-should-explain-itself.html">Follow Every Open Item to a Name and a Date</a><small>Field notes · 02OCT2026</small></li><li><a href="/notes/count-the-handoffs.html">Count the Handoffs</a><small>Field notes · 18FEB2026</small></li><li><a href="/notes/bad-news-latency.html">Measure How Long Bad News Takes to Reach the Schedule</a><small>Field notes · 27JAN2026</small></li></ul></section>
+<nav class="postnav" aria-label="Posts"><a class="prev" href="/notes/plan-mobilization.html"><small>← Previous post</small><b>Plan Mobilization Like a Phase</b></a><a class="next" href="/notes/big-dig-one-wrong-epoxy.html"><small>Next post →</small><b>Big Dig: One Product in One Detail</b></a></nav>
 </main>
-<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/feed.xml">RSS</a></footer>
 </body>
 </html>

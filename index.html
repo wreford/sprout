@@ -54,10 +54,13 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 @media (max-width:640px){.apps{grid-template-columns:repeat(2,minmax(0,1fr))}.app span{font-size:14px}.hero h1{font-size:36px}}
 @media (max-width:360px){.apps{grid-template-columns:1fr}}
 @media (max-width:420px){.hero h1{font-size:33px}.app{padding:10px 12px}.hero .acts .btn{flex:1 1 100%}}
+.lead{margin:0 0 12px;font-size:16px;line-height:1.5;color:var(--mut);max-width:66ch}.lead a{color:var(--hv);font-weight:700;text-decoration:none}.lead a:hover{text-decoration:underline}
+.app small{display:block;font-size:13px;color:var(--mut);margin-top:6px}
+.feature{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--soft)}.feature p{margin:0 0 12px;font-size:16.5px;line-height:1.5}.feature .acts{margin:0}
 </style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/about.html">About</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a></nav></header>
 <main>
 <section class="hero">
 <h1>A project's records, its schedule and its model, linked</h1>
@@ -71,7 +74,32 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <a class="app" href="/2/apps/path.html"><b>PATH</b><span>The critical path, FMC and what-if: when to do what.</span></a>
 </div>
 <p class="every"><a href="/2/apps/">Every app →</a></p>
-<p class="off"><a href="/2/lab/bloom/">Bloom</a> · <a href="/2/lab/">The lab</a> · <a href="/2/ide/">Sprout IDE</a></p>
+
+<h2 class="sec" id="notes">Field notes</h2>
+<p class="lead">Notes on how construction projects run, and the method behind this site, journal-driven development: a feature starts as a note, a claim plain enough to check. The note leads to a decision in the log, the decision to a page, and the page is tried on the demonstration project before it goes live. The assistant that writes the code reads the notes at the start of every session, so the software and the notes say the same thing. <a href="/notes/journal-driven-development.html">How that works →</a></p>
+<div class="apps notes" id="notes-now">
+<a class="app" href="/notes/screens-we-want-to-build.html"><b>Screens We Want to Build</b><span>Eleven screens drawn as real HTML and CSS, from a scope page to a foreman’s phone, each labelled built, partly built or not built.</span><small>10DEC2026</small></a>
+<a class="app" href="/notes/where-the-records-live.html"><b>Where the Records Live</b><span>CORE's records now live in SQLite, in the browser's own private file storage.</span><small>01DEC2026</small></a>
+<a class="app" href="/notes/the-cost-of-not-acting.html"><b>The Cost of Not Acting</b><span>Every open item on a project costs money for each day it waits, and nobody sees the bill.</span><small>26NOV2026</small></a>
+</div>
+<p class="every"><a href="/all.html">All the field notes →</a></p>
+
+<h2 class="sec" id="lab">The lab</h2>
+<p class="lead">Experiments on the demonstration project's own records: each one measured on the device that opens it, each ending in a verdict.</p>
+<div class="apps" id="lab-now">
+<a class="app" href="/2/lab/5-uncertain.html"><b>Uncertain numbers</b><span>Durations written as ranges, summed along the critical path, read at P50 and P80.</span></a>
+<a class="app" href="/2/lab/4-fork.html"><b>A scenario as a fork</b><span>A what-if on a copy of the store, its forecast beside the real one.</span></a>
+<a class="app" href="/2/lab/3-as-of.html"><b>As-of and undo</b><span>Any record as it was on a date, and undo, from the change log already kept.</span></a>
+</div>
+<p class="every"><a href="/2/lab/">All the experiments →</a></p>
+
+<h2 class="sec" id="bootcamp">Bootcamp</h2>
+<div class="feature">
+<p><b class="cond" style="font-size:22px">Nuclear Construction Management Bootcamp.</b> Free PMP exam practice set on one fictional Ontario nuclear build: 375 questions, a full 180-question mock exam, site crises and hazard hunts. No account; it works offline and your progress stays on your device.</p>
+<div class="acts"><a class="btn" href="/pmp-field-drill/">Open Bootcamp →</a></div>
+</div>
+
+<p class="off"><a href="/2/lab/bloom/">Bloom</a> · <a href="/2/ide/">Sprout IDE</a> · <a href="/feed.xml">RSS</a></p>
 </main>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/about.html">About</a> · <a class="bloom" href="/2/lab/bloom/" title="Bloom: an evolution game, in Sprout 2.0" aria-label="Bloom, an evolution game"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.4" fill="#ff5fa2"/><circle cx="7" cy="2.6" r="1.6" fill="#ffb3d1"/><circle cx="11.2" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="2.8" cy="8.4" r="1.6" fill="#ffb3d1"/><circle cx="7" cy="11.6" r="1.2" fill="#ffb3d1"/></svg></a></footer>
 </body>

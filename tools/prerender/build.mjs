@@ -2,7 +2,8 @@
 // own as plain HTML, with the frame (the bar, the side menu), so a phone shows the real page at once, with JavaScript
 // off or while it loads; then the same JavaScript starts on the person's own store and its first live view replaces
 // the one built (tab.js, frame.js). A quiet line in a corner says so until then.
-//   the Sprout apps (2/apps/index.html, the links marked data-sprout): 2/apps/<name>.html, app.html with the view in it
+//   the Sprout apps (2/apps/index.html, the links marked data-sprout) and the lab's experiments written as Sprout pages
+//   (2/lab/index.html, the same mark): 2/apps/<name>.html, app.html with the view in it
 //   the plain pages whose first view is static (PLAIN): their own file, its body written again from the page as built
 //   node tools/prerender/build.mjs [names…]   (the publish's rebuild runs it; needs Playwright's Chromium, NODE_PATH)
 import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
@@ -13,10 +14,11 @@ const ROOT = new URL("../../", import.meta.url).pathname, APPS = join(ROOT, "2/a
 const PLAIN = ["budget", "metrics", "atlas", "calculators", "library"];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-// the apps, from the one list: name, title and what it is (for the page's description)
+// the apps, from the one list, and the lab's experiments from its list: name, title and what it is (for the page's description)
 const list = read("2/apps/index.html"), only = process.argv.slice(2);
-const sprout = [...list.matchAll(/<li><a href="([a-z][a-z0-9-]*)\.html" data-sprout>([^<]*)<\/a>:?\s*([^\n]*)<\/li>/g)]
-  .map(m => ({ name: m[1], title: m[2], about: m[3].replace(/<[^>]+>/g, "") })).filter(a => !only.length || only.includes(a.name));
+const sprout = [...[...list.matchAll(/<li><a href="([a-z][a-z0-9-]*)\.html" data-sprout>([^<]*)<\/a>:?\s*([^\n]*)<\/li>/g)].map(m => ({ name: m[1], title: m[2], about: m[3].replace(/<[^>]+>/g, "") })),
+  ...[...read("2/lab/index.html").matchAll(/<li><a href="\.\.\/apps\/([a-z][a-z0-9-]*)\.html" data-sprout>([^<]*)<\/a><p>([^<]*)<\/p>/g)].map(m => ({ name: m[1], title: m[2], about: m[3] }))]
+  .filter(a => !only.length || only.includes(a.name));
 const plain = PLAIN.filter(n => !only.length || only.includes(n));
 
 // the site served as the host serves it (but .js as JavaScript: the browser runs it as a module)

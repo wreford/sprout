@@ -2107,6 +2107,55 @@ all of it did, and no run would say which rule broke what. Rewriting the pages b
 **Why.** Every page keeps running after every batch, the suite and the IDE check say what each rule costs, and the
 tool makes the rewrite mechanical and repeatable, so the design's rules arrive as a series of small, checked steps.
 
+## 126. Bootcamp, the best half of the field notes and the lab are shown beside the product (16DEC2026)
+
+**Decision.** The owner (16DEC2026): "Bring Bootcamp back to homepage", "Add the best half of the journal entries back:
+show what journal-driven design means", "Bring back the Lab and redo/update the 10 best experiments". So the home page
+keeps its hero and four tiles and gains three sections under them: Field notes (a paragraph on journal-driven
+development, the three newest shown notes, a link to the list), The lab (three experiments, a link to the lab) and
+Bootcamp (one card and a button); the nav on every visible page is Apps · Lab · Notes · Bootcamp · About. The notes
+shown are the half that read best: every post was read and scored against the owner's rules for the notes (first
+person, plain, no buzzwords or exclamation marks, humour never at people; a claim plain enough to check; standing alone
+today), and `notes/shown.json` lists the chosen; `tools/notes/build.mjs` writes the posts' bars, the lists, the topic
+pages, the feed and the search index from that list, and marks the rest noindex (the suite runs its `--check`). The
+other half stays served at its addresses, unlisted. A shown note's body may still link to a 1.0 page (its subject was
+1.0's screen): those links stay as written; the note is a record of its day. The 2.0 log and the architecture journal
+stay hidden as decision 124 left them, and so do 1.0's workspace, PULSE, Xtrůd, the manual and the games. Bootcamp
+loses its noindex and gets a layout for a wide screen. The lab's ten best experiments of 1.0 are redone as pages of
+the BETA over its own store (decision 127).
+
+**Alternatives.** All 121 notes back: the owner asked for the best half, and the weaker half (dated plugs for 1.0's
+screens, one-paragraph tips) would sit beside the best. Deleting the unlisted half: the owner keeps the old work as
+inspiration (decision 124). Rewriting the shown notes' links to 1.0 into 2.0's pages: 2.0 has no page for several of
+them, and a rewritten note would no longer say what it said when it was written.
+
+**Why.** The notes are the method (journal-driven development: the writing comes first and the software follows it),
+and a visitor should see it; Bootcamp is a finished thing the owner is proud of; the lab is where TaskIAP tries ideas in
+the open. Generated lists make a half-shown journal cheap to keep true.
+
+## 127. The lab's ten best experiments of 1.0, redone as pages of the BETA (16DEC2026)
+
+**Decision.** The owner (16DEC2026): "Bring back the Lab and redo/update the 10 best experiments". 1.0's lab had about
+fifty experiments over 1.0's workspace (`docs/EXPERIMENTS-100.md`). Each was read against the BETA's own records and
+store, and ten chosen that stand on them: two plain (holdback and prompt payment; working days to each milestone), five
+useful (rentals against the work; people on site; lessons for what's next; the learning curve; carbon by component), one
+odd (the job as a till receipt) and two beautiful (the records as a constellation; thirty years of weather). Eight are
+Sprout pages in `2/apps/` like any app, read-only, each with a tests cell the Sprout suite runs; two are pages of plain
+HTML and JavaScript in `2/lab/` over the lab's copy of the store in memory, as the lab's other pages are. They are
+listed in `2/lab/index.html`, each with its verdict and the figure that settles it; that list is what
+`tools/prerender/build.mjs` reads for them (beside `2/apps/index.html`), so each has a page as built. They are not in
+the apps' lists: the menu, the quick switcher and the project home's tiles know nothing of them, so the product stays
+the product.
+
+**Alternatives.** Keeping 1.0's experiments as they were, pages over 1.0's workspace: hidden with 1.0 (decision 124),
+and they show 1.0's screens. Writing the ten in plain JavaScript: the point of the BETA is that a page is a few dozen
+lines of Sprout; only the two that draw thousands of lines or rings are not. Listing them in `2/apps/index.html`:
+every app's begin event, the quick switcher and the home's tiles would take them for apps.
+
+**Why.** The lab is where TaskIAP tries an idea in the open and says what it found; ten small pages over the
+demonstration's records show the BETA's store and language doing that work, and each ends in a verdict a visitor can
+check against the figure on the page.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

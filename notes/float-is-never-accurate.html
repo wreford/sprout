@@ -14,8 +14,7 @@
 <meta name="theme-color" content="#2b2f36">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 
 :root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
@@ -29,6 +28,7 @@ a{color:inherit}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
 .bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
 .bar .iap{color:#19c6dc;font-weight:inherit}
+.bar .beta{font:600 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:2px;color:#ffffff99;vertical-align:middle;margin-left:2px}
 @media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
 .bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
 .bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
@@ -140,7 +140,7 @@ article.post{border-top:0}
 </style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Field notes</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html" aria-current="page">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a></nav></header>
 <main>
 <p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
 <article class="single">
@@ -152,9 +152,9 @@ article.post{border-top:0}
 <p class="pmp">Studying for the PMP? <a href="/pmp-field-drill/#learn=the-critical-path-method">Bootcamp primer: The critical path method →</a></p>
 <div class="posttags">Topics<div class="chips"><a class="tagchip" href="/tag/scheduling.html">Scheduling<small>43</small></a><a class="tagchip" href="/tag/measuring.html">Measuring<small>25</small></a></div></div>
 </article>
-<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/a-crane-is-a-predecessor.html">Treat the Crane as Part of the Schedule Logic</a><small>Field notes · 24NOV2025</small></li><li><a href="/notes/keep-the-as-built-schedule.html">Use Old As-Built Schedules for Estimating</a><small>Field notes · 20MAY2026</small></li><li><a href="/notes/the-calendar-fights-back.html">Watch for Closing Windows</a><small>Field notes · 21JUL2025</small></li><li><a href="/notes/price-every-risk-in-days.html">Price Risks in Days</a><small>Field notes · 01MAY2026</small></li><li><a href="/notes/activities-have-ranges.html">Tell the Crew When to Stop</a><small>Field notes · 11DEC2025</small></li></ul></section>
+<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/diff-the-plan.html">Show What Changed in Each Schedule Update</a><small>Field notes · 23SEP2026</small></li><li><a href="/notes/count-drawing-revisions.html">Count Drawing Revisions</a><small>Field notes · 22JUN2026</small></li><li><a href="/notes/keep-the-as-built-schedule.html">Use Old As-Built Schedules for Estimating</a><small>Field notes · 20MAY2026</small></li><li><a href="/notes/price-every-risk-in-days.html">Price Risks in Days</a><small>Field notes · 01MAY2026</small></li></ul></section>
 <nav class="postnav" aria-label="Posts"><a class="prev" href="/notes/sticky-foremen-whole-schedule.html"><small>← Previous post</small><b>Should foremen see the whole schedule?</b></a><a class="next" href="/notes/overtime-borrows-from-next-month.html"><small>Next post →</small><b>Long Stretches of Overtime Cost More Than They Recover</b></a></nav>
 </main>
-<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/feed.xml">RSS</a></footer>
 </body>
 </html>

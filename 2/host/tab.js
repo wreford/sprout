@@ -60,7 +60,7 @@ function ask(what) {
   return Promise.resolve('');
 }
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
-let worker, waiting = false, held = [], root, last = null, resting = 0, warnUntil = 0;   // resting: typing paused, its rest event not sent yet; warnUntil: the no-files banner shows until then
+let worker, waiting = false, held = [], root, last = null, resting = 0, warnUntil = 0, warned = false;   // resting: typing paused, its rest event not sent yet; warnUntil: the no-files banner shows until then
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 export function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   if (event?.switch) return worker.postMessage({ find: event.text ?? '' });   // the quick switcher's box: found by the worker, apart from the page's turns
@@ -167,7 +167,7 @@ const keyOf = e => { const k = e.key === 'Enter' || e.key === 'Escape' ? e.key :
 // quiet at its end, the mistake's spot underlined; under it one strip with the caret's mistake (or the first) and its
 // fix. A keystroke paints only the lines that changed.
 function coding(el) {
-  el.innerHTML = '<div class="code-gut" aria-hidden="true"></div><div class="code-scroll"><div class="code-in"><pre class="code-hl"></pre><div class="code-match" aria-hidden="true"><i hidden></i><i hidden></i></div><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea><div class="code-hints"></div></div></div><div class="code-errs" role="status"></div>';
+  el.innerHTML = '<div class="code-gut" aria-hidden="true"></div><div class="code-scroll"><div class="code-in"><pre class="code-hl"></pre><div class="code-match" aria-hidden="true"><i hidden></i><i hidden></i></div><textarea writingsuggestions="false" class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea><div class="code-hints"></div></div></div><div class="code-errs" role="status"></div>';
   const ta = el.querySelector('textarea'), scroll = el.querySelector('.code-scroll'); el._rows = [];
   scroll.addEventListener('scroll', () => edge(scroll), { passive: true });
   ta.addEventListener('input', () => { el.classList.add('waiting'); paint(el); bar(ta); hints(el); brackets(el); send(eventFor(el, { ...el._n.on, text: ta.value }));   // waiting: the values shown are the last answer's until the next comes
@@ -594,14 +594,14 @@ export function start(boot, place = document.querySelector('#app')) {
     if (data.broken) console.error(data.broken);
     if ('found' in data) return found(data.found);
     if (data.projects) return void dispatchEvent(new CustomEvent('projects', { detail: data }));   // for the frame's project picker (frame.js)
-    if (data.failed) { root.textContent = 'This page could not start: ' + data.failed; return }
+    if (data.failed) { const b = document.querySelector('#banner'); if (b && root.querySelector(':scope > .snap')) { b.hidden = false; b.textContent = 'This page could not start: ' + data.failed + ' Below is the page as built, from the demonstration\'s records; nothing on it responds.' } else root.textContent = 'This page could not start: ' + data.failed; return }
     if (data.looked != null) try { localStorage.setItem(LOOKED + boot.app, data.looked) } catch (e) {}   // the log's end when this app opened: since you last looked, next time
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }
     if (data.view && root.querySelector(':scope > .opening, :scope > .snap')) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
     if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
-    const banner = document.querySelector('#banner'); if (data.saved && data.where === 'memory') { warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds
+    const banner = document.querySelector('#banner'); if (data.where === 'memory' && (data.saved || !warned)) { warned = true; warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds
     if (banner) { banner.hidden = !(data.where === 'memory' && Date.now() < warnUntil); banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);

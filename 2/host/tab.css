@@ -416,6 +416,7 @@ a.found .v-label.quiet { font-weight: 400; }
 @media print {
   body { background: #fff; color: #000; font-size: 11pt; } .page { max-width: none; padding: 0; }
   .top, #notes, .no-print, .v-prose-box, .v-ask, .v-button:not(.figure) { display: none !important; } .printed { display: block; }
+  #side, footer { display: none !important; } .shell { display: block; }
   .v-button.figure { border: 0; padding: 0 12px 0 0; min-height: 0; background: none; color: #000; font-size: 10pt; }
   .v-column.box { border: 0; padding: 0; break-inside: avoid; } .v-column.why { border-left: 1px solid #999; }
 }

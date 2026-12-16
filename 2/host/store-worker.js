@@ -43,14 +43,17 @@ const snap = (fn, mode = "readonly") => new Promise((ok, no) => { const o = inde
 const save = () => { if (!saving) return; clearTimeout(saving); saving = 0; return snap(s => s.put(S.capi.sqlite3_js_db_export(mem), FILE), "readwrite").catch(() => {}); };
 // opfs: false where the page has no private file system, and on the page (the file system needs a worker). (preserveOnInitFailure: a failed start must never delete the
 // database, which SQLite's default would do; the wait for the lock has a limit, so a tab frozen while holding it can't hang this one)
+const BLOCKED = "this browser has WebAssembly turned off, which TaskIAP's database runs on. In Edge that is Enhanced Security Mode: click the lock in the address bar, turn off enhanced security for this site, and reload.";
 export async function open(opfs) {
-  S = await (await import("../../engine/vendor/sqlite/sqlite3.js")).default({ print: () => {}, printErr: () => {} });
+  // Edge's Enhanced Security Mode (and some locked-down browsers) turn WebAssembly off, which SQLite runs on: one plain sentence, not the loader's
+  try { if (typeof WebAssembly === "undefined") throw new Error("no WebAssembly"); S = await (await import("../../engine/vendor/sqlite/sqlite3.js")).default({ print: () => {}, printErr: () => {} }); }
+  catch (e) { throw new Error(/WebAssembly|Wasm/i.test(e.message || e) ? BLOCKED : `SQLite could not load: ${e.message || e}`); }
   try { if (!opfs) throw new Error("this browser has no private file system (OPFS)"); if (!navigator.locks) throw new Error("this browser has no Web Locks");
     // a tab opening asks whoever holds the store to let go, as a turn does, and keeps asking while it waits: a busy tab
     // (CORE refining its forecast) otherwise keeps it past the wait, and this tab would start on an empty copy in memory
     const ask = new BroadcastChannel(NAME + ".store.turn"), nag = setInterval(() => ask.postMessage(0), 500); ask.postMessage(0);
     pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true }); p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
-    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; return; } catch (e) { why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
+    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; return; } catch (e) { why = e.name === "TimeoutError" ? "another tab kept the records for 10 seconds, so this one works on a copy in memory" : `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); } catch (e) {}
   ready(mem);

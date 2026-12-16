@@ -29,8 +29,10 @@ Sprout and TaskIAP
 
 ## Naming and what is shown (the owner, 15DEC2026; decision 124)
 - The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is still
-  Sprout 2.0 in code and docs). The pages under `2/` are the product. Everything else (1.0's workspace, PULSE, Xtrůd,
-  Bootcamp at `/pmp-field-drill/`, the manual, the games) is hidden: noindex, no links, kept as inspiration.
+  Sprout 2.0 in code and docs). The pages under `2/` are the product. Shown beside it (the owner, 16DEC2026; decision
+  126): Bootcamp at `/pmp-field-drill/`, the best half of the field notes (`notes/shown.json` lists them;
+  `node tools/notes/build.mjs` writes their lists, feed and search index) and the lab. Everything else (1.0's workspace,
+  PULSE, Xtrůd, the manual, the games, the other half of the notes) is hidden: noindex, no links, kept as inspiration.
 - Sprout's target design is `docs/SPROUT-DESIGN.md` (the owner's doc of 15DEC2026). Path A: its rules land on the
   current engine in batches, TaskIAP's pages as the test run of each; `tools/sprout/batch.mjs` rewrites pages where a
   new rule would stop them. Don't change a rule of the design while building: log problems in `docs/SPROUT-PROBLEMS.md`.
@@ -55,6 +57,8 @@ FMC is the core of it, because a project needs to know when to do what and how m
 - 2.0: apps are Sprout pages in `2/apps/` (one shell, `app.html?name=…`; 1.0's plain registers all run `register.sp`,
   generated from 1.0's table by `tools/registers/build.mjs`), the host in `2/host/`, shared view words in `2/host/view.sp`.
   2.0 runs only Sprout 2.0: nothing under `2/` loads the older Sprouts (a test checks), except the pages that time them.
+  The lab's ten experiments (decision 127) are listed in `2/lab/index.html`: eight are Sprout pages in `2/apps/` too
+  (marked data-sprout there, so they are built, but not in the menu, the switcher or the home's tiles), two plain pages in `2/lab/`.
 
 ## The architecture in one breath
 One consistent hybrid runtime: SQLite is the source of truth for everything (records, Sprout source, derived results,
@@ -92,9 +96,9 @@ tables in step, enforce append-only, and enqueue events: never logic.
   branch, records perf history and pushes it to main, going round again while the branch moves. Never push otherwise,
   except (the owner, 11DEC2026): when asked, push the branch to main before the tests, as long as a backup exists (git
   keeps the previous main; note its commit), and let pub.sh's run test it after.
-- Journals hidden (the owner, 12DEC2026): the field notes, their lists and feed, the 2.0 log and the 2.0 architecture
-  journal stay at their addresses with noindex and no links from visible pages, kept as context for a rewrite later.
-  The two notes below describe them for when they come back.
+- Journals (the owner, 12DEC2026, then 16DEC2026): the best half of the field notes is shown again, the rest stays at
+  its addresses with noindex and no links from visible pages; the 2.0 log and the 2.0 architecture journal stay hidden
+  the same way, kept as context for a rewrite later.
 - Pinned post: a `<section class="pinned">` block (a div card, not an `<article>`) above the series on page 1 of
   all.html and category/field-notes.html, and above the latest list on index.html; outside the series, so new posts go
   beneath it and pagination is unchanged; the All and Field notes counts include it (how to unpin: comment in all.html).
