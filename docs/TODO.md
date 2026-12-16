@@ -1,4 +1,8 @@
-# TaskIAP: what's next, as a todo list
+# TaskIAP BETA: what's next, as a todo list
+
+TaskIAP is one product, the BETA (the owner, 15DEC2026; decision 124). Everything older in the repo (1.0's workspace,
+PULSE, Xtrůd, the games, the manual) stays hidden as reference only: never the yardstick, never fixed, and named in a
+task only where the BETA still depends on it or a test needs it.
 
 Written 12DEC2026 for any session (any model) to pick up. Each task is self-contained: one job, one push. Work top to
 bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same commit that finishes the task.
@@ -8,8 +12,8 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 2. Merge the branch before starting; push through `vp.sh <full commit id>`; never straight to the branch.
 3. Don't change Sprout's rules. A language problem goes in `docs/SPROUT-PROBLEMS.md`, then carry on around it.
 4. Nothing under `2/` loads `sproutsql/`, `sprout3/` or Xtrůd's language. Plain JS is fine.
-5. 2.0 owns its calculations (decision 105): 1.0 is frozen and is not the reference. Don't import from `workspace/`;
-   judge a 2.0 number on whether it's right.
+5. The BETA owns its calculations (decision 105). The old code is reference, not the yardstick: don't import from
+   `workspace/`, `pulse/` or `parametricIDE/`; judge a number on whether it's right.
 6. Measure before and after anything about speed; say "headless Chromium, emulated phone" beside every number.
 7. Test what you touched (`node 2/sprout/tests.js`, the site-suite check for your page). Add a check for what you built.
 8. Report in a few lines: what works, what's rough, what you didn't verify. Never claim what you didn't see.
@@ -19,9 +23,10 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] 1.1 **Tests after every direct push.** `pub.sh` skips testing when main already equals the branch. Make a
       `tools/publish/check.sh` that runs the full suite on main's commit and prints pass or the failures; run it after
       every push-before-tests. Done when: a deliberate failing commit on a scratch branch is reported as failing.
-- [ ] 1.2 **Changes waiting can be overwritten by an open 1.0 tab.** 1.0 keeps the queue in memory and saves over a
-      decision made in 2.0 (`workspace/` proposals code; `2/apps/waiting.js`). Make 1.0 re-read before it writes, or
-      move the queue into store records. Done when: a site check applies in 2.0 with a 1.0 tab open and it stays applied.
+- [ ] 1.2 **Changes waiting as store records.** The queue still lives in localStorage (`2/apps/waiting.js`), a key the
+      hidden old workspace also writes, so an old tab left open can save over a decision made here. Move the queue into
+      store records; the old code is not touched. Done when: a site check applies with an old workspace tab open and it
+      stays applied.
 - [ ] 1.3 **Undo on a Changes-waiting receipt** (the host's `undo-of` exists). Done when: a check applies, undoes, and
       the record and TRACE both show it.
 - [x] 1.4 **Time: a supervisor is a role, not a typed name.** Decided by the owner, 12DEC2026 (decision 103): a
@@ -32,7 +37,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] 1.6 **Real-phone pass.** Owner opens five pages on an iPhone (home, RFIs, PULSE capture, Schedule drag, Bloom 3D)
       and lists what's wrong; each item becomes a task here. Nothing here has been seen on a real phone.
 
-## Phase 2: one of everything (the copies made during the parity sprint)
+## Phase 2: one of everything (the copies made while the BETA was built)
 - [x] 2.1 **2.0 off 1.0's code and store** (decision 105): each 2.0 page that still imports from `workspace/` or
       `pulse/` (calculators' `tools.js`, metrics' `data.js` and `apps.js`, the host's demo seed and app table, capture's
       glue) gets its own copy under `2/`, one task per page; then 2.0 opens its own store and 1.0 keeps its frozen one.
@@ -63,10 +68,10 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] 3.7 **Bloom in a worker**, then movement and sensing as WebGPU compute with the CPU path kept equal.
 
 ## Phase 4: the screens (make it feel like one finished product)
-- [ ] 4.1 **Tables where 1.0 has tables.** 2.0's lists are cards; add a table view word in 1.0's style and make it the
-      desk default for RFIs, registers, punch, submittals (cards stay on a phone).
-- [ ] 4.2 **A pass per app against 1.0**, one task per app, side-by-side screenshots (phone and desk, light and
-      dark), fixing what looks unfinished: home, TODAY, PULSE, Schedule, PATH, Site, RFIs, registers, WBS, Budget,
+- [ ] 4.1 **Tables.** The lists are cards; add a table view word and make it the desk default for RFIs, registers,
+      punch, submittals (cards stay on a phone).
+- [ ] 4.2 **A pass per app**, one task per app, screenshots (phone and desk, light and dark), fixing what looks
+      unfinished: home, TODAY, PULSE, Schedule, PATH, Site, RFIs, registers, WBS, Budget,
       Metrics, Time, Atlas. List what you fixed and what you left.
 - [ ] 4.3 **Known rough edges**: unlabelled ball-in-court choices in `/rfi`;
       Schedule's P50/P80 strips lag a drag; wall notes get no successors; Site's labels overlap on a phone and the
@@ -81,11 +86,10 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 
 ## Phase 5: the things only TaskIAP does (this is where "mind-blowing" lives)
 - [ ] 5.1 **The cost of not acting, as one number.** For every open item holding work (RFI, submittal, permit):
-      dollars per day from FMC, who holds the ball, growing live; on the home, TODAY and each record. 1.0 has the
-      maths (`workspace/chase.js`); bring it over as one definition.
+      dollars per day from FMC, who holds the ball, growing live; on the home, TODAY and each record.
       Done 12DEC2026 (decision 106): one definition in ring 3 (`cost-of-waiting`), on the home, PATH, TODAY and the
       monthly report. Left: the figure on each record's own page, and growing live.
-- [ ] 5.2 **FMC on every change in 2.0.** Any change to an activity, risk or open item re-runs the forecast in the
+- [ ] 5.2 **FMC on every change.** Any change to an activity, risk or open item re-runs the forecast in the
       background and says what moved and why, in a sentence, on the home and in PULSE.
 - [ ] 5.3 **A giga project to prove the aim.** A generated demonstration project of 100,000+ records (made-up; a
       seed script, not committed data) that the home, Schedule, PATH and Find stay usable on. Report where it breaks;
@@ -110,7 +114,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] 6.5 The beta checklist (`docs/SPROUT-BETA.md`), box by box.
 
 ## Phase 6b: the Sprout IDE (`2/ide/`, decision 111; the owner's rulings of 13DEC2026)
-For Sprout, not TaskIAP: nothing here is TaskIAP-specific. Simple, polished, the 2.0 vapourwave look.
+For Sprout, not TaskIAP: nothing here is TaskIAP-specific. Simple, polished, the BETA's vapourwave look.
 - [x] I.1 Shell and look, live values as you type, the event slider, the palette (Mod-Shift-P) and go to anything (Mod-P).
 - [ ] I.2 Amazing errors (the value at fault, why, a one-tap fix, a problems list) and completion from live values.
 - [x] I.3 Library browser (rings, words, notes, examples, source, uses) and the architecture map. Every word of the
