@@ -1,5 +1,5 @@
 {
- "bytes": 7841861,
+ "bytes": 7846585,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -120,6 +120,7 @@
   "2/sprout/hold.js",
   "2/sprout/lib.sp",
   "2/sprout/llms.txt",
+  "2/sprout/path-tmp.mjs",
   "2/sprout/read.js",
   "2/sprout/rings.js",
   "2/sprout/wasm.js",
