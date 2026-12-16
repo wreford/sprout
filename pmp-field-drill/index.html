@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d3d3d">
 <title>Nuclear Construction Management Bootcamp · free PMP exam practice</title>
@@ -13,8 +12,7 @@
 <link rel="apple-touch-icon" href="/icons/pmp-field-drill-180.png">
 <link rel="manifest" href="/pmp-field-drill/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="NCM Bootcamp">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 /* VOICE: a site foreman who also passed the exam - direct, energetic
    IDEA: a phone-sized site cam + drawing plate; the station builds as you learn
@@ -325,6 +323,56 @@ details.rv{border:1px solid var(--line);border-radius:10px;padding:8px 10px;marg
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes glow{50%{opacity:.35}}
 @keyframes scan{from{transform:translateX(-40px)}to{transform:translateX(220px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.art g>*{stroke-dashoffset:0}}
+/* a wide screen: two panes, no bezel */
+@media(min-width:900px) and (min-height:600px){
+#phone{width:min(100vw,1100px);height:100dvh;margin:0 auto;border:0;border-radius:0;box-shadow:0 0 80px rgba(0,0,0,.5)}
+.hud{padding-inline:20px}
+.strip{height:clamp(92px,45vh - 205px,220px)}
+.nav{justify-content:center}.nav button{flex:0 1 200px}
+.toast{left:auto;width:min(380px,40%)}
+.superbub{right:auto;width:420px;bottom:24px}
+.rc.lp{max-width:680px}
+/* a question: text and options on the left; plate, photo and notes on the right, with the feedback as a panel under them */
+#view:has(>.qbody){display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,38%);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"strip strip" "prog prog" "body meta" "body sheet"}
+#view>.strip{grid-area:strip}
+#view>.prog{grid-area:prog;margin:0;border-radius:0}
+#view>.qbody{grid-area:body;max-width:680px;padding:20px 28px;gap:calc(12px*var(--s))}
+.qtext{font-size:calc(19px*var(--s))}
+.opt{font-size:calc(16px*var(--s));padding:calc(10px*var(--s)) 12px}
+#view>.qmeta{grid-area:meta;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto 40px 40px;grid-template-areas:"plate plate plate plate plate plate" "pho mi mi mi mi mi" "timer timer timer timer say quit";gap:12px;align-content:start;align-items:center;padding:16px 20px 12px;background:var(--soft);border-left:2px solid var(--line)}
+#view:not(:has(>.sheet))>.qmeta{grid-row:meta-start/sheet-end;overflow-y:auto}
+.plate{grid-area:plate;width:auto;height:clamp(150px,34vh,320px)}
+.pho{grid-area:pho;width:clamp(84px,14vh,120px);height:clamp(84px,14vh,120px)}
+.mi{grid-area:mi;font-size:13px}.mi a{font-size:13px}
+.timer{grid-area:timer;justify-self:start}
+#sayq{grid-area:say}#quit{grid-area:quit}
+#view:has(>.sheet)>.qmeta{grid-template-areas:"plate pho timer timer say quit" "mi mi mi mi mi mi"}
+#view:has(>.sheet) .plate{width:80px;height:60px}
+#view:has(>.sheet) .pho{width:60px;height:60px}
+#view:has(>.sheet) .mi{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px}#view:has(>.sheet) .mi .lm{margin-top:0}
+#view>.sheet{grid-area:sheet;position:static;height:auto;max-height:none;min-height:0;border-radius:0;box-shadow:none;border-left:2px solid var(--line)}
+/* home: the site across the top, the words on the left, the ways to play on the right */
+.page:has(>.scene){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr);grid-template-areas:"scene scene" "brand big" "title big" "lede r1" "cd r2" "disc disc";gap:calc(10px*var(--s)) 36px;align-content:start;padding:20px 32px}
+.page:has(>.scene)>.scene{grid-area:scene;height:calc(clamp(200px,30vh,280px)*var(--s))}
+.page:has(>.scene)>.brand{grid-area:brand;align-self:end}.page:has(>.scene)>h1{grid-area:title;font-size:calc(44px*var(--s))}
+.page:has(>.scene)>.lede{grid-area:lede;font-size:calc(17px*var(--s))}.page:has(>.scene)>.cd{grid-area:cd}
+.page:has(>.scene)>.big{grid-area:big;justify-content:center}.page:has(>.scene)>.row2{grid-area:r1}.page:has(>.scene)>.row2+.row2{grid-area:r2}.page:has(>.scene)>.disc{grid-area:disc;align-self:end}
+/* chapters, aids and progress: each heading sits in the margin beside its section (a box of no height, so the section starts level with it) */
+.page:has(>.sec){padding:20px 32px 20px 244px}
+.page:has(>.sec)>.sec{height:0;width:190px;margin:10px 0 calc(-10px*var(--s)) -212px;text-align:right}
+.page>.aid{margin-inline:0}.dash{max-width:640px}
+.chl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.fcards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.badges{width:100%;grid-template-columns:repeat(9,minmax(0,1fr))}
+.grid200{grid-template-columns:repeat(40,minmax(0,1fr))}
+.stores{grid-template-columns:repeat(3,minmax(0,1fr))}.bk{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* the one-column screens read best at a page's width */
+.page:not(:has(>.sec,>.scene)),.crisis{padding-inline:max(14px,(100% - 760px)/2)}
+.clist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wel{padding:28px max(18px,(100% - 600px)/2)}.wel h1{font-size:40px}
+.res{padding-inline:max(16px,(100% - 560px)/2)}
+.chap{padding-inline:max(20px,(100% - 760px)/2)}.chap h2{font-size:calc(56px*var(--s))}
+}
 </style>
 </head>
 <body>
@@ -1283,7 +1331,7 @@ function welcome(editing){stopTimer();hush();X=null;onScreen('welcome');
   ''+
   '<small class="brand wf">Nuclear Construction Management Bootcamp</small>'+
   '<h1 class="wf w2">'+(editing?'Change your details':'Build a nuclear plant. Pass the PMP.')+'</h1>'+
-  (editing?'':'<ul class="wf w3"><li><b>Learn by building.</b> Every right answer builds Northshore 5000, a fictional 5,000 MW plant.</li><li><b>Real site calls.</b> Crises, hazard hunts and the Superintendent, not just theory.</li><li><b>Exam ready.</b> PMP practice, mock exams and a dashboard that tells you when you\'re ready.</li><li><b>Private.</b> No account. Everything stays on this phone.</li></ul>')+
+  (editing?'':'<ul class="wf w3"><li><b>Learn by building.</b> Every right answer builds Northshore 5000, a fictional 5,000 MW plant.</li><li><b>Real site calls.</b> Crises, hazard hunts and the Superintendent, not just theory.</li><li><b>Exam ready.</b> PMP practice, mock exams and a dashboard that tells you when you\'re ready.</li><li><b>Private.</b> No account. Everything stays on this device.</li></ul>')+
   '<label class="wf w4">What should the Superintendent call you?<input id="wname" maxlength="30" autocomplete="given-name" placeholder="Your first name" value="'+esc(S.name||'')+'"></label>'+
   '<label class="wf w5">PMP exam date, if you\'ve booked it<input id="wdate" type="date" value="'+esc(S.examDate||'')+'"></label>'+
   '<button class="btn hv wf w6" id="wgo">'+(editing?'Save':'Let\'s build →')+'</button>'+(editing?'<button class="btn alt" id="wskip">Cancel</button>':'<button class="wskip wf w6" id="wskip">Skip for now</button>')+'</div>';

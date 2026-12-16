@@ -27,7 +27,17 @@ left out, none on the shown; the shown posts' previous and next and related amon
 (all, the categories, the topics), the feed and the search index. The posts left out stay at their addresses.
 
 ## Bootcamp
-RESULT_BOOTCAMP
+Bootcamp (`pmp-field-drill/`) loses its noindex and gets a layout for a wide screen: one media query (900 px wide and
+600 px tall or more) at the end of its style block, nothing else changed, so a phone shows exactly what it showed (the
+phone screenshots before and after are byte for byte the same). On a desktop the phone bezel goes: the page is a
+full-height frame up to 1100 px wide; the plant strip grows with the window; a question is two panes (the question and
+its answers on the left, the drawing plate, the photo, the chapter and the links on the right, the timer and the
+controls at the bottom of that pane), and after an answer the plate and photo shrink to thumbnails and the feedback
+fills the right pane as a panel, covering nothing; the home tab puts the site scene across the top, the headline and
+the countdown on the left and Continue with the four modes on the right; Chapters, Aids and Progress run in columns.
+Rough still: on a tall screen the right pane is part empty before an answer; at 1024 by 700 the feedback panel's text
+shrinks and scrolls as it does on a phone. Its fonts are self-hosted now too, and the welcome says the progress stays
+on this device, not this phone.
 
 ## The lab
 RESULT_LAB
