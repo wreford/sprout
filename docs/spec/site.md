@@ -372,7 +372,7 @@ sprout3/blog.js` into HTML and an Atom feed. Not linked from the site's field no
   comet-lance, crate-cove, fathom, fizz-jar, headstrong, lantern-keep, lily-and-chester, orbit-garden, sprig, starlane,
   tide-machine.
 - Other games and toys: acre (Agriculture Tycoon), backrooms, backseat, bedroom, blendlab, blueberries, cookietycoon,
-  decawordle, french (Baguette-Tube), fuzzbleed, hoops, kestrel (Nuclear Construction Tycoon), labyrinth, lucky,
+  decawordle, french (Baguette-Tube), fuzzbleed, hoops, labyrinth, lucky,
   mathamagician, mercenary (Mercenary Keep, 900 files), octet, openra (OpenRA maps, 65 files), overrun, palm-city-8,
   science, scope-creep, silvereye (SilverEye, Pocket64), squirm, still, whowouldwin, zebraremix.
 
@@ -415,7 +415,7 @@ main-site page (home, about, listings, posts, help, CORE, Xtrůd, PULSE, source,
 | workspace | CORE, including the lab | nav | 02DEC2026 | alive |
 | xtrud | redirect to /parametricIDE/ | nothing | 30NOV2026 | stub |
 | ace | ACE prototype | Xtrůd layers page | 30NOV2026 | stale |
-| acre, backrooms, backseat, bedroom, blendlab, blueberries, cookietycoon, decawordle, french, fuzzbleed, hoops, kestrel, labyrinth, lucky, mathamagician, mercenary, octet, openra, overrun, palm-city-8, science, scope-creep, silvereye, squirm, still, whowouldwin, zebraremix | games and toys | experiments hub | 30NOV2026 | archive |
+| acre, backrooms, backseat, bedroom, blendlab, blueberries, cookietycoon, decawordle, french, fuzzbleed, hoops, labyrinth, lucky, mathamagician, mercenary, octet, openra, overrun, palm-city-8, science, scope-creep, silvereye, squirm, still, whowouldwin, zebraremix | games and toys | experiments hub | 30NOV2026 | archive |
 | basketball-legends, blade-beach, blended-zebra, brick-snap, comet-lance, crate-cove, fathom, fizz-jar, headstrong, lantern-keep, lily-and-chester, orbit-garden, sprig, starlane, tide-machine | frozen Sprout console games, each offline | experiments hub, /sprout3/ | 30NOV2026 | archive |
 
 `.claude/` holds agent worktrees (ignored by git).
@@ -466,6 +466,4 @@ main-site page (home, about, listings, posts, help, CORE, Xtrůd, PULSE, source,
 - CLAUDE.md's Open threads still list the pinned post as in flight; it is published.
 - CLAUDE.md asks for no AI model identifiers in commits; the publish queue's commits carry the session's required
   attribution trailer, which names a model. The owner should settle which rule wins.
-- `sprout3/Sprout3-for-Claude-Code.md` and `Sprout3-for-Fable.md` carry assistant names in file names (the suite excludes
-  them from the source-list check).
 - About says the planning room is the only thing that reaches the network; the download page lists five more.

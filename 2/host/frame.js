@@ -7,7 +7,10 @@ const PICKED = 'taskiap.workspace.project', THEME = 'taskiap.workspace.theme';  
 const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's
 const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'weather', 'change-orders': 'changes', 'toolbox-talks': 'announce',
-  report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code', ide: 'customize' };
+  report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code', ide: 'customize', 'start-again': 'time',
+  demo: 'sops', notes: 'drawing', bootcamp: 'safety', about: 'help' };
+// the site beside the apps, in the menu after them: what the front page linked before it opened the project home (the owner, 16DEC2026)
+const BESIDE = [['../demo.html', 'demo', 'See it work'], ['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
 const iconOf = n => icon(ICON[n] || n);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const de = document.documentElement, dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -39,15 +42,21 @@ if (page && top) {
   document.addEventListener('click', e => { if (side.classList.contains('open') && !side.contains(e.target)) side.classList.remove('open') });
   const label = () => { const t = dark() ? 'Switch to light' : 'Switch to dark'; theme.title = t; theme.setAttribute('aria-label', t) }; label();
   theme.onclick = () => { de.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem(THEME, de.dataset.theme) } catch (e) {} label() };
-  // the menu: the list of apps, then the registers folded (open when one of them is in view), then the tools
+  // the menu: the list of apps, the site beside them, then the registers folded (open when one of them is in view), then the tools
   const link = (href, name, text) => `<a href="${esc(href)}"${name === here ? ' class="on" aria-current="page"' : ''}><i>${iconOf(name)}</i><span>${esc(text)}</span></a>`;
   if (!made) fetch(LIST).then(r => r.text()).then(html => {
     const d = new DOMParser().parseFromString(html, 'text/html'), items = sel => [...d.querySelectorAll(`${sel} > li > a:first-child`)].map(a => [new URL(a.getAttribute('href'), LIST).href, nameOf(a.getAttribute('href')), a.textContent]);
     const apps = items('#apps'), regs = items('#registers'), inRegs = regs.some(([, n]) => n === here);
     shell.querySelector('#nav').innerHTML = `<div class="ng"><h4>Apps</h4>${apps.map(a => link(...a)).join('')}</div>`
+      + `<div class="ng"><h4>Beside the apps</h4>${BESIDE.map(([p, n, t]) => link(new URL(p, LIST).href, n, t)).join('')}</div>`
       + `<details class="ng moreapps"${inRegs ? ' open' : ''}><summary><h4>Registers <small>(${regs.length})</small></h4></summary>${regs.map(a => link(...a)).join('')}</details>`
-      + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}</div>`;
+      + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link('#start-again', 'start-again', 'Start again')}</div>`;
   }).catch(() => {});
+  // Start again: every record in this browser cleared and the demonstration written again, as the host's worker starts
+  // (tab.js); a page the host doesn't run opens the project home to do it
+  side.addEventListener('click', async e => { if (!e.target.closest('a[href="#start-again"]')) return; e.preventDefault();
+    if (!confirm('This clears every record in this browser. Start again?')) return;
+    (await import('./store.js')).clearSoon(); self.appName ? location.reload() : location.assign(new URL('app.html?name=home', LIST)) });
 }
 
 // the project picker, as 1.0 has it: filled when the host says which projects there are (tab.js sends projects); a pick

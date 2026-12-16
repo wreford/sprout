@@ -12,7 +12,7 @@ import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
 import { made } from './colour.js';   // every name a page makes: the editor marks a name nothing makes
 import { blocks, edit as blockEdit } from '../sprout/blocks.js';
-import { seedRows, past, orgMissing, expectMissing, EXPECT_SQL, PROJECT } from '../demo/demo.js';
+import { seedRows, past, orgMissing, expectMissing, EXPECT_SQL, PROJECT, DEMO_VERSION, BY_A_PERSON } from '../demo/demo.js';
 import { APPS } from '../demo/apps.js';
 import { TODAY } from '../demo/data.js';
 const { RUNAWAY } = S;   // 5 s: a check, a draw or a turn past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
@@ -45,7 +45,14 @@ Object.assign(FIELDS, { positions: ['id', 'project', 'title', 'reports-to', 'hel
 // by nobody: nothing it holds is touched; demo.js orgMissing; and the open items holding work that had no Expected to
 // clear get theirs, where nobody has changed the record: demo.js expectMissing)
 const seedOrg = () => { const rows = [...orgMissing(db.selectArrays("select kind, id from records where kind in ('positions', 'grants', 'contacts')")), ...expectMissing(db.selectArrays(EXPECT_SQL))]; if (rows.length) { E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]) }); E.wrote() } };
-const seedDemo = () => { if (db.selectValue("select 1 from records where kind = 'meta'")) return seedOrg();
+// A store an older version of the demonstration wrote (its meta's version, 1 when it has none) is cleared and written
+// again, unless a person changed something in it: then it is kept, and stale tells the tab to say so (demo.js
+// DEMO_VERSION); again: Start again (frame.js), every record cleared and the demonstration written again
+let stale = false;
+const seedDemo = again => { const v = db.selectValue("select coalesce(data->>'version', 1) from records where kind = 'meta'");
+  stale = !again && v !== undefined && v !== DEMO_VERSION && !!db.selectValue(BY_A_PERSON);
+  if (v !== undefined && !again && (v === DEMO_VERSION || stale)) return seedOrg();
+  if (v !== undefined) E.clear(db);
   const had = db.selectValues("select data from records where kind = 'field-reports'").map(t => JSON.parse(t));
   const rows = seedRows({ 'field-reports': had }); E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }); E.wrote() };
 // The pages 2.0 kept in its own database before 05DEC2026 (pool taskiap-2, /pages.db): their versions copied in, once,
@@ -427,15 +434,16 @@ const said = cs => cs.filter(([, , a, b]) => a !== b).slice(0, 12).map(([, id, a
 function timeNow() {
   time.first ||= isoOf(db.selectValue('select min(at) from changes') ?? dayMs(TODAY));
   if (time.seen === null) { time.seen = db.selectValue('select coalesce(max(n), 0) from changes'); time.looked = boot.looked ?? time.seen }   // since you last looked: the log's end when this app last opened here
-  // the last change you made: not a read mark, nor the demonstration's records an app keeps when it first opens
+  // the last change you made: from an event of yours (a tap or typing in an app, or Undo), never what a page writes by itself
+  // (as it opens, or on its own later event, priority -1: the project home's turns keep other apps' sample records), not a read mark,
   // nor a kind the page calls its bookkeeping (its receipt's quiet: PULSE's read marks, clock and outbox); with only kinds the page has plain words for, those words (say)
   const rc = app.code.receipt, quiet = Array.isArray(rc?.quiet) ? rc.quiet.map(String) : [], plain = rc?.said && typeof rc.said === 'object' ? rc.said : {};
   const t = db.selectValue(`select c.turn from changes c join turns t on t.id = c.turn join events e on e.id = t.event where c.who = ?1 and c.kind not in ('seen', 'meta') and c.kind not in (select value from json_each(?2))
-    and e.kind not in ('seed') and coalesce(json_extract(e.data, '$.on'), '') != 'begin' order by c.n desc limit 1`, [boot.who || 'unknown', JSON.stringify(quiet)]);
+    and e.kind in ('ui', 'undo') and e.priority >= 0 and coalesce(json_extract(e.data, '$.on'), '') != 'begin' order by c.n desc limit 1`, [boot.who || 'unknown', JSON.stringify(quiet)]);
   const ev = t != null && db.selectObject('select e.kind, t.at from turns t join events e on e.id = t.event where t.id = ?', [t]);
   const cs = ev ? turnChanges(t).filter(([k]) => !quiet.includes(k)) : [], rest = cs.filter(([k]) => typeof plain[k] !== 'string');
   const say = !rc || !ev ? '' : ev.kind === 'undo' ? 'You took that back' : rest.length ? '' : String(plain[cs.at(-1)?.[0]] ?? '');
-  const mine = ev ? { turn: t, undo: ev.kind === 'undo', when: `at ${stamp(new Date(ev.at)).slice(-5)}`, items: said(rest.length ? rest : cs), say, plain: !!rc } : {};
+  const mine = ev ? { turn: t, undo: ev.kind === 'undo', when: `at ${stamp(new Date(ev.at)).slice(-5)}`, say } : {};
   time.mine = mine.turn ?? null;
   let changes = [], more = 0;
   // what changed since: the records of the app's kinds that belong to a project (the one in view, if it's one), newest first
@@ -564,12 +572,12 @@ onmessage = async ({ data }) => {
       Object.assign(shipped, Object.fromEntries(await Promise.all(more.map(async n => [n, await text(new URL(`${n}.sp`, LIST))])))) }
     // the demonstration if nothing is kept yet; shipped pages: a newer one is added unless edited, all in one turn;
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
-    const tries = await use(() => { seedDemo(); const seeds = [];
+    const tries = await use(() => { seedDemo(b.again); const seeds = [];
       for (const [name, src] of Object.entries(shipped)) { const l = latest(name); if (!l || (l.origin === 'shipped' && l.source !== src)) seeds.push({ name, source: src, origin: 'shipped' }) }
       if (seeds.length) loop.push('seed', { pages: seeds }, { retries: 0 });
       boot.pages = [...new Set([...names(), ...seeds.map(p => p.name)])].sort();
       return b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]) });
-    say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos")), project: b.project || PROJECT });   // the frame's project picker
+    say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos")), project: b.project || PROJECT, stale });   // the frame's project picker (and the tab's line when the demonstration is newer than the records kept)
     mark('pages'); openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
   } catch (e) { say({ failed: e.message || String(e) }) }
 };

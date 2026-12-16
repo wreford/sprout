@@ -4,19 +4,26 @@
 // from 1.0's (workspace/demo.js) on 13DEC2026, with data.js and apps.js beside it; 2.0's own from then (decision 105).
 import * as D from "./data.js";
 import { APPS } from "./apps.js";
+import { MODEL } from "./harbour-island.js";
 // each list and the app that owns it (the WBS comes first, so the project itself, not the WBS element of the same code,
 // answers to "riverside-tower")
 // the project in view until someone picks another (CORE and 2.0's pages keep the pick in taskiap.workspace.project)
-export const PROJECT = "riverside-tower-site-offices";
-export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
-export const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(k === "field-reports" ? D.fieldReports : D[k])]));
-// what's written the first time: every list, then meta (CORE's list of kinds) last, so a change after it is an edit;
+export const PROJECT = "harbour-island";   // the headline: the Harbour Island portfolio (the owner, 16DEC2026)
+// The demonstration's version, kept on its meta row: bump it whenever the seed changes. A store an older version wrote
+// is written again when nothing in its log is a person's (BY_A_PERSON: a change after the seed's meta, of a kind other than
+// the read marks and what pages keep for themselves as they open); else its records are kept and its pages say so,
+// with Start again under the apps (worker.js seedDemo, tab.js, frame.js)
+export const DEMO_VERSION = 2;
+export const BY_A_PERSON = "select 1 from changes where n > (select min(n) from changes where kind = 'meta') and kind not in ('seen', 'meta', 'layouts', 'announcements', 'model-sites', 'model-elements', 'laydown', 'daily', 'toolbox-talks') limit 1";
+export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model", "model-sites": "site", "model-elements": "site", laydown: "site" };
+export const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(k === "field-reports" ? D.fieldReports : MODEL[k] || D[k])]));
+// what's written the first time: every list, then meta (CORE's list of kinds, and the version) last, so a change after it is an edit;
 // field reports PULSE kept before are kept, after the demonstration's
 export function seedRows(stored) {
   const db = fresh(), had = (stored && stored["field-reports"]) || [];
   db["field-reports"].push(...had.filter(r => !db["field-reports"].some(d => d.id === r.id)));
   const lists = Object.keys(db).filter(k => Array.isArray(db[k]));
-  return [...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i])), ...orgRows().filter(([k]) => k !== "contacts"), ["meta", "kinds", { id: "kinds", list: lists }, 0]];
+  return [...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i])), ...orgRows().filter(([k]) => k !== "contacts"), ["meta", "kinds", { id: "kinds", list: lists, version: DEMO_VERSION }, 0]];
 }
 // The org chart (decision 103), kinds 2.0 added after stores were first written: positions and grants, and the company's
 // own people among the contacts (the ones whose ids are words), each [kind, id, record, place]. A new store gets them

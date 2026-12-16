@@ -1050,45 +1050,6 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(basis.live === "slab-on-grade-rate" && /^slab-on-grade-rate : per-square-metre \[185,.*rev 2027\.2"\]$/.test(basis.copied) && !basis.afterCopy && basis.old === "2026.4" && basis.before === 2040 && basis.after === 2220 && !basis.left,
     "library rates as BASIS has them: used straight, flagged and copied in with the library's revision; a copy from rev 2026.4 flagged as superseded, and updated on purpose ($2,040 to $2,220)");
-  // a model as a folder of files (ACE): the plant's 35 files open as one text with a file line before each, build as the
-  // single file did, and go to a .ace (manifest first) and back byte for byte; a one-file model stays one file
-  const folder = await page.evaluate(async () => {
-    const f = await import("./folder.js"), code = await (await fetch("./stress/northshore-1-folder.sp")).text();
-    PIDE.setCode(code); await new Promise(r => setTimeout(r, 2500)); const m = PIDE.model, files = f.splitText(PIDE.code, "blank.sp"), blob = await f.toAce(files, "Northshore 1");
-    const first = new TextDecoder().decode(new Uint8Array(await blob.arrayBuffer()).subarray(30, 41)), back = f.joinFiles(await f.fromAce(await blob.arrayBuffer()));
-    const one = "a : 1\n\nb : 2\n", oneBack = f.joinFiles(await f.fromAce(await (await f.toAce(f.splitText(one, "x.sp"))).arrayBuffer()));
-    const out = { notes: m.notes.length, comps: m.assembly.comps.length, packages: PIDE.schedule.rows.length, files: files.length, first, same: back === code, one: oneBack === one };
-    localStorage.removeItem("pide.code.blank"); return out;
-  });
-  ok(!folder.notes && folder.comps === 296 && folder.packages === 306 && folder.files === 37 && folder.first === "manifest.sp" && folder.same && folder.one,
-    `a model as a folder: Northshore 1's ${folder.files} files build as the single file did (${folder.comps} components, ${folder.packages} packages), and go to a .ace, manifest first, and back byte for byte; a one-file model stays one file`);
-  // Split into files and Join into one file: the single Northshore file splits by role (parts/, assembly/, schedule/ by
-  // area, estimate/), builds the same, shows its files in the tree, a name typed in the box is found, and Join gives the
-  // text back exactly
-  const split = await page.evaluate(async () => {
-    const code = await (await fetch("./stress/northshore-1.sp")).text(); PIDE.setCode(code); await new Promise(r => setTimeout(r, 2500));
-    const before = PIDE.model.assembly.comps.length + "/" + PIDE.schedule.rows.length;
-    document.querySelector("[data-do=split]").click(); await new Promise(r => setTimeout(r, 2500));
-    const after = PIDE.model.assembly.comps.length + "/" + PIDE.schedule.rows.length, files = document.querySelectorAll("#treeIn .row.file").length;
-    const dirs = [...document.querySelectorAll("#treeIn .row.dir .lb")].map(e => e.textContent.trim()).join(", ");
-    const j = document.querySelector("#treeJump"); j.value = "pwp-3"; j.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-    const sel = (document.querySelector("#treeIn .row.sel") || {}).textContent || "";
-    document.querySelector("[data-do=join]").click(); await new Promise(r => setTimeout(r, 2500));
-    const back = PIDE.code === code; localStorage.removeItem("pide.code.blank"); return { before, after, files, dirs, sel, back };
-  });
-  ok(split.before === split.after && split.files === 39 && /parts\/ 23/.test(split.dirs) && /schedule\/ 12/.test(split.dirs) && /^pwp-3/.test(split.sel) && split.back,
-    `Split into files and back: Northshore 1 splits into ${split.files} files (${split.dirs}), builds the same (${split.after} components/packages), finds pwp-3 by name, and joins back to the same text`);
-  // the rename tool: a package and a part renamed everywhere (the part's file too), text in quotes left alone, a taken
-  // name refused, and one Undo takes the whole rename back
-  const ren = await page.evaluate(async () => {
-    const f = await import("./folder.js"), code = f.splitModel(await (await fetch("./stress/northshore-1.sp")).text()).text; PIDE.setCode(code); await new Promise(r => setTimeout(r, 2500));
-    const a = PIDE.rename("rb-excavation", "rb-dig"), b = PIDE.rename("vessel", "reactor-vessel"), taken = PIDE.rename("dome", "turbine"); await new Promise(r => setTimeout(r, 2500));
-    const out = { a: a.changes.length, b: b.changes.length, left: b.left.length, file: /^-- ===== file parts\/reactor-vessel\.sp$/m.test(PIDE.code), taken: taken.error, packages: PIDE.schedule.rows.length, notes: PIDE.model.notes.length };
-    document.querySelector("#ta").dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
-    out.undone = PIDE.code.includes("rb-dig :") && !PIDE.code.includes("reactor-vessel"); localStorage.removeItem("pide.code.blank"); return out;
-  });
-  ok(ren.a === 13 && ren.b === 3 && ren.left === 2 && ren.file && /turbine is already used/.test(ren.taken) && ren.packages === 306 && !ren.notes && ren.undone,
-    `the rename tool: rb-excavation on ${ren.a} lines, vessel on ${ren.b} with its file, ${ren.left} mentions in quotes left alone and listed, a taken name refused ("${ren.taken}"), and one Undo takes a rename back`);
   // TRACE: each save kept, signed and chained; Rev A and Rev B issued and frozen; the saves between them cleared with a
   // marker so the chain still checks; one file put back as it was; a save changed behind the log's back is caught
   const trace = await page.evaluate(async () => {
@@ -2230,6 +2191,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `3D charts (experimental): Xtrůd built the site offices' requirements as ${c3.bars} bar parts and rendered a ${c3.w}×${c3.h} picture; the table under it holds the same numbers (${c3.cells}); your last Xtrůd model is still the one you had ${JSON.stringify(c3)}`);
   // the three apps agree: a change in Xtrůd's site-offices model (the stair redesigned to 180 mm risers) reaches an open
   // workspace, whose requirement-201 turns Met and says why; the workspace won't move the model's dates itself
+  // the demonstration opens on Harbour Island (decision 130); the checks from here were written on Riverside Tower's site offices and read its numbers,
+  // so every browser context made from here starts with that project picked, as a person who picked it would be; a context made with island: true starts as a visitor does
+  { const madeContext = browser.newContext.bind(browser), madePage = browser.newPage.bind(browser), riverside = () => { try { if (!localStorage.getItem("taskiap.workspace.project")) localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices") } catch (e) {} };
+    browser.newContext = async o => { const { island, ...rest } = o || {}; const c = await madeContext(rest); if (!island) await c.addInitScript(riverside); return c };
+    browser.newPage = async o => { const p = await madePage(o); await p.addInitScript(riverside); return p }; }
   const actx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), xp = await actx.newPage();   // two tabs in one browser, so they share its storage
   await xp.goto(BASE + "#compound"); await xp.evaluate(() => { localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.fromXtrud"); localStorage.removeItem("pide.code.compound"); }); await xp.reload();
   await xp.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model && PIDE.requirements.length, null, { timeout: 60000 });
@@ -2556,7 +2522,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     fp.on("pageerror", e => errs.push(e.message)); fp.on("console", c => { if (c.type() === "error") errs.push(c.text()); });
     const open = async (q, ready) => { await fp.goto("file://" + file + q); await fp.waitForFunction(ready, null, { timeout: 60000 }); };
     try {
-      await open("", () => /TaskIAP from a file/.test(document.body.textContent) && document.querySelector(".hero .btn")); f.home = await fp.title();   // (the main page links 2.0 only; 1.0 opens by its address)
+      await open("", () => /TaskIAP from a file/.test(document.body.textContent) && document.body.dataset.idle === "1" && document.querySelectorAll("#app a").length > 5); f.home = await fp.title();   // (the file opens on the project home, as the site does; 1.0 opens by its address)
       await open("?open=workspace/index.html#/home", () => document.querySelector(".nopersist"));
       Object.assign(f, await fp.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), c = await import(TASKIAP_ROOT + "workspace/core.js"), S = await import(TASKIAP_ROOT + "engine/store.js");
         const out = { records: Object.values(c.db).filter(Array.isArray).reduce((t, l) => t + l.length, 0), lasting: S.lasting, why: S.why };
@@ -2572,15 +2538,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await open("?open=all.html", () => document.querySelector("a[href*='notes/']")); await Promise.all([fp.waitForNavigation(), fp.click("main a[href*='notes/']")]);
       await fp.waitForFunction(() => document.querySelector("h1")); f.note = await fp.evaluate(() => [new URLSearchParams(location.search).get("open"), document.querySelector("h1").textContent.slice(0, 40)]);
     } catch (e) { f.error = String(e.message || e).slice(0, 300); }
-    // 2.0 in the same file: the main page's cards open 2.0's apps inside it; the host runs (in a hidden frame: a worker of
+    // 2.0 in the same file: the site's entry, index.html, sends to the project home inside it; the host runs (in a hidden frame: a worker of
     // modules can't start from a file) over SQLite in memory, the banner says so; the project home, a register and RFIs
     // draw, an RFI raised is there after a reload (the copy saved in the browser)
     const g = {}, idle = () => fp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelectorAll("#app a").length > 5, null, { timeout: 60000 });
     const gviews = () => fp.evaluate(() => +document.body.dataset.views || 0), gafter = n => fp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 30000 });
     try {
-      await open("", () => document.querySelector(".hero .btn")); g.cards = await fp.evaluate(() => [...document.querySelectorAll(".apps a.app")].filter(a => /^2\/apps\//.test(a.getAttribute("href"))).length);
-      await Promise.all([fp.waitForNavigation(), fp.click(".hero .btn")]); await idle();
-      g.home = await fp.evaluate(() => [new URLSearchParams(location.search).get("open"), new URLSearchParams(location.search).get("name"), document.querySelectorAll("#app a").length]);
+      await fp.goto("file://" + file + "?open=index.html"); await fp.waitForURL(u => !/open=index/.test(u), { timeout: 60000 }); await idle();
+      g.home = await fp.evaluate(() => [document.baseURI.slice(TASKIAP_ROOT.length).split("?")[0], new URLSearchParams(location.search).get("open"), document.querySelectorAll("#app a").length]);
       await open("?open=2/apps/app.html&name=risks", () => document.body.dataset.idle === "1" && /\d+ open/.test(document.querySelector("#app").innerText)); g.risks = await fp.evaluate(() => document.querySelector("#app").innerText.match(/(\d+) open/)[0]);
       await open("?open=2/apps/app.html&name=rfi", () => document.body.dataset.idle === "1" && document.querySelectorAll(".box").length > 3);
       let n = await gviews(); await fp.click("button:text-is('Add')"); await gafter(n);
@@ -2590,11 +2555,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       g.kept = await fp.evaluate(() => /Raised in the file/.test(document.body.innerText));
       await open("?open=2/apps/index.html", () => document.querySelectorAll("#apps a").length > 10); g.list = await fp.evaluate(() => document.querySelectorAll("#apps a, #registers a").length);
     } catch (e) { g.error = String(e.message || e).slice(0, 300); }
-    ok(!g.error && g.cards >= 4 && g.home[0] === "2/apps/home.html" && g.home[2] > 2 && /from a file/.test(g.banner) && /^[1-9]/.test(g.risks) && g.kept && g.list > 40,
-      `offline: 2.0 in the same file, opened from file://: the main page's ${g.cards} cards open inside it, the project home draws (${g.home && g.home[2]} links), a register (risks, ${g.risks}) and the RFIs too, SQLite in memory with its banner, an RFI raised is kept across a reload; the apps list has ${g.list} apps ${JSON.stringify(g)}`);
+    ok(!g.error && g.home[0] === "2/apps/home.html" && !g.home[1] && g.home[2] > 2 && /from a file/.test(g.banner) && /^[1-9]/.test(g.risks) && g.kept && g.list > 40,
+      `offline: 2.0 in the same file, opened from file://: the site's entry inside it sends to the project home, the file's own first page, which draws (${g.home && g.home[2]} links), a register (risks, ${g.risks}) and the RFIs too, SQLite in memory with its banner, an RFI raised is kept across a reload; the apps list has ${g.list} apps ${JSON.stringify(g)}`);
     await fctx.close(); fs.unlinkSync(file);
-    ok(!f.error && f.mb > 2 && f.mb < 10 && /TaskIAP/.test(f.home) && f.records > 100 && !f.lasting && f.saved && f.after === "Edited in the file" && /tieback/i.test(f.found) && f.xtrud > 3 && /plan|Planning/i.test(f.plan) && /PULSE/i.test(f.pulse) && /^notes\//.test(f.note[0]),
-      `offline: the site as one file (${f.mb} MB), opened from file://: CORE shows ${f.records} records, SQLite in memory with its banner, an edit kept across a reload, search finds the tiebacks; Xtrůd builds the site offices (${f.xtrud} parts), the planning room and PULSE open, a field note opens from the list inside the file ${JSON.stringify(f)}`);
+    ok(!f.error && f.mb > 2 && f.mb < 10 && /^Project home · TaskIAP/.test(f.home) && f.records > 100 && !f.lasting && f.saved && f.after === "Edited in the file" && /tieback/i.test(f.found) && f.xtrud > 3 && /plan|Planning/i.test(f.plan) && /PULSE/i.test(f.pulse) && /^notes\//.test(f.note[0]),
+      `offline: the site as one file (${f.mb} MB), opened from file://: it opens on the project home (${f.home}); CORE shows ${f.records} records, SQLite in memory with its banner, an edit kept across a reload, search finds the tiebacks; Xtrůd builds the site offices (${f.xtrud} parts), the planning room and PULSE open, a field note opens from the list inside the file ${JSON.stringify(f)}`);
     // (the one thing that asks: the planning room's mailbox for phones joining over the internet, ntfy.sh, which does without)
     const asked = net.filter(u => !/^https:\/\/ntfy\.sh\//.test(u)), failed = errs.filter(e => !/^Failed to load resource: net::ERR_FAILED$/.test(e));
     ok(!asked.length && !failed.length, `offline: nothing but the planning room's mailbox asked the network (${net.length} blocked), and no page errors ${JSON.stringify({ net: net.slice(0, 5), errs: errs.slice(0, 5) })}`);
@@ -3207,27 +3172,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const listed = [...fs.readFileSync(path.join(__dirname, "../2/apps/index.html"), "utf8").matchAll(/<li><a href="([^"]+)"/g)].map(m => new URL(m[1], BASE + "../2/apps/").href), missing = listed.filter(u => !fp.here.includes(u));
         ok(fp.heads === "Apps · Registers · The lab" && fp.beta === "BETA" && !fp.old && !fp.hidden.length && fp.wide && fp.notice && listed.length > 40 && !missing.length,
           `TaskIAP's front page under 2/: its sections (${fp.heads}), the BETA tag, no 1.0 or 2.0 in its text${fp.old ? " (" + fp.old + ")" : ""}, no link to a hidden page${fp.hidden.length ? " (" + fp.hidden.join(", ") + ")" : ""}, all ${listed.length} apps and registers of the apps list one tap away${missing.length ? " (missing: " + missing.join(", ") + ")" : ""}`); }
-      { await ap.goto(BASE + "../"); await ap.waitForSelector("main .btn", { timeout: 20000 });   // and the site's home page (the owner, 13DEC2026: decluttered; 15DEC2026: BETA, 1.0 hidden; 16DEC2026: the field notes' best half, the lab and Bootcamp back): one hero button, four tiles, then the notes, the lab and Bootcamp, no link to a page that stays hidden
-        const check = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "../tools/home/build.mjs"), "--check"], { encoding: "utf8" });
+      { await ap.goto(BASE + "../"); await ap.waitForURL(/\/2\/apps\/home\.html$/, { timeout: 20000 }); await ap.waitForSelector("#nav a", { timeout: 20000 });   // and the site's entry (the owner, 16DEC2026: TaskIAP is TaskIAP): / opens the project home at once (a script; a refresh and a plain link with no script; no noindex) and keeps what a shared link shows; what the old front page linked is in the menu, beside the apps
         const notesCheck = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "../tools/notes/build.mjs"), "--check"], { encoding: "utf8" });
-        const shown = JSON.parse(fs.readFileSync(path.join(__dirname, "../notes/shown.json"), "utf8"));
-        const hp = await ap.evaluate(() => ({ beta: document.querySelector(".bar small.beta")?.textContent, old: (document.body.innerText.match(/\b[12]\.0\b/g) || []).join(" "), bloom: !!document.querySelector("footer a.bloom[href='/2/lab/bloom/']"),
-          btns: [...document.querySelectorAll("main .btn")].map(a => a.getAttribute("href")).join(" "), apps: [...document.querySelectorAll(".apps.two-up a.app")].map(a => a.getAttribute("href")).join(" "), every: [...document.querySelectorAll("p.every a")].map(a => a.getAttribute("href")).join(" "),
-          heads: [...document.querySelectorAll("main h2.sec")].map(h => h.textContent.trim()).join(" · "), notes: [...document.querySelectorAll("#notes-now a.app")].map(a => a.getAttribute("href")), lab: [...document.querySelectorAll("#lab-now a.app")].map(a => a.getAttribute("href")),
-          quiet: document.querySelector("p.off").textContent.trim(), quietTo: [...document.querySelectorAll("p.off a")].map(a => a.getAttribute("href")).join(" "), links: [...document.querySelectorAll("a[href]")].map(a => a.getAttribute("href")),
-          foot: [...document.querySelectorAll("footer a")].map(a => a.getAttribute("href")).join(" "),
-          nav: [...document.querySelectorAll(".bar nav a")].map(a => a.getAttribute("href")).join(" "), wide: document.documentElement.scrollWidth <= innerWidth }));
-        const dead = []; for (const u of hp.links) { const r = await ap.request.get(BASE + ".." + u.split("#")[0]); if (!r.ok()) dead.push(u); }
+        const front = await (await ap.request.get(BASE + "../")).text(), meta = k => (front.match(new RegExp(`<meta (?:name|property)="${k}" content="([^"]+)"`)) || [])[1];
+        const sent = /<script>location\.replace\("2\/apps\/home\.html"/.test(front) && /<meta http-equiv="refresh" content="0; url=2\/apps\/home\.html">/.test(front) && /<a href="2\/apps\/home\.html">/.test(front) && !/noindex/.test(front);
+        const share = { title: (front.match(/<title>([^<]*)<\/title>/) || [])[1], missing: ["description", "twitter:card", "og:type", "og:site_name", "og:title", "og:description", "og:url", "og:image"].filter(k => !meta(k)) };
+        const hp = await ap.evaluate(() => { const groups = [...document.querySelectorAll("#nav .ng")];
+          return { groups: groups.map(g => g.querySelector("h4").firstChild.textContent.trim()).join(" · "), beside: [...groups[1].querySelectorAll("a")].map(a => new URL(a.href).pathname + " " + a.textContent).join(" | ") } });
+        const besideWant = "/2/demo.html See it work | /2/lab/ Lab | /all.html Notes | /pmp-field-drill/ Bootcamp | /about.html About";
+        const dead = []; for (const u of [...hp.beside.split(" | ").map(b => b.split(" ")[0]), new URL(meta("og:image") || "/none").pathname]) { const r = await ap.request.get(BASE + ".." + u); if (!r.ok()) dead.push(u); }
         const stillHidden = /^\/(workspace|pulse|parametricIDE|help|perf|source|whitepaper)\/|^\/(download|6d)\.html|^\/2\/(editor|ide)\/|^\/2\/sprout-beside\.html|^\/2\/lab\/(perf\.html|stress|xtrud2|bloom|lily|[1-6]-)/;
         const about = await (await ap.request.get(BASE + "../about.html")).text(), aboutNav = (about.match(/<nav aria-label="Site">(.*?)<\/nav>/) || [, ""])[1].replace(/ aria-current="page"/g, ""), aboutHidden = [...about.matchAll(/href="([^"]+)"/g)].map(m => m[1]).filter(u => stillHidden.test(u));
-        const navWant = "/2/apps/ /2/lab/ /all.html /pmp-field-drill/ /about.html", navHTML = '<a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a>';
-        const notesShown = hp.notes.filter(u => shown.includes((u.match(/^\/notes\/([\w-]+)\.html$/) || [])[1])).length;
-        ok(check.status === 0 && notesCheck.status === 0 && hp.beta === "BETA" && !hp.old
-          && hp.btns === "/2/apps/home.html /pmp-field-drill/" && hp.apps === "/2/apps/schedule.html /2/apps/site.html /2/apps/pulse.html /2/apps/path.html" && hp.every === "/2/apps/ /all.html /2/lab/"
-          && hp.heads === "Field notes · The lab · Bootcamp" && hp.notes.length === 3 && notesShown === 3 && hp.lab.length === 3 && hp.lab.every(u => /^\/2\//.test(u))
-          && hp.quiet === "RSS" && hp.quietTo === "/feed.xml" && !dead.length && !hp.bloom && hp.foot === "/about.html" && hp.wide
-          && hp.nav === navWant && aboutNav === navHTML && /small class="beta">BETA</.test(about) && !aboutHidden.length && !hp.links.some(u => stillHidden.test(u)),
-          `the home page: TaskIAP with the BETA tag, no 1.0 or 2.0 in its text${hp.old ? " (" + hp.old + ")" : ""}, one button to the project home and one to Bootcamp (${hp.btns}), four tiles (${hp.apps}) and every app, then ${hp.heads} (${notesShown} notes of the shown half, ${hp.lab.length} experiments), one quiet line (${hp.quiet}), every link working${dead.length ? " (dead: " + dead.join(", ") + ")" : ""}; no link to a page that stays hidden, from it or from about (${aboutHidden.join(", ") || "none"}); the home and notes builds have nothing to write (${check.stdout.trim()}${notesCheck.status ? "; notes: " + (notesCheck.stdout + notesCheck.stderr).trim().slice(0, 300) : ""}); the same header on about${hp.nav === navWant && aboutNav === navHTML ? "" : " (not: " + JSON.stringify([hp.nav, aboutNav]) + ")"}; the footer About and Bloom's icon only (${hp.foot}); no sideways scroll on a phone`); }
+        const navHTML = '<a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a>';
+        ok(sent && /^TaskIAP/.test(share.title) && !share.missing.length && notesCheck.status === 0 && hp.groups === "Apps · Beside the apps · Registers · Under the apps" && hp.beside === besideWant && !dead.length
+          && aboutNav === navHTML && /small class="beta">BETA</.test(about) && !aboutHidden.length,
+          `the site's entry: / opens the project home at once${sent ? "" : " (not: the script, the refresh, the plain link or no noindex)"} and keeps a shared link's tags (${share.title}${share.missing.length ? "; missing: " + share.missing.join(", ") : ""}); the home's menu: ${hp.groups}, beside the apps: ${hp.beside}${dead.length ? " (dead: " + dead.join(", ") + ")" : ""}; the notes build has nothing to write${notesCheck.status ? " (" + (notesCheck.stdout + notesCheck.stderr).trim().slice(0, 300) + ")" : ""}; about keeps the site's header${aboutNav === navHTML ? "" : " (not: " + aboutNav + ")"} and links no page that stays hidden (${aboutHidden.join(", ") || "none"})`); }
       { // the field notes are back, the best half (the owner, 16DEC2026; decision 126): the listing pages and the shown posts carry no noindex and the posts left out do; the feed lists the shown; the 2.0 log, the architecture journal and 1.0's pages stay hidden: noindex, and no link from a visible page
         const shown = JSON.parse(fs.readFileSync(path.join(__dirname, "../notes/shown.json"), "utf8")), all = fs.readdirSync(path.join(__dirname, "../notes")).filter(f => /^[a-z0-9][\w-]*\.html$/.test(f) && /<article class="single/.test(fs.readFileSync(path.join(__dirname, "../notes", f), "utf8"))).map(f => f.slice(0, -5)), out = all.filter(s => !shown.includes(s));
         const marked = async u => /<meta name="robots" content="noindex">/.test(await (await ap.request.get(BASE + "../" + u)).text()), wrong = [];
@@ -3513,7 +3472,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await lp.addInitScript(() => addEventListener("DOMContentLoaded", () => { window.__snap = document.querySelector("#app > .snap")?.innerText.length || 0 }));
         await lp.goto(BASE + "../2/apps/rfi.html"); await lp.waitForFunction(() => document.body.dataset.views && document.body.dataset.idle === "1", null, { timeout: 60000 });
         const live = await lp.evaluate(() => { document.querySelector("#menu").click(); return { snap: window.__snap, left: document.querySelectorAll(".snap, .snapnote").length, boxes: document.querySelectorAll("#app .box").length,
-          menu: document.querySelector("#side").classList.contains("open"), on: document.querySelector("#nav a.on")?.getAttribute("href"), find: !!document.querySelector(".top #find"), edit: !document.querySelector("#edit").hidden } });
+          menu: document.querySelector("#side").classList.contains("open"), on: document.querySelector("#nav a.on")?.getAttribute("href"), find: !!document.querySelector(".top #find"), edit: !!document.querySelector("#edit").getClientRects().length } });   // shown on screen, not only by its attribute
         await on.close();
         const bad = seen.filter(x => !x.snap || x.text < 150 || x.nav < 40);   // (the home's first view is 163 characters now: its quiet lines and tile label are gone)
         ok(!bad.length && live.snap > 200 && !live.left && live.boxes > 3 && live.menu && live.on === "/2/apps/rfi.html" && live.find && !live.edit,
@@ -3567,8 +3526,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
         await open("issues"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
-        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /26APR2027 → 28APR2027/.test(receipt) && !/\d{4}-\d\d-\d\d/.test(receipt) && /^The subgrade/.test(chip),
-          `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt in DDMMMYYYY (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
+        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^When\s+Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
+          `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt one short line (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
       // the time machine (decision 94), under every app with no code of the app's: a change's receipt and Undo (a reverse
       // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
       { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");
@@ -3591,7 +3550,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n); n = await aviews(); await ap.click(".timebar button:text-is('a date')"); await aafter(n);
         await day(1, "2027-04-01"); const since = (await tb()).split("Changed since")[1] || "";
         n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
-        ok(new RegExp(`Saved at \\d\\d:\\d\\d: ${id} done`).test(receipt) && /Done/.test(done) && new RegExp(`Undone at \\d\\d:\\d\\d: ${id} open`).test(undone) && /Open/.test(reopened),
+        ok(/^When\s+Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /Done/.test(done) && /^When\s+Undone at \d\d:\d\d\s+Undo$/.test(undone.trim()) && /Open/.test(reopened),
           `2.0 apps, the time machine: after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
         ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && !/looking back/.test(await tb()),
           `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back`);
@@ -3824,12 +3783,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           clock: getComputedStyle(document.querySelector(".home > .head > .v-label"), "::after").content,
           stack: !!(head && notice && knows && ahead && strip && notice.top >= head.bottom - 1 && notice.bottom <= knows.top + 1 && ahead.top >= knows.bottom - 1 && ahead.bottom <= strip.top + 1), weeks: weeks.length, row: weeks.length >= 2 && weeks.every(b => Math.abs(b.top - weeks[0].top) < 2),
           words: document.querySelector(".notice .words")?.textContent, wordsBig: parseFloat(getComputedStyle(document.querySelector(".notice .words")).fontSize) / innerHeight, arrange: ![...document.querySelectorAll(".home > .head .v-button")].some(b => b.getClientRects().length),
-          nobox: !document.querySelector("input[title='A line for the wall']")?.getClientRects().length, sparks: document.querySelectorAll("a.tile .chart .spark").length, labels: document.querySelectorAll("a.tile .chart .v-row.quiet").length >= 4 && ![...document.querySelectorAll("a.tile .chart .v-row.quiet")].some(l => l.getClientRects().length) } });   // the bars are labels too: the words under them are the quiet row
+          nobox: !document.querySelector("input[title='A line for the wall']")?.getClientRects().length, sparks: document.querySelectorAll("a.tile .chart .spark").length, inside: [...document.querySelectorAll("a.tile")].every(t => { const c = t.querySelector(".chart"); if (!c) return true; const a = t.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.left >= a.left - 1 && b.right <= a.right + 1 && b.bottom <= a.bottom + 1 }), labels: document.querySelectorAll("a.tile .chart .v-row.quiet").length >= 4 && ![...document.querySelectorAll("a.tile .chart .v-row.quiet")].some(l => l.getClientRects().length) } });   // the bars are labels too: the words under them are the quiet row
       await wp.keyboard.press("ArrowDown"); const k0 = await wp.evaluate(() => document.activeElement.className);
       await wp.keyboard.press("ArrowRight"); const k1 = await wp.evaluate(() => [document.activeElement.className, getComputedStyle(document.activeElement).outlineStyle]);
       await wp.keyboard.press("ArrowDown"); const k2 = await wp.evaluate(() => document.activeElement.className);
       ok(seen.flat && seen.cols && seen.big >= 0.05 && seen.menu && seen.dark === "dark" && /^" \d\d:\d\d"$/.test(seen.clock) && k0 && k1[0] !== k0 && k1[1] === "solid" && /tile/.test(k2)
-        && seen.stack && seen.row && seen.words === "Pour at 07:00, gate B closed" && seen.wordsBig >= 0.018 && seen.arrange && seen.nobox && seen.sparks >= 4 && seen.labels,
+        && seen.stack && seen.row && seen.words === "Pour at 07:00, gate B closed" && seen.wordsBig >= 0.018 && seen.arrange && seen.nobox && seen.sparks >= 4 && seen.inside && seen.labels,
         `2.0 home's wall view at ${w}x${h}, ${dpr}x: one screen, no scroll, no side menu, dark; the finish, the site and what's holding work side by side over the apps' strip; the finish ${(seen.big * 100).toFixed(1)}% of the screen's height; the clock says${seen.clock.replace(/"/g, "")}; arrows move a ring (${k0} > ${k1[0]} > ${k2}) ${JSON.stringify(seen)}; the line for the wall big under the head (${(seen.wordsBig * 100).toFixed(1)}% of the screen's height), the next three weeks as ${seen.weeks} columns between the knows and the strip, ${seen.sparks} tiles with a chart (bars alone), no Arrange and no box`);
       await wctx.close(); }
     // and on a phone held landscape, as when its screen is mirrored to the TV (844x390 at 3x): Wall view turns it on, the choice kept on the phone, so the home reopens in it;
@@ -3850,6 +3809,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(before[0] === "" && before[1] === "Wall view" && seen.view === "wall" && seen.flat && seen.cols && seen.least >= 0.0155 && seen.leave === "Leave wall view" && hid === "0" && upright.top && !upright.switch && upright.flat,
         `2.0 home's wall view on a phone held landscape (844x390, 3x): Wall view kept on the phone, the home reopens in it: one screen, no scroll, the three columns over the strip, the least text ${(seen.least * 100).toFixed(2)}vh; Leave wall view goes quiet; held upright, the normal home ${JSON.stringify({ before, seen, hid, upright })}`);
       await pctx.close(); }
+    // the demonstration's headline (decision 130): a visitor's first open is Harbour Island, the portfolio: the home says so and leads with its finish, its site model draws in the home's
+    // site know and in the Site app (the five towers, the tunnel and the turbines among the elements), and the five-minute demo's first step names it; the checks above picked Riverside
+    { const vctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, island: true }), vp = await vctx.newPage(); vp.on("pageerror", e => pageErrors.push("2.0 headline: " + e.message));
+      await vp.goto(BASE + "../2/apps/app.html?name=home"); await vp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 120000 });
+      const vms = await vp.evaluate(() => +document.body.dataset.ms || 0), vhead = await vp.evaluate(() => (document.querySelector(".home > .head")?.innerText || "").split("\n")[0].trim()), vpick = await vp.evaluate(() => document.querySelector(".top #project")?.value);
+      const vscene = await vp.waitForFunction(() => document.querySelector(".knows a.know.site .v-scene canvas"), null, { timeout: 60000 }).then(() => true, () => false);
+      await vp.goto(BASE + "../2/apps/app.html?name=site"); await vp.waitForFunction(() => document.querySelector(".site-gl canvas") && document.body.dataset.idle === "1", null, { timeout: 90000 });
+      const vsite = await vp.evaluate(async () => { const q = async w => (await (await import("/2/host/store.js")).sql(`select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') = 'harbour-island'${w}`)).rows[0][0];
+        return { island: await q(""), towers: await q(" and json_extract(data, '$.element') like 'Tower T%'"), turbines: await q(" and json_extract(data, '$.element') = 'Wind Turbines<1>'"), tunnel: await q(" and json_extract(data, '$.element') = 'Shore Tunnel<1>'"), compound: (await (await import("/2/host/store.js")).sql("select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') = 'compound'")).rows[0][0] } });
+      await vp.goto(BASE + "../2/demo.html"); await vp.waitForFunction(() => /today set to 19APR2027/.test(document.body.innerText), null, { timeout: 30000 }); const vdemo = await vp.evaluate(() => /Harbour Island/.test(document.body.innerText));
+      ok(vhead === "Harbour Island" && vpick === "harbour-island" && vscene && vsite.island === 24 && vsite.towers === 5 && vsite.turbines === 1 && vsite.tunnel === 1 && vsite.compound === 14 && vdemo,
+        `2.0's headline: a visitor's first open is Harbour Island, the portfolio (the head says "${vhead}", the picker ${vpick}); its finish and its site model in the home (first turn ${vms} ms); the Site app draws its ${vsite.island} seeded elements (five towers, the tunnel, the turbines) and the compound keeps its ${vsite.compound}; the demo's first step names it`);
+      await vctx.close(); }
     // real work, measured (2/lab/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/lab/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;

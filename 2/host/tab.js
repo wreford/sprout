@@ -60,7 +60,7 @@ function ask(what) {
   return Promise.resolve('');
 }
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
-let worker, waiting = false, held = [], root, last = null, resting = 0, warnUntil = 0, warned = false;   // resting: typing paused, its rest event not sent yet; warnUntil: the no-files banner shows until then
+let worker, waiting = false, held = [], root, last = null, resting = 0, warnUntil = 0, warned = false, stale = false;   // resting: typing paused, its rest event not sent yet; warnUntil: the no-files banner shows until then
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 export function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   if (event?.switch) return worker.postMessage({ find: event.text ?? '' });   // the quick switcher's box: found by the worker, apart from the page's turns
@@ -593,7 +593,7 @@ export function start(boot, place = document.querySelector('#app')) {
   worker.onmessage = ({ data }) => {
     if (data.broken) console.error(data.broken);
     if ('found' in data) return found(data.found);
-    if (data.projects) return void dispatchEvent(new CustomEvent('projects', { detail: data }));   // for the frame's project picker (frame.js)
+    if (data.projects) { stale = !!data.stale; return void dispatchEvent(new CustomEvent('projects', { detail: data })) }   // for the frame's project picker (frame.js); stale: records kept over an older demonstration
     if (data.failed) { const b = document.querySelector('#banner'); if (b && root.querySelector(':scope > .snap')) { b.hidden = false; b.textContent = 'This page could not start: ' + data.failed + ' Below is the page as built, from the demonstration\'s records; nothing on it responds.' } else root.textContent = 'This page could not start: ' + data.failed; return }
     if (data.looked != null) try { localStorage.setItem(LOOKED + boot.app, data.looked) } catch (e) {}   // the log's end when this app opened: since you last looked, next time
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
@@ -601,8 +601,10 @@ export function start(boot, place = document.querySelector('#app')) {
     if (data.view && root.querySelector(':scope > .opening, :scope > .snap')) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
     if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
-    const banner = document.querySelector('#banner'); if (data.where === 'memory' && (data.saved || !warned)) { warned = true; warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds
-    if (banner) { banner.hidden = !(data.where === 'memory' && Date.now() < warnUntil); banner.title = data.why || '' }
+    const banner = document.querySelector('#banner'); if (data.where === 'memory' && (data.saved || !warned)) { warned = true; warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b && !stale) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds
+    if (banner) banner.classList.toggle('plain', stale);   // new data is a plain notice; the warnings keep the red
+    if (banner && stale) Object.assign(banner, { hidden: false, title: '', textContent: 'The demonstration has new data. Start again, under the apps, shows it.' });   // the person's records kept over an older demonstration (worker.js seedDemo)
+    else if (banner) { banner.hidden = !(data.where === 'memory' && Date.now() < warnUntil); banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
     if (data.busy) return;   // a turn paused part way (the page's opening too): its end is still to come, so what's sent meanwhile isn't answered by this view
@@ -611,5 +613,6 @@ export function start(boot, place = document.querySelector('#app')) {
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
   if (p.get('project')) try { localStorage.setItem(PICKED, p.get('project')) } catch (e) {}   // ?project=id: opened with that project in view (the portfolio schedule's tap), kept as CORE's pick
-  waiting = true; worker.postMessage({ boot: { ...boot, who: me(), project: p.get('project') || kept(PICKED) || '', looked: kept(LOOKED + boot.app) === null ? null : +kept(LOOKED + boot.app), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
+  const again = !!kept('taskiap2.store.clear'); try { localStorage.removeItem('taskiap2.store.clear') } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
+  waiting = true; worker.postMessage({ boot: { ...boot, again, who: me(), project: p.get('project') || kept(PICKED) || '', looked: kept(LOOKED + boot.app) === null ? null : +kept(LOOKED + boot.app), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
 }

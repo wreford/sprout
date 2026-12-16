@@ -129,7 +129,7 @@ function city(el) {
       const top = iso(x + w / 2, z + w / 2, hh); at.push({ b, x0: Math.min(A[0], Dd[0]) - 4, x1: Math.max(B[0], C[0]) + 4, y0: top[1] - 10, y1: C[1] });
       if (hover && hover.b === b) { g.fillStyle = "#fff"; g.font = "600 12px sans-serif"; g.textAlign = "center"; g.fillText(b.p.title, top[0], top[1] - 12); g.font = "11px sans-serif"; g.fillText(`$${f0(b.p.budget / 1e6)}M · ${b.win} people at the peak`, top[0], top[1] + 2); g.textAlign = "left"; } }
   });
-  el.insertAdjacentHTML("beforeend", `<p class="small mut">Each project in view is a building: as tall as its budget allows (square-rooted, or the reactor would leave the page), pinker the more of its budget is at risk, its windows lit by the most people it will have on site. Day turns to night and back. Point at one to name it.</p>`);
+  el.insertAdjacentHTML("beforeend", `<p class="small mut">Each project in view is a building: as tall as its budget allows (square-rooted, or the biggest job would leave the page), pinker the more of its budget is at risk, its windows lit by the most people it will have on site. Day turns to night and back. Point at one to name it.</p>`);
 }
 
 // ---------------------------------------------------------------- 20. the compound going up

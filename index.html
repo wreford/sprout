@@ -4,103 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TaskIAP · construction project software</title>
-<meta property="og:image" content="https://taskiap.com/notes/img/_site.png">
-<meta name="twitter:card" content="summary_large_image">
+<!-- the site's entry opens the project home at once (the owner, 16DEC2026: TaskIAP is TaskIAP); the old front page's links
+     are in its menu (2/host/frame.js). The tags below are what a shared link shows. Its addresses are relative, so the
+     one-file download (offline/single.js) follows them too. -->
+<script>location.replace("2/apps/home.html" + location.search + location.hash)</script>
+<meta http-equiv="refresh" content="0; url=2/apps/home.html">
 <meta name="description" content="Construction project software: the project home, the schedule, the site, RFIs, the budget and the field app, each a small page over one store of records.">
-<link rel="canonical" href="https://taskiap.com/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: a project's records, its model and its schedule, linked"><meta property="og:description" content="Construction project software: the project home, the schedule, the site, RFIs, the budget and the field app, each a small page over one store of records."><meta property="og:url" content="https://taskiap.com/"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: a project's records, its model and its schedule, linked"><meta property="og:description" content="Construction project software: the project home, the schedule, the site, RFIs, the budget and the field app, each a small page over one store of records."><meta property="og:url" content="https://taskiap.com/">
+<meta property="og:image" content="https://taskiap.com/notes/img/_site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2b2f36">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
-<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskIAP">
-<style>
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
-:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
-*{box-sizing:border-box}
-html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
-body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
-h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
-a{color:inherit}
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
-.bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
-.bar .iap{color:#19c6dc;font-weight:inherit}
-.bar .beta{font:600 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:2px;color:#ffffff99;vertical-align:middle;margin-left:2px}
-@media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
-.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
-.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
-main{padding:22px 16px 40px}
-.sec{font-size:28px;border-bottom:1px solid var(--line);padding-bottom:8px;margin:36px 0 12px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
-.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
-:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
-footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.hero{padding:10px 0 4px}
-.hero h1{font-size:44px;line-height:1;margin:6px 0 12px}
-.hero p{font-size:18px;line-height:1.55;margin:0 0 12px;max-width:60ch}
-.hero .acts{margin:16px 0 12px}
-.hero .note{font-size:15px;color:var(--mut);margin:0}
-.acts{display:flex;flex-wrap:wrap;gap:8px}
-.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}.apps.two-up{grid-template-columns:repeat(2,minmax(0,1fr))}
-.app{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;background:var(--bg)}
-.app:hover{border-color:var(--hv)}.app.more{background:var(--soft)}
-.app b{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif;margin:1px 0 3px}.app:hover b{color:var(--hv)}.app abbr{text-decoration:none}
-.app span{display:block;font-size:14.5px;line-height:1.45;color:var(--mut)}
-.every{margin:12px 0 0;font-weight:700}.every a{color:var(--hv);text-decoration:none}.every a:hover{text-decoration:underline}
-.off{margin:16px 0 0;font-size:15px;color:var(--mut)}.off a{color:var(--mut)}.off a:hover{color:var(--hv)}
-@media (max-width:640px){.apps{grid-template-columns:repeat(2,minmax(0,1fr))}.app span{font-size:14px}.hero h1{font-size:36px}}
-@media (max-width:360px){.apps{grid-template-columns:1fr}}
-@media (max-width:420px){.hero h1{font-size:33px}.app{padding:10px 12px}.hero .acts .btn{flex:1 1 100%}}
-.lead{margin:0 0 12px;font-size:16px;line-height:1.5;color:var(--mut);max-width:66ch}.lead a{color:var(--hv);font-weight:700;text-decoration:none}.lead a:hover{text-decoration:underline}
-.app small{display:block;font-size:13px;color:var(--mut);margin-top:6px}
-.feature{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--soft)}.feature p{margin:0 0 12px;font-size:16.5px;line-height:1.5}.feature .acts{margin:0}
-</style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a></nav></header>
-<main>
-<section class="hero">
-<h1>Construction project software. One store of records: the schedule, the site, the model, the field.</h1>
-<p>Runs in your browser. Nothing leaves your device. <a href="/2/demo.html">See it work in five minutes.</a></p>
-<div class="acts"><a class="btn" href="/2/apps/home.html">Open the project home →</a></div>
-</section>
-<div class="apps two-up">
-<a class="app" href="/2/apps/schedule.html"><b>Schedule</b><span>The Gantt to drag, and the crews' pull-plan wall.</span></a>
-<a class="app" href="/2/apps/site.html"><b>Site</b><span>The model on its site, on the map.</span></a>
-<a class="app" href="/2/apps/pulse.html"><b>PULSE</b><span>The field app: time, photos and site reports from a phone.</span></a>
-<a class="app" href="/2/apps/path.html"><b>PATH</b><span>The critical path, FMC and what-if: when to do what.</span></a>
-</div>
-<p class="every"><a href="/2/apps/">Every app →</a></p>
-
-<h2 class="sec" id="notes">Field notes</h2>
-<p class="lead">How construction projects run, and how this site gets built: the note comes first, then the page.</p>
-<div class="apps notes" id="notes-now">
-<a class="app" href="/notes/screens-we-want-to-build.html"><b>Screens We Want to Build</b><span>Eleven screens drawn as real HTML and CSS, from a scope page to a foreman’s phone, each labelled built, partly built or not built.</span><small>10DEC2026</small></a>
-<a class="app" href="/notes/where-the-records-live.html"><b>Where the Records Live</b><span>CORE's records now live in SQLite, in the browser's own private file storage.</span><small>01DEC2026</small></a>
-<a class="app" href="/notes/the-cost-of-not-acting.html"><b>The Cost of Not Acting</b><span>Every open item on a project costs money for each day it waits, and nobody sees the bill.</span><small>26NOV2026</small></a>
-</div>
-<p class="every"><a href="/all.html">All the field notes →</a></p>
-
-<h2 class="sec" id="lab">The lab</h2>
-<p class="lead">Small experiments on the demonstration project's records. Each ends with a verdict.</p>
-<div class="apps" id="lab-now">
-<a class="app" href="/2/apps/people-on-site.html"><b>People on site</b><span>The schedule in view as a crew histogram: how many people each working day, from each activity's crew.</span></a>
-<a class="app" href="/2/lab/constellation.html"><b>The records as a constellation</b><span>Every record in view a star, every link a line, pulled into the shape the project really has.</span></a>
-<a class="app" href="/2/apps/lessons-ahead.html"><b>Lessons for what's next</b><span>The next ten pieces of work, each searched against every lesson learned by the words in its name.</span></a>
-</div>
-<p class="every"><a href="/2/lab/">All the experiments →</a></p>
-
-<h2 class="sec" id="bootcamp">Bootcamp</h2>
-<div class="feature">
-<p><b class="cond" style="font-size:22px">Nuclear Construction Management Bootcamp.</b> Free PMP exam practice on a fictional Ontario nuclear build: 375 questions, a 180-question mock exam, site crises and hazard hunts. No account. Works offline. Progress stays on your device.</p>
-<div class="acts"><a class="btn" href="/pmp-field-drill/">Open Bootcamp →</a></div>
-</div>
-
-<p class="off"><a href="/feed.xml">RSS</a></p>
-</main>
-<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/about.html">About</a></footer>
+<p><a href="2/apps/home.html">Open TaskIAP</a></p>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </body>
 </html>

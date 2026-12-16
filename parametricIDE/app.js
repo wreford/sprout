@@ -4299,7 +4299,6 @@ function whatsNew(force = false) {
     ["One engine", "activities CPM dates for you; crews cost what their days cost; time, cost and risk in the same forecast runs; a risk register with a heat map", go("northshore", () => toggleEstimate(true))],
     ["Inspect a name", "Ctrl+I on a name, or type an expression: its value, fields, who uses it, and what the schedule and estimate say of it", go("northshore", () => inspect("hot-functional-test"))],
     ["Feature gallery", "the 20 features used most in SolidWorks and Inventor, one part each, shell, sweep, rib, draft and thread among them", go("gallery", () => view.fit())],
-    ["A 300 MW reactor", "Northshore 1: 296 components, 303 packages, 35 files; try the Gantt and Watch build", go("northshore", () => toggleGantt(true))],
     ["Plan it", "activities as boxes filling up, the path of construction, P80, earned value", go("fourplex", () => { toggleGantt(true); planAt.day = sched.first + 40; planAt.path = true; $("#ganttPath").classList.add("on"); planApply(); planPanel(); })],
     ["Watch build", "stand on site as it goes up, day by day", go("fourplex", () => { toggleGantt(true); setTimeout(() => $("#ganttWatch").click(), 300); })],
     ["What it costs", "prices in Sprout, quantities off the model, a baseline", go("fourplex", () => toggleEstimate(true))],

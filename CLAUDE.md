@@ -28,12 +28,13 @@ Sprout and TaskIAP
   `m`, `x`. Rename as you go: fix the names in whatever Sprout a task touches; no sweeping rename.
 
 ## Naming and what is shown (the owner, 15DEC2026; decision 124)
-- The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is still
+- taskiap.com opens on the project home, the dashboard (decision 132). The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is still
   Sprout 2.0 in code and docs). The pages under `2/` are the product. Shown beside it (the owner, 16DEC2026; decision
   126): Bootcamp at `/pmp-field-drill/`, the best half of the field notes (`notes/shown.json` lists them;
   `node tools/notes/build.mjs` writes their lists, feed and search index) and the lab's ten experiments. Everything else
-  (1.0's workspace, PULSE, Xtrůd, the manual, the games, the editor and the IDE, the language pages, the whitepaper, the
-  other half of the notes) is hidden: noindex, no links, kept as inspiration (decisions 124, 129). The Edit button on an
+  (1.0's workspace, PULSE, Xtrůd, the manual, the games, the editor and the IDE, the language pages, the other half of
+  the notes) is hidden: noindex, no links, kept as inspiration (decisions 124, 129). The whitepaper, ACE and the pages
+  about nuclear work are taken down (decision 131); git history keeps them. The Edit button on an
   app shows only with `?edit` or `taskiap.edit` in local storage.
 - The owner's voice (16DEC2026; decision 129): bullet points and simple direct language on every visible page. Short
   sentences. What it is, what it does, where the data is. No flourish.
@@ -49,8 +50,8 @@ FMC is the core of it, because a project needs to know when to do what and how m
 ## Read before deciding anything
 - `docs/TODO.md`: what's next, as self-contained tasks in order. Pick from the top.
 - `docs/README.md`: the index of every doc and its status (current, proposal, superseded, historical).
-- `whitepaper/index.html`: the early construction theory; hidden and not the owner's voice (16DEC2026). Ask the owner
-  before leaning on it or reversing it.
+- The whitepaper (the early construction theory) is taken down (16DEC2026; decision 131); it is in git history. Ask the
+  owner before leaning on it.
 - `docs/DECISIONS.md`: every architecture decision with alternatives and why. Add one for every new
   decision, before "## Next candidates", next free number (agents working in parallel: renumber after merging).
 - In `docs/`: `ARCHITECTURE.md` (the rings and where things stand), `EVENT-LOOP.md` (agreed rules), `SYNC.md` (the future server).
@@ -87,6 +88,9 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - 1.0 is frozen and keeps the demonstration disclaimer on every workspace app. 2.0 carries no demonstration disclaimer: its footers hold the copyright line only, on every page (the owner, 14DEC2026; decision 120). Copyright line: "© 2026 TaskIAP. Released under the MIT licence."
 - No AI model identifiers in code, comments or commits (family names only in a post when the owner asks).
 - The owner's email and personal details stay private. No real client project data in this public repo.
+- Nothing nuclear on the site (the owner, 16DEC2026; decision 131): no reactors, regulators or licences in anything a
+  visitor reaches; the demonstration's power job (Northshore 1) is a pumped-storage station; Bootcamp is the Construction
+  Project Management Bootcamp, set on Harbour Island.
 - No copyleft: dependencies and anything ported in are MIT, Apache 2.0, BSD or public domain only (never GPL, LGPL, AGPL
   or MPL, so not web-ifc, IfcOpenShell, OpenSCAD or Blender code). Learn from them and exchange files with them; keep
   attribution for what's ported.
@@ -104,7 +108,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
   its addresses with noindex and no links from visible pages; the 2.0 log and the 2.0 architecture journal stay hidden
   the same way, kept as context for a rewrite later.
 - Pinned post: a `<section class="pinned">` block (a div card, not an `<article>`) above the series on page 1 of
-  all.html and category/field-notes.html, and above the latest list on index.html; outside the series, so new posts go
+  all.html and category/field-notes.html (index.html only sends visitors to the project home, decision 132); outside the series, so new posts go
   beneath it and pagination is unchanged; the All and Field notes counts include it (how to unpin: comment in all.html).
 - Don't overwrite a running bash script in place (bash reads as it goes): write a new file and `mv` it.
 - Tests: serve the repo (`python3 -m http.server <port>`), then in `parametricIDE/`:
@@ -117,7 +121,10 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - SQLite in the browser is the official wasm build with the opfs-sahpool VFS in a worker; `preserveOnInitFailure: true`
   (its default deletes the database on a failed start). Safari private windows have no OPFS: the fallback is SQLite in
   memory with an IndexedDB snapshot and a plain banner (no persistence or tab coordination).
-- A browser with records saved by an older version keeps them over newer demo data (versioned demo data is pending).
+- The demonstration opens on Harbour Island, the portfolio (`PROJECT` in `2/demo/demo.js`; decision 130); today is 2027-04-19
+  (`TODAY` in `2/demo/data.js`). The demo data is versioned: bump `DEMO_VERSION` in `2/demo/demo.js` whenever the seed
+  changes; a browser seeded by an older version reseeds when its log holds nothing of the person's, else keeps its records
+  and offers Start again. The suite's older checks pick Riverside Tower's site offices in every browser context they make.
 - Chromium here only has software WebGPU; iPhone Safari is only emulated: say so when reporting numbers.
 - Tabs share the store through a Web Lock; a tab opening asks the holder to let go (store-worker.js), else a busy tab
   leaves it on an empty copy in memory.

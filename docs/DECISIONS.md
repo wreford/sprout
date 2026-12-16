@@ -2194,6 +2194,67 @@ button: it is the one place a visitor meets the language, and the owner asked fo
 **Why.** The site is for people who run construction projects. The owner's voice is plain and direct; the pages should
 read the same, and nothing on them should need the language explained.
 
+## 130. Harbour Island is the demonstration's headline; the demonstration data is versioned (16DEC2026)
+
+**Decision.** The owner (16DEC2026): a new portfolio, "a multi skyscraper island with a tunnel to the shore, something
+very visually impressive", with sewage, natural gas, solar, wind turbines, a marine terminal and a small airport with
+a helipad; asked whether it sits beside the two portfolios or becomes the headline: "It is the headline." So: Harbour
+Island (`harbour-island`), eight projects (reclamation and seawall, the shore tunnel, five towers, the wastewater
+plant and outfall, the gas main and district energy, solar and wind, the marine terminal, the airfield and helipad),
+with their schedule and its logic, components, people and records across the apps, and one site model of 24 elements
+seeded with the demonstration (the Riverside compound's model moves into the seed too: a page's samples are written
+only when a kind has no records). The home, the demo and the project picker open on the portfolio (`PROJECT` in
+`2/demo/demo.js`). Riverside Tower, the office portfolio and every existing row stay as they were. The demonstration
+data carries a version (`DEMO_VERSION`): a browser whose store was seeded by an older version reseeds when its log
+holds nothing of the person's, and otherwise keeps its records and offers Start again. The Site app's scene and map
+fit the model's extent instead of a fixed 45 m lot.
+
+**Alternatives.** Beside the others: the owner wants it first. One project of the island as the headline: the whole
+island is the picture, so the portfolio is in view (PATH's cost of a day then asks for one project). Leaving returning
+browsers on the old data: the headline would not reach them.
+
+**Why.** The aim is a giga project ten people can run; a city on an island is that at demonstration size, and it
+shows every engine at once: the schedule and its logic across eight projects, the finish, the site in 3D, the records
+around them.
+
+## 131. Nothing nuclear on the site; Bootcamp set on Harbour Island (16DEC2026)
+
+**Decision.** The owner (16DEC2026): "Use this for Bootcamp and rename to just construction project management
+Bootcamp. Remove nuclear references (too close to actual work and I need to avoid awkward conversations)." So:
+Bootcamp is the Construction Project Management Bootcamp, set on Harbour Island, the PMP teaching kept and every
+reactor, regulator and licence carried to the island's build; the demonstration's Northshore 1 is a pumped-storage
+station (its ids stay: the suite reads them); the two shown notes lose their nuclear asides; nothing a visitor reaches
+names a reactor. Then (the owner: "Take them down."): the hidden pages about nuclear work are taken down, their
+files deleted: the whitepaper, ACE and ACT, the Nuclear Construction Tycoon game (kestrel), Scope Creep, the jtm
+nuclear demos, the quality and Project IQ trivia (nuclear quality standards), the note on matching paperwork to risk,
+1.0's Northshore model in Xtrůd (with the three suite checks that read it), Sprout 3's reactor site example and the
+two bundles that carried it. Three notes that only linked to it or named it once keep their pages without the words.
+1.0's demonstration data says pumped storage, as 2.0's does. Left as they are: games that joke about the word (the
+Simpsons' plant, a nuke in Scorched Earth), dictionaries, a maths library, and engineering docs in `docs/` and
+`parametricIDE/*.md`. Git history still holds every removed file; rewriting it is the owner's call.
+
+**Alternatives.** A rename with the setting kept: the setting is the problem. Deleting Bootcamp: the owner likes it.
+
+**Why.** The owner's work is close to that industry; a public site that reads like their job invites conversations
+they do not want. A fictional build of another kind teaches the PMP as well.
+
+## 132. taskiap.com opens on the dashboard; the saved line is one short line (16DEC2026)
+
+**Decision.** The owner (16DEC2026), asked whether taskiap.com should open straight on the dashboard: "Yes. TaskIAP is
+TaskIAP." So `/` sends the visitor to the project home (`/2/apps/home.html`; a script, a refresh and a link), keeping
+the title, description and shared-link tags so a link still previews as TaskIAP. The old front page's links move into
+the menu, a group Beside the apps after Apps: See it work, Lab, Notes, Bootcamp, About. The offline copy opens on the
+project home. Then, on a phone, the line under every app listing what a page had written by itself ("This shit at
+bottom of page is dumb"): the time bar's last change counts only an event the person caused (a tap or typing, or
+Undo), never what a page writes by itself on a later event, and it reads "Saved at HH:MM" or "Undone at HH:MM" with
+Undo, no list of ids; a page's own plain words (PULSE's) still win.
+
+**Alternatives.** Serving the home's page at `/` itself: its relative addresses and its own address would need a
+base, for a nicer address bar. A shorter list of ids: the ids say nothing to a person.
+
+**Why.** The product is the site; a front page in front of it was a brochure. A line of ids is noise, and saying a
+person saved what they did not is wrong.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

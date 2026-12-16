@@ -60,8 +60,15 @@ opened :
   lay : ("laydown" records-or laid)
   s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := "components" records, acts := "activities" records, fleet := "fleet" records, others := kin]
 
-#the-site-in-view : "the site of the project in view (its own, or with everything in view, the first one)"
-site-of : [s | here : (s sites keep [x | s view project = "ALL" or (x project = (s view project))]), if (here count = 0) [none, here 1]]
+#the-site-in-view : "the site of the project in view: its own, else its portfolio's (a project on Harbour Island shows the island); with everything in view, the first one"
+site-of :
+  s |
+  wanted : (s view project)
+  mine : (s view projects keep [p | p id = wanted])
+  portfolio : (if (mine count = 0) ["", mine 1 get "portfolio"])
+  own : (s sites keep [x | wanted = "ALL" or (x project = wanted)])
+  here : own .. (s sites keep [x | x project = portfolio])
+  if (here count = 0) [none, here 1]
 
 #got : "got [record, field]: the field as CORE keeps it, \"\" when the record has none (the store keeps no empty fields)"
 got : [r f | v : (r get f), if (v = none) ["", v]]
@@ -86,10 +93,14 @@ areas : [s | s laydown keep [l | s day >= (l from) and (s day <= (l until))] eac
 crane-on : [s | cr : (s elements keep [el | el id = "compound-crane"]), cr count > 0 and (["going-in", "built", "there"] keep [x | x = (state-on [s, cr 1, s day])] count > 0)]
 rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at reach, label : "crane reach at 48°"], [x : crane-at x, y : crane-at y, r : crane-at limit, label : "at the limiter, 32°"]], []]]
 
+#the-sites-own : "the state narrowed to the site's own: the elements of its model and the laydown of its project (Riverside's compound and Harbour Island share the kinds)"
+narrowed : [s site | s .. [elements := (s elements keep [el | el get "model" = (site model)]), laydown := (s laydown keep [l | l get "project" = (site project)])]]
+
 #the-view-tags : "the map (OpenStreetMap under the lot, the compound's footprints and labels, north arrow and scale) and the scene (the model in 3D, over the map in both): what is shown, from the anchor"
 view-of-site :
   s site |
-  v : [anchor : [site latitude, site longitude, site turn], lot : site lot, items : drawn s, areas : areas s, rings : rings s, on : [on : "pick"]]
+  here : narrowed [s, site]
+  v : [anchor : [site latitude, site longitude, site turn], lot : site lot, items : drawn here, areas : areas here, rings : rings here, on : [on : "pick"]]
   s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, any, [tag : "scene", ground : true] .. v]
 
 #a-components-record : "a component's record (CORE's 6D model, one at a time): what it is (3D), when it goes in (4D), what it costs (5D) and everything linked to it (6D); its trailer's fleet record when it is one"
@@ -129,6 +140,7 @@ update :
 draw :
   s |
   site : site-of s
+  here : (if (site = none) [s, narrowed [s, site]])
   if (site = none)
     column [heading "Site", project-pick (s view), para "No site is modelled for the project in view. Riverside Tower's site offices are: pick them above."]
     column
@@ -138,7 +150,7 @@ draw :
       segments [[["map", "Map"], ["model", "Model"], ["both", "Both"]], s show, [on : "show"]]
       row [label "As built by", [tag : "slider", min : 0, max : span, value : (first-day days-to (s day)), on : [on : "day"], hint : "The day"], label (s day ddmmmyyyy), button ["Today", [on : "today"]]]
       view-of-site [s, site]
-      row [chip "built", chip "going in" .. [class : "late"], chip "not yet: faint", if (crane-on s) [chip "crane on site", nothing], chip "{areas s count} laydown"]
+      row [chip "built", chip "going in" .. [class : "late"], chip "not yet: faint", if (crane-on here) [chip "crane on site", nothing], chip "{areas here count} laydown"]
       picked s
 
 tests :
@@ -154,5 +166,7 @@ tests :
   (update [start, [on : "day", is : 3]]) day = "2027-04-04"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, fleet := fleet-examples, others := other-examples, chosen := "compound-lower"], (draw s) tag) = "column"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, show := "map"], view-of-site [s, anchored 1] tag) = "map"
+  (s : start .. [sites := anchored .. [[id : "island", model : "harbour-island", project : "harbour-island"]]], [site-of s, site-of (s .. [view := [project : "harbour-island-towers", projects : [[id : "harbour-island-towers", portfolio : "harbour-island"]], portfolios : []]]), site-of (s .. [view := [project : "riverside-tower-site-offices", projects : [], portfolios : []]]), site-of (s .. [view := [project : "lakeview-warehouse", projects : [], portfolios : []]])] each [x | if (x = none) ["none", x id]]) = ["compound", "island", "compound", "none"]
+  (s : start .. [elements := published .. [[id : "hi-pad", model : "harbour-island", element : "Pad<1>", colour : "#d8c8a0", box : [0, 1, 0, 1, 0, 1], shapes : []]], laydown := laid .. [[id : "laydown-hi", project : "harbour-island", title : "Fill", box : [0, 1, 0, 1], from : "2027-04-01", until : "2027-05-01"]], day := "2027-04-21", comps := examples, acts := act-examples], v : view-of-site [s, anchored 1], w : view-of-site [s, [model : "harbour-island", project : "harbour-island", latitude : 43.608, longitude : -79.356, turn : 0, lot : []]], [v items count, v areas count, v rings count, w items count, w areas count, w rings count]) = [14, 1, 2, 1, 1, 0]
   linked-from [other-examples, "component-lower"] count = 1
   ifc-words "IfcStair" = "a stair"

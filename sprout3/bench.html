@@ -102,7 +102,7 @@ async function benchLang(){
   row("t-lang",[name,ms(t),ms(tj),ratio(t,tj),S.format(r)+(S.format(r)===String(rj)?"":" ≠ "+rj)])}}
 
 // ---------- the games
-const GAMES=["galaxy","sprout","fireflies","orbit","hop","life","bounce","snake","breakout","particles","ace-board","ace-site","ace-crews"];
+const GAMES=["galaxy","sprout","fireflies","orbit","hop","life","bounce","snake","breakout","particles","ace-board","ace-crews"];
 async function benchGames(){
  for(const name of GAMES){status("games: "+name);await sleep(10);
   const src=await (await fetch("examples/"+name+".sp?v=20261121b")).text();const g=L.makeGame(src,{W:GW,H:GH});

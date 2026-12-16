@@ -562,7 +562,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   const same = (kind, date) => { const a = asOf(kind, date), b = replay(kind, day(date)), keep = o => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null)));
     return a.size === b.size && [...b].every(([id, x]) => a.has(id) && keep(a.get(id)) === keep(x)) ? `${a.size}` : `DIFFERENT: ${a.size} against ${b.size}` };
   extra.push(['as of a date is the change log replayed to then (the demonstration\'s past: RFIs, punch items, activities on four days)', () =>
-    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 0 7 55 | 7 7 55 | 18 7 55']);
+    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 13 124 | 12 13 124 | 24 13 124']);
   extra.push(['as of a date, a record is as it was: rfi-012 open on 31MAR2027, answered by Aiko Tanaka on 06APR2027, closed on 08APR2027; the gravel pad slipped on 08APR2027', () =>
     [['2027-03-31', 'rfi-012', 'status'], ['2027-04-06', 'rfi-012', 'status'], ['2027-04-08', 'rfi-012', 'status'], ['2027-04-07', 'activity-pad', 'finish'], ['2027-04-08', 'activity-pad', 'finish']].map(([t, id, f]) => asOf(id.startsWith('rfi') ? 'rfis' : 'activities', t).get(id)[f]).join(), 'Open,Answered,Closed,2027-04-09,2027-04-13']);
   const punch = read('../apps/punch.sp'), status = () => JSON.parse(d.selectValue("select data from records where kind = 'punch' and id = 'punch-05'")).status;
@@ -593,17 +593,19 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   // stored records' keep, sort, take and sum-by as SQL (decision 100): random programs, each the same with query sql and load
   { const r = spawnSync(process.execPath, [new URL('../lab/stress/sql-harness.js', import.meta.url).pathname, '150', '80'], { encoding: 'utf8' });
     extra.push(['keep, sort, take and sum-by over stored records give the same answers in SQL as read into Sprout: 80 random programs', () => r.status === 0 ? 'same' : (r.stdout + r.stderr).slice(-400), 'same']) }
-  // what changed since, as sentences, for the RFI app's kinds and the project in view
+  // what changed since, as sentences, for the RFI app's kinds and the project in view (Riverside Tower's site offices,
+  // picked: the demonstration opens on Harbour Island)
   let since = '';
-  try { await W.opened('rfi', read('../apps/rfi.sp'), '2027-04-19'); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
+  try { await W.opened('rfi', read('../apps/rfi.sp'), '2027-04-19'); await W.sent({ on: 'project', is: 'riverside-tower-site-offices' }); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
     try { await W.sent({ host: 'time', event: { on: 'open' } }); await W.sent({ host: 'time', event: { on: 'since', text: '2027-04-01' } }) } finally { globalThis.postMessage = was }
     const all = JSON.stringify(said.at(-1).view); since = ['rfi-001 answered by Rui Costa', 'rfi-012 closed by Marc Tremblay', 'rfi-004 added by Priya Raman', 'rfi-007'].map(s => all.includes(s)).join() } catch (e) { since = 'threw: ' + e.message }
   extra.push(['what changed since 01APR2027, in sentences (change-said), the project in view only (rfi-007 is another project\'s)', () => since, 'true,true,true,false']) }
 // the cost of waiting is one definition (ring 3): PATH, the project home and TODAY, each opened on the demonstration through the
 // real loop with PATH kept as a page, give the same figures: today's, what a day costs, the next float to run out, and
-// the first item's line; and none of them prints a range whose ends are the same
+// the first item's line; and none of them prints a range whose ends are the same (Riverside Tower's site offices picked:
+// the demonstration opens on Harbour Island)
 { const d = W.store(), keep = n => d.exec({ sql: 'insert into versions values (?, 1, ?, ?, ?)', bind: [n, '', 'shipped', read(`../apps/${n}.sp`)] }); let got;
-  try { keep('path'); const st = {}; for (const n of ['path', 'home', 'today']) { await W.opened(n, read(`../apps/${n}.sp`), '2027-04-19', 'Priya Raman'); st[n] = await W.sent({ on: 'none' }) }
+  try { keep('path'); const st = {}; for (const n of ['path', 'home', 'today']) { await W.opened(n, read(`../apps/${n}.sp`), '2027-04-19', 'Priya Raman'); st[n] = await W.sent({ on: 'project', is: 'riverside-tower-site-offices' }) }
     const said = w => goC(`w : [day : [p50 : ${w.day.p50}, p80 : ${w.day.p80}], today : [p50 : ${w.today.p50}, p80 : ${w.today.p80}]]\n"{wait-today w} | {money-range [w day p50, w day p80]} | ${w.next}"`);
     const p = st.path.plan.waits, first = p.items.filter(i => !i['under-way']).sort((a, b) => a.free < b.free ? -1 : a.free > b.free ? 1 : 0)[0], h = st.home.path, line = w => goC(`wait-line [[under-way : false, costing : ${first.costing}, free : "${first.free}", p50 : ${first.p50}, p80 : ${first.p80}], [day : [p50 : ${w.day.p50}, p80 : ${w.day.p80}]]]`);
     got = [/^(nothing a day today|\$[\d,]+( to \$[\d,]+)? a day) \| \$[\d,]+ to \$[\d,]+ \| \d{4}-\d\d-\d\d$/.test(said(p)), said(p) === `${h.figure} | ${h.day} | ${h.next}`, said(p) === said(st.today.path.waits), h.rows[0].id === first.id && h.rows[0].line === line(p) && line(p) === line(st.today.path.waits), /^free until \d\d[A-Z]{3}\d{4}, then \$[\d,]+ to \$[\d,]+ a day$/.test(line(p)), h.held === p.items.length, !/(\$[\d,]+) to \1( |$)/.test(JSON.stringify([said(p), h, line(p)]))].join(' | ') } catch (e) { got = 'threw: ' + e.message }

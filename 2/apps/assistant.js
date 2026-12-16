@@ -14,13 +14,14 @@ const RULES = [
     propose: r => ({ title: `Close ${r.id}`, fields: { status: "Closed" }, before: { status: r.status },
       why: `${r.id} has its answer recorded${r.to ? ` (from ${r.to})` : ""} and is still ${r.status}. An answered RFI left open keeps holding the work it links to${r.links ? ` (${r.links})` : ""}, and the cost of waiting on it keeps counting.` }) },
 ];
-// in the project in view ("" or ALL: every project): the proposals the rules make now, each once (one waiting already for the same record and fields is not made again)
+// in the project in view ("" or ALL: every project; a portfolio: it and its projects): the proposals the rules make now, each once (one waiting already for the same record and fields is not made again)
 export async function lookOver(project) {
   if (!(await St.query("select 1 from records where kind = 'meta' limit 1")).length) { const rows = seedRows({}); St.seed(rows, past(rows)); await St.idle(); }
   const have = (await St.list("proposals")) || [], n0 = have.length, out = [];
+  const ids = new Set([project, ...((await St.list("projects")) || []).filter(p => p.portfolio === project).map(p => p.id)]);   // a portfolio in view: its projects too
   const dup = (id, fields) => have.some(k => k.state === "waiting" && k.target.id === id && JSON.stringify(k.fields) === JSON.stringify(fields));
   for (const rule of RULES) for (const r of (await St.list(rule.kind)) || []) {
-    if (project && project !== "ALL" && r.project !== project) continue;
+    if (project && project !== "ALL" && !ids.has(r.project)) continue;
     if (!rule.when(r)) continue;
     const p = rule.propose(r); if (dup(r.id, p.fields)) continue;
     out.push({ id: `proposal-${String(n0 + out.length + 1).padStart(3, "0")}`, kind: "update", target: { app: rule.app, id: r.id }, project: r.project, ...p,

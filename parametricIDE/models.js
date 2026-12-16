@@ -2410,7 +2410,6 @@ export const EXAMPLES = [
   { id: "compound", title: "Demo: site offices for a tower job, held to the codes", code: COMPOUND },
   { id: "warehouse", title: "Demo: a warehouse, the whole of Xtrůd in one model", code: WAREHOUSE },
   { id: "gallery", title: "Demo: feature gallery, the top 20 SolidWorks and Inventor features", code: GALLERY },
-  { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: null, lazy: () => import("./stress/northshore-model.js").then(m => m.NORTHSHORE + "-- ===== file site/anchor.sp\n-- a fictional plant, placed on a lake shore for the map and the sun: its origin's latitude and longitude, and the\n-- bearing its plan's north points to\nlocation : anchor [48.7905, -87.0950, turn : 20]\n") },   // 109 kB of reactor, fetched only when it is opened
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
   { id: "fourplex", title: "An efficient fourplex", code: FOURPLEX },

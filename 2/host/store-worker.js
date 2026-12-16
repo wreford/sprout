@@ -83,7 +83,7 @@ export function keep(db, put = [], del = [], who = null, turn = null, logged = n
   if (kept.length) { if (byWords) step(db, "unfind", `id: (${ids.map(id => `"${id.replace(/"/g, '""')}"`).join(" OR ")})`, keys); else step(db, "unkey", keys); step(db, "find", keys); }
   return put.length + del.length;
 }
-export const write = (db, arg) => OPS.write(db, arg), search = (db, arg) => OPS.search(db, arg);   // for 2.0's host, holding the database already
+export const write = (db, arg) => OPS.write(db, arg), search = (db, arg) => OPS.search(db, arg), clear = db => OPS.clear(db);   // for 2.0's host, holding the database already
 // what a person typed, as an FTS5 query: each word a prefix (cran finds cranes; rfi-004 finds it), "quoted phrases" kept, OR
 // and NOT as typed; plain, every word is a term
 const fts = (q, plain) => (String(q).match(/"[^"]*"?|[^\s"]+/g) || []).map(w => [w, w.replace(/"/g, "").trim()]).filter(([w, t]) => t)

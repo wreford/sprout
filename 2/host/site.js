@@ -45,14 +45,15 @@ function map(el, n) {
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
   u.n = n; u.a = anchorOf(n);
-  if (!u.at && u.c.width) { const r = el.getBoundingClientRect(); u.z = Math.max(16, Math.min(22, Math.log2(156543.03392 * Math.cos(u.a.latitude * RAD) * Math.min(r.width, r.height) / 50))) }   // the lot (about 45 m) fits
-  if (!u.at) { const [x, y] = world(u.a.latitude, u.a.longitude, u.z), m = mpp(u.a.latitude, u.z); u.at = [x + 15 / m, y + 16 / m] }   // the pad's middle, about 15 m east and 16 m south of the anchor
+  if (!u.at) { const e = extent(n, u.a) || [-25, 25, -25, 25], r = el.getBoundingClientRect();   // what is drawn fits, a tenth to spare (the compound about 45 m, the island about 2 km), around its middle
+    if (u.c.width) u.z = Math.max(12, Math.min(22, Math.log2(156543.03392 * Math.cos(u.a.latitude * RAD) * Math.min(r.width, r.height) / (1.1 * Math.max(e[1] - e[0], e[3] - e[2])))));
+    u.at = world(...ll(u.a, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2), u.z) }
   paint(el);
 }
 const spread = pts => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
 const mid = pts => { const [a, b] = [...pts.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
 function zoomBy(u, dz, [cx, cy], c) {   // about the point under the fingers or the pointer
-  const z = Math.max(14, Math.min(22, u.z + dz)), k = 2 ** (z - u.z), r = c.getBoundingClientRect(), ox = cx - r.left - r.width / 2, oy = cy - r.top - r.height / 2;
+  const z = Math.max(12, Math.min(22, u.z + dz)), k = 2 ** (z - u.z), r = c.getBoundingClientRect(), ox = cx - r.left - r.width / 2, oy = cy - r.top - r.height / 2;
   u.at = [(u.at[0] + ox) * k - ox, (u.at[1] + oy) * k - oy]; u.z = z }
 function paint(el) {
   const u = el._ui; if (!u?.n || !u.c.width) return;
@@ -107,8 +108,8 @@ function build(el, T) {
   const u = el._ui, box = el.querySelector('.site-gl'), r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); box.appendChild(r.domElement);
   const sc = new T.Scene(); sc.background = new T.Color(0xdfe7ee);
-  const cam = new T.PerspectiveCamera(40, 1, 0.5, 2000); cam.position.set(52, 30, 52);
-  const ctl = new T.OrbitControls(cam, r.domElement); ctl.target.set(15, 0, 13); ctl.maxPolarAngle = Math.PI / 2.05; ctl.minDistance = 5; ctl.maxDistance = 400; ctl.enableDamping = false; ctl.update();
+  const cam = new T.PerspectiveCamera(40, 1, 0.5, 2000);   // placed by fill, to fit what is drawn
+  const ctl = new T.OrbitControls(cam, r.domElement); ctl.maxPolarAngle = Math.PI / 2.05; ctl.enableDamping = false;
   sc.add(new T.HemisphereLight(0xffffff, 0x8a8270, 1.6)); const sun = new T.DirectionalLight(0xffffff, 1.8); sun.position.set(-30, 60, 20); sc.add(sun);
   const group = new T.Group(); sc.add(group);
   Object.assign(u, { T, r, sc, cam, ctl, group, ready: true });
@@ -136,8 +137,20 @@ function fill(el) {
   for (const r of n.rings || []) { const m = new T.Mesh(new T.RingGeometry(r.r - 0.15, r.r + 0.15, 96), mat(0xb06a00, 0.9, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, r.x, r.y, 0.05)); group.add(m) }
   const lot = (n.lot || []).map(([la, lo]) => { const d = localXY(a, la, lo); return V(T, d[0], d[1], 0.06) });
   if (lot.length) group.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(lot), mat(0x7a2e8c, 1, true)));
+  const e = extent(n, a);   // the camera, once a site: one diagonal of the extent from the middle of its foot, from the south-east and above (the compound's as it was, about 62 m)
+  if (e && u.fitted !== String(n.anchor)) { u.fitted = String(n.anchor); const { cam, ctl } = u, c = V(T, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2, e[4]), d = Math.hypot(e[1] - e[0], e[3] - e[2], e[5] - e[4]);
+    cam.position.copy(c).add(new T.Vector3(1, 0.8, 1).normalize().multiplyScalar(d)); cam.near = d / 150; cam.far = 20 * d; cam.updateProjectionMatrix();
+    ctl.target.copy(c); ctl.minDistance = 10 * cam.near; ctl.maxDistance = cam.far / 3; ctl.update() }
   ground(el, n, a);
   u.draw?.();
+}
+// the extent of what is drawn, [x0, x1, y0, y1, z0, z1] in site metres: each element's box and the lot, leaving out an
+// element more than 1,500 m across (the island's harbour and shoreline are backdrop: the view fits the island, not the lake;
+// its tunnel and gas main, 1.55 km to the shore, are left out too)
+function extent(n, a) {
+  const bs = (n.items || []).filter(it => FILL[it.state] !== 0 && it.box[1] - it.box[0] <= 1500 && it.box[3] - it.box[2] <= 1500).map(it => it.box);
+  for (const [la, lo] of n.lot || []) { const [x, y] = localXY(a, la, lo); bs.push([x, x, y, y, 0, 0]) }
+  return bs.length ? [0, 1, 2, 3, 4, 5].map(i => (i % 2 ? Math.max : Math.min)(...bs.map(b => b[i]))) : null;
 }
 function localXY(a, la, lo) {   // latitude and longitude to site metres, through the anchor (the engine's localOf, in metres)
   const r = 6378137, s = Math.sin(a.latitude * RAD), w = Math.sqrt(1 - 0.00669437999014 * s * s), north = (la - a.latitude) * RAD * r * (1 - 0.00669437999014) / (w * w * w), east = (lo - a.longitude) * RAD * r / w * Math.cos(a.latitude * RAD), t = (a.turn || 0) * RAD;

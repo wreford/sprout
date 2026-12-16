@@ -31,7 +31,7 @@ steel-pipe-rate : per-metre [700, low : 550, high : 950, source : "library: Xtr�
 small-pipe-rate : per-metre [450, low : 350, high : 620, source : "library: Xtrůd default rates rev 2027.2"]
 cable-tray-rate : per-metre [260, low : 200, high : 350, source : "library: Xtrůd default rates rev 2027.2"]
 gate-valve-rate : per-piece [7500, low : 5500, high : 11000, source : "library: Xtrůd default rates rev 2027.2"]
--- ---- heavy industrial and nuclear (rev 2027.2): illustrative, for a plant of the Northshore kind
+-- ---- heavy industrial (rev 2027.2): illustrative, for a large plant
 heavy-rebar-rate : per-kilogram [3.6, density : 7850, low : 2.9, high : 4.8, source : "library: Xtrůd default rates rev 2027.2"]
 mass-concrete-rate : per-cubic-metre [1150, low : 950, high : 1500, source : "library: Xtrůd default rates rev 2027.2"]
 liner-plate-rate : per-kilogram [14, density : 7850, low : 11, high : 19, source : "library: Xtrůd default rates rev 2027.2"]

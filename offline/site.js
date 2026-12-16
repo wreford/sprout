@@ -21,8 +21,9 @@ export const WHOLE = p => (/^(pmp-field-drill|2\/(apps|host|sprout|editor))(?=\/
 // never taken: the repository's own working files
 export const SKIP = p => !IN_SCOPE(p) || /(^|\/)(\.git|node_modules|\.github)(\/|$)|(^|\/)(test|stress-test)[^/]*\.(c?js|mjs|html)$|\.(md|py|sh|map|psd|blend)$|(^|\/)(perf|tools)\//.test(p) || /^parametricIDE\/stress\/(?!northshore-model\.js$)/.test(p);
 export const isText = p => /\.(html?|css|js|mjs|json|webmanifest|sp|txt|svg|xml|csv)$/i.test(p);
-// where the file starts, and where the build starts looking for the rest: the apps' pages, and files only named in code
-export const START = "index.html", PAGES = [START, "workspace/index.html", "parametricIDE/index.html", "parametricIDE/plan.html", "pulse/index.html", "all.html", "pmp-field-drill/index.html", "2/apps/index.html", "2/apps/app.html",
+// where the file starts (the project home, as the site does: its entry, index.html, only sends there), and where the
+// build starts looking for the rest: the apps' pages, and files only named in code
+export const START = "2/apps/home.html", PAGES = [START, "index.html", "workspace/index.html", "parametricIDE/index.html", "parametricIDE/plan.html", "pulse/index.html", "all.html", "pmp-field-drill/index.html", "2/apps/index.html", "2/apps/app.html",
   ...["sprout3", "words", "parse", "stdlib", "sproutsql"].map(f => `sproutsql/${f}.js`)];
 
 // the links in a file, for finding the rest of the site (paths relative to the site's root)

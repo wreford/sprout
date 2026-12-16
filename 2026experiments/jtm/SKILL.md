@@ -94,7 +94,7 @@ to lat/lon and can query Open-Meteo and OSM Nominatim (free, keyless).
 ### Timeline + camera
 
 Timelines animate VARS, never positions -- choreograph by changing numbers and
-let constraints propagate (the calandria lift is two animated vars). Camera
+let constraints propagate (a heavy lift is two animated vars). Camera
 orbits a target object; radius/height accept expressions.
 
 ### Limits worth respecting

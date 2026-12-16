@@ -291,7 +291,6 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"
 let toastT=0;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)}
 const EX=[
  ["ace-board","ace","ACE Board","Tap work to close it. Gates, the rollup and the critical path follow, because done is derived from the graph, never stored."],
- ["ace-site","ace","ACE Site","Positions are expressions over named dimensions. Grow the reactor and watch the buildings move, and clash."],
  ["ace-schedule","ace","ACE Schedule","The critical path on likely durations, then a Monte Carlo finish date. The plan is a distribution, not a date."],
  ["ace-risk","ace","ACE Risk","A million runs of the job with a risk register, worked out ahead into one kernel by spork. The finish as a distribution, and what each risk adds at P80."],
  ["ace-crews","ace","ACE Crews","Sequence and capacity: work waits for what it requires, and for a free crew of its trade. Send a crew home and watch the slab slip."],
@@ -683,7 +682,6 @@ const ART_KEY="sprout3.art."+V;
 Object.assign(ART,LS.get(ART_KEY,{}));
 const SCRIPT={
  "ace-board":g=>{for(const [x,y] of [[178,144],[60,144]]){g.down(x,y);g.tick(1/60);g.up();g.tick(1/60)}},
- "ace-site":g=>{g.tick(1/60);g.down(250,240);g.tick(1/60);g.up();g.tick(1/60)},
  "ace-crews":g=>{for(let t=0;t<200;t++)g.tick(1/20)},
  fireflies:g=>{for(let t=0;t<120;t++)g.tick(1/60);g.down(180,250);for(let t=0;t<150;t++)g.tick(1/60)},
  orbit:g=>{const fling=(x,y,x2,y2)=>{g.down(x,y);g.tick(1/60);for(let k=1;k<=8;k++){g.move(x+(x2-x)*k/8,y+(y2-y)*k/8);g.tick(1/60)}g.up();g.tick(1/60)};fling(180,120,132,120);for(let t=0;t<80;t++)g.tick(1/60);fling(180,330,230,330);for(let t=0;t<70;t++)g.tick(1/60)},
