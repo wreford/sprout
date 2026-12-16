@@ -13,7 +13,7 @@ draw :
   ]"
 solution : "kind : \"app\"
 start : [height : 8, speed : 0]
-step : [ball | ball speed := ball speed + 1, ball height := ball height - (ball speed) max 0, ball]
+step : [ball | ball speed := (ball speed + 1), ball height := (ball height - (ball speed) max 0), ball]
 update : [ball event | event match [\"step\", step ball, any, start]]
 draw :
   ball |

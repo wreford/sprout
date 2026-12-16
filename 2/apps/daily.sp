@@ -26,12 +26,12 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], trades : [], reports : [], at : "2027-04-19", delay : [what : "", cause : ""], visitor : "", reason : "", note : ""
 
 #first-open : "the first time, the made-up reports are saved; after that the saved ones are read back; today's report is shown"
-opened : [s e | firms : trades ("orgs" records), found : "daily" records-or samples, s .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := found]]
+opened : [s e | firms : trades ("orgs" records), found : ("daily" records-or samples), s .. [today := e today, at := e today, view := (e project view-of), trades := firms, reports := found]]
 
 #the-day-shown : "the latest version of the day's report, or none when there's no report for that day yet"
-report : [s | (r : latest-revisions (in-view [s reports, s view]) keep [x | x date = (s at)], if (r count = 0) [none, r 1])]
+report : [s | (r : (latest-revisions (in-view [s reports, s view]) keep [x | x date = (s at)]), if (r count = 0) [none, r 1])]
 #heads-are-numbers : "a head count is kept as typed; a blank or a text that isn't a number counts as 0"
-on-site : [r | r crews fold [0, [n c | h : c heads number, n + (h else 0)]]]
+on-site : [r | r crews fold [0, [n c | h : (c heads number), n + (h else 0)]]]
 late : [s r | r status = "draft" and (r date < (s today))]
 
 #start-a-day : "a day's report started, saved where it happens"
@@ -47,7 +47,7 @@ change :
 
 #arrived : "a trade arrives: it's added to the day's crews, its head count still to come"
 arrive : [r trade | if (r crews keep [c | c trade = trade] count > 0) [r, r .. [crews := r crews .. [[trade : trade, heads : ""]]]]]
-crew : [r trade typed | r .. [crews := r crews each [c | if (c trade = trade) [c .. [heads := typed], c]]]]
+crew : [r trade typed | r .. [crews := (r crews each [c | if (c trade = trade) [c .. [heads := typed], c]])]]
 
 add-delay :
   s |
@@ -74,7 +74,7 @@ correct :
     s
     if (s reason words count = 0)
       s .. [note := "A correction needs a short reason."]
-      (n : r .. [id := "{r number}-r{r rev + 1}", rev := r rev + 1, status := "draft", submitted := "", reason := s reason], "daily" save n, s .. [reports := s reports .. [n], reason := "", note := "Correcting {r date ddmmmyyyy}: version {n rev}."])
+      (n : r .. [id := "{r number}-r{r rev + 1}", rev := (r rev + 1), status := "draft", submitted := "", reason := s reason], "daily" save n, s .. [reports := s reports .. [n], reason := "", note := "Correcting {r date ddmmmyyyy}: version {n rev}."])
 
 update :
   state event |
@@ -88,7 +88,7 @@ update :
     "arrive", change [state, [r | arrive [r, event is]]]
     "crew", change [state, [r | crew [r, event trade, event text]]]
     "work", change [state, [r | r .. [work := event text]]]
-    "delay", state .. [delay := state delay with [event part, if (event part = "cause") [event is, event text]]]
+    "delay", state .. [delay := (state delay with [event part, if (event part = "cause") [event is, event text]])]
     "add-delay", add-delay state
     "visitor", state .. [visitor := event text]
     "add-visitor", add-visitor state
@@ -111,7 +111,7 @@ crews :
   box
     label "Crews on site: {on-site r}"
     column (r crews each [c | if (draft) [row [label (c trade), text-box [text : c heads, on : [on : "crew", trade : c trade], hint : "Head count", kind : "number"]], para "{c trade}: {if (c heads = "") ["0", c heads]}"]])
-    (away : s trades keep [t | r crews keep [c | c trade = t] count = 0], if (draft and (away count > 0)) [choices ["Arrived", away, "", [on : "arrive"]], nothing])
+    (away : (s trades keep [t | r crews keep [c | c trade = t] count = 0]), if (draft and (away count > 0)) [choices ["Arrived", away, "", [on : "arrive"]], nothing])
 
 #delays-and-visitors : "each delay with its cause, each visitor; while in draft, a line to add one"
 delays :
@@ -119,7 +119,7 @@ delays :
   box
     label "Delays"
     column (r delays each [d | row [para (d what), chip (d cause)]])
-    if (draft) [column [text-box [text : s delay what, on : [on : "delay", part : "what"], hint : "What held work up"], choices ["Cause", causes, s delay cause, [on : "delay", part : "cause"]], button ["Add delay", [on : "add-delay"]]], nothing]
+    if (draft) [column [text-box [text : (s delay what), on : [on : "delay", part : "what"], hint : "What held work up"], choices ["Cause", causes, s delay cause, [on : "delay", part : "cause"]], button ["Add delay", [on : "add-delay"]]], nothing]
 
 visitors :
   s r draft |
@@ -131,7 +131,7 @@ visitors :
 #one-day : "the day's report: its date, version and state; the weather, crews, work, delays and visitors; Submit while in draft, Correct once submitted, and the earlier versions beneath"
 day :
   s r |
-  draft : r status = "draft"
+  draft : (r status = "draft")
   column
     row [label "Version {r rev}", chip (r status), late-chip (late [s, r]), if (draft) [nothing, chip "submitted {r submitted ddmmmyyyy}"]]
     weather [r, draft]
@@ -146,7 +146,7 @@ day :
 #the-days : "every day with a report, newest first: its head count and state; pressing one shows it"
 days :
   s |
-  column (latest-revisions (in-view [s reports, s view]) sort-by [r | r date] reversed each [r | button ["{r date weekday} {r date ddmmmyyyy}: {on-site r} on site, {r status}{if (late [s, r]) [", late", ""]}", [on : "day", text : r date]] .. [active : r date = (s at)]])
+  column (latest-revisions (in-view [s reports, s view]) sort-by [r | r date] reversed each [r | button ["{r date weekday} {r date ddmmmyyyy}: {on-site r} on site, {r status}{if (late [s, r]) [", late", ""]}", [on : "day", text : r date]] .. [active : (r date = (s at))]])
 
 #summary : "the daily reports of the project in view in a few figures, for the project's home: in draft and late"
 summary : [s | now : latest-revisions (in-view [s reports, s view]), [[now keep [x | x status = "draft"] count, "in draft"], [now keep [x | late [s, x]] count, "late", late : true]]]
@@ -170,12 +170,12 @@ tests :
   report (start .. [reports := samples]) = none
   (s : start .. [reports := samples, at := "2027-04-16"], [report s rev, earlier-revisions [s reports, report s] count] = [1, 1])
   (s : update [start .. [reports := samples], [on : "new"]], [report s id, report s status, s reports count] = ["daily-2027-04-19-r0", "draft", 5])
-  (s : [[on : "new"], [on : "arrive", is : "Keel Shoring"], [on : "crew", trade : "Keel Shoring", text : "8"]] fold [start .. [reports := samples], [t e | update [t, e]]], [on-site (report s), report s crews count] = [8, 1])
+  (s : ([[on : "new"], [on : "arrive", is : "Keel Shoring"], [on : "crew", trade : "Keel Shoring", text : "8"]] fold [start .. [reports := samples], [t e | update [t, e]]]), [on-site (report s), report s crews count] = [8, 1])
   (s : update [update [start .. [reports := samples], [on : "new"]], [on : "submit"]], s note = "A report needs the weather's conditions and the work done before it's submitted.")
-  (s : [[on : "new"], [on : "weather", part : "conditions", is : "rain"], [on : "work", text : "Tie-downs on the lower office."], [on : "delay", part : "what", text : "Crane down"], [on : "delay", part : "cause", is : "equipment"], [on : "add-delay"], [on : "submit"]] fold [start .. [reports := samples], [t e | update [t, e]]], [report s status, report s delays 1 cause, s note] = ["submitted", "equipment", "19APR2027 submitted."])
+  (s : ([[on : "new"], [on : "weather", part : "conditions", is : "rain"], [on : "work", text : "Tie-downs on the lower office."], [on : "delay", part : "what", text : "Crane down"], [on : "delay", part : "cause", is : "equipment"], [on : "add-delay"], [on : "submit"]] fold [start .. [reports := samples], [t e | update [t, e]]]), [report s status, report s delays 1 cause, s note] = ["submitted", "equipment", "19APR2027 submitted."])
   (s : update [start .. [reports := samples, at := "2027-04-15"], [on : "work", text : "changed"]], [report s work, s note] = ["Cribs set under the upper office; temporary power trenched.", "A submitted report is read-only; press Correct to make a new version."])
   (update [start .. [reports := samples, at := "2027-04-15"], [on : "correct"]]) note = "A correction needs a short reason."
-  (s : [[on : "reason", text : "The crane was on site."], [on : "correct"], [on : "arrive", is : "Talon Crane"], [on : "crew", trade : "Talon Crane", text : "1"]] fold [start .. [reports := samples, at := "2027-04-15"], [t e | update [t, e]]], [report s rev, report s status, report s reason, on-site (report s), s reports count] = [1, "draft", "The crane was on site.", 10, 5])
+  (s : ([[on : "reason", text : "The crane was on site."], [on : "correct"], [on : "arrive", is : "Talon Crane"], [on : "crew", trade : "Talon Crane", text : "1"]] fold [start .. [reports := samples, at := "2027-04-15"], [t e | update [t, e]]]), [report s rev, report s status, report s reason, on-site (report s), s reports count] = [1, "draft", "The crane was on site.", 10, 5])
   on-site (blank ["2027-04-19"] .. [crews := [[trade : "a", heads : "x"], [trade : "b", heads : "3"]]]) = 3
   late [start, blank ["2027-04-13"]]
   late [start, samples 1] = false

@@ -5,24 +5,24 @@ whole : [x | sampled (x samples each [d | d + 0.5 floor max 1])]
 
 #days : "days [net, seed, round]: each activity's working days, from the network as ring 3 keeps it (low, likely, high, the share of it left, the days it has run): an uncertain number drawn from its three guesses under its own id (PERT's curve when the activity asks for it), whole days when round says; a plain number where there is nothing to draw (done, a milestone, the three guesses the same)"
 days : [net seed round | net acts count times [k |
-  a : net acts k
+  a : (net acts k)
   if (a likely = 0 or (a low = (a high))) [length [a, a likely, 0], (
-    guess : (if (a shape count > 0) [pert [a low, a likely, a high], tri [a low, a likely, a high]]) named (net ids k) seeded seed * (a left)
+    guess : ((if (a shape count > 0) [pert [a low, a likely, a high], tri [a low, a likely, a high]]) named (net ids k) seeded seed * (a left))
     (if (round) [whole guess, guess]) + (a begun)
   )]
 ]]
 
 #critical-sum : "critical-sum [sch, ds]: the critical path summed: from the first critical activity's start, each critical activity's days, to its last working day (one chain here; two critical chains side by side would need merged)"
-critical-sum : [sch ds | ks : ds count times [k | k] keep [k | sch activities k critical], ks fold [sch activities (ks 1) at certain, [t k | t + (ds k)]] - 1]
+critical-sum : [sch ds | ks : (ds count times [k | k] keep [k | sch activities k critical]), ks fold [sch activities (ks 1) at certain, [t k | t + (ds k)]] - 1]
 
 #merged : "merged [network, durations]: every path merged: the schedule's forward pass (ring 3's early-starts and finish-of) written with the uncertain numbers' own + and max: an activity starts no sooner than its start, nor than what it waits for allows; the finish is the last working day any of them works"
 merged : [network durations |
-  earliest-starts : network acts fold [[], [starts activity | starts .. [
+  earliest-starts : (network acts fold [[], [starts activity | starts .. [
     activity pred count times [link |
-      predecessor : activity pred link
+      predecessor : (activity pred link)
       starts predecessor + (durations predecessor * (activity pred-fs link)) + (activity pred-lag link)
     ] fold [activity start certain, [latest next | latest max next]]
-  ]]]
+  ]]])
   durations count times [index | earliest-starts index + (durations index) - 1] fold [earliest-starts 1 + (durations 1) - 1, [latest next | latest max next]]
 ]
 

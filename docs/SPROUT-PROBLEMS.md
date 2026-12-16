@@ -43,3 +43,20 @@ a line, **landed in `sprout-2.0-beta.0`**: a `]` that would close a `(` names it
 
 The first batch (the owner, 13DEC2026: "Fix Sprout."; decision 108, `docs/rounds/35-sprout-batch-1.md`) landed the rows marked; 6, 7, 14 and 15
 wait for the owner (`docs/REVIEW-SPROUT-2.md`, the batch's rows).
+
+## The design of 15DEC2026 (`docs/SPROUT-DESIGN.md`): questions found while landing it, batch by batch
+Logged, never fixed on the spot; the owner rules.
+- D1 (batch 1): `..` is one of the three marks, so `crew := crew .. ["Bo", "Cy"]` (the doc's own example) is one
+  message after `:=` even though `crew .. […]` is a thing and two words. Landed as: each side of a `..` is counted on its
+  own. In the engine `..` is still a word that joins; the doc's "a space never appends" and "`..` always pours the right
+  side in" wait for batch 2.
+- D2 (batch 1): "after a word still waiting, a name in reach is its value" is listed under Not in this design, but rule 2
+  (a name the cell lacks is asked of the cells around it) gives the same reading: `xs take count` sends `take` the value
+  of `count`, as `hours * rate` sends `*` the value of `rate`. Left as it is; nothing to migrate.
+- D3 (batch 1): the one-message rule reads `x : 5 - 3` as two messages (`5` sent `-`, then `3`), so arithmetic after
+  `:` is always bracketed: `x : (5 - 3)`. That is what the doc's `total : (hours * rate)` shows; 1,900 places in the
+  library and the pages were bracketed by the tool. A reader might find `x : 5 - 3` plain enough to allow.
+- D4 (batch 1): `( … )` is `[ … ]!`, and `!` on a cell with inputs sends it nothing (an error, the ruling of 06DEC2026).
+  With one message after `:`, round brackets are the only way to name a word made by a word (`rank : (statuses
+  every-case […])`, `double : (twice 2)`), so those ran and stopped. Landed as: `(f)`, a lone name, still sends nothing;
+  a chain in round brackets that makes a cell with inputs gives the cell. The owner may want `!` to never call.

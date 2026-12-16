@@ -276,7 +276,7 @@ Example: (ball : cases [[status : "Open"], [r | r trade], [status : "Done"], [r 
 
 ### allowed
 allowed texts: a field's allowed texts said once (Gleam's exhaustive cases), so a status can't be misspelt: is-allowed asks, every-case makes a word from a result for each text and stops at once when a text has no result (the writer's line, the missing text named), and the word it makes stops on a text that isn't allowed.
-Example: (statuses : allowed ["Draft", "Open", "Closed"], rank : statuses every-case ["Open", 1, "Draft", 2, "Closed", 3], [rank "Draft", statuses is-allowed "Aproved"]) gives [2, false]
+Example: (statuses : allowed ["Draft", "Open", "Closed"], rank : (statuses every-case ["Open", 1, "Draft", 2, "Closed", 3]), [rank "Draft", statuses is-allowed "Aproved"]) gives [2, false]
 
 ## Ring 2. Extended
 
@@ -608,7 +608,7 @@ Example: tri [8, 10, 16] named "pour" seeded 7 seed gives 7
 
 ### named (in the gene drawn)
 named name: the number given its own draws by its name (stream-of), so it moves on its own. Two shapes without names that are written the same are the same samples: name each thing that can turn out differently.
-Example: (a : tri [8, 10, 16], b : a named "pour", [b stream, (a - b) mean != 0, (b - (tri [8, 10, 16] named "pour")) mean]) gives [16191597, true, 0]
+Example: (a : tri [8, 10, 16], b : (a named "pour"), [b stream, (a - b) mean != 0, (b - (tri [8, 10, 16] named "pour")) mean]) gives [16191597, true, 0]
 
 ### seeded (in the gene drawn)
 seeded n: the number drawn again from the seed n: the same seed, the same samples, on every device.

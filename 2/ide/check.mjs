@@ -90,7 +90,7 @@ const game = read('tutorials/five-letters/' + tutorials.find(t => t.name === 'fi
 check-day : update [start, [on : "begin", today : "2026-12-14"]]
 check-play : [state word | update [update [state, [on : "typed", text : word]], [on : "guess"]]]
 check-won : check-play [check-play [check-day, "zzzzz"], check-day secret]
-check-lost : (dictionary keep [word | word != (check-day secret)] take 6) fold [check-day, check-play]
+check-lost : ((dictionary keep [word | word != (check-day secret)] take 6) fold [check-day, check-play])
 check-late : check-play [check-lost, check-day secret]
 check-report : [status (check-won), check-won guesses count, check-won message = "Right. The word is {check-day secret}.", share-text (check-won) count, status (check-lost), check-lost guesses count, check-lost message = "Out of tries. The word was {check-day secret}.", share-text (check-lost) count, check-late guesses count, check-day secret != (update [start, [on : "begin", today : "2026-12-15"]] secret), check-lost shake, [draw (check-won), draw (check-lost), draw (check-day)] each [view | view tag]]
 `;
@@ -185,7 +185,7 @@ const L = await import('./link.js'), base = 'https://taskiap.com/2/ide/';
   // through the IDE: a link's page opens under a free name, not saved, with its text as sent; and untrusted as it is, it can
   // do no more than any page the IDE checks: this one sends every effect a page can (at its top, in update, in draw), is
   // checked, previewed and pressed, and nothing SQLite keeps changes
-  const sly = 'kind : "app"\nstart : [taps : 0]\ngrab : [name : "ide", source : "broken"] save\nupdate : [state event | [name : "counter", source : "gone"] save, [name : "ide", source : "taken : 1"] swap, [on : "tap"] notify, [name : "counter", base : 1, source : "drafted"] draft, "rfis" save [id : "rfi-1", status : "Closed"], state taps := state taps + 1, state]\ndraw : [state | [name : "ide", source : "drawn"] save, column [heading "taps {state taps}", button ["Tap", "tap"]]]\n';
+  const sly = 'kind : "app"\nstart : [taps : 0]\ngrab : [name : "ide", source : "broken"] save\nupdate : [state event | [name : "counter", source : "gone"] save, [name : "ide", source : "taken : 1"] swap, [on : "tap"] notify, [name : "counter", base : 1, source : "drafted"] draft, "rfis" save [id : "rfi-1", status : "Closed"], state taps := (state taps + 1), state]\ndraw : [state | [name : "ide", source : "drawn"] save, column [heading "taps {state taps}", button ["Tap", "tap"]]]\n';
   const before = kept(), link = await L.make('ide', sly, base), page = await L.open(new URL(link.address).hash);
   const opened = await W.sent({ on: 'link', ...page }); await W.sent({ on: 'preview', event: 'tap' }); await W.sent({ on: 'run' }); const pressed = await W.sent({ on: 'preview', event: 'tap' });
   if (at(opened, 'name') !== 'ide-2' || at(opened, 'source') !== sly || at(opened, 'saved') !== sly || at(opened, 'version') !== 0) bad.push(`a link's page opens as ${at(opened, 'name')} version ${at(opened, 'version')}, not as its own text under a free name`);

@@ -7,9 +7,9 @@ const median = async (f, k = 5) => { await f(-1); const ms = []; let v; for (let
 const within = ms => ms <= RESPONSE ? `within the ${RESPONSE} ms a response has` : `over the ${RESPONSE} ms a response has`;
 
 // ---- 1. a notebook keystroke: a 200-line page, one number changed, every value worked out again
-const block2 = (k, a) => `a-${k} : ${a} mod 50 + 1\nb-${k} : a-${k} * 2 + 3\np-${k} : [w : a-${k}, h : b-${k} / 2, area : w * h]
-f-${k} : [x y | if (x > y) ["big", "small"]]\nxs-${k} : 10 times [n | n * a-${k}]\ns-${k} : xs-${k} fold [0, [t n | t + n]]\nr-${k} : p-${k} .. [w := 5]
-msg-${k} : "area {r-${k} area} and {f-${k} [s-${k}, 10]}"\nc-${k} : true match [s-${k} < 0, "neg", s-${k} = 0, "zero", any, "pos"]\n#about-${k} : "block ${k}: numbers, a cell, a copy, a choice"`;
+const block2 = (k, a) => `a-${k} : (${a} mod 50 + 1)\nb-${k} : (a-${k} * 2 + 3)\np-${k} : [w : a-${k}, h : (b-${k} / 2), area : (w * h)]
+f-${k} : [x y | if (x > y) ["big", "small"]]\nxs-${k} : (10 times [n | n * a-${k}])\ns-${k} : (xs-${k} fold [0, [t n | t + n]])\nr-${k} : p-${k} .. [w := 5]
+msg-${k} : "area {r-${k} area} and {f-${k} [s-${k}, 10]}"\nc-${k} : (true match [s-${k} < 0, "neg", s-${k} = 0, "zero", any, "pos"])\n#about-${k} : "block ${k}: numbers, a cell, a copy, a choice"`;
 const block1 = (k, a) => `a-${k} : ${a} % 50 + 1\nb-${k} : a-${k} * 2 + 3\np-${k} :\n  w : a-${k}\n  h : b-${k} / 2\n  area : [left w * (left h)]
 f-${k} : [x y : 0 | x > y ["big"] else ["small"]]\nxs-${k} : range 10 collect [n | n * a-${k}]\ns-${k} : xs-${k} fold [0, [t n | t + n]]\nr-${k} : p-${k} with [w : 5]
 msg-${k} : "area [r-${k} area] and [f-${k} [s-${k}, 10]]"\nc-${k} : cond [s-${k} < 0, "neg", s-${k} = 0, "zero", any, "pos"]`;
@@ -18,7 +18,7 @@ const notebookJS = (n, first) => Array.from({ length: n }, (_, i) => { const k =
 
 // ---- 2. a punch list tap: the tap, the update, the save carried out in SQLite, the screen described again
 const punch2 = `status : [item day | true match [item done, "closed", item due < day, "late", any, "open"]]
-close : [s id | closed : (s items keep [i | i id = id]) 1 .. [done := true], closed save, s items := s items each [i | if (i id = id) [closed, i]], s]
+close : [s id | closed : (s items keep [i | i id = id]) 1 .. [done := true], closed save, s items := (s items each [i | if (i id = id) [closed, i]]), s]
 update : [state event | event on match ["close", close [state, event id], any, state]]
 draw : [s | column [heading "Punch list, {s today}", column (s items each [i | row [chip (status [i, s today]), label (i what), chip (i trade), if (i done) [nothing, button ["Close", [on : "close", id : i id]]]]])]]`;
 const punch1 = `status : [item day | item done ["closed"] else [item due < day ["late"] else ["open"]]]
@@ -36,14 +36,14 @@ export const shape1 = (S1, r) => ({ tag: 'column', $: [{ tag: 'heading', text: S
 export const drawJS = s => ({ tag: 'column', $: [{ tag: 'heading', text: `Punch list, ${s.today}` }, { tag: 'column', $: s.items.map(i => ({ tag: 'row', $: [
   { tag: 'chip', text: i.done ? 'closed' : i.due < s.today ? 'late' : 'open' }, { tag: 'label', text: i.what }, { tag: 'chip', text: i.trade }, i.done ? { tag: 'nothing' } : { tag: 'button', text: 'Close' }] })) }] });
 // ---- 3. a procedure over 1,000 actions: the late ones (due before today, not done), and a notice to each owner
-const late2 = 'go : [actions today | late : actions keep [a | a due < today and (a done = false)], sent : late each [a | [owner : a owner, about : a id] notify], sent #count]';
+const late2 = 'go : [actions today | late : (actions keep [a | a due < today and (a done = false)]), sent : (late each [a | [owner : a owner, about : a id] notify]), sent #count]';
 const late1 = 'late : actions keep [a | a due < today and (a done = false)]\nr : late collect [a | [owner : a owner, about : a id]]';
 const actions = n => Array.from({ length: n }, (_, i) => ({ id: `a-${i + 1}`, owner: `person-${i % 20}`, due: `2026-${String(9 + (i % 4)).padStart(2, '0')}-${String(1 + (i * 11) % 28).padStart(2, '0')}`, done: i % 3 === 0 }));
 
 // ---- 4. a model rebuild: a stair's numbers, one changed (no geometry, just the Sprout)
-const stair2 = f => `floor-to-floor : ${f}\nrisers : floor-to-floor / 175 floor + 1\nrise : floor-to-floor / risers\ntreads : risers - 1\ngoing : 280\nrun : treads * going\nwidth : 1200\nwaist : 150
-steps : risers times [i | [n : i, height : i * rise, nosing : (i - 1) * going]]\nstep-volume : rise * going / 2 * width\nsteps-volume : treads * step-volume\nwaist-volume : waist * run * width
-landing : [depth : 1200, volume : 1200 * width * waist]\nconcrete : steps-volume + waist-volume + (landing volume)\nheights : steps fold [0, [t s | t + (s height)]]\ncheck : if (rise > 180) ["too steep", "fine"]
+const stair2 = f => `floor-to-floor : ${f}\nrisers : (floor-to-floor / 175 floor + 1)\nrise : (floor-to-floor / risers)\ntreads : (risers - 1)\ngoing : 280\nrun : (treads * going)\nwidth : 1200\nwaist : 150
+steps : (risers times [i | [n : i, height : (i * rise), nosing : ((i - 1) * going)]])\nstep-volume : (rise * going / 2 * width)\nsteps-volume : (treads * step-volume)\nwaist-volume : (waist * run * width)
+landing : [depth : 1200, volume : (1200 * width * waist)]\nconcrete : (steps-volume + waist-volume + (landing volume))\nheights : (steps fold [0, [t s | t + (s height)]])\ncheck : (if (rise > 180) ["too steep", "fine"])
 "{risers} risers, {concrete / 1000000 floor} litres of concrete, {heights}, {check}"`;
 const stair1 = f => `floor-to-floor : ${f}\nrisers : floor-to-floor / 175 floor + 1\nrise : floor-to-floor / risers\ntreads : risers - 1\ngoing : 280\nrun : treads * going\nwidth : 1200\nwaist : 150
 steps : range risers collect [i | [n : i, height : i * rise, nosing : (i - 1) * going]]\nstep-volume : rise * going / 2 * width\nsteps-volume : treads * step-volume\nwaist-volume : waist * run * width
@@ -55,7 +55,7 @@ const stairJS = f => { const risers = Math.floor(f / 175) + 1, rise = f / risers
   return `${risers} risers, ${Math.floor(concrete / 1000000)} litres of concrete, ${+heights.toPrecision(15)}, ${rise > 180 ? 'too steep' : 'fine'}` };
 
 // ---- 5. a critical path's forward pass over 5,000 constraints (1,000 activities, finish to start, each after up to 5 before it)
-const cpm2 = 'go : [acts | finish : acts fold [[], [done a | es : a preds fold [0, [m p | m max (done p)]], done .. [es + (a d)]]], finish fold [0, [m f | m max f]]]';
+const cpm2 = 'go : [acts | finish : (acts fold [[], [done a | es : (a preds fold [0, [m p | m max (done p)]]), done .. [es + (a d)]]]), finish fold [0, [m f | m max f]]]';
 const cpm1 = 'finish : acts fold [[], [done a | es : (a preds) fold [0, [m p | e : done @ p, m > e [m] else [e]]], done .. [es + (a d)]]]\nr : finish fold [0, [m f | m > f [m] else [f]]]';
 const activities = n => Array.from({ length: n }, (_, i) => ({ d: 1 + (i * 7) % 10, preds: Array.from({ length: Math.min(i, 5) }, (_, k) => 1 + (i * 31 + k * 17) % i) }));
 

@@ -23,7 +23,7 @@ export async function forecast() {
     // (the open items still holding their activities), which the uncertain numbers are written from
     const asked = C.exec(C.load(`asked : [s kinds |
   h : hedged [s .. [open := open-items [kinds, s acts]], []], sc : schedule (h net), fc : forecast [h net, ${RUNS}, draws 7]
-  [net : network-of [h acts, s today, h items], sch : sc, p50 : fc p50, p80 : fc p80, p50-day : fc finishes percentile 0.5, p80-day : fc finishes percentile 0.8]
+  [net : network-of [h acts, s today, h items], sch : sc, p50 : fc p50, p80 : fc p80, p50-day : (fc finishes percentile 0.5), p80-day : (fc finishes percentile 0.8)]
 ]`), C.scope(path, quiet)).cell;
     const records = kind => C.list(db.selectObjects('select id, data from records where kind = ? order by pos', [kind]).map(x => fromRecord(x.data, FIELDS[kind])));
     const a = C.call(C.get(asked, 'asked', up), C.list([C.fields({ today: TODAY, view: C.fields({ project: PROJECT, projects: records('projects'), portfolios: records('portfolios') }),

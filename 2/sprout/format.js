@@ -30,9 +30,9 @@ export function format(src) {
     return head + '\n' + (last.c.inputs.length ? pad + '  ' + ins(last.c) + ' |\n' : '') + block(last.c, pad + '  ', ts.at(-2)?.w === 'match').slice(0, -1);
   }
   function item(it, pad) {
-    if (it.change) { const v = chain(it.chain, pad); return it.change.join(' ') + ' :=' + (v[0] === '\n' ? '' : ' ') + v }
+    if (it.change) { const v = chain(it.written ?? it.chain, pad); return it.change.join(' ') + ' :=' + (v[0] === '\n' ? '' : ' ') + v }   // written: the brackets the one-message rule asks for, which the reader takes off
     if (it.name === undefined) return chain(it.chain, pad);
-    const name = (it.lazy ? '~' : '') + it.name, v = chain(it.chain, pad, pad.length + name.length + 3, true);
+    const name = (it.lazy ? '~' : '') + it.name, v = chain(it.written ?? it.chain, pad, pad.length + name.length + 3, true);
     return name + ' :' + (v[0] === '\n' ? '' : ' ') + v;
   }
   function block(c, pad, pairs) {   // a cell's steps, one a line (match's pairs two a line)

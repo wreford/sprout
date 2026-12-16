@@ -5,5 +5,5 @@ begin : "garden : [name : \"back garden\", beds : [[plant : \"kale\", rows : 3],
 answer : garden name"
 solution : "garden : [name : \"back garden\", beds : [[plant : \"kale\", rows : 3], [plant : \"beans\", rows : 5]]]
 garden beds 2 rows := 6
-answer : garden beds 2 plant"
+answer : (garden beds 2 plant)"
 check : [page text | page answer = "beans" and (page garden beds 2 rows = 6) and (page garden beds 1 rows = 3) and (text includes "rows : 5")]

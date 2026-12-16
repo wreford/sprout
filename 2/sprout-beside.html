@@ -30,7 +30,7 @@
 <h1>Sprout beside Python and JavaScript</h1>
 <p>Ten small jobs from TaskIAP's own work, each written three ways: in Sprout, the language TaskIAP is written in, in Python and in JavaScript, with a line or two on what Sprout does better.</p>
 <p>They are cherry-picked: each was chosen because Sprout does well at it. Where it does badly is in the stress test's findings: the apps slow down past a few hundred records, and plain JavaScript is far faster at raw speed (<a href="lab/perf.html">real work, measured</a>). Nothing here compares speed.</p>
-<p>Each program is the whole program, and what's under it is what it really prints: a script runs all thirty on this site's machine (Sprout on both its engines, <!-- beside versions -->Python 3.11 and Node 22<!-- /beside -->), and the suite fails if the page and the programs part ways. Python's file paths are cut to the file's name. The Python and JavaScript are written as a good programmer would, with only what comes with them (no numpy, no libraries to install). The same script counts the lines that aren't blank and the tokens (each word, number or mark of punctuation, by one rule for all three).</p>
+<p>Each program is the whole program, and what's under it is what it really prints: a script runs all thirty on this site's machine (Sprout on both its engines, <!-- beside versions -->Python 3.13 and Node 22<!-- /beside -->), and the suite fails if the page and the programs part ways. Python's file paths are cut to the file's name. The Python and JavaScript are written as a good programmer would, with only what comes with them (no numpy, no libraries to install). The same script counts the lines that aren't blank and the tokens (each word, number or mark of punctuation, by one rule for all three).</p>
 
 <section id="typo">
 <h2>A typo in a changed copy</h2>
@@ -63,7 +63,7 @@ console.log(answered);</pre><pre class="out" data-of="01-typo.js">{
 <!-- beside 02-divide -->
 <div class="three">
 <figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">crew</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">cost</i> <i class="punct">:</i> 4800, <i class="bind">days</i> <i class="punct">:</i> 0<i class="punct">]</i>
-<i class="bind">per-day</i> <i class="punct">:</i> <i class="own">crew</i> cost <i class="op">/</i> <i class="punct">(</i><i class="own">crew</i> days<i class="punct">)</i>
+<i class="bind">per-day</i> <i class="punct">:</i> <i class="punct">(</i><i class="own">crew</i> cost <i class="op">/</i> <i class="punct">(</i><i class="own">crew</i> days<i class="punct">)</i><i class="punct">)</i>
 <i class="own">per-day</i> <i class="op">*</i> 5</pre><pre class="out" data-of="02-divide.sp"><span class="stopped">line 2: 4800 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]</span></pre></figure>
 <figure><figcaption>Python</figcaption><pre class="code">crew = {"cost": 4800, "days": 0}
 per_day = crew["cost"] / crew["days"]
@@ -76,7 +76,7 @@ ZeroDivisionError: division by zero</span></pre></figure>
 const perDay = crew.cost / crew.days;
 console.log(perDay * 5);</pre><pre class="out" data-of="02-divide.js">Infinity</pre></figure>
 </div>
-<p class="counted">Counted: Sprout 3 lines, 27 tokens; Python 3 lines, 36 tokens; JavaScript 3 lines, 33 tokens.</p>
+<p class="counted">Counted: Sprout 3 lines, 29 tokens; Python 3 lines, 36 tokens; JavaScript 3 lines, 33 tokens.</p>
 <!-- /beside -->
 <p>Sprout stops with the line, the values and the check to write first. Python stops too, with its trace and a bare division by zero; JavaScript carries on with Infinity, which ends up in every total it touches.</p>
 </section>
@@ -119,7 +119,7 @@ console.log(rfis.filter(r =&gt; r.status === "Open").sort((a, b) =&gt; a.due.loc
 <p>A copy of an order with more in it: its cost should follow.</p>
 <!-- beside 04-follow -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">order</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">quantity</i> <i class="punct">:</i> 40, <i class="bind">rate</i> <i class="punct">:</i> 125, <i class="bind">cost</i> <i class="punct">:</i> <i class="lib">quantity</i> <i class="op">*</i> rate<i class="punct">]</i>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">order</i> <i class="punct">:</i> <i class="punct">[</i><i class="bind">quantity</i> <i class="punct">:</i> 40, <i class="bind">rate</i> <i class="punct">:</i> 125, <i class="bind">cost</i> <i class="punct">:</i> <i class="punct">(</i><i class="lib">quantity</i> <i class="op">*</i> rate<i class="punct">)</i><i class="punct">]</i>
 <i class="bind">more</i> <i class="punct">:</i> <i class="own">order</i>
 <span class="path change"><i class="change">more</i> <i class="change">quantity</i></span> <i class="punct">:=</i> 50
 <i class="punct">[</i><i class="own">order</i> cost, <i class="own">more</i> cost<i class="punct">]</i></pre><pre class="out" data-of="04-follow.sp">[5000, 6250]</pre></figure>
@@ -152,7 +152,7 @@ const order = new Order({ quantity: 40, rate: 125 });
 const more = new Order({ ...order, quantity: 50 });
 console.log([order.cost, more.cost]);</pre><pre class="out" data-of="04-follow.js">[ 5000, 6250 ]</pre></figure>
 </div>
-<p class="counted">Counted: Sprout 4 lines, 32 tokens; Python 11 lines, 72 tokens; JavaScript 12 lines, 91 tokens.</p>
+<p class="counted">Counted: Sprout 4 lines, 34 tokens; Python 11 lines, 72 tokens; JavaScript 12 lines, 91 tokens.</p>
 <!-- /beside -->
 <p>Every Sprout field follows a copy: change the quantity and the cost follows, with nothing to mark. Python and JavaScript get it right with a class and a property; with a plain dict, or an object copied with a spread, the cost would stay at 5,000.</p>
 </section>
@@ -185,7 +185,7 @@ print(is_late(photo, today))</pre><pre class="out" data-of="05-genes.py">['rfi-0
 <span class="stopped">Traceback (most recent call last):
   File "05-genes.py", line 13, in &lt;module&gt;
     print(is_late(photo, today))
-          ^^^^^^^^^^^^^^^^^^^^^
+          ~~~~~~~^^^^^^^^^^^^^^
   File "05-genes.py", line 5, in is_late
     return r["due"] != "" and r["due"] &lt; today and r["status"] not in CLOSED
            ~^^^^^^^
@@ -433,7 +433,7 @@ console.log([finish, acts.map(a =&gt; `${a.id} ${late[a.id] - early[a.id]}`)]);<
 <p>A wall's area, then a slip: a height added to it.</p>
 <!-- beside 10-units -->
 <div class="three">
-<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">wall</i> <i class="punct">:</i> 3.6 <i class="lib">m</i> <i class="op">*</i> <i class="punct">(</i>2.4 <i class="lib">m</i><i class="punct">)</i>
+<figure><figcaption>Sprout</figcaption><pre class="code"><i class="bind">wall</i> <i class="punct">:</i> <i class="punct">(</i>3.6 <i class="lib">m</i> <i class="op">*</i> <i class="punct">(</i>2.4 <i class="lib">m</i><i class="punct">)</i><i class="punct">)</i>
 <i class="lib">print</i> <i class="punct">(</i><i class="lib">wall</i> <i class="lib">amount</i><i class="punct">)</i>
 <i class="lib">wall</i> <i class="op">+</i> <i class="punct">(</i>2.4 <i class="lib">m</i><i class="punct">)</i></pre><pre class="out" data-of="10-units.sp">8.64
 <span class="stopped">line 3: +: can't add 2.4 (power 1) to 8.64 (power 2)</span></pre></figure>
@@ -446,7 +446,7 @@ console.log(wall);
 console.log(wall + 2.4);</pre><pre class="out" data-of="10-units.js">8.64
 11.040000000000001</pre></figure>
 </div>
-<p class="counted">Counted: Sprout 3 lines, 26 tokens; Python 3 lines, 21 tokens; JavaScript 3 lines, 29 tokens.</p>
+<p class="counted">Counted: Sprout 3 lines, 28 tokens; Python 3 lines, 21 tokens; JavaScript 3 lines, 29 tokens.</p>
 <!-- /beside -->
 <p>A Sprout quantity keeps its power of metres (power 2 is square metres), so adding an area to a length is an error at the line. Plain numbers carry no units: Python and JavaScript add them and print a number that means nothing, a little off in its last digit too. Python's pint library does what Sprout does; this page uses no libraries.</p>
 </section>

@@ -120,7 +120,7 @@ function chainSrc(ts, K, tl, z = 0, o = null) {   // o: a run written with plain
   const inl = ts => `(() => { let v${z + 1}, X${z + 1}; ${chainSrc(ts, K, 'false', z + 1, o)}; return v${z + 1}?.t ? R.force(v${z + 1}) : v${z + 1} })()`;   // a chain in this same place, worked out here
   const one = t => t.n !== undefined ? String(t.n) : t.s !== undefined ? q(t.s) : t.bang ? `R.bang(${one(t.bang)}, ${k(t)}, s)`
     : t.parts ? (o ? `(${t.parts.map((p, i) => i % 2 ? `R.text(${inl(p)}, s, ${k(t)})` : q(p)).join(' + ')})` : `R.parts(${k(t)}, s)`)
-    : t.chain ? (o ? inl(t.chain) : `R.run1(${k(t)}.chain, s)`) : t.c ? (t.run ? (single(t.c) ? `R.bang1(${o ? inl(t.c.items[0].chain) : `R.run1(${k(t)}.c.items[0].chain, s)`}, ${k(t)}, s)` : `R.round(${k(t)}, s)`) : `R.make(${k(t)}.c, s)`)
+    : t.chain ? (o ? inl(t.chain) : `R.run1(${k(t)}.chain, s)`) : t.c ? (t.run ? (single(t.c) ? (v => t.c.items[0].chain.length === 1 ? `R.bang1(${v}, ${k(t)}, s)` : v)(o ? inl(t.c.items[0].chain) : `R.run1(${k(t)}.c.items[0].chain, s)`) : `R.round(${k(t)}, s)`) : `R.make(${k(t)}.c, s)`)
     : jv(t) ?? (t.own ? `R.mine(s, ${q(t.w)}, ${k(t)})` : `R.name(s, ${k(t)})`);
   const msg = t => { const x = t.w !== undefined && jv(t); return x ? `, ${x}` : '' };   // a message that is a bound name: its value, given
   const f = ts[0], path = ts.length > 1 && f.w !== undefined && !f.held;
@@ -497,7 +497,7 @@ const R = {
   force, next, bang, make, OPS, run1: (ts, s) => runChain(ts, s),
   bang1: (v, t, sc) => v?.fn ? call(v, undefined, t, sc) : v,   // ( x ) is [x]!: x, and a cell with | sent no message
   round(t, sc) { const s = { names: new Names(mutableOf(t.c)), up: sc, through: true, depth: sc.depth }, last = steps(t.c, s), it = t.c.items.at(-1); ended(s.names);   // ( … ) gives its last step's value
-    if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && last?.fn ? call(last, undefined, t, sc) : last },   // (f): f sent no message
+    if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && it.chain.length === 1 && last?.fn ? call(last, undefined, t, sc) : last },   // (f): f sent no message; (a b) that makes a cell with inputs gives it
   parts(t, s) { let o = ''; for (const [k, p] of t.parts.entries()) o += k % 2 ? R.text(runChain(p, s), s, t) : p; return o },
   text(v, s, t) { const x = unsure(v) && field(v, 'shown', s); return x ? getField(v, x, t, s) : show(v) },   // in a text, an uncertain number gives its range ("{x}")
   Tail, fail, setName, ended, assign, NONE, deeper, hooks, show, gather, close, Fields,
@@ -539,7 +539,7 @@ const FAST = {
   '[f | spread [1, cell #count, [i | v : cell i, if (f v) [[v], []]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1];
     const q = asked(c, 'keep', () => ok(f) && where(f)); if (q) return q;
     const n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1); if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) { const v = at1(c, i, s); if (yes(send(f, v, T, s), d, s, new Fields().set('v', { v }))) out.push(v) } return list(out) },
-  '[start f | go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]'(s, d) {
+  '[start f | go : [acc a b | mid : ((a + b) / 2 floor), if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]'(s, d) {
     const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1); let acc = s.names.get('start').v;
     if (!ok(f)) return SLOW; for (let i = 1; i <= n; i++) acc = send(f, list([acc, at1(c, i, s)]), T, s); return acc },
   '[n | spread [1, n min (cell #count), [i | [cell i]]]]'(s, d) { const n = s.names.get('n').v, c = s.whole[1], q = asked(c, 'take', () => Number.isInteger(n) && n >= 0 && { n }); if (q) return q;
@@ -551,7 +551,7 @@ const FAST = {
     if (!ok(f) || !Number.isFinite(n)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, i, T, s)); return list(out) },
   // has, without (lib.sp), group (ext.sp): on the core's pairs and from-pairs; a cell with a lazy field runs the definition (pairs works it out)
   '[name | cell pairs keep [k v | k = name] #count > 0]'(s) { const c = s.whole[1]; if (lazyIn(c)) return SLOW; return c.f.has(s.names.get('name').v) },
-  '[name | found : cell pairs keep [k v | k = name], if (found #count > 0) [found 1 2, none]]'(s) { const c = s.whole[1], x = c.f.get(s.names.get('name').v);   // get: none (not there) from the definition
+  '[name | found : (cell pairs keep [k v | k = name]), if (found #count > 0) [found 1 2, none]]'(s) { const c = s.whole[1], x = c.f.get(s.names.get('name').v);   // get: none (not there) from the definition
     return !x || !('v' in x) || lazyIn(c) ? SLOW : x.v },
   '[name | cell pairs keep [k v | k != name] from-pairs]'(s) { const c = s.whole[1], name = s.names.get('name').v; if (lazyIn(c)) return SLOW;
     const f = new Fields(); for (const k of order1(c.f)) if (k !== name) f.set(k, { v: c.f.get(k).v }); return { f } },
@@ -561,7 +561,7 @@ const FAST = {
     for (let i = 1; i <= n; i++) { const v = at1(c, i, s), k = send(f, v, T, s), key = sameKey(k); (groups.get(key) ?? groups.set(key, [k, []]).get(key))[1].push(v) }
     return fromPairs(list([...groups.values()].map(([k, vs]) => list([k, list(vs)]))), d.FP ??= termOf(d, ts => ts[0]?.w === 'ids' && ts[1]?.w === 'each', 3)) },
   // sort: the definition's own merge sort, step for step, so less is asked the same questions in the same order
-  '[less | #before : "how many of xs (sorted) come before m: those less than m; an equal one keeps its place after m" before : [xs m | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (less [xs (mid + 1), m]) [go [mid + 1, hi], go [lo, mid]]]], go [0, xs #count]] #split : "a\'s middle m, with what comes before it from both sides merged, then what comes after" split : [a b | half : (a #count + 1) / 2 floor m : a half j : before [b, m] (merge [a take (half - 1), b take j]) .. [m] .. (merge [a drop half, b drop j]) ] merge : [a b | if (a #count = 0) [b, split [a, b]]] go : [xs | half : xs #count / 2 floor, if (xs #count < 2) [xs, merge [go (xs take half), go (xs drop half)]]] go cell]'(s, d) {
+  '[less | #before : "how many of xs (sorted) come before m: those less than m; an equal one keeps its place after m" before : [xs m | go : [lo hi | mid : ((lo + hi) / 2 floor), if (lo >= hi) [lo, if (less [xs (mid + 1), m]) [go [mid + 1, hi], go [lo, mid]]]], go [0, xs #count]] #split : "a\'s middle m, with what comes before it from both sides merged, then what comes after" split : [a b | half : ((a #count + 1) / 2 floor) m : a half j : before [b, m] (merge [a take (half - 1), b take j]) .. [m] .. (merge [a drop half, b drop j]) ] merge : [a b | if (a #count = 0) [b, split [a, b]]] go : [xs | half : (xs #count / 2 floor), if (xs #count < 2) [xs, merge [go (xs take half), go (xs drop half)]]] go cell]'(s, d) {
     const less = s.names.get('less').v, c = s.whole[1], q = asked(c, 'sort', () => ok(less) && orderOf(less)); if (q) return q;
     const T = d.T ??= termOf(d, word0('less'), 1); if (!ok(less)) return SLOW;
     if (less.fn?.text === '[a b | a < b]') { const xs = Array.from({ length: count(c.f) }, (_, i) => c.f.get(i + 1)?.v);   // numbers least first: nothing to ask (a forecast's runs)
@@ -573,7 +573,7 @@ const FAST = {
     const merge = (a, b) => a.length === 0 ? b : split(a, b);
     const go = xs => { const half = Math.floor(xs.length / 2); return xs.length < 2 ? xs : merge(go(xs.slice(0, half)), go(xs.slice(half))) };
     return list(go(Array.from({ length: count(c.f) }, (_, i) => at1(c, i + 1, s)))) },
-  '[key amount | ks : cell each key, ks unique each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[amount (cell i)], []]]] fold [0, [a b | a + b]]]] from-pairs]'(s, d) {
+  '[key amount | ks : (cell each key), ks unique each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[amount (cell i)], []]]] fold [0, [a b | a + b]]]] from-pairs]'(s, d) {
     const key = s.names.get('key').v, amount = s.names.get('amount').v, c = s.whole[1], F = ok(key) && ok(amount) && [fieldOf(key), fieldOf(amount)];
     const q = asked(c, 'sum-by', () => F && F[0] && F[1] && F); if (!q) return SLOW;
     try { return fromPairs(q, d.FP ??= termOf(d, word0('ks'), 1)) } catch (e) { return SLOW } },   // keys from-pairs won't take: the definition, for its own error

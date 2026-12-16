@@ -247,11 +247,11 @@ dosed : [g k | g pairs each [p | [p 1, p 2 scaled k]] from-pairs]
 
 #life : "a creature's life, a little program: what it waits for, and what it does when that comes, again and again. It waits for all of them at once, and the first to come wakes it. The host keeps who waits for what in an index and asks only those, so no creature is stepped while it waits. Example: life (splice [\"forages\"]) 1 wait gives \"food-in-reach\""
 life : [g |
-  hunter : g get "eats" = "prey"
-  meal : if (hunter) [[[wait : "prey-in-reach", do : "attack"]], [[wait : "food-in-reach", do : "eat"]]]
-  scraps : if (g has "scraps") [[[wait : "carrion-in-reach", do : "scavenge"]], []]
-  heart : g get "heart"
-  young : if (heart = "splits" or (heart = "buds")) [[[wait : "full", do : "split"]], [[wait : "mate", do : "breed"]]]
+  hunter : (g get "eats" = "prey")
+  meal : (if (hunter) [[[wait : "prey-in-reach", do : "attack"]], [[wait : "food-in-reach", do : "eat"]]])
+  scraps : (if (g has "scraps") [[[wait : "carrion-in-reach", do : "scavenge"]], []])
+  heart : (g get "heart")
+  young : (if (heart = "splits" or (heart = "buds")) [[[wait : "full", do : "split"]], [[wait : "mate", do : "breed"]]])
   meal .. scraps .. young
 ]
 

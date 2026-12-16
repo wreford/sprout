@@ -17,10 +17,10 @@ start :
   today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : []
 
 #who-answers : "who an RFI can go to: the people RFIs have gone to, and the contacts at the consultants (CORE's organizations and contacts)"
-answerers : [rfis orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], ((rfis each [r | r to]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
+answerers : [rfis orgs contacts | firms : (orgs keep [o | o type = "Consultant"] each [o | o id]), ((rfis each [r | r to]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
 
 #first-open : "CORE's RFIs, the project in view, who is using it, and who RFIs can go to"
-opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], s .. [today := e today, who := e who, view := e project view-of, rfis := found, answerers := them, hidden := e get "columns" else []]]
+opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], s .. [today := e today, who := e who, view := (e project view-of), rfis := found, answerers := them, hidden := (e get "columns" else [])]]
 
 days-said : [n | if (n = 1) ["1 day open", "{n} days open"]]
 
@@ -36,14 +36,14 @@ raise :
   d : s draft
   if (d title words count = 0 or (d due = ""))
     (s note := "An RFI needs a subject and the date an answer is needed by.")
-    (r : [id : "rfi" next-id (s rfis each [x | x id]), project : project-for (s view), title : d title, question : d question, answer : "", raised : s who, to : "", on : s today, due : d due, status : "Draft", court : "Contractor", discipline : "", cost : "TBD", days : 0, links : ""], "rfis" save r, s .. [rfis := s rfis .. [r], draft := start draft, note := "{r id} raised.", open := ""])
+    (r : [id : ("rfi" next-id (s rfis each [x | x id])), project : project-for (s view), title : d title, question : d question, answer : "", raised : s who, to : "", on : s today, due : d due, status : "Draft", court : "Contractor", discipline : "", cost : "TBD", days : 0, links : ""], "rfis" save r, s .. [rfis := s rfis .. [r], draft := start draft, note := "{r id} raised.", open := ""])
 
 #a-change-is-saved : "an RFI changed by f: kept in CORE's records, and the state holds the new one; when it's the one open on its own, its history gains the change (just now, by who is using it)"
 change :
   s id f |
   r : f (s rfis find [x | x id = id])
   "rfis" save r
-  rs : held [s rfis, r], versions : if (s record = id) [s log .. [r .. [logged : "", logged-by : s who]], s log]
+  rs : held [s rfis, r], versions : (if (s record = id) [s log .. [r .. [logged : "", logged-by : s who]], s log])
   s .. [rfis := rs, note := "", log := versions]
 
 #labels : "CORE's labels for an RFI's fields (workspace/apps.js), for the fields changed in place and the history's sentences"
@@ -62,13 +62,13 @@ set-field :
 #open-one : "an RFI open on its own: every other kind's records (for its links both ways; its own kind is s rfis), its versions from the change log, and the schedule's activities and what work is held through (components, requirements), read as it opens"
 show :
   s id |
-  kin : record-kinds keep [k | k != "rfis"] each [k | k records] fold [[], [a x | a .. x]]
-  s .. [record := id, others := kin, log := "rfis" history keep [v | v id = id], link := "", note := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]
+  kin : (record-kinds keep [k | k != "rfis"] each [k | k records] fold [[], [a x | a .. x]])
+  s .. [record := id, others := kin, log := ("rfis" history keep [v | v id = id]), link := "", note := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]
 
 #link-one : "an id typed links it (CORE's Link to…): it must be a record CORE has, not this one, and not linked already (ring 3's link-refusal)"
 add-link :
   s id |
-  other : s link words join " "
+  other : (s link words join " ")
   why : link-refusal [s others .. (s rfis), s rfis find [x | x id = id], other]
   if (why = "") [(change [s, id, [r | link-added [r, other]]]) .. [link := ""], s .. [note := why]]
 
@@ -76,16 +76,16 @@ add-link :
 take-off : [s id other | change [s, id, [r | link-taken-off [r, other]]]]
 
 #delete-one : "an RFI deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it), and gone from the log"
-delete-rfi : [s id | "rfis" save ((s rfis find [x | x id = id]) .. [removed : true]), s .. [rfis := s rfis keep [x | x id != id], record := "", open := "", note := "{id} deleted."]]
+delete-rfi : [s id | "rfis" save ((s rfis find [x | x id = id]) .. [removed : true]), s .. [rfis := (s rfis keep [x | x id != id]), record := "", open := "", note := "{id} deleted."]]
 
 send-to : [s id person | (change [s, id, [r | r .. [to := person, status := "Open", court := "Designer"]]]) .. [open := ""]]
 #answer-needs-words : "the answer typed for that RFI (kept in answers by its id until it's given); the ball comes back to us"
 give-answer :
   s id |
-  text : s answers get id
+  text : (s answers get id)
   if (text = none or (text words count = 0))
     (s note := "Write the answer first.")
-    (change [s, id, [r | r .. [answer := text, status := "Answered", court := "Contractor"]]]) .. [answers := s answers without id]
+    (change [s, id, [r | r .. [answer := text, status := "Answered", court := "Contractor"]]]) .. [answers := (s answers without id)]
 close-rfi : [s id | change [s, id, [r | r status := "Closed", r court := "—"]]]
 
 update :
@@ -93,10 +93,10 @@ update :
   event on match
     "begin", opened [state, event]
     "project", (state view project := event is)
-    "draft", (state draft := state draft with [event part, event text])
+    "draft", (state draft := (state draft with [event part, event text]))
     "raise", raise state
     "send", send-to [state, event id, event to]
-    "answer-text", (state answers := state answers with [event id, event text])
+    "answer-text", (state answers := (state answers with [event id, event text]))
     "answer", give-answer [state, event id]
     "close", close-rfi [state, event id]
     "find", (state find := event text)
@@ -119,9 +119,9 @@ new-rfi :
   s |
   box
     label "New RFI"
-    text-box [text : s draft title, on : [on : "draft", part : "title"], hint : "Subject"]
-    text-box [text : s draft question, on : [on : "draft", part : "question"], hint : "Question"]
-    row [label "Needed by", text-box [text : s draft due, on : [on : "draft", part : "due"], hint : "Answer needed by", kind : "date"], button ["Raise", [on : "raise"]]]
+    text-box [text : (s draft title), on : [on : "draft", part : "title"], hint : "Subject"]
+    text-box [text : (s draft question), on : [on : "draft", part : "question"], hint : "Question"]
+    row [label "Needed by", text-box [text : (s draft due), on : [on : "draft", part : "due"], hint : "Answer needed by", kind : "date"], button ["Raise", [on : "raise"]]]
 
 #the-filters : "a search box, then a row of statuses and a row of who has the ball; the one in use is lit"
 filters :
@@ -134,16 +134,16 @@ filters :
 #send-to-button : "Send to as one button (the owner, 12DEC2026: an extra tap rather than a row of names on every RFI): pressed, it opens the people the RFI can go to, the one who has it lit; picking one sends it and closes them"
 send-pick :
   s r |
-  picking : s open = "send"
-  column ([row [button ["Send to", [on : "open", is : if (picking) ["", "send"]]] .. [active : picking]]] .. (if (picking) [[row (s answerers each [c | button [c, [on : "send", id : r id, to : c]] .. [active : r to = c]])], []]))
+  picking : (s open = "send")
+  column ([row [button ["Send to", [on : "open", is : (if (picking) ["", "send"])]] .. [active : picking]]] .. (if (picking) [[row (s answerers each [c | button [c, [on : "send", id : r id, to : c]] .. [active : (r to = c)]])], []]))
 
 #next-step : "what can be done with an RFI next, by its status: send a draft, answer an open one (or send it to someone else), close an answered one"
 next-step :
   s r |
-  typed : s answers get (r id)
+  typed : (s answers get (r id))
   r status match
     "Draft", send-pick [s, r]
-    "Open", column [send-pick [s, r], row [text-box [text : typed else "", on : [on : "answer-text", id : r id], hint : "Answer"], button ["Answer", [on : "answer", id : r id]]]]
+    "Open", column [send-pick [s, r], row [text-box [text : (typed else ""), on : [on : "answer-text", id : r id], hint : "Answer"], button ["Answer", [on : "answer", id : r id]]]]
     "Answered", column [para "Answer: {r answer}", row [button ["Close", [on : "close", id : r id]]]]
     any, para "Answer: {r answer}"
 
@@ -153,13 +153,13 @@ impact : [r | [if (r cost = "Yes") [chip "cost impact", if (r cost = "TBD") [chi
 #one-rfi : "an RFI in the log, one calm row: its number, subject, status, the date an answer is needed by (late said, in red) and who has it; nothing else. The row opens the RFI on its own, where the rest is"
 rfi-row :
   s r |
-  late : r is-late (s today)
-  row [button [r id, [on : "show", id : r id]], label (r title), chip (r status), chip "due {r due ddmmmyyyy}{if (late) [", late", ""]}" .. [class : if (late) ["late", ""]], ball-chip (r ball)] .. [class : "box calm"]
+  late : (r is-late (s today))
+  row [button [r id, [on : "show", id : r id]], label (r title), chip (r status), chip "due {r due ddmmmyyyy}{if (late) [", late", ""]}" .. [class : (if (late) ["late", ""])], ball-chip (r ball)] .. [class : "box calm"]
 
 #one-on-its-own : "an RFI on its own, for a phone: back to the log; its state and next step first; then every field changed in place; the schedule work it holds up; its links both ways; its history"
 rfi-panel :
   s r |
-  late : r is-late (s today)
+  late : (r is-late (s today))
   all : s others .. (s rfis)
   edit : [part kind | field-edit [labels get part, r get part, [on : "set", id : r id, part : part], kind]]
   column
@@ -196,11 +196,11 @@ summary : [s | mine : in-view [s rfis, s view], [[mine keep [r | r status = "Ope
 draw :
   s |
   mine : in-view [s rfis, s view]
-  seen : shown s sort [a b | a before b]
-  open : mine keep [r | r status = "Open"]
-  late : mine keep [r | r is-late (s today)]
-  age : if (open count = 0) [0, (open fold [0, [a r | a + (r days-open (s today))]]) / (open count) + 0.5 floor]
-  one : s rfis keep [r | r id = (s record)]
+  seen : (shown s sort [a b | a before b])
+  open : (mine keep [r | r status = "Open"])
+  late : (mine keep [r | r is-late (s today)])
+  age : (if (open count = 0) [0, (open fold [0, [a r | a + (r days-open (s today))]]) / (open count) + 0.5 floor])
+  one : (s rfis keep [r | r id = (s record)])
   if (one count > 0)
     rfi-panel [s, one 1]
     column

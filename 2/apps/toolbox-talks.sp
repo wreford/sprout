@@ -16,10 +16,10 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], talks : [], people : [], draft : [on : "", title : "", by : ""], note : "", open : ""
 
 #who-hears-it : "the people to pick from: those on the talks already, then CORE's contacts at its subcontractors and suppliers"
-people : [talks orgs contacts | firms : orgs keep [o | o type = "Subcontractor" or (o type = "Supplier")] each [o | o id], ((talks fold [[], [a t | a .. [t by] .. (t signed)]]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
+people : [talks orgs contacts | firms : (orgs keep [o | o type = "Subcontractor" or (o type = "Supplier")] each [o | o id]), ((talks fold [[], [a t | a .. [t by] .. (t signed)]]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
 
 #first-open : "the first time, the made-up talks are saved; after that the saved ones are read back; the project in view and the people"
-opened : [s e | found : "toolbox-talks" records-or samples, them : people [found, "orgs" records, "contacts" records], s .. [today := e today, view := e project view-of, talks := found, people := them]]
+opened : [s e | found : ("toolbox-talks" records-or samples), them : people [found, "orgs" records, "contacts" records], s .. [today := e today, view := (e project view-of), talks := found, people := them]]
 
 #a-talk-needs : "a topic and who gives it; the date is today unless another is given; its number follows the highest"
 add-talk :
@@ -27,13 +27,13 @@ add-talk :
   d : s draft
   if (d title words count = 0 or (d by = ""))
     s .. [note := "A talk needs a topic and who gives it."]
-    (t : [id : "toolbox-talk" next-id (s talks each [x | x id]), project : project-for (s view), on : if (d on = "") [s today, d on], title : d title, by : d by, signed : []], "toolbox-talks" save t, s .. [talks := s talks .. [t], draft := start draft, note := "{t id} added.", open := ""])
+    (t : [id : ("toolbox-talk" next-id (s talks each [x | x id])), project : project-for (s view), on : (if (d on = "") [s today, d on]), title : d title, by : d by, signed : []], "toolbox-talks" save t, s .. [talks := s talks .. [t], draft := start draft, note := "{t id} added.", open := ""])
 
 #signing : "a person who heard the talk signs it; pressing their name again takes the signature off"
 sign :
   s id who |
   t : (s talks find [x | x id = id])
-  n : t .. [signed := if (who is-in (t signed)) [t signed keep [p | p != who], t signed .. [who]]]
+  n : t .. [signed := (if (who is-in (t signed)) [t signed keep [p | p != who], t signed .. [who]])]
   "toolbox-talks" save n
   s .. [talks := held [s talks, n], note := ""]
 
@@ -42,8 +42,8 @@ update :
   event on match
     "begin", opened [state, event]
     "project", state .. [view := state view .. [project := event is]]
-    "draft", state .. [draft := state draft with [event part, event text]]
-    "pick", state .. [draft := state draft with [event part, event is]]
+    "draft", state .. [draft := (state draft with [event part, event text])]
+    "pick", state .. [draft := (state draft with [event part, event is])]
     "add", add-talk state
     "sign", sign [state, event id, event who]
     "open", state .. [open := event is]
@@ -65,7 +65,7 @@ talk-box :
   box
     row [label "{t on ddmmmyyyy} {t title}", chip "{t signed count} of {s people count} signed"]
     para "Given by {t by}" .. [class : "quiet"]
-    row (s people each [p | button [p, [on : "sign", id : t id, who : p]] .. [active : t signed keep [x | x = p] count > 0]])
+    row (s people each [p | button [p, [on : "sign", id : t id, who : p]] .. [active : (t signed keep [x | x = p] count > 0)]])
 
 #summary : "the toolbox talks of the project in view, for the project's home: how many"
 summary : [s | [[in-view [s talks, s view] count, "talks"]]]
@@ -77,7 +77,7 @@ draw :
     row [heading title, chip "{mine count} talks", today-label (s today)]
     project-pick (s view)
     if (s note = "") [nothing, para (s note)]
-    row [button ["Add a talk", [on : "open", is : if (s open = "add") ["", "add"]]] .. [active : s open = "add"]]
+    row [button ["Add a talk", [on : "open", is : (if (s open = "add") ["", "add"])]] .. [active : (s open = "add")]]
     if (s open = "add") [new-talk s, nothing]
     column ((mine sort-by [t | t on] reversed) each [t | talk-box [s, t]])
 

@@ -13,8 +13,8 @@ svg-picture : [wide high parts | "data:image/svg+xml;utf8,<svg xmlns='http://www
 #square : "one square of the picture: its letter, drawn at its place in its row, its colour from its mark"
 square :
   letter mark place row-number |
-  left : place - 1 * 64
-  top : row-number - 1 * 64
+  left : (place - 1 * 64)
+  top : (row-number - 1 * 64)
   "<rect x='{left}' y='{top}' width='56' height='56' rx='8' fill='{fills get mark}' stroke='rgb(120, 112, 190)' stroke-width='{if (mark = "empty") [2, 0]}'/><text x='{left + 28}' y='{top + 38}' text-anchor='middle' font-family='sans-serif' font-size='30' font-weight='700' fill='{inks get mark}'>{letter capitalized}</text>"
 
 #row-of-squares : "five squares side by side: the letters typed so far, each with its mark (empty when it has none)"
@@ -33,7 +33,7 @@ verdict :
 update :
   state event |
   event on match
-    "typed", (state guess := event text small split "" keep [letter | letter >= "a" and (letter <= "z")] take 5 join "", state message := "", state)
+    "typed", (state guess := (event text small split "" keep [letter | letter >= "a" and (letter <= "z")] take 5 join ""), state message := "", state)
     "guess", (state message := verdict (state), state)
     any, state
 

@@ -7,7 +7,7 @@ points : 96
 
 curve :
   state |
-  points + 1 times [place | turn : place - 1 / points * 360 radians, [turn * (state across) sin + 1 * 100 + 0.5 floor, turn * (state down) cos + 1 * 100 + 0.5 floor]]
+  points + 1 times [place | turn : (place - 1 / points * 360 radians), [turn * (state across) sin + 1 * 100 + 0.5 floor, turn * (state down) cos + 1 * 100 + 0.5 floor]]
 
 update :
   state event |

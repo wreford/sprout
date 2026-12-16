@@ -2089,6 +2089,24 @@ reads the noindex, so the pages linger in an index.
 **Why.** One product with one name, honest about its state, and nothing a visitor can reach that the owner no longer
 stands behind.
 
+## 125. The design of 15DEC2026 lands on the current engine in batches, each with a rewrite tool and a test run (15DEC2026)
+
+**Decision.** The owner's `docs/SPROUT-DESIGN.md` is the target; the owner chose path A: its rules land on the current
+engine (`2/sprout/`) one batch at a time, TaskIAP's pages as the test run of each batch, the compiler to WebAssembly
+after, with the interpreter as referee. A batch is: the engine change, tests for the rule, `tools/sprout/batch.mjs`
+rewriting every page the new rule would stop (the reader reports the spots through `FIX.spots`; the tool brackets them
+round after round), `2/sprout/RULES.md` updated, and a round report with what broke in TaskIAP. No rule of the design
+changes while building: questions go in `docs/SPROUT-PROBLEMS.md` as D-rows for the owner. Batch 1 (round 36): `--`
+comments, and `:` and `:=` take one message, each side of a `..` counted on its own. The tag `sprout-2.0-beta.0` stays
+until the owner moves it.
+
+**Alternatives.** A blank-slate engine beside the old one (path B): two engines to keep agreeing for months, and
+TaskIAP would run on the old one until the new one caught up. Landing the design in one change: nothing would run until
+all of it did, and no run would say which rule broke what. Rewriting the pages by hand: 1,900 places in batch 1 alone.
+
+**Why.** Every page keeps running after every batch, the suite and the IDE check say what each rule costs, and the
+tool makes the rewrite mechanical and repeatable, so the design's rules arrive as a series of small, checked steps.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

@@ -17,29 +17,29 @@ start :
   today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], positions : [], people : [], grants : [], find : "", record : "", log : [], note : "", shut : [], open : "", draft : [title : "", project : "", boss : ""], hold : [who : "", from : ""]
 
 #first-open : "the store's positions, people (CORE's contacts) and delegations, and the project in view"
-opened : [s e | found : "positions" records, them : "contacts" records, given : "grants" records, s .. [today := e today, who := e who, view := e project view-of, positions := found, people := them, grants := given, hold := [who : "", from : e today]]]
+opened : [s e | found : "positions" records, them : "contacts" records, given : "grants" records, s .. [today := e today, who := e who, view := (e project view-of), positions := found, people := them, grants := given, hold := [who : "", from : e today]]]
 
 #a-field : "a record's field as kept, empty when it has none"
 fld : [r f | r get f else ""]
 person : [s id | s people find [x | x id = id]]
 #who-it-is : "a contact's name (the id itself when no contact has it; nothing for none)"
 name-of : [s id | if (id = "") ["", (x : person [s, id], if (x = none) [id, x name])]]
-project-name : [s id | if (id = "") ["The company", (x : s view projects find [y | y id = id], if (x = none) [id, x title])]]
+project-name : [s id | if (id = "") ["The company", (x : (s view projects find [y | y id = id]), if (x = none) [id, x title])]]
 #a-position-said : "a position by its title, with its project when it has one"
-title-of : [s id | x : s positions find [y | y id = id], if (x = none) [id, "{x title}{if (fld [x, "project"] = "") ["", ", {project-name [s, fld [x, "project"]]}"]}"]]
+title-of : [s id | x : (s positions find [y | y id = id]), if (x = none) [id, "{x title}{if (fld [x, "project"] = "") ["", ", {project-name [s, fld [x, "project"]]}"]}"]]
 
 #in-view : "the positions of the project in view (the company's own with them)"
 mine : [s | in-view [s positions, s view]]
 #the-charts : "one chart for the company (no project), then one for each project that has positions, in CORE's order"
-groups : [s | ps : mine s each [p | fld [p, "project"]] unique, known : s view projects each [p | p id], ([""] keep [x | x is-in (ps)]) .. (known keep [i | i is-in (ps)]) .. (ps keep [i | i != "" and (i is-in (known) = false)])]
+groups : [s | ps : (mine s each [p | fld [p, "project"]] unique), known : (s view projects each [p | p id]), ([""] keep [x | x is-in (ps)]) .. (known keep [i | i is-in (ps)]) .. (ps keep [i | i != "" and (i is-in (known) = false)])]
 #the-tree : "in one chart: the positions that report to one, and its tops (those that report to nobody, or to a position of another chart)"
 kids-of : [g id | g keep [p | fld [p, "reports-to"] = id]]
 roots-of : [g | g keep [p | g find [m | m id = (fld [p, "reports-to"])] = none]]
 
 #found : "the positions whose title, holder, project or id has the words typed (any case)"
-found : [s | w : s find small, mine s keep [p | [p title, name-of [s, fld [p, "held-by"]], project-name [s, fld [p, "project"]], p id] has-any [t | t small includes w]]]
+found : [s | w : (s find small), mine s keep [p | [p title, name-of [s, fld [p, "held-by"]], project-name [s, fld [p, "project"]], p id] has-any [t | t small includes w]]]
 #people-without : "the people found who hold no position"
-idle : [s | w : s find small, s people keep [x | x name small includes w and (s positions find [p | fld [p, "held-by"] = (x id)] = none)]]
+idle : [s | w : (s find small), s people keep [x | x name small includes w and (s positions find [p | fld [p, "held-by"] = (x id)] = none)]]
 
 #who-held-it : "a position's holders from its versions in the change log (oldest first), newest first: each [who, from, to, by (who recorded it)]; a holder's time ends the day the next one starts, or the day it was vacated"
 ended : [s v | l : fld [v, "logged"], f : fld [v, "held-from"], if (f != "") [f, if (l = "") [s today, l split " " 1]]]
@@ -47,9 +47,9 @@ stints :
   s log |
   log fold [[], [a v |
     h : fld [v, "held-by"]
-    prev : if (a count = 0) [[who : "", to : ""], a last]
-    rest : a take (a count - 1)
-    done : if (a count = 0 or (prev who = "")) [a, rest .. [prev .. [to := ended [s, v]]]]
+    prev : (if (a count = 0) [[who : "", to : ""], a last])
+    rest : (a take (a count - 1))
+    done : (if (a count = 0 or (prev who = "")) [a, rest .. [prev .. [to := ended [s, v]]]])
     if (a count > 0 and (prev who = h)) [if (h = "") [a, rest .. [prev .. [from := fld [v, "held-from"], to := fld [v, "held-to"]]]], done .. [[who : h, from : fld [v, "held-from"], to : fld [v, "held-to"], by : fld [v, "logged-by"]]]]]] keep [x | x who != ""] reversed
 
 #kept-through-the-loop : "a position kept in the store's records (logged with who did it), and the state holding the new one and its history"
@@ -58,7 +58,7 @@ keep-it : [s r msg | "positions" save r, s .. [positions := held [s positions, r
 #a-change-is-saved : "a position's title, who it reports to, or the day its holder leaves, changed in place: a title can't be emptied, and a move that would make the chain loop is refused"
 set-field :
   s id part v |
-  p : s positions find [x | x id = id]
+  p : (s positions find [x | x id = id])
   if (part = "title" and (v words count = 0))
     (s note := "A position needs a title.")
     (if (part = "reports-to" and (v != "") and (would-loop [s positions, id, v]))
@@ -68,15 +68,15 @@ set-field :
 #a-holder-assigned : "who holds the position from a date: a new version of the record, so who held it before stays in the log"
 assign :
   s |
-  p : s positions find [x | x id = (s record)]
-  c : s hold who
-  d : s hold from
+  p : (s positions find [x | x id = (s record)])
+  c : (s hold who)
+  d : (s hold from)
   if (c = "" or (d = ""))
     (s note := "Pick who holds it and the day they start.")
     (if (c = (fld [p, "held-by"]))
       (s note := "{name-of [s, c]} holds it already.")
       (keep-it [s, p .. [held-by := c, held-from := d, held-to := ""], "{name-of [s, c]} holds {p title} from {d ddmmmyyyy}."]))
-vacate : [s | p : s positions find [x | x id = (s record)], keep-it [s, p .. [held-by := "", held-from := "", held-to := ""], "{p title} is vacant."]]
+vacate : [s | p : (s positions find [x | x id = (s record)]), keep-it [s, p .. [held-by := "", held-from := "", held-to := ""], "{p title} is vacant."]]
 
 #a-position-added : "a new position, vacant: its id from its title and project, lowercase words"
 word-id : [t | t small split "" each [ch | if (ch is-in ("abcdefghijklmnopqrstuvwxyz0123456789" split "")) [ch, " "]] join "" words join "-"]
@@ -85,12 +85,12 @@ add-position :
   d : s draft
   if (word-id (d title) = "")
     (s note := "A position needs a title.")
-    (stem : "position-{word-id (d title)}{if (d project = "") ["", "-{d project}"]}", taken : s positions each [x | x id], new-id : if (stem is-in (taken)) ["{stem}-{taken count + 1}", stem], r : [id : new-id, project : d project, title : d title, reports-to : d boss, held-by : "", held-from : "", held-to : ""], keep-it [s .. [draft := start draft, open := "", record := new-id, hold := [who : "", from : s today]], r, "{d title} added, vacant."])
+    (stem : "position-{word-id (d title)}{if (d project = "") ["", "-{d project}"]}", taken : (s positions each [x | x id]), new-id : (if (stem is-in (taken)) ["{stem}-{taken count + 1}", stem]), r : [id : new-id, project : d project, title : d title, reports-to : d boss, held-by : "", held-from : "", held-to : ""], keep-it [s .. [draft := start draft, open := "", record := new-id, hold := [who : "", from : s today]], r, "{d title} added, vacant."])
 
-fold-it : [s id | if (id is-in (s shut)) [s .. [shut := s shut keep [x | x != id]], s .. [shut := s shut .. [id]]]]
-show : [s id | s .. [record := id, log := "positions" history keep [h | h id = id], note := "", hold := [who : "", from : s today]]]
+fold-it : [s id | if (id is-in (s shut)) [s .. [shut := (s shut keep [x | x != id])], s .. [shut := s shut .. [id]]]]
+show : [s id | s .. [record := id, log := ("positions" history keep [h | h id = id]), note := "", hold := [who : "", from : s today]]]
 #where-a-new-one-goes : "the project a new position starts on: the one in view, or the company with everything or a portfolio in view"
-here : [s | pp : s view project, if (s view projects find [x | x id = pp] = none) ["", pp]]
+here : [s | pp : (s view project), if (s view projects find [x | x id = pp] = none) ["", pp]]
 
 update :
   state event |
@@ -106,8 +106,8 @@ update :
     "from", (state hold from := event text)
     "assign", assign state
     "vacate", vacate state
-    "open", state .. [open := event is, note := "", draft := start draft with ["project", here state]]
-    "draft", (state draft := state draft with [event part, said event])
+    "open", state .. [open := event is, note := "", draft := (start draft with ["project", here state])]
+    "draft", (state draft := (state draft with [event part, said event]))
     "add", add-position state
     any, state
 
@@ -119,17 +119,17 @@ line :
   k : kids-of [g, p id]
   out : fld [p, "reports-to"]
   since : fld [p, "held-from"]
-  row [if (k count = 0) [label "" .. [class : "tw"], button [if (p id is-in (s shut)) ["▸", "▾"], [on : "fold", id : p id]] .. [class : "tw", hint : if (p id is-in (s shut)) ["Open", "Fold"]]], button [p title, [on : "show", id : p id]] .. [class : "name"], holder [s, p], if (since = "") [nothing, label "since {since ddmmmyyyy}" .. [class : "quiet"]], if (depth > 0 or (out = "")) [nothing, label "reports to {title-of [s, out]}" .. [class : "quiet"]]] .. [class : "tree org d{if (depth > 6) [6, depth]}"]
+  row [if (k count = 0) [label "" .. [class : "tw"], button [if (p id is-in (s shut)) ["▸", "▾"], [on : "fold", id : p id]] .. [class : "tw", hint : (if (p id is-in (s shut)) ["Open", "Fold"])]], button [p title, [on : "show", id : p id]] .. [class : "name"], holder [s, p], if (since = "") [nothing, label "since {since ddmmmyyyy}" .. [class : "quiet"]], if (depth > 0 or (out = "")) [nothing, label "reports to {title-of [s, out]}" .. [class : "quiet"]]] .. [class : "tree org d{if (depth > 6) [6, depth]}"]
 rows : [s g p depth | [line [s, g, p, depth]] .. (if (p id is-in (s shut)) [[], kids-of [g, p id] fold [[], [x c | x .. (rows [s, g, c, depth + 1])]]])]
 #one-chart : "the company's chart, or a project's: its name, how many positions and how many vacant, then the tree"
 chart :
   s proj |
-  g : mine s keep [p | fld [p, "project"] = proj]
-  vac : g keep [p | fld [p, "held-by"] = ""] count
+  g : (mine s keep [p | fld [p, "project"] = proj])
+  vac : (g keep [p | fld [p, "held-by"] = ""] count)
   column ([row [label (project-name [s, proj]), label "{g count} position{if (g count = 1) ["", "s"]}{if (vac = 0) ["", ", {vac} vacant"]}" .. [class : "quiet"]] .. [class : "org-head"]] .. (roots-of g fold [[], [x p | x .. (rows [s, g, p, 0])]])) .. [class : "org-chart"]
 
 #a-position-named : "another position on a line: its title (opens it), its holder and its chart"
-pos-line : [s id | x : s positions find [y | y id = id], if (x = none) [label id, row [button [x title, [on : "show", id : id]] .. [class : "name"], holder [s, x], label (project-name [s, fld [x, "project"]]) .. [class : "quiet"]] .. [class : "tree org"]]]
+pos-line : [s id | x : (s positions find [y | y id = id]), if (x = none) [label id, row [button [x title, [on : "show", id : id]] .. [class : "name"], holder [s, x], label (project-name [s, fld [x, "project"]]) .. [class : "quiet"]] .. [class : "tree org"]]]
 #approval-follows-the-chart : "who approves for a position's holder (ring 3's supervisor-of and delegates-of): the holder of the first held position above it, and anyone that position has delegated time approval to, in date"
 approval-said : [s p | over : supervisor-of [s positions, p id], if (over = none) ["Nobody above it holds a position, so nobody approves for it by the chart.", (d : delegates-of [s grants, over id, "time approval", fld [p, "project"], s today], "{name-of [s, fld [over, "held-by"]]}, {over title}{if (d count = 0) ["", "; by delegation while in date, {d each [x | name-of [s, x]] join ", "}"]}.")]]
 labels : [title : "Title", project : "Project", reports-to : "Reports to", held-by : "Holder", held-from : "From", held-to : "Until"]
@@ -140,7 +140,7 @@ one :
   ps : s positions
   h : fld [p, "held-by"]
   boss : fld [p, "reports-to"]
-  under : ps keep [x | fld [x, "reports-to"] = (p id)]
+  under : (ps keep [x | fld [x, "reports-to"] = (p id)])
   was : stints [s, s log]
   column
     row [button ["Back", [on : "back"]]]
@@ -161,7 +161,7 @@ one :
       field-edit ["Title", p title, [on : "set", id : p id, part : "title"], ""]
       pick ["Reports to", [["", "Nobody (the top)"]] .. (ps keep [x | x id != (p id)] each [x | [x id, title-of [s, x id]]]), boss, [on : "set", id : p id, part : "reports-to"]]
       pick ["Holder", [["", "Pick a person"]] .. (s people sort-by [x | x name] each [x | [x id, "{x name}{if (fld [x, "role"] = "") ["", ", {fld [x, "role"]}"]}"]]), s hold who, [on : "who"]]
-      row [label "From", text-box [text : s hold from, on : [on : "from"], hint : "From", kind : "date"], button [if (h = "") ["Assign", "Assign a new holder"], [on : "assign"]]]
+      row [label "From", text-box [text : (s hold from), on : [on : "from"], hint : "From", kind : "date"], button [if (h = "") ["Assign", "Assign a new holder"], [on : "assign"]]]
       if (h = "") [nothing, row [field-edit ["Until", fld [p, "held-to"], [on : "set", id : p id, part : "held-to"], "date"], button ["Vacate", [on : "vacate"]]]]
     label "Holders"
     if (was count = 0) [para "Nobody has held it yet." .. [class : "quiet"], column (was each [w | para "{name-of [s, w who]}: {w from ddmmmyyyy} to {if (w to = "") ["now", w to ddmmmyyyy]}{if (w by = "") ["", ", recorded by {w by}"]}" .. [class : "quiet"]])]
@@ -184,16 +184,16 @@ summary : [s | m : mine s, [[m count, "positions"], [m keep [p | fld [p, "held-b
 whole :
   s |
   m : mine s
-  vac : m keep [p | fld [p, "held-by"] = ""] count
+  vac : (m keep [p | fld [p, "held-by"] = ""] count)
   column
     row [heading title, chip "{m count} positions", if (vac = 0) [nothing, chip "{vac} vacant" .. [class : "vacant"]], today-label (s today)]
     para "Who holds what and who reports to whom, for the company and each project. Tap a position to open it." .. [class : "quiet"]
     if (s note = "") [nothing, para (s note)]
-    row [text-box [text : s find, on : [on : "find"], hint : "Find a person or a title", live : true], button ["Add a position", [on : "open", is : if (s open = "add") ["", "add"]]] .. [active : s open = "add"]]
+    row [text-box [text : s find, on : [on : "find"], hint : "Find a person or a title", live : true], button ["Add a position", [on : "open", is : (if (s open = "add") ["", "add"])]] .. [active : (s open = "add")]]
     if (s open = "add") [new-position s, nothing]
     if (s find = "") [column (groups s each [g | chart [s, g]]), (f : found s, column ([para "{f count} found" .. [class : "quiet"]] .. (f each [p | pos-line [s, p id]]) .. (idle s each [x | para "{x name} holds no position." .. [class : "quiet"]])))]
 
-draw : [s | p : s positions find [x | x id = (s record)], if (s record = "" or (p = none)) [whole s, one [s, p]]]
+draw : [s | p : (s positions find [x | x id = (s record)]), if (s record = "" or (p = none)) [whole s, one [s, p]]]
 
 #tests-run-the-update : "the charts and their tops, a vacancy, find, a holder assigned and a position vacated (the holders worked out from the log), a position added, a move, and a loop refused"
 tests :

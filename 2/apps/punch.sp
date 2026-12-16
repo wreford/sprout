@@ -18,7 +18,7 @@ start :
 trades : [items orgs | ((items each [i | i trade]) .. (orgs keep [o | o type = "Subcontractor"] each [o | o name])) keep [t | t != ""] unique]
 
 #first-open : "CORE's punch list, the project in view, and the trades"
-opened : [s e | found : "punch" records, firms : trades [found, "orgs" records], s .. [today := e today, view := e project view-of, items := found, trades := firms, hidden := e get "columns" else []]]
+opened : [s e | found : "punch" records, firms : trades [found, "orgs" records], s .. [today := e today, view := (e project view-of), items := found, trades := firms, hidden := (e get "columns" else [])]]
 
 #an-item-needs : "what's wrong, where (level and area), which trade, and by when; its number follows CORE's highest"
 add-item :
@@ -26,23 +26,23 @@ add-item :
   d : s draft
   if (d title words count = 0 or (d level = "") or (d area = "") or (d trade = "") or (d due = ""))
     (s note := "An item needs what, the level, the area, the trade and a due date.")
-    (i : [id : "punch" next-id (s items each [x | x id]), project : project-for (s view), location : "{d level} · {d area}"] .. d .. [raised : s today, status : "Open"], "punch" save i, s .. [items := s items .. [i], draft := start draft, note := "{i id} added.", open := ""])
+    (i : [id : ("punch" next-id (s items each [x | x id])), project : project-for (s view), location : "{d level} · {d area}"] .. d .. [raised : s today, status : "Open"], "punch" save i, s .. [items := s items .. [i], draft := start draft, note := "{i id} added.", open := ""])
 
 #a-change-is-saved : "an item's field changed (a button, a grid's cell, a card dragged on the board): kept in CORE's records, and the state holds the new one; what's wrong can't be emptied, and the level or area moves the location with it"
 set-field :
   s id part v |
   if (part = "title" and (v words count = 0))
     (s note := "An item needs what's wrong.")
-    (i : (s items find [x | x id = id]) with [part, v], keep-item [s, if (part = "level" or (part = "area")) [i .. [location := "{i level} · {i area}"], i]])
+    (i : ((s items find [x | x id = id]) with [part, v]), keep-item [s, if (part = "level" or (part = "area")) [i .. [location := "{i level} · {i area}"], i]])
 keep-item : [s i | "punch" save i, s .. [items := held [s items, i], note := ""]]
 
 #open-one : "an item open on its own: every other kind's records, for its links both ways"
-show : [s id | kin : record-kinds keep [k | k != "punch"] each [k | k records] fold [[], [a x | a .. x]], s .. [record := id, others := kin, link := "", note := "", open := ""]]
+show : [s id | kin : (record-kinds keep [k | k != "punch"] each [k | k records] fold [[], [a x | a .. x]]), s .. [record := id, others := kin, link := "", note := "", open := ""]]
 #link-one : "the id typed linked from the item (ring 3's link-refusal says why not); Take off unlinks one"
-add-link : [s id | i : s items find [x | x id = id], other : s link words join " ", why : link-refusal [s others .. (s items), i, other], if (why = "") [(keep-item [s, link-added [i, other]]) .. [link := ""], s .. [note := why]]]
+add-link : [s id | i : (s items find [x | x id = id]), other : (s link words join " "), why : link-refusal [s others .. (s items), i, other], if (why = "") [(keep-item [s, link-added [i, other]]) .. [link := ""], s .. [note := why]]]
 take-off : [s id other | keep-item [s, link-taken-off [s items find [x | x id = id], other]]]
 #delete-one : "an item deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it), and gone from the list"
-delete-item : [s id | "punch" save ((s items find [x | x id = id]) .. [removed : true]), s .. [items := s items keep [x | x id != id], record := "", open := "", note := "{id} deleted."]]
+delete-item : [s id | "punch" save ((s items find [x | x id = id]) .. [removed : true]), s .. [items := (s items keep [x | x id != id]), record := "", open := "", note := "{id} deleted."]]
 
 #ball-in-court : "who has to act next: the trade while it's open, us to check it once the trade says it's done (so it still counts as open), nobody once closed"
 ball : [i | i status match ["Open", i trade, "Done", "us", any, ""]]
@@ -59,8 +59,8 @@ update :
   event on match
     "begin", opened [state, event]
     "project", (state view project := event is)
-    "draft", (state draft := state draft with [event part, event text])
-    "pick", (state draft := state draft with [event part, event is])
+    "draft", (state draft := (state draft with [event part, event text]))
+    "pick", (state draft := (state draft with [event part, event is]))
     "add", add-item state
     "set", set-field [state, event id, event part, said event]
     "trade", (state trade := event is)
@@ -121,9 +121,9 @@ draw :
   s |
   mine : in-view [s items, s view]
   seen : shown s
-  open : mine keep [i | ball i != ""]
-  late : mine keep [i | is-late [i, s today]]
-  one : s items keep [i | i id = (s record)]
+  open : (mine keep [i | ball i != ""])
+  late : (mine keep [i | is-late [i, s today]])
+  one : (s items keep [i | i id = (s record)])
   if (one count > 0)
     item-view [s, one 1]
     column

@@ -9,6 +9,9 @@ export const fail = (msg, t, said, of) => { throw Object.assign(new Fail(t ? `${
 // LIMIT is low enough that JavaScript's stack doesn't run out first; if it ever does, the same error is given at the
 // last of the page's calls (lastCall), never JavaScript's own.
 export const LIMIT = 100;
+// The migration's hook (tools/sprout/batch.mjs): with spots set to a list, a rule of a batch that would stop a page notes
+// where it fired ({ u, at, end } and what for) and lets the old reading stand, so the tool can rewrite the page there
+export const FIX = { spots: null };
 let lastCall = null;
 const tooDeep = `this goes more than ${LIMIT} calls deep, a call inside a call (a cell that calls itself and never stops?): give it a case that stops, as in f : [n | if (n = 0) [0, f (n - 1)]]; to go through many items, use each or fold, which don't go deeper`;
 export const peak = { v: 0 };   // the deepest a run went: a remembered answer (compile.js) is given only where working it out wouldn't go too deep
@@ -93,6 +96,9 @@ export const noFields = (shown, w) => `${shown} takes a message, so it has no fi
 // a word on the right of + or < that is still waiting for its message (a < f [x] compares a with f: problem 1)
 export const notNumber = (w, shown, m) => m?.fn || m?.host ? `${w} takes a number, not ${shown}: that is a word still waiting for its message, because a line is read strictly left to right (a ${w} f [x] sends ${w} the word f). Put the right side in round brackets: a ${w} (f [x])` : `${w} takes a number, not ${shown}`;
 // x := x: a change to itself (in s .. [c := c], the right-hand c is s's own field, not the name outside: problem 2)
+// : and := take one message (the design of 15DEC2026): a right side of more than a thing and one message is an error that
+// shows the brackets; .. is one of the three marks, so each side of a .. is counted on its own (x : a .. b .. c is fine)
+export const manyMessages = (lhs, op, text, fixed) => `${lhs} ${op} ${text}: ${op} takes one message, so this would ${op === ':' ? 'name' : 'rebind'} ${lhs} as the first thing and send the rest on from there. Put the message in round brackets: ${lhs} ${op} ${fixed}`;
 export const toItself = w => `${w} := ${w} changes ${w} to itself, so it does nothing: inside a cell (as in s .. [${w} := ${w}]) the right-hand ${w} is the cell's own field, not the ${w} outside. Give the outside one another name first: new-${w} : ${w}, then s .. [${w} := new-${w}]`;
 // an input missing: what the cell takes, and how to send it
 export function missing(d, name, sent) {
@@ -103,16 +109,16 @@ export function missing(d, name, sent) {
 
 // ---- Text to tokens: numbers, words, texts, punctuation. Lines and indents are settled here. ----
 const RX = [['n', /-?\d+(\.\d+)?/y], ['w', /[^\s[\]():,|"~{}]+/y], ['p', /:=|[[\]():,|~]/y]];
-const blank = /[ \t\r]*\n/y, space = /[ \t\r]+/y, indent = /[ \t]*/y, ESC = { '{': '{', '}': '}', '"': '"', '\\': '\\', n: '\n' };
+const blank = /[ \t\r]*(--(?=[ \t\r\n])[^\n]*)?\n/y, space = /[ \t\r]+/y, indent = /[ \t]*/y, ESC = { '{': '{', '}': '}', '"': '"', '\\': '\\', n: '\n' };
 const at = (rx, s, i) => { rx.lastIndex = i; return rx.exec(s)?.[0] ?? null };
 function text(src, i, t) {   // "…{step}…" from the quote at i: [end, pieces]; the odd pieces are Sprout
-  const segs = ['']; let j = i + 1;
+  const segs = ['']; segs.starts = []; let j = i + 1;   // starts: where each Sprout piece begins, so its tokens' places are the file's
   for (; src[j] !== '"'; j++) {
     if (j >= src.length) fail('a " is never closed', t);
     if (src[j] === '\\' && ESC[src[j + 1]]) segs[segs.length - 1] += ESC[src[++j]];
     else if (src[j] === '{') { let d = 1, e = j + 1;   // count braces to the matching one, skipping texts inside
       for (; d; e++) { if (e >= src.length) fail('a { is never closed', t); if (src[e] === '"') e = text(src, e, t)[0]; else d += src[e] === '{' ? 1 : src[e] === '}' ? -1 : 0 }
-      segs.push(src.slice(j + 1, e - 1), ''); j = e - 1 }
+      segs.starts.push(j + 1); segs.push(src.slice(j + 1, e - 1), ''); j = e - 1 }
     else segs[segs.length - 1] += src[j];
   }
   return [j, segs];
@@ -120,8 +126,8 @@ function text(src, i, t) {   // "…{step}…" from the quote at i: [end, pieces
 // Lines, inside brackets or not: a line indented further than the line above opens a cell, the line's last term, unless
 // the line above ends with a comma, an open bracket or | (then it carries on). The same indent starts a new step; a smaller
 // one closes cells back to the line it lines up with. Each bracket keeps its own indents.
-function tokens(src, u, line = 1) {
-  const out = [], open = [], push = (k, v, at = i, end = i) => out.push({ k, v, line, u, at, end, col: at - src.lastIndexOf('\n', at - 1) - 1 }); let i = 0, m;
+function tokens(src, u, line = 1, base = 0) {   // base: where src sits in the file (a piece of a text), so at and end are the file's
+  const out = [], open = [], push = (k, v, at = i, end = i) => out.push({ k, v, line, u, at: at + base, end: end + base, col: at - src.lastIndexOf('\n', at - 1) - 1 }); let i = 0, m;
   const skipBlank = () => { while ((m = at(blank, src, i)) !== null) { i += m.length; line++ } };
   skipBlank(); let here = at(indent, src, i).length; const frames = [[{ n: here }]];
   const close = () => { for (const e of frames.pop().reverse()) if (e.block) { push(']'); out.at(-1).ind = true } };
@@ -137,7 +143,8 @@ function tokens(src, u, line = 1) {
       push(','); continue;
     }
     if ((m = at(space, src, i))) { i += m.length; continue }
-    if (src[i] === '"') { const [e, segs] = text(src, i, { line, u }); push(segs.length > 1 ? 'i' : 's', segs.length > 1 ? segs : segs[0], i, e + 1);
+    if (src[i] === '-' && src[i + 1] === '-' && /[ \t\r\n]/.test(src[i + 2] ?? '\n')) { const e = src.indexOf('\n', i); i = e < 0 ? src.length : e; continue }   // -- starts a comment, to the end of the line
+    if (src[i] === '"') { const [e, segs] = text(src, i, { line, u }); segs.starts = segs.starts.map(x => x + base); push(segs.length > 1 ? 'i' : 's', segs.length > 1 ? segs : segs[0], i, e + 1);
       line += src.slice(i, e).split('\n').length - 1; i = e + 1; continue }
     const r = RX.find(([, rx]) => at(rx, src, i)); if (!r) fail(`can't read ${src[i]}`, { line, u });
     m = at(r[1], src, i); const s = i; i += m.length;
@@ -228,7 +235,8 @@ function wrap(ts, p) {   // a := b := 3 is a := (b := 3): a : or := after the st
 }
 const pathChange = t => t?.run && !t.c.inputs.length && t.c.items.length === 1 && t.c.items[0].change?.length > 1;   // (b y := 3)
 function step(it, p, last) {
-  const s = { chain: it.chain, line: it.line, u: it.u, col: it.col, text: it.chain.length ? p.src.slice(it.chain[0].at ?? it.at, it.chain.at(-1).end ?? last?.end).trim() : '' };
+  const written = it.chain; if (it.lhs) { oneMessage(it, p); it.chain = flat(it.chain) }
+  const s = { chain: it.chain, line: it.line, u: it.u, col: it.col, text: written.length ? p.src.slice(written[0].at ?? it.at, written.at(-1).end ?? last?.end).trim() : '' }; if (it.chain !== written) s.written = written;
   const used = (it.lhs || it.chain.length > 1) && it.chain.find(pathChange);   // a path change whose value goes on: it gives its root, rarely what was meant
   if (used) { const c = used.c.items[0], one = `${c.change.join(' ')} := ${c.text}`;
     fail(`${one} gives the whole new ${c.change[0]} here, not ${c.text}: a change along a path gives its root's new value. Make the change its own step (${one}), then use ${c.change.join(' ')}`, c) }
@@ -245,6 +253,17 @@ function step(it, p, last) {
   if (it.lhs.length === 1 && it.chain.length === 1 && it.chain[0].w === x.w && !it.chain[0].held) fail(toItself(x.w), it);
   return { ...s, change: it.lhs.map(y => y.w ?? y.n) };
 }
+// x : (a b c): the brackets the one-message rule asks for hold the whole message, so the step is read as a b c itself (as
+// before the rule); (f) stays, as it runs f, and so does [ … ]! written in place
+const flat = ts => { let t; while (ts.length === 1 && (t = ts[0]).run && !t.square && !t.c.inputs.length && t.c.items.length === 1 && t.c.items[0].name === undefined && !t.c.items[0].change && t.c.items[0].chain.length > 1) ts = t.c.items[0].chain; return ts };
+// the chain after : or :=, each piece between .. marks at most a thing and one message; else the error, or the spot for the migration
+function oneMessage(it, p) {
+  const pieces = []; let cur = []; for (const t of it.chain) { if (t.w === '..' && !t.held) { pieces.push(cur); cur = [] } else cur.push(t) } pieces.push(cur);
+  const long = pieces.filter(q => q.length > 2); if (!long.length) return;
+  if (FIX.spots) { for (const q of long) FIX.spots.push({ u: it.u, at: q[0].at, end: q.at(-1).end, rule: 'one message' }); return }
+  const text = q => p.src.slice(q[0].at, q.at(-1).end).trim().replace(/\s+/g, ' ');
+  fail(manyMessages(it.lhs.map(y => (y.held ? '~' : '') + (y.w ?? y.n)).join(' '), it.op, text(it.chain), pieces.map(q => q.length > 2 ? `(${text(q)})` : text(q)).join(' .. ')), it);
+}
 const inputs = (d, it) => (it.lhs || it.chain).forEach((x, k, ws) => {
   if (x.w === undefined || it.op === ':=') fail('only names may stand before |', x);
   d.inputs.push({ name: x.w, held: !!x.held, dflt: it.lhs && k === ws.length - 1 ? it.chain : null });
@@ -258,11 +277,11 @@ function parse(p, t) {
     if (n?.k === '(') { const c = cell(p, n); return { c, run: false, tilde: true, ...here, end: p.t[p.i - 1]?.end } }
     if (n?.k !== 'w') fail(`~ goes before a name or round brackets: ~x passes a held input on, ~( … ) holds what ( … ) would run`, t); return { w: n.v, held: true, ...here, end: n.end } }
   if (t.k === '[' || t.k === '(') { const c = cell(p, t); return { c, run: t.k === '(', ...here, end: p.t[p.i - 1]?.end } }
-  if (t.k === 'i') return { parts: t.v.map((s, k) => k % 2 ? inner(s, t) : s), ...here };
+  if (t.k === 'i') return { parts: t.v.map((s, k) => k % 2 ? inner(s, t, p.src, t.v.starts[(k - 1) / 2]) : s), ...here };
   fail(`${t.k} can't start a step`, t);
 }
-function inner(src, t) {   // the one step inside { } in a text
-  const d = cell({ t: tokens(src, t.u, t.line), i: 0, src }, null);
+function inner(src, t, whole, start) {   // the one step inside { } in a text; its tokens' places are the file's (whole, from start)
+  const d = cell({ t: tokens(src, t.u, t.line, start), i: 0, src: whole }, null);
   if (d.items.length !== 1 || d.items[0].name !== undefined || d.items[0].change || d.inputs.length) fail('put one step inside { } in a text', t);
   return d.items[0].chain;
 }

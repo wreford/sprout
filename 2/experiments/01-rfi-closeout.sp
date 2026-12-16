@@ -6,7 +6,7 @@ rfi :
   answer-text : ""
   log : []
   answer : [t | status := "answered", answer-text := t, log := log .. ["answered"]]
-  review : [ok | status := if ok ["reviewed", "open"], log := log .. ["reviewed {ok}"]]
+  review : [ok | status := (if ok ["reviewed", "open"]), log := log .. ["reviewed {ok}"]]
   close : [status := "closed", log := log .. ["closed"]]
   close-with-note : [n | status := "closed", log := log .. ["closed: {n}"], n]
 original : rfi
@@ -15,7 +15,7 @@ rfi review true
 rfi close
 #a-copy-keeps-its-own-history : "the original never changed: a copy kept by another name"
 second : original
-note : second close-with-note "superseded by rfi-0043"
+note : (second close-with-note "superseded by rfi-0043")
 #a-project-holding-rfis : "closing through a path: the change goes back to project rfis 2"
 project : [rfis : [original, rfi]]
 project rfis 1 close

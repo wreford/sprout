@@ -60,7 +60,7 @@ function* term(t, sc) {
     if (s.self) return yield getField(s.self.cell, { f, kind: 'cell', kc: s.kc }, t, sc);   // a word of the cells' words, named in a gene's word: on the same cell
     return yield read(f, s, t, sc.depth) }
   if (t.run) { const s = { names: names(), up: sc, through: true, depth: sc.depth }, last = yield steps(t.c, s), it = t.c.items.at(-1); ended(s.names);   // ( … ) gives its last step's value
-    if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && last?.fn ? yield run(last.fn, last.env, undefined, last, t, sc) : last }   // (f): f sent no message
+    if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && it.chain.length === 1 && last?.fn ? yield run(last.fn, last.env, undefined, last, t, sc) : last }   // (f): f sent no message; (a b) that makes a cell with inputs gives it (batch 1 of the design)
   return yield make(t.c, sc);
 }
 function* make(d, sc) {   // a [ ] written as a value: a function, a method, or a cell whose steps are held
@@ -146,7 +146,7 @@ const holds = v => typeof v === 'boolean' || !!(v?.fn?.inputs.some(x => x.held) 
 function kindCell(v, sc) { const k = 'literal-' + kindOf(v), [f, s] = find(sc, k); return f && 'v' in f ? f.v : G.names.get(k).v }
 function field(v, name, sc) {
   if (isCell(v)) { if (name === '#count') return { count: true }; const f = v.f.get(name); if (f) return { f, own: true } }
-  else if (waits(v)) { if (name === '#count') return { count: true }; if (find(sc, name)[0]) return null }   // a name after a word waiting for its message is its value, sent (problem 11)
+  else if (waits(v)) { if (name === '#count') return { count: true }; if (find(sc, name)[0]) return null }   // a name after a word waiting for its message is its value, sent (problem 11; the design of 15DEC2026, rule 2: a name the cell lacks is asked of the cells around it)
   const kc = kindCell(v, sc), f = kc.f.get(name); return !f ? null : name !== '=' && name !== '!=' && (v?.fn || v?.host || v?.m) ? { none: name } : { f, kind: kindOf(v), kc };   // a cell with | has no fields, so no word for them (problem 20)
 }
 // a gene's word: a word of the cells' words (found where it's used) not written in a literal- cell's own, sent to a cell
