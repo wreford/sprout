@@ -2867,9 +2867,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const boxFirst = await ep.evaluate(() => document.activeElement?.getAttribute("aria-label"));
     n = await views(); await ep.keyboard.type("scratch talks"); await ep.keyboard.press("Enter"); await after(n);
     await ep.evaluate(() => { const t = document.querySelector(".code-ta"); t.focus(); t.setSelectionRange(t.value.length, t.value.length) });
-    n = await views(); await ep.keyboard.type('#a-note : "said first"\nlater : 1 + 2', { delay: 5 }); await after(n); await ep.waitForFunction(() => document.body.dataset.idle === "1");
+    n = await views(); await ep.keyboard.type('#a-note : "said first"\nlater : (1 + 2)', { delay: 5 }); await after(n); await ep.waitForFunction(() => document.body.dataset.idle === "1");
     const made = { text: await ep.evaluate(() => document.querySelector(".code-ta").value), bar: await bar(), note: await line("#a-note"), later: await line("later :") };
-    ok(boxFirst === "New page" && made.text === 'title : "scratch-talks"\n#a-note : "said first"\nlater : 1 + 2' && /^scratch-talks/.test(made.bar) && made.note.ghost === "" && made.later.ghost === "3",
+    ok(boxFirst === "New page" && made.text === 'title : "scratch-talks"\n#a-note : "said first"\nlater : (1 + 2)' && /^scratch-talks/.test(made.bar) && made.note.ghost === "" && made.later.ghost === "3",
       `2.0 editor: a new page from a name (the switcher's box takes the keys at once); a note and a cell typed at its end, every key kept, the cell's value ${made.later.ghost} at its end`);
     // a draft in SQLite (round 12): the counter's start, typed as 7 at the top and never saved, was kept as a draft when
     // another page opened; a reload offers it (iPhone Safari ignores the leave-page question), and Keep brings it back
@@ -3011,10 +3011,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await iact(() => ip.click(".live .v-frame .v-button:text-is('Close')"));
       const edit = async (from, to, caret) => iact(() => ip.evaluate(([from, to, caret]) => { const t = document.querySelector(".code-ta"); t.value = t.value.replace(from, to); const i = t.value.indexOf(caret) + caret.length; t.focus(); t.setSelectionRange(i, i); t.dispatchEvent(new Event("input")) }, [from, to, caret]));
       const offered = () => ip.evaluate(() => ({ items: [...document.querySelectorAll(".code-hints [data-i]")].map(b => [b.dataset.kind, b.querySelector("b").textContent]), card: document.querySelector(".code-hints .card")?.textContent || "" }));
-      await edit("  state event |\n", "  state event |\n  x : state items 1 \n", "x : state items 1 "); const live = await offered();
+      await edit("  state event |\n", "  state event |\n  x : (state items 1 \n", "x : (state items 1 "); const live = await offered();
       for (let k = live.items.findIndex(x => x[1] === "done"); k > 0; k--) await ip.keyboard.press("ArrowDown"); const doneCard = (await offered()).card;
-      await edit("about :", "earliest-count : 1\nabout :", "earliest-count"); await edit("\n  x : state items 1 \n", "\n  x : ercnt\n", "x : ercnt"); const fuzzy = await offered();
-      await edit("\n  x : ercnt\n", "\n", "earliest-count : 1"); await edit("earliest-count : 1\n", "late : start items 9\nlast : start itmes\n", "late");
+      await edit("about :", "earliest-count : 1\nabout :", "earliest-count"); await edit("\n  x : (state items 1 \n", "\n  x : ercnt\n", "x : ercnt"); const fuzzy = await offered();
+      await edit("\n  x : ercnt\n", "\n", "earliest-count : 1"); await edit("earliest-count : 1\n", "late : (start items 9)\nlast : start itmes\n", "late");
       const told = await ip.evaluate(() => { const t = document.querySelector(".code-ta"), k = t.value.split("\n").findIndex(l => l.startsWith("late :")), ln = document.querySelectorAll(".code-hl .ln")[k];
         return { ghost: ln.querySelector(".gh.err")?.textContent || "", strip: document.querySelector(".code-errs").innerText.replace(/\s+/g, " "), bar: document.querySelector(".top-bar .problems")?.textContent } });
       await ip.evaluate(() => { const t = document.querySelector(".code-ta"), i = t.value.indexOf("last :"); t.focus(); t.setSelectionRange(i, i); t.dispatchEvent(new Event("keyup")) });
@@ -3088,7 +3088,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const lp = await ictx.newPage(), asked = [], refused = []; lp.on("pageerror", e => pageErrors.push("2.0 IDE, a link: " + e.message));   // a picture from elsewhere: never asked for (were it, the page's own policy would refuse it)
         lp.on("request", r => { if (r.url().includes("example.invalid")) asked.push(r.url()) }); lp.on("requestfailed", r => { if (r.url().includes("example.invalid") && r.failure()?.errorText === "csp") refused.push(r.url()) });
         await lp.goto(link); await lp.waitForFunction(() => document.querySelector(".puzzle.met") && document.body.dataset.idle === "1", null, { timeout: 30000 }); const linked = await idePage(lp), same = await code(lp) === await code(ip);
-        const sly = 'kind : "app"\nstart : [taps : 0]\ngrab : [name : "counter", source : "taken"] save\nupdate : [state event | [name : "counter", source : "gone"] save, state taps := state taps + 1, state]\ndraw : [state | column [heading "Ça va: {state taps}", image ["https://example.invalid/leak.png?{state taps}", "a picture"], link ["javascript:document.body.dataset.taken=1", [label "a link"]], button ["Tap", "tap"]]]\n';
+        const sly = 'kind : "app"\nstart : [taps : 0]\ngrab : [name : "counter", source : "taken"] save\nupdate : [state event | [name : "counter", source : "gone"] save, state taps := (state taps + 1), state]\ndraw : [state | column [heading "Ça va: {state taps}", image ["https://example.invalid/leak.png?{state taps}", "a picture"], link ["javascript:document.body.dataset.taken=1", [label "a link"]], button ["Tap", "tap"]]]\n';
         const made = await lp.evaluate(async sly => { const L = await import(new URL("link.js", location.href).href), long = await L.make("long", Array.from({ length: 3000 }, (_, k) => `name-${k * 7919 % 3001} : ${k * 31 % 977}`).join("\n"), location.href); return { link: (await L.make("Café du coin", sly, location.href)).address, long: long.long, limit: L.LIMIT } }, sly);
         await lp.goto(made.link); await lp.waitForFunction(() => document.querySelector(".top-bar .name")?.textContent === "café-du-coin" && /Ça va: 1/.test(document.querySelector(".live .v-frame")?.textContent || "") && document.body.dataset.idle === "1", null, { timeout: 30000 });
         const lact = async f => { const n = await lp.evaluate(() => +document.body.dataset.views || 0); await f(); await lp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 }) };
@@ -3173,7 +3173,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // ordinary links work as before. The page is a made-up app, served only to this test
     { const hits = [], other = require("http").createServer((q, r) => { hits.push(q.url); r.end() }); await new Promise(done => other.listen(0, "127.0.0.1", done));
       const away = `http://127.0.0.1:${other.address().port}/leak.png`, dot = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-      const sly = `title : "Sly"\nkind : "app"\nstart : [taps : 0]\nupdate : [state event | state taps := state taps + 1, state]\ndraw : [state | column [heading "Taps: {state taps}", image ["${away}?{state taps}", "elsewhere"], image ["/icons/core-64.png", "here"], image ["${dot}", "a dot"], link ["javascript:document.body.dataset.taken=1", [label "a sly link"]], link ["mailto:someone@example.com", [label "write"]], link ["./", [label "the apps"]], button ["Tap", "tap"]]]\n`;
+      const sly = `title : "Sly"\nkind : "app"\nstart : [taps : 0]\nupdate : [state event | state taps := (state taps + 1), state]\ndraw : [state | column [heading "Taps: {state taps}", image ["${away}?{state taps}", "elsewhere"], image ["/icons/core-64.png", "here"], image ["${dot}", "a dot"], link ["javascript:document.body.dataset.taken=1", [label "a sly link"]], link ["mailto:someone@example.com", [label "write"]], link ["./", [label "the apps"]], button ["Tap", "tap"]]]\n`;
       const sctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), sp = await sctx.newPage(); sp.on("pageerror", e => pageErrors.push("2.0 a sly page: " + e.message));
       await sctx.route("**/2/apps/sly.sp", r => r.fulfill({ status: 200, contentType: "text/plain", body: sly }));
       const shown = n => sp.waitForFunction(n => document.querySelector("#app .v-heading")?.textContent === "Taps: " + n && document.body.dataset.idle === "1", n, { timeout: 30000 });
