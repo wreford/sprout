@@ -649,6 +649,7 @@ a.brand, .framed .top a.one { color: inherit; }
 /* the bar's buttons, PULSE's: white on the bar, a light wash on hover, Find a box in the bar */
 .framed .top .v-button, .framed .top a.one { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: #fff; font: 700 15px var(--head); letter-spacing: 1px; text-transform: uppercase; text-decoration: none; }
 .framed .top .v-button:hover, .framed .top a.one:hover { background: #ffffff1a; }
+.framed .top .v-button[hidden] { display: none; }   /* Edit stays hidden unless asked for (decision 129): the rule above would show it */
 .framed .top #find { justify-content: space-between; gap: 18px; min-width: 260px; background: #ffffff1a; font: 400 15px var(--sans); letter-spacing: 0; text-transform: none; color: #ffffffd0; text-align: left; }
 .framed .top #find::after { content: "Ctrl K"; font: 600 11px ui-monospace, monospace; border: 1px solid #ffffff40; border-radius: 4px; padding: 1px 5px; color: #ffffffb0; }
 body[data-mode="edit"].framed .top #edit { background: #3ad7ea; color: #0b1d21; }
@@ -757,7 +758,7 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 :root[data-view=wall] .ahead .weeks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 calc(1.5 * var(--u)); min-height: 0; }
 :root[data-view=wall] .ahead .week { gap: calc(.2 * var(--u)); min-width: 0; overflow: hidden; } :root[data-view=wall] .ahead .week > .when { font-size: calc(.9 * var(--u)); color: var(--fg); } :root[data-view=wall] .ahead .week > .v-row { gap: calc(.2 * var(--u)) calc(.3 * var(--u)); }
 :root[data-view=wall] .ahead .v-chip { font-size: calc(.9 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-:root[data-view=wall] a.tile > .chart { width: 100%; max-height: calc(1.8 * var(--u)); margin-top: calc(.1 * var(--u)); } :root[data-view=wall] a.tile .v-row.spark { height: calc(1.6 * var(--u)); gap: calc(.08 * var(--u)); } :root[data-view=wall] a.tile .chart .v-row.quiet { display: none; }
+:root[data-view=wall] a.tile:has(> .chart) { flex-wrap: nowrap; } :root[data-view=wall] a.tile > .chart { flex: none; width: 100%; max-height: calc(1.8 * var(--u)); margin-top: calc(.1 * var(--u)); }   /* a column that wraps would put the chart beside the tile */ :root[data-view=wall] a.tile .v-row.spark { height: calc(1.6 * var(--u)); gap: calc(.08 * var(--u)); } :root[data-view=wall] a.tile .chart .v-row.quiet { display: none; }
 /* a phone held landscape (its screen mirrored to a TV, say): the wall view on a 2:1 screen. Sized from its height (--u is
    1.78vh there), so no text under .9u (1.6vh, legible scaled up to the TV); it fits by leaving out the least of it: what
    changed shows four lines.
