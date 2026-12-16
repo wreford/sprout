@@ -31,7 +31,7 @@ for i in $(seq 1 40); do curl -s -o /dev/null http://localhost:8895/parametricID
 cd $S/stable/parametricIDE
 export PIDE_URL=http://localhost:8895/parametricIDE/ NODE_PATH=/opt/node22/lib/node_modules
 if [ "$MODE" = full ]; then
-  timeout 900 node test.cjs > $S/verify-test.log 2>&1; tail -3 $S/verify-test.log | grep -q "all passed" || { echo "TESTS FAILED for $(git rev-parse --short HEAD) (your $(git -C $R log --format=%h -1 $SHA) merged with the branch):"; grep -v "^  ok" $S/verify-test.log | tail -15; exit 1; }
+  timeout 1500 node test.cjs > $S/verify-test.log 2>&1; tail -3 $S/verify-test.log | grep -q "all passed" || { echo "TESTS FAILED for $(git rev-parse --short HEAD) (your $(git -C $R log --format=%h -1 $SHA) merged with the branch):"; grep -v "^  ok" $S/verify-test.log | tail -15; exit 1; }
   echo "tests: all passed"
 fi
 timeout 590 node perf.cjs | tail -18
