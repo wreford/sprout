@@ -1,5 +1,5 @@
 {
- "bytes": 7422329,
+ "bytes": 7541659,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -98,6 +98,7 @@
   "2/demo/apps.js",
   "2/demo/data.js",
   "2/demo/demo.js",
+  "2/demo/harbour-island.js",
   "2/demo/library-data.js",
   "2/demo/sop-docs.js",
   "2/editor/editor.sp",
@@ -254,7 +255,6 @@
   "notes/most-people-are-redeemable.html",
   "notes/night-shift-needs-its-own-boss.html",
   "notes/nobody-reads-the-schedule.html",
-  "notes/not-everything-is-a-nuclear-valve.html",
   "notes/one-spine.html",
   "notes/overtime-borrows-from-next-month.html",
   "notes/owners-remember-the-first-week.html",
@@ -279,7 +279,6 @@
   "notes/sticky-first-day-on-site.html",
   "notes/sticky-foremen-whole-schedule.html",
   "notes/sticky-meeting-length.html",
-  "notes/sticky-toolbox-talk.html",
   "notes/sticky-who-runs-lessons.html",
   "notes/stky-cubed.html",
   "notes/suppliers-are-part-of-your-team.html",
@@ -345,7 +344,6 @@
   "parametricIDE/schedule.js",
   "parametricIDE/screens.js",
   "parametricIDE/sprout-model.js",
-  "parametricIDE/stress/northshore-model.js",
   "parametricIDE/styles.html",
   "parametricIDE/trace.js",
   "parametricIDE/usdz.js",
