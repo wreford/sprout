@@ -20,6 +20,8 @@ Tokens
 - No speculative builds, extra features or unasked cleanup.
 - Run the tests that cover what changed; the full suite only before publishing.
 Sprout and TaskIAP
+- Sprout is frozen (the owner, 17DEC2026: "Freeze sprout for now"): no rule changes and no new batches. Language
+  ideas go in `docs/SPROUT-IDEAS.md`, problems in `docs/SPROUT-PROBLEMS.md`.
 - TaskIAP builds against the tag `sprout-2.0-beta.0` (13DEC2026): its rules are `2/sprout/RULES.md`, one page; read it before any task that writes Sprout.
 - While working on TaskIAP, never change Sprout's rules: log each language problem in one list instead.
 - Land language changes in batches, each with a test run showing exactly what broke in TaskIAP, then move the tag.
