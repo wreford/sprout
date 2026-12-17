@@ -61,7 +61,7 @@ function capture(note) {
 }
 // the view as built, in the page: replaced by the first live one; a quiet line says so (another, with JavaScript off)
 const NOTE = `<p class="snapnote" role="status">Loading your records…</p>`;
-const PRELOAD = `<link rel="preload" href="../host/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style">`;   // what tab.css imports, asked for at once
+const PRELOAD_BEFORE = `<link rel="preload" href="../host/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style">`, PRELOAD = `<link rel="preload" href="../host/kit.css" as="style">${PRELOAD_BEFORE}`;   // what tab.css imports, asked for at once (the kit first)
 const THEME = `<script>try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>`;   // light or dark before the first paint
 
 async function built(url, ready) {
@@ -81,7 +81,7 @@ const jobs = [...sprout.map(a => async () => {
   ...plain.map(n => async () => {
     const html = await built(`${n}.html`, () => { const a = document.querySelector("#app"), f = a?.firstElementChild; return a && document.querySelector("#nav a") && !a.querySelector(":scope > .snap") && f && !(a.children.length === 1 && f.tagName === "P" && /…$/.test(f.textContent)) });
     let page = read(`2/apps/${n}.html`); if (!page.includes(THEME)) page = page.replace(/(<link rel="icon"[^>]*>\n)/, `$1${THEME}\n`);
-    if (!page.includes(PRELOAD)) page = page.replace(/(<link rel="stylesheet" href="..\/host\/tab.css">\n)/, `$1${PRELOAD}\n`);
+    if (!page.includes(PRELOAD)) page = page.includes(PRELOAD_BEFORE) ? page.replace(PRELOAD_BEFORE, PRELOAD) : page.replace(/(<link rel="stylesheet" href="..\/host\/tab.css">\n)/, `$1${PRELOAD}\n`);
     page = page.replace(/<body[^>]*>[\s\S]*?(?=<script type="module" src="..\/host\/frame.js">)/, `<body class="framed">\n<!-- the frame and the first view below are written by tools/prerender/build.mjs from the page as built (edit the bar and the footer in place) -->\n${html}\n`);
     out.push([`2/apps/${n}.html`, page]) })];
 // four at a time, each in a browser context of its own (a store of its own)

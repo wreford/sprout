@@ -1,0 +1,258 @@
+/* TaskIAP's design kit: every token, light and dark, and one of each component. Pages use these and nothing else
+   (the spec of 17DEC2026). The gallery shows all of it: 2/kit.html. Light and dark come from the same tokens: the
+   system's choice unless the person picks one (data-theme on <html>, kept under taskiap.workspace.theme).
+   Components are kit classes, k- first, so they never meet an app's own classes. look.css and tab.css come after it. */
+@import url("../../fonts/fonts.css");   /* the web fonts, served from this site */
+
+:root { color-scheme: light dark;
+  /* colour: one meaning each */
+  --act: #007a8f; --act-tint: #e8f8fb; --on-act: #ffffff;          /* something to press, a link, the selected item, focus */
+  --now: #d1007a; --now-tint: #fff0f7;                              /* today, new, unread counts, the today line */
+  --late: #c62828; --late-tint: #fde8e7;                            /* past its date and still open */
+  --risk: #9a6200; --risk-tint: #fbf0d9;                            /* at risk: P80 past the need date, or waiting on someone late */
+  --met: #1f7a4d; --met-tint: #e3f3e8;                              /* a constraint that is satisfied */
+  --critical: #6f42c1; --critical-tint: #f1ebfb;                    /* on the critical path, or critical in most FMC runs */
+  --closed: #5a6270; --closed-tint: #e8eaee;                        /* done, closed, void */
+  /* neutrals */
+  --bg: #ffffff; --panel: #ffffff; --soft: #f3f4f6; --line: #dde1e6; --ink: #1c1f24; --mut: #5a6270;
+  --float: #ffffff;                                                 /* what floats over the page: command bar, sheets, menus */
+  --scrim: rgb(0 0 0 / .35);                                        /* behind a sheet */
+  /* the bar, dark in both: its text, and the brand line under it (the only gradient) */
+  --bar: #2b2f36; --bar-ink: #eef0f3; --bar-mut: #a4abb6; --bar-wash: #ffffff1a;
+  --brand-teal: #19c6dc; --brand-pink: #ff4fa8; --grad: linear-gradient(90deg, var(--brand-teal), var(--brand-pink));
+  /* chart and map categories (trades, areas): never a status */
+  --slate-1: #e6eaf0; --slate-2: #c9d2de; --slate-3: #a3b1c4; --slate-4: #7a8ca5; --slate-5: #52647e;
+  /* type: seven sizes */
+  --fs-1: 12px; --fs-2: 14px; --fs-3: 17px; --fs-4: 20px; --fs-5: 26px; --fs-6: 34px; --fs-7: 44px;
+  --sans: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --head: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* space, corners, depth, targets, widths, motion */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+  --r-s: 6px; --r-m: 12px; --r-pill: 999px;
+  --raise: 0 8px 24px rgb(0 0 0 / .12);
+  --target: 44px;
+  --w-read: 720px; --w-front: 1080px; --w-app: 1280px;
+  --quick: 160ms; --settle: 240ms;
+
+  /* Old names, still used by the apps and the lab (look.css and tab.css had them). Where the meaning matches they point
+     at the kit; where it doesn't they keep their own value, the same as before. Job 4 moves the apps onto the kit's
+     names and deletes this block. */
+  --hv: var(--act); --hvt: var(--act-tint); --onhv: var(--on-act); --focus: var(--act); --accent: var(--act); --on: var(--on-act);
+  --pk: var(--now); --pkt: var(--now-tint);
+  --fg: var(--ink); --muted: var(--mut); --card: var(--panel); --surface: var(--panel); --raised: var(--panel); --rule: var(--line);
+  --side: var(--bar); --sideink: var(--bar-ink); --sidemut: var(--bar-mut);
+  --bad: #c62828; --badbg: #fde8e7;          /* red for five things today (late, critical, a bad entry, a code error, a failure) */
+  --warn: #9a6200; --warnbg: #fbf0d9;        /* amber for a what-if fork, not at risk */
+  --good: #1f7a4d; --goodbg: #e3f3e8;        /* green for "good" (the lab, the IDE's puzzles), not a met constraint */
+  --open: #007a8f; --openbg: #e8f8fb;        /* teal for "open", the same as press-this */
+  --mutbg: #e8eaee; --code: var(--mutbg);    /* a quiet chip's grey, code's background */
+  --s1: #007a8f; --s2: #6f42c1; --s3: #d1007a;   /* chart series (the lab) */
+  --shadow: 0 1px 2px rgb(0 0 0 / .06);      /* a card's small shadow (cards sit flat in the kit) */
+  --past: #fbf0d9;                           /* the time machine's old paper */
+  --num: #1f5fa8; --gutter: #9aa1ac; --ghost: #8a919c;   /* code: numbers, line numbers, ghost text */
+  --tint: color-mix(in srgb, var(--act) 11%, transparent);
+  --was-soft: var(--soft);                   /* the apps' button, calendar item and grid head fill: soft in light, the panel in dark, as before */
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+  --act: #3ad7ea; --act-tint: #0e3a42; --on-act: #0b1d21; --now: #ff4fa8; --now-tint: #4a1430; --late: #ff6b66; --late-tint: #3d1514;
+  --risk: #f0b429; --risk-tint: #3a2b0d; --met: #3ecf7a; --met-tint: #13301d; --critical: #b48cff; --critical-tint: #2a1d45; --closed: #a4abb6; --closed-tint: #2a2e36;
+  --bg: #16181d; --panel: #1f2228; --soft: #23262d; --line: #343944; --ink: #eef0f3; --mut: #a4abb6; --float: #262a31; --scrim: rgb(0 0 0 / .55); --bar: #101216;
+  --slate-1: #52647e; --slate-2: #7a8ca5; --slate-3: #a3b1c4; --slate-4: #c9d2de; --slate-5: #e6eaf0; --raise: none;
+  --bad: #ff6b66; --badbg: #3d1514; --warn: #f0b429; --warnbg: #3a2b0d; --good: #3ecf7a; --goodbg: #13301d; --open: #3ad7ea; --openbg: #0e3a42; --mutbg: #2a2e36;
+  --s1: #3ad7ea; --s2: #b48cff; --s3: #ff4fa8; --shadow: none; --past: #3a2b0d; --num: #8fc1ff; --gutter: #5d646f; --ghost: #7d8591;
+  --tint: color-mix(in srgb, var(--act) 16%, transparent); --was-soft: var(--panel); } }
+:root[data-theme=dark] { color-scheme: dark;
+  --act: #3ad7ea; --act-tint: #0e3a42; --on-act: #0b1d21; --now: #ff4fa8; --now-tint: #4a1430; --late: #ff6b66; --late-tint: #3d1514;
+  --risk: #f0b429; --risk-tint: #3a2b0d; --met: #3ecf7a; --met-tint: #13301d; --critical: #b48cff; --critical-tint: #2a1d45; --closed: #a4abb6; --closed-tint: #2a2e36;
+  --bg: #16181d; --panel: #1f2228; --soft: #23262d; --line: #343944; --ink: #eef0f3; --mut: #a4abb6; --float: #262a31; --scrim: rgb(0 0 0 / .55); --bar: #101216;
+  --slate-1: #52647e; --slate-2: #7a8ca5; --slate-3: #a3b1c4; --slate-4: #c9d2de; --slate-5: #e6eaf0; --raise: none;
+  --bad: #ff6b66; --badbg: #3d1514; --warn: #f0b429; --warnbg: #3a2b0d; --good: #3ecf7a; --goodbg: #13301d; --open: #3ad7ea; --openbg: #0e3a42; --mutbg: #2a2e36;
+  --s1: #3ad7ea; --s2: #b48cff; --s3: #ff4fa8; --shadow: none; --past: #3a2b0d; --num: #8fc1ff; --gutter: #5d646f; --ghost: #7d8591;
+  --tint: color-mix(in srgb, var(--act) 16%, transparent); --was-soft: var(--panel); }
+:root[data-theme=light] { color-scheme: light; }
+
+/* ---- the page */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* an iPhone otherwise enlarges text in wide blocks */
+body { margin: 0; background: var(--bg); color: var(--ink); font: var(--fs-3)/1.5 var(--sans); }
+h1, h2, h3 { font-family: var(--head); line-height: 1.05; }
+h1 { font-size: var(--fs-6); font-weight: 800; } h2 { font-size: var(--fs-5); font-weight: 700; } h3 { font-size: var(--fs-4); font-weight: 700; }
+a { color: var(--act); }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+kbd { font: 700 var(--fs-1)/1.2 var(--mono); border: 1px solid var(--line); border-radius: var(--r-s); padding: 2px 6px; background: var(--soft); color: var(--mut); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* words */
+.k-front-title { font: 800 var(--fs-7)/1.05 var(--head); margin: 0; text-wrap: balance; }   /* the front page's title only */
+.k-label { font: 700 var(--fs-1)/1.2 var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--mut); }
+.k-small { font-size: var(--fs-2); } .k-mut { color: var(--mut); }
+.k-num { font-variant-numeric: tabular-nums; }
+.k-code { font: var(--fs-2)/1.5 var(--mono); }
+[class^="k-"][hidden], [class*=" k-"][hidden] { display: none !important; }   /* a kit part with hidden is hidden, whatever its display */
+.k-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* layout: a page's width (apps, the front page, reading), a stack, a row, a grid */
+.k-page { max-width: var(--w-app); margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-7); display: flex; flex-direction: column; gap: var(--sp-7); }
+.k-page.front { max-width: var(--w-front); } .k-page.read { max-width: var(--w-read); }
+.k-stack { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; } .k-stack.tight { gap: var(--sp-2); }
+.k-row { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; min-width: 0; }
+.k-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col, 260px)), 1fr)); gap: var(--sp-4); }
+:where(.k-page, .k-stack, .k-card, .k-inset, .k-empty, .k-sheet, .k-tile) :is(h1, h2, h3, p, dl, dd, figure) { margin: 0; }
+
+/* ---- the bar: dark in both, the brand line under it */
+.k-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--sp-4); min-height: 59px; padding: var(--sp-1) var(--sp-4);
+  background: var(--bar); color: var(--bar-ink); border-bottom: 3px solid transparent; border-image: var(--grad) 1; }
+.k-bar a { color: var(--bar-ink); }
+.k-brand { font: 800 var(--fs-5)/1 var(--head); letter-spacing: .5px; text-decoration: none; white-space: nowrap; }
+.k-brand b { color: var(--brand-teal); font: inherit; }
+.k-brand small { font: 700 var(--fs-1) var(--sans); letter-spacing: 2px; color: var(--bar-mut); margin-left: var(--sp-1); vertical-align: middle; }
+.k-bar nav { display: flex; gap: var(--sp-4); margin-left: auto; flex-wrap: wrap; }
+.k-bar nav a { display: inline-flex; align-items: center; min-height: var(--target); color: var(--bar-ink); text-decoration: none; font: 700 var(--fs-3) var(--head); letter-spacing: 1px; text-transform: uppercase; }
+.k-bar nav a[aria-current] { box-shadow: inset 0 -2px 0 var(--brand-pink); }
+.k-bar :focus-visible { outline-color: var(--brand-teal); }
+@media (max-width: 640px) { .k-bar { position: relative; flex-wrap: wrap; row-gap: 0; } .k-bar nav { order: 3; flex: 1 0 100%; margin-left: 0; } .k-bar .k-iconbtn { margin-left: auto; } }   /* a phone: the links on a second line, and the bar scrolls away */
+
+/* ---- card: panel, 1px line, flat; a title and at most one chip; a footer of quiet buttons. The inset is the one variant */
+.k-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.k-card > header { display: flex; align-items: center; gap: var(--sp-3); } .k-card > header > :is(h2, h3) { flex: 1; font-size: var(--fs-4); }
+.k-card > footer { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+a.k-card, button.k-card { font: inherit; color: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: border-color var(--quick); }
+a.k-card:hover, button.k-card:hover, a.k-card:focus-visible, button.k-card:focus-visible, .k-card.is-hover { border-color: var(--act); }
+.k-inset { background: var(--soft); border-radius: var(--r-m); padding: var(--sp-3); }
+
+/* ---- chip: a word, always; the status colour on its tint; an optional dot */
+.k-chip { display: inline-flex; align-items: center; gap: var(--sp-1); font: 700 var(--fs-1)/1 var(--sans); padding: 5px 10px; border-radius: var(--r-pill); white-space: nowrap; color: var(--closed); background: var(--closed-tint); }
+.k-chip.dot::before { content: ""; width: 6px; height: 6px; border-radius: var(--r-pill); background: currentColor; }
+.k-chip.late { color: var(--late); background: var(--late-tint); } .k-chip.risk { color: var(--risk); background: var(--risk-tint); }
+.k-chip.met { color: var(--met); background: var(--met-tint); } .k-chip.critical { color: var(--critical); background: var(--critical-tint); }
+.k-chip.act { color: var(--act); background: var(--act-tint); } .k-chip.now { color: var(--now); background: var(--now-tint); }
+
+/* ---- button: primary (one a view), secondary, quiet. A press darkens at once. No red buttons */
+.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--target); padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--line); border-radius: var(--r-m); background: var(--panel); color: var(--ink); font: 700 var(--fs-4)/1 var(--head); letter-spacing: .3px;
+  text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--quick), background-color var(--quick); }
+.k-btn:hover, .k-btn.is-hover { border-color: var(--act); }
+.k-btn.primary:where(:hover, .is-hover) { filter: brightness(1.1); }
+.k-btn:is(:active, .is-pressed) { filter: brightness(.85); transition: none; }
+.k-btn.is-focus { outline: 3px solid var(--act); outline-offset: 2px; }
+.k-btn.primary { background: var(--act); border-color: var(--act); color: var(--on-act); }
+.k-btn.quiet { background: none; border-color: transparent; color: var(--act); padding-inline: var(--sp-2); }
+.k-btn.quiet:hover, .k-btn.quiet.is-hover { text-decoration: underline; text-underline-offset: 3px; }
+.k-btn.quiet:active, .k-btn.quiet.is-pressed { filter: none; background: var(--act-tint); }
+.k-btn:disabled, .k-btn[aria-disabled=true] { opacity: .45; cursor: default; filter: none; border-color: var(--line); text-decoration: none; }
+.k-btn.quiet:disabled { border-color: transparent; }
+.k-iconbtn { display: inline-grid; place-items: center; width: var(--target); height: var(--target); padding: 0; border: 0; border-radius: var(--r-m); background: none; color: inherit; cursor: pointer; }
+.k-iconbtn:hover { background: var(--soft); } .k-bar .k-iconbtn:hover { background: var(--bar-wash); }
+.k-iconbtn svg { width: 22px; height: 22px; }
+
+/* ---- field: the label above, a 44px box, the focus ring; a problem is the trouble line under it */
+.k-field { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.k-field > span:first-child { font-size: var(--fs-2); font-weight: 700; }
+.k-input { font: inherit; font-size: var(--fs-3); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m);
+  padding: var(--sp-2) var(--sp-3); min-height: var(--target); width: 100%; }
+textarea.k-input { min-height: calc(5 * 1.5em); resize: vertical; line-height: 1.5; }
+.k-input:focus { outline: 3px solid var(--act); outline-offset: 2px; border-color: var(--act); }
+.k-input.is-focus { outline: 3px solid var(--act); outline-offset: 2px; border-color: var(--act); }
+.k-input[aria-invalid=true] { border-color: var(--ink); }
+.k-input:disabled { background: var(--soft); color: var(--mut); }
+.k-input::placeholder { color: var(--mut); }
+/* trouble with the software itself (a failed save, an entry the form can't take): no hue, an ink rule, an icon, what to do */
+.k-trouble { display: flex; gap: var(--sp-2); align-items: flex-start; border-left: 4px solid var(--ink); background: var(--soft); color: var(--ink);
+  padding: var(--sp-2) var(--sp-3); border-radius: 0 var(--r-s) var(--r-s) 0; font-size: var(--fs-2); }
+.k-trouble svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+
+/* ---- table: small capitals over 44px rows, a line between, no stripes; numbers and dates right; wide ones scroll in
+   their card with the first column kept */
+.k-tablewrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--panel); }
+.k-table { border-collapse: separate; border-spacing: 0; width: 100%; background: var(--panel); }
+.k-table :is(th, td) { white-space: nowrap; } .k-table td.wrap { white-space: normal; min-width: 16em; }   /* a row is one line, so a wide table scrolls; .wrap for a long text cell */
+.k-table th { font: 700 var(--fs-1)/1.2 var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--mut); text-align: left;
+  padding: var(--sp-3); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.k-table td { padding: var(--sp-2) var(--sp-3); height: var(--target); border-bottom: 1px solid var(--line); background: var(--panel); }
+.k-table tr:last-child > td { border-bottom: 0; }
+.k-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; } .k-table th:first-child { z-index: 2; }
+.k-table tbody tr:hover > td, .k-table tr.is-hover > td { background: var(--soft); }
+.k-table tr.sel > td, .k-table tr[aria-selected=true] > td { background: var(--act-tint); }
+.k-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---- number tile: a label, the value, one line of context; a forecast is a range */
+.k-tile { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.k-tile > .value { font: 800 var(--fs-6)/1 var(--head); font-variant-numeric: tabular-nums; }
+.k-tile > .context { font-size: var(--fs-2); color: var(--mut); }
+
+/* ---- range bar: every FMC date. A slate line P10 to P90, a band P50 to P80, an ink tick at P50, a dashed line at the
+   need date; the band turns amber when P80 passes the need date. Place it with --p10, --p50, --p80, --p90, --need (0 to 100%) */
+.k-range { position: relative; height: 28px; min-width: 120px; }
+.k-range > i { position: absolute; display: block; transition: left var(--quick), width var(--quick); }
+.k-range > .whisk { top: 13px; height: 2px; left: var(--p10); width: calc(var(--p90) - var(--p10)); background: var(--slate-4); }
+.k-range > .band { top: 6px; height: 16px; left: var(--p50); width: calc(var(--p80) - var(--p50)); background: var(--act-tint); border: 1px solid var(--act); border-radius: var(--r-s); }
+.k-range.risk > .band { background: var(--risk-tint); border-color: var(--risk); }
+.k-range > .p50 { top: 3px; height: 22px; width: 2px; margin-left: -1px; left: var(--p50); background: var(--ink); }
+.k-range > .need { top: 0; height: 28px; width: 0; margin-left: -1px; left: var(--need); border-left: 2px dashed var(--ink); }
+
+/* ---- segments: one row of options, the chosen one on the teal */
+.k-seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--panel); overflow: hidden; }
+.k-seg > button { min-height: calc(var(--target) - 2px); padding: 0 var(--sp-4); border: 0; background: none; color: var(--ink); font: 700 var(--fs-2) var(--sans); cursor: pointer; }
+.k-seg > button + button { border-left: 1px solid var(--line); }
+.k-seg > button:hover { background: var(--soft); }
+.k-seg > button[aria-pressed=true] { background: var(--act); color: var(--on-act); }
+.k-seg > button:focus-visible { outline-offset: -3px; } .k-seg > button[aria-pressed=true]:focus-visible { outline-color: var(--on-act); }
+
+/* ---- empty state: the dashed frame, one sentence, one button */
+.k-empty { border: 2px dashed var(--line); border-radius: var(--r-m); padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; color: var(--mut); }
+
+/* ---- source highlight (Record Studio): the words a field came from, lit when the field is, and the other way round */
+mark.k-src { background: none; color: inherit; border-radius: var(--r-s); transition: background-color var(--quick); }
+mark.k-src.on, .k-srcfield.on { background: var(--act-tint); text-decoration: underline 2px var(--act); text-underline-offset: 3px; text-decoration-skip-ink: none; }
+.k-srcfield { border-radius: var(--r-s); transition: background-color var(--quick); }
+
+/* ---- saving: a small dot while a save goes, then the toast; a skeleton of the rows to come past 100ms, still */
+.k-saving { display: inline-block; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--act); }
+.k-skel { display: inline-block; vertical-align: middle; height: 1em; border-radius: var(--r-s); background: var(--line); }
+
+/* ---- sheet: from the right on a wide screen, up from the bottom on a phone; Escape or a tap outside closes it */
+.k-scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity var(--settle), visibility 0s var(--settle); }
+.k-scrim.open { opacity: 1; visibility: visible; transition: opacity var(--settle); }
+.k-sheet { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); display: flex; flex-direction: column;
+  background: var(--float); border-left: 1px solid var(--line); box-shadow: var(--raise); transform: translateX(102%); visibility: hidden;
+  transition: transform var(--settle) ease-out, visibility 0s var(--settle); }
+.k-sheet.open { transform: none; visibility: visible; transition: transform var(--settle) ease-out; }
+.k-sheet > header { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); }
+.k-sheet > header > :is(h2, h3) { flex: 1; }
+.k-sheet > .body { flex: 1; overflow: auto; padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); }
+.k-sheet > footer { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+@media (max-width: 640px) { .k-sheet { top: auto; left: 0; width: 100vw; max-height: 88vh; border-left: 0; border-top: 1px solid var(--line); border-radius: var(--r-m) var(--r-m) 0 0; transform: translateY(102%); } }
+
+/* ---- command bar (Ctrl K): finds apps, records and actions, each with its shortcut; Enter runs one */
+.k-cmd { position: fixed; z-index: 50; left: 50%; top: 12vh; width: min(560px, calc(100vw - 2 * var(--sp-4))); transform: translateX(-50%);
+  background: var(--float); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); opacity: 0; visibility: hidden;
+  transition: opacity var(--quick), visibility 0s var(--quick); }
+.k-cmd.open { opacity: 1; visibility: visible; transition: opacity var(--quick); }
+.k-cmd input { display: block; width: 100%; min-height: 52px; padding: var(--sp-3) var(--sp-4); border: 0; border-bottom: 1px solid var(--line); border-radius: var(--r-m) var(--r-m) 0 0;
+  background: none; color: var(--ink); font: inherit; font-size: var(--fs-3); }
+.k-cmd input:focus { outline: none; }
+.k-cmd ul { list-style: none; margin: 0; padding: var(--sp-2); max-height: 50vh; overflow: auto; }
+.k-cmd li { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--target); padding: 0 var(--sp-3); border-radius: var(--r-s); cursor: pointer; }
+.k-cmd li > span { flex: 1; } .k-cmd li[aria-selected=true] { background: var(--act-tint); }
+
+/* ---- toast: bottom centre, one at a time, four seconds: "Saved. Undo" */
+.k-toast { position: fixed; z-index: 60; left: 50%; bottom: calc(var(--sp-5) + env(safe-area-inset-bottom)); transform: translate(-50%, var(--sp-4)); display: flex; align-items: center; gap: var(--sp-3);
+  min-height: var(--target); padding: 0 var(--sp-2) 0 var(--sp-4); background: var(--ink); color: var(--bg); border-radius: var(--r-m); box-shadow: var(--raise); font-size: var(--fs-2);
+  opacity: 0; visibility: hidden; transition: opacity var(--quick), transform var(--quick), visibility 0s var(--quick); }
+.k-toast.open { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity var(--quick), transform var(--quick); }
+.k-toast button { min-height: var(--target); padding: 0 var(--sp-2); border: 0; background: none; color: inherit; font: 700 var(--fs-2) var(--sans); text-decoration: underline; cursor: pointer; }
+.k-toast :focus-visible { outline-color: var(--bg); }
+
+/* ---- charts: 1px gridlines, axis words small and muted, labels on the marks; one series in teal, the rest slate;
+   status colours only on marks with that status; the today line pink. Drawn from these classes, so dark mode follows */
+.k-chart { display: block; width: 100%; overflow: visible; }
+.k-chart .grid { stroke: var(--line); stroke-width: 1; }
+.k-chart .axis { fill: var(--mut); font: var(--fs-1) var(--sans); }
+.k-chart .mark { fill: var(--slate-3); } .k-chart .mark.faint { fill: var(--slate-2); } .k-chart .mark.act { fill: var(--act); }
+.k-chart .mark.late { fill: var(--late); } .k-chart .mark.risk { fill: var(--risk); } .k-chart .mark.critical { fill: var(--critical); }
+.k-chart .value { fill: var(--ink); font: 700 var(--fs-1) var(--sans); }
+.k-chart .today { stroke: var(--now); stroke-width: 2; } .k-chart .today-word { fill: var(--now); font: 700 var(--fs-1) var(--sans); }
+
+/* ---- the foot: the copyright line */
+.k-foot { border-top: 1px solid var(--line); padding: var(--sp-4); font-size: var(--fs-2); color: var(--mut); text-align: center; }

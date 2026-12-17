@@ -26,7 +26,7 @@ input, select { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px so
 .sb-grid { overflow: auto; max-height: 65vh; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .sb-grid:empty { display: none; }
 .sb-grid table { border-collapse: collapse; font-size: 13px; width: max-content; min-width: 100%; }
-.sb-grid th { position: sticky; top: 0; background: var(--soft); text-align: left; cursor: pointer; white-space: nowrap; user-select: none; }
+.sb-grid th { position: sticky; top: 0; background: var(--was-soft); text-align: left; cursor: pointer; white-space: nowrap; user-select: none; }
 .sb-grid th, .sb-grid td { padding: 4px 8px; border-bottom: 1px solid var(--rule); max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
 .sb-grid td.n { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); }
 .sb-grid td.null { color: var(--ghost); font-style: italic; }

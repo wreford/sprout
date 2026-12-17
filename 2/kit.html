@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design kit · TaskIAP BETA</title>
+<meta name="description" content="TaskIAP's design kit: every colour, size and component, in light and dark, from one file.">
+<link rel="icon" href="/icons/home-180.png">
+<script>try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+<link rel="stylesheet" href="host/kit.css">
+<style>
+/* the gallery's own layout: the kit's tokens only, no colour, size or corner of its own */
+.lede { max-width: 70ch; }
+.sw { display: block; flex: none; width: var(--target); height: var(--target); border: 1px solid var(--line); border-radius: var(--r-s); }
+.pair { display: flex; gap: var(--sp-2); }
+.neutral { display: grid; grid-template-columns: var(--target) minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
+.grad { height: 3px; background: var(--grad); }
+.type-row { display: grid; grid-template-columns: minmax(0, 16em) minmax(0, 1fr); gap: var(--sp-4); align-items: baseline; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.boxes { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-end; }
+.boxes figure { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
+.boxes i { display: block; background: var(--act-tint); border: 1px solid var(--act); }
+.floating { background: var(--float); box-shadow: var(--raise); }
+.narrow { max-width: 520px; }
+code { white-space: nowrap; }
+#chart { height: 260px; }
+@media (max-width: 640px) { .type-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); } }
+</style>
+</head>
+<body>
+<header class="k-bar">
+<a class="k-brand" href="../">Task<b>IAP</b><small>BETA</small></a>
+<nav aria-label="Site"><a href="apps/">Apps</a><a href="../all.html">Notes</a><a href="../pmp-field-drill/">Bootcamp</a><a href="../about.html">About</a></nav>
+<button class="k-iconbtn" id="cmd-open" aria-label="Commands (Ctrl K)" title="Commands (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+</header>
+
+<main class="k-page">
+<section class="k-stack" id="top">
+<h1>Design kit</h1>
+<p class="lede">Every colour, size and component TaskIAP uses, from one file: <code class="k-code">2/host/kit.css</code>. This page is built from it alone, so if something looks wrong here, it looks wrong everywhere.</p>
+<div class="k-row"><span class="k-label" id="theme-word">Theme</span>
+<div class="k-seg" id="theme" role="group" aria-labelledby="theme-word"><button value="light" aria-pressed="false">Light</button><button value="dark" aria-pressed="false">Dark</button></div>
+<span class="k-small k-mut">The system's choice until you pick one. Every page keeps your pick.</span></div>
+</section>
+
+<section class="k-stack" id="colour">
+<h2>Colour: one meaning each</h2>
+<p class="lede">No colour alone carries a meaning: every status shows its word too, so it reads in greyscale.</p>
+<div class="k-grid" id="statuses" style="--col: 300px"></div>
+<h3>Neutrals</h3>
+<div class="k-grid" id="neutrals" style="--col: 260px"></div>
+<h3>Slate, for chart and map categories</h3>
+<p class="k-small k-mut">Trades, areas and other categories. Never a status. Reversed in dark, so slate 1 stays nearest the page.</p>
+<div class="k-row" id="slates"></div>
+<h3>The brand line</h3>
+<div class="grad" role="img" aria-label="The brand line, teal to pink"></div>
+<p class="k-small k-mut">Under the bar only, the one gradient. <code class="k-code">--grad</code>, from <code class="k-code">--brand-teal</code> to <code class="k-code">--brand-pink</code>.</p>
+<h3>Trouble with the software</h3>
+<div class="k-trouble narrow" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5"/></svg><span>That didn't save. This browser is out of room: free some space, then press Save again.</span></div>
+<p class="k-small k-mut">No hue: ink text, a 4px ink rule, a warning icon and one sentence saying what to do. Red stays free for late.</p>
+</section>
+
+<section class="k-stack" id="type">
+<h2>Type: seven sizes</h2>
+<p class="lede">Barlow Condensed for headings, Atkinson Hyperlegible for text. Line height 1.5 for Atkinson, 1.05 for Barlow. Numbers line up: tabular figures everywhere. Code in the system monospace at <code class="k-code">--fs-2</code>.</p>
+<div id="scale"></div>
+</section>
+
+<section class="k-stack" id="space">
+<h2>Space, corners, lines and depth</h2>
+<h3>Spacing</h3>
+<p class="k-small k-mut">8 or 12 inside a component, 16 or 24 between components, 48 between page sections.</p>
+<div class="boxes" id="spacing"></div>
+<h3>Corners</h3>
+<div class="boxes">
+<figure><i style="width: 96px; height: var(--target); border-radius: var(--r-s)"></i><figcaption class="k-small"><code class="k-code">--r-s</code> 6px: keys, chart bars, small tags</figcaption></figure>
+<figure><i style="width: 96px; height: var(--target); border-radius: var(--r-m)"></i><figcaption class="k-small"><code class="k-code">--r-m</code> 12px: cards, buttons, inputs, sheets, tables</figcaption></figure>
+<figure><i style="width: 96px; height: var(--target); border-radius: var(--r-pill)"></i><figcaption class="k-small"><code class="k-code">--r-pill</code>: chips</figcaption></figure>
+</div>
+<h3>Lines, depth and targets</h3>
+<div class="k-grid" style="--col: 240px">
+<div class="k-card"><span class="k-label">Line</span><p class="k-small">1px <code class="k-code">--line</code> for cards, tables and inputs.</p></div>
+<div class="k-card"><span class="k-label">Focus</span><p><button class="k-btn is-focus">Focused</button></p><p class="k-small">A 3px <code class="k-code">--act</code> ring, 2px off.</p></div>
+<div class="k-card floating"><span class="k-label">Raise</span><p class="k-small">One shadow, <code class="k-code">--raise</code>, only for what floats: the command bar, sheets, menus, toasts. None in dark, where a lighter panel does it. Cards sit flat.</p></div>
+<div class="k-card"><span class="k-label">Targets</span><p class="k-small">44px at least for anything you press or type in (<code class="k-code">--target</code>).</p></div>
+<div class="k-card"><span class="k-label">Widths</span><p class="k-small k-num">Reading pages 720px, the front page 1080px, apps 1280px.</p></div>
+<div class="k-card"><span class="k-label">Motion</span><p class="k-small">Only on a change of state. 160ms (<code class="k-code">--quick</code>) for small changes, 240ms (<code class="k-code">--settle</code>) for sheets. Nothing loops. With reduced motion set, all of it is instant.</p></div>
+</div>
+</section>
+
+<section class="k-stack" id="buttons">
+<h2>Buttons</h2>
+<p class="lede">Primary: one a view. Secondary: the panel with a line. Quiet: words only. A press darkens at once. No red buttons: a delete is a quiet button with an undo, or a confirm sheet when it can't be undone. States held still below.</p>
+<div class="k-tablewrap"><table class="k-table">
+<thead><tr><th>Kind</th><th>Rest</th><th>Hover</th><th>Pressed</th><th>Focus</th><th>Not yet</th></tr></thead>
+<tbody>
+<tr><td>Primary</td><td><button class="k-btn primary">Save</button></td><td><button class="k-btn primary is-hover">Save</button></td><td><button class="k-btn primary is-pressed">Save</button></td><td><button class="k-btn primary is-focus">Save</button></td><td><button class="k-btn primary" disabled>Save</button></td></tr>
+<tr><td>Secondary</td><td><button class="k-btn">Edit</button></td><td><button class="k-btn is-hover">Edit</button></td><td><button class="k-btn is-pressed">Edit</button></td><td><button class="k-btn is-focus">Edit</button></td><td><button class="k-btn" disabled>Edit</button></td></tr>
+<tr><td>Quiet</td><td><button class="k-btn quiet">Skip</button></td><td><button class="k-btn quiet is-hover">Skip</button></td><td><button class="k-btn quiet is-pressed">Skip</button></td><td><button class="k-btn quiet is-focus">Skip</button></td><td><button class="k-btn quiet" disabled>Skip</button></td></tr>
+</tbody></table></div>
+<div class="k-row"><button class="k-iconbtn" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><span class="k-small k-mut">An icon button: 44px square, a word on hover.</span></div>
+</section>
+
+<section class="k-stack" id="chips">
+<h2>Chips and segments</h2>
+<div class="k-row"><span class="k-chip dot late">Late 3d</span><span class="k-chip dot risk">At risk</span><span class="k-chip dot met">Met</span><span class="k-chip dot critical">Critical</span><span class="k-chip dot">Closed</span><span class="k-chip dot now">Today</span><span class="k-chip dot act">Selected</span></div>
+<div class="k-row"><span class="k-chip late">Late 3d</span><span class="k-chip risk">At risk</span><span class="k-chip met">Met</span><span class="k-chip critical">Critical</span><span class="k-chip">Closed</span><span class="k-chip now">3 new</span><span class="k-chip act">Proposed</span></div>
+<p class="k-small k-mut">A pill, always a word, the status colour on its tint; the dot is optional.</p>
+<div class="k-row"><div class="k-seg" id="views" role="group" aria-label="View"><button aria-pressed="true">List</button><button aria-pressed="false">Board</button><button aria-pressed="false">Timeline</button></div><span class="k-small k-mut">Segments: one row of options, the chosen one on teal.</span></div>
+</section>
+
+<section class="k-stack" id="cards">
+<h2>Cards</h2>
+<div class="k-grid" style="--col: 280px">
+<div class="k-card"><header><h3><abbr title="Request for information">RFI</abbr> 041</h3><span class="k-chip late">Late 2d</span></header><p class="k-small">Stud row at gridline C4. With the engineer since 12DEC2026.</p><footer><button class="k-btn quiet">Open</button><button class="k-btn quiet">Reply</button></footer></div>
+<a class="k-card" href="#cards"><h3>Constraints</h3><p class="k-small k-mut">A card that opens something: its edge turns teal on hover and focus.</p></a>
+<a class="k-card is-hover" href="#cards"><h3>Constraints</h3><p class="k-small k-mut">The same card, hovered.</p></a>
+<div class="k-card"><header><h3>Pour L2 zone B</h3></header><div class="k-inset"><p class="k-small">The inset panel: a soft fill and no line, inside a card. The only variant.</p></div></div>
+</div>
+</section>
+
+<section class="k-stack" id="table">
+<h2>Table</h2>
+<p class="lede">Small capitals over 44px rows, a line between, no stripes. Numbers and dates right-aligned. Status as a chip. Hover soft, selected teal.</p>
+<div class="k-tablewrap"><table class="k-table">
+<thead><tr><th><abbr title="Request for information">RFI</abbr></th><th>Subject</th><th>With</th><th class="n">Due</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td class="k-num">041</td><td>Stud row at gridline C4</td><td>Engineer</td><td class="n">15DEC2026</td><td><span class="k-chip late">Late 2d</span></td></tr>
+<tr class="sel"><td class="k-num">042</td><td>Stair landing width at A1 (selected)</td><td>Architect</td><td class="n">22DEC2026</td><td><span class="k-chip">Open</span></td></tr>
+<tr class="is-hover"><td class="k-num">043</td><td>Sleeve at gridline D2 (hovered)</td><td>Mechanical</td><td class="n">18DEC2026</td><td><span class="k-chip risk">At risk</span></td></tr>
+<tr><td class="k-num">039</td><td>Slab edge at grid 7</td><td>Engineer</td><td class="n">04DEC2026</td><td><span class="k-chip">Closed</span></td></tr>
+</tbody></table></div>
+<p class="k-small k-mut">A wide table scrolls inside its card; the first column stays put.</p>
+<div class="k-tablewrap narrow"><table class="k-table">
+<thead><tr><th>Trade</th><th class="n">JAN</th><th class="n">FEB</th><th class="n">MAR</th><th class="n">APR</th><th class="n">MAY</th><th class="n">JUN</th><th class="n">Total</th></tr></thead>
+<tbody>
+<tr><td>Concrete</td><td class="n">$48,200</td><td class="n">$52,900</td><td class="n">$61,400</td><td class="n">$38,000</td><td class="n">$12,500</td><td class="n">$0</td><td class="n">$213,000</td></tr>
+<tr><td>Steel</td><td class="n">$0</td><td class="n">$22,300</td><td class="n">$74,800</td><td class="n">$81,100</td><td class="n">$40,600</td><td class="n">$9,200</td><td class="n">$228,000</td></tr>
+<tr><td>Mechanical</td><td class="n">$3,100</td><td class="n">$3,100</td><td class="n">$15,700</td><td class="n">$28,900</td><td class="n">$44,000</td><td class="n">$51,200</td><td class="n">$146,000</td></tr>
+</tbody></table></div>
+<h3>While it loads</h3>
+<p class="k-small k-mut">Past 100ms, a still skeleton of the rows it will fill, not a spinner.</p>
+<div class="k-tablewrap narrow"><table class="k-table" aria-label="Loading">
+<thead><tr><th><abbr title="Request for information">RFI</abbr></th><th>Subject</th><th class="n">Due</th></tr></thead>
+<tbody>
+<tr><td><span class="k-skel" style="width: 3em"></span></td><td><span class="k-skel" style="width: 14em"></span></td><td class="n"><span class="k-skel" style="width: 6em"></span></td></tr>
+<tr><td><span class="k-skel" style="width: 3em"></span></td><td><span class="k-skel" style="width: 11em"></span></td><td class="n"><span class="k-skel" style="width: 6em"></span></td></tr>
+</tbody></table></div>
+</section>
+
+<section class="k-stack" id="fields">
+<h2>Fields, trouble and empty</h2>
+<div class="k-grid" style="--col: 420px">
+<div class="k-stack">
+<label class="k-field"><span>Need by</span><input class="k-input" placeholder="DDMMMYYYY"></label>
+<label class="k-field"><span>Owner (focused)</span><input class="k-input is-focus" value="Priya Nair"></label>
+<label class="k-field"><span>Blocks</span><input class="k-input" value="Pour L2 zone B"></label>
+<label class="k-field"><span>Need by</span><input class="k-input" value="30/12" aria-invalid="true" aria-describedby="need-trouble"></label>
+<div class="k-trouble" id="need-trouble"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5"/></svg><span>This form can't read that date. Write it as 30DEC2026.</span></div>
+<label class="k-field"><span>Raised by (not yet)</span><input class="k-input" value="Record Studio" disabled></label>
+<label class="k-field"><span>Note</span><textarea class="k-input">Embeds ship the week of 21DEC2026.</textarea></label>
+</div>
+<div class="k-stack">
+<div class="k-empty"><p>No constraints on this package yet.</p><button class="k-btn">Add a constraint</button></div>
+<p class="k-small k-mut">The empty state: the dashed frame, one sentence, one button.</p>
+</div>
+</div>
+</section>
+
+<section class="k-stack" id="numbers">
+<h2>Number tiles and range bars</h2>
+<div class="k-grid" style="--col: 280px">
+<div class="k-card"><div class="k-tile"><span class="k-label">Open <abbr title="Requests for information">RFIs</abbr></span><span class="value">12</span><span class="context">3 late, 2 at risk</span></div></div>
+<div class="k-card"><div class="k-tile"><span class="k-label">Finish, from <abbr title="Full Monte Carlo">FMC</abbr></span><span class="value">12MAR2027</span><span class="context">P50 12MAR2027, P80 02APR2027</span></div></div>
+<div class="k-card"><div class="k-tile"><span class="k-label">Committed</span><span class="value">$244,040</span><span class="context">Of $486,000 before tax</span></div></div>
+</div>
+<div class="k-grid" style="--col: 340px">
+<div class="k-card"><header><h3>Pour L2 zone B</h3><span class="k-chip risk" id="pour-chip">At risk</span></header>
+<div class="k-range risk" id="pour" style="--p10: 15.8%; --p50: 31.6%; --p80: 57.9%; --p90: 73.7%; --need: 36.8%"><i class="whisk"></i><i class="band"></i><i class="p50"></i><i class="need"></i></div>
+<p class="k-small k-mut k-num" id="pour-dates">P50 07JAN2027, P80 12JAN2027. Need 08JAN2027.</p>
+<footer><button class="k-btn" id="pour-move">Move the need date to 14JAN2027</button></footer></div>
+<div class="k-card"><header><h3>Roof dry-in</h3></header>
+<div class="k-range" style="--p10: 16%; --p50: 44%; --p80: 60%; --p90: 80%; --need: 88%"><i class="whisk"></i><i class="band"></i><i class="p50"></i><i class="need"></i></div>
+<p class="k-small k-mut k-num">P50 08MAR2027, P80 12MAR2027. Need 19MAR2027.</p></div>
+</div>
+<p class="k-small k-mut">Every <abbr title="Full Monte Carlo">FMC</abbr> date is a range bar: a slate line P10 to P90, a band P50 to P80, an ink tick at P50, a dashed line at the need date. When P80 passes the need date the band turns amber and the chip says At risk.</p>
+</section>
+
+<section class="k-stack" id="floating">
+<h2>Sheet, command bar, toast</h2>
+<p class="lede">A sheet slides in from the right on a wide screen and up from the bottom on a phone; Escape or a tap outside closes it. The command bar finds and runs actions, Ctrl K or ⌘ K on every page. A toast says what just happened, for four seconds, with an undo.</p>
+<div class="k-row"><button class="k-btn" id="sheet-open">Open a sheet</button><button class="k-btn" id="cmd-open-2">Open the command bar</button><button class="k-btn" id="toast-open">Show a toast</button><span class="k-row k-small" id="saving" hidden><span class="k-saving" aria-hidden="true"></span>Saving</span></div>
+</section>
+
+<section class="k-stack" id="source">
+<h2>Source highlight</h2>
+<p class="lede">For Record Studio. Point at a field to light the words it came from, or at the words to light the field. Words that fed no record stay plain.</p>
+<div class="k-grid" style="--col: 300px">
+<div class="k-card"><p id="src-text">Shop drawings for the zone B embed plates went back to the engineer Monday. We <mark class="k-src" data-f="blocks">can't fabricate</mark> until <mark class="k-src" data-f="needs">they're approved</mark>, and fabrication is 6 working days.</p></div>
+<div class="k-card"><header><h3>Constraint</h3><span class="k-chip act">Proposed</span></header>
+<dl class="k-stack tight" id="src-fields"><div class="k-row"><dt class="k-small k-mut">Needs</dt><dd class="k-srcfield" data-f="needs" tabindex="0">Shop drawings approved</dd></div><div class="k-row"><dt class="k-small k-mut">Blocks</dt><dd class="k-srcfield" data-f="blocks" tabindex="0">Fabricate</dd></div><div class="k-row"><dt class="k-small k-mut">Need by</dt><dd class="k-mut">Fill in</dd></div></dl>
+<footer><button class="k-btn primary">Accept</button><button class="k-btn">Edit</button><button class="k-btn quiet">Skip</button></footer></div>
+</div>
+</section>
+
+<section class="k-stack" id="chart-section">
+<h2>Chart</h2>
+<div class="k-card"><header><h3>Open <abbr title="Requests for information">RFIs</abbr> by week</h3></header>
+<svg class="k-chart" id="chart" role="img" aria-label="Open RFIs by week: 9, 12, 11, 15, 14 and 18 this week; 16 and 13 forecast"></svg>
+<p class="k-small k-mut">Gridlines 1px, axis words small and muted, labels on the bars. This week in teal, the rest slate, the forecast fainter; today's line pink. Drawn from the kit's classes, so dark mode follows.</p></div>
+</section>
+</main>
+
+<footer class="k-foot">© 2026 TaskIAP. Released under the MIT licence.</footer>
+
+<div class="k-scrim" id="scrim"></div>
+<aside class="k-sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+<header><h2 id="sheet-title">Constraint</h2><button class="k-iconbtn" id="sheet-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+<div class="body" id="sheet-body"></div>
+<footer id="sheet-foot"></footer>
+</aside>
+<div class="k-cmd" id="cmd" role="dialog" aria-label="Commands"><input id="cmd-in" placeholder="Type a command" aria-label="Command" autocomplete="off"><ul id="cmd-list" role="listbox"></ul></div>
+<div class="k-toast" id="toast" role="status"><span id="toast-text"></span><button id="toast-undo" hidden>Undo</button></div>
+
+<script>
+{
+const $ = s => document.querySelector(s), de = document.documentElement, THEME = 'taskiap.workspace.theme';
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+const dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+
+// the tokens' values, read from kit.css itself: its light block and its dark one
+const blocks = { light: null, dark: null };
+const walk = rules => { for (const r of rules) { if (r.styleSheet) { try { walk(r.styleSheet.cssRules) } catch (e) {} continue }
+  if (r.selectorText === ':root' && r.style.getPropertyValue('--act')) blocks.light = r.style;
+  else if (/^:root\[data-theme="?dark"?\]$/.test(r.selectorText || '')) blocks.dark = r.style } };
+for (const s of document.styleSheets) try { walk(s.cssRules) } catch (e) {}
+const value = (token, mode) => ((mode === 'dark' && blocks.dark?.getPropertyValue(token)) || blocks.light?.getPropertyValue(token) || '').trim();
+const both = t => `${value(t, 'light')} light, ${value(t, 'dark')} dark`;
+
+const STATUS = [['--act', 'Act', 'Something to press, a link, the selected item, focus.', 'Status.', 'act', 'Selected'],
+  ['--now', 'Now', 'Today, new, unread counts, the today line on charts.', 'Status, decoration.', 'now', 'Today'],
+  ['--late', 'Late', 'Past its date and still open.', 'The critical path, errors, deletes, anything else.', 'late', 'Late 3d'],
+  ['--risk', 'At risk', 'The P80 date is past the need date, or it waits on someone past their date.', 'Warnings about the software.', 'risk', 'At risk'],
+  ['--met', 'Met', 'A constraint that is satisfied. The only green.', 'Summaries, totals, “good”.', 'met', 'Met'],
+  ['--critical', 'Critical', 'On the critical path, or critical in most FMC runs.', 'Late.', 'critical', 'Critical'],
+  ['--closed', 'Closed', 'Done, closed, void.', '', '', 'Closed']];
+$('#statuses').innerHTML = STATUS.map(([t, name, means, never, c, word]) => `<div class="k-card"><header><h3>${name}</h3><span class="k-chip dot ${c}">${word}</span></header>
+  <div class="pair"><span class="sw" style="background: var(${t})"></span><span class="sw" style="background: var(${t}-tint)"></span></div>
+  <p class="k-small k-num"><code class="k-code">${t}</code> ${both(t)}. Its tint, <code class="k-code">${t}-tint</code>, ${both(t + '-tint')}.</p>
+  <p><b>Means:</b> ${means}</p>${never ? `<p class="k-small k-mut"><b>Never used for:</b> ${never}</p>` : ''}</div>`).join('');
+const NEUTRAL = [['--bg', 'The page'], ['--panel', 'Cards, tables, inputs'], ['--soft', 'Inset panels, row hover'], ['--line', 'Edges of cards, tables and inputs; gridlines; skeletons'],
+  ['--ink', 'Text'], ['--mut', 'Secondary text, labels, chart axes'], ['--on-act', 'Text on teal'], ['--float', 'What floats: the command bar, sheets, menus'], ['--bar', 'The bar, dark in both'], ['--bar-ink', 'Text on the bar']];
+$('#neutrals').innerHTML = NEUTRAL.map(([t, use]) => `<div class="neutral"><span class="sw" style="background: var(${t})"></span><div><b class="k-small">${use}</b><br><span class="k-small k-mut k-num"><code class="k-code">${t}</code> ${both(t)}</span></div></div>`).join('');
+$('#slates').innerHTML = [1, 2, 3, 4, 5].map(n => `<div class="neutral"><span class="sw" style="background: var(--slate-${n})"></span><span class="k-small k-mut k-num"><code class="k-code">--slate-${n}</code><br>${value('--slate-' + n, dark() ? 'dark' : 'light')}</span></div>`).join('');
+
+const TYPE = [['--fs-7', 'Barlow Condensed 800', 'The front page title only', 'class="k-front-title"', 'One record of each thing'],
+  ['--fs-6', 'Barlow Condensed 800', 'Page titles in apps, number tiles', 'style="font: 800 var(--fs-6)/1.05 var(--head)"', 'RFIs, 30MAR2027'],
+  ['--fs-5', 'Barlow Condensed 700', 'Section headings, h2', 'style="font: 700 var(--fs-5)/1.05 var(--head)"', 'Section heading'],
+  ['--fs-4', 'Barlow Condensed 700', 'Card titles, h3', 'style="font: 700 var(--fs-4)/1.05 var(--head)"', 'Card title'],
+  ['--fs-3', 'Atkinson Hyperlegible', 'Body text, inputs, table cells', 'style="font-size: var(--fs-3)"', 'Body text reads at this size: 1,234.50'],
+  ['--fs-2', 'Atkinson Hyperlegible', 'Secondary text, captions, code', 'class="k-small"', 'Secondary text and captions'],
+  ['--fs-1', 'Atkinson, or Barlow uppercase with 1.5px spacing', 'Labels, table headers, chart axes, chips', '', '<span class="k-label">Labels and chart axes</span> <span style="font-size: var(--fs-1)">Chips and axis words</span>']];
+$('#scale').innerHTML = TYPE.map(([t, font, use, look, sample]) => `<div class="type-row"><div class="k-small k-mut"><code class="k-code">${t}</code> ${value(t)}<br>${font}<br>${use}</div><p ${look}>${sample}</p></div>`).join('');
+$('#spacing').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `<figure><i style="width: var(--sp-${n}); height: var(--sp-${n})"></i><figcaption class="k-small k-num"><code class="k-code">--sp-${n}</code> ${value('--sp-' + n)}</figcaption></figure>`).join('');
+
+// light or dark: the segments at the top, kept as every page keeps it
+const showTheme = () => { for (const b of $('#theme').children) b.setAttribute('aria-pressed', String((b.value === 'dark') === dark()));
+  $('#slates').querySelectorAll('.k-num').forEach((s, i) => s.lastChild.textContent = value('--slate-' + (i + 1), dark() ? 'dark' : 'light')) };
+const setTheme = t => { de.dataset.theme = t; try { localStorage.setItem(THEME, t) } catch (e) {} showTheme() };
+$('#theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTheme(b.value) });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', showTheme); showTheme();
+
+// segments
+$('#views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) for (const o of b.parentNode.children) o.setAttribute('aria-pressed', String(o === b)) });
+
+// the range bar: the need date moves, the band turns
+let later = false;
+$('#pour-move').onclick = () => { later = !later; const r = $('#pour');
+  r.style.setProperty('--need', later ? '68.4%' : '36.8%'); r.classList.toggle('risk', !later); $('#pour-chip').hidden = later;
+  $('#pour-dates').textContent = `P50 07JAN2027, P80 12JAN2027. Need ${later ? '14JAN2027' : '08JAN2027'}.`;
+  $('#pour-move').textContent = `Move the need date to ${later ? '08JAN2027' : '14JAN2027'}` };
+
+// toast: one at a time, four seconds
+let toastTimer, undo = null;
+const toast = (text, onUndo) => { $('#toast-text').textContent = text; undo = onUndo; $('#toast-undo').hidden = !onUndo; $('#toast').classList.add('open');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('open'), 4000) };
+$('#toast-undo').onclick = () => { $('#toast').classList.remove('open'); undo?.() };
+const save = () => { $('#saving').hidden = false; setTimeout(() => { $('#saving').hidden = true; toast('Saved.', () => toast('Undone.')) }, 400) };
+$('#toast-open').onclick = save;
+
+// sheet: Escape or a tap outside closes it; focus goes back where it was
+let back = null;
+const openSheet = (title, body, foot) => { back = document.activeElement; $('#sheet-title').textContent = title; $('#sheet-body').innerHTML = body; $('#sheet-foot').innerHTML = foot || '';
+  $('#sheet').classList.add('open'); $('#scrim').classList.add('open'); $('#sheet-close').focus() };
+const closeSheet = () => { if (!$('#sheet').classList.contains('open')) return; $('#sheet').classList.remove('open'); $('#scrim').classList.remove('open'); back?.focus?.() };
+const constraint = () => openSheet('Constraint', `<label class="k-field"><span>Needs</span><input class="k-input" value="Embed plate shop drawings approved"></label>
+  <label class="k-field"><span>Blocks</span><input class="k-input" value="Pour L2 zone B"></label><label class="k-field"><span>Need by</span><input class="k-input" value="30DEC2026"></label>
+  <div class="k-inset k-stack tight"><span class="k-label">Pour date, from <abbr title="Full Monte Carlo">FMC</abbr></span><div class="k-range risk" style="--p10: 15.8%; --p50: 31.6%; --p80: 57.9%; --p90: 73.7%; --need: 36.8%"><i class="whisk"></i><i class="band"></i><i class="p50"></i><i class="need"></i></div><p class="k-small k-mut k-num">P50 07JAN2027, P80 12JAN2027.</p></div>`,
+  `<button class="k-btn primary" data-save>Save</button><button class="k-btn quiet" data-close>Cancel</button>`);
+$('#sheet-open').onclick = constraint;
+$('#sheet-close').onclick = closeSheet; $('#scrim').onclick = closeSheet;
+$('#sheet-foot').addEventListener('click', e => { if (e.target.closest('[data-save]')) { closeSheet(); save() } else if (e.target.closest('[data-close]')) closeSheet() });
+const shortcuts = () => openSheet('Shortcuts', `<div class="k-tablewrap"><table class="k-table"><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody>
+  <tr><td><kbd>Ctrl K</kbd> or <kbd>⌘ K</kbd></td><td>The command bar</td></tr><tr><td><kbd>Esc</kbd></td><td>Closes what is open</td></tr><tr><td><kbd>?</kbd></td><td>This list</td></tr></tbody></table></div>`);
+
+// command bar: type to find, arrows to choose, Enter to run
+const go = id => () => document.getElementById(id).scrollIntoView();
+const CMDS = () => [[dark() ? 'Switch to light' : 'Switch to dark', () => setTheme(dark() ? 'light' : 'dark'), ''], ['Open a sheet', constraint, ''], ['Show a toast', save, ''],
+  ['Go to colour', go('colour'), ''], ['Go to type', go('type'), ''], ['Go to buttons', go('buttons'), ''], ['Go to the table', go('table'), ''], ['Go to the chart', go('chart-section'), ''], ['Show the shortcuts', shortcuts, '?']];
+let chosen = 0, shown = [];
+const drawCmd = () => { const q = $('#cmd-in').value.toLowerCase(); shown = CMDS().filter(c => c[0].toLowerCase().includes(q)); chosen = Math.min(chosen, Math.max(0, shown.length - 1));
+  $('#cmd-list').innerHTML = shown.map((c, i) => `<li role="option" aria-selected="${i === chosen}" data-i="${i}"><span>${esc(c[0])}</span>${c[2] ? `<kbd>${c[2]}</kbd>` : ''}</li>`).join('') || '<li><span class="k-mut">Nothing matches.</span></li>' };
+const cmdOpen = () => $('#cmd').classList.contains('open');
+const openCmd = () => { back = document.activeElement; $('#cmd').classList.add('open'); $('#cmd-in').value = ''; chosen = 0; drawCmd(); $('#cmd-in').focus() };
+const closeCmd = () => { $('#cmd').classList.remove('open'); back?.focus?.() };
+const runCmd = i => { const c = shown[i]; $('#cmd').classList.remove('open'); c?.[1]() };
+$('#cmd-in').oninput = () => { chosen = 0; drawCmd() };
+$('#cmd-in').onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) chosen = (chosen + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; drawCmd() } else if (e.key === 'Enter') runCmd(chosen) };
+$('#cmd-list').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) runCmd(+li.dataset.i) };
+$('#cmd-open').onclick = $('#cmd-open-2').onclick = e => { e.stopPropagation(); cmdOpen() ? closeCmd() : openCmd() };
+document.addEventListener('click', e => { if (cmdOpen() && !$('#cmd').contains(e.target)) closeCmd() });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdOpen() ? closeCmd() : openCmd(); return }
+  if (e.key === 'Escape') { if (cmdOpen()) closeCmd(); else closeSheet(); return }
+  if (e.key === '?' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); shortcuts() } });
+
+// source highlight: a field lights its words, the words light their field
+const light = (f, on) => document.querySelectorAll(`#source [data-f="${f}"]`).forEach(el => el.classList.toggle('on', on));
+for (const ev of ['pointerover', 'focusin']) $('#source').addEventListener(ev, e => { const t = e.target.closest('[data-f]'); if (t) light(t.dataset.f, true) });
+for (const ev of ['pointerout', 'focusout']) $('#source').addEventListener(ev, e => { const t = e.target.closest('[data-f]'); if (t) light(t.dataset.f, false) });
+light('needs', true);
+
+// the chart: open RFIs by week, drawn at its width from the kit's chart classes
+const chart = () => { const svg = $('#chart'), W = Math.max(280, svg.clientWidth), H = 260, L = 32, R = 8, T = 28, B = 46, max = 20;
+  const data = [['09NOV', 9], ['16NOV', 12], ['23NOV', 11], ['30NOV', 15], ['07DEC', 14], ['14DEC', 18], ['21DEC', 16, 1], ['28DEC', 13, 1]];
+  const r = parseFloat(getComputedStyle(de).getPropertyValue('--r-s')) || 6, bw = (W - L - R) / data.length, y = v => T + (1 - v / max) * (H - T - B), base = y(0);
+  const bar = (x, w, top) => { const k = Math.min(r, w / 2, base - top); return `M${x},${base}V${top + k}Q${x},${top} ${x + k},${top}H${x + w - k}Q${x + w},${top} ${x + w},${top + k}V${base}Z` };
+  let g = [0, 5, 10, 15, 20].map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+  g += data.map(([w, v, f], i) => { const x = L + i * bw + bw * .18, c = i === 5 ? 'mark act' : f ? 'mark faint' : 'mark', mid = x + bw * .32;
+    return `<path class="${c}" d="${bar(x, bw * .64, y(v))}"/><text class="value" x="${mid}" y="${y(v) - 6}" text-anchor="middle">${v}</text>${bw >= 48 || i % 2 === 0 ? `<text class="axis" x="${mid}" y="${base + 18}" text-anchor="middle">${w}</text>` : ''}` }).join('');
+  const tx = L + 6 * bw; g += `<line class="today" x1="${tx}" x2="${tx}" y1="${T - 12}" y2="${base}"/><text class="today-word" x="${tx + 6}" y="${T - 4}">Today</text>`;
+  g += `<text class="axis" x="${L + 7 * bw}" y="${base + 36}" text-anchor="middle">Forecast</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g };
+new ResizeObserver(chart).observe($('#chart'));
+}
+</script>
+</body>
+</html>

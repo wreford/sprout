@@ -1,30 +1,23 @@
-/* The TaskIAP look: PULSE 1.0's (pulse/app.css; the owner, 13DEC2026: decision 114). Its tokens: a white page, soft grey
-   panels, a dark bar with the pink-to-teal line under it, one teal for actions (--hv) and one pink for now and counts (--pk);
-   Barlow Condensed headings and small uppercase labels over Atkinson Hyperlegible; light and dark, data-theme overriding the
-   system's. Then the frame: the side menu in the bar's colours, the bar along the top with the project picker, Find and the
-   buttons, and how they fold on narrow screens. 2/host/tab.css starts from it. */
-:root{color-scheme:light dark;--bg:#fff;--panel:#fff;--ink:#1c1f24;--mut:#5a6270;--line:#d9dde3;--soft:#f3f4f6;--bar:#2b2f36;--side:var(--bar);--sideink:#eef0f3;--sidemut:#a4abb6;
-  --pk:#d1007a;--pkt:#fff0f7;--hv:#007a8f;--hvt:#e8f8fb;--onhv:#fff;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8);--shadow:0 1px 2px rgba(0,0,0,.06);
-  --good:#1f7a4d;--goodbg:#e3f3e8;--warn:#9a6200;--warnbg:#fbf0d9;--bad:#c62828;--badbg:#fde8e7;--open:#007a8f;--openbg:#e8f8fb;--mutbg:#e8eaee;--focus:#007a8f;
-  --s1:#007a8f;--s2:#6f42c1;--s3:#d1007a;--sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Barlow Condensed","Arial Narrow",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--panel:#1f2228;--ink:#eef0f3;--mut:#a4abb6;--line:#343944;--soft:#1f2228;--bar:#101216;--pk:#ff4fa8;--pkt:#4a1430;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--shadow:none;--focus:#3ad7ea;--goodbg:#13301d;--good:#3ecf7a;--warnbg:#3a2b0d;--warn:#f0b429;--badbg:#3d1514;--bad:#ff6b66;--openbg:#0e3a42;--open:#3ad7ea;--mutbg:#2a2e36;--s1:#3ad7ea;--s2:#b48cff;--s3:#ff4fa8}}
-:root[data-theme=dark]{--bg:#16181d;--panel:#1f2228;--ink:#eef0f3;--mut:#a4abb6;--line:#343944;--soft:#1f2228;--bar:#101216;--pk:#ff4fa8;--pkt:#4a1430;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--shadow:none;--focus:#3ad7ea;--goodbg:#13301d;--good:#3ecf7a;--warnbg:#3a2b0d;--warn:#f0b429;--badbg:#3d1514;--bad:#ff6b66;--openbg:#0e3a42;--open:#3ad7ea;--mutbg:#2a2e36;--s1:#3ad7ea;--s2:#b48cff;--s3:#ff4fa8}
+/* The TaskIAP frame, in PULSE 1.0's look (pulse/app.css; the owner, 13DEC2026: decision 114): the side menu in the bar's
+   colours, the bar along the top with the project picker, Find and the buttons, and how they fold on narrow screens. Its
+   tokens (the white page, the soft grey panels, the dark bar with the teal-to-pink line, one teal for actions and one pink
+   for now and counts, light and dark with data-theme overriding the system's) are the design kit's: kit.css, which
+   tab.css imports before this file. */
 html{background:var(--bar)}
 /* the frame: the side menu in the bar's colours, the bar along the top (PULSE's) */
 .shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh;background:var(--bg)}
-#side{background:var(--side);color:var(--sideink);position:sticky;top:0;height:100vh;overflow:auto;padding:0 10px 30px;scrollbar-width:thin}
+#side{background:var(--bar);color:var(--bar-ink);position:sticky;top:0;height:100vh;overflow:auto;padding:0 10px 30px;scrollbar-width:thin}
 .brand{display:flex;align-items:center;height:59px;margin:0 -10px 8px;padding:0 18px;text-decoration:none;border-bottom:3px solid transparent;border-image:var(--grad) 1}   /* the bar's height: its line runs on under the bar's */
-.brand b{color:#19c6dc;font:inherit}.brand span{font:800 24px var(--head);letter-spacing:.5px}.brand small{display:none}
-.ng h4{margin:16px 8px 4px;font:700 14px var(--head);letter-spacing:1.5px;text-transform:uppercase;color:var(--sidemut)}
-#nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;color:var(--sideink);font-size:15px}#nav a:hover{background:#ffffff1a}#nav a.on{background:#ffffff1f;box-shadow:inset 3px 0 0 #ff4fa8}
+.brand b{color:var(--brand-teal);font:inherit}.brand span{font:800 24px var(--head);letter-spacing:.5px}.brand small{display:none}
+.ng h4{margin:16px 8px 4px;font:700 14px var(--head);letter-spacing:1.5px;text-transform:uppercase;color:var(--bar-mut)}
+#nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;color:var(--bar-ink);font-size:15px}#nav a:hover{background:var(--bar-wash)}#nav a.on{background:#ffffff1f;box-shadow:inset 3px 0 0 var(--brand-pink)}
 .ic{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
-#nav a i{display:flex;width:20px;height:20px;color:var(--sidemut)}#nav a i .ic{width:20px;height:20px}#nav a.on i,#nav a:hover i{color:var(--sideink)}#nav a span{flex:1}#nav a b{min-width:20px;height:20px;text-align:center;font:800 13px/20px var(--sans);padding:0 5px;border-radius:10px;background:#ff4fa8;color:#16181d}
+#nav a i{display:flex;width:20px;height:20px;color:var(--bar-mut)}#nav a i .ic{width:20px;height:20px}#nav a.on i,#nav a:hover i{color:var(--bar-ink)}#nav a span{flex:1}#nav a b{min-width:20px;height:20px;text-align:center;font:800 13px/20px var(--sans);padding:0 5px;border-radius:10px;background:var(--brand-pink);color:#16181d}
 .mainwrap{min-width:0;display:flex;flex-direction:column}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:6px 16px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1}
-.top select{min-height:44px;padding:6px 34px 6px 12px;border:0;border-radius:10px;background:linear-gradient(45deg,transparent 50%,#fff 50%) calc(100% - 20px) 50%/6px 6px no-repeat,linear-gradient(135deg,#fff 50%,transparent 50%) calc(100% - 14px) 50%/6px 6px no-repeat #ffffff1a;color:#fff;font-weight:700;appearance:none;-webkit-appearance:none}
+.top select{min-height:44px;padding:6px 34px 6px 12px;border:0;border-radius:10px;background:linear-gradient(45deg,transparent 50%,#fff 50%) calc(100% - 20px) 50%/6px 6px no-repeat,linear-gradient(135deg,#fff 50%,transparent 50%) calc(100% - 14px) 50%/6px 6px no-repeat var(--bar-wash);color:#fff;font-weight:700;appearance:none;-webkit-appearance:none}
 .top select option,.top select optgroup{background:#fff;color:#1c1f24}.top .sp{flex:1}
-kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--soft)}
-.iconbtn{border:0;background:transparent;border-radius:10px;width:44px;height:44px;cursor:pointer;color:#fff;padding:0}.iconbtn:hover{background:#ffffff1a}.iconbtn .ic{display:block;margin:auto;width:22px;height:22px}#menu{display:none}
+.iconbtn{border:0;background:transparent;border-radius:10px;width:44px;height:44px;cursor:pointer;color:#fff;padding:0}.iconbtn:hover{background:var(--bar-wash)}.iconbtn .ic{display:block;margin:auto;width:22px;height:22px}#menu{display:none}
 .top :focus-visible{outline-color:#3ad7ea}
 @media (max-width:980px){.shell{grid-template-columns:1fr}#side{position:fixed;z-index:50;left:0;top:0;width:280px;transform:translateX(-100%);transition:transform .2s}#side.open{transform:none;box-shadow:0 0 40px #0008}#menu{display:inline-block}}
 .top .proj{min-width:0;flex:0 1 380px}.top .proj select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}

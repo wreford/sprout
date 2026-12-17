@@ -1,22 +1,10 @@
-/* The host's views, in PULSE 1.0's look (look.css: its tokens and the frame; decision 114): a white page, soft grey panels
-   in place of boxes, 44px targets, light and dark, a phone first. Code is a text area over its own colouring, the same font and size. */
+/* The host's views, in PULSE 1.0's look (decision 114): a white page, soft grey panels in place of boxes, 44px targets,
+   light and dark, a phone first. Code is a text area over its own colouring, the same font and size. The tokens, the
+   page's base (its font, links, the focus ring) and the fonts are the design kit's (kit.css); then the frame (look.css);
+   then Sprout in colour (colour.css); then the views' own layout, here. */
+@import url("kit.css");
 @import url("look.css");
-@import url("../../fonts/fonts.css");
-@import url("colour.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */   /* the web fonts, served from this site (fonts/) */
-/* 2.0's names for 1.0's colours, then what only 2.0 has: code's colours, the time machine's old paper */
-:root { --fg: var(--ink); --muted: var(--mut); --card: var(--panel); --accent: var(--hv); --on: var(--onhv); --code: var(--mutbg); --surface: var(--panel); --raised: var(--panel); --rule: var(--line);
-  --num: #1f5fa8; --past: #fbf0d9; --gutter: #9aa1ac; --ghost: #8a919c;
-  --tint: color-mix(in srgb, var(--accent) 11%, transparent); --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --quick: 160ms; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --num: #8fc1ff; --past: #3a2b0d;
-  --gutter: #5d646f; --ghost: #7d8591; --tint: color-mix(in srgb, var(--accent) 16%, transparent); } }
-:root[data-theme=dark] { --num: #8fc1ff; --past: #3a2b0d;
-  --gutter: #5d646f; --ghost: #7d8591; --tint: color-mix(in srgb, var(--accent) 16%, transparent); }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone otherwise enlarges text in wide blocks */
-body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 var(--sans); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-h1, h2, h3 { font-family: var(--head); line-height: 1.05; }
-a { color: var(--hv); } h1 { font-weight: 800; } h2, h3 { font-weight: 700; }
+@import url("colour.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */
 .page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; }
 body:not(.framed) .top { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 0; background: none; backdrop-filter: none; border: 0; font-size: 14px; color: var(--muted); }
 body:not(.framed) .top a { color: var(--accent); }
@@ -34,7 +22,7 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .v-para p { margin: 0 0 .5em; max-width: 70ch; }
 .v-label { font-weight: 700; font-size: 15px; }
 .v-chip { font-size: 13px; font-weight: 700; color: var(--muted); background: var(--mutbg); border: 1px solid transparent; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }   /* PULSE's status: a word in a tone */
-.v-button, .v-ask { font: 700 18px/1.15 var(--head); letter-spacing: .3px; color: var(--fg); background: var(--soft); border: 2px solid var(--line); border-radius: 12px;
+.v-button, .v-ask { font: 700 18px/1.15 var(--head); letter-spacing: .3px; color: var(--fg); background: var(--was-soft); border: 2px solid var(--line); border-radius: 12px;
   padding: 6px 14px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* PULSE's button (.btn.alt) */
 .v-button:hover, .v-ask:hover { border-color: var(--hv); }
 .v-button.on, .v-button.primary { background: var(--hv); color: var(--onhv); border-color: var(--hv); }   /* chosen, or the one to press: the teal */
@@ -200,7 +188,7 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
 @keyframes drawer { from { transform: translateX(-100%); } }
 @keyframes sheet { from { opacity: 0; transform: translateX(24px); } }
-@media (prefers-reduced-motion: reduce) { .v-row.message, .sides > .v-column { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .v-row.message, .sides > .v-column { animation: none !important; } body[data-working="1"] .v-column.composer::before { opacity: 1; } }   /* the kit stops every animation: the label stays shown */
 @media (max-width: 760px) {   /* a phone: the side a drawer, a thread over the channel */
   .v-row.sides, .v-row.sides.beside { display: block; border: 0; }
   .sides > .main { position: static; height: auto; overflow: visible; padding: 0; }
@@ -346,7 +334,7 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 .m-wd { padding: 4px 6px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .m-day { min-height: 76px; padding: 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
 .m-day.out { background: var(--soft); } .m-n { font-size: 12px; color: var(--muted); } .m-day.today .m-n { color: var(--ink); font-weight: 700; text-decoration: underline; }
-.m-item { font: inherit; font-size: 12px; text-align: left; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; }
+.m-item { font: inherit; font-size: 12px; text-align: left; color: var(--ink); background: var(--was-soft); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; }
 .m-more { font: inherit; font-size: 11px; color: var(--muted); background: none; border: 0; padding: 0 3px; text-align: left; cursor: pointer; } .m-item.on { border-color: var(--ink); background: var(--panel); }
 @media (max-width: 640px) { .m-day { min-height: 56px; padding: 2px; } .m-item { font-size: 10.5px; padding: 1px 3px; } }
 .v-row.headline { gap: 4px 16px; } .v-row.headline .v-label { color: var(--muted); font-weight: 400; font-size: 14px; }
@@ -660,7 +648,7 @@ body[data-mode="edit"].framed .top #edit { background: #3ad7ea; color: #0b1d21; 
 .framed .page table thead th, .out-table th { font: 700 14px var(--head); letter-spacing: 1px; text-transform: uppercase; color: var(--mut); }   /* table heads in PULSE's small capitals */
 /* the lists: the grid's heads in small capitals on its grey, ids in a quiet monospace; the board's lanes and cards; a home's links */
 .g-wrap { border-radius: 14px; }
-.g th { font: 700 14px var(--head); letter-spacing: 1px; text-transform: uppercase; background: var(--soft); }
+.g th { font: 700 14px var(--head); letter-spacing: 1px; text-transform: uppercase; background: var(--was-soft); }
 .g td:first-child, .b-front small { font: 700 12px ui-monospace, monospace; color: var(--mut); }
 .b-card { border-radius: 10px; box-shadow: 0 1px 0 #0000000d; }
 .b-card:hover { border-color: var(--focus); }
