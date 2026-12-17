@@ -3991,6 +3991,28 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(s.n >= 17 && s.h === "Critical lift planning" && s.steps > 3 && /Waiting for a person.+Notify the crane yard/s.test(s.said) && s.run && s.old === 0,
       `2.0's procedures: ${s.n} from the store, procedure-03 with ${s.steps} steps, its proposal in Changes waiting shown, a link to run it in 1.0, no older Sprout loaded`);
     await pp.evaluate(() => localStorage.removeItem("taskiap.ai.queue")); await pc.close(); }
+  // the design kit (the owner's spec of 17DEC2026): every visible page, its CSS and the apps' code use the kit's tokens (2/host/kit.css), no more often
+  // outside them than docs/design-baseline.json records, the areas docs/design-exceptions.json names left out (tools/design/check.mjs, which also runs on
+  // its own); then the gallery (2/kit.html) and five apps as a visitor opens them, light and dark: each visible element's colour, background, font size and
+  // corners are values a token gives, and its text meets WCAG AA contrast, again within the baseline (distinct values per page). The gallery and any new
+  // page start at zero. DESIGN_RECORD=1 writes both halves of the baseline
+  if (part("design kit")) { const D = await import(require("url").pathToFileURL(path.join(__dirname, "../tools/design/check.mjs")).href), base = D.baseline();
+    const s = D.staticCheck(), sc = D.compare(s.counts, base.static), st = D.totals(s.counts), gallery = D.check(D.GALLERY);
+    for (const l of D.report(s.failures, sc)) console.log("        " + l);
+    ok(!sc.up.length && !gallery.length, `the design check, static: ${s.files} files read, ${s.failures.length} values outside the kit (${D.KINDS.map(k => `${st[k] || 0} ${k}`).join(", ")}), ${sc.up.length ? sc.up.length + " counts over the baseline" : "none over the baseline"}${sc.down.length ? `, ${sc.down.length} under it` : ""}; the gallery ${gallery.length} (${gallery.slice(0, 3).map(x => `${x.line} ${x.value}`).join(", ") || "none"})`);
+    const counts = {}, failures = [], t0 = Date.now();
+    for (const theme of ["light", "dark"]) { const dc = await browser.newContext({ island: true, viewport: { width: 1440, height: 900 }, colorScheme: theme, reducedMotion: "reduce" }), dp = await dc.newPage(); dp.on("pageerror", e => pageErrors.push(`design kit, ${theme}: ${e.message}`));
+      await dc.addInitScript(t => { try { localStorage.setItem("taskiap.workspace.theme", t) } catch (e) {} new MutationObserver(() => { self.designView = performance.now() }).observe(document, { subtree: true, attributeFilter: ["data-views"] }) }, theme);
+      for (const [name, url] of D.BROWSER_PAGES) { const at = `${name} ${theme}`;   // an app drawn, its store idle, then no new view for 2.5 s (the home draws in stages, PATH's forecast comes in parts)
+        await dp.goto(BASE + "../" + url); await dp.waitForFunction(() => (document.body.dataset.idle === "1" && document.querySelector("#app")?.childElementCount || document.querySelector(".k-page")) && document.fonts.status === "loaded", null, { timeout: 60000 });
+        await dp.waitForFunction(() => document.querySelector(".k-page") || document.body.dataset.idle === "1" && performance.now() - (self.designView || 0) > 2500, null, { timeout: 30000 }).catch(() => console.log(`        (${at}: still drawing after 30 s, read as it is)`));
+        const got = await dp.evaluate(D.walk); counts[at] = {};
+        for (const [kind, values] of Object.entries(got)) { counts[at][kind] = Object.keys(values).length; for (const [v, x] of Object.entries(values)) failures.push({ file: at, kind, value: v, where: x.where + (x.n > 1 ? ` and ${x.n - 1} more` : ""), nearest: x.nearest }); } }
+      await dc.close(); }
+    const bc = D.compare(counts, base.browser), bt = D.totals(counts), clean = Object.keys(counts).filter(k => /^gallery /.test(k) && !Object.keys(counts[k]).length);
+    for (const l of D.report(failures, bc, "in the browser ")) console.log("        " + l);
+    if (process.env.DESIGN_RECORD === "1") { D.record("static", s.counts); D.record("browser", counts); console.log(`        recorded: ${D.BASELINE}`); }
+    ok(!bc.up.length && clean.length === 2, `the design check, in the browser: the gallery and five apps, light and dark, in ${Math.round((Date.now() - t0) / 1000)} s: ${Object.values(bt).reduce((a, b) => a + b, 0)} values no token gives (${["colour", "background", "font size", "corner", "contrast"].map(k => `${bt[k] || 0} ${k}`).join(", ")}), ${bc.up.length ? bc.up.length + " counts over the baseline" : "none over the baseline"}${bc.down.length ? `, ${bc.down.length} under it` : ""}; the gallery none in ${clean.length} of 2 themes`); }
   part.done();
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
