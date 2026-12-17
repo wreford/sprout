@@ -7,8 +7,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = (process.argv[2] || 'http://localhost:8897/').replace(/\/?$/, '/');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
 const PAGES = ['/', '/2/apps/home.html', '/2/apps/rfi.html', '/2/apps/path.html', '/2/apps/schedule.html', '/2/apps/pulse.html', '/2/apps/site.html',
-  '/2/ide/', '/2/editor/', '/2/sqlite/', '/2/lab/', '/2/lab/bloom/', '/pmp-field-drill/', '/all.html', '/about.html'];
-const NO_WASM = ['/2/apps/home.html', '/2/apps/rfi.html', '/2/sqlite/', '/2/ide/'];
+  '/2/sqlite/', '/2/lab/', '/pmp-field-drill/', '/all.html', '/about.html'];
+const NO_WASM = ['/2/apps/home.html', '/2/apps/rfi.html', '/2/sqlite/'];   // the old pages (the IDE, the editor, Bloom) are hidden: decision 134
 const WAIT = 20000;
 const short = (s, n = 140) => String(s).replace(/\s+/g, ' ').trim().slice(0, n);
 const rel = u => String(u).replace(BASE, '/');

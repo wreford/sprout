@@ -2271,6 +2271,21 @@ appeared nowhere visible.
 
 **Why.** A visitor sees the product, not how it is built or what came before it.
 
+## 134. The old pages are hidden: noindex, and every visitor goes to the project home (17DEC2026)
+
+**Decision.** The owner (17DEC2026): "Hide all the old shit", then "No secret link". Every page under a top-level folder
+that isn't the product's (1.0's workspace, PULSE 1.0, Xtrůd, the languages, help, the source viewer, perf, the games,
+2026experiments) is marked noindex, and every noindex page anywhere (the editor and IDE, the 2.0 log, the left-out
+notes, the hidden lab pages) loads `/hidden.js` first, which hides the page and sends the visitor to the project home.
+No address, parameter or setting lets a visitor in. The test suite's browsers set `window.taskiapKept` before a page
+runs, so the suite still runs them; `tools/hide/build.mjs` adds the two lines (`--check` fails if any are missing).
+Nothing is deleted: the files and git keep it all.
+
+**Alternatives.** A way in with `?old`, like `?edit`: the owner said no secret link. robots.txt listing the folders: it
+would publish the list of what is hidden. Deleting the files: the suite and the history read them.
+
+**Why.** What a visitor can reach is the product; the rest is kept as inspiration, out of sight.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

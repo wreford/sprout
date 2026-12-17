@@ -17,6 +17,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  await page.addInitScript(() => { window.taskiapKept = true });   // the model editor is a hidden page (/hidden.js, decision 134)
   await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30f")); localStorage.setItem("pide.uiDefault", JSON.stringify("standard")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
@@ -40,8 +41,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // a context made with island: true starts as a visitor does. A run that skips that part (--only) starts on Riverside from the first part it runs
   let riversideFirst = false;
   { const madeContext = browser.newContext.bind(browser), madePage = browser.newPage.bind(browser), riverside = () => { try { if (!localStorage.getItem("taskiap.workspace.project")) localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices") } catch (e) {} };
-    browser.newContext = async o => { const { island, ...rest } = o || {}; const c = await madeContext(rest); if (riversideFirst && !island) await c.addInitScript(riverside); return c };
-    browser.newPage = async o => { const p = await madePage(o); if (riversideFirst) await p.addInitScript(riverside); return p }; }
+    // the old pages send a visitor home (/hidden.js, decision 134): every context the suite makes opens them, but one made with visitor: true
+    const kept = () => { window.taskiapKept = true };
+    browser.newContext = async o => { const { island, visitor, ...rest } = o || {}; const c = await madeContext(rest); if (!visitor) await c.addInitScript(kept); if (riversideFirst && !island) await c.addInitScript(riverside); return c };
+    browser.newPage = async o => { const p = await madePage(o); await p.addInitScript(kept); if (riversideFirst) await p.addInitScript(riverside); return p }; }
   if (!part.any("the model editor (1.0)")) riversideFirst = true;
 
   if (part("the model editor (1.0)")) {
@@ -3991,6 +3994,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(s.n >= 17 && s.h === "Critical lift planning" && s.steps > 3 && /Waiting for a person.+Notify the crane yard/s.test(s.said) && !s.run && !/Sprout|1\.0/.test(s.said) && s.old === 0,
       `2.0's procedures: ${s.n} from the store, procedure-03 with ${s.steps} steps, its proposal in Changes waiting shown, no link to 1.0 and no word of Sprout or 1.0, no older Sprout loaded`);
     await pp.evaluate(() => localStorage.removeItem("taskiap.ai.queue")); await pc.close(); }
+  // the old pages hidden (decision 134): every old page is noindex and sends a visitor to the project home, no secret way in;
+  // nothing the product shows does; the suite's own contexts open them (visitor: true makes one that can't)
+  if (part("the old pages, hidden")) { const hideCheck = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "../tools/hide/build.mjs"), "--check"], { encoding: "utf8" });
+    const vc = await browser.newContext({ visitor: true }), vp = await vc.newPage(), landed = [];
+    for (const u of ["workspace/", "parametricIDE/", "help/core.html", "2/editor/", "2/lab/perf.html", "notes/where-the-records-live.html", "sprout3/guide.html", "2026experiments/"]) {
+      await vp.goto(BASE + "../" + u); await vp.waitForURL(/\/2\/apps\/home\.html/, { timeout: 15000 }).catch(() => {}); landed.push(u + (/\/2\/apps\/home\.html/.test(vp.url()) ? "" : " stayed")); }
+    const shown = [];
+    for (const u of ["", "about.html", "all.html", "2/", "2/apps/", "2/apps/rfi.html", "2/lab/", "2/sqlite/", "pmp-field-drill/", "notes/journal-driven-development.html"]) { const t = await (await vp.request.get(BASE + "../" + u)).text(); if (/hidden\.js/.test(t)) shown.push(u || "/"); }
+    await vp.goto(BASE + "../2/lab/"); const labStays = /\/2\/lab\/$/.test(vp.url()); await vc.close();
+    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays,
+      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays})`); }
   part.done();
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
