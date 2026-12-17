@@ -7,6 +7,16 @@ task only where the BETA still depends on it or a test needs it.
 Written 12DEC2026 for any session (any model) to pick up. Each task is self-contained: one job, one push. Work top to
 bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same commit that finishes the task.
 
+## Queued by the owner (17DEC2026), in this order
+- [ ] Harbour Island the only project: the plan is with the owner (one project in areas, ~600 activities, ~30 risks,
+  AWP to week-sized IWPs); build only after the owner's go and answers.
+- [ ] The front view (plan part 2): apps grouped Plan it / See it / Do it / Record it, on the design kit.
+- [ ] The monthly report opens already written (the owner, 17DEC2026: "Send it"): each section drafted from the records
+  on open, each figure linked to its record. Plain rules in the browser, no AI call; each sentence says what the figure
+  means; record names, never ids; the same figures as the project home from the same run (today the report says P50
+  08SEP2031 and P80 03DEC2031 where the home says 09SEP2031 and 05DEC2031, and "-1 working days" against the home's 51
+  late at P50); text a person edits is never overwritten; Issue and PDF unchanged. Small to medium.
+
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.
 2. Merge the branch before starting; push through `vp.sh <full commit id>`; never straight to the branch.
