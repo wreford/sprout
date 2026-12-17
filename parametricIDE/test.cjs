@@ -4,12 +4,14 @@
 // editor and slides one with its slider, exports an STL, opens every example, and fails on any page error.
 const { chromium, devices } = require("playwright");
 const fs = require("fs"), path = require("path");
+const T = require("./test-tools.cjs"), part = T.part;
+if (T.start(__filename)) return;   // runs from test-tools.cjs: --only, --list, and a reason under each failed check
 const BASE = process.env.PIDE_URL || "http://localhost:8890/parametricIDE/";
 const WRITE2 = `async (k, id, ch) => { const S = await import("/2/host/store.js"), [r] = await S.query("select pos, data from records where kind = ? and id = ?", [k, id]), x = r ? JSON.parse(r.data) : {}, pos = r ? r.pos : (await S.query("select coalesce(max(pos), -1) + 1 n from records where kind = ?", [k]))[0].n; await S.write([[k, id, { ...x, ...ch, id }, pos]]); return S.idle(); }`;   // another tab's write, through 2.0's store
-const SHOTS = process.argv[2] || null;
+const SHOTS = T.args.shots;   // a folder for screenshots; options: test-tools.cjs
 
 let failures = 0;
-const ok = (cond, what) => { console.log(`${cond ? "  ok  " : "  FAIL"} ${what}`); if (!cond) failures++; };
+const ok = (cond, what) => { console.log(`${cond ? "  ok  " : "  FAIL"} ${what}${cond ? "" : T.why()}`); if (!cond) failures++; };
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
 (async () => {
@@ -33,6 +35,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     };
   });
 
+  if (part("the model editor (1.0)")) {
   await page.goto(BASE + "#walkthrough");
   await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 30000 });
 
@@ -2770,9 +2773,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const xt = await pp.evaluate(() => [...document.querySelectorAll("#t tbody tr")].filter(r => /^Xtrůd big model/.test(r.cells[0].textContent)).map(r => [r.dataset.kind, r.cells[1].textContent, r.cells[0].textContent]));
     const xtimes = xt.filter(r => r[0] === "time");
     ok(xtimes.length === 9 && xtimes.every(r => /^[\d,.]+$/.test(r[1])) && xt.some(r => /58 parts/.test(r[2])), `performance tests: Xtrůd's big model test (small) gives ${xtimes.length} timing rows of 9, each with a number, and the tower's size${xt.some(r => r[0] === "check") ? "; " + xt.map(r => r[2]).join(" | ") : ""}`); await pp.close(); }
+  }
   // ------------------------------------------------------------------ TaskIAP 2.0: the Sprout editor, one code surface that edits pages, and itself
   console.log("sprout 2.0 editor");
-  { const ep = await browser.newPage({ viewport: { width: 1280, height: 900 } }); ep.on("pageerror", e => pageErrors.push("2.0 editor: " + e.message));
+  if (part.any("the Sprout editor", "the Sprout IDE", "the Sprout IDE on a phone", "pages from other sites", "the apps on a phone", "the home's wall view", "the home's wall view on a phone held landscape", "real work, measured", "Xtrůd 2.0's seed", "Bloom's screensaver")) { const ep = await browser.newPage({ viewport: { width: 1280, height: 900 } }); ep.on("pageerror", e => pageErrors.push("2.0 editor: " + e.message));
     ep.on("console", m => { if (m.type() === "error") pageErrors.push("2.0 editor: " + m.text()); });
     const views = () => ep.evaluate(() => +document.body.dataset.views || 0), after = n => ep.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
     // a line of the page's code (the first that starts with what's given): its value or mistake at its end, and whether it's marked
@@ -2784,6 +2788,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const bar = () => ep.evaluate(() => document.querySelector(".top-bar").innerText.replace(/\s+/g, " "));
     const open = async name => { let n = await views(); await ep.keyboard.press("Control+p"); await after(n); n = await views(); await ep.click(`.pop button:text-is('${name}')`); await after(n); };
     await ep.goto(BASE + "../2/editor/"); await ep.waitForFunction(() => document.querySelectorAll(".code-hl .ln").length > 5 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    if (part("the Sprout editor")) {
     // one surface: each line's value at its end; typing 7 into start changes its value and about's, which uses it (that
     // only those two ran is the Sprout suite's check), and the preview beside the code
     const first = { cards: await ep.evaluate(() => document.querySelectorAll(".v-card").length), start: (await line("start :")).ghost, gutter: await ep.evaluate(() => document.querySelectorAll(".code-gut div").length === document.querySelectorAll(".code-hl .ln").length) };
@@ -2929,10 +2934,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(end > 0 && broken.lines === 1 && broken.dots === 1 && /^Line \d+ .+/.test(broken.says) && broken.stale && broken.ghosts > 3 && /^line \d+: /.test(broken.bar) && mended.strip === "" && mended.bad === 0,
         `2.0 editor: a page that doesn't read says so once, at its line (${broken.says}), on the key row (${broken.bar}), ${broken.ghosts} other values kept, dimmed; mended, it goes`); }
     await pp.close();
+    }
     // the Sprout IDE (2/ide/, step 1): the library, the code and the live zone; a typed change redraws the preview from the
     // state it had; the events slider steps the preview back; the palette (Ctrl-Shift-P) finds commands, Go to anything
     // (Ctrl-P) a cell; a keystroke on the IDE's own page costs what the editor's does
-    { const ictx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), ip = await ictx.newPage(); ip.on("pageerror", e => pageErrors.push("2.0 IDE: " + e.message));
+    if (part("the Sprout IDE")) { const ictx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), ip = await ictx.newPage(); ip.on("pageerror", e => pageErrors.push("2.0 IDE: " + e.message));
       ip.on("console", m => { if (m.type() === "error") pageErrors.push("2.0 IDE: " + m.text()); });
       const iviews = () => ip.evaluate(() => +document.body.dataset.views || 0), iafter = n => ip.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
       const iact = async f => { const n = await iviews(); await f(); await iafter(n); }, shown = () => ip.evaluate(() => document.querySelector(".live .v-frame")?.textContent || "");
@@ -3132,7 +3138,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // swipe go between the code, the result and the library; a thumb dragged sideways from a number slides it (the keyboard
     // stays down, the panes stay put) and Undo takes it back; dragged down from it, the code scrolls; typing, the bars
     // step aside for one key row; held sideways the code and the result share the screen
-    { const hctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), hp = await hctx.newPage(); hp.on("pageerror", e => pageErrors.push("2.0 IDE on a phone: " + e.message));
+    if (part("the Sprout IDE on a phone")) { const hctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), hp = await hctx.newPage(); hp.on("pageerror", e => pageErrors.push("2.0 IDE on a phone: " + e.message));
       const cdp = await hctx.newCDPSession(hp), touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
       const drag = async (x0, y0, x1, y1, steps = 8) => { await touch("touchStart", x0, y0); for (let k = 1; k <= steps; k++) { await touch("touchMove", x0 + (x1 - x0) * k / steps, y0 + (y1 - y0) * k / steps); await hp.waitForTimeout(16) } await touch("touchEnd") };
       const at = () => hp.evaluate(() => ({ zone: document.body.dataset.zone, said: /zone-(\w+)/.exec(document.querySelector(".bench").className)[1], left: Math.round(document.querySelector(".bench > .zones").scrollLeft) }));
@@ -3173,7 +3179,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // server on another port counts what reaches it) and a sentence stands in its place, the shell's own policy refuses
     // one made by hand, and a link that would run script is plain text; this site's pictures, a data address and
     // ordinary links work as before. The page is a made-up app, served only to this test
-    { const hits = [], other = require("http").createServer((q, r) => { hits.push(q.url); r.end() }); await new Promise(done => other.listen(0, "127.0.0.1", done));
+    if (part("pages from other sites")) { const hits = [], other = require("http").createServer((q, r) => { hits.push(q.url); r.end() }); await new Promise(done => other.listen(0, "127.0.0.1", done));
       const away = `http://127.0.0.1:${other.address().port}/leak.png`, dot = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
       const sly = `title : "Sly"\nkind : "app"\nstart : [taps : 0]\nupdate : [state event | state taps := (state taps + 1), state]\ndraw : [state | column [heading "Taps: {state taps}", image ["${away}?{state taps}", "elsewhere"], image ["/icons/core-64.png", "here"], image ["${dot}", "a dot"], link ["javascript:document.body.dataset.taken=1", [label "a sly link"]], link ["mailto:someone@example.com", [label "write"]], link ["./", [label "the apps"]], button ["Tap", "tap"]]]\n`;
       const sctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), sp = await sctx.newPage(); sp.on("pageerror", e => pageErrors.push("2.0 a sly page: " + e.message));
@@ -3192,7 +3198,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own
     // records (one store, decision 80): the demonstration's project in view, today the demonstration's 19APR2027
-    { const actx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), ap = await actx.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 apps: " + e.message));
+    if (part("the apps on a phone")) { const actx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), ap = await actx.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 apps: " + e.message));
       const aviews = () => ap.evaluate(() => +document.body.dataset.views || 0), aafter = n => ap.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
       const notice = () => ap.evaluate(() => ({ notice: /^© 2026 TaskIAP\. Released under the MIT licence\.$/.test(document.querySelector("footer").innerText.trim()) && !/Demonstration only/.test(document.body.innerText) && !document.querySelector(".experiment, .demochip"), wide: document.documentElement.scrollWidth <= innerWidth, late: document.querySelectorAll(".box .v-chip.late").length }));
       const idsOf = re => ap.evaluate(re => [...document.querySelectorAll(".box")].map(b => (b.innerText.match(new RegExp(re)) || [])[0]).filter(Boolean).join(" "), re);
@@ -3811,7 +3817,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await actx.close(); }
     // the project home's wall view (decision 115): an 82-inch 4K screen as a TV browser reports it, 3840x2160 at 1x or 1920x1080 at 2x, with ?view=wall: one screen with no
     // scroll, the finish, the site and what's holding work side by side over the apps' strip, the finish's figures at least 5% of the screen's height, a ticking clock; the arrow keys move the focus
-    for (const [w, h, dpr] of [[3840, 2160, 1], [1920, 1080, 2]]) {
+    if (part("the home's wall view")) for (const [w, h, dpr] of [[3840, 2160, 1], [1920, 1080, 2]]) {
       const wctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr }), wp = await wctx.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 wall: " + e.message));
       await wp.setViewportSize({ width: 1280, height: 800 }); await wp.goto(BASE + "../2/apps/app.html?name=home"); await wp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && document.body.dataset.idle === "1", null, { timeout: 90000 });
       { const v = await wp.evaluate(() => +document.body.dataset.views || 0); await wp.fill("input[title='A line for the wall']", "Pour at 07:00, gate B closed"); await wp.click("button:text-is('Post')"); await wp.waitForFunction(v => +document.body.dataset.views > v && document.body.dataset.idle === "1", v, { timeout: 15000 }); }
@@ -3834,7 +3840,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await wctx.close(); }
     // and on a phone held landscape, as when its screen is mirrored to the TV (844x390 at 3x): Wall view turns it on, the choice kept on the phone, so the home reopens in it;
     // one screen, no scroll, the three columns over the strip, no text under 1.6vh; Leave wall view in a corner goes quiet with no touch; held upright, the normal home
-    { const pctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), pp = await pctx.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 wall on a phone: " + e.message));
+    if (part("the home's wall view on a phone held landscape")) { const pctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), pp = await pctx.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 wall on a phone: " + e.message));
       const ready = () => pp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 90000 });
       await pp.goto(BASE + "../2/apps/app.html?name=home"); await ready();
       const before = await pp.evaluate(() => [document.documentElement.dataset.view || "", document.querySelector(".wallswitch")?.textContent]);
@@ -3851,6 +3857,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         `2.0 home's wall view on a phone held landscape (844x390, 3x): Wall view kept on the phone, the home reopens in it: one screen, no scroll, the three columns over the strip, the least text ${(seen.least * 100).toFixed(2)}vh; Leave wall view goes quiet; held upright, the normal home ${JSON.stringify({ before, seen, hid, upright })}`);
       await pctx.close(); }
     // real work, measured (2/lab/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
+    if (part("real work, measured")) {
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/lab/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
       return { checks: rows.filter(r => r.dataset.kind === "check").map(r => /passed/.test(tx(r))), times: rows.filter(r => r.dataset.kind === "time").map(r => r.cells[1].textContent),
@@ -3860,20 +3867,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(rr.checks.length === 6 && rr.checks.every(Boolean) && rr.times.length === 27 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.responses.length === 3 && rr.side.length === 5 && rr.side.every(x => x === "passed") && rr.wasm.filter(x => /^has:.*yes$/.test(x)).length === 7 && rr.wasm.filter(x => /^check:/.test(x)).length === 6 && rr.wasm.filter(x => /^check:/.test(x)).every(x => /passed$/.test(x)),   // the probe's 2, and the 4 pieces of number work written as WebAssembly
       `2.0 real work: the same answer in all three for ${rr.checks.length} pieces of work, and under ${rr.side.length ? "every" : "no"} set of strategies side by side, WebAssembly GC, tail calls, exceptions and string built-ins here (${rr.wasm.length} rows), ${rr.times.length} timing rows with numbers, responses ${rr.responses.join(", ")} ms`);
     await rp.close();
+    }
     // Xtrůd 2.0, the seed (2/lab/xtrud2/): three models written in Sprout 2.0 build, each volume matches the sum by hand (circles as the kernel's flats) and is within 0.1% of the true one, and each is drawn
-    { const xp = await browser.newPage(); xp.on("pageerror", e => pageErrors.push("xtrud2: " + e.message)); await xp.goto(BASE + "../2/lab/xtrud2/"); await xp.waitForSelector("body[data-done]", { timeout: 120000 });
+    if (part("Xtrůd 2.0's seed")) { const xp = await browser.newPage(); xp.on("pageerror", e => pageErrors.push("xtrud2: " + e.message)); await xp.goto(BASE + "../2/lab/xtrud2/"); await xp.waitForSelector("body[data-done]", { timeout: 120000 });
       const xr = await xp.evaluate(() => ({ done: document.body.dataset.done, models: [...document.querySelectorAll(".model")].map(m => m.dataset.id + ":" + m.dataset.ok + ":" + (m.querySelector("canvas").width > 0)).join(" "), parts: document.querySelector(".model[data-id=rack] dd").textContent }));
       ok(xr.done === "passed" && xr.models === "bracket:true:true spool:true:true rack:true:true" && /^200 instances of 5 parts/.test(xr.parts), `Xtrůd 2.0's seed: ${xr.models}; the rack is ${xr.parts} (${xr.done})`);
       await xp.close(); }
     // Bloom's screensaver (2/lab/bloom/?screensaver): the sea alone over the whole window at its pixels, no controls or cursor; a key leaves it
-    { const bp = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 }); bp.on("pageerror", e => pageErrors.push("bloom: " + e.message)); await bp.goto(BASE + "../2/lab/bloom/?screensaver");
+    if (part("Bloom's screensaver")) { const bp = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 }); bp.on("pageerror", e => pageErrors.push("bloom: " + e.message)); await bp.goto(BASE + "../2/lab/bloom/?screensaver");
       await bp.waitForFunction(() => window.bloom && document.querySelector("#arena").width === 2560, null, { timeout: 60000 });
       const on = await bp.evaluate(() => ({ saver: document.body.classList.contains("screensaver"), button: !!document.querySelector(".morelist #screensaver"), stage: document.querySelector("#stage").getBoundingClientRect().width, controls: getComputedStyle(document.querySelector("#hud")).display, cursor: getComputedStyle(document.querySelector("#arena")).cursor, alive: bloom.world.alive() }));
       await bp.waitForTimeout(600); await bp.keyboard.press("x"); const left = await bp.evaluate(() => !document.body.classList.contains("screensaver"));
       ok(on.saver && on.button && on.stage === 1280 && on.controls === "none" && on.cursor === "none" && on.alive > 0 && left, `Bloom's screensaver: the whole window at 2560 px wide, controls ${on.controls}, cursor ${on.cursor}, ${on.alive} alive; a key leaves it (${left})`);
       await bp.close(); } }
   // the SQLite browser (2/sqlite/): the shared store read-only; tables listed, a query, a write refused, a record opening in its app
-  { const sc = await browser.newContext(), sp = await sc.newPage(); sp.on("pageerror", e => pageErrors.push("2.0 SQLite: " + e.message));
+  if (part("the SQLite browser")) { const sc = await browser.newContext(), sp = await sc.newPage(); sp.on("pageerror", e => pageErrors.push("2.0 SQLite: " + e.message));
     await sp.goto(BASE + "../2/apps/app.html?name=rfi"); await sp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
     await sp.goto(BASE + "../2/sqlite/"); await sp.waitForSelector("body[data-ready]", { state: "attached", timeout: 30000 });
     const tl = await sp.$$eval("#tables .sb-item span", x => x.map(e => e.textContent));
@@ -3888,7 +3896,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `the SQLite browser lists ${tl.length} tables and views, records by kind gives ${rowsN} rows, a delete is refused (${refusedMsg.slice(0, 40)}…) and ${still} RFIs are still there, and rfi-001 opens in the RFI app`);
     await sc.close(); }
   // Changes waiting in 2.0 (2/apps/waiting.html): 1.0's queue; Apply writes the record through the store with who, and TRACE
-  { const wc = await browser.newContext(), wp = await wc.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 Changes waiting: " + e.message));
+  if (part("Changes waiting")) { const wc = await browser.newContext(), wp = await wc.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 Changes waiting: " + e.message));
     await wp.goto(BASE + "../2/apps/app.html?name=rfi"); await wp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
     const r = await wp.evaluate(async () => { const S = await import("/2/host/store.js"), r = JSON.parse((await S.query("select data from records where kind = 'rfis' limit 1"))[0].data);
       localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Sam Okafor" }));
@@ -3904,7 +3912,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await wp.evaluate(() => { localStorage.removeItem("taskiap.ai.queue"); localStorage.removeItem("taskiap.trace.v1"); }); await wc.close(); }
   // the assistant's rules in 2.0 (2/apps/assistant.js): Look over the project proposes closing the answered RFIs as records of the kind proposals, once each;
   // Apply writes the RFI through the store as the person, the receipt names both, and the RFI's history in its app names who closed it
-  { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 assistant rules: " + e.message));
+  if (part("the assistant's rules")) { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 assistant rules: " + e.message));
     await ap.goto(BASE + "../2/apps/waiting.html"); await ap.waitForSelector("#look", { timeout: 30000 }); await ap.waitForTimeout(1500);
     await ap.fill("#who", "Sam Okafor"); await ap.click("#me button"); await ap.click("#look"); await ap.waitForSelector('[data-apply="proposal-001"]', { timeout: 60000 });
     const made = await ap.$$eval("[data-card]", x => x.map(e => e.dataset.card).join()), why = await ap.$eval(".w-why", e => e.textContent);
@@ -3920,7 +3928,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `the assistant's rules proposed ${made} (${why.slice(0, 50)}…), asked again proposed nothing new (${again} cards), Apply closed rfi-001 through the store as ${a.who}, and its history reads ${(/[^.]*Status: Answered → Closed/.exec(hist) || ["(no line)"])[0].slice(-60)}`);
     await ap.evaluate(() => localStorage.removeItem("taskiap.trace.v1")); await ac.close(); }
   // the budget builder in 2.0 (2/apps/budget.html): 1.0's factors from the store, 1.0's totals; a choice moves every line
-  { const bc = await browser.newContext(), bp = await bc.newPage(); bp.on("pageerror", e => pageErrors.push("2.0 Budget builder: " + e.message));
+  if (part("the budget builder")) { const bc = await browser.newContext(), bp = await bc.newPage(); bp.on("pageerror", e => pageErrors.push("2.0 Budget builder: " + e.message));
     await bp.goto(BASE + "../2/apps/budget.html"); await bp.waitForSelector("[data-opt=trailers]", { timeout: 60000 });
     await bp.selectOption("[name=project]", "riverside-tower-site-offices"); const tots = await bp.$$eval(".b-three .tot td", x => x.slice(1).map(e => e.textContent).join());
     const lines = await bp.$$eval("[data-lines=trailers] tbody tr", x => x.length), fx = await bp.$$eval(".b-frow b", x => x.filter(e => e.textContent !== "× 1").length);
@@ -3929,7 +3937,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
   // the org chart in 2.0 (2/apps/org-chart.html, decision 103): the charts draw from the store's positions, a vacancy is said plainly, a holder assigned is logged with who did it (the position's earlier version kept), and a move that would loop the chain is refused
-  { const oc = await browser.newContext(), op = await oc.newPage(); op.on("pageerror", e => pageErrors.push("2.0 Org chart: " + e.message));
+  if (part("the org chart")) { const oc = await browser.newContext(), op = await oc.newPage(); op.on("pageerror", e => pageErrors.push("2.0 Org chart: " + e.message));
     await op.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Farah Siddiqui" })); localStorage.setItem("taskiap.workspace.project", "ALL"); });
     const idle = re => op.waitForFunction(re => new RegExp(re).test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", re, { timeout: 60000 });
     await op.goto(BASE + "../2/apps/app.html?name=org-chart"); await idle("\\d+ positions");
@@ -3945,7 +3953,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `2.0's org chart: ${drawn.charts} charts (${drawn.first}…), ${drawn.lines} positions, ${drawn.vacant} vacant said plainly; Jen Walsh assigned to a vacant one is logged as ${held.by}, version ${held.n} of the record; reporting to its own foreman is refused (still ${loop}); find gives Marc Tremblay's two positions ${JSON.stringify(held.holders ? "" : held)}`);
     await oc.close(); }
   // Time in 2.0 (2/apps/time.html): 1.0's time records; approval follows the org chart (ring 3's approvers): another person can't approve a week and is told who can, a delegate can while the grant is in date (kept with the grant), the supervisor by the chart can
-  { const tc = await browser.newContext(), tp = await tc.newPage(); tp.on("pageerror", e => pageErrors.push("2.0 Time: " + e.message));
+  if (part("Time")) { const tc = await browser.newContext(), tp = await tc.newPage(); tp.on("pageerror", e => pageErrors.push("2.0 Time: " + e.message));
     const as = async n => { await tp.fill("#who", n); await tp.click("#me button"); }, says = re => tp.waitForFunction(re => new RegExp(re).test(document.querySelector(".t-said")?.textContent || ""), re, { timeout: 30000 });
     await tp.goto(BASE + "../2/apps/time.html"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
     const can = await tp.textContent('[data-can="Sam Okoro"]');
@@ -3961,7 +3969,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `2.0's Time: approval follows the org chart (${can.trim()}): Helen Brooks is refused and told who can, nobody approves their own, the delegate approves Luc Gagnon's week under grant-01 (${tm.luc}), the supervisor Sam Okoro's (${tm.sam.trim()}), and he Jen Walsh's; ${tm.total} h to date by package`);
     await tc.close(); }
   // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
-  { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
+  if (part("the field calculators")) { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
     for (const t of ["field", "quantities", "water"]) { await kp.goto(BASE + "../2/apps/calculators.html#" + t); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
       got[t] = await kp.$$eval(".c-big b, .c-tile b, [data-out=costs] .tot td.n", x => x.map(e => e.textContent).join()); }
     await kp.goto(BASE + "../2/apps/calculators.html#field"); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1"); await kp.fill("[data-t=workers]", "200");
@@ -3970,7 +3978,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `2.0's field calculators at 1.0's answers: field ${got.field}; quantities ${got.quantities}; water ${got.water}; 200 workers need ${toilets} toilets`);
     await kc.close(); }
   // the atlas in 2.0 (2/apps/atlas.html): every kind with its count and links; a kind's records; a record's links both ways
-  { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 Atlas: " + e.message));
+  if (part("the atlas")) { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 Atlas: " + e.message));
     await ap.goto(BASE + "../2/apps/atlas.html"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector(".a-map circle"), null, { timeout: 60000 });
     const nodes = await ap.$$eval(".a-map circle", x => x.length);
     await ap.click('a.go[href="#kind=rfis"]'); await ap.waitForSelector('a.go[href="#rec=rfis/rfi-001"]'); await ap.click('a.go[href="#rec=rfis/rfi-001"]'); await ap.waitForSelector(".a-open");
@@ -3979,7 +3987,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `2.0's atlas: ${nodes} kinds on the map; rfi-001 links to ${both[0]} and from ${both[1]} records, and opens in the RFI app`);
     await ac.close(); }
   // metrics and the control centre in 2.0 (2/apps/metrics.html): 1.0's figures from the store, each a tap from its records
-  { const mc = await browser.newContext(), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 Metrics: " + e.message));
+  if (part("metrics")) { const mc = await browser.newContext(), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 Metrics: " + e.message));
     await mp.goto(BASE + "../2/apps/metrics.html"); await mp.waitForSelector(".m-tile", { timeout: 60000 });
     await mp.selectOption("[name=scope]", "riverside-tower-site-offices"); const figs = await mp.$eval("#app", e => e.dataset.figures);
     await mp.click("[data-fig=rfis]"); const rf = await mp.$$eval(".m-behind li a", x => x.map(a => a.getAttribute("href")));
@@ -3988,22 +3996,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `2.0's metrics: Riverside Tower's site offices at 1.0's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
     await mc.close(); }
   // the component library and 3D charts in 2.0 (2/apps/library.html, charts3d.html): 1.0's library and tables from the store
-  { const lc = await browser.newContext(), lp = await lc.newPage(); lp.on("pageerror", e => pageErrors.push("2.0 Library: " + e.message));
+  if (part("the component library and 3D charts")) { const lc = await browser.newContext(), lp = await lc.newPage(); lp.on("pageerror", e => pageErrors.push("2.0 Library: " + e.message));
     await lp.goto(BASE + "../2/apps/library.html#assembly-standard-compound"); await lp.waitForFunction(() => !document.querySelector("#app > .snap") && document.querySelector(".l-item"), null, { timeout: 60000 });   // the live view, not the page as built
     const lf = await lp.$eval("#app", e => e.dataset.figures); await lp.fill("[data-q]", "cribbing"); const found = await lp.$$eval(".l-item", x => x.length);
     await lp.goto(BASE + "../2/apps/charts3d.html"); await lp.waitForSelector(".c-view canvas", { timeout: 60000 }); const cf = await lp.$eval("#app", e => e.dataset.figures);
     ok(/cost=221620;pieces=83;used=1;/.test(lf) && found >= 1 && /set=people;.*bars=\d+/.test(cf), `2.0's library: the standard compound at 1.0's roll-up (${lf}), find gives ${found}; 3D charts drawn (${cf})`);
     await lc.close(); }
   // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed; no older Sprout loads
-  { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
+  if (part("procedures")) { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
     await pp.goto(BASE + "../2/apps/sops.html"); await pp.evaluate(() => localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "hook", feature: "sops", target: { app: "sops", id: "procedure-03" }, title: "procedure-03: Notify the crane yard", fields: {}, by: { by: "procedure", sop: "procedure-03", rev: "4", label: "procedure-03 rev 4" }, at: new Date().toISOString(), state: "waiting", problems: [] }])));
     await pp.goto(BASE + "../2/apps/sops.html#procedure-03"); await pp.waitForFunction(() => (document.querySelector(".p-card h2") || {}).textContent === "Critical lift planning" && document.querySelector(".p-steps li"), null, { timeout: 60000 });
     const s = await pp.evaluate(() => ({ n: document.querySelectorAll(".p-nav button").length, h: document.querySelector(".p-card h2").textContent, steps: document.querySelectorAll(".p-steps li").length, said: document.querySelector(".p-main").textContent, run: document.querySelector('a[href="/workspace/#/sops/procedure-03"]') ? 1 : 0, old: performance.getEntriesByType("resource").filter(r => /sproutsql|sprout3/.test(r.name)).length }));
     ok(s.n >= 17 && s.h === "Critical lift planning" && s.steps > 3 && /Waiting for a person.+Notify the crane yard/s.test(s.said) && s.run && s.old === 0,
       `2.0's procedures: ${s.n} from the store, procedure-03 with ${s.steps} steps, its proposal in Changes waiting shown, a link to run it in 1.0, no older Sprout loaded`);
     await pp.evaluate(() => localStorage.removeItem("taskiap.ai.queue")); await pc.close(); }
+  part.done();
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
-  console.log(failures ? `\n${failures} failed` : "\nall passed");
+  console.log(failures ? `\n${failures} failed` : "\nall passed" + T.note());
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
