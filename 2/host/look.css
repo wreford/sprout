@@ -1,24 +1,24 @@
 /* The TaskIAP frame, in PULSE 1.0's look (pulse/app.css; the owner, 13DEC2026: decision 114): the side menu in the bar's
    colours, the bar along the top with the project picker, Find and the buttons, and how they fold on narrow screens. Its
-   tokens (the white page, the soft grey panels, the dark bar with the teal-to-pink line, one teal for actions and one pink
+   tokens (the white page, the soft grey panels, the bar with the teal-to-pink line, light in light and dark in dark, one teal for actions and one pink
    for now and counts, light and dark with data-theme overriding the system's) are the design kit's: kit.css, which
    tab.css imports before this file. */
 html{background:var(--bar)}
 /* the frame: the side menu in the bar's colours, the bar along the top (PULSE's) */
 .shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh;background:var(--bg)}
-#side{background:var(--bar);color:var(--bar-ink);position:sticky;top:0;height:100vh;overflow:auto;padding:0 10px 30px;scrollbar-width:thin}
+#side{background:var(--bar);color:var(--bar-ink);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;padding:0 10px 30px;scrollbar-width:thin}
 .brand{display:flex;align-items:center;height:59px;margin:0 -10px 8px;padding:0 18px;text-decoration:none;border-bottom:3px solid transparent;border-image:var(--grad) 1}   /* the bar's height: its line runs on under the bar's */
-.brand b{color:var(--brand-teal);font:inherit}.brand span{font:800 24px var(--head);letter-spacing:.5px}.brand small{display:none}
+.brand b{color:var(--bar-brand);font:inherit}.brand span{font:800 24px var(--head);letter-spacing:.5px}.brand small{display:none}
 .ng h4{margin:16px 8px 4px;font:700 14px var(--head);letter-spacing:1.5px;text-transform:uppercase;color:var(--bar-mut)}
-#nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;color:var(--bar-ink);font-size:15px}#nav a:hover{background:var(--bar-wash)}#nav a.on{background:#ffffff1f;box-shadow:inset 3px 0 0 var(--brand-pink)}
+#nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;color:var(--bar-ink);font-size:15px}#nav a:hover{background:var(--bar-wash)}#nav a.on{background:var(--bar-on);box-shadow:inset 3px 0 0 var(--brand-pink)}
 .ic{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
 #nav a i{display:flex;width:20px;height:20px;color:var(--bar-mut)}#nav a i .ic{width:20px;height:20px}#nav a.on i,#nav a:hover i{color:var(--bar-ink)}#nav a span{flex:1}#nav a b{min-width:20px;height:20px;text-align:center;font:800 13px/20px var(--sans);padding:0 5px;border-radius:10px;background:var(--brand-pink);color:#16181d}
 .mainwrap{min-width:0;display:flex;flex-direction:column}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:6px 16px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1}
-.top select{min-height:44px;padding:6px 34px 6px 12px;border:0;border-radius:10px;background:linear-gradient(45deg,transparent 50%,#fff 50%) calc(100% - 20px) 50%/6px 6px no-repeat,linear-gradient(135deg,#fff 50%,transparent 50%) calc(100% - 14px) 50%/6px 6px no-repeat var(--bar-wash);color:#fff;font-weight:700;appearance:none;-webkit-appearance:none}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:6px 16px;background:var(--bar);color:var(--bar-ink);border-bottom:3px solid transparent;border-image:var(--grad) 1}
+.top select{min-height:44px;padding:6px 34px 6px 12px;border:0;border-radius:10px;background:linear-gradient(45deg,transparent 50%,var(--bar-ink) 50%) calc(100% - 20px) 50%/6px 6px no-repeat,linear-gradient(135deg,var(--bar-ink) 50%,transparent 50%) calc(100% - 14px) 50%/6px 6px no-repeat var(--bar-wash);color:var(--bar-ink);font-weight:700;appearance:none;-webkit-appearance:none}
 .top select option,.top select optgroup{background:#fff;color:#1c1f24}.top .sp{flex:1}
-.iconbtn{border:0;background:transparent;border-radius:10px;width:44px;height:44px;cursor:pointer;color:#fff;padding:0}.iconbtn:hover{background:var(--bar-wash)}.iconbtn .ic{display:block;margin:auto;width:22px;height:22px}#menu{display:none}
-.top :focus-visible{outline-color:#3ad7ea}
+.iconbtn{border:0;background:transparent;border-radius:10px;width:44px;height:44px;cursor:pointer;color:var(--bar-ink);padding:0}.iconbtn:hover{background:var(--bar-wash)}.iconbtn .ic{display:block;margin:auto;width:22px;height:22px}#menu{display:none}
+.top :focus-visible{outline-color:var(--act)}
 @media (max-width:980px){.shell{grid-template-columns:1fr}#side{position:fixed;z-index:50;left:0;top:0;width:280px;transform:translateX(-100%);transition:transform .2s}#side.open{transform:none;box-shadow:0 0 40px #0008}#menu{display:inline-block}}
 .top .proj{min-width:0;flex:0 1 380px}.top .proj select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
 .top .proj,.top .proj select{font:700 15px var(--sans)}

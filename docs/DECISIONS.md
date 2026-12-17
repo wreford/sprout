@@ -2286,6 +2286,23 @@ would publish the list of what is hidden. Deleting the files: the suite and the 
 
 **Why.** What a visitor can reach is the product; the rest is kept as inspiration, out of sight.
 
+## 135. One design kit; light mode is all light (17DEC2026)
+
+**Decision.** From the owner's design spec (17DEC2026): one file of tokens and components, `2/host/kit.css`, imported first
+by `tab.css`, in light and dark. Its colours mean one thing each: teal acts, pink is now, red is late and only late, amber
+is at risk, green is a constraint met, grey is closed; violet for the critical path is defined and left open. A type
+scale of seven sizes, eight spaces, three corners, one shadow. Components carry a `k-` prefix, as the apps already use
+`.card`, `.tile` and `.field`. The gallery `2/kit.html` shows every token and component, linked from the lab. The check
+(`tools/design/check.mjs`, part "design kit") fails on any colour, font size, corner, root block or shadow outside the
+kit, against a baseline of today's counts that may only go down (`--record` lowers it) and three exceptions (the site
+model's colours, 3D charts, Bootcamp). Then the owner, on the frame: "Light mode should be all light". The bar and the
+side menu use the page's colours in light (a hairline and the teal-to-pink line between them) and stay dark in dark.
+
+**Alternatives.** Bare component names, as the prototype had: they would restyle the apps' own classes. A dark frame in
+both themes (PULSE 1.0's look, decision 114): the owner wants light all light.
+
+**Why.** One set of values, checked, is what lets the apps move onto the kit one at a time without drifting.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

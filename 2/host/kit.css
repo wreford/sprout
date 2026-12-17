@@ -17,8 +17,9 @@
   --bg: #ffffff; --panel: #ffffff; --soft: #f3f4f6; --line: #dde1e6; --ink: #1c1f24; --mut: #5a6270;
   --float: #ffffff;                                                 /* what floats over the page: command bar, sheets, menus */
   --scrim: rgb(0 0 0 / .35);                                        /* behind a sheet */
-  /* the bar, dark in both: its text, and the brand line under it (the only gradient) */
-  --bar: #2b2f36; --bar-ink: #eef0f3; --bar-mut: #a4abb6; --bar-wash: #ffffff1a;
+  /* the bar and the side menu: light in light, dark in dark (the owner, 17DEC2026: "Light mode should be all light"); its text,
+     a wash for hover, the place you are, the brand's teal on it, and the brand line under it (the only gradient) */
+  --bar: var(--bg); --bar-ink: var(--ink); --bar-mut: var(--mut); --bar-wash: rgb(0 0 0 / .05); --bar-on: rgb(0 0 0 / .07); --bar-brand: var(--act);
   --brand-teal: #19c6dc; --brand-pink: #ff4fa8; --grad: linear-gradient(90deg, var(--brand-teal), var(--brand-pink));
   /* chart and map categories (trades, areas): never a status */
   --slate-1: #e6eaf0; --slate-2: #c9d2de; --slate-3: #a3b1c4; --slate-4: #7a8ca5; --slate-5: #52647e;
@@ -58,6 +59,7 @@
   --act: #3ad7ea; --act-tint: #0e3a42; --on-act: #0b1d21; --now: #ff4fa8; --now-tint: #4a1430; --late: #ff6b66; --late-tint: #3d1514;
   --risk: #f0b429; --risk-tint: #3a2b0d; --met: #3ecf7a; --met-tint: #13301d; --critical: #b48cff; --critical-tint: #2a1d45; --closed: #a4abb6; --closed-tint: #2a2e36;
   --bg: #16181d; --panel: #1f2228; --soft: #23262d; --line: #343944; --ink: #eef0f3; --mut: #a4abb6; --float: #262a31; --scrim: rgb(0 0 0 / .55); --bar: #101216;
+  --bar-ink: #eef0f3; --bar-mut: #a4abb6; --bar-wash: #ffffff1a; --bar-on: #ffffff1f; --bar-brand: var(--brand-teal);
   --slate-1: #52647e; --slate-2: #7a8ca5; --slate-3: #a3b1c4; --slate-4: #c9d2de; --slate-5: #e6eaf0; --raise: none;
   --bad: #ff6b66; --badbg: #3d1514; --warn: #f0b429; --warnbg: #3a2b0d; --good: #3ecf7a; --goodbg: #13301d; --open: #3ad7ea; --openbg: #0e3a42; --mutbg: #2a2e36;
   --s1: #3ad7ea; --s2: #b48cff; --s3: #ff4fa8; --shadow: none; --past: #3a2b0d; --num: #8fc1ff; --gutter: #5d646f; --ghost: #7d8591;
@@ -66,6 +68,7 @@
   --act: #3ad7ea; --act-tint: #0e3a42; --on-act: #0b1d21; --now: #ff4fa8; --now-tint: #4a1430; --late: #ff6b66; --late-tint: #3d1514;
   --risk: #f0b429; --risk-tint: #3a2b0d; --met: #3ecf7a; --met-tint: #13301d; --critical: #b48cff; --critical-tint: #2a1d45; --closed: #a4abb6; --closed-tint: #2a2e36;
   --bg: #16181d; --panel: #1f2228; --soft: #23262d; --line: #343944; --ink: #eef0f3; --mut: #a4abb6; --float: #262a31; --scrim: rgb(0 0 0 / .55); --bar: #101216;
+  --bar-ink: #eef0f3; --bar-mut: #a4abb6; --bar-wash: #ffffff1a; --bar-on: #ffffff1f; --bar-brand: var(--brand-teal);
   --slate-1: #52647e; --slate-2: #7a8ca5; --slate-3: #a3b1c4; --slate-4: #c9d2de; --slate-5: #e6eaf0; --raise: none;
   --bad: #ff6b66; --badbg: #3d1514; --warn: #f0b429; --warnbg: #3a2b0d; --good: #3ecf7a; --goodbg: #13301d; --open: #3ad7ea; --openbg: #0e3a42; --mutbg: #2a2e36;
   --s1: #3ad7ea; --s2: #b48cff; --s3: #ff4fa8; --shadow: none; --past: #3a2b0d; --num: #8fc1ff; --gutter: #5d646f; --ghost: #7d8591;
