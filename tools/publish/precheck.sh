@@ -22,7 +22,7 @@ $G fetch -q $R "+refs/remotes/origin/$B:refs/remotes/live" || { echo "could not 
 $G fetch -q $R "$SHA" 2>/dev/null || $G fetch -q $R
 $G checkout -q -f --detach live || exit 1
 if $G merge-base --is-ancestor $SHA HEAD; then echo "$($G log --format=%h -1 $SHA) is already on the branch: nothing to merge"
-elif ! $G -c user.name=precheck -c user.email=precheck@localhost merge -q --no-edit -m "precheck" $SHA 2>/dev/null; then
+elif ! $G -c user.name=precheck -c user.email=precheck@localhost merge -q --no-edit -m "precheck" $SHA >/dev/null 2>&1; then
   echo "MERGE CONFLICT: $(git -C $R log --format='%h %s' -1 $SHA) with origin/$B ($($G log --format=%h -1 live)), in:"
   $G diff --name-only --diff-filter=U | sed 's/^/  /'; $G merge --abort 2>/dev/null
   echo "merge origin/$B into your work, resolve, commit, and run precheck.sh again"; exit 1
