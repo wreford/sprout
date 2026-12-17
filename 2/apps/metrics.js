@@ -25,9 +25,9 @@ const bodyOf = s => /213\/91/.test(s) ? "Construction regulation (OHSA)" : /1101
 
 // ---- the records, and what's in view (1.0's core.js inProject, on the same records)
 const db = {}, KINDS = ["projects", "portfolios", "rfis", "actions", "requirements", "risks", "safety", "commitments", "wbs", "milestones", "activities"];
-const APP = { rfis: "rfi", actions: "actions", requirements: "requirements", risks: "risks", safety: "safety", commitments: "commitments", activities: "schedule", projects: "home" };
+const APP = { rfis: "rfi", actions: "actions", requirements: "requirements", risks: "risks", safety: "safety", commitments: "commitments", activities: "schedule", projects: "home", wbs: "wbs" };
 const kindOf = new Map();
-const link = id => { const k = kindOf.get(id), a = APP[k]; return a ? `${a}.html?show=${encodeURIComponent(id)}` : `/workspace/#/${k === "milestones" || k === "projects" ? "portfolio" : k}/${encodeURIComponent(id)}`; };
+const link = id => { const k = kindOf.get(id), a = APP[k]; return a ? `${a}.html?show=${encodeURIComponent(id)}` : `atlas.html#rec=${encodeURIComponent(k)}/${encodeURIComponent(id)}`; };
 let scope = ""; try { scope = localStorage.getItem("taskiap.workspace.project") || ""; } catch (e) {}
 const isPortfolio = id => db.portfolios.some(p => p.id === id), portfolioOf = id => isPortfolio(id) ? id : ((db.projects.find(p => p.id === id) || {}).portfolio || "");
 const inProject = r => { const c = scope; if (c === "ALL" || !r.project || r.project === c) return true; if (isPortfolio(c)) return db.projects.some(p => p.portfolio === c && p.id === r.project); return r.project === portfolioOf(c); };
@@ -58,13 +58,13 @@ const TONE = { bad: "Act now", warn: "Watch", open: "No known issues" };
 const behind = (rs, say) => rs.map(r => ({ id: r.id, title: r.title || r.name || "", say: say ? say(r) : "" }));
 function figures() {
   const F = [], ev = evmInView(), l = ev[ev.length - 1], idx = (v, th = 1) => v >= th ? "open" : v >= th * 0.95 ? "warn" : "bad";
-  const evNote = { note: "From 1.0's earned-value table (workspace/data.js), month by month, cumulative", src: `/workspace/#/metrics` };
+  const evNote = { note: "Earned value, month by month, cumulative" };
   if (l) { const cpi = l[2] / l[3], spi = l[2] / l[1];
     F.push({ id: "cpi", label: "CPI", v: cpi.toFixed(2), sub: `earned ${short$(l[2])} for ${short$(l[3])} spent`, tone: idx(cpi), spark: spark(ev.map(e => e[2] / e[3]), 1), rows: behind(countable(inView()).filter(p => evm[p.id]), p => { const e = evm[p.id].at(-1); return `CPI ${(e[2] / e[3]).toFixed(2)} · ${fmonth(e[0])}`; }), ...evNote });
     F.push({ id: "spi", label: "SPI", v: spi.toFixed(2), sub: `earned ${short$(l[2])} of ${short$(l[1])} planned`, tone: idx(spi), spark: spark(ev.map(e => e[2] / e[1]), 1), rows: behind(countable(inView()).filter(p => evm[p.id]), p => { const e = evm[p.id].at(-1); return `SPI ${(e[2] / e[1]).toFixed(2)} · ${fmonth(e[0])}`; }), ...evNote }); }
   else F.push({ id: "cpi", label: "CPI and SPI", v: "—", sub: "no earned value in view", tone: "open", rows: [] });
   const pp = inView().flatMap(p => PPC[p.id] || []).sort((a, b) => a[0].localeCompare(b[0]));
-  if (pp.length) { const v = Math.round(pp.at(-1)[1] * 100); F.push({ id: "ppc", label: "PPC last week", v: v + "%", sub: `week of ${fdate(pp.at(-1)[0])} · the mark is 80%`, tone: v >= 80 ? "open" : v >= 70 ? "warn" : "bad", spark: spark(pp.map(x => x[1] * 100), 80), rows: pp.map(([w, f]) => ({ id: "", title: `Week of ${fdate(w)}`, say: Math.round(f * 100) + "% of the commitments kept" })), note: "From TaskIAP Interactive Planning's weekly commitments (1.0's PPC table)" }); }
+  if (pp.length) { const v = Math.round(pp.at(-1)[1] * 100); F.push({ id: "ppc", label: "PPC last week", v: v + "%", sub: `week of ${fdate(pp.at(-1)[0])} · the mark is 80%`, tone: v >= 80 ? "open" : v >= 70 ? "warn" : "bad", spark: spark(pp.map(x => x[1] * 100), 80), rows: pp.map(([w, f]) => ({ id: "", title: `Week of ${fdate(w)}`, say: Math.round(f * 100) + "% of the commitments kept" })), note: "From the weekly commitments" }); }
   else F.push({ id: "ppc", label: "PPC last week", v: "—", sub: "no pull plan in view", tone: "open", rows: [] });
   const rf = mine("rfis"), open = rf.filter(r => r.status === "Open"), od = rf.filter(late), avg = open.length ? Math.round(open.reduce((t, r) => t + (today - day(r.on)), 0) / open.length) : 0;
   F.push({ id: "rfis", label: "Open RFIs", v: String(open.length), sub: `${od.length} late · average age ${avg} days`, tone: open.length >= 5 ? "bad" : open.length >= 3 ? "warn" : "open", rows: behind(open.sort((a, b) => day(a.on) - day(b.on)), r => `${today - day(r.on)} days open${late(r) ? " · late" : ""}${r.court ? ` · with ${r.court}` : ""}`) });
@@ -73,7 +73,7 @@ function figures() {
   const rq = mine("requirements").filter(siteReq), met = rq.filter(r => r.status === "Met").length, notMet = rq.filter(r => r.status === "Not met");
   F.push({ id: "reqs", label: "Requirements met", v: `${met} of ${rq.length}`, sub: `${notMet.length} not met · ${rq.filter(r => r.status === "Open").length} still to verify`, tone: notMet.length ? "bad" : met < rq.length ? "warn" : "open", rows: behind(rq.filter(r => r.status !== "Met").sort((a, b) => (a.status === "Not met" ? 0 : 1) - (b.status === "Not met" ? 0 : 1)), r => `${r.status} · ${r.source || ""}`) });
   const iw = mine("wbs").filter(w => w.type === "IWP"), con = iw.filter(w => /Constrained|Planned/.test(w.status));
-  F.push({ id: "iwps", label: "IWPs ready", v: `${iw.length - con.length} of ${iw.length}`, sub: "installation packages with their constraints cleared", tone: !iw.length || (iw.length - con.length) / iw.length >= 0.7 ? "open" : "warn", rows: behind(con, w => w.status), src: "/workspace/#/wbs", note: "Not ready yet; each opens in 1.0's WBS" });
+  F.push({ id: "iwps", label: "IWPs ready", v: `${iw.length - con.length} of ${iw.length}`, sub: "installation packages with their constraints cleared", tone: !iw.length || (iw.length - con.length) / iw.length >= 0.7 ? "open" : "warn", rows: behind(con, w => w.status), note: "Not ready yet; each opens in WBS" });
   const rk = mine("risks").filter(r => r.status !== "Closed"), exp = rk.reduce((t, r) => t + r.cost * r.p / 5, 0);
   F.push({ id: "exposure", label: "Risk exposure", v: short$(exp), sub: `${rk.length} open risks · ${rk.filter(r => r.p * r.i >= 15).length} high · cost × likelihood`, tone: exp >= 1e6 ? "bad" : exp >= 5e5 ? "warn" : "open", rows: behind(rk.sort((a, b) => b.cost * b.p - a.cost * a.p), r => `${short$(r.cost * r.p / 5)} · likelihood ${r.p}, impact ${r.i}`) });
   const ms = nextMilestones(), m = ms[0];
@@ -90,7 +90,7 @@ function figures() {
 // ---- drawing
 let open = "", wall = /(^|[?&])wall\b/.test(location.search) || location.hash === "#wall";
 const tile = f => `<button type="button" class="m-tile ${f.tone}${open === f.id ? " on" : ""}" data-fig="${f.id}" aria-expanded="${open === f.id}"><span class="m-lab">${esc(f.label)}</span><b class="m-num">${esc(f.v)}</b><span class="m-sub"><span class="m-word ${f.tone}">${TONE[f.tone]}</span> · ${esc(f.sub)}</span>${f.spark || ""}</button>`;
-const drawer = f => `<section class="m-behind" aria-live="polite"><h2>Behind ${esc(f.label)}: ${esc(f.v)}</h2>${f.note ? `<p class="m-mut">${esc(f.note)}.</p>` : ""}${f.rows.length ? `<ul>${f.rows.map(r => `<li>${r.id ? `<a href="${esc(f.src && !APP[kindOf.get(r.id)] ? f.src + "/" + encodeURIComponent(r.id) : link(r.id))}"><b>${esc(r.id)}</b> ${esc(r.title)}</a>` : `<b>${esc(r.title)}</b>`}<small>${esc(r.say)}</small></li>`).join("")}</ul>` : `<p class="m-mut">No records behind this figure in view.</p>`}</section>`;
+const drawer = f => `<section class="m-behind" aria-live="polite"><h2>Behind ${esc(f.label)}: ${esc(f.v)}</h2>${f.note ? `<p class="m-mut">${esc(f.note)}.</p>` : ""}${f.rows.length ? `<ul>${f.rows.map(r => `<li>${r.id ? `<a href="${esc(link(r.id))}"><b>${esc(r.id)}</b> ${esc(r.title)}</a>` : `<b>${esc(r.title)}</b>`}<small>${esc(r.say)}</small></li>`).join("")}</ul>` : `<p class="m-mut">No records behind this figure in view.</p>`}</section>`;
 function draw() {
   const F = figures(), f = F.find(x => x.id === open), ev = evmInView(), pp = inView().flatMap(p => PPC[p.id] || []).sort((a, b) => a[0].localeCompare(b[0]));
   const rf = mine("rfis").filter(r => r.status === "Open"), rq = mine("requirements").filter(siteReq), sf = mine("safety"), ac = mine("actions");

@@ -24,7 +24,10 @@ const plain = PLAIN.filter(n => !only.length || only.includes(n));
 // the site served as the host serves it (but .js as JavaScript: the browser runs it as a module)
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const server = createServer((req, res) => { let f = normalize(join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname)));
-  try { if (!f.startsWith(ROOT)) throw 0; if (statSync(f).isDirectory()) f = join(f, "index.html"); const b = readFileSync(f); res.writeHead(200, { "Content-Type": TYPES[extname(f)] || "application/octet-stream", "Cache-Control": "no-store" }); res.end(b) }
+  try { if (!f.startsWith(ROOT)) throw 0; if (statSync(f).isDirectory()) f = join(f, "index.html"); let b = readFileSync(f);
+    // a plain page is served without the frame its last build wrote, so frame.js draws the menu afresh (else an old one stays for good)
+    if (PLAIN.some(n => f.endsWith(`/2/apps/${n}.html`))) b = String(b).replace(/<div class="shell"><aside[\s\S]*?<\/aside><div class="mainwrap">/, "");
+    res.writeHead(200, { "Content-Type": TYPES[extname(f)] || "application/octet-stream", "Cache-Control": "no-store" }); res.end(b) }
   catch (e) { res.writeHead(404); res.end() } });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${server.address().port}/2/apps/`;

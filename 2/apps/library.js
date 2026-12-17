@@ -54,7 +54,7 @@ function draw() {
   const bom = r ? [...r.bom].map(([k, n]) => ({ c: item(k), n })).filter(b => b.c).sort((a, b) => b.c.cost * b.n - a.c.cost * a.n) : [];
   const parents = x ? usedIn(x.id) : [], above = x ? allAbove(x.id) : new Set();
   $("#app").innerHTML = `<h1>Component library</h1>
-    <p class="l-lede">The components a site office is built from, and the assemblies made of them, as deep as the work goes. Cost, labour and the bill of materials roll up through every level; a change to one piece moves everything that uses it. Read-only here: change a piece in <a href="/workspace/#/library/${esc(st.sel || "")}">1.0's library</a>.</p>
+    <p class="l-lede">The components a site office is built from, and the assemblies made of them, as deep as the work goes. Cost, labour and the bill of materials roll up through every level; a change to one piece moves everything that uses it. Read-only.</p>
     <div class="l-find"><input type="search" placeholder="Find in the library" value="${esc(st.q)}" data-q aria-label="Find in the library">
       <select data-only aria-label="Show"><option value="">Everything</option><option value="assemblies"${st.only === "assemblies" ? " selected" : ""}>Assemblies</option><option value="components"${st.only === "components" ? " selected" : ""}>Components</option>${cats.map(c => `<option value="${esc(c)}"${st.only === c ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
       <span class="l-mut" data-count>${shown} of ${lib.length}</span></div>

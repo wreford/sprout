@@ -84,7 +84,6 @@ const cin = (k, label, unit, step) => box(`data-c="${k}"`, at(C, k), label, unit
 const fset = (legend, body) => `<fieldset><legend>${legend}</legend>${body}</fieldset>`;
 const tile = (small, big, note, tone = "") => `<div class="c-tile ${tone}"><small>${small}</small><b>${big}</b><span>${note}</span></div>`;
 const row = (what, value, why) => `<tr><td>${what}</td><td class="n">${value}</td><td class="c-why">${why}</td></tr>`;
-const ONE = p => `/workspace/#/${p}`;
 
 // ---------------------------------------------------------------- the three tabs: their inputs (drawn once) and their results (drawn on each change)
 const TABS = {
@@ -156,7 +155,7 @@ const TABS = {
         <div class="c-flow" role="img" aria-label="Peak flows: before ${f0(w.Qb * 1000)}, after ${f0(w.Qa * 1000)}, allowed ${f0(w.Qallow * 1000)} litres a second">${[["Before", w.Qb, "s1"], ["After", w.Qa, "s3"], ["Allowed", w.Qallow, "s2"]].map(([l, v, c]) => `<div><span>${l}</span><i class="${c}" style="width:${(v / top * 100).toFixed(1)}%"></i><b>${f0(v * 1000)} L/s</b></div>`).join("")}</div></section>
       <section class="c-card"><h2>Dewatering</h2><p class="c-pill ${w.rule[0]}">${esc(w.rule[1])}</p>
         <p>${C.pump} L/s for ${C.hours} hours a day is <b>${f0(w.Lday)} L a day</b>, ${f0(w.total)} m³ over ${C.days} days. Discharge to a storm or sanitary sewer needs the municipality's permit under its sewer use by-law, and goes through sediment control first.</p>
-        <p class="c-note">O. Reg. 63/16 covers construction dewatering on the Environmental Activity and Sector Registry; the thresholds are as the regulation sets them at the time of writing. Check them, and whether the site's water is contaminated, before relying on this. 1.0's <a href="${ONE("permits")}">Permits</a> holds the registration once it's applied for.</p></section>
+        <p class="c-note">O. Reg. 63/16 covers construction dewatering on the Environmental Activity and Sector Registry; the thresholds are as the regulation sets them at the time of writing. Check them, and whether the site's water is contaminated, before relying on this. <a href="permits.html">Permits</a> holds the registration once it's applied for.</p></section>
       <section class="c-card"><h2>Sediment and erosion</h2><div class="c-wrap"><table class="c-table" data-out="sediment"><tbody>
         ${row("Sediment trap", f0(w.trap) + " m³", "125 m³ for each hectare draining to it, the rule of thumb used here; check the Erosion and Sediment Control Guide for Urban Construction")}
         ${row("Silt fence", f0(w.silt) + " m", "round the two downslope sides, in 30 m runs")}
@@ -171,7 +170,7 @@ function draw() {
   $("#app").innerHTML = `<div class="c-tabs" role="tablist">${Object.entries(TABS).map(([k, x]) => `<a role="tab" href="#${k}" aria-selected="${k === tab}" class="${k === tab ? "on" : ""}">${x.name}</a>`).join("")}</div>
     <div class="c-cols"><form class="c-form" aria-label="The inputs" onsubmit="return false">${t.inputs()}
       <p class="c-acts"><button type="button" class="c-btn" data-reset>Put the demo's numbers back</button> <span class="c-said" role="status">${esc(said)}</span></p>
-      <p class="c-note">Kept in this browser, the same numbers as 1.0's <a href="${ONE(t.one)}">${t.name === "Field" ? "Field calculators" : "Civil: " + t.name.toLowerCase()}</a>. Nothing here is saved to a record.</p></form>
+      <p class="c-note">Kept in this browser. Nothing here is saved to a record.</p></form>
     <div class="c-out" id="out"></div></div>`;
   said = ""; results();
 }

@@ -8,9 +8,9 @@ const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's
 const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'weather', 'change-orders': 'changes', 'toolbox-talks': 'announce',
   report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code', ide: 'customize', 'start-again': 'time',
-  demo: 'sops', notes: 'drawing', bootcamp: 'safety', about: 'help' };
+  notes: 'drawing', bootcamp: 'safety', about: 'help' };
 // the site beside the apps, in the menu after them: what the front page linked before it opened the project home (the owner, 16DEC2026)
-const BESIDE = [['../demo.html', 'demo', 'See it work'], ['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
+const BESIDE = [['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
 const iconOf = n => icon(ICON[n] || n);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const de = document.documentElement, dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -28,7 +28,7 @@ if (page && top) {
   document.body.classList.add('framed');
   const shell = made || Object.assign(document.createElement('div'), { className: 'shell' });
   if (!made) {
-    shell.innerHTML = `<aside id="side" aria-label="Apps"><a class="brand" href="${new URL('./', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>Sprout apps, one store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
+    shell.innerHTML = `<aside id="side" aria-label="Apps"><a class="brand" href="${new URL('./', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>One store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
     shell.querySelector('.brandic').setAttribute('src', '/icons/core-64.png');   // set, not written in the HTML: the one-file build maps it as it's set (offline/single.js), before the browser asks for it
     page.before(shell); shell.querySelector('.mainwrap').append(top, page);
     // the bar: its own links go to the menu; Edit (an app's) stays, Find (the host's) comes in before it

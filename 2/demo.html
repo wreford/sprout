@@ -2,82 +2,11 @@
 <html lang="en-CA">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>See it work · TaskIAP BETA</title>
-<meta name="description" content="A five-minute walk through TaskIAP with the apps live: one store and one loop, FMC, AI that proposes and people who apply.">
-<link rel="icon" href="/icons/home-180.png">
-<link rel="stylesheet" href="host/tab.css">
-<style>
-html, body { height: 100%; }
-.page.tour { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 10px; }
-.tour h1 { font-size: 1.6rem; margin: 6px 0 2px; }
-.tour .lede { margin: 0 0 10px; color: var(--muted); font-size: 15px; }
-.steps { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.steps a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); font-weight: 600; font-size: 14px; text-decoration: none; }
-.steps a[aria-current] { background: var(--accent); color: var(--on); border-color: var(--accent); }
-.steps i { font-style: normal; font-size: 12px; opacity: .8; }
-.count { display: none; margin: 0 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; }
-.tour h2 { font-size: 1.25rem; margin: 0 0 4px; }
-.tour .words { margin: 0 0 6px; max-width: 80ch; }
-.tour .words p { margin: 0 0 4px; }
-.tour .do { margin: 0 0 8px; padding: 8px 12px; background: var(--soft); border-radius: 10px; max-width: 80ch; }
-.tour .do b { color: var(--accent); margin-right: 6px; }
-.tour iframe { flex: 1 1 auto; width: 100%; min-height: 420px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
-.foot { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-.foot .sp { flex: 1; }
-.foot .v-button[disabled] { opacity: .45; cursor: default; }
-.tour footer { margin-top: 10px; }
-@media (max-width: 640px) { .steps { display: none; } .count { display: block; } .page.tour { padding-left: 0; padding-right: 0; }
-  .tour h1, .tour .lede, .tour .count, .tour h2, .tour .words, .tour .do, .tour .foot, .tour .top, .tour footer { margin-left: 12px; margin-right: 12px; }
-  .tour iframe { border-radius: 0; border-left: 0; border-right: 0; } }
-</style>
+<!-- the walkthrough is gone (the owner, 17DEC2026: it was annoying); its address opens the project home so old links still work -->
+<meta name="robots" content="noindex">
+<title>TaskIAP BETA</title>
+<script>location.replace("apps/home.html" + location.search + location.hash)</script>
+<meta http-equiv="refresh" content="0; url=apps/home.html">
 </head>
-<body>
-<div class="page tour">
-<div class="top"><a href="./">TaskIAP <small class="beta">BETA</small></a><span>See it work</span></div>
-<h1>See it work</h1>
-<p class="lede">Four steps, about five minutes, with the apps live below. Everything runs in your browser.</p>
-<ol class="steps" id="steps"></ol>
-<p class="count" id="count"></p>
-<h2 id="head"></h2>
-<div class="words" id="words"></div>
-<p class="do"><b>Do this</b><span id="do"></span></p>
-<div id="frame" style="display:contents"></div>
-<div class="foot"><button class="v-button" id="prev">Previous</button><span class="sp"></span><button class="v-button primary" id="next">Next</button></div>
-<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
-</div>
-<script>
-const STEPS = [
-  { name: 'The project', src: 'apps/app.html?name=home',
-    words: ['A made-up portfolio: Harbour Island, five towers on reclaimed land in Lake Ontario, a tunnel to the shore, its own water, power and ferry, with today set to 19APR2027.', 'Everything on this page is a record in one SQLite database in your browser. Nothing is sent anywhere.'],
-    do: 'Read the finish, shown as a P50 to P80 range, and how many open items are holding work. Each opens its app.' },
-  { name: 'One store, one loop', src: 'apps/app.html?name=rfi',
-    words: ['Every change to a record goes through one loop and is written to a change log that names who made it.', 'The apps read the same store, so a change here shows in the project home too.'],
-    do: 'Raise an RFI (give your name if asked), open it and read its History, which names you. Then <a href="sqlite/" target="demo">open the SQLite page</a> in this frame and read the newest rows of the change log.' },
-  { name: 'FMC: when to do what, and what to spend', src: 'apps/app.html?name=path',
-    words: ['PATH works out the critical path, then runs the schedule many times with the project\'s risks and open items: the first 500 runs answer at once, more follow until the P80 is known to a working day.', 'The finish and the cost read as P50 and P80, and each open item holding work shows what a day of waiting on it costs.'],
-    do: 'Change one activity\'s working days (tap its working-days button) and watch the finish, P50 and P80 move. Then try a what-if: a fork beside the real schedule that touches nothing until a person applies it.' },
-  { name: 'AI proposes, people apply', src: 'apps/waiting.html',
-    words: ['Nothing changes a record without a person. Assistants and procedures put proposed changes in this queue, each with its before and after and why.', 'A person applies one or turns it down, and TRACE records who proposed it and who applied it.'],
-    do: 'Tap Look over the project: the assistant\'s rules propose changes, such as an RFI answered but still open. Apply one and read its receipt. The RFI\'s History in the RFIs app shows it too.' }];
-const $ = id => document.getElementById(id), N = STEPS.length;
-const at = () => Math.min(N, Math.max(1, parseInt(location.hash.slice(1), 10) || 1));
-function show() {
-  const n = at(), s = STEPS[n - 1];
-  $('steps').innerHTML = STEPS.map((t, i) => `<li><a href="#${i + 1}"${i + 1 === n ? ' aria-current="step"' : ''}><i>${i + 1}</i>${t.name}</a></li>`).join('');
-  $('count').textContent = `Step ${n} of ${N}: ${s.name}`;
-  $('head').textContent = `${n}. ${s.name}`;
-  $('words').innerHTML = s.words.map(w => `<p>${w}</p>`).join('');
-  $('do').innerHTML = ' ' + s.do;
-  const f = document.createElement('iframe'); f.name = 'demo'; f.title = s.name; f.src = s.src;   // one frame at a time: the store is shared
-  $('frame').replaceChildren(f);
-  $('prev').disabled = n === 1; $('next').textContent = n === N ? 'Done' : 'Next'; $('next').disabled = n === N;
-  document.title = `${n}. ${s.name} · See it work · TaskIAP BETA`;
-}
-$('prev').onclick = () => { location.hash = at() - 1 };
-$('next').onclick = () => { location.hash = at() + 1 };
-addEventListener('hashchange', show);
-show();
-</script>
-</body>
+<body><p><a href="apps/home.html">The project home</a></p></body>
 </html>

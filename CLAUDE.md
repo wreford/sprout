@@ -36,6 +36,7 @@ Sprout and TaskIAP
   the notes) is hidden: noindex, no links, kept as inspiration (decisions 124, 129). The whitepaper, ACE and the pages
   about nuclear work are taken down (decision 131); git history keeps them. The Edit button on an
   app shows only with `?edit` or `taskiap.edit` in local storage.
+- No walkthrough, and no Sprout, 1.0 or ACE on any visible page, link or note (the owner, 17DEC2026; decision 133).
 - The owner's voice (16DEC2026; decision 129): bullet points and simple direct language on every visible page. Short
   sentences. What it is, what it does, where the data is. No flourish.
 - Sprout's target design is `docs/SPROUT-DESIGN.md` (the owner's doc of 15DEC2026). Path A: its rules land on the

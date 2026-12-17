@@ -55,7 +55,7 @@ function grid(el, { columns, rows }, sort) {
 // ---- the side list: tables and views with their row counts
 let schema = [];
 async function tables() {
-  const list = (await q("select name, type, sql from sqlite_schema where type in ('table', 'view') and name not like 'sqlite!_%' escape '!' order by type, name")).rows;
+  const list = (await q("select name, type, sql from sqlite_schema where type in ('table', 'view') and name not like 'sqlite!_%' escape '!' and name not in ('versions', 'drafts') order by type, name")).rows;   // the pages' own source is not shown (the owner, 17DEC2026)
   const counts = list.length ? (await q(list.map(([n]) => `select ${lit(n)}, (select count(*) from ${qi(n)})`).join(" union all "))).rows : [];
   const cols = list.length ? (await q(list.map(([n]) => `select ${lit(n)} t, name from pragma_table_info(${lit(n)})`).join(" union all "))).rows : [];
   schema = list.map(([name, type, sql], i) => ({ name, type, sql, rows: counts[i]?.[1] ?? 0, cols: cols.filter(c => c[0] === name).map(c => c[1]) }));

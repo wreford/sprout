@@ -14,7 +14,7 @@ import { PROJECT } from "../demo/demo.js";
 import { lookOver } from "./assistant.js";
 
 const QKEY = "taskiap.ai.queue", LKEY = "taskiap.trace.v1", PICKED = "taskiap.workspace.project";
-const KINDS = { update: "Change a record", add: "Add a record", delete: "Delete a record", hook: "A procedure's step", tile: "A control-centre tile", "tile-change": "A control-centre tile", layout: "The control centre's layout", xtrud: "An Xtrůd change" };
+const KINDS = { update: "Change a record", add: "Add a record", delete: "Delete a record", hook: "A procedure's step", tile: "A control-centre tile", "tile-change": "A control-centre tile", layout: "The control centre's layout", xtrud: "A model change" };
 const FEATURES = { core: "Ask Claude", control: "Control centre", sops: "Procedures", "field-reports": "Field reports, pasted from a text", command: "The command line" };
 const HERE = new Set(["update", "add", "delete"]);   // the kinds applied here; the rest in 1.0
 const $ = s => document.querySelector(s);
@@ -28,7 +28,7 @@ const summary = k => `${k.title || k.kind}: ${Object.entries(k.fields || {}).map
 const kindOf = k => KINDS[k.kind] || k.kind;
 const sourceOf = k => (k.by && (k.by.label || k.by.by)) || "unknown";
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const where = k => !k.target || !k.target.app ? null : "pos" in k ? `app.html?name=${k.target.app}${k.target.id ? "&show=" + k.target.id : ""}` : `/workspace/#/${k.target.app}${k.target.id ? "/" + k.target.id : ""}`;
+const where = k => !k.target || !k.target.app ? null : "pos" in k ? `app.html?name=${k.target.app}${k.target.id ? "&show=" + k.target.id : ""}` : null;
 
 let filter = { kind: "", source: "" }, checked = null, busy = false, said = "", last = "";   // last: the change just settled, its receipt shown first
 try { Object.assign(filter, JSON.parse(sessionStorage.getItem("taskiap.2.waiting.filter") || "{}")); } catch (e) {}
@@ -72,7 +72,7 @@ async function apply(id) {
   if (k.state === "applied") return "Already applied.";
   if (k.state === "dropped") return "It was turned down.";
   const who = T.me(), p = T.can(who, "apply", k); if (!p.ok) return p.said;
-  if (!HERE.has(k.kind)) return "This kind of change is applied in 1.0, where its code is: open it there.";
+  if (!HERE.has(k.kind)) return "This kind of change can't be applied here yet.";
   let res; try { res = await DO[k.kind](k, who); } catch (e) { res = { ok: false, said: e.message || String(e) }; }
   if (!res.ok) { k.error = res.said; await saveCard(k); return res.said; }
   Object.assign(k, { state: "applied", appliedBy: who, appliedAt: new Date().toISOString(), result: res.said, undo: res.undo ?? null }); delete k.error;
@@ -93,9 +93,9 @@ function card(k) {
     ${k.why ? `<p class="w-why">Why: ${esc(k.why)}</p>` : ""}
     ${k.problems && k.problems.length ? `<p class="w-warn">${k.problems.map(esc).join("; ")}</p>` : ""}
     ${k.error && k.state !== "applied" ? `<p class="w-warn">${esc(k.error)}</p>` : ""}
-    ${k.state === "applied" ? `<p class="w-receipt">Applied by <b>${esc(k.appliedBy)}</b> · ${stamp(k.appliedAt)}${k.trace ? ` · TRACE ${k.trace}` : ""}${k.result ? ` · ${esc(k.result)}` : ""}${open ? ` · <a href="${esc(open)}">Open it${"pos" in k ? "" : " in 1.0"}</a>` : ""}</p>`
+    ${k.state === "applied" ? `<p class="w-receipt">Applied by <b>${esc(k.appliedBy)}</b> · ${stamp(k.appliedAt)}${k.trace ? ` · TRACE ${k.trace}` : ""}${k.result ? ` · ${esc(k.result)}` : ""}${open ? ` · <a href="${esc(open)}">Open it</a>` : ""}</p>`
       : k.state === "dropped" ? `<p class="w-receipt">Turned down${k.droppedBy ? ` by ${esc(k.droppedBy)}` : ""}</p>`
-      : `<div class="w-acts">${here ? `<button class="v-button primary" data-apply="${esc(k.id)}"${busy ? " disabled" : ""}>Apply</button>` : `<a class="v-button" href="/workspace/#/proposals">Apply in 1.0</a>`}<button class="v-button" data-drop="${esc(k.id)}"${busy ? " disabled" : ""}>Not this one</button>${k.state === "undone" ? ` <span class="v-chip">undone</span>` : ""}</div>`}
+      : `<div class="w-acts">${here ? `<button class="v-button primary" data-apply="${esc(k.id)}"${busy ? " disabled" : ""}>Apply</button>` : ""}<button class="v-button" data-drop="${esc(k.id)}"${busy ? " disabled" : ""}>Not this one</button>${k.state === "undone" ? ` <span class="v-chip">undone</span>` : ""}</div>`}
   </article>`;
 }
 const options = (all, on, none) => `<option value="">${none}</option>` + [...new Set(all)].sort().map(v => `<option value="${esc(v)}"${v === on ? " selected" : ""}>${esc(v)}</option>`).join("");
@@ -111,7 +111,7 @@ function draw() {
     ${said ? `<p class="w-said" role="status">${esc(said)}</p>` : ""}${last && q.find(k => k.id === last && k.state !== "waiting") ? card(q.find(k => k.id === last)) : ""}
     <div class="w-filters"><label>Kind <select id="fkind" class="v-pick">${options(q.map(kindOf), filter.kind, "Every kind")}</select></label><label>Source <select id="fsource" class="v-pick">${options(q.map(sourceOf), filter.source, "Every source")}</select></label></div>
     <h2>Waiting <span class="w-mut">${w.length}${w.length !== all.length ? ` of ${all.length}` : ""}</span></h2>
-    ${w.length ? w.map(card).join("") : `<p class="w-mut">${all.length ? "None of that kind or source." : `Nothing waiting. Look over the project, above, runs the assistant's rules; proposals also come from the procedures, from Ask Claude and from a feature's Ask panel in <a href="/workspace/#/proposals">1.0</a>. Each waits here for a person.`}</p>`}
+    ${w.length ? w.map(card).join("") : `<p class="w-mut">${all.length ? "None of that kind or source." : `Nothing waiting. Look over the project, above, runs the assistant's rules; proposals also come from the procedures and from Ask Claude. Each waits here for a person.`}</p>`}
     ${done.length ? `<details class="w-done"><summary><h2>Settled recently <span class="w-mut">${done.length}</span></h2></summary>${done.map(card).join("")}</details>` : ""}
     <h2>TRACE <span class="w-mut">the signed record · ${tr.length} entr${tr.length === 1 ? "y" : "ies"}</span></h2>
     <p class="w-mut w-small">Each entry: what changed, before and after, who proposed it, who applied it, when; chained to the one before by its fingerprint and signed by this browser's key. The signature names this browser, not a person: the name is the one typed.</p>

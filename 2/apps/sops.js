@@ -15,7 +15,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fd = v => /^\d{4}-\d\d-\d\d/.test(String(v || "")) ? fdate(String(v).slice(0, 10)) : esc(v || "");
 const SECTIONS = [["purpose", "Purpose"], ["scope", "Scope"], ["roles", "Who does what"], ["steps", "Steps"], ["checks", "Checks"], ["records", "Records kept"], ["references", "References"]];
-const KIND = { sprout: "Sprout program", core: "CORE action", hook: "API hook" };
+const KIND = { sprout: "Automated check", core: "CORE action", hook: "API hook" };
 const WHEN = (w) => { if (!w) return ""; const [t, app] = String(w).split(":"), a = app ? ` ${app}` : "";
   return t === "always" ? "kept current, after every change" : t === "daily" ? "every day" : t === "opened" ? `when${a || " an app"} opens` : t === "added" ? `when a record is added${a ? " to" + a : ""}` : t === "changed" ? `when a record is changed${a ? " in" + a : ""}` : t + a; };
 const STATE = { waiting: "Waiting for a person", applied: "Applied", dropped: "Turned down", undone: "Undone" };
@@ -29,7 +29,6 @@ function stepHtml(s, r) {
   const run = s.run;
   return `<li><b>${esc(s.title)}.</b> ${esc(s.text)}${s.record ? `<small class="p-mut"> Record: ${esc(s.record)}</small>` : ""}
     ${run ? `<div class="p-run"><span class="v-chip">${esc(KIND[run.kind] || run.kind)}</span>${run.when ? ` <span class="v-chip" title="${approved(r) ? "Runs on its own" : "Waits for the owner's approval to run on its own"}">⟳ ${esc(WHEN(run.when))}${run.only ? ", if its condition holds" : ""}${approved(r) ? "" : ", once approved"}</span>` : ""}
-      ${run.kind === "sprout" && run.code ? `<details><summary>The program (older Sprout: runs in 1.0)</summary><pre>${esc(run.code)}</pre></details>` : ""}
       ${run.kind === "core" ? `<p class="p-small">${run.propose ? "Proposes" : run.action === "open" ? "Opens" : "Adds"} a record in ${esc(run.app)}${run.propose ? ": it waits in Changes waiting for a person" : ""}.</p>` : ""}
       ${run.kind === "hook" ? `<p class="p-small">Calls ${esc((run.method || "POST").toUpperCase())} ${esc(run.url)}: never on its own; a person sends it from Changes waiting.</p>` : ""}
       ${r.auto && r.auto[s.title] ? `<p class="p-small">Last on its own, ${esc(r.auto[s.title].trigger)}: <span class="${r.auto[s.title].ok === false ? "p-bad" : ""}">${esc(r.auto[s.title].said)}</span></p>` : ""}</div>` : ""}</li>`;
@@ -48,11 +47,11 @@ function draw() {
   if (!list.length) { $("#app").innerHTML = `<h1>Procedures</h1><p class="p-mut">No procedures in the store.</p>`; return; }
   if (!list.some(r => r.id === sel)) sel = list[0].id;
   const r = list.find(x => x.id === sel), d = docOf(r), runs = r.runs || [], acks = r.acks || [], ideas = (r.ideas || []).filter(i => !i.closed);
-  const trig = (d.steps || []).filter(s => s.run && s.run.when), autos = (d.steps || []).filter(s => s.run).length;
+  const trig = (d.steps || []).filter(s => s.run && s.run.when);
   const readNow = acks.filter(a => a.rev === r.rev), props = queue().filter(k => k.by && k.by.sop === r.id).reverse();
   const overdue = r.review && r.review < TODAY;
   $("#app").innerHTML = `<h1>Procedures</h1>
-    <p class="p-lede">Read-only here. A procedure's automated steps are programs in the older Sprout, which 2.0 doesn't load: run them, record a run, acknowledge, suggest or issue a revision in <a href="/workspace/#/sops/${esc(r.id)}">1.0's Procedures</a>. What they propose waits in <a href="waiting.html">Changes waiting</a>, where a person applies it.</p>
+    <p class="p-lede">Read-only here. What a procedure proposes waits in <a href="waiting.html">Changes waiting</a> for a person.</p>
     <label class="p-pick"><span>Procedure</span><select id="pick" class="v-pick">${list.map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.id)}: ${esc(x.title)}</option>`).join("")}</select></label>
     <div class="p-lib"><nav class="p-nav" aria-label="Procedures">${list.map(x => `<button data-pick="${esc(x.id)}"${x.id === sel ? ` class="on" aria-current="true"` : ""}><span>${esc(x.title)}</span><small>${x.review && x.review < TODAY ? `<span class="p-bad">review overdue</span>` : `rev ${esc(x.rev)}`}</small></button>`).join("")}</nav>
     <div class="p-main">
@@ -60,9 +59,7 @@ function draw() {
         <p class="p-meta">${esc(r.id)} · revision ${esc(r.rev)}, in effect ${fd(r.effective)} · owner ${esc(r.owner || "none")} · ${esc(r.phase || "")} · ${r.project ? esc(r.project) : "company-wide"}</p>
         <h2>${esc(r.title)}</h2>
         <p class="${overdue ? "p-bad" : "p-meta"}">${overdue ? `Due for review since ${fd(r.review)}.` : `Next review ${fd(r.review)}.`}</p>
-        ${trig.length ? `<p class="p-approve">${approved(r) ? `<b>Runs on its own.</b> Revision ${esc(r.rev)} approved by ${esc(r.approved.by)} on ${fd(r.approved.on)}${r.approved.demo ? " (as the demo was set up)" : ""}.` : `<b>Waiting for approval.</b> Revision ${esc(r.rev)} has ${trig.length} step${trig.length === 1 ? "" : "s"} that would run on ${trig.length === 1 ? "its" : "their"} own; only the owner, ${esc(r.owner)}, can approve, in 1.0.`}</p>` : ""}
-        ${!r.doc && !autos ? `<p class="p-meta">The steps' automations are set up the first time 1.0 opens its procedures; until then the text is the issued one.</p>` : ""}
-        <p><a class="v-button" href="/workspace/#/sops/${esc(r.id)}">Run it in 1.0</a></p>
+        ${trig.length ? `<p class="p-approve">${approved(r) ? `<b>Runs on its own.</b> Revision ${esc(r.rev)} approved by ${esc(r.approved.by)} on ${fd(r.approved.on)}${r.approved.demo ? " (as the demo was set up)" : ""}.` : `<b>Waiting for approval.</b> Revision ${esc(r.rev)} has ${trig.length} step${trig.length === 1 ? "" : "s"} that would run on ${trig.length === 1 ? "its" : "their"} own; only the owner, ${esc(r.owner)}, can approve.`}</p>` : ""}
         ${SECTIONS.map(([k]) => sectionHtml(k, d[k], r)).join("")}
       </article>
       <section class="p-card"><h3>What it proposed${props.length ? ` (${props.length})` : ""}</h3>

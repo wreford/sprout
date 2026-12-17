@@ -32,9 +32,7 @@ async function readApps() {
     if (/requires[^\n]*apps/.test(s.slice(0, 400))) return;   // a page that reads every app (home, TODAY) is no kind's own
     for (const [, k] of s.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!apps2.has(k)) apps2.set(k, n); });
 }
-const open = (k, id) => apps2.has(k) ? { href: `${apps2.get(k)}.html?show=${enc(id)}`, where: "" }
-  : app1.has(k) ? { href: `/workspace/#/${app1.get(k).id}/${enc(id)}`, where: "1.0" }
-  : { href: `/workspace/#/${k === "milestones" || k === "projects" || k === "portfolios" ? "portfolio" : "atlas"}`, where: "1.0" };
+const open = (k, id) => apps2.has(k) ? `${apps2.get(k)}.html?show=${enc(id)}` : "";
 
 // ---- the records, and the links between them
 let recs = [], byId = new Map(), out = new Map(), back = new Map(), kinds = [], pairs = new Map();
@@ -73,7 +71,7 @@ function map(sel) {
   return `<div class="a-map"><svg viewBox="${(C - ext).toFixed(0)} ${(C - ext).toFixed(0)} ${(2 * ext).toFixed(0)} ${(2 * ext).toFixed(0)}" role="img" aria-label="The kinds of record on a circle, each as big as its records, a line between two kinds that link, thicker for more links">${edges.join("")}${nodes.join("")}</svg></div>`;
 }
 const trail = (...xs) => `<nav class="a-trail" aria-label="Where you are"><a href="#">Every kind</a>${xs.map(x => ` › ${x}`).join("")}</nav>`;
-const openLink = x => { const o = open(x.kind, x.id); return `<a class="a-open" href="${esc(o.href)}">Open in ${esc(!o.where ? titles.get(apps2.get(x.kind)) || nameOf(x.kind) : nameOf(x.kind))}${o.where ? ` (${o.where})` : ""}</a>`; };
+const openLink = x => { const o = open(x.kind, x.id); return o ? `<a class="a-open" href="${esc(o)}">Open in ${esc(titles.get(apps2.get(x.kind)) || nameOf(x.kind))}</a>` : `<span class="a-small">No app shows it yet.</span>`; };
 const recRow = x => `<li><a class="go" href="#rec=${enc(x.kind)}/${enc(x.id)}">${esc(titleOf(x.r))}</a><span class="n">${esc(x.id)}${x.r.status ? ` · ${esc(x.r.status)}` : ""}</span></li>`;
 
 function home() {
@@ -89,7 +87,7 @@ function kind(k) {
   const all = recs.filter(x => x.kind === k), w = find.toLowerCase(), rs = w ? all.filter(x => (x.id + " " + titleOf(x.r)).toLowerCase().includes(w)) : all;
   const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), a2 = apps2.get(k);
   return `${trail(esc(nameOf(k)))}<h1>${esc(nameOf(k))} <span class="a-mut">${num(all.length)}</span></h1>
-    <p class="a-small">Kept as <b>${esc(k)}</b> records. ${a2 ? `They open in <a href="${esc(a2)}.html">${esc(titles.get(a2) || a2)}</a>.` : app1.has(k) ? `They open in 1.0's <a href="/workspace/#/${esc(app1.get(k).id)}">${esc(nameOf(k))}</a>; no app here shows them yet.` : "No app shows them on their own yet."}</p>
+    <p class="a-small">Kept as <b>${esc(k)}</b> records. ${a2 ? `They open in <a href="${esc(a2)}.html">${esc(titles.get(a2) || a2)}</a>.` : "No app shows them on their own yet."}</p>
     ${map(k)}
     <div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>
     <h2>The records</h2>

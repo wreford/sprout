@@ -93,7 +93,7 @@ function draw() {
     <div class="c-find"><label><span>For</span> <select name="scope">${opts}</select></label><select name="set" aria-label="Numbers to chart">${Object.entries(DATASETS).map(([k, d]) => `<option value="${k}"${k === set ? " selected" : ""}>${esc(d.label)}</option>`).join("")}</select></div>
     ${empty ? `<p class="c-mut">Nothing to chart for ${esc(scopeName())}.</p>` : `<figure class="c-fig"><div class="c-view"></div>
       <figcaption><b>${esc(t.title)}</b>, ${esc(scopeName())} · ${t.cols.length > 1 ? `columns from ${esc(t.cols[0])} on the left to ${esc(t.cols[t.cols.length - 1])} on the right` : esc(t.cols[0])} · ${t.rows.length > 1 ? "rows, nearest first:" : ""} ${t.rows.map(r => `<span class="c-key"><i style="background:${r.colour}"></i>${esc(r.label)}</span>`).join(" ")}</figcaption></figure>
-      <p><button class="v-button" data-save>Save the picture</button> <a class="v-button" href="/workspace/#/charts3d">Build it in Xtrůd, in 1.0</a></p>
+      <p><button class="v-button" data-save>Save the picture</button></p>
       <div class="c-tablewrap"><table class="c-table"><thead><tr><th></th>${t.cols.map(c => `<th class="n">${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr><td><span class="c-key"><i style="background:${r.colour}"></i>${esc(r.label)}</span></td>${r.values.map(v => `<td class="n">${fmt(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}`;
   $("#app").dataset.figures = `set=${set};rows=${t.rows.length};cols=${t.cols.length};bars=${t.rows.reduce((n, r) => n + r.values.filter(v => v > 0).length, 0)}`;
   if (view) { view.dispose(); view = null; }

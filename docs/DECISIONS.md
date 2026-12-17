@@ -2255,6 +2255,22 @@ base, for a nicer address bar. A shorter list of ids: the ids say nothing to a p
 **Why.** The product is the site; a front page in front of it was a brochure. A line of ids is noise, and saying a
 person saved what they did not is wrong.
 
+## 133. No walkthrough; no Sprout, 1.0 or ACE on a visible page (17DEC2026)
+
+**Decision.** The owner (17DEC2026): "Remove the walkthrough. It's annoying. Remove all references to sprout and 1.0
+and ACe". So `2/demo.html` opens the project home (old links keep working) and leaves the menu and the 2/ page. The
+apps lose their links into 1.0 (Procedures, Changes waiting, Time, 3D charts, the library, the calculators, metrics,
+the Atlas): a record with no app here opens in the Atlas or nowhere. Procedures no longer shows a step's program. The
+SQLite page leaves out `versions` and `drafts`, the tables of the pages' own source. Four shown notes are reworded in
+place; Where the Records Live, all about 1.0, is unlisted (59 shown). The prerender serves the five plain pages
+without their last frame, so the menu is drawn afresh (they still read "TaskIAP 2.0" and showed a 1.0 button). ACE
+appeared nowhere visible.
+
+**Alternatives.** Tucking Sprout under the hood (the plan before): the owner wants it gone from the front. Deleting
+`2/demo.html`: shared links would break.
+
+**Why.** A visitor sees the product, not how it is built or what came before it.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
