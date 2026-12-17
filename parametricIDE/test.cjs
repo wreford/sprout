@@ -35,6 +35,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     };
   });
 
+  // the demonstration opens on Harbour Island (decision 130); the checks written on Riverside Tower's site offices read its numbers, so from the
+  // three apps' check in the model editor's part on, every browser context starts with that project picked, as a person who picked it would be;
+  // a context made with island: true starts as a visitor does. A run that skips that part (--only) starts on Riverside from the first part it runs
+  let riversideFirst = false;
+  { const madeContext = browser.newContext.bind(browser), madePage = browser.newPage.bind(browser), riverside = () => { try { if (!localStorage.getItem("taskiap.workspace.project")) localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices") } catch (e) {} };
+    browser.newContext = async o => { const { island, ...rest } = o || {}; const c = await madeContext(rest); if (riversideFirst && !island) await c.addInitScript(riverside); return c };
+    browser.newPage = async o => { const p = await madePage(o); if (riversideFirst) await p.addInitScript(riverside); return p }; }
+  if (!part.any("the model editor (1.0)")) riversideFirst = true;
+
   if (part("the model editor (1.0)")) {
   await page.goto(BASE + "#walkthrough");
   await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 30000 });
@@ -908,7 +917,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
   const news = await page.evaluate(async () => { PIDE.whatsNew(true); const card = document.querySelector("#whatsNew"), items = [...card.querySelectorAll(".ni b")].map(b => b.textContent); card.querySelector(".nh button").click(); return { items, shut: card.hidden }; });
-  ok(news.items.length === 13 && news.items[0] === "Held to the codes" && news.items[2] === "Build it yourself" && news.items[3] === "One engine" && news.items[7] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
+  ok(news.items.length === 12 && news.items[0] === "Held to the codes" && news.items[2] === "Build it yourself" && news.items[3] === "One engine" && news.items[6] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(" | ")}, and closes`);   // 12 since the reactor item went (decision 131)
   // the shell from the keyboard: Esc puts the What's-new card away; the ⋯ menu opens on its first item, the arrows move
   // along it and Esc closes it back to ⋯; F1 opens the help, whose finder looks through the questions and the keys and
   // says when nothing matches, and Esc leaves it even from the finder; the palette names the row the arrows are on
@@ -2195,10 +2204,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // the three apps agree: a change in Xtrůd's site-offices model (the stair redesigned to 180 mm risers) reaches an open
   // workspace, whose requirement-201 turns Met and says why; the workspace won't move the model's dates itself
   // the demonstration opens on Harbour Island (decision 130); the checks from here were written on Riverside Tower's site offices and read its numbers,
-  // so every browser context made from here starts with that project picked, as a person who picked it would be; a context made with island: true starts as a visitor does
-  { const madeContext = browser.newContext.bind(browser), madePage = browser.newPage.bind(browser), riverside = () => { try { if (!localStorage.getItem("taskiap.workspace.project")) localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices") } catch (e) {} };
-    browser.newContext = async o => { const { island, ...rest } = o || {}; const c = await madeContext(rest); if (!island) await c.addInitScript(riverside); return c };
-    browser.newPage = async o => { const p = await madePage(o); await p.addInitScript(riverside); return p }; }
+  // so every browser context made from here starts with that project picked (riversideFirst, set up before the first part)
+  riversideFirst = true;
   const actx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), xp = await actx.newPage();   // two tabs in one browser, so they share its storage
   await xp.goto(BASE + "#compound"); await xp.evaluate(() => { localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.fromXtrud"); localStorage.removeItem("pide.code.compound"); }); await xp.reload();
   await xp.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model && PIDE.requirements.length, null, { timeout: 60000 });
@@ -3315,7 +3322,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await core.close();
         await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
         await say("? how many RFIs are late", "RFIs late in view: \\d+");
-        const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/rfi-\d+/g) || []).length;
+        const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/\brfi-[a-z0-9-]+/g) || []).length;   // island RFIs are rfi-hi-01 and so on (decision 130)
         for (const q of ["? show me all resources named Steve", "? less detail", "? add DOB"]) await say(q, `${q.slice(2)}[\\s\\S]*Changed the report|${q.slice(2)}[\\s\\S]*Here is the report`);
         await say("? show Stephens too", "Stephens too[\\s\\S]*3 found");
         const report = await txt(), wide = await pu.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -3742,12 +3749,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // the store's full-text index; Enter opens the first found where it lives (rfi-004 in the RFI app, on its own); Escape closes it
       await ap.tap("#find"); await ap.waitForSelector(".finder:not([hidden]) input");
       await ap.fill(".finder input", "ramp"); const sramp = await ap.waitForFunction(() => [...document.querySelectorAll(".finder a.found")].some(a => /^rfisrfi-004Ramp length/.test(a.textContent)), null, { timeout: 15000 }).then(() => true, () => false);
+      const sfound = sramp ? [] : await ap.evaluate(() => [...document.querySelectorAll(".finder a.found")].map(a => a.textContent.slice(0, 40)));   // what it found instead, for the message
       await ap.fill(".finder input", "punch"); const sapp = await ap.waitForFunction(() => /^app/.test(document.querySelector(".finder a.found")?.textContent || "") && /Punch list/.test(document.querySelector(".finder a.found").textContent), null, { timeout: 15000 }).then(() => true, () => false);
       await ap.keyboard.press("Escape"); const sclosed = await ap.evaluate(() => document.querySelector(".finder").hidden);
       await ap.keyboard.press("Control+k"); await ap.waitForSelector(".finder:not([hidden]) input"); await ap.fill(".finder input", "rfi-004");
       await ap.waitForFunction(() => /rfi-004/.test(document.querySelector(".finder a.found")?.textContent || ""), null, { timeout: 15000 }); await ap.keyboard.press("Enter");
       const sshown = await ap.waitForFunction(() => /rfi\.html\?show=rfi-004/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Ramp length/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
-      ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-004 from "ramp" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-004 and Enter open it in the RFI app on its own ${sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
+      ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-004 from "ramp" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-004 and Enter open it in the RFI app on its own ${sramp && sapp && sclosed && sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, sshown, sfound, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
       // the monthly report (a notebook): open it from the list, a figure opens what it was worked out from, the narrative
       // written, the assistant's paragraph applied, issued, reload; the issued one keeps its words and figures (frozen)
       // while an RFI raised in another tab moves the live draft's count at once
@@ -3921,7 +3929,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await op.selectOption("select[aria-label='Reports to']", "position-shoring-foreman-riverside"); await idle("can't report to Foreman, shoring.+the chain would loop");   // the foreman reports to it
     const loop = await op.evaluate(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where id = 'position-superintendent-riverside'"))[0].data)["reports-to"]);
     await op.click("button:text-is('Back')"); await idle("\\d+ positions"); await op.fill("input[aria-label='Find a person or a title']", "tremblay"); await idle("2 found");
-    ok(drawn.charts >= 6 && drawn.lines >= 25 && drawn.vacant >= 3 && /^The company 4 positions, 1 vacant/.test(drawn.first) && held.by === "Farah Siddiqui" && held.now === "contact-jen-walsh" && held.before === "" && held.n === 2 && held.holders && loop === "position-project-manager-riverside",
+    // the company: five positions since Harbour Island added its VP, development (decision 130)
+    ok(drawn.charts >= 6 && drawn.lines >= 25 && drawn.vacant >= 3 && /^The company 5 positions, 1 vacant/.test(drawn.first) && held.by === "Farah Siddiqui" && held.now === "contact-jen-walsh" && held.before === "" && held.n === 2 && held.holders && loop === "position-project-manager-riverside",
       `2.0's org chart: ${drawn.charts} charts (${drawn.first}…), ${drawn.lines} positions, ${drawn.vacant} vacant said plainly; Jen Walsh assigned to a vacant one is logged as ${held.by}, version ${held.n} of the record; reporting to its own foreman is refused (still ${loop}); find gives Marc Tremblay's two positions ${JSON.stringify(held.holders ? "" : held)}`);
     await oc.close(); }
   // Time in 2.0 (2/apps/time.html): 1.0's time records; approval follows the org chart (ring 3's approvers): another person can't approve a week and is told who can, a delegate can while the grant is in date (kept with the grant), the supervisor by the chart can

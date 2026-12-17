@@ -530,8 +530,11 @@ function find(q) {
   const w = q.trim().toLowerCase(), apps = catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) }));
   const records = !w ? [] : use(d => { const shows = new Map();   // each kind an app's page reads as it opens (its cell opened; not what it reads aside, as an RFI's links), and the first such app
     for (const a of catalogue) { const src = latest(a.name)?.source ?? '', opened = src.match(/^opened :.*(\n[ \t].*)*/m)?.[0] ?? ''; if (!requiresOf(src).includes('apps')) for (const [, k] of opened.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!shows.has(k)) shows.set(k, a.name) }
-    const mine = E.search(d, { q, kinds: JSON.stringify([...shows.keys()]), limit: 12 }), seen = new Set(mine.map(r => r.kind + '/' + r.id));
-    return [...mine, ...E.search(d, { q, limit: 24 }).filter(r => !seen.has(r.kind + '/' + r.id))].sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
+    // the project in view first (a portfolio's projects with it), then the rest of what the apps show, then anything else
+    const v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '', kinds = JSON.stringify([...shows.keys()]);
+    const here = typeof p === 'string' && p ? d.selectValues("select id from records where kind = 'projects' and (id = ?1 or data->>'portfolio' = ?1)", [p]) : [];
+    const seen = new Set(), fresh = rs => rs.filter(r => !seen.has(r.kind + '/' + r.id) && seen.add(r.kind + '/' + r.id));
+    return [...fresh(here.length ? E.search(d, { q, kinds, project: JSON.stringify(here), limit: 12 }) : []), ...fresh(E.search(d, { q, kinds, limit: 12 })), ...fresh(E.search(d, { q, limit: 24 }))].sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
       .map(r => ({ what: r.kind === 'contacts' ? 'person' : r.kind, id: r.id, title: r.title === r.id ? '' : r.title, go: at(shows.get(r.kind) ?? 'pulse', r.id) })) });   // those an app shows first, each as ranked
   return Promise.resolve(records).then(rs => { const [v, errs] = quietly(() => viewOf(S.call(field(views, 'switcher'), S.list([q, cellJS([...apps.slice(0, w ? 5 : 20), ...rs])]), up), '', new Map(), new Map()));
     say({ found: errs.length ? null : v }) });
