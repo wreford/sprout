@@ -16,6 +16,14 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   means; record names, never ids; the same figures as the project home from the same run (today the report says P50
   08SEP2031 and P80 03DEC2031 where the home says 09SEP2031 and 05DEC2031, and "-1 working days" against the home's 51
   late at P50); text a person edits is never overwritten; Issue and PDF unchanged. Small to medium.
+- [ ] Labs (the owner, 17DEC2026: "Add more GIS and BIM stuff. Add more camera based stuff. Add more gps based stuff. Add
+  more automation", in Labs, not the front view): the lab grouped as Forecast, Map and model, Camera, Location,
+  Automation, Money. Map and model: the island on the map (GeoJSON, KML), 4D by floor bands, IFC4 and COBie (own code, no
+  MPL), heliport clearance, sun and shadow. Camera: stamped evidence photo, measure on a photo, QR on site (an
+  Apache-licensed decoder where the browser has none), before it's covered. Location: where am I (area, IWP,
+  constraints, crane swing), headcount by area (counts only, never people ranked or tracked), deliveries. Automation:
+  rules that watch the records (with a dry run), procedures that run themselves, make the date. Every proposal waits in
+  Changes waiting. Map and location after Harbour Island's areas exist.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.
