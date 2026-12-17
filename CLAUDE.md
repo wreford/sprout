@@ -28,8 +28,8 @@ Sprout and TaskIAP
   `m`, `x`. Rename as you go: fix the names in whatever Sprout a task touches; no sweeping rename.
 
 ## Naming and what is shown (the owner, 15DEC2026; decision 124)
-- taskiap.com opens on the project home, the dashboard (decision 132). The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is still
-  Sprout 2.0 in code and docs). The pages under `2/` are the product. Shown beside it (the owner, 16DEC2026; decision
+- taskiap.com opens on the project home, the dashboard (decision 132). The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is Sprout,
+  called Sprout BETA in the docs where the older Sprouts need telling apart; decision 133). The pages under `2/` are the product. Shown beside it (the owner, 16DEC2026; decision
   126): Bootcamp at `/pmp-field-drill/`, the best half of the field notes (`notes/shown.json` lists them;
   `node tools/notes/build.mjs` writes their lists, feed and search index) and the lab's ten experiments. Everything else
   (1.0's workspace, PULSE, Xtrůd, the manual, the games, the editor and the IDE, the language pages, the other half of
@@ -55,13 +55,13 @@ FMC is the core of it, because a project needs to know when to do what and how m
 - `docs/DECISIONS.md`: every architecture decision with alternatives and why. Add one for every new
   decision, before "## Next candidates", next free number (agents working in parallel: renumber after merging).
 - In `docs/`: `ARCHITECTURE.md` (the rings and where things stand), `EVENT-LOOP.md` (agreed rules), `SYNC.md` (the future server).
-- Sprout: the language TaskIAP 2.0 is written in is Sprout 2.0, in `2/sprout/`, tagged `sprout-2.0-beta.0` (its rules on
+- Sprout: the language the BETA is written in is Sprout BETA, in `2/sprout/`, tagged `sprout-2.0-beta.0` (its rules on
   one page: `2/sprout/RULES.md`, read first; rulings in `docs/REVIEW-SPROUT-2.md`, the details in `2/sprout/NOTES.md`;
   strictly left to right, `:` binds and `:=` rebinds, `[x, y]` is `[x] .. [y]`, square brackets hold). `sproutsql/` and `sprout3/` are the older languages that 1.0, the games and experiments still
   use (no `:=` there; `with` makes a changed copy). Check a language rule in the code before explaining it.
 - 2.0: apps are Sprout pages in `2/apps/` (one shell, `app.html?name=…`; 1.0's plain registers all run `register.sp`,
   generated from 1.0's table by `tools/registers/build.mjs`), the host in `2/host/`, shared view words in `2/host/view.sp`.
-  2.0 runs only Sprout 2.0: nothing under `2/` loads the older Sprouts (a test checks), except the pages that time them.
+  The BETA runs only Sprout BETA: nothing under `2/` loads the older Sprouts (a test checks), except the pages that time them.
   The lab's ten experiments (decision 127) are listed in `2/lab/index.html`: eight are Sprout pages in `2/apps/` too
   (marked data-sprout there, so they are built, but not in the menu, the switcher or the home's tiles), two plain pages in `2/lab/`.
 
@@ -113,7 +113,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Don't overwrite a running bash script in place (bash reads as it goes): write a new file and `mv` it.
 - Tests: serve the repo (`python3 -m http.server <port>`), then in `parametricIDE/`:
   `PIDE_URL=http://localhost:<port>/parametricIDE/ NODE_PATH=/opt/node22/lib/node_modules node test.cjs`
-  (prints "all passed"). Sprout 2.0's own suite: `node 2/sprout/tests.js`. Wait for results with loops, never fixed
+  (prints "all passed"). Sprout BETA's own suite: `node 2/sprout/tests.js`. Wait for results with loops, never fixed
   sleeps; read collapsed text with textContent. The suite is slow under load: don't run many jobs while publishing.
 
 ## Gotchas learned the hard way

@@ -4,14 +4,14 @@ Every document in `docs/`, one line each, with its status: **current** (true now
 (not ruled on or not built), **superseded by X** (read X instead), or **historical** (a record of what was done then).
 2.0 first, because that's where the work is; 1.0 is the live site.
 
-## TaskIAP 2.0 and Sprout 2.0
+## TaskIAP BETA and Sprout BETA
 
 | Doc | What it is | Status |
 |---|---|---|
-| [REVIEW-SPROUT-2.md](REVIEW-SPROUT-2.md) | Sprout 2.0's rules: the review, the owner's rulings and the questions still open | current (the rules; never invent one) |
+| [REVIEW-SPROUT-2.md](REVIEW-SPROUT-2.md) | Sprout BETA's rules: the review, the owner's rulings and the questions still open | current (the rules; never invent one) |
 | [SPROUT-LIBRARY.md](SPROUT-LIBRARY.md) | Sprout's library: four rings, nine rules | current |
 | [prior-art/README.md](prior-art/README.md) | A textbook of prior art for TaskIAP and Sprout: 5 parts, 60 chapters; checked by web search, not final | proposal (draft) |
-| [SPROUT-BETA.md](SPROUT-BETA.md) | The beta checklist: what done means for Sprout 2.0 | current |
+| [SPROUT-BETA.md](SPROUT-BETA.md) | The beta checklist: what done means for Sprout BETA | current |
 | [ROUNDS.md](ROUNDS.md) | The fifty rounds: the plan, how a round works, the queue, the fifty apps, and an index of the rounds | current |
 | [rounds/](rounds/) | One file a round, `NN-name.md`: what each round did, its numbers, questions and reflection | historical (one each) |
 | [SPROUT-IMPROVEMENTS.md](SPROUT-IMPROVEMENTS.md) | Fifteen more language improvements, from the real Sprout written so far (06DEC2026) | proposal (SPROUT-BETA.md tracks which are built) |
@@ -25,7 +25,7 @@ Outside `docs/`, kept beside what they describe:
 [2/architecture.html](../2/architecture.html) (2.0's architecture now, with a dated journal; current),
 [2/log.html](../2/log.html) (the 2.0 log, newest first; current),
 [2/measured.json](../2/measured.json) (a few of 2.0's measured numbers with their sources, shown on the home page; current),
-[2/sprout/RULES.md](../2/sprout/RULES.md) (Sprout 2.0's rules on one page, tag sprout-2.0-beta.0: read before writing Sprout; current),
+[2/sprout/RULES.md](../2/sprout/RULES.md) (Sprout BETA's rules on one page, tag sprout-2.0-beta.0: read before writing Sprout; current),
 [2/sprout/NOTES.md](../2/sprout/NOTES.md) (the rules the code had to invent, as questions for the owner; current),
 [2/experiments/REPORT.md](../2/experiments/REPORT.md) (twenty experiments in Sprout 2.0, 05DEC2026; historical).
 
