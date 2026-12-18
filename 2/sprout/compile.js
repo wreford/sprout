@@ -532,7 +532,7 @@ function termOf(d, is, i) {   // the term at place i of the first chain in d tha
 }
 const word0 = w => ts => ts[0]?.w === w, at1 = (c, i, s) => read(c.f.get(i), { names: c.f, depth: s.depth });
 const yes = (r, d, s, env) => typeof r === 'boolean' ? r : send(r, { t: d.pick ??= termOf(d, ts => ts[0]?.w === 'if' && ts[2]?.c, 2), env: { names: env ?? NONE, up: s, depth: s.depth, through: true } }, d.pick, s);   // what if makes of anything but true or false
-const lazyIn = c => { for (const [, x] of c.f) if (x.lazy) return true; return false };
+const lazyIn = c => { const f = c.f; for (let i = 0; i < f.n; i++) if (f.a[i].lazy) return true; if (f.m) for (const x of f.m.values()) if (x.lazy) return true; return false };   // no generator: has and get ask it of big cells
 const FAST = {
   '[f | spread [1, cell #count, [i | v : f (cell i), [v]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
     if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, at1(c, i, s), T, s)); return list(out) },
