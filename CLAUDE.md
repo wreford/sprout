@@ -65,8 +65,8 @@ FMC is the core of it, because a project needs to know when to do what and how m
   one page: `2/sprout/RULES.md`, read first; rulings in `docs/REVIEW-SPROUT-2.md`, the details in `2/sprout/NOTES.md`;
   strictly left to right, `:` binds and `:=` rebinds, `[x, y]` is `[x] .. [y]`, square brackets hold). `sproutsql/` and `sprout3/` are the older languages that 1.0, the games and experiments still
   use (no `:=` there; `with` makes a changed copy). Check a language rule in the code before explaining it.
-- 2.0: apps are Sprout pages in `2/apps/` (one shell, `app.html?name=…`; 1.0's plain registers all run `register.sp`,
-  generated from 1.0's table by `tools/registers/build.mjs`), the host in `2/host/`, shared view words in `2/host/view.sp`.
+- 2.0: apps are Sprout pages in `2/apps/` (one shell, `app.html?name=…`; the plain registers all run `register.sp`,
+  generated from 2.0's own app table, `2/demo/apps.js`, by `tools/registers/build.mjs`), the host in `2/host/`, shared view words in `2/host/view.sp`.
   The BETA runs only Sprout BETA: nothing under `2/` loads the older Sprouts (a test checks), except the pages that time them.
   The lab's ten experiments (decision 127) are listed in `2/lab/index.html`: eight are Sprout pages in `2/apps/` too
   (marked data-sprout there, so they are built, but not in the menu, the switcher or the home's tiles), two plain pages in `2/lab/`.

@@ -208,7 +208,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       and a test says so.
       Done 13DEC2026: the demo data, app table and procedures in `2/demo/`; the store in `2/host/store-worker.js` and
       `store.js` (OPFS pool `taskiap2`, lock and channels `taskiap2.store`); the look, icons, notes completion and map in
-      `2/host/`; `2/sprout/tests.js` checks. `tools/registers/build.mjs` still reads 1.0's table.
+      `2/host/`; `2/sprout/tests.js` checks. `tools/registers/build.mjs` reads 2.0's own table, `2/demo/apps.js`, from 18DEC2026 (decision 138).
 - [ ] 2.2 **Xtrůd publishes real element rows** (id, mesh or box, anchor offset, activity, cost) into the store, so
       Site stops carrying hand-worked boxes in `site.sp`. Done when: Site draws from `model-elements` written by
       Xtrůd's publish step and its own boxes are deleted.
