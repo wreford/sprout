@@ -109,16 +109,18 @@ function why() {
   if (!S.chain.length) return; const P = S.plan, el = $('#why-chart'), W = el.clientWidth;
   const rows = [['The critical path alone', S.chain], ['Every path merged', S.merged], ['Add the risks', S.fs, true]].map(([n, xs, act]) => ({ n, act, p50: quant(xs, 0.5), p80: quant(xs, 0.8) }));
   const lo0 = Math.min(P.end, ...rows.map(r => r.p50)), hi0 = Math.max(...rows.map(r => r.p80)), pad = Math.max(8, (hi0 - lo0) * 0.05), lo = lo0 - pad, hi = hi0 + pad;
-  const L = 2, R = W - 2, x = v => L + (v - lo) / (hi - lo) * (R - L), narrow = W < 460, top = 22, row = narrow ? 64 : 48, bar = narrow ? 38 : 22, axis = top + rows.length * row + 4, H = axis + 22;
+  const L = 2, R = W - 2, x = v => L + (v - lo) / (hi - lo) * (R - L), narrow = W < 460, top = 22, row = narrow ? 64 : 54, bar = narrow ? 38 : 22, axis = top + rows.length * row + 4, H = axis + 22;
   const ticks = months(lo, hi, R - L);
-  let b = ticks.map(t => `<line class="grid" x1="${x(t.w)}" x2="${x(t.w)}" y1="${top}" y2="${axis}"/><text class="axis" x="${x(t.w)}" y="${axis + 15}" text-anchor="middle">${t.label}</text>`).join('');
+  // lines through the bars only, broken where the rows' words are
+  const segs = rows.map((_, i) => [top + i * row + bar - 6, i === rows.length - 1 ? axis : top + (i + 1) * row + 2]);
+  let b = ticks.map(t => segs.map(([y1, y2]) => `<line class="grid" x1="${x(t.w)}" x2="${x(t.w)}" y1="${y1}" y2="${y2}"/>`).join('') + `<text class="axis" x="${x(t.w)}" y="${axis + 15}" text-anchor="middle">${t.label}</text>`).join('');
+  const px = x(P.end), left = px < W * 0.6;   // the plan's finish through the bars, broken where the rows' words are
+  b += [[top - 6, top + 2], ...segs].map(([y1, y2]) => `<line class="plan" x1="${px}" x2="${px}" y1="${y1}" y2="${y2}"/>`).join('') + `<text class="value halo" x="${px + (left ? 5 : -5)}" y="${top - 9}" text-anchor="${left ? 'start' : 'end'}">Plan ${dmy(P.finish)}</text>`;
   b += rows.map((r, i) => { const y = top + i * row, move = i ? r.p80 - rows[i - 1].p80 : r.p80 - P.end;
     const step = i === 0 ? `${short(move)} after the plan` : Math.abs(move) < 1 ? 'the same' : `${move > 0 ? '+' : '−'}${short(move)}`;
     return `<text class="name halo" x="${L}" y="${y + 14}">${r.n}</text><text class="axis halo" x="${narrow ? L : R}" y="${y + (narrow ? 31 : 14)}" text-anchor="${narrow ? 'start' : 'end'}">P80 ${dmy(dateOf(r.p80))} · ${step}</text>
       <rect class="mark${r.act ? ' act' : ''}" x="${x(r.p50)}" y="${y + bar}" width="${Math.max(3, x(r.p80 + 1) - x(r.p50))}" height="16" rx="4"><title>${r.n}: P50 ${dmy(dateOf(r.p50))}, P80 ${dmy(dateOf(r.p80))}</title></rect>
       <line class="tick" x1="${x(r.p50)}" x2="${x(r.p50)}" y1="${y + bar - 3}" y2="${y + bar + 19}"/>` }).join('');
-  const px = x(P.end), left = px < W * 0.6;
-  b += `<line class="plan" x1="${px}" x2="${px}" y1="${top - 6}" y2="${axis}"/><text class="value halo" x="${px + (left ? 5 : -5)}" y="${top - 9}" text-anchor="${left ? 'start' : 'end'}">Plan ${dmy(P.finish)}</text>`;
   b += `<line class="grid" x1="${L}" x2="${R}" y1="${axis}" y2="${axis}"/>`;
   svg(el, H, 'P50 to P80 of the critical path alone, every path merged, and with the risks, against the plan\'s finish', b);
   const ranges = rows[0].p80 - P.end, merge = rows[1].p80 - rows[0].p80, risks = rows[2].p80 - rows[1].p80, items = quant(S.fs, 0.8) - quant(S.free, 0.8);
@@ -149,7 +151,7 @@ function tornado() {
       <div class="track">${d.fast < 0 ? `<i class="bar fast" style="left:${pos(d.fast).toFixed(2)}%;width:${wf.toFixed(2)}%"></i>${label(d.fast, 'fast', wf)}` : ''}${d.slow > 0 ? `<i class="bar slow" style="left:50%;width:${ws.toFixed(2)}%"></i>${label(d.slow, 'slow', ws)}` : ''}</div></li>` }).join('');
   $('#drivers-axis').innerHTML = `<span>At its fastest</span><b title="The P80 of these ${K(n)} runs: ${dmy(dateOf(base))}">P80</b><span>At its slowest</span>`;
   // what doesn't move it: the biggest ranges and risks the float absorbs
-  const big = still.filter(d => d.kind !== 'items' && d.size > 0 && d.float != null).sort((a, b) => b.size - a.size).slice(0, 5);
+  const big = still.filter(d => d.kind !== 'items' && d.size > 0 && d.float != null).sort((a, b) => b.size - a.size).slice(0, innerWidth < 600 ? 3 : 5);
   $('#still-h').hidden = !big.length;
   const critical = id => { const c = oddsOf(id)?.critical ?? 0; return c < 0.005 ? 'never critical' : `critical in ${in100(c)} runs in 100` };
   $('#still').innerHTML = big.map(d => `<li><span>${esc(d.name)}<span class="k-mut"> · ${d.kind === 'risk' ? `${in100(d.chance)}% chance of ${d.size} days` : `up to ${weeks(d.size)} slower`}</span></span><span>${d.kind === 'risk' ? 'on work ' + critical(d.on) : critical(d.id)}</span></li>`).join('');
