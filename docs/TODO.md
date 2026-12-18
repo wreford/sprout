@@ -23,6 +23,25 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   The visual bar (the owner, 18DEC2026): "Visuals should be gta5 level" (quality of light and detail only, nothing
   copied); with the speed bar below: a baked still for the first paint, the live 3D after. A 3D library (three.js, MIT)
   in the product is a decision to talk through with the owner first.
+  The phone's first view is part of it (the owner, 18DEC2026, on his iPhone: "This is a bad first impression. It doesn't
+  have anything obvious to say wha it does. Arrange on mobile? Wastes of space. Need a sexy and precise first
+  impression"): one precise line of what TaskIAP is and does, then the hero; no Arrange on phones; nothing before
+  something grabs you. And "maybe we actually start with a render instead of a shittier version": the first paint is a
+  full-quality render at the device's resolution and orientation; the live 3D wherever the device can run it, a lighter
+  mode only by capability, never by screen size. Before and after pictures on a phone-sized screen.
+- [ ] A cringe check of the whole public site (the owner's yes, 18DEC2026): every visible page and card, for wording that
+  is cringe, AI-speak, awkward or unclear to a first-time visitor, and UI that looks broken or pointless. First: the undo
+  bar showing before anything was done, "Nothing a day today", the wall of P50/P80 text before anything grabs you.
+  A list of what changed, before and after pictures of the worst; the report opens with the result.
+- [ ] Shared views and action tracking (decision 137; the owner, 18DEC2026: "Action tracking is very important. Think
+  Trello but better"): one set of views any list of records switches between, built once in the host (cards, a sheet, a
+  board, a timeline and a map where they fit), action tracking their first user, on the actions that meetings, Record
+  Studio and Changes waiting already make; then RFIs, constraints, packages, review comments and the labs move onto them.
+  Black-hat first; fold the near-copies (the RFI log, the register, TODAY's cards) into the shared ones. After the front view.
+- [ ] The model with the schedule (4D) and the AWP chain, at the front view's visual bar (the owner, 18DEC2026: "The bim
+  schedule integration and awp stuff needs to be sexy"): the island built as of any day from PATH's dates, CWA to CWP
+  to IWP on the model with holds and constraints, never a plain list or table; render first, the same load rules.
+  After PATH/FMC (b) and Harbour Island's areas and IWPs, on the front view's 3D scene (the 3D library decision first).
 - [ ] First impressions faster (the owner, 18DEC2026: "Improve performance on first impressions without sacrificing
   awesomeness"): measure taskiap.com's first load (cold and warm, desktop and a slow phone), fix what holds up the first
   paint and the first real numbers, keep the look; before and after numbers to the owner. The mockups are judged on it too.
@@ -39,7 +58,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   constraints, crane swing), headcount by area (counts only: nobody tracked, decision 136), deliveries. Automation:
   rules that watch the records (with a dry run), procedures that run themselves, make the date. Every proposal waits in
   Changes waiting. Map and location after Harbour Island's areas exist.
-- [ ] Labs, five more (the owner, 18DEC2026: "Yes go nuts for the lab stuff. You don't need to ask just black hat
+- [ ] Labs, seven more (the owner, 18DEC2026: "Yes go nuts for the lab stuff. You don't need to ask just black hat
   yourself first"): no asking, but a black-hat pass on each design before it is built, and its findings fixed. All on
   Harbour Island, decision 136, and every proposal waits in Changes waiting for a person.
   1. Model hooks, each showing sample output without a key: submittal check (comments by spec clause; the reviewer picks
@@ -72,6 +91,19 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
      60%, the owner's engineer, the GC's constructability lead, the tower crane sub, about 12 comments plus model
      flags. Seed tower cranes T1 to T5 and dated laydown on the fill; flags only from model numbers, tested against the
      geometry; no fake PDFs (sheets in plain 2D); duplicate pins get a proposed merge. About 1.5 rounds.
+  6. Who's away (the owner's Allow, 18DEC2026): people enter only their own away dates, firm or pencilled, no reason
+     field; contractors enter crew availability as a weekly headcount, no names; key roles and who can sign what (the
+     JSA's permit list); weeks across, key roles down, PATH's critical work on top; cover gaps as one line each with a
+     proposed dated delegation in the org chart (never a proposal to move anyone's time off); lower crew availability
+     shrinks crews and the forecast shows the P80 move. Demo: both tunnel confined-space signers away the week of the
+     tunnel's closure joint; Maya Chen away over the first ferry 05JUL2027 with no delegate; the concrete crew at 70%
+     over the August long weekend on T2 structure. About 1.5 rounds.
+  7. Bid levelling (the owner's Allow, 18DEC2026): which bid is cheapest once the gaps and the schedule count. Package
+     commitment-hi-04 (gas main and energy centre, $170M, award 28MAY2027, the page as of 25MAY2027), three fictional
+     bidders; levelling on owner quantities, plugs for missing lines, exclusions through Record Studio, each bidder's
+     schedule as a forecast fork (P50 and P80 for the gas main in service 17DEC2027, the cost of a late day), a
+     scorecard locked in TRACE before bids open with a sensitivity line, an award record; each debrief shows only its
+     own scores. Checked against the Money group. About 2 rounds, a first cut in 1.
   Black-hat findings already (fix in each design): no model identifier may sit in code or commits, so the person names
   the model with their key in settings, kept in this browser only, and the page says what leaves the browser; the
   JSA demo can't use a cross-passage (the immersed tube has escape doors, not cross-passages): use a confined space that
@@ -79,7 +111,12 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   made-up island, so drop it unless rendered from our own scene; model weights are self-hosted or fetched from their
   source only after the person asks, never on page load; line-finding is our own code or an Apache-2.0 library, loaded
   on the lab page only; photos used for progress are of the work: faces and plates are not kept; the review lab
-  leads with what pins tied to the model and the schedule do, and names no other company's product on the page.
+  leads with what pins tied to the model and the schedule do, and names no other company's product on the page; Who's
+  away says closure joint, not breakthrough (an immersed tube), keeps no totals or history, and deleting away records
+  once past breaks append-only, so it needs its own decision first; bid levelling's gas main runs in its own trench
+  beside the tube, never in the tunnel's gallery (the Harbour plan's fix: gas out of a road tunnel), scores companies'
+  proposals, never people (key roles get a yes or no against the required experience), and counts the risk-adjusted
+  total toward award only where the tender said so.
 - [ ] The FMC visualizer leads the lab (the owner, 18DEC2026), reading the shared forecast record (after PATH/FMC job a and
   Harbour Island as one project): why the CPM date falls short (2/lab/5-uncertain.html's three P50 to P80 bars), a live
   finish histogram, the thirty weather years in the runs and which push the finish (the engine's weather covers only 800
