@@ -35,7 +35,7 @@ network-of : [acts today items |
   links : [activity field | written : (activity get field), if (written = none) [[], (written words join "") split "," keep [link | ids has link]]]
   range : [a | if (a fastest != "" and (a slowest != "")) [[low : a fastest, high : a slowest], []]]
   holding : (items keep [item | item date != ""] each [item | item holds each [work | [work, item date]]] fold [[], [joined pairs | joined .. pairs]] group [pair | pair 1])
-  held : [a | holding get (a id) else [] fold ["", [latest pair | if (pair 2 > latest) [pair 2, latest]]]]
+  held : [activity | holding get (activity id) else [] fold ["", [latest pair | if (pair 2 > latest) [pair 2, latest]]]]
   network [acts each [a | [id : a id, start : a start, days : a length, done : (if (a pct = "") [0, a pct]), after : links [a, "after"], with : links [a, "with"], held-until : held a] .. (range a)], weekdays, today]
 ]
 
