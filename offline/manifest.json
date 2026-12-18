@@ -1,5 +1,5 @@
 {
- "bytes": 7499191,
+ "bytes": 7502563,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -106,6 +106,7 @@
   "2/demo/harbour-island/records.js",
   "2/demo/harbour-island/risks.js",
   "2/demo/harbour-island/schedule.js",
+  "2/demo/harbour-island/terrain.js",
   "2/demo/library-data.js",
   "2/demo/sop-docs.js",
   "2/editor/editor.sp",
@@ -172,6 +173,7 @@
   "engine/loop.js",
   "engine/store-worker.js",
   "engine/store.js",
+  "engine/terrain.js",
   "engine/time.js",
   "engine/trust.js",
   "engine/vendor/sqlite/sqlite3.js",
