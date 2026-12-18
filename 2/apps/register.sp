@@ -1,12 +1,12 @@
 title : "Register"
 kind : "app"
-about : "Any plain register (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one page: the app's name picks the register from the table below, generated from the app table (tools/registers/build.mjs). Open ones first; add one; change any field in place, as a list, a grid or a board by status (a grid's columns chosen, kept in this browser); as a calendar by its date (a record dragged, or tapped then its new day tapped, moves it); its few figures at the top; open one to see every field, the schedule work it holds up, its links both ways (an id typed links it), its history, and Delete (asked once). The records are CORE's demonstration: made up."
+about : "Any plain register (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one page: the app's name picks the register from the table below, generated from the app table (tools/registers/build.mjs). Open ones first; add one; find and filter them (owner, area or work package, status, due date, who it's waiting on), the filter kept as the view changes; save them as a CSV file; change any field in place, as a list, a grid or a board by status (a grid's columns chosen, kept in this browser); as a calendar by its date (a record dragged, or tapped then its new day tapped, moves it); its few figures at the top; open one to see every field, the schedule work it holds up, its links both ways (an id typed links it), its history, and Delete (asked once). The records are CORE's demonstration: made up."
 
 #which : "the register this page is running: the app's name (its begin's self) picks the row; one this table lacks runs as issues"
 which : [name | registers find [x | x name = name] else (registers find [x | x name = "issues"])]
 
 start :
-  today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], status : "open", open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : []
+  today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], filter : no-filter, open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : []
 
 #labels : "the register's field labels as a cell (field : label), for the record's view and its history in sentences"
 labels : [c | c fields fold [[], [a f | a with [f 1, f 2]]]]
@@ -23,13 +23,16 @@ name-of : [r | ["title", "name", "summary"] each [f | said-of [r, f]] find [t | 
 
 opened : [s e | reg : which (e self), found : (reg kind records), s .. [today := e today, c := reg, view := (e project view-of), items := found, hidden := (e get "columns" else [])]]
 
-#what-is-shown : "the records of the project in view, by the status picked (open, all, or one status), open ones first then by due date"
+#as-listed : "a record as the shared list reads it: its status from the register's own field (stage for some), its due date from the date that can be late (due-field; a register without one leaves it out)"
+as-listed : [c r | (r with ["status", status-of [c, r]]) .. (if (c due = "") [[], [due-field : c due]])]
+#facts : "what the filter reads of a record (record-facts), open by the register's own rule (is-open; with, as a copy made with .. works late out again and stops on the compiled engine); late as is-late-in has it"
+facts : [s r | record-facts [s c kind, as-listed [s c, r], s today] with ["open", is-open [s c, r]]]
+
+#what-is-shown : "the records of the project in view that the filter lets through (kept-by), open ones first then by due date"
 shown :
   s |
   c : s c
-  mine : in-view [s items, s view]
-  picked : (s status match ["open", mine keep [r | (is-open [c, r])], "all", mine, any, mine keep [r | status-of [c, r] = (s status)]])
-  picked sort-by [r | [if (is-open [c, r]) [1, 2], said-of [r, c due]]]
+  (kept-by [in-view [s items, s view], s filter, [r | facts [s, r]]]) sort-by [r | [if (is-open [c, r]) [1, 2], said-of [r, c due]]]
 
 #date-field : "the date a register's records go on a calendar by: the one that can be late, else the first date its list shows, else its first date; \"\" for a register without one"
 date-field : [c | dates : (c fields keep [f | f 3 = "date"] each [f | f 1]), listed : (c columns keep [k | k is-in dates]) .. dates, if (c due != "") [c due, if (listed count = 0) ["", listed 1]]]
@@ -96,7 +99,8 @@ update :
   event on match
     "begin", opened [state, event]
     "project", (state view project := event is)
-    "status", (state status := event is)
+    "filter", (state filter := (state filter with [event part, said event]))
+    "unfilter", (state filter := (no-filter .. [status := "any"]))
     "as", (state as := event is)
     "open", (state open := event is)
     "draft", (state draft := event text)
@@ -115,12 +119,8 @@ update :
 #columns : "the list as a grid and a board: the register's own columns from the table, each changed in place; statuses and choices as options"
 columns : [s | c : s c, [[field : "id", label : "Id", lock : true]] .. (c columns each [k | f : (c fields find [x | x 1 = k]), if (f = none) [[field : k, label : k], (f 3 match ["choice", [field : k, label : f 2, options : f 4], "status", [field : k, label : f 2, options : c statuses], "date", [field : k, label : f 2, kind : "date"], "number", [field : k, label : f 2, kind : "number"], "money", [field : k, label : f 2, kind : "number"], any, [field : k, label : f 2]])]])]
 
-line :
-  s r |
-  c : s c
-  late : is-late-in [c, r, s today]
-  state : status-of [c, r]
-  row [button [r id, [on : "show", id : r id]], label (name-of r), if (state = "") [nothing, chip state .. [class : (if (state is-in (c bad)) ["late", ""])]], if (c due = "" or (said-of [r, c due] = "")) [nothing, due-chip [said-of [r, c due], late]], late-chip late] .. [class : "calm"]
+#add-form : "a new record: what it is (the register's first field), its date that can be late when it has one, and Add"
+add-form : [s | c : s c, box [row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]]]]
 
 #one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), the schedule work it holds up, its links both ways, its history, then Delete (asked once)"
 one :
@@ -145,7 +145,7 @@ draw :
   c : s c
   if (s record != "")
     (one [s, (s items find [r | r id = (s record)])])
-    (seen : shown s, mine : in-view [s items, s view], late : (summary s 2 1), figured : figures [c, mine, s today], dated : date-field c, column [counts [c title, "{mine keep [r | (is-open [c, r])] count} open", late, s today], if (figured count = 0) [nothing, headline figured], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]], choices ["Show", ["open", "all"] .. (c statuses), s status, [on : "status"]], row [view-as [s as, ["list", "grid", "board"] .. (if (dated = "") [[], ["calendar"]])], if (s as = "grid" or (s as = "board")) [column-menu [columns s, s hidden, s open = "columns"], nothing]], shown-as [s as, column (seen each [r | line [s, r]]), [records : seen, columns : columns-shown [columns s, s hidden], field : status-field c, what : [c title, c title], on : [on : "set"], date : dated, today : s today]]])
+    (seen : shown s, mine : in-view [s items, s view], late : (summary s 2 1), figured : figures [c, mine, s today], dated : date-field c, listed : [records : seen, columns : columns s, field : status-field c, what : [c title, c title], on : [on : "set"], date : dated, today : s today], shown-columns : columns-shown [columns s, s hidden], column [counts [c title, "{mine keep [r | (is-open [c, r])] count} open", late, s today], if (figured count = 0) [nothing, headline figured], para (c about) .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], folds [s open, add-form s, filters-set [s filter, no-filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], c statuses, c due != ""]], shown-line [seen, mine], view-bar [s as, ["list", "grid", "board"] .. (if (dated = "") [[], ["calendar"]]), listed, s hidden, s open = "columns", c name], shown-as [s as, column (seen each [r | record-row [as-listed [c, r], s today, [on : "show", id : r id], if (status-of [c, r] is-in (c bad)) [[chip "flagged" .. [class : "risk"]], []], []]]), listed .. [columns := shown-columns]]])
 
 tests :
   which "risks" kind = "risks"
@@ -159,13 +159,17 @@ tests :
   (add (start .. [c := which "issues"])) note = "Write what it is first."
   name-of [name : "Jo"] = "Jo"
   [is-late-in [which "assumptions", [status : "Open", verify : "2027-04-01"], "2027-04-19"], is-late-in [which "assumptions", [status : "Open"], "2027-04-19"]] = [true, false]
-  shown (start .. [c := which "issues", items := [[id : "issue-01", status : "Resolved"], [id : "issue-02", status : "Open"], [id : "issue-03", status : "Open"]], status := "all"]) each [r | r id] = ["issue-02", "issue-03", "issue-01"]
+  shown (start .. [c := which "issues", items := [[id : "issue-01", status : "Resolved"], [id : "issue-02", status : "Open"], [id : "issue-03", status : "Open"]], filter := (no-filter .. [status := "any"])]) each [r | r id] = ["issue-02", "issue-03", "issue-01"]
   (s : update [start .. [c := which "issues", items := [[id : "issue-01", title : "a", status : "Open"], [id : "issue-02", title : "b", status : "Open"]], link := "issue-02"], [on : "link", id : "issue-01"]], [s items 1 links, links-to [s items, s items 1] each [x | x id], linked-from [s items, "issue-02"] each [x | x id], (update [s, [on : "take-off", id : "issue-01", link : "issue-02"]]) items 1 links]) = ["issue-02", ["issue-02"], ["issue-01"], ""]
   (update [start .. [c := which "issues", items := [[id : "issue-01", status : "Open"]], link := "issue-09"], [on : "link", id : "issue-01"]]) note = "There is no other record called issue-09 to link to."
   (s : update [start .. [c := which "issues"], [on : "columns", is : ["owner"]]], [s hidden, columns-shown [columns s, s hidden] each [k | k field]]) = [["owner"], ["id", "title", "priority", "status"]]
   (s : update [start .. [c := which "issues", items := [[id : "issue-01", status : "Open"], [id : "issue-02", status : "Open"]], record := "issue-01", open := "delete"], [on : "delete", id : "issue-01"]], [s items each [r | r id], s record, s note]) = [["issue-02"], "", "issue-01 deleted."]
   (one [start .. [c := which "issues", items := [[id : "issue-01", title : "a", status : "Open"]], open := "delete"], [id : "issue-01", title : "a", status : "Open"]]) last 1 text = "Delete issue-01?"
-  (s : start .. [c := which "pipeline", items := [[id : "opportunity-01", stage : "Proposal"], [id : "opportunity-02", stage : "Won"]]], [status-field (s c), shown s each [r | r id], (shown (s .. [status := "Won"])) each [r | r id]]) = ["stage", ["opportunity-01"], ["opportunity-02"]]
+  (s : start .. [c := which "pipeline", items := [[id : "opportunity-01", stage : "Proposal"], [id : "opportunity-02", stage : "Won"]]], [status-field (s c), shown s each [r | r id], (shown (s .. [filter := (no-filter .. [status := "Won"])])) each [r | r id]]) = ["stage", ["opportunity-01"], ["opportunity-02"]]
+  (s : update [update [start .. [c := which "issues", items := [[id : "issue-01", title : "a", owner : "Ann", status : "Open"], [id : "issue-02", title : "b", owner : "Bo", status : "Open"]]], [on : "filter", part : "owner", is : "Bo"]], [on : "as", is : "grid"]], [s as, s filter owner, shown s each [r | r id], filters-set [s filter, no-filter, ["find", "owner", "status"]]]) = ["grid", "Bo", ["issue-02"], 1]
+  (s : start .. [c := which "issues", items := [[id : "issue-01", title : "a", owner : "Ann", status : "Open"], [id : "issue-02", title : "b", owner : "Bo", status : "Resolved"], [id : "issue-03", title : "c", owner : "Bo", status : "Open"]], open := "filter"], d : draw s, all : update [s, d 7 2 on], [d 6 2 1 keep [part | part tag != "nothing"] each [part | part hint], d 7 each [part | part text], d 9 1 keep [part | part tag != "nothing"] each [part | part text], shown all count]) = [["Find", "Owner", "Status", "Waiting on"], ["2 of 3 shown", "Show all"], ["issue-01", "a", "Open", "with Ann", "flagged"], 3]
+  [draw (start .. [c := which "contacts", items := [[id : "contact-01", name : "Rui Costa", org : "organization-02"]]]), draw (start .. [c := which "permits", items := [[id : "permit-01", title : "Road occupancy", status : "To apply"]]])] each [d | d 9 1 keep [part | part tag != "nothing"] each [part | part text]] = [["contact-01", "Rui Costa"], ["permit-01", "Road occupancy", "To apply"]]
+  (s : start .. [c := which "assumptions"], [facts [s, [id : "a", status : "Open", verify : "2027-04-01"]], facts [s, [id : "b", status : "Validated", verify : "2027-04-01"]]] each [f | [f open, f late, is-late-in [s c, [status : f status, verify : f due], s today]]]) = [[true, true, true], [false, false, false]]
   (d : draw (start .. [c := which "assumptions", items := [[id : "assumption-01", title : "Soil is clay", status : "Open", verify : "2027-04-30"]], as := "calendar"]), m : d 9, s : update [start .. [c := which "assumptions", items := [[id : "assumption-01", title : "Soil is clay", status : "Open", verify : "2027-04-30"]]], (m on) .. [id : (m items 1 id), part : m part, text : "2027-05-03"]], [m tag, m part, m items 1 day, m items 1 text, d 8 1 each [segment | segment text], s items 1 verify]) = ["month", "verify", "2027-04-30", "Soil is clay", ["List", "Sheet", "Board", "Calendar"], "2027-05-03"]
   [date-field (which "fleet"), date-field (which "packages"), date-field (which "risks")] = ["until", "planned", ""]
   figures [which "fleet", [[id : "a", status : "On site", rate : 1000, until : "2027-05-01"], [id : "b", status : "In repair", rate : 520, until : ""]], "2027-04-19"] each [f | "{f 1} {f 2}"] = ["1 on site", "0 spare", "1 in repair", "1 moving in 60 days", "$1,500 rent a month"]
