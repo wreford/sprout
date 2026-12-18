@@ -117,14 +117,35 @@ export async function show(facts, early = []) {
   const unveil = () => { const p = $('#poster'); if (!p || !page.drawn || !(page.open || page.waited) || p.classList.contains('gone')) return; p.classList.add('gone'); setTimeout(() => p.remove(), 600) };
   $('#gl').addEventListener('pointerdown', () => { page.waited = true; unveil() });
   const on = p => {
+    if ('whatif' in p) { if (p.whatif !== page.whatif?.n) return;   // a what-if's parts: the latest one asked only
+      if (p.failed) { say('The what-if stopped: ' + p.failed); return }
+      if (p.open) { page.open = p.open; refresh(); awp() }
+      if (p.plan) { page.plan = { finish: p.plan.finish, rows: new Map(p.plan.rows.map(r => [r.id, r])) }; refresh() }
+      if (p.forecast) { page.forecast = p.forecast; ends(); week() }
+      whatifBar(); return }
     F.saw(p);
     if (p.failed) { say('It stopped: ' + p.failed); return }
     if (p.rows) { rows = p.rows; I = island(rows); start() }
     if (p.open) { page.open = p.open; say('Working out the critical path and the forecast…'); refresh(); awp(); view.drawn().then(unveil) }
     if (p.plan) { page.plan = { finish: p.plan.finish, rows: new Map(p.plan.rows.map(r => [r.id, r])) }; refresh() }
     if (p.forecast) { page.forecast = p.forecast; say(''); ends(); week(); document.body.dataset.done = '1' }
-    if (p.end) facts?.terminate();   // its work done, its memory given back
   };
+  // a what-if (the closed loop): these open items closed today, the rest as recorded; the worker runs open-items and PATH
+  // again over the lab's copy (nothing written), and the pieces they held, their IWPs and the P80 move on screen
+  let asked = 0;
+  const ask = ids => {
+    if (!ids.length) { if (page.base) Object.assign(page, page.base); page.base = page.whatif = null; refresh(); awp(); ends(); week(); whatifBar(); return }
+    page.base ??= { open: page.open, plan: page.plan, forecast: page.forecast }; const n = ++asked; page.whatif = { ids, n };
+    if (facts) facts.postMessage({ whatif: ids }); else (async () => { const { whatIf } = await import('./4d-facts.js'); for await (const p of whatIf(ids)) on({ ...p, whatif: n }) })();
+    whatifBar() };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-resolve]'); if (!b) return; e.preventDefault(); const id = b.dataset.resolve; ask(id ? [...new Set([...(page.whatif?.ids ?? []), id])] : []) });
+  function whatifBar() {
+    const el = $('#whatif'), w = page.whatif; if (!w) { el.hidden = true; return } el.hidden = false;
+    const b = page.base.forecast, f = page.forecast, moved = f && f !== b ? Math.round((day(b.p80) - day(f.p80)) / 864e5) : null;
+    const names = w.ids.map(id => { const i = page.base.open.find(x => x.id === id); return i ? `${link(i.kind, i.id)}` : esc(id) }).join(', ');
+    const floats = w.ids.flatMap(id => page.base.open.find(x => x.id === id)?.holds ?? []).map(h => page.base.plan?.rows.get(h)?.float).filter(x => x != null), least = floats.length ? Math.min(...floats) : null;
+    el.innerHTML = `<span class="lv">What if</span> ${names} closed today<br><b class="k-num">P80 ${dmy(b.p80)} → ${f && f !== b ? dmy(f.p80) : '…'}</b> <span class="st">${moved === null ? 'working it out' : moved > 0 ? `${moved} days sooner` : moved < 0 ? `${-moved} days later` : f.settled && least !== null ? `no change: the work it held has ${least} working days of float` : 'no change so far'}${f && f !== b ? `; ${f.runs.toLocaleString('en-CA')} runs${f.settled ? '' : ', more coming'}` : ''}</span> <button type="button" class="k-btn" data-resolve="">Back to the records</button>`;
+  }
   // the facts: the worker the page started before this module loaded (its early messages kept), else here; its runs wait while the page is hidden
   const here = async () => { try { const { facts: run } = await import('./4d-facts.js'); for await (const p of run()) on(p) } catch (e) { on({ failed: e.message }) } };
   if (facts) { facts.onmessage = e => on(e.data); facts.onerror = e => { e.preventDefault(); facts.terminate(); facts = null; here() }; for (const p of early.splice(0)) on(p);
@@ -155,7 +176,8 @@ export async function show(facts, early = []) {
   }
   const isToday = () => page.date === rows.today;
   // what holds a piece today: the open items holding its own activity (open-items' holds), while that activity isn't done
-  const heldBy = p => !page.open || (+p.act?.pct || 0) >= 100 ? [] : page.open.filter(i => i.holds.includes(p.comp.activity));
+  const heldIn = (open, p) => !open || (+p.act?.pct || 0) >= 100 ? [] : open.filter(i => i.holds.includes(p.comp.activity)), heldBy = p => heldIn(page.open, p);
+  const freed = p => page.whatif && isToday() && heldIn(page.base.open, p).length > 0 && !heldBy(p).length;   // held as recorded, not in the what-if: its constraint met
   // an IWP's readiness today: done; held (open items hold its activities not done; with none of its own, its CWP's);
   // released (issued to the field: in progress, and nothing holds it); or planned (not issued yet, nothing holding it)
   function iwpState(w) {
@@ -180,7 +202,7 @@ export async function show(facts, early = []) {
     if (!I) return; const d = page.date, picked = new Set(page.picked), today = isToday(); let built = 0;
     for (const p of I.pieces) { const f = done(p.act, d, rows.today), n = today ? heldBy(p).length : 0;
       if (page.mode === 'awp') view.set(p.id, { show: 'built', fraction: 1, paint: paintOf(pieceAwp(p)), held: 0, picked: picked.has(p.id), crane: false });
-      else view.set(p.id, { show: f <= 0 ? 'ghost' : f >= 1 ? 'built' : 'rising', fraction: f, skin: p.then.length ? done(p.then[0], d, rows.today) : null, paint: null, held: n, picked: picked.has(p.id), crane: tower(p.element) });
+      else view.set(p.id, { show: f <= 0 ? 'ghost' : f >= 1 ? 'built' : 'rising', fraction: f, skin: p.then.length ? done(p.then[0], d, rows.today) : null, paint: freed(p) ? css('--met') : null, held: n, picked: picked.has(p.id), crane: tower(p.element) });
       view.spin(p.id, page.mode !== 'awp' && f >= 1); if (f >= 1) built++ }
     const fill = I.pieces.find(p => /Reclaimed Island/.test(p.element)), dress = page.mode === 'awp' ? '' : built === I.pieces.length ? 'done' : fill && done(fill.act, d, rows.today) >= 1 ? 'works' : '';
     if (dress !== dressed) { view.showScenery('works', dress === 'works'); view.showScenery('done', dress === 'done'); dressed = dress } view.look(page.mode === 'awp');
@@ -211,7 +233,7 @@ export async function show(facts, early = []) {
   }
   function legend() {
     const items = page.mode === 'awp' ? [['done', 'Done'], ['released', `${abbr('IWP')} released`], ['held', `${abbr('IWP')} held`], ['planned', `${abbr('IWP')} planned`], ['none', `No ${abbr('IWP')}`]]
-      : [['ghost', 'Not started'], ['built', 'Built, or going up'], ...(isToday() ? [['held', 'Held today']] : [])];
+      : [['ghost', 'Not started'], ['built', 'Built, or going up'], ...(isToday() ? [['held', 'Held today']] : []), ...(page.whatif && isToday() ? [['released', 'Free in the what-if']] : [])];
     $('#legend').innerHTML = items.map(([k, t]) => `<li><i class="sw ${k}"></i>${t}</li>`).join('');
   }
   // the tag over the island for a piece picked: its name and state, and a way to its card (far down the page on a phone)
@@ -232,7 +254,7 @@ export async function show(facts, early = []) {
     const beside = page.open ? iwpsOf(p).map(w => [w, iwpState(w)]).filter(([, s]) => s.state === 'held' && s.items.some(i => !items.includes(i))) : [];
     const iwpHolds = beside.map(([w, s]) => `<li>${abbr('IWP')} ${named('wbs', w.id, w.name)}: held by ${s.items.filter(i => !items.includes(i)).map(i => `${said(i.kind)} ${link(i.kind, i.id)}`).join(', ')}</li>`).join('');
     const holds = !page.open ? '<li>Working out what holds it…</li>' : items.length ? items.map(i => { const through = i.by?.[i.holds.indexOf(p.comp.activity)] ?? [];
-      return `<li>${link(i.kind, i.id)} ${said(i.kind)}: ${esc(i.title)} <span class="st">${esc(i.status)}${i.date ? `, needed ${dmy(i.date)}` : ''}${through.length ? `, through ${through.map(esc).join(', ')}` : ''}</span></li>` }).join('') : `<li>Nothing open holds ${beside.length ? 'its own activity' : 'it'} today.</li>`;
+      return `<li>${link(i.kind, i.id)} ${said(i.kind)}: ${esc(i.title)} <span class="st">${esc(i.status)}${i.date ? `, needed ${dmy(i.date)}` : ''}${through.length ? `, through ${through.map(esc).join(', ')}` : ''}</span>${page.forecast?.settled || page.whatif ? ` <button type="button" class="k-btn whatif-go" data-resolve="${esc(i.id)}">What if it's closed today</button>` : ''}</li>` }).join('') : `<li>Nothing open holds ${beside.length ? 'its own activity' : 'it'} today.</li>`;
     el.innerHTML = `<header><h3>${esc(p.name)}</h3>${chip}</header>
 <ul class="facts">${p.act ? line(p.act, 'Activity') : ''}${p.then.map(a => line(a, 'Then')).join('')}${levels}
 <li><span class="lv">Cost</span> <span class="k-num">${money(+p.comp.cost || 0)}</span> <span class="st">(${esc(p.comp.id)}); in place ${money((+p.comp.cost || 0) * progress(p, page.date, rows.today))} on ${dmy(page.date)}</span></li>${groundOf(p)}</ul>

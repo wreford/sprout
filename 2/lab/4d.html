@@ -40,6 +40,8 @@
   .sw.ghost { border: 1px solid var(--slate-4); background: color-mix(in srgb, var(--slate-1) 50%, transparent); } .sw.built { background: linear-gradient(135deg, #5d7f9c, #b9cad8); }
   .sw.held { background: var(--late); } .sw.done { background: #e4e0d8; border: 1px solid var(--slate-3); }
   .sw.released { background: var(--met); } .sw.planned { background: #a9b6c4; } .sw.none { background: #7b8087; }
+  .whatif { top: calc(var(--sp-3) + 5.6rem); left: var(--sp-3); max-width: min(30rem, calc(100% - 2 * var(--sp-3))); font-size: var(--fs-2); line-height: 1.4; box-shadow: inset 0 0 0 2px var(--met); }
+  .whatif .lv { color: var(--mut); } .whatif .k-btn { margin-top: var(--sp-1); } .whatif-go { margin-top: var(--sp-1); display: block; }
   .tag { left: var(--sp-3); bottom: var(--sp-3); max-width: calc(100% - 2 * var(--sp-3)); display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px var(--sp-2); font-size: var(--fs-2); }
   .tag[hidden] { display: none; } .tag span { color: var(--mut); } .tag a { font-weight: 700; }
   @media (min-width: 1000px) { .tag a { display: none; } }   /* the card is beside the island at a desk */
@@ -86,7 +88,7 @@
   @media (max-width: 599px) {   /* a phone: the same scene, the boxes over it smaller so more of the island shows; of the steps only those under way */
     .steps { right: var(--sp-2); bottom: var(--sp-2); } .steps li:not(.on) { display: none; }
     .hud { padding: var(--sp-1) var(--sp-2); } .when { flex-direction: row; align-items: baseline; gap: var(--sp-2); } .when .lv { display: none; } .when b { font-size: var(--fs-3); }
-    .when, .modes { top: var(--sp-2); } .when, .tag { left: var(--sp-2); } .modes { right: var(--sp-2); } .tag { bottom: var(--sp-2); max-width: calc(100% - 2 * var(--sp-2)); }
+    .when, .modes { top: var(--sp-2); } .when, .tag { left: var(--sp-2); } .modes { right: var(--sp-2); } .whatif { top: calc(var(--sp-2) + 2.6rem); left: var(--sp-2); max-width: calc(100% - 2 * var(--sp-2)); } .tag { bottom: var(--sp-2); max-width: calc(100% - 2 * var(--sp-2)); }
     .legend { gap: 2px var(--sp-2); }
   }
   @media (min-width: 1000px) {
@@ -109,6 +111,7 @@
       <div class="hud when"><span class="lv">Week of</span><b id="when">19APR2027</b><span id="whenNote">Today</span></div>
       <div class="hud modes"><div class="k-seg" role="group" aria-label="What the colours show"><button type="button" data-mode="build" aria-pressed="true">4D</button><button type="button" data-mode="awp" aria-pressed="false"><abbr>AWP</abbr></button></div></div>
       <div class="hud tag" id="tag" hidden></div>
+      <div class="hud whatif" id="whatif" hidden aria-live="polite"></div>
       <ol class="hud steps" id="steps" aria-label="Loading" aria-live="polite"><li data-step="picture">The island's picture<small></small></li><li data-step="engine">The 3D engine<small></small></li><li data-step="records">The records<small></small></li><li data-step="model">The model in 3D<small></small></li><li data-step="holds">What holds work<small></small></li><li data-step="path">The critical path<small></small></li><li data-step="runs">The forecast's runs<small></small></li></ol>
       <i class="bar" id="bar"></i>
       <script>
