@@ -72,7 +72,7 @@
   .poster.gone img { opacity: 0; }
   .steps { right: var(--sp-3); bottom: var(--sp-3); list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-1); transition: opacity .5s; }
   .steps li { display: flex; align-items: center; gap: var(--sp-2); color: var(--mut); }
-  .steps li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--slate-4); flex: none; }
+  .steps li::before { content: ''; width: 8px; height: 8px; border-radius: var(--r-pill); border: 1.5px solid var(--slate-4); flex: none; }
   .steps li.on { color: var(--ink); } .steps li.on::before { border-color: var(--act); background: var(--act); animation: beat 1s ease-in-out infinite; }
   .steps li.ok { color: var(--ink); } .steps li.ok::before { border-color: var(--ink); background: var(--ink); }
   .steps li.no::before { border-color: var(--late); background: var(--late); }
