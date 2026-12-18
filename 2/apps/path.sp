@@ -42,8 +42,8 @@ network-of : [acts today items |
 hedged :
   s late |
   mine : (in-view [s acts, s view] each [a | a .. [length : days-of a]])
-  ids : (mine each [a | a id])
-  items : (s open each [i | i .. [holds := (i holds keep [h | h is-in (ids)])]] keep [i | i holds count > 0])
+  ids : (mine each [activity | [activity id, true]] from-pairs)
+  items : (s open each [item | item .. [holds := (item holds keep [work | ids has work])]] keep [item | item holds count > 0])
   moved : (items each [i | if ((i id) is-in (late)) [i .. [date := (weekdays add [i date, 7])], i]])
   p : (s projects keep [x | x id = (s view project)])
   basis : (if (p count = 1) [cost-basis [p 1, mine], [base : 0, per-day : 0, planned : s today, day : [0, 0, 0]]])
