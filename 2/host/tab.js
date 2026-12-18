@@ -671,7 +671,7 @@ export function start(boot, place = document.querySelector('#app')) {
     if (data.broken) console.error(data.broken);
     if ('found' in data) return found(data.found);
     if (data.menu) return menuAnswered(data.menu);
-    if (data.projects) { stale = !!data.stale; return void dispatchEvent(new CustomEvent('projects', { detail: data })) }   // for the frame's project picker (frame.js); stale: records kept over an older demonstration
+    if (data.projects) { stale = data.stale || false; return void dispatchEvent(new CustomEvent('projects', { detail: data })) }   // for the frame's project picker (frame.js); stale: records kept over an older demonstration
     if (data.failed) { const b = document.querySelector('#banner'); if (b && root.querySelector(':scope > .snap')) { b.hidden = false; b.textContent = 'This page could not start: ' + data.failed + ' Below is the page as built, from the demonstration\'s records; nothing on it responds.' } else root.textContent = 'This page could not start: ' + data.failed; return }
     if ('asOf' in data) asOf = data.asOf;   // the calendar's ends and the day looked back to
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
@@ -681,7 +681,10 @@ export function start(boot, place = document.querySelector('#app')) {
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
     const banner = document.querySelector('#banner'); if (data.where === 'memory' && (data.saved || !warned)) { warned = true; warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b && !stale) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds
     if (banner) banner.classList.toggle('plain', stale);   // new data is a plain notice; the warnings keep the red
-    if (banner && stale) Object.assign(banner, { hidden: false, title: '', textContent: 'The demonstration has new data. Start again, under the apps, shows it.' });   // the person's records kept over an older demonstration (worker.js seedDemo)
+    const seen = () => { try { return localStorage.getItem('taskiap.new-demo-seen') === String(stale) } catch { return false } };   // closed once for this version of the demonstration: not shown again
+    if (banner && stale && !seen()) { banner.hidden = false; banner.title = ''; if (!banner.querySelector('.again')) { banner.innerHTML = 'New demonstration data is out. <button type="button" class="again">Start again</button> to see it (your changes in this browser go). <button type="button" class="shut" aria-label="Close">×</button>';
+      banner.querySelector('.again').onclick = () => document.querySelector('a[href="#start-again"]')?.click(); banner.querySelector('.shut').onclick = () => { try { localStorage.setItem('taskiap.new-demo-seen', String(stale)) } catch { } banner.hidden = true } } }   // the person's records kept over an older demonstration (worker.js seedDemo)
+    else if (banner && stale) banner.hidden = true
     else if (banner) { banner.hidden = !(data.where === 'memory' && Date.now() < warnUntil); banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);

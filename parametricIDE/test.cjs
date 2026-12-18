@@ -3177,7 +3177,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const aviews = () => ap.evaluate(() => +document.body.dataset.views || 0), aafter = n => ap.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
       const notice = () => ap.evaluate(() => ({ notice: /^© 2026 TaskIAP\. Released under the MIT licence\.$/.test(document.querySelector("footer").innerText.trim()) && !/Demonstration only/.test(document.body.innerText) && !document.querySelector(".experiment, .demochip"), wide: document.documentElement.scrollWidth <= innerWidth, late: document.querySelectorAll(".box .v-chip.late").length }));
       const idsOf = re => ap.evaluate(re => [...document.querySelectorAll(".box")].map(b => (b.innerText.match(new RegExp(re)) || [])[0]).filter(Boolean).join(" "), re);
-      const pickProject = async id => { const n = await aviews(); await ap.selectOption("select[aria-label=Project]", id); await aafter(n); };
+      const pickProject = async (id, pg = ap) => { await Promise.all([pg.waitForEvent("load"), pg.selectOption("#project", id)]); await pg.waitForFunction(() => document.body.dataset.idle === "1" && +document.body.dataset.views > 0, null, { timeout: 60000 }); };   // the frame's picker, the one way to pick (the owner, 18DEC2026), opens the page again
       // RFIs and the home have no picker of their own (the owner, 12DEC2026): the project is picked in the frame's bar, which opens the page again with it in view
       const pickTop = async id => { await Promise.all([ap.waitForNavigation(), ap.selectOption(".top #project", id)]); await ap.waitForFunction(id => document.querySelector(".top #project")?.value === id && +document.body.dataset.views > 0 && document.body.dataset.idle === "1", id, { timeout: 30000 }); };
       // the TaskIAP front page under 2/ (BETA since 15DEC2026: no 1.0, no 2.0): its sections, every app and register in the apps list one tap away, the BETA tag
@@ -3339,7 +3339,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const downSaid = await pu.evaluate(() => document.querySelector(".timebar").innerText.replace(/\s+/g, " ").trim());
         const wt = await actx.newPage(); await wt.goto(BASE + "../2/apps/waiting.html");
         const listed = await wt.waitForFunction(() => { const ts = [...document.querySelectorAll("[data-card]")].map(c => c.textContent.replace(/\s+/g, " ")).filter(t => /Close rfi-006/.test(t)), a = ts.find(t => /Applied by/.test(t)), d = ts.find(t => /Turned down by/.test(t)); return a && d ? a + " || " + d : false }, null, { timeout: 30000 }).then(h => h.jsonValue(), () => ""); await wt.close();
-        await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
+        await pickProject("ALL", pu); await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
         await say("? how many RFIs are late", "RFIs late in view: \\d+");
         const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/\brfi-[a-z0-9-]+/g) || []).length;   // island RFIs are rfi-hi-01 and so on (decision 130)
         for (const q of ["? show me all resources named Steve", "? less detail", "? add DOB"]) await say(q, `${q.slice(2)}[\\s\\S]*Changed the report|${q.slice(2)}[\\s\\S]*Here is the report`);
@@ -3487,9 +3487,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const landed = await pg.evaluate(id => document.querySelector(`.b-card[data-id="${id}"]`)?.closest(".b-lane").dataset.lane, id);
         return { edited, plan, pasted, wide, id, to, landed };
       };
-      { const was = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")); let n = await aviews(); await ap.selectOption("select[aria-label=Project]", "ALL"); await aafter(n);
-        n = await aviews(); await ap.locator(".box button:text-is('all')").first().click(); await aafter(n);
-        const s = await sheetTest(ap, true); if (was) { n = await aviews(); await ap.selectOption("select[aria-label=Project]", was); await aafter(n); }
+      { const was = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")); let n; await pickProject("ALL");
+        if (await ap.locator(".box button:text-is('all')").count()) { n = await aviews(); await ap.locator(".box button:text-is('all')").first().click(); await aafter(n); }   // the pick opened the page again, as it opens
+        const s = await sheetTest(ap, true); if (was) await pickProject(was);
         ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 punch items/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.wide && s.to && s.landed === s.to,
           `2.0 apps: the punch list as a grid on a phone: a cell edited in place (${s.edited}), three rows pasted (${s.plan.split("\n")[0]}: ${s.pasted}), no sideways scroll; as a board, ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
       { const dctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), dp = await dctx.newPage(); dp.on("pageerror", e => pageErrors.push("2.0 grid: " + e.message));
@@ -3589,17 +3589,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           own: await ap.evaluate(() => [...document.querySelectorAll("#app .v-label.today")].filter(e => e.getClientRects().length && !e.closest(".timebar")).length) };
         n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
         const refused = await ap.innerText("#notes");
-        n = await aviews(); await ap.$eval(".timebar input.v-slider", e => { e.value = e.max; e.dispatchEvent(new Event("change")) }); await aafter(n); const end = await asOf();
-        await pick("2027-04-01"); n = await aviews(); await ap.click(".timebar button:has-text('since')"); await aafter(n); const since = await tb();
-        await pick("2020-01-01"); const clamped = { day: await asOf(), at: await ap.$eval(".timebar input.v-slider", e => e.value) };
+        const end = await ap.evaluate(() => !document.querySelector(".timebar input.v-slider") && [...document.querySelectorAll("#app .v-label.today")].filter(e => e.getClientRects().length).length === 1);   // one date control (the owner, 18DEC2026)
+        await pick("2027-04-01"); n = await aviews(); await ap.click(".timebar button:has-text('change')"); await aafter(n); const since = await ap.innerText(".timebar .since-pop");
+        n = await aviews(); await ap.click(".since-pop button:text-is('×')"); await aafter(n); const shut = !(await ap.$(".since-pop"));
+        await pick("2020-01-01"); const clamped = { day: await asOf() };
         n = await aviews(); await ap.click(".timebar button:text-is('Back to today')"); await aafter(n); await settle("today 19APR2027");
         const after = await ap.evaluate(() => ({ back: !!document.querySelector(".timebar .time.back"), today: /today 19APR2027/.test(document.querySelector("#app").innerText) }));
         ok(!when && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /Done/.test(done) && /^Undone at \d\d:\d\d\s+Undo$/.test(undone.trim()) && /Open/.test(reopened),
           `2.0 apps, the time machine: no When button (${when}); after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
-        ok(past.day === "As of 01MAR2027" && past.top && !past.own && !past.added && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && /Tap Back to today/.test(refused) && end === "As of 18APR2027" && /^As of \d\d[A-Z]{3}\d{4}$/.test(clamped.day) && clamped.at === "0" && !after.back && after.today,
-          `2.0 apps, the time machine on a phone: the date at the top looks back to 01MAR2027 (${past.day}), one slim line at the top under the bar (${past.top}), the app's own date hidden (${past.own} shown), without the item added today; a change refused with why; no sideways scroll; the slider's end ${end}; 01JAN2020 clamped to the log's first day (${clamped.day}, slider at ${clamped.at}); Back to today comes back`);
-        ok(/punch-08 added/.test(since) && !/no change/.test(since),
-          `2.0 apps, the time machine: looking back to 01APR2027, what changed since in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
+        ok(past.day === "As of 01MAR2027" && past.top && !past.own && !past.added && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && /Tap Back to today/.test(refused) && end && /^As of \d\d[A-Z]{3}\d{4}$/.test(clamped.day) && !after.back && after.today,
+          `2.0 apps, the time machine on a phone: the date at the top looks back to 01MAR2027 (${past.day}), one slim line at the top under the bar (${past.top}), the app's own date hidden (${past.own} shown), without the item added today; a change refused with why; no sideways scroll; one date control, no slider (${end}); 01JAN2020 clamped to the log's first day (${clamped.day}); Back to today comes back`);
+        ok(/punch-08 added/.test(since) && !/no change/.test(since) && shut,
+          `2.0 apps, the time machine: looking back to 01APR2027, what changed since in sentences in a small popup that × closes (${shut}), a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Submittals')");
       await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -4170,12 +4171,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const shown = [];
     for (const u of ["", "about.html", "all.html", "2/", "2/apps/", "2/apps/rfi.html", "2/lab/", "2/sqlite/", "pmp-field-drill/", "notes/journal-driven-development.html"]) { const t = await (await vp.request.get(BASE + "../" + u)).text(); if (/hidden\.js/.test(t)) shown.push(u || "/"); }
     await vp.goto(BASE + "../2/lab/"); const labStays = /\/2\/lab\/$/.test(vp.url());
-    // a visitor sees Harbour Island only (the owner, 18DEC2026): both project pickers hold it alone, even with another project kept from an earlier visit
+    // a visitor sees Harbour Island only (the owner, 18DEC2026): the one project picker holds it alone, even with another project kept from an earlier visit
     await vp.evaluate(() => localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices")); await vp.goto(BASE + "../2/apps/app.html?name=change-orders");
-    await vp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector("select[aria-label=Project]") && document.querySelector(".top #project option"), null, { timeout: 60000 }).catch(() => {});
+    await vp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector(".top #project option"), null, { timeout: 60000 }).catch(() => {});
     const picks = await vp.evaluate(() => [...document.querySelectorAll("select[aria-label=Project] option, .top #project option")].map(o => o.value)); await vc.close();
-    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays && picks.length === 2 && picks.every(v => v === "harbour-island"),
-      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays}); a visitor's project pickers hold Harbour Island alone (${picks.join(", ") || "none drawn"})`); }
+    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays && picks.length === 1 && picks.every(v => v === "harbour-island"),
+      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays}); a visitor's one project picker holds Harbour Island alone (${picks.join(", ") || "none drawn"})`); }
   // the design kit (the owner's spec of 17DEC2026): every visible page, its CSS and the apps' code use the kit's tokens (2/host/kit.css), no more often
   // outside them than docs/design-baseline.json records, the areas docs/design-exceptions.json names left out (tools/design/check.mjs, which also runs on
   // its own); then the gallery (2/kit.html) and five apps as a visitor opens them, light and dark: each visible element's colour, background, font size and

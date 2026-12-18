@@ -4,7 +4,7 @@ kind : "app"
 
 requires : ["save"]
 
-about : "The site on a map and the model in 3D in one view (1.0's GIS and 6D model, together). One stored coordinate per site, the model's anchor (its latitude, longitude and turn, as Xtrůd writes it); everything spatial is worked out from it by the engine (engine/geo.js). The map shows the lot, the compound and its trailers (CORE's fleet records), the laydown areas and the crane's reach; the model shows Xtrůd's published elements over the map at the same place. Tap a component to see its record: what it is (3D), when it goes in (4D, its activity), what it costs (5D) and every record linked to it (6D: RFIs, risks, actions, requirements, commitments). The date slider shows the compound as built by that day from the schedule, with the crane and the laydown on site that day. Map tiles are OpenStreetMap's (data © OpenStreetMap contributors, ODbL), fetched as a person pans, as their tile usage policy allows for light use with the attribution shown. The site, its model and its records are CORE's demonstration: made up."
+about : "The site on a map and the model in 3D in one view (1.0's GIS and 6D model, together). One stored coordinate per site, the model's anchor (its latitude, longitude and turn, as Xtrůd writes it); everything spatial is worked out from it by the engine (engine/geo.js). The map shows the lot, the compound and its trailers (CORE's fleet records), the laydown areas and the crane's reach; the model shows Xtrůd's published elements over the map at the same place. Tap a component to see its record: what it is (3D), when it goes in (4D, its activity), what it costs (5D) and every record linked to it (6D: RFIs, risks, actions, requirements, commitments). The date at the top shows the site as built by that day from the schedule, with the crane and the laydown on site that day. Map tiles are OpenStreetMap's (data © OpenStreetMap contributors, ODbL), fetched as a person pans, as their tile usage policy allows for light use with the attribution shown. The site, its model and its records are CORE's demonstration: made up."
 
 #the-model-frame : "Xtrůd's published rows for the site offices (decision 52): each element's box in site metres from the anchor (x east, y north, z up, as [min x, max x, min y, max y, min z, max z]), and the solids it is drawn with: a box, or a beam [from, to, size] for what leans (the boom, the ramp, the stair's flight, the line). Worked out from the compound's own numbers in Xtrůd (#compound): the pad 31 × 27 m, the offices 12.2 × 3.66 m stacked on 900 mm of cribbing, the boom 24 m at 48°."
 cribs : (12 times [i | k : ((i - 1) mod 6), y : (if (i <= 6) [-4.9, -7.36]), [6.3 + (k * 2.2), 6.9 + (k * 2.2), y, y + 0.6, 0, 0.9]])
@@ -44,12 +44,6 @@ fleet-examples : [[id : "trailer-101", title : "Office trailer, three offices (l
 start :
   today : "2027-04-19", day : "2027-04-19", show : "both", chosen : "", view : [project : "ALL", projects : [], portfolios : []]
   sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], others : []
-
-#the-slider : "the dates the slider runs over: from the first of the month the compound is set up to a fortnight after it opens, a day a step"
-first-day : "2027-04-01"
-last-day : "2027-05-14"
-span : (first-day days-to last-day)
-day-at : [n | first-day day-number + n date]
 
 #first-open : "the site (its anchor), Xtrůd's elements, the laydown, and CORE's components, activities, fleet and every record that can link to a component"
 opened :
@@ -132,8 +126,6 @@ update :
     "begin", opened [state, event]
     "project", (state view project := event is)
     "show", (state show := event is)
-    "day", (state day := day-at (event is))
-    "today", (state day := state today)
     "pick", (state chosen := (if (event is = (state chosen)) ["", event is]))
     any, state
 
@@ -142,28 +134,23 @@ draw :
   site : site-of s
   here : (if (site = none) [s, narrowed [s, site]])
   if (site = none)
-    column [heading "Site", project-pick (s view), para "No site is modelled for the project in view. Riverside Tower's site offices are: pick them above."]
+    column [heading "Site", para "No site is modelled for the project in view."]
     column
       row [heading "Site", today-label (s today)]
-      project-pick (s view)
-      para "{site title}: {site latitude}° N, {0 - (site longitude)}° W. The anchor is the one stored coordinate; the rest is worked out from it." .. [class : "quiet"]
       segments [[["map", "Map"], ["model", "Model"], ["both", "Both"]], s show, [on : "show"]]
-      row [label "As built by", [tag : "slider", min : 0, max : span, value : (first-day days-to (s day)), on : [on : "day"], hint : "The day"], label (s day ddmmmyyyy), button ["Today", [on : "today"]]]
       view-of-site [s, site]
-      row [chip "built", chip "going in" .. [class : "late"], chip "not yet: faint", if (crane-on here) [chip "crane on site", nothing], chip "{areas here count} laydown"]
+      row [chip "built", chip "going in" .. [class : "late"], chip "not yet: faint", if (crane-on here) [chip "crane on site", nothing], if (areas here count > 0) [chip "{areas here count} laydown", nothing]]
       picked s
 
 tests :
   cribs count = 12
   cribs 7 = [6.3, 6.9, -7.36, -6.76, 0, 0.9]
-  day-at 18 = "2027-04-19"
   (s : start .. [comps := examples, acts := act-examples, elements := published], [state-on [s, published 1, "2027-04-05"], state-on [s, published 1, "2027-04-10"], state-on [s, published 1, "2027-04-19"], state-on [s, published 3, "2027-04-21"], state-on [s, published 14, "2027-04-19"]]) = ["later", "going-in", "built", "going-in", "there"]
   (s : start .. [comps := examples, acts := act-examples, elements := published], [crane-on (s .. [day := "2027-04-21"]), crane-on (s .. [day := "2027-04-25"])]) = [true, false]
   (s : start .. [comps := examples, acts := act-examples, elements := published, fleet := fleet-examples], drawn s 3 label) = "Lower Office · trailer-101"
   areas (start .. [laydown := laid, day := "2027-04-27"]) each [a | a id] = ["laydown-01", "laydown-02"]
   (update [start, [on : "pick", is : "compound-lower"]]) chosen = "compound-lower"
   (update [start .. [chosen := "compound-lower"], [on : "pick", is : "compound-lower"]]) chosen = ""
-  (update [start, [on : "day", is : 3]]) day = "2027-04-04"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, fleet := fleet-examples, others := other-examples, chosen := "compound-lower"], (draw s) tag) = "column"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, show := "map"], view-of-site [s, anchored 1] tag) = "map"
   (s : start .. [sites := anchored .. [[id : "island", model : "harbour-island", project : "harbour-island"], [id : "yard", model : "yard", project : "project-office-construction"]]], [site-of s, site-of (s .. [view := [project : "harbour-island", projects : [[id : "harbour-island"]], portfolios : []]]), site-of (s .. [view := [project : "lakeview-site-office", projects : [[id : "lakeview-site-office", portfolio : "project-office-construction"]], portfolios : []]]), site-of (s .. [view := [project : "riverside-tower-site-offices", projects : [], portfolios : []]]), site-of (s .. [view := [project : "lakeview-warehouse", projects : [], portfolios : []]])] each [x | if (x = none) ["none", x id]]) = ["compound", "island", "yard", "compound", "none"]

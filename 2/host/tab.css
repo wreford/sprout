@@ -11,7 +11,8 @@ body:not(.framed) .top a { color: var(--accent); }
 .experiment { margin: 0 0 6px; padding: 0; border: 0; background: none; font-size: 0; line-height: 1; }   /* a lead line on the lab's pages: only its first words (a bold one) show */
 .experiment b { font-size: 11px; font-weight: 500; color: var(--muted); }
 #banner { margin: 0 0 14px; padding: 10px 14px; border-left: 4px solid var(--bad); background: var(--badbg); color: var(--ink); border-radius: 0 10px 10px 0; font-size: 15px; }
-#banner.plain { border-left-color: var(--line); background: var(--soft); }   /* a plain notice (the demonstration has new data), not a warning */
+#banner.plain { border-left-color: var(--line); background: var(--soft); }
+#banner.plain { font-size: var(--fs-2); padding: 6px 10px; } #banner button { font: inherit; } #banner .again { color: var(--act); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; } #banner .shut { float: right; background: none; border: 0; padding: 0 4px; color: var(--mut); cursor: pointer; }   /* a plain notice (the demonstration has new data), not a warning */
 footer { margin-top: 28px; padding: 10px 0 6px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }   /* PULSE's foot */
 #notes p { color: var(--bad); font-size: 14px; margin: 6px 0 0; }
 .v-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -467,21 +468,21 @@ a.found .v-label.quiet { font-weight: 400; }
 }
 /* the time machine (decisions 94 and 144). At today, only the receipt of your own last change, quiet at the foot. Looking
    back, one slim line at the top in the colour of old paper, under the frame's bar (the app itself not tinted, its own
-   date hidden: the line says the day): As of the day, a slider over the log's days, the changes since, Back to today */
+   date hidden: the line says the day): As of the day, the changes since (a small popup), Back to today */
 .v-frame.timebar { position: sticky; bottom: 0; z-index: 3; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
 .v-row.time > .v-label { font-weight: 400; font-size: var(--fs-2); flex: 1 1 12em; min-width: 0; }
 .v-frame.timebar:first-child { top: var(--barh, 0px); bottom: auto; z-index: 19; margin-top: -4px; padding: 0; background: var(--past); border: 1px solid var(--line); border-radius: var(--r-m); }
-.v-column.time.back { gap: 0; padding: 2px 4px 2px 12px; }
-.v-column.time.back > .v-row:first-child { flex-wrap: nowrap; gap: 4px 12px; min-height: 40px; }
-.time.back .v-label.today { flex: none; font-size: var(--fs-2); font-weight: 700; white-space: nowrap; text-decoration: none; }
+.v-column.time.back { position: relative; gap: 0; padding: 2px 4px 2px 12px; }
+.v-column.time.back > .v-row:first-child { flex-wrap: nowrap; gap: 4px 10px; min-height: 40px; }
+.time.back .v-label.today { flex: none; font-size: var(--fs-2); font-weight: 600; white-space: nowrap; text-decoration: none; }
 .time.back .v-label.quiet { flex: none; font-size: var(--fs-2); }
-.time.back .v-button { flex: none; min-height: 32px; padding: 2px 12px; border-width: 1px; border-radius: var(--r-s); font: 600 var(--fs-2)/1.2 var(--sans); letter-spacing: 0; white-space: nowrap; background: var(--bg); }
-.time.back .v-button.quiet { border-color: transparent; background: none; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; } .time.back .v-button.quiet.on { color: var(--fg); }
-.time.back .v-slider { flex: 1 1 8em; min-height: 32px; }
-.time.back > .v-para { padding: 0 0 6px; } .time.back > .v-para p { font-size: var(--fs-2); }
-@media (max-width: 640px) {   /* a phone: As of and Back to today on the first row, the slider and the changes since on the next, inside the same band */
-  .v-column.time.back > .v-row:first-child { flex-wrap: wrap; row-gap: 0; padding: 2px 0; } .time.back > .v-row > .v-button:last-child { order: 1; margin-left: auto; }
-  .time.back .v-slider { order: 2; flex: 1 1 55%; min-height: 30px; } .time.back > .v-row > .quiet { order: 3; padding-right: 4px; } }
+.time.back .v-button { flex: none; min-height: 32px; padding: 2px 10px; border-width: 1px; border-radius: var(--r-s); font: 500 var(--fs-2)/1.2 var(--sans); letter-spacing: 0; white-space: nowrap; background: var(--bg); }
+.time.back > .v-row > .v-button:last-child { margin-left: auto; }
+.time.back .v-button.quiet { border-color: transparent; background: none; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; padding: 2px 4px; } .time.back .v-button.quiet.on { color: var(--fg); }
+.since-pop { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-width: 420px; max-height: 60vh; overflow: auto; z-index: 20; gap: 2px; padding: 8px 12px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); }
+.since-pop > .v-row:first-child { flex-wrap: nowrap; justify-content: space-between; } .since-pop .v-label.key { font-size: var(--fs-2); font-weight: 600; }
+.since-pop .v-button.shut { min-height: 28px; padding: 0 8px; border-color: transparent; background: none; font-size: 18px; }
+.since-pop > .v-para p { font-size: var(--fs-2); margin: 0; }
 #app > .v-column.past > :not(.timebar) .v-label.today { display: none; }   /* looking back: the app's own date is the line's */
 .v-slider { flex: 1 1 9em; min-height: 40px; min-width: 0; accent-color: var(--accent); }
 /* ---- code: one surface. A slim gutter (line numbers, a red dot on a line with a mistake), the code typed into a text
