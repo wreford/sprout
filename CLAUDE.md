@@ -21,14 +21,15 @@ Tokens
 - Run the tests that cover what changed; the full suite only before publishing.
 Sprout and TaskIAP
 - TaskIAP builds against the tag `sprout-2.0-beta.0` (13DEC2026): its rules are `2/sprout/RULES.md`, one page; read it before any task that writes Sprout.
-- While working on TaskIAP, never change Sprout's rules: log each language problem in one list instead.
+- While working on TaskIAP, never change Sprout's rules: log each language problem in one list instead. A bug in Sprout
+  or its library is fixed when found, with a test, and listed in the report; no major language changes (decision 139).
 - Land language changes in batches, each with a test run showing exactly what broke in TaskIAP, then move the tag.
 - `2/sprout/RULES.md` is the one short file of the current rules; it changes only with a batch. Language problems go in `docs/SPROUT-PROBLEMS.md`.
 - No cryptic names in Sprout (the owner, 13DEC2026): whole words (`durations`, `predecessor`, `latest`), not `ds`, `q`,
   `m`, `x`. Rename as you go: fix the names in whatever Sprout a task touches; no sweeping rename.
 
 ## Naming and what is shown (the owner, 15DEC2026; decision 124)
-- taskiap.com opens on the project home, the dashboard (decision 132). The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is still
+- taskiap.com is to open on a short intro to what TaskIAP is, the dashboard one tap after (decision 140; until the front view job lands, it opens on the project home, decision 132). The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is still
   Sprout 2.0 in code and docs). The pages under `2/` are the product. Shown beside it (the owner, 16DEC2026; decision
   126): Bootcamp at `/pmp-field-drill/`, the best half of the field notes (`notes/shown.json` lists them;
   `node tools/notes/build.mjs` writes their lists, feed and search index) and the lab's ten experiments. Everything else
@@ -81,6 +82,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - AI proposes; people apply: by hand, through procedures they approved, or through AI they delegated to (a scoped,
   recorded grant; decision 59). Nothing writes records except through the loop, and TRACE names the person behind each change.
 - Engines talk only through records. One of everything (one store, loop, calendar, critical path, Monte Carlo).
+- No 1.0 code in the product, only ideas from it (the owner, 18DEC2026; decision 138: the forecast is 2.0's own Monte Carlo).
 - 1.0 is frozen and is not the reference (the owner, 12DEC2026; decision 105): 2.0 owns its calculations and its
   store's shape. No fixes, features or new tests for 1.0; never judge a 2.0 number by whether it matches 1.0.
 - Everything runs on the records, and no duplicate components (the owner, 18DEC2026; decision 137): every app and lab

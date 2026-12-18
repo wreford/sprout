@@ -16,7 +16,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   data lands. The owner, 18DEC2026: yes, the heliport replaces the runway and the offshore turbines go (job 6).
 - [ ] Engine additions for Harbour Island, one at a time after its data lands: date constraints (the tunnel opening and
   T1 occupancy critical in their own right); a second calendar (the in-water window and ice); weather beyond 800
-  working days (`engine/fmc.js`); risks ranked by the P80 days each adds.
+  working days (in 2.0's own forecast, decision 138); risks ranked by the P80 days each adds.
 - [ ] The front view (plan part 2): apps grouped Plan it / See it / Do it / Record it, on the design kit.
   The bar (the owner, 17DEC2026): "Main TaskIAP.com page needs to be simple and overwhelmingly cool". Three mockups
   first (the island live, the forecast live, one calm wall), shown to the owner before any rebuild.

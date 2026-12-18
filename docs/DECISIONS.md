@@ -2325,10 +2325,45 @@ view. A bunch of other shit that is reused based on like all, everywhere, right?
 important. Think Trello but better. Reuse ui components and build libraries as needed." So: every app and lab reads and
 writes the same CORE records, with no separate copy of any data; one shared set of views that any list of records can
 switch between (cards, a sheet, a board, and a timeline and a map where they fit), built once in the host and used by
-actions, RFIs, constraints, work packages, review comments and the labs; action tracking is their first user. A black-hat
+actions, RFIs, constraints, work packages, review comments and the labs; action tracking is their first user. Then, on
+the call, the owner agreed ("Right. Good.") that views switch with one small switcher above the records, never big
+page tabs: switching keeps the same records, filter and selection, and the switcher is one component everywhere. A black-hat
 pass on each piece checks for both, and a duplicate found is folded into the shared one.
 
 **Alternatives.** Each app with its own list, board or grid (what grew so far): near-copies that drift apart.
+
+**Why.** The owner's call.
+
+## 138. No 1.0 code in the product; the forecast is 2.0's own Monte Carlo, fixed, with weather (18DEC2026)
+
+**Decision.** Asked which Monte Carlo the product should use, the owner, on a call: "We shouldn't use anything 1.0. We
+only use that for inspiration." So the forecast is the Monte Carlo written in Sprout (`2/sprout/batteries.sp`), fixed
+(dice by record id, the network in one pass) and with weather added; 1.0's engine (`engine/fmc.js`, `workspace/`,
+`pulse/`, `parametricIDE/`) is never used by the product, only read for ideas. Engine additions that named
+`engine/fmc.js` (weather beyond 800 working days) go into 2.0's forecast. The product still loads a few shared engine
+files (`engine/time.js`, `geo.js`, `trust.js` and the SQLite build): they stay until a task touches them.
+
+**Alternatives.** 1.0's `engine/fmc.js`: weather and hashed dice already, 10,000 runs at 600 activities in 0.6 s, but
+frozen and 1.0's.
+
+**Why.** The owner's call; decision 105 already made 2.0 own its calculations.
+
+## 139. Sprout: bugs are fixed when found, no major language changes (18DEC2026)
+
+**Decision.** The owner, on a call: "Well, don't make major changes to the language, but if you find a bug, fix it."
+A bug in Sprout or its library (a wrong answer, a crash, a speed fault such as the network built in quadratic time) is
+fixed when found, with a test, and listed in the report of the job that found it. New syntax or new meaning stays out:
+those still go in `docs/SPROUT-PROBLEMS.md` for a batch.
+
+**Why.** The owner's call.
+
+## 140. taskiap.com opens on a short intro to what TaskIAP is; the dashboard comes after it (18DEC2026)
+
+**Decision.** The owner, on a call: "So yeah, the main page, I wanted the dashboard, but the dashboard doesn't look good
+on mobile. So I want it back to like an intro on what the fuck this is." Then "No cringe." This replaces the opening
+in decision 132: the first page says plainly what TaskIAP is and does, on a full-quality render of Harbour Island,
+and opens the project home (the dashboard) one tap later. Built by the front view job, from the mockups the owner sees
+first; until it lands, / opens the project home.
 
 **Why.** The owner's call.
 

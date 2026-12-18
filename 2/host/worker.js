@@ -441,7 +441,7 @@ function timeNow() {
   // nor a kind the page calls its bookkeeping (its receipt's quiet: PULSE's read marks, clock and outbox); with only kinds the page has plain words for, those words (say)
   const rc = app.code.receipt, quiet = Array.isArray(rc?.quiet) ? rc.quiet.map(String) : [], plain = rc?.said && typeof rc.said === 'object' ? rc.said : {};
   const t = db.selectValue(`select c.turn from changes c join turns t on t.id = c.turn join events e on e.id = t.event where c.who = ?1 and c.kind not in ('seen', 'meta') and c.kind not in (select value from json_each(?2))
-    and e.kind in ('ui', 'undo') and e.priority >= 0 and coalesce(json_extract(e.data, '$.on'), '') != 'begin' order by c.n desc limit 1`, [boot.who || 'unknown', JSON.stringify(quiet)]);
+    and e.kind in ('ui', 'undo') and e.priority >= 0 and coalesce(json_extract(e.data, '$.on'), '') != 'begin' and c.n > ?3 order by c.n desc limit 1`, [boot.who || 'unknown', JSON.stringify(quiet), time.seen]);   // only this visit's: a page opening never greets you with an old change of yours
   const ev = t != null && db.selectObject('select e.kind, t.at from turns t join events e on e.id = t.event where t.id = ?', [t]);
   const cs = ev ? turnChanges(t).filter(([k]) => !quiet.includes(k)) : [], rest = cs.filter(([k]) => typeof plain[k] !== 'string');
   const say = !rc || !ev ? '' : ev.kind === 'undo' ? 'You took that back' : rest.length ? '' : String(plain[cs.at(-1)?.[0]] ?? '');
