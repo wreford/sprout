@@ -3229,7 +3229,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           `the lab's ten experiments (decision 127): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
-      const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
+      const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("#app input[aria-label=Find]"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
       let n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n);
       await ap.fill("input[aria-label=Subject]", "Stair nosing profile"); await ap.fill("input[aria-label=Question]", "Which nosing profile?"); await ap.fill("input[placeholder$='(DDMMMYYYY)']", "2027-04-26");
       n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
@@ -3242,13 +3242,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const kept = await ap.locator(".box", { hasText: "rfi-019" }).innerText().catch(() => "");
-      const filters = ap.locator(".box", { has: ap.locator("input[aria-label='Search the RFIs']") });
+      const waitingOn = async is => { const n = await aviews(); await ap.selectOption("#app select[aria-label='Waiting on']", is); await aafter(n); }, findText = async text => { const n = await aviews(); await ap.fill("#app input[aria-label=Find]", text); await aafter(n); };   // the shared filter bar (view.sp's filter-bar): its find sends as it's typed
       n = await aviews(); await ap.click("button:text-is('Filter')"); await aafter(n);
-      n = await aviews(); await filters.locator("button:text-is('Contractor')").click(); await aafter(n); const held = await idsOf("^rfi-\\d+"), filterSays = await ap.evaluate(() => [...document.querySelectorAll("button")].map(b => b.textContent).find(t => /^Filter/.test(t)));
-      n = await aviews(); await filters.locator("button:text-is('anyone')").click(); await aafter(n); n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", "NOSING"); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n); const found = await idsOf("^rfi-\\d+");
-      n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", ""); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n);
+      await waitingOn("us"); const held = await idsOf("^rfi-\\d+"), filterSays = await ap.evaluate(() => [...document.querySelectorAll("button")].map(b => b.textContent).find(t => /^Filter/.test(t)));
+      await waitingOn("any"); await findText("NOSING"); const found = await idsOf("^rfi-\\d+");
+      await findText("");
       await pickTop("pipe-rack-pr-12"); const other = { ids: await idsOf("^rfi-\\d+"), late: (await notice()).late, kept: await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")) }; await pickTop("riverside-tower-site-offices");
-      ok(held && !/rfi-019/.test(held) && found === "rfi-019" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who has the ball (Contractor: ${held}, the button says ${filterSays}) and searched (${found})`);
+      ok(held && !/rfi-019/.test(held) && found === "rfi-019" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who it's waiting on (us: ${held}, the button says ${filterSays}) and searched (${found})`);
       ok(firstScreen.boxes >= 4 && !firstScreen.form && !firstScreen.filter && firstScreen.project === "riverside-tower-site-offices" && firstScreen.own === 0 && firstScreen.today, `2.0 apps: on a phone RFIs' first screen is the counts, the project in view (CORE's, ${firstScreen.project}, picked in the bar on top: no second picker) and CORE's RFIs; the form and the filters fold behind Add and Filter (${firstScreen.boxes} boxes)`);
       ok(other.ids === "rfi-014" && other.late >= 1 && other.kept === "pipe-rack-pr-12", `2.0 apps: another project picked shows its RFIs (${other.ids}), the late one marked, and the pick kept for CORE (${other.kept})`);
       ok(first.notice && first.wide && /Stair nosing profile/.test(kept) && /due 26APR2027/.test(kept) && /To Rui Costa/.test(sent.text) && /with Rui Costa/.test(kept),
