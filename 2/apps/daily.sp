@@ -164,7 +164,7 @@ draw :
   now : latest-revisions (in-view [s reports, s view])
   r : report s
   column
-    counts [title, "{now keep [x | x status = "draft"] count} in draft", now keep [x | late [s, x]] count, s today]
+    counts [title, counted [now keep [x | x status = "draft"] count, "in draft"], now keep [x | late [s, x]] count, s today]
     project-pick (s view)
     row [heading "{s at weekday} {s at ddmmmyyyy}", text-box [text : s at, on : [on : "day"], hint : "Pick a day", kind : "date"]]
     if (s note = "") [nothing, para (s note)]
@@ -187,7 +187,7 @@ tests :
   on-site (blank ["2027-04-19"] .. [crews := [[trade : "a", heads : "x"], [trade : "b", heads : "3"]]]) = 3
   late [start, blank ["2027-04-13"]]
   late [start, samples 1] = false
-  (draw (start .. [reports := samples])) 1 2 text = "0 in draft"
+  (draw (start .. [reports := samples])) 1 2 tag = "nothing"
   draw (start .. [reports := samples, at := "2027-04-16"]) tag = "column"
   (c : chart (start .. [reports := samples]), [c 1 count, c 1 1 class, c 1 3 class, c 2 1 text, c 2 2 text]) = [4, "b h8", "b h3", "16APR2027", "15 on site"]
   (chart start) 2 1 text = "Nothing yet"

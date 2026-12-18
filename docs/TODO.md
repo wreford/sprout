@@ -178,8 +178,10 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   web pages fetched when needed, never in a download; a Sprout helper page for the IDE (syntax, the standard library,
   worked examples) built from the real Sprout docs and kept off the public site.
 
-## From the owner's phone review (18DEC2026, relayed from his other chat), order proposed, waiting on his yes
-1. One pass over the whole site: one date control (the header's; no "As built by" or "Changed since" blocks), no Project
+## From the owner's phone review (18DEC2026, relayed from his other chat), order agreed ("Yes", 18DEC2026)
+1. One pass over the whole site. Done (18DEC2026): one project picker (the frame's), one date control (no slider; what
+   changed is a small popup with a close button), the new-data note once per version, no 0 chips or 0 figures, no
+   register intro paragraph, money short in change orders and PATH ($6.4K). Left: one date control (the header's; no "As built by" or "Changed since" blocks), no Project
    dropdown, no "new data" banner, no developer wording, short clickable record chips (RFI-01, PC-02) never slugs
    (charts too), money as $1.9M, regular weight (bold only for key labels), tight rows (10+ per phone screen), no
    paragraph intros, compact input grids, view first with Edit behind a button, no empty pages or "0" counts or dead

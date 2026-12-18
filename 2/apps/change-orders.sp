@@ -114,15 +114,15 @@ change-box :
     delete-ask [c id, s open = "delete" and (s asked = (c id))]
 
 #rejected-chip : "what was rejected, in dollars; nothing when none was"
-rejected-chip : [r | if (r = 0) [nothing, chip "{r dollars} rejected"]]
+rejected-chip : [r | if (r = 0) [nothing, chip "{short-money r} rejected"]]
 #totals : "the top line: approved, pending and rejected, in dollars, for the project in view"
-totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{total (mine keep [c | c status = "Approved"]) dollars} approved", chip "{total (mine keep [c | pending c]) dollars} pending", rejected-chip (total (mine keep [c | c status = "Rejected"])), today-label (s today)]]
+totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{short-money (total (mine keep [c | c status = "Approved"]))} approved", chip "{short-money (total (mine keep [c | pending c]))} pending", rejected-chip (total (mine keep [c | c status = "Rejected"])), today-label (s today)]]
 
 #the-table : "the changes shown, as a calendar and a CSV file are drawn from them"
 table : [s | [records : in-order (shown s), columns : [[field : "id", label : "Change", lock : true], [field : "title", label : "What"], [field : "kind", label : "Kind", lock : true], [field : "cause", label : "Cause", lock : true], [field : "status", label : "Status", lock : true], [field : "value", label : "Value", kind : "number", lock : true], [field : "days", label : "Days", kind : "number", lock : true], [field : "raised", label : "Raised", kind : "date"], [field : "submitted", label : "Sent", kind : "date", lock : true], [field : "decided", label : "Decided", kind : "date", lock : true], [field : "links", label : "Linked", lock : true]], what : ["change", "changes"], on : [on : "set"], date : "raised", today : s today]]
 
 #summary : "the changes of the project in view in a few figures, for the project's home: approved and pending, in dollars"
-summary : [s | mine : in-view [s changes, s view], [[total (mine keep [c | c status = "Approved"]) dollars, "approved"], [total (mine keep [c | pending c]) dollars, "pending"]]]
+summary : [s | mine : in-view [s changes, s view], [[short-money (total (mine keep [c | c status = "Approved"])), "approved"], [short-money (total (mine keep [c | pending c])), "pending"]]]
 
 draw :
   s |
@@ -150,7 +150,7 @@ tests :
   in-order examples each [c | c id] = ["potential-change-03", "potential-change-06", "potential-change-01", "potential-change-02", "change-order-001"]
   shown (start .. [changes := examples, view := view-for-tests, status := "pending"]) count = 3
   shown (update [start .. [changes := examples, view := view-for-tests], [on : "project", is : "riverside-tower"]]) each [c | c id] = ["potential-change-03"]
-  (draw (start .. [changes := examples, view := view-for-tests])) 1 2 text = "$6,400.00 approved"
-  (draw (start .. [changes := examples, view := view-for-tests])) 1 3 text = "$26,520.00 pending"
+  (draw (start .. [changes := examples, view := view-for-tests])) 1 2 text = "$6.4K approved"
+  (draw (start .. [changes := examples, view := view-for-tests])) 1 3 text = "$27K pending"
   (s : update [update [start .. [changes := examples], [on : "open", is : "delete", id : "potential-change-06"]], [on : "delete", id : "potential-change-06"]], [s changes count, s note, (change-box [start .. [open := "delete", asked := "potential-change-01"], examples 1]) last 1 text, (change-box [start .. [open := "delete", asked := "potential-change-01"], examples 2]) last 1 text]) = [4, "potential-change-06 deleted.", "Delete potential-change-01?", "Delete"]
   (d : draw (start .. [changes := examples, as := "calendar"]), m : d 7, s : update [start .. [changes := examples], (m on) .. [id : "potential-change-06", part : m part, text : "2027-04-20"]], [m tag, m items count, s changes 4 raised, d 6 2 file, d 6 2 rows 1 cells 1 s]) = ["month", 5, "2027-04-20", "changes.csv", "potential-change-03"]

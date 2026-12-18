@@ -41,8 +41,12 @@ late-chip : [late | if (late) [chip "late" .. [class : "late"], nothing]]
 choices : [name options chosen on | row ([label name] .. (options each [x | button [x, on .. [is : x]] .. [active : (chosen = x)]]))]
 #today-label : "today-label date: the app's today, quiet text beside its heading (the demonstration's today, or the day looked back to), shown DDMMMYYYY. Example: today-label \"2027-04-19\" text gives \"today 19APR2027\""
 today-label : [d | label "today {d ddmmmyyyy}" .. [class : "quiet today"]]
-#counts-fields : "counts [title, open, late, today]: an app's top line: its heading, a chip saying what's open, how many are late (red; nothing when none are), and today (today-label)"
-counts : [t open late today | row [heading t, chip open, if (late > 0) [chip "{late} late" .. [class : "late"], nothing], today-label today]]
+#counts-fields : "counts [title, open, late, today]: an app's top line: its heading, a chip saying what's open (none when \"\"), how many are late (red; nothing when none are), and today (today-label)"
+counts : [t open late today | row [heading t, if (open = "") [nothing, chip open], if (late > 0) [chip "{late} late" .. [class : "late"], nothing], today-label today]]
+#short-money : "short-money n: an amount as a phone reads it at a glance, $1.9M, $27K, $6.4K or $800 (the owner, 18DEC2026: money short; a record's own page keeps the exact amount). Example: short-money 1930000 gives \"$1.9M\""
+short-money : [n | a : (n max (0 - n)), "{if (n < 0) ["-", ""]}${if (a >= 999500000) ["{a / 100000000 + 0.5 floor / 10}B", if (a >= 999500) ["{a / 100000 + 0.5 floor / 10}M", if (a >= 9950) ["{a / 1000 + 0.5 floor}K", if (a >= 1000) ["{a / 100 + 0.5 floor / 10}K", "{a + 0.5 floor}"]]]]}"]
+#counted : "counted [n, words]: n and its words for a chip, or \"\" when n is 0, so no chip says 0 (the owner, 18DEC2026). Example: counted [0, \"open\"] gives \"\""
+counted : [n words | if (n = 0) ["", "{n} {words}"]]
 #folds-fields : "folds [open, form, set, filters]: one row with an Add button and a Filter button (saying how many filters are set), and under it the form or the filters, whichever is open (open is \"add\", \"filter\" or \"\", kept in the page's state); a button sends [on : \"open\", is : …], and pressing the open one closes it. On a phone the first screen is then the counts and the items"
 folds : [open form set filters | column [row [button ["Add", [on : "open", is : (if (open = "add") ["", "add"])]] .. [active : (open = "add")], button [if (set = 0) ["Filter", "Filter ({set})"], [on : "open", is : (if (open = "filter") ["", "filter"])]] .. [active : (open = "filter")]], open match ["add", form, "filter", filters, any, nothing]]]
 #ball-chip : "ball-chip who: a chip saying who has to act next (the ball in court), as with Brant Structural; nothing when nobody has to"
@@ -178,8 +182,8 @@ record-row : [r today opens more acts |
   due : (if (facts due = "") [nothing, chip "due {facts due ddmmmyyyy}{if (facts late) [", late", ""]}" .. [class : (if (facts late) ["late", ""])]])
   row ([if (opens get "go" = none) [button [record-id, opens], link [opens go, [label record-id]]], label called, if (facts status = "") [nothing, chip (facts status)], due, ball-chip (facts waiting)] .. more .. (if (acts count = 0) [[], [row acts .. [class : "acts"]]])) .. [class : "box calm"]
 ]
-#headline-fields : "headline figures: an app's few figures under its top line (1.0's headline numbers), each [value, words], as one quiet row in text inks, never green. Example: (headline [[3, \"placed\"], [1, \"safety\"]]) 1 text gives 3 placed"
-headline : [figures | row (figures each [figure | label "{figure 1} {figure 2}"]) .. [class : "headline"]]
+#headline-fields : "headline figures: an app's few figures under its top line (1.0's headline numbers), each [value, words], as one quiet row in text inks, never green; a figure of 0 left out (the owner, 18DEC2026). Example: (headline [[3, \"placed\"], [1, \"safety\"]]) 1 text gives 3 placed"
+headline : [figures | row (figures keep [figure | figure 1 is-in [0, "0", "$0", "$0.00"] = false] each [figure | label "{figure 1} {figure 2}"]) .. [class : "headline"]]
 #holds-up-fields : "holds-up [kind, record, activities, kinds]: the schedule's activities waiting on a record of that kind while it holds work (ring 3's holds-work and holds-through, through the links the records carry; kinds as holds-through's), a line each: its id, name and start, and what it holds it through; nothing when it holds none. Example: (holds-up [\"rfis\", [id : \"rfi-1\", status : \"Open\", links : \"a\"], [[id : \"a\", name : \"Stair\", start : \"2027-04-20\", wbs : \"\"]], []]) 2 text gives a Stair, starts 20APR2027"
 holds-up : [kind record activities through |
   waiting : (activities keep [a | done : (a get "pct" else ""), done = "" or (done < 100)])

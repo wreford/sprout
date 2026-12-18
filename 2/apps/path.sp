@@ -254,8 +254,8 @@ what-if-view :
       both ["Finish", p finish ddmmmyyyy, w finish ddmmmyyyy]
       both ["P50", w real p50 ddmmmyyyy, w fork p50 ddmmmyyyy]
       both ["P80", w real p80 ddmmmyyyy, w fork p80 ddmmmyyyy]
-      if (p cost) [both ["Cost P50", w real cost p50 to-the-100, w fork cost p50 to-the-100], nothing]
-      if (p cost) [both ["Cost P80", w real cost p80 to-the-100, w fork cost p80 to-the-100], nothing]
+      if (p cost) [both ["Cost P50", short-money (w real cost p50), short-money (w fork cost p50)], nothing]
+      if (p cost) [both ["Cost P80", short-money (w real cost p80), short-money (w fork cost p80)], nothing]
       if (w on count = 0) [nothing, row ([label "Now critical"] .. (w on each [x | chip x .. [class : "critical"]]))]
       if (w off count = 0) [nothing, row ([label "No longer critical"] .. (w off each [x | chip x]))]
       para "{w fork runs grouped} Monte Carlo runs each way, the same dice for both. Nothing on a what-if reaches the project until Apply, which saves it in one go with your name and why." .. [class : "quiet"]
@@ -293,8 +293,8 @@ odds :
   box
     row [label "Finish {p finish ddmmmyyyy}", chip "P50 {f p50 ddmmmyyyy}", chip "P80 {f p80 ddmmmyyyy}"]
     para "P10 {f p10 ddmmmyyyy} to P90 {f p90 ddmmmyyyy}; P80 ±{f band} working days" .. [class : "quiet"]
-    if (p cost) [row [label "Cost", chip "P50 {f cost p50 to-the-100}", chip "P80 {f cost p80 to-the-100}"], nothing]
-    if (p cost) [para "P10 {f cost p10 to-the-100} to P90 {f cost p90 to-the-100}" .. [class : "quiet"], nothing]
+    if (p cost) [row [label "Cost", chip "P50 {short-money (f cost p50)}", chip "P80 {short-money (f cost p80)}"], nothing]
+    if (p cost) [para "P10 {short-money (f cost p10)} to P90 {short-money (f cost p90)}" .. [class : "quiet"], nothing]
     para "{f runs grouped} Monte Carlo runs{if (p settled) ["", ", refining"]}: each activity's working days drawn between its fastest and slowest, {p net risks count / 4} risks that may fire, {p items count} open items holding work, each clearing on its day. Weather isn't in the runs yet." .. [class : "quiet"]
 
 #waiting : "the open items holding work: today's figure (what a day of waiting costs on everything past its float, a day counted once), then each item: what it holds and through what, the day it clears, and what waiting on it costs (free until a day, then so much a day; ring 3's words, the same the home and TODAY print)"

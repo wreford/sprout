@@ -136,7 +136,7 @@ draw :
   late : (mine keep [a | is-late [a, s today]])
   m : meeting s
   column
-    counts [title, "{open count} actions open", late count, s today]
+    counts [title, counted [open count, "actions open"], late count, s today]
     project-pick (s view)
     if (s note = "") [nothing, para (s note)]
     row [view-as [s as, ["list", "calendar"]], csv-export ["meetings", table s]]
