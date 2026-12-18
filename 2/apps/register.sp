@@ -1,6 +1,6 @@
 title : "Register"
 kind : "app"
-about : "Any of 1.0's plain registers (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one 2.0 page: the app's name picks the register from the table below, generated from 1.0's own (tools/registers/build.mjs), so 1.0 and 2.0 read the same records in the same words. Open ones first; add one; change any field in place, as a list, a grid or a board by status (a grid's columns chosen, kept in this browser); as a calendar by its date (a record dragged, or tapped then its new day tapped, moves it); its few figures at the top, as 1.0 showed them; open one to see every field, the schedule work it holds up, its links both ways (an id typed links it), its history, and Delete (asked once). The records are CORE's demonstration: made up."
+about : "Any plain register (issues, risks, decisions, permits, assumptions, safety, lessons, contacts and the rest), as one page: the app's name picks the register from the table below, generated from the app table (tools/registers/build.mjs). Open ones first; add one; change any field in place, as a list, a grid or a board by status (a grid's columns chosen, kept in this browser); as a calendar by its date (a record dragged, or tapped then its new day tapped, moves it); its few figures at the top; open one to see every field, the schedule work it holds up, its links both ways (an id typed links it), its history, and Delete (asked once). The records are CORE's demonstration: made up."
 
 #which : "the register this page is running: the app's name (its begin's self) picks the row; one this table lacks runs as issues"
 which : [name | registers find [x | x name = name] else (registers find [x | x name = "issues"])]
@@ -34,7 +34,7 @@ shown :
 #date-field : "the date a register's records go on a calendar by: the one that can be late, else the first date its list shows, else its first date; \"\" for a register without one"
 date-field : [c | dates : (c fields keep [f | f 3 = "date"] each [f | f 1]), listed : (c columns keep [k | k is-in dates]) .. dates, if (c due != "") [c due, if (listed count = 0) ["", listed 1]]]
 
-#figures : "1.0's headline figures for each register (its kpis, workspace/apps.js), of the records in view, each [value, words]; none for a register 1.0 gave none"
+#figures : "the headline figures for each register (its kpis, 2/demo/apps.js), of the records in view, each [value, words]; none for a register the table gives none"
 figures :
   c records today |
   how-many : [test | records keep test count]
@@ -64,7 +64,7 @@ figures :
 #prefix : "the word before a record's number (risk in risk-07), from the register's own ids"
 prefix : [s | ids : (s items each [r | r id]), if (ids count = 0) [s c name, (ids 1 split "-") take ((ids 1 split "-") count - 1) join "-"]]
 
-#fresh : "a new record's status: the first that counts as open (1.0's open or warn), else flagged, else the first"
+#fresh : "a new record's status: the first that counts as open (open, warn or not started), else flagged, else the first"
 fresh : [c | o : c open .. (c bad) .. (c statuses), if (o count = 0) ["", o 1]]
 
 add :
@@ -112,7 +112,7 @@ update :
     "columns", (state hidden := event is)
     any, state
 
-#columns : "the list as a grid and a board: the register's own columns from 1.0, each changed in place; statuses and choices as options"
+#columns : "the list as a grid and a board: the register's own columns from the table, each changed in place; statuses and choices as options"
 columns : [s | c : s c, [[field : "id", label : "Id", lock : true]] .. (c columns each [k | f : (c fields find [x | x 1 = k]), if (f = none) [[field : k, label : k], (f 3 match ["choice", [field : k, label : f 2, options : f 4], "status", [field : k, label : f 2, options : c statuses], "date", [field : k, label : f 2, kind : "date"], "number", [field : k, label : f 2, kind : "number"], "money", [field : k, label : f 2, kind : "number"], any, [field : k, label : f 2]])]])]
 
 line :
@@ -137,7 +137,7 @@ one :
     history-view (history-of [s log, labels c])
     delete-ask [r id, s open = "delete"]
 
-#summary : "the register in a few figures for the project's home: open, late, and the ones 1.0 marks bad"
+#summary : "the register in a few figures for the project's home: open, late, and the ones the table marks bad"
 summary : [s | c : s c, mine : in-view [s items, s view], [[mine keep [r | (is-open [c, r])] count, "open"], [mine keep [r | is-late-in [c, r, s today]] count, "late", late : true], [mine keep [r | status-of [c, r] is-in (c bad)] count, "flagged"]]]
 
 draw :
