@@ -745,7 +745,7 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 /* the dashboard's blocks on the wall (round 38): nothing to touch (Arrange, the box and Post, the hidden list gone); the line for the wall big under the head;
    the three weeks one row of columns over the tiles; a tile's chart a short band under its figures, its labels gone; the strip gives way so it all stays on one screen;
    no text under .9u, which is 1.6vh on a phone held landscape */
-:root[data-view=wall] .home > .head > .v-button, :root[data-view=wall] .notice > .post, :root[data-view=wall] .tiles > .hidden { display: none; }
+:root[data-view=wall] .home > .head > .lead, :root[data-view=wall] .home > .head > .v-button, :root[data-view=wall] .notice > .post, :root[data-view=wall] .tiles > .hidden { display: none; }
 :root[data-view=wall] .v-column.notice { padding: 0; border: 0; gap: 0; } :root[data-view=wall] .notice .line { flex-wrap: nowrap; gap: calc(1 * var(--u)); min-width: 0; }
 :root[data-view=wall] .notice .words { font-size: calc(1.5 * var(--u)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } :root[data-view=wall] .notice .line .quiet { flex: none; font-size: calc(.9 * var(--u)); color: var(--mut); }
 :root[data-view=wall] .v-column.ahead { padding: 0; border: 0; gap: calc(.3 * var(--u)); max-height: calc(7 * var(--u)); overflow: hidden; }
@@ -778,3 +778,5 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
   :root[data-view=wall] .v-row.spark { height: calc(7 * var(--u)); }
   :root[data-view=wall] a.know > .v-heading { font-size: calc(3 * var(--u)); }
 }
+.home > .head > .lead { flex-basis: 100%; margin: 0; color: var(--muted); font-size: var(--fs-2); max-width: 60ch; }   /* what TaskIAP does, under the project's name */
+@media (max-width: 760px) { .home > .head > .v-button, a.know .v-para.why { display: none; } }   /* a phone: no Arrange, no sentences explaining the figures (PATH does) */
