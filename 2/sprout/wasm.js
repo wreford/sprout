@@ -221,9 +221,11 @@ const literal = t => t?.c && !t.run && !t.c.inputs.length && !t.c.method && t.c.
 const lambda = (t, n) => t?.c && !t.run && t.c.inputs.length === n && plain(t.c) ? t.c : no();
 
 // ---- the module: a cell for room (ensure), the run, its memory and where free room starts (top)
+// ensure grows the memory by what is short plus all it holds (at least double; past the most, the run traps and is
+// done in JavaScript): V8 counts each grow as external memory, and hundreds of small ones set off full collections
 function module(g, body, res) {
   const groups = []; for (const ty of g.locals) groups.at(-1)?.[1] === ty ? groups.at(-1)[0]++ : groups.push([1, ty]);
-  const ensure = [0x20, 0, 0x3f, 0, ...i32c(16), 0x74, 0x4b, 0x04, 0x40, 0x20, 0, 0x3f, 0, ...i32c(16), 0x74, 0x6b, ...i32c(16), 0x76, ...i32c(1), 0x6a, 0x40, 0, ...i32c(-1), 0x46, 0x04, 0x40, 0x00, 0x0b, 0x0b, 0x0b];
+  const ensure = [0x20, 0, 0x3f, 0, ...i32c(16), 0x74, 0x4b, 0x04, 0x40, 0x20, 0, 0x3f, 0, ...i32c(16), 0x74, 0x6b, ...i32c(16), 0x76, ...i32c(1), 0x6a, 0x3f, 0, 0x6a, 0x40, 0, ...i32c(-1), 0x46, 0x04, 0x40, 0x00, 0x0b, 0x0b, 0x0b];
   const code = (locals, b) => { const x = [...vec(locals.map(([n, ty]) => [...uleb(n), ty])), ...b]; return [...uleb(x.length), ...x] };
   return new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0,
     ...section(1, vec([[0x60, ...vec([I32]), ...vec([])], [0x60, ...vec([]), ...vec(res)]])), ...section(3, vec([[0], [1]])),
