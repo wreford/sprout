@@ -115,7 +115,7 @@ network : [acts cal today |
   level : [lv tries | next : levels-pass [ps, lv], if (next = lv) [lv, if (tries > n) [fail "network: these activities wait on each other in a loop", level [next, tries + 1]]]]
   lv : level [n times [i | 0], 0]
   order : (n times [i | i] sort [x y | lv x < (lv y)])
-  new : ((n times [k | [order k, k]]) sort [x y | x 1 < (y 1)] each [p | p 2])
+  new : ((n times [k | [order k, k]]) from-pairs)
   pct-of : [a | if (a has "done") [a done, 0]]
   [
     ids : (order each [i | acts i id])
