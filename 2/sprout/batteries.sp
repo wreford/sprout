@@ -81,6 +81,8 @@ ontario-holidays : [y |
     observed xmas, xmas + (wd xmas match [5, 3, 6, 3, 0, 2, any, 1])]
 ]
 
+#day-number-of : "day-number-of date: the date's day-number, as a word of the library's own, so its answers are remembered (decision 99): a calendar reads each date once, however often it is asked. Example: day-number-of \"2026-12-05\" gives 20792"
+day-number-of : [date | date day-number]
 #calendar : "calendar holidays: working days, Monday to Friday, less the holidays given (day numbers). Its words: index date (its working-day number; a day off counts as the working day after it, as 1.0's engine counts them), date-at n (the date of working day n), add [date, n] (n working days after it, or before when n is less than 0), working-days [from, to] (how many, both counted; 0 when to comes first) and is-working date. Example: calendar [] working-days [\"2026-12-04\", \"2026-12-14\"] gives 7"
 calendar : [holidays |
   week-index : [n | k : (n + 3), k / 7 floor * 5 + (k mod 7 min 5)]
@@ -88,11 +90,11 @@ calendar : [holidays |
   [
     #kind : "calendar"
     holidays : holidays
-    index : [date | w : week-index (date day-number), w - (off keep [h | h < w] #count)]
+    index : [date | w : week-index (day-number-of date), w - (off keep [h | h < w] #count)]
     date-at : [i | go : [w | v : (i + (off keep [h | h <= w] #count)), if (v = w) [w, go v]], w : go i, k : (w / 5 floor), k * 7 + w - (k * 5) - 3 date]
-    add : [date n | if (n < 0) [date-at (index date + n), if (n = 0) [date, date-at (index (date day-number + 1 date) + n - 1)]]]
-    working-days : [from to | index (to day-number + 1 date) - (index from) max 0]
-    is-working : [date | index (date day-number + 1 date) > (index date)]
+    add : [date n | if (n < 0) [date-at (index date + n), if (n = 0) [date, date-at (index (day-number-of date + 1 date) + n - 1)]]]
+    working-days : [from to | index (day-number-of to + 1 date) - (index from) max 0]
+    is-working : [date | index (day-number-of date + 1 date) > (index date)]
   ]
 ]
 #weekdays : "the calendar of 1.0's engine: Monday to Friday, no holidays. Example: weekdays add [\"2026-12-04\", 1] gives 2026-12-07"

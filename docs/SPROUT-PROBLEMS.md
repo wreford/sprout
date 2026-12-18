@@ -93,3 +93,6 @@ Logged, never fixed on the spot; the owner rules.
   id like `2b`, a WBS like `1.2` or `area 1`, a date, or an id given twice stops it. open-items tries its lookups and,
   when one can't be made, gives each record every activity, as before (slower, the same items); a network stops.
   A lookup keyed by any text would need no fallback.
+- S2: a pure word's answers are remembered only for words at a page's top (decision 99), so a calendar's `index` and
+  the text word `day-number` were worked out again for every date. The library adds `day-number-of`, a word at its
+  top, so a calendar reads each date once. Remembering a gene word's answers by its receiver too would need no extra word.
