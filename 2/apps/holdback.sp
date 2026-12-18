@@ -6,13 +6,13 @@ requires : []
 
 about : "The Construction Act's clocks from a proper invoice, and the 10% held back on each invoiced commitment of the project in view. Ontario's Construction Act, as a planner reads it: the owner pays a proper invoice within 28 days of getting it; a contractor pays its subcontractor within 7 days of being paid; 10% of each payment is held back until the 60-day lien period, counted from publication of substantial performance, has run. The clocks here run in calendar days from an invoice date (today unless another is typed) and the holdback is 10% of what is invoiced on each commitment: the project's own when a project is in view (its portfolio's master agreements are paid for every site, not by it), CORE's rule otherwise. It reads CORE's commitments and projects, and the host's today and project in view. Read-only; nothing is saved."
 
-#samples-are-made-up : "four commitments for the tests, made up: three on the project the demonstration follows (two invoiced, one not) and one on another project"
+#samples-are-made-up : "four commitments for the tests, made up: three on one project (two invoiced, one not) and one on another"
 samples :
-  [id : "commitment-a", project : "riverside-tower-site-offices", title : "Gravel pad and site grading", vendor : "organization-08", value : 49800, invoiced : 41300, status : "Committed"]
-  [id : "commitment-b", project : "riverside-tower-site-offices", title : "Call-up: two office trailers", vendor : "organization-06", value : 104900, invoiced : 12400, status : "Committed"]
-  [id : "commitment-c", project : "riverside-tower-site-offices", title : "Mobile crane, two days", vendor : "organization-07", value : 7400, invoiced : 0, status : "Committed"]
-  [id : "commitment-d", project : "sunfield-fourplex", title : "Deficiency carpentry", vendor : "organization-09", value : 8000, invoiced : 6000, status : "Committed"]
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "sunfield-fourplex", title : "Sunfield Fourplex", portfolio : "capital-projects"]], portfolios : []]
+  [id : "commitment-a", project : "pad", title : "Gravel pad and site grading", vendor : "organization-08", value : 49800, invoiced : 41300, status : "Committed"]
+  [id : "commitment-b", project : "pad", title : "Call-up: two office trailers", vendor : "organization-06", value : 104900, invoiced : 12400, status : "Committed"]
+  [id : "commitment-c", project : "pad", title : "Mobile crane, two days", vendor : "organization-07", value : 7400, invoiced : 0, status : "Committed"]
+  [id : "commitment-d", project : "lot", title : "Deficiency carpentry", vendor : "organization-09", value : 8000, invoiced : 6000, status : "Committed"]
+view-for-tests : [project : "pad", projects : [[id : "pad", title : "The pad", portfolio : "offices"], [id : "lot", title : "The lot", portfolio : "offices"]], portfolios : []]
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], commitments : [], projects : [], invoice : ""
@@ -41,7 +41,7 @@ update :
     any, state
 
 #one-commitment : "a line for a commitment: its id, title and vendor, its project when another is in view, what is invoiced and what is held back"
-line-of : [s h | row [label "{h id}: {h title} ({h vendor})", if (h project = (s view project)) [nothing, chip (project-title [s, h project]) .. [class : "quiet"]], label "{h invoiced dollars} invoiced", chip "{h held dollars} held back"]]
+line-of : [s h | row [label "{h id}: {h title}{if (h vendor = "") ["", " ({h vendor})"]}", if (h project = (s view project)) [nothing, chip (project-title [s, h project]) .. [class : "quiet"]], label "{h invoiced dollars} invoiced", chip "{h held dollars} held back"]]
 
 #summary : "the holdback of the project in view, for the project's home"
 summary : [s | [[held-back (mine s) total-of [h | h held] dollars, "held back"]]]

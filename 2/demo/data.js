@@ -857,7 +857,7 @@ export const ppc = { "riverside-tower-site-offices": [["2027-03-22", 0.71], ["20
 // people on site by month (for the portfolio schedule)
 export const headcount = { "riverside-tower": [12, 28, 44, 61, 75, 90, 118, 140, 132, 120], "northshore-1": [0, 0, 0, 0, 40, 85, 160, 240, 310, 380], "lakeview-warehouse": [18, 26, 31, 22, 14, 0, 0, 0, 0, 0], "sunfield-fourplex": [6, 2, 0, 0, 0, 0, 0, 0, 0, 0], "pipe-rack-pr-12": [14, 16, 16, 12, 8, 0, 0, 0, 0, 0],
   "riverside-tower-site-offices": [9, 1, 1, 1, 1, 1, 1, 1, 1, 2], "northshore-office-campus": [2, 3, 16, 22, 3, 2, 2, 2, 2, 2], "lakeview-site-office": [1, 1, 1, 1, 0, 0, 0, 0, 0, 0], "lakeview-expansion-site-office": [0, 0, 0, 0, 1, 1, 1, 1, 0, 0], "sunfield-site-trailer": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "harbour-island": [2350, 2620, 2880, 3150, 3260, 3390, 3540, 3480, 3310, 3120] };
+  "harbour-island": [1271, 1111, 1107, 1113, 952, 952, 594, 638, 960, 990] };   // the island's: the peak of its schedule's crews in each two months
 export const headcountMonths = ["2027-04", "2027-06", "2027-08", "2027-10", "2027-12", "2028-02", "2028-04", "2028-06", "2028-08", "2028-10"];
 export { L };
 

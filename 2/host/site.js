@@ -45,7 +45,7 @@ function map(el, n) {
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
   u.n = n; u.a = anchorOf(n);
-  if (!u.at) { const e = extent(n, u.a) || [-25, 25, -25, 25], r = el.getBoundingClientRect();   // what is drawn fits, a tenth to spare (the compound about 45 m, the island about 2 km), around its middle
+  if (!u.at) { const e = extent(n, u.a) || [-25, 25, -25, 25], r = el.getBoundingClientRect();   // what is drawn fits, a tenth to spare (a site office pad about 45 m, the island about 2 km), around its middle
     if (u.c.width) u.z = Math.max(12, Math.min(22, Math.log2(156543.03392 * Math.cos(u.a.latitude * RAD) * Math.min(r.width, r.height) / (1.1 * Math.max(e[1] - e[0], e[3] - e[2])))));
     u.at = world(...ll(u.a, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2), u.z) }
   paint(el);
@@ -77,7 +77,7 @@ function paint(el) {
     g.globalAlpha = 1; u.hits.push([it, pick]);
   }
   for (const it of n.items || []) if (['built', 'going-in'].includes(it.state) && /trailer-|Crane/.test(it.label)) { const s0 = it.shapes?.[0], [cx, cy] = centre(rect(Array.isArray(s0) ? s0 : it.box)); label(g, it.label, cx, cy, '#1d1d1d') }
-  // over the compound: the laydown that day and the crane's reach
+  // over a site: the laydown that day and the crane's reach
   for (const r of n.areas || []) { poly(rect(r.box), 'rgba(110,90,160,0.22)', '#5b4a8a', [4, 3]); label(g, r.label, ...centre(rect(r.box)), '#3d3160') }
   (n.rings || []).forEach((r, i) => { const m = mpp(a.latitude, u.z), [cx, cy] = P(r.x, r.y), t = (i ? -60 : -120) * RAD; g.beginPath(); g.arc(cx, cy, r.r / m, 0, 2 * Math.PI); g.setLineDash([6, 4]); g.strokeStyle = '#b06a00'; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); label(g, r.label, cx + Math.cos(t) * r.r / m, cy + Math.sin(t) * r.r / m - 8, '#7a4a00') });
   // north arrow (the map is north up) and a scale bar of a round length
@@ -137,7 +137,7 @@ function fill(el) {
   for (const r of n.rings || []) { const m = new T.Mesh(new T.RingGeometry(r.r - 0.15, r.r + 0.15, 96), mat(0xb06a00, 0.9, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, r.x, r.y, 0.05)); group.add(m) }
   const lot = (n.lot || []).map(([la, lo]) => { const d = localXY(a, la, lo); return V(T, d[0], d[1], 0.06) });
   if (lot.length) group.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(lot), mat(0x7a2e8c, 1, true)));
-  const e = extent(n, a);   // the camera, once a site: one diagonal of the extent from the middle of its foot, from the south-east and above (the compound's as it was, about 62 m)
+  const e = extent(n, a);   // the camera, once a site: one diagonal of the extent from the middle of its foot, from the south-east and above (about 62 m for a 45 m pad)
   if (e && u.fitted !== String(n.anchor)) { u.fitted = String(n.anchor); const { cam, ctl } = u, c = V(T, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2, e[4]), d = Math.hypot(e[1] - e[0], e[3] - e[2], e[5] - e[4]);
     cam.position.copy(c).add(new T.Vector3(1, 0.8, 1).normalize().multiplyScalar(d)); cam.near = d / 150; cam.far = 20 * d; cam.updateProjectionMatrix();
     ctl.target.copy(c); ctl.minDistance = 10 * cam.near; ctl.maxDistance = cam.far / 3; ctl.update() }

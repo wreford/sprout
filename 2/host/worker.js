@@ -267,7 +267,7 @@ const host = { 'changes-since': since,
 // back (only for what CORE's demonstration lacks)
 const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words.records.host(kind); if (S.count(kept.f)) return kept; if (loop.cut !== null) return made;   // looking back: shown, not kept
   for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v, kind }); return made });
-// "riverside-tower" view-of: what a page needs to show the records CORE shows with that project in view (ring 3's in-view):
+// "harbour-island" view-of: what a page needs to show the records CORE shows with that project in view (ring 3's in-view):
 // the project (ALL, a portfolio or a project), and the projects and portfolios
 // a visitor sees Harbour Island only (the owner, 18DEC2026: "The non harbour island stuff is still showing"); the other projects' rows stay
 // until the checks that read them move over, pickable only in a kept browser (the suite's: window.taskiapKept, as /hidden.js)

@@ -66,7 +66,7 @@ export const wbs = [
   ["harbour-island-general.1", "harbour-island-general", "Site offices and the trailer fleet", "WBS", "Temporary works", "Marc Tremblay", 14000000, "In progress", 1, ""],
   ["construction-work-area-hi-general-1", "harbour-island-general.1", "North-east corner: the site offices", "CWA", "", "Sam Okoro", 14000000, "In progress", 1, "Between T5 and the helipad; the offices moved here in April 2027, when their first pad became the towers' laydown"],
   ["construction-work-package-hi-general-1.1", "construction-work-area-hi-general-1", "Set up and run the site offices", "CWP", "Temporary works", "Sam Okoro", 14000000, "In progress", 1, ""],
-  ["installation-work-package-hi-general-1.1.01", "construction-work-package-hi-general-1.1", "Gravel pad, cribbing and the services trench", "IWP", "Civil", "Sam Okoro", 900000, "In progress", "", ""],
+  ["installation-work-package-hi-general-1.1.01", "construction-work-package-hi-general-1.1", "Gravel pad, cribbing and the services trench", "IWP", "Civil", "Sam Okoro", 900000, "Complete", "", ""],
   ["installation-work-package-hi-general-1.1.02", "construction-work-package-hi-general-1.1", "Two office trailers, the washroom trailer, stair and ramp", "IWP", "Temporary works", "Sam Okoro", 3200000, "In progress", "", ""],
   ["installation-work-package-hi-general-1.1.03", "construction-work-package-hi-general-1.1", "Temporary power, water and the holding tanks", "IWP", "Electrical", "Jen Walsh", 2100000, "In progress", "", "Fed by the lake cable until the tunnel's gallery is energized"],
   ["harbour-island-general.2", "harbour-island-general", "The office campus", "WBS", "Modular", "Andre Bouchard", 28000000, "Planned", 2, "32 modules from Modulink for the towers' peak, about 220 staff"],

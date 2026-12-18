@@ -4,7 +4,7 @@ kind : "app"
 
 requires : []
 
-about : "How much cheaper the next one of each standard item is. For each standard item the portfolio repeats: how many are built so far, and what the next one costs as a share of the first and in dollars. Wright's curve on the labour share: the labour of unit n is the first's times n raised to ln rate over ln 2, rate the portfolio's learning-curve factor (0.9 for a 90% curve); the rest of the item's cost does not change. An item with nothing built yet costs the first's price. Reads the standards (id, project, title, unit; first, the first one's cost in dollars; labour, the labour share of that cost; built), the factors (kind, title, value) and the host's today. The project in view does not narrow it: standards belong to the portfolio. Read-only."
+about : "How much cheaper the next one of each standard item is. For each standard item the company repeats: how many are built so far, and what the next one costs as a share of the first and in dollars. Wright's curve on the labour share: the labour of unit n is the first's times n raised to ln rate over ln 2, rate the portfolio's learning-curve factor (0.9 for a 90% curve); the rest of the item's cost does not change. An item with nothing built yet costs the first's price. Reads the standards (id, project, title, unit; first, the first one's cost in dollars; labour, the labour share of that cost; built), the factors (kind, title, value) and the host's today. The project in view does not narrow it: standards belong to the portfolio. Read-only."
 
 #samples-are-made-up : "made up for the tests: a 90% curve beside another factor, and three standard items: three panels built, one trailer set, no modules yet"
 samples :
@@ -16,7 +16,7 @@ view-for-tests : [project : "ALL", projects : [], portfolios : []]
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], standards : [], factors : []
 
-#the-rate : "the portfolio's learning-curve rate: the value of the factor whose kind or title says learning curve (0.9 for a 90% curve); 1, no learning, when there is none or its value is not between 0 and 1"
+#the-rate : "the company's learning-curve rate: the value of the factor whose kind or title says learning curve (0.9 for a 90% curve); 1, no learning, when there is none or its value is not between 0 and 1"
 rate-of : [factors | found : (factors find [x | x kind includes "earning curve" or (x title includes "earning curve")]), rate : (found else [value : 1]) value, if (rate > 0 and (rate < 1)) [rate, 1]]
 
 #each-item : "a standard item with its next unit (built + 1), the share of the first that one costs (the labour share on the curve, the rest unchanged; 1 with nothing built), that share as a whole percent, and its cost in dollars"
@@ -27,7 +27,7 @@ item-of :
   part : (if (item built = 0) [1, 1 - (item labour) + (item labour * (coming raised-to slope))])
   item .. [next : coming, share : part, percent : (part * 100 + 0.5 floor), cost : (item first * part dollars)]
 
-#the-items : "every standard item worked out on the portfolio's rate, the cheapest next one first (those with nothing built, at the first's price, last)"
+#the-items : "every standard item worked out on the company's rate, the cheapest next one first (those with nothing built, at the first's price, last)"
 items : [s | rate : (rate-of (s factors)), s standards each [item | item-of [item, rate]] sort-by [i | i share]]
 
 #first-open : "CORE's standards and factors, today and the project in view"
@@ -52,7 +52,7 @@ draw :
     row [heading title, chip "{its count} standard item{if (its count = 1) ["", "s"]}", chip "a {rate * 100 + 0.5 floor}% curve", today-label (s today)]
     if (its count = 0) [para "No standard items.", headline [[seen count, "items with history"], [its count - (seen count), "with nothing built yet"]]]
     column (its each [i | line i])
-    para "Wright's curve on the labour share of each item: each time the number built doubles, the labour of the next one is {rate * 100 + 0.5 floor}% of what it was; the rest of the cost (materials, rentals, the factory's price) stays as it was. The next one's cost is the first's times that share. Standards belong to the portfolio, so the project in view does not narrow this page." .. [class : "quiet"]
+    para "Wright's curve on the labour share of each item: each time the number built doubles, the labour of the next one is {rate * 100 + 0.5 floor}% of what it was; the rest of the cost (materials, rentals, the factory's price) stays as it was. The next one's cost is the first's times that share. Standards belong to the company, so the project in view does not narrow this page." .. [class : "quiet"]
 
 #summary : "two figures for the project's home: the cheapest next one as a share of the first (its unit named), and how many items have nothing built yet"
 summary : [s | its : items s, if (its count = 0) [[[0, "standard items"]], [[its 1 percent, "% of the first for the next {its 1 unit}"], [its keep [i | i built = 0] count, "items with nothing built yet"]]]]
