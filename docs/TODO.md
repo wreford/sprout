@@ -13,13 +13,16 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   projects in passing get that mention changed or are unlisted.
 - [ ] Harbour Island the only project (one project in areas, ~600 activities, ~30 risks, AWP to week-sized IWPs). Go
   given 18DEC2026 with the defaults: one project made of areas; the engine additions below logged now, built after the
-  data lands. Ask the owner before job 6 (model fixes): heliport in place of the runway, and the offshore turbines.
+  data lands. The owner, 18DEC2026: yes, the heliport replaces the runway and the offshore turbines go (job 6).
 - [ ] Engine additions for Harbour Island, one at a time after its data lands: date constraints (the tunnel opening and
   T1 occupancy critical in their own right); a second calendar (the in-water window and ice); weather beyond 800
   working days (`engine/fmc.js`); risks ranked by the P80 days each adds.
 - [ ] The front view (plan part 2): apps grouped Plan it / See it / Do it / Record it, on the design kit.
   The bar (the owner, 17DEC2026): "Main TaskIAP.com page needs to be simple and overwhelmingly cool". Three mockups
   first (the island live, the forecast live, one calm wall), shown to the owner before any rebuild.
+- [ ] First impressions faster (the owner, 18DEC2026: "Improve performance on first impressions without sacrificing
+  awesomeness"): measure taskiap.com's first load (cold and warm, desktop and a slow phone), fix what holds up the first
+  paint and the first real numbers, keep the look; before and after numbers to the owner. The mockups are judged on it too.
 - [ ] The monthly report opens already written (the owner, 17DEC2026: "Send it"): each section drafted from the records
   on open, each figure linked to its record. Plain rules in the browser, no AI call; each sentence says what the figure
   means; record names, never ids; the same figures as the project home from the same run (today the report says P50
