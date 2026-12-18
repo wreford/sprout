@@ -21,9 +21,9 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .console .v-text-box { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .v-heading { font: 800 26px/1.05 var(--head); margin: 0; text-wrap: balance; }
 .v-para p { margin: 0 0 .5em; max-width: 70ch; }
-.v-label { font-weight: 700; font-size: 15px; }
-.v-chip { font-size: 13px; font-weight: 700; color: var(--muted); background: var(--mutbg); border: 1px solid transparent; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }   /* PULSE's status: a word in a tone */
-.v-button, .v-ask { font: 700 18px/1.15 var(--head); letter-spacing: .3px; color: var(--fg); background: var(--was-soft); border: 2px solid var(--line); border-radius: 12px;
+.v-label { font-weight: 400; font-size: 15px; }   /* regular weight; bold only for key labels (the owner, 18DEC2026) */
+.v-chip { font-size: 13px; font-weight: 500; color: var(--muted); background: var(--mutbg); border: 1px solid transparent; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }   /* PULSE's status: a word in a tone */
+.v-button, .v-ask { font: 600 18px/1.15 var(--head); letter-spacing: .3px; color: var(--fg); background: var(--was-soft); border: 2px solid var(--line); border-radius: 12px;
   padding: 6px 14px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* PULSE's button (.btn.alt) */
 .v-button:hover, .v-ask:hover { border-color: var(--hv); }
 .v-button.on, .v-button.primary { background: var(--hv); color: var(--onhv); border-color: var(--hv); }   /* chosen, or the one to press: the teal */
@@ -438,16 +438,18 @@ a.todo > .id { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: el
 .v-column.since { gap: 0; border-top: 1px solid var(--line); } .since > .v-button.fold { min-height: 44px; padding: 8px 2px; border: 0; border-radius: 0; background: none; font: 400 var(--fs-2)/1.35 var(--sans); color: var(--muted); text-align: left; } .since > .v-row:last-child { padding: 8px 0; }
 /* a log's calm row (RFIs; the owner, 12DEC2026): its id, subject, status, due date and who has it on a line (two on a phone); the whole row opens the record
    (the id's button, stretched over the row) */
-.v-row.calm { position: relative; flex-wrap: nowrap; gap: 4px 10px; min-height: 56px; padding: 12px 6px; border-bottom: 1px solid var(--line); }
+.v-row.calm { position: relative; flex-wrap: nowrap; gap: 4px 10px; min-height: 44px; padding: 8px 6px; border-bottom: 1px solid var(--line); }
 .v-row.calm:first-child { border-top: 1px solid var(--line); }
 .v-row.calm > .v-button, .v-row.calm > .v-link { flex: none; min-height: 0; padding: 0; border: 0; background: none; font: 14px/1.4 var(--mono); color: var(--muted); }
 .v-row.calm > .v-button::after, .v-row.calm > .v-link::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
 .v-row.calm > .v-row.acts { position: relative; z-index: 1; flex: none; }   /* a kind's buttons on its row (view.sp's record-row), over the id stretched across it */
-.v-row.calm > .v-label { flex: 1 1 0; min-width: 0; font-size: 17px; }
+.v-row.calm > .v-label { flex: 1 1 0; min-width: 0; font-size: var(--fs-3); }
 .v-row.calm > .v-chip { flex: none; }
 .v-row.calm:hover, .v-row.calm:has(.v-button:focus-visible) { background: var(--soft); }
 .v-column:has(> .v-row.calm) { gap: 0; max-width: 920px; }   /* a list stays readable at a desk */
-@media (max-width: 640px) { .v-row.calm { flex-wrap: wrap; } .v-row.calm > .v-label { flex: 1 1 calc(100% - 80px); } }
+@media (max-width: 640px) {   /* a phone: the id and the subject on one line (cut short), the chips small under it: ten or more rows a screen (the owner, 18DEC2026) */
+  .v-row.calm { flex-wrap: wrap; gap: 2px 8px; padding: 7px 4px; } .v-row.calm > .v-label { flex: 1 1 calc(100% - 90px); font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v-row.calm > .v-button, .v-row.calm > .v-link { font-size: var(--fs-1); } .v-row.calm > .v-chip { font-size: var(--fs-1); padding: 0 7px; } }
 @media (max-width: 640px) { .v-row.filters > .v-text-box { flex-basis: 100%; } .v-row.filters > .v-pick { flex-basis: calc(50% - 3px); } }   /* the filter bar (view.sp): the find box, then two drop-downs a line */
 .v-label.late { color: var(--bad); }
 .v-row.changed { flex-wrap: nowrap; align-items: baseline; font-size: 14px; border-top: 1px solid var(--line); padding-top: 6px; }

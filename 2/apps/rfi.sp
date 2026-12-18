@@ -198,7 +198,7 @@ draw :
   if (one count > 0)
     rfi-panel [s, one 1]
     column
-      counts [title, "{open count} open{if (open count = 0) ["", ", on average {days-said age}"]}", late count, s today]
+      counts [title, if (open count = 0) ["", "{open count} open, on average {days-said age}"], late count, s today]
       if (s note = "") [nothing, para (s note)]
       folds [s open, new-rfi s, filters-set [s filter, start filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], statuses]]
       shown-line [seen, mine]

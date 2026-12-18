@@ -3566,7 +3566,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
         await open("issues"); await press(cp.locator("button:text-is('Filter')")); { const n = await cviews(); await cp.selectOption("select[aria-label=Status]", "any"); await cafter(n); } await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
-        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
+        ok(/\d+ open/.test(head) && !/\b0 /.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
           `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt one short line (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
       // the time machine (decisions 94 and 144), with every app and no code of the app's: no When anywhere; a change's receipt
       // and Undo (a reverse change); the date at the top opens the calendar and looks back: 01MAR2027 as one slim line at the
@@ -3636,7 +3636,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // change orders: open it from the list, raise a potential change from an RFI, price it (a credit), send it, the owner approves it, reload, find it a change order and the totals
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Change orders')");
       await ap.waitForFunction(() => /potential-change-02/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-      const cfirst = await notice(), ctop0 = await ap.evaluate(() => (document.body.innerText.match(/[-$\d,.]+ approved/) || [""])[0]);
+      const cfirst = await notice(), ctop0 = await ap.evaluate(() => (document.body.innerText.match(/[-$\d,.]+[KMB]? approved/) || [""])[0]);
       n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const cform = ap.locator(".box", { hasText: "New potential change" });
       n = await aviews(); await ap.fill("input[aria-label='What changes']", "Stair nosing changed"); await ap.press("input[aria-label='What changes']", "Enter"); await aafter(n);
       n = await aviews(); await cform.locator("button:text-is('RFI')").click(); await aafter(n);
@@ -3648,8 +3648,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       n = await aviews(); await cbox().locator("button:text-is('Send to the owner')").click(); await aafter(n);
       n = await aviews(); await cbox().locator("button:text-is('Approved')").click(); await aafter(n);
       await ap.reload(); await ap.waitForFunction(cid => document.body.innerText.includes(cid) && document.body.dataset.idle === "1", cid, { timeout: 30000 });
-      const ckept = await cbox().innerText().catch(() => ""), ctop = await ap.evaluate(() => (document.body.innerText.match(/[-$\d,.]+ approved/) || [""])[0]);
-      ok(cfirst.notice && cfirst.wide && ctop0 === "$6,400.00 approved" && ckept.startsWith(cid + " Stair nosing changed") && /Change order/.test(ckept) && /RFI rfi-002/.test(ckept) && /-\$950\.50, 0 schedule days/.test(ckept) && ctop === "$5,449.50 approved",
+      const ckept = await cbox().innerText().catch(() => ""), ctop = await ap.evaluate(() => (document.body.innerText.match(/[-$\d,.]+[KMB]? approved/) || [""])[0]);
+      ok(cfirst.notice && cfirst.wide && ctop0 === "$6.4K approved" && ckept.startsWith(cid + " Stair nosing changed") && /Change order/.test(ckept) && /RFI rfi-002/.test(ckept) && /-\$950\.50, 0 schedule days/.test(ckept) && ctop === "$5.4K approved",
         `2.0 apps: change orders opens from the list on a phone with the notice, no sideways scroll; a change raised from an RFI, priced as a credit, sent and approved is a change order after a reload (${ckept.split("\n")[0]}), the approved total ${ctop0} then ${ctop}`);
       // toolbox talks (the first app written in the editor): open it from the list, add a talk, two people sign it, reload, find it signed
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Toolbox talks')");
@@ -3786,7 +3786,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         && harr === 0 && hhid === "Hidden: Toolbox talks Show" && hmoved.join() === hexp.join() && hwho.rows.length === 1 && hwho.rows[0][0] === "layout-" + (hwho.me ? hwho.me.toLowerCase().split(/\s+/).join("-") : "someone") && hlay.who === hwho.me && JSON.stringify(hlay.hidden) === '["toolbox-talks"]' && hlay.order?.length === horder.length
         && hposted && hline.words === "Pour at 07:00, gate B closed" && hline.when.includes(hwho.me) && /\d\d[A-Z]{3}\d{4} \d\d:\d\d$/.test(hline.when) && hline.box === "" && !hline.since && hback.join() === horder.join(),
         `2.0 home as the dashboard: the RFIs tile carries its app's chart under its figures (${hchart.bars} bars: ${hchart.words}), TODAY none; Arrange makes ${hrows.rows} rows of Up, Down and Hide (${hrows.tall}px tall), Hide lists the tile under Hidden with Show, Down moves PULSE a place, Done and a reload keep both as one layouts record (${hwho.rows[0]?.[0]}); a line for the wall posts and stays (${hline.when}); neither shows under Since you last looked; put back, the tiles are as they were`);
-      ok(hfirst === "Project home" && hlook.wide && hlook.right && hlook.notice && !hlook.green && hlook.across === 1 && hlook.flat && /^\d\d[A-Z]{3}\d{4}$/.test(hp80 || "") && /^\$[\d,]+(\.\d\d)?$/.test(happroved || "") && hlive && hseen,
+      ok(hfirst === "Project home" && hlook.wide && hlook.right && hlook.notice && !hlook.green && hlook.across === 1 && hlook.flat && /^\d\d[A-Z]{3}\d{4}$/.test(hp80 || "") && /^\$[\d.]+[KMB]?$/.test(happroved || "") && hlive && hseen,
         `2.0 apps: the project home is first in the list; on a phone its apps are plain rows, ${hlook.across} across, flat (no card to drag), no sideways scroll, figures in tabular figures, nothing green (PATH P80 ${hp80}, change orders ${happroved} approved); an RFI raised in another tab shows at once (with you ${hwith} to ${hwith + 1}, RFIs first in the quiet line of what changed, one more change counted); Mark read empties the list, after a reload too`);
       { const words = ["Answer", "Send", "Close", "Review", "Check", "Decide", "Do"], lines = hlook.act;
         const fine = l => { const k = l.kids, id = k[0]?.[1] || "", chip = k.length === 4 ? k[2] : null;

@@ -166,7 +166,7 @@ draw :
   if (one count > 0)
     sub-view [s, one 1]
     column
-      counts [title, "{waiting count} open", late count, s today]
+      counts [title, counted [waiting count, "open"], late count, s today]
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
       folds [s open, new-sub s, filters-set [s, start, ["status", "held"]], filters s]

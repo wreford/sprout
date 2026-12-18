@@ -131,7 +131,7 @@ draw :
   if (one count > 0)
     item-view [s, one 1]
     column
-      counts [title, "{open count} open", late count, s today]
+      counts [title, counted [open count, "open"], late count, s today]
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
       folds [s open, new-item s, filters-set [s, start, ["trade", "level", "area"]], filters s]
