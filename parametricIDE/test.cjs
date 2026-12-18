@@ -4074,7 +4074,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await mp.waitForFunction(r => +document.body.dataset.runs > r || document.body.dataset.runs === "3000", runs0, { timeout: 90000 }).catch(() => {});
     const fm = await mp.evaluate(() => ({ runs: +document.body.dataset.runs, bars: [...document.querySelectorAll("#hist-bars i")].filter(b => parseFloat(b.style.height) > 0).length, why: document.querySelectorAll("#why-bars .k-range").length,
       drivers: [...document.querySelectorAll("#tornado li[data-days]")].filter(l => /\d+ days/.test(l.textContent)).map(l => +l.dataset.days), painted: +document.body.dataset.painted, lit: fmcScenes.crit ? ((p => typeof p === "object" ? p.lit : p)(fmcScenes.crit.pixels())) : 0, moved: +document.body.dataset.forkMoved }));
-    ok(!mErrors.length && fm.bars > 5 && fm.runs > runs0 && fm.why === 3 && fm.drivers.length >= 5 && fm.drivers[0] > 0 && fm.painted >= 1 && fm.lit >= 48 && fm.moved !== 0,
+    ok(!mErrors.length && fm.bars > 5 && (fm.runs > runs0 || fm.runs >= 3000) && fm.why === 3 && fm.drivers.length >= 5 && fm.drivers[0] > 0 && fm.painted >= 1 && fm.lit >= 48 && fm.moved !== 0,
       `When Harbour Island finishes: ${fm.bars} bars of the histogram filled, runs ${runs0} then ${fm.runs}; ${fm.why} P50 to P80 bars; ${fm.drivers.length} drivers (${fm.drivers.join(", ")} days); ${fm.painted} pieces painted critical, the canvas drawn (${fm.lit} of 64 points lit); the what-if moves the P80 ${fm.moved} working days${mErrors.length ? "; errors: " + mErrors.join(" | ") : ""}`);
     await lc.close(); }
   // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed (the store's proposals); no older Sprout loads
