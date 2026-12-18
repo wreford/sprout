@@ -2307,8 +2307,10 @@ both themes (PULSE 1.0's look, decision 114): the owner wants light all light.
 
 **Decision.** The owner, asked whether Explore's pivot should leave out owner as a row or column: "We can rank ppl". A
 view may list, sort, count or total by person: owner can be a row, a column or a filter. This replaces the people part of
-decision 27 and the standing rule "never rank people". Read narrowly: companies and disciplines are not named, so ask
-the owner when a view would rank them. Pages built under the old rule (PPC by area, metrics with no per-person sort) stay
+decision 27 and the standing rule "never rank people". Then the owner: "Just not spy on them". So a ranking reads
+work records (who holds an item, who signed what); nothing tracks or watches a person: no individual location trail, no
+camera that identifies people, no measure of someone's activity. Location and cameras count by area and record the work.
+Read narrowly: companies and disciplines are not named, so ask the owner when a view would rank them. Pages built under the old rule (PPC by area, metrics with no per-person sort) stay
 as they are until a task changes them.
 
 **Alternatives.** Owner as a filter only, so a count of open items per person never shows (the old rule, decision 27).

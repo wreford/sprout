@@ -87,7 +87,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
   wall"); work in the background and keep chatting.
 - Canadian spelling (math, never maths); Ontario terminology; dates DDMMMYYYY, times DDMMMYYYY HH:MM (24-hour); ids are lowercase words.
 - Acronyms first (RFI, CWP, BIM…), the full term on hover from one glossary; don't spell them out in text.
-- No green for a summary; green only for a satisfied constraint. People may be ranked (the owner, 18DEC2026; decision 136).
+- No green for a summary; green only for a satisfied constraint. People may be ranked by their work records, "Just not spy on them" (the owner, 18DEC2026; decision 136).
 - 1.0 is frozen and keeps the demonstration disclaimer on every workspace app. 2.0 carries no demonstration disclaimer: its footers hold the copyright line only, on every page (the owner, 14DEC2026; decision 120). Copyright line: "© 2026 TaskIAP. Released under the MIT licence."
 - No AI model identifiers in code, comments or commits (family names only in a post when the owner asks).
 - The owner's email and personal details stay private. No real client project data in this public repo.

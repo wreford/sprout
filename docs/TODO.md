@@ -34,9 +34,9 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] Labs (the owner, 17DEC2026: "Add more GIS and BIM stuff. Add more camera based stuff. Add more gps based stuff. Add
   more automation", in Labs, not the front view): the lab grouped as Forecast, Map and model, Camera, Location,
   Automation, Money. Map and model: the island on the map (GeoJSON, KML), 4D by floor bands, IFC4 and COBie (own code, no
-  MPL), heliport clearance, sun and shadow. Camera: stamped evidence photo, measure on a photo, QR on site (an
+  MPL), heliport clearance, sun and shadow. Camera (of the work, never to watch or identify people): stamped evidence photo, measure on a photo, QR on site (an
   Apache-licensed decoder where the browser has none), before it's covered. Location: where am I (area, IWP,
-  constraints, crane swing), headcount by area (counts only, never people ranked or tracked), deliveries. Automation:
+  constraints, crane swing), headcount by area (counts only: nobody tracked, decision 136), deliveries. Automation:
   rules that watch the records (with a dry run), procedures that run themselves, make the date. Every proposal waits in
   Changes waiting. Map and location after Harbour Island's areas exist.
 - [ ] The FMC visualizer leads the lab (the owner, 18DEC2026), reading the shared forecast record (after PATH/FMC job a and
