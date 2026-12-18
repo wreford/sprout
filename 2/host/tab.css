@@ -111,8 +111,38 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .said-by { gap: 8px; align-items: baseline; }
 .said-by .v-label { font-size: 15px; } .said-by .v-label.quiet { font-size: 12.5px; }
 .v-label.quiet { color: var(--muted); font-weight: 400; }
-.date-pick { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }   /* the calendar's anchor: never seen itself */
-:root:not([data-view=wall]) #app .v-label.today { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; } :root:not([data-view=wall]) #app .v-label.today::after { content: " ▾"; }   /* tapped: the time machine's date box (tab.js) */
+/* the right-click menu (decision 144; menu.js): at the pointer at a desk, a sheet at the thumb on a phone. The kit's float,
+   line, corners and raise; a row a target; the record's id and title on top; groups between thin lines */
+.ctx { position: fixed; z-index: 45; min-width: 232px; max-width: min(340px, calc(100vw - 16px)); overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-1);
+  background: var(--float); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); font: var(--fs-2)/1.35 var(--sans); }
+.ctx:focus { outline: none; }
+.ctx > header { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-3) var(--sp-2); border-bottom: 1px solid var(--line); margin: 0 calc(-1 * var(--sp-1)) var(--sp-1); }
+.ctx > header b { font: 600 var(--fs-1)/1.3 var(--mono); color: var(--mut); letter-spacing: .02em; }
+.ctx > header span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ctx [role=menuitem] { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 34px; margin: 0; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-s);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ctx [role=menuitem]:focus { outline: none; } .ctx [role=menuitem]:focus-visible { background: var(--act-tint); }   /* the item a key moved to; a tap or a click opened it on none */
+@media (hover: hover) { .ctx [role=menuitem]:hover { background: var(--act-tint); } }
+.ctx [role=menuitem][aria-disabled=true] { color: var(--mut); cursor: default; } .ctx [role=menuitem][aria-disabled=true]:hover { background: none; }
+.ctx [role=menuitem] kbd, .ctx .ctx-more { margin-left: auto; color: var(--mut); }
+.ctx [aria-expanded=true] .ctx-more { transform: rotate(90deg); }
+.ctx kbd { border: 0; background: none; padding: 0; }
+.ctx hr { margin: var(--sp-1) var(--sp-2); border: 0; border-top: 1px solid var(--line); }
+.ctx-note { margin: 0; padding: var(--sp-2) var(--sp-3); color: var(--mut); }
+.ctx-kids { max-height: 15em; overflow-y: auto; margin: 0 0 var(--sp-1) var(--sp-3); padding-left: var(--sp-1); border-left: 1px solid var(--line); }   /* a long list (Send to's people) scrolls in place */
+.ctx-kids .ctx-note { padding: var(--sp-1) var(--sp-2); font-size: var(--fs-1); }
+.ctx-copy { width: 100%; min-height: 34px; padding: 0 var(--sp-3); border: 1px solid var(--act); border-radius: var(--r-s); background: var(--bg); color: var(--ink); font: var(--fs-2) var(--mono); }
+.ctx.sheet { left: 0; right: 0; top: auto; bottom: 0; min-width: 0; max-width: none; max-height: 72dvh; padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom));
+  border-width: 1px 0 0; border-radius: var(--r-m) var(--r-m) 0 0; font-size: var(--fs-3); }
+.ctx.sheet::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto var(--sp-2); border-radius: var(--r-pill); background: var(--line); }
+.ctx.sheet [role=menuitem], .ctx.sheet .ctx-copy { min-height: var(--target); }
+.ctx.sheet > header { padding: var(--sp-1) var(--sp-3) var(--sp-3); margin: 0 calc(-1 * var(--sp-2)) var(--sp-1); }
+.ctx-scrim { z-index: 44; }
+@media (pointer: coarse) { .ctx [role=menuitem] { min-height: var(--target); } }
+#app a, #app button, .b-card, .gt-bar, .m-item { -webkit-touch-callout: none; }   /* a long press is the menu's, not iOS's own preview */
+.date-pick { position: fixed; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }   /* the calendar's anchor: never seen itself */
+.date-pick.shown { z-index: 46; width: 11em; height: auto; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); opacity: 1; pointer-events: auto; background: var(--float); box-shadow: var(--raise); }   /* no calendar to open: the box, to type a day into */
+:root:not([data-view=wall]) #app .v-label.today { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; border-radius: var(--r-s); } :root:not([data-view=wall]) #app .v-label.today::after { content: " ▾"; }   /* tapped: the browser's own calendar, the way into the past (tab.js) */
 .v-para.prose p { margin: 0 0 .6em; max-width: 68ch; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .v-para.prose p:last-child { margin-bottom: 0; }
 .prose mark { background: var(--tint); color: var(--accent); border-radius: 4px; padding: 0 2px; }
@@ -175,13 +205,10 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
   .sides > .main > .v-column > .v-column.composer { order: 3; margin: 0 -16px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
   .sides > .beside > .v-column:has(> .composer) { min-height: 100%; } .sides > .beside .v-column.composer { margin: auto -16px 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
   #app > .v-column:has(> .sides > .main > .v-column > .composer)::before { content: ""; flex: 1; order: 1; margin-top: -10px; }   /* what's spare goes above the receipt and the box */
-  #app > .v-column:has(> .sides > .main > .v-column > .composer) > .v-frame.timebar { order: 2; position: static; padding: 0; border: 0; background: none; }
-  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .time:not(.back) > .v-row:first-child > .v-button:first-child:not(.on) { display: none; }   /* When: from the menu (Look back in time) */
-  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar:not(:has(.v-label)):not(:has(.v-button.on)) { display: none; }   /* nothing of the person's own: no bar */
-  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .time:not(.back) > .v-row:first-child { flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
-  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .time:not(.back) > .v-row:first-child > .v-label { flex: 0 1 auto; font-size: 13px; color: var(--muted); text-align: right; }
-  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .time > .v-row:first-child > .v-button { min-height: 32px; padding: 2px 12px; font-size: 13px; }
-  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar:has(.v-slider) { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 2; background: var(--bg); padding: 6px 0; border-top: 1px solid var(--line); }   /* looking back: the slider in view, over the box */
+  #app > .v-column:has(> .sides > .main > .v-column > .composer) > .v-frame.timebar:not(:first-child) { order: 2; position: static; padding: 0; border: 0; background: none; }
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .v-row.time { flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .v-row.time > .v-label { flex: 0 1 auto; font-size: 13px; color: var(--muted); text-align: right; }
+  #app > .v-column > .sides:has(> .main > .v-column > .composer) ~ .timebar .v-row.time > .v-button { min-height: 32px; padding: 2px 12px; font-size: 13px; }
   .v-column.starters { margin-top: 8px; } }
 .composer .menu { gap: 0; padding: 4px 0; border-bottom: 1px solid var(--line); max-height: 40vh; overflow-y: auto; }
 .composer .menu .v-button { text-align: left; border: 0; background: none; min-height: 34px; padding: 4px 8px; font: 13.5px/1.4 var(--mono); border-radius: 8px; }
@@ -435,14 +462,24 @@ a.found .v-label.quiet { font-weight: 400; }
   .v-button.figure { border: 0; padding: 0 12px 0 0; min-height: 0; background: none; color: #000; font-size: 10pt; }
   .v-column.box { border: 0; padding: 0; break-inside: avoid; } .v-column.why { border-left: 1px solid #999; }
 }
-/* the time machine under every app: in thumb reach at the bottom; looking back, a band in the colour of old paper, and the app under it tinted the same */
+/* the time machine (decisions 94 and 144). At today, only the receipt of your own last change, quiet at the foot. Looking
+   back, one slim line at the top in the colour of old paper, under the frame's bar (the app itself not tinted, its own
+   date hidden: the line says the day): As of the day, a slider over the log's days, the changes since, Back to today */
 .v-frame.timebar { position: sticky; bottom: 0; z-index: 3; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
-.v-column.time { gap: 8px; }
-.v-column.time > .v-row:first-child > .v-label { font-weight: 400; font-size: 14px; flex: 1 1 12em; min-width: 0; }
-.v-column.time.back > .v-row:first-child { background: var(--past); border: 1px solid var(--pastline); border-radius: 10px; padding: 6px 8px; }
-.v-column.time.back > .v-row:first-child > .v-label { font-weight: 600; }
-.v-column.past > :first-child { background: var(--past); border-radius: 12px; padding: 8px; }
-.v-column.time .v-row > .v-text-box { flex: 0 1 10em; }
+.v-row.time > .v-label { font-weight: 400; font-size: var(--fs-2); flex: 1 1 12em; min-width: 0; }
+.v-frame.timebar:first-child { top: var(--barh, 0px); bottom: auto; z-index: 19; margin-top: -4px; padding: 0; background: var(--past); border: 1px solid var(--line); border-radius: var(--r-m); }
+.v-column.time.back { gap: 0; padding: 2px 4px 2px 12px; }
+.v-column.time.back > .v-row:first-child { flex-wrap: nowrap; gap: 4px 12px; min-height: 40px; }
+.time.back .v-label.today { flex: none; font-size: var(--fs-2); font-weight: 700; white-space: nowrap; text-decoration: none; }
+.time.back .v-label.quiet { flex: none; font-size: var(--fs-2); }
+.time.back .v-button { flex: none; min-height: 32px; padding: 2px 12px; border-width: 1px; border-radius: var(--r-s); font: 600 var(--fs-2)/1.2 var(--sans); letter-spacing: 0; white-space: nowrap; background: var(--bg); }
+.time.back .v-button.quiet { border-color: transparent; background: none; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; } .time.back .v-button.quiet.on { color: var(--fg); }
+.time.back .v-slider { flex: 1 1 8em; min-height: 32px; }
+.time.back > .v-para { padding: 0 0 6px; } .time.back > .v-para p { font-size: var(--fs-2); }
+@media (max-width: 640px) {   /* a phone: As of and Back to today on the first row, the slider and the changes since on the next, inside the same band */
+  .v-column.time.back > .v-row:first-child { flex-wrap: wrap; row-gap: 0; padding: 2px 0; } .time.back > .v-row > .v-button:last-child { order: 1; margin-left: auto; }
+  .time.back .v-slider { order: 2; flex: 1 1 55%; min-height: 30px; } .time.back > .v-row > .quiet { order: 3; padding-right: 4px; } }
+#app > .v-column.past > :not(.timebar) .v-label.today { display: none; }   /* looking back: the app's own date is the line's */
 .v-slider { flex: 1 1 9em; min-height: 40px; min-width: 0; accent-color: var(--accent); }
 /* ---- code: one surface. A slim gutter (line numbers, a red dot on a line with a mistake), the code typed into a text
    area over its own colouring, each line's value quiet at its end (cut off at the edge: the inspector has it whole), a
@@ -676,9 +713,9 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 .framed .page { padding-bottom: calc(24px + env(safe-area-inset-bottom)); padding-left: max(26px, env(safe-area-inset-left)); padding-right: max(26px, env(safe-area-inset-right)); }
 .framed #side { padding-top: env(safe-area-inset-top); padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
 @media (max-width: 760px) {
-  .framed .sides > .main .top-line { top: var(--barh, 0px); } .framed .sides > .main .v-button.pill { top: calc(var(--barh, 0px) + 52px); }
+  .framed .sides > .main .top-line { top: calc(var(--barh, 0px) + var(--asofh, 0px)); } .framed .sides > .main .v-button.pill { top: calc(var(--barh, 0px) + var(--asofh, 0px) + 52px); }
   .framed .sides > .beside, .framed .sides > .side { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }
-@media (max-width: 899px) { .framed .v-row.top-bar { top: var(--barh, 0px); } .framed .pop-menu > .v-column.pop, .framed .top-bar > .pop-menu ~ .pop-menu > .pop { top: calc(8px + env(safe-area-inset-top)); } }
+@media (max-width: 899px) { .framed .v-row.top-bar { top: calc(var(--barh, 0px) + var(--asofh, 0px)); } .framed .pop-menu > .v-column.pop, .framed .top-bar > .pop-menu ~ .pop-menu > .pop { top: calc(8px + env(safe-area-inset-top)); } }
 @media (max-width: 640px) {
   .framed .page { padding: 14px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); } }
 @media (max-width: 560px) {   /* the bar on one line: the menu, the project, Find, Edit and light or dark */

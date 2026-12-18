@@ -399,24 +399,30 @@ function viewOf(v, at, was, now) {
 }
 // an effect met while drawing: a step held in [ ] that sends one ran when draw first read it, outside its turn
 const drawing = e => S.fail(`${e.effect} was sent while the page was drawn, so it was not carried out: a step written in [ ] runs when it is first read, and draw read this one. Make it a step of the update's own run, where it runs in its turn, as in found : "daily" records-or samples, then reports := found`);
+let drewPast = false;   // the last view was looking back: the time bar went first, so nothing drawn before is in its place
 function draw(t0) {
-  const was = S.hooks.effect; S.hooks.effect = drawing; const now = new Map(), [v, errs] = quietly(() => { const v = viewOf(S.call(app.code.draw, state, up, drawing), '', drawnAt, now);   // an app's view, and under it the time machine's (not the editor's: it edits pages, not records)
-    return parked || app.name === 'editor' || app.name === 'ide' ? v : { tag: 'column', class: time.back ? 'past' : '', $: [v, { tag: 'frame', class: 'timebar', on: { host: 'time' }, $: [viewOf(S.call(timeBar, cellJS(timeNow()), up, drawing), 'time', drawnAt, now)] }] } }); S.hooks.effect = was;   // the view read whole under draw's refusal
+  const was = S.hooks.effect; S.hooks.effect = drawing; const now = new Map(), [v, errs] = quietly(() => {   // an app's view and the time machine's with it (not the editor's: it edits pages, not records)
+    const t = parked || app.name === 'editor' || app.name === 'ide' ? null : timeNow(), past = !!t?.back; if (past !== drewPast) { drewPast = past; drawnAt = new Map() }
+    const v = viewOf(S.call(app.code.draw, state, up, drawing), '', drawnAt, now); if (!t) return v;
+    const bar = past || t.mine.when ? { tag: 'frame', class: 'timebar', on: { host: 'time' }, $: [viewOf(S.call(timeBar, cellJS(t), up, drawing), 'time', drawnAt, now)] } : null;   // nothing of it at today but the receipt of your own last change
+    return { tag: 'column', class: past ? 'past' : '', $: past ? [bar, v] : bar ? [v, bar] : [v] } }); S.hooks.effect = was;   // looking back, the slim line first (first for the keyboard and a screen reader too); the view read whole under draw's refusal
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), { ...stages, marks }); stages = null;
-  app.good = app.code; drawnAt = now; say({ view: v, looked: time.seen, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live, saved: savedNow });   // busy: a turn is paused part way, more is coming notes = []; savedNow = false;
+  app.good = app.code; drawnAt = now; say({ view: v, asOf: { first: time.first, back: time.back, today: TODAY }, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live, saved: savedNow });   // busy: a turn is paused part way, more is coming notes = []; savedNow = false;
 }
 
 // ---- The time machine (decision 94), for every app at once, from the change log: the app as it was on a date (the loop
 // reads the records as of then, the app's today is that day, and nothing is kept meanwhile), Undo for the last change you
 // made (a turn of its own that keeps each record's version before it again: the log only grows, and the undo's event
-// names the turn it undid), and what changed since you last looked or since a date, as sentences. The view word
-// time-bar draws it under the app; its events come back framed as the host's, never the app's. No app has code for it.
-let time = { open: false, back: '', since: '', looked: null, seen: null, first: '', mine: null }, timeBar = null;
+// names the turn it undid), and, looking back, what changed since that day, as sentences. The way in is the date at the
+// top of the app (decision 144: the browser's own calendar, tab.js); the view word time-bar draws one slim line at the top
+// while looking back, and only the receipt of your own last change at today. Its events come back framed as the host's,
+// never the app's. No app has code for it.
+let time = { open: false, back: '', seen: null, first: '', mine: null, since: null }, timeBar = null;   // since: the changes since the day looked back to, kept while the log and the day are the same
 const DAY = 864e5, isoOf = ms => { const d = new Date(ms); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` };
 const dayMs = d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).getTime() }, isDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
-const lookingBack = (what, done) => S.fail(`you're looking back at ${dmy(time.back)}, so ${what} wasn't ${done}: what was is only read. Tap Now to come back to today, then make the change`);
+const lookingBack = (what, done) => S.fail(`you're looking back at ${dmy(time.back)}, so ${what} wasn't ${done}: what was is only read. Tap Back to today, then make the change`);
 const dmy = d => d.slice(8) + M[+d.slice(5, 7) - 1] + d.slice(0, 4);
 const versionAt = (k, id, n) => db.selectValue('select data from changes where kind = ? and id = ? and n <= ? order by n desc limit 1', [k, id, n]);
 const record = t => t ? JSON.parse(t, (k, v) => v === null ? '' : v) : {};   // as change-said takes it ([] for none)
@@ -436,9 +442,9 @@ function undoing(t, skip = []) {
 const undoWord = S.word('undo', (l, m) => S.effect({ effect: 'undo', cell: m }));
 const said = cs => cs.filter(([, , a, b]) => a !== b).slice(0, 12).map(([, id, a, b, who]) => [id, record(a), record(b), who === 'unknown' ? '' : who || '']);   // as change-said takes them: a record back as it was isn't a change
 // the time bar's data (time-bar's fields): read at each draw, from the log's indexes
+const firstDay = () => time.first ||= isoOf(db.selectValue('select min(at) from changes') ?? dayMs(TODAY));   // the log's first day: no looking back before it
 function timeNow() {
-  time.first ||= isoOf(db.selectValue('select min(at) from changes') ?? dayMs(TODAY));
-  if (time.seen === null) { time.seen = db.selectValue('select coalesce(max(n), 0) from changes'); time.looked = boot.looked ?? time.seen }   // since you last looked: the log's end when this app last opened here
+  firstDay(); if (time.seen === null) time.seen = db.selectValue('select coalesce(max(n), 0) from changes');   // the log's end as the app opened: the receipt is only ever this visit's
   // the last change you made: from an event of yours (a tap or typing in an app, or Undo), never what a page writes by itself
   // (as it opens, or on its own later event, priority -1: the project home's turns keep other apps' sample records), not a read mark,
   // nor a kind the page calls its bookkeeping (its receipt's quiet: PULSE's read marks, clock and outbox); with only kinds the page has plain words for, those words (say)
@@ -450,26 +456,27 @@ function timeNow() {
   const say = !rc || !ev ? '' : ev.kind === 'undo' ? 'You took that back' : rest.length ? '' : String(plain[cs.at(-1)?.[0]] ?? '');
   const mine = ev ? { turn: t, undo: ev.kind === 'undo', when: `at ${stamp(new Date(ev.at)).slice(-5)}`, say } : {};
   time.mine = mine.turn ?? null;
-  let changes = [], more = 0;
-  // what changed since: the records of the app's kinds that belong to a project (the one in view, if it's one), newest first
-  if (time.open) { const from = time.since ? loop.place(dayMs(time.since) - 1) : time.looked ?? 0, v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '';
-    const one = typeof p === 'string' && !!db.selectValue("select 1 from records where kind = 'projects' and id = ?", [p]);
+  // looking back, what changed since that day: the records of the app's kinds that belong to a project (the one in view, if it's one), newest first
+  const v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '', key = time.back && JSON.stringify([time.back, db.selectValue('select max(n) from changes'), p, [...(app.kinds ?? [])]]);
+  if (key && time.since?.key !== key) { const from = loop.cut ?? 0, one = typeof p === 'string' && !!db.selectValue("select 1 from records where kind = 'projects' and id = ?", [p]);
     const rows = db.selectObjects(`select c.kind, c.id, c.data, c.who, (select who from changes f where f.kind = c.kind and f.id = c.id and f.n > ?1 order by f.n limit 1) adder, coalesce(c.data, (select data from changes b where b.kind = c.kind and b.id = c.id and b.n < c.n order by b.n desc limit 1)) last
       from (select kind, id, max(n) n from changes where n > ?1 and n <= ?2 and kind in (select value from json_each(?3)) and kind not in ('projects', 'portfolios') group by kind, id) l join changes c on c.n = l.n order by c.n desc`,   // who: who added it, for one added since
-      [from, loop.cut ?? 9e15, JSON.stringify([...(app.kinds ?? [])])]).filter(r => { const q = r.last && JSON.parse(r.last).project; return q && (!one || q === p) });
-    const all = rows.map(r => { const a = versionAt(r.kind, r.id, from); return [r.kind, r.id, a, r.data, a ? r.who : r.adder] }).filter(([, , a, b]) => a !== b); changes = said(all); more = all.length - changes.length }
-  const at = Math.round((dayMs(time.back || TODAY) - dayMs(time.first)) / DAY), days = Math.round((dayMs(TODAY) - dayMs(time.first)) / DAY);
-  return { back: time.back, open: time.open, at, days, mine, since: time.since, changes, more };
+      [from, 9e15, JSON.stringify([...(app.kinds ?? [])])]).filter(r => { const q = r.last && JSON.parse(r.last).project; return q && (!one || q === p) });
+    const all = rows.map(r => { const a = versionAt(r.kind, r.id, from); return [r.kind, r.id, a, r.data, a ? r.who : r.adder] }).filter(([, , a, b]) => a !== b), changes = said(all);
+    time.since = { key, changes, more: all.length - changes.length } }
+  const at = Math.round((dayMs(time.back || TODAY) - dayMs(time.first)) / DAY), days = Math.max(0, Math.round((dayMs(TODAY) - dayMs(time.first)) / DAY) - 1);   // the slider's end: yesterday (Back to today is today)
+  return { back: time.back, open: time.open, at, days, mine, changes: key ? time.since.changes : [], more: key ? time.since.more : 0 };
 }
-// the time bar's events: When (open), a day on the slider or in the date box (back), Now, Undo, and since when
+// the time machine's events: a day (back: the calendar's, the slider's place, or a date typed), Back to today (now), the
+// changes since listed or not (list), and Undo
 async function timeEvent(e) {
   const v = e.text ?? e.is; if (!app) return;
-  if (e.on === 'open') time.open = !time.open;
-  if (e.on === 'back' || e.on === 'now') { const d = e.on === 'now' ? '' : typeof v === 'number' ? isoOf(dayMs(time.first) + v * DAY + DAY / 2) : isDate(v) ? v : time.back;
-    time.back = d >= TODAY ? '' : d; time.open = time.open && !!time.back;   // today, or after it, is now
+  if (e.on === 'list') time.open = !time.open;
+  if (e.on === 'back' || e.on === 'now') { const first = await use(firstDay), d = e.on === 'now' ? '' : typeof v === 'number' ? isoOf(dayMs(first) + v * DAY + DAY / 2) : isDate(v) ? v : time.back;
+    time.back = d >= TODAY ? '' : d && d < first ? first : d; time.open = time.open && !!time.back;   // today, or after it, is now; before the log's first day is its first day
     await use(() => { loop.cut = time.back ? loop.place(dayMs(time.back) + DAY - 1) : null });
-    app.begin = { ...app.begin, today: time.back || TODAY }; inbox.push({ ...app.begin, again: true }) }
-  if (e.on === 'since') time.since = v === 'I last looked' ? '' : v === 'a date' ? time.since || isoOf(dayMs(TODAY) - 7 * DAY) : isDate(v) ? v : time.since;
+    const view = state?.f?.get('view')?.v, p = S.isCell(view) && view.f.get('project')?.v;   // the project in view kept, as again does
+    app.begin = { ...app.begin, today: time.back || TODAY, project: typeof p === 'string' ? p : app.begin.project }; inbox.push({ ...app.begin, again: true }) }
   if (e.on === 'undo' && time.mine !== null) await use(() => loop.push('undo', { turn: time.mine }, { retries: 0 }));
   return pump();
 }
@@ -530,11 +537,16 @@ const listed = html => [...html.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data
 // (people too: CORE's contacts) through its full-text index, by id or words; each found [what, id, title, go], go the
 // address that opens it: an app; a record (those an app shows first) in the first app whose page reads its kind ("rfis" records), sent show with
 // its id, else in PULSE, its thread. Drawn by the view word switcher.
+// each kind an app's page reads as it opens (its cell opened; not what it reads aside, as an RFI's links), and the first
+// such app: where a record of that kind is shown (kept once worked out: the quick switcher's and the menu's)
+let shows = null;
+const showsOf = () => shows ??= (() => { const m = new Map();
+  for (const a of catalogue) { const src = latest(a.name)?.source ?? '', opened = src.match(/^opened :.*(\n[ \t].*)*/m)?.[0] ?? ''; if (!requiresOf(src).includes('apps')) for (const [, k] of opened.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!m.has(k)) m.set(k, a.name) }
+  return m })();
 const at = (name, id) => new URL(`../apps/${name}.html${id ? '?show=' + encodeURIComponent(id) : ''}`, import.meta.url).href;   // each listed app's page as built (tools/prerender)
 function find(q) {
   const w = q.trim().toLowerCase(), apps = catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) }));
-  const records = !w ? [] : use(d => { const shows = new Map();   // each kind an app's page reads as it opens (its cell opened; not what it reads aside, as an RFI's links), and the first such app
-    for (const a of catalogue) { const src = latest(a.name)?.source ?? '', opened = src.match(/^opened :.*(\n[ \t].*)*/m)?.[0] ?? ''; if (!requiresOf(src).includes('apps')) for (const [, k] of opened.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!shows.has(k)) shows.set(k, a.name) }
+  const records = !w ? [] : use(d => { const shows = showsOf();
     // the project in view first (a portfolio's projects with it), then the rest of what the apps show, then anything else
     const v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '', kinds = JSON.stringify([...shows.keys()]);
     const here = typeof p === 'string' && p ? d.selectValues("select id from records where kind = 'projects' and (id = ?1 or data->>'portfolio' = ?1)", [p]) : [];
@@ -545,10 +557,76 @@ function find(q) {
   return Promise.resolve(records).then(rs => { const [v, errs] = quietly(() => viewOf(S.call(field(views, 'switcher'), S.list([q, cellJS([...apps.slice(0, w ? 5 : 20), ...rs])]), up), '', new Map(), new Map()));
     say({ found: errs.length ? null : v }) });
 }
+// ---- the right-click menu (decision 144; menu.js draws it, tab.js asks): for one record, what it is, where it opens,
+// its next steps, its pieces in the model and its history; not a turn, and the page isn't marked busy. Its next steps are
+// found with decision 85's own words under draw's refusal of effects, so finding them never writes: what is drawn for it
+// now (TODAY's card, a punch item's Done), and, where its app is the one open, what its record opened shows before its
+// fields (an RFI's Send to names, Close). Never while looking back, never Delete or a field. A step chosen is done only
+// if it is still offered then: the very event its button sends, pushed as a tap's is, so it's a turn of the loop and
+// TRACE names the person
+const SKIP = new Set(['delete', 'set', 'take-off', 'link', 'show', 'back', 'open']);
+let offered = null, stepsKept = null;   // the steps last offered: { id, steps }; the steps last found, kept while the view drawn and the log stay as they were
+function stepsFor(id) {
+  if (time.back || parked || !app || ['editor', 'ide'].includes(app.name)) return [];
+  const V = w => field(views, w), drawn = drawnAt.get(''), logAt = db.selectValue('select max(n) from changes'), was = S.hooks.effect;
+  if (stepsKept?.id === id && stepsKept.drawn === drawn && stepsKept.logAt === logAt && stepsKept.app === app) return stepsKept.steps;   // (opening the record as a person would is most of a second: once per change)
+  S.hooks.effect = drawing;
+  try {
+    const [got] = quietly(() => {
+      const cs = drawn ? S.call(V('controls'), drawn, up, drawing) : S.list([]);
+      const now = S.toJS(S.call(V('acts-in'), S.list([app.name, cs, S.list([])]), up, drawing));
+      const status = S.toJS(cs).filter(c => c.kind === 'button' && c.on?.on === 'set' && c.on.part === 'status' && c.on.id === id).map(c => ({ app: app.name, text: c.text, id, on: c.on, opens: [], needs: [] }));   // a status's next step drawn beside the record (a punch item's Done)
+      const own = showsOf().get(kindOf(id)) === app.name && !app.code.requires?.includes('apps');   // its record opened, where its own app is open (not on a page that drives the apps: heavy, and no record's own)
+      const opened = own ? S.toJS(S.call(V('record-acts'), S.list([app.name, app.code.page, state, id]), up, drawing)) : [];
+      return [...now, ...status, ...opened] }, 3000);
+    const seen = new Set();
+    const steps = (got ?? []).filter(c => c.id === id && !SKIP.has(c.on?.on) && !seen.has(c.text + JSON.stringify(c.on)) && seen.add(c.text + JSON.stringify(c.on)))
+      .map(c => { const last = c.opens?.at(-1), box = (c.needs || []).find(x => x.kind === 'text-box');
+        return { text: c.text, on: c.on, opens: (c.opens || []).filter(o => o && Object.keys(o).length), group: last?.on === 'open' ? String(last.is ?? '') : '', answer: !!box, hint: box?.text ?? '' } });
+    if (!got) return null;   // cut short (a turn's time): said, never kept
+    stepsKept = { id, drawn, logAt, app, steps }; return steps;
+  } finally { S.hooks.effect = was }
+}
+const kindOf = id => { const own = [...(app?.kinds ?? [])];   // the kinds an app shows by the table's key first (a whole scan of the records is most of a second on the island)
+  return db.selectValue('select kind from records where kind in (select value from json_each(?1)) and id = ?2 order by kind in (select value from json_each(?3)) desc limit 1', [JSON.stringify([...new Set([...own, ...showsOf().keys()])]), id, JSON.stringify(own)])
+    ?? db.selectValue('select kind from records where id = ? limit 1', [id]) };
+const whenFree = async () => { while (live) await new Promise(r => setTimeout(r, 20)) };   // never between the slices of a turn
+async function menuFor({ n, id }) {
+  await whenFree();
+  const r = await use(d => { const kind = kindOf(id); if (!kind) return { n, missing: true };
+    const data = JSON.parse(d.selectValue('select data from records where kind = ? and id = ?', [kind, id])), goName = showsOf().get(kind);
+    const listed = goName && catalogue.some(a => a.name === goName), src = listed ? latest(goName)?.source ?? '' : '', here = goName === app?.name;
+    // the model's pieces it is, or names through its activity, component or links: component and activity ids, as 4D pairs them (a component's name is its element's)
+    const named = [id, ...['activity', 'component'].map(f => data[f]), ...String(data.links ?? '').split(',')].map(x => String(x ?? '').trim()).filter(Boolean);
+    const fourD = d.selectValues(`with c as (select r.id, r.data->>'activity' activity from records r where r.kind = 'components' and exists (select 1 from records e where e.kind = 'model-elements' and e.data->>'element' = r.data->>'name'))
+      select id from c where id in (select value from json_each(?1)) union select activity from c where activity in (select value from json_each(?1))`, [JSON.stringify(named)]);
+    // its history: the newest five versions from the change log, when, who (TRACE) and what changed, in its labels' words
+    const labels = Object.fromEntries((APPS.find(a => a.data === kind)?.fields || []).map(f => [f.k, f.label]));
+    const history = d.selectObjects('select n, at, data, who from changes where kind = ? and id = ? order by n desc limit 5', [kind, id]).map(c => {
+      const was = versionAt(kind, id, c.n - 1), a = was ? JSON.parse(was) : null, b = c.data ? JSON.parse(c.data) : null;
+      const what = !b ? 'taken out' : !a ? 'added' : [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k] ?? '') !== JSON.stringify(b[k] ?? '')).map(k => (labels[k] ?? k).toLowerCase()).join(', ') || 'saved as it was';
+      return `${stamp(new Date(c.at))}${c.who && c.who !== 'unknown' ? `, ${c.who}` : ''}: ${what}` });
+    return { n, id, kind, title: String(data.title ?? data.name ?? data.subject ?? data.summary ?? ''), go: listed ? at(goName, id) : '', app: listed ? catalogue.find(a => a.name === goName).title : '', here, show: here && /^\s+"show",/m.test(app.code.source),
+      steps: null, fourD, fourDGo: fourD.length ? new URL(`../lab/4d.html?show=${fourD.map(encodeURIComponent).join(',')}&for=${encodeURIComponent(id)}`, import.meta.url).href : '',
+      history, historyGo: listed && /history-view/.test(src) };
+  });
+  say({ menu: r }); if (r.missing) return;
+  // then its next steps, found as a person would (record-acts): the menu is in use while they are
+  await whenFree(); const found = await use(() => stepsFor(id)), steps = found ?? []; offered = { id, steps };
+  say({ menu: { n, id, cut: !found, steps: steps.map(({ text, group, answer, hint, opens }, k) => ({ text, group, answer, hint, k, opens: opens.length > 0 })) } });
+}
+// a step from the menu: done only if that very step is still offered for the record now; else said, and nothing changes
+async function menuStep({ id, k, text }) {
+  await whenFree(); const was = offered?.id === id ? offered.steps[k] : null;
+  const now = await use(() => stepsFor(id)) ?? [], same = was && now.find(s => s.text === was.text && JSON.stringify(s.on) === JSON.stringify(was.on));
+  if (!same || same.text !== text) { note(`${text} isn't offered for ${id} now, so nothing changed.`); return pump() }
+  for (const e of same.answer ? same.opens : []) inbox.push(e);   // a step that needs words: its record opened at its box, never done blind
+  if (!same.answer) inbox.push(same.on); return pump();
+}
 // for tests.js: open an app on the given database through the real loop (as who), and give back its state; send it an
 // event as the tab sends it (a time bar's framed as the host's); each once its work in the background is done
 const drained = async () => { while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)) };
-export async function opened(name, source, today, who) { if (who) boot = { ...boot, who }; time = { ...time, open: false, back: '', since: '', seen: null }; loop.cut = null; await openApp(name, [{ n: 0, source }], today); await drained(); return S.show(state, 1, 1) }   // as it's stored: canonical text
+export async function opened(name, source, today, who) { if (who) boot = { ...boot, who }; time = { ...time, open: false, back: '', since: null, seen: null }; loop.cut = null; await openApp(name, [{ n: 0, source }], today); await drained(); return S.show(state, 1, 1) }   // as it's stored: canonical text
 export async function sent(event) { await onmessage({ data: { event } }); await drained(); return S.toJS(state) }
 export { check, drawing, viewOf }; export const scopeUp = () => up, store = () => db, looper = () => loop;
 // a file's text, fetched once (an app with no page of its own is one of 1.0's registers, register.sp); kept by the browser
@@ -562,6 +640,8 @@ const early = typeof WorkerGlobalScope === 'function' && self instanceof WorkerG
 onmessage = async ({ data }) => {
   if (data.who !== undefined) { boot = { ...boot, who: String(data.who) }; if (app) app.begin = { ...app.begin, who: boot.who }; return }   // the person named themselves in a page (PULSE's first send): the turns after are theirs
   if (data.event?.host === 'time') return timeEvent(data.event.event);
+  if (data.event?.host === 'menu') return menuStep(data.event).catch(e => { note(`the menu failed: ${e.message}`); return pump() });
+  if (data.menu) return menuFor(data.menu).catch(e => say({ menu: { n: data.menu.n, missing: true }, broken: e.stack }));
   if (data.event) { inbox.push(data.event); return pump() }
   if (data.find !== undefined) return find(String(data.find)).catch(e => say({ found: null, broken: e.stack }));
   if (data.mode) return toMode(data.mode);
