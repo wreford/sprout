@@ -96,11 +96,11 @@ rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at rea
 #the-sites-own : "the state narrowed to the site's own: the elements of its model and the laydown of its project (Riverside's compound and Harbour Island share the kinds)"
 narrowed : [s site | s .. [elements := (s elements keep [el | el get "model" = (site model)]), laydown := (s laydown keep [l | l get "project" = (site project)])]]
 
-#the-view-tags : "the map (OpenStreetMap under the lot, the compound's footprints and labels, north arrow and scale) and the scene (the model in 3D, over the map in both): what is shown, from the anchor"
+#the-view-tags : "the map (OpenStreetMap under the lot, the ground's contours from the model's surfaces, the compound's footprints and labels, north arrow and scale) and the scene (the model in 3D, over the map in both): what is shown, from the anchor"
 view-of-site :
   s site |
   here : narrowed [s, site]
-  v : [anchor : [site latitude, site longitude, site turn], lot : site lot, items : drawn here, areas : areas here, rings : rings here, on : [on : "pick"]]
+  v : [anchor : [site latitude, site longitude, site turn], model : site model, lot : site lot, items : drawn here, areas : areas here, rings : rings here, on : [on : "pick"]]
   s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, any, [tag : "scene", ground : true] .. v]
 
 #a-components-record : "a component's record (CORE's 6D model, one at a time): what it is (3D), when it goes in (4D), what it costs (5D) and everything linked to it (6D); its trailer's fleet record when it is one"

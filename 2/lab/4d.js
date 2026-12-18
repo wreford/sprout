@@ -8,6 +8,7 @@
 import { scene } from '../host/scene.js';
 import { APPS } from '../demo/apps.js';
 import { abbr, titled } from '../host/glossary.js';
+import { cutFill } from '../../engine/terrain.js';
 
 const FIRST = '2024-03-04', WEEK = 7 * 864e5;
 const day = d => Date.parse(d + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
@@ -132,6 +133,7 @@ export async function show(facts, early = []) {
   // ---- the model: every piece added once, then set for the day and the mode
   function start() {
     for (const c of I.context) if (/Shoreline/.test(c.element)) view.shore(c.box);
+    for (const s of rows.surfaces ?? []) if (s.kind === 'existing') view.lakebed(s);   // the lakebed under the water (decision 146)
     for (const p of I.pieces) { const look = lookOf(p.element);
       view.add(p.id, p.shapes, { kind: look, kinds: look === 'glass' ? p.shapes.map((_, i) => i === 0 ? 'podium' : 'glass') : null, colour: p.colour, axis: GROWS[p.element] ?? 'up', frame: look === 'glass', spin: /Turbine/.test(p.element) }) }
     const sc = sceneryOf(I); view.scenery('works', sc.works); view.scenery('done', sc.done);
@@ -233,8 +235,16 @@ export async function show(facts, early = []) {
       return `<li>${link(i.kind, i.id)} ${said(i.kind)}: ${esc(i.title)} <span class="st">${esc(i.status)}${i.date ? `, needed ${dmy(i.date)}` : ''}${through.length ? `, through ${through.map(esc).join(', ')}` : ''}</span></li>` }).join('') : `<li>Nothing open holds ${beside.length ? 'its own activity' : 'it'} today.</li>`;
     el.innerHTML = `<header><h3>${esc(p.name)}</h3>${chip}</header>
 <ul class="facts">${p.act ? line(p.act, 'Activity') : ''}${p.then.map(a => line(a, 'Then')).join('')}${levels}
-<li><span class="lv">Cost</span> <span class="k-num">${money(+p.comp.cost || 0)}</span> <span class="st">(${esc(p.comp.id)}); in place ${money((+p.comp.cost || 0) * progress(p, page.date, rows.today))} on ${dmy(page.date)}</span></li></ul>
+<li><span class="lv">Cost</span> <span class="k-num">${money(+p.comp.cost || 0)}</span> <span class="st">(${esc(p.comp.id)}); in place ${money((+p.comp.cost || 0) * progress(p, page.date, rows.today))} on ${dmy(page.date)}</span></li>${groundOf(p)}</ul>
 <h4>What holds it today</h4><ul class="facts holds">${holds}${iwpHolds}</ul>`;
+  }
+  // the ground under a piece (decision 146): the fill or cut from the lakebed as surveyed to the design surfaces inside its box, by the engine
+  function groundOf(p) {
+    const bed = (rows.surfaces ?? []).find(s => s.kind === 'existing'); if (!bed || lookOf(p.element) !== 'fill') return '';   // the fill's own pieces only: a tower stands on the fill, it isn't it
+    const sum = (rows.surfaces ?? []).filter(s => s.kind === 'design').map(s => cutFill(bed, s, p.box)).reduce((a, b) => ({ fill: a.fill + b.fill, cut: a.cut + b.cut, area: a.area + b.area }), { fill: 0, cut: 0, area: 0 });
+    if (!sum.area) return '';
+    const m3 = v => v >= 1e6 ? `${(v / 1e6).toFixed(2)} million m³` : `${Math.round(v / 1000).toLocaleString('en-CA')},000 m³`;
+    return `<li><span class="lv">Ground</span> ${sum.fill ? `fill ${m3(sum.fill)}` : ''}${sum.fill && sum.cut ? ', ' : ''}${sum.cut ? `dredged ${m3(sum.cut)}` : ''} <span class="st">over ${(sum.area / 1e4).toFixed(1)} ha, from the lakebed as surveyed to the finished grade</span></li>`;
   }
   function pick(ids, from, line) {
     page.picked = ids; refresh(); if (!ids.length) { card(null); mark(); return }

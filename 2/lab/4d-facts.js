@@ -35,9 +35,9 @@ export async function* facts() {
   let out; const sent = new Promise(r => out = r), sp = sprout(sent), rd = reader(); sp.catch(() => {}); rd.catch(() => {});
   const { db } = await store();
   const rows = (kind, where = "json_extract(data, '$.project') = ?", arg = PROJECT) => db.selectObjects(`select data from records where kind = ? and ${where} order by pos`, [kind, arg]).map(r => JSON.parse(r.data));
-  const elements = rows('model-elements', "json_extract(data, '$.model') = ?");
+  const elements = rows('model-elements', "json_extract(data, '$.model') = ?"), surfaces = rows('surfaces', "json_extract(data, '$.model') = ?");
   const kinds = ['components', 'activities', 'wbs', 'packages', 'commitments', 'projects', 'milestones'];
-  yield { rows: { today: TODAY, elements, ...Object.fromEntries(kinds.map(k => [k, k === 'projects' ? rows(k, 'id = ?') : rows(k)])) } };
+  yield { rows: { today: TODAY, elements, surfaces, ...Object.fromEntries(kinds.map(k => [k, k === 'projects' ? rows(k, 'id = ?') : rows(k)])) } };
   out();
   // what holds work: the library's open-items over the island's records
   const { C, up, texts } = await sp, { fromRecord, FIELDS } = await rd;

@@ -2481,6 +2481,28 @@ row (what grew: four near-copies that drift apart).
 
 **Why.** The owner's call (decision 137): one set of parts, so a fix or a new filter reaches every list at once.
 
+## 146. The ground is records: surfaces the engine reads for heights, contours and cut and fill (18DEC2026)
+
+**Decision.** The owner (18DEC2026): "Why doesn't harbour island have topology?" (read as topography). A site's ground
+is records of kind `surfaces`, published with the model like its elements: each a square grid of heights in the site's
+own metres from the anchor (x east, y north, z up from the water's datum), in decimetres, null where it has none, and
+whether it is the ground as it is (`existing`, a survey) or as designed (`design`). Harbour Island has three: the
+lakebed as surveyed (40 m grid, 1.5 m deep at the shore to 11.6 m offshore, a shoal of about 6.5 m under the island),
+the finished grade (20 m grid: the island 3.0 m at its seawall to a 3.6 m crown, the airfield 2.0 to 2.3 m) and the
+ferry channel dredged to 11.5 m. `engine/terrain.js` works out from them alone a height at any point, contour lines
+and the cut and fill between two surfaces (5.93 million m³ of fill for the island over 54.2 ha, 1.75 million for the
+airfield, 147,000 m³ dredged for the channel). Site's map draws the contours (the lakebed every metre over the water,
+the finished grade every 0.2 m over the fill); the 4D view draws the lakebed under the water and a fill piece's card
+says its fill. The fill, the seawall, the breakwater and the airfield's fill now start at the lakebed, not the water.
+`DEMO_VERSION` up one.
+
+**Alternatives.** Heights as a function in the page (not records, so not as of a day, not editable, not the engine's).
+A mesh or TIN (more exact at breaks, but a grid is what a survey hands over and what any page can read). Contours
+stored (derived, so the engine works them out).
+
+**Why.** The ground is data a project measures and designs to; cut and fill is a quantity the estimate and the
+schedule both need, from the same records.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

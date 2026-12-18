@@ -1,9 +1,10 @@
 // The model of the demonstration's sites, as Xtrůd publishes it (decision 52): each site's anchor (model-sites), each
 // element's box and solids in site metres from its anchor (model-elements: x east, y north, z up; a box is [min x, max x,
 // min y, max y, min z, max z], a beam is {from, to, size}) and the laydown areas. Harbour Island is the headline
-// project (the owner, 16DEC2026; one project made of areas, decision 142): a reclaimed island 2.8 km off Toronto's waterfront, its fill 3 m above the water.
+// project (the owner, 16DEC2026; one project made of areas, decision 142): a reclaimed island 2.8 km off Toronto's waterfront, its fill from the lakebed to 3 m above the water.
 // Riverside Tower's compound is site.sp's samples, the same values: once these kinds are seeded, site.sp reads them and
 // not its samples. demo.js seeds them. Made up, like the rest of the demonstration.
+import { SURFACES } from "./harbour-island/terrain.js";   // the ground: the lakebed as surveyed, the finished grade and the ferry channel (decision 146)
 const RAD = Math.PI / 180, r2 = v => Math.round(v * 100) / 100;
 // a solid's own box (a beam's ends padded by half its size), and the box round an element's solids
 const solid = s => Array.isArray(s) ? s : [0, 1, 2].flatMap(i => [Math.min(s.from[i], s.to[i]) - s.size / 2, Math.max(s.from[i], s.to[i]) + s.size / 2]);
@@ -18,8 +19,8 @@ const tanks = [-374, -352].flatMap(x => [-120, -95, -70].map(y => [x, x + 20, y,
 const solarRows = Array.from({ length: 8 }, (_, i) => [200, 420, -260 + i * 18, -250 + i * 18, 3, 4.2]);
 
 const island = [
-  element("island-fill", "Reclaimed Island<1>", "#d8c8a0", [[-450, 450, -230, 230, 0, 3], [-420, 420, -270, 270, 0, 3], [-360, 360, -300, 300, 0, 3]]),
-  element("seawall", "Seawall<1>", "#8c8a84", [[-360, 360, 294, 300, -4, 5], [-360, 360, -300, -294, -4, 5], [444, 450, -230, 230, -4, 5], [-450, -444, -230, 230, -4, 5]]),
+  element("island-fill", "Reclaimed Island<1>", "#d8c8a0", [[-450, 450, -230, 230, -9.5, 3], [-420, 420, -270, 270, -9.5, 3], [-360, 360, -300, 300, -9.5, 3]]),   // from the lakebed (6.5 to 9.5 m deep here, terrain.js) to grade
+  element("seawall", "Seawall<1>", "#8c8a84", [[-360, 360, 294, 300, -10, 5], [-360, 360, -300, -294, -10, 5], [444, 450, -230, 230, -10, 5], [-450, -444, -230, 230, -10, 5]]),
   element("tower-t1", "Tower T1<1>", "#7ea6c8", tower(-120, -60, -40, 20, 290)),
   element("tower-t2", "Tower T2<1>", "#8fb6d6", tower(-20, 40, -60, 0, 240)),
   element("tower-t3", "Tower T3<1>", "#6d99c0", tower(80, 140, -30, 30, 195)),
@@ -34,9 +35,9 @@ const island = [
   element("solar-field", "Solar Field<1>", "#1e2837", solarRows),
   element("wind-turbines", "Wind Turbines<1>", "#f3f5f6", [-400, -240, -80, 80, 240, 400].flatMap(turbine)),
   element("ferry-piers", "Ferry Piers<1>", "#b8b5ae", [[450, 650, 10, 28, 0, 3], [450, 650, 72, 90, 0, 3]]),
-  element("breakwater", "Breakwater<1>", "#7c7973", [[660, 700, -100, 220, -4, 5]]),
+  element("breakwater", "Breakwater<1>", "#7c7973", [[660, 700, -100, 220, -10, 5]]),
   element("marine-terminal", "Marine Terminal Building<1>", "#c5d4de", [[380, 450, 20, 80, 3, 18]]),
-  element("airfield-fill", "Airfield Fill<1>", "#d3c296", [[-700, 600, 310, 420, 0, 2]]),
+  element("airfield-fill", "Airfield Fill<1>", "#d3c296", [[-700, 600, 310, 420, -10, 2]]),
   element("runway", "Runway<1>", "#3b3e43", [[-620, 580, 342, 388, 2, 2.3]]),
   element("air-terminal", "Air Terminal<1>", "#ccd6dd", [[-100, 0, 395, 420, 2, 14]]),
   element("helipad", "Helipad<1>", "#5f666e", [[250, 290, 250, 290, 3, 4]]),
@@ -72,6 +73,7 @@ export const MODEL = {
     { id: "harbour-island", model: "harbour-island", project: "harbour-island", title: "Harbour Island", latitude: 43.608, longitude: -79.356, turn: 0, lot: [[43.610695, -79.361583], [43.610695, -79.350417], [43.605305, -79.350417], [43.605305, -79.361583]] },
   ],
   "model-elements": [...compound, ...island],
+  surfaces: SURFACES,
   laydown: [
     { id: "laydown-01", project: "riverside-tower-site-offices", title: "Cribs and stair steel", box: [20.5, 29.5, -12, -3], from: "2027-04-12", until: "2027-04-29" },
     { id: "laydown-02", project: "riverside-tower-site-offices", title: "Tower shoring and rebar", box: [20.5, 29.5, -25.5, -17], from: "2027-04-26", until: "2028-10-31" },

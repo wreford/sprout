@@ -324,6 +324,19 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
 
   // the shore's land as the model has it, running back to the horizon; and a city on it, built the same on every visit:
   // taller near the water, lower and hazier going back, each building's facade in metres
+  // the lakebed (decision 146): a surface record's grid as ground under the water, shaded from sand where it is shallow
+  // to dark silt where it is deep, its gaps at the deepest; the flat bed stays beyond it, raised to meet its edge
+  function lakebed(s) {
+    const g = new THREE.PlaneGeometry((s.nx - 1) * s.step, (s.ny - 1) * s.step, s.nx - 1, s.ny - 1), p = g.attributes.position, col = new Float32Array(p.count * 3);
+    let lo = Infinity; for (const v of s.z) if (v != null) lo = Math.min(lo, v / 10);
+    const sand = new THREE.Color(0xb7a47a), silt = new THREE.Color(0x24403c), c = new THREE.Color();
+    for (let k = 0; k < p.count; k++) { const i = k % s.nx, j = s.ny - 1 - Math.floor(k / s.nx), v = s.z[j * s.nx + i], z = v == null ? lo : v / 10;   // the plane's rows run north to south
+      p.setZ(k, z); c.copy(sand).lerp(silt, Math.min(1, Math.max(0, -z / 10))); col.set([c.r, c.g, c.b], 3 * k) }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: WHITE })); m.rotation.x = -Math.PI / 2;
+    m.position.copy(V(s.origin[0] + (s.nx - 1) * s.step / 2, s.origin[1] + (s.ny - 1) * s.step / 2, 0)); m.receiveShadow = true; m.layers.set(MAIN); sc.add(m);
+    bed.position.y = lo - 0.5; draw();
+  }
   function shore(box) {
     const [x0, x1, y0, y1, , z1] = box, beach = new THREE.Mesh(boxGeometry(x1 - x0, z1 + 4, y1 - y0, -4, true), new THREE.MeshStandardMaterial({ color: 0xcdb991, map: sized(tex('fill'), [60, 60]), roughness: 1 }));
     beach.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, (z1 - 4) / 2)); beach.receiveShadow = true; sc.add(beach);
@@ -468,7 +481,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   draw();
 
   return {
-    add, set, shore, scenery, showScenery, look, draw, wake,
+    add, set, shore, lakebed, scenery, showScenery, look, draw, wake,
     fit(box, how) { fitted = [box, how]; fit(box, how) }, focus,
     has: id => pieces.has(id),
     spin(id, on) { const p = pieces.get(id); if (p) p.spinning = !!on },

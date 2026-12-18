@@ -6,6 +6,7 @@
 // viewport uses it (MIT, parametricIDE/vendor). Tiles: tile.openstreetmap.org, under its tile usage policy (light use,
 // the attribution shown, no bulk download: only the tiles in view are fetched, and the browser caches them).
 import { geoOf } from '../../engine/geo.js';
+import { contours, range } from '../../engine/terrain.js';
 
 const TILE = 256, MAXZ = 19, RAD = Math.PI / 180;
 const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
@@ -44,7 +45,7 @@ function map(el, n) {
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
-  u.n = n; u.a = anchorOf(n);
+  u.n = n; u.a = anchorOf(n); grounds(el, n.model);
   if (!u.at) { const e = extent(n, u.a) || [-25, 25, -25, 25], r = el.getBoundingClientRect();   // what is drawn fits, a tenth to spare (the compound about 45 m, the island about 2 km), around its middle
     if (u.c.width) u.z = Math.max(12, Math.min(22, Math.log2(156543.03392 * Math.cos(u.a.latitude * RAD) * Math.min(r.width, r.height) / (1.1 * Math.max(e[1] - e[0], e[3] - e[2])))));
     u.at = world(...ll(u.a, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2), u.z) }
@@ -67,15 +68,26 @@ function paint(el) {
   const L = ([la, lo]) => { const w = world(la, lo, u.z); return [w[0] - x0, w[1] - y0] };
   const poly = (pts, fill, stroke, dash) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill() } if (stroke) { g.setLineDash(dash || []); g.strokeStyle = stroke; g.stroke(); g.setLineDash([]) } };
   const rect = b => [P(b[0], b[2]), P(b[1], b[2]), P(b[1], b[3]), P(b[0], b[3])];
+  // the ground (decision 146): each surface's contours drawn over what lies at or under its highest height (the lakebed's
+  // over the water, the finished grade's over the fill) and under the rest: the lakebed's every metre (each fifth
+  // darker, every other one named), the finished grade's every 0.2 m
+  const ground = (s) => { const bed = s.kind === 'existing';
+    for (const { level, seg } of s.lines) { const strong = bed ? level % 5 === 0 : Math.round(level * 10) % 10 === 0;
+      g.beginPath(); for (let i = 0; i < seg.length; i += 4) { g.moveTo(...P(seg[i], seg[i + 1])); g.lineTo(...P(seg[i + 2], seg[i + 3])) }
+      g.setLineDash([]); g.lineWidth = strong ? 1.6 : 0.8; g.strokeStyle = bed ? (strong ? 'rgba(14,52,92,0.8)' : 'rgba(14,52,92,0.45)') : (strong ? 'rgba(122,86,30,0.8)' : 'rgba(122,86,30,0.45)'); g.stroke();
+      if (bed && level % 2 === 0) { const k = 4 * Math.floor(seg.length / 8); label(g, `${level} m`, ...P(seg[k], seg[k + 1]), '#0e345c') } } };
+  const surfaces = [...(u.ground || [])].sort((p, q) => p.top - q.top);
   g.lineWidth = 2; poly((n.lot || []).map(L), 'rgba(255,255,255,0.25)', '#7a2e8c', [8, 5]);   // the lot
   u.hits = [];
   for (const it of [...(n.items || [])].sort((p, q) => p.box[5] - q.box[5])) {   // low ones first, so the stack's top is drawn last
+    while (surfaces.length && it.box[5] > surfaces[0].top) ground(surfaces.shift());
     const f = FILL[it.state] ?? 1; if (!f) continue;
     const shapes = (it.shapes || []).map(s => Array.isArray(s) ? s : beamBox(s)), pick = [];
     g.globalAlpha = f; g.lineWidth = it.chosen ? 3 : 1;
     for (const s of shapes) { const q = rect(s); poly(q, it.colour, it.chosen ? '#1d1d1d' : it.state === 'going-in' ? '#d2691e' : 'rgba(0,0,0,0.45)', it.state === 'later' ? [3, 3] : null); pick.push(q) }
     g.globalAlpha = 1; u.hits.push([it, pick]);
   }
+  surfaces.forEach(ground);
   for (const it of n.items || []) if (['built', 'going-in'].includes(it.state) && /trailer-|Crane/.test(it.label)) { const s0 = it.shapes?.[0], [cx, cy] = centre(rect(Array.isArray(s0) ? s0 : it.box)); label(g, it.label, cx, cy, '#1d1d1d') }
   // over the compound: the laydown that day and the crane's reach
   for (const r of n.areas || []) { poly(rect(r.box), 'rgba(110,90,160,0.22)', '#5b4a8a', [4, 3]); label(g, r.label, ...centre(rect(r.box)), '#3d3160') }
@@ -85,6 +97,15 @@ function paint(el) {
   const m = mpp(a.latitude, u.z), want = 100 * m, nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v >= want / 2) || 1000, px = nice / m;
   g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(8, H - 30, px + 50, 22); g.fillStyle = '#1d1d1d'; g.fillRect(14, H - 16, px, 3); g.fillRect(14, H - 22, 2, 9); g.fillRect(14 + px - 2, H - 22, 2, 9);
   g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText(`${nice} m`, 20 + px, H - 13);
+  if (u.ground?.length) { const t = 'Contours: lakebed every 1 m, finished grade every 0.2 m', w = g.measureText(t).width; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(px + 74, H - 30, w + 14, 22); g.fillStyle = '#1d1d1d'; g.fillText(t, px + 81, H - 13) }   // beside the scale bar, clear of the map's credit
+}
+// the site's surfaces (records of kind surfaces for the page's model), read from the store once a model, and their
+// contour lines worked out by the engine (engine/terrain.js), kept for the tab
+const grounded = new Map();
+function grounds(el, model) {
+  const u = el._ui; if (!model) { u.ground = null; return }
+  if (!grounded.has(model)) grounded.set(model, import('./store.js').then(S => S.list('surfaces')).then(all => all.filter(s => s.model === model).map(s => ({ kind: s.kind, top: s.kind === 'existing' ? 0 : range(s)[1], lines: contours(s, s.kind === 'existing' ? 1 : 0.2) }))).catch(() => []));
+  grounded.get(model).then(g => { if (el._ui === u && u.n?.model === model && u.ground !== g) { u.ground = g; paint(el) } });
 }
 const centre = q => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length];
 function label(g, t, x, y, colour) { g.font = '12px system-ui'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.strokeText(t, x, y + 4); g.fillStyle = colour; g.fillText(t, x, y + 4) }
