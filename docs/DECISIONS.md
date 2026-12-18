@@ -2405,6 +2405,29 @@ as CWAs: CWAs are places, while the eight are scopes that cross places (the tunn
 **Why.** The owner's call; one project gives one schedule, one critical path, one finish and one cost of a day, which
 is what a giga project needs to know.
 
+## 143. three.js draws the 3D, behind one file: 2/host/scene.js (18DEC2026)
+
+**Decision.** The owner, on the island's model: "Boring model. Zero wow factor", wants it at the quality of a modern
+game, rendered first at full quality, and asked whether to use three.js: "Yes for now". So three.js (MIT; release
+r187 from npm, the module build with OrbitControls, Sky and Water, its LICENSE beside it in `engine/vendor/three/`)
+is imported by one file, `2/host/scene.js`. It gives a scene with a sky, a sun, soft shadows, water and tone mapping;
+pieces from a model element's solids with a material; the states a piece can be in (hidden, ghost, rising to a
+fraction, built, held); a pick by tap; resize; dispose. Nothing else imports three: a page asks the scene for pieces
+and states. The first page on it is `2/lab/4d.html`, Harbour Island in 4D: each piece built by its component's
+activity week by week (percent complete up to today, the plan's dates after), the pieces an open item holds in the
+kit's red (the library's `open-items`, the one rule for what holds work), and AWP mode with each IWP released, held or
+not yet planned. It draws at full quality first; on a slow device (its first frames over 40 ms) it draws only when
+something changes. What it draws is never chosen by the size of the screen. `2/host/site.js` still loads the older copy of three under `parametricIDE/vendor/` until it
+moves behind `scene.js`.
+
+**Alternatives.** Our own WebGL: the same look is months of shader work (sky scattering, water, shadows) before
+anything about construction. The 2D canvas the site view had: cheap and clear, and the owner's "zero wow factor".
+Babylon.js (Apache 2.0): larger, and a second way to do what three.js does for us. Keeping three.js out of sight of
+everything but one file keeps the way open to swap it for our own renderer later (the owner's "for now").
+
+**Why.** The owner's call; the island's model is the first thing a visitor or a boss looks at, and three.js gets it
+to a good look in days, MIT licensed, with one file to change if it goes.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
