@@ -59,7 +59,8 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   formula set; typed cells are the writer's; record changes to Changes waiting; CSV and Excel through our own zip
   writer), PowerPoint (the same writer, native chart parts, narrative in speaker notes; ask before any library),
   dashboard builder (12-column wall, query, chart, colour rule per tile; one filter bar; from 1.0's control centre),
-  videos (canvas charts recorded in the browser), the Labs assistant only once the owner says what it means.
+  videos (canvas charts recorded in the browser). Six items; the assistant is not one of them (below).
+- Later (the owner, 18DEC2026): the Nuance Labs assistant is an avatar; it waits, outside the Reporting group's order.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.
