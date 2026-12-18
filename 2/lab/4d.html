@@ -7,24 +7,29 @@
 <meta name="description" content="Harbour Island built week by week from its schedule, with what holds each piece of work and the readiness of its work packages, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="../host/tab.css">
+<link rel="modulepreload" href="../../parametricIDE/vendor/three.min.js">
+<link rel="modulepreload" href="../host/scene.js">
 <style>
   .lead { font-size: var(--fs-3); color: var(--mut); margin: 0 0 var(--sp-3); max-width: 72ch; }
   .board { display: grid; gap: var(--sp-4); align-items: start; }
   .stage { position: relative; height: clamp(360px, 62vh, 760px); border-radius: var(--r-m); overflow: hidden; background: var(--soft); }
   .gl { position: absolute; inset: 0; }
-  .gl canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .gl canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }   /* a finger up or down scrolls the page; across turns the island */
   .hud { position: absolute; z-index: 1; margin: 0; background: color-mix(in srgb, var(--float) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: var(--r-m); padding: var(--sp-2) var(--sp-3); }
   .when { top: var(--sp-3); left: var(--sp-3); display: flex; flex-direction: column; gap: 2px; }
   .when b { font: 800 var(--fs-6)/1 var(--head); font-variant-numeric: tabular-nums; }
   .when span:last-child { font-size: var(--fs-1); color: var(--mut); }
   .modes { top: var(--sp-3); right: var(--sp-3); padding: 0; overflow: hidden; }
   .modes .k-seg { border: 0; background: none; }
-  .legend { left: var(--sp-3); bottom: var(--sp-3); right: var(--sp-3); width: fit-content; max-width: calc(100% - 2 * var(--sp-3)); list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-1); }
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 0; padding: 0; font-size: var(--fs-1); color: var(--mut); }
   .legend li { display: flex; align-items: center; gap: var(--sp-1); }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: var(--r-s); flex: none; }
-  .sw.ghost { border: 1px solid var(--slate-4); background: color-mix(in srgb, var(--slate-1) 50%, transparent); } .sw.built { background: var(--slate-4); }
-  .sw.held { border: 2px solid var(--late); background: var(--late-tint); } .sw.done { background: var(--closed-tint); border: 1px solid var(--slate-3); }
-  .sw.released { background: var(--met); } .sw.none { background: var(--slate-3); }
+  .sw.ghost { border: 1px solid var(--slate-4); background: color-mix(in srgb, var(--slate-1) 50%, transparent); } .sw.built { background: linear-gradient(135deg, #5d7f9c, #b9cad8); }
+  .sw.held { background: var(--late); } .sw.done { background: #e4e0d8; border: 1px solid var(--slate-3); }
+  .sw.released { background: var(--met); } .sw.planned { background: #a9b6c4; } .sw.none { background: #7b8087; }
+  .tag { left: var(--sp-3); bottom: var(--sp-3); max-width: calc(100% - 2 * var(--sp-3)); display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px var(--sp-2); font-size: var(--fs-2); }
+  .tag[hidden] { display: none; } .tag span { color: var(--mut); } .tag a { font-weight: 700; }
+  @media (min-width: 1000px) { .tag a { display: none; } }   /* the card is beside the island at a desk */
   .time { display: flex; align-items: center; gap: var(--sp-2) var(--sp-3); margin: var(--sp-3) 0 0; flex-wrap: wrap; }
   .track { position: relative; flex: 1 1 260px; min-width: 0; }
   .track input { display: block; width: 100%; min-height: var(--target); margin: 0; accent-color: var(--act); }
@@ -52,13 +57,14 @@
   #awp li .by { display: block; color: var(--mut); margin-top: 2px; }
   .note { font-size: var(--fs-2); color: var(--mut); margin: var(--sp-4) 0 0; padding-left: var(--sp-4); }
   @media (max-width: 599px) {   /* a phone: the same scene, the boxes over it smaller so more of the island shows */
-    .hud { padding: var(--sp-1) var(--sp-2); } .when .lv { display: none; } .when b { font-size: var(--fs-4); }
+    .hud { padding: var(--sp-1) var(--sp-2); } .when { flex-direction: row; align-items: baseline; gap: var(--sp-2); } .when .lv { display: none; } .when b { font-size: var(--fs-3); }
+    .when, .modes { top: var(--sp-2); } .when, .tag { left: var(--sp-2); } .modes { right: var(--sp-2); } .tag { bottom: var(--sp-2); max-width: calc(100% - 2 * var(--sp-2)); }
     .legend { gap: 2px var(--sp-2); }
   }
   @media (min-width: 1000px) {
     .board { grid-template-columns: minmax(0, 1fr) 380px; }
     .main { position: sticky; top: var(--sp-3); }   /* the island stays in view while the side's lists scroll */
-    #awp { max-height: calc(clamp(360px, 62vh, 760px) + 76px); overflow-y: auto; overscroll-behavior: contain; padding-right: var(--sp-1); }
+    #awp { max-height: calc(clamp(360px, 62vh, 760px) + 100px); overflow-y: auto; overscroll-behavior: contain; padding-right: var(--sp-1); }
   }
 </style>
 </head>
@@ -66,15 +72,16 @@
 <div class="page">
 <div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
 <h1>Harbour Island in 4D</h1>
-<p class="lead">The island built from its schedule, a week at a time, with what holds each piece of work. <abbr title="advanced work packaging">AWP</abbr> colours each piece by the readiness of its work package.</p>
+<p class="lead">The island built from its schedule, a week at a time, with what holds each piece of work today. <abbr>AWP</abbr> colours each piece by the readiness of its work package today.</p>
 <div class="board">
   <div class="main">
     <div class="stage" id="stage">
       <div class="gl" id="gl" role="img" aria-label="Harbour Island's model in 3D, built to the date picked"></div>
       <div class="hud when"><span class="lv">Week of</span><b id="when">19APR2027</b><span id="whenNote">Today</span></div>
-      <div class="hud modes"><div class="k-seg" role="group" aria-label="What the colours show"><button type="button" data-mode="build" aria-pressed="true">4D</button><button type="button" data-mode="awp" aria-pressed="false"><abbr title="advanced work packaging">AWP</abbr></button></div></div>
-      <ul class="hud legend" id="legend"></ul>
+      <div class="hud modes"><div class="k-seg" role="group" aria-label="What the colours show"><button type="button" data-mode="build" aria-pressed="true">4D</button><button type="button" data-mode="awp" aria-pressed="false"><abbr>AWP</abbr></button></div></div>
+      <div class="hud tag" id="tag" hidden></div>
     </div>
+    <ul class="legend" id="legend"></ul>
     <div class="time">
       <button type="button" class="k-btn primary" id="play">Play</button>
       <button type="button" class="k-btn" id="today">Today</button>
@@ -88,13 +95,20 @@
   </div>
 </div>
 <ul class="note">
-  <li>Up to today, each piece is as far along as its activity's percent complete. After today, it follows the plan's dates.</li>
-  <li>Held: an open item (an <abbr title="request for information">RFI</abbr>, a submittal, a permit, a design package not issued, materials not in, a late commitment) holds one of the piece's activities. The schedule's forecast uses the same rule.</li>
-  <li>In place: each piece's cost, by its activity's progress. Committed work: each commitment spread over the activities it names.</li>
-  <li>Made-up data: the demonstration's copy in this tab, never your own records. Drag to turn the view, pinch or scroll to zoom, tap a piece.</li>
+  <li>Each piece is built by its component's activity. Up to today it is as far along as the activity's percent complete; after today it follows the plan's dates. A tower's frame rises with its structure, and its glass follows the curtain wall that starts with it.</li>
+  <li>Held today: an open item (an <abbr>RFI</abbr>, a submittal, a permit, a design package not issued, materials not in, a late commitment) holds the piece's own activity. PATH's forecast uses the same items. What holds work is known today only, so the marks show on today's week.</li>
+  <li><abbr>AWP</abbr>, today: an <abbr>IWP</abbr> is held when an open item holds its activities, released when it is under way and nothing holds it, planned when it is not issued yet.</li>
+  <li>In place: each piece's cost by its activity's progress; a tower's by its structure, curtain wall and fit-out together. Committed and invoiced: the commitments' own figures.</li>
+  <li>The finish: PATH's own runs, the same dice, until PATH calls them settled.</li>
+  <li>The roads, trees, containers and traffic on the island and the city on the shore are scenery for scale, not in the model. The finished island's shows once every piece is built.</li>
+  <li>Made-up data: the demonstration's copy in this tab, never your own records. Drag across to turn the view, pinch or scroll to zoom, tap a piece.</li>
 </ul>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
-<script type="module">import { show } from './4d.js'; show();</script>
+<script type="module">
+  // the facts start first, in a worker, while the 3D loads; what they say before the page is ready is kept for it
+  let facts = null; const early = []; try { facts = new Worker(new URL('./4d-facts.js', import.meta.url), { type: 'module' }); facts.onmessage = e => early.push(e.data) } catch { facts = null }
+  const { show } = await import('./4d.js'); show(facts, early);
+</script>
 </body>
 </html>

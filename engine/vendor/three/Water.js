@@ -12,7 +12,7 @@ import {
 	Vector3,
 	Vector4,
 	WebGLRenderTarget
-} from './three.module.min.js';
+} from '../../../parametricIDE/vendor/three.min.js';   // the one copy of three (MIT, r187; its LICENSE beside it)
 
 /**
  * A basic flat, reflective water effect.
