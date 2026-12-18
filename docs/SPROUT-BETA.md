@@ -1,6 +1,6 @@
 # Sprout beta: what "done" means
 
-The owner, 06DEC2026: write the beta checklist into the docs, so done has a definition. Sprout 2.0 is a beta when every
+The owner, 06DEC2026: write the beta checklist into the docs, so done has a definition. Sprout BETA is a beta when every
 box below is ticked. Each tick names the round or decision that ticked it. The list is the assistant's; the owner
 decides the language questions in part 1, one at a time.
 

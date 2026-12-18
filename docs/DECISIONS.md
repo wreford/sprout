@@ -2367,6 +2367,21 @@ first; until it lands, / opens the project home.
 
 **Why.** The owner's call.
 
+## 141. The language is Sprout; Sprout BETA in the docs where the older Sprouts need telling apart (17DEC2026; numbered 133 when it landed, renumbered 141 on merging with 133 to 140)
+
+**Decision.** The owner (16DEC2026, on a call) asked to change "Sprout 2.0" to Sprout BETA, and on 17DEC2026 chose
+"Docs only": `CLAUDE.md`, `docs/README.md` and `docs/SPROUT-BETA.md` now say Sprout BETA where they named the current
+language Sprout 2.0. Nothing a visitor sees changes, because the site is being cleared of the language (the owner,
+17DEC2026). The code, `2/sprout/RULES.md` and `NOTES.md`, the folders, file names, URLs and the tag
+`sprout-2.0-beta.0` keep their names. The 2.0 log, the rounds, the review, the experiments report and the earlier
+decisions keep "Sprout 2.0" as history.
+
+**Alternatives.** The same rename on the visible pages (the lab, the editor, the architecture page): it would put the
+language's name back on pages being cleared of it. Renaming the tag: nothing on GitHub carries it yet, and the rules
+file and the code name it.
+
+**Why.** One product, one language, one name each, matching decision 124, without touching what a visitor sees.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
