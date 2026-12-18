@@ -2,8 +2,8 @@ title : "PULSE"
 kind : "app"
 about : "The project's chat (decision 67), with the field built in. A channel for the project in view, one for each trade on it, and a thread on every record (an RFI, a change, a punch item); a record named in a message (rfi-004) shows as a live card that changes when the record does. An empty channel offers the three things a person does here (report from site, ask about the project, do something with an app), and the + beside the box keeps them in reach. One box does three things: plain text is talk to people; a line starting with / runs an app's action, sending that app's update the very events its own buttons send (/rfi raise \"Slab edge at grid C\" \"Is the edge form to stay?\" 2027-04-26; /rfi rfi-004 answer \"Use a platform lift\"), the commands found from the apps' own pages, not listed here (a record's too: its choices and fields, as its app draws them shown); Tab completes an app, a command, a record's id or a person, the up arrow brings back what was sent, an app or a record can be written as 1.0's glossary writes it (/RFI rfi-4), and a command's answer carries the record as a live card and an Undo; a line starting with ? asks the assistant, which answers from the records, citing each one it used, makes reports you refine in a few words (? show me all resources named Steve; ? less detail; ? add DOB; ? show Stephens too), and proposes changes as commands a person applies or turns down, each kept as a proposal, so Changes waiting lists it too. With no model connected it works by plain rules and says so. A photo and the place it was taken attach to a message, and the camera button reports from the field as 1.0's PULSE does (a hazard, an RFI, progress and the rest: a photo, the details, the GPS fix and the heading), posting a card and keeping a field report, held in an outbox on the phone while there's no signal; Time clocks in to the work, where you are going with it. Your name is asked once, the first time you send (the name CORE keeps), and goes on your messages. Messages are records in the one store, only ever added, with who and when. The project, people and records are CORE's demonstration: made up."
 requires : ["save", "apps", "later"]
-#receipt : "what the host's time bar says of this page's turns: the read marks, the clock running and the outbox are its bookkeeping (never shown, nor what Undo takes back); a message, a report or time added is said in plain words"
-receipt : [quiet : ["seen", "pulse-clock", "pulse-outbox"], said : [messages : "You sent a message", field-reports : "You sent a report from site", time : "You booked time"]]
+#receipt : "what the host's time bar says of this page's turns: the read marks, the clock running and the outbox are its bookkeeping (never shown, nor what Undo takes back); a message, a report, time added or a proposal turned down is said in plain words"
+receipt : [quiet : ["seen", "pulse-clock", "pulse-outbox"], said : [messages : "You sent a message", field-reports : "You sent a report from site", time : "You booked time", proposals : "You turned it down"]]
 
 #examples-for-tests : "a few of CORE's records and messages, for the tests cell; the app reads the store's own"
 examples :
@@ -247,10 +247,10 @@ send-now :
     )
 #answered : "a ? sent: the question and the assistant's answer, as messages; a proposal is kept as a record first, and the answer keeps its id (apply)"
 answered : [s typed | reply : answer [s, typed], kept : (if (reply apply = "") [s, proposing [s, reply apply, typed]]), post [post [kept, [text : typed, kind : "question"]], [who : assistant, text : reply text, kind : (if (reply apply = "") ["answer", "proposal"]), cites : reply cites, apply : (if (reply apply = "") ["", kept proposals last id]), report : reply report, base : reply base]]]
-#a-proposal-kept : "a change the assistant proposes, kept as a record of the kind proposals, so Changes waiting lists it beside the others: the command a person would type (action, as commands gives it: its app and record), who asked and the question (as typed) as its why, the thread it's proposed in (where it's applied), waiting until a person applies it here or turns it down, here or there"
+#a-proposal-kept : "a change the assistant proposes, kept as a record of the kind proposals, so Changes waiting lists it beside the others: the command a person would type (action, as commands gives it: its app and record), who asked and what (the question without its ?) as its why, the thread it's proposed in (where it's applied), waiting until a person applies it here or turns it down, here or there"
 proposal-of : [s action question when | [id : ("proposal" next-id (s proposals each [one | one id])), kind : "command", target : [app : action app, id : action id], command : typed-as action, title : "{action text} {action id}", why : "{shown-name (s who)} asked: {(question split "" drop 1 join "") words join " "}", by : [label : "PULSE's assistant", by : "assistant"], at : when, project : project-for (s view), thread : s thread, state : "waiting"]]
 proposing : [s action question | made : proposal-of [s, action, question, s today at-now], "proposals" save made, s .. [proposals := s proposals .. [made]]]
-#apply-or-turn-down : "a proposal still waiting applied (its command run as the person who applies it, the reply after it) or turned down, each said in the thread; its record saved settled in the same turn, so Changes waiting shows it the same. One settled already, here or in Changes waiting, is left as it is"
+#apply-or-turn-down : "a proposal still waiting applied (its command run as the person who applies it, the reply after it) or turned down, each said in the thread; its record saved settled in the same turn, so Changes waiting shows it the same. A command its app refuses (the record changed since: no undo in the reply) leaves it waiting. One settled already, here or in Changes waiting, is left as it is"
 settle :
   s id yes |
   message : (s messages find [one | one id = id])
@@ -259,10 +259,16 @@ settle :
   if (waiting = false)
     s
     (
-      said : (if (yes) [(reply : run [s, proposed command], posted : post [post [s, [text : "Applied: {proposed command}", kind : "applied", reply-to : id]], [who : reply who, text : reply text, kind : "reply", cites : reply cites]], posted .. [records := named-records posted]), post [s, [text : "Turned down.", kind : "turned-down", reply-to : id]]])
-      after : settled [proposed, yes, s who, s today at-now]
-      "proposals" save after
-      said .. [proposals := (said proposals each [one | if (one id = (after id)) [after, one]])]
+      reply : (if (yes) [run [s, proposed command], none])
+      said : (if (yes) [(posted : post [post [s, [text : "Applied: {proposed command}", kind : "applied", reply-to : id]], [who : reply who, text : reply text, kind : "reply", cites : reply cites]], posted .. [records := named-records posted]), post [s, [text : "Turned down.", kind : "turned-down", reply-to : id]]])
+      worked : (if (yes) [reply get "undo" = true, true])
+      if (worked = false)
+        said
+        (
+          after : settled [proposed, yes, s who, s today at-now]
+          "proposals" save after
+          said .. [proposals := (said proposals each [one | if (one id = (after id)) [after, one]])]
+        )
     )
 #settled : "a proposal settled: applied or turned down, by whom and when (the fields Changes waiting reads)"
 settled : [proposed yes who when | if (yes) [proposed .. [state := "applied"] with ["appliedBy", who] with ["appliedAt", when], proposed .. [state := "dropped"] with ["droppedBy", who] with ["droppedAt", when]]]

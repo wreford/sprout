@@ -21,7 +21,7 @@ const HERE = new Set(["update", "add", "delete"]);   // the kinds applied here; 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const read = k => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
-const stamp = iso => { const d = new Date(iso); return isNaN(d) ? "" : ftime(d); };
+const stamp = iso => { const d = new Date(typeof iso === "string" ? iso.replace(" ", "T") : iso); return isNaN(d) ? "" : ftime(d); };   // PULSE writes 2027-04-19 08:51: with the T it's ISO, which every browser reads
 const show = v => { if (v && typeof v === "object") v = Object.entries(v).filter(([, x]) => x != null && x !== "").map(([k, x]) => `${k} ${typeof x === "object" ? JSON.stringify(x) : x}`).join(", ");
   return v == null || v === "" ? `<span class="w-mut">empty</span>` : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : esc(String(v).length > 160 ? String(v).slice(0, 159) + "…" : v); };
 const short = v => v == null || v === "" ? "empty" : String(v).length > 60 ? String(v).slice(0, 59) + "…" : String(v);

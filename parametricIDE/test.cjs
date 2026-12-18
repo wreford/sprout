@@ -3324,14 +3324,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const core = await actx.newPage(); await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-006", { status: "Answered" })`);
         const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
         await core.close();
-        // ? close rfi-006 proposes: kept as a proposals record, the card's Apply and Turn down read from it; applied here, Changes waiting lists it with who applied it
-        await say("? close rfi-006", "Proposed for a person to apply");
-        const offered = await pu.evaluate(() => [...[...document.querySelectorAll(".box.proposal")].at(-1).querySelectorAll("button")].map(b => b.innerText).join(" | "));
-        await pu.locator(".box.proposal").last().locator("button:text-is('Apply')").tap(); await until("Applied: /rfi rfi-006 close");
+        // ? close rfi-006, asked twice: each kept as a proposals record, the card's Apply and Turn down read from it; the first applied here; the second's
+        // Apply refused (rfi-006 is closed by then), so it still waits, then turned down (the receipt says so); Changes waiting lists both with who settled them
+        const had = await pu.locator(".box.proposal").count(), box = i => pu.locator(".box.proposal").nth(had + i);
+        const reads = i => pu.evaluate(n => { const b = document.querySelectorAll(".box.proposal")[n]; return [b.innerText.trim().split("\n").at(-1), [...b.querySelectorAll("button")].map(x => x.innerText).join(" | ")] }, had + i);
+        await say("? close rfi-006", "Proposed for a person to apply"); await pu.fill(".composer textarea", "? close rfi-006"); await pu.press(".composer textarea", "Enter");
+        await pu.waitForFunction(n => document.querySelectorAll(".box.proposal").length === n && document.body.dataset.idle === "1", had + 2, { timeout: 30000 });
+        const offered = (await reads(0))[1];
+        await box(0).locator("button:text-is('Apply')").tap(); await until("Applied: /rfi rfi-006 close");
         const closed = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Closed/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);   // the live card, once the page reads the RFIs again
-        const settled = await pu.evaluate(() => [...document.querySelectorAll(".box.proposal")].at(-1).innerText.trim().split("\n").at(-1)) + " | " + closed;
+        const settled = (await reads(0))[0] + " | " + closed;
+        await box(1).locator("button:text-is('Apply')").tap(); await until("rfi has no close for rfi-006"); const refused = (await reads(1))[1];
+        await box(1).locator("button:text-is('Turn down')").tap(); await pu.waitForFunction(n => /Turned down$/.test(document.querySelectorAll(".box.proposal")[n].innerText.trim()) && document.body.dataset.idle === "1", had + 1, { timeout: 30000 });
+        const downSaid = await pu.evaluate(() => document.querySelector(".timebar").innerText.replace(/\s+/g, " ").trim());
         const wt = await actx.newPage(); await wt.goto(BASE + "../2/apps/waiting.html");
-        const listed = await wt.waitForFunction(() => [...document.querySelectorAll("[data-card]")].map(c => c.textContent.replace(/\s+/g, " ")).find(t => /Close rfi-006/.test(t) && /Applied by/.test(t)) || false, null, { timeout: 30000 }).then(h => h.jsonValue(), () => ""); await wt.close();
+        const listed = await wt.waitForFunction(() => { const ts = [...document.querySelectorAll("[data-card]")].map(c => c.textContent.replace(/\s+/g, " ")).filter(t => /Close rfi-006/.test(t)), a = ts.find(t => /Applied by/.test(t)), d = ts.find(t => /Turned down by/.test(t)); return a && d ? a + " || " + d : false }, null, { timeout: 30000 }).then(h => h.jsonValue(), () => ""); await wt.close();
         await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
         await say("? how many RFIs are late", "RFIs late in view: \\d+");
         const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/\brfi-[a-z0-9-]+/g) || []).length;   // island RFIs are rfi-hi-01 and so on (decision 130)
@@ -3345,8 +3352,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           `PULSE on a phone: /rfi raise made ${raised}, shown live in the open RFI app; the card for rfi-006 changed to Answered when CORE answered it; ? how many RFIs are late said ${late} citing ${cited} (the RFI app: ${app}); no sideways scroll`);
         ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
           "PULSE: the owner's four messages (all resources named Steve, less detail, add DOB, Stephens too) give the report's rows and columns, the date of birth refused for a project manager");
-        ok(offered === "Apply | Turn down" && settled === "Applied | true" && /An app's command · proposed by PULSE's assistant.+From the command \/rfi rfi-006 close.+Why: Ann Lee asked: close rfi-006.+Applied by Ann Lee/.test(listed),
-          `PULSE's assistant: ? close rfi-006 proposed, the card offering ${offered}; applied, the card and rfi-006 read ${settled}; Changes waiting lists it: ${listed.slice(0, 160)}`);
+        ok(offered === "Apply | Turn down" && settled === "Applied | true" && refused === "Apply | Turn down" && /^You turned it down/.test(downSaid)
+          && /An app's command · proposed by PULSE's assistant.+From the command \/rfi rfi-006 close.+Why: Ann Lee asked: close rfi-006.+Applied by Ann Lee.+ \|\| .+Turned down by Ann Lee/.test(listed),
+          `PULSE's assistant: ? close rfi-006 proposed, the card offering ${offered}; applied, the card and rfi-006 read ${settled}; asked again, its Apply refused leaves it offering ${refused}, then turned down the receipt reads "${downSaid}"; Changes waiting lists them: ${listed.slice(0, 160)}`);
         ok(first.starts === "Report from site | Ask about the project | Do something" && first.gone && !first.old && /^Photo \| Place \| Report from site \| Do something with an app \| Ask about the project$/.test(first.plus) && first.asked && first.held && first.once && first.by === "Ann Lee" && first.kept === "Ann Lee"
           && first.head && /^[^|]+ \| Menu/.test(first.menu) && !/Search|Time|Threads/.test(first.menu) && first.footer === "none" && first.under === 0 && /^You sent a message ?Undo$/.test(first.receipt) && !/seen-|Counts/.test(first.receipt),
           `PULSE for a first-timer on a phone: an empty channel offers ${first.starts}, gone once there are messages and kept behind + (${first.plus}); the name asked once at the first send, then on the messages (${first.by}); the header is ${first.menu}; nothing under the box (${first.under} px, footer ${first.footer}); the receipt reads "${first.receipt}"`);
