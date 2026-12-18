@@ -551,8 +551,9 @@ const FAST = {
     if (!ok(f) || !Number.isFinite(n)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, i, T, s)); return list(out) },
   // has, without (lib.sp), group (ext.sp): on the core's pairs and from-pairs; a cell with a lazy field runs the definition (pairs works it out)
   '[name | cell pairs keep [k v | k = name] #count > 0]'(s) { const c = s.whole[1]; if (lazyIn(c)) return SLOW; return c.f.has(s.names.get('name').v) },
-  '[name | found : (cell pairs keep [k v | k = name]), if (found #count > 0) [found 1 2, none]]'(s) { const c = s.whole[1], x = c.f.get(s.names.get('name').v);   // get: none (not there) from the definition
-    return !x || !('v' in x) || lazyIn(c) ? SLOW : x.v },
+  '[name | found : (cell pairs keep [k v | k = name]), if (found #count > 0) [found 1 2, none]]'(s) { const c = s.whole[1], name = s.names.get('name').v, x = c.f.get(name);
+    if (lazyIn(c)) return SLOW; if (!x && typeof name === 'string') { const [f] = find(s, 'none'); return f && 'v' in f ? f.v : SLOW }   // a text not there: none, found where the definition finds it
+    return x && 'v' in x ? x.v : SLOW },
   '[name | cell pairs keep [k v | k != name] from-pairs]'(s) { const c = s.whole[1], name = s.names.get('name').v; if (lazyIn(c)) return SLOW;
     const f = new Fields(); for (const k of order1(c.f)) if (k !== name) f.set(k, { v: c.f.get(k).v }); return { f } },
   '[f | ks : (cell each f) ids : (ks fold [[], [seen k | if (seen keep [s | s = k] #count > 0) [seen, seen .. [k]]]]) ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs]'(s, d) {
