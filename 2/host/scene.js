@@ -182,7 +182,8 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   if (!gl) { host.textContent = 'This browser can\'t draw 3D (it has no WebGL 2).'; return null }
   host.appendChild(canvasEl);
   const r = new THREE.WebGLRenderer({ canvas: canvasEl, context: gl, antialias: true });
-  const most = Math.min(detail ? 3 : 2, devicePixelRatio || 1), reflect = detail ? 1 : REFLECT; let ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
+  const phone = !detail && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;   // a phone: half the shadow map's and the reflection's pixels
+  const most = Math.min(detail ? 3 : 2, devicePixelRatio || 1), reflect = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT; let ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
   r.setPixelRatio(ratio); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.86;
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.localClippingEnabled = true;
   const info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
@@ -202,7 +203,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   let pm = null, envReady = false;
   const environment = () => { if (envReady) return; pm = new THREE.PMREMGenerator(r); const only = new THREE.Scene(); only.add(new THREE.Mesh(sky.geometry, skyMat)); sc.environment = pm.fromScene(only, 0, 1, 60000).texture; sc.environmentIntensity = 0.72; envReady = true };
   sc.fog = new THREE.FogExp2(0xa8bdd0, 0.00016);
-  const light = new THREE.DirectionalLight(0xffe2bf, 3.6); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.camera.layers.enableAll();
+  const light = new THREE.DirectionalLight(0xffe2bf, 3.6); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); light.shadow.camera.layers.enableAll();
   Object.assign(light.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 100, far: 6000 }); light.shadow.camera.updateProjectionMatrix(); light.shadow.bias = -0.00025; light.shadow.normalBias = 0.6; light.shadow.radius = 2.5;
   sc.add(light, light.target); sc.add(new THREE.HemisphereLight(0xcfe0f2, 0x4a4436, 0.55));
 

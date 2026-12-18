@@ -8,6 +8,14 @@ Written 12DEC2026 for any session (any model) to pick up. Each task is self-cont
 bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same commit that finishes the task.
 
 ## Queued by the owner (17DEC2026), in this order
+- [ ] The component library is Harbour Island's actual components (the owner, 18DEC2026: "Component library should be
+  the actual components with xtrud views etc"): grouped by area and work package, each with an Xtrůd view of its own
+  solids (3D, plan, elevation), its sizes and quantities, IFC class, cost and in place, its activity and dates, and
+  what holds it. The old office-compound kit leaves the library. After the boss plan's tour (18DEC2026).
+- [ ] The FMC page in the main app (the owner, 18DEC2026: "“When Harbour Island finishes” is amazing. Use most of this
+  in the main app where it fits"): PATH's forecast gets the runs drawn as they come in, the three P50 to P80 bars (the
+  critical path alone, every path, with the risks), what moves the P80 one item at a time, and criticality on the
+  model; the project home's finish tile opens it. After the boss plan's tour, with the component library.
 - Everything on Harbour Island (the owner, 18DEC2026: "All shit needs to be based on the harbour project"): every app,
   page, lab experiment, mockup and sample reads Harbour Island's records. The two shown field notes that name other
   projects in passing get that mention changed or are unlisted.
@@ -169,6 +177,46 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   browser's built-in AI (a starting prompt, the record types, Harbour Island's basics, each black hat's role) served as
   web pages fetched when needed, never in a download; a Sprout helper page for the IDE (syntax, the standard library,
   worked examples) built from the real Sprout docs and kept off the public site.
+
+## From the owner's phone review (18DEC2026, relayed from his other chat), order proposed, waiting on his yes
+1. One pass over the whole site: one date control (the header's; no "As built by" or "Changed since" blocks), no Project
+   dropdown, no "new data" banner, no developer wording, short clickable record chips (RFI-01, PC-02) never slugs
+   (charts too), money as $1.9M, regular weight (bold only for key labels), tight rows (10+ per phone screen), no
+   paragraph intros, compact input grids, view first with Edit behind a button, no empty pages or "0" counts or dead
+   pickers, one icon and one name treatment per app, logo, wordmark and BETA lined up. Style guide updated with every
+   rule. A phone-width check (duplicates, clipped text, empty controls, developer wording) in the suite before publishing.
+2. Menu: no duplicates (Schedule into PATH, Portfolio schedule, the daily report into PULSE), grouped by the owner's
+   split (PATH, CORE, SCOPE, SITE, PULSE, Xtrůd), app picker the same with search and "All apps"; field calculators
+   to the Lab; turbines out of every page.
+3. Apps, one at a time: PULSE opens on a Slack-style chat (channels, threads, reactions, report cards; "+" opens the
+   tile picker, with icons); photo markup (freehand, arrows, shapes, text, colours, undo; a layer over the kept
+   original); the monthly report as a finished report, edited in place, PDF and PPTX export; one estimating tool in
+   SCOPE (resource-loaded PATH beside unit rates, per package, with the variance; budget builder, estimating factors
+   and standard items fold in); a visual org chart (boxes, lines, pan and zoom, vacancies dashed); toolbox talks filled
+   from the work on 19APR2027; a small "what's changed since you last looked" popup.
+4. 4D: a speed settings panel (wireframe, detail, shadows, water, how much loads); load what is in view first.
+5. Bigger: Harbour Island moves to Windsor (Detroit River): a longer island, airport at one end to Transport Canada
+   aerodrome rules, towers at the other, a people mover between, a city strip 2.5 km away; SITE and 4D become one model
+   app once 4D is polished (SITE's backronym from the owner); Xtrůd edits the one model at every scale, with BIMForum
+   LOD 100–500 per element and CityGML LOD 0–4 for site and city, and the renderer's detail follows them.
+6. Speed, deeper (the owner: "we probably should never be using json"; custom WASM, SIMD and WebGPU are the secret
+   sauce; don't break Sprout unless we have to): the forecast and holds worked out at publish, instanced and merged
+   geometry, records as packed binary by area, CPM in WASM SIMD and Monte Carlo on WebGPU, compressed models cached on
+   the phone, city impostors. Each architecture change is a decision talked through first.
+
+## Improve later (noted as we go; the owner, 18DEC2026: "Excellence means iterating fast and keeping notes on what to improve later")
+- 4D: the lakebed barely shows through the water. Clear the water near the island, or add a cut-away section.
+- 4D: phone speed is measured only on an emulated phone with software graphics. It is also noisy under load: island at 8.4 s with the machine at load 5.8, 4.7 s when quieter. Measure on a real phone.
+- 4D: the offline picture (`tools/fourd/poster.cjs`) is made by hand. Make it in vp.sh when the model or seed changes.
+- Ground: the ferry channel's dredging (147,000 m³) is worked out but shown nowhere. Show it on Site and in SCOPE.
+- Ground: Site's 3D view (Model, Both) still draws flat water over everything. Draw the lakebed there too.
+- Ground: cut and fill counts each grid point as its whole square, so the edges are within about 10 m. Clip to the
+  footprint when it matters.
+- Tests: the full browser suite takes about 25 minutes, so several publishes went out on the covering parts only. Make
+  the suite faster or split it.
+- Tests: the Sprout suite has 9 known failures (eight lab apps with no entry in SHOWS, and home.sp in the effect check).
+  Fix them.
+- Tests: the planning-room check needs ntfy.sh allowed in the build environment.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.

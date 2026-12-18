@@ -31,7 +31,7 @@ const kept = (key, value) => new Promise(done => { try {
     q.onsuccess = () => done(q.result ?? null); q.onerror = () => done(null); t.oncomplete = () => db.close() } } catch { done(null) } });
 const digest = async s => typeof crypto === 'object' && crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('') : '';
 
-export async function* facts() {
+export async function* facts(drawn = Promise.resolve()) {   // drawn: settles once the page has the island on screen (PATH's runs wait for it, so the first frame has the machine)
   let out; const sent = new Promise(r => out = r), sp = sprout(sent), rd = reader(); sp.catch(() => {}); rd.catch(() => {});
   const { db } = await store();
   const rows = (kind, where = "json_extract(data, '$.project') = ?", arg = PROJECT) => db.selectObjects(`select data from records where kind = ? and ${where} order by pos`, [kind, arg]).map(r => JSON.parse(r.data));
@@ -55,6 +55,7 @@ export async function* facts() {
   const key = `4d ${DEMO_VERSION} ${head} ${TODAY} ${await digest([viewText, pathText, engine, ...Object.keys(texts).sort().map(f => texts[f])].join('\n'))}`;
   const was = await kept('4d');
   if (was?.key === key) { yield { plan: was.plan }; yield { forecast: was.forecast }; db.close(); return }
+  await drawn;   // PATH's own work waits for the island's first frame
   const view = C.scope(C.exec(C.load(viewText, 'view'), up).cell, up);
   const quiet = C.scope(C.exec(C.load('literal-cell : literal-cell .. [later : cell, save : cell]\nliteral-text : literal-text .. [save : [r | r]]'), view).cell, view);
   const path = C.exec(untested(C.load(pathText, 'path.sp'), ['start', 'planned', 'more']), quiet).cell;
@@ -74,8 +75,9 @@ odds : [s | p : s plan, [settled : p settled, p50 : (p said p50), p80 : (p said 
 // as a worker: each part posted as it's ready, with a breath between so the page can say it's hidden (the runs wait
 // until it's shown again); a failure posted too, so the page can say so; then it ends, its memory given back
 if (!node && typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope) {
-  let hidden = false, shown = null; self.onmessage = e => { hidden = !!e.data?.hidden; if (!hidden) shown?.() };
-  (async () => { try { for await (const part of facts()) { postMessage(part); await new Promise(r => setTimeout(r)); while (hidden) await new Promise(r => shown = r) } } catch (e) { postMessage({ failed: e.message }) }
+  let hidden = false, shown = null, island; const drawn = new Promise(r => { island = r; setTimeout(r, 8000) });   // the island drawn (or eight seconds, whatever happens)
+  self.onmessage = e => { if (e.data?.drawn) return island(); hidden = !!e.data?.hidden; if (!hidden) shown?.() };
+  (async () => { try { for await (const part of facts(drawn)) { postMessage(part); await new Promise(r => setTimeout(r)); while (hidden) await new Promise(r => shown = r) } } catch (e) { postMessage({ failed: e.message }) }
     postMessage({ end: true }); close() })();
 }
 if (node && process.argv[1] === new URL(import.meta.url).pathname) {

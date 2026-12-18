@@ -141,7 +141,7 @@ export async function show(facts, early = []) {
     page.date = rows.today; ends(); refresh();
     say(`${I.pieces.length} pieces of the model, each built by its activity. Working out what holds them…`);
     F.step('model', 'on');
-    view.drawn().then(() => { performance.mark('4d-island'); document.body.dataset.drawn = '1'; setTimeout(lit); F.step('model', 'ok'); page.drawn = true; unveil(); setTimeout(() => { page.waited = true; unveil() }, 2000) });   // the island on screen
+    view.drawn().then(() => { performance.mark('4d-island'); document.body.dataset.drawn = '1'; facts?.postMessage({ drawn: true }); setTimeout(lit); F.step('model', 'ok'); page.drawn = true; unveil(); setTimeout(() => { page.waited = true; unveil() }, 2000) });   // the island on screen
   }
   // the view: the island from the south-southeast, the city on the shore behind it; a tall screen stands further back to hold the same island
   const frame = () => { const r = $('#gl').getBoundingClientRect(), tall = r.height > r.width;
@@ -206,7 +206,7 @@ export async function show(facts, early = []) {
       + `<li><b>Committed:</b> <span class="k-num">${money(committed)}</span>; invoiced to today <span class="k-num">${money(invoiced)}</span></li>`
       + `<li>${crit}</li>`
       + `<li>${page.open ? `<b>Held today:</b> ${heldNow.length} pieces, by ${new Set(heldNow.flatMap(p => heldBy(p).map(i => i.id))).size} open items` : 'Working out what holds the work…'}</li>`
-      + `<li>${f ? `<b>Finish:</b> P50 ${dmy(f.p50)}, P80 ${dmy(f.p80)} <span class="st">(PATH's runs: ${f.runs.toLocaleString('en-CA')}${f.settled ? '' : ', more coming'})</span>` : 'Working out the forecast…'}</li>`;
+      + `<li>${f ? `<b>Finish:</b> P50 ${dmy(f.p50)}, P80 ${dmy(f.p80)} <span class="st">(PATH's runs: ${f.runs.toLocaleString('en-CA')}${f.settled ? '' : ', more coming'})</span> <a href="fmc.html">When it finishes, and why</a>` : 'Working out the forecast…'}</li>`;
     $('#placed').dataset.value = Math.round(placed);
   }
   function legend() {
