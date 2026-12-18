@@ -21,11 +21,13 @@ export const heap = () => { globalThis.gc?.(); globalThis.gc?.(); return node ? 
 export const where = () => node ? `Node ${process.versions.node}, the cloud machine` : /iPhone|iPad/.test(navigator.userAgent) ? 'this iPhone' : navigator.userAgent.includes('Chrome') ? 'Chromium' : 'this browser';
 // a seeded draw (the same as tools/wasm/test.mjs)
 export function seeded(s) { return () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
-// Sprout 2.0: the compiler and the three rings, read-only
-export async function sprout() {
-  const C = await import('../sprout/compile.js'), { library, files } = await import('../sprout/rings.js'), texts = {};
-  for (const f of files()) texts[f] = await text('2/sprout/' + f);
-  return { C, up: library(C, f => texts[f]).up };
+// Sprout 2.0: the compiler and the three rings, read-only (their files fetched at once, not one after another); after:
+// a promise a caller with something sooner to do (the 4D page's records) settles when the rings may be compiled
+export async function sprout(after) {
+  const [C, { library, files }] = await Promise.all([import('../sprout/compile.js'), import('../sprout/rings.js')]);
+  const texts = Object.fromEntries(await Promise.all(files().map(async f => [f, await text('2/sprout/' + f)])));
+  await after;
+  return { C, up: library(C, f => texts[f]).up, texts };
 }
 // SQLite's official build, or ours (engine/sqlite-taskiap.js: the store's candidate, its C functions on every connection)
 export async function sqlite(ours = false) {
@@ -36,14 +38,14 @@ export async function sqlite(ours = false) {
 // 1.0's store in memory, made by the engine's own store-worker.js (its schema, triggers, search index and writes), with
 // the demonstration written in once. Never the visitor's own store: no OPFS, no IndexedDB copy is read or saved.
 export async function store(ours = false) {
-  const E = await import('../host/store-worker.js'), { seedRows } = await import('../demo/demo.js'), S = await sqlite(ours);
+  const [E, { seedRows }, S] = await Promise.all([import('../host/store-worker.js'), import('../demo/demo.js'), sqlite(ours)]);
   const db = new S.oo1.DB(':memory:'); E.ready(db);
   E.write(db, { put: seedRows(null).map(([k, id, d, pos]) => [k, id, JSON.stringify(d), pos]), seed: true });
   return { S, db, E };
 }
 // 2.0's reading of a record (2/host/loop.js's fromRecord) and the fields CORE lists for each kind
 export async function reader() {
-  const { fromRecord } = await import('../host/loop.js'), { APPS } = await import('../demo/apps.js');
+  const [{ fromRecord }, { APPS }] = await Promise.all([import('../host/loop.js'), import('../demo/apps.js')]);
   const FIELDS = Object.fromEntries(APPS.filter(a => a.data && a.fields).map(a => [a.data, ['id', ...a.fields.map(f => f.k)]]));
   return { fromRecord, FIELDS };
 }
