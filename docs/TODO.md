@@ -31,6 +31,12 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   of what drives P80, criticality on the 3D model, 4D with a P80 ghost. The other nine experiments leave the lab
   (holdback, milestones ahead, rentals, people on site, lessons, learning curve, carbon, till receipt, constellation).
   No Sprout link or wording.
+- [ ] Explore, a lab group (the owner, 18DEC2026; show the owner the Labs plan before building): Slice it (a pivot over any
+  kind by area, trade, package, company, status; owner only as a filter, never rows or columns: no ranking people),
+  Pressure grid (areas by week, 12 weeks, shaded by open constraints on work due), Why is this late (a milestone's
+  upstream chain only, to the root item, from the forecast record), Keeping up (cumulative flow of RFIs, submittals,
+  constraints by status), One filter every view (a tap filters every chart and list; one filter bar for all five). Each
+  lab card: picture, the question, one number, status. Plain labels for executives, design kit, light and dark.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.
