@@ -7,9 +7,17 @@
 <meta name="description" content="Harbour Island built week by week from its schedule, with what holds each piece of work and the readiness of its work packages, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <script>
-  // the facts start first, before the page's styles and 3D: a worker reading the records, what holds work and PATH's runs (4d-facts.js); what it says before 4d.js is ready is kept for it
-  window.fourDFacts = { early: [] }; try { fourDFacts.worker = new Worker('4d-facts.js', { type: 'module' }); fourDFacts.worker.onmessage = e => fourDFacts.early.push(e.data) } catch { }
+  // the facts start first, before the page's styles and 3D: a worker reading the records, what holds work and PATH's runs (4d-facts.js); what it says before 4d.js is ready is kept for it.
+  // The steps shown while the page loads: each waiting, under way or done (with the second it was done); saw() marks them from what the facts say
+  const F = window.fourDFacts = { early: [], steps: {},
+    step(k, state, note = '') { if (F.steps[k]?.[0] === 'ok') return; F.steps[k] = [state, state === 'ok' ? (performance.now() / 1000).toFixed(1) + ' s' : note]; F.paint?.() },
+    saw(p) { if (p.rows) { F.step('records', 'ok'); F.step('holds', 'on') } if (p.open) { F.step('holds', 'ok'); F.step('path', 'on') } if (p.plan) { F.step('path', 'ok'); F.step('runs', 'on') }
+      if (p.forecast) F.step('runs', p.forecast.settled ? 'ok' : 'on', `${(+p.forecast.runs || 0).toLocaleString('en-CA')} runs`); if (p.failed) F.step('runs', 'no', 'stopped') } };
+  for (const k of ['picture', 'engine', 'records']) F.step(k, 'on');
+  try { F.worker = new Worker('4d-facts.js', { type: 'module' }); F.worker.onmessage = e => { F.early.push(e.data); F.saw(e.data) } } catch { }
 </script>
+<link rel="preload" as="image" href="4d-wide.webp" media="(min-width: 600px)" fetchpriority="high">
+<link rel="preload" as="image" href="4d-tall.webp" media="(max-width: 599px)" fetchpriority="high">
 <link rel="modulepreload" href="../../parametricIDE/vendor/three.min.js">
 <link rel="modulepreload" href="../host/scene.js">
 <link rel="modulepreload" href="4d.js">
@@ -60,8 +68,23 @@
   #awp li:hover { background: var(--soft); } #awp li.on { background: var(--act-tint); }
   #awp li.cwp, #awp li.ewp, #awp li.piece { margin-left: var(--sp-3); } #awp li.iwp { margin-left: var(--sp-6); }
   #awp li .by { display: block; color: var(--mut); margin-top: 2px; }
+  .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity .5s; }   /* the island drawn offline, shown at once; it fades when the live 3D is drawn */
+  .poster.gone img { opacity: 0; }
+  .steps { right: var(--sp-3); bottom: var(--sp-3); list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-1); transition: opacity .5s; }
+  .steps li { display: flex; align-items: center; gap: var(--sp-2); color: var(--mut); }
+  .steps li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--slate-4); flex: none; }
+  .steps li.on { color: var(--ink); } .steps li.on::before { border-color: var(--act); background: var(--act); animation: beat 1s ease-in-out infinite; }
+  .steps li.ok { color: var(--ink); } .steps li.ok::before { border-color: var(--ink); background: var(--ink); }
+  .steps li.no::before { border-color: var(--late); background: var(--late); }
+  .steps small { margin-left: auto; padding-left: var(--sp-3); color: var(--mut); font-variant-numeric: tabular-nums; }
+  @keyframes beat { 50% { opacity: .3; transform: scale(.7) } }
+  .bar { position: absolute; z-index: 1; left: 0; bottom: 0; height: 3px; background: var(--act); transition: width .3s, opacity .5s; pointer-events: none; }
+  .steps.gone, .bar.gone { opacity: 0; pointer-events: none; }
+  body.poster .page > :not(.board), body.poster .side, body.poster .main > :not(.stage), body.poster .hud, body.poster .bar, body.poster .poster { display: none; }   /* ?poster: the island alone, the whole window, for the picture made offline (tools/fourd/poster.cjs) */
+  body.poster .stage { position: fixed; inset: 0; height: auto; border-radius: 0; }
   .note { font-size: var(--fs-2); color: var(--mut); margin: var(--sp-4) 0 0; padding-left: var(--sp-4); }
-  @media (max-width: 599px) {   /* a phone: the same scene, the boxes over it smaller so more of the island shows */
+  @media (max-width: 599px) {   /* a phone: the same scene, the boxes over it smaller so more of the island shows; of the steps only those under way */
+    .steps { right: var(--sp-2); bottom: var(--sp-2); } .steps li:not(.on) { display: none; }
     .hud { padding: var(--sp-1) var(--sp-2); } .when { flex-direction: row; align-items: baseline; gap: var(--sp-2); } .when .lv { display: none; } .when b { font-size: var(--fs-3); }
     .when, .modes { top: var(--sp-2); } .when, .tag { left: var(--sp-2); } .modes { right: var(--sp-2); } .tag { bottom: var(--sp-2); max-width: calc(100% - 2 * var(--sp-2)); }
     .legend { gap: 2px var(--sp-2); }
@@ -82,9 +105,18 @@
   <div class="main">
     <div class="stage" id="stage">
       <div class="gl" id="gl" role="img" aria-label="Harbour Island's model in 3D, built to the date picked"></div>
+      <picture class="poster" id="poster"><source media="(max-width: 599px)" srcset="4d-tall.webp"><img src="4d-wide.webp" alt="" fetchpriority="high" onload="fourDFacts.step('picture', 'ok')" onerror="fourDFacts.step('picture', 'no', 'none')"></picture>
       <div class="hud when"><span class="lv">Week of</span><b id="when">19APR2027</b><span id="whenNote">Today</span></div>
       <div class="hud modes"><div class="k-seg" role="group" aria-label="What the colours show"><button type="button" data-mode="build" aria-pressed="true">4D</button><button type="button" data-mode="awp" aria-pressed="false"><abbr>AWP</abbr></button></div></div>
       <div class="hud tag" id="tag" hidden></div>
+      <ol class="hud steps" id="steps" aria-label="Loading" aria-live="polite"><li data-step="picture">The island's picture<small></small></li><li data-step="engine">The 3D engine<small></small></li><li data-step="records">The records<small></small></li><li data-step="model">The model in 3D<small></small></li><li data-step="holds">What holds work<small></small></li><li data-step="path">The critical path<small></small></li><li data-step="runs">The forecast's runs<small></small></li></ol>
+      <i class="bar" id="bar"></i>
+      <script>
+        fourDFacts.paint = () => { const list = document.getElementById('steps'), lis = [...list.children], ok = lis.filter(li => { const [state = '', note = ''] = fourDFacts.steps[li.dataset.step] ?? []; li.className = state; li.lastChild.textContent = note; return state === 'ok' || state === 'no' }).length;
+          document.getElementById('bar').style.width = ok / lis.length * 100 + '%';
+          if (ok === lis.length && !list.dataset.end) { list.dataset.end = 1; setTimeout(() => { list.classList.add('gone'); document.getElementById('bar').classList.add('gone') }, 1500) } };
+        fourDFacts.paint();
+      </script>
     </div>
     <ul class="legend" id="legend"></ul>
     <div class="time">

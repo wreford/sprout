@@ -176,13 +176,13 @@ const KINDS = {   // how each kind of thing looks: its texture and its size in m
   pipe: { roughness: 0.45, metalness: 0.35 },
 };
 
-export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', picked = '#1d6fb8', onPick = () => {} } = {}) {   // held and picked: the page's colours (the kit's)
+export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', picked = '#1d6fb8', onPick = () => {}, detail = false } = {}) {   // held and picked: the page's colours (the kit's); detail: drawn for a picture made offline (three pixels a point, the water's reflection at full size)
   const canvasEl = document.createElement('canvas'); canvasEl.className = 'scene-gl';
   const gl = canvasEl.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
   if (!gl) { host.textContent = 'This browser can\'t draw 3D (it has no WebGL 2).'; return null }
   host.appendChild(canvasEl);
   const r = new THREE.WebGLRenderer({ canvas: canvasEl, context: gl, antialias: true });
-  const most = Math.min(2, devicePixelRatio || 1); let ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
+  const most = Math.min(detail ? 3 : 2, devicePixelRatio || 1), reflect = detail ? 1 : REFLECT; let ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
   r.setPixelRatio(ratio); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.86;
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.localClippingEnabled = true;
   const info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
@@ -413,7 +413,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const later = (f, t = 0) => setTimeout(() => { if (!disposed) f() }, t);
   function draw() { want = true; if (!raf && !disposed) raf = requestAnimationFrame(frame) }
   const resize = () => { if (!resized && r.getPixelRatio() === ratio) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; resized = false;   // the stage's size read only when it changed (a read forces the page's layout)
-    if (w !== w0 || h !== h0 || r.getPixelRatio() !== ratio) { const sized = w !== w0 || h !== h0; w0 = w; h0 = h; r.setPixelRatio(ratio); r.setSize(w, h, false); mirror.setSize(Math.max(1, Math.round(w * ratio * REFLECT)), Math.max(1, Math.round(h * ratio * REFLECT)));
+    if (w !== w0 || h !== h0 || r.getPixelRatio() !== ratio) { const sized = w !== w0 || h !== h0; w0 = w; h0 = h; r.setPixelRatio(ratio); r.setSize(w, h, false); mirror.setSize(Math.max(1, Math.round(w * ratio * reflect)), Math.max(1, Math.round(h * ratio * reflect)));
       if (sized) { cam.aspect = w / h; cam.updateProjectionMatrix(); refit() } } };
   function pace(t) { paced.push(t); if (paced.length < 4) return;
     const m = [...paced].sort((a, b) => a - b)[2]; paced.length = 0;

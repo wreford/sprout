@@ -143,6 +143,8 @@ tables in step, enforce append-only, and enqueue events: never logic.
   leaves it on an empty copy in memory.
 - 2.0's pages as built (`2/apps/<name>.html`, and the bodies of budget, metrics, atlas, calculators and library) are
   written by `tools/prerender/build.mjs` (vp.sh runs it): edit `app.html`, the scripts or the `.sp` pages, not them.
+- The 4D page opens on a picture of the island (`2/lab/4d-wide.webp`, `4d-tall.webp`) made by `tools/fourd/poster.cjs`:
+  run it again when the island's model, its look or the seed changes.
 - A 2.0 turn past 5 s is stopped; a page that opens many apps' pages in one turn (the project home) can hit it.
 
 ## Open threads (update as they land)
