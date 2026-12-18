@@ -1,5 +1,5 @@
 {
- "bytes": 7429555,
+ "bytes": 7724751,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -126,6 +126,7 @@
   "2/host/look.css",
   "2/host/loop.js",
   "2/host/month.js",
+  "2/host/scene.js",
   "2/host/sheet.js",
   "2/host/site.js",
   "2/host/store-worker.js",
@@ -173,6 +174,10 @@
   "engine/trust.js",
   "engine/vendor/sqlite/sqlite3.js",
   "engine/vendor/sqlite/sqlite3.wasm",
+  "engine/vendor/three/OrbitControls.js",
+  "engine/vendor/three/Sky.js",
+  "engine/vendor/three/Water.js",
+  "engine/vendor/three/three.module.min.js",
   "feed.xml",
   "fonts/atkinson-hyperlegible-400-italic-latin-ext.woff2",
   "fonts/atkinson-hyperlegible-400-italic-latin.woff2",
