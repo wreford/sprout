@@ -3470,7 +3470,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const sheetTest = async (pg, phone) => {
         const views = () => pg.evaluate(() => +document.body.dataset.views || 0), after = n => pg.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
         const cell = (r, c) => pg.evaluate(([r, c]) => document.querySelector(`.g tbody tr[data-r="${r}"] td[data-c="${c}"]`)?.textContent, [r, c]), at = 'td[data-c="1"]';
-        let n = await views(); await pg.click("button:text-is('grid')"); await after(n);
+        let n = await views(); await pg.click("button:text-is('Sheet')"); await after(n);
         const first = `.g tbody tr[data-r="0"] ${at}`; if (phone) await pg.tap(first); else { await pg.click(first); await pg.click(first); }
         n = await views(); await pg.fill(".g-in", "Edited in the grid"); await pg.keyboard.press("Enter"); await after(n); const edited = await cell(0, 1);
         if (!phone) await pg.click(first); else await pg.tap(first);   // a phone pastes into the cell it opened; a desktop into the cell chosen
@@ -3478,7 +3478,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const plan = await pg.innerText(".g-plan"); n = await views(); await pg.click(".g-plan button:text-is('Apply')");
         await pg.waitForFunction(() => document.body.dataset.idle === "1" && [0, 1, 2].every(r => /^Pasted/.test(document.querySelector(`.g tbody tr[data-r="${r}"] td[data-c="1"]`)?.textContent)), null, { timeout: 15000 }).catch(() => {});
         const pasted = [await cell(0, 1), await cell(1, 1), await cell(2, 1)].join(", "), wide = await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        n = await views(); await pg.click("button:text-is('board')"); await after(n);
+        n = await views(); await pg.click("button:text-is('Board')"); await after(n);
         const id = await pg.evaluate(() => document.querySelector(".b-lane .b-card")?.dataset.id), card = pg.locator(`.b-card[data-id="${id}"]`); await card.scrollIntoViewIfNeeded(); const a = await card.boundingBox();
         await pg.mouse.move(a.x + 20, a.y + 20); await pg.mouse.down(); await pg.mouse.move(a.x + 50, a.y + 30, { steps: 4 });
         const vw = await pg.evaluate(() => innerWidth); await pg.mouse.move(phone ? vw - 4 : a.x + a.width + 60, a.y + 30, { steps: 6 }); await pg.waitForSelector(".b-lane.over", { timeout: 10000 }).catch(() => {});
@@ -3492,10 +3492,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 punch items/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.wide && s.to && s.landed === s.to,
           `2.0 apps: the punch list as a grid on a phone: a cell edited in place (${s.edited}), three rows pasted (${s.plan.split("\n")[0]}: ${s.pasted}), no sideways scroll; as a board, ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
       { const dctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), dp = await dctx.newPage(); dp.on("pageerror", e => pageErrors.push("2.0 grid: " + e.message));
-        await dp.goto(BASE + "../2/apps/app.html?name=rfi"); await dp.waitForFunction(() => /Show as/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-        const s = await sheetTest(dp, false); await dctx.close();
-        ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 RFIs/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.to && s.landed === s.to,
-          `2.0 apps: the RFIs as a grid on a desktop: a cell edited in place, three rows pasted (${s.plan.split("\n")[0]}), and as a board ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
+        await dp.goto(BASE + "../2/apps/app.html?name=rfi"); await dp.waitForFunction(() => /\bSheet\b/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const s = await sheetTest(dp, false); await dp.setViewportSize({ width: 375, height: 812 });   // the switcher (view.sp's view-as) on a narrow phone: its four words fit
+        const seg = await dp.evaluate(() => { const row = document.querySelector("#app .segments"), bs = [...(row?.querySelectorAll("button") || [])]; if (!row) return { words: "none", fits: false };
+          return { words: bs.map(b => b.textContent).join(", "), fits: row.scrollWidth <= row.clientWidth && bs.every(b => b.scrollWidth <= b.clientWidth) && row.getBoundingClientRect().right <= innerWidth } }); await dctx.close();
+        ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 RFIs/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.to && s.landed === s.to && seg.words === "List, Sheet, Board, Calendar" && seg.fits,
+          `2.0 apps: the RFIs as a grid on a desktop: a cell edited in place, three rows pasted (${s.plan.split("\n")[0]}), and as a board ${s.id} dragged to ${s.to} lands there (${s.landed}); the switcher (${seg.words}) fits at 375 px (${seg.fits})`); }
       // the pages as built (tools/prerender/build.mjs): with JavaScript off a phone sees the app's first view and the frame; with it on, the
       // snapshot stays until the first live view, which replaces it, and the frame it came with is wired (the menu opens)
       { const off = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false }), op = await off.newPage(), seen = [];
@@ -3539,9 +3541,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await press(lp.locator(".box button", { hasText: b })); const back = await text();
         await press(lp.locator("button:text-is('Delete')")); const asked = await text(); await press(lp.locator("button:text-is('Delete')"));
         const gone = await text(); await open(); await press(lp.locator("button:text-is('all')")); const after = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent));
-        await press(lp.locator("button:text-is('grid')")); await press(lp.locator("button:text-is('Columns')")); await press(lp.locator(".pop button:text-is('Owner')"));
+        await press(lp.locator("button:text-is('Sheet')")); await press(lp.locator("button:text-is('Columns')")); await press(lp.locator(".pop button:text-is('Owner')"));
         const heads = () => lp.evaluate(() => [...document.querySelectorAll("#app th")].map(t => t.textContent.trim()).join(" | ")), hid = await heads();
-        await open(); await press(lp.locator("button:text-is('grid')")); const kept = await heads(); await lctx.close();
+        await open(); await press(lp.locator("button:text-is('Sheet')")); const kept = await heads(); await lctx.close();
         const linkedOk = new RegExp(`Links to[^]*\\n${b}\\n[^]*Linked from`).test(linked) && new RegExp(`Linked from[^]*\\n${a}\\n`).test(back);
         ok(ids.length > 2 && linkedOk && asked.includes(`Delete ${b}?`) && gone.includes(`${b} deleted.`) && !after.includes(b) && after.includes(a) && /Status/.test(hid) && !/Owner/.test(hid) && !/Owner/.test(kept) && /Status/.test(kept),
           `2.0 apps: links, columns and delete in a register on a phone: ${a} linked to ${b} (Links to), ${b} shows ${a} under Linked from (${linkedOk}); Delete asks once (${asked.includes(`Delete ${b}?`)}) and ${b} leaves the list, still gone after a reload (${!after.includes(b)}); the grid's Columns menu hides Owner (${hid}), kept after a reload (${kept})`); }
@@ -3553,11 +3555,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const press = async loc => { const n = await cviews(); await loc.first().click(); await cafter(n); };
         const open = async name => { await cp.goto(BASE + `../2/apps/app.html?name=${name}`); await cp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 }); };
         await open("assumptions"); const head = await cp.innerText("#app .headline").catch(() => ""), green = await cp.evaluate(() => [...document.querySelectorAll("#app .headline *")].some(e => /\b(good|ok)\b/.test(e.className)));
-        await press(cp.locator("button:text-is('calendar')")); const month = await cp.innerText("#app .m-title").catch(() => "");
+        await press(cp.locator("button:text-is('Calendar')")); const month = await cp.innerText("#app .m-title").catch(() => "");
         await cp.locator(".m-item[data-id='assumption-04']").click(); const n = await cviews(); await cp.locator(".m-day[data-day='2027-04-28']").click(); await cafter(n);
         const fault = await cp.innerText("#notes").catch(() => ""), receipt = await cp.innerText(".timebar").catch(() => ""), chip = await cp.innerText(".m-day[data-day='2027-04-28'] .m-item").catch(() => "");
         const wide = await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        await open("assumptions"); await press(cp.locator("button:text-is('calendar')"));
+        await open("assumptions"); await press(cp.locator("button:text-is('Calendar')"));
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
         await open("issues"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
