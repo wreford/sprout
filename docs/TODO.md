@@ -17,6 +17,15 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] Engine additions for Harbour Island, one at a time after its data lands: date constraints (the tunnel opening and
   T1 occupancy critical in their own right); a second calendar (the in-water window and ice); weather beyond 800
   working days (in 2.0's own forecast, decision 138); risks ranked by the P80 days each adds.
+- [ ] PATH and FMC as one (the design of 18DEC2026, sent to the owner): (a) one forecast record a project
+  (`forecast-harbour-island`) written by one service in the tab that holds the store; every page reads it (today the home
+  runs 500, the report 300 and PATH 10,000 runs of its own, so they disagree); the dice by record id, not position;
+  weather added (decision 138). The network is quadratic (about 14 s at 600 activities): the owner's Allow, 18DEC2026,
+  fix it in Sprout on its WebAssembly target, not plain JS (decision 139: speed faults are bugs; no major language
+  change); report before and after timings at 600 activities and list each Sprout speed change and bug fix. (b) PATH's
+  views: gantt, pull plan, timeline; schedule.html and portfolio.html forward to PATH; WBS shown as SCOPE. (c) the
+  apps onto the record. Open for (c): is the report's As of today only, and does an item past its date stop work
+  already under way?
 - [ ] The front view (plan part 2): apps grouped Plan it / See it / Do it / Record it, on the design kit.
   The bar (the owner, 17DEC2026): "Main TaskIAP.com page needs to be simple and overwhelmingly cool". Three mockups
   first (the island live, the forecast live, one calm wall), shown to the owner before any rebuild.
@@ -38,10 +47,21 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   board, a timeline and a map where they fit), action tracking their first user, on the actions that meetings, Record
   Studio and Changes waiting already make; then RFIs, constraints, packages, review comments and the labs move onto them.
   Black-hat first; fold the near-copies (the RFI log, the register, TODAY's cards) into the shared ones. After the front view.
+  Combine the obvious (the owner, 18DEC2026: "Yeah, just combine the obvious stuff. You got this."): no asking, a
+  black-hat pass first. One approvals flow (Changes waiting, with the TRACE signatures); one action list (actions, RFIs,
+  constraints, AI proposals); the lab's items on the shared views, not one-off pages; anything else as obvious. The
+  limit (the owner's Allow, 18DEC2026): RFIs, actions and requirements share the list, the filter bar, the views and the
+  record base; each keeps its own detail screen and fields (an RFI its question, answer, due date and cost of waiting;
+  an action its owner and done-by; a requirement its source and how it is verified); no one flattened form.
+  Filters (the owner, 18DEC2026: "We'd obviously need some filters."): one filter bar, built once in the shared views:
+  type, owner, area or work package, status, due or late, waiting on whom; kept as views switch.
 - [ ] The model with the schedule (4D) and the AWP chain, at the front view's visual bar (the owner, 18DEC2026: "The bim
   schedule integration and awp stuff needs to be sexy"): the island built as of any day from PATH's dates, CWA to CWP
   to IWP on the model with holds and constraints, never a plain list or table; render first, the same load rules.
   After PATH/FMC (b) and Harbour Island's areas and IWPs, on the front view's 3D scene (the 3D library decision first).
+  Every piece of Harbour Island's model linked to its activities (the owner's Allow, 18DEC2026): check each piece, fix
+  any unlinked. Then a lab item, the time machine: drag a date and the island builds itself week by week from those
+  links; pieces at risk flicker, more with more FMC risk. A thin layer on the links.
 - [ ] First impressions faster (the owner, 18DEC2026: "Improve performance on first impressions without sacrificing
   awesomeness"): measure taskiap.com's first load (cold and warm, desktop and a slow phone), fix what holds up the first
   paint and the first real numbers, keep the look; before and after numbers to the owner. The mockups are judged on it too.
@@ -139,6 +159,16 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   dashboard builder (12-column wall, query, chart, colour rule per tile; one filter bar; from 1.0's control centre),
   videos (canvas charts recorded in the browser). Six items; the assistant is not one of them (below).
 - Later (the owner, 18DEC2026): the Nuance Labs assistant is an avatar; it waits, outside the Reporting group's order.
+- Later (the owner's Allow, 18DEC2026; after push and polish, only what fits): a black hat crew in the lab (ten critic
+  roles, among them the crusty superintendent and a junior coordinator; each brings one idea, the others critique it;
+  small models in parallel, a larger one for the final call; it proposes, people apply); a right-click menu everywhere
+  (a long press on phones) in place of the browser's, Windows 95 style, with the usual actions recreated (copy and paste
+  of pictures and the like) and the crew's actions in it; a PWA using every feature it can; sync, a server and peer to
+  peer, eventually; a Walkdown lab item (on site, a phone's AR from GPS and orientation; at a desk, a VR walk of the
+  island; WebXR in the browser); all PULSE data as dots on the model, with the same filters; helper packs for the
+  browser's built-in AI (a starting prompt, the record types, Harbour Island's basics, each black hat's role) served as
+  web pages fetched when needed, never in a download; a Sprout helper page for the IDE (syntax, the standard library,
+  worked examples) built from the real Sprout docs and kept off the public site.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.
