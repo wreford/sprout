@@ -11,6 +11,8 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] Harbour Island the only project: the plan is with the owner (one project in areas, ~600 activities, ~30 risks,
   AWP to week-sized IWPs); build only after the owner's go and answers.
 - [ ] The front view (plan part 2): apps grouped Plan it / See it / Do it / Record it, on the design kit.
+  The bar (the owner, 17DEC2026): "Main TaskIAP.com page needs to be simple and overwhelmingly cool". Three mockups
+  first (the island live, the forecast live, one calm wall), shown to the owner before any rebuild.
 - [ ] The monthly report opens already written (the owner, 17DEC2026: "Send it"): each section drafted from the records
   on open, each figure linked to its record. Plain rules in the browser, no AI call; each sentence says what the figure
   means; record names, never ids; the same figures as the project home from the same run (today the report says P50
