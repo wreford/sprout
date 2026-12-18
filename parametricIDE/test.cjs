@@ -3214,7 +3214,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         // 59 since where-the-records-live (all about 1.0) was unlisted (the owner, 17DEC2026)
         ok(shown.length >= 59 && out.length >= 50 && !wrong.length && !linked.length && items > 0 && items <= 20 && count === shown.length,
           `the field notes back, the best half: ${shown.length} of ${all.length} shown and listed (${count}), the ${out.length} left out noindex${wrong.length ? " (not: " + wrong.join(", ") + ")" : ""}; the feed lists ${items}; the 2.0 log, the architecture journal and 1.0's pages unlinked from the visible pages${linked.length ? " (linked: " + linked.join(", ") + ")" : ""}`); }
-      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
+      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127) and Harbour Island in 4D (decision 143): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
         const lab = fs.readFileSync(path.join(__dirname, "../2/lab/index.html"), "utf8").match(/<ul class="lab" id="ten">([\s\S]*?)<\/ul>/)?.[1] || "";
         const ten = [...lab.matchAll(/<li><a href="(?:\.\.\/apps\/([a-z0-9-]+)\.html" data-sprout|([a-z0-9-]+)\.html")>([^<]*)<\/a><p>[^<]*<\/p><p class="verdict">([\s\S]*?)<\/p>/g)].map(m => ({ name: m[1] || m[2], sprout: !!m[1], title: m[3], verdict: m[4].trim() }));
         const noVerdict = ten.filter(t => !/^<b>[^<]+<\/b> ./.test(t.verdict)).map(t => t.name), bad = [], errors = [], onError = e => errors.push(e.message); ap.on("pageerror", onError);
@@ -3225,8 +3225,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           else { await ap.goto(BASE + `../2/lab/${t.name}.html`); await ap.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 60000 }).catch(() => bad.push(`${t.name}: never done`)) }
           if (errors.length) bad.push(`${t.name}: ${errors[0]}`) }
         ap.off("pageerror", onError);
-        ok(ten.length === 10 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
-          `the lab's ten experiments (decision 127): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
+        ok(ten.length === 11 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
+          `the lab's eleven experiments (decisions 127 and 143, the 4D view): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
@@ -4049,6 +4049,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const lf = await lp.$eval("#app", e => e.dataset.figures); await lp.fill("[data-q]", "cribbing"); const found = await lp.$$eval(".l-item", x => x.length);
     await lp.goto(BASE + "../2/apps/charts3d.html"); await lp.waitForSelector(".c-view canvas", { timeout: 60000 }); const cf = await lp.$eval("#app", e => e.dataset.figures);
     ok(/cost=221620;pieces=83;used=1;/.test(lf) && found >= 1 && /set=people;.*bars=\d+/.test(cf), `2.0's library: the standard compound at 1.0's roll-up (${lf}), find gives ${found}; 3D charts drawn (${cf})`);
+    // Harbour Island in 4D (2/lab/4d.html; three.js behind 2/host/scene.js, decision 143): it opens with no page error and its canvas draws; a later week has
+    // more built and more cost in place; AWP lists the CWAs and a held IWP with what holds it; a tap on a list line lights it and names its piece
+    const fp = await lc.newPage(); fp.on("pageerror", e => pageErrors.push("2.0 4D: " + e.message));
+    await fp.goto(BASE + "../2/lab/4d.html"); await fp.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 90000 });
+    const at = d => fp.evaluate(d => { fourD.set(d); return { built: +document.body.dataset.built, placed: +document.querySelector("#placed").dataset.value } }, d);
+    const lit = await fp.evaluate(() => fourD.pixels()), then = await at("2026-01-01"), now = await at("2027-04-19"), end = await at("2031-06-27");
+    await fp.evaluate(() => fourD.mode("awp"));
+    const aw = await fp.evaluate(() => ({ cwas: document.querySelectorAll("#awp li.cwa").length, held: [...document.querySelectorAll("#awp li.iwp")].filter(l => l.querySelector(".k-chip.late") && l.querySelector(".by a")).length }));
+    await fp.click("#awp li.iwp:has(.k-chip.late) .lv");
+    const tap = await fp.evaluate(() => { const li = document.querySelector("#awp li.iwp:has(.k-chip.late)"), on = document.querySelectorAll("#awp li.on"); return { line: on.length === 1 && on[0] === li ? li.querySelector(".lv + a").textContent : "", piece: document.querySelector("#picked:not([hidden]) h3")?.textContent || "" } });
+    ok(lit >= 48 && then.built < now.built && now.built < end.built && then.placed < now.placed && now.placed < end.placed && aw.cwas >= 5 && aw.held >= 1 && tap.line && tap.piece,
+      `Harbour Island in 4D: the canvas drawn (${lit} of 64 points lit); built ${then.built}, ${now.built}, ${end.built} pieces and $${(then.placed / 1e9).toFixed(2)}B, $${(now.placed / 1e9).toFixed(2)}B, $${(end.placed / 1e9).toFixed(2)}B in place on 01JAN2026, today and 27JUN2031; AWP lists ${aw.cwas} CWAs and ${aw.held} held IWPs with what holds them; a tap on ${tap.line || "no line"} names ${tap.piece || "no piece"}`);
     await lc.close(); }
   // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed (the store's proposals); no older Sprout loads
   if (part("procedures")) { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
