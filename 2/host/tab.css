@@ -34,6 +34,7 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .v-pick { max-width: 100%; }
 .v-column.box { background: var(--soft); border: 0; border-radius: 14px; padding: 14px; gap: 10px; }   /* an app's record or form: PULSE's soft panel */
 .v-chip.late { color: var(--bad); background: var(--badbg); }   /* past its due date and still open */
+.v-chip.risk { color: var(--risk); background: var(--risk-tint); }   /* at risk, or a status a register flags: amber, as red is late only */
 .v-label.bar.fork { color: var(--str); border-left: 3px solid var(--str); padding-left: 2px; margin-left: -5px; }   /* a what-if's bar, under the real one */
 .v-chip.fork { color: var(--warn); background: var(--warnbg); }
 .v-chip.critical { color: var(--bad); background: var(--badbg); } .v-label.bar.critical { color: var(--bad); }   /* on the critical path: no float (never green) */
@@ -438,13 +439,15 @@ a.todo > .id { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: el
    (the id's button, stretched over the row) */
 .v-row.calm { position: relative; flex-wrap: nowrap; gap: 4px 10px; min-height: 56px; padding: 12px 6px; border-bottom: 1px solid var(--line); }
 .v-row.calm:first-child { border-top: 1px solid var(--line); }
-.v-row.calm > .v-button { flex: none; min-height: 0; padding: 0; border: 0; background: none; font: 14px/1.4 var(--mono); color: var(--muted); }
-.v-row.calm > .v-button::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
+.v-row.calm > .v-button, .v-row.calm > .v-link { flex: none; min-height: 0; padding: 0; border: 0; background: none; font: 14px/1.4 var(--mono); color: var(--muted); }
+.v-row.calm > .v-button::after, .v-row.calm > .v-link::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
+.v-row.calm > .v-row.acts { position: relative; z-index: 1; flex: none; }   /* a kind's buttons on its row (view.sp's record-row), over the id stretched across it */
 .v-row.calm > .v-label { flex: 1 1 0; min-width: 0; font-size: 17px; }
 .v-row.calm > .v-chip { flex: none; }
 .v-row.calm:hover, .v-row.calm:has(.v-button:focus-visible) { background: var(--soft); }
 .v-column:has(> .v-row.calm) { gap: 0; max-width: 920px; }   /* a list stays readable at a desk */
 @media (max-width: 640px) { .v-row.calm { flex-wrap: wrap; } .v-row.calm > .v-label { flex: 1 1 calc(100% - 80px); } }
+@media (max-width: 640px) { .v-row.filters > .v-text-box { flex-basis: 100%; } .v-row.filters > .v-pick { flex-basis: calc(50% - 3px); } }   /* the filter bar (view.sp): the find box, then two drop-downs a line */
 .v-label.late { color: var(--bad); }
 .v-row.changed { flex-wrap: nowrap; align-items: baseline; font-size: 14px; border-top: 1px solid var(--line); padding-top: 6px; }
 .v-row.changed > :first-child { flex: 1; min-width: 0; } .v-row.changed .when { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }

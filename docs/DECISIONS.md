@@ -2457,6 +2457,29 @@ to live; the owner may still want it gone, and Undo can move then).
 
 **Why.** The date is where a person already looks for "when", the calendar is the phone's own, and the past shows only
 while you are in it.
+## 145. The shared list: one filter bar, one row, one switcher; each kind keeps its own screen (18DEC2026)
+
+**Decision.** From decision 137 and the owner (18DEC2026): "Yeah, just combine the obvious stuff" and "We'd obviously
+need some filters", with his limit: kinds share the list, the filter bar, the views and the record base; each keeps its
+own screen and fields (an RFI its question, answer, due date and cost of waiting; an action its owner and done-by; a
+requirement its source and how it is verified); never one flattened form. So any list of records is drawn from four
+parts in `2/host/view.sp`, each reading a record through the library's `record-facts`, which never stops on a field a
+record lacks:
+- `filter-bar`: find (as you type), then type, owner, area or work package, status, due (late, next 7 days, no date)
+  and who it's waiting on; a drop-down only where there are two or more choices. It sits in the page's Filter fold.
+- `shown-line`: outside the fold, only when the filter hides records: "12 of 30 shown" and Show all.
+- `view-bar`: the switcher (List, Sheet, Board, Calendar), Columns for a sheet or a board, and CSV.
+- `record-row`: one calm row: id, title, status, one due chip (red when late), who has the ball, the kind's own chips
+  and buttons. A status a register flags gets an amber chip saying flagged: red is late only (decision 135).
+
+The filter is the page's state, so switching views keeps it. The plain registers (the Action log, Issues, Requirements
+and the rest) use it first; RFIs, the punch list, submittals and change orders follow, one job each. Opening a record
+still opens that kind's own screen.
+
+**Alternatives.** One record page for every kind: the owner's limit rules it out. Each app with its own filters and
+row (what grew: four near-copies that drift apart).
+
+**Why.** The owner's call (decision 137): one set of parts, so a fix or a new filter reaches every list at once.
 
 ## Next candidates (01DEC2026)
 

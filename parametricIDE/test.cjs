@@ -3229,7 +3229,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           `the lab's twelve experiments (decisions 127 and 143, the 4D view, and the finish in the runs): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
-      const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
+      const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("#app input[aria-label=Find]"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
       let n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n);
       await ap.fill("input[aria-label=Subject]", "Stair nosing profile"); await ap.fill("input[aria-label=Question]", "Which nosing profile?"); await ap.fill("input[placeholder$='(DDMMMYYYY)']", "2027-04-26");
       n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
@@ -3242,13 +3242,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const kept = await ap.locator(".box", { hasText: "rfi-019" }).innerText().catch(() => "");
-      const filters = ap.locator(".box", { has: ap.locator("input[aria-label='Search the RFIs']") });
+      const waitingOn = async is => { const n = await aviews(); await ap.selectOption("#app select[aria-label='Waiting on']", is); await aafter(n); }, findText = async text => { const n = await aviews(); await ap.fill("#app input[aria-label=Find]", text); await aafter(n); };   // the shared filter bar (view.sp's filter-bar): its find sends as it's typed
       n = await aviews(); await ap.click("button:text-is('Filter')"); await aafter(n);
-      n = await aviews(); await filters.locator("button:text-is('Contractor')").click(); await aafter(n); const held = await idsOf("^rfi-\\d+"), filterSays = await ap.evaluate(() => [...document.querySelectorAll("button")].map(b => b.textContent).find(t => /^Filter/.test(t)));
-      n = await aviews(); await filters.locator("button:text-is('anyone')").click(); await aafter(n); n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", "NOSING"); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n); const found = await idsOf("^rfi-\\d+");
-      n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", ""); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n);
+      await waitingOn("us"); const held = await idsOf("^rfi-\\d+"), filterSays = await ap.evaluate(() => [...document.querySelectorAll("button")].map(b => b.textContent).find(t => /^Filter/.test(t)));
+      await waitingOn("any"); await findText("NOSING"); const found = await idsOf("^rfi-\\d+");
+      await findText("");
       await pickTop("pipe-rack-pr-12"); const other = { ids: await idsOf("^rfi-\\d+"), late: (await notice()).late, kept: await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")) }; await pickTop("riverside-tower-site-offices");
-      ok(held && !/rfi-019/.test(held) && found === "rfi-019" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who has the ball (Contractor: ${held}, the button says ${filterSays}) and searched (${found})`);
+      ok(held && !/rfi-019/.test(held) && found === "rfi-019" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who it's waiting on (us: ${held}, the button says ${filterSays}) and searched (${found})`);
       ok(firstScreen.boxes >= 4 && !firstScreen.form && !firstScreen.filter && firstScreen.project === "riverside-tower-site-offices" && firstScreen.own === 0 && firstScreen.today, `2.0 apps: on a phone RFIs' first screen is the counts, the project in view (CORE's, ${firstScreen.project}, picked in the bar on top: no second picker) and CORE's RFIs; the form and the filters fold behind Add and Filter (${firstScreen.boxes} boxes)`);
       ok(other.ids === "rfi-014" && other.late >= 1 && other.kept === "pipe-rack-pr-12", `2.0 apps: another project picked shows its RFIs (${other.ids}), the late one marked, and the pick kept for CORE (${other.kept})`);
       ok(first.notice && first.wide && /Stair nosing profile/.test(kept) && /due 26APR2027/.test(kept) && /To Rui Costa/.test(sent.text) && /with Rui Costa/.test(kept),
@@ -3534,20 +3534,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const lviews = () => lp.evaluate(() => +document.body.dataset.views || 0), lafter = n => lp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
         const press = async (loc) => { const n = await lviews(); await loc.first().click(); await lafter(n); }, text = () => lp.innerText("#app");
         const open = async () => { await lp.goto(BASE + "../2/apps/app.html?name=issues"); await lp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 }); };
-        await open(); await press(lp.locator("button:text-is('all')"));
+        const all = async () => { await press(lp.locator("button:text-is('Filter')")); const n = await lviews(); await lp.selectOption("select[aria-label=Status]", "any"); await lafter(n); };   // the shared filter bar's Status (view.sp's filter-bar)
+        await open(); await all();
         const ids = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent).filter(t => /^issue-\d+$/.test(t))), [a, b] = ids;
         await press(lp.locator(`button:text-is('${a}')`)); let n = await lviews(); await lp.fill("input[aria-label='Link to an id']", b); await lp.keyboard.press("Enter"); await lafter(n);
         await press(lp.locator("button:text-is('Link')"));
         const linked = await text(); await lp.locator("text=Links to").scrollIntoViewIfNeeded(); await lp.screenshot({ path: "/tmp/claude-0/-home-user-sprout/12b11e48-c931-5cfc-8740-403ce467b352/scratchpad/parity-links.png" }).catch(() => {});
         await press(lp.locator(".box button", { hasText: b })); const back = await text();
         await press(lp.locator("button:text-is('Delete')")); const asked = await text(); await press(lp.locator("button:text-is('Delete')"));
-        const gone = await text(); await open(); await press(lp.locator("button:text-is('all')")); const after = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent));
-        await press(lp.locator("button:text-is('Sheet')")); await press(lp.locator("button:text-is('Columns')")); await press(lp.locator(".pop button:text-is('Owner')"));
+        const gone = await text(); await open(); await all(); const after = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent));
+        await press(lp.locator("button:text-is('Sheet')")); const rows = await lp.locator("#app .g tbody tr").count(), listed = after.filter(t => /^issue-\d+$/.test(t)).length;   // the filter kept as the view changes: the sheet holds the closed ones too
+        await press(lp.locator("button:text-is('Columns')")); await press(lp.locator(".pop button:text-is('Owner')"));
         const heads = () => lp.evaluate(() => [...document.querySelectorAll("#app th")].map(t => t.textContent.trim()).join(" | ")), hid = await heads();
         await open(); await press(lp.locator("button:text-is('Sheet')")); const kept = await heads(); await lctx.close();
         const linkedOk = new RegExp(`Links to[^]*\\n${b}\\n[^]*Linked from`).test(linked) && new RegExp(`Linked from[^]*\\n${a}\\n`).test(back);
-        ok(ids.length > 2 && linkedOk && asked.includes(`Delete ${b}?`) && gone.includes(`${b} deleted.`) && !after.includes(b) && after.includes(a) && /Status/.test(hid) && !/Owner/.test(hid) && !/Owner/.test(kept) && /Status/.test(kept),
-          `2.0 apps: links, columns and delete in a register on a phone: ${a} linked to ${b} (Links to), ${b} shows ${a} under Linked from (${linkedOk}); Delete asks once (${asked.includes(`Delete ${b}?`)}) and ${b} leaves the list, still gone after a reload (${!after.includes(b)}); the grid's Columns menu hides Owner (${hid}), kept after a reload (${kept})`); }
+        ok(ids.length > 2 && linkedOk && asked.includes(`Delete ${b}?`) && gone.includes(`${b} deleted.`) && !after.includes(b) && after.includes(a) && rows === listed && /Status/.test(hid) && !/Owner/.test(hid) && !/Owner/.test(kept) && /Status/.test(kept),
+          `2.0 apps: links, columns and delete in a register on a phone: ${a} linked to ${b} (Links to), ${b} shows ${a} under Linked from (${linkedOk}); Delete asks once (${asked.includes(`Delete ${b}?`)}) and ${b} leaves the list, still gone after a reload (${!after.includes(b)}); the filter bar's Status kept as the list becomes a sheet (${rows} rows, ${listed} listed); the grid's Columns menu hides Owner (${hid}), kept after a reload (${kept})`); }
       // parity batch 2, built once for every app (view.sp's headline, month-view and holds-up), in registers on a phone: the
       // headline figures as one quiet row; the calendar, a record tapped then a day tapped moving it (the app's own change,
       // through the loop), still there after a reload; and an open issue showing the schedule work it holds up
@@ -3562,7 +3564,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const wide = await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         await open("assumptions"); await press(cp.locator("button:text-is('Calendar')"));
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
-        await open("issues"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('issue-01')"));
+        await open("issues"); await press(cp.locator("button:text-is('Filter')")); { const n = await cviews(); await cp.selectOption("select[aria-label=Status]", "any"); await cafter(n); } await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
         ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
           `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt one short line (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }

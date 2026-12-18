@@ -583,12 +583,12 @@ days-open today: the days from when it was raised to today. Reads on.
 Example: [on : "2027-04-12"] days-open "2027-04-19" gives 7
 
 ### ball-in-court
-who has to act next, by the fields a record has (an RFI's, a punch item's, a submittal's ball, made one). Reads court and to (an RFI), else status and, as it needs, trade (or an action item's owner), reviewer or from.
+who has to act next, by the fields a record has (an RFI's, a punch item's, a submittal's ball, made one). Reads status, court and to (an RFI), else, as it needs, trade (or an action item's owner), reviewer or from when it has them.
 Example: [[court : "Designer", to : "Rui Costa"] ball, [status : "Open", trade : "Carpentry"] ball, [status : "Under review", reviewer : ""] ball, [status : "Open", owner : "Marc Tremblay"] ball] gives ["Rui Costa", "Carpentry", "the reviewer", "Marc Tremblay"]
 
 ### ball (in the gene ball-in-court)
-who has the ball: with a court (CORE's ball in court), us for the contractor, the person it went to (else the designer), the owner; else by its status: the trade while a punch item is open (an action item's owner), us once it's done, the reviewer while a submittal waits for review, the firm it's from (its id: the page names it) when it's to be submitted or came back, the design team while it waits on design; nobody ("") at any other.
-Example: [[court : "Contractor"] ball] gives ["us"]
+who has the ball: nobody ("") once it's Closed; with a court (CORE's ball in court), us for the contractor, the person it went to (else the designer), the owner; else by its status: the trade while a punch item is open (an action item's owner), us once a punch item is done (a record with a trade; an action done is done), the reviewer while a submittal waits for review, the firm it's from (its id: the page names it; nobody when it names none, as a change turned down) when it's to be submitted or came back, the design team while it waits on design; nobody at any other.
+Example: [[court : "Contractor"] ball, [court : "Contractor", status : "Closed"] ball, [status : "Done", trade : "Carpentry"] ball, [status : "Done", owner : "Marc Tremblay"] ball, [status : "Rejected", value : 5000] ball] gives ["us", "", "us", "", ""]
 
 ### ranked
 records put in order, what needs acting on first: by rank, then by due date. Reads status and due (and closed-statuses, a word of dated).
@@ -649,6 +649,33 @@ Example: revisions-before [[[id : "a", rev : 0, status : "Submitted"], [id : "b"
 ### earlier-revisions
 earlier-revisions [records, r]: the revisions of r's number before r, oldest first.
 Example: earlier-revisions [[[number : "a", rev : 1], [number : "a", rev : 0]], [number : "a", rev : 2]] each [x | x rev] gives [0, 1]
+
+### the-shared-list
+The shared list (decision 137): every kind of record in one list, with one filter bar and one search. The filter reads each record through record-facts, which never stops on a field a record lacks: a contact has no status, a permit no due date, a proposal keeps a state.
+
+### record-facts
+record-facts [kind, r, today]: what the filter bar reads of any record, each "" where the record says nothing: type, its kind; owner, its owner, else its trade, else who raised it (an RFI's only: raised is a date on other kinds); place, its area, else level, else WBS, else CWP; status, its status, else stage, else state; open, true unless that status ends it (closed-statuses); due, the field due-field names; late, due, passed and open; soon, due in the next 7 days and open; waiting, who has the ball, for a record with a status.
+Example: [record-facts ["rfis", [status : "Open", court : "Contractor", raised : "Luc Gagnon", due : "2027-04-16", level : "Upper"], "2027-04-19"], record-facts ["permits", [status : "Applied"], "2027-04-19"] due, record-facts ["contacts", [name : "Rui Costa"], "2027-04-19"] status, record-facts ["proposals", [state : "waiting"], "2027-04-19"] status] gives [[type : "rfis", owner : "Luc Gagnon", place : "Upper", status : "Open", open : true, due : "2027-04-16", late : true, soon : false, waiting : "us"], "", "", "waiting"]
+
+### found-by
+found-by [r, typed]: true when the words typed are in the record's text, in that order, capitals or not (its id, title, name, question, answer, owner, to, raised, trade, location, discipline and summary; never a field that holds a cell); nothing typed finds every record.
+Example: [found-by [[id : "rfi-002", title : "Stair risers over 180 mm"], "stair  RISERS"], found-by [[id : "rfi-002", title : "Stair risers over 180 mm"], "risers stair"], found-by [[name : "Rui Costa"], " "]] gives [true, false, true]
+
+### no-filter
+the filter bar as it starts: nothing typed, every type, owner, place and who it's waiting on, any due date, open records only.
+Example: no-filter status gives open
+
+### kept-by
+kept-by [records, filter, facts-of]: the records the filter lets through, in their order: the facts of each (facts-of r, as a rule record-facts; a page can give its own open and late) pass every part, and found-by finds what's typed in find. type, owner, place and waiting are any or the value; status is any, open or the status; due is any, late, week (due in the next 7 days) or none (no due date); a part the filter leaves out is any.
+Example: (records : [[id : "a", status : "Open", due : "2027-04-12"], [id : "b", status : "Closed", due : "2027-04-12"], [id : "c", status : "Applied", title : "Road occupancy"]], facts : [r | record-facts ["permits", r, "2027-04-19"]], [kept-by [records, no-filter, facts], kept-by [records, no-filter .. [due := "late"], facts], kept-by [records, no-filter .. [status := "any", find := "ROAD"], facts]] each [kept | kept each [r | r id]]) gives [["a", "c"], ["a"], ["c"]]
+
+### name-in
+name-in [value, records]: what a pick calls a value: the name (else the title) of the record whose id it is, else the value as it is (a name typed in, a status). Send it each value once, never each record.
+Example: [name-in ["contact-01", [[id : "contact-01", name : "Rui Costa"]]], name-in ["Marc Tremblay", [[id : "contact-01", name : "Rui Costa"]]]] gives ["Rui Costa", "Marc Tremblay"]
+
+### filter-choices
+filter-choices [facts, people]: what each pick of the filter bar offers, from the facts of the records listed (record-facts): for type, owner, place, status and waiting, each value found once (not ""), as [value, words], the words from name-in with people, in the order of the words.
+Example: filter-choices [[[type : "rfis", owner : "contact-01", place : "", status : "Open", waiting : "us"], [type : "actions", owner : "Marc Tremblay", place : "", status : "Open", waiting : "contact-01"], [type : "actions", owner : "Marc Tremblay", place : "", status : "Done", waiting : ""]], [[id : "contact-01", name : "Rui Costa"]]] gives [type : [["actions", "actions"], ["rfis", "rfis"]], owner : [["Marc Tremblay", "Marc Tremblay"], ["contact-01", "Rui Costa"]], place : [], status : [["Done", "Done"], ["Open", "Open"]], waiting : [["contact-01", "Rui Costa"], ["us", "us"]]]
 
 ### the-schedule
 The schedule's core (FMC: when to do what): one working calendar, the critical path, and Monte Carlo over the same network, ported from 1.0's engine (engine/time.js, engine/fmc.js) with its definitions, so both give the same dates. Days are working-day numbers; a network's numbers (early-starts, late-starts, monte-carlo) are plain arithmetic over numbers and cells of numbers, so the numbers strategy wasm can run them.
