@@ -4,7 +4,8 @@
 // 2.0's own proposals are records of the kind proposals in the one store (assistant.js makes them: the assistant's
 // rules, no model, each with its why; Look over the project runs them). They are the only queue: 1.0's (localStorage,
 // workspace/ai.js) is no longer read. A change applied is written through 2.0's store, which logs who made it, and recorded in TRACE
-// (engine/trust.js) with who proposed it and who applied it. Changes to records (change, add, delete) apply here; the other kinds (a procedure's hook,
+// (engine/trust.js) with who proposed it and who applied it. Changes to records (change, add, delete) apply here. A command PULSE's assistant
+// proposed is applied in PULSE, where it was asked (the link), and can be turned down here too; the other kinds (a procedure's hook,
 // a control-centre tile, an Xtrůd change) are listed, not applied. Plain JavaScript: no Sprout runs here.
 import * as St from "../host/store.js";
 import * as T from "../../engine/trust.js";
@@ -14,7 +15,7 @@ import { PROJECT } from "../demo/demo.js";
 import { lookOver } from "./assistant.js";
 
 const LKEY = "taskiap.trace.v1", PICKED = "taskiap.workspace.project";
-const KINDS = { update: "Change a record", add: "Add a record", delete: "Delete a record", hook: "A procedure's step", tile: "A control-centre tile", "tile-change": "A control-centre tile", layout: "The control centre's layout", xtrud: "A model change" };
+const KINDS = { update: "Change a record", add: "Add a record", delete: "Delete a record", hook: "A procedure's step", tile: "A control-centre tile", "tile-change": "A control-centre tile", layout: "The control centre's layout", xtrud: "A model change", command: "An app's command" };
 const FEATURES = { core: "Ask Claude", control: "Control centre", sops: "Procedures", "field-reports": "Field reports, pasted from a text", command: "The command line" };
 const HERE = new Set(["update", "add", "delete"]);   // the kinds applied here; the rest are listed only
 const $ = s => document.querySelector(s);
@@ -93,7 +94,7 @@ function card(k) {
     ${k.error && k.state !== "applied" ? `<p class="w-warn">${esc(k.error)}</p>` : ""}
     ${k.state === "applied" ? `<p class="w-receipt">Applied by <b>${esc(k.appliedBy)}</b> · ${stamp(k.appliedAt)}${k.trace ? ` · TRACE ${k.trace}` : ""}${k.result ? ` · ${esc(k.result)}` : ""}${open ? ` · <a href="${esc(open)}">Open it</a>` : ""}</p>`
       : k.state === "dropped" ? `<p class="w-receipt">Turned down${k.droppedBy ? ` by ${esc(k.droppedBy)}` : ""}</p>`
-      : `<div class="w-acts">${here ? `<button class="v-button primary" data-apply="${esc(k.id)}"${busy ? " disabled" : ""}>Apply</button>` : ""}<button class="v-button" data-drop="${esc(k.id)}"${busy ? " disabled" : ""}>Not this one</button>${k.state === "undone" ? ` <span class="v-chip">undone</span>` : ""}</div>`}
+      : `<div class="w-acts">${here ? `<button class="v-button primary" data-apply="${esc(k.id)}"${busy ? " disabled" : ""}>Apply</button>` : k.kind === "command" ? `<a class="v-button primary" href="pulse.html?show=${encodeURIComponent(k.thread || k.target.id)}">Apply it in PULSE</a>` : ""}<button class="v-button" data-drop="${esc(k.id)}"${busy ? " disabled" : ""}>Not this one</button>${k.state === "undone" ? ` <span class="v-chip">undone</span>` : ""}</div>`}
   </article>`;
 }
 const options = (all, on, none) => `<option value="">${none}</option>` + [...new Set(all)].sort().map(v => `<option value="${esc(v)}"${v === on ? " selected" : ""}>${esc(v)}</option>`).join("");
