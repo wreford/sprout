@@ -39,6 +39,34 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   constraints, crane swing), headcount by area (counts only: nobody tracked, decision 136), deliveries. Automation:
   rules that watch the records (with a dry run), procedures that run themselves, make the date. Every proposal waits in
   Changes waiting. Map and location after Harbour Island's areas exist.
+- [ ] Labs, four more (the owner, 18DEC2026: "Yes go nuts for the lab stuff. You don't need to ask just black hat
+  yourself first"): no asking, but a black-hat pass on each design before it is built, and its findings fixed. All on
+  Harbour Island, decision 136, and every proposal waits in Changes waiting for a person.
+  1. Model hooks, each showing sample output without a key: submittal check (comments by spec clause; the reviewer picks
+     the code and signs), schedule logic read (flags logic that doesn't fit the build method; the scheduler accepts or
+     rejects each fix), delay narrative (a time impact story from TRACE, RFIs and dailies, every sentence linked to a
+     record; a person edits and signs: this settles the TRACE narratives question), tomorrow's pre-task brief (per crew,
+     from tomorrow's packages, weather, lessons, near misses; the foreman edits and signs on a phone), progress from
+     photos (proposes percent complete; the field engineer confirms).
+  2. Model from camera: 1 to 3 photos or a clip, depth in the browser (transformers.js, Apache 2.0; Depth Anything V2
+     Small only, the one Apache-2.0 size), a point cloud lined up with the BIM (GPS and compass, 3 picks for scale, ICP),
+     coloured by distance (three-mesh-bvh, MIT); elements seen built against PATH's done-by-today, mismatches first; a
+     shipped sample capture. About 1.5 rounds.
+  3. JSA and pre-job brief, on top of the brief hook: hazards by step rated before and after controls, controls in
+     hierarchy order with owners, permits (hot work, confined space, height, excavation, lift) and isolations; a missing
+     or expiring permit is a constraint that holds the package; crew sign-on by phone to TRACE, re-sign on change; near
+     misses show next time that step is planned.
+  4. Napkin to model: a photo of a sketch or redline squared up, shapes found, one dimension for scale; closed shapes
+     become blocks at a floor count on the island, with quantities per floor, proposed packages, and RFIs or changes
+     from redline clouds linked to their pen stroke; two samples (a pavilion by the heliport, a tower level with 3
+     clouds); labels tapped and typed without a key. Waits on Harbour Island's areas and the 3D library decision.
+  Black-hat findings already (fix in each design): no model identifier may sit in code or commits, so the person names
+  the model with their key in settings, kept in this browser only, and the page says what leaves the browser; the
+  JSA demo can't use a cross-passage (the immersed tube has escape doors, not cross-passages): use a confined space that
+  exists, such as an element's ballast tank or the plant's wet well; a Gaussian splat sample can't be captured of a
+  made-up island, so drop it unless rendered from our own scene; model weights are self-hosted or fetched from their
+  source only after the person asks, never on page load; line-finding is our own code or an Apache-2.0 library, loaded
+  on the lab page only; photos used for progress are of the work: faces and plates are not kept.
 - [ ] The FMC visualizer leads the lab (the owner, 18DEC2026), reading the shared forecast record (after PATH/FMC job a and
   Harbour Island as one project): why the CPM date falls short (2/lab/5-uncertain.html's three P50 to P80 bars), a live
   finish histogram, the thirty weather years in the runs and which push the finish (the engine's weather covers only 800
