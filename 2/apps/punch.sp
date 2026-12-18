@@ -44,9 +44,6 @@ take-off : [s id other | keep-item [s, link-taken-off [s items find [x | x id = 
 #delete-one : "an item deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it), and gone from the list"
 delete-item : [s id | "punch" save ((s items find [x | x id = id]) .. [removed : true]), s .. [items := (s items keep [x | x id != id]), record := "", open := "", note := "{id} deleted."]]
 
-#ball-in-court : "who has to act next: the trade while it's open, us to check it once the trade says it's done (so it still counts as open), nobody once closed"
-ball : [i | i status match ["Open", i trade, "Done", "us", any, ""]]
-
 #what-is-shown : "the items of the project in view that the trade, level and area chosen let through"
 shown : [s | in-view [s items, s view] keep [i | (s trade = "all" or (i trade = (s trade))) and (s level = "all" or (i level = (s level))) and (s area = "all" or (i area = (s area)))]]
 
@@ -102,7 +99,7 @@ item-box :
   s i |
   late : is-late [i, s today]
   box
-    row [button [i id, [on : "show", id : i id]], label (i title), chip (i status), if (i due = "") [nothing, due-chip [i due, late]], late-chip late, ball-chip (ball i)]
+    row [button [i id, [on : "show", id : i id]], label (i title), chip (i status), if (i due = "") [nothing, due-chip [i due, late]], late-chip late, ball-chip (i ball)]
     para "{i location}; {i trade}" .. [class : "quiet"]
     i status match
       "Open", row [button ["Done", [on : "set", id : i id, part : "status", is : "Done"]]]
@@ -113,22 +110,14 @@ item-box :
 item-view : [s i | column [row [button ["All items", [on : "back"]]], if (s note = "") [nothing, para (s note)], item-box [s, i], links-box [i, s others .. (s items), s link, [x | if (s items keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]], delete-ask [i id, s open = "delete"]]]
 
 #the-columns : "the punch list as a grid and a board: every field changed in place, the location worked out from the level and area, and who has the ball and whether it's late as formulas"
-columns : [s | [[field : "id", label : "Item", lock : true], [field : "title", label : "What's wrong"], [field : "status", label : "Status", options : ["Open", "Done", "Closed"]], [field : "level", label : "Level", options : made-up levels], [field : "area", label : "Area", options : made-up areas], [field : "trade", label : "Trade", options : s trades], [field : "due", label : "Due", kind : "date"], [label : "Ball with", step : [i | ball i]], [label : "Late", step : [i | if (is-late [i, s today]) ["late", ""]]]]]
+columns : [s | [[field : "id", label : "Item", lock : true], [field : "title", label : "What's wrong"], [field : "status", label : "Status", options : ["Open", "Done", "Closed"]], [field : "level", label : "Level", options : made-up levels], [field : "area", label : "Area", options : made-up areas], [field : "trade", label : "Trade", options : s trades], [field : "due", label : "Due", kind : "date"], [label : "Ball with", step : [i | i ball]], [label : "Late", step : [i | if (is-late [i, s today]) ["late", ""]]]]]
 #summary : "the punch list of the project in view in a few figures, for the project's home: open, done and waiting to be checked, late"
 summary : [s | mine : in-view [s items, s view], [[mine keep [i | i status = "Open"] count, "open"], [mine keep [i | i status = "Done"] count, "to check"], [mine keep [i | is-late [i, s today]] count, "late", late : true]]]
 
-#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
-heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
-#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
-spark-chart :
-  hs labels |
-  if (hs keep [h | h > 0] count = 0)
-    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
-    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
 #chart : "the open punch items (the trade's, or done and waiting to be checked) of the project in view by trade, for the project's home's tile: one bar a trade with items, the most first, eight at most, each against the biggest, then the first and last trade named; Nothing yet when none is open"
 chart :
   s |
-  open : (in-view [s items, s view] keep [i | ball i != ""])
+  open : (in-view [s items, s view] keep [i | i ball != ""])
   by : (open each [i | i trade] unique each [t | [t, open keep [i | i trade = t] count]] sort-by [p | 0 - (p 2)] take 8)
   spark-chart [heights (by each [p | p 2]), if (by count > 1) [[by 1 1, by last 1], by each [p | p 1]]]
 
@@ -136,7 +125,7 @@ draw :
   s |
   mine : in-view [s items, s view]
   seen : shown s
-  open : (mine keep [i | ball i != ""])
+  open : (mine keep [i | i ball != ""])
   late : (mine keep [i | is-late [i, s today]])
   one : (s items keep [i | i id = (s record)])
   if (one count > 0)
@@ -167,7 +156,7 @@ tests :
   shown (update [start .. [items := examples], [on : "trade", is : "Rental (Arcbridge)"]]) each [i | i id] = ["punch-05", "punch-06"]
   shown (update [start .. [items := examples], [on : "level", is : "Upper"]]) each [i | i id] = ["punch-08"]
   shown (start .. [items := examples, level := "Upper", area := "Ramp"]) count = 0
-  examples each [i | ball i] = ["Carpentry", "Rental (Arcbridge)", "us", "Keel Shoring"]
+  examples each [i | i ball] = ["Carpentry", "Rental (Arcbridge)", "us", "Keel Shoring"]
   (draw (start .. [items := examples])) 1 2 text = "4 open"
   draw (start .. [items := examples]) tag = "column"
   (update [start .. [items := examples], [on : "set", id : "punch-08", part : "level", text : "Ground"]]) items 4 location = "Ground · Stair"

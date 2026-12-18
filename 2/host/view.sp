@@ -77,6 +77,14 @@ image : [src alt | [tag : "image", src : src, hint : alt]]
 link : [go kids | [tag : "link", go : go] .. kids]
 #tile-fields : "tile [title, figures, go, chart]: one tool on a project's home (Basecamp's): its name, then its few figures now, each [value, words] (late : true makes it red), the values right-aligned in figures of one width, then its chart under them when its page draws one (a view; nothing, the default, draws none); the whole tile opens the tool. Example: (tile [\"RFIs\", [[4, \"open\"], [1, \"late\", late : true]], \"rfi.html\"]) 2 class gives \"figs\""
 tile : [t figs go chart : nothing | link [go, [label t, column (figs fold [[], [a f | c : (if (f get "late" = true and (f 1 != 0)) ["late", ""]), a .. [label "{f 1}" .. [class : "fig {c}"], label (f 2) .. [class : c]]]]) .. [class : "figs"]] .. (if (chart = nothing) [[], [column [chart] .. [class : "chart"]]])] .. [class : "tile"]]
+#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none. Example: heights [0, 2, 4] gives [0, 5, 8]"
+heights : [counts | top : (counts fold [0, [most one | most max one]]), counts each [one | if (one = 0) [0, one * 7 / top + 0.5 floor + 1]]]
+#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height. Example: (spark-chart [[0, 8], [\"start\", \"end\"]]) 1 2 class gives \"b h8\""
+spark-chart :
+  bars labels |
+  if (bars keep [bar | bar > 0] count = 0)
+    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
+    column [row (bars each [bar | label "" .. [class : "b h{bar}"]]) .. [class : "spark"], row (labels each [words | label words .. [class : "quiet"]]) .. [class : "quiet"]]
 #switcher-fields : "switcher [text, found]: the quick switcher, on every page (Slack's; Ctrl-K or ⌘-K, or Find at the top): a box to type into, then what's found as you type, each [what, id, title, go] a line that opens it; Enter opens the first, the arrow keys move between them, Escape closes it"
 switcher : [t found | column ([text-box [text : t, on : [switch : "find"], hint : "Find an app, a record or a person", live : true]] .. (if (found count = 0) [[para (if (t = "") ["Type a few letters.", "Nothing found for {t}."]) .. [class : "quiet"]], found each [x | link [x go, [chip (x what), label (if (x what = "app") [x title, x id]), if (x what = "app" or (x title = "")) [nothing, label (x title) .. [class : "quiet"]]]] .. [class : "found"]]])) .. [class : "switcher"]]
 #ask-fields : "ask [text, what, on]: a button that asks the phone for something and sends on with text: what \"photo\" (the camera or a picture, made small, as a data address) or \"place\" (where the phone is: latitude, longitude and how sure, ±8 m)"

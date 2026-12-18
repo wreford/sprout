@@ -150,14 +150,6 @@ table : [s | [records : in-order (shown s), columns : [[field : "id", label : "S
 #summary : "the submittals of the project in view in a few figures, for the project's home: open (someone has the ball) and late"
 summary : [s | mine : in-view [s subs, s view], [[mine keep [r | ball [s, r] != ""] count, "open"], [mine keep [r | is-late [r, s today]] count, "late", late : true]]]
 
-#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
-heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
-#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
-spark-chart :
-  hs labels |
-  if (hs keep [h | h > 0] count = 0)
-    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
-    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
 #chart : "the submittals of the project in view by where they stand, for the project's home's tile: four bars, how many are submitted, under review, returned (revise and resubmit, or rejected) and approved (as noted too), each against the biggest, then the buckets named; Nothing yet when none stands in those"
 chart :
   s |
