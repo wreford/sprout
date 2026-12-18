@@ -572,7 +572,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   const same = (kind, date) => { const a = asOf(kind, date), b = replay(kind, day(date)), keep = o => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null)));
     return a.size === b.size && [...b].every(([id, x]) => a.has(id) && keep(a.get(id)) === keep(x)) ? `${a.size}` : `DIFFERENT: ${a.size} against ${b.size}` };
   extra.push(['as of a date is the change log replayed to then (the demonstration\'s past: RFIs, punch items, activities on four days)', () =>
-    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 14 129 | 13 14 129 | 25 14 129']);
+    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 14 125 | 12 14 125 | 24 14 125']);
   extra.push(['as of a date, a record is as it was: rfi-012 open on 31MAR2027, answered by Aiko Tanaka on 06APR2027, closed on 08APR2027; the gravel pad slipped on 08APR2027', () =>
     [['2027-03-31', 'rfi-012', 'status'], ['2027-04-06', 'rfi-012', 'status'], ['2027-04-08', 'rfi-012', 'status'], ['2027-04-07', 'activity-pad', 'finish'], ['2027-04-08', 'activity-pad', 'finish']].map(([t, id, f]) => asOf(id.startsWith('rfi') ? 'rfis' : 'activities', t).get(id)[f]).join(), 'Open,Answered,Closed,2027-04-09,2027-04-13']);
   const punch = read('../apps/punch.sp'), status = () => JSON.parse(d.selectValue("select data from records where kind = 'punch' and id = 'punch-05'")).status;

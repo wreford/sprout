@@ -2,7 +2,7 @@
 // Harbour Island: one root, the project; level 2 its eight areas (decision 142), in path-of-construction order; the tunnel's
 // and the towers' go down to work packages
 export const wbs = [
-  ["harbour-island", "", "Harbour Island", "Project", "", "Dana Whitfield", 8190000000, "Construction", "", ""],
+  ["harbour-island", "", "Harbour Island", "Project", "", "Dana Whitfield", 7990000000, "Construction", "", ""],
   ["harbour-island-reclamation", "harbour-island", "Reclamation and seawall", "WBS", "", "Ines Okafor", 410000000, "In progress", 1, ""],
   ["harbour-island-reclamation.1", "harbour-island-reclamation", "Dredging and fill", "WBS", "Marine", "Ines Okafor", 260000000, "Complete", 1, ""],
   ["harbour-island-reclamation.2", "harbour-island-reclamation", "Seawall and revetment", "WBS", "Marine", "Ines Okafor", 130000000, "Complete", 2, ""],
@@ -49,10 +49,9 @@ export const wbs = [
   ["harbour-island-energy", "harbour-island", "Gas main and district energy", "WBS", "", "Claire Dubois", 180000000, "In tender", 7, ""],
   ["harbour-island-energy.1", "harbour-island-energy", "Gas main", "WBS", "Mechanical", "Claire Dubois", 70000000, "In tender", 1, ""],
   ["harbour-island-energy.2", "harbour-island-energy", "Energy centre and loops", "WBS", "Mechanical", "Claire Dubois", 110000000, "Planned", 2, ""],
-  ["harbour-island-renewables", "harbour-island", "Solar field and wind turbines", "WBS", "", "Jonas Weber", 310000000, "In progress", 6, ""],
+  ["harbour-island-renewables", "harbour-island", "Solar field and its grid connection", "WBS", "", "Jonas Weber", 110000000, "In progress", 6, ""],
   ["harbour-island-renewables.1", "harbour-island-renewables", "Solar field", "WBS", "Electrical", "Jonas Weber", 90000000, "In progress", 1, ""],
-  ["harbour-island-renewables.2", "harbour-island-renewables", "Wind turbines", "WBS", "Mechanical", "Jonas Weber", 200000000, "Planned", 2, ""],
-  ["harbour-island-renewables.3", "harbour-island-renewables", "Grid connection", "WBS", "Electrical", "Jonas Weber", 20000000, "Planned", 3, ""],
+  ["harbour-island-renewables.2", "harbour-island-renewables", "Grid connection", "WBS", "Electrical", "Jonas Weber", 20000000, "Planned", 2, ""],
   ["harbour-island-terminal", "harbour-island", "Marine terminal", "WBS", "", "Maya Chen", 160000000, "In progress", 3, ""],
   ["harbour-island-terminal.1", "harbour-island-terminal", "Piers and breakwater", "WBS", "Marine", "Maya Chen", 95000000, "Complete", 1, ""],
   ["harbour-island-terminal.2", "harbour-island-terminal", "Terminal building", "WBS", "Architectural", "Maya Chen", 55000000, "In progress", 2, ""],
@@ -91,7 +90,6 @@ export const components = [
   ["component-hi-gas-main", "harbour-island", "Gas Main<1>", "Gas Main", "IfcPipeSegment", "harbour-island-energy.1", "activity-hi-gas-main", 52000000, "", "Gas utility", "", "Cathodic protection read quarterly; gallery walked monthly", 6000000, "Stays"],
   ["component-hi-energy-centre", "harbour-island", "District Energy Centre<1>", "District Energy Centre", "IfcBuilding", "harbour-island-energy.2", "activity-hi-energy-centre", 84000000, "", "District energy operator", "", "Heat pumps and chillers serviced each spring", 18000000, "Stays"],
   ["component-hi-solar-field", "harbour-island", "Solar Field<1>", "Solar Field", "IfcSolarDevice", "harbour-island-renewables.1", "activity-hi-solar-rows", 62000000, "", "Island operations", "2057-09-10", "Panels washed twice a year; inverters at fifteen years", 14000000, "Modules recycled at thirty years"],
-  ["component-hi-wind-turbines", "harbour-island", "Wind Turbines<1>", "Wind Turbines", "IfcEnergyConversionDevice", "harbour-island-renewables.2", "activity-hi-turbines-erect", 168000000, "", "Turbine supplier, under the service agreement", "2053-06-30", "Two service visits a year by boat; blades inspected by drone", 26000000, "Repowered or taken down at twenty-five years"],
   ["component-hi-ferry-piers", "harbour-island", "Ferry Piers<1>", "Ferry Piers", "IfcPile", "harbour-island-terminal.1", "activity-hi-piers", 48000000, "", "Ferry operator", "", "Fenders and pile coatings dived every two years", 11000000, "Stays"],
   ["component-hi-breakwater", "harbour-island", "Breakwater<1>", "Breakwater", "IfcCivilElement", "harbour-island-terminal.1", "activity-hi-breakwater", 47000000, "", "Island operations", "", "Armour stone surveyed after each winter", 21000000, "Stays"],
   ["component-hi-marine-terminal", "harbour-island", "Marine Terminal Building<1>", "Marine Terminal Building", "IfcBuilding", "harbour-island-terminal.2", "activity-hi-terminal-building", 55000000, "", "Ferry operator", "", "Building systems on the operator's rounds", 9500000, "Stays"],

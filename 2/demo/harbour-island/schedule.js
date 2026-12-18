@@ -19,8 +19,6 @@ export const milestones = [
   ["milestone-harbour-island-energy-2", "harbour-island", "Gas main in service", "2027-12-17"],
   ["milestone-harbour-island-energy-3", "harbour-island", "District energy in service", "2028-02-29"],
   ["milestone-harbour-island-renewables-1", "harbour-island", "First solar rows energized", "2027-09-10"],
-  ["milestone-harbour-island-renewables-2", "harbour-island", "Turbines delivered", "2027-09-24"],
-  ["milestone-harbour-island-renewables-3", "harbour-island", "Wind farm in service", "2028-06-30"],
   ["milestone-harbour-island-terminal-1", "harbour-island", "Piers complete", "2026-11-27", true],
   ["milestone-harbour-island-terminal-2", "harbour-island", "Terminal handover", "2027-06-30"],
   ["milestone-harbour-island-terminal-3", "harbour-island", "First ferry", "2027-07-05"],
@@ -80,12 +78,8 @@ export const activities = [
   ["activity-hi-energy-service", "harbour-island", "Gas and district energy in service", "harbour-island-energy.2", "2028-02-29", "2028-02-29", 0, "", 0, 0, true, "Claire Dubois", "", "activity-hi-gas-main, activity-hi-gas-station, activity-hi-energy-centre, activity-hi-energy-loops", ""],
   ["activity-hi-solar-piles", "harbour-island", "Solar field: driven piles and racking", "harbour-island-renewables.1", "2027-03-01", "2027-06-25", 45, "solar crew", 24, 105, false, "Jonas Weber", "", "", ""],
   ["activity-hi-solar-rows", "harbour-island", "Solar rows: 12 MW of modules on the east end", "harbour-island-renewables.1", "2027-03-15", "2027-09-10", 30, "solar crew", 36, 95, false, "Jonas Weber", "", "", "activity-hi-solar-piles"],
-  ["activity-hi-solar-inverters", "harbour-island", "Inverters, collector cabling and the island substation", "harbour-island-renewables.3", "2027-06-07", "2027-10-08", 0, "electricians", 14, 35, false, "Jonas Weber", "", "", "activity-hi-solar-rows"],
-  ["activity-hi-turbine-foundations", "harbour-island", "Monopile foundations for six turbines", "harbour-island-renewables.2", "2027-05-03", "2027-09-17", 0, "marine crew", 30, 10, false, "Jonas Weber", "", "activity-hi-breakwater", ""],
-  ["activity-hi-turbine-delivery", "harbour-island", "Turbines delivered to the marshalling pier", "harbour-island-renewables.2", "2027-09-24", "2027-09-24", 0, "", 0, 5, false, "Jonas Weber", "", "", ""],
-  ["activity-hi-turbines-erect", "harbour-island", "Erect six 4 MW turbines from the jack-up barge", "harbour-island-renewables.2", "2027-10-04", "2028-05-26", 0, "marine crew", 28, 0, true, "Jonas Weber", "", "activity-hi-turbine-foundations, activity-hi-turbine-delivery, activity-hi-breakwater", ""],
-  ["activity-hi-grid-connection", "harbour-island", "Export cable to the shore substation and the grid connection", "harbour-island-renewables.3", "2027-11-01", "2028-04-28", 0, "electricians", 16, 20, false, "Jonas Weber", "", "activity-hi-solar-inverters", ""],
-  ["activity-hi-wind-commission", "harbour-island", "Turbine commissioning: the wind farm in service", "harbour-island-renewables.2", "2028-05-29", "2028-06-30", 0, "commissioning crew", 8, 0, true, "Jonas Weber", "", "activity-hi-turbines-erect, activity-hi-grid-connection", ""],
+  ["activity-hi-solar-inverters", "harbour-island", "Inverters, collector cabling and the island substation", "harbour-island-renewables.2", "2027-06-07", "2027-10-08", 0, "electricians", 14, 35, false, "Jonas Weber", "", "", "activity-hi-solar-rows"],
+  ["activity-hi-grid-connection", "harbour-island", "Export cable to the shore substation and the grid connection", "harbour-island-renewables.2", "2027-11-01", "2028-04-28", 0, "electricians", 16, 20, false, "Jonas Weber", "", "activity-hi-solar-inverters", ""],
   ["activity-hi-piers", "harbour-island", "Two ferry piers on steel piles", "harbour-island-terminal.1", "2026-02-02", "2026-11-27", 100, "marine crew", 32, 92, false, "Maya Chen", "", "", ""],
   ["activity-hi-breakwater", "harbour-island", "Rubble-mound breakwater, 400 m", "harbour-island-terminal.1", "2026-03-02", "2027-01-29", 100, "marine crew", 40, 102, false, "Maya Chen", "", "", "activity-hi-piers"],
   ["activity-hi-terminal-foundations", "harbour-island", "Terminal building: foundations and slab", "harbour-island-terminal.2", "2026-08-03", "2026-10-30", 100, "concrete crew", 16, 2, false, "Maya Chen", "", "", ""],
@@ -108,7 +102,7 @@ export const activities = [
   ["activity-hi-campus-ground", "harbour-island", "Office campus: set the ground-floor modules", "installation-work-package-hi-general-2.1.01", "2027-10-04", "2027-10-22", 0, "riggers", 8, 120, false, "Andre Bouchard", "", "", ""],
   ["activity-hi-campus-upper", "harbour-island", "Office campus: set the upper-floor modules", "installation-work-package-hi-general-2.1.02", "2027-10-25", "2027-11-12", 0, "riggers", 8, 120, false, "Andre Bouchard", "", "activity-hi-campus-ground", ""],
 ];
-// Harbour Island: ranges for the critical and the long activities; wind stops the tube placing, the turbine erection and the tower cladding
+// Harbour Island: ranges for the critical and the long activities; wind stops the tube placing and the tower cladding
 export const fmc = {
   "activity-hi-reclaim-settlement": { fixed: true },
   "activity-hi-reclaim-closeout": { fastest: 37, slowest: 52 },
@@ -138,10 +132,7 @@ export const fmc = {
   "activity-hi-energy-loops": { weather: "cold" },
   "activity-hi-solar-piles": { weather: "rain" },
   "activity-hi-solar-rows": { fastest: 120, slowest: 169 },
-  "activity-hi-turbine-foundations": { weather: "wind" },
-  "activity-hi-turbines-erect": { fastest: 156, slowest: 221, weather: "wind" },
   "activity-hi-grid-connection": { fastest: 120, slowest: 169, weather: "wind" },
-  "activity-hi-wind-commission": { fastest: 23, slowest: 33 },
   "activity-hi-terminal-building": { fastest: 152, slowest: 215 },
   "activity-hi-pier-fenders": { weather: "wind" },
   "activity-hi-airfield-approval": { fastest: 198, slowest: 280 },

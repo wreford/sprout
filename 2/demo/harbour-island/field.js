@@ -16,7 +16,6 @@ export const punch = [
 ];
 // Harbour Island: the island's marine fleet, shared by its areas (at: the area that has it)
 export const fleet = [
-  ["fleet-hi-01", "harbour-island", "Floating crane, 1,200 t", "Crane", "90 × 36 m barge, 1,200 t at 30 m", "organization-24", "harbour-island-tunnel", "2025-11-02", "2027-08-27", 1900000, "On site", "harbour-island-renewables: turbine foundations on alternate weeks from 03MAY2027", "activity-hi-tunnel-tube, activity-hi-turbine-foundations"],
+  ["fleet-hi-01", "harbour-island", "Floating crane, 1,200 t", "Crane", "90 × 36 m barge, 1,200 t at 30 m", "organization-24", "harbour-island-tunnel", "2025-11-02", "2027-08-27", 1900000, "On site", "Back to the yard, Hamilton, once element 18 is placed", "activity-hi-tunnel-tube"],
   ["fleet-hi-02", "harbour-island", "Tower crane TC-4, luffing, 64 tonne-metres", "Crane", "Jib 55 m, climbing", "organization-23", "harbour-island-towers", "2026-06-01", "2027-11-05", 86000, "On site", "T4 from JAN2028, after the rafts", "activity-hi-t2-structure, activity-hi-t4-structure, commitment-hi-02"],
-  ["fleet-hi-03", "harbour-island", "Jack-up barge for the turbines", "Barge", "Four legs, 60 m; an 800 t crane", "organization-24", "Yard, Hamilton", "2027-04-01", "2028-05-26", 2550000, "Reserved", "harbour-island-renewables from 04OCT2027, if the turbines come", "activity-hi-turbines-erect, risk-hi-02, submittal-hi-03"],
 ];

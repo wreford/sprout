@@ -425,7 +425,6 @@ const EXPECT = {
   ...EXPECT_LATER,
   "rfi-hi-01": { expected: "2027-04-30", answerHours: 6, note: "the JV's designer answers after element 14's second leak test" },
   "rfi-hi-02": { expected: "2027-04-26", answerHours: 2 },
-  "rfi-hi-05": { expected: "2027-05-07", answerCost: 1500, note: "the owner's consultant wants a noise model first" },
   "submittal-hi-02": { expected: "2027-05-03", answerHours: 3, note: "the jump form re-set follows rfi-hi-02's answer" },
   "submittal-hi-06": { expected: "2027-04-28", answerHours: 2 },
   "permit-hi-02": { expected: "2027-06-11", answerCost: 2500, note: "the lake permit's review is running six weeks; a pre-consultation could shorten it" },
@@ -849,15 +848,15 @@ export const evm = {
   "northshore-office-campus": [["2027-03", 60000, 60000, 58000], ["2027-04", 140000, 128000, 131000]],
   "lakeview-site-office": [["2027-03", 18000, 18000, 17500], ["2027-04", 40000, 40000, 39200]],
   "sunfield-site-trailer": [["2027-02", 9000, 9000, 8800], ["2027-03", 17000, 17000, 16100], ["2027-04", 25000, 25000, 23900]],
-  "harbour-island": [["2026-11", 3080000000, 3010000000, 3060000000], ["2026-12", 3210000000, 3130000000, 3190000000], ["2027-01", 3330000000, 3240000000, 3310000000],
-    ["2027-02", 3450000000, 3340000000, 3430000000], ["2027-03", 3580000000, 3450000000, 3560000000], ["2027-04", 3700000000, 3560000000, 3680000000]],
+  "harbour-island": [["2026-11", 3035600000, 2965600000, 3015600000], ["2026-12", 3165600000, 3085600000, 3145600000], ["2027-01", 3285600000, 3195600000, 3265600000],
+    ["2027-02", 3405600000, 3295600000, 3385600000], ["2027-03", 3535600000, 3405600000, 3515600000], ["2027-04", 3655600000, 3515600000, 3635600000]],
 };
 // percent plan complete, week by week, from TaskIAP Interactive Planning's commitments (Riverside's site offices)
 export const ppc = { "riverside-tower-site-offices": [["2027-03-22", 0.71], ["2027-03-29", 0.78], ["2027-04-05", 0.74], ["2027-04-12", 0.83]], "harbour-island": [["2027-03-22", 0.72], ["2027-03-29", 0.77], ["2027-04-05", 0.69], ["2027-04-12", 0.81]] };
 // people on site by month (for the portfolio schedule)
 export const headcount = { "riverside-tower": [12, 28, 44, 61, 75, 90, 118, 140, 132, 120], "northshore-1": [0, 0, 0, 0, 40, 85, 160, 240, 310, 380], "lakeview-warehouse": [18, 26, 31, 22, 14, 0, 0, 0, 0, 0], "sunfield-fourplex": [6, 2, 0, 0, 0, 0, 0, 0, 0, 0], "pipe-rack-pr-12": [14, 16, 16, 12, 8, 0, 0, 0, 0, 0],
   "riverside-tower-site-offices": [9, 1, 1, 1, 1, 1, 1, 1, 1, 2], "northshore-office-campus": [2, 3, 16, 22, 3, 2, 2, 2, 2, 2], "lakeview-site-office": [1, 1, 1, 1, 0, 0, 0, 0, 0, 0], "lakeview-expansion-site-office": [0, 0, 0, 0, 1, 1, 1, 1, 0, 0], "sunfield-site-trailer": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "harbour-island": [1271, 1111, 1107, 1113, 952, 952, 594, 638, 960, 990] };   // the island's: the peak of its schedule's crews in each two months
+  "harbour-island": [1244, 1081, 1077, 1085, 924, 924, 566, 630, 960, 990] };   // the island's: the peak of its schedule's crews in each two months
 export const headcountMonths = ["2027-04", "2027-06", "2027-08", "2027-10", "2027-12", "2028-02", "2028-04", "2028-06", "2028-08", "2028-10"];
 export { L };
 

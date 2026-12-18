@@ -4,7 +4,7 @@ export const orgs = [
   ["organization-21", "Harbour Island Development Corporation (fictional)", "Client", "Toronto", "Active client", "Dana Whitfield", "Owner of Harbour Island; one board a month."],
   ["organization-22", "Lakecross Tunnel Joint Venture", "Subcontractor", "Toronto", "Design-build joint venture", "Tomas Lindqvist", "The immersed-tube tunnel, design-build; casts the elements in the Hamilton dry dock (commitment-hi-01)."],
   ["organization-23", "Meridian Vertical Construction", "Subcontractor", "Toronto", "General contractor", "Aisha Benali", "General contractor for the five towers; owns the tower cranes (commitment-hi-02)."],
-  ["organization-24", "Great Lakes Marine Works", "Subcontractor", "Hamilton", "Marine contractor", "Maya Chen", "Dredging, fill, piers, the breakwater, the floating crane and the jack-up barge for the turbines."],
+  ["organization-24", "Great Lakes Marine Works", "Subcontractor", "Hamilton", "Marine contractor", "Maya Chen", "Dredging, fill, piers, the breakwater and the floating crane."],
 ];
 // Harbour Island: the island's people, the company's own
 export const contacts = [
@@ -32,7 +32,7 @@ export const positions = [
   ["position-project-manager-hi-towers", "harbour-island", "Area manager, towers", "position-vp-development", "contact-aisha-benali", "2025-10-06"],
   ["position-project-manager-hi-wastewater", "harbour-island", "Area manager, wastewater plant", "position-vp-development", "contact-rohan-mehta", "2026-02-01"],
   ["position-project-manager-hi-energy", "harbour-island", "Area manager, gas and district energy", "position-vp-development", "contact-claire-dubois", "2027-02-01"],
-  ["position-project-manager-hi-renewables", "harbour-island", "Area manager, solar and wind", "position-vp-development", "contact-jonas-weber", "2026-11-02"],
+  ["position-project-manager-hi-renewables", "harbour-island", "Area manager, solar and the grid", "position-vp-development", "contact-jonas-weber", "2026-11-02"],
   ["position-project-manager-hi-terminal", "harbour-island", "Area manager, marine terminal", "position-vp-development", "contact-maya-chen", "2025-10-06"],
   ["position-project-manager-hi-airfield", "harbour-island", "Area manager, airfield", "position-vp-development", "contact-owen-kavanagh", "2027-03-01"],
   // the general conditions: the site offices, the trailers, the office campus and the laydown, for every area

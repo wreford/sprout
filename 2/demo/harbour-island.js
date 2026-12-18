@@ -4,16 +4,13 @@
 // project (the owner, 16DEC2026; one project made of areas, decision 142): a reclaimed island 2.8 km off Toronto's waterfront, its fill 3 m above the water.
 // Riverside Tower's compound is site.sp's samples, the same values: once these kinds are seeded, site.sp reads them and
 // not its samples. demo.js seeds them. Made up, like the rest of the demonstration.
-const RAD = Math.PI / 180, r2 = v => Math.round(v * 100) / 100;
+const r2 = v => Math.round(v * 100) / 100;
 // a solid's own box (a beam's ends padded by half its size), and the box round an element's solids
 const solid = s => Array.isArray(s) ? s : [0, 1, 2].flatMap(i => [Math.min(s.from[i], s.to[i]) - s.size / 2, Math.max(s.from[i], s.to[i]) + s.size / 2]);
 const around = shapes => [0, 1, 2, 3, 4, 5].map(i => r2((i % 2 ? Math.max : Math.min)(...shapes.map(s => solid(s)[i]))));
 const element = (id, name, colour, shapes) => ({ id: "hi-" + id, model: "harbour-island", element: name, colour, box: around(shapes), shapes, project: "harbour-island" });
 // a tower on the fill: a podium 25 m high, a shaft set back 8 m, and a crown 12 m high set back 8 m more; height from grade
 const tower = (x0, x1, y0, y1, height) => [[x0, x1, y0, y1, 3, 28], [x0 + 8, x1 - 8, y0 + 8, y1 - 8, 28, height - 9], [x0 + 16, x1 - 16, y0 + 16, y1 - 16, height - 9, height + 3]];
-// a wind turbine in the water at y -420: a 110 m tower, the nacelle, and three 60 m blades facing south from the hub
-const turbine = x => [{ from: [x, -420, 0], to: [x, -420, 110], size: 4 }, [x - 2.5, x + 2.5, -428, -414, 107, 113],
-  ...[90, 210, 330].map(a => ({ from: [x, -427, 110], to: [r2(x + 60 * Math.cos(a * RAD)), -427, r2(110 + 60 * Math.sin(a * RAD))], size: 2.5 }))];
 const tanks = [-374, -352].flatMap(x => [-120, -95, -70].map(y => [x, x + 20, y, y + 20, 3, 11]));
 const solarRows = Array.from({ length: 8 }, (_, i) => [200, 420, -260 + i * 18, -250 + i * 18, 3, 4.2]);
 
@@ -32,7 +29,6 @@ const island = [
   element("gas-main", "Gas Main<1>", "#e2bd2f", [{ from: [24, 1700, -24], to: [24, 300, -24], size: 2 }, { from: [24, 300, -24], to: [24, 200, 2], size: 2 }, { from: [24, 200, 2], to: [-320, 150, 2], size: 2 }]),
   element("energy-centre", "District Energy Centre<1>", "#8e9194", [[-380, -320, 120, 180, 3, 21], [-372, -366, 166, 172, 21, 48], [-362, -356, 166, 172, 21, 48]]),
   element("solar-field", "Solar Field<1>", "#1e2837", solarRows),
-  element("wind-turbines", "Wind Turbines<1>", "#f3f5f6", [-400, -240, -80, 80, 240, 400].flatMap(turbine)),
   element("ferry-piers", "Ferry Piers<1>", "#b8b5ae", [[450, 650, 10, 28, 0, 3], [450, 650, 72, 90, 0, 3]]),
   element("breakwater", "Breakwater<1>", "#7c7973", [[660, 700, -100, 220, -4, 5]]),
   element("marine-terminal", "Marine Terminal Building<1>", "#c5d4de", [[380, 450, 20, 80, 3, 18]]),
