@@ -268,7 +268,10 @@ const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words
   for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v, kind }); return made });
 // "riverside-tower" view-of: what a page needs to show the records CORE shows with that project in view (ring 3's in-view):
 // the project (ALL, a portfolio or a project), and the projects and portfolios
-const viewWord = S.word('view-of', p => S.fields({ project: p, projects: loop.words.records.host('projects'), portfolios: loop.words.records.host('portfolios') }), { now: true });
+// a visitor sees Harbour Island only (the owner, 18DEC2026: "The non harbour island stuff is still showing"); the other projects' rows stay
+// until the checks that read them move over, pickable only in a kept browser (the suite's: window.taskiapKept, as /hidden.js)
+const onlyProject = () => boot.kept ? null : PROJECT;
+const viewWord = S.word('view-of', p => S.fields({ project: p, projects: loop.words.records.host('projects'), portfolios: loop.words.records.host('portfolios'), everything: !onlyProject() }), { now: true });
 // "rfis" save r: a record of that kind kept, as CORE keeps it (CORE's records carry no kind field; some have one of their own)
 const saveAs = S.word('save', (kind, r) => S.effect({ effect: 'save', cell: r, kind }));
 // "rfi" app: another app's page as it runs (its latest version that runs, kept by its hash), so a page driving it (PULSE)
@@ -514,7 +517,7 @@ function openApp(name, tries, today) {
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
   // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
   if (!app) throw new Error(notes.join('; '));
-  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', columns: boot.columns ?? [], last: boot.last ?? '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
+  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: onlyProject() || boot.project || PROJECT, who: boot.who || '', columns: boot.columns ?? [], last: boot.last ?? '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
   if (boot.show) inbox.push({ on: 'show', id: boot.show });   // a record found (the quick switcher): its app shows it, if it can
   return pump();
 }
@@ -535,8 +538,9 @@ function find(q) {
     // the project in view first (a portfolio's projects with it), then the rest of what the apps show, then anything else
     const v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '', kinds = JSON.stringify([...shows.keys()]);
     const here = typeof p === 'string' && p ? d.selectValues("select id from records where kind = 'projects' and (id = ?1 or data->>'portfolio' = ?1)", [p]) : [];
+    const only = onlyProject() ? JSON.stringify([onlyProject()]) : null;   // a visitor finds Harbour Island's records and those of no project, nothing of the projects hidden
     const seen = new Set(), fresh = rs => rs.filter(r => !seen.has(r.kind + '/' + r.id) && seen.add(r.kind + '/' + r.id));
-    return [...fresh(here.length ? E.search(d, { q, kinds, project: JSON.stringify(here), limit: 12 }) : []), ...fresh(E.search(d, { q, kinds, limit: 12 })), ...fresh(E.search(d, { q, limit: 24 }))].sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
+    return [...fresh(here.length ? E.search(d, { q, kinds, project: JSON.stringify(here), limit: 12 }) : []), ...fresh(E.search(d, { q, kinds, project: only, limit: 12 })), ...fresh(E.search(d, { q, project: only, limit: 24 }))].filter(r => !only || !['projects', 'portfolios'].includes(r.kind) || r.id === onlyProject()).sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
       .map(r => ({ what: r.kind === 'contacts' ? 'person' : r.kind, id: r.id, title: r.title === r.id ? '' : r.title, go: at(shows.get(r.kind) ?? 'pulse', r.id) })) });   // those an app shows first, each as ranked
   return Promise.resolve(records).then(rs => { const [v, errs] = quietly(() => viewOf(S.call(field(views, 'switcher'), S.list([q, cellJS([...apps.slice(0, w ? 5 : 20), ...rs])]), up), '', new Map(), new Map()));
     say({ found: errs.length ? null : v }) });
@@ -582,7 +586,7 @@ onmessage = async ({ data }) => {
       if (seeds.length) loop.push('seed', { pages: seeds }, { retries: 0 });
       boot.pages = [...new Set([...names(), ...seeds.map(p => p.name)])].sort();
       return b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]) });
-    say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos")), project: b.project || PROJECT, stale });   // the frame's project picker (and the tab's line when the demonstration is newer than the records kept)
+    say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos").filter(r => !onlyProject() || r.id === onlyProject())), project: onlyProject() || b.project || PROJECT, stale });   // the frame's project picker (and the tab's line when the demonstration is newer than the records kept)
     mark('pages'); openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
   } catch (e) { say({ failed: e.message || String(e) }) }
 };

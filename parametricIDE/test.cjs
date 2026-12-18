@@ -4031,9 +4031,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await vp.goto(BASE + "../" + u); await vp.waitForURL(/\/2\/apps\/home\.html/, { timeout: 15000 }).catch(() => {}); landed.push(u + (/\/2\/apps\/home\.html/.test(vp.url()) ? "" : " stayed")); }
     const shown = [];
     for (const u of ["", "about.html", "all.html", "2/", "2/apps/", "2/apps/rfi.html", "2/lab/", "2/sqlite/", "pmp-field-drill/", "notes/journal-driven-development.html"]) { const t = await (await vp.request.get(BASE + "../" + u)).text(); if (/hidden\.js/.test(t)) shown.push(u || "/"); }
-    await vp.goto(BASE + "../2/lab/"); const labStays = /\/2\/lab\/$/.test(vp.url()); await vc.close();
-    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays,
-      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays})`); }
+    await vp.goto(BASE + "../2/lab/"); const labStays = /\/2\/lab\/$/.test(vp.url());
+    // a visitor sees Harbour Island only (the owner, 18DEC2026): both project pickers hold it alone, even with another project kept from an earlier visit
+    await vp.evaluate(() => localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices")); await vp.goto(BASE + "../2/apps/app.html?name=change-orders");
+    await vp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector("select[aria-label=Project]") && document.querySelector(".top #project option"), null, { timeout: 60000 }).catch(() => {});
+    const picks = await vp.evaluate(() => [...document.querySelectorAll("select[aria-label=Project] option, .top #project option")].map(o => o.value)); await vc.close();
+    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays && picks.length === 2 && picks.every(v => v === "harbour-island"),
+      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays}); a visitor's project pickers hold Harbour Island alone (${picks.join(", ") || "none drawn"})`); }
   // the design kit (the owner's spec of 17DEC2026): every visible page, its CSS and the apps' code use the kit's tokens (2/host/kit.css), no more often
   // outside them than docs/design-baseline.json records, the areas docs/design-exceptions.json names left out (tools/design/check.mjs, which also runs on
   // its own); then the gallery (2/kit.html) and five apps as a visitor opens them, light and dark: each visible element's colour, background, font size and
