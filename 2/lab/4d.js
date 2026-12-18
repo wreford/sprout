@@ -142,7 +142,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   function whatifBar() {
     const el = $('#whatif'), w = page.whatif; if (!w) { el.hidden = true; return } el.hidden = false;
     const b = page.base.forecast, f = page.forecast, moved = f && f !== b ? Math.round((day(b.p80) - day(f.p80)) / 864e5) : null;
-    const names = w.ids.map(id => { const i = page.base.open.find(x => x.id === id); return i ? `${link(i.kind, i.id)}` : esc(id) }).join(', ');
+    const names = w.ids.map(id => { const i = page.base.open.find(x => x.id === id); return i ? `${said(i.kind)} ${named(i.kind, i.id, i.title)}` : esc(id) }).join(', ');
     const floats = w.ids.flatMap(id => page.base.open.find(x => x.id === id)?.holds ?? []).map(h => page.base.plan?.rows.get(h)?.float).filter(x => x != null), least = floats.length ? Math.min(...floats) : null;
     el.innerHTML = `<span class="lv">What if</span> ${names} closed today<br><b class="k-num">P80 ${dmy(b.p80)} → ${f && f !== b ? dmy(f.p80) : '…'}</b> <span class="st">${moved === null ? 'working it out' : moved > 0 ? `${moved} days sooner` : moved < 0 ? `${-moved} days later` : f.settled && least !== null ? `no change: the work it held has ${least} working days of float` : 'no change so far'}${f && f !== b ? `; ${f.runs.toLocaleString('en-CA')} runs${f.settled ? '' : ', more coming'}` : ''}</span> <button type="button" class="k-btn" data-resolve="">Back to the records</button>`;
   }
@@ -326,6 +326,42 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     document.body.dataset.mode = page.mode; $('#awp').hidden = !awpOn; refresh() });
   $('#awp').addEventListener('click', e => { if (e.target.closest('a')) return; const li = e.target.closest('li[data-pieces]'); if (li && li.dataset.pieces) pick(li.dataset.pieces.split(' '), 'list', li) });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => refresh());
+
+  // ---- the tour (?tour, or Take the tour): a minute in four steps, each moving this page; every figure is the page's own
+  const TOUR = [
+    { name: 'Plan it', ms: 13000, go() { if (page.mode !== 'build') fourD.mode('build'); stop(); page.date = rows.today; ends(); refresh() },
+      say() { const f = page.forecast, crit = [...(page.plan?.rows.values() ?? [])].filter(r => r.critical).map(r => rows.activities.find(a => a.id === r.id)?.name).filter(Boolean);
+        return `PATH runs the schedule ${f.runs.toLocaleString('en-CA')} times: half the runs finish by ${dmy(f.p50)}, four in five by <b>${dmy(f.p80)}</b> (the P80). Critical today: ${esc((crit[0] ?? 'nothing').split(':')[0])}.` },
+      link: ['../apps/path.html', 'PATH'] },
+    { name: 'See it', ms: 15000, go() { const r = $('#date'), end = Math.round((day(rows.today) - day(FIRST)) / WEEK), t0 = performance.now();
+        const tick = now => { if (tour.step !== 1) return; const v = Math.min(end, Math.floor((now - t0) / 8000 * end)); r.value = v; at(v); if (v < end) requestAnimationFrame(tick); else { page.date = rows.today; refresh() } };
+        requestAnimationFrame(tick) },
+      say() { const placed = +$('#placed')?.dataset.value || 0, all = I.pieces.reduce((t, p) => t + (+p.comp.cost || 0), 0), held = I.pieces.filter(p => heldBy(p).length);
+        return `Built from the schedule, week by week: <b>${money(placed)}</b> of ${money(all)} in place on ${dmy(page.date)}.${page.date === rows.today ? ` In red: ${held.length} pieces held by ${new Set(held.flatMap(p => heldBy(p).map(i => i.id))).size} open items.` : ''}` } },
+    { name: 'Do it', ms: 17000, go() { fourD.mode('awp'); pick(['hi-tower-t2'], 'list'); setTimeout(() => { if (tour.step === 2) $('#picked [data-resolve]')?.click() }, 4500) },
+      say() { const p = I.pieces.find(x => x.id === 'hi-tower-t2'), w = page.whatif, hold = page.base?.open.find(i => i.id === w?.ids[0]) ?? heldBy(p)[0];
+        const iwp = iwpsOf(p)[0], b = page.base?.forecast, f = page.forecast;
+        return `<abbr>AWP</abbr> releases work only when nothing holds it. ${iwp ? `<abbr>IWP</abbr> ${esc(iwp.name)}` : esc(p.name)} is held by ${hold ? `${said(hold.kind)} ${esc(hold.title)}` : 'an open item'}. ${w ? `Closed as a what-if: <b>released</b>, and PATH runs again (P80 ${dmy(b.p80)} → ${f !== b ? dmy(f.p80) : '…'}).` : 'Closing it as a what-if…'}` } },
+    { name: 'Record it', ms: 12000, go() { if (page.whatif) ask([]); fourD.mode('build') },
+      say: () => `Nothing above changed a record: a what-if isn't saved. A person applies a change, by hand or through a procedure they approved, and CORE's log names who and when.`,
+      link: ['../apps/proposals.html', 'Changes waiting'] },
+  ];
+  const tour = { step: -1, timer: 0, at: 0 };
+  function tourShow(k) {
+    clearInterval(tour.timer); tour.step = k; const el = $('#tour');
+    if (k < 0 || k >= TOUR.length) { el.hidden = true; document.body.classList.remove('touring'); if (k >= TOUR.length && page.whatif) ask([]); return }
+    const t = TOUR[k]; document.body.classList.add('touring'); el.hidden = false; t.go(); tour.at = performance.now();
+    const paint = () => { const left = Math.max(0, 1 - (performance.now() - tour.at) / t.ms);
+      el.innerHTML = `<p class="lv">${k + 1} of ${TOUR.length} · ${t.name}</p><p>${t.say()}${t.link ? ` <a href="${t.link[0]}">${t.link[1]} ›</a>` : ''}</p>
+<i class="bar" style="--left:${left}"></i><div class="tour-go"><button type="button" class="k-btn" data-tour="back"${k ? '' : ' disabled'}>Back</button><button type="button" class="k-btn primary" data-tour="next">${k === TOUR.length - 1 ? 'Done' : 'Next'}</button><button type="button" class="k-btn" data-tour="close">Close</button></div>`;
+      if (!left) tourShow(k + 1) };
+    paint(); tour.timer = setInterval(paint, 250);
+  }
+  $('#tour').addEventListener('click', e => { const b = e.target.closest('[data-tour]'); if (!b) return; const go = b.dataset.tour;
+    tourShow(go === 'close' ? -1 : tour.step + (go === 'next' ? 1 : -1)) });
+  $('#take').addEventListener('click', () => tourShow(0));
+  const touring = /[?&]tour\b/.test(location.search);
+  if (touring) { const ready = () => page.drawn && page.forecast?.settled ? tourShow(0) : setTimeout(ready, 200); ready() }
   // ---- the right-click menu (decision 144): a piece's own on a right-click in the model, opened as it's let go, once the
   // scene has picked what's under it (a right-drag moves the view); a link's anywhere else. Show in 4D (?show=) lights the
   // pieces a record names: its own component, or those its activity builds
@@ -347,5 +383,5 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
       const p = I.pieces.find(x => x.id === page.picked[0]);
       M.show(p ? { el: gl, items: () => items(p) } : { el: gl, items: () => ({ groups: [[{ text: 'Copy page link', copy: location.href }]] }) }, { x: e.clientX, y: e.clientY, from: gl }) });
   }).catch(() => {});
-  window.fourD = { page, get info() { return view.info }, pixels: () => view.pixels(), set: d => { page.date = d; ends(); refresh() }, mode: m => document.querySelector(`[data-mode=${m}]`).click(), pick: id => pick([id], 'model') };
+  window.fourD = { page, tour: k => tourShow(k), get info() { return view.info }, pixels: () => view.pixels(), set: d => { page.date = d; ends(); refresh() }, mode: m => document.querySelector(`[data-mode=${m}]`).click(), pick: id => pick([id], 'model') };
 }
