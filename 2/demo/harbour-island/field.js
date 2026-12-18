@@ -12,6 +12,7 @@ export const punch = [
   ["punch-hi-04", "harbour-island", "T1 level 8, suite 0804: balcony door drags on the sill", "T1 level 8", "Glazing", "Closed"],
   ["punch-hi-05", "harbour-island", "T1 parking P2: floor drain set high, water ponds", "T1 P2", "Concrete", "Open"],
   ["punch-hi-06", "harbour-island", "T1 roof: davit base bolts not torqued and tagged", "T1 roof", "Steel", "Done"],
+  ["punch-hi-07", "harbour-island", "T1 level 12 stair: nosing loose at the landing", "T1 level 12", "Steel", "Closed"],
 ];
 // Harbour Island: the island's marine fleet, shared by its areas (at: the area that has it)
 export const fleet = [

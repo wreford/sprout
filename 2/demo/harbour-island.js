@@ -73,6 +73,9 @@ export const MODEL = {
   ],
   "model-elements": [...compound, ...island],
   laydown: [
+    // Harbour Island's two laydown pads: the towers' on the site offices' first pad, the portal's west of the ramp
+    { id: "laydown-hi-01", project: "harbour-island", title: "Towers: rebar, formwork and curtain wall units", box: [40, 110, -130, -80], from: "2027-04-12", until: "2028-12-22" },
+    { id: "laydown-hi-02", project: "harbour-island", title: "Tunnel portal: ramp formwork and the gas main's pipe", box: [-120, -50, 160, 220], from: "2027-06-01", until: "2027-12-17" },
     { id: "laydown-01", project: "riverside-tower-site-offices", title: "Cribs and stair steel", box: [20.5, 29.5, -12, -3], from: "2027-04-12", until: "2027-04-29" },
     { id: "laydown-02", project: "riverside-tower-site-offices", title: "Tower shoring and rebar", box: [20.5, 29.5, -25.5, -17], from: "2027-04-26", until: "2028-10-31" },
   ],

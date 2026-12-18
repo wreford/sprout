@@ -27,6 +27,8 @@ export const milestones = [
   ["milestone-harbour-island-airfield-1", "harbour-island", "Aerodrome approval", "2028-02-25"],
   ["milestone-harbour-island-airfield-2", "harbour-island", "Runway paved", "2029-02-23"],
   ["milestone-harbour-island-airfield-3", "harbour-island", "First flight", "2029-05-15"],
+  ["milestone-harbour-island-general-1", "harbour-island", "Site offices open in the north-east corner", "2027-05-03"],
+  ["milestone-harbour-island-general-2", "harbour-island", "Office campus open", "2027-11-22"],
 ];
 // Harbour Island: the island's plan; the logic is in each row's after (finish to start) and with (start to start), as the schedule reads it
 export const activities = [
@@ -99,6 +101,12 @@ export const activities = [
   ["activity-hi-helipad", "harbour-island", "Helipad, 40 m square, on the island's north shore", "harbour-island-airfield.3", "2029-01-08", "2029-02-16", 0, "concrete crew", 8, 50, false, "Owen Kavanagh", "", "activity-hi-airfield-approval", ""],
   ["activity-hi-airfield-certify", "harbour-island", "Aerodrome certification", "harbour-island-airfield.3", "2029-04-16", "2029-04-30", 0, "", 2, 10, false, "Owen Kavanagh", "", "activity-hi-runway, activity-hi-airfield-lighting, activity-hi-air-terminal, activity-hi-helipad", ""],
   ["activity-hi-first-flight", "harbour-island", "First flight", "harbour-island-airfield.3", "2029-05-15", "2029-05-15", 0, "", 0, 0, true, "Owen Kavanagh", "", "activity-hi-airfield-certify", ""],
+  // the general conditions: the site offices move to the north-east corner in April 2027 (their first pad becomes the towers' laydown); the office campus is set in the autumn
+  ["activity-hi-quay-pad", "harbour-island", "Site offices' new pad: gravel, cribbing and the services trench", "installation-work-package-hi-general-1.1.01", "2027-03-29", "2027-04-13", 100, "civil crew", 6, 40, false, "Sam Okoro", "", "", ""],
+  ["activity-hi-site-offices", "harbour-island", "Set the site offices: two office trailers, the washroom trailer, stair and ramp", "installation-work-package-hi-general-1.1.02", "2027-04-14", "2027-04-30", 40, "riggers", 5, 40, false, "Sam Okoro", "", "activity-hi-quay-pad", ""],
+  ["activity-hi-site-power", "harbour-island", "Site offices' power, water and holding tanks", "installation-work-package-hi-general-1.1.03", "2027-04-19", "2027-04-30", 0, "electricians", 3, 40, false, "Jen Walsh", "", "activity-hi-quay-pad", ""],
+  ["activity-hi-campus-ground", "harbour-island", "Office campus: set the ground-floor modules", "installation-work-package-hi-general-2.1.01", "2027-10-04", "2027-10-22", 0, "riggers", 8, 120, false, "Andre Bouchard", "", "", ""],
+  ["activity-hi-campus-upper", "harbour-island", "Office campus: set the upper-floor modules", "installation-work-package-hi-general-2.1.02", "2027-10-25", "2027-11-12", 0, "riggers", 8, 120, false, "Andre Bouchard", "", "activity-hi-campus-ground", ""],
 ];
 // Harbour Island: ranges for the critical and the long activities; wind stops the tube placing, the turbine erection and the tower cladding
 export const fmc = {

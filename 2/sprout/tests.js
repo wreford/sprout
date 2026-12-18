@@ -461,6 +461,15 @@ extra.push(['every shipped page reads in the editor, with no mistakes', () => ['
 // CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
 const { seedRows, past } = await import('../demo/demo.js');
 { const rows = seedRows(null); E.write(W.store(), { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }) }
+// the demonstration holds together: every id a record names (in its links or any other field) is a record of the seed, and
+// every person a record names (its manager, owner, raiser, chair, who it went to, who made or approved it) is a contact (a firm by its id is an id)
+{ const rows = seedRows(null), ids = new Set(rows.map(r => r[1])), names = new Set(rows.filter(r => r[0] === 'contacts').map(r => r[2].name)), missing = [];
+  const idLike = /^(rfi|submittal|punch|action|issue|risk|requirement|standard-requirement|assumption|decision|lesson|meeting|permit|commitment|change-order|potential-change|component|assembly|activity|milestone|design-package|construction-work-(area|package)|installation-work-package|engineering-work-package|procedure|safety|inventory|trailer|module|organization|contact|position|grant|factor|standard|opportunity|interaction|fleet|laydown|time)-[\w.-]*\w$/;
+  const walk = (id, v) => { if (typeof v === 'string') { for (const t of v.split(/\s*,\s*/).map(t => t.replace(/[.;:]$/, ''))) if (idLike.test(t) && !ids.has(t)) missing.push(`${id} names ${t}`) }
+    else if (Array.isArray(v)) v.forEach(x => walk(id, x)); else if (v && typeof v === 'object') Object.values(v).forEach(x => walk(id, x)) };
+  for (const [k, id, r] of rows) { for (const [f, v] of Object.entries(r)) if (f !== 'id') walk(id, v);
+    if (k !== 'field-reports') for (const f of ['pm', 'owner', 'by', 'raised', 'chair', 'person', 'approvedBy', ...(k === 'rfis' ? ['to'] : [])]) if (typeof r[f] === 'string' && r[f] && !/^\d{4}-\d\d-\d\d$/.test(r[f]) && !idLike.test(r[f]) && !names.has(r[f])) missing.push(`${id}'s ${f} ${r[f]} is no contact`) }
+  extra.push(['the demonstration holds together: every id a record names is a record, every person it names a contact', () => missing.join(' | ') || 'all found', 'all found']) }
 { const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
   extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
 // the open items holding work that had no Expected to clear (data.js EXPECT_LATER): a new store has them dated; a store from
@@ -563,7 +572,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   const same = (kind, date) => { const a = asOf(kind, date), b = replay(kind, day(date)), keep = o => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null)));
     return a.size === b.size && [...b].every(([id, x]) => a.has(id) && keep(a.get(id)) === keep(x)) ? `${a.size}` : `DIFFERENT: ${a.size} against ${b.size}` };
   extra.push(['as of a date is the change log replayed to then (the demonstration\'s past: RFIs, punch items, activities on four days)', () =>
-    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 13 124 | 12 13 124 | 24 13 124']);
+    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 14 129 | 13 14 129 | 25 14 129']);
   extra.push(['as of a date, a record is as it was: rfi-012 open on 31MAR2027, answered by Aiko Tanaka on 06APR2027, closed on 08APR2027; the gravel pad slipped on 08APR2027', () =>
     [['2027-03-31', 'rfi-012', 'status'], ['2027-04-06', 'rfi-012', 'status'], ['2027-04-08', 'rfi-012', 'status'], ['2027-04-07', 'activity-pad', 'finish'], ['2027-04-08', 'activity-pad', 'finish']].map(([t, id, f]) => asOf(id.startsWith('rfi') ? 'rfis' : 'activities', t).get(id)[f]).join(), 'Open,Answered,Closed,2027-04-09,2027-04-13']);
   const punch = read('../apps/punch.sp'), status = () => JSON.parse(d.selectValue("select data from records where kind = 'punch' and id = 'punch-05'")).status;

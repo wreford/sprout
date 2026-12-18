@@ -6,8 +6,8 @@
 // put it together beyond its pieces'. Everything rolls up: a change to the stair tower's price moves every office stack,
 // every compound and the campus. Sizes are millimetres, [length, height, width]; prices are fictional, set for an
 // 18-month job in the Toronto area.
-const C = (id, title, o) => ({ id: "component-" + id, kind: "Component", title, project: "project-office-construction", ...o });
-const A = (id, title, o) => ({ id: "assembly-" + id, kind: "Assembly", title, project: "project-office-construction", ...o });
+const C = (id, title, o) => ({ id: "component-" + id, kind: "Component", title, project: "", ...o });
+const A = (id, title, o) => ({ id: "assembly-" + id, kind: "Assembly", title, project: "", ...o });
 const use = (id, qty = 1, at = [0, 0, 0], more = {}) => ({ use: id, qty, at, ...more });
 
 export const library = [

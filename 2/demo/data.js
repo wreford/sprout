@@ -77,31 +77,31 @@ export const milestones = R(["id", "project", "title", "date", "done"], [
 // ---------------------------------------------------------------- people and organizations (the CRM)
 export const orgs = R(["id", "name", "type", "city", "relationship", "owner", "notes"], [
   ["organization-01", "Riverside Tower Ltd.", "Client", "Toronto", "Active client", "Helen Brooks", "Owner of Riverside Tower; monthly OAC meetings."],
-  ["organization-02", "Halden Architects", "Consultant", "Toronto", "Design team", "Priya Raman", "Architect of record, Riverside Tower."],
-  ["organization-03", "Marrow Structural", "Consultant", "Toronto", "Design team", "Priya Raman", "Structural engineer of record; also temporary works for the site offices."],
-  ["organization-04", "Brightline Mechanical", "Subcontractor", "Mississauga", "Preferred", "Nadia Petrov", "Mechanical, letter of intent for the tower."],
-  ["organization-05", "Northgate Steel", "Supplier", "Hamilton", "Approved", "Omar Haddad", "Structural steel; second fabricator for Lakeview."],
-  ["organization-06", "Arcbridge Rentals", "Supplier", "Vaughan", "Master agreement", "Omar Haddad", "Site trailers and washroom trailers under the master rental agreement (commitment-12); our only trailer yard so far (risk-11)."],
-  ["organization-07", "Talon Crane", "Subcontractor", "Concord", "Approved", "Sam Okoro", "Mobile cranes with operators; lift plans."],
-  ["organization-08", "Keel Shoring", "Subcontractor", "Toronto", "Approved", "Marc Tremblay", "Shoring and tiebacks, awarded for Riverside Tower."],
-  ["organization-09", "City building department", "Authority", "Toronto", "Authority having jurisdiction", "Priya Raman", "Permits and inspections."],
-  ["organization-10", "Local hydro utility", "Utility", "Toronto", "Utility", "Jen Walsh", "Owns the 27.6 kV line on the north edge."],
+  ["organization-02", "Halden Architects", "Consultant", "Toronto", "Design team", "Priya Raman", "Architect of record for the five towers."],
+  ["organization-03", "Marrow Structural", "Consultant", "Toronto", "Design team", "Priya Raman", "Structural engineer of record for the towers; also the temporary works for the site offices."],
+  ["organization-04", "Brightline Mechanical", "Subcontractor", "Mississauga", "Preferred", "Nadia Petrov", "Mechanical for T1 and T2; letter of intent for T3."],
+  ["organization-05", "Northgate Steel", "Supplier", "Hamilton", "Approved", "Omar Haddad", "Structural steel for the marine terminal and the podium transfer trusses."],
+  ["organization-06", "Arcbridge Rentals", "Supplier", "Vaughan", "Master agreement", "Omar Haddad", "Site trailers and washroom trailers under the master rental agreement (commitment-hi-06); one trailer yard, in Vaughan."],
+  ["organization-07", "Talon Crane", "Subcontractor", "Concord", "Approved", "Sam Okoro", "Mobile cranes with operators for the site offices and the solar field; lift plans."],
+  ["organization-08", "Keel Shoring", "Subcontractor", "Toronto", "Approved", "Aisha Benali", "Piling for the tower rafts and shoring at the tunnel's island portal."],
+  ["organization-09", "City building department", "Authority", "Toronto", "Authority having jurisdiction", "Priya Raman", "Building permits and inspections for the towers and the site offices."],
+  ["organization-10", "Local hydro utility", "Utility", "Toronto", "Utility", "Jen Walsh", "Owns the 27.6 kV lake cable that feeds the site offices until the tunnel's gallery is energized."],
   ["organization-11", "Eastern Process Ltd.", "Client", "Sarnia", "Active client", "Omar Haddad", "Pipe rack modules."],
   ["organization-12", "Sunfield Homes", "Client", "Guelph", "Active client", "Luc Gagnon", "Fourplex developer; two more blocks planned."],
-  ["organization-13", "Harbourfront School Board", "Prospect", "Toronto", "Prospect", "Helen Brooks", "New 3-storey school; prequalification open."],
+  ["organization-13", "Harbourfront School Board", "Prospect", "Toronto", "Prospect", "Helen Brooks", "A 3-storey school on the island, beside T5; prequalification open."],
   ["organization-14", "Cedar Valley Health", "Prospect", "Barrie", "Prospect", "Helen Brooks", "Parking structure and clinic."],
   ["organization-15", "Lakeview Logistics", "Client", "Waterloo", "Active client", "Marc Tremblay", "Lakeview Warehouse; expansion awarded."],
-  ["organization-16", "Clearwater Sanitation", "Supplier", "Brampton", "Standing offer", "Grace Mensah", "Portable toilets, hand-wash stations, pump-outs and washroom cleaning at every site, under one standing offer (commitment-13)."],
-  ["organization-17", "Northway Propane", "Supplier", "Cambridge", "Standing offer", "Omar Haddad", "Propane cylinders and exchanges for site heating (commitment-15)."],
-  ["organization-18", "Modulink Structures", "Supplier", "London", "Proposal", "Andre Bouchard", "Two-storey modular offices; leasing 24 modules for the Northshore campus (commitment-17)."],
+  ["organization-16", "Clearwater Sanitation", "Supplier", "Brampton", "Standing offer", "Grace Mensah", "Portable toilets, hand-wash stations, pump-outs and washroom cleaning across the island, under one standing offer."],
+  ["organization-17", "Northway Propane", "Supplier", "Cambridge", "Standing offer", "Omar Haddad", "Propane cylinders and exchanges for the site offices' heating."],
+  ["organization-18", "Modulink Structures", "Supplier", "London", "Proposal", "Andre Bouchard", "Two-storey modular offices; leasing 32 modules for the island's office campus (commitment-hi-05)."],
   ["organization-19", "Lakeshore Township building department", "Authority", "Lake shore, Ontario", "Authority having jurisdiction", "Andre Bouchard", "Site plan, temporary building and sewage system permits for the Northshore campus."],
   ["organization-20", "Waterloo building division", "Authority", "Waterloo", "Authority having jurisdiction", "Marc Tremblay", "Temporary building permits for the Lakeview site offices."],
   ...islandPeople.orgs,
 ]);
 export const contacts = R(["id", "name", "org", "role", "email", "phone", "last", "born"], [
   ["contact-01", "Daniel Kim", "organization-01", "Owner's representative", "d.kim@example.com", "416-555-0101", "2027-04-14"],
-  ["contact-02", "Aiko Tanaka", "organization-02", "Project architect", "a.tanaka@example.com", "416-555-0102", "2027-04-16"],
-  ["contact-03", "Rui Costa", "organization-03", "Engineer of record", "r.costa@example.com", "416-555-0103", "2027-04-16"],
+  ["contact-02", "Aiko Tanaka", "organization-02", "Architect of record, the towers", "a.tanaka@example.com", "416-555-0102", "2027-04-16"],
+  ["contact-03", "Rui Costa", "organization-03", "Engineer of record, the towers", "r.costa@example.com", "416-555-0103", "2027-04-16"],
   ["contact-04", "Hannah Lee", "organization-04", "Project manager", "h.lee@example.com", "905-555-0104", "2027-04-09"],
   ["contact-05", "Victor Silva", "organization-05", "Sales", "v.silva@example.com", "905-555-0105", "2027-04-02"],
   ["contact-06", "Erin Walsh", "organization-06", "Account manager", "e.walsh@example.com", "905-555-0106", "2027-04-15"],
@@ -109,23 +109,23 @@ export const contacts = R(["id", "name", "org", "role", "email", "phone", "last"
   ["contact-08", "Lina Haddad", "organization-08", "Project manager", "l.haddad@example.com", "416-555-0108", "2027-04-13"],
   ["contact-09", "Plans examiner", "organization-09", "Plans examiner", "permits@example.com", "416-555-0109", "2027-03-22"],
   ["contact-10", "Utility planner", "organization-10", "Distribution planner", "utility@example.com", "416-555-0110", "2027-04-05"],
-  ["contact-11", "Grace Mensah", "organization-12", "Development manager", "g.mensah@example.com", "519-555-0111", "2027-04-08"],
+  ["contact-11", "Ruth Abara", "organization-12", "Development manager", "g.mensah@example.com", "519-555-0111", "2027-04-08"],
   ["contact-12", "Facilities director", "organization-13", "Facilities director", "facilities@example.com", "416-555-0112", "2027-03-30"],
   ["contact-13", "Paul Okafor", "organization-16", "Service manager", "p.okafor@example.com", "905-555-0113", "2027-04-16"],
   ["contact-14", "Megan Doyle", "organization-17", "Account manager", "m.doyle@example.com", "519-555-0114", "2027-03-18"],
   ["contact-15", "Ravi Shah", "organization-18", "Project engineer", "r.shah@example.com", "519-555-0115", "2027-04-13"],
   ["contact-16", "Plans examiner", "organization-19", "Plans examiner", "building@example.com", "705-555-0116", "2027-04-06"],
-  ["contact-17", "Steve Novak", "organization-05", "Site superintendent", "s.novak@example.com", "905-555-0117", "2027-04-15", "1979-06-02"],
-  ["contact-18", "Stephen Osei", "organization-08", "Foreman", "s.osei@example.com", "416-555-0118", "2027-04-12", "1985-11-20"],
+  ["contact-17", "Steve Novak", "organization-05", "Erection superintendent", "s.novak@example.com", "905-555-0117", "2027-04-15", "1979-06-02"],
+  ["contact-18", "Stephen Osei", "organization-08", "Foreman, raft piling", "s.osei@example.com", "416-555-0118", "2027-04-12", "1985-11-20"],
   ["contact-19", "Steven Park", "organization-06", "Estimator", "s.park@example.com", "905-555-0119", "2027-04-07", "1991-03-14"],
   // the company's own people (no organization: ours), who hold the positions of the org chart below; their ids are words, so they never clash with a numbered contact added by hand
   ["contact-helen-brooks", "Helen Brooks", "", "General manager", "h.brooks@example.com", "416-555-0120"],
-  ["contact-farah-siddiqui", "Farah Siddiqui", "", "Director, project office construction", "f.siddiqui@example.com", "416-555-0121"],
-  ["contact-priya-raman", "Priya Raman", "", "Project manager", "p.raman@example.com", "416-555-0122"],
-  ["contact-marc-tremblay", "Marc Tremblay", "", "Project manager", "m.tremblay@example.com", "519-555-0123"],
-  ["contact-luc-gagnon", "Luc Gagnon", "", "Project manager", "l.gagnon@example.com", "519-555-0124"],
-  ["contact-omar-haddad", "Omar Haddad", "", "Project manager", "o.haddad@example.com", "519-555-0125"],
-  ["contact-andre-bouchard", "Andre Bouchard", "", "Project manager", "a.bouchard@example.com", "705-555-0126"],
+  ["contact-farah-siddiqui", "Farah Siddiqui", "", "Director, site establishment", "f.siddiqui@example.com", "416-555-0121"],
+  ["contact-priya-raman", "Priya Raman", "", "Design manager", "p.raman@example.com", "416-555-0122"],
+  ["contact-marc-tremblay", "Marc Tremblay", "", "Area manager, general conditions", "m.tremblay@example.com", "519-555-0123"],
+  ["contact-luc-gagnon", "Luc Gagnon", "", "Project coordinator", "l.gagnon@example.com", "519-555-0124"],
+  ["contact-omar-haddad", "Omar Haddad", "", "Logistics manager", "o.haddad@example.com", "519-555-0125"],
+  ["contact-andre-bouchard", "Andre Bouchard", "", "Project manager, office campus", "a.bouchard@example.com", "705-555-0126"],
   ["contact-sam-okoro", "Sam Okoro", "", "Site superintendent", "s.okoro@example.com", "416-555-0127"],
   ["contact-jen-walsh", "Jen Walsh", "", "Field engineer", "j.walsh@example.com", "416-555-0128"],
   ["contact-nadia-petrov", "Nadia Petrov", "", "Procurement lead", "n.petrov@example.com", "416-555-0129"],
@@ -140,39 +140,40 @@ export const contacts = R(["id", "name", "org", "role", "email", "phone", "last"
 // nothing about how anyone is doing. Made up, from the contacts above and each project's manager.
 export const positions = R(["id", "project", "title", "reports-to", "held-by", "held-from", "held-to"], [
   ["position-general-manager", "", "General manager", "", "contact-helen-brooks", "2025-01-06"],
-  ["position-director-capital-projects", "", "Director, capital projects", "position-general-manager", "", ""],
-  ["position-director-project-offices", "", "Director, project office construction", "position-general-manager", "contact-farah-siddiqui", "2026-09-01"],
+  ["position-director-construction", "", "Director, construction", "position-general-manager", "", ""],
+  ["position-director-site-establishment", "", "Director, site establishment", "position-general-manager", "contact-farah-siddiqui", "2026-09-01"],
   ["position-procurement-lead", "", "Procurement lead", "position-general-manager", "contact-nadia-petrov", "2026-02-02"],
-  ["position-project-manager-riverside", "riverside-tower", "Project manager", "position-director-capital-projects", "contact-priya-raman", "2026-11-02"],
+  ["position-project-manager-riverside", "riverside-tower", "Project manager", "position-director-construction", "contact-priya-raman", "2026-11-02"],
   ["position-superintendent-riverside", "riverside-tower", "Superintendent", "position-project-manager-riverside", "", ""],
   ["position-planner-riverside", "riverside-tower", "Planner", "position-project-manager-riverside", "contact-tom-becker", "2027-01-11"],
   ["position-shoring-foreman-riverside", "riverside-tower", "Foreman, shoring", "position-superintendent-riverside", "contact-18", "2027-03-15"],
   ["position-owners-representative-riverside", "riverside-tower", "Owner's representative", "", "contact-01", "2026-11-02"],
   ["position-architect-riverside", "riverside-tower", "Project architect", "position-owners-representative-riverside", "contact-02", "2026-11-02"],
   ["position-engineer-of-record-riverside", "riverside-tower", "Engineer of record", "position-owners-representative-riverside", "contact-03", "2026-11-02"],
-  ["position-project-manager-site-offices", "riverside-tower-site-offices", "Project manager", "position-director-project-offices", "contact-marc-tremblay", "2027-03-01"],
+  ["position-project-manager-site-offices", "riverside-tower-site-offices", "Project manager", "position-director-site-establishment", "contact-marc-tremblay", "2027-03-01"],
   ["position-superintendent-site-offices", "riverside-tower-site-offices", "Site superintendent", "position-project-manager-site-offices", "contact-sam-okoro", "2027-01-04"],
   ["position-field-engineer-site-offices", "riverside-tower-site-offices", "Field engineer", "position-superintendent-site-offices", "contact-jen-walsh", "2027-01-18"],
   ["position-safety-coordinator-site-offices", "riverside-tower-site-offices", "Safety coordinator", "position-superintendent-site-offices", "", ""],
   ["position-project-coordinator-site-offices", "riverside-tower-site-offices", "Project coordinator", "position-project-manager-site-offices", "contact-luc-gagnon", "2027-03-01"],
   ["position-trailer-account-site-offices", "riverside-tower-site-offices", "Account manager, trailers", "position-project-manager-site-offices", "contact-06", "2027-01-04"],
   ["position-project-director-northshore", "northshore-1", "Project director", "position-general-manager", "contact-helen-brooks", "2026-06-01"],
-  ["position-project-manager-lakeview", "lakeview-warehouse", "Project manager", "position-director-capital-projects", "contact-marc-tremblay", "2026-10-05"],
+  ["position-project-manager-lakeview", "lakeview-warehouse", "Project manager", "position-director-construction", "contact-marc-tremblay", "2026-10-05"],
   ["position-steel-superintendent-lakeview", "lakeview-warehouse", "Superintendent, steel erection", "position-project-manager-lakeview", "contact-17", "2027-04-01"],
-  ["position-project-manager-sunfield", "sunfield-fourplex", "Project manager", "position-director-capital-projects", "contact-luc-gagnon", "2026-08-03"],
+  ["position-project-manager-sunfield", "sunfield-fourplex", "Project manager", "position-director-construction", "contact-luc-gagnon", "2026-08-03"],
   ["position-development-manager-sunfield", "sunfield-fourplex", "Development manager (client)", "", "contact-11", "2026-08-03"],
-  ["position-project-manager-pipe-rack", "pipe-rack-pr-12", "Project manager", "position-director-capital-projects", "contact-omar-haddad", "2026-12-07"],
-  ["position-project-manager-northshore-campus", "northshore-office-campus", "Project manager", "position-director-project-offices", "contact-andre-bouchard", "2027-02-01"],
+  ["position-project-manager-pipe-rack", "pipe-rack-pr-12", "Project manager", "position-director-construction", "contact-omar-haddad", "2026-12-07"],
+  ["position-project-manager-northshore-campus", "northshore-office-campus", "Project manager", "position-director-site-establishment", "contact-andre-bouchard", "2027-02-01"],
   ["position-module-engineer-northshore-campus", "northshore-office-campus", "Project engineer, modules", "position-project-manager-northshore-campus", "contact-15", "2027-04-05"],
   ...islandPeople.positions,
 ]);
 // who held a position before its holder now: [position, holder, from, to, who recorded the change]
-export const positionsPast = [["position-project-manager-site-offices", "contact-luc-gagnon", "2027-01-04", "2027-02-26", "Farah Siddiqui"]];
+export const positionsPast = [["position-project-manager-site-offices", "contact-luc-gagnon", "2027-01-04", "2027-02-26", "Farah Siddiqui"], ...islandPeople.positionsPast];
 // A delegation, recorded (decision 59's grant: what, where, until when, by whom; taken back by ending it): from a
 // position, to a contact, honoured while today is within its dates. The second has lapsed.
 export const grants = R(["id", "from", "to", "what", "project", "starts", "ends", "by", "note"], [
   ["grant-01", "position-project-manager-site-offices", "contact-andre-bouchard", "time approval", "riverside-tower-site-offices", "2027-04-12", "2027-04-30", "Marc Tremblay", "Marc is at Lakeview these three weeks."],
   ["grant-02", "position-project-manager-site-offices", "contact-helen-brooks", "time approval", "riverside-tower-site-offices", "2027-03-01", "2027-03-31", "Marc Tremblay", "While the offices were being set."],
+  ...islandPeople.grants,
 ]);
 export const opportunities = R(["id", "title", "org", "stage", "value", "chance", "close", "owner", "next"], [
   ["opportunity-01", "Harbourfront school, 3 storeys", "organization-13", "Prequalification", 38000000, 0.25, "2027-07-15", "Helen Brooks", "Submit prequalification by 07MAY2027"],
@@ -181,6 +182,7 @@ export const opportunities = R(["id", "title", "org", "stage", "value", "chance"
   ["opportunity-04", "Pipe rack modules PR-13 to PR-16", "organization-11", "Negotiation", 11800000, 0.7, "2027-05-28", "Omar Haddad", "Agree valve supply terms"],
   ["opportunity-05", "Riverside Tower phase 2", "organization-01", "Lead", 140000000, 0.3, "2028-06-01", "Helen Brooks", "Keep phase 1 on time"],
   ["opportunity-06", "Lakeview warehouse expansion", "organization-15", "Won", 6400000, 1, "2027-03-31", "Marc Tremblay", "Kick-off with the steel lessons"],
+  ...islandPeople.opportunities,
 ]);
 export const interactions = R(["id", "on", "org", "contact", "kind", "by", "summary", "links"], [
   ["interaction-01", "2027-04-14", "organization-01", "contact-01", "Meeting", "Priya Raman", "OAC #12: the owner asked for a compound walk on 03MAY2027.", "meeting-12"],
@@ -192,6 +194,7 @@ export const interactions = R(["id", "on", "org", "contact", "kind", "by", "summ
   ["interaction-07", "2027-04-16", "organization-16", "contact-13", "Meeting", "Grace Mensah", "Riverside: pump-outs twice weekly at the peak; menstrual products stocked at every washroom under the standing offer.", "commitment-13, requirement-109, procedure-14"],
   ["interaction-08", "2027-04-09", "organization-06", "contact-06", "Call", "Farah Siddiqui", "Fleet review: trailer-201 and trailer-202 stay at Lakeview for the expansion; two spare offices may be short in September.", "decision-06, risk-12"],
   ["interaction-09", "2027-04-06", "organization-19", "contact-16", "Email", "Andre Bouchard", "No sanitary main reaches the campus site; a Class 5 sewage system (holding tanks) needs its own permit.", "rfi-016, permit-07"],
+  ...islandPeople.interactions,
 ]);
 
 // ---------------------------------------------------------------- the work breakdown: WBS with AWP's hierarchy
@@ -420,6 +423,14 @@ const EXPECT = {
   "rfi-010": { expected: "2027-06-04", answerHours: 2 },
   "commitment-09": { expected: "2028-02-15", answerCost: 4000, note: "award after the second tender round" },
   ...EXPECT_LATER,
+  "rfi-hi-01": { expected: "2027-04-30", answerHours: 6, note: "the JV's designer answers after element 14's second leak test" },
+  "rfi-hi-02": { expected: "2027-04-26", answerHours: 2 },
+  "rfi-hi-05": { expected: "2027-05-07", answerCost: 1500, note: "the owner's consultant wants a noise model first" },
+  "submittal-hi-02": { expected: "2027-05-03", answerHours: 3, note: "the jump form re-set follows rfi-hi-02's answer" },
+  "submittal-hi-06": { expected: "2027-04-28", answerHours: 2 },
+  "permit-hi-02": { expected: "2027-06-11", answerCost: 2500, note: "the lake permit's review is running six weeks; a pre-consultation could shorten it" },
+  "commitment-hi-04": { expected: "2027-05-28", answerHours: 4, note: "award when the tender closes" },
+  "commitment-hi-05": { expected: "2027-05-14", answerHours: 3, note: "Modulink's price by 30APR2027, then two weeks to sign" },
 };
 const expectOn = list => { for (const r of list) if (EXPECT[r.id]) { const { note, ...x } = EXPECT[r.id]; Object.assign(r, x); } };
 // the forecast's results, one record a project, written by FMC and read by everything else
@@ -461,7 +472,7 @@ export const rfis = R(RFI, [
   ["rfi-011", "riverside-tower-site-offices", "Size of the temporary power service", "100 A or 200 A for the compound?", "200 A, to allow the tower crane's site power later.", "Electrical", "Jen Walsh", "Rui Costa", "2027-03-25", "2027-04-01", "Closed", "—", "No", 0, "engineering-work-package-00-electrical-01, construction-work-package-00.3"],
   ["rfi-012", "riverside-tower-site-offices", "Accessible stall in the washroom trailer", "Does the rental unit's stall meet OBC 3.8.2.3?", "Yes: 1500 mm turning circle, grab bars, door swings out.", "Architectural", "Marc Tremblay", "Aiko Tanaka", "2027-03-30", "2027-04-06", "Closed", "—", "No", 0, "requirement-303, component-wash"],
   ["rfi-013", "lakeview-warehouse", "Second fabricator's steel grade", "Northgate proposes 350W in place of 345WM. Acceptable?", "Acceptable; mill certificates required.", "Structural", "Marc Tremblay", "Rui Costa", "2027-05-12", "2027-05-17", "Closed", "—", "No", 0, "lesson-01"],
-  ["rfi-014", "pipe-rack-pr-12", "Valve V-102 alternate supplier", "The specified valve is 5 weeks late. Is an equivalent from a second supplier acceptable?", "", "Mechanical", "Omar Haddad", "Client engineer", "2027-04-06", "2027-04-16", "Open", "Owner", "Yes", 25, "risk-09, issue-03"],
+  ["rfi-014", "pipe-rack-pr-12", "Valve V-102 alternate supplier", "The specified valve is 5 weeks late. Is an equivalent from a second supplier acceptable?", "", "Mechanical", "Omar Haddad", "", "2027-04-06", "2027-04-16", "Open", "Owner", "Yes", 25, "risk-09, issue-03"],
   ["rfi-015", "northshore-office-campus", "Floor load for the records room", "The document control room holds compactor shelving at 7.2 kPa. Can one ground-storey module take it, or does it need its own slab?", "", "Structural", "Andre Bouchard", "Ravi Shah", "2027-04-14", "2027-04-28", "Open", "Designer", "TBD", 0, "design-package-northshore-02, engineering-work-package-northshore-2-architectural-01"],
   ["rfi-016", "northshore-office-campus", "Sanitary main to the campus site", "Does a sanitary main reach the campus west of the construction gate, or do we need holding tanks?", "No main within 1.2 km. Holding tanks: a Class 5 sewage system under OBC Part 8, permitted by the township.", "Civil", "Andre Bouchard", "Plans examiner", "2027-04-01", "2027-04-08", "Answered", "Contractor", "Yes", 10, "permit-07, risk-14, assumption-13, construction-work-package-northshore-1.2"],
   ["rfi-017", "lakeview-expansion-site-office", "Re-site the trailers on their own cribs?", "Can trailer-201 and trailer-202 move 40 m east on the cribs they sit on, or need new ones?", "New cribs on a new proof-rolled pad; the timbers may be reused after inspection.", "Structural", "Marc Tremblay", "Rui Costa", "2027-04-12", "2027-04-26", "Answered", "Contractor", "No", 0, "lakeview-expansion-site-office.1, procedure-15"],
@@ -656,21 +667,21 @@ export const lessons = R(["id", "project", "title", "happened", "learned", "cate
   ...islandRecords.lessons,
 ]);
 export const sops = R(["id", "project", "title", "owner", "rev", "effective", "review", "phase", "links"], [
-  ["procedure-01", "", "Requests for information: raise, answer, close", "Priya Raman", "3", "2026-09-01", "2027-09-01", "All", "lesson-08"],
+  ["procedure-01", "", "Requests for information: raise, answer, close", "Priya Raman", "3", "2026-09-01", "2027-09-01", "All", "lesson-hi-03"],
   ["procedure-02", "", "Change management: PCO to change order", "Nadia Petrov", "2", "2026-09-01", "2027-09-01", "Construction", ""],
-  ["procedure-03", "", "Critical lift planning", "Sam Okoro", "4", "2026-11-15", "2027-11-15", "Construction", "action-05"],
-  ["procedure-04", "", "Working near overhead power lines (O. Reg. 213/91 s.188)", "Grace Mensah", "2", "2027-01-10", "2028-01-10", "Construction", "requirement-105, lesson-08"],
-  ["procedure-05", "", "Requirements in the model: write, flag, decide", "Priya Raman", "1", "2027-03-01", "2028-03-01", "Design", "lesson-04"],
-  ["procedure-06", "", "Pull planning and the weekly work plan", "Tom Becker", "2", "2026-10-01", "2027-10-01", "Construction", "lesson-07"],
-  ["procedure-07", "", "IWP release: constraints cleared before the field", "Tom Becker", "1", "2027-02-01", "2028-02-01", "Construction", "installation-work-package-00.2.04"],
+  ["procedure-03", "", "Critical lift planning", "Sam Okoro", "4", "2026-11-15", "2027-11-15", "Construction", "lesson-hi-03"],
+  ["procedure-04", "", "Working near overhead power lines (O. Reg. 213/91 s.188)", "Grace Mensah", "2", "2027-01-10", "2028-01-10", "Construction", "lesson-hi-03"],
+  ["procedure-05", "", "Requirements in the model: write, flag, decide", "Priya Raman", "1", "2027-03-01", "2028-03-01", "Design", "lesson-hi-08"],
+  ["procedure-06", "", "Pull planning and the weekly work plan", "Tom Becker", "2", "2026-10-01", "2027-10-01", "Construction", "lesson-hi-06"],
+  ["procedure-07", "", "IWP release: constraints cleared before the field", "Tom Becker", "1", "2027-02-01", "2028-02-01", "Construction", "installation-work-package-hi-general-1.1.02"],
   ["procedure-08", "", "Inspection and test plans", "Marc Tremblay", "3", "2026-08-01", "2027-08-01", "Construction", ""],
   ["procedure-09", "", "Commitments and authority limits", "Nadia Petrov", "2", "2026-09-01", "2027-03-01", "All", ""],
   ["procedure-10", "", "Lessons learned: capture at every milestone", "Priya Raman", "1", "2026-06-01", "2027-06-01", "All", ""],
-  ["procedure-11", "project-office-construction", "Site office set-up: the standard compound, checked against the requirements library", "Farah Siddiqui", "4", "2027-04-16", "2028-04-16", "Construction", "standard-requirement-01, standard-requirement-02, standard-requirement-03, standard-requirement-04, design-package-standard-compound, action-21"],
-  ["procedure-12", "project-office-construction", "Propane on site: cylinders chained, 3 m from trailers, exchange log", "Grace Mensah", "2", "2026-03-01", "2027-03-01", "Construction", "standard-requirement-11, lesson-10, commitment-15"],
-  ["procedure-13", "project-office-construction", "Trailers: call-up, receiving inspection, off-hire", "Omar Haddad", "3", "2026-02-01", "2028-02-01", "All", "commitment-12"],
-  ["procedure-14", "project-office-construction", "Washroom servicing: pump-outs, cleaning log, women-only facility, menstrual products", "Grace Mensah", "1", "2027-04-16", "2028-04-16", "Construction", "standard-requirement-02, standard-requirement-03, standard-requirement-04, commitment-13, action-21"],
-  ["procedure-15", "project-office-construction", "Relocating a compound: re-cribbing, re-inspection, permit amendment", "Marc Tremblay", "1", "2027-04-16", "2028-04-16", "Construction", "rfi-017, lakeview-expansion-site-office"],
+  ["procedure-11", "", "Site office set-up: the standard compound, checked against the requirements library", "Farah Siddiqui", "4", "2027-04-16", "2028-04-16", "Construction", "activity-hi-site-offices"],
+  ["procedure-12", "", "Propane on site: cylinders chained, 3 m from trailers, exchange log", "Grace Mensah", "2", "2026-03-01", "2027-03-01", "Construction", "lesson-hi-05, lesson-hi-04"],
+  ["procedure-13", "", "Trailers: call-up, receiving inspection, off-hire", "Omar Haddad", "3", "2026-02-01", "2028-02-01", "All", "commitment-hi-06"],
+  ["procedure-14", "", "Washroom servicing: pump-outs, cleaning log, women-only facility, menstrual products", "Grace Mensah", "1", "2027-04-16", "2028-04-16", "Construction", "interaction-hi-05"],
+  ["procedure-15", "", "Relocating a compound: re-cribbing, re-inspection, permit amendment", "Marc Tremblay", "1", "2027-04-16", "2028-04-16", "Construction", "activity-hi-site-offices"],
   ["procedure-16", "", "Actions: agree, follow up, close", "Priya Raman", "1", "2027-04-19", "2028-04-19", "All", ""],
   ["procedure-17", "", "Risk management: identify, score, respond, review", "Nadia Petrov", "1", "2027-04-19", "2028-04-19", "All", ""],
 ]);
@@ -705,7 +716,7 @@ export const changes = R(["id", "project", "title", "kind", "reason", "value", "
   ["potential-change-05", "lakeview-expansion-site-office", "Re-site the Lakeview trailers in place of off-hire and new delivery", "Change order", "decision-06: two deliveries and two pick-ups saved", -5600, -5, "Approved", "2027-04-16", "decision-06, commitment-19"],
   ...islandCost.changes,
 ]);
-export const submittals = R(["id", "project", "title", "from", "spec", "due", "status", "links"], [
+export const submittals = R(["id", "project", "title", "from", "spec", "due", "status", "links", "reviewer"], [
   ["submittal-01", "riverside-tower-site-offices", "Stair and landing shop drawings", "organization-05", "Temporary works", "2027-04-21", "Waiting on design", "engineering-work-package-00-structural-01, commitment-04"],
   ["submittal-02", "riverside-tower-site-offices", "Ramp shop drawings", "organization-05", "Temporary works", "2027-04-21", "Waiting on design", "commitment-04"],
   ["submittal-03", "riverside-tower-site-offices", "Trailer anchorage", "organization-06", "Temporary works", "2027-04-20", "Submitted", "rfi-006"],
@@ -785,40 +796,41 @@ export const fleet = R(["id", "project", "title", "kind", "size", "owner", "at",
 ]);
 
 // ---------------------------------------------------------------- estimating: the factors, the standard items, the offsite modules
-// The factors every Project Office Construction estimate is adjusted by, each with where it came from. Labour is the
+// The factors every estimate of the company's is adjusted by, each with where it came from. Labour is the
 // part weather, crew proficiency, location and the learning curve act on; the estimator corrections are what closed
 // jobs say our estimates miss (actual ÷ estimate, by kind of cost).
 export const factors = R(["id", "project", "title", "kind", "applies", "value", "basis", "links"], [
-  ["factor-weather-winter", "project-office-construction", "Winter: December to March", "Weather", "labour hours", 1.25, "Cold, snow clearing and short days; our own set-up records 2024 to 2026", "lesson-09"],
-  ["factor-weather-shoulder", "project-office-construction", "Shoulder months: November and April", "Weather", "labour hours", 1.10, "Rain and frost; our own set-up records", ""],
-  ["factor-weather-summer", "project-office-construction", "May to October", "Weather", "labour hours", 1.00, "The base", ""],
-  ["factor-crew-experienced", "project-office-construction", "A crew that has set the standard compound before", "Crew proficiency", "labour hours", 0.90, "Lakeview and Riverside set-ups against the estimate", "lesson-07"],
-  ["factor-crew-mixed", "project-office-construction", "A mixed crew", "Crew proficiency", "labour hours", 1.00, "The base", ""],
-  ["factor-crew-new", "project-office-construction", "A crew new to the standard compound", "Crew proficiency", "labour hours", 1.20, "Glenridge, the first set-up", "lesson-12"],
-  ["factor-estimator-rentals", "project-office-construction", "Estimator correction: rentals", "Estimator correction", "rentals", 1.00, "Four closed call-ups came in at their estimates", "commitment-12"],
-  ["factor-estimator-site-works", "project-office-construction", "Estimator correction: site works", "Estimator correction", "site works", 1.06, "Pads and grading came in 6% over on average", ""],
-  ["factor-estimator-propane", "project-office-construction", "Estimator correction: propane", "Estimator correction", "heating", 1.48, "Glenridge: $60,700 spent on a $41,000 estimate through one winter", "change-order-003, lesson-09"],
-  ["factor-estimator-labour", "project-office-construction", "Estimator correction: labour", "Estimator correction", "labour", 1.08, "Set-up labour came in 8% over on average", ""],
-  ["factor-estimator-modules", "project-office-construction", "Estimator correction: factory modules (no history yet)", "Estimator correction", "modules", 1.10, "An allowance until the first modules are bought", "design-package-northshore-02"],
-  ["factor-location-toronto", "project-office-construction", "Location: Toronto", "Location", "labour and site works", 1.00, "The base", ""],
-  ["factor-location-lake-shore", "project-office-construction", "Location: the lake shore (remote)", "Location", "labour and site works", 1.12, "Travel, trucking and a camp allowance", ""],
-  ["factor-location-waterloo", "project-office-construction", "Location: Waterloo", "Location", "labour and site works", 0.98, "Local rates", ""],
-  ["factor-location-guelph", "project-office-construction", "Location: Guelph", "Location", "labour and site works", 0.97, "Local rates", ""],
-  ["factor-location-hamilton", "project-office-construction", "Location: Hamilton", "Location", "labour and site works", 0.98, "Local rates", ""],
-  ["factor-learning-curve", "project-office-construction", "Repeat the standard: a 90% learning curve", "Learning curve", "labour on standard items", 0.90, "Each time the number built doubles, the labour for the next one is 90% of what it was", "standard-office-trailer-setup"],
-  ["factor-escalation", "project-office-construction", "Escalation to the year of the work: 3% a year", "Escalation", "everything", 1.03, "Supplier quotes and the published index", "assumption-05"],
-  ["factor-contingency-concept", "project-office-construction", "Contingency at concept: 10%", "Contingency", "the subtotal", 0.10, "Company estimating procedure", ""],
-  ["factor-contingency-design", "project-office-construction", "Contingency once the standard is adapted: 5%", "Contingency", "the subtotal", 0.05, "Company estimating procedure", ""],
+  ["factor-weather-winter", "", "Winter: December to March", "Weather", "labour hours", 1.25, "Cold, snow clearing and short days; the island's own records, 2024 to 2026", "lesson-hi-04"],
+  ["factor-weather-shoulder", "", "Shoulder months: November and April", "Weather", "labour hours", 1.10, "Rain and frost; our own set-up records", ""],
+  ["factor-weather-summer", "", "May to October", "Weather", "labour hours", 1.00, "The base", ""],
+  ["factor-crew-experienced", "", "A crew that has set the standard compound before", "Crew proficiency", "labour hours", 0.90, "The site offices' move in April 2027 against the estimate", "lesson-hi-07"],
+  ["factor-crew-mixed", "", "A mixed crew", "Crew proficiency", "labour hours", 1.00, "The base", ""],
+  ["factor-crew-new", "", "A crew new to the standard compound", "Crew proficiency", "labour hours", 1.20, "The island's first site offices, 2024", ""],
+  ["factor-estimator-rentals", "", "Estimator correction: rentals", "Estimator correction", "rentals", 1.00, "Four closed call-ups came in at their estimates", "commitment-hi-06"],
+  ["factor-estimator-site-works", "", "Estimator correction: site works", "Estimator correction", "site works", 1.06, "Pads and grading came in 6% over on average", ""],
+  ["factor-estimator-propane", "", "Estimator correction: propane", "Estimator correction", "heating", 1.48, "The site offices through the winter of 2026: $60,700 spent on a $41,000 estimate", "lesson-hi-04"],
+  ["factor-estimator-labour", "", "Estimator correction: labour", "Estimator correction", "labour", 1.08, "Set-up labour came in 8% over on average", ""],
+  ["factor-estimator-modules", "", "Estimator correction: factory modules (no history yet)", "Estimator correction", "modules", 1.10, "An allowance until the first modules are bought", "commitment-hi-05"],
+  ["factor-location-toronto", "", "Location: Toronto", "Location", "labour and site works", 1.00, "The base", ""],
+  ["factor-location-lake-shore", "", "Location: the lake shore (remote)", "Location", "labour and site works", 1.12, "Travel, trucking and a camp allowance", ""],
+  ["factor-location-island", "", "Location: the island, by water", "Location", "labour and site works", 1.12, "Every load by barge or ferry, and the crews' marine shuttle", ""],
+  ["factor-location-waterloo", "", "Location: Waterloo", "Location", "labour and site works", 0.98, "Local rates", ""],
+  ["factor-location-guelph", "", "Location: Guelph", "Location", "labour and site works", 0.97, "Local rates", ""],
+  ["factor-location-hamilton", "", "Location: Hamilton", "Location", "labour and site works", 0.98, "Local rates", ""],
+  ["factor-learning-curve", "", "Repeat the standard: a 90% learning curve", "Learning curve", "labour on standard items", 0.90, "Each time the number built doubles, the labour for the next one is 90% of what it was", "standard-office-trailer-setup"],
+  ["factor-escalation", "", "Escalation to the year of the work: 3% a year", "Escalation", "everything", 1.03, "Supplier quotes and the published index", ""],
+  ["factor-contingency-concept", "", "Contingency at concept: 10%", "Contingency", "the subtotal", 0.10, "Company estimating procedure", ""],
+  ["factor-contingency-design", "", "Contingency once the standard is adapted: 5%", "Contingency", "the subtotal", 0.05, "Company estimating procedure", ""],
 ]);
-// the standard items the portfolio repeats: built the same way each time, so each one costs less than the last
+// the standard items the company repeats: built the same way each time, so each one costs less than the last
 export const standards = R(["id", "project", "title", "unit", "first", "labour", "built", "links"], [
-  ["standard-compound-design", "project-office-construction", "The standard compound design (new; adapting it to a site costs $12,000)", "site", 85000, 1, 4, "design-package-standard-compound"],
-  ["standard-office-trailer-setup", "project-office-construction", "Set and remove an office trailer: crane, cribs, tie-downs, stair", "trailer", 7800, 0.6, 9, "commitment-12"],
-  ["standard-office-module", "project-office-construction", "Office module, 3.66 × 18.3 m, factory-built to CSA A277", "module", 118000, 0.4, 0, "design-package-northshore-02, organization-18"],
-  ["standard-washroom-module", "project-office-construction", "Washroom module: 4 toilets, a women-only room, a barrier-free stall, hand-wash", "module", 96000, 0.45, 0, "standard-requirement-01, standard-requirement-02, standard-requirement-03"],
-  ["standard-module-setting", "project-office-construction", "Set, join and weather-seal a module", "module", 9500, 0.6, 0, ""],
-  ["standard-stair-ramp-kit", "project-office-construction", "Stair, landing and ramp kit, rev C (180 mm risers, 1070 mm guard)", "kit", 31300, 0.5, 1, "design-package-standard-stair-and-ramp, commitment-04"],
-  ["standard-hoarding-panel", "project-office-construction", "Hoarding panel, 2.4 m, set and removed", "panel", 195, 0.5, 210, "inventory-03"],
+  ["standard-compound-design", "", "The standard compound design (new; adapting it to a site costs $12,000)", "site", 85000, 1, 4, ""],
+  ["standard-office-trailer-setup", "", "Set and remove an office trailer: crane, cribs, tie-downs, stair", "trailer", 7800, 0.6, 9, "commitment-hi-06"],
+  ["standard-office-module", "", "Office module, 3.66 × 18.3 m, factory-built to CSA A277", "module", 118000, 0.4, 0, "commitment-hi-05, organization-18"],
+  ["standard-washroom-module", "", "Washroom module: 4 toilets, a women-only room, a barrier-free stall, hand-wash", "module", 96000, 0.45, 0, "commitment-hi-05"],
+  ["standard-module-setting", "", "Set, join and weather-seal a module", "module", 9500, 0.6, 0, ""],
+  ["standard-stair-ramp-kit", "", "Stair, landing and ramp kit, rev C (180 mm risers, 1070 mm guard)", "kit", 31300, 0.5, 1, "activity-hi-site-offices"],
+  ["standard-hoarding-panel", "", "Hoarding panel, 2.4 m, set and removed", "panel", 195, 0.5, 210, ""],
 ]);
 // the offsite modules: Northshore's campus, made in Modulink's factory in London, Ontario, certified to CSA A277 there
 // (Ontario's standard for factory-built buildings), shipped, and set by the riggers in October and November
@@ -837,12 +849,15 @@ export const evm = {
   "northshore-office-campus": [["2027-03", 60000, 60000, 58000], ["2027-04", 140000, 128000, 131000]],
   "lakeview-site-office": [["2027-03", 18000, 18000, 17500], ["2027-04", 40000, 40000, 39200]],
   "sunfield-site-trailer": [["2027-02", 9000, 9000, 8800], ["2027-03", 17000, 17000, 16100], ["2027-04", 25000, 25000, 23900]],
+  "harbour-island": [["2026-11", 3080000000, 3010000000, 3060000000], ["2026-12", 3210000000, 3130000000, 3190000000], ["2027-01", 3330000000, 3240000000, 3310000000],
+    ["2027-02", 3450000000, 3340000000, 3430000000], ["2027-03", 3580000000, 3450000000, 3560000000], ["2027-04", 3700000000, 3560000000, 3680000000]],
 };
 // percent plan complete, week by week, from TaskIAP Interactive Planning's commitments (Riverside's site offices)
-export const ppc = { "riverside-tower-site-offices": [["2027-03-22", 0.71], ["2027-03-29", 0.78], ["2027-04-05", 0.74], ["2027-04-12", 0.83]] };
+export const ppc = { "riverside-tower-site-offices": [["2027-03-22", 0.71], ["2027-03-29", 0.78], ["2027-04-05", 0.74], ["2027-04-12", 0.83]], "harbour-island": [["2027-03-22", 0.72], ["2027-03-29", 0.77], ["2027-04-05", 0.69], ["2027-04-12", 0.81]] };
 // people on site by month (for the portfolio schedule)
 export const headcount = { "riverside-tower": [12, 28, 44, 61, 75, 90, 118, 140, 132, 120], "northshore-1": [0, 0, 0, 0, 40, 85, 160, 240, 310, 380], "lakeview-warehouse": [18, 26, 31, 22, 14, 0, 0, 0, 0, 0], "sunfield-fourplex": [6, 2, 0, 0, 0, 0, 0, 0, 0, 0], "pipe-rack-pr-12": [14, 16, 16, 12, 8, 0, 0, 0, 0, 0],
-  "riverside-tower-site-offices": [9, 1, 1, 1, 1, 1, 1, 1, 1, 2], "northshore-office-campus": [2, 3, 16, 22, 3, 2, 2, 2, 2, 2], "lakeview-site-office": [1, 1, 1, 1, 0, 0, 0, 0, 0, 0], "lakeview-expansion-site-office": [0, 0, 0, 0, 1, 1, 1, 1, 0, 0], "sunfield-site-trailer": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+  "riverside-tower-site-offices": [9, 1, 1, 1, 1, 1, 1, 1, 1, 2], "northshore-office-campus": [2, 3, 16, 22, 3, 2, 2, 2, 2, 2], "lakeview-site-office": [1, 1, 1, 1, 0, 0, 0, 0, 0, 0], "lakeview-expansion-site-office": [0, 0, 0, 0, 1, 1, 1, 1, 0, 0], "sunfield-site-trailer": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "harbour-island": [2350, 2620, 2880, 3150, 3260, 3390, 3540, 3480, 3310, 3120] };
 export const headcountMonths = ["2027-04", "2027-06", "2027-08", "2027-10", "2027-12", "2028-02", "2028-04", "2028-06", "2028-08", "2028-10"];
 export { L };
 
@@ -857,13 +872,25 @@ export const time = (() => {
   for (const [p, scopes] of who) days.forEach((d, i) => { const a = scopes[i % scopes.length], b = scopes[(i + 1) % scopes.length];
     out.push({ id: `time-${String(n++).padStart(3, "0")}`, project: "riverside-tower-site-offices", person: p, scope: a, date: d, hours: 6 + (i % 2) * 0.5, note: "", status: "Submitted" });
     out.push({ id: `time-${String(n++).padStart(3, "0")}`, project: "riverside-tower-site-offices", person: p, scope: b, date: d, hours: i === 4 ? 1 : 2, note: i === 2 ? "Toolbox talk and the crane pre-lift meeting" : "", status: "Submitted" }); });
+  const island = [["Marc Tremblay", ["installation-work-package-hi-general-1.1.02", "general-supervision"]], ["Sam Okoro", ["installation-work-package-hi-general-1.1.01", "installation-work-package-hi-general-1.1.02", "general-safety"]],
+    ["Luc Gagnon", ["installation-work-package-hi-general-2.1.01", "general-meetings"]], ["Jen Walsh", ["installation-work-package-hi-general-1.1.03", "general-supervision"]]];
+  n = 1;
+  for (const [p, scopes] of island) days.forEach((d, i) => { const a = scopes[i % scopes.length], b = scopes[(i + 1) % scopes.length];
+    out.push({ id: `time-hi-${String(n++).padStart(3, "0")}`, project: "harbour-island", person: p, scope: a, date: d, hours: 6 + (i % 2) * 0.5, note: "", status: "Submitted" });
+    out.push({ id: `time-hi-${String(n++).padStart(3, "0")}`, project: "harbour-island", person: p, scope: b, date: d, hours: i === 4 ? 1 : 2, note: i === 2 ? "Toolbox talk and the pre-lift meeting for the second office trailer" : "", status: "Submitted" }); });
   return out;
 })();
 expectOn(rfis); expectOn(permits); expectOn(submittals); expectOn(commitments); expectOn(requirements); expectOn(issues); expectOn(wbs);
-// PULSE's field reports from the site offices, as phones would have sent them (decision 52), invented like the rest:
-// where each GPS fix said it was (from site metres about the anchor #compound has) with how sure it was, and what a
-// person confirmed each is about. By the stair, on the upper office, across the yard.
-export const fieldReports = [
+// PULSE's field reports, as phones would have sent them (decision 52), invented like the rest: where each GPS fix said it
+// was (from site metres about its model's anchor) with how sure it was, and what a person confirmed each is about.
+// [type, at, [x, y, accuracy] or null, level, location, title, about (an element of the model), a photo]
+const reported = (list, site, project, model, tag) => list.map(([type, at, p, level, location, title, about, photo], i) => {
+  const id = `${type}-${tag}-${i + 1}`, g = p && geoOf(site, p[0] * 1000, -p[1] * 1000);
+  return { id, type, title, project, at, level, location, by: "PULSE demo", fix: g ? { latitude: +g[0].toFixed(7), longitude: +g[1].toFixed(7), accuracy: p[2], altitude: null, heading: null, time: at } : null,
+    photo: photo ? { name: id + "-original.jpg" } : null, about: about ? [{ model, element: about, how: p ? "picked near" : "picked from the level's list" }] : [] };
+});
+// The site offices: by the stair, on the upper office, across the yard
+export const fieldReports = [...reported([
   ["hazard", "2027-04-18T13:10:00Z", [20, -11, 4], "Ground", "At the foot of the stair", "Loose tread on the bottom step", "stair", 1],
   ["deficiency", "2027-04-17T15:40:00Z", [28, -8.5, 8], "Ground", "East of the stair", "Guard post not plumb", "", 1],
   ["as-found", "2027-04-02T11:05:00Z", [21, -12, 5], "Ground", "Stair footing", "Footing pads set on frost", "stair", 1],
@@ -871,8 +898,14 @@ export const fieldReports = [
   ["hazard", "2027-04-15T10:00:00Z", null, "Upper office", "Upper office door", "Door closer missing", "upper-door", 0],
   ["near-miss", "2027-04-18T08:30:00Z", [60, -40, 10], "Ground", "Laydown across the yard", "Pallet slid off the forks", "", 1],
   ["deficiency", "2027-04-19T14:00:00Z", [14, -6, 30], "Upper office", "Upper office", "Ceiling tile stained", "", 0],
-].map(([type, at, p, level, location, title, about, photo], i) => {
-  const id = `${type}-demo-${i + 1}`, g = p && geoOf({ latitude: 43.6455, longitude: -79.395 }, p[0] * 1000, -p[1] * 1000);
-  return { id, type, title, project: "riverside-tower-site-offices", at, level, location, by: "PULSE demo", fix: g ? { latitude: +g[0].toFixed(7), longitude: +g[1].toFixed(7), accuracy: p[2], altitude: null, heading: null, time: at } : null,
-    photo: photo ? { name: id + "-original.jpg" } : null, about: about ? [{ model: "compound", element: about, how: p ? "picked near" : "picked from the level's list" }] : [] };
-});
+], { latitude: 43.6455, longitude: -79.395 }, "riverside-tower-site-offices", "compound", "demo"),
+// Harbour Island: in T1, at the T2 raft, the plant, the piers and the towers' laydown
+...reported([
+  ["hazard", "2027-04-18T13:10:00Z", [-90, -10, 6], "Level 12", "T1, east stair at level 12", "Stair handrail loose at the landing", "tower-t1", 1],
+  ["deficiency", "2027-04-17T15:40:00Z", [-61, 5, 8], "Level 52", "T1, east face at level 52", "Curtain wall shim stack over 25 mm", "tower-t1", 1],
+  ["as-found", "2027-04-02T11:05:00Z", [36, -4, 5], "Ground", "T2 raft, north-east corner", "Pile cut-off 40 mm low", "tower-t2", 1],
+  ["deficiency", "2027-04-16T09:20:00Z", [-364, -95, 6], "Ground", "Wastewater plant, tank 3", "Coating holiday at a cassette rail anchor", "wastewater-plant", 1],
+  ["hazard", "2027-04-15T10:00:00Z", null, "Deck", "Ferry pier 2, the pontoon", "Gangway chain missing at the pontoon end", "ferry-piers", 0],
+  ["near-miss", "2027-04-18T08:30:00Z", [75, -105, 10], "Ground", "Towers' laydown, south of T2", "A bundle of rebar slid off the forks", "", 1],
+  ["deficiency", "2027-04-19T14:00:00Z", [-104, -22, 30], "Level 8", "T1, suite 0804", "Ceiling tile stained under the balcony door", "tower-t1", 0],
+], { latitude: 43.608, longitude: -79.356 }, "harbour-island", "harbour-island", "hi")];
