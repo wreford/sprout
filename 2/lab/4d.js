@@ -1,11 +1,13 @@
 // Harbour Island in 4D: the island's model built week by week from its schedule (4D), what holds each piece of work
-// (the +), and its work packages' readiness (AWP). The facts come from the lab's copy of the store, worked out off the
-// page (4d-facts.js, a worker: the records first, then open-items, then PATH's critical path and forecast); the 3D is
-// 2/host/scene.js's. Up to today a piece is as far along as its activity's percent complete, spread from its start;
-// after today it follows the plan's dates. Held: an open item (the library's open-items) holds one of the piece's
-// activities not done: its component's own, or another in the same work package.
+// today (the +), and its work packages' readiness today (AWP). The facts come from the lab's copy of the store, worked out
+// off the page (4d-facts.js, a worker: the records first, then open-items, then PATH's own plan and runs); the 3D is
+// 2/host/scene.js's. Each piece is built by its component's activity (the engine's link, as holds-through follows it): up
+// to today as far as its percent complete, spread from its start; after today by the plan's dates. A tower's frame rises
+// with its structure and its glass follows the curtain wall that starts with it in the plan. Held: an open item (the
+// library's open-items) holds the piece's own activity, today.
 import { scene } from '../host/scene.js';
 import { APPS } from '../demo/apps.js';
+import { abbr, titled } from '../host/glossary.js';
 
 const FIRST = '2024-03-04', WEEK = 7 * 864e5;
 const day = d => Date.parse(d + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
@@ -13,20 +15,20 @@ const dmy = d => d ? d.slice(8) + 'JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.substr(
 const clamp = x => Math.max(0, Math.min(1, x));
 const money = n => n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n).toLocaleString('en-CA')}`;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// acronyms bare, the full term on hover: the glossary's words (workspace/apps.js, GLOSSARY; 2.0 has no glossary module yet)
-const TERMS = { RFI: 'request for information', CWA: 'construction work area', CWP: 'construction work package', IWP: 'installation work package', EWP: 'engineering work package', WBS: 'work breakdown structure', AWP: 'advanced work packaging' };
-const ab = t => `<abbr title="${TERMS[t]}">${t}</abbr>`;
 const KIND_WORD = { rfis: 'RFI', submittals: 'Submittal', permits: 'Permit', inventory: 'Materials', packages: 'EWP', requirements: 'Requirement', issues: 'Issue', commitments: 'Commitment', wbs: 'Work package', components: 'Component' };
-const said = k => KIND_WORD[k] ? (TERMS[KIND_WORD[k]] ? ab(KIND_WORD[k]) : KIND_WORD[k]) : esc(k);
-const address = (kind, id) => { const app = APPS.find(a => a.data === kind); return app ? `../apps/${app.id}.html?show=${encodeURIComponent(id)}` : '' };
+const said = k => KIND_WORD[k] ? abbr(KIND_WORD[k]) : esc(k);
+// a record's id as a link to the app that shows it; activities have none that opens one (the schedule takes no address
+// for an activity yet), so an activity's id is plain
+const address = (kind, id) => { const app = kind !== 'activities' && APPS.find(a => a.data === kind); return app ? `../apps/${app.id}.html?show=${encodeURIComponent(id)}` : '' };
 const link = (kind, id) => address(kind, id) ? `<a class="id" href="${address(kind, id)}">${esc(id)}</a>` : `<span class="id">${esc(id)}</span>`;
 const named = (kind, id, name) => address(kind, id) ? `<a href="${address(kind, id)}" title="${esc(id)}">${esc(name)}</a>` : esc(name);   // a list's line: the name, its id on hover
 
-// how each piece looks and grows: its material by what it is, and along the ground for the long, low ones
+// how each piece looks and grows: its material by what it is (a tower's podium, then glass), along the ground for the long, low ones
 const LOOK = { 'Reclaimed Island<1>': 'fill', 'Airfield Fill<1>': 'fill', 'Seawall<1>': 'stone', 'Breakwater<1>': 'stone', 'Runway<1>': 'runway', 'Helipad<1>': 'helipad',
   'Solar Field<1>': 'solar', 'Wind Turbines<1>': 'white', 'Outfall<1>': 'pipe', 'Gas Main<1>': 'pipe', 'Marine Terminal Building<1>': 'building', 'Air Terminal<1>': 'building' };
 const GROWS = { 'Shore Tunnel<1>': '-y', 'Gas Main<1>': '-y', 'Outfall<1>': '-x', 'Runway<1>': '+x', 'Airfield Fill<1>': '+x', 'Solar Field<1>': '+y', 'Ferry Piers<1>': '+x', 'Breakwater<1>': '+y' };
-const lookOf = name => LOOK[name] ?? (/^Tower /.test(name) ? 'glass' : 'concrete');
+const tower = name => /^Tower /.test(name);
+const lookOf = name => LOOK[name] ?? (tower(name) ? 'glass' : 'concrete');
 
 // the share of an activity's work done on a day: up to today, its percent complete spread from its start (all of it from
 // start to finish when it finished by today); after today, the rest spread to its planned finish
@@ -35,127 +37,201 @@ export function done(a, d, today) {
   if (x <= t) return pct >= 1 && f <= t ? clamp((x - s) / Math.max(864e5, f - s)) : x < s ? 0 : pct * clamp((x - s) / Math.max(864e5, t - s));
   const from = Math.max(s, t); if (x < from) return pct; if (f <= from) return 1; return pct + (1 - pct) * clamp((x - from) / (f - from));
 }
+const span = a => Math.max(864e5, day(a.finish) - day(a.start));
 
-// the island as the page reads it: each piece with its component, activity and work packages, and the AWP tree
+// the island as the page reads it: each piece with its component, its activity and work packages; a tower with the work
+// that finishes it (the activities that start with or after its structure in the plan, in the towers' own area, not a
+// milestone nor another piece's own: its curtain wall, then its fit-out), and the AWP tree
 export function island(rows) {
-  const acts = new Map(rows.activities.map(a => [a.id, a])), wbs = new Map(rows.wbs.map(w => [w.id, w])), kids = new Map();
+  const acts = new Map(rows.activities.map(a => [a.id, a])), wbs = new Map(rows.wbs.map(w => [w.id, w])), kids = new Map(), root = rows.projects[0]?.id;
   for (const w of rows.wbs) (kids.get(w.parent) ?? kids.set(w.parent, []).get(w.parent)).push(w);
   for (const k of kids.values()) k.sort((a, b) => (+a.seq || 99) - (+b.seq || 99) || a.id.localeCompare(b.id));
   const up = id => { const out = []; for (let w = wbs.get(id); w; w = wbs.get(w.parent)) out.push(w); return out };
   const under = id => { const out = [id]; for (const w of kids.get(id) ?? []) out.push(...under(w.id)); return out };
+  const areaOf = id => up(id).find(w => w.parent === root);
+  const own = new Set(rows.components.map(c => c.activity)), milestone = a => a.start === a.finish && !a.crew, links = (a, k) => String(a[k] ?? '').split(',').map(x => x.trim()).filter(Boolean);
+  const finishing = first => { const area = areaOf(first.wbs)?.id, out = [first];
+    for (let i = 0; i < out.length; i++) for (const b of rows.activities) if (!out.includes(b) && !milestone(b) && !own.has(b.id) && areaOf(b.wbs)?.id === area && [...links(b, 'after'), ...links(b, 'with')].includes(out[i].id)) out.push(b);
+    return out.slice(1) };
   const comps = new Map(rows.components.map(c => [c.name, c]));
-  const pieces = rows.elements.filter(e => comps.has(e.element)).map(e => { const c = comps.get(e.element), chain = up(c.wbs);
-    const inPackage = new Set(under(c.wbs)), own = rows.activities.filter(a => inPackage.has(a.wbs)).map(a => a.id);
-    return { id: e.id, name: c.part, element: e.element, shapes: e.shapes, colour: e.colour, box: e.box, comp: c, act: acts.get(c.activity), acts: [...new Set([c.activity, ...own])], chain,
-      area: chain.find(w => w.parent === rows.projects[0]?.id) ?? chain[chain.length - 1] } });
+  const pieces = rows.elements.filter(e => comps.has(e.element)).map(e => { const c = comps.get(e.element), chain = up(c.wbs), act = acts.get(c.activity);
+    return { id: e.id, name: c.part, element: e.element, shapes: e.shapes, colour: e.colour, box: e.box, comp: c, act, then: tower(e.element) && act ? finishing(act) : [], chain, area: areaOf(c.wbs) } });
   const context = rows.elements.filter(e => !comps.has(e.element));
-  return { acts, wbs, kids, up, under, pieces, context, project: rows.projects[0] };
+  return { acts, wbs, kids, up, under, pieces, context, project: rows.projects[0], root };
+}
+// a piece's work done on a day: its activity's; a tower's, its structure and the work that finishes it together, by length
+export function progress(p, d, today) {
+  const work = [p.act, ...p.then].filter(Boolean); if (!work.length) return 0;
+  return work.reduce((t, a) => t + span(a) * done(a, d, today), 0) / work.reduce((t, a) => t + span(a), 0);
 }
 
-export async function show() {
+// the scenery drawn for scale (not in the model, and said so on the page): the island's ground and roads as a building
+// site while the work goes on, and as a finished place once every piece is built; trees, containers and traffic
+const ISLAND = [[-450, 450, -230, 230], [-420, 420, -270, 270], [-360, 360, -300, 300]];
+const ROADS = [[[0, 152], [0, 140], [60, 140], [60, -272]], [[-300, 45], [378, 45]], [[-322, -95], [445, -95]], [[-300, -95], [-300, 205]], [[230, -95], [230, 232]], [[60, 140], [230, 140]]];
+function sceneryOf(I) {
+  const foot = I.pieces.flatMap(p => p.shapes.filter(Array.isArray).map(s => [s[0], s[1], s[2], s[3]])).filter(([x0, x1, y0, y1]) => (x1 - x0) * (y1 - y0) < 300000);
+  const onIsland = (x, y, m = 0) => ISLAND.some(([x0, x1, y0, y1]) => x > x0 + m && x < x1 - m && y > y0 + m && y < y1 - m);
+  const clear = (x, y, m) => onIsland(x, y, 14) && !foot.some(([x0, x1, y0, y1]) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m);
+  const onRoad = (x, y, m) => ROADS.some(r => r.slice(1).some((b, i) => { const a = r[i]; return x > Math.min(a[0], b[0]) - m && x < Math.max(a[0], b[0]) + m && y > Math.min(a[1], b[1]) - m && y < Math.max(a[1], b[1]) + m }));
+  const rnd = seededPage(42), towers = I.pieces.filter(p => tower(p.element)).map(p => p.box);
+  const bare = g => { for (const [x0, x1, y0, y1] of foot) g.clearRect(x0, y0, x1 - x0, y1 - y0) };   // the pieces' own ground left as the model draws it
+  const outline = g => { g.beginPath(); for (const [x0, x1, y0, y1] of ISLAND) g.rect(x0, y0, x1 - x0, y1 - y0); g.clip() };
+  const road = (g, w, colour) => { g.strokeStyle = colour; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; for (const r of ROADS) { g.beginPath(); r.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke() } };
+  const works = g => { outline(g);   // a building site: haul roads of compacted gravel, laydown pads, tracks
+    for (let i = 0; i < 260; i++) { const x = -440 + rnd() * 880, y = -290 + rnd() * 580, l = 30 + rnd() * 120, a = rnd() * 3.14; g.strokeStyle = 'rgb(120 104 82 / 0.12)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); g.stroke() }
+    g.fillStyle = 'rgb(150 146 138 / 0.9)'; for (const [x0, x1, y0, y1] of towers) g.fillRect(x0 - 16, y0 - 16, x1 - x0 + 32, y1 - y0 + 32);
+    for (const [x0, y0, w, h] of [[-250, -60, 90, 70], [100, -200, 80, 60], [260, 150, 90, 60], [-200, 110, 70, 60]]) g.fillRect(x0, y0, w, h);
+    road(g, 18, 'rgb(170 156 132 / 0.95)'); road(g, 1.2, 'rgb(110 98 80 / 0.5)'); bare(g) };
+  const finished = g => { outline(g);   // a finished place: lawns and pavers, plazas round the towers, the roads paved and marked
+    g.fillStyle = 'rgb(112 118 92)'; g.fillRect(-460, -310, 920, 620);
+    g.fillStyle = 'rgb(204 198 186)'; for (const [x0, x1, y0, y1] of towers) g.fillRect(x0 - 14, y0 - 14, x1 - x0 + 28, y1 - y0 + 28);
+    g.fillRect(-150, 20, 360, 50); g.fillRect(36, -272, 48, 420);
+    g.strokeStyle = 'rgb(196 188 172)'; g.lineWidth = 3; for (let i = 0; i < 40; i++) { const x = -420 + rnd() * 840, y = -260 + rnd() * 520; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 40, y + 30 * (rnd() - 0.5), x + 80, y + 20 * (rnd() - 0.5)); g.stroke() }
+    road(g, 16, 'rgb(62 64 68)'); g.setLineDash([6, 8]); road(g, 0.5, 'rgb(236 232 220)'); g.setLineDash([]); bare(g) };
+  const trees = [], boxes = [];
+  for (const r of ROADS) for (let i = 1; i < r.length; i++) { const [a, b] = [r[i - 1], r[i]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+    for (let s = 8; s < len; s += 14) for (const side of [-12, 12]) { const x = a[0] + ux * s - uy * side, y = a[1] + uy * s + ux * side; if (clear(x, y, 6) && !onRoad(x, y, 9)) trees.push([x, y, 3, 11 + rnd() * 5]) } }
+  for (let i = 0; i < 900 && trees.length < 640; i++) { const x = -430 + rnd() * 860, y = -280 + rnd() * 560; if (clear(x, y, 10) && !onRoad(x, y, 14)) trees.push([x, y, 3, 10 + rnd() * 8]) }
+  const tones = ['#b0453a', '#3c5f8a', '#8c8f93', '#c9a43a', '#6d4a3a', '#d8d6cf'];
+  for (const [cx, cy] of [[-205, -25], [140, -170], [305, 180], [-165, 140]]) for (let k = 0; k < 14; k++) { const x = cx - 30 + (k % 7) * 9, y = cy - 8 + Math.floor(k / 7) * 16; if (clear(x, y, 2)) boxes.push([x - 1.2, x + 1.2, y - 6, y + 6, 3, 5.6 + (k % 3 === 0 ? 2.6 : 0), tones[(k * 5 + Math.abs(cx)) % tones.length]]) }
+  const lines = ROADS.slice(0, 3);
+  return {
+    works: { box: [-460, 460, -310, 310, 3.1], paint: works, boxes, traffic: lines.map((line, i) => ({ line, n: 4, size: [9, 3, 3.6], colours: ['#e8b21c', '#f2f0ea', '#e8b21c'], speed: 7 + i })) },
+    done: { box: [-460, 460, -310, 310, 3.1], paint: finished, trees, traffic: lines.map((line, i) => ({ line, n: 9, size: [4.6, 1.9, 1.5], colours: ['#f4f4f2', '#2b2f36', '#9aa1a8', '#7a1d1d', '#26466e', '#c8c8c4'], speed: 11 + i * 2 })) },
+  };
+}
+function seededPage(s) { return () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+
+export async function show(facts, early = []) {
   const $ = s => document.querySelector(s), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const page = { date: null, mode: 'build', picked: [], open: null, plan: null, forecast: null, playing: 0 };
-  let I, rows, view;
+  let I, rows, view, dressed = '';
   const say = t => { $('#head').textContent = t };
-  // the facts, off the page where the browser can (a module worker), else here
-  const parts = (on) => { try { const w = new Worker(new URL('./4d-facts.js', import.meta.url), { type: 'module' }); w.onmessage = e => on(e.data); w.onerror = e => { e.preventDefault(); w.terminate(); here(on) } }
-    catch { here(on) } };
-  const here = async on => { try { const { facts } = await import('./4d-facts.js'); for await (const p of facts()) on(p) } catch (e) { on({ failed: e.message }) } };
-  view = scene($('#gl'), { sun: [234, 19], held: css('--late'), picked: css('--act'), onPick: id => pick(id ? [id] : [], 'model') });
+  titled();
+  view = scene($('#gl'), { sun: [212, 21], held: css('--late'), picked: css('--act'), onPick: id => pick(id ? [id] : [], 'model') });
   if (!view) { say('This browser can\'t draw 3D.'); document.body.dataset.done = '1'; return }
-  parts(p => {
+  const on = p => {
     if (p.failed) { say('It stopped: ' + p.failed); return }
     if (p.rows) { rows = p.rows; I = island(rows); start() }
     if (p.open) { page.open = p.open; say('Working out the critical path and the forecast…'); refresh(); awp() }
     if (p.plan) { page.plan = { finish: p.plan.finish, rows: new Map(p.plan.rows.map(r => [r.id, r])) }; refresh() }
-    if (p.forecast) { page.forecast = p.forecast; say(''); ends(); refresh(); document.body.dataset.done = '1' }
-  });
+    if (p.forecast) { page.forecast = p.forecast; say(''); ends(); week(); document.body.dataset.done = '1' }
+  };
+  // the facts: the worker the page started before this module loaded (its early messages kept), else here
+  const here = async () => { try { const { facts: run } = await import('./4d-facts.js'); for await (const p of run()) on(p) } catch (e) { on({ failed: e.message }) } };
+  if (facts) { facts.onmessage = e => on(e.data); facts.onerror = e => { e.preventDefault(); facts.terminate(); here() }; for (const p of early.splice(0)) on(p) } else here();
 
   // ---- the model: every piece added once, then set for the day and the mode
   function start() {
     for (const c of I.context) if (/Shoreline/.test(c.element)) view.shore(c.box);
-    for (const p of I.pieces) view.add(p.id, p.shapes, { kind: lookOf(p.element), colour: p.colour, axis: GROWS[p.element] ?? 'up' });
-    view.fit([-460, 700, -440, 430, 0, 330], { bearing: 122, tilt: 14, closer: 0.6, lift: 40 });
+    for (const p of I.pieces) { const look = lookOf(p.element);
+      view.add(p.id, p.shapes, { kind: look, kinds: look === 'glass' ? p.shapes.map((_, i) => i === 0 ? 'podium' : 'glass') : null, colour: p.colour, axis: GROWS[p.element] ?? 'up', frame: look === 'glass', spin: /Turbine/.test(p.element) }) }
+    const sc = sceneryOf(I); view.scenery('works', sc.works); view.scenery('done', sc.done);
+    frame(); addEventListener('resize', frame);
     page.date = rows.today; ends(); refresh();
     say(`${I.pieces.length} pieces of the model, each built by its activity. Working out what holds them…`);
     document.body.dataset.drawn = '1';
   }
-  // the slider: a week a step from the first day of work to the forecast's P80 (the plan's finish until the forecast is in)
+  // the view: the island from the south-southeast, the city on the shore behind it; a tall screen stands further back to hold the same island
+  const frame = () => { const r = $('#gl').getBoundingClientRect(), tall = r.height > r.width;
+    view.fit([-720, 720, -460, 430, 0, 330], { bearing: 162, tilt: tall ? 13 : 10, closer: tall ? 0.7 : 0.5, lift: tall ? 150 : 90 }) };
+  // the slider: a week a step from the first day of work to PATH's P80 (the plan's finish until the runs are in)
   function ends() {
     const last = page.forecast?.p80 ?? I.project?.finish ?? '2031-06-30', n = Math.ceil((day(last) - day(FIRST)) / WEEK), r = $('#date');
     r.min = 0; r.max = n; r.value = Math.round((day(page.date) - day(FIRST)) / WEEK);
     const at = (day(rows.today) - day(FIRST)) / WEEK / n * 100; $('#todayMark').style.left = `calc(${at}% + ${(0.5 - at / 100) * 22}px)`;
     $('#first').textContent = dmy(FIRST); $('#last').textContent = page.forecast ? `${dmy(last)} (P80)` : dmy(last);
   }
-  const heldBy = p => !page.open ? [] : page.open.filter(i => i.holds.some(a => p.acts.includes(a) && (+I.acts.get(a)?.pct || 0) < 100));
-  // an IWP's readiness: done, held (open items hold its activities; with none of its own, its CWP's) or released
+  const isToday = () => page.date === rows.today;
+  // what holds a piece today: the open items holding its own activity (open-items' holds), while that activity isn't done
+  const heldBy = p => !page.open || (+p.act?.pct || 0) >= 100 ? [] : page.open.filter(i => i.holds.includes(p.comp.activity));
+  // an IWP's readiness today: done; held (open items hold its activities not done; with none of its own, its CWP's);
+  // released (issued to the field: in progress, and nothing holds it); or planned (not issued yet, nothing holding it)
   function iwpState(w) {
     if (/^Complete/.test(w.status)) return { state: 'done', items: [] };
     let acts = rows.activities.filter(a => a.wbs === w.id); if (!acts.length) acts = rows.activities.filter(a => a.wbs === w.parent);
     const ids = acts.filter(a => (+a.pct || 0) < 100).map(a => a.id), items = (page.open ?? []).filter(i => i.holds.some(h => ids.includes(h)));
-    return { state: items.length ? 'held' : 'released', items };
+    return { state: items.length ? 'held' : /^(In progress|Released|Issued)/.test(w.status) ? 'released' : 'planned', items };
   }
-  // a piece's AWP state: its IWP's, or its CWP's IWPs' together, else done or no IWP yet
+  // a piece's AWP state: its IWP's, or its CWP's IWPs' together; with no IWP, done or none
+  const iwpsOf = p => { const w = I.wbs.get(p.comp.wbs); return w?.type === 'IWP' ? [w] : I.under(p.comp.wbs).map(id => I.wbs.get(id)).filter(x => x?.type === 'IWP') };
   function pieceAwp(p) {
-    const w = I.wbs.get(p.comp.wbs), iwps = w?.type === 'IWP' ? [w] : I.under(p.comp.wbs).map(id => I.wbs.get(id)).filter(x => x?.type === 'IWP');
+    const iwps = iwpsOf(p);
     if (!iwps.length) return (+p.act?.pct || 0) >= 100 ? 'done' : 'none';
-    const s = iwps.map(iwpState); return s.some(x => x.state === 'held') ? 'held' : s.every(x => x.state === 'done') ? 'done' : 'released';
+    const s = iwps.map(iwpState); return s.some(x => x.state === 'held') ? 'held' : s.every(x => x.state === 'done') ? 'done' : s.some(x => x.state === 'released') ? 'released' : 'planned';
   }
-  const PAINT = { done: '--closed-tint', held: '--late', released: '--met', none: '--slate-3' };
+  // the AWP colours: the two statuses from the kit (held is late, released a satisfied constraint); the rest are what
+  // clay looks like in the 3D, the same in either theme
+  const paintOf = s => ({ held: css('--late'), released: css('--met'), done: '#e4e0d8', planned: '#a9b6c4', none: '#7b8087' })[s];
 
   // ---- the day picked: each piece's state, the lines under it
   function refresh() {
-    if (!I) return; const d = page.date, after = day(d) >= day(rows.today), picked = new Set(page.picked); let built = 0;
-    for (const p of I.pieces) { const f = done(p.act, d, rows.today), held = page.open && after && f < 1 && heldBy(p).length > 0, tall = (GROWS[p.element] ?? 'up') === 'up';
-      if (page.mode === 'awp') view.set(p.id, { show: 'built', fraction: 1, paint: css(PAINT[pieceAwp(p)]), held: false, picked: picked.has(p.id), crane: false });
-      else view.set(p.id, { show: f <= 0 ? 'ghost' : f >= 1 ? 'built' : 'rising', fraction: f, paint: null, held, picked: picked.has(p.id), crane: tall && /^Tower /.test(p.element) }); if (f >= 1) built++ }
-    document.body.dataset.built = built; $('#when').textContent = dmy(d); $('#whenNote').textContent = d === rows.today ? 'Today' : day(d) < day(rows.today) ? 'Done to date' : 'The plan';
-    week(); legend(); if (page.picked.length) card(I.pieces.find(p => p.id === page.picked[0]));
+    if (!I) return; const d = page.date, picked = new Set(page.picked), today = isToday(); let built = 0;
+    for (const p of I.pieces) { const f = done(p.act, d, rows.today), n = today ? heldBy(p).length : 0;
+      if (page.mode === 'awp') view.set(p.id, { show: 'built', fraction: 1, paint: paintOf(pieceAwp(p)), held: 0, picked: picked.has(p.id), crane: false });
+      else view.set(p.id, { show: f <= 0 ? 'ghost' : f >= 1 ? 'built' : 'rising', fraction: f, skin: p.then.length ? done(p.then[0], d, rows.today) : null, paint: null, held: n, picked: picked.has(p.id), crane: tower(p.element) });
+      view.spin(p.id, page.mode !== 'awp' && f >= 1); if (f >= 1) built++ }
+    const fill = I.pieces.find(p => /Reclaimed Island/.test(p.element)), dress = page.mode === 'awp' ? '' : built === I.pieces.length ? 'done' : fill && done(fill.act, d, rows.today) >= 1 ? 'works' : '';
+    if (dress !== dressed) { view.showScenery('works', dress === 'works'); view.showScenery('done', dress === 'done'); dressed = dress } view.look(page.mode === 'awp');
+    document.body.dataset.built = built; $('#when').textContent = dmy(d); $('#whenNote').textContent = page.mode === 'awp' ? 'Today' : today ? 'Today' : day(d) < day(rows.today) ? 'Done to date' : 'The plan';
+    week(); legend(); tag(); if (page.picked.length) card(I.pieces.find(p => p.id === page.picked[0]));
   }
   function week() {
-    const d = page.date, s = day(d), e = s + 6 * 864e5, list = (as, n = 3) => as.length ? as.slice(0, n).map(a => esc(a.name)).join('; ') + (as.length > n ? `; and ${as.length - n} more` : '') : '';
+    if (!I) return; const d = page.date, s = day(d), e = s + 6 * 864e5, list = (as, n = 3) => as.length ? as.slice(0, n).map(a => esc(a.name)).join('; ') + (as.length > n ? `; and ${as.length - n} more` : '') : '';
     const acts = rows.activities, starts = acts.filter(a => day(a.start) >= s && day(a.start) <= e), ends = acts.filter(a => day(a.finish) >= s && day(a.finish) <= e && a.finish !== a.start);
-    const model = I.pieces.reduce((t, p) => t + (+p.comp.cost || 0), 0), placed = I.pieces.reduce((t, p) => t + (+p.comp.cost || 0) * done(p.act, d, rows.today), 0);
-    let committed = 0, cdone = 0;
-    for (const c of rows.commitments) { const v = +c.value || 0, as = String(c.links ?? '').split(',').map(x => I.acts.get(x.trim())).filter(Boolean); if (!v || !as.length) continue;
-      const span = as.reduce((t, a) => t + Math.max(1, day(a.finish) - day(a.start)), 0); committed += v; cdone += v * as.reduce((t, a) => t + Math.max(1, day(a.finish) - day(a.start)) / span * done(a, d, rows.today), 0) }
+    const model = I.pieces.reduce((t, p) => t + (+p.comp.cost || 0), 0), placed = I.pieces.reduce((t, p) => t + (+p.comp.cost || 0) * progress(p, d, rows.today), 0);
+    const committed = rows.commitments.reduce((t, c) => t + (+c.value || 0), 0), invoiced = rows.commitments.reduce((t, c) => t + (+c.invoiced || 0), 0);
     let crit = '';
     if (!page.plan) crit = 'Working out the critical path…';
     else { const on = acts.filter(a => day(a.start) <= e && day(a.finish) >= s && done(a, d, rows.today) < 1), c = on.filter(a => page.plan.rows.get(a.id)?.critical);
       if (c.length) crit = `<b>Critical:</b> ${list(c)} (no float)`;
       else { const near = on.filter(a => page.plan.rows.has(a.id)).sort((a, b) => page.plan.rows.get(a.id).float - page.plan.rows.get(b.id).float)[0];
         crit = near ? `<b>Nothing critical this week.</b> Least float: ${esc(near.name)}, ${page.plan.rows.get(near.id).float} working days` : '<b>Nothing critical this week.</b>' } }
-    const heldNow = page.open ? I.pieces.filter(p => heldBy(p).length && done(p.act, rows.today, rows.today) < 1) : [];
+    const heldNow = page.open ? I.pieces.filter(p => heldBy(p).length) : [];
     const next = (k, after) => { const a = acts.filter(x => day(x[k]) > after).sort((x, y) => day(x[k]) - day(y[k]))[0]; return a ? `nothing this week; next, ${esc(a.name)} on ${dmy(a[k])}` : 'nothing' };
-    const going = acts.filter(a => day(a.start) <= e && day(a.finish) >= s && a.start !== a.finish && done(a, d, rows.today) < 1).length;
+    const going = acts.filter(a => day(a.start) <= e && day(a.finish) >= s && a.start !== a.finish && done(a, d, rows.today) < 1).length, f = page.forecast;
     $('#week').innerHTML = `<li><b>Under way:</b> ${going} activities</li><li><b>Starts:</b> ${list(starts) || next('start', e)}</li><li><b>Finishes:</b> ${list(ends) || next('finish', e)}</li>`
-      + `<li><b>In place:</b> <span class="k-num" id="placed">${money(placed)}</span> of the model's ${money(model)} (${Math.round(placed / model * 100)}%); committed work done ${money(cdone)} of ${money(committed)}</li>`
+      + `<li><b>In place:</b> <span class="k-num" id="placed">${money(placed)}</span> of the model's ${money(model)} (${Math.round(placed / model * 100)}%)</li>`
+      + `<li><b>Committed:</b> <span class="k-num">${money(committed)}</span>; invoiced to today <span class="k-num">${money(invoiced)}</span></li>`
       + `<li>${crit}</li>`
-      + `<li>${page.open ? `<b>Held today:</b> ${heldNow.length} pieces, by ${new Set(heldNow.flatMap(p => heldBy(p).map(i => i.id))).size} open items` : 'Working out what holds the work…'}${page.forecast ? `; finish P50 ${dmy(page.forecast.p50)}, P80 ${dmy(page.forecast.p80)} (${page.forecast.runs.toLocaleString('en-CA')} runs)` : ''}</li>`;
+      + `<li>${page.open ? `<b>Held today:</b> ${heldNow.length} pieces, by ${new Set(heldNow.flatMap(p => heldBy(p).map(i => i.id))).size} open items` : 'Working out what holds the work…'}</li>`
+      + `<li>${f ? `<b>Finish:</b> P50 ${dmy(f.p50)}, P80 ${dmy(f.p80)} <span class="st">(PATH's runs: ${f.runs.toLocaleString('en-CA')}${f.settled ? '' : ', more coming'})</span>` : 'Working out the forecast…'}</li>`;
     $('#placed').dataset.value = Math.round(placed);
   }
   function legend() {
-    const items = page.mode === 'awp' ? [['done', 'Done'], ['released', `${ab('IWP')} released`], ['held', `${ab('IWP')} held`], ['none', `No ${ab('IWP')} yet`]]
-      : [['ghost', 'Not started'], ['built', 'Built, or going up'], ['held', 'Held by an open item']];
+    const items = page.mode === 'awp' ? [['done', 'Done'], ['released', `${abbr('IWP')} released`], ['held', `${abbr('IWP')} held`], ['planned', `${abbr('IWP')} planned`], ['none', `No ${abbr('IWP')}`]]
+      : [['ghost', 'Not started'], ['built', 'Built, or going up'], ...(isToday() ? [['held', 'Held today']] : [])];
     $('#legend').innerHTML = items.map(([k, t]) => `<li><i class="sw ${k}"></i>${t}</li>`).join('');
   }
+  // the tag over the island for a piece picked: its name and state, and a way to its card (far down the page on a phone)
+  function tag() {
+    const el = $('#tag'), p = page.picked.length && I.pieces.find(x => x.id === page.picked[0]); if (!p) { el.hidden = true; return }
+    const items = isToday() ? heldBy(p) : [], f = progress(p, page.date, rows.today), st = pieceAwp(p);
+    el.innerHTML = `<b>${esc(p.name)}${page.picked.length > 1 ? ` and ${page.picked.length - 1} more` : ''}</b><span>${page.mode === 'awp' ? { done: 'Done', held: `${abbr('IWP')} held`, released: `${abbr('IWP')} released`, planned: `${abbr('IWP')} planned`, none: `No ${abbr('IWP')}` }[st] : `${Math.round(f * 100)}% done${items.length ? `; held by ${items.length}` : ''}`}</span><a href="#picked">Details</a>`;
+    el.hidden = false;
+  }
 
-  // ---- a piece picked: its name, activity, work packages, cost and what holds it, each id a link to its app
+  // ---- a piece picked: its name, activity (and a tower's finishing work), work packages, cost and what holds it
   function card(p) {
     const el = $('#picked'); if (!p) { el.hidden = true; return } el.hidden = false;
-    const a = p.act, f = done(a, page.date, rows.today), items = heldBy(p), st = pieceAwp(p);
-    const chip = { done: '<span class="k-chip">Done</span>', held: `<span class="k-chip late">${ab('IWP')} held</span>`, released: `<span class="k-chip met">${ab('IWP')} released</span>`, none: `<span class="k-chip">No ${ab('IWP')} yet</span>` }[page.open ? st : 'none'];
-    const levels = p.chain.filter(w => w.parent).map(w => `<li><span class="lv">${TERMS[w.type] ? ab(w.type) : w.parent === I.project?.id ? 'Area' : ab('WBS')}</span> ${link('wbs', w.id)} ${esc(w.name)}</li>`).join('');
-    const holds = !page.open ? '<li>Working out what holds it…</li>' : items.length ? items.map(i => { const through = i.by?.[i.holds.findIndex(h => p.acts.includes(h))] ?? [];
-      return `<li>${link(i.kind, i.id)} ${said(i.kind)}: ${esc(i.title)} <span class="st">${esc(i.status)}${i.date ? `, needed ${dmy(i.date)}` : ''}${through.length ? `, through ${through.map(esc).join(', ')}` : ''}</span></li>` }).join('') : '<li>Nothing open holds it.</li>';
+    const items = heldBy(p), st = pieceAwp(p), line = (a, label) => `<li><span class="lv">${label}</span> ${link('activities', a.id)} ${esc(a.name)}<br><span class="st">${dmy(a.start)} to ${dmy(a.finish)}; ${+a.pct || 0}% today${isToday() ? '' : `; ${Math.round(done(a, page.date, rows.today) * 100)}% on ${dmy(page.date)}`}</span></li>`;
+    const chip = { done: '<span class="k-chip">Done</span>', held: `<span class="k-chip late">${abbr('IWP')} held</span>`, released: `<span class="k-chip met">${abbr('IWP')} released</span>`, planned: `<span class="k-chip">${abbr('IWP')} planned</span>`, none: `<span class="k-chip">No ${abbr('IWP')}</span>` }[page.open ? st : 'none'];
+    const levels = p.chain.filter(w => w.parent).map(w => `<li><span class="lv">${w.parent === I.root ? 'Area' : abbr(w.type)}</span> ${link('wbs', w.id)} ${esc(w.name)}</li>`).join('');
+    // its IWPs held by work beside it in the same package: said here too, so the chip and the list agree
+    const beside = page.open ? iwpsOf(p).map(w => [w, iwpState(w)]).filter(([, s]) => s.state === 'held' && s.items.some(i => !items.includes(i))) : [];
+    const iwpHolds = beside.map(([w, s]) => `<li>${abbr('IWP')} ${named('wbs', w.id, w.name)}: held by ${s.items.filter(i => !items.includes(i)).map(i => `${said(i.kind)} ${link(i.kind, i.id)}`).join(', ')}</li>`).join('');
+    const holds = !page.open ? '<li>Working out what holds it…</li>' : items.length ? items.map(i => { const through = i.by?.[i.holds.indexOf(p.comp.activity)] ?? [];
+      return `<li>${link(i.kind, i.id)} ${said(i.kind)}: ${esc(i.title)} <span class="st">${esc(i.status)}${i.date ? `, needed ${dmy(i.date)}` : ''}${through.length ? `, through ${through.map(esc).join(', ')}` : ''}</span></li>` }).join('') : `<li>Nothing open holds ${beside.length ? 'its own activity' : 'it'} today.</li>`;
     el.innerHTML = `<header><h3>${esc(p.name)}</h3>${chip}</header>
-<ul class="facts"><li><span class="lv">Activity</span> ${link('activities', a?.id)} ${esc(a?.name)}<br><span class="st">${dmy(a?.start)} to ${dmy(a?.finish)}; ${+a?.pct || 0}% today${page.date !== rows.today ? `; ${Math.round(f * 100)}% on ${dmy(page.date)}` : ''}</span></li>${levels}
-<li><span class="lv">Cost</span> <span class="k-num">${money(+p.comp.cost || 0)}</span> <span class="st">(${esc(p.comp.id)})</span></li></ul>
-<h4>What holds it</h4><ul class="facts holds">${holds}</ul>`;
+<ul class="facts">${p.act ? line(p.act, 'Activity') : ''}${p.then.map(a => line(a, 'Then')).join('')}${levels}
+<li><span class="lv">Cost</span> <span class="k-num">${money(+p.comp.cost || 0)}</span> <span class="st">(${esc(p.comp.id)}); in place ${money((+p.comp.cost || 0) * progress(p, page.date, rows.today))} on ${dmy(page.date)}</span></li></ul>
+<h4>What holds it today</h4><ul class="facts holds">${holds}${iwpHolds}</ul>`;
   }
   function pick(ids, from, line) {
     page.picked = ids; refresh(); if (!ids.length) { card(null); mark(); return }
     card(I.pieces.find(p => p.id === ids[0])); mark(line); if (from === 'list') view.focus(ids);
+    if (from === 'list') { const b = $('#stage').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) $('#stage').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }   // the move and the pick, in view
     if (from === 'model' && page.mode === 'awp') $('#awp li.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   // the line a pick lights: the one tapped; for a piece tapped in the model, the most specific line naming it (its IWP before its CWP and CWA)
@@ -164,38 +240,44 @@ export async function show() {
     const rank = li => li.dataset.pieces.split(' ').length * 10 + LEVEL.indexOf(li.className.split(' ')[0]), best = Math.min(...lis.filter(has).map(rank));
     for (const li of lis) li.classList.toggle('on', page.picked.length > 0 && (line ? li === line : has(li) && rank(li) === best)) };
 
-  // ---- AWP: the areas in path-of-construction order; each CWA, CWP and IWP under it, the EWPs, and the pieces with no IWP
+  // ---- AWP, today: the areas in path-of-construction order; each CWA, CWP and IWP under it, the EWPs, and the pieces with no IWP
   function awp() {
     const piecesUnder = id => { for (let w = I.wbs.get(id); w; w = I.wbs.get(w.parent)) { const ids = I.under(w.id), ps = I.pieces.filter(p => ids.includes(p.comp.wbs)); if (ps.length) return ps.map(p => p.id) } return [] };
-    const chipOf = s => ({ done: '<span class="k-chip">Done</span>', held: '<span class="k-chip late">Held</span>', released: '<span class="k-chip met">Released</span>' })[s];
+    const chipOf = s => ({ done: '<span class="k-chip">Done</span>', held: '<span class="k-chip late">Held</span>', released: '<span class="k-chip met">Released</span>', planned: '<span class="k-chip">Planned</span>' })[s];
     const ewps = id => rows.packages.filter(k => k.cwp === id).map(k => { const holds = (page.open ?? []).some(i => i.id === k.id);
-      return `<li class="ewp" data-pieces="${piecesUnder(id).join(' ')}"><span class="lv">${ab('EWP')}</span> ${named('packages', k.id, k.title)} <span class="k-chip ${holds ? 'late' : 'met'}">${esc(k.status)}</span></li>` }).join('');
+      return `<li class="ewp" data-pieces="${piecesUnder(id).join(' ')}"><span class="lv">${abbr('EWP')}</span> ${named('packages', k.id, k.title)} <span class="k-chip${holds ? ' late' : ''}">${esc(k.status)}</span></li>` }).join('');
     const line = w => {
-      if (w.type === 'IWP') { const s = iwpState(w); return `<li class="iwp" data-pieces="${piecesUnder(w.id).join(' ')}"><span class="lv">${ab('IWP')}</span> ${named('wbs', w.id, w.name)} ${chipOf(s.state)}${s.items.length ? `<span class="by">${s.items.map(i => `${said(i.kind)} ${link(i.kind, i.id)}: ${esc(i.title)}`).join('<br>')}</span>` : ''}</li>` }
-      const kids = (I.kids.get(w.id) ?? []).map(line).join(''), own = /^(CWA|CWP)$/.test(w.type) ? `<li class="${w.type.toLowerCase()}" data-pieces="${piecesUnder(w.id).join(' ')}"><span class="lv">${ab(w.type)}</span> ${named('wbs', w.id, w.name)} <span class="st">${esc(w.status)}</span></li>` : '';
+      if (w.type === 'IWP') { const s = iwpState(w); return `<li class="iwp" data-pieces="${piecesUnder(w.id).join(' ')}"><span class="lv">${abbr('IWP')}</span> ${named('wbs', w.id, w.name)} ${chipOf(s.state)}${s.items.length ? `<span class="by">${s.items.map(i => `${said(i.kind)} ${link(i.kind, i.id)}: ${esc(i.title)}`).join('<br>')}</span>` : ''}</li>` }
+      const kids = (I.kids.get(w.id) ?? []).map(line).join(''), own = /^(CWA|CWP)$/.test(w.type) ? `<li class="${w.type.toLowerCase()}" data-pieces="${piecesUnder(w.id).join(' ')}"><span class="lv">${abbr(w.type)}</span> ${named('wbs', w.id, w.name)} <span class="st">${esc(w.status)}</span></li>` : '';
       return own + ewps(w.id) + kids;
     };
-    const areas = (I.kids.get(I.project?.id) ?? []).map(a => {
+    const areas = (I.kids.get(I.root) ?? []).map(a => {
       const ids = I.under(a.id), mine = I.pieces.filter(p => ids.includes(p.comp.wbs)), loose = mine.filter(p => { const w = I.wbs.get(p.comp.wbs); return !(w?.type === 'IWP' || I.under(p.comp.wbs).some(x => I.wbs.get(x)?.type === 'IWP')) });
       const body = (I.kids.get(a.id) ?? []).map(line).join('') + ewps(a.id) + loose.map(p => { const s = pieceAwp(p), items = heldBy(p);
-        return `<li class="piece" data-pieces="${p.id}"><span class="lv">Piece</span> ${esc(p.name)} ${s === 'done' ? chipOf('done') : `<span class="k-chip">No ${ab('IWP')} yet</span>`}${items.length && s !== 'done' ? `<span class="by">Held by ${items.map(i => `${said(i.kind)} ${link(i.kind, i.id)}`).join(', ')}</span>` : ''}</li>` }).join('');
+        return `<li class="piece" data-pieces="${p.id}"><span class="lv">Piece</span> ${esc(p.name)} ${s === 'done' ? chipOf('done') : `<span class="k-chip">No ${abbr('IWP')}</span>`}${items.length && s !== 'done' ? `<span class="by">Held by ${items.map(i => `${said(i.kind)} ${link(i.kind, i.id)}`).join(', ')}</span>` : ''}</li>` }).join('');
       const held = mine.filter(p => pieceAwp(p) === 'held').length;
       return `<details open><summary><b>${esc(a.name)}</b> <span class="st">${mine.length} piece${mine.length === 1 ? '' : 's'}${held ? `, ${held} held` : ''}</span></summary><ul>${body}</ul></details>` }).join('');
-    $('#awp').innerHTML = `<h2>Work packages</h2><p class="st">The areas in path-of-construction order. Tap a line to find its pieces.</p>${areas}`;
+    $('#awp').innerHTML = `<h2>Work packages today</h2><p class="st">The areas in path-of-construction order. Tap a line to find its pieces.</p>${areas}`;
     mark();
   }
 
-  // ---- the controls: the date, Play, the mode; a tap on a list line picks its pieces
-  $('#date').addEventListener('input', e => { page.date = iso(day(FIRST) + e.target.value * WEEK); if (+e.target.value === Math.round((day(rows.today) - day(FIRST)) / WEEK)) page.date = rows.today; refresh() });
+  // ---- the controls: the date, Play (the whole span in about 25 seconds, however fast the device draws), the mode; a tap on a list line picks its pieces
+  const at = v => { page.date = iso(day(FIRST) + v * WEEK); if (v === Math.round((day(rows.today) - day(FIRST)) / WEEK)) page.date = rows.today; refresh() };
+  $('#date').addEventListener('input', e => at(+e.target.value));
+  const stop = () => { cancelAnimationFrame(page.playing); page.playing = 0; $('#play').textContent = 'Play' };
   $('#play').addEventListener('click', () => {
-    if (page.playing) { clearInterval(page.playing); page.playing = 0; $('#play').textContent = 'Play'; return }
+    if (page.playing) return stop();
     const r = $('#date'); if (+r.value >= +r.max) r.value = 0; $('#play').textContent = 'Pause';
-    page.playing = setInterval(() => { if (+r.value >= +r.max) { clearInterval(page.playing); page.playing = 0; $('#play').textContent = 'Play'; return } r.value = +r.value + 1; r.dispatchEvent(new Event('input')) }, 90);
+    const from = +r.value, t0 = performance.now(), rate = +r.max / 25000;
+    const tick = now => { const v = Math.min(+r.max, Math.floor(from + (now - t0) * rate)); if (v !== +r.value) { r.value = v; at(v) } if (v >= +r.max) return stop(); page.playing = requestAnimationFrame(tick) };
+    page.playing = requestAnimationFrame(tick);
   });
-  $('#today').addEventListener('click', () => { page.date = rows.today; ends(); refresh() });
+  $('#today').addEventListener('click', () => { stop(); page.date = rows.today; ends(); refresh() });
   for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => {
     page.mode = b.dataset.mode; for (const x of document.querySelectorAll('[data-mode]')) x.setAttribute('aria-pressed', String(x === b));
-    document.body.dataset.mode = page.mode; $('#awp').hidden = page.mode !== 'awp'; refresh() });
+    const awpOn = page.mode === 'awp'; if (awpOn) { stop(); page.date = rows.today; ends() }   // AWP is today's: what holds a work package is known today only
+    for (const x of ['#date', '#play', '#today']) $(x).disabled = awpOn;
+    document.body.dataset.mode = page.mode; $('#awp').hidden = !awpOn; refresh() });
   $('#awp').addEventListener('click', e => { if (e.target.closest('a')) return; const li = e.target.closest('li[data-pieces]'); if (li && li.dataset.pieces) pick(li.dataset.pieces.split(' '), 'list', li) });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => refresh());
   window.fourD = { page, get info() { return view.info }, pixels: () => view.pixels(), set: d => { page.date = d; ends(); refresh() }, mode: m => document.querySelector(`[data-mode=${m}]`).click(), pick: id => pick([id], 'model') };

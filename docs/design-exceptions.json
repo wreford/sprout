@@ -8,8 +8,13 @@
   },
   {
    "files": ["2/host/scene.js"],
+   "kinds": ["colour", "font size"],
+   "reason": "3D materials: the sky, the water, the sun's light, glass, steel, a crane's yellow and the greys its textures are drawn in say what a thing looks like, never a status; the one font size is the number drawn into a held piece's pin, a texture. The status colours (held, picked, the AWP states) come from the page, read from the kit's tokens."
+  },
+  {
+   "files": ["2/lab/4d.js", "2/lab/4d.html"],
    "kinds": ["colour"],
-   "reason": "3D materials: the sky, the water, the sun's light, steel, a crane's yellow and the greys its textures are drawn in say what a thing looks like, never a status. The status colours (held, picked, the AWP states) come from the page, read from the kit's tokens."
+   "reason": "Harbour Island in 4D: the scenery's colours (gravel, lawn, pavers, containers, cars) and the clay the AWP mode paints a piece done, planned or with no IWP are what things look like in the 3D, the same in either theme; the legend's swatches match them. Its statuses (held, released, picked) are the kit's --late, --met and --act."
   },
   {
    "files": ["2/apps/charts3d.html", "2/apps/charts3d.js"],

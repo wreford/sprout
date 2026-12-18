@@ -4019,18 +4019,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const lf = await lp.$eval("#app", e => e.dataset.figures); await lp.fill("[data-q]", "cribbing"); const found = await lp.$$eval(".l-item", x => x.length);
     await lp.goto(BASE + "../2/apps/charts3d.html"); await lp.waitForSelector(".c-view canvas", { timeout: 60000 }); const cf = await lp.$eval("#app", e => e.dataset.figures);
     ok(/cost=221620;pieces=83;used=1;/.test(lf) && found >= 1 && /set=people;.*bars=\d+/.test(cf), `2.0's library: the standard compound at 1.0's roll-up (${lf}), find gives ${found}; 3D charts drawn (${cf})`);
-    // Harbour Island in 4D (2/lab/4d.html; three.js behind 2/host/scene.js, decision 143): it opens with no page error and its canvas draws; a later week has
-    // more built and more cost in place; AWP lists the CWAs and a held IWP with what holds it; a tap on a list line lights it and names its piece
+    // Harbour Island in 4D (2/lab/4d.html; three.js behind 2/host/scene.js, decision 143): it opens with no page error and draws the model (points
+    // that change when its pieces are hidden, so the sky alone can't pass); a later week has more built and more cost in place; held today is by
+    // the engine's link (a piece's own activity: the Air Terminal, held only through the aerodrome's certification, is not); AWP is today's and
+    // lists the CWAs, a held IWP with what holds it and a planned one not called released; a tap on a list line lights it and names its piece
     const fp = await lc.newPage(); fp.on("pageerror", e => pageErrors.push("2.0 4D: " + e.message));
     await fp.goto(BASE + "../2/lab/4d.html"); await fp.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 90000 });
     const at = d => fp.evaluate(d => { fourD.set(d); return { built: +document.body.dataset.built, placed: +document.querySelector("#placed").dataset.value } }, d);
-    const lit = await fp.evaluate(() => fourD.pixels()), then = await at("2026-01-01"), now = await at("2027-04-19"), end = await at("2031-06-27");
+    const px = await fp.evaluate(() => fourD.pixels()), then = await at("2026-01-01"), now = await at("2027-04-19"), end = await at("2031-06-27");
+    const held = await fp.evaluate(() => { fourD.set("2027-04-19"); fourD.pick("hi-air-terminal"); const a = document.querySelector("#picked").textContent; fourD.pick("hi-tower-t2");
+      return { air: /Nothing open holds it today/.test(a), t2: /rfi-hi-02/.test(document.querySelector("#picked").textContent), line: (document.querySelector("#week").textContent.match(/Held today: \d+ pieces, by \d+ open items/) || [""])[0] } });
     await fp.evaluate(() => fourD.mode("awp"));
-    const aw = await fp.evaluate(() => ({ cwas: document.querySelectorAll("#awp li.cwa").length, held: [...document.querySelectorAll("#awp li.iwp")].filter(l => l.querySelector(".k-chip.late") && l.querySelector(".by a")).length }));
+    const aw = await fp.evaluate(() => ({ cwas: document.querySelectorAll("#awp li.cwa").length, held: [...document.querySelectorAll("#awp li.iwp")].filter(l => l.querySelector(".k-chip.late") && l.querySelector(".by a")).length,
+      planned: [...document.querySelectorAll("#awp li.iwp")].some(l => /Ramp and road deck/.test(l.textContent) && /Planned/.test(l.textContent)), locked: document.querySelector("#date").disabled }));
     await fp.click("#awp li.iwp:has(.k-chip.late) .lv");
     const tap = await fp.evaluate(() => { const li = document.querySelector("#awp li.iwp:has(.k-chip.late)"), on = document.querySelectorAll("#awp li.on"); return { line: on.length === 1 && on[0] === li ? li.querySelector(".lv + a").textContent : "", piece: document.querySelector("#picked:not([hidden]) h3")?.textContent || "" } });
-    ok(lit >= 48 && then.built < now.built && now.built < end.built && then.placed < now.placed && now.placed < end.placed && aw.cwas >= 5 && aw.held >= 1 && tap.line && tap.piece,
-      `Harbour Island in 4D: the canvas drawn (${lit} of 64 points lit); built ${then.built}, ${now.built}, ${end.built} pieces and $${(then.placed / 1e9).toFixed(2)}B, $${(now.placed / 1e9).toFixed(2)}B, $${(end.placed / 1e9).toFixed(2)}B in place on 01JAN2026, today and 27JUN2031; AWP lists ${aw.cwas} CWAs and ${aw.held} held IWPs with what holds them; a tap on ${tap.line || "no line"} names ${tap.piece || "no piece"}`);
+    ok(px.lit >= 48 && px.model >= 4 && then.built < now.built && now.built < end.built && then.placed < now.placed && now.placed < end.placed && held.air && held.t2 && held.line && aw.cwas >= 5 && aw.held >= 1 && aw.planned && aw.locked && tap.line && tap.piece,
+      `Harbour Island in 4D: drawn (${px.lit} of 64 points lit, ${px.model} of them the model's); built ${then.built}, ${now.built}, ${end.built} pieces and $${(then.placed / 1e9).toFixed(2)}B, $${(now.placed / 1e9).toFixed(2)}B, $${(end.placed / 1e9).toFixed(2)}B in place on 01JAN2026, today and 27JUN2031; ${held.line}, the Air Terminal not among them; AWP, today's, lists ${aw.cwas} CWAs, ${aw.held} held IWPs with what holds them and the ramp planned; a tap on ${tap.line || "no line"} names ${tap.piece || "no piece"}`);
     await lc.close(); }
   // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed; no older Sprout loads
   if (part("procedures")) { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));

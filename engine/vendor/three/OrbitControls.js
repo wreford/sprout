@@ -9,7 +9,7 @@ import {
 	Plane,
 	Ray,
 	MathUtils
-} from './three.module.min.js';
+} from '../../../parametricIDE/vendor/three.min.js';   // the one copy of three (MIT, r187; its LICENSE beside it)
 
 /**
  * Fires when the camera has been transformed by the controls.

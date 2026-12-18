@@ -1,11 +1,12 @@
 // What the 4D page shows, worked out off the page (a module worker; in Node: node 2/lab/4d-facts.js prints it). From the
 // lab's copy of the store (never the visitor's own): first Harbour Island's model, components, activities, work
 // breakdown, design packages and commitments; then what holds work, by the library's own word (open-items, over the
-// kinds holding-kinds names and the components, as PATH runs it); then PATH's critical path and its forecast (its hedged,
-// schedule and forecast, read and run as the lab's fork runs them, 4-fork.js). Nothing here decides what holds work.
+// kinds holding-kinds names and the components, as PATH runs it); then PATH's own plan and runs: its words planned and
+// more, read from path.sp and run as the lab's fork runs them (4-fork.js), slice by slice until PATH would call the
+// forecast settled, so the P50 and P80 here are PATH's, run for run. Nothing here decides what holds work or the finish.
 import { store, sprout, reader, text, TODAY, node } from './lab.js';
 
-export const PROJECT = 'harbour-island', RUNS = 1000;
+export const PROJECT = 'harbour-island';
 
 export async function* facts() {
   const { db } = await store();
@@ -27,15 +28,15 @@ export async function* facts() {
   const view = C.scope(C.exec(C.load(await text('2/host/view.sp'), 'view'), up).cell, up);
   const quiet = C.scope(C.exec(C.load('literal-cell : literal-cell .. [later : cell, save : cell]\nliteral-text : literal-text .. [save : [r | r]]'), view).cell, view);
   const path = C.exec(C.load(await text('2/apps/path.sp'), 'path.sp'), quiet).cell;
-  const said = C.exec(C.load(`planned : [s items |
-  h : hedged [s .. [open := items], []], sc : schedule (h net)
-  [finish : sc finish, net : h net, rows : (sc activities each [r | [id : r id, float : r float, critical : r critical]])]
-]
-runs : [net n | fc : forecast [net, n, draws 7], [p50 : fc p50, p80 : fc p80, runs : n]]`), C.scope(path, quiet)).cell;
-  const s = C.call(C.get(said, 'planned', up), C.list([C.fields({ today: TODAY, view: C.fields({ project: PROJECT, projects: cells('projects'), portfolios: C.list([]) }),
-    acts, risks: cells('risks'), open: C.list([]), projects: cells('projects') }), items]), up);
-  yield { plan: { finish: C.toJS(C.get(s, 'finish', up)), rows: C.toJS(C.get(s, 'rows', up)) } };
-  yield { forecast: C.toJS(C.call(C.get(said, 'runs', up), C.list([C.get(s, 'net', up), RUNS]), up)) };
+  const said = C.exec(C.load(`first : [s0 on-day in-view activities risk-list holding projects-list | planned (s0 .. [today := on-day, view := in-view, acts := activities, risks := risk-list, open := holding, projects := projects-list])]
+again : [s | more s]
+told : [s | p : s plan, [finish : p finish, settled : p settled, p50 : (p said p50), p80 : (p said p80), runs : (p said runs), rows : (p sch activities each [r | [id : r id, float : r float, critical : r critical]])]]`), C.scope(path, quiet)).cell;
+  const told = s => C.toJS(C.call(C.get(said, 'told', up), s, up));
+  let s = C.call(C.get(said, 'first', up), C.list([C.get(path, 'start', up), TODAY, C.fields({ project: PROJECT, projects: cells('projects'), portfolios: C.list([]) }), acts, cells('risks'), items, cells('projects')]), up), t = told(s);
+  yield { plan: { finish: t.finish, rows: t.rows } };
+  const said1 = t => ({ forecast: { p50: t.p50, p80: t.p80, runs: t.runs, settled: t.settled } });
+  yield said1(t);
+  while (!t.settled) { s = C.call(C.get(said, 'again', up), s, up); t = told(s); yield said1(t) }
   db.close();
 }
 

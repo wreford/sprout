@@ -70,7 +70,9 @@ FMC is the core of it, because a project needs to know when to do what and how m
   The BETA runs only Sprout BETA: nothing under `2/` loads the older Sprouts (a test checks), except the pages that time them.
   The lab's ten experiments (decision 127) and Harbour Island in 4D (decision 143) are listed in `2/lab/index.html`: eight are Sprout pages in `2/apps/` too
   (marked data-sprout there, so they are built, but not in the menu, the switcher or the home's tiles), three plain pages in `2/lab/`.
-- 3D: three.js (MIT, `engine/vendor/three/`) is imported only by `2/host/scene.js` (decision 143); pages ask it for pieces and states, never import three.
+- 3D: one copy of three.js (MIT, r187: `parametricIDE/vendor/three.min.js`, its LICENSE beside it; the addons OrbitControls and Water in
+  `engine/vendor/three/`); the older `sprout3/` (r170) and two `2026experiments/` (r160) keep their own. New 3D goes through
+  `2/host/scene.js` (decision 143); `site.js`, `charts3d.js` and two lab pages still import three directly.
 
 ## The architecture in one breath
 One consistent hybrid runtime: SQLite is the source of truth for everything (records, Sprout source, derived results,
