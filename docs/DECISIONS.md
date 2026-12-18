@@ -2317,6 +2317,21 @@ as they are until a task changes them.
 
 **Why.** The owner's call.
 
+## 137. Everything runs on the records; shared views, no duplicate components (18DEC2026)
+
+**Decision.** The owner, on a call: "So the main and don't like duplicate components. Use the records for everything,
+right?" (a voice transcript), then "Yeah, like we could have like a card view, a spreadsheet view, a um, a Trello style
+view. A bunch of other shit that is reused based on like all, everywhere, right?" And, earlier: "Action tracking is very
+important. Think Trello but better. Reuse ui components and build libraries as needed." So: every app and lab reads and
+writes the same CORE records, with no separate copy of any data; one shared set of views that any list of records can
+switch between (cards, a sheet, a board, and a timeline and a map where they fit), built once in the host and used by
+actions, RFIs, constraints, work packages, review comments and the labs; action tracking is their first user. A black-hat
+pass on each piece checks for both, and a duplicate found is folded into the shared one.
+
+**Alternatives.** Each app with its own list, board or grid (what grew so far): near-copies that drift apart.
+
+**Why.** The owner's call.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

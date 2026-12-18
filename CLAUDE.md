@@ -83,6 +83,9 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Engines talk only through records. One of everything (one store, loop, calendar, critical path, Monte Carlo).
 - 1.0 is frozen and is not the reference (the owner, 12DEC2026; decision 105): 2.0 owns its calculations and its
   store's shape. No fixes, features or new tests for 1.0; never judge a 2.0 number by whether it matches 1.0.
+- Everything runs on the records, and no duplicate components (the owner, 18DEC2026; decision 137): every app and lab
+  reads and writes the same CORE records, never a copy; every screen uses the shared components and the shared views
+  (cards, sheet, board, timeline, map) that any list of records switches between. A near-copy found is folded in.
 - Fewer lines, not cleverer ones. KISS. Talk through big changes before building ("talk before going balls to the
   wall"); work in the background and keep chatting.
 - Canadian spelling (math, never maths); Ontario terminology; dates DDMMMYYYY, times DDMMMYYYY HH:MM (24-hour); ids are lowercase words.
