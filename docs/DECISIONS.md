@@ -2303,6 +2303,18 @@ both themes (PULSE 1.0's look, decision 114): the owner wants light all light.
 
 **Why.** One set of values, checked, is what lets the apps move onto the kit one at a time without drifting.
 
+## 136. People may be ranked (18DEC2026)
+
+**Decision.** The owner, asked whether Explore's pivot should leave out owner as a row or column: "We can rank ppl". A
+view may list, sort, count or total by person: owner can be a row, a column or a filter. This replaces the people part of
+decision 27 and the standing rule "never rank people". Read narrowly: companies and disciplines are not named, so ask
+the owner when a view would rank them. Pages built under the old rule (PPC by area, metrics with no per-person sort) stay
+as they are until a task changes them.
+
+**Alternatives.** Owner as a filter only, so a count of open items per person never shows (the old rule, decision 27).
+
+**Why.** The owner's call: on a job run by ten people, who holds what is the question an executive asks.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

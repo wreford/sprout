@@ -47,13 +47,13 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   (holdback, milestones ahead, rentals, people on site, lessons, learning curve, carbon, till receipt, constellation).
   No Sprout link or wording.
 - [ ] Explore, a lab group (the owner, 18DEC2026; show the owner the Labs plan before building): Slice it (a pivot over any
-  kind by area, trade, package, company, status; owner only as a filter, never rows or columns: no ranking people),
+  kind by area, trade, package, company, status, owner; owner as a row, a column or a filter: decision 136),
   Pressure grid (areas by week, 12 weeks, shaded by open constraints on work due), Why is this late (a milestone's
   upstream chain only, to the root item, from the forecast record), Keeping up (cumulative flow of RFIs, submittals,
   constraints by status), One filter every view (a tap filters every chart and list; one filter bar for all five). Each
   lab card: picture, the question, one number, status. Plain labels for executives, design kit, light and dark.
 - [ ] Reporting, a lab group (the owner's "Lab - more reporting", 18DEC2026; show the Labs plan first): every item reads the
-  report's own figures (a tap shows the source), the kit's chart chapter, no ranking of people or companies. In order:
+  report's own figures (a tap shows the source), the kit's chart chapter; people may be ranked (decision 136). In order:
   PDF (print stylesheet, cover, page numbers, an appendix of sources; no library), animations (history slider, the P50
   to P80 band, what moved; reduced motion jumps to the end), inline spreadsheets (a query-filled grid with a small
   formula set; typed cells are the writer's; record changes to Changes waiting; CSV and Excel through our own zip
