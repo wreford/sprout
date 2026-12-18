@@ -55,8 +55,8 @@
   .axis2 span:last-child { display: flex; justify-content: space-between; }
   /* the what-if: the real runs above, the what-if's below, on one scale */
   .forks { display: flex; flex-wrap: wrap; } .forks button { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.2; padding: var(--sp-1) var(--sp-3); }
-  .mirror { position: relative; padding: var(--sp-5) 0; }
-  .mirror .bars { height: 80px; } .mirror .bars.down { align-items: flex-start; border-bottom: 0; border-top: 1px solid var(--line); }
+  .mirror { position: relative; padding: var(--sp-5) 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+  .mirror .bars { flex: 1 1 80px; height: auto; } .mirror .bars.down { align-items: flex-start; border-bottom: 0; border-top: 1px solid var(--line); }
   .mirror .bars.down i { border-radius: 0 0 var(--r-s) var(--r-s); background: var(--act); }
   .mirror .mark.base { bottom: 50%; } .mirror .mark.p80 { top: 50%; }
   .mirror .mark.p80 span { top: auto; bottom: 0; } .mirror .mark.base span { top: 0; }
@@ -77,14 +77,13 @@
   .time input { display: block; width: 100%; min-height: var(--target); margin: 0; accent-color: var(--act); }
   .crit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-2); }
   .crit-list li { display: flex; gap: var(--sp-2); justify-content: space-between; border-bottom: 1px solid var(--line); padding: var(--sp-1) 0; }
-  .crit-list b { font-variant-numeric: tabular-nums; }
+  .crit-list b { font-variant-numeric: tabular-nums; white-space: nowrap; }
   /* the weather years: a bar a year, how far each pushes the P80 */
   .years { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 150px; border-bottom: 1px solid var(--line); margin-top: var(--sp-6); }
   .years i { position: relative; flex: 1 1 0; min-width: 0; background: var(--slate-3); border-radius: var(--r-s) var(--r-s) 0 0; height: 0; transition: height var(--settle); }
   .years i.worst { background: var(--act); }
   .years i span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 2px; font: 700 var(--fs-1)/1.2 var(--sans); white-space: nowrap; color: var(--ink); }
   .years .typical { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ink); pointer-events: none; }
-  .years .typical span { position: absolute; right: 0; bottom: 2px; font: 700 var(--fs-1)/1.2 var(--sans); background: var(--panel); padding: 0 2px; }
   .limit { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--soft); font-size: var(--fs-2); }
   .note { font-size: var(--fs-2); color: var(--mut); margin: var(--sp-5) 0 0; padding-left: var(--sp-4); max-width: 100ch; }
   .note li { margin: var(--sp-1) 0; }
@@ -171,7 +170,7 @@
     <span class="k-label">Thirty years of weather</span>
     <h2 id="weather-h">Waiting for the runs…</h2>
     <div class="years" id="years" role="img" aria-label="How far each of thirty weather years pushes the P80"></div>
-    <div class="ends"><span>Year 1</span><span>Year 30</span></div>
+    <div class="ends"><span>Year 1</span><span id="typical-n"></span><span>Year 30</span></div>
     <p class="limit" id="weather-limit"></p>
     <p class="k-small" id="weather-n"></p>
   </section>

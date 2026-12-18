@@ -150,12 +150,12 @@ function fork() {
 function weather() {
   if (!S.wx || S.fs.length < 2 * S.plan.slice) return; const base = quant(S.fs.slice(0, 2 * S.plan.slice), 0.8), ys = S.years.map(y => ({ ...y, push: quant(y.finishes, 0.8) - base }));
   const top = Math.max(10, ...ys.map(y => y.push)), worst = ys.slice().sort((a, b) => b.push - a.push).slice(0, 3).map(y => y.year), el = $('#years');
-  if (el.querySelectorAll('i').length !== 30) el.innerHTML = Array.from({ length: 30 }, (_, i) => `<i data-year="${i + 1}"></i>`).join('') + '<b class="typical" hidden><span></span></b>';
+  if (el.querySelectorAll('i').length !== 30) el.innerHTML = Array.from({ length: 30 }, (_, i) => `<i data-year="${i + 1}"></i>`).join('') + '<b class="typical" hidden></b>';
   el.querySelectorAll('i').forEach((b, i) => { const y = ys.find(x => x.year === i + 1); b.style.height = y ? `${Math.max(1, y.push) / top * 100}%` : '0';
     b.className = y && worst.includes(y.year) && ys.length === 30 ? (worst[0] === y.year ? 'worst first' : 'worst') : ''; b.innerHTML = y && worst.includes(y.year) && ys.length === 30 ? `<span>${weeks(y.push)}</span>` : '';
     b.title = y ? `Year ${y.year}: ${K(y.lost)} working days of weather on the outdoor work ahead; the P80 ${weeks(y.push)} later` : `Year ${i + 1}: still running`; });
   const W = S.wx, mid = quant(ys.map(y => y.push), 0.5), t = el.querySelector('.typical');
-  if (ys.length === 30) { t.hidden = false; t.style.bottom = `${mid / top * 100}%`; t.firstChild.textContent = `A typical year: ${weeks(mid)}` }
+  if (ys.length === 30) { t.hidden = false; t.style.bottom = `${mid / top * 100}%`; $('#typical-n').textContent = `Dashed line: a typical year, ${weeks(mid)}` }
   const lo = Math.min(...ys.map(y => y.push)), hi = Math.max(...ys.map(y => y.push)), w0 = ys.find(y => y.push === hi);
   $('#weather-h').textContent = ys.length < 30 ? `Running the weather years: ${ys.length} of 30 so far. They push the P80 ${weeks(lo)} to ${weeks(hi)}.`
     : `Weather would push the P80 ${weeks(lo).replace(/ weeks?$/, '')} to ${weeks(hi)}. The worst of thirty years is year ${w0.year}.`;
