@@ -270,8 +270,8 @@ odds-of : [h acts cal |
   n times [k |
     o : (k - 1 * 65), runs : (64 times [b | h (o + 1 + b)] fold [0, [s x | s + x]])
     by : [q | (64 times [b | b]) fold [[0, 0], [m b | c : (m 1 + (h (o + 1 + b))), if (m 2 > 0) [m, [c, if (c >= (q * runs)) [b, 0]]]]] 2]
-    day : [q | cal date-at (e0 k + (d0 k) - 1 max (e0 k) + (by q) - 17)]
-    [critical : (h (o + 1) / (runs max 1)), p50 : day 0.5, p80 : day 0.8, beyond : (by 0.8 = 64)]
+    day : [bucket | cal date-at (e0 k + (d0 k) - 1 max (e0 k) + bucket - 17)], four-in-five : by 0.8
+    [critical : (h (o + 1) / (runs max 1)), p50 : day (by 0.5), p80 : day four-in-five, beyond : (four-in-five = 64)]
   ]
 ]
 #forecast-said : "forecast-said [calendar, finishes, costs]: what runs say: the P10, P50, P80 and P90 finish (one in ten, half, four in five and nine in ten of the runs finish by them; finishes are working-day numbers), the same for the cost to the dollar, how sure each P80 is (band: plus or minus, the 95% interval's half width, 1.0's), and the runs. Example: forecast-said [weekdays, [1, 2, 3, 4], [10, 20, 30, 40]] cost p80 gives 40"
