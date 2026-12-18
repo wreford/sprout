@@ -109,7 +109,7 @@ const SKY = {
     float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 6; i++) { s += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
     void main() {
       vec3 d = normalize(vDir); float h = clamp(d.y, 0.0, 1.0), sd = max(dot(d, normalize(sun)), 0.0);
-      vec3 zenith = vec3(0.04, 0.15, 0.48), haze = vec3(0.5, 0.64, 0.8), warm = vec3(1.0, 0.72, 0.46);
+      vec3 zenith = vec3(0.03, 0.13, 0.46), haze = vec3(0.5, 0.64, 0.8), warm = vec3(1.0, 0.72, 0.46);
       vec3 col = mix(haze, zenith, pow(h, 0.3));
       col = mix(col, warm, pow(sd, 6.0) * 0.45 * (1.0 - h));
       col += vec3(1.0, 0.86, 0.66) * (pow(sd, 48.0) * 0.6 + pow(sd, 900.0) * 40.0);
@@ -184,7 +184,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const r = new THREE.WebGLRenderer({ canvas: canvasEl, context: gl, antialias: true });
   const phone = !detail && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;   // a phone: half the shadow map's and the reflection's pixels
   const most = Math.min(detail ? 3 : 2, devicePixelRatio || 1), reflect = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT; let ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
-  r.setPixelRatio(ratio); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.86;
+  r.setPixelRatio(ratio); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.96;
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.localClippingEnabled = true;
   const info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 4, 80000); cam.layers.enable(MAIN);
@@ -201,18 +201,18 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const skyMat = new THREE.ShaderMaterial({ ...SKY, uniforms: THREE.UniformsUtils.clone(SKY.uniforms), side: THREE.BackSide, depthWrite: false, fog: false }); skyMat.uniforms.sun.value.copy(sunDir);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(50000, 48, 24), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; sc.add(sky);
   let pm = null, envReady = false;
-  const environment = () => { if (envReady) return; pm = new THREE.PMREMGenerator(r); const only = new THREE.Scene(); only.add(new THREE.Mesh(sky.geometry, skyMat)); sc.environment = pm.fromScene(only, 0, 1, 60000).texture; sc.environmentIntensity = 0.72; envReady = true };
-  sc.fog = new THREE.FogExp2(0xa8bdd0, 0.00016);
-  const light = new THREE.DirectionalLight(0xffe2bf, 3.6); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); light.shadow.camera.layers.enableAll();
-  Object.assign(light.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 100, far: 6000 }); light.shadow.camera.updateProjectionMatrix(); light.shadow.bias = -0.00025; light.shadow.normalBias = 0.6; light.shadow.radius = 2.5;
-  sc.add(light, light.target); sc.add(new THREE.HemisphereLight(0xcfe0f2, 0x4a4436, 0.55));
+  const environment = () => { if (envReady) return; pm = new THREE.PMREMGenerator(r); const only = new THREE.Scene(); only.add(new THREE.Mesh(sky.geometry, skyMat)); sc.environment = pm.fromScene(only, 0, 1, 60000).texture; sc.environmentIntensity = 0.9; envReady = true };
+  sc.fog = new THREE.FogExp2(0x9db7cf, 0.00009);
+  const light = new THREE.DirectionalLight(0xffd8a8, 4.3); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); light.shadow.camera.layers.enableAll();
+  Object.assign(light.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 100, far: 6000 }); light.shadow.camera.updateProjectionMatrix(); light.shadow.bias = -0.00025; light.shadow.normalBias = 0.6; light.shadow.radius = 4;
+  sc.add(light, light.target); sc.add(new THREE.HemisphereLight(0xbcd4ee, 0x5a4a38, 0.5));
 
   // the lake to the horizon, and a bed under it so what is under the water reads; the water's reflection is drawn at half
   // the view's size each way and of the things that show in it (the sky, the shore, the city and the pieces' own looks)
   const water = new Water(new THREE.PlaneGeometry(160000, 160000), { textureWidth: 256, textureHeight: 256, waterNormals: waterNormals(), sunDirection: sunDir.clone(), sunColor: 0xffe8cc,
-    waterColor: 0x0c3f55, distortionScale: 2.4, fog: true, alpha: 0.88 });
+    waterColor: 0x0a4a5e, distortionScale: 3.2, fog: true, alpha: 0.88 });
   const mirror = water.material.uniforms.mirrorSampler.value.renderTarget;
-  water.material.fragmentShader = water.material.fragmentShader.replace('reflectionSample + specularLight', 'reflectionSample * vec3(0.62, 0.76, 0.86) + specularLight');   // a lake, not a mirror: the sky it reflects darkened toward its blue
+  water.material.fragmentShader = water.material.fragmentShader.replace('reflectionSample + specularLight', 'reflectionSample * vec3(0.7, 0.82, 0.9) + specularLight');   // a lake, not a mirror: the sky it reflects darkened toward its blue
   water.rotation.x = -Math.PI / 2; water.position.y = -0.3; water.material.transparent = true; water.material.uniforms.size.value = 1.4; water.receiveShadow = true; sc.add(water);
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000), new THREE.MeshStandardMaterial({ color: 0x223630, roughness: 1, map: WHITE })); bed.rotation.x = -Math.PI / 2; bed.position.y = -30; bed.layers.set(MAIN); sc.add(bed);
   const pieces = new Map(), meshes = [], cranes = [], rotors = [], movers = [], sceneries = new Map();

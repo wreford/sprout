@@ -110,7 +110,7 @@ export async function show(facts, early = []) {
   let I, rows, view, dressed = '';
   const say = t => { $('#head').textContent = t }, F = window.fourDFacts ?? { step() {}, saw() {} }, detail = /[?&]poster\b/.test(location.search);   // ?poster: the island alone in more detail, for the picture made offline
   titled(); if (detail) document.body.classList.add('poster');
-  view = scene($('#gl'), { sun: [212, 21], held: css('--late'), picked: css('--act'), onPick: id => pick(id ? [id] : [], 'model'), detail });
+  view = scene($('#gl'), { sun: [292, 17], held: css('--late'), picked: css('--act'), onPick: id => pick(id ? [id] : [], 'model'), detail });
   if (!view) { say('This browser can\'t draw 3D.'); F.step('engine', 'no', 'no 3D'); document.body.dataset.done = '1'; return }
   F.step('engine', 'ok');
   // the picture drawn offline stays until the live island is drawn with what holds it (or two seconds after, or a touch)
