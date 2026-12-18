@@ -117,10 +117,12 @@ export async function show(facts, early = []) {
     if (p.open) { page.open = p.open; say('Working out the critical path and the forecast…'); refresh(); awp() }
     if (p.plan) { page.plan = { finish: p.plan.finish, rows: new Map(p.plan.rows.map(r => [r.id, r])) }; refresh() }
     if (p.forecast) { page.forecast = p.forecast; say(''); ends(); week(); document.body.dataset.done = '1' }
+    if (p.end) facts?.terminate();   // its work done, its memory given back
   };
-  // the facts: the worker the page started before this module loaded (its early messages kept), else here
+  // the facts: the worker the page started before this module loaded (its early messages kept), else here; its runs wait while the page is hidden
   const here = async () => { try { const { facts: run } = await import('./4d-facts.js'); for await (const p of run()) on(p) } catch (e) { on({ failed: e.message }) } };
-  if (facts) { facts.onmessage = e => on(e.data); facts.onerror = e => { e.preventDefault(); facts.terminate(); here() }; for (const p of early.splice(0)) on(p) } else here();
+  if (facts) { facts.onmessage = e => on(e.data); facts.onerror = e => { e.preventDefault(); facts.terminate(); facts = null; here() }; for (const p of early.splice(0)) on(p);
+    addEventListener('visibilitychange', () => facts?.postMessage({ hidden: document.hidden })) } else here();
 
   // ---- the model: every piece added once, then set for the day and the mode
   function start() {
@@ -131,7 +133,7 @@ export async function show(facts, early = []) {
     frame(); addEventListener('resize', frame);
     page.date = rows.today; ends(); refresh();
     say(`${I.pieces.length} pieces of the model, each built by its activity. Working out what holds them…`);
-    document.body.dataset.drawn = '1';
+    view.drawn().then(() => { performance.mark('4d-island'); document.body.dataset.drawn = '1' });   // the island on screen
   }
   // the view: the island from the south-southeast, the city on the shore behind it; a tall screen stands further back to hold the same island
   const frame = () => { const r = $('#gl').getBoundingClientRect(), tall = r.height > r.width;

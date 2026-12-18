@@ -6,9 +6,14 @@
 <title>Harbour Island in 4D</title>
 <meta name="description" content="Harbour Island built week by week from its schedule, with what holds each piece of work and the readiness of its work packages, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
-<link rel="stylesheet" href="../host/tab.css">
+<script>
+  // the facts start first, before the page's styles and 3D: a worker reading the records, what holds work and PATH's runs (4d-facts.js); what it says before 4d.js is ready is kept for it
+  window.fourDFacts = { early: [] }; try { fourDFacts.worker = new Worker('4d-facts.js', { type: 'module' }); fourDFacts.worker.onmessage = e => fourDFacts.early.push(e.data) } catch { }
+</script>
 <link rel="modulepreload" href="../../parametricIDE/vendor/three.min.js">
 <link rel="modulepreload" href="../host/scene.js">
+<link rel="modulepreload" href="4d.js">
+<link rel="stylesheet" href="../host/tab.css">
 <style>
   .lead { font-size: var(--fs-3); color: var(--mut); margin: 0 0 var(--sp-3); max-width: 72ch; }
   .board { display: grid; gap: var(--sp-4); align-items: start; }
@@ -106,9 +111,7 @@
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
 <script type="module">
-  // the facts start first, in a worker, while the 3D loads; what they say before the page is ready is kept for it
-  let facts = null; const early = []; try { facts = new Worker(new URL('./4d-facts.js', import.meta.url), { type: 'module' }); facts.onmessage = e => early.push(e.data) } catch { facts = null }
-  const { show } = await import('./4d.js'); show(facts, early);
+  const { show } = await import('./4d.js'); show(fourDFacts.worker, fourDFacts.early);
 </script>
 </body>
 </html>
