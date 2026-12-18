@@ -31,6 +31,7 @@ const kept = (key, value) => new Promise(done => { try {
     q.onsuccess = () => done(q.result ?? null); q.onerror = () => done(null); t.oncomplete = () => db.close() } } catch { done(null) } });
 const digest = async s => typeof crypto === 'object' && crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('') : '';
 
+let kept4d = null;   // what a what-if needs again: the store, the library, the holding kinds and PATH's words, once made
 export async function* facts(drawn = Promise.resolve()) {   // drawn: settles once the page has the island on screen (PATH's runs wait for it, so the first frame has the machine)
   let out; const sent = new Promise(r => out = r), sp = sprout(sent), rd = reader(); sp.catch(() => {}); rd.catch(() => {});
   const { db } = await store();
@@ -43,42 +44,56 @@ export async function* facts(drawn = Promise.resolve()) {   // drawn: settles on
   const { C, up, texts } = await sp, { fromRecord, FIELDS } = await rd;
   try { await import('../sprout/wasm.js'); C.choose({ numbers: 'wasm' }) } catch { }   // as 2.0's worker runs the runs, where it can
   const holding = C.toJS(C.get(C.exec(C.load('kinds : holding-kinds .. ["components"]'), up).cell, 'kinds', up));
-  const cells = kind => C.list(db.selectObjects("select data from records where kind = ? and json_extract(data, '$.project') = ? order by pos", [kind, PROJECT]).map(x => fromRecord(x.data, FIELDS[kind])));
+  const cells = (kind, without = []) => C.list(db.selectObjects("select data from records where kind = ? and json_extract(data, '$.project') = ? and id not in (select value from json_each(?)) order by pos", [kind, PROJECT, JSON.stringify(without)]).map(x => fromRecord(x.data, FIELDS[kind])));
   const opening = C.exec(C.load('items : [kinds acts | open-items [kinds, acts]]'), up).cell;
   const ks = C.fields(Object.fromEntries(holding.map(k => [k, cells(k)]))), acts = cells('activities');
   const items = C.call(C.get(opening, 'items', up), C.list([ks, acts]), up);
   const named = Object.fromEntries(holding.flatMap(k => rows(k).map(r => [r.id, { title: r.title ?? r.name ?? r.part ?? r.id, status: r.status ?? '' }])));
-  yield { open: C.toJS(items).map(i => ({ ...i, ...named[i.id] })) };
+  const openOf = items => C.toJS(items).map(i => ({ ...i, ...named[i.id] }));
+  yield { open: openOf(items) };
   // PATH's critical path with those items holding their work, then its forecast; or what PATH said for the same inputs before
   const [viewText, pathText, engine] = await Promise.all([text('2/host/view.sp'), text('2/apps/path.sp'), text('2/sprout/compile.js')]);
   const { DEMO_VERSION } = await import('../demo/demo.js'), head = db.selectValue('select coalesce(max(n), 0) || \':\' || count(*) from changes');
   const key = `4d ${DEMO_VERSION} ${head} ${TODAY} ${await digest([viewText, pathText, engine, ...Object.keys(texts).sort().map(f => texts[f])].join('\n'))}`;
   const was = await kept('4d');
-  if (was?.key === key) { yield { plan: was.plan }; yield { forecast: was.forecast }; db.close(); return }
-  await drawn;   // PATH's own work waits for the island's first frame
+  let said = null, start = null;   // PATH's words, made the first time they're needed (a kept answer needs them only for a what-if)
+  const planner = () => { if (said) return said;
   const view = C.scope(C.exec(C.load(viewText, 'view'), up).cell, up);
   const quiet = C.scope(C.exec(C.load('literal-cell : literal-cell .. [later : cell, save : cell]\nliteral-text : literal-text .. [save : [r | r]]'), view).cell, view);
   const path = C.exec(untested(C.load(pathText, 'path.sp'), ['start', 'planned', 'more']), quiet).cell;
-  const said = C.exec(C.load(`first : [s0 on-day in-view activities risk-list holding projects-list | planned (s0 .. [today := on-day, view := in-view, acts := activities, risks := risk-list, open := holding, projects := projects-list])]
+  said = C.exec(C.load(`first : [s0 on-day in-view activities risk-list holding projects-list | planned (s0 .. [today := on-day, view := in-view, acts := activities, risks := risk-list, open := holding, projects := projects-list])]
 again : [s | more s]
 told : [s | p : s plan, [finish : p finish, rows : (p sch activities each [r | [id : r id, float : r float, critical : r critical]])]]
 odds : [s | p : s plan, [settled : p settled, p50 : (p said p50), p80 : (p said p80), runs : (p said runs)]]`), C.scope(path, quiet)).cell;
-  const ask = (w, s) => C.toJS(C.call(C.get(said, w, up), s, up));
-  let s = C.call(C.get(said, 'first', up), C.list([C.get(path, 'start', up), TODAY, C.fields({ project: PROJECT, projects: cells('projects'), portfolios: C.list([]) }), acts, cells('risks'), items, cells('projects')]), up);
-  const plan = ask('told', s); yield { plan };
-  let t = ask('odds', s); yield { forecast: t };
-  while (!t.settled) { s = C.call(C.get(said, 'again', up), s, up); t = ask('odds', s); yield { forecast: t } }
-  await kept('4d', { key, plan, forecast: t });
-  db.close();
+  start = C.get(path, "start", up); return said };
+  // PATH's plan with these items holding their work, then its runs, slice by slice until settled
+  async function* runs(items) { const said = planner(), ask = (w, s) => C.toJS(C.call(C.get(said, w, up), s, up));
+    let s = C.call(C.get(said, 'first', up), C.list([start, TODAY, C.fields({ project: PROJECT, projects: cells('projects'), portfolios: C.list([]) }), acts, cells('risks'), items, cells('projects')]), up);
+    yield { plan: ask('told', s) };
+    let t = ask('odds', s); yield { forecast: t };
+    while (!t.settled) { s = C.call(C.get(said, 'again', up), s, up); t = ask('odds', s); yield { forecast: t } } }
+  // a what-if: the same, as if these open items were closed today (nothing written: the lab's copy is only read)
+  kept4d = async function* (without) { const ks = C.fields(Object.fromEntries(holding.map(k => [k, cells(k, without)]))), items = C.call(C.get(opening, 'items', up), C.list([ks, acts]), up);
+    yield { open: openOf(items) }; yield* runs(items) };
+  if (was?.key === key) { yield { plan: was.plan }; yield { forecast: was.forecast }; return }
+  await drawn;   // PATH's own work waits for the island's first frame
+  let plan, forecast; for await (const part of runs(items)) { plan = part.plan ?? plan; forecast = part.forecast ?? forecast; yield part }
+  await kept('4d', { key, plan, forecast });
 }
+// what PATH says if these open items were closed today: the open items, the plan and the runs again (after facts)
+export async function* whatIf(without) { if (!kept4d) throw new Error('the facts first'); yield* kept4d(without) }
 
 // as a worker: each part posted as it's ready, with a breath between so the page can say it's hidden (the runs wait
 // until it's shown again); a failure posted too, so the page can say so; then it ends, its memory given back
 if (!node && typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope) {
   let hidden = false, shown = null, island; const drawn = new Promise(r => { island = r; setTimeout(r, 8000) });   // the island drawn (or eight seconds, whatever happens)
-  self.onmessage = e => { if (e.data?.drawn) return island(); hidden = !!e.data?.hidden; if (!hidden) shown?.() };
-  (async () => { try { for await (const part of facts(drawn)) { postMessage(part); await new Promise(r => setTimeout(r)); while (hidden) await new Promise(r => shown = r) } } catch (e) { postMessage({ failed: e.message }) }
-    postMessage({ end: true }); close() })();
+  let asked = 0;   // the latest what-if asked for: an older one still running stops at its next slice
+  const breathe = async () => { await new Promise(r => setTimeout(r)); while (hidden) await new Promise(r => shown = r) };
+  self.onmessage = e => { if (e.data?.drawn) return island();
+    if (e.data?.whatif) { const n = ++asked; (async () => { try { for await (const part of whatIf(e.data.whatif)) { if (n !== asked) return; postMessage({ ...part, whatif: n }); await breathe() } } catch (err) { postMessage({ failed: err.message, whatif: n }) } })(); return }
+    hidden = !!e.data?.hidden; if (!hidden) shown?.() };
+  (async () => { try { for await (const part of facts(drawn)) { postMessage(part); await breathe() } } catch (e) { postMessage({ failed: e.message }) }
+    postMessage({ end: true }) })();   // kept open after: a what-if runs here again
 }
 if (node && process.argv[1] === new URL(import.meta.url).pathname) {
   for await (const part of facts()) { const [k, v] = Object.entries(part)[0]; console.log(k, k === 'rows' ? Object.entries(v).map(([n, x]) => `${n} ${Array.isArray(x) ? x.length : x}`).join(', ') : JSON.stringify(v).slice(0, 600)) }
