@@ -175,7 +175,7 @@ literal-text : literal-text .. [
   #starts-with : "starts-with t: true when the text begins with t (what's typed so far, for completion). Example: [\"/rfi raise\" starts-with \"/rf\", \"rfi\" starts-with \"rfi-\"] gives [true, false]"
   starts-with : [t | n : t count, text count >= n and ((text split "" take n join "") = t)]
   #digits : "the whole number the text's digits spell; anything that isn't a digit counts as 0. Example: \"0207\" digits gives 207"
-  digits : (text split "" fold [0, [n d | n * 10 + (if (d >= "0" and (d <= "9")) [["1", "2", "3", "4", "5", "6", "7", "8", "9"] keep [c | c <= d] count, 0])]])
+  digits : (text split "" fold [0, [value digit | pieces : ("0123456789" split digit), value * 10 + (if (pieces count = 2) [pieces 1 count, 0])]])
   #day-number : "a date's day number: days since 01JAN1970, as 1.0's engine counts them (its dayOf), so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end. Example: \"2026-12-05\" day-number gives 20792"
   day-number : (p : (text split "-" each [t | t digits]), y : (p 1 - (if (p 2 <= 2) [1, 0])), y * 365 + (y / 4 floor) - (y / 100 floor) + (y / 400 floor) + ((153 * (p 2 + (if (p 2 > 2) [-3, 9])) + 2) / 5 floor) + (p 3) - 719469)
   #days-to : "days-to date: the days from this date to that one (calendar days; less than 0 when that one comes first). Example: \"2026-12-03\" days-to \"2027-01-08\" gives 36"

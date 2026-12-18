@@ -30,12 +30,12 @@ days-of : [a | if (a start = (a finish) and (field-or [a, "crew", ""] = "")) [0,
 #a-length : "an activity with a new length in working days: its start kept, its finish moved to match"
 with-days : [a n | a .. [finish := (weekdays add [a start, n - 1 max 0])]]
 
-#links : "the ids an activity's after or with names (with commas), only those among ids"
-links-of : [a k ids | t : field-or [a, k, ""], (t words join "") split "," keep [x | ids keep [i | i = x] count > 0]]
+#links : "the ids an activity's after or with names (with commas), only those ids has (a lookup made once, each id : true)"
+links-of : [activity field ids | written : field-or [activity, field, ""], (written words join "") split "," keep [link | ids has link]]
 
 #as-the-engine-reads-them : "the activities as the schedule's core takes them (PATH's rule): days, percent done, fastest and slowest when both are given, after and with, and held-until, the latest day an open item holding it clears"
 network-of : [acts today items |
-  ids : (acts each [a | a id])
+  ids : (acts each [activity | [activity id, true]] from-pairs)
   range : [a | if (field-or [a, "fastest", ""] != "" and (field-or [a, "slowest", ""] != "")) [[low : a fastest, high : a slowest], []]]
   held : [a | items keep [i | i date != "" and (i holds keep [h | h = (a id)] count > 0)] fold ["", [m i | if (i date > m) [i date, m]]]]
   network [acts each [a | [id : a id, start : a start, days : a length, done : field-or [a, "pct", 0], after : links-of [a, "after", ids], with : links-of [a, "with", ids], held-until : held a] .. (range a)], weekdays, today]
@@ -47,7 +47,7 @@ plan-of :
   net : network-of [mine, today, items]
   sch : schedule net
   by : (mine group [a | a id])
-  ids : (mine each [a | a id])
+  ids : (mine each [activity | [activity id, true]] from-pairs)
   wd : [d | weekdays index d]
   rows : (sch activities count times [k |
     r : (sch activities k), a : (by get (r id) 1)

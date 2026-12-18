@@ -81,6 +81,8 @@ ontario-holidays : [y |
     observed xmas, xmas + (wd xmas match [5, 3, 6, 3, 0, 2, any, 1])]
 ]
 
+#day-number-of : "day-number-of date: the date's day-number, as a word of the library's own, so its answers are remembered (decision 99): a calendar reads each date once, however often it is asked. Example: day-number-of \"2026-12-05\" gives 20792"
+day-number-of : [date | date day-number]
 #calendar : "calendar holidays: working days, Monday to Friday, less the holidays given (day numbers). Its words: index date (its working-day number; a day off counts as the working day after it, as 1.0's engine counts them), date-at n (the date of working day n), add [date, n] (n working days after it, or before when n is less than 0), working-days [from, to] (how many, both counted; 0 when to comes first) and is-working date. Example: calendar [] working-days [\"2026-12-04\", \"2026-12-14\"] gives 7"
 calendar : [holidays |
   week-index : [n | k : (n + 3), k / 7 floor * 5 + (k mod 7 min 5)]
@@ -88,11 +90,11 @@ calendar : [holidays |
   [
     #kind : "calendar"
     holidays : holidays
-    index : [date | w : week-index (date day-number), w - (off keep [h | h < w] #count)]
+    index : [date | w : week-index (day-number-of date), w - (off keep [h | h < w] #count)]
     date-at : [i | go : [w | v : (i + (off keep [h | h <= w] #count)), if (v = w) [w, go v]], w : go i, k : (w / 5 floor), k * 7 + w - (k * 5) - 3 date]
-    add : [date n | if (n < 0) [date-at (index date + n), if (n = 0) [date, date-at (index (date day-number + 1 date) + n - 1)]]]
-    working-days : [from to | index (to day-number + 1 date) - (index from) max 0]
-    is-working : [date | index (date day-number + 1 date) > (index date)]
+    add : [date n | if (n < 0) [date-at (index date + n), if (n = 0) [date, date-at (index (day-number-of date + 1 date) + n - 1)]]]
+    working-days : [from to | index (day-number-of to + 1 date) - (index from) max 0]
+    is-working : [date | index (day-number-of date + 1 date) > (index date)]
   ]
 ]
 #weekdays : "the calendar of 1.0's engine: Monday to Friday, no holidays. Example: weekdays add [\"2026-12-04\", 1] gives 2026-12-07"
@@ -115,7 +117,7 @@ network : [acts cal today |
   level : [lv tries | next : levels-pass [ps, lv], if (next = lv) [lv, if (tries > n) [fail "network: these activities wait on each other in a loop", level [next, tries + 1]]]]
   lv : level [n times [i | 0], 0]
   order : (n times [i | i] sort [x y | lv x < (lv y)])
-  new : ((n times [k | [order k, k]]) sort [x y | x 1 < (y 1)] each [p | p 2])
+  new : ((n times [position | [order position, position]]) from-pairs)
   pct-of : [a | if (a has "done") [a done, 0]]
   [
     ids : (order each [i | acts i id])
@@ -270,8 +272,8 @@ odds-of : [h acts cal |
   n times [k |
     o : (k - 1 * 65), runs : (64 times [b | h (o + 1 + b)] fold [0, [s x | s + x]])
     by : [q | (64 times [b | b]) fold [[0, 0], [m b | c : (m 1 + (h (o + 1 + b))), if (m 2 > 0) [m, [c, if (c >= (q * runs)) [b, 0]]]]] 2]
-    day : [q | cal date-at (e0 k + (d0 k) - 1 max (e0 k) + (by q) - 17)]
-    [critical : (h (o + 1) / (runs max 1)), p50 : day 0.5, p80 : day 0.8, beyond : (by 0.8 = 64)]
+    day : [bucket | cal date-at (e0 k + (d0 k) - 1 max (e0 k) + bucket - 17)], four-in-five : by 0.8
+    [critical : (h (o + 1) / (runs max 1)), p50 : day (by 0.5), p80 : day four-in-five, beyond : (four-in-five = 64)]
   ]
 ]
 #forecast-said : "forecast-said [calendar, finishes, costs]: what runs say: the P10, P50, P80 and P90 finish (one in ten, half, four in five and nine in ten of the runs finish by them; finishes are working-day numbers), the same for the cost to the dollar, how sure each P80 is (band: plus or minus, the 95% interval's half width, 1.0's), and the runs. Example: forecast-said [weekdays, [1, 2, 3, 4], [10, 20, 30, 40]] cost p80 gives 40"
@@ -321,7 +323,18 @@ holds-through : [r acts ks |
 #open-items : "open-items [kinds, activities]: the open items holding these activities, whatever their kind: kinds is [kind : records, …] (with components, when given, an item is found through a component too: holds-through); each item [id, kind, date (needed-by), holds (the ids of the activities not done it holds), by (for each of those, the ids it holds it through)], by id. Example: open-items [[rfis : [[id : \"rfi-1\", status : \"Open\", due : \"2027-04-22\", links : \"a\"]]], [[id : \"a\", start : \"2027-04-20\", pct : 0, wbs : \"\"]]] 1 holds gives [\"a\"]"
 open-items : [ks acts |
   open : (acts keep [a | a pct = "" or (a pct < 100)])
-  (ks fields each [k | ks get k keep [r | holds-work [k, r]] each [r | h : holds-through [r, open, ks], [id : r id, kind : k, date : needed-by [k, r], holds : (h each [x | x id]), by : (h each [x | x by])]]] fold [[], [a b | a .. b]]) keep [i | i holds count > 0] sort [a b | a id < (b id)]
+  place : (try [(open count times [position | [open position id, position]]) from-pairs] get "ok")
+  package : (try [open count times [position | position] keep [position | open position get "wbs" else "" != ""] group [position | open position wbs]] get "ok")
+  built : (if (place = none) [[], ks get "components" else [] keep [component | place has (component get "activity" else "")] each [component | place get (component activity)]])
+  near : [record |
+    value : [field | found : (record get field), if (found = none) ["", "{found}"]]
+    named : (link-ids record) .. ((["wbs", "cwp", "pwp"] each value) keep [name | name != ""])
+    places : built .. (named keep [name | place has name] each [name | place get name]) .. ((named .. [record id]) keep [name | package has name] fold [[], [joined name | joined .. (package get name)]])
+    places sort [one other | one < other] fold [[], [kept position | if (kept count > 0 and (kept last = position)) [kept, kept .. [position]]]] each [position | open position]
+  ]
+  -- an id or a WBS that can't name a field, or an id given twice, makes no lookup: each record is given every activity, as before
+  reach : (if (place = none or (package = none)) [[record | open], near])
+  (ks fields each [kind | ks get kind keep [record | holds-work [kind, record]] each [record | held : holds-through [record, reach record, ks], [id : record id, kind : kind, date : needed-by [kind, record], holds : (held each [way | way id]), by : (held each [way | way by])]]] fold [[], [joined more | joined .. more]]) keep [item | item holds count > 0] sort [one other | one id < (other id)]
 ]
 #risks-in : "risks-in [risks, activities]: CORE's risks as hedge takes them (1.0's forecast): those not closed with days or cost, each with its chance (risk-chance of its likelihood p) on the first activity not done it bears on, or on the finish itself (\"\"). Example: risks-in [[[id : \"risk-1\", p : 3, days : 2, cost : 500, status : \"Open\", links : \"a\"]], [[id : \"a\", start : \"2027-04-20\", pct : 0, wbs : \"\"]]] 1 on gives a"
 risks-in : [rs acts |

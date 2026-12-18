@@ -221,9 +221,12 @@ const literal = t => t?.c && !t.run && !t.c.inputs.length && !t.c.method && t.c.
 const lambda = (t, n) => t?.c && !t.run && t.c.inputs.length === n && plain(t.c) ? t.c : no();
 
 // ---- the module: a cell for room (ensure), the run, its memory and where free room starts (top)
+// ensure grows the memory by what is short plus all it holds (at least double), else by what is short (past the most,
+// the run traps and is done in JavaScript): V8 counts each grow as external memory, and hundreds of small ones set off full collections
 function module(g, body, res) {
   const groups = []; for (const ty of g.locals) groups.at(-1)?.[1] === ty ? groups.at(-1)[0]++ : groups.push([1, ty]);
-  const ensure = [0x20, 0, 0x3f, 0, ...i32c(16), 0x74, 0x4b, 0x04, 0x40, 0x20, 0, 0x3f, 0, ...i32c(16), 0x74, 0x6b, ...i32c(16), 0x76, ...i32c(1), 0x6a, 0x40, 0, ...i32c(-1), 0x46, 0x04, 0x40, 0x00, 0x0b, 0x0b, 0x0b];
+  const short = [0x20, 0, 0x3f, 0, ...i32c(16), 0x74, 0x6b, ...i32c(16), 0x76, ...i32c(1), 0x6a], failed = [0x40, 0, ...i32c(-1), 0x46, 0x04, 0x40];   // pages short; grow, and if it can't
+  const ensure = [0x20, 0, 0x3f, 0, ...i32c(16), 0x74, 0x4b, 0x04, 0x40, ...short, 0x3f, 0, 0x6a, ...failed, ...short, ...failed, 0x00, 0x0b, 0x0b, 0x0b, 0x0b];
   const code = (locals, b) => { const x = [...vec(locals.map(([n, ty]) => [...uleb(n), ty])), ...b]; return [...uleb(x.length), ...x] };
   return new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0,
     ...section(1, vec([[0x60, ...vec([I32]), ...vec([])], [0x60, ...vec([]), ...vec(res)]])), ...section(3, vec([[0], [1]])),
@@ -272,9 +275,10 @@ const count2 = (v, name) => { let t = 0; for (let i = 0; i < v.f.n; i++) { const
 // compile.js asks this for a run about to start: its value, or undefined (then the run is done in JavaScript)
 // A run a page's or a host's own step starts (depth 1 at most: a library word adds none, decision 96), or a library word's anywhere (one with a note's example: forecast's
 // monte-carlo, network's levels-pass): a page's inner cell sent its message from inside a loop done in JavaScript would
-// copy its message into the module every time; a library word is sent its message once for a whole piece of work.
+// copy its message into the module every time; a library word is sent its message once for a whole piece of work. A
+// library word's inner cell (no example of its own) is sent from inside its word's loop at any depth, so it is left too.
 ext.wasm = function (d, env, m, depth, recv) {
-  if (d.wasmNo || (depth > 1 && d.example === undefined)) return;
+  if (d.wasmNo || (d.example === undefined && (depth > 1 || d.u?.lib))) return;
   if (d.wasmLoops === undefined) d.wasmLoops = plain(d) && /(^|[\s[(])(fold|each|times)([\s\])]|$)/.test(d.text);
   if (!d.wasmLoops || m?.t || m === undefined) return;
   const given = d.inputs.length === 1 ? [m] : gather(d, m); if (!given) return;

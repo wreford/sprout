@@ -87,3 +87,12 @@ Logged, never fixed on the spot; the owner rules.
 - L11: the reader refuses a local name that matches an effect word elsewhere on the page: `kept : ("layouts" records
   keep […])` inside `opened` was read as the page word `kept` (which saves) and refused ("kept waits until this cell is
   read"); renamed the word `layout-kept` and the local `arrangement`.
+
+## Found in the speed batch (18DEC2026; decision 139)
+- S1: a lookup by id is a cell made by `from-pairs` or `group`, and only a text that reads as a name can key it: an
+  id like `2b`, a WBS like `1.2` or `area 1`, a date, or an id given twice stops it. open-items tries its lookups and,
+  when one can't be made, gives each record every activity, as before (slower, the same items); a network stops.
+  A lookup keyed by any text would need no fallback.
+- S2: a pure word's answers are remembered only for words at a page's top (decision 99), so a calendar's `index` and
+  the text word `day-number` were worked out again for every date. The library adds `day-number-of`, a word at its
+  top, so a calendar reads each date once. Remembering a gene word's answers by its receiver too would need no extra word.

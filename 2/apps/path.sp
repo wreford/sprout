@@ -31,10 +31,11 @@ with-days : [a n | a .. [finish := (weekdays add [a start, n - 1])]]
 
 #as-the-engine-reads-them : "CORE's activities (each with its length, days-of) as the schedule's core takes them: days, percent done, fastest and slowest when both are given (else 1.0's assumed range, network's own), after and with (ids, with commas; CORE lists neither among the fields, so they may not be there) only to activities among them, and held-until: the latest day an open item holding it clears"
 network-of : [acts today items |
-  ids : (acts each [a | a id])
-  links : [a k | t : (a get k), if (t = none) [[], (t words join "") split "," keep [x | x is-in (ids)]]]
+  ids : (acts each [activity | [activity id, true]] from-pairs)
+  links : [activity field | written : (activity get field), if (written = none) [[], (written words join "") split "," keep [link | ids has link]]]
   range : [a | if (a fastest != "" and (a slowest != "")) [[low : a fastest, high : a slowest], []]]
-  held : [a | items keep [i | i date != "" and ((a id) is-in (i holds))] fold ["", [m i | if (i date > m) [i date, m]]]]
+  holding : (items keep [item | item date != ""] each [item | item holds each [work | [work, item date]]] fold [[], [joined pairs | joined .. pairs]] group [pair | pair 1])
+  held : [activity | holding get (activity id) else [] fold ["", [latest pair | if (pair 2 > latest) [pair 2, latest]]]]
   network [acts each [a | [id : a id, start : a start, days : a length, done : (if (a pct = "") [0, a pct]), after : links [a, "after"], with : links [a, "with"], held-until : held a] .. (range a)], weekdays, today]
 ]
 
@@ -42,8 +43,8 @@ network-of : [acts today items |
 hedged :
   s late |
   mine : (in-view [s acts, s view] each [a | a .. [length : days-of a]])
-  ids : (mine each [a | a id])
-  items : (s open each [i | i .. [holds := (i holds keep [h | h is-in (ids)])]] keep [i | i holds count > 0])
+  ids : (mine each [activity | [activity id, true]] from-pairs)
+  items : (s open each [item | item .. [holds := (item holds keep [work | ids has work])]] keep [item | item holds count > 0])
   moved : (items each [i | if ((i id) is-in (late)) [i .. [date := (weekdays add [i date, 7])], i]])
   p : (s projects keep [x | x id = (s view project)])
   basis : (if (p count = 1) [cost-basis [p 1, mine], [base : 0, per-day : 0, planned : s today, day : [0, 0, 0]]])
