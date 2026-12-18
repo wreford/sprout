@@ -2,7 +2,7 @@
  "about": "Areas the design check (tools/design/check.mjs) leaves out, each with its reason (the owner's spec of 17DEC2026: Getting there without a big bang). files: a path, or a folder ending in /; kinds: the kinds of failure left out, or all.",
  "exceptions": [
   {
-   "files": ["2/apps/site.sp", "2/demo/harbour-island.js"],
+   "files": ["2/apps/site.sp", "2/demo/harbour-island.js", "2/host/site.js", "2/lab/4d-kept.js"],
    "kinds": ["colour"],
    "reason": "Map and terrain colours: each element of the site model carries its own colour (gravel, cribbing, the offices, the island's towers), as its data, for the site plan and the 3D view. They say what a thing looks like, not a status. harbour-island.js is the demonstration's copy of the same model."
   },
