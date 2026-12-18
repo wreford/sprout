@@ -24,6 +24,13 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   constraints, crane swing), headcount by area (counts only, never people ranked or tracked), deliveries. Automation:
   rules that watch the records (with a dry run), procedures that run themselves, make the date. Every proposal waits in
   Changes waiting. Map and location after Harbour Island's areas exist.
+- [ ] The FMC visualizer leads the lab (the owner, 18DEC2026), reading the shared forecast record (after PATH/FMC job a and
+  Harbour Island as one project): why the CPM date falls short (2/lab/5-uncertain.html's three P50 to P80 bars), a live
+  finish histogram, the thirty weather years in the runs and which push the finish (the engine's weather covers only 800
+  working days today: fix in the forecast service), a scenario as a fork (2/lab/4-fork.html) against the base, a tornado
+  of what drives P80, criticality on the 3D model, 4D with a P80 ghost. The other nine experiments leave the lab
+  (holdback, milestones ahead, rentals, people on site, lessons, learning curve, carbon, till receipt, constellation).
+  No Sprout link or wording.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.
