@@ -1,5 +1,5 @@
 {
- "bytes": 7541659,
+ "bytes": 7548459,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -114,6 +114,7 @@
   "2/host/gantt.js",
   "2/host/gis.js",
   "2/host/icons.js",
+  "2/host/kit.css",
   "2/host/library.js",
   "2/host/look.css",
   "2/host/loop.js",
@@ -181,6 +182,7 @@
   "fonts/fonts.css",
   "fonts/sora-latin-ext.woff2",
   "fonts/sora-latin.woff2",
+  "hidden.js",
   "icons/core-180.png",
   "icons/core-64.png",
   "icons/home-180.png",

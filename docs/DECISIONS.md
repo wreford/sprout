@@ -2303,6 +2303,85 @@ both themes (PULSE 1.0's look, decision 114): the owner wants light all light.
 
 **Why.** One set of values, checked, is what lets the apps move onto the kit one at a time without drifting.
 
+## 136. People may be ranked (18DEC2026)
+
+**Decision.** The owner, asked whether Explore's pivot should leave out owner as a row or column: "We can rank ppl". A
+view may list, sort, count or total by person: owner can be a row, a column or a filter. This replaces the people part of
+decision 27 and the standing rule "never rank people". Then the owner: "Just not spy on them". So a ranking reads
+work records (who holds an item, who signed what); nothing tracks or watches a person: no individual location trail, no
+camera that identifies people, no measure of someone's activity. Location and cameras count by area and record the work.
+Read narrowly: companies and disciplines are not named, so ask the owner when a view would rank them. Pages built under the old rule (PPC by area, metrics with no per-person sort) stay
+as they are until a task changes them.
+
+**Alternatives.** Owner as a filter only, so a count of open items per person never shows (the old rule, decision 27).
+
+**Why.** The owner's call.
+
+## 137. Everything runs on the records; shared views, no duplicate components (18DEC2026)
+
+**Decision.** The owner, on a call: "So the main and don't like duplicate components. Use the records for everything,
+right?" (a voice transcript), then "Yeah, like we could have like a card view, a spreadsheet view, a um, a Trello style
+view. A bunch of other shit that is reused based on like all, everywhere, right?" And, earlier: "Action tracking is very
+important. Think Trello but better. Reuse ui components and build libraries as needed." So: every app and lab reads and
+writes the same CORE records, with no separate copy of any data; one shared set of views that any list of records can
+switch between (cards, a sheet, a board, and a timeline and a map where they fit), built once in the host and used by
+actions, RFIs, constraints, work packages, review comments and the labs; action tracking is their first user. Then, on
+the call, the owner agreed ("Right. Good.") that views switch with one small switcher above the records, never big
+page tabs: switching keeps the same records, filter and selection, and the switcher is one component everywhere. A black-hat
+pass on each piece checks for both, and a duplicate found is folded into the shared one.
+
+**Alternatives.** Each app with its own list, board or grid (what grew so far): near-copies that drift apart.
+
+**Why.** The owner's call.
+
+## 138. No 1.0 code in the product; the forecast is 2.0's own Monte Carlo, fixed, with weather (18DEC2026)
+
+**Decision.** Asked which Monte Carlo the product should use, the owner, on a call: "We shouldn't use anything 1.0. We
+only use that for inspiration." So the forecast is the Monte Carlo written in Sprout (`2/sprout/batteries.sp`), fixed
+(dice by record id, the network in one pass) and with weather added; 1.0's engine (`engine/fmc.js`, `workspace/`,
+`pulse/`, `parametricIDE/`) is never used by the product, only read for ideas. Engine additions that named
+`engine/fmc.js` (weather beyond 800 working days) go into 2.0's forecast. The product still loads a few shared engine
+files (`engine/time.js`, `geo.js`, `trust.js` and the SQLite build): they stay until a task touches them.
+
+**Alternatives.** 1.0's `engine/fmc.js`: weather and hashed dice already, 10,000 runs at 600 activities in 0.6 s, but
+frozen and 1.0's.
+
+**Why.** The owner's call; decision 105 already made 2.0 own its calculations.
+
+## 139. Sprout: bugs are fixed when found, no major language changes (18DEC2026)
+
+**Decision.** The owner, on a call: "Well, don't make major changes to the language, but if you find a bug, fix it."
+A bug in Sprout or its library (a wrong answer, a crash, a speed fault such as the network built in quadratic time) is
+fixed when found, with a test, and listed in the report of the job that found it. New syntax or new meaning stays out:
+those still go in `docs/SPROUT-PROBLEMS.md` for a batch.
+
+**Why.** The owner's call.
+
+## 140. taskiap.com opens on a short intro to what TaskIAP is; the dashboard comes after it (18DEC2026)
+
+**Decision.** The owner, on a call: "So yeah, the main page, I wanted the dashboard, but the dashboard doesn't look good
+on mobile. So I want it back to like an intro on what the fuck this is." Then "No cringe." This replaces the opening
+in decision 132: the first page says plainly what TaskIAP is and does, on a full-quality render of Harbour Island,
+and opens the project home (the dashboard) one tap later. Built by the front view job, from the mockups the owner sees
+first; until it lands, / opens the project home.
+
+**Why.** The owner's call.
+
+## 141. The language is Sprout; Sprout BETA in the docs where the older Sprouts need telling apart (17DEC2026; numbered 133 when it landed, renumbered 141 on merging with 133 to 140)
+
+**Decision.** The owner (16DEC2026, on a call) asked to change "Sprout 2.0" to Sprout BETA, and on 17DEC2026 chose
+"Docs only": `CLAUDE.md`, `docs/README.md` and `docs/SPROUT-BETA.md` now say Sprout BETA where they named the current
+language Sprout 2.0. Nothing a visitor sees changes, because the site is being cleared of the language (the owner,
+17DEC2026). The code, `2/sprout/RULES.md` and `NOTES.md`, the folders, file names, URLs and the tag
+`sprout-2.0-beta.0` keep their names. The 2.0 log, the rounds, the review, the experiments report and the earlier
+decisions keep "Sprout 2.0" as history.
+
+**Alternatives.** The same rename on the visible pages (the lab, the editor, the architecture page): it would put the
+language's name back on pages being cleared of it. Renaming the tag: nothing on GitHub carries it yet, and the rules
+file and the code name it.
+
+**Why.** One product, one language, one name each, matching decision 124, without touching what a visitor sees.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

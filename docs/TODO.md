@@ -13,13 +13,58 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   projects in passing get that mention changed or are unlisted.
 - [ ] Harbour Island the only project (one project in areas, ~600 activities, ~30 risks, AWP to week-sized IWPs). Go
   given 18DEC2026 with the defaults: one project made of areas; the engine additions below logged now, built after the
-  data lands. Ask the owner before job 6 (model fixes): heliport in place of the runway, and the offshore turbines.
+  data lands. The owner, 18DEC2026: yes, the heliport replaces the runway and the offshore turbines go (job 6).
 - [ ] Engine additions for Harbour Island, one at a time after its data lands: date constraints (the tunnel opening and
   T1 occupancy critical in their own right); a second calendar (the in-water window and ice); weather beyond 800
-  working days (`engine/fmc.js`); risks ranked by the P80 days each adds.
+  working days (in 2.0's own forecast, decision 138); risks ranked by the P80 days each adds.
+- [ ] PATH and FMC as one (the design of 18DEC2026, sent to the owner): (a) one forecast record a project
+  (`forecast-harbour-island`) written by one service in the tab that holds the store; every page reads it (today the home
+  runs 500, the report 300 and PATH 10,000 runs of its own, so they disagree); the dice by record id, not position;
+  weather added (decision 138). The network is quadratic (about 14 s at 600 activities): the owner's Allow, 18DEC2026,
+  fix it in Sprout on its WebAssembly target, not plain JS (decision 139: speed faults are bugs; no major language
+  change); report before and after timings at 600 activities and list each Sprout speed change and bug fix. (b) PATH's
+  views: gantt, pull plan, timeline; schedule.html and portfolio.html forward to PATH; WBS shown as SCOPE. (c) the
+  apps onto the record. Open for (c): is the report's As of today only, and does an item past its date stop work
+  already under way?
 - [ ] The front view (plan part 2): apps grouped Plan it / See it / Do it / Record it, on the design kit.
   The bar (the owner, 17DEC2026): "Main TaskIAP.com page needs to be simple and overwhelmingly cool". Three mockups
   first (the island live, the forecast live, one calm wall), shown to the owner before any rebuild.
+  The visual bar (the owner, 18DEC2026): "Visuals should be gta5 level" (quality of light and detail only, nothing
+  copied); with the speed bar below: a baked still for the first paint, the live 3D after. A 3D library (three.js, MIT)
+  in the product is a decision to talk through with the owner first.
+  The phone's first view is part of it (the owner, 18DEC2026, on his iPhone: "This is a bad first impression. It doesn't
+  have anything obvious to say wha it does. Arrange on mobile? Wastes of space. Need a sexy and precise first
+  impression"): one precise line of what TaskIAP is and does, then the hero; no Arrange on phones; nothing before
+  something grabs you. And "maybe we actually start with a render instead of a shittier version": the first paint is a
+  full-quality render at the device's resolution and orientation; the live 3D wherever the device can run it, a lighter
+  mode only by capability, never by screen size. Before and after pictures on a phone-sized screen.
+- [ ] A cringe check of the whole public site (the owner's yes, 18DEC2026): every visible page and card, for wording that
+  is cringe, AI-speak, awkward or unclear to a first-time visitor, and UI that looks broken or pointless. First: the undo
+  bar showing before anything was done, "Nothing a day today", the wall of P50/P80 text before anything grabs you.
+  A list of what changed, before and after pictures of the worst; the report opens with the result.
+- [ ] Shared views and action tracking (decision 137; the owner, 18DEC2026: "Action tracking is very important. Think
+  Trello but better"): one set of views any list of records switches between, built once in the host (cards, a sheet, a
+  board, a timeline and a map where they fit), action tracking their first user, on the actions that meetings, Record
+  Studio and Changes waiting already make; then RFIs, constraints, packages, review comments and the labs move onto them.
+  Black-hat first; fold the near-copies (the RFI log, the register, TODAY's cards) into the shared ones. After the front view.
+  Combine the obvious (the owner, 18DEC2026: "Yeah, just combine the obvious stuff. You got this."): no asking, a
+  black-hat pass first. One approvals flow (Changes waiting, with the TRACE signatures); one action list (actions, RFIs,
+  constraints, AI proposals); the lab's items on the shared views, not one-off pages; anything else as obvious. The
+  limit (the owner's Allow, 18DEC2026): RFIs, actions and requirements share the list, the filter bar, the views and the
+  record base; each keeps its own detail screen and fields (an RFI its question, answer, due date and cost of waiting;
+  an action its owner and done-by; a requirement its source and how it is verified); no one flattened form.
+  Filters (the owner, 18DEC2026: "We'd obviously need some filters."): one filter bar, built once in the shared views:
+  type, owner, area or work package, status, due or late, waiting on whom; kept as views switch.
+- [ ] The model with the schedule (4D) and the AWP chain, at the front view's visual bar (the owner, 18DEC2026: "The bim
+  schedule integration and awp stuff needs to be sexy"): the island built as of any day from PATH's dates, CWA to CWP
+  to IWP on the model with holds and constraints, never a plain list or table; render first, the same load rules.
+  After PATH/FMC (b) and Harbour Island's areas and IWPs, on the front view's 3D scene (the 3D library decision first).
+  Every piece of Harbour Island's model linked to its activities (the owner's Allow, 18DEC2026): check each piece, fix
+  any unlinked. Then a lab item, the time machine: drag a date and the island builds itself week by week from those
+  links; pieces at risk flicker, more with more FMC risk. A thin layer on the links.
+- [ ] First impressions faster (the owner, 18DEC2026: "Improve performance on first impressions without sacrificing
+  awesomeness"): measure taskiap.com's first load (cold and warm, desktop and a slow phone), fix what holds up the first
+  paint and the first real numbers, keep the look; before and after numbers to the owner. The mockups are judged on it too.
 - [ ] The monthly report opens already written (the owner, 17DEC2026: "Send it"): each section drafted from the records
   on open, each figure linked to its record. Plain rules in the browser, no AI call; each sentence says what the figure
   means; record names, never ids; the same figures as the project home from the same run (today the report says P50
@@ -28,11 +73,70 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] Labs (the owner, 17DEC2026: "Add more GIS and BIM stuff. Add more camera based stuff. Add more gps based stuff. Add
   more automation", in Labs, not the front view): the lab grouped as Forecast, Map and model, Camera, Location,
   Automation, Money. Map and model: the island on the map (GeoJSON, KML), 4D by floor bands, IFC4 and COBie (own code, no
-  MPL), heliport clearance, sun and shadow. Camera: stamped evidence photo, measure on a photo, QR on site (an
+  MPL), heliport clearance, sun and shadow. Camera (of the work, never to watch or identify people): stamped evidence photo, measure on a photo, QR on site (an
   Apache-licensed decoder where the browser has none), before it's covered. Location: where am I (area, IWP,
-  constraints, crane swing), headcount by area (counts only, never people ranked or tracked), deliveries. Automation:
+  constraints, crane swing), headcount by area (counts only: nobody tracked, decision 136), deliveries. Automation:
   rules that watch the records (with a dry run), procedures that run themselves, make the date. Every proposal waits in
   Changes waiting. Map and location after Harbour Island's areas exist.
+- [ ] Labs, seven more (the owner, 18DEC2026: "Yes go nuts for the lab stuff. You don't need to ask just black hat
+  yourself first"): no asking, but a black-hat pass on each design before it is built, and its findings fixed. All on
+  Harbour Island, decision 136, and every proposal waits in Changes waiting for a person.
+  1. Model hooks, each showing sample output without a key: submittal check (comments by spec clause; the reviewer picks
+     the code and signs), schedule logic read (flags logic that doesn't fit the build method; the scheduler accepts or
+     rejects each fix), delay narrative (a time impact story from TRACE, RFIs and dailies, every sentence linked to a
+     record; a person edits and signs: this settles the TRACE narratives question), tomorrow's pre-task brief (per crew,
+     from tomorrow's packages, weather, lessons, near misses; the foreman edits and signs on a phone), progress from
+     photos (proposes percent complete; the field engineer confirms).
+  2. Model from camera: 1 to 3 photos or a clip, depth in the browser (transformers.js, Apache 2.0; Depth Anything V2
+     Small only, the one Apache-2.0 size), a point cloud lined up with the BIM (GPS and compass, 3 picks for scale, ICP),
+     coloured by distance (three-mesh-bvh, MIT); elements seen built against PATH's done-by-today, mismatches first; a
+     shipped sample capture. About 1.5 rounds.
+  3. JSA and pre-job brief, on top of the brief hook: hazards by step rated before and after controls, controls in
+     hierarchy order with owners, permits (hot work, confined space, height, excavation, lift) and isolations; a missing
+     or expiring permit is a constraint that holds the package; crew sign-on by phone to TRACE, re-sign on change; near
+     misses show next time that step is planned.
+  4. Napkin to model: a photo of a sketch or redline squared up, shapes found, one dimension for scale; closed shapes
+     become blocks at a floor count on the island, with quantities per floor, proposed packages, and RFIs or changes
+     from redline clouds linked to their pen stroke; two samples (a pavilion by the heliport, a tower level with 3
+     clouds); labels tapped and typed without a key. Waits on Harbour Island's areas and the 3D library decision.
+  5. Design and constructability review (the owner's Allow, 18DEC2026): pins on the model or a sheet cut from it (sheet
+     and 3D pins match; pins follow elements into the next revision), model checks with their working shown (crane
+     reach against radius at height; laydown or work areas booked the same weeks; a haul route across another crew's
+     zone or the gas main; an activity before its predecessor; a firm-to-firm interface, the tunnel portal to the first
+     tube element, with no tolerance or one tighter than survey can check; each says what it can't see), status Open,
+     Responded, Back-checked, Closed (only the raiser closes, in TRACE; a disagreement stays open until accepted or
+     raised as a decision), an agreed comment needing an answer proposed as an RFI and a scope change as a change, an
+     open comment at release a constraint that holds the package, P80 days at risk from the forecast, a boss view
+     (open by package, releases held, reviewer turnaround ranked from records: decision 136). Demo: T4 podium, rev B
+     60%, the owner's engineer, the GC's constructability lead, the tower crane sub, about 12 comments plus model
+     flags. Seed tower cranes T1 to T5 and dated laydown on the fill; flags only from model numbers, tested against the
+     geometry; no fake PDFs (sheets in plain 2D); duplicate pins get a proposed merge. About 1.5 rounds.
+  6. Who's away (the owner's Allow, 18DEC2026): people enter only their own away dates, firm or pencilled, no reason
+     field; contractors enter crew availability as a weekly headcount, no names; key roles and who can sign what (the
+     JSA's permit list); weeks across, key roles down, PATH's critical work on top; cover gaps as one line each with a
+     proposed dated delegation in the org chart (never a proposal to move anyone's time off); lower crew availability
+     shrinks crews and the forecast shows the P80 move. Demo: both tunnel confined-space signers away the week of the
+     tunnel's closure joint; Maya Chen away over the first ferry 05JUL2027 with no delegate; the concrete crew at 70%
+     over the August long weekend on T2 structure. About 1.5 rounds.
+  7. Bid levelling (the owner's Allow, 18DEC2026): which bid is cheapest once the gaps and the schedule count. Package
+     commitment-hi-04 (gas main and energy centre, $170M, award 28MAY2027, the page as of 25MAY2027), three fictional
+     bidders; levelling on owner quantities, plugs for missing lines, exclusions through Record Studio, each bidder's
+     schedule as a forecast fork (P50 and P80 for the gas main in service 17DEC2027, the cost of a late day), a
+     scorecard locked in TRACE before bids open with a sensitivity line, an award record; each debrief shows only its
+     own scores. Checked against the Money group. About 2 rounds, a first cut in 1.
+  Black-hat findings already (fix in each design): no model identifier may sit in code or commits, so the person names
+  the model with their key in settings, kept in this browser only, and the page says what leaves the browser; the
+  JSA demo can't use a cross-passage (the immersed tube has escape doors, not cross-passages): use a confined space that
+  exists, such as an element's ballast tank or the plant's wet well; a Gaussian splat sample can't be captured of a
+  made-up island, so drop it unless rendered from our own scene; model weights are self-hosted or fetched from their
+  source only after the person asks, never on page load; line-finding is our own code or an Apache-2.0 library, loaded
+  on the lab page only; photos used for progress are of the work: faces and plates are not kept; the review lab
+  leads with what pins tied to the model and the schedule do, and names no other company's product on the page; Who's
+  away says closure joint, not breakthrough (an immersed tube), keeps no totals or history, and deleting away records
+  once past breaks append-only, so it needs its own decision first; bid levelling's gas main runs in its own trench
+  beside the tube, never in the tunnel's gallery (the Harbour plan's fix: gas out of a road tunnel), scores companies'
+  proposals, never people (key roles get a yes or no against the required experience), and counts the risk-adjusted
+  total toward award only where the tender said so.
 - [ ] The FMC visualizer leads the lab (the owner, 18DEC2026), reading the shared forecast record (after PATH/FMC job a and
   Harbour Island as one project): why the CPM date falls short (2/lab/5-uncertain.html's three P50 to P80 bars), a live
   finish histogram, the thirty weather years in the runs and which push the finish (the engine's weather covers only 800
@@ -41,19 +145,30 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   (holdback, milestones ahead, rentals, people on site, lessons, learning curve, carbon, till receipt, constellation).
   No Sprout link or wording.
 - [ ] Explore, a lab group (the owner, 18DEC2026; show the owner the Labs plan before building): Slice it (a pivot over any
-  kind by area, trade, package, company, status; owner only as a filter, never rows or columns: no ranking people),
+  kind by area, trade, package, company, status, owner; owner as a row, a column or a filter: decision 136),
   Pressure grid (areas by week, 12 weeks, shaded by open constraints on work due), Why is this late (a milestone's
   upstream chain only, to the root item, from the forecast record), Keeping up (cumulative flow of RFIs, submittals,
   constraints by status), One filter every view (a tap filters every chart and list; one filter bar for all five). Each
   lab card: picture, the question, one number, status. Plain labels for executives, design kit, light and dark.
 - [ ] Reporting, a lab group (the owner's "Lab - more reporting", 18DEC2026; show the Labs plan first): every item reads the
-  report's own figures (a tap shows the source), the kit's chart chapter, no ranking of people or companies. In order:
+  report's own figures (a tap shows the source), the kit's chart chapter; people may be ranked (decision 136). In order:
   PDF (print stylesheet, cover, page numbers, an appendix of sources; no library), animations (history slider, the P50
   to P80 band, what moved; reduced motion jumps to the end), inline spreadsheets (a query-filled grid with a small
   formula set; typed cells are the writer's; record changes to Changes waiting; CSV and Excel through our own zip
   writer), PowerPoint (the same writer, native chart parts, narrative in speaker notes; ask before any library),
   dashboard builder (12-column wall, query, chart, colour rule per tile; one filter bar; from 1.0's control centre),
-  videos (canvas charts recorded in the browser), the Labs assistant only once the owner says what it means.
+  videos (canvas charts recorded in the browser). Six items; the assistant is not one of them (below).
+- Later (the owner, 18DEC2026): the Nuance Labs assistant is an avatar; it waits, outside the Reporting group's order.
+- Later (the owner's Allow, 18DEC2026; after push and polish, only what fits): a black hat crew in the lab (ten critic
+  roles, among them the crusty superintendent and a junior coordinator; each brings one idea, the others critique it;
+  small models in parallel, a larger one for the final call; it proposes, people apply); a right-click menu everywhere
+  (a long press on phones) in place of the browser's, Windows 95 style, with the usual actions recreated (copy and paste
+  of pictures and the like) and the crew's actions in it; a PWA using every feature it can; sync, a server and peer to
+  peer, eventually; a Walkdown lab item (on site, a phone's AR from GPS and orientation; at a desk, a VR walk of the
+  island; WebXR in the browser); all PULSE data as dots on the model, with the same filters; helper packs for the
+  browser's built-in AI (a starting prompt, the record types, Harbour Island's basics, each black hat's role) served as
+  web pages fetched when needed, never in a download; a Sprout helper page for the IDE (syntax, the standard library,
+  worked examples) built from the real Sprout docs and kept off the public site.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.

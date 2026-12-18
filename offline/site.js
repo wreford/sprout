@@ -9,9 +9,10 @@
 
 // what goes in: the main site only. TaskIAP's own pages, 2.0's apps (their pages, the host, Sprout 2.0 and the editor),
 // the field notes, the Bootcamp, and 1.0: CORE, Xtrůd with its planning room, PULSE, and the engine and Sprout files they
-// run on. The games, the experiments, 2.0's lab and this download page stay online.
+// run on, and the hidden pages' gate (/hidden.js, decision 134). The games, the experiments, 2.0's lab and this download
+// page stay online.
 export const SITE = "https://taskiap.com/";
-export const IN_SCOPE = p => /^(index|about|map|all(-\d+)?)\.html$|^(feed\.xml|journal-search\.(js|json)|manifest\.webmanifest|robots\.txt)$/.test(p)
+export const IN_SCOPE = p => /^(index|about|map|all(-\d+)?)\.html$|^(feed\.xml|journal-search\.(js|json)|manifest\.webmanifest|robots\.txt|hidden\.js)$/.test(p)
   || /^(notes|tag|category|pmp-field-drill|parametricIDE|workspace|pulse|engine|offline)\//.test(p) || /^(icons|fonts)\/[^/]+$/.test(p)
   || /^2\/(index\.html|progress\.json)$|^2\/(apps|host|sprout|editor|demo)\//.test(p)
   || /^2\/log\/[^/]+\.jpg$/.test(p)   // the 2.0 screenshots the home page shows (only those it links are taken)

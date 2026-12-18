@@ -81,3 +81,19 @@ The owner asked for five crazy ones and said to save them. The assistant's.
   or nothing and effects happen once; independent slow work runs in parallel by itself. Black hat: re-run work, cycles
   reported plainly, the editor shows what a value waits on, timing less predictable, new machinery in both engines. To
   explore after held brackets and structural sharing settle.
+
+## Fewer round brackets: open when Sprout is unfrozen (17DEC2026)
+The owner, 17DEC2026: "Freeze sprout for now. Add to future language improvements considerations." Raised on a call
+on 16DEC2026, not decided. The aim: fewer round brackets around a right side, still strictly left to right.
+- **A rest-of-line mark, `<-`** (the owner's idea, "maybe?"): a round bracket that closes at the next comma or the end
+  of the line, so `a < (f [x])` is `a < <- f [x]`. It would be reserved like `|`, never a name. It needs no meaning to
+  read and stays streamable. Considered beside it: `/` (taken: division), `\` (already "carry on" inside a text), a
+  word like `of` (a word read specially breaks rule 12 of `docs/SPROUT-DESIGN.md`), Haskell's `$`.
+- **An indented block as the message** (the owner, 16DEC2026: "That seems like a really good idea"): the indented lines
+  beneath a line are sent to it, so `if t` takes its two branches from the lines below. As first written it applied
+  only when the line ended on "a word still waiting", which needs the meaning of a word to read a line: against rule
+  12, and "a word still waiting" is on the design's dropped list. A version that reads by shape alone: a line ending
+  in `<-` takes the indented block beneath it, run; a line ending in `[` already takes one, held.
+- **No new rule:** the editor lays deep brackets out as indentation, and temporary names (`a : (b c)`, then
+  `a and d`) carry the rest.
+

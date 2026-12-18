@@ -244,10 +244,12 @@ function wordsOf(cells) {   // the rings', the view's and the host's names and k
 }
 // changes-since n: the change log after its number n, newest first, at most 8, people's changes only (not the
 // demonstration's seed and its past, up to meta, its last row; nor read marks): each [n, at (DDMMMYYYY HH:MM), kind, id,
-// title, project, who, added (its first version), gone (taken out)]; and last, the log's newest number, and more, how many others there are
+// title, project, who, added (its first version), gone (taken out)]; and last, the log's newest number, and more, how many others there are;
+// and kinds, the records changed counted by kind and project, the newest kind first (each [kind, project, how-many]: the home's one quiet line)
 const LOGGED = `from changes c where c.n > max(?, coalesce((select min(n) from changes where kind = 'meta'), 0)) and c.who is not null and c.kind not in ('seen', 'meta')`;
 const since = S.word('changes-since', (l, n) => { const after = typeof n === 'number' ? n : 0, rows = db.selectObjects(`select c.n, c.at, c.kind, c.id, c.data, c.who, not exists (select 1 from changes b where b.kind = c.kind and b.id = c.id and b.n < c.n) added ${LOGGED} order by c.n desc limit 8`, [after]);
   return cellJS({ last: db.selectValue('select coalesce(max(n), 0) from changes') ?? 0, more: Math.max(0, db.selectValue(`select count(*) ${LOGGED}`, [after]) - rows.length),
+    kinds: db.selectObjects(`select c.kind, coalesce(json_extract(c.data, '$.project'), '') project, count(distinct c.id) "how-many" ${LOGGED} group by 1, 2 order by max(c.n) desc`, [after]),
     changes: rows.map(c => { const d = c.data ? JSON.parse(c.data) : {}; return { n: c.n, at: stamp(new Date(c.at)), kind: c.kind, id: c.id, title: String(d.title ?? d.name ?? d.summary ?? ''), project: String(d.project ?? ''), who: c.who, added: !!c.added, gone: !c.data } }) }) });
 // ---- The host's words: check and guard (for the editor), read (a page from the store), and two effects: save and swap
 const effect = name => S.word(name, c => S.effect({ effect: name, cell: c }), { now: true });
@@ -439,7 +441,7 @@ function timeNow() {
   // nor a kind the page calls its bookkeeping (its receipt's quiet: PULSE's read marks, clock and outbox); with only kinds the page has plain words for, those words (say)
   const rc = app.code.receipt, quiet = Array.isArray(rc?.quiet) ? rc.quiet.map(String) : [], plain = rc?.said && typeof rc.said === 'object' ? rc.said : {};
   const t = db.selectValue(`select c.turn from changes c join turns t on t.id = c.turn join events e on e.id = t.event where c.who = ?1 and c.kind not in ('seen', 'meta') and c.kind not in (select value from json_each(?2))
-    and e.kind in ('ui', 'undo') and e.priority >= 0 and coalesce(json_extract(e.data, '$.on'), '') != 'begin' order by c.n desc limit 1`, [boot.who || 'unknown', JSON.stringify(quiet)]);
+    and e.kind in ('ui', 'undo') and e.priority >= 0 and coalesce(json_extract(e.data, '$.on'), '') != 'begin' and c.n > ?3 order by c.n desc limit 1`, [boot.who || 'unknown', JSON.stringify(quiet), time.seen]);   // only this visit's: a page opening never greets you with an old change of yours
   const ev = t != null && db.selectObject('select e.kind, t.at from turns t join events e on e.id = t.event where t.id = ?', [t]);
   const cs = ev ? turnChanges(t).filter(([k]) => !quiet.includes(k)) : [], rest = cs.filter(([k]) => typeof plain[k] !== 'string');
   const say = !rc || !ev ? '' : ev.kind === 'undo' ? 'You took that back' : rest.length ? '' : String(plain[cs.at(-1)?.[0]] ?? '');
