@@ -1,5 +1,5 @@
 {
- "bytes": 7724751,
+ "bytes": 7476423,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -120,6 +120,7 @@
   "2/host/frame.js",
   "2/host/gantt.js",
   "2/host/gis.js",
+  "2/host/glossary.js",
   "2/host/icons.js",
   "2/host/kit.css",
   "2/host/library.js",
@@ -175,9 +176,7 @@
   "engine/vendor/sqlite/sqlite3.js",
   "engine/vendor/sqlite/sqlite3.wasm",
   "engine/vendor/three/OrbitControls.js",
-  "engine/vendor/three/Sky.js",
   "engine/vendor/three/Water.js",
-  "engine/vendor/three/three.module.min.js",
   "feed.xml",
   "fonts/atkinson-hyperlegible-400-italic-latin-ext.woff2",
   "fonts/atkinson-hyperlegible-400-italic-latin.woff2",
