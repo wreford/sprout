@@ -2,10 +2,10 @@
 // propose, each shown before and after with who or what proposed it and why. A person applies it or turns it down; the
 // receipt follows. Nothing applies without a person's tap (decision 59: AI proposes, people apply).
 // 2.0's own proposals are records of the kind proposals in the one store (assistant.js makes them: the assistant's
-// rules, no model, each with its why; Look over the project runs them); 1.0's queue (localStorage, workspace/ai.js) is
-// listed beside them. A change applied is written through 2.0's store, which logs who made it, and recorded in TRACE
-// (engine/trust.js) with who proposed it and who applied it, as 1.0 does. Changes to records (change, add, delete) apply here; the other kinds (a procedure's hook,
-// a control-centre tile, an Xtrůd change) apply in 1.0, where their code is. Plain JavaScript: no Sprout runs here.
+// rules, no model, each with its why; Look over the project runs them). They are the only queue: 1.0's (localStorage,
+// workspace/ai.js) is no longer read. A change applied is written through 2.0's store, which logs who made it, and recorded in TRACE
+// (engine/trust.js) with who proposed it and who applied it. Changes to records (change, add, delete) apply here; the other kinds (a procedure's hook,
+// a control-centre tile, an Xtrůd change) are listed, not applied. Plain JavaScript: no Sprout runs here.
 import * as St from "../host/store.js";
 import * as T from "../../engine/trust.js";
 import { fdate, ftime } from "../../engine/time.js";
@@ -13,10 +13,10 @@ import { appById } from "../demo/apps.js";
 import { PROJECT } from "../demo/demo.js";
 import { lookOver } from "./assistant.js";
 
-const QKEY = "taskiap.ai.queue", LKEY = "taskiap.trace.v1", PICKED = "taskiap.workspace.project";
+const LKEY = "taskiap.trace.v1", PICKED = "taskiap.workspace.project";
 const KINDS = { update: "Change a record", add: "Add a record", delete: "Delete a record", hook: "A procedure's step", tile: "A control-centre tile", "tile-change": "A control-centre tile", layout: "The control centre's layout", xtrud: "A model change" };
 const FEATURES = { core: "Ask Claude", control: "Control centre", sops: "Procedures", "field-reports": "Field reports, pasted from a text", command: "The command line" };
-const HERE = new Set(["update", "add", "delete"]);   // the kinds applied here; the rest in 1.0
+const HERE = new Set(["update", "add", "delete"]);   // the kinds applied here; the rest are listed only
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const read = k => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
@@ -33,13 +33,11 @@ const where = k => !k.target || !k.target.app ? null : "pos" in k ? `app.html?na
 let filter = { kind: "", source: "" }, checked = null, busy = false, said = "", last = "";   // last: the change just settled, its receipt shown first
 try { Object.assign(filter, JSON.parse(sessionStorage.getItem("taskiap.2.waiting.filter") || "{}")); } catch (e) {}
 
-// the queue as kept now: 2.0's proposals from the store (read again after each change: another tab may have written),
-// then 1.0's (re-read each time: 1.0 in another tab may have changed it); and one card's change saved where it came from
+// the queue as kept now: the store's proposals (read again after each change: another tab may have written); and one card's change saved back
 let stored = [];
 const refresh = async () => { stored = (await St.query("select pos, data from records where kind = 'proposals' order by pos")).map(x => ({ ...JSON.parse(x.data), pos: x.pos })); draw(); };
-const queue = () => [...stored, ...read(QKEY)];
-async function saveCard(k) { if ("pos" in k) { const { pos, ...r } = k; St.write([["proposals", k.id, r, pos]]); return St.idle(); }
-  const q = read(QKEY), i = q.findIndex(x => x.id === k.id); if (i < 0) return; q[i] = k; try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {} }
+const queue = () => stored;
+async function saveCard(k) { const { pos, ...r } = k; St.write([["proposals", k.id, r, pos]]); return St.idle(); }
 const picked = () => { let p = ""; try { p = localStorage.getItem(PICKED) || ""; } catch (e) {} return p || PROJECT; };
 // the assistant's rules over the project in view: what they propose joins the queue
 async function look() { const made = await lookOver(picked()); await refresh();
@@ -111,7 +109,7 @@ function draw() {
     ${said ? `<p class="w-said" role="status">${esc(said)}</p>` : ""}${last && q.find(k => k.id === last && k.state !== "waiting") ? card(q.find(k => k.id === last)) : ""}
     <div class="w-filters"><label>Kind <select id="fkind" class="v-pick">${options(q.map(kindOf), filter.kind, "Every kind")}</select></label><label>Source <select id="fsource" class="v-pick">${options(q.map(sourceOf), filter.source, "Every source")}</select></label></div>
     <h2>Waiting <span class="w-mut">${w.length}${w.length !== all.length ? ` of ${all.length}` : ""}</span></h2>
-    ${w.length ? w.map(card).join("") : `<p class="w-mut">${all.length ? "None of that kind or source." : `Nothing waiting. Look over the project, above, runs the assistant's rules; proposals also come from the procedures and from Ask Claude. Each waits here for a person.`}</p>`}
+    ${w.length ? w.map(card).join("") : `<p class="w-mut">${all.length ? "None of that kind or source." : `Nothing waiting. Look over the project, above, runs the assistant's rules. Each proposal waits here for a person.`}</p>`}
     ${done.length ? `<details class="w-done"><summary><h2>Settled recently <span class="w-mut">${done.length}</span></h2></summary>${done.map(card).join("")}</details>` : ""}
     <h2>TRACE <span class="w-mut">the signed record · ${tr.length} entr${tr.length === 1 ? "y" : "ies"}</span></h2>
     <p class="w-mut w-small">Each entry: what changed, before and after, who proposed it, who applied it, when; chained to the one before by its fingerprint and signed by this browser's key. The signature names this browser, not a person: the name is the one typed.</p>
@@ -129,6 +127,6 @@ $("#app").addEventListener("click", async e => {
 $("#app").addEventListener("submit", e => { e.preventDefault(); const n = T.setMe($("#who").value); said = n ? `TRACE will record you as ${n}.` : "Name cleared."; draw(); });
 $("#app").addEventListener("change", e => { if (e.target.id !== "fkind" && e.target.id !== "fsource") return;
   filter[e.target.id === "fkind" ? "kind" : "source"] = e.target.value; try { sessionStorage.setItem("taskiap.2.waiting.filter", JSON.stringify(filter)); } catch (er) {} draw(); });
-addEventListener("storage", e => { if (e.key === QKEY || e.key === LKEY || e.key === null) draw(); });   // 1.0 in another tab proposed or applied
+addEventListener("storage", e => { if (e.key === LKEY || e.key === null) draw(); });   // TRACE signed in another tab
 St.heard(changed => { if (changed.includes("proposals")) refresh(); });   // another 2.0 tab proposed or applied
 draw(); refresh();

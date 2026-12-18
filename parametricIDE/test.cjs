@@ -3905,13 +3905,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(["records", "changes", "search"].every(t => tl.includes(t)) && rowsN > 5 && /only reads.+through the loop.+open rfi/s.test(refusedMsg) && still > 0 && opened,
       `the SQLite browser lists ${tl.length} tables and views, records by kind gives ${rowsN} rows, a delete is refused (${refusedMsg.slice(0, 40)}…) and ${still} RFIs are still there, and rfi-001 opens in the RFI app`);
     await sc.close(); }
-  // Changes waiting in 2.0 (2/apps/waiting.html): 1.0's queue; Apply writes the record through the store with who, and TRACE
+  // Changes waiting in 2.0 (2/apps/waiting.html): the store's proposals; Apply writes the record through the store with who, and TRACE
   if (part("Changes waiting")) { const wc = await browser.newContext(), wp = await wc.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 Changes waiting: " + e.message));
     await wp.goto(BASE + "../2/apps/app.html?name=rfi"); await wp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
     const r = await wp.evaluate(async () => { const S = await import("/2/host/store.js"), r = JSON.parse((await S.query("select data from records where kind = 'rfis' limit 1"))[0].data);
       localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Sam Okafor" }));
-      localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "update", feature: "core", target: { app: "rfi", id: r.id }, title: r.id + ": due", fields: { due: "2027-04-30" }, before: { due: r.due ?? null }, why: "Another week.", by: { by: "assistant", label: "an assistant" }, at: new Date().toISOString(), state: "waiting", problems: [] },
-        { id: "proposal-2", kind: "hook", feature: "sops", target: { app: "sops", id: "sop-03" }, title: "sop-03: a hook", fields: {}, by: { by: "procedure", label: "sop-03 rev 2" }, at: new Date().toISOString(), state: "waiting", problems: [] }])); return r; });
+      S.write([{ id: "proposal-1", kind: "update", feature: "core", target: { app: "rfi", id: r.id }, title: r.id + ": due", fields: { due: "2027-04-30" }, before: { due: r.due ?? null }, why: "Another week.", by: { by: "assistant", label: "an assistant" }, at: new Date().toISOString(), state: "waiting", problems: [] },
+        { id: "proposal-2", kind: "hook", feature: "sops", target: { app: "sops", id: "sop-03" }, title: "sop-03: a hook", fields: {}, by: { by: "procedure", label: "sop-03 rev 2" }, at: new Date().toISOString(), state: "waiting", problems: [] }].map((k, i) => ["proposals", k.id, k, i]), [], false, [], null); await S.idle(); return r; });
     await wp.goto(BASE + "../2/apps/waiting.html"); await wp.waitForSelector('[data-apply="proposal-1"]', { timeout: 30000 });
     await wp.selectOption("#fsource", "sop-03 rev 2"); const filtered = await wp.$$eval("[data-card]", x => x.map(e => e.dataset.card).join());
     await wp.selectOption("#fsource", ""); await wp.click('[data-apply="proposal-1"]'); await wp.waitForSelector(".w-receipt", { timeout: 30000 });
@@ -3919,7 +3919,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       return { due: rec.due, who, receipt: document.querySelector(".w-receipt").textContent, trace: JSON.parse(localStorage.getItem("taskiap.trace.v1") || "[]").length }; }, r.id);
     ok(filtered === "proposal-2" && w.due === "2027-04-30" && w.who === "Sam Okafor" && /Applied by Sam Okafor.+TRACE \d/.test(w.receipt) && w.trace > 0,
       `2.0's Changes waiting: the source filter shows ${filtered}; Apply wrote ${r.id}'s due through the store as ${w.who}, the receipt says ${w.receipt.slice(0, 40)}…`);
-    await wp.evaluate(() => { localStorage.removeItem("taskiap.ai.queue"); localStorage.removeItem("taskiap.trace.v1"); }); await wc.close(); }
+    await wp.evaluate(() => localStorage.removeItem("taskiap.trace.v1")); await wc.close(); }
   // the assistant's rules in 2.0 (2/apps/assistant.js): Look over the project proposes closing the answered RFIs as records of the kind proposals, once each;
   // Apply writes the RFI through the store as the person, the receipt names both, and the RFI's history in its app names who closed it
   if (part("the assistant's rules")) { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 assistant rules: " + e.message));
@@ -4013,14 +4013,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await lp.goto(BASE + "../2/apps/charts3d.html"); await lp.waitForSelector(".c-view canvas", { timeout: 60000 }); const cf = await lp.$eval("#app", e => e.dataset.figures);
     ok(/cost=221620;pieces=83;used=1;/.test(lf) && found >= 1 && /set=people;.*bars=\d+/.test(cf), `2.0's library: the standard compound at 1.0's roll-up (${lf}), find gives ${found}; 3D charts drawn (${cf})`);
     await lc.close(); }
-  // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed; no older Sprout loads
+  // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed (the store's proposals); no older Sprout loads
   if (part("procedures")) { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
-    await pp.goto(BASE + "../2/apps/sops.html"); await pp.evaluate(() => localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "hook", feature: "sops", target: { app: "sops", id: "procedure-03" }, title: "procedure-03: Notify the crane yard", fields: {}, by: { by: "procedure", sop: "procedure-03", rev: "4", label: "procedure-03 rev 4" }, at: new Date().toISOString(), state: "waiting", problems: [] }])));
-    await pp.goto(BASE + "../2/apps/sops.html#procedure-03"); await pp.waitForFunction(() => (document.querySelector(".p-card h2") || {}).textContent === "Critical lift planning" && document.querySelector(".p-steps li"), null, { timeout: 60000 });
+    await pp.goto(BASE + "../2/apps/sops.html#procedure-03"); await pp.waitForSelector(".p-card h2", { timeout: 60000 });
+    await pp.evaluate(async () => { const S = await import("/2/host/store.js"); S.write([["proposals", "proposal-001", { id: "proposal-001", kind: "hook", feature: "sops", target: { app: "sops", id: "procedure-03" }, title: "procedure-03: Notify the crane yard", fields: {}, by: { by: "procedure", sop: "procedure-03", rev: "4", label: "procedure-03 rev 4" }, at: new Date().toISOString(), state: "waiting", problems: [] }, 0]], [], false, [], null); await S.idle(); });
+    await pp.reload(); await pp.waitForFunction(() => (document.querySelector(".p-card h2") || {}).textContent === "Critical lift planning" && document.querySelector(".p-steps li"), null, { timeout: 60000 });
     const s = await pp.evaluate(() => ({ n: document.querySelectorAll(".p-nav button").length, h: document.querySelector(".p-card h2").textContent, steps: document.querySelectorAll(".p-steps li").length, said: document.querySelector(".p-main").textContent, run: document.querySelector('a[href^="/workspace/"]') ? 1 : 0, old: performance.getEntriesByType("resource").filter(r => /sproutsql|sprout3/.test(r.name)).length }));
     ok(s.n >= 17 && s.h === "Critical lift planning" && s.steps > 3 && /Waiting for a person.+Notify the crane yard/s.test(s.said) && !s.run && !/Sprout|1\.0/.test(s.said) && s.old === 0,
       `2.0's procedures: ${s.n} from the store, procedure-03 with ${s.steps} steps, its proposal in Changes waiting shown, no link to 1.0 and no word of Sprout or 1.0, no older Sprout loaded`);
-    await pp.evaluate(() => localStorage.removeItem("taskiap.ai.queue")); await pc.close(); }
+    await pc.close(); }
   // the old pages hidden (decision 134): every old page is noindex and sends a visitor to the project home, no secret way in;
   // nothing the product shows does; the suite's own contexts open them (visitor: true makes one that can't)
   if (part("the old pages, hidden")) { const hideCheck = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "../tools/hide/build.mjs"), "--check"], { encoding: "utf8" });
