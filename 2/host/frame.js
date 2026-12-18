@@ -28,7 +28,7 @@ if (page && top) {
   document.body.classList.add('framed');
   const shell = made || Object.assign(document.createElement('div'), { className: 'shell' });
   if (!made) {
-    shell.innerHTML = `<aside id="side" aria-label="Apps"><a class="brand" href="${new URL('./', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>One store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
+    shell.innerHTML = `<aside id="side" aria-label="Apps"><a class="brand" href="${new URL('home.html', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>One store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
     shell.querySelector('.brandic').setAttribute('src', '/icons/core-64.png');   // set, not written in the HTML: the one-file build maps it as it's set (offline/single.js), before the browser asks for it
     page.before(shell); shell.querySelector('.mainwrap').append(top, page);
     // the bar: its own links go to the menu; Edit (an app's) stays, Find (the host's) comes in before it

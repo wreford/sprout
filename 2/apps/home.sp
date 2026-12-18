@@ -149,7 +149,7 @@ changed :
   said : [c | "{c id}{if (c title = "") ["", " {c title}"]} {if (c gone) ["taken out", if (c added) ["added", "changed"]]}{if (c who = "" or (c who = "unknown")) ["", " by {c who}"]}"]
   if (tallies count = 0)
     nothing
-    column ([button ["Since you last looked: {tallies take 3 each [tally | kind-said tally] join ", "}{more-said (tallies drop 3)}", [on : "since"]] .. [class : "fold"]] .. (if (s unfolded) [(cs each [c | row [para (said c), label (c at) .. [class : "when"]] .. [class : "changed"]]) .. [if (s log more = 0) [nothing, para "and {s log more} more" .. [class : "quiet"]], row [button ["Mark read", [on : "seen"]]]], []]))
+    column ([button ["Since you last looked: {tallies take 3 each [tally | kind-said tally] join ", "}{more-said (tallies drop 3)}", [on : "since"]] .. [class : "fold"]] .. (if (s unfolded) [(cs each [c | app : ((c get "app") else ""), row [(if (app = "" or (c gone)) [para (said c), link ["{app}.html?show={c id}", [para (said c)]]]), label (c at) .. [class : "when"]] .. [class : "changed"]]) .. [if (s log more = 0) [nothing, para "and {s log more} more" .. [class : "quiet"]], row [button ["Mark read", [on : "seen"]]]], []]))
 
 #the-finish : "the finish, big: the P50 to P80 finish, where the runs land as a small chart (the bars from P50 to P80 lit), its ends dated, then in a sentence what the runs and the critical path say and how far the P50 and the P80 are past the baseline in working days (late in red; never green), and smaller, the runs and the critical path's own date. The whole of it opens PATH"
 plural : [n | if (n = 1) ["", "s"]]
@@ -191,7 +191,7 @@ weeks-ahead :
   ]
 week-said : [week | parts : ([if (week starts = 0) ["", "{week starts} start{if (week starts = 1) ["s", ""]}"], if (week finishes = 0) ["", "{week finishes} finish{if (week finishes = 1) ["es", ""]}"], if (week risks count = 0) ["", "{week risks count} at risk"]] keep [part | part != ""]), "Week of {week monday ddmmmyyyy}: {if (parts count = 0) ["nothing starts or finishes", parts join ", "]}"]
 risk-said : [activity | "{activity name}: {if (activity held-by count = 0) ["critical", if (activity held-by count = 1) ["held by {activity held-by 1}", "held by {activity held-by count} open items"]]}"]
-week-view : [week | column ([label (week-said week) .. [class : "when"]] .. (if (week risks count = 0) [[], [row ((week risks take 3 each [activity | link ["path.html", [chip (risk-said activity)]]]) .. (if (week risks count > 3) [[label "and {week risks count - 3} more" .. [class : "quiet"]], []]))]])) .. [class : "week"]]
+week-view : [week | column ([label (week-said week) .. [class : "when"]] .. (if (week risks count = 0) [[], [row ((week risks take 3 each [activity | link ["path.html?show={activity id}", [chip (risk-said activity)]]]) .. (if (week risks count > 3) [[label "and {week risks count - 3} more" .. [class : "quiet"]], []]))]])) .. [class : "week"]]
 ahead-view : [s | weeks : weeks-ahead [in-view [s activities, s view], s today, s path], if (weeks fold [0, [total week | total + (week starts) + (week finishes)]] = 0) [nothing, column [label "The next three weeks", column (weeks each [week | week-view week]) .. [class : "weeks"]] .. [class : "ahead"]]]
 
 #the-notice : "a line for the wall: the box and Post (hidden on the wall), then the line kept, with who posted it and when (big on the wall, under the head)"

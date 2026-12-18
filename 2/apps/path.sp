@@ -271,6 +271,7 @@ update :
     "begin", opened [state, event]
     "project", planned (state .. [view := state view .. [project := event is]])
     "pick", state .. [sel := (if (state sel = (event is)) ["", event is]), note := ""]
+    "show", state .. [sel := event id, note := ""]
     "days", change-days [state, event id, event text]
     "refine", refine [state, event]
     "try", try state
