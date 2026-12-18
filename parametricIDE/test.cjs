@@ -17,7 +17,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  await page.addInitScript(() => { window.taskiapKept = true });   // the model editor is a hidden page (/hidden.js, decision 134)
+  await page.context().addInitScript(() => { window.taskiapKept = true });   // the model editor is a hidden page (/hidden.js, decision 134), and so are the windows it opens (the planning room)
   await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30f")); localStorage.setItem("pide.uiDefault", JSON.stringify("standard")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
@@ -44,7 +44,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // the old pages send a visitor home (/hidden.js, decision 134): every context the suite makes opens them, but one made with visitor: true
     const kept = () => { window.taskiapKept = true };
     browser.newContext = async o => { const { island, visitor, ...rest } = o || {}; const c = await madeContext(rest); if (!visitor) await c.addInitScript(kept); if (riversideFirst && !island) await c.addInitScript(riverside); return c };
-    browser.newPage = async o => { const p = await madePage(o); await p.addInitScript(kept); if (riversideFirst) await p.addInitScript(riverside); return p }; }
+    browser.newPage = async o => { const p = await madePage(o); await p.context().addInitScript(kept); if (riversideFirst) await p.addInitScript(riverside); return p }; }
   if (!part.any("the model editor (1.0)")) riversideFirst = true;
 
   if (part("the model editor (1.0)")) {
