@@ -7,15 +7,18 @@
 <meta name="description" content="Harbour Island built week by week from its schedule, with what holds each piece of work and the readiness of its work packages, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <script>
-  // the facts start first, before the page's styles and 3D: a worker reading the records, what holds work and PATH's runs (4d-facts.js); what it says before 4d.js is ready is kept for it.
+  // the facts start first, before the page's styles and 3D: the records, what holds work, PATH's plan and runs, worked out at publish (4d-kept.js); else a worker works them out (4d-facts.js). What comes before 4d.js is ready is kept for it.
   // The steps shown while the page loads: each waiting, under way or done (with the second it was done); saw() marks them from what the facts say
   const F = window.fourDFacts = { early: [], steps: {},
     step(k, state, note = '') { if (F.steps[k]?.[0] === 'ok') return; F.steps[k] = [state, state === 'ok' ? (performance.now() / 1000).toFixed(1) + ' s' : note]; F.paint?.() },
     saw(p) { if (p.rows) { F.step('records', 'ok'); F.step('holds', 'on') } if (p.open) { F.step('holds', 'ok'); F.step('path', 'on') } if (p.plan) { F.step('path', 'ok'); F.step('runs', 'on') }
       if (p.forecast) F.step('runs', p.forecast.settled ? 'ok' : 'on', `${(+p.forecast.runs || 0).toLocaleString('en-CA')} runs`); if (p.failed) F.step('runs', 'no', 'stopped') } };
   for (const k of ['picture', 'engine', 'records']) F.step(k, 'on');
-  try { F.worker = new Worker('4d-facts.js', { type: 'module' }); F.worker.onmessage = e => { F.early.push(e.data); F.saw(e.data) } } catch { }
+  // worked out when the site was published (4d-kept.js, the same for every visitor); else (not made yet) the worker works them out here
+  F.kept = import('./4d-kept.js').then(m => { for (const k of ['rows', 'open', 'plan', 'forecast']) { const p = { [k]: m.default[k] }; F.early.push(p); F.saw(p) } return true }, () => {
+    try { F.worker = new Worker('4d-facts.js', { type: 'module' }); F.worker.onmessage = e => { F.early.push(e.data); F.saw(e.data) } } catch { } return false });
 </script>
+<link rel="modulepreload" href="4d-kept.js">
 <link rel="preload" as="image" href="4d-wide.webp" media="(min-width: 600px)" fetchpriority="high">
 <link rel="preload" as="image" href="4d-tall.webp" media="(max-width: 599px)" fetchpriority="high">
 <link rel="modulepreload" href="../../parametricIDE/vendor/three.min.js">
@@ -146,7 +149,7 @@
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
 <script type="module">
-  const { show } = await import('./4d.js'); show(fourDFacts.worker, fourDFacts.early);
+  const [{ show }, kept] = await Promise.all([import('./4d.js'), fourDFacts.kept]); show(fourDFacts.worker, fourDFacts.early, kept);
 </script>
 </body>
 </html>

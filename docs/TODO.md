@@ -218,6 +218,12 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   Fix them.
 - Tests: the planning-room check needs ntfy.sh allowed in the build environment.
 
+- Schedule logic (found 18DEC2026 building the 4D what-if): only T4's finishing work is critical; everything else
+  floats 170 to 1,031 working days (T2 structure 872, the tunnel 973), so no open item today moves the P80. A real
+  programme ties each tower, the tunnel and the airfield to its own handover milestone with a contract date, structure
+  to finishes; then an RFI holding T2 moves T2's handover, and the what-if shows it. After the removal lands (same files).
+- 4D what-if: shows the P80 only; show the milestone the closed item moves too, once the logic above is in.
+
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.
 2. Merge the branch before starting; push through `vp.sh <full commit id>`; never straight to the branch.

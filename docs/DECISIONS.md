@@ -2503,6 +2503,24 @@ stored (derived, so the engine works them out).
 **Why.** The ground is data a project measures and designs to; cut and fill is a quantity the estimate and the
 schedule both need, from the same records.
 
+## 147. 4D's facts worked out when the site is published (18DEC2026)
+
+**Decision.** The owner (18DEC2026, through his other chat): precompute at publish time, so opening does no math. The 4D
+lab reads a fresh copy of the demonstration on every visit, so what it works out (the records it draws, what holds work
+by open-items, PATH's plan and PATH's settled runs) is the same for every visitor until the code changes.
+`tools/fourd/kept.mjs` runs the same `2/lab/4d-facts.js` once in Node and writes `2/lab/4d-kept.js`, a generated file
+like the pages prerender writes (`tools/prerender/build.mjs` runs it last, so a publish always remakes it). The page
+opens with it: no SQLite, no Sprout, no runs before the island is drawn. The facts worker starts only when a held piece
+is picked, for a what-if, and works from the store as before. With no kept file (not made yet), the worker works it all
+out as before. On an emulated phone: holds, the critical path and the settled forecast at 0.4 s, was 8.7 s and 12.7 s.
+
+**Alternatives.** The answer kept in the visitor's own browser after a first visit (already there, IndexedDB: the first
+visit still waits). A server working it out (there is none yet). Packed binary instead of a script (the owner: "we
+probably should never be using json"; that is the next step, item 3 of his speed list, with its own decision).
+
+**Why.** A derived result the same for everyone is worked out once, by the same code, not on every phone. The store is
+still the source of truth: the kept file is made from it and a what-if goes back to it.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

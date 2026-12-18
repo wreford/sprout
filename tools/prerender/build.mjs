@@ -93,3 +93,4 @@ const kb = out.map(([p, page]) => [p.split("/").pop(), Math.round(Buffer.byteLen
 console.log(`prerender: ${out.length} pages (largest ${kb.slice(0, 3).map(([p, k]) => `${p} ${k} kB`).join(", ")})`);
 if (failed.length) console.error(`prerender: ${failed.length} not built, their pages left as they were: ${failed.join("; ")}`);   // (a publish isn't held up by one)
 if (!out.length) process.exit(1);
+if (!only.length) await import('../fourd/kept.mjs');   // 4D's facts, worked out once for every visitor (tools/fourd/kept.mjs)

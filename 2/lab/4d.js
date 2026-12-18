@@ -104,7 +104,7 @@ function sceneryOf(I) {
 }
 function seededPage(s) { return () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 
-export async function show(facts, early = []) {
+export async function show(facts, early = [], kept = false) {   // kept: the facts came worked out at publish (4d-kept.js); a worker starts for a what-if only
   const $ = s => document.querySelector(s), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const page = { date: null, mode: 'build', picked: [], open: null, plan: null, forecast: null, playing: 0 };
   let I, rows, view, dressed = '';
@@ -136,7 +136,7 @@ export async function show(facts, early = []) {
   const ask = ids => {
     if (!ids.length) { if (page.base) Object.assign(page, page.base); page.base = page.whatif = null; refresh(); awp(); ends(); week(); whatifBar(); return }
     page.base ??= { open: page.open, plan: page.plan, forecast: page.forecast }; const n = ++asked; page.whatif = { ids, n };
-    if (facts) facts.postMessage({ whatif: ids }); else (async () => { const { whatIf } = await import('./4d-facts.js'); for await (const p of whatIf(ids)) on({ ...p, whatif: n }) })();
+    if (kept) helper(); if (facts) facts.postMessage({ whatif: ids }); else (async () => { const { whatIf } = await import('./4d-facts.js'); for await (const p of whatIf(ids)) on({ ...p, whatif: n }) })();
     whatifBar() };
   document.addEventListener('click', e => { const b = e.target.closest('[data-resolve]'); if (!b) return; e.preventDefault(); const id = b.dataset.resolve; ask(id ? [...new Set([...(page.whatif?.ids ?? []), id])] : []) });
   function whatifBar() {
@@ -148,8 +148,13 @@ export async function show(facts, early = []) {
   }
   // the facts: the worker the page started before this module loaded (its early messages kept), else here; its runs wait while the page is hidden
   const here = async () => { try { const { facts: run } = await import('./4d-facts.js'); for await (const p of run()) on(p) } catch (e) { on({ failed: e.message }) } };
-  if (facts) { facts.onmessage = e => on(e.data); facts.onerror = e => { e.preventDefault(); facts.terminate(); facts = null; here() }; for (const p of early.splice(0)) on(p);
-    addEventListener('visibilitychange', () => facts?.postMessage({ hidden: document.hidden })) } else here();
+  if (facts) { facts.onmessage = e => on(e.data); facts.onerror = e => { e.preventDefault(); facts.terminate(); facts = null; here() }; for (const p of early.splice(0)) on(p) }
+  else if (kept) setTimeout(() => { for (const p of early.splice(0)) on(p) }); else here();   // once this function has made everything on() uses
+  addEventListener('visibilitychange', () => facts?.postMessage({ hidden: document.hidden }));
+  // the worker for a what-if, with the facts kept at publish: started when a held piece is picked, ready by the tap
+  function helper() { if (facts || !kept) return facts;
+    try { facts = new Worker('4d-facts.js?whatif', { type: 'module' }); facts.onmessage = e => on(e.data); facts.onerror = e => { e.preventDefault(); facts?.terminate(); facts = null; kept = false } } catch { kept = false }
+    return facts }
 
   // ---- the model: every piece added once, then set for the day and the mode
   function start() {
@@ -247,7 +252,8 @@ export async function show(facts, early = []) {
   // ---- a piece picked: its name, activity (and a tower's finishing work), work packages, cost and what holds it
   function card(p) {
     const el = $('#picked'); if (!p) { el.hidden = true; return } el.hidden = false;
-    const items = heldBy(p), st = pieceAwp(p), line = (a, label) => `<li><span class="lv">${label}</span> ${link('activities', a.id)} ${esc(a.name)}<br><span class="st">${dmy(a.start)} to ${dmy(a.finish)}; ${+a.pct || 0}% today${isToday() ? '' : `; ${Math.round(done(a, page.date, rows.today) * 100)}% on ${dmy(page.date)}`}</span></li>`;
+    const items = heldBy(p), st = pieceAwp(p); if (items.length && isToday()) helper()?.postMessage({ warm: true });
+    const line = (a, label) => `<li><span class="lv">${label}</span> ${link('activities', a.id)} ${esc(a.name)}<br><span class="st">${dmy(a.start)} to ${dmy(a.finish)}; ${+a.pct || 0}% today${isToday() ? '' : `; ${Math.round(done(a, page.date, rows.today) * 100)}% on ${dmy(page.date)}`}</span></li>`;
     const chip = { done: '<span class="k-chip">Done</span>', held: `<span class="k-chip late">${abbr('IWP')} held</span>`, released: `<span class="k-chip met">${abbr('IWP')} released</span>`, planned: `<span class="k-chip">${abbr('IWP')} planned</span>`, none: `<span class="k-chip">No ${abbr('IWP')}</span>` }[page.open ? st : 'none'];
     const levels = p.chain.filter(w => w.parent).map(w => `<li><span class="lv">${w.parent === I.root ? 'Area' : abbr(w.type)}</span> ${link('wbs', w.id)} ${esc(w.name)}</li>`).join('');
     // its IWPs held by work beside it in the same package: said here too, so the chip and the list agree

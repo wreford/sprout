@@ -32,7 +32,7 @@ const kept = (key, value) => new Promise(done => { try {
 const digest = async s => typeof crypto === 'object' && crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('') : '';
 
 let kept4d = null;   // what a what-if needs again: the store, the library, the holding kinds and PATH's words, once made
-export async function* facts(drawn = Promise.resolve()) {   // drawn: settles once the page has the island on screen (PATH's runs wait for it, so the first frame has the machine)
+export async function* facts(drawn = Promise.resolve(), { lean = false } = {}) {   // lean: up to what a what-if needs (no plan, no runs); drawn: settles once the page has the island on screen (PATH's runs wait for it, so the first frame has the machine)
   let out; const sent = new Promise(r => out = r), sp = sprout(sent), rd = reader(); sp.catch(() => {}); rd.catch(() => {});
   const { db } = await store();
   const rows = (kind, where = "json_extract(data, '$.project') = ?", arg = PROJECT) => db.selectObjects(`select data from records where kind = ? and ${where} order by pos`, [kind, arg]).map(r => JSON.parse(r.data));
@@ -75,24 +75,29 @@ odds : [s | p : s plan, [settled : p settled, p50 : (p said p50), p80 : (p said 
   // a what-if: the same, as if these open items were closed today (nothing written: the lab's copy is only read)
   kept4d = async function* (without) { const ks = C.fields(Object.fromEntries(holding.map(k => [k, cells(k, without)]))), items = C.call(C.get(opening, 'items', up), C.list([ks, acts]), up);
     yield { open: openOf(items) }; yield* runs(items) };
+  if (lean) return;
   if (was?.key === key) { yield { plan: was.plan }; yield { forecast: was.forecast }; return }
   await drawn;   // PATH's own work waits for the island's first frame
   let plan, forecast; for await (const part of runs(items)) { plan = part.plan ?? plan; forecast = part.forecast ?? forecast; yield part }
   await kept('4d', { key, plan, forecast });
 }
 // what PATH says if these open items were closed today: the open items, the plan and the runs again (after facts)
-export async function* whatIf(without) { if (!kept4d) throw new Error('the facts first'); yield* kept4d(without) }
+let readying = null;
+export const ready = () => readying ??= (async () => { if (!kept4d) for await (const _ of facts(Promise.resolve(), { lean: true })); })();   // the store, the library and PATH's words, once
+export async function* whatIf(without) { await ready(); yield* kept4d(without) }
 
 // as a worker: each part posted as it's ready, with a breath between so the page can say it's hidden (the runs wait
 // until it's shown again); a failure posted too, so the page can say so; then it ends, its memory given back
 if (!node && typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope) {
+  const lean = /[?&]whatif\b/.test(self.location.search);   // started for a what-if (the page has the facts kept at publish): nothing until asked
   let hidden = false, shown = null, island; const drawn = new Promise(r => { island = r; setTimeout(r, 8000) });   // the island drawn (or eight seconds, whatever happens)
   let asked = 0;   // the latest what-if asked for: an older one still running stops at its next slice
   const breathe = async () => { await new Promise(r => setTimeout(r)); while (hidden) await new Promise(r => shown = r) };
   self.onmessage = e => { if (e.data?.drawn) return island();
+    if (e.data?.warm) { ready().catch(() => {}); return }   // a held piece picked: get ready before the tap
     if (e.data?.whatif) { const n = ++asked; (async () => { try { for await (const part of whatIf(e.data.whatif)) { if (n !== asked) return; postMessage({ ...part, whatif: n }); await breathe() } } catch (err) { postMessage({ failed: err.message, whatif: n }) } })(); return }
     hidden = !!e.data?.hidden; if (!hidden) shown?.() };
-  (async () => { try { for await (const part of facts(drawn)) { postMessage(part); await breathe() } } catch (e) { postMessage({ failed: e.message }) }
+  if (!lean) (async () => { try { for await (const part of facts(drawn)) { postMessage(part); await breathe() } } catch (e) { postMessage({ failed: e.message }) }
     postMessage({ end: true }) })();   // kept open after: a what-if runs here again
 }
 if (node && process.argv[1] === new URL(import.meta.url).pathname) {
