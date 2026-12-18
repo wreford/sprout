@@ -68,8 +68,8 @@ FMC is the core of it, because a project needs to know when to do what and how m
 - 2.0: apps are Sprout pages in `2/apps/` (one shell, `app.html?name=…`; the plain registers all run `register.sp`,
   generated from 2.0's own app table, `2/demo/apps.js`, by `tools/registers/build.mjs`), the host in `2/host/`, shared view words in `2/host/view.sp`.
   The BETA runs only Sprout BETA: nothing under `2/` loads the older Sprouts (a test checks), except the pages that time them.
-  The lab's ten experiments (decision 127) and Harbour Island in 4D (decision 143) are listed in `2/lab/index.html`: eight are Sprout pages in `2/apps/` too
-  (marked data-sprout there, so they are built, but not in the menu, the switcher or the home's tiles), three plain pages in `2/lab/`.
+  The lab's ten experiments (decision 127), Harbour Island in 4D (decision 143) and when it finishes (`fmc.html`, first) are listed in `2/lab/index.html`: eight
+  are Sprout pages in `2/apps/` too (marked data-sprout there, so they are built, but not in the menu, the switcher or the home's tiles), four plain pages in `2/lab/`.
 - 3D: three.js (MIT, `engine/vendor/three/`) is imported only by `2/host/scene.js` (decision 143); pages ask it for pieces and states, never import three.
 
 ## The architecture in one breath

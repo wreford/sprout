@@ -3214,7 +3214,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         // 59 since where-the-records-live (all about 1.0) was unlisted (the owner, 17DEC2026)
         ok(shown.length >= 59 && out.length >= 50 && !wrong.length && !linked.length && items > 0 && items <= 20 && count === shown.length,
           `the field notes back, the best half: ${shown.length} of ${all.length} shown and listed (${count}), the ${out.length} left out noindex${wrong.length ? " (not: " + wrong.join(", ") + ")" : ""}; the feed lists ${items}; the 2.0 log, the architecture journal and 1.0's pages unlinked from the visible pages${linked.length ? " (linked: " + linked.join(", ") + ")" : ""}`); }
-      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127) and Harbour Island in 4D (decision 143): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
+      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127), Harbour Island in 4D (decision 143) and when it finishes (fmc.html): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
         const lab = fs.readFileSync(path.join(__dirname, "../2/lab/index.html"), "utf8").match(/<ul class="lab" id="ten">([\s\S]*?)<\/ul>/)?.[1] || "";
         const ten = [...lab.matchAll(/<li><a href="(?:\.\.\/apps\/([a-z0-9-]+)\.html" data-sprout|([a-z0-9-]+)\.html")>([^<]*)<\/a><p>[^<]*<\/p><p class="verdict">([\s\S]*?)<\/p>/g)].map(m => ({ name: m[1] || m[2], sprout: !!m[1], title: m[3], verdict: m[4].trim() }));
         const noVerdict = ten.filter(t => !/^<b>[^<]+<\/b> ./.test(t.verdict)).map(t => t.name), bad = [], errors = [], onError = e => errors.push(e.message); ap.on("pageerror", onError);
@@ -3225,8 +3225,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           else { await ap.goto(BASE + `../2/lab/${t.name}.html`); await ap.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 60000 }).catch(() => bad.push(`${t.name}: never done`)) }
           if (errors.length) bad.push(`${t.name}: ${errors[0]}`) }
         ap.off("pageerror", onError);
-        ok(ten.length === 11 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
-          `the lab's eleven experiments (decisions 127 and 143, the 4D view): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
+        ok(ten.length === 12 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
+          `the lab's twelve experiments (decisions 127 and 143, the 4D view, and the finish in the runs): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
@@ -4061,6 +4061,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const tap = await fp.evaluate(() => { const li = document.querySelector("#awp li.iwp:has(.k-chip.late)"), on = document.querySelectorAll("#awp li.on"); return { line: on.length === 1 && on[0] === li ? li.querySelector(".lv + a").textContent : "", piece: document.querySelector("#picked:not([hidden]) h3")?.textContent || "" } });
     ok(lit >= 48 && then.built < now.built && now.built < end.built && then.placed < now.placed && now.placed < end.placed && aw.cwas >= 5 && aw.held >= 1 && tap.line && tap.piece,
       `Harbour Island in 4D: the canvas drawn (${lit} of 64 points lit); built ${then.built}, ${now.built}, ${end.built} pieces and $${(then.placed / 1e9).toFixed(2)}B, $${(now.placed / 1e9).toFixed(2)}B, $${(end.placed / 1e9).toFixed(2)}B in place on 01JAN2026, today and 27JUN2031; AWP lists ${aw.cwas} CWAs and ${aw.held} held IWPs with what holds them; a tap on ${tap.line || "no line"} names ${tap.piece || "no piece"}`);
+    // When Harbour Island finishes (2/lab/fmc.html): PATH's runs drawn as they come in, with no page error; the histogram fills and its run count rises; the
+    // three P50 to P80 bars; at least five drivers of the P80 with swings in days; criticality painted on the model's canvas; the what-if moves the P80
+    const mp = await lc.newPage(), mErrors = []; mp.on("pageerror", e => { mErrors.push(e.message); pageErrors.push("2.0 FMC: " + e.message) });
+    await mp.goto(BASE + "../2/lab/fmc.html"); await mp.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 120000 });
+    const runs0 = await mp.evaluate(() => +document.body.dataset.runs);
+    await mp.waitForFunction(r => +document.body.dataset.runs > r || document.body.dataset.runs === "3000", runs0, { timeout: 90000 }).catch(() => {});
+    const fm = await mp.evaluate(() => ({ runs: +document.body.dataset.runs, bars: [...document.querySelectorAll("#hist-bars i")].filter(b => parseFloat(b.style.height) > 0).length, why: document.querySelectorAll("#why-bars .k-range").length,
+      drivers: [...document.querySelectorAll("#tornado li[data-days]")].filter(l => /\d+ days/.test(l.textContent)).map(l => +l.dataset.days), painted: +document.body.dataset.painted, lit: fmcScenes.crit ? fmcScenes.crit.pixels() : 0, moved: +document.body.dataset.forkMoved }));
+    ok(!mErrors.length && fm.bars > 5 && fm.runs > runs0 && fm.why === 3 && fm.drivers.length >= 5 && fm.drivers[0] > 0 && fm.painted >= 1 && fm.lit >= 48 && fm.moved !== 0,
+      `When Harbour Island finishes: ${fm.bars} bars of the histogram filled, runs ${runs0} then ${fm.runs}; ${fm.why} P50 to P80 bars; ${fm.drivers.length} drivers (${fm.drivers.join(", ")} days); ${fm.painted} pieces painted critical, the canvas drawn (${fm.lit} of 64 points lit); the what-if moves the P80 ${fm.moved} working days${mErrors.length ? "; errors: " + mErrors.join(" | ") : ""}`);
     await lc.close(); }
   // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed (the store's proposals); no older Sprout loads
   if (part("procedures")) { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
