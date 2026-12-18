@@ -40,7 +40,7 @@ late-chip : [late | if (late) [chip "late" .. [class : "late"], nothing]]
 #choices-fields : "choices [name, options, chosen, on]: a label, then a button for each option with the chosen one lit; pressing one sends on with is : the option (an app's filter)"
 choices : [name options chosen on | row ([label name] .. (options each [x | button [x, on .. [is : x]] .. [active : (chosen = x)]]))]
 #today-label : "today-label date: the app's today, quiet text beside its heading (the demonstration's today, or the day looked back to), shown DDMMMYYYY. Example: today-label \"2027-04-19\" text gives \"today 19APR2027\""
-today-label : [d | label "today {d ddmmmyyyy}" .. [class : "quiet"]]
+today-label : [d | label "today {d ddmmmyyyy}" .. [class : "quiet today"]]
 #counts-fields : "counts [title, open, late, today]: an app's top line: its heading, a chip saying what's open, how many are late (red; nothing when none are), and today (today-label)"
 counts : [t open late today | row [heading t, chip open, if (late > 0) [chip "{late} late" .. [class : "late"], nothing], today-label today]]
 #folds-fields : "folds [open, form, set, filters]: one row with an Add button and a Filter button (saying how many filters are set), and under it the form or the filters, whichever is open (open is \"add\", \"filter\" or \"\", kept in the page's state); a button sends [on : \"open\", is : …], and pressing the open one closes it. On a phone the first screen is then the counts and the items"

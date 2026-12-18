@@ -3568,10 +3568,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n); n = await aviews(); await ap.click(".timebar button:text-is('a date')"); await aafter(n);
         await day(1, "2027-04-01"); const since = (await tb()).split("Changed since")[1] || "";
         n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
+        // the date at the top is a date picker (the owner, 18DEC2026: "Date picker needed too"): tapped, the browser's own calendar; the day picked looks back
+        await ap.click("#app .v-label.today"); await ap.$eval("input.date-pick", e => { e.value = "2027-03-01"; e.dispatchEvent(new Event("change")) });
+        await ap.waitForFunction(() => /As of 01MAR2027 — looking back/.test(document.querySelector(".timebar")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 30000 }).catch(() => {});
+        const picked = await ap.innerText(".timebar .v-row"); n = await aviews(); await ap.click(".timebar button:text-is('Now')"); await aafter(n); await settle("today 19APR2027");
         ok(/^When\s+Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /Done/.test(done) && /^When\s+Undone at \d\d:\d\d\s+Undo$/.test(undone.trim()) && /Open/.test(reopened),
           `2.0 apps, the time machine: after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
-        ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && !/looking back/.test(await tb()),
-          `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back`);
+        ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && !/looking back/.test(await tb()) && /As of 01MAR2027 — looking back/.test(picked),
+          `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back; the date at the top opens a calendar that looks back the same way (${picked.split("\n").join(" ").slice(0, 50)})`);
         ok(/I last looked/.test(since) && /punch-08 added/.test(since) && !/no change/.test(since),
           `2.0 apps, the time machine: what changed since 01APR2027 in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log

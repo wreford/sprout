@@ -111,6 +111,8 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .said-by { gap: 8px; align-items: baseline; }
 .said-by .v-label { font-size: 15px; } .said-by .v-label.quiet { font-size: 12.5px; }
 .v-label.quiet { color: var(--muted); font-weight: 400; }
+.date-pick { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }   /* the calendar's anchor: never seen itself */
+:root:not([data-view=wall]) #app .v-label.today { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; } :root:not([data-view=wall]) #app .v-label.today::after { content: " ▾"; }   /* tapped: the time machine's date box (tab.js) */
 .v-para.prose p { margin: 0 0 .6em; max-width: 68ch; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .v-para.prose p:last-child { margin-bottom: 0; }
 .prose mark { background: var(--tint); color: var(--accent); border-radius: 4px; padding: 0 2px; }

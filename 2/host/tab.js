@@ -534,6 +534,27 @@ function bar(ta) {
   if (keybar._h !== rowHTML) keybar.innerHTML = keybar._h = rowHTML;   // drawn again only when it says something else (a key held, a word typed on: most keystrokes change nothing in it)
 }
 
+// ---- the date at the top of a page (the owner, 18DEC2026: "Why is today April? Date picker needed too"): tapping
+// "today 19APR2027" opens the phone's or the browser's own calendar; the day picked goes into the time machine under the app
+// (decision 94: its As of box), so the project shows as it was then. Only the calendar is the browser's: dates still show as DDMMMYYYY
+let datePick = null;
+addEventListener('click', e => { const t = e.target.closest?.('#app .v-label.today'); if (!t || t.closest('.timebar')) return;
+  if (!datePick) { datePick = Object.assign(document.createElement('input'), { type: 'date', className: 'date-pick', tabIndex: -1 }); datePick.setAttribute('aria-label', 'Look back to'); document.body.append(datePick);
+    datePick.addEventListener('change', () => datePick.value && lookBack(datePick.value)) }
+  const r = t.getBoundingClientRect(), box = document.querySelector('.timebar input[aria-label="As of"]'), today = iso(t.textContent.replace(/^today\s*/, '').trim());
+  Object.assign(datePick.style, { left: r.left + scrollX + 'px', top: r.bottom + scrollY + 'px' }); datePick.max = today || ''; datePick.value = (box?.value && iso(box.value)) || today || '';
+  try { datePick.showPicker() } catch (x) { lookBack('') } });
+function lookBack(day, tries = 0) {   // the time bar opened if it isn't, then its As of box given the day (or focused, where the browser has no calendar);
+  // a day before the change log starts is its first day (the slider's end is today); tried again while the page is still busy opening
+  const when = document.querySelector('.timebar .time > .v-row:first-child > .v-button'); if (when?.textContent === 'When' && !when.classList.contains('on')) when.click();
+  let n = 0; const ready = () => { const box = document.querySelector('.timebar input[aria-label="As of"]'), slide = document.querySelector('.timebar input.v-slider'); if (!box) return ++n < 100 && setTimeout(ready, 50);
+    if (!day) { box.scrollIntoView({ block: 'center' }); return box.focus() }
+    const today = iso(document.querySelector('#app .v-label.today')?.textContent.replace(/^today\s*/, '').trim() ?? ''), first = today && slide ? new Date(Date.parse(today) - slide.max * 864e5).toISOString().slice(0, 10) : '';
+    if (first && day < first) day = first; if (datePick && first) datePick.min = first;
+    box.value = dmy(day); box.dispatchEvent(new Event('change'));
+    let m = 0; const held = () => document.body.dataset.idle !== '1' ? ++m < 200 && setTimeout(held, 50) : !document.querySelector('.timebar .time.back') && tries < 3 && lookBack(day, tries + 1);
+    setTimeout(held, 300) }; ready() }
+
 // ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's
 // typed and the view word switcher draws it here, over the page; Enter opens the first found, arrow keys move, Escape closes
 let finder = null;
