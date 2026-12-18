@@ -532,7 +532,7 @@ function termOf(d, is, i) {   // the term at place i of the first chain in d tha
 }
 const word0 = w => ts => ts[0]?.w === w, at1 = (c, i, s) => read(c.f.get(i), { names: c.f, depth: s.depth });
 const yes = (r, d, s, env) => typeof r === 'boolean' ? r : send(r, { t: d.pick ??= termOf(d, ts => ts[0]?.w === 'if' && ts[2]?.c, 2), env: { names: env ?? NONE, up: s, depth: s.depth, through: true } }, d.pick, s);   // what if makes of anything but true or false
-const lazyIn = c => { for (const [, x] of c.f) if (x.lazy) return true; return false };
+const lazyIn = c => { const f = c.f; for (let i = 0; i < f.n; i++) if (f.a[i].lazy) return true; if (f.m) for (const x of f.m.values()) if (x.lazy) return true; return false };   // no generator: has and get ask it of big cells
 const FAST = {
   '[f | spread [1, cell #count, [i | v : f (cell i), [v]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
     if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, at1(c, i, s), T, s)); return list(out) },
@@ -551,11 +551,12 @@ const FAST = {
     if (!ok(f) || !Number.isFinite(n)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, i, T, s)); return list(out) },
   // has, without (lib.sp), group (ext.sp): on the core's pairs and from-pairs; a cell with a lazy field runs the definition (pairs works it out)
   '[name | cell pairs keep [k v | k = name] #count > 0]'(s) { const c = s.whole[1]; if (lazyIn(c)) return SLOW; return c.f.has(s.names.get('name').v) },
-  '[name | found : (cell pairs keep [k v | k = name]), if (found #count > 0) [found 1 2, none]]'(s) { const c = s.whole[1], x = c.f.get(s.names.get('name').v);   // get: none (not there) from the definition
-    return !x || !('v' in x) || lazyIn(c) ? SLOW : x.v },
+  '[name | found : (cell pairs keep [k v | k = name]), if (found #count > 0) [found 1 2, none]]'(s) { const c = s.whole[1], name = s.names.get('name').v, x = c.f.get(name);
+    if (lazyIn(c)) return SLOW; if (!x && typeof name === 'string') { const [f] = find(s, 'none'); return f && 'v' in f ? f.v : SLOW }   // a text not there: none, found where the definition finds it
+    return x && 'v' in x ? x.v : SLOW },
   '[name | cell pairs keep [k v | k != name] from-pairs]'(s) { const c = s.whole[1], name = s.names.get('name').v; if (lazyIn(c)) return SLOW;
     const f = new Fields(); for (const k of order1(c.f)) if (k !== name) f.set(k, { v: c.f.get(k).v }); return { f } },
-  '[f | ks : cell each f ids : ks fold [[], [seen k | if (seen keep [s | s = k] #count > 0) [seen, seen .. [k]]]] ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs]'(s, d) {
+  '[f | ks : (cell each f) ids : (ks fold [[], [seen k | if (seen keep [s | s = k] #count > 0) [seen, seen .. [k]]]]) ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs]'(s, d) {
     const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, ts => ts[0]?.w === 'cell' && ts[1]?.w === 'each', 2); if (!ok(f)) return SLOW;
     const groups = new Map(), sameKey = k => typeof k === 'number' ? 'n' + show(k) : typeof k === 'string' ? 's' + k : typeof k === 'boolean' ? 'b' + k : 'o' + show(k, 1, 1);
     for (let i = 1; i <= n; i++) { const v = at1(c, i, s), k = send(f, v, T, s), key = sameKey(k); (groups.get(key) ?? groups.set(key, [k, []]).get(key))[1].push(v) }

@@ -1,7 +1,7 @@
 // The model of the demonstration's sites, as Xtrůd publishes it (decision 52): each site's anchor (model-sites), each
 // element's box and solids in site metres from its anchor (model-elements: x east, y north, z up; a box is [min x, max x,
 // min y, max y, min z, max z], a beam is {from, to, size}) and the laydown areas. Harbour Island is the headline
-// portfolio (the owner, 16DEC2026): a reclaimed island 2.8 km off Toronto's waterfront, its fill 3 m above the water.
+// project (the owner, 16DEC2026; one project made of areas, decision 142): a reclaimed island 2.8 km off Toronto's waterfront, its fill 3 m above the water.
 // Riverside Tower's compound is site.sp's samples, the same values: once these kinds are seeded, site.sp reads them and
 // not its samples. demo.js seeds them. Made up, like the rest of the demonstration.
 const RAD = Math.PI / 180, r2 = v => Math.round(v * 100) / 100;

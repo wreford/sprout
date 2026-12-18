@@ -40,7 +40,7 @@ late-chip : [late | if (late) [chip "late" .. [class : "late"], nothing]]
 #choices-fields : "choices [name, options, chosen, on]: a label, then a button for each option with the chosen one lit; pressing one sends on with is : the option (an app's filter)"
 choices : [name options chosen on | row ([label name] .. (options each [x | button [x, on .. [is : x]] .. [active : (chosen = x)]]))]
 #today-label : "today-label date: the app's today, quiet text beside its heading (the demonstration's today, or the day looked back to), shown DDMMMYYYY. Example: today-label \"2027-04-19\" text gives \"today 19APR2027\""
-today-label : [d | label "today {d ddmmmyyyy}" .. [class : "quiet"]]
+today-label : [d | label "today {d ddmmmyyyy}" .. [class : "quiet today"]]
 #counts-fields : "counts [title, open, late, today]: an app's top line: its heading, a chip saying what's open, how many are late (red; nothing when none are), and today (today-label)"
 counts : [t open late today | row [heading t, chip open, if (late > 0) [chip "{late} late" .. [class : "late"], nothing], today-label today]]
 #folds-fields : "folds [open, form, set, filters]: one row with an Add button and a Filter button (saying how many filters are set), and under it the form or the filters, whichever is open (open is \"add\", \"filter\" or \"\", kept in the page's state); a button sends [on : \"open\", is : …], and pressing the open one closes it. On a phone the first screen is then the counts and the items"
@@ -49,8 +49,8 @@ folds : [open form set filters | column [row [button ["Add", [on : "open", is : 
 ball-chip : [who | if (who = "") [nothing, chip "with {who}"]]
 #pick-fields : "pick [name, options, chosen, on]: a label and a drop-down of options, each [value, what it says], the chosen one showing; choosing one sends on with is : its value"
 pick : [name options chosen on | row [label name, [tag : "pick", options : options, chosen : chosen, on : on, hint : name]]]
-#project-pick : "project-pick view: which project is in view (as the host's view-of gives it), CORE's choice: everything, a portfolio or a project; choosing one sends [on : \"project\", is : its id], and the tab keeps it for CORE too"
-project-pick : [v | pick ["Project", [["ALL", "Everything"]] .. (v portfolios each [p | [p id, p title]]) .. (v projects each [p | [p id, p title]]), v project, [on : "project"]]]
+#project-pick : "project-pick view: which project is in view (as the host's view-of gives it), CORE's choice: everything, a portfolio or a project (a visitor: the shown project alone, as view-of says with everything false); choosing one sends [on : \"project\", is : its id], and the tab keeps it for CORE too"
+project-pick : [v | pick ["Project", (if (v get "everything" = false) [(v projects keep [p | p id = (v project)]) each [p | [p id, p title]], [["ALL", "Everything"]] .. (v portfolios each [p | [p id, p title]]) .. (v projects each [p | [p id, p title]])]), v project, [on : "project"]]]
 #bar-fields : "bar [from, to, float, p50, p80, today, critical]: one line of a Gantt in 40 places, each a stretch of the schedule (the page works out the places, 1 to 40): · outside it, ▇ from its start to its finish (◆ at from for a milestone: to before from), ░ for its float after, ▒ where the runs finish it after that, from half of them (p50) to four in five (p80; 0: no runs yet), │ at today (0: not shown), unless the activity itself is there; a critical one is drawn in red (class critical), never green. (bar [3, 6, 2, 0, 9, 1, false] reads │·▇▇▇▇░░▒▒ then 31 ·)"
 bar : [a b fl p50 p80 now crit | label (40 times [i | if (b < a and (i = a)) ["◆", if (i >= a and (i <= b)) ["▇", if (i = now) ["│", if (i > b and (i <= (b + fl))) ["░", if (i > b and (i >= p50) and (i <= p80)) ["▒", "·"]]]]]] fold ["", [t c | t .. c]]) .. [class : (if (crit) ["bar critical", "bar"])]]
 #said : "said event: what a text box (its text) or a choice or pick (its is) sent, so one update case takes either"

@@ -3410,6 +3410,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const kept = !(await tp.evaluate(() => document.querySelector("#app").innerText)).includes(later) || (await head()) !== later;
         const apps = new Set(cards.map(c => c.app));
         ok(cards.length >= 5 && ["RFIs", "Submittals", "Change orders", "Meeting minutes", "PATH"].every(a => apps.has(a)) && cards.every(c => c.why && c.acts.includes("Later") && c.acts.includes("Skip")) && cards.some(c => c.acts.includes("Approved") && c.app === "Change orders")
+          && cards.some(c => c.app === "RFIs" && c.acts.includes("Send to")) && cards.every(c => c.acts.length <= 6)   // an RFI's people sit behind one Send to (the owner, 18DEC2026: a grid of names was "a waste of space")
           && new RegExp(`That's everything for today[\\s\\S]*0 done, 0 for later, ${cards.length} skipped`).test(end) && /RFIs\n0 done\n0 later\n\d+ skipped/.test(end) && wide && kept && opened && left && /Closed/.test(inRfi) && live && !!other,
           `TODAY on a phone: ${cards.length} cards swiped through to the end (${[...apps].join(", ")}; the first: ${cards[0].head}, "${cards[0].why}", ${cards[0].acts.join(" · ")}), counts by app at the end; ${other} closed in the RFI app left the open feed, live; ${id} tapped open with its history, closed with the RFI app's own Close, gone from the feed and Closed in the RFI app (${inRfi}); one put away for later, kept after a reload`);
         await rp.close(); await tp.close(); }
@@ -3587,10 +3588,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n); n = await aviews(); await ap.click(".timebar button:text-is('a date')"); await aafter(n);
         await day(1, "2027-04-01"); const since = (await tb()).split("Changed since")[1] || "";
         n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
+        // the date at the top is a date picker (the owner, 18DEC2026: "Date picker needed too"): tapped, the browser's own calendar; the day picked looks back
+        await ap.click("#app .v-label.today"); await ap.$eval("input.date-pick", e => { e.value = "2027-03-01"; e.dispatchEvent(new Event("change")) });
+        await ap.waitForFunction(() => /As of 01MAR2027 — looking back/.test(document.querySelector(".timebar")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 30000 }).catch(() => {});
+        const picked = await ap.innerText(".timebar .v-row"); n = await aviews(); await ap.click(".timebar button:text-is('Now')"); await aafter(n); await settle("today 19APR2027");
         ok(/^When\s+Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /Done/.test(done) && /^When\s+Undone at \d\d:\d\d\s+Undo$/.test(undone.trim()) && /Open/.test(reopened),
           `2.0 apps, the time machine: after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
-        ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && !/looking back/.test(await tb()),
-          `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back`);
+        ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && !/looking back/.test(await tb()) && /As of 01MAR2027 — looking back/.test(picked),
+          `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back; the date at the top opens a calendar that looks back the same way (${picked.split("\n").join(" ").slice(0, 50)})`);
         ok(/I last looked/.test(since) && /punch-08 added/.test(since) && !/no change/.test(since),
           `2.0 apps, the time machine: what changed since 01APR2027 in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log
@@ -3874,17 +3879,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(before[0] === "" && before[1] === "Wall view" && seen.view === "wall" && seen.flat && seen.cols && seen.least >= 0.0155 && seen.leave === "Leave wall view" && hid === "0" && upright.top && !upright.switch && upright.flat,
         `2.0 home's wall view on a phone held landscape (844x390, 3x): Wall view kept on the phone, the home reopens in it: one screen, no scroll, the three columns over the strip, the least text ${(seen.least * 100).toFixed(2)}vh; Leave wall view goes quiet; held upright, the normal home ${JSON.stringify({ before, seen, hid, upright })}`);
       await pctx.close(); }
-    // the demonstration's headline (decision 130): a visitor's first open is Harbour Island, the portfolio: the home says so and leads with its finish, its site model draws in the home's
-    // site know and in the Site app (the five towers, the tunnel and the turbines among the elements), and the five-minute demo's first step names it; the checks above picked Riverside
+    // the demonstration's headline (decisions 130, 142): a visitor's first open is Harbour Island, one project made of areas: the home says so and leads with its finish, prices a day
+    // of waiting (one project, so PATH has a cost a day), its site model draws in the home's site know and in the Site app (the five towers, the tunnel and the turbines among the
+    // elements), and the five-minute demo's first step names it; the checks above picked Riverside
     { const vctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, island: true }), vp = await vctx.newPage(); vp.on("pageerror", e => pageErrors.push("2.0 headline: " + e.message));
       await vp.goto(BASE + "../2/apps/app.html?name=home"); await vp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 120000 });
       const vms = await vp.evaluate(() => +document.body.dataset.ms || 0), vhead = await vp.evaluate(() => (document.querySelector(".home > .head")?.innerText || "").split("\n")[0].trim()), vpick = await vp.evaluate(() => document.querySelector(".top #project")?.value);
       const vscene = await vp.waitForFunction(() => document.querySelector(".knows a.know.site .v-scene canvas"), null, { timeout: 60000 }).then(() => true, () => false);
+      const vwait = await vp.evaluate(() => (document.querySelectorAll(".knows .know")[1]?.innerText || "").replace(/\s+/g, " ")), vpriced = /^What waiting costs \$[\d,]+( to \$[\d,]+)? a day/i.test(vwait) && !/Pick one project/.test(vwait);
       await vp.goto(BASE + "../2/apps/app.html?name=site"); await vp.waitForFunction(() => document.querySelector(".site-gl canvas") && document.body.dataset.idle === "1", null, { timeout: 90000 });
       const vsite = await vp.evaluate(async () => { const q = async w => (await (await import("/2/host/store.js")).sql(`select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') = 'harbour-island'${w}`)).rows[0][0];
         return { island: await q(""), towers: await q(" and json_extract(data, '$.element') like 'Tower T%'"), turbines: await q(" and json_extract(data, '$.element') = 'Wind Turbines<1>'"), tunnel: await q(" and json_extract(data, '$.element') = 'Shore Tunnel<1>'"), compound: (await (await import("/2/host/store.js")).sql("select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') = 'compound'")).rows[0][0] } });
-      ok(vhead === "Harbour Island" && vpick === "harbour-island" && vscene && vsite.island === 24 && vsite.towers === 5 && vsite.turbines === 1 && vsite.tunnel === 1 && vsite.compound === 14,
-        `2.0's headline: a visitor's first open is Harbour Island, the portfolio (the head says "${vhead}", the picker ${vpick}); its finish and its site model in the home (first turn ${vms} ms); the Site app draws its ${vsite.island} seeded elements (five towers, the tunnel, the turbines) and the compound keeps its ${vsite.compound}`);
+      ok(vhead === "Harbour Island" && vpick === "harbour-island" && vpriced && vscene && vsite.island === 24 && vsite.towers === 5 && vsite.turbines === 1 && vsite.tunnel === 1 && vsite.compound === 14,
+        `2.0's headline: a visitor's first open is Harbour Island, one project (the head says "${vhead}", the picker ${vpick}); its finish, what a day of waiting costs (${vpriced ? "priced" : vwait.slice(0, 160)}) and its site model in the home (first turn ${vms} ms); the Site app draws its ${vsite.island} seeded elements (five towers, the tunnel, the turbines) and the compound keeps its ${vsite.compound}`);
       await vctx.close(); }
     // real work, measured (2/lab/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     if (part("real work, measured")) {
@@ -4059,9 +4066,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await vp.goto(BASE + "../" + u); await vp.waitForURL(/\/2\/apps\/home\.html/, { timeout: 15000 }).catch(() => {}); landed.push(u + (/\/2\/apps\/home\.html/.test(vp.url()) ? "" : " stayed")); }
     const shown = [];
     for (const u of ["", "about.html", "all.html", "2/", "2/apps/", "2/apps/rfi.html", "2/lab/", "2/sqlite/", "pmp-field-drill/", "notes/journal-driven-development.html"]) { const t = await (await vp.request.get(BASE + "../" + u)).text(); if (/hidden\.js/.test(t)) shown.push(u || "/"); }
-    await vp.goto(BASE + "../2/lab/"); const labStays = /\/2\/lab\/$/.test(vp.url()); await vc.close();
-    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays,
-      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays})`); }
+    await vp.goto(BASE + "../2/lab/"); const labStays = /\/2\/lab\/$/.test(vp.url());
+    // a visitor sees Harbour Island only (the owner, 18DEC2026): both project pickers hold it alone, even with another project kept from an earlier visit
+    await vp.evaluate(() => localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices")); await vp.goto(BASE + "../2/apps/app.html?name=change-orders");
+    await vp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector("select[aria-label=Project]") && document.querySelector(".top #project option"), null, { timeout: 60000 }).catch(() => {});
+    const picks = await vp.evaluate(() => [...document.querySelectorAll("select[aria-label=Project] option, .top #project option")].map(o => o.value)); await vc.close();
+    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays && picks.length === 2 && picks.every(v => v === "harbour-island"),
+      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays}); a visitor's project pickers hold Harbour Island alone (${picks.join(", ") || "none drawn"})`); }
   // the design kit (the owner's spec of 17DEC2026): every visible page, its CSS and the apps' code use the kit's tokens (2/host/kit.css), no more often
   // outside them than docs/design-baseline.json records, the areas docs/design-exceptions.json names left out (tools/design/check.mjs, which also runs on
   // its own); then the gallery (2/kit.html) and five apps as a visitor opens them, light and dark: each visible element's colour, background, font size and

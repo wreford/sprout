@@ -657,6 +657,10 @@ The schedule's core (FMC: when to do what): one working calendar, the critical p
 ontario-holidays year: the nine statutory holidays of Ontario's Employment Standards Act that year, as day numbers, one on a weekend moved to the Monday or Tuesday after (as 1.0's lab works them out). Collective agreements add their own, such as the Civic Holiday.
 Example: ontario-holidays 2026 3 date gives 2026-04-03
 
+### day-number-of
+day-number-of date: the date's day-number, as a word of the library's own, so its answers are remembered (decision 99): a calendar reads each date once, however often it is asked.
+Example: day-number-of "2026-12-05" gives 20792
+
 ### calendar
 calendar holidays: working days, Monday to Friday, less the holidays given (day numbers). Its words: index date (its working-day number; a day off counts as the working day after it, as 1.0's engine counts them), date-at n (the date of working day n), add [date, n] (n working days after it, or before when n is less than 0), working-days [from, to] (how many, both counted; 0 when to comes first) and is-working date.
 Example: calendar [] working-days ["2026-12-04", "2026-12-14"] gives 7

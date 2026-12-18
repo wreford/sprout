@@ -2382,6 +2382,29 @@ file and the code name it.
 
 **Why.** One product, one language, one name each, matching decision 124, without touching what a visitor sees.
 
+## 142. Harbour Island is one project made of areas (18DEC2026)
+
+**Decision.** The owner (18DEC2026): "Harbour island should be the only project. Make it amazing and no cringe. Very
+accurate schedule." and "All shit needs to be based on the harbour project"; asked whether the island stays a
+portfolio of eight projects or becomes one project made of areas, the default: one project. So `harbour-island` is a
+project ($8.19B, 04MAR2024 to 30JUN2031, Dana Whitfield its manager) and the portfolio row of that name goes. Its WBS
+has one root, the project, and the eight scopes (reclamation and seawall, the shore tunnel, the marine terminal, the
+towers, the wastewater plant, solar and wind, gas and district energy, the airfield) at level 2, in path-of-construction
+order. Every record of the eight names the project; activities, components and commitments keep their scope in their
+WBS column, design packages in their CWP, the marine fleet in where it is (`at`); the rest keep it in their links
+and titles. The eight project managers are area managers. One cost of a working day for the island (the eight areas'
+rates added up, until the cost job sets it from the general conditions budget). Ids that name an area (`harbour-island-tunnel`, `milestone-harbour-island-tunnel-2`)
+stay as ids. `DEMO_VERSION` 3. The other projects and portfolios stay until the job that removes them; the engine
+additions the island needs (date constraints, a second calendar, weather beyond 800 working days) are logged in
+`docs/TODO.md` and built later. This replaces the portfolio in decision 130.
+
+**Alternatives.** A portfolio of eight projects (decision 130): PATH could not price a day of waiting with the
+portfolio in view, and the schedule's logic crossed projects (T1 occupancy waits on the tunnel and the plant). Areas
+as CWAs: CWAs are places, while the eight are scopes that cross places (the tunnel runs from the shore to the island).
+
+**Why.** The owner's call; one project gives one schedule, one critical path, one finish and one cost of a day, which
+is what a giga project needs to know.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

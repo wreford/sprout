@@ -65,7 +65,7 @@ addEventListener('projects', e => projects(e.detail.projects, e.detail.project))
 function projects(list, picked) {
   const box = document.querySelector('.top .proj'), s = box?.querySelector('select'); if (!s || !list?.length) return;
   const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`, ps = list.filter(p => p.kind === 'portfolios'), js = list.filter(p => p.kind === 'projects');
-  s.innerHTML = opt('ALL', 'Everything') + (ps.length ? `<optgroup label="Portfolios">${ps.map(p => opt(p.id, p.title)).join('')}</optgroup>` : '') + `<optgroup label="Projects">${js.map(p => opt(p.id, p.title)).join('')}</optgroup>`;
+  s.innerHTML = (ps.length || js.length > 1 ? opt('ALL', 'Everything') : '') + (ps.length ? `<optgroup label="Portfolios">${ps.map(p => opt(p.id, p.title)).join('')}</optgroup>` : '') + `<optgroup label="Projects">${js.map(p => opt(p.id, p.title)).join('')}</optgroup>`;
   s.value = list.some(p => p.id === picked) || picked === 'ALL' ? picked : (js[0]?.id ?? 'ALL'); box.hidden = false;
   s.onchange = () => { try { localStorage.setItem(PICKED, s.value) } catch (e) {} const u = new URL(location.href); u.searchParams.delete('project'); location.href = u.href };
 }

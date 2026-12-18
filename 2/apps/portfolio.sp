@@ -23,9 +23,10 @@ field-or : [a k d | v : (a get k), if (v = none or (v = "")) [d, v]]
 earliest : [ds | ds sort [x y | x < y] 1]
 latest : [ds | ds sort [x y | x > y] 1]
 
-#what's-in-view : "the projects the timeline shows: every one with everything in view; a portfolio's own; for a project, its portfolio's, the project picked out"
-portfolio-of : [s | c : (s view project), here : (s projects keep [p | p id = c]), if (here count > 0) [here 1 portfolio, c]]
-shown : [s | c : portfolio-of s, if (c = "ALL") [s projects, s projects keep [p | p portfolio = c]]]
+#what's-in-view : "the projects the timeline shows: every one with everything in view; a portfolio's own; for a project, its portfolio's, the project picked out; a project in no portfolio (Harbour Island) stands alone, as its own group"
+group-of : [p | field-or [p, "portfolio", p id]]
+portfolio-of : [s | c : (s view project), here : (s projects keep [p | p id = c]), if (here count > 0) [group-of (here 1), c]]
+shown : [s | c : portfolio-of s, if (c = "ALL") [s projects, s projects keep [p | group-of p = c]]]
 
 #one-project : "a project as one bar: from its start (or its first activity's, if sooner) to its forecast finish (its own finish, or its last activity's if later), its baseline the same from the activities' baseline dates, the variance in working days, the share done (its activities' working days, weighted; one with none, all done once its finish has passed), its milestones as diamonds; a tap opens its Schedule"
 bar-of :
@@ -44,12 +45,13 @@ bar-of :
   said : (if (v = 0) ["on the baseline", if (v > 0) ["{v} working days past the baseline", "{0 - v} working days ahead of the baseline"]])
   [id : p id, name : p title, start : st, finish : fin, bstart : bst, bfinish : bfin, variance : v, pct : pct, critical : false, milestone : false, after : [], marks : (ms each [m | [m date, m title, field-or [m, "done", false]]]), go : "schedule.html?project={p id}", tip : "{p title}: {st ddmmmyyyy} to {fin ddmmmyyyy}, {pct}% done; baseline finish {bfin ddmmmyyyy}, {said}. Tap to open its Schedule."]
 
-#the-rows : "the timeline's rows: a heading for each portfolio with projects in view, then its projects, earliest start first"
+#the-rows : "the timeline's rows: the projects in no portfolio first, then a heading for each portfolio with projects in view and its projects, earliest start first"
 rows-of :
   s |
   ps : shown s
   by : (s acts group [a | a project])
-  s portfolios each [f | mine : (ps keep [p | p portfolio = (f id)]), if (mine count = 0) [[], [[id : f id, name : f title, group : true]] .. (mine each [p | bar-of [s, p, by]] sort [x y | x start < (y start)])]] fold [[], [t r | t .. r]]
+  alone : (ps keep [p | group-of p = (p id)] each [p | bar-of [s, p, by]] sort [x y | x start < (y start)])
+  alone .. (s portfolios each [f | mine : (ps keep [p | group-of p = (f id)]), if (mine count = 0) [[], [[id : f id, name : f title, group : true]] .. (mine each [p | bar-of [s, p, by]] sort [x y | x start < (y start)])]] fold [[], [t r | t .. r]])
 
 #first-open : "CORE's portfolios, projects, milestones and activities, today and the project in view"
 opened : [s e | s .. [today := e today, view := (e project view-of), portfolios := "portfolios" records, projects := "projects" records, milestones := "milestones" records, acts := "activities" records]]
@@ -100,3 +102,4 @@ tests :
   (draw s0) 1 1 text = "Portfolio schedule"
   (c : chart (s0 .. [view := s0 view .. [project := "sunfield-fourplex"]]), [c 1 count, c 1 1 class, c 1 2 class, c 2 2 text]) = [2, "b h7", "b h4", "21MAY2027"]
   (chart start) 2 1 text = "Nothing yet"
+  (s : s0 .. [projects := examples projects .. [[id : "island", title : "Island", start : "2027-01-04", finish : "2031-06-30"]]], [rows-of s each [r | r id], rows-of (s .. [view := s view .. [project := "island"]]) each [r | r id]]) = [["island", "capital-projects", "sunfield-fourplex", "lakeview-warehouse", "project-office-construction", "riverside-tower-site-offices"], ["island"]]

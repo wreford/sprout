@@ -131,7 +131,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - SQLite in the browser is the official wasm build with the opfs-sahpool VFS in a worker; `preserveOnInitFailure: true`
   (its default deletes the database on a failed start). Safari private windows have no OPFS: the fallback is SQLite in
   memory with an IndexedDB snapshot and a plain banner (no persistence or tab coordination).
-- The demonstration opens on Harbour Island, the portfolio (`PROJECT` in `2/demo/demo.js`; decision 130); today is 2027-04-19
+- The demonstration opens on Harbour Island, one project made of areas (`PROJECT` in `2/demo/demo.js`; decisions 130, 142); today is 2027-04-19
   (`TODAY` in `2/demo/data.js`). The demo data is versioned: bump `DEMO_VERSION` in `2/demo/demo.js` whenever the seed
   changes; a browser seeded by an older version reseeds when its log holds nothing of the person's, else keeps its records
   and offers Start again. The suite's older checks pick Riverside Tower's site offices in every browser context they make.

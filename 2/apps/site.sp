@@ -60,7 +60,7 @@ opened :
   lay : ("laydown" records-or laid)
   s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := "components" records, acts := "activities" records, fleet := "fleet" records, others := kin]
 
-#the-site-in-view : "the site of the project in view: its own, else its portfolio's (a project on Harbour Island shows the island); with everything in view, the first one"
+#the-site-in-view : "the site of the project in view: its own (Harbour Island shows the island), else its portfolio's; with everything in view, the first one"
 site-of :
   s |
   wanted : (s view project)
@@ -166,7 +166,7 @@ tests :
   (update [start, [on : "day", is : 3]]) day = "2027-04-04"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, fleet := fleet-examples, others := other-examples, chosen := "compound-lower"], (draw s) tag) = "column"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, show := "map"], view-of-site [s, anchored 1] tag) = "map"
-  (s : start .. [sites := anchored .. [[id : "island", model : "harbour-island", project : "harbour-island"]]], [site-of s, site-of (s .. [view := [project : "harbour-island-towers", projects : [[id : "harbour-island-towers", portfolio : "harbour-island"]], portfolios : []]]), site-of (s .. [view := [project : "riverside-tower-site-offices", projects : [], portfolios : []]]), site-of (s .. [view := [project : "lakeview-warehouse", projects : [], portfolios : []]])] each [x | if (x = none) ["none", x id]]) = ["compound", "island", "compound", "none"]
+  (s : start .. [sites := anchored .. [[id : "island", model : "harbour-island", project : "harbour-island"], [id : "yard", model : "yard", project : "project-office-construction"]]], [site-of s, site-of (s .. [view := [project : "harbour-island", projects : [[id : "harbour-island"]], portfolios : []]]), site-of (s .. [view := [project : "lakeview-site-office", projects : [[id : "lakeview-site-office", portfolio : "project-office-construction"]], portfolios : []]]), site-of (s .. [view := [project : "riverside-tower-site-offices", projects : [], portfolios : []]]), site-of (s .. [view := [project : "lakeview-warehouse", projects : [], portfolios : []]])] each [x | if (x = none) ["none", x id]]) = ["compound", "island", "yard", "compound", "none"]
   (s : start .. [elements := published .. [[id : "hi-pad", model : "harbour-island", element : "Pad<1>", colour : "#d8c8a0", box : [0, 1, 0, 1, 0, 1], shapes : []]], laydown := laid .. [[id : "laydown-hi", project : "harbour-island", title : "Fill", box : [0, 1, 0, 1], from : "2027-04-01", until : "2027-05-01"]], day := "2027-04-21", comps := examples, acts := act-examples], v : view-of-site [s, anchored 1], w : view-of-site [s, [model : "harbour-island", project : "harbour-island", latitude : 43.608, longitude : -79.356, turn : 0, lot : []]], [v items count, v areas count, v rings count, w items count, w areas count, w rings count]) = [14, 1, 2, 1, 1, 0]
   linked-from [other-examples, "component-lower"] count = 1
   ifc-words "IfcStair" = "a stair"

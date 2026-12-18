@@ -111,6 +111,8 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .said-by { gap: 8px; align-items: baseline; }
 .said-by .v-label { font-size: 15px; } .said-by .v-label.quiet { font-size: 12.5px; }
 .v-label.quiet { color: var(--muted); font-weight: 400; }
+.date-pick { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }   /* the calendar's anchor: never seen itself */
+:root:not([data-view=wall]) #app .v-label.today { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; } :root:not([data-view=wall]) #app .v-label.today::after { content: " ▾"; }   /* tapped: the time machine's date box (tab.js) */
 .v-para.prose p { margin: 0 0 .6em; max-width: 68ch; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .v-para.prose p:last-child { margin-bottom: 0; }
 .prose mark { background: var(--tint); color: var(--accent); border-radius: 4px; padding: 0 2px; }
@@ -264,6 +266,7 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 .v-row.thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(28%, 1fr)); gap: 8px; }
 .v-row.thumbs .v-button { min-height: 52px; font-size: 20px; }
 .v-row.thumbs .v-button.quiet { color: var(--muted); }
+.v-column.swipe > .thumbs:has(.pop) { z-index: 4; } .v-row.thumbs > .pop-menu > .v-button { width: 100%; } .v-row.thumbs .pop-menu > .pop { top: auto; bottom: calc(100% + 4px); } .v-row.thumbs .pop .v-button { min-height: 44px; font-size: var(--fs-3); }   /* a card's people behind one Send to: the list opens upward, over the card */
 .v-para.why p { font-size: 18px; margin: 0; }
 .v-column.field { gap: 0; } .v-column.field .v-label { color: var(--muted); font-weight: 400; font-size: 13px; }
 /* the grid: a spreadsheet's crisp lines, a sticky header and first column, the chosen cell ringed; numbers right-aligned
@@ -364,8 +367,8 @@ a.know:hover > .v-label:first-child, a.know:focus-visible > .v-label:first-child
 .spark .h2 { height: 24%; } .spark .h3 { height: 36%; } .spark .h4 { height: 50%; } .spark .h5 { height: 62%; } .spark .h6 { height: 75%; } .spark .h7 { height: 88%; } .spark .h8 { height: 100%; }
 .v-row.ends { flex-wrap: nowrap; justify-content: space-between; margin-top: -4px; } .ends .v-label { font-size: 12px; font-variant-numeric: tabular-nums; }
 .v-row.wait { gap: 2px 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.wait .v-label { font-weight: 400; } .wait .id { flex: none; font: 12.5px/1.4 var(--mono); color: var(--muted); } .wait > .v-label:nth-child(2) { flex: 1 1 55%; min-width: 0; font-weight: 600; }
-.wait .line { flex: 1 1 100%; min-width: 0; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }   /* what it holds, and free until when: a sentence, so it wraps */
+.wait .v-label { font-weight: 400; } .wait .id { flex: none; font: var(--fs-1)/1.4 var(--mono); color: var(--muted); } .wait .v-chip { font-size: var(--fs-1); } .wait > .v-label:nth-child(2) { flex: 1 1 55%; min-width: 0; font-weight: 600; }
+.wait .line { flex: 1 1 100%; min-width: 0; font-size: var(--fs-2); color: var(--muted); font-variant-numeric: tabular-nums; }   /* what it holds, and free until when: a sentence, so it wraps */
 a.know.site .v-scene, a.know.site .v-map { height: 210px; pointer-events: none; }   /* a picture here: the tap goes to Site, where it turns */
 a.know.site > .v-nothing { display: block; height: 210px; border-radius: 8px; background: var(--mutbg); }
 .v-column.tiles > .v-label:first-child { grid-column: 1 / -1; padding: 18px 2px 8px; border-bottom: 1px solid var(--line); }
@@ -550,6 +553,7 @@ i { font-style: normal; }
   .wide { display: none !important; }
   .top-bar .v-button.name::after { content: " ▾"; color: var(--muted); }
   .pop-menu > .v-column.pop, .top-bar > .pop-menu ~ .pop-menu > .pop { position: fixed; top: 8px; left: 8px; right: 8px; width: auto; max-width: none; max-height: 80vh; }
+  .v-row.thumbs .pop-menu > .v-column.pop { top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 40; }   /* a card's Send to: a sheet at the thumb, not the top */
   .ide > .v-split > .code { margin: 0 -16px; border-top: 0; }   /* the code from edge to edge */
   .ide:not(.show-code) > .v-split > .code, .ide:not(.show-preview):not(.show-blocks) > .v-split > .side, .ide:not(.show-inspect) > .v-split > .inspector { display: none; }
   .ide > .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; margin: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--bg); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
