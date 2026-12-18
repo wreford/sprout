@@ -14,7 +14,7 @@ examples :
 forecast-for-tests : [finish : "2028-10-31", said : [p50 : "2028-11-14", p80 : "2028-11-28", runs : 500], waits : [day : [p50 : 18300, p80 : 20200], today : [p50 : 0, p80 : 0], next : "2027-04-21", items : [[id : "rfi-004", free : "2027-04-23", under-way : false, costing : false, p50 : 0, p80 : 0]]]]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], pages : [], cards : [], laters : [], looks : [], skipped : [], acted : [], typed : [], open : "", log : [], note : "", path : [finish : "", said : [runs : 0], waits : [rows : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : "", items : []]]
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], pages : [], cards : [], laters : [], looks : [], skipped : [], acted : [], typed : [], open : "", menu : "", log : [], note : "", path : [finish : "", said : [runs : 0], waits : [rows : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : "", items : []]]
 
 #what-needs-you : "each kind of record TODAY asks about: its app, which of its records need you (by the record's own words: who has the ball, late, its status) and what it waits for, the start of why it's here"
 asks :
@@ -100,7 +100,8 @@ update :
   event on match
     "begin", opened [state, event]
     "project", opened [state, state begin with ["project", event is] with ["again", false]]
-    "act", do-act [state, event id, event k]
+    "act", do-act [state .. [menu := ""], event id, event k]
+    "menu", state .. [menu := event is]
     "type", state .. [typed := (state typed with ["{event id}-{event hint as-id}", event text])]
     "skip", state .. [skipped := state skipped .. [event id], open := "", note := ""]
     "later", put-later [state, event id]
@@ -109,19 +110,26 @@ update :
     "again", state .. [skipped := [], note := ""]
     any, state
 
+#fold-of : "the choice an action sits behind in its app (the is of the open button pressed to draw it, as \"send\" for an RFI's Send to), or \"\" when it is drawn without one. Example: fold-of [text : \"Aiko Tanaka\", opens : [[on : \"show\"], [on : \"open\", is : \"send\"]]] gives \"send\""
+fold-of : [action | opens : (action get "opens" else []), last-event : (if (opens count = 0) [[], opens last]), if (last-event get "on" = "open") [last-event get "is", ""]]
+
 #one-card : "one thing, the height of the screen: which app and how far through; why it's here; the record (all of it, and its history, when tapped); the boxes its actions need (what the last action said shows over the card, the app's own words); then in thumb reach its actions as big buttons, Later and Skip"
 card-view :
   s c left |
   all : (s open = (c id))
   boxes : (c acts fold [[], [bs a | bs .. (a needs keep [n | n kind = "text-box" and (bs keep [b | b text = (n text)] count = 0)])]])
-  own : (c acts count times [k | button [c acts k text, [on : "act", id : c id, k : k]]]) .. (if (c app = "path") [[button ["Reviewed", [on : "look"]]], []])
+  act-button : [k | button [c acts k text, [on : "act", id : c id, k : k]]]
+  behind : [choice | c acts count times [k | k] keep [k | fold-of (c acts k) = choice]]
+  choices : (c acts fold [[], [found action | choice : fold-of action, if (choice = "" or (choice is-in found)) [found, found .. [choice]]]])
+  own : (behind "" each act-button) .. (if (c app = "path") [[button ["Reviewed", [on : "look"]]], []])
+  menus : (choices each [choice | menu-key : "{c id} {choice}", unfolded : (s menu = menu-key), menu [button [(if (choice = "send") ["Send to", choice capitalized]), [on : "menu", is : (if (unfolded) ["", menu-key])]], unfolded, behind choice each act-button]])
   swipe [[on : "skip", id : c id], [on : "later", id : c id], [on : "open", id : c id], [
     row [chip (c title), chip "{left} left"]
     para (c why) .. [class : "why"]
     record-view [c r, c labels, s today, all]
     if (all and (s log count > 0)) [history-view (history-of [s log, c labels]), nothing]
     column (boxes each [b | text-box [text : typed-in [s, c id, b text], on : [on : "type", id : c id, hint : b text], hint : b text, kind : b box]])
-    thumbs (own .. [button ["Later", [on : "later", id : c id]] .. [class : "quiet"], button ["Skip", [on : "skip", id : c id]] .. [class : "quiet"]])
+    thumbs (own .. menus .. [button ["Later", [on : "later", id : c id]] .. [class : "quiet"], button ["Skip", [on : "skip", id : c id]] .. [class : "quiet"]])
   ]]
 #the-end : "the feed ends: nothing more loads; what came up today, app by app: done (it no longer needs you), put away until later, skipped"
 the-end :

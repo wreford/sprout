@@ -264,6 +264,7 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 .v-row.thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(28%, 1fr)); gap: 8px; }
 .v-row.thumbs .v-button { min-height: 52px; font-size: 20px; }
 .v-row.thumbs .v-button.quiet { color: var(--muted); }
+.v-column.swipe > .thumbs:has(.pop) { z-index: 4; } .v-row.thumbs > .pop-menu > .v-button { width: 100%; } .v-row.thumbs .pop-menu > .pop { top: auto; bottom: calc(100% + 4px); } .v-row.thumbs .pop .v-button { min-height: 44px; font-size: var(--fs-3); }   /* a card's people behind one Send to: the list opens upward, over the card */
 .v-para.why p { font-size: 18px; margin: 0; }
 .v-column.field { gap: 0; } .v-column.field .v-label { color: var(--muted); font-weight: 400; font-size: 13px; }
 /* the grid: a spreadsheet's crisp lines, a sticky header and first column, the chosen cell ringed; numbers right-aligned
@@ -551,6 +552,7 @@ i { font-style: normal; }
   .wide { display: none !important; }
   .top-bar .v-button.name::after { content: " ▾"; color: var(--muted); }
   .pop-menu > .v-column.pop, .top-bar > .pop-menu ~ .pop-menu > .pop { position: fixed; top: 8px; left: 8px; right: 8px; width: auto; max-width: none; max-height: 80vh; }
+  .v-row.thumbs .pop-menu > .v-column.pop { top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 40; }   /* a card's Send to: a sheet at the thumb, not the top */
   .ide > .v-split > .code { margin: 0 -16px; border-top: 0; }   /* the code from edge to edge */
   .ide:not(.show-code) > .v-split > .code, .ide:not(.show-preview):not(.show-blocks) > .v-split > .side, .ide:not(.show-inspect) > .v-split > .inspector { display: none; }
   .ide > .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; margin: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--bg); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }

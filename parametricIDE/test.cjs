@@ -3392,6 +3392,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const kept = !(await tp.evaluate(() => document.querySelector("#app").innerText)).includes(later) || (await head()) !== later;
         const apps = new Set(cards.map(c => c.app));
         ok(cards.length >= 5 && ["RFIs", "Submittals", "Change orders", "Meeting minutes", "PATH"].every(a => apps.has(a)) && cards.every(c => c.why && c.acts.includes("Later") && c.acts.includes("Skip")) && cards.some(c => c.acts.includes("Approved") && c.app === "Change orders")
+          && cards.some(c => c.app === "RFIs" && c.acts.includes("Send to")) && cards.every(c => c.acts.length <= 6)   // an RFI's people sit behind one Send to (the owner, 18DEC2026: a grid of names was "a waste of space")
           && new RegExp(`That's everything for today[\\s\\S]*0 done, 0 for later, ${cards.length} skipped`).test(end) && /RFIs\n0 done\n0 later\n\d+ skipped/.test(end) && wide && kept && opened && left && /Closed/.test(inRfi) && live && !!other,
           `TODAY on a phone: ${cards.length} cards swiped through to the end (${[...apps].join(", ")}; the first: ${cards[0].head}, "${cards[0].why}", ${cards[0].acts.join(" · ")}), counts by app at the end; ${other} closed in the RFI app left the open feed, live; ${id} tapped open with its history, closed with the RFI app's own Close, gone from the feed and Closed in the RFI app (${inRfi}); one put away for later, kept after a reload`);
         await rp.close(); await tp.close(); }
