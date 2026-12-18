@@ -34,7 +34,7 @@ Sprout and TaskIAP
 - taskiap.com is to open on a short intro to what TaskIAP is, the dashboard one tap after (decision 140; until the front view job lands, it opens on the project home, decision 132). The product is TaskIAP, shown with a small BETA tag; never "2.0" in anything a visitor sees (the language is Sprout,
   called Sprout BETA in the docs where the older Sprouts need telling apart; decision 141). The pages under `2/` are the product. Shown beside it (the owner, 16DEC2026; decision
   126): Bootcamp at `/pmp-field-drill/`, the best half of the field notes (`notes/shown.json` lists them;
-  `node tools/notes/build.mjs` writes their lists, feed and search index) and the lab's ten experiments. Everything else
+  `node tools/notes/build.mjs` writes their lists, feed and search index) and the lab's experiments. Everything else
   (1.0's workspace, PULSE, Xtrůd, the manual, the games, the editor and the IDE, the language pages, the other half of
   the notes) is hidden: noindex, no links, kept as inspiration (decisions 124, 129). The whitepaper, ACE and the pages
   about nuclear work are taken down (decision 131); git history keeps them. The Edit button on an
@@ -68,8 +68,11 @@ FMC is the core of it, because a project needs to know when to do what and how m
 - 2.0: apps are Sprout pages in `2/apps/` (one shell, `app.html?name=…`; the plain registers all run `register.sp`,
   generated from 2.0's own app table, `2/demo/apps.js`, by `tools/registers/build.mjs`), the host in `2/host/`, shared view words in `2/host/view.sp`.
   The BETA runs only Sprout BETA: nothing under `2/` loads the older Sprouts (a test checks), except the pages that time them.
-  The lab's ten experiments (decision 127) are listed in `2/lab/index.html`: eight are Sprout pages in `2/apps/` too
-  (marked data-sprout there, so they are built, but not in the menu, the switcher or the home's tiles), two plain pages in `2/lab/`.
+  The lab's ten experiments (decision 127), Harbour Island in 4D (decision 143) and when it finishes (`fmc.html`, first) are listed in `2/lab/index.html`: eight
+  are Sprout pages in `2/apps/` too (marked data-sprout there, so they are built, but not in the menu, the switcher or the home's tiles), four plain pages in `2/lab/`.
+- 3D: one copy of three.js (MIT, r187: `parametricIDE/vendor/three.min.js`, its LICENSE beside it; the addons OrbitControls and Water in
+  `engine/vendor/three/`); the older `sprout3/` (r170) and two `2026experiments/` (r160) keep their own. New 3D goes through
+  `2/host/scene.js` (decision 143); `site.js`, `charts3d.js` and two lab pages still import three directly.
 
 ## The architecture in one breath
 One consistent hybrid runtime: SQLite is the source of truth for everything (records, Sprout source, derived results,
@@ -140,6 +143,8 @@ tables in step, enforce append-only, and enqueue events: never logic.
   leaves it on an empty copy in memory.
 - 2.0's pages as built (`2/apps/<name>.html`, and the bodies of budget, metrics, atlas, calculators and library) are
   written by `tools/prerender/build.mjs` (vp.sh runs it): edit `app.html`, the scripts or the `.sp` pages, not them.
+- The 4D page opens on a picture of the island (`2/lab/4d-wide.webp`, `4d-tall.webp`) made by `tools/fourd/poster.cjs`:
+  run it again when the island's model, its look or the seed changes.
 - A 2.0 turn past 5 s is stopped; a page that opens many apps' pages in one turn (the project home) can hit it.
 
 ## Open threads (update as they land)

@@ -1292,16 +1292,17 @@ honest way to read "at 1.0's level" from code); a Sprout page for it (more than 
 
 ## 94. The time machine: undo, as of a date and what changed since, for every app, from the change log (06DEC2026)
 
-**Decided (the assistant's, from the owner's queue item 4 and the lab's experiment 3).** The host draws a time bar under
-every 2.0 app (the view word `time-bar`; its events framed as the host's, never the app's): no app has code for it.
+**Decided (the assistant's, from the owner's queue item 4 and the lab's experiment 3).** The host gives every 2.0 app the
+time machine (decision 144: the date at the top is the way in, and one slim line at the top while looking back; the view
+word `time-bar`, its events framed as the host's, never the app's): no app has code for it.
 **Undo** takes back the last change you made (the newest turn whose changes name you): a turn of its own, routed like
 any event, whose changes keep each record's version before that turn again; the log only grows, the undo's event holds
 the turn it undid, and an undo is undone the same way. It is refused, saying why, when a record changed again since.
 **As of a date**: the loop reads records as they were (each one's last version up to the log's place for that date, by
 the changes index), the app's today is that day, and nothing is kept meanwhile (a save says why and what to do).
 The log's own number orders it, never the clock: a date's place is just before the first change logged after it.
-**What changed since** you last looked (the log's end when the app last opened in this browser) or since a date: the
-records of the app's kinds in the project in view, a sentence each (ring 3's `change-said`). **The demonstration's
+**What changed since** the day looked back to: the records of the app's kinds in the project in view, a sentence each
+(ring 3's `change-said`). **The demonstration's
 past**: CORE's seed logs each record's earlier versions, dated in the demonstration's own calendar (`workspace/demo.js`
 `past`), so looking back shows something; the last version of each is the record as seeded.
 
@@ -1551,7 +1552,7 @@ failed before).
 the growing box fight it on a phone; sticky in the page's own column needs nothing under it, which is what was wrong).
 
 **Why.** A first-timer sees what PULSE is for before typing anything, and the screen says only what they did.
-Trade-offs: on a phone the time bar's When is behind Menu; the app commands still take their boxes as quoted text;
+Trade-offs: on a phone looking back is behind Menu (Look back in time opens the calendar); the app commands still take their boxes as quoted text;
 checked on an emulated iPhone only.
 
 ## 105. 1.0 is frozen; 2.0 is the reference and owns its store's shape (12DEC2026)
@@ -2405,7 +2406,58 @@ as CWAs: CWAs are places, while the eight are scopes that cross places (the tunn
 **Why.** The owner's call; one project gives one schedule, one critical path, one finish and one cost of a day, which
 is what a giga project needs to know.
 
-## 143. The shared list: one filter bar, one row, one switcher; each kind keeps its own screen (18DEC2026)
+## 143. three.js draws the 3D, behind one file: 2/host/scene.js (18DEC2026)
+
+**Decision.** The owner, on the island's model: "Boring model. Zero wow factor", wants it at the quality of a modern
+game, rendered first at full quality, and asked whether to use three.js: "Yes for now". So three.js (MIT, r187) draws
+the 3D through one file, `2/host/scene.js`. There is one copy of three: `parametricIDE/vendor/three.min.js`, with its
+LICENSE beside it, the copy `site.js`, `charts3d.js` and two lab pages already load; the two addons the scene uses
+(OrbitControls, Water) are in `engine/vendor/three/` with their LICENSE, pointed at it (the older `sprout3/` and two
+2026 experiments keep their own older copies). The scene gives a sky with
+clouds, the sun, shadows, water and tone mapping; pieces from a model element's solids with a material for each
+(glass with each panel's reflection a little different, a podium, concrete, fill, stone and the rest); the states a
+piece can be in (hidden, a ghost, rising to a fraction, a tower's frame with its glass following, built, held with a
+pin, painted, picked, a crane); the shore and a city on it; scenery a page draws for scale; a pick by tap; resize;
+dispose. A new page asks the scene for pieces and states and never imports three; the older pages move behind it when
+next touched. The first page on it is `2/lab/4d.html`, Harbour Island in 4D: each piece built by its component's
+activity week by week (percent complete up to today, the plan's dates after), a tower's glass by its curtain wall; the
+pieces an open item holds today marked in the kit's red (the library's `open-items`, the one rule for what holds work,
+through the component's own activity as `holds-through` does); the finish from PATH's own words and runs; AWP mode,
+today's, with each IWP done, released, held or planned. It draws at full quality first; on a slow device (its steady
+frames over 40 ms) it draws only when something changes. What it draws is never chosen by the size of the screen.
+
+**Alternatives.** Our own WebGL: the same look is months of shader work (sky, water, shadows) before anything about
+construction. The 2D canvas the site view had: cheap and clear, and the owner's "zero wow factor". Babylon.js (Apache
+2.0): larger, and a second way to do what three.js does for us. A second, newer copy of three for the scene alone:
+two of one thing. Keeping three.js out of sight of everything but one file keeps the way open to swap it for our own
+renderer later (the owner's "for now").
+
+**Why.** The owner's call; the island's model is the first thing a visitor or a boss looks at, and three.js gets it
+to a good look in days, MIT licensed, with one file to change if it goes.
+
+## 144. The date at the top is the way into the past (18DEC2026)
+
+**Decision.** The owner (18DEC2026): "The fucking when button is still annoying and lame." The When button under every
+app and its bar go. The date at the top of an app ("today 19APR2027 ▾") is the one way into the past: tapped (or Enter
+on it), the browser's own calendar opens, from the change log's first day to today, and the day picked goes straight to
+the time machine (decision 94), which clamps it (before the log's first day is its first day; today or later is now).
+Where there is no calendar to open, the same box shows in place to type a day (DDMMMYYYY). While looking back, one slim
+line sits at the top of the app, under the frame's bar, in the kit's old-paper colour: As of the day (tapped, the
+calendar again), a slider over the log's days up to yesterday, how many changes since (tapped, each as a sentence) and
+Back to today; the app's own date is hidden and the app itself isn't tinted. It is first in the page, so first for the
+keyboard and a screen reader too. At today nothing of the time machine shows but the receipt of your own last change on
+this visit, Saved at 14:05 with Undo (decision 132). What the time machine does is decision 94's, unchanged: the loop
+reads records as of that day, the app's today is that day, a save is refused saying why ("Tap Back to today, then make
+the change"). What changed is now since the day looked back to; each app's "since I last looked" goes (the project home
+keeps its own). PULSE's Look back in time opens the same calendar. The wall view has neither the calendar nor the line.
+
+**Alternatives.** Keeping When behind a menu (still a button nobody asked for, and two ways in). A banner over the whole
+app while looking back (alarming, and a tint makes every colour wrong). Dropping the receipt too (Undo would have nowhere
+to live; the owner may still want it gone, and Undo can move then).
+
+**Why.** The date is where a person already looks for "when", the calendar is the phone's own, and the past shows only
+while you are in it.
+## 145. The shared list: one filter bar, one row, one switcher; each kind keeps its own screen (18DEC2026)
 
 **Decision.** From decision 137 and the owner (18DEC2026): "Yeah, just combine the obvious stuff" and "We'd obviously
 need some filters", with his limit: kinds share the list, the filter bar, the views and the record base; each keeps its

@@ -110,7 +110,7 @@ function gridDraw(el) {
   const num = c => cols[c].kind === 'number' || (cols[c].kind !== 'date' && rows.length && rows.every(r => typeof r.cells[c].v === 'number' || r.cells[c].v === ''));   // numbers right-aligned
   const mark = c => st.sort?.c === c ? (st.sort.dir > 0 ? ' ▲' : ' ▼') : '';
   const head = `<thead><tr>${cols.map((k, c) => `<th data-c="${c}" class="${num(c) ? 'num' : ''}${st.menu === c ? ' open' : ''}" aria-sort="${st.sort?.c === c ? (st.sort.dir > 0 ? 'ascending' : 'descending') : 'none'}" title="${k.lock ? 'Sort (this column can\'t be changed here)' : 'Sort'}">${esc(k.label)}${mark(c)}</th>`).join('')}</tr></thead>`;
-  const body = rows.map((r, i) => `<tr data-r="${i}">${r.cells.map((x, c) => { const p = plan.get(r.id + '/' + c), w = wait.get(r.id + '/' + c), on = i >= r0 && i <= r1 && c >= c0 && c <= c1;
+  const body = rows.map((r, i) => `<tr data-r="${i}" data-id="${esc(r.id)}">${r.cells.map((x, c) => { const p = plan.get(r.id + '/' + c), w = wait.get(r.id + '/' + c), on = i >= r0 && i <= r1 && c >= c0 && c <= c1;
     return `<td data-c="${c}" class="${num(c) ? 'num' : ''}${cols[c].lock ? ' lock' : ''}${on ? ' in' : ''}${i === st.at[0] && c === st.at[1] ? ' sel' : ''}${p !== undefined ? ' planned' : ''}${x.s === 'late' ? ' late' : ''}">${(p ?? w) !== undefined ? esc(dmy(p ?? w)) : esc(x.s)}</td>` }).join('')}</tr>`).join('');
   el.querySelector('.g').innerHTML = head + `<tbody>${body || `<tr><td class="none" colspan="${cols.length}">No ${esc(what[1])} to show.</td></tr>`}</tbody>`;
   const said = `${rows.length} ${rows.length === 1 ? what[0] : what[1]}`;

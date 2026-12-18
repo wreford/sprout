@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Harbour Island in 4D</title>
+<meta name="description" content="Harbour Island built week by week from its schedule, with what holds each piece of work and the readiness of its work packages, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<script>
+  // the facts start first, before the page's styles and 3D: a worker reading the records, what holds work and PATH's runs (4d-facts.js); what it says before 4d.js is ready is kept for it.
+  // The steps shown while the page loads: each waiting, under way or done (with the second it was done); saw() marks them from what the facts say
+  const F = window.fourDFacts = { early: [], steps: {},
+    step(k, state, note = '') { if (F.steps[k]?.[0] === 'ok') return; F.steps[k] = [state, state === 'ok' ? (performance.now() / 1000).toFixed(1) + ' s' : note]; F.paint?.() },
+    saw(p) { if (p.rows) { F.step('records', 'ok'); F.step('holds', 'on') } if (p.open) { F.step('holds', 'ok'); F.step('path', 'on') } if (p.plan) { F.step('path', 'ok'); F.step('runs', 'on') }
+      if (p.forecast) F.step('runs', p.forecast.settled ? 'ok' : 'on', `${(+p.forecast.runs || 0).toLocaleString('en-CA')} runs`); if (p.failed) F.step('runs', 'no', 'stopped') } };
+  for (const k of ['picture', 'engine', 'records']) F.step(k, 'on');
+  try { F.worker = new Worker('4d-facts.js', { type: 'module' }); F.worker.onmessage = e => { F.early.push(e.data); F.saw(e.data) } } catch { }
+</script>
+<link rel="preload" as="image" href="4d-wide.webp" media="(min-width: 600px)" fetchpriority="high">
+<link rel="preload" as="image" href="4d-tall.webp" media="(max-width: 599px)" fetchpriority="high">
+<link rel="modulepreload" href="../../parametricIDE/vendor/three.min.js">
+<link rel="modulepreload" href="../host/scene.js">
+<link rel="modulepreload" href="4d.js">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .lead { font-size: var(--fs-3); color: var(--mut); margin: 0 0 var(--sp-3); max-width: 72ch; }
+  .board { display: grid; gap: var(--sp-4); align-items: start; }
+  .stage { position: relative; height: clamp(360px, 62vh, 760px); border-radius: var(--r-m); overflow: hidden; background: var(--soft); }
+  .gl { position: absolute; inset: 0; }
+  .gl canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }   /* a finger up or down scrolls the page; across turns the island */
+  .hud { position: absolute; z-index: 1; margin: 0; background: color-mix(in srgb, var(--float) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: var(--r-m); padding: var(--sp-2) var(--sp-3); }
+  .when { top: var(--sp-3); left: var(--sp-3); display: flex; flex-direction: column; gap: 2px; }
+  .when b { font: 800 var(--fs-6)/1 var(--head); font-variant-numeric: tabular-nums; }
+  .when span:last-child { font-size: var(--fs-1); color: var(--mut); }
+  .modes { top: var(--sp-3); right: var(--sp-3); padding: 0; overflow: hidden; }
+  .modes .k-seg { border: 0; background: none; }
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 0; padding: 0; font-size: var(--fs-1); color: var(--mut); }
+  .legend li { display: flex; align-items: center; gap: var(--sp-1); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: var(--r-s); flex: none; }
+  .sw.ghost { border: 1px solid var(--slate-4); background: color-mix(in srgb, var(--slate-1) 50%, transparent); } .sw.built { background: linear-gradient(135deg, #5d7f9c, #b9cad8); }
+  .sw.held { background: var(--late); } .sw.done { background: #e4e0d8; border: 1px solid var(--slate-3); }
+  .sw.released { background: var(--met); } .sw.planned { background: #a9b6c4; } .sw.none { background: #7b8087; }
+  .tag { left: var(--sp-3); bottom: var(--sp-3); max-width: calc(100% - 2 * var(--sp-3)); display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px var(--sp-2); font-size: var(--fs-2); }
+  .tag[hidden] { display: none; } .tag span { color: var(--mut); } .tag a { font-weight: 700; }
+  @media (min-width: 1000px) { .tag a { display: none; } }   /* the card is beside the island at a desk */
+  .time { display: flex; align-items: center; gap: var(--sp-2) var(--sp-3); margin: var(--sp-3) 0 0; flex-wrap: wrap; }
+  .track { position: relative; flex: 1 1 260px; min-width: 0; }
+  .track input { display: block; width: 100%; min-height: var(--target); margin: 0; accent-color: var(--act); }
+  .track .today { position: absolute; top: 0; width: 2px; height: 12px; margin-left: -1px; background: var(--now); pointer-events: none; }
+  .ends { display: flex; justify-content: space-between; font-size: var(--fs-1); color: var(--mut); margin-top: -6px; }
+  .week { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-2); }
+  #head { margin: 0; font-size: var(--fs-2); } #head:empty { display: none; }
+  .thisweek { gap: var(--sp-2); } .thisweek h4 { margin: 0; }
+  .side { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+  .side .k-card h3 { margin: 0; }
+  .side h4 { margin: var(--sp-2) 0 0; font: 700 var(--fs-1)/1.2 var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--mut); }
+  .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-2); }
+  .lv { font: 700 var(--fs-1)/1.2 var(--head); letter-spacing: 1px; text-transform: uppercase; color: var(--mut); margin-right: var(--sp-1); }
+  .id { font: var(--fs-1) var(--mono); }
+  .st { color: var(--mut); }
+  abbr { text-decoration: none; }
+  #awp h2 { margin: 0; } #awp > p { margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-2); }
+  #awp details { border-top: 1px solid var(--line); padding: var(--sp-2) 0; }
+  #awp summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+  #awp summary .st { font-size: var(--fs-2); }
+  #awp ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-2); }
+  #awp li { padding: var(--sp-1) var(--sp-2); border-radius: var(--r-s); cursor: pointer; }
+  #awp li:hover { background: var(--soft); } #awp li.on { background: var(--act-tint); }
+  #awp li.cwp, #awp li.ewp, #awp li.piece { margin-left: var(--sp-3); } #awp li.iwp { margin-left: var(--sp-6); }
+  #awp li .by { display: block; color: var(--mut); margin-top: 2px; }
+  .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity .5s; }   /* the island drawn offline, shown at once; it fades when the live 3D is drawn */
+  .poster.gone img { opacity: 0; }
+  .steps { right: var(--sp-3); bottom: var(--sp-3); list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-1); transition: opacity .5s; }
+  .steps li { display: flex; align-items: center; gap: var(--sp-2); color: var(--mut); }
+  .steps li::before { content: ''; width: 8px; height: 8px; border-radius: var(--r-pill); border: 1.5px solid var(--slate-4); flex: none; }
+  .steps li.on { color: var(--ink); } .steps li.on::before { border-color: var(--act); background: var(--act); animation: beat 1s ease-in-out infinite; }
+  .steps li.ok { color: var(--ink); } .steps li.ok::before { border-color: var(--ink); background: var(--ink); }
+  .steps li.no::before { border-color: var(--late); background: var(--late); }
+  .steps small { margin-left: auto; padding-left: var(--sp-3); color: var(--mut); font-variant-numeric: tabular-nums; }
+  @keyframes beat { 50% { opacity: .3; transform: scale(.7) } }
+  .bar { position: absolute; z-index: 1; left: 0; bottom: 0; height: 3px; background: var(--act); transition: width .3s, opacity .5s; pointer-events: none; }
+  .steps.gone, .bar.gone { opacity: 0; pointer-events: none; }
+  body.poster .page > :not(.board), body.poster .side, body.poster .main > :not(.stage), body.poster .hud, body.poster .bar, body.poster .poster { display: none; }   /* ?poster: the island alone, the whole window, for the picture made offline (tools/fourd/poster.cjs) */
+  body.poster .stage { position: fixed; inset: 0; height: auto; border-radius: 0; }
+  .note { font-size: var(--fs-2); color: var(--mut); margin: var(--sp-4) 0 0; padding-left: var(--sp-4); }
+  @media (max-width: 599px) {   /* a phone: the same scene, the boxes over it smaller so more of the island shows; of the steps only those under way */
+    .steps { right: var(--sp-2); bottom: var(--sp-2); } .steps li:not(.on) { display: none; }
+    .hud { padding: var(--sp-1) var(--sp-2); } .when { flex-direction: row; align-items: baseline; gap: var(--sp-2); } .when .lv { display: none; } .when b { font-size: var(--fs-3); }
+    .when, .modes { top: var(--sp-2); } .when, .tag { left: var(--sp-2); } .modes { right: var(--sp-2); } .tag { bottom: var(--sp-2); max-width: calc(100% - 2 * var(--sp-2)); }
+    .legend { gap: 2px var(--sp-2); }
+  }
+  @media (min-width: 1000px) {
+    .board { grid-template-columns: minmax(0, 1fr) 380px; }
+    .main { position: sticky; top: var(--sp-3); }   /* the island stays in view while the side's lists scroll */
+    #awp { max-height: calc(clamp(360px, 62vh, 760px) + 100px); overflow-y: auto; overscroll-behavior: contain; padding-right: var(--sp-1); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1>Harbour Island in 4D</h1>
+<p class="lead">The island built from its schedule, a week at a time, with what holds each piece of work today. <abbr>AWP</abbr> colours each piece by the readiness of its work package today.</p>
+<div class="board">
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="gl" id="gl" role="img" aria-label="Harbour Island's model in 3D, built to the date picked"></div>
+      <picture class="poster" id="poster"><source media="(max-width: 599px)" srcset="4d-tall.webp"><img src="4d-wide.webp" alt="" fetchpriority="high" onload="fourDFacts.step('picture', 'ok')" onerror="fourDFacts.step('picture', 'no', 'none')"></picture>
+      <div class="hud when"><span class="lv">Week of</span><b id="when">19APR2027</b><span id="whenNote">Today</span></div>
+      <div class="hud modes"><div class="k-seg" role="group" aria-label="What the colours show"><button type="button" data-mode="build" aria-pressed="true">4D</button><button type="button" data-mode="awp" aria-pressed="false"><abbr>AWP</abbr></button></div></div>
+      <div class="hud tag" id="tag" hidden></div>
+      <ol class="hud steps" id="steps" aria-label="Loading" aria-live="polite"><li data-step="picture">The island's picture<small></small></li><li data-step="engine">The 3D engine<small></small></li><li data-step="records">The records<small></small></li><li data-step="model">The model in 3D<small></small></li><li data-step="holds">What holds work<small></small></li><li data-step="path">The critical path<small></small></li><li data-step="runs">The forecast's runs<small></small></li></ol>
+      <i class="bar" id="bar"></i>
+      <script>
+        fourDFacts.paint = () => { const list = document.getElementById('steps'), lis = [...list.children], ok = lis.filter(li => { const [state = '', note = ''] = fourDFacts.steps[li.dataset.step] ?? []; li.className = state; li.lastChild.textContent = note; return state === 'ok' || state === 'no' }).length;
+          document.getElementById('bar').style.width = ok / lis.length * 100 + '%';
+          if (ok === lis.length && !list.dataset.end) { list.dataset.end = 1; setTimeout(() => { list.classList.add('gone'); document.getElementById('bar').classList.add('gone') }, 1500) } };
+        fourDFacts.paint();
+      </script>
+    </div>
+    <ul class="legend" id="legend"></ul>
+    <div class="time">
+      <button type="button" class="k-btn primary" id="play">Play</button>
+      <button type="button" class="k-btn" id="today">Today</button>
+      <div class="track"><input type="range" id="date" min="0" max="400" step="1" value="267" aria-label="The week shown"><i class="today" id="todayMark" title="Today"></i><div class="ends"><span id="first"></span><span id="last"></span></div></div>
+    </div>
+  </div>
+  <div class="side">
+    <section class="k-card thisweek"><h4>The week picked</h4><p class="st" id="head">Reading the store…</p><ul class="week" id="week"></ul></section>
+    <section class="k-card" id="picked" hidden></section>
+    <section id="awp" hidden></section>
+  </div>
+</div>
+<ul class="note">
+  <li>Each piece is built by its component's activity. Up to today it is as far along as the activity's percent complete; after today it follows the plan's dates. A tower's frame rises with its structure, and its glass follows the curtain wall that starts with it.</li>
+  <li>Held today: an open item (an <abbr>RFI</abbr>, a submittal, a permit, a design package not issued, materials not in, a late commitment) holds the piece's own activity. PATH's forecast uses the same items. What holds work is known today only, so the marks show on today's week.</li>
+  <li><abbr>AWP</abbr>, today: an <abbr>IWP</abbr> is held when an open item holds its activities, released when it is under way and nothing holds it, planned when it is not issued yet.</li>
+  <li>In place: each piece's cost by its activity's progress; a tower's by its structure, curtain wall and fit-out together. Committed and invoiced: the commitments' own figures.</li>
+  <li>The finish: PATH's own runs, the same dice, until PATH calls them settled.</li>
+  <li>The roads, trees, containers and traffic on the island and the city on the shore are scenery for scale, not in the model. The finished island's shows once every piece is built.</li>
+  <li>Made-up data: the demonstration's copy in this tab, never your own records. Drag across to turn the view, pinch or scroll to zoom, tap a piece.</li>
+</ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">
+  const { show } = await import('./4d.js'); show(fourDFacts.worker, fourDFacts.early);
+</script>
+</body>
+</html>

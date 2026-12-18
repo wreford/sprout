@@ -3214,7 +3214,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         // 59 since where-the-records-live (all about 1.0) was unlisted (the owner, 17DEC2026)
         ok(shown.length >= 59 && out.length >= 50 && !wrong.length && !linked.length && items > 0 && items <= 20 && count === shown.length,
           `the field notes back, the best half: ${shown.length} of ${all.length} shown and listed (${count}), the ${out.length} left out noindex${wrong.length ? " (not: " + wrong.join(", ") + ")" : ""}; the feed lists ${items}; the 2.0 log, the architecture journal and 1.0's pages unlinked from the visible pages${linked.length ? " (linked: " + linked.join(", ") + ")" : ""}`); }
-      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
+      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127), Harbour Island in 4D (decision 143) and when it finishes (fmc.html): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
         const lab = fs.readFileSync(path.join(__dirname, "../2/lab/index.html"), "utf8").match(/<ul class="lab" id="ten">([\s\S]*?)<\/ul>/)?.[1] || "";
         const ten = [...lab.matchAll(/<li><a href="(?:\.\.\/apps\/([a-z0-9-]+)\.html" data-sprout|([a-z0-9-]+)\.html")>([^<]*)<\/a><p>[^<]*<\/p><p class="verdict">([\s\S]*?)<\/p>/g)].map(m => ({ name: m[1] || m[2], sprout: !!m[1], title: m[3], verdict: m[4].trim() }));
         const noVerdict = ten.filter(t => !/^<b>[^<]+<\/b> ./.test(t.verdict)).map(t => t.name), bad = [], errors = [], onError = e => errors.push(e.message); ap.on("pageerror", onError);
@@ -3225,8 +3225,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           else { await ap.goto(BASE + `../2/lab/${t.name}.html`); await ap.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 60000 }).catch(() => bad.push(`${t.name}: never done`)) }
           if (errors.length) bad.push(`${t.name}: ${errors[0]}`) }
         ap.off("pageerror", onError);
-        ok(ten.length === 10 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
-          `the lab's ten experiments (decision 127): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
+        ok(ten.length === 12 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
+          `the lab's twelve experiments (decisions 127 and 143, the 4D view, and the finish in the runs): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("#app input[aria-label=Find]"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
@@ -3566,40 +3566,40 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
         await open("issues"); await press(cp.locator("button:text-is('Filter')")); { const n = await cviews(); await cp.selectOption("select[aria-label=Status]", "any"); await cafter(n); } await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
-        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^When\s+Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
+        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
           `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt one short line (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
-      // the time machine (decision 94), under every app with no code of the app's: a change's receipt and Undo (a reverse
-      // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
+      // the time machine (decisions 94 and 144), with every app and no code of the app's: no When anywhere; a change's receipt
+      // and Undo (a reverse change); the date at the top opens the calendar and looks back: 01MAR2027 as one slim line at the
+      // top under the bar, the app's own date hidden, read-only, the item added later not there yet; the slider to its end;
+      // what changed since the day looked back to; a day before the log clamped to its first day; Back to today
       { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");
         const settle = re => ap.waitForFunction(re => new RegExp(re).test(document.body.innerText) && document.body.dataset.idle === "1", re, { timeout: 15000 });
-        const day = async (nth, d) => { const n = await aviews(); await ap.evaluate(([k, d]) => { const i = document.querySelectorAll(".timebar input[placeholder$='(DDMMMYYYY)']")[k]; i.value = d; i.dispatchEvent(new Event("change")); }, [nth, d]); await aafter(n); };
-        await ap.reload(); await settle("punch-06");
+        const pick = async d => { const n = await aviews(); await ap.click("#app .v-label.today"); await ap.$eval("input.date-pick", (e, d) => { e.value = d; e.dispatchEvent(new Event("change")) }, d); await aafter(n); };
+        const asOf = () => ap.evaluate(() => document.querySelector(".timebar .time.back .v-label.today")?.textContent || "");
+        await ap.reload(); await settle("punch-06"); const when = await ap.locator("button:text-is('When')").count();
         const id = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => [...b.querySelectorAll("button")].some(x => x.textContent === "Done"))?.innerText.match(/punch-\d+/)[0]);   // an open item
         n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
         const receipt = await tb(), done = await item(id);
         n = await aviews(); await ap.click(".timebar button:text-is('Undo')"); await aafter(n); await settle("Undone at");
         await ap.waitForFunction(id => /Open/.test([...document.querySelectorAll(".box")].find(b => b.innerText.includes(id))?.innerText || "") && document.body.dataset.idle === "1", id, { timeout: 15000 });
         const undone = await tb(), reopened = await item(id);
-        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
-        await day(0, "2027-03-01"); await settle("looking back");
-        const past = { band: await ap.innerText(".timebar .v-row"), today: /today 01MAR2027/.test(await ap.innerText("#app")), added: /punch-08/.test(await ap.innerText("#app")),
-          reach: await ap.evaluate(() => { const r = document.querySelector(".timebar").getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top > innerHeight / 3; }), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth) };
+        await pick("2027-03-01"); await settle("As of 01MAR2027");
+        const past = { day: await asOf(), added: /punch-08/.test(await ap.innerText("#app")), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          top: await ap.evaluate(() => { const t = document.querySelector("#app > .v-column > :first-child"), r = t.getBoundingClientRect(), bar = document.querySelector(".top").getBoundingClientRect(); return t.classList.contains("timebar") && r.top >= bar.bottom - 1 && r.top < bar.bottom + 40 }),
+          own: await ap.evaluate(() => [...document.querySelectorAll("#app .v-label.today")].filter(e => e.getClientRects().length && !e.closest(".timebar")).length) };
         n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
         const refused = await ap.innerText("#notes");
-        n = await aviews(); await ap.click(".timebar button:text-is('Now')"); await aafter(n); await settle("today 19APR2027");
-        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n); n = await aviews(); await ap.click(".timebar button:text-is('a date')"); await aafter(n);
-        await day(1, "2027-04-01"); const since = (await tb()).split("Changed since")[1] || "";
-        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
-        // the date at the top is a date picker (the owner, 18DEC2026: "Date picker needed too"): tapped, the browser's own calendar; the day picked looks back
-        await ap.click("#app .v-label.today"); await ap.$eval("input.date-pick", e => { e.value = "2027-03-01"; e.dispatchEvent(new Event("change")) });
-        await ap.waitForFunction(() => /As of 01MAR2027 — looking back/.test(document.querySelector(".timebar")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 30000 }).catch(() => {});
-        const picked = await ap.innerText(".timebar .v-row"); n = await aviews(); await ap.click(".timebar button:text-is('Now')"); await aafter(n); await settle("today 19APR2027");
-        ok(/^When\s+Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /Done/.test(done) && /^When\s+Undone at \d\d:\d\d\s+Undo$/.test(undone.trim()) && /Open/.test(reopened),
-          `2.0 apps, the time machine: after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
-        ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && !/looking back/.test(await tb()) && /As of 01MAR2027 — looking back/.test(picked),
-          `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back; the date at the top opens a calendar that looks back the same way (${picked.split("\n").join(" ").slice(0, 50)})`);
-        ok(/I last looked/.test(since) && /punch-08 added/.test(since) && !/no change/.test(since),
-          `2.0 apps, the time machine: what changed since 01APR2027 in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
+        n = await aviews(); await ap.$eval(".timebar input.v-slider", e => { e.value = e.max; e.dispatchEvent(new Event("change")) }); await aafter(n); const end = await asOf();
+        await pick("2027-04-01"); n = await aviews(); await ap.click(".timebar button:has-text('since')"); await aafter(n); const since = await tb();
+        await pick("2020-01-01"); const clamped = { day: await asOf(), at: await ap.$eval(".timebar input.v-slider", e => e.value) };
+        n = await aviews(); await ap.click(".timebar button:text-is('Back to today')"); await aafter(n); await settle("today 19APR2027");
+        const after = await ap.evaluate(() => ({ back: !!document.querySelector(".timebar .time.back"), today: /today 19APR2027/.test(document.querySelector("#app").innerText) }));
+        ok(!when && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /Done/.test(done) && /^Undone at \d\d:\d\d\s+Undo$/.test(undone.trim()) && /Open/.test(reopened),
+          `2.0 apps, the time machine: no When button (${when}); after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
+        ok(past.day === "As of 01MAR2027" && past.top && !past.own && !past.added && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && /Tap Back to today/.test(refused) && end === "As of 18APR2027" && /^As of \d\d[A-Z]{3}\d{4}$/.test(clamped.day) && clamped.at === "0" && !after.back && after.today,
+          `2.0 apps, the time machine on a phone: the date at the top looks back to 01MAR2027 (${past.day}), one slim line at the top under the bar (${past.top}), the app's own date hidden (${past.own} shown), without the item added today; a change refused with why; no sideways scroll; the slider's end ${end}; 01JAN2020 clamped to the log's first day (${clamped.day}, slider at ${clamped.at}); Back to today comes back`);
+        ok(/punch-08 added/.test(since) && !/no change/.test(since),
+          `2.0 apps, the time machine: looking back to 01APR2027, what changed since in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Submittals')");
       await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -3844,7 +3844,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await wp.setViewportSize({ width: 1280, height: 800 }); await wp.goto(BASE + "../2/apps/app.html?name=home"); await wp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && document.body.dataset.idle === "1", null, { timeout: 90000 });
       { const v = await wp.evaluate(() => +document.body.dataset.views || 0); await wp.fill("input[title='A line for the wall']", "Pour at 07:00, gate B closed"); await wp.click("button:text-is('Post')"); await wp.waitForFunction(v => +document.body.dataset.views > v && document.body.dataset.idle === "1", v, { timeout: 15000 }); }
       await wp.setViewportSize({ width: w, height: h }); await wp.goto(BASE + "../2/apps/app.html?name=home&view=wall");
-      await wp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 90000 });
+      // the finish's heading too: under load PATH's runs can still be "Working it out…" when the rest is idle
+      await wp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.querySelector(".knows > a.know:first-child h2") && document.body.dataset.idle === "1", null, { timeout: 90000 });
       const seen = await wp.evaluate(() => { const box = s => { const e = document.querySelector(s), b = e?.getBoundingClientRect(); return b && b.width > 0 && b.top >= 0 && b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1 ? b : null };
         const [fin, wait, site] = [".knows > a.know:first-child", ".knows > a.know:nth-child(2)", ".knows > a.know.site"].map(box), strip = box(".home > .tiles"), head = box(".home > .head"), knows = box(".home > .knows"), notice = box(".home > .notice"), ahead = box(".home > .ahead"), weeks = [...document.querySelectorAll(".ahead .week")].map(e => e.getBoundingClientRect());
         const act = box(".home > .act"), since = box(".home > .since"), todos = [...document.querySelectorAll(".home > .act a.todo")].map(a => a.getBoundingClientRect()).filter(b => b.height > 0);
@@ -4017,6 +4018,61 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(/Marc Tremblay \(Project manager\), or Andre Bouchard by delegation/.test(can) && still === "Submitted" && !own && tm.sam === "Approved Marc Tremblay " && tm.luc === "Approved Andre Bouchard grant-01" && tm.jen === "Approved Sam Okoro " && tm.who === "Sam Okoro" && tm.total === "160" && tm.old === 0,
       `2.0's Time: approval follows the org chart (${can.trim()}): Helen Brooks is refused and told who can, nobody approves their own, the delegate approves Luc Gagnon's week under grant-01 (${tm.luc}), the supervisor Sam Okoro's (${tm.sam.trim()}), and he Jen Walsh's; ${tm.total} h to date by package`);
     await tc.close(); }
+  // the right-click menu (decision 144): When gone from the apps (the date at the top looks back); a right-click on a record,
+  // a long press on a phone, or Shift+F10 opens one menu with what can be done with it, found from the app's own page; a
+  // step from it goes through the loop, its TRACE line naming the person; Escape closes it; a text box keeps the browser's
+  if (part("the right-click menu")) { const mc = await browser.newContext({ island: true, viewport: { width: 1440, height: 900 } }), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 menu: " + e.message));
+    await mc.addInitScript(() => { try { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Ann Lee" })) } catch (e) {} });
+    const seen = { when: [] }, live = pg => pg.waitForFunction(() => +document.body.dataset.views > 0 && document.body.dataset.idle === "1" && !document.querySelector("#app > .snap"), null, { timeout: 90000 });
+    const menu = pg => pg.waitForSelector('.ctx[data-ready="1"]', { timeout: 30000 }).then(() => pg.innerText(".ctx")), lines = t => t.split("\n").map(x => x.trim()).filter(Boolean);
+    const rowOf = (pg, status) => pg.evaluate(st => { const r = [...document.querySelectorAll("#app .v-row.box")].find(r => [...r.querySelectorAll(".v-chip")].some(c => c.textContent === st)); return r?.querySelector("button")?.textContent || "" }, status);
+    const row = (pg, id) => pg.locator("#app .v-row.box", { has: pg.locator(`button:text-is("${id}")`) }).first();
+    for (const name of ["home", "rfi", "punch", "path", "decisions"]) { await mp.goto(BASE + `../2/apps/app.html?name=${name}`); await live(mp);
+      const w = await mp.evaluate(() => ({ when: [...document.querySelectorAll("button")].filter(b => /^When\b/.test(b.textContent.trim())).length, bar: !!document.querySelector(".time.back, .timebar .v-slider") }));
+      if (w.when || w.bar) seen.when.push(name + JSON.stringify(w)) }
+    // the RFI log (left open by the loop above): the date at the top looks back, and the menu there changes nothing; Back to today returns
+    await mp.goto(BASE + "../2/apps/app.html?name=rfi"); await live(mp);
+    await mp.click("#app .v-label.today"); await mp.$eval("input.date-pick", e => { e.value = "2027-03-01"; e.dispatchEvent(new Event("change")) });
+    await mp.waitForFunction(() => /As of 01MAR2027/.test(document.querySelector("#app .time.back")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    seen.back = (await mp.innerText("#app .time.back")).replace(/\s+/g, " ").trim();
+    await row(mp, await rowOf(mp, "Open")).click({ button: "right" }); seen.past = lines(await menu(mp));
+    await mp.keyboard.press("Escape"); await mp.click("#app .time.back button:text-is('Back to today')");
+    await mp.waitForFunction(() => !document.querySelector("#app .time.back") && /today 19APR2027/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    // a right-click on an open RFI: its id and title, Open, its next steps in its app's words, History, Copy link; Escape closes it
+    const open = await rowOf(mp, "Open"); await row(mp, open).click({ button: "right" }); seen.rfi = lines(await menu(mp)); seen.focus = await mp.evaluate(() => document.activeElement.classList.contains("ctx"));
+    await mp.keyboard.press("Escape"); seen.closed = await mp.locator(".ctx").count();
+    // Shift+F10 on the row's own button: the first item takes focus, arrows move, Escape gives focus back
+    await row(mp, open).locator("button").first().focus(); await mp.keyboard.press("Shift+F10"); await menu(mp);
+    seen.keyed = await mp.evaluate(() => document.activeElement.textContent); await mp.keyboard.press("ArrowDown"); seen.next = await mp.evaluate(() => document.activeElement.textContent);
+    await mp.keyboard.press("Escape"); seen.back2 = await mp.evaluate(() => document.activeElement.textContent);
+    // empty space: the page's own few
+    await mp.mouse.click(1380, 300, { button: "right" }); seen.empty = lines(await menu(mp)); await mp.keyboard.press("Escape");
+    // a step from the menu: Close on an answered RFI goes through the loop; its History, in the same menu, names who did it (TRACE)
+    const answered = await rowOf(mp, "Answered"); await row(mp, answered).click({ button: "right" }); await menu(mp);
+    await mp.click('.ctx [role=menuitem]:text-is("Close")'); await mp.waitForFunction(id => document.body.dataset.idle === "1" && [...document.querySelectorAll("#app .v-row.box")].some(r => r.innerText.startsWith(id) && /\bClosed\b/.test(r.innerText)), answered, { timeout: 30000 });
+    seen.trace = await mp.evaluate(async id => (await (await import("/2/host/store.js")).query("select who, data->>'status' status from changes where kind = 'rfis' and id = ? order by n desc limit 1", [id]))[0], answered);
+    await row(mp, answered).click({ button: "right" }); await menu(mp); await mp.click('.ctx [role=menuitem]:has-text("History")'); seen.history = lines(await mp.innerText(".ctx .ctx-kids")); await mp.keyboard.press("Escape");
+    // a text box keeps the browser's own menu
+    await mp.click("#app button:text-is('Add')"); await mp.waitForSelector("#app input[type=text], #app textarea", { timeout: 15000 }).catch(() => {}); seen.field = await mp.evaluate(() => { const i = document.querySelector("#app input[type=text], #app textarea"); if (!i) return "no box"; const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }); i.dispatchEvent(e); return e.defaultPrevented ? "taken" : "the browser's" });
+    // Show in 4D: the pieces the record names, picked in the model
+    for (const id of await mp.evaluate(() => [...document.querySelectorAll("#app .v-row.box > button")].map(b => b.textContent))) { await row(mp, id).click({ button: "right" }); if (lines(await menu(mp)).includes("Show in 4D")) { seen.fourDFor = id; break } await mp.keyboard.press("Escape") }
+    if (seen.fourDFor) { await mp.click('.ctx [role=menuitem]:text-is("Show in 4D")'); await mp.waitForSelector(".lit", { timeout: 120000 }); seen.fourD = await mp.textContent(".lit") }
+    const pc = await browser.newContext({ island: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 menu on a phone: " + e.message));
+    await pp.goto(BASE + "../2/apps/app.html?name=rfi"); await live(pp);
+    const pid = await rowOf(pp, "Open"), r = row(pp, pid); await r.scrollIntoViewIfNeeded(); const bb = await r.boundingBox(), cdp = await pc.newCDPSession(pp);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 }] }); await pp.waitForTimeout(700); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    seen.sheet = lines(await menu(pp)); seen.sheetAt = await pp.evaluate(() => { const m = document.querySelector(".ctx"), b = m.getBoundingClientRect(); return { sheet: m.classList.contains("sheet"), foot: Math.round(innerHeight - b.bottom), width: Math.round(b.width), scrim: !!document.querySelector(".ctx-scrim"), list: document.querySelectorAll("#app .v-row.box").length } });
+    await pp.touchscreen.tap(195, 100); await pp.waitForTimeout(300); seen.sheetGone = await pp.locator(".ctx").count();
+    seen.stillList = await pp.evaluate(() => document.querySelectorAll("#app .v-row.box").length);
+    const has = (l, ...want) => want.every(w => l.includes(w));
+    ok(!seen.when.length && /^As of 01MAR2027\b.*\bBack to today$/.test(seen.back) && has(seen.past, "Looking back: nothing changes here", "Back to today")
+      && seen.rfi[0] === open && has(seen.rfi, "Open", "History", "Copy link", "Copy id", "As of…") && seen.rfi.some(x => /^(Answer…|Send to|Close)$/.test(x)) && seen.focus && !seen.closed
+      && seen.keyed === "Open" && seen.next !== "Open" && seen.back2 === open && has(seen.empty, "Find", "Copy page link", "As of…")
+      && seen.trace?.who === "Ann Lee" && seen.trace?.status === "Closed" && seen.history.some(x => /^\d\d[A-Z]{3}\d{4} \d\d:\d\d, Ann Lee: .*\bstatus\b/.test(x)) && seen.field === "the browser's"
+      && (!seen.fourDFor || new RegExp(`^\\d+ pieces? for ${seen.fourDFor}, picked in the model\\.$`).test(seen.fourD))
+      && seen.sheet[0] === pid && has(seen.sheet, "Open", "History", "Copy link") && seen.sheetAt.sheet && seen.sheetAt.foot === 0 && seen.sheetAt.width === 390 && seen.sheetAt.scrim && !seen.sheetGone && seen.stillList === seen.sheetAt.list,
+      `2.0's right-click menu: no When in the apps (${seen.when.join(", ") || "home, rfi, punch, path, decisions"}); the date at the top looks back (${seen.back}), the menu there changes nothing; on ${open}: ${seen.rfi.join(" | ")}; Escape closes it; Shift+F10 focuses ${seen.keyed}, arrows to ${seen.next}, Escape back to ${seen.back2}; empty space: ${seen.empty.join(" | ")}; Close from the menu on ${answered}: ${JSON.stringify(seen.trace)}, its History ${seen.history[0]}; a text box keeps ${seen.field} menu; Show in 4D for ${seen.fourDFor || "(none offered)"}: ${seen.fourD || ""}; a long press on a phone: a sheet at the foot (${JSON.stringify(seen.sheetAt)}) with ${seen.sheet.join(" | ")}, gone at a tap outside, the row not opened`);
+    await pc.close(); await mc.close(); }
   // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
   if (part("the field calculators")) { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
     for (const t of ["field", "quantities", "water"]) { await kp.goto(BASE + "../2/apps/calculators.html#" + t); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -4050,6 +4106,44 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const lf = await lp.$eval("#app", e => e.dataset.figures); await lp.fill("[data-q]", "cribbing"); const found = await lp.$$eval(".l-item", x => x.length);
     await lp.goto(BASE + "../2/apps/charts3d.html"); await lp.waitForSelector(".c-view canvas", { timeout: 60000 }); const cf = await lp.$eval("#app", e => e.dataset.figures);
     ok(/cost=221620;pieces=83;used=1;/.test(lf) && found >= 1 && /set=people;.*bars=\d+/.test(cf), `2.0's library: the standard compound at 1.0's roll-up (${lf}), find gives ${found}; 3D charts drawn (${cf})`);
+    // Harbour Island in 4D (2/lab/4d.html; three.js behind 2/host/scene.js, decision 143): it opens with no page error and draws the model (points
+    // that change when its pieces are hidden, so the sky alone can't pass); a later week has more built and more cost in place; held today is by
+    // the engine's link (a piece's own activity: the Air Terminal, held only through the aerodrome's certification, is not); AWP is today's and
+    // lists the CWAs, a held IWP with what holds it and a planned one not called released; a tap on a list line lights it and names its piece
+    const fp = await lc.newPage(); fp.on("pageerror", e => pageErrors.push("2.0 4D: " + e.message));
+    await fp.goto(BASE + "../2/lab/4d.html"); await fp.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 90000 });
+    // the loading: the picture drawn offline shown, the seven steps each done, then the steps and the picture gone once the live island is drawn
+    const loaded = await fp.evaluate(async () => { for (let i = 0; i < 300 && !(fourD.page.forecast?.settled && document.querySelector("#steps.gone") && !document.querySelector("#poster")); i++) await new Promise(r => setTimeout(r, 200));
+      return { steps: [...document.querySelectorAll("#steps li")].filter(l => l.className === "ok").length, gone: !!document.querySelector("#steps.gone") && !document.querySelector("#poster"), picture: fourDFacts.steps.picture?.[0] } });
+    const at = d => fp.evaluate(d => { fourD.set(d); return { built: +document.body.dataset.built, placed: +document.querySelector("#placed").dataset.value } }, d);
+    const px = await fp.evaluate(() => fourD.pixels()), then = await at("2026-01-01"), now = await at("2027-04-19"), end = await at("2031-06-27");
+    const held = await fp.evaluate(() => { fourD.set("2027-04-19"); fourD.pick("hi-air-terminal"); const a = document.querySelector("#picked").textContent; fourD.pick("hi-tower-t2");
+      return { air: /Nothing open holds it today/.test(a), t2: /rfi-hi-02/.test(document.querySelector("#picked").textContent), line: (document.querySelector("#week").textContent.match(/Held today: \d+ pieces, by \d+ open items/) || [""])[0] } });
+    await fp.evaluate(() => fourD.mode("awp"));
+    const aw = await fp.evaluate(() => ({ cwas: document.querySelectorAll("#awp li.cwa").length, held: [...document.querySelectorAll("#awp li.iwp")].filter(l => l.querySelector(".k-chip.late") && l.querySelector(".by a")).length,
+      planned: [...document.querySelectorAll("#awp li.iwp")].some(l => /Ramp and road deck/.test(l.textContent) && /Planned/.test(l.textContent)), locked: document.querySelector("#date").disabled }));
+    await fp.click("#awp li.iwp:has(.k-chip.late) .lv");
+    const tap = await fp.evaluate(() => { const li = document.querySelector("#awp li.iwp:has(.k-chip.late)"), on = document.querySelectorAll("#awp li.on"); return { line: on.length === 1 && on[0] === li ? li.querySelector(".lv + a").textContent : "", piece: document.querySelector("#picked:not([hidden]) h3")?.textContent || "" } });
+    ok(px.lit >= 48 && px.model >= 4 && then.built < now.built && now.built < end.built && then.placed < now.placed && now.placed < end.placed && held.air && held.t2 && held.line && loaded.steps === 7 && loaded.gone && loaded.picture === "ok" && aw.cwas >= 5 && aw.held >= 1 && aw.planned && aw.locked && tap.line && tap.piece,
+      `Harbour Island in 4D: the picture drawn offline ${loaded.picture === "ok" ? "shown" : "not shown"}, ${loaded.steps} of 7 loading steps done, ${loaded.gone ? "then both gone" : "still showing"}; drawn (${px.lit} of 64 points lit, ${px.model} of them the model's); built ${then.built}, ${now.built}, ${end.built} pieces and $${(then.placed / 1e9).toFixed(2)}B, $${(now.placed / 1e9).toFixed(2)}B, $${(end.placed / 1e9).toFixed(2)}B in place on 01JAN2026, today and 27JUN2031; ${held.line}, the Air Terminal not among them; AWP, today's, lists ${aw.cwas} CWAs, ${aw.held} held IWPs with what holds them and the ramp planned; a tap on ${tap.line || "no line"} names ${tap.piece || "no piece"}`);
+    // When Harbour Island finishes (2/lab/fmc.html): PATH's runs drawn as they come in, with no page error; the histogram fills and its run count rises; the
+    // three P50 to P80 bars, each P80 no sooner than the one before (the critical path alone, every path merged, with the risks); what drives the P80, one at a
+    // time: every activity and risk tried, those listed each with a swing of a working day or more (none negative, the largest first), the rest moving it not
+    // at all; criticality painted on the model's canvas; the what-if moves the P80; the model at the P50 (past the plan's date): a piece the plan has done
+    // named with the share of runs that have it, under 80 in 100, and none once past the P80; each weather year pushes the P80 by most of what T4's fit-out loses
+    const mp = await lc.newPage(), mErrors = []; mp.on("pageerror", e => { mErrors.push(e.message); pageErrors.push("2.0 FMC: " + e.message) });
+    await mp.goto(BASE + "../2/lab/fmc.html");
+    await mp.waitForFunction(() => document.body.dataset.done === "1" && document.body.dataset.complete === "1" && document.body.dataset.years === "30", null, { timeout: 180000 });
+    for (const sel of ["#crit", "#ghost"]) { await mp.locator(sel).scrollIntoViewIfNeeded(); await mp.waitForFunction(k => window.fmcScenes?.[k], sel.slice(1), { timeout: 60000 }) }   // each 3D view is made as it comes near the screen
+    const fm = await mp.evaluate(() => { const S = window.fmc, d = document.body.dataset, r = document.querySelector("#ghost-date"), q = (xs, f) => Float64Array.from(xs).sort()[Math.min(xs.length - 1, Math.floor(f * xs.length))];
+      const go = wd => { r.value = Math.round((wd - S.plan.at) / 5); r.dispatchEvent(new Event("input")); return { gaps: +d.gaps, share: d.share === "" ? null : +d.share, said: document.querySelector("#ghost-h").textContent } };
+      const base = q(S.fs.slice(0, S.plan.same), 0.8);
+      return { runs0: +d.firstRuns, runs: +d.runs, bars: [...document.querySelectorAll("#hist-bars i")].filter(b => parseFloat(b.style.height) > 0).length, why: document.querySelectorAll("#why-chart rect.mark").length, order: [q(S.chain, 0.8), q(S.merged, 0.8), q(S.fs, 0.8)],
+        drivers: [...document.querySelectorAll("#tornado li[data-days]")].map(l => +l.dataset.days), still: +d.still, checked: +d.checked, painted: +d.painted, lit: fmcScenes.crit ? ((p => typeof p === "object" ? p.lit : p)(fmcScenes.crit.pixels())) : 0, moved: +d.forkMoved,
+        mid: go(q(S.fs, 0.5)), late: go(q(S.fs, 0.8) + 25), weak: S.years.filter(y => q(y.finishes, 0.8) - base < 0.8 * y.t4).map(y => y.year) } });
+    ok(!mErrors.length && fm.bars > 5 && fm.runs > fm.runs0 && fm.why === 3 && fm.order[0] <= fm.order[1] && fm.order[1] <= fm.order[2] && fm.drivers.length >= 1 && fm.drivers.every((x, i) => x >= 1 && (!i || x <= fm.drivers[i - 1]))
+      && fm.drivers.length + fm.still === fm.checked && fm.checked >= 50 && fm.painted >= 1 && fm.lit >= 48 && fm.moved !== 0 && fm.mid.gaps >= 1 && fm.mid.share < 80 && fm.late.gaps === 0 && !fm.weak.length,
+      `When Harbour Island finishes: ${fm.bars} bars of the histogram filled, first drawn at ${fm.runs0} runs, then ${fm.runs}; ${fm.why} P50 to P80 bars, P80s at working days ${fm.order.join(", ")}; ${fm.checked} tried one at a time, ${fm.drivers.length} move the P80 (${fm.drivers.join(", ")} days), ${fm.still} not at all; ${fm.painted} pieces painted critical, the canvas drawn (${fm.lit} of 64 points lit); the what-if moves the P80 ${fm.moved} working days; at the P50: ${fm.mid.said} At the P80 and 5 weeks: ${fm.late.said}${fm.weak.length ? "; weather years pushing less than T4 loses: " + fm.weak.join(", ") : ""}${mErrors.length ? "; errors: " + mErrors.join(" | ") : ""}`);
     await lc.close(); }
   // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed (the store's proposals); no older Sprout loads
   if (part("procedures")) { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));

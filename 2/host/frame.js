@@ -69,3 +69,7 @@ function projects(list, picked) {
   s.value = list.some(p => p.id === picked) || picked === 'ALL' ? picked : (js[0]?.id ?? 'ALL'); box.hidden = false;
   s.onchange = () => { try { localStorage.setItem(PICKED, s.value) } catch (e) {} const u = new URL(location.href); u.searchParams.delete('project'); location.href = u.href };
 }
+
+// the right-click menu on a plain page (decision 144): a link's own (Open, Open in a new tab, Copy link, a record's id); an
+// app's page (tab.js) puts its own over it
+if (page) import('./menu.js').then(M => M.attach({ targetOf: el => M.linkTarget(el), itemsFor: M.linkItems }, true)).catch(() => {});
