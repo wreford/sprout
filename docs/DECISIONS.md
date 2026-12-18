@@ -2313,7 +2313,7 @@ as they are until a task changes them.
 
 **Alternatives.** Owner as a filter only, so a count of open items per person never shows (the old rule, decision 27).
 
-**Why.** The owner's call: on a job run by ten people, who holds what is the question an executive asks.
+**Why.** The owner's call.
 
 ## Next candidates (01DEC2026)
 
