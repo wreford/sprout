@@ -3,8 +3,7 @@
 // the one store, so Changes waiting lists it and a person applies it there; applying it writes the change through the
 // store, logged with who applied it, and TRACE keeps who proposed it beside who applied it.
 // The rules (add one here, with its why):
-//   answered-open   an RFI with an answer recorded and not closed: close it. An answered RFI left open keeps holding
-//                   the work it links to, and the cost of waiting on it keeps counting.
+//   answered-open   an RFI with an answer recorded and not closed: close it.
 import * as St from "../host/store.js";
 import { seedRows, past } from "../demo/demo.js";
 
@@ -12,7 +11,7 @@ export const BY = { label: "The assistant's rules", by: "rules" };
 const RULES = [
   { name: "answered-open", kind: "rfis", app: "rfi", when: r => r.answer && r.status !== "Closed",
     propose: r => ({ title: `Close ${r.id}`, fields: { status: "Closed" }, before: { status: r.status },
-      why: `${r.id} has its answer recorded${r.to ? ` (from ${r.to})` : ""} and is still ${r.status}. An answered RFI left open keeps holding the work it links to${r.links ? ` (${r.links})` : ""}, and the cost of waiting on it keeps counting.` }) },
+      why: `${r.id} has its answer recorded${r.to ? ` (from ${r.to})` : ""} and is still ${r.status}.` }) },
 ];
 // in the project in view ("" or ALL: every project; a portfolio: it and its projects): the proposals the rules make now, each once (one waiting already for the same record and fields is not made again)
 export async function lookOver(project) {

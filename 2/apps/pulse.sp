@@ -1,9 +1,9 @@
 title : "PULSE"
 kind : "app"
-about : "The project's chat (decision 67), with the field built in. A channel for the project in view, one for each trade on it, and a thread on every record (an RFI, a change, a punch item); a record named in a message (rfi-004) shows as a live card that changes when the record does. An empty channel offers the three things a person does here (report from site, ask about the project, do something with an app), and the + beside the box keeps them in reach. One box does three things: plain text is talk to people; a line starting with / runs an app's action, sending that app's update the very events its own buttons send (/rfi raise \"Slab edge at grid C\" \"Is the edge form to stay?\" 2027-04-26; /rfi rfi-004 answer \"Use a platform lift\"), the commands found from the apps' own pages, not listed here (a record's too: its choices and fields, as its app draws them shown); Tab completes an app, a command, a record's id or a person, the up arrow brings back what was sent, an app or a record can be written as 1.0's glossary writes it (/RFI rfi-4), and a command's answer carries the record as a live card and an Undo; a line starting with ? asks the assistant, which answers from the records, citing each one it used, makes reports you refine in a few words (? show me all resources named Steve; ? less detail; ? add DOB; ? show Stephens too), and proposes changes as commands a person applies or dismisses. With no model connected it works by plain rules and says so. A photo and the place it was taken attach to a message, and the camera button reports from the field as 1.0's PULSE does (a hazard, an RFI, progress and the rest: a photo, the details, the GPS fix and the heading), posting a card and keeping a field report, held in an outbox on the phone while there's no signal; Time clocks in to the work, where you are going with it. Your name is asked once, the first time you send (the name CORE keeps), and goes on your messages. Messages are records in the one store, only ever added, with who and when. The project, people and records are CORE's demonstration: made up."
+about : "The project's chat (decision 67), with the field built in. A channel for the project in view, one for each trade on it, and a thread on every record (an RFI, a change, a punch item); a record named in a message (rfi-004) shows as a live card that changes when the record does. An empty channel offers the three things a person does here (report from site, ask about the project, do something with an app), and the + beside the box keeps them in reach. One box does three things: plain text is talk to people; a line starting with / runs an app's action, sending that app's update the very events its own buttons send (/rfi raise \"Slab edge at grid C\" \"Is the edge form to stay?\" 2027-04-26; /rfi rfi-004 answer \"Use a platform lift\"), the commands found from the apps' own pages, not listed here (a record's too: its choices and fields, as its app draws them shown); Tab completes an app, a command, a record's id or a person, the up arrow brings back what was sent, an app or a record can be written as 1.0's glossary writes it (/RFI rfi-4), and a command's answer carries the record as a live card and an Undo; a line starting with ? asks the assistant, which answers from the records, citing each one it used, makes reports you refine in a few words (? show me all resources named Steve; ? less detail; ? add DOB; ? show Stephens too), and proposes changes as commands a person applies or turns down, each kept as a proposal, so Changes waiting lists it too. With no model connected it works by plain rules and says so. A photo and the place it was taken attach to a message, and the camera button reports from the field as 1.0's PULSE does (a hazard, an RFI, progress and the rest: a photo, the details, the GPS fix and the heading), posting a card and keeping a field report, held in an outbox on the phone while there's no signal; Time clocks in to the work, where you are going with it. Your name is asked once, the first time you send (the name CORE keeps), and goes on your messages. Messages are records in the one store, only ever added, with who and when. The project, people and records are CORE's demonstration: made up."
 requires : ["save", "apps", "later"]
-#receipt : "what the host's time bar says of this page's turns: the read marks, the clock running and the outbox are its bookkeeping (never shown, nor what Undo takes back); a message, a report or time added is said in plain words"
-receipt : [quiet : ["seen", "pulse-clock", "pulse-outbox"], said : [messages : "You sent a message", field-reports : "You sent a report from site", time : "You booked time"]]
+#receipt : "what the host's time bar says of this page's turns: the read marks, the clock running and the outbox are its bookkeeping (never shown, nor what Undo takes back); a message, a report, time added or a proposal turned down is said in plain words"
+receipt : [quiet : ["seen", "pulse-clock", "pulse-outbox"], said : [messages : "You sent a message", field-reports : "You sent a report from site", time : "You booked time", proposals : "You turned it down"]]
 
 #examples-for-tests : "a few of CORE's records and messages, for the tests cell; the app reads the store's own"
 examples :
@@ -16,7 +16,7 @@ orgs-for-tests : [[id : "organization-05", name : "Keel Shoring"], [id : "organi
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false
+  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
 
 #the-assistant : "who answers a ? with no model connected: plain rules over the records, said plainly"
 assistant : "Assistant"
@@ -51,13 +51,13 @@ threads : [s | ms : in-view [s messages, s view], channels s .. ((ms each [m | m
 last-at : [s t | ms : in-thread [s, t], if (ms count = 0) ["", ms last id]]
 thread-title : [s t | r : (s records keep [x | x id = t]), o : (s trades keep [x | x id = t]), if (o count > 0) [o 1 name, if (t = (channel s)) [if (t = "ALL") ["Everything", (p : (s view projects keep [x | x id = t]), if (p count = 0) [t, p 1 title])], if (r count = 0) [t, "{t} {text-of (r 1 get "title")}"]]]]
 
-#first-open : "the messages and the reader's marks, what waits in their outbox and their clock, the records the messages name (so their cards are live: when one of those kinds changes, this is sent begin again), and the people; opened by another page (the project home), nothing marked seen; the channel of the project in view to start"
+#first-open : "the messages and the reader's marks, the proposals, what waits in their outbox and their clock, the records the messages name (so their cards are live: when one of those kinds changes, this is sent begin again), and the people; opened by another page (the project home), nothing marked seen; the channel of the project in view to start"
 opened :
   s e |
   ms : "messages" records
   me : e who
   go : [on : "apps"] later
-  s1 : s .. [today := e today, who := me, view := (e project view-of), begin := e, messages := ms, seen := ("seen" records keep [x | x id = (seen-id me)]), menu := start menu]
+  s1 : s .. [today := e today, who := me, view := (e project view-of), begin := e, messages := ms, seen := ("seen" records keep [x | x id = (seen-id me)]), proposals := "proposals" records, menu := start menu]
   s2 : (if (e get "again" = true and (s thread != "")) [s1, s1 .. [thread := channel s1]])
   s3 : s2 .. [records := named-records s2, people := "contacts" records, trades := ("orgs" records keep [o | o get "type" = "Subcontractor"]), outbox := ("pulse-outbox" records keep [x | text-of (x get "who") = me and (x state = "waiting")]), clock := clock-of me]
   if (e get "again" = true or (e get "by" != none)) [s3 .. [results := results-for s3], open-thread [s3, here s3]]
@@ -194,7 +194,7 @@ results-for : [s | (in-thread [s, here s] .. (if (s thread = (here s)) [[], in-t
 result-of : [s id | r : (s results keep [x | x id = id]), if (r count = 0) [none, r 1 table]]
 csv-of : [t | ([t cols] .. (t rows)) each [r | r each [x | "\"{x split "\"" join "\"\""}\""] join ","] join "\n"]
 
-#the-assistant-answers : "a ? answered by plain rules from the records: a follow-up to the thread's report; a proposal when it names a record and an action its app has (a person applies it); a report or a count of a kind (late, open or closed), citing each record; else it says plainly what it can do"
+#the-assistant-answers : "a ? answered by plain rules from the records: a follow-up to the thread's report; a proposal when it names a record and an action its app has (apply: that command, which a person applies); a report or a count of a kind (late, open or closed), citing each record; else it says plainly what it can do"
 answer :
   s q |
   ws : plain q
@@ -211,7 +211,7 @@ answer :
     if (more != none)
       [text : "Changed the report.", cites : [], apply : "", report : more, base : base id]
       if (acts count > 0)
-        [text : "Proposed for a person to apply.", cites : [ids 1], apply : typed-as (acts 1), report : "", base : ""]
+        [text : "Proposed for a person to apply.", cites : [ids 1], apply : acts 1, report : "", base : ""]
         if (k = "")
           [text : "I can't answer that yet. I can count and list records of a kind (RFIs, actions, punch items, people…), late, open or closed; make a report you refine (? show me all resources named Steve, then ? less detail); and propose an action on a record (? close, then an RFI's number).", cites : [], apply : "", report : "", base : ""]
           (
@@ -240,18 +240,38 @@ send-now :
   if (t = "" and (s photo = "") and (s place = ""))
     s
     (
-      s2 : (c match ["/", (r : run [s1, t], post [post [s1, [text : t, kind : "command"]], [who : r who, text : r text, kind : "reply", cites : r cites, undo : (r get "undo" = true)]]), "?", (a : answer [s1, t], post [post [s1, [text : t, kind : "question"]], [who : assistant, text : a text, kind : (if (a apply = "") ["answer", "proposal"]), cites : a cites, apply : a apply, report : a report, base : a base]]), any, post [s1, [text : t, photo : s photo, place : s place]]])
+      s2 : (c match ["/", (r : run [s1, t], post [post [s1, [text : t, kind : "command"]], [who : r who, text : r text, kind : "reply", cites : r cites, undo : (r get "undo" = true)]]), "?", answered [s1, t], any, post [s1, [text : t, photo : s photo, place : s place]]])
       s3 : s2 .. [records := named-records s2]
       s4 : mark-seen [s3 .. [results := results-for s3], s thread]
       s4 .. [fresh := (s4 fresh with [s thread, in-thread [s4, s thread] count])]
     )
-#apply-or-dismiss : "a proposal applied (its command run as the person who applies it, the reply after it) or dismissed; either is a message after it, so it's settled"
+#answered : "a ? sent: the question and the assistant's answer, as messages; a proposal is kept as a record first, and the answer keeps its id (apply)"
+answered : [s typed | reply : answer [s, typed], kept : (if (reply apply = "") [s, proposing [s, reply apply, typed]]), post [post [kept, [text : typed, kind : "question"]], [who : assistant, text : reply text, kind : (if (reply apply = "") ["answer", "proposal"]), cites : reply cites, apply : (if (reply apply = "") ["", kept proposals last id]), report : reply report, base : reply base]]]
+#a-proposal-kept : "a change the assistant proposes, kept as a record of the kind proposals, so Changes waiting lists it beside the others: the command a person would type (action, as commands gives it: its app and record), who asked and what (the question without its ?) as its why, the thread it's proposed in (where it's applied), waiting until a person applies it here or turns it down, here or there"
+proposal-of : [s action question when | [id : ("proposal" next-id (s proposals each [one | one id])), kind : "command", target : [app : action app, id : action id], command : typed-as action, title : "{action text} {action id}", why : "{shown-name (s who)} asked: {(question split "" drop 1 join "") words join " "}", by : [label : "PULSE's assistant", by : "assistant"], at : when, project : project-for (s view), thread : s thread, state : "waiting"]]
+proposing : [s action question | made : proposal-of [s, action, question, s today at-now], "proposals" save made, s .. [proposals := s proposals .. [made]]]
+#apply-or-turn-down : "a proposal still waiting applied (its command run as the person who applies it, the reply after it) or turned down, each said in the thread; its record saved settled in the same turn, so Changes waiting shows it the same. A command its app refuses (the record changed since: no undo in the reply) leaves it waiting. One settled already, here or in Changes waiting, is left as it is"
 settle :
   s id yes |
-  p : (s messages find [m | m id = id])
-  if (yes)
-    (r : run [s, p apply], s2 : post [post [s, [text : "Applied: {p apply}", kind : "applied", reply-to : id]], [who : r who, text : r text, kind : "reply", cites : r cites]], s2 .. [records := named-records s2])
-    post [s, [text : "Dismissed.", kind : "dismissed", reply-to : id]]
+  message : (s messages find [one | one id = id])
+  proposed : (s proposals find [one | one id = (message apply)])
+  waiting : (if (proposed = none) [false, proposed state = "waiting"])
+  if (waiting = false)
+    s
+    (
+      reply : (if (yes) [run [s, proposed command], none])
+      said : (if (yes) [(posted : post [post [s, [text : "Applied: {proposed command}", kind : "applied", reply-to : id]], [who : reply who, text : reply text, kind : "reply", cites : reply cites]], posted .. [records := named-records posted]), post [s, [text : "Turned down.", kind : "turned-down", reply-to : id]]])
+      worked : (if (yes) [reply get "undo" = true, true])
+      if (worked = false)
+        said
+        (
+          after : settled [proposed, yes, s who, s today at-now]
+          "proposals" save after
+          said .. [proposals := (said proposals each [one | if (one id = (after id)) [after, one]])]
+        )
+    )
+#settled : "a proposal settled: applied or turned down, by whom and when (the fields Changes waiting reads)"
+settled : [proposed yes who when | if (yes) [proposed .. [state := "applied"] with ["appliedBy", who] with ["appliedAt", when], proposed .. [state := "dropped"] with ["droppedBy", who] with ["droppedAt", when]]]
 #take-back : "a command's change undone from its answer's card: the turn it ran in taken back (the host's undo, the messages kept), said after it"
 take-back : [s id | m : (s messages find [x | x id = id]), id undo-of, s2 : post [s, [text : "Undone: {if (m cites count = 0) ["the change", m cites join ", "]} back as before.", kind : "undone", thread : m thread, reply-to : id, cites : m cites]], s3 : s2 .. [records := named-records s2], s4 : mark-seen [s3, m thread], s4 .. [fresh := (s4 fresh with [m thread, in-thread [s4, m thread] count])]]
 #history : "what this person sent (commands and questions), newest first: the up arrow goes back through it, down forward"
@@ -402,7 +422,7 @@ update :
     "up", recall [state, event back]
     "tab", tabbed [state, event text]
     "apply", settle [state, event id, true]
-    "dismiss", settle [state, event id, false]
+    "turn-down", settle [state, event id, false]
     "csv", state .. [csv := (if (state csv = event id) ["", event id])]
     "pin", post [state, [text : "Pinned.", kind : "pin", report : (state messages find [m | m id = (event id)]) report]]
     "unfollow", send (state .. [draft := "? {event say}"])
@@ -442,8 +462,8 @@ report-card :
       output [t : "table", cols : tb cols, rows : tb rows, more : 0] .. [class : "report"]
       row [button ["Pin", [on : "pin", id : m id]], button ["CSV", [on : "csv", id : m id]] .. [active : (s csv = (m id))]] .. [class : "chips"]
       if (s csv = (m id)) [code-view [text : csv-of tb, line : 1] .. [class : "bare"], nothing]
-#a-proposal : "a change the assistant proposes, as the command a person would type: Apply runs it as them, Dismiss sets it aside; once either is done, which"
-proposal : [s m | done : (s messages keep [x | x reply-to = (m id) and (x kind != "reaction")]), box [label "Proposed: a person applies it" .. [class : "quiet"], code-view [text : m apply, line : 1] .. [class : "bare"], if (done count > 0) [chip (if (done 1 kind = "applied") ["Applied", "Dismissed"]), row [button ["Apply", [on : "apply", id : m id]] .. [class : "primary"], button ["Dismiss", [on : "dismiss", id : m id]]]]] .. [class := "box proposal"]]
+#a-proposal : "a change the assistant proposes, as the command a person would type, read from its proposals record (the message keeps its id): while it waits, Apply runs it as the person and Turn down sets it aside; once settled, here or in Changes waiting, which"
+proposal : [s message | found : (s proposals find [one | one id = (message apply)]), stage : (if (found = none) ["", found state]), box [label "Proposed: a person applies it" .. [class : "quiet"], code-view [text : (if (found = none) [message apply, found command]), line : 1] .. [class : "bare"], stage match ["waiting", row [button ["Apply", [on : "apply", id : message id]] .. [class : "primary"], button ["Turn down", [on : "turn-down", id : message id]]], "applied", chip "Applied", "dropped", chip "Turned down", any, nothing]] .. [class := "box proposal"]]
 #how-a-message-shows : "who as shown (how the assistant answered goes beside the time), the time (24-hour) and the day, the records a message names (chips in its text that open their threads) and the people it @mentions"
 shown-name : [w | if (w = "") ["Someone", w split " (" 1]]
 how : [w | ps : (w split " ("), if (ps count < 2) ["", " · " .. (ps 2 split ")" 1)]]
@@ -607,7 +627,7 @@ draw :
   main : (if (s pane = "time") [time-pane s, conversation [s, c, header [s, c, waiting], if (open) [nothing, composer s]]])
   sides [side-list [s, all], main, if (s capturing != "") [capture-steps s, if (open) [conversation [s, t, row [button ["‹ Back", [on : "thread", id : c]] .. [hint : "Back to the channel"], heading (thread-title [s, t])], composer s], nothing]], s list]
 
-#tests-run-the-pieces : "the words read from a message, the assistant's plain answers over CORE's RFIs, the owner's four messages building a report on CORE's people, and a thread drawn in turns (days, New, one person's messages as one turn)"
+#tests-run-the-pieces : "the words read from a message, the assistant's plain answers over CORE's RFIs, the owner's four messages building a report on CORE's people, a thread drawn in turns (days, New, one person's messages as one turn), and a proposal kept as a record, settled, and its card reading it"
 tests :
   (s : start .. [apps := [[name : "rfi"], [name : "issues"], [name : "change-orders"]]], [app-of [s, "RFI"], app-of [s, "issue"], app-of [s, "pco"], app-of [s, "nope"]]) = ["rfi", "issues", "change-orders", ""]
   [lead ["/rfi raise", "/rfi rfi-004"], unique-last ["/a", "/b", "/a"], found-in [[text : "Crane lift at 10", who : "Ann Lee"], "crane ann"]] = ["/rfi r", ["/b", "/a"], true]
@@ -630,3 +650,5 @@ tests :
   (mk : [i a x | [id : i, thread : "t", project : "", who : "Ann Lee", at : a, text : x, kind : "talk", photo : "", place : "", cites : [], apply : "", report : "", base : "", reply-to : ""]], s : start .. [view := view-for-tests, messages := [mk ["m1", "2027-04-18 09:00", "a"], mk ["m2", "2027-04-19 09:00", "b"], mk ["m3", "2027-04-19 09:05", "c"]], fresh := [t : 1]], talk [s, "t"] each [v | v class]) = ["divider", "message", "divider", "divider new", "message", "message more"]
   [starters start count, (send (start .. [draft := "Hi"])) asking, (send (start .. [draft := "Hi"])) draft, (send start) asking, (composer (send (start .. [draft := "Hi"])) 2) class, (composer start 2) get "tag"] = [3, true, "Hi", false, "name-box", "nothing"]
   (h : header [start .. [view := view-for-tests], "riverside-tower-site-offices", 2], [h 1 text, h 4 1 text, h count]) = ["Riverside Tower site offices", "Menu · 2 new", 4]
+  (made : proposal-of [start .. [view := view-for-tests, who := "Ann Lee", thread := "rfi-004", proposals := [[id : "proposal-001"]]], [app : "rfi", text : "Close", id : "rfi-004"], "? close rfi-004", "2027-04-19 09:00"], [made id, made kind, made target, made command, made title, made why, made by label, made project, made thread, made state]) = ["proposal-002", "command", [app : "rfi", id : "rfi-004"], "/rfi rfi-004 close ", "Close rfi-004", "Ann Lee asked: close rfi-004", "PULSE's assistant", "riverside-tower-site-offices", "rfi-004", "waiting"]
+  (waiting-one : [id : "proposal-001", command : "/rfi rfi-004 close ", state : "waiting"], drawn : [one | proposal [start .. [proposals := [one]], [id : "m1", apply : "proposal-001"]] 3], down : settled [waiting-one, false, "Ann Lee", "2027-04-19 09:00"], [drawn waiting-one 1 text, drawn waiting-one 2 text, drawn down text, down droppedBy, drawn (settled [waiting-one, true, "Ann Lee", "2027-04-19 09:00"]) text]) = ["Apply", "Turn down", "Turned down", "Ann Lee", "Applied"]

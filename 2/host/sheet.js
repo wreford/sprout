@@ -1,6 +1,6 @@
 // The grid and the board (view.sp's grid and board): records as a spreadsheet, and as cards in columns by a field. Both
-// are drawn from one sheet (columns and rows, worked out in Sprout); what's done here is only looking (sort, filter,
-// choose, flip a card) until a change is made, which goes back as the app's own event (its rules apply; it's saved and
+// are drawn from one sheet (columns and rows, worked out in Sprout); what's done here is only looking (sort, choose,
+// flip a card) until a change is made, which goes back as the app's own event (its rules apply; it's saved and
 // logged). A change to several records at once (a paste, a fill down) is shown first, to apply or cancel.
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -13,7 +13,7 @@ const coarse = () => matchMedia('(pointer: coarse)').matches;
 const cmp = (a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'en-CA', { numeric: true });
 
 export function sheet(el, n, tag, emit) {
-  const st = el._s ||= { sort: null, filter: new Map(), at: [0, 0], to: null, plan: null, menu: -1, flip: new Set(), wait: new Map() };
+  const st = el._s ||= { sort: null, at: [0, 0], to: null, plan: null, menu: -1, flip: new Set(), wait: new Map() };
   el._n = n; el._emit = emit; st.wait.clear();   // the app's answer: what was sent and not yet answered is shown no longer
   if (!el._made) { el._made = true; (tag === 'grid' ? gridMake : boardMake)(el) }
   if (st.busy) return;   // being typed into or dragged: drawn again, newest, once that's over
@@ -47,9 +47,8 @@ function editIn(el, box, row, c, typed) {
 }
 
 // ---- the grid
-const shown = el => { const { rows, cols } = el._n, { sort, filter } = el._s;
-  const out = rows.filter(r => [...filter].every(([c, set]) => !set.size || set.has(r.cells[c].s)));
-  return sort ? out.sort((a, b) => sort.dir * cmp(a.cells[sort.c].v, b.cells[sort.c].v)) : out };
+const shown = el => { const { rows } = el._n, { sort } = el._s;   // the app's own filter is the one filter: the grid only sorts
+  return sort ? [...rows].sort((a, b) => sort.dir * cmp(a.cells[sort.c].v, b.cells[sort.c].v)) : rows };
 const sel = el => { const [r, c] = el._s.at, [r2, c2] = el._s.to || el._s.at; return [Math.min(r, r2), Math.min(c, c2), Math.max(r, r2), Math.max(c, c2)] };
 function go(el, dr, dc, extend) {
   const st = el._s, rows = shown(el), [r, c] = extend ? st.to || st.at : st.at, to = [Math.max(0, Math.min(rows.length - 1, r + dr)), Math.max(0, Math.min(el._n.cols.length - 1, c + dc))];
@@ -85,9 +84,7 @@ function gridMake(el) {
     if (b.dataset.do === 'apply') for (const x of p.plan) send(el, x.id, x.c, x.text); gridDraw(el) };
   el.querySelector('.g-menu').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = st.menu;
     if (b.dataset.sort) st.sort = +b.dataset.sort ? { c, dir: +b.dataset.sort } : null;
-    if (b.dataset.all) st.filter.delete(c);
-    if (b.dataset.only !== undefined) { const set = st.filter.get(c) || new Set(); set.has(b.dataset.only) ? set.delete(b.dataset.only) : set.add(b.dataset.only); st.filter.set(c, set) }
-    if (b.dataset.sort !== undefined || b.dataset.close) st.menu = -1; st.at = [0, st.at[1]]; st.to = null; gridDraw(el) };
+    st.menu = -1; st.at = [0, st.at[1]]; st.to = null; gridDraw(el) };
   wrap.addEventListener('click', e => { const th = e.target.closest('th'), td = e.target.closest('td');
     if (th) { st.menu = st.menu === +th.dataset.c ? -1 : +th.dataset.c; return gridDraw(el) }
     if (!td || td.classList.contains('editing')) return; const r = +td.parentNode.dataset.r, c = +td.dataset.c, was = st.at[0] === r && st.at[1] === c && !st.to;
@@ -108,23 +105,23 @@ function gridMake(el) {
   wrap.addEventListener('paste', e => { e.preventDefault(); paste(el, e.clipboardData.getData('text/plain')) });
 }
 function gridDraw(el) {
-  const { cols, rows: all, what } = el._n, st = el._s, rows = shown(el), [r0, c0, r1, c1] = sel(el), plan = new Map((st.plan?.plan || []).map(p => [p.id + '/' + p.c, p.text])), wait = st.wait;
+  const { cols, what } = el._n, st = el._s, rows = shown(el), [r0, c0, r1, c1] = sel(el), plan = new Map((st.plan?.plan || []).map(p => [p.id + '/' + p.c, p.text])), wait = st.wait;
   if (st.at[0] >= rows.length) st.at = [Math.max(0, rows.length - 1), st.at[1]];
   const num = c => cols[c].kind === 'number' || (cols[c].kind !== 'date' && rows.length && rows.every(r => typeof r.cells[c].v === 'number' || r.cells[c].v === ''));   // numbers right-aligned
   const mark = c => st.sort?.c === c ? (st.sort.dir > 0 ? ' ▲' : ' ▼') : '';
-  const head = `<thead><tr>${cols.map((k, c) => `<th data-c="${c}" class="${num(c) ? 'num' : ''}${st.filter.get(c)?.size ? ' filtered' : ''}${st.menu === c ? ' open' : ''}" aria-sort="${st.sort?.c === c ? (st.sort.dir > 0 ? 'ascending' : 'descending') : 'none'}" title="${k.lock ? 'Sort or filter (this column can\'t be changed here)' : 'Sort or filter'}">${esc(k.label)}${mark(c)}${st.filter.get(c)?.size ? ' ⏷' : ''}</th>`).join('')}</tr></thead>`;
+  const head = `<thead><tr>${cols.map((k, c) => `<th data-c="${c}" class="${num(c) ? 'num' : ''}${st.menu === c ? ' open' : ''}" aria-sort="${st.sort?.c === c ? (st.sort.dir > 0 ? 'ascending' : 'descending') : 'none'}" title="${k.lock ? 'Sort (this column can\'t be changed here)' : 'Sort'}">${esc(k.label)}${mark(c)}</th>`).join('')}</tr></thead>`;
   const body = rows.map((r, i) => `<tr data-r="${i}">${r.cells.map((x, c) => { const p = plan.get(r.id + '/' + c), w = wait.get(r.id + '/' + c), on = i >= r0 && i <= r1 && c >= c0 && c <= c1;
     return `<td data-c="${c}" class="${num(c) ? 'num' : ''}${cols[c].lock ? ' lock' : ''}${on ? ' in' : ''}${i === st.at[0] && c === st.at[1] ? ' sel' : ''}${p !== undefined ? ' planned' : ''}${x.s === 'late' ? ' late' : ''}">${(p ?? w) !== undefined ? esc(dmy(p ?? w)) : esc(x.s)}</td>` }).join('')}</tr>`).join('');
   el.querySelector('.g').innerHTML = head + `<tbody>${body || `<tr><td class="none" colspan="${cols.length}">No ${esc(what[1])} to show.</td></tr>`}</tbody>`;
-  const said = rows.length < all.length ? `${rows.length} of ${all.length} shown` : `${all.length} ${all.length === 1 ? what[0] : what[1]}`;
+  const said = `${rows.length} ${rows.length === 1 ? what[0] : what[1]}`;
   el.querySelector('.g-said').textContent = said + (st.sort ? `, by ${cols[st.sort.c].label}` : '');
   const pl = el.querySelector('.g-plan'); pl.hidden = !st.plan;
   if (st.plan) pl.innerHTML = `<span>${esc(st.plan.said)}</span>` + (st.plan.plan.length ? '<button class="v-button on" data-do="apply">Apply</button><button class="v-button" data-do="cancel">Cancel</button>' : '<button class="v-button" data-do="cancel">OK</button>');
   const menu = el.querySelector('.g-menu'); menu.hidden = st.menu < 0;
-  if (st.menu >= 0) { const c = st.menu, k = cols[c], set = st.filter.get(c) || new Set(), vals = [...new Set(all.map(r => r.cells[c].s))].sort((a, b) => cmp(a, b)).slice(0, 40);
+  if (st.menu >= 0) { const c = st.menu, k = cols[c];
     const [up, down] = k.kind === 'date' ? ['Earliest first', 'Latest first'] : num(c) ? ['Smallest first', 'Largest first'] : ['A to Z', 'Z to A'];
     menu.innerHTML = `<b>${esc(k.label)}</b><div class="v-row"><button class="v-button${st.sort?.c === c && st.sort.dir > 0 ? ' on' : ''}" data-sort="1">${up}</button><button class="v-button${st.sort?.c === c && st.sort.dir < 0 ? ' on' : ''}" data-sort="-1">${down}</button>${st.sort?.c === c ? '<button class="v-button" data-sort="0">As the app puts them</button>' : ''}</div>`
-      + `<b>Show only</b><div class="v-row"><button class="v-button${set.size ? '' : ' on'}" data-all="1">All</button>${vals.map(v => `<button class="v-button${set.has(v) ? ' on' : ''}" data-only="${esc(v)}">${esc(v || '(empty)')}</button>`).join('')}</div><div class="v-row"><button class="v-button" data-close="1">Done</button></div>` }
+      + '<div class="v-row"><button class="v-button" data-close="1">Done</button></div>' }
 }
 
 // ---- the board: a column for each option of the field; a card lifts when held (at once with a mouse), and drops

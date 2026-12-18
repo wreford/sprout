@@ -186,10 +186,9 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] 1.1 **Tests after every direct push.** `pub.sh` skips testing when main already equals the branch. Make a
       `tools/publish/check.sh` that runs the full suite on main's commit and prints pass or the failures; run it after
       every push-before-tests. Done when: a deliberate failing commit on a scratch branch is reported as failing.
-- [ ] 1.2 **Changes waiting as store records.** The queue still lives in localStorage (`2/apps/waiting.js`), a key the
-      hidden old workspace also writes, so an old tab left open can save over a decision made here. Move the queue into
-      store records; the old code is not touched. Done when: a site check applies with an old workspace tab open and it
-      stays applied.
+- [x] 1.2 **Changes waiting as store records.** Done 18DEC2026 (decision 137): Changes waiting and Procedures read only
+      the store's proposals; nothing here reads the key an old workspace tab writes (`taskiap.ai.queue`), so an old tab
+      left open can't save over a decision made here. The old queue is not moved: 1.0 is hidden and frozen.
 - [ ] 1.3 **Undo on a Changes-waiting receipt** (the host's `undo-of` exists). Done when: a check applies, undoes, and
       the record and TRACE both show it.
 - [x] 1.4 **Time: a supervisor is a role, not a typed name.** Decided by the owner, 12DEC2026 (decision 103): a
@@ -208,7 +207,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
       and a test says so.
       Done 13DEC2026: the demo data, app table and procedures in `2/demo/`; the store in `2/host/store-worker.js` and
       `store.js` (OPFS pool `taskiap2`, lock and channels `taskiap2.store`); the look, icons, notes completion and map in
-      `2/host/`; `2/sprout/tests.js` checks. `tools/registers/build.mjs` still reads 1.0's table.
+      `2/host/`; `2/sprout/tests.js` checks. `tools/registers/build.mjs` reads 2.0's own table, `2/demo/apps.js`, from 18DEC2026 (decision 138).
 - [ ] 2.2 **Xtrůd publishes real element rows** (id, mesh or box, anchor offset, activity, cost) into the store, so
       Site stops carrying hand-worked boxes in `site.sp`. Done when: Site draws from `model-elements` written by
       Xtrůd's publish step and its own boxes are deleted.

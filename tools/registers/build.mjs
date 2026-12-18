@@ -1,13 +1,13 @@
-// Writes the table at the end of 2/apps/register.sp from 1.0's own app table (workspace/apps.js): for each of 1.0's plain registers not yet
-// a 2.0 app of its own, its name, the kind of record, the blurb, the fields, the list's columns and the statuses that
-// count as open, done and bad. The 2.0 register page (2/apps/register.sp) runs any of them. Run: node tools/registers/build.mjs
-import { APPS } from '../../workspace/apps.js';
+// Writes the table at the end of 2/apps/register.sp from 2.0's own app table (2/demo/apps.js; decision 138): for each plain
+// register not yet a 2.0 app of its own, its name, the kind of record, the blurb, the fields, the list's columns and the
+// statuses that count as open (not started too), done and bad. The register page runs any of them. Run: node tools/registers/build.mjs
+import { APPS } from '../../2/demo/apps.js';
 import { writeFileSync, readFileSync } from 'node:fs';
 const OWN = new Set(['schedule', 'rfi', 'submittals', 'punch', 'meetings', 'changes', 'reports', 'home']);   // 2.0 apps of their own already
 const q = s => JSON.stringify(String(s ?? '')).replace(/\\n/g, ' ');
 const TYPES = { text: 'text', long: 'long', date: 'date', num: 'number', money: 'money', pct1: 'percent', select: 'choice', status: 'status', ref: 'text', person: 'text', links: 'links', stamp: 'text', place: 'skip' };
-const groups = a => { const s = a.statuses || {}, of = re => Object.entries(s).filter(([, t]) => re.test(t)).map(([k]) => k); return { open: of(/open|warn/), done: of(/good|muted/), bad: of(/bad/) } };
-const lines = ['#registers : "1.0\'s plain registers as 2.0 runs them, generated from workspace/apps.js by tools/registers/build.mjs: change 1.0\'s table, run the build. Each: name (the app), kind (the records), title, about, fields [key, label, type, options], columns (the list\'s), statuses (open, done, bad), due (the date that can be late)"', 'registers :'];
+const groups = a => { const s = a.statuses || {}, of = re => Object.entries(s).filter(([, t]) => re.test(t)).map(([k]) => k); return { open: of(/open|warn|muted/), done: of(/good/), bad: of(/bad/) } };
+const lines = ['#registers : "the plain registers, generated from 2.0\'s own app table (2/demo/apps.js; decision 138) by tools/registers/build.mjs: change that table, run the build. Each: name (the app), kind (the records), title, about, fields [key, label, type, options], columns (the list\'s), statuses (open, done, bad), due (the date that can be late)"', 'registers :'];
 for (const a of APPS) {
   if (!a.data || a.special || OWN.has(a.id) || !a.fields) continue;
   const fields = a.fields.filter(f => f.k && TYPES[f.type] !== 'skip' && f.type !== 'links').map(f => `[${q(f.k)}, ${q(f.label)}, ${q(TYPES[f.type] || 'text')}, [${(f.options || []).map(q).join(', ')}]]`);

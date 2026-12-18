@@ -1,7 +1,7 @@
 {
  "about": "The design check's baseline (tools/design/check.mjs; test.cjs, part \"design kit\"): the failures of each kind per file (static) and per page and theme (browser: distinct values) on the day it was recorded. A count may only go down. When both halves are empty, delete this file and the check is strict.",
  "totals": {
-  "static": { "colour": 8915, "font size": 4867, "corner": 1511, "root block": 294, "shadow": 371 },
+  "static": { "colour": 8915, "font size": 4866, "corner": 1511, "root block": 294, "shadow": 371 },
   "browser": { "colour": 25, "background": 14, "font size": 68, "corner": 28, "contrast": 5 }
  },
  "static": {
@@ -19,7 +19,7 @@
   "2/host/gis.js": { "colour": 1 },
   "2/host/look.css": { "colour": 4, "font size": 5, "corner": 5, "shadow": 2 },
   "2/host/site.js": { "colour": 16, "font size": 3 },
-  "2/host/tab.css": { "colour": 48, "font size": 187, "corner": 87, "root block": 3, "shadow": 27 },
+  "2/host/tab.css": { "colour": 48, "font size": 186, "corner": 87, "root block": 3, "shadow": 27 },
   "2/index.html": { "font size": 4, "corner": 1 },
   "2/lab/constellation.html": { "colour": 9, "font size": 6, "corner": 3, "root block": 3 },
   "2/lab/constellation.js": { "colour": 1 },

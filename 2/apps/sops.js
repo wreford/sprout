@@ -21,9 +21,8 @@ const WHEN = (w) => { if (!w) return ""; const [t, app] = String(w).split(":"), 
 const STATE = { waiting: "Waiting for a person", applied: "Applied", dropped: "Turned down", undone: "Undone" };
 const approved = r => !!(r.approved && r.approved.rev === r.rev);
 const docOf = r => r.doc || SOP_DOCS[r.id] || {};
-const queue = () => { try { const v = JSON.parse(localStorage.getItem("taskiap.ai.queue") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 
-let list = [], sel = decodeURIComponent((location.hash.match(/^#([\w.-]+)/) || [])[1] || "");
+let list = [], proposals = [], sel = decodeURIComponent((location.hash.match(/^#([\w.-]+)/) || [])[1] || "");
 
 function stepHtml(s, r) {
   const run = s.run;
@@ -48,7 +47,7 @@ function draw() {
   if (!list.some(r => r.id === sel)) sel = list[0].id;
   const r = list.find(x => x.id === sel), d = docOf(r), runs = r.runs || [], acks = r.acks || [], ideas = (r.ideas || []).filter(i => !i.closed);
   const trig = (d.steps || []).filter(s => s.run && s.run.when);
-  const readNow = acks.filter(a => a.rev === r.rev), props = queue().filter(k => k.by && k.by.sop === r.id).reverse();
+  const readNow = acks.filter(a => a.rev === r.rev), props = proposals.filter(k => k.by && k.by.sop === r.id).reverse();
   const overdue = r.review && r.review < TODAY;
   $("#app").innerHTML = `<h1>Procedures</h1>
     <p class="p-lede">Read-only here. What a procedure proposes waits in <a href="waiting.html">Changes waiting</a> for a person.</p>
@@ -75,13 +74,12 @@ function draw() {
 const pick = id => { sel = id; history.replaceState(null, "", "#" + encodeURIComponent(id)); draw(); };
 $("#app").addEventListener("change", e => { if (e.target.id === "pick") pick(e.target.value); });
 $("#app").addEventListener("click", e => { const b = e.target.closest("[data-pick]"); if (b) pick(b.dataset.pick); });
-window.addEventListener("storage", e => { if (e.key === "taskiap.ai.queue") draw(); });
 window.addEventListener("hashchange", () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && id !== sel) { sel = id; if (list.length) draw(); } });
 
-// 1.0's procedures, read from the shared store (the demonstration seeded once, as 2.0's host does, where nothing is kept yet)
+// 1.0's procedures and the store's proposals, read from the shared store (the demonstration seeded once, as 2.0's host does, where nothing is kept yet)
 async function read() {
   if (!(await St.query("select 1 from records where kind = 'meta' limit 1")).length) { const rows = seedRows({}); St.seed(rows, past(rows)); await St.idle(); }
-  list = ((await St.list("sops")) || []).sort((a, b) => a.id.localeCompare(b.id));
+  list = ((await St.list("sops")) || []).sort((a, b) => a.id.localeCompare(b.id)); proposals = (await St.list("proposals")) || [];
 }
-St.heard(kinds => { if (kinds.includes("sops")) read().then(draw); });   // a procedure changed in another tab
+St.heard(kinds => { if (kinds.includes("sops") || kinds.includes("proposals")) read().then(draw); });   // a procedure changed, or a proposal made or settled, in another tab
 read().then(draw, e => { $("#app").innerHTML = `<h1>Procedures</h1><p class="p-bad">The store didn't open: ${esc(e.message || e)}</p>`; });
