@@ -2399,9 +2399,8 @@ additions the island needs (date constraints, a second calendar, weather beyond 
 `docs/TODO.md` and built later. This replaces the portfolio in decision 130.
 
 **Alternatives.** A portfolio of eight projects (decision 130): PATH could not price a day of waiting with the
-portfolio in view, the home's site box was empty, and the schedule's logic crossed projects (T1 occupancy waits on the
-tunnel, the plant and district energy). Areas as CWAs: CWAs are places, while the eight are scopes that cross places
-(the tunnel runs from the shore to the island).
+portfolio in view, and the schedule's logic crossed projects (T1 occupancy waits on the tunnel and the plant). Areas
+as CWAs: CWAs are places, while the eight are scopes that cross places (the tunnel runs from the shore to the island).
 
 **Why.** The owner's call; one project gives one schedule, one critical path, one finish and one cost of a day, which
 is what a giga project needs to know.
