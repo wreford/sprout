@@ -321,7 +321,16 @@ holds-through : [r acts ks |
 #open-items : "open-items [kinds, activities]: the open items holding these activities, whatever their kind: kinds is [kind : records, …] (with components, when given, an item is found through a component too: holds-through); each item [id, kind, date (needed-by), holds (the ids of the activities not done it holds), by (for each of those, the ids it holds it through)], by id. Example: open-items [[rfis : [[id : \"rfi-1\", status : \"Open\", due : \"2027-04-22\", links : \"a\"]]], [[id : \"a\", start : \"2027-04-20\", pct : 0, wbs : \"\"]]] 1 holds gives [\"a\"]"
 open-items : [ks acts |
   open : (acts keep [a | a pct = "" or (a pct < 100)])
-  (ks fields each [k | ks get k keep [r | holds-work [k, r]] each [r | h : holds-through [r, open, ks], [id : r id, kind : k, date : needed-by [k, r], holds : (h each [x | x id]), by : (h each [x | x by])]]] fold [[], [a b | a .. b]]) keep [i | i holds count > 0] sort [a b | a id < (b id)]
+  place : (open count times [position | [open position id, position]]) from-pairs
+  package : (open count times [position | position] keep [position | open position get "wbs" else "" != ""] group [position | open position wbs])
+  built : (ks get "components" else [] keep [component | place has (component get "activity" else "")] each [component | place get (component activity)])
+  near : [record |
+    value : [field | found : (record get field), if (found = none) ["", "{found}"]]
+    named : (link-ids record) .. ((["wbs", "cwp", "pwp"] each value) keep [name | name != ""])
+    places : built .. (named keep [name | place has name] each [name | place get name]) .. ((named .. [record id]) keep [name | package has name] fold [[], [joined name | joined .. (package get name)]])
+    places sort [one other | one < other] fold [[], [kept position | if (kept count > 0 and (kept last = position)) [kept, kept .. [position]]]] each [position | open position]
+  ]
+  (ks fields each [kind | ks get kind keep [record | holds-work [kind, record]] each [record | held : holds-through [record, near record, ks], [id : record id, kind : kind, date : needed-by [kind, record], holds : (held each [way | way id]), by : (held each [way | way by])]]] fold [[], [joined more | joined .. more]]) keep [item | item holds count > 0] sort [one other | one id < (other id)]
 ]
 #risks-in : "risks-in [risks, activities]: CORE's risks as hedge takes them (1.0's forecast): those not closed with days or cost, each with its chance (risk-chance of its likelihood p) on the first activity not done it bears on, or on the finish itself (\"\"). Example: risks-in [[[id : \"risk-1\", p : 3, days : 2, cost : 500, status : \"Open\", links : \"a\"]], [[id : \"a\", start : \"2027-04-20\", pct : 0, wbs : \"\"]]] 1 on gives a"
 risks-in : [rs acts |
