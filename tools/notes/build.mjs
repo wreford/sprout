@@ -18,7 +18,7 @@ const perPage = 10;
 const site = "https://taskiap.com";
 const bar = `<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html" aria-current="page">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a></nav></header>`;
 const footer = `<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/feed.xml">RSS</a></footer>`;
-const noindex = `<meta name="robots" content="noindex">\n`;
+const noindex = `<meta name="robots" content="noindex"><script src="/hidden.js"></script>\n`;   // a hidden page sends visitors home (decision 134; tools/hide/build.mjs)
 const betaRule = `.bar .beta{font:600 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:2px;color:#ffffff99;vertical-align:middle;margin-left:2px}\n`;
 const pinnedRule = `/* pinned: a card in <section class="pinned"> sits above the series on the first page and is not part of it */\n.pinlabel{display:inline-block;margin-left:8px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink);font:700 12px/18px "Barlow Condensed",sans-serif;letter-spacing:1.2px;text-transform:uppercase;vertical-align:1px}\n`;
 const pinnedNote = `<!--pinned: this post is pinned. It sits here, above the series, on the first page only, and is left out of the series (the article cards below), so new posts go beneath it and pagination is unchanged. The All and Field notes counts include it. To unpin: empty \`pinned\` in tools/notes/build.mjs and run it.-->\n`;
@@ -88,7 +88,7 @@ const item = (q) => `<li><a href="/notes/${q.slug}.html">${q.title}</a><small>${
 const navLink = (q, kind, label) => (q ? `<a class="${kind}" href="/notes/${q.slug}.html"><small>${label}</small><b>${q.title}</b></a>` : "");
 for (const p of posts) {
   const isShown = shown.includes(p);
-  let html = p.html.replace(/<header class="bar">[\s\S]*?<\/header>/, bar).replace(/<footer>[\s\S]*?<\/footer>/, footer).replace(noindex, "");
+  let html = p.html.replace(/<header class="bar">[\s\S]*?<\/header>/, bar).replace(/<footer>[\s\S]*?<\/footer>/, footer).replace(/<meta name="robots" content="noindex">(<script src="\/hidden.js"><\/script>)?\n/, "");
   if (!isShown) html = html.replace(/<meta charset="UTF-8">\n/, `$&${noindex}`);
   if (!html.includes(".bar .beta{")) html = html.replace(/\.bar \.iap\{[^}]*\}\n/, `$&${betaRule}`);
   if (isShown) {
