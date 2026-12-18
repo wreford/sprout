@@ -1,5 +1,5 @@
 {
- "bytes": 7548459,
+ "bytes": 7540219,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -99,6 +99,13 @@
   "2/demo/data.js",
   "2/demo/demo.js",
   "2/demo/harbour-island.js",
+  "2/demo/harbour-island/awp.js",
+  "2/demo/harbour-island/cost.js",
+  "2/demo/harbour-island/field.js",
+  "2/demo/harbour-island/people.js",
+  "2/demo/harbour-island/records.js",
+  "2/demo/harbour-island/risks.js",
+  "2/demo/harbour-island/schedule.js",
   "2/demo/library-data.js",
   "2/demo/sop-docs.js",
   "2/editor/editor.sp",
