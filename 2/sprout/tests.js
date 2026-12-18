@@ -912,7 +912,7 @@ extra.push(['the compiled engine\'s fast versions of library words (FAST) each m
   const texts = new Set(), walk = c => { for (const it of c.items) for (const t of it.chain) if (t.c) { if (t.c.text) texts.add(t.c.text); walk(t.c) } };
   for (const f of ['lib.sp', 'ext.sp', 'batteries.sp']) walk(S.load(read(f), f));
   const keys = [...read('compile.js').matchAll(/^  '(\[.*?)'\(s/gm)].map(m => m[1].replace(/\\'/g, "'"));
-  return keys.filter(k => !texts.has(k)).map(k => k.slice(0, 25)).join(' | ') || 'all match' }, '[f | ks : cell each f ids']);   // index-by's key was stale before the batch (its text changed earlier); left for its own fix
+  return keys.filter(k => !texts.has(k)).map(k => k.slice(0, 25)).join(' | ') || 'all match' }, 'all match']);
 extra.push(['a bare uncertain number shown in a view shows its range, never one figure (the owner, 12DEC2026; the worker\'s view for the tab)', () => {
   const v = C.exec(C.load('label (sampled [20.04, 21, 22.38, 19, 25])'), W.scopeUp()).last; return W.viewOf(v, '', new Map(), new Map()).text }, '21 to 25 (P50 to P80)']);
 for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC = goC(src, bare); ran++;

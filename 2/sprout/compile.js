@@ -555,7 +555,7 @@ const FAST = {
     return !x || !('v' in x) || lazyIn(c) ? SLOW : x.v },
   '[name | cell pairs keep [k v | k != name] from-pairs]'(s) { const c = s.whole[1], name = s.names.get('name').v; if (lazyIn(c)) return SLOW;
     const f = new Fields(); for (const k of order1(c.f)) if (k !== name) f.set(k, { v: c.f.get(k).v }); return { f } },
-  '[f | ks : cell each f ids : ks fold [[], [seen k | if (seen keep [s | s = k] #count > 0) [seen, seen .. [k]]]] ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs]'(s, d) {
+  '[f | ks : (cell each f) ids : (ks fold [[], [seen k | if (seen keep [s | s = k] #count > 0) [seen, seen .. [k]]]]) ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs]'(s, d) {
     const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, ts => ts[0]?.w === 'cell' && ts[1]?.w === 'each', 2); if (!ok(f)) return SLOW;
     const groups = new Map(), sameKey = k => typeof k === 'number' ? 'n' + show(k) : typeof k === 'string' ? 's' + k : typeof k === 'boolean' ? 'b' + k : 'o' + show(k, 1, 1);
     for (let i = 1; i <= n; i++) { const v = at1(c, i, s), k = send(f, v, T, s), key = sameKey(k); (groups.get(key) ?? groups.set(key, [k, []]).get(key))[1].push(v) }
