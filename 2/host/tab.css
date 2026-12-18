@@ -284,7 +284,6 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 .g th, .g td { padding: 0 10px; height: 36px; white-space: nowrap; max-width: 22em; overflow: hidden; text-overflow: ellipsis; text-align: left; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
 .g th { position: sticky; top: 0; z-index: 2; font-weight: 600; font-size: 13px; color: var(--muted); background: var(--code); cursor: pointer; user-select: none; }
 .g th:hover, .g th.open { color: var(--fg); }
-.g th.filtered { color: var(--accent); }
 .g th:first-child, .g td:first-child { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 0 var(--line); }
 .g th:first-child { z-index: 3; }
 .g td:first-child { font-weight: 600; }
@@ -540,7 +539,7 @@ i { font-style: normal; }
 .pop .history > .v-column { padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
 .pop .history .v-para.quiet p { padding: 0 12px; font-size: 13px; }
 .v-row.segments { flex-wrap: nowrap; gap: 6px; }   /* PULSE's segmented choice: each its own, the chosen one teal */
-.segments .v-button { flex: 1 1 0; min-height: 44px; padding: 4px 8px; border-radius: 10px; font-size: 16px; }
+.segments .v-button { flex: 1 1 0; min-height: 44px; padding: 4px 8px; border-radius: 10px; font-size: var(--fs-3); }
 /* ---- the editor (2/editor/, and every app's Edit with the app as its preview) */
 .v-column.ide { gap: 0; }
 .ide .told { gap: 2px; padding: 4px 0; }

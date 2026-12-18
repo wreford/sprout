@@ -65,7 +65,7 @@ The note also says no coloured labels with no words: the cards carry text chips 
 ## 6. Exercises
 
 1. **Explain.** Why does TaskIAP send a dragged card's new column as the app's own event instead of changing the record from the board? Name one rule that would be bypassed otherwise.
-2. **Try.** Serve the repo and open 2/apps/app.html?name=punch. Switch Show as to board. Drag a card, then tap it to see its back, and change a field there. Open the change log (the History under the record) and find both changes.
+2. **Try.** Serve the repo and open 2/apps/app.html?name=punch. Switch the view to Board. Drag a card, then tap it to see its back, and change a field there. Open the change log (the History under the record) and find both changes.
 3. **Argue.** A board column can say Answered when no answer exists. Should the app refuse a drag to that column, accept it and flag the record, or hide the column until an answer is entered? Defend one, and say what a site superintendent on a phone in the rain would think of each.
 
 ## 7. Sources

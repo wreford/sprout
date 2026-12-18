@@ -151,14 +151,6 @@ days :
 #summary : "the daily reports of the project in view in a few figures, for the project's home: in draft and late"
 summary : [s | now : latest-revisions (in-view [s reports, s view]), [[now keep [x | x status = "draft"] count, "in draft"], [now keep [x | late [s, x]] count, "late", late : true]]]
 
-#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
-heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
-#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
-spark-chart :
-  hs labels |
-  if (hs keep [h | h > 0] count = 0)
-    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
-    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
 #chart : "the crews on the latest submitted report of the project in view, for the project's home's tile: one bar a trade (twelve at most), its head count against the biggest, then the day and how many were on site; Nothing yet when no report is submitted"
 chart :
   s |

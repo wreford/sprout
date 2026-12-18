@@ -193,14 +193,6 @@ columns : [s | [[field : "id", label : "RFI", lock : true], [field : "title", la
 #summary : "the RFIs of the project in view in a few figures, for the project's home: open, late, and those with us (the ball in our court)"
 summary : [s | mine : in-view [s rfis, s view], [[mine keep [r | r status = "Open"] count, "open"], [mine keep [r | r is-late (s today)] count, "late", late : true], [mine keep [r | r ball = "us"] count, "with you"]]]
 
-#heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
-heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
-#spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
-spark-chart :
-  hs labels |
-  if (hs keep [h | h > 0] count = 0)
-    column [row [] .. [class : "spark"], row [label "Nothing yet" .. [class : "quiet"]] .. [class : "quiet"]]
-    column [row (hs each [h | label "" .. [class : "b h{h}"]]) .. [class : "spark"], row (labels each [t | label t .. [class : "quiet"]]) .. [class : "quiet"]]
 #chart : "the open RFIs of the project in view by age, for the project's home's tile: four bars, how many have been open under a week, 1 to 2 weeks, 2 to 4 and over 4, each against the biggest, then the buckets named; Nothing yet when none is open"
 chart :
   s |

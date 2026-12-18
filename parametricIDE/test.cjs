@@ -3214,7 +3214,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         // 59 since where-the-records-live (all about 1.0) was unlisted (the owner, 17DEC2026)
         ok(shown.length >= 59 && out.length >= 50 && !wrong.length && !linked.length && items > 0 && items <= 20 && count === shown.length,
           `the field notes back, the best half: ${shown.length} of ${all.length} shown and listed (${count}), the ${out.length} left out noindex${wrong.length ? " (not: " + wrong.join(", ") + ")" : ""}; the feed lists ${items}; the 2.0 log, the architecture journal and 1.0's pages unlinked from the visible pages${linked.length ? " (linked: " + linked.join(", ") + ")" : ""}`); }
-      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127) and Harbour Island in 4D (decision 143): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
+      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127), Harbour Island in 4D (decision 143) and when it finishes (fmc.html): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
         const lab = fs.readFileSync(path.join(__dirname, "../2/lab/index.html"), "utf8").match(/<ul class="lab" id="ten">([\s\S]*?)<\/ul>/)?.[1] || "";
         const ten = [...lab.matchAll(/<li><a href="(?:\.\.\/apps\/([a-z0-9-]+)\.html" data-sprout|([a-z0-9-]+)\.html")>([^<]*)<\/a><p>[^<]*<\/p><p class="verdict">([\s\S]*?)<\/p>/g)].map(m => ({ name: m[1] || m[2], sprout: !!m[1], title: m[3], verdict: m[4].trim() }));
         const noVerdict = ten.filter(t => !/^<b>[^<]+<\/b> ./.test(t.verdict)).map(t => t.name), bad = [], errors = [], onError = e => errors.push(e.message); ap.on("pageerror", onError);
@@ -3225,8 +3225,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           else { await ap.goto(BASE + `../2/lab/${t.name}.html`); await ap.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 60000 }).catch(() => bad.push(`${t.name}: never done`)) }
           if (errors.length) bad.push(`${t.name}: ${errors[0]}`) }
         ap.off("pageerror", onError);
-        ok(ten.length === 11 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
-          `the lab's eleven experiments (decisions 127 and 143, the 4D view): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
+        ok(ten.length === 12 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
+          `the lab's twelve experiments (decisions 127 and 143, the 4D view, and the finish in the runs): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
@@ -3324,6 +3324,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const core = await actx.newPage(); await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-006", { status: "Answered" })`);
         const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
         await core.close();
+        // ? close rfi-006, asked twice: each kept as a proposals record, the card's Apply and Turn down read from it; the first applied here; the second's
+        // Apply refused (rfi-006 is closed by then), so it still waits, then turned down (the receipt says so); Changes waiting lists both with who settled them
+        const had = await pu.locator(".box.proposal").count(), box = i => pu.locator(".box.proposal").nth(had + i);
+        const reads = i => pu.evaluate(n => { const b = document.querySelectorAll(".box.proposal")[n]; return [b.innerText.trim().split("\n").at(-1), [...b.querySelectorAll("button")].map(x => x.innerText).join(" | ")] }, had + i);
+        await say("? close rfi-006", "Proposed for a person to apply"); await pu.fill(".composer textarea", "? close rfi-006"); await pu.press(".composer textarea", "Enter");
+        await pu.waitForFunction(n => document.querySelectorAll(".box.proposal").length === n && document.body.dataset.idle === "1", had + 2, { timeout: 30000 });
+        const offered = (await reads(0))[1];
+        await box(0).locator("button:text-is('Apply')").tap(); await until("Applied: /rfi rfi-006 close");
+        const closed = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Closed/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);   // the live card, once the page reads the RFIs again
+        const settled = (await reads(0))[0] + " | " + closed;
+        await box(1).locator("button:text-is('Apply')").tap(); await until("rfi has no close for rfi-006"); const refused = (await reads(1))[1];
+        await box(1).locator("button:text-is('Turn down')").tap(); await pu.waitForFunction(n => /Turned down$/.test(document.querySelectorAll(".box.proposal")[n].innerText.trim()) && document.body.dataset.idle === "1", had + 1, { timeout: 30000 });
+        const downSaid = await pu.evaluate(() => document.querySelector(".timebar").innerText.replace(/\s+/g, " ").trim());
+        const wt = await actx.newPage(); await wt.goto(BASE + "../2/apps/waiting.html");
+        const listed = await wt.waitForFunction(() => { const ts = [...document.querySelectorAll("[data-card]")].map(c => c.textContent.replace(/\s+/g, " ")).filter(t => /Close rfi-006/.test(t)), a = ts.find(t => /Applied by/.test(t)), d = ts.find(t => /Turned down by/.test(t)); return a && d ? a + " || " + d : false }, null, { timeout: 30000 }).then(h => h.jsonValue(), () => ""); await wt.close();
         await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
         await say("? how many RFIs are late", "RFIs late in view: \\d+");
         const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/\brfi-[a-z0-9-]+/g) || []).length;   // island RFIs are rfi-hi-01 and so on (decision 130)
@@ -3337,6 +3352,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           `PULSE on a phone: /rfi raise made ${raised}, shown live in the open RFI app; the card for rfi-006 changed to Answered when CORE answered it; ? how many RFIs are late said ${late} citing ${cited} (the RFI app: ${app}); no sideways scroll`);
         ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
           "PULSE: the owner's four messages (all resources named Steve, less detail, add DOB, Stephens too) give the report's rows and columns, the date of birth refused for a project manager");
+        ok(offered === "Apply | Turn down" && settled === "Applied | true" && refused === "Apply | Turn down" && /^You turned it down/.test(downSaid)
+          && /An app's command · proposed by PULSE's assistant.+From the command \/rfi rfi-006 close.+Why: Ann Lee asked: close rfi-006.+Applied by Ann Lee.+ \|\| .+Turned down by Ann Lee/.test(listed),
+          `PULSE's assistant: ? close rfi-006 proposed, the card offering ${offered}; applied, the card and rfi-006 read ${settled}; asked again, its Apply refused leaves it offering ${refused}, then turned down the receipt reads "${downSaid}"; Changes waiting lists them: ${listed.slice(0, 160)}`);
         ok(first.starts === "Report from site | Ask about the project | Do something" && first.gone && !first.old && /^Photo \| Place \| Report from site \| Do something with an app \| Ask about the project$/.test(first.plus) && first.asked && first.held && first.once && first.by === "Ann Lee" && first.kept === "Ann Lee"
           && first.head && /^[^|]+ \| Menu/.test(first.menu) && !/Search|Time|Threads/.test(first.menu) && first.footer === "none" && first.under === 0 && /^You sent a message ?Undo$/.test(first.receipt) && !/seen-|Counts/.test(first.receipt),
           `PULSE for a first-timer on a phone: an empty channel offers ${first.starts}, gone once there are messages and kept behind + (${first.plus}); the name asked once at the first send, then on the messages (${first.by}); the header is ${first.menu}; nothing under the box (${first.under} px, footer ${first.footer}); the receipt reads "${first.receipt}"`);
@@ -3453,7 +3471,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const sheetTest = async (pg, phone) => {
         const views = () => pg.evaluate(() => +document.body.dataset.views || 0), after = n => pg.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
         const cell = (r, c) => pg.evaluate(([r, c]) => document.querySelector(`.g tbody tr[data-r="${r}"] td[data-c="${c}"]`)?.textContent, [r, c]), at = 'td[data-c="1"]';
-        let n = await views(); await pg.click("button:text-is('grid')"); await after(n);
+        let n = await views(); await pg.click("button:text-is('Sheet')"); await after(n);
         const first = `.g tbody tr[data-r="0"] ${at}`; if (phone) await pg.tap(first); else { await pg.click(first); await pg.click(first); }
         n = await views(); await pg.fill(".g-in", "Edited in the grid"); await pg.keyboard.press("Enter"); await after(n); const edited = await cell(0, 1);
         if (!phone) await pg.click(first); else await pg.tap(first);   // a phone pastes into the cell it opened; a desktop into the cell chosen
@@ -3461,7 +3479,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const plan = await pg.innerText(".g-plan"); n = await views(); await pg.click(".g-plan button:text-is('Apply')");
         await pg.waitForFunction(() => document.body.dataset.idle === "1" && [0, 1, 2].every(r => /^Pasted/.test(document.querySelector(`.g tbody tr[data-r="${r}"] td[data-c="1"]`)?.textContent)), null, { timeout: 15000 }).catch(() => {});
         const pasted = [await cell(0, 1), await cell(1, 1), await cell(2, 1)].join(", "), wide = await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        n = await views(); await pg.click("button:text-is('board')"); await after(n);
+        n = await views(); await pg.click("button:text-is('Board')"); await after(n);
         const id = await pg.evaluate(() => document.querySelector(".b-lane .b-card")?.dataset.id), card = pg.locator(`.b-card[data-id="${id}"]`); await card.scrollIntoViewIfNeeded(); const a = await card.boundingBox();
         await pg.mouse.move(a.x + 20, a.y + 20); await pg.mouse.down(); await pg.mouse.move(a.x + 50, a.y + 30, { steps: 4 });
         const vw = await pg.evaluate(() => innerWidth); await pg.mouse.move(phone ? vw - 4 : a.x + a.width + 60, a.y + 30, { steps: 6 }); await pg.waitForSelector(".b-lane.over", { timeout: 10000 }).catch(() => {});
@@ -3475,10 +3493,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 punch items/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.wide && s.to && s.landed === s.to,
           `2.0 apps: the punch list as a grid on a phone: a cell edited in place (${s.edited}), three rows pasted (${s.plan.split("\n")[0]}: ${s.pasted}), no sideways scroll; as a board, ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
       { const dctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), dp = await dctx.newPage(); dp.on("pageerror", e => pageErrors.push("2.0 grid: " + e.message));
-        await dp.goto(BASE + "../2/apps/app.html?name=rfi"); await dp.waitForFunction(() => /Show as/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-        const s = await sheetTest(dp, false); await dctx.close();
-        ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 RFIs/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.to && s.landed === s.to,
-          `2.0 apps: the RFIs as a grid on a desktop: a cell edited in place, three rows pasted (${s.plan.split("\n")[0]}), and as a board ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
+        await dp.goto(BASE + "../2/apps/app.html?name=rfi"); await dp.waitForFunction(() => /\bSheet\b/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const s = await sheetTest(dp, false); await dp.setViewportSize({ width: 375, height: 812 });   // the switcher (view.sp's view-as) on a narrow phone: its four words fit
+        const seg = await dp.evaluate(() => { const row = document.querySelector("#app .segments"), bs = [...(row?.querySelectorAll("button") || [])]; if (!row) return { words: "none", fits: false };
+          return { words: bs.map(b => b.textContent).join(", "), fits: row.scrollWidth <= row.clientWidth && bs.every(b => b.scrollWidth <= b.clientWidth) && row.getBoundingClientRect().right <= innerWidth } }); await dctx.close();
+        ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 RFIs/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.to && s.landed === s.to && seg.words === "List, Sheet, Board, Calendar" && seg.fits,
+          `2.0 apps: the RFIs as a grid on a desktop: a cell edited in place, three rows pasted (${s.plan.split("\n")[0]}), and as a board ${s.id} dragged to ${s.to} lands there (${s.landed}); the switcher (${seg.words}) fits at 375 px (${seg.fits})`); }
       // the pages as built (tools/prerender/build.mjs): with JavaScript off a phone sees the app's first view and the frame; with it on, the
       // snapshot stays until the first live view, which replaces it, and the frame it came with is wired (the menu opens)
       { const off = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false }), op = await off.newPage(), seen = [];
@@ -3522,9 +3542,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await press(lp.locator(".box button", { hasText: b })); const back = await text();
         await press(lp.locator("button:text-is('Delete')")); const asked = await text(); await press(lp.locator("button:text-is('Delete')"));
         const gone = await text(); await open(); await press(lp.locator("button:text-is('all')")); const after = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent));
-        await press(lp.locator("button:text-is('grid')")); await press(lp.locator("button:text-is('Columns')")); await press(lp.locator(".pop button:text-is('Owner')"));
+        await press(lp.locator("button:text-is('Sheet')")); await press(lp.locator("button:text-is('Columns')")); await press(lp.locator(".pop button:text-is('Owner')"));
         const heads = () => lp.evaluate(() => [...document.querySelectorAll("#app th")].map(t => t.textContent.trim()).join(" | ")), hid = await heads();
-        await open(); await press(lp.locator("button:text-is('grid')")); const kept = await heads(); await lctx.close();
+        await open(); await press(lp.locator("button:text-is('Sheet')")); const kept = await heads(); await lctx.close();
         const linkedOk = new RegExp(`Links to[^]*\\n${b}\\n[^]*Linked from`).test(linked) && new RegExp(`Linked from[^]*\\n${a}\\n`).test(back);
         ok(ids.length > 2 && linkedOk && asked.includes(`Delete ${b}?`) && gone.includes(`${b} deleted.`) && !after.includes(b) && after.includes(a) && /Status/.test(hid) && !/Owner/.test(hid) && !/Owner/.test(kept) && /Status/.test(kept),
           `2.0 apps: links, columns and delete in a register on a phone: ${a} linked to ${b} (Links to), ${b} shows ${a} under Linked from (${linkedOk}); Delete asks once (${asked.includes(`Delete ${b}?`)}) and ${b} leaves the list, still gone after a reload (${!after.includes(b)}); the grid's Columns menu hides Owner (${hid}), kept after a reload (${kept})`); }
@@ -3536,11 +3556,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const press = async loc => { const n = await cviews(); await loc.first().click(); await cafter(n); };
         const open = async name => { await cp.goto(BASE + `../2/apps/app.html?name=${name}`); await cp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 }); };
         await open("assumptions"); const head = await cp.innerText("#app .headline").catch(() => ""), green = await cp.evaluate(() => [...document.querySelectorAll("#app .headline *")].some(e => /\b(good|ok)\b/.test(e.className)));
-        await press(cp.locator("button:text-is('calendar')")); const month = await cp.innerText("#app .m-title").catch(() => "");
+        await press(cp.locator("button:text-is('Calendar')")); const month = await cp.innerText("#app .m-title").catch(() => "");
         await cp.locator(".m-item[data-id='assumption-04']").click(); const n = await cviews(); await cp.locator(".m-day[data-day='2027-04-28']").click(); await cafter(n);
         const fault = await cp.innerText("#notes").catch(() => ""), receipt = await cp.innerText(".timebar").catch(() => ""), chip = await cp.innerText(".m-day[data-day='2027-04-28'] .m-item").catch(() => "");
         const wide = await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        await open("assumptions"); await press(cp.locator("button:text-is('calendar')"));
+        await open("assumptions"); await press(cp.locator("button:text-is('Calendar')"));
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
         await open("issues"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
@@ -3822,7 +3842,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await wp.setViewportSize({ width: 1280, height: 800 }); await wp.goto(BASE + "../2/apps/app.html?name=home"); await wp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && document.body.dataset.idle === "1", null, { timeout: 90000 });
       { const v = await wp.evaluate(() => +document.body.dataset.views || 0); await wp.fill("input[title='A line for the wall']", "Pour at 07:00, gate B closed"); await wp.click("button:text-is('Post')"); await wp.waitForFunction(v => +document.body.dataset.views > v && document.body.dataset.idle === "1", v, { timeout: 15000 }); }
       await wp.setViewportSize({ width: w, height: h }); await wp.goto(BASE + "../2/apps/app.html?name=home&view=wall");
-      await wp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 90000 });
+      // the finish's heading too: under load PATH's runs can still be "Working it out…" when the rest is idle
+      await wp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.querySelector(".knows > a.know:first-child h2") && document.body.dataset.idle === "1", null, { timeout: 90000 });
       const seen = await wp.evaluate(() => { const box = s => { const e = document.querySelector(s), b = e?.getBoundingClientRect(); return b && b.width > 0 && b.top >= 0 && b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1 ? b : null };
         const [fin, wait, site] = [".knows > a.know:first-child", ".knows > a.know:nth-child(2)", ".knows > a.know.site"].map(box), strip = box(".home > .tiles"), head = box(".home > .head"), knows = box(".home > .knows"), notice = box(".home > .notice"), ahead = box(".home > .ahead"), weeks = [...document.querySelectorAll(".ahead .week")].map(e => e.getBoundingClientRect());
         const act = box(".home > .act"), since = box(".home > .since"), todos = [...document.querySelectorAll(".home > .act a.todo")].map(a => a.getBoundingClientRect()).filter(b => b.height > 0);
@@ -3912,13 +3933,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(["records", "changes", "search"].every(t => tl.includes(t)) && rowsN > 5 && /only reads.+through the loop.+open rfi/s.test(refusedMsg) && still > 0 && opened,
       `the SQLite browser lists ${tl.length} tables and views, records by kind gives ${rowsN} rows, a delete is refused (${refusedMsg.slice(0, 40)}…) and ${still} RFIs are still there, and rfi-001 opens in the RFI app`);
     await sc.close(); }
-  // Changes waiting in 2.0 (2/apps/waiting.html): 1.0's queue; Apply writes the record through the store with who, and TRACE
+  // Changes waiting in 2.0 (2/apps/waiting.html): the store's proposals; Apply writes the record through the store with who, and TRACE;
+  // a command PULSE's assistant proposed links to PULSE to be applied, and turned down here, its card in PULSE says so
   if (part("Changes waiting")) { const wc = await browser.newContext(), wp = await wc.newPage(); wp.on("pageerror", e => pageErrors.push("2.0 Changes waiting: " + e.message));
     await wp.goto(BASE + "../2/apps/app.html?name=rfi"); await wp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
     const r = await wp.evaluate(async () => { const S = await import("/2/host/store.js"), r = JSON.parse((await S.query("select data from records where kind = 'rfis' limit 1"))[0].data);
       localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Sam Okafor" }));
-      localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "update", feature: "core", target: { app: "rfi", id: r.id }, title: r.id + ": due", fields: { due: "2027-04-30" }, before: { due: r.due ?? null }, why: "Another week.", by: { by: "assistant", label: "an assistant" }, at: new Date().toISOString(), state: "waiting", problems: [] },
-        { id: "proposal-2", kind: "hook", feature: "sops", target: { app: "sops", id: "sop-03" }, title: "sop-03: a hook", fields: {}, by: { by: "procedure", label: "sop-03 rev 2" }, at: new Date().toISOString(), state: "waiting", problems: [] }])); return r; });
+      S.write([{ id: "proposal-1", kind: "update", feature: "core", target: { app: "rfi", id: r.id }, title: r.id + ": due", fields: { due: "2027-04-30" }, before: { due: r.due ?? null }, why: "Another week.", by: { by: "assistant", label: "an assistant" }, at: new Date().toISOString(), state: "waiting", problems: [] },
+        { id: "proposal-2", kind: "hook", feature: "sops", target: { app: "sops", id: "sop-03" }, title: "sop-03: a hook", fields: {}, by: { by: "procedure", label: "sop-03 rev 2" }, at: new Date().toISOString(), state: "waiting", problems: [] },
+        { id: "proposal-3", kind: "command", target: { app: "rfi", id: r.id }, command: `/rfi ${r.id} close `, title: "Close " + r.id, why: "Ann Lee asked: close " + r.id, by: { label: "PULSE's assistant", by: "assistant" }, at: "2027-04-19 09:00", project: "", thread: r.id, state: "waiting" }].map((k, i) => ["proposals", k.id, k, i])
+        .concat([["messages", "message-901", { id: "message-901", project: "", thread: r.id, who: "Assistant", at: "2027-04-19 09:00", text: "Proposed for a person to apply.", kind: "proposal", photo: "", place: "", cites: [r.id], apply: "proposal-3", report: "", base: "", "reply-to": "", undo: false }, 9000]]), [], false, [], null); await S.idle(); return r; });
     await wp.goto(BASE + "../2/apps/waiting.html"); await wp.waitForSelector('[data-apply="proposal-1"]', { timeout: 30000 });
     await wp.selectOption("#fsource", "sop-03 rev 2"); const filtered = await wp.$$eval("[data-card]", x => x.map(e => e.dataset.card).join());
     await wp.selectOption("#fsource", ""); await wp.click('[data-apply="proposal-1"]'); await wp.waitForSelector(".w-receipt", { timeout: 30000 });
@@ -3926,7 +3950,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       return { due: rec.due, who, receipt: document.querySelector(".w-receipt").textContent, trace: JSON.parse(localStorage.getItem("taskiap.trace.v1") || "[]").length }; }, r.id);
     ok(filtered === "proposal-2" && w.due === "2027-04-30" && w.who === "Sam Okafor" && /Applied by Sam Okafor.+TRACE \d/.test(w.receipt) && w.trace > 0,
       `2.0's Changes waiting: the source filter shows ${filtered}; Apply wrote ${r.id}'s due through the store as ${w.who}, the receipt says ${w.receipt.slice(0, 40)}…`);
-    await wp.evaluate(() => { localStorage.removeItem("taskiap.ai.queue"); localStorage.removeItem("taskiap.trace.v1"); }); await wc.close(); }
+    const link = await wp.evaluate(() => { const c = document.querySelector('[data-card="proposal-3"]'), a = c && c.querySelector("a.v-button"); return c ? [!!c.querySelector("[data-apply]"), a && a.textContent, a && a.getAttribute("href")].join(" | ") : "none"; });
+    await wp.click('[data-drop="proposal-3"]'); const down = await wp.waitForFunction(() => /Turned down by Sam Okafor/.test((document.querySelector('[data-card="proposal-3"]') || {}).textContent || ""), null, { timeout: 30000 }).then(() => true, () => false);
+    await wp.goto(BASE + "../2/apps/" + link.split(" | ")[2]); await wp.waitForFunction(() => document.querySelector(".box.proposal") && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    const inPulse = await wp.evaluate(() => { const b = document.querySelector(".box.proposal"); return [b.innerText.trim().split("\n").at(-1), b.querySelectorAll("button").length].join(" | "); });
+    ok(link === `false | Apply it in PULSE | pulse.html?show=${r.id}` && down && inPulse === "Turned down | 0",
+      `2.0's Changes waiting: a command PULSE's assistant proposed shows ${link}; Not this one turned it down, and PULSE's card reads ${inPulse}`);
+    await wp.evaluate(() => localStorage.removeItem("taskiap.trace.v1")); await wc.close(); }
   // the assistant's rules in 2.0 (2/apps/assistant.js): Look over the project proposes closing the answered RFIs as records of the kind proposals, once each;
   // Apply writes the RFI through the store as the person, the receipt names both, and the RFI's history in its app names who closed it
   if (part("the assistant's rules")) { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 assistant rules: " + e.message));
@@ -4036,15 +4066,26 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const tap = await fp.evaluate(() => { const li = document.querySelector("#awp li.iwp:has(.k-chip.late)"), on = document.querySelectorAll("#awp li.on"); return { line: on.length === 1 && on[0] === li ? li.querySelector(".lv + a").textContent : "", piece: document.querySelector("#picked:not([hidden]) h3")?.textContent || "" } });
     ok(px.lit >= 48 && px.model >= 4 && then.built < now.built && now.built < end.built && then.placed < now.placed && now.placed < end.placed && held.air && held.t2 && held.line && aw.cwas >= 5 && aw.held >= 1 && aw.planned && aw.locked && tap.line && tap.piece,
       `Harbour Island in 4D: drawn (${px.lit} of 64 points lit, ${px.model} of them the model's); built ${then.built}, ${now.built}, ${end.built} pieces and $${(then.placed / 1e9).toFixed(2)}B, $${(now.placed / 1e9).toFixed(2)}B, $${(end.placed / 1e9).toFixed(2)}B in place on 01JAN2026, today and 27JUN2031; ${held.line}, the Air Terminal not among them; AWP, today's, lists ${aw.cwas} CWAs, ${aw.held} held IWPs with what holds them and the ramp planned; a tap on ${tap.line || "no line"} names ${tap.piece || "no piece"}`);
+    // When Harbour Island finishes (2/lab/fmc.html): PATH's runs drawn as they come in, with no page error; the histogram fills and its run count rises; the
+    // three P50 to P80 bars; at least five drivers of the P80 with swings in days; criticality painted on the model's canvas; the what-if moves the P80
+    const mp = await lc.newPage(), mErrors = []; mp.on("pageerror", e => { mErrors.push(e.message); pageErrors.push("2.0 FMC: " + e.message) });
+    await mp.goto(BASE + "../2/lab/fmc.html"); await mp.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 120000 });
+    const runs0 = await mp.evaluate(() => +document.body.dataset.runs);
+    await mp.waitForFunction(r => +document.body.dataset.runs > r || document.body.dataset.runs === "3000", runs0, { timeout: 90000 }).catch(() => {});
+    const fm = await mp.evaluate(() => ({ runs: +document.body.dataset.runs, bars: [...document.querySelectorAll("#hist-bars i")].filter(b => parseFloat(b.style.height) > 0).length, why: document.querySelectorAll("#why-bars .k-range").length,
+      drivers: [...document.querySelectorAll("#tornado li[data-days]")].filter(l => /\d+ days/.test(l.textContent)).map(l => +l.dataset.days), painted: +document.body.dataset.painted, lit: fmcScenes.crit ? ((p => typeof p === "object" ? p.lit : p)(fmcScenes.crit.pixels())) : 0, moved: +document.body.dataset.forkMoved }));
+    ok(!mErrors.length && fm.bars > 5 && fm.runs > runs0 && fm.why === 3 && fm.drivers.length >= 5 && fm.drivers[0] > 0 && fm.painted >= 1 && fm.lit >= 48 && fm.moved !== 0,
+      `When Harbour Island finishes: ${fm.bars} bars of the histogram filled, runs ${runs0} then ${fm.runs}; ${fm.why} P50 to P80 bars; ${fm.drivers.length} drivers (${fm.drivers.join(", ")} days); ${fm.painted} pieces painted critical, the canvas drawn (${fm.lit} of 64 points lit); the what-if moves the P80 ${fm.moved} working days${mErrors.length ? "; errors: " + mErrors.join(" | ") : ""}`);
     await lc.close(); }
-  // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed; no older Sprout loads
+  // procedures in 2.0 (2/apps/sops.html): 1.0's sops from the store, read-only, with what each proposed (the store's proposals); no older Sprout loads
   if (part("procedures")) { const pc = await browser.newContext(), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 Procedures: " + e.message));
-    await pp.goto(BASE + "../2/apps/sops.html"); await pp.evaluate(() => localStorage.setItem("taskiap.ai.queue", JSON.stringify([{ id: "proposal-1", kind: "hook", feature: "sops", target: { app: "sops", id: "procedure-03" }, title: "procedure-03: Notify the crane yard", fields: {}, by: { by: "procedure", sop: "procedure-03", rev: "4", label: "procedure-03 rev 4" }, at: new Date().toISOString(), state: "waiting", problems: [] }])));
-    await pp.goto(BASE + "../2/apps/sops.html#procedure-03"); await pp.waitForFunction(() => (document.querySelector(".p-card h2") || {}).textContent === "Critical lift planning" && document.querySelector(".p-steps li"), null, { timeout: 60000 });
+    await pp.goto(BASE + "../2/apps/sops.html#procedure-03"); await pp.waitForSelector(".p-card h2", { timeout: 60000 });
+    await pp.evaluate(async () => { const S = await import("/2/host/store.js"); S.write([["proposals", "proposal-001", { id: "proposal-001", kind: "hook", feature: "sops", target: { app: "sops", id: "procedure-03" }, title: "procedure-03: Notify the crane yard", fields: {}, by: { by: "procedure", sop: "procedure-03", rev: "4", label: "procedure-03 rev 4" }, at: new Date().toISOString(), state: "waiting", problems: [] }, 0]], [], false, [], null); await S.idle(); });
+    await pp.reload(); await pp.waitForFunction(() => (document.querySelector(".p-card h2") || {}).textContent === "Critical lift planning" && document.querySelector(".p-steps li"), null, { timeout: 60000 });
     const s = await pp.evaluate(() => ({ n: document.querySelectorAll(".p-nav button").length, h: document.querySelector(".p-card h2").textContent, steps: document.querySelectorAll(".p-steps li").length, said: document.querySelector(".p-main").textContent, run: document.querySelector('a[href^="/workspace/"]') ? 1 : 0, old: performance.getEntriesByType("resource").filter(r => /sproutsql|sprout3/.test(r.name)).length }));
     ok(s.n >= 17 && s.h === "Critical lift planning" && s.steps > 3 && /Waiting for a person.+Notify the crane yard/s.test(s.said) && !s.run && !/Sprout|1\.0/.test(s.said) && s.old === 0,
       `2.0's procedures: ${s.n} from the store, procedure-03 with ${s.steps} steps, its proposal in Changes waiting shown, no link to 1.0 and no word of Sprout or 1.0, no older Sprout loaded`);
-    await pp.evaluate(() => localStorage.removeItem("taskiap.ai.queue")); await pc.close(); }
+    await pc.close(); }
   // the old pages hidden (decision 134): every old page is noindex and sends a visitor to the project home, no secret way in;
   // nothing the product shows does; the suite's own contexts open them (visitor: true makes one that can't)
   if (part("the old pages, hidden")) { const hideCheck = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "../tools/hide/build.mjs"), "--check"], { encoding: "utf8" });

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>When Harbour Island finishes</title>
+<meta name="description" content="Harbour Island's finish in thousands of runs of its schedule: how likely the plan's date is, what drives the P80, a what-if, the weather years and the model coloured by how often each piece is critical, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .lead { font-size: var(--fs-3); color: var(--mut); margin: 0 0 var(--sp-4); max-width: 78ch; }
+  .dash { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .panel { gap: var(--sp-2); }
+  .panel > h2 { margin: 0; font: 700 var(--fs-4)/1.25 var(--sans); min-height: 2.5em; }
+  .panel > .k-small { margin: 0; color: var(--mut); }
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-5); }
+  .kpis .value { font-size: var(--fs-5); }
+  .kpis .k-tile > .k-label { min-height: 1.2em; }
+  .kpis b { color: var(--ink); }
+  /* the finish, run by run: a bar a fortnight, P50 to P80 lit */
+  .hist { position: relative; padding-top: var(--sp-6); }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid var(--line); }
+  .bars i { flex: 1 1 0; min-width: 0; background: var(--slate-3); border-radius: var(--r-s) var(--r-s) 0 0; height: 0; transition: height var(--settle); }
+  .bars i.lit { background: var(--act); }
+  .mark { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--ink); pointer-events: none; }
+  .mark.plan { border-left-style: dashed; }
+  .mark span { position: absolute; top: 0; left: var(--sp-1); white-space: nowrap; font: 700 var(--fs-1)/1.2 var(--sans); color: var(--ink); background: var(--panel); padding: 0 2px; }
+  .mark.flip span { left: auto; right: var(--sp-1); }
+  .mark.low span { top: 16px; }
+  .ends { display: flex; justify-content: space-between; font-size: var(--fs-1); color: var(--mut); margin-top: var(--sp-1); font-variant-numeric: tabular-nums; }
+  .count { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); align-items: baseline; font-size: var(--fs-2); color: var(--mut); }
+  .count b { font: 800 var(--fs-5)/1 var(--head); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .quants { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: auto; }
+  .quants b { font: 700 var(--fs-3)/1.2 var(--sans); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .quants .context { font-size: var(--fs-1); }
+  /* why the plan's date falls short: three P50 to P80 bands on one scale, the plan's date dashed */
+  .why { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+  .why li { display: grid; gap: 2px; }
+  .why .name { font-size: var(--fs-2); font-weight: 700; }
+  .why .dates { font-size: var(--fs-1); color: var(--mut); font-variant-numeric: tabular-nums; }
+  .why li.path .k-range > .band { background: var(--act); }
+  .scale .plan-at { position: absolute; transform: translateX(-50%); font-style: normal; white-space: nowrap; top: var(--sp-1); color: var(--ink); }
+  .scale { position: relative; display: flex; justify-content: space-between; font-size: var(--fs-1); color: var(--mut); border-top: 1px solid var(--line); padding-top: var(--sp-1); }
+  /* the drivers of P80: a bar each way from the P80 */
+  .tornado { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+  .tornado li { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: var(--sp-3); align-items: center; font-size: var(--fs-2); }
+  .tornado .who { overflow-wrap: anywhere; line-height: 1.25; }
+  .tornado .who small { display: block; color: var(--mut); font-size: var(--fs-1); } .tornado .who small b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .tornado .track { position: relative; height: 26px; }
+  .tornado .track::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; border-left: 1px solid var(--ink); }
+  .tornado .noise { position: absolute; top: 0; bottom: 0; background: var(--soft); }
+  .tornado .bar { position: absolute; top: 5px; height: 16px; border-radius: var(--r-s); }
+  .tornado .bar.bad { background: var(--act); } .tornado .bar.good { background: var(--slate-3); }
+  .tornado li.faint .bar.bad { background: var(--slate-2); } .tornado li.faint .bar.good { background: var(--slate-1); } .tornado li.faint { color: var(--mut); }
+  .axis2 { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: var(--sp-3); font-size: var(--fs-1); color: var(--mut); }
+  .axis2 span:last-child { display: flex; justify-content: space-between; }
+  /* the what-if: the real runs above, the what-if's below, on one scale */
+  .forks { display: flex; flex-wrap: wrap; } .forks button { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.2; padding: var(--sp-1) var(--sp-3); }
+  .mirror { position: relative; padding: var(--sp-5) 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+  .mirror .bars { flex: 1 1 80px; height: auto; } .mirror .bars.down { align-items: flex-start; border-bottom: 0; border-top: 1px solid var(--line); }
+  .mirror .bars.down i { border-radius: 0 0 var(--r-s) var(--r-s); background: var(--act); }
+  .mirror .mark.base { bottom: 50%; } .mirror .mark.p80 { top: 50%; }
+  .mirror .mark.p80 span { top: auto; bottom: 0; } .mirror .mark.base span { top: 0; }
+  .side-l { font-size: var(--fs-1); color: var(--mut); display: flex; justify-content: space-between; }
+  /* the 3D */
+  .stage { position: relative; height: clamp(300px, 46vh, 480px); border-radius: var(--r-m); overflow: hidden; background: var(--soft); }
+  .gl { position: absolute; inset: 0; } .gl canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .hud { position: absolute; z-index: 1; margin: 0; background: color-mix(in srgb, var(--float) 84%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: var(--r-m); padding: var(--sp-1) var(--sp-2); }
+  .legend { left: var(--sp-2); bottom: var(--sp-2); right: var(--sp-2); width: fit-content; max-width: calc(100% - 2 * var(--sp-2)); list-style: none; display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); font-size: var(--fs-1); }
+  .legend li { display: flex; align-items: center; gap: var(--sp-1); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: var(--r-s); flex: none; }
+  .sw.ghost { border: 1px solid var(--slate-4); background: color-mix(in srgb, var(--slate-1) 50%, transparent); } .sw.built { background: var(--slate-4); }
+  .sw.gap { border: 2px solid var(--risk); background: var(--risk-tint); }
+  .when { top: var(--sp-2); left: var(--sp-2); display: flex; flex-direction: column; gap: 2px; }
+  .when b { font: 800 var(--fs-5)/1 var(--head); font-variant-numeric: tabular-nums; }
+  .when span { font-size: var(--fs-1); color: var(--mut); }
+  .named { top: var(--sp-2); right: var(--sp-2); font-size: var(--fs-2); max-width: 60%; } .named:empty { display: none; }
+  .time input { display: block; width: 100%; min-height: var(--target); margin: 0; accent-color: var(--act); }
+  .crit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-2); }
+  .crit-list li { display: flex; gap: var(--sp-2); justify-content: space-between; border-bottom: 1px solid var(--line); padding: var(--sp-1) 0; }
+  .crit-list b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* the weather years: a bar a year, how far each pushes the P80 */
+  .years { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 150px; border-bottom: 1px solid var(--line); margin-top: var(--sp-6); }
+  .years i { position: relative; flex: 1 1 0; min-width: 0; background: var(--slate-3); border-radius: var(--r-s) var(--r-s) 0 0; height: 0; transition: height var(--settle); }
+  .years i.worst { background: var(--act); }
+  .years i span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 2px; font: 700 var(--fs-1)/1.2 var(--sans); white-space: nowrap; color: var(--ink); }
+  .years .typical { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ink); pointer-events: none; }
+  .limit { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--soft); font-size: var(--fs-2); }
+  .note { font-size: var(--fs-2); color: var(--mut); margin: var(--sp-5) 0 0; padding-left: var(--sp-4); max-width: 100ch; }
+  .note li { margin: var(--sp-1) 0; }
+  abbr { text-decoration: none; }
+  .fail { color: var(--late); }
+  @media (min-width: 720px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) {
+    .dash { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .w7 { grid-column: span 7; } .w5 { grid-column: span 5; } .w12 { grid-column: 1 / -1; }
+  }
+  @media (max-width: 599px) {
+    .quants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tornado li, .axis2 { grid-template-columns: minmax(0, 8em) minmax(0, 1fr); gap: var(--sp-2); }
+    .panel > h2 { font-size: var(--fs-3); min-height: 0; }
+    .bars { height: 140px; } .years { gap: 2px; } .years i:not(.first) span { display: none; }
+    .named { max-width: 70%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1>When Harbour Island finishes</h1>
+<p class="lead">The schedule run thousands of times in this browser. Each run draws every activity's working days from its range and lets each risk fire or not. What the runs say about the finish, and what drives it.</p>
+
+<section class="k-card kpis" id="kpis" aria-label="The finish in four numbers">
+  <div class="k-tile"><span class="k-label">The plan's finish</span><span class="value" id="k-plan">…</span><span class="context">the critical path, every activity on its likely days</span></div>
+  <div class="k-tile"><span class="k-label">Four in five runs finish by</span><span class="value" id="k-p80">…</span><span class="context" id="k-p80-c">P80</span></div>
+  <div class="k-tile"><span class="k-label">Chance of the plan's date</span><span class="value" id="k-odds">…</span><span class="context" id="k-odds-c">runs that finish by it</span></div>
+  <div class="k-tile"><span class="k-label">Cost at P80</span><span class="value" id="k-cost">…</span><span class="context" id="k-cost-c">the forecast, risks and delay</span></div>
+</section>
+
+<div class="dash" style="margin-top: var(--sp-4)">
+  <section class="k-card panel w7" id="hist" aria-live="polite">
+    <span class="k-label">The finish, run by run</span>
+    <h2 id="hist-h">Reading the records…</h2>
+    <div class="hist"><div class="bars" id="hist-bars" role="img" aria-label="How many runs finish in each fortnight"></div></div>
+    <div class="ends" id="hist-ends"></div>
+    <div class="count"><span><b id="runs">0</b> runs</span><span id="band"></span></div>
+    <div class="quants" id="hist-q"></div>
+  </section>
+
+  <section class="k-card panel w5" id="why">
+    <span class="k-label">Why the plan's date falls short</span>
+    <h2 id="why-h">Working it out…</h2>
+    <ul class="why" id="why-bars"></ul>
+    <div class="scale" id="why-scale"></div>
+    <p class="k-small">Bars run from P50 (an even chance) to P80 (four in five). The dashed line is the plan's finish.</p>
+  </section>
+
+  <section class="k-card panel w7" id="crit">
+    <span class="k-label">Which work is critical, on the model</span>
+    <h2 id="crit-h">Waiting for the runs…</h2>
+    <div class="stage"><div class="gl" id="crit-gl" role="img" aria-label="Harbour Island's model, each piece coloured by how often its work is critical in the runs"></div><p class="hud named" id="crit-named"></p><ul class="hud legend" id="crit-legend"></ul></div>
+    <ul class="crit-list" id="crit-list"></ul>
+  </section>
+
+  <section class="k-card panel w5" id="drivers">
+    <span class="k-label">What drives the P80</span>
+    <h2 id="drivers-h">Waiting for the runs…</h2>
+    <ul class="tornado" id="tornado"></ul>
+    <div class="axis2"><span></span><span><span>Goes well</span><span>Goes badly</span></span></div>
+    <p class="k-small" id="drivers-n">Each bar: the P80 of the runs where it goes badly, against the runs where it goes well, in working days. Grey: within the runs' noise.</p>
+  </section>
+
+  <section class="k-card panel w7" id="ghost">
+    <span class="k-label">The model at a date, plan against P80</span>
+    <h2 id="ghost-h">Waiting for the runs…</h2>
+    <div class="stage"><div class="gl" id="ghost-gl" role="img" aria-label="Harbour Island's model at the date picked: built as four runs in five have it, with what the plan has done but the runs don't outlined"></div><div class="hud when"><b id="ghost-when">…</b><span id="ghost-note"></span></div><ul class="hud legend" id="ghost-legend"></ul></div>
+    <div class="time"><input type="range" id="ghost-date" min="0" max="300" value="0" aria-label="The date shown"><div class="ends" id="ghost-ends"></div></div>
+  </section>
+
+  <section class="k-card panel w5" id="fork">
+    <span class="k-label">A what-if against the real schedule</span>
+    <h2 id="fork-h">Waiting for the runs…</h2>
+    <div class="k-seg forks" role="group" aria-label="The what-if" id="fork-pick"></div>
+    <div class="side-l"><span>The real schedule</span></div>
+    <div class="mirror" id="fork-chart"><div class="bars" id="fork-base" role="img" aria-label="The real schedule's runs"></div><div class="bars down" id="fork-what" role="img" aria-label="The what-if's runs"></div></div>
+    <div class="side-l"><span>The what-if</span><span id="fork-n"></span></div>
+    <div class="ends" id="fork-ends"></div>
+  </section>
+
+  <section class="k-card panel w12" id="weather">
+    <span class="k-label">Thirty years of weather</span>
+    <h2 id="weather-h">Waiting for the runs…</h2>
+    <div class="years" id="years" role="img" aria-label="How far each of thirty weather years pushes the P80"></div>
+    <div class="ends"><span>Year 1</span><span id="typical-n"></span><span>Year 30</span></div>
+    <p class="limit" id="weather-limit"></p>
+    <p class="k-small" id="weather-n"></p>
+  </section>
+</div>
+
+<ul class="note">
+  <li>The runs are PATH's own forecast, the same rules the schedule app uses, worked out in this browser on the lab's copy of the demonstration (made-up data, never your own records).</li>
+  <li>A run draws each activity's working days between its fastest and slowest, lets each open risk fire at its chance, and holds work until the open items holding it clear. More runs come in slices until the P80 is known to a few working days.</li>
+  <li>The what-if, the weather years and the open items all run on the same draws as the real schedule, so the difference is only what changed.</li>
+  <li>What drives the P80 is worked out on this page from the runs: each activity's slow half against its fast half, each risk firing against not, the open items against none holding work.</li>
+  <li>Critical: the piece's work has no float in that run. A piece's work is its own activity and those that start with it (T4's fit-out starts with its structure).</li>
+  <li>Why the plan's date falls short: the critical path's ranges added up, then every path merged, the same ranges, no risks.</li>
+</ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './fmc.js'; show();</script>
+</body>
+</html>
