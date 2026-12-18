@@ -365,8 +365,8 @@ a.know:hover > .v-label:first-child, a.know:focus-visible > .v-label:first-child
 .spark .h2 { height: 24%; } .spark .h3 { height: 36%; } .spark .h4 { height: 50%; } .spark .h5 { height: 62%; } .spark .h6 { height: 75%; } .spark .h7 { height: 88%; } .spark .h8 { height: 100%; }
 .v-row.ends { flex-wrap: nowrap; justify-content: space-between; margin-top: -4px; } .ends .v-label { font-size: 12px; font-variant-numeric: tabular-nums; }
 .v-row.wait { gap: 2px 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.wait .v-label { font-weight: 400; } .wait .id { flex: none; font: 12.5px/1.4 var(--mono); color: var(--muted); } .wait > .v-label:nth-child(2) { flex: 1 1 55%; min-width: 0; font-weight: 600; }
-.wait .line { flex: 1 1 100%; min-width: 0; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }   /* what it holds, and free until when: a sentence, so it wraps */
+.wait .v-label { font-weight: 400; } .wait .id { flex: none; font: var(--fs-1)/1.4 var(--mono); color: var(--muted); } .wait .v-chip { font-size: var(--fs-1); } .wait > .v-label:nth-child(2) { flex: 1 1 55%; min-width: 0; font-weight: 600; }
+.wait .line { flex: 1 1 100%; min-width: 0; font-size: var(--fs-2); color: var(--muted); font-variant-numeric: tabular-nums; }   /* what it holds, and free until when: a sentence, so it wraps */
 a.know.site .v-scene, a.know.site .v-map { height: 210px; pointer-events: none; }   /* a picture here: the tap goes to Site, where it turns */
 a.know.site > .v-nothing { display: block; height: 210px; border-radius: 8px; background: var(--mutbg); }
 .v-column.tiles > .v-label:first-child { grid-column: 1 / -1; padding: 18px 2px 8px; border-bottom: 1px solid var(--line); }
