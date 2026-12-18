@@ -9,6 +9,14 @@
 // be checked against the edition in force. The demo is told as of one day, so its ages and lates hold still.
 export const TODAY = "2027-04-19";
 import { geoOf } from "../../engine/geo.js";
+// Harbour Island's rows are in harbour-island/, a file a subject, spread back in below exactly where they were
+import * as islandRecords from "./harbour-island/records.js";
+import * as islandPeople from "./harbour-island/people.js";
+import * as islandSchedule from "./harbour-island/schedule.js";
+import * as islandAwp from "./harbour-island/awp.js";
+import * as islandCost from "./harbour-island/cost.js";
+import * as islandRisks from "./harbour-island/risks.js";
+import * as islandField from "./harbour-island/field.js";
 const R = (keys, rows) => rows.map(r => Object.fromEntries(keys.map((k, i) => [k, r[i]]).filter(([, v]) => v !== undefined && v !== null && v !== "")));
 const L = s => s ? s.split(/\s*,\s*/).filter(Boolean) : [];   // links, written "rfi-002, requirement-201"
 
@@ -18,7 +26,7 @@ const L = s => s ? s.split(/\s*,\s*/).filter(Boolean) : [];   // links, written 
 export const portfolios = R(["id", "title", "owner", "purpose", "shared"], [
   ["capital-projects", "Capital projects", "Helen Brooks", "The company's construction contracts: a residential tower, a pumped-storage station's site preparation, a warehouse, homes and a process module, each run by its own project team.", "The company's procedures, lessons, organizations and pipeline."],
   ["project-office-construction", "Project Office Construction", "Farah Siddiqui", "The site offices, washrooms and lunchrooms the company's jobs work from, delivered as projects of their own: set up, serviced, moved and taken down, one standard compound at a time.", "One standard compound modelled in Xtrůd (design-package-standard-compound) and its requirements library (standard-requirement-01 to standard-requirement-13); one trailer fleet; one master rental agreement and one servicing standing offer; the set-up, servicing and relocation procedures; the risks every site shares; and a monthly portfolio review."],
-  ["harbour-island", "Harbour Island", "Dana Whitfield", "A reclaimed island 2.8 km off Toronto's waterfront: five towers, a road and utility tunnel to the shore, a wastewater plant, gas and district energy, solar and wind, a ferry terminal and an airfield. Eight projects for one client.", "The island's model, the marine fleet (the floating crane and the jack-up barge), the portfolio board and its decisions."],
+  ...islandRecords.portfolios,
 ]);
 export const projects = R(["id", "title", "client", "kind", "city", "phase", "budget", "forecast", "start", "finish", "pm", "health", "summary", "portfolio", "host"], [
   ["riverside-tower", "Riverside Tower", "Riverside Tower Ltd.", "24-storey residential tower, 412 suites over a 3-storey podium", "Toronto", "Construction · early works", 186000000, 188400000, "2027-03-15", "2029-11-30", "Priya Raman", "watch", "Site offices open 03MAY2027; shoring tender awarded; curtain wall in tender.", "capital-projects"],
@@ -32,19 +40,11 @@ export const projects = R(["id", "title", "client", "kind", "city", "phase", "bu
   ["lakeview-expansion-site-office", "Lakeview expansion site office", "Lakeview expansion project team", "lakeview-site-office's two trailers, re-sited 40 m east on new cribs, for nine months", "Waterloo", "Planning", 58000, 52400, "2027-08-02", "2028-07-28", "Marc Tremblay", "good", "Saves two deliveries and two pick-ups by keeping the trailers on the lot (decision-06).", "project-office-construction", "lakeview-warehouse"],
   ["sunfield-site-trailer", "Sunfield Fourplex site trailer", "Sunfield Fourplex project team", "One office trailer with a washroom, on the lot's front yard", "Guelph", "Operating · removal 28MAY2027", 38000, 36400, "2027-02-22", "2027-05-28", "Luc Gagnon", "good", "Comes off after the deficiency walk; the trailer goes back to the yard for northshore-office-campus's interim offices.", "project-office-construction", "sunfield-fourplex"],
   ["glenridge-site-offices", "Glenridge Library site offices", "Glenridge Library project team (complete)", "Two office trailers, a washroom trailer and a lunchroom trailer, through one winter", "Hamilton", "Closed", 212000, 231700, "2025-09-02", "2026-12-18", "Luc Gagnon", "good", "Closed 9% over: winter propane (change-order-003). Its lessons went into the standard's rev 3 and the propane procedure.", "project-office-construction"],
-  // Harbour Island: eight projects, one client; the headline portfolio
-  ["harbour-island-reclamation", "Reclamation and seawall", "Harbour Island Development Corporation (fictional)", "54 ha of fill and a 3.2 km seawall", "Toronto (Lake Ontario)", "Closeout", 410000000, 404500000, "2024-03-04", "2026-09-30", "Ines Okafor", "good", "Fill done 30JUN2026, seawall 15SEP2026. Settlement monitoring runs to September; closeout in May.", "harbour-island"],
-  ["harbour-island-tunnel", "Shore tunnel", "Harbour Island Development Corporation (fictional)", "3.1 km immersed-tube road and utility tunnel", "Toronto (Lake Ontario)", "Construction", 1900000000, 1958000000, "2025-09-01", "2027-11-30", "Tomas Lindqvist", "watch", "14 of 18 tube elements placed. Cross-passage 7 flooded in February and cost three weeks; breakthrough still 15JUN2027, opening 30NOV2027.", "harbour-island"],
-  ["harbour-island-towers", "The towers", "Harbour Island Development Corporation (fictional)", "Five towers, 36 to 80 storeys, 2,900 suites and 180,000 m² of offices", "Toronto (Lake Ontario)", "Construction", 4600000000, 4680000000, "2026-01-11", "2031-06-30", "Aisha Benali", "watch", "T1 structure topped out; its cladding and fit-out going in. T2 at level 38, T3 up from the raft. T1 occupancy 31MAR2028, after the tunnel opens.", "harbour-island"],
-  ["harbour-island-wastewater", "Wastewater plant and outfall", "Harbour Island Development Corporation (fictional)", "28 ML/day membrane plant and a 900 m outfall", "Toronto (Lake Ontario)", "Construction", 240000000, 238000000, "2026-04-06", "2027-08-31", "Rohan Mehta", "good", "Outfall in. Tanks and the process building at 70%; membranes going in. In service 31AUG2027.", "harbour-island"],
-  ["harbour-island-energy", "Gas main and district energy", "Harbour Island Development Corporation (fictional)", "Gas main through the tunnel, energy centre, heating and cooling loops", "Toronto (Lake Ontario)", "Procurement", 180000000, 181500000, "2027-05-03", "2028-02-29", "Claire Dubois", "good", "Gas main and energy centre out to tender; award 28MAY2027. The main goes through the tunnel's utility gallery once the tube is in.", "harbour-island"],
-  ["harbour-island-renewables", "Solar field and wind turbines", "Harbour Island Development Corporation (fictional)", "12 MW of solar on the east end, six 4 MW turbines on the south breakwater line", "Toronto (Lake Ontario)", "Construction", 310000000, 322000000, "2027-03-01", "2028-06-30", "Jonas Weber", "watch", "Solar rows at 30%. The turbine supplier says delivery slips to October; the jack-up barge is booked from 04OCT2027.", "harbour-island"],
-  ["harbour-island-terminal", "Marine terminal", "Harbour Island Development Corporation (fictional)", "Two ferry piers, a terminal building and a breakwater", "Toronto (Lake Ontario)", "Construction", 160000000, 158200000, "2026-01-05", "2027-06-30", "Maya Chen", "good", "Piers and breakwater done; terminal building at 85%. First ferry 05JUL2027.", "harbour-island"],
-  ["harbour-island-airfield", "Airfield and helipad", "Harbour Island Development Corporation (fictional)", "1,200 m runway on its own fill, a small terminal and a helipad", "Toronto (Lake Ontario)", "Planning", 390000000, 390000000, "2028-03-06", "2029-04-30", "Owen Kavanagh", "good", "In planning: approvals and the environmental assessment to February 2028; fill from March 2028, first flight 15MAY2029.", "harbour-island"],
+  ...islandRecords.projects,
 ]);
 // the cost of the site carrying on for one more working day (supervision, offices, equipment on hire): what a late
 // finish costs in the forecast, and an early one saves. Illustrative.
-const INDIRECT = { "riverside-tower": 38000, "riverside-tower-site-offices": 650, "lakeview-warehouse": 6200, "sunfield-fourplex": 900, "pipe-rack-pr-12": 2400, "northshore-1": 410000, "harbour-island-reclamation": 21000, "harbour-island-tunnel": 165000, "harbour-island-towers": 240000, "harbour-island-wastewater": 19000, "harbour-island-energy": 12000, "harbour-island-renewables": 26000, "harbour-island-terminal": 14000, "harbour-island-airfield": 31000 };
+const INDIRECT = { "riverside-tower": 38000, "riverside-tower-site-offices": 650, "lakeview-warehouse": 6200, "sunfield-fourplex": 900, "pipe-rack-pr-12": 2400, "northshore-1": 410000, ...islandCost.indirect };
 for (const p of projects) if (INDIRECT[p.id]) p.indirect = INDIRECT[p.id];
 // what a day of delay costs, in parts, each a range with its basis: site time-related costs (always counted), liquidated
 // damages and lost revenue or generation (each counted only when switched on). Illustrative figures.
@@ -72,34 +72,7 @@ export const milestones = R(["id", "project", "title", "date", "done"], [
   ["milestone-lakeview-expansion-site-office-1", "lakeview-expansion-site-office", "Re-sited office open", "2027-11-04"], ["milestone-lakeview-expansion-site-office-2", "lakeview-expansion-site-office", "Removed", "2028-07-28"],
   ["milestone-sunfield-site-trailer-1", "sunfield-site-trailer", "Trailer removed", "2027-05-28"],
   ["milestone-glenridge-site-offices-1", "glenridge-site-offices", "Offices open", "2025-09-29", true], ["milestone-glenridge-site-offices-2", "glenridge-site-offices", "Removed, closed out", "2026-12-18", true],
-  // Harbour Island
-  ["milestone-harbour-island-reclamation-1", "harbour-island-reclamation", "Fill complete", "2026-06-30", true],
-  ["milestone-harbour-island-reclamation-2", "harbour-island-reclamation", "Seawall closed", "2026-09-15", true],
-  ["milestone-harbour-island-reclamation-3", "harbour-island-reclamation", "Substantial completion", "2026-09-30", true],
-  ["milestone-harbour-island-reclamation-4", "harbour-island-reclamation", "Closeout", "2027-05-28"],
-  ["milestone-harbour-island-tunnel-1", "harbour-island-tunnel", "First tube element placed", "2025-11-02", true],
-  ["milestone-harbour-island-tunnel-2", "harbour-island-tunnel", "Tunnel breakthrough", "2027-06-15"],
-  ["milestone-harbour-island-tunnel-3", "harbour-island-tunnel", "Systems energized", "2027-11-12"],
-  ["milestone-harbour-island-tunnel-4", "harbour-island-tunnel", "Tunnel opens", "2027-11-30"],
-  ["milestone-harbour-island-towers-1", "harbour-island-towers", "T1 topped out", "2027-02-26", true],
-  ["milestone-harbour-island-towers-2", "harbour-island-towers", "T1 occupancy", "2028-03-31"],
-  ["milestone-harbour-island-towers-3", "harbour-island-towers", "T4 topped out", "2030-03-27"],
-  ["milestone-harbour-island-towers-4", "harbour-island-towers", "T4 commissioned: the island complete", "2031-06-30"],
-  ["milestone-harbour-island-wastewater-1", "harbour-island-wastewater", "Outfall complete", "2026-12-18", true],
-  ["milestone-harbour-island-wastewater-2", "harbour-island-wastewater", "Membranes installed", "2027-06-11"],
-  ["milestone-harbour-island-wastewater-3", "harbour-island-wastewater", "Plant in service", "2027-08-31"],
-  ["milestone-harbour-island-energy-1", "harbour-island-energy", "Gas main and energy centre awarded", "2027-05-28"],
-  ["milestone-harbour-island-energy-2", "harbour-island-energy", "Gas main in service", "2027-12-17"],
-  ["milestone-harbour-island-energy-3", "harbour-island-energy", "District energy in service", "2028-02-29"],
-  ["milestone-harbour-island-renewables-1", "harbour-island-renewables", "First solar rows energized", "2027-09-10"],
-  ["milestone-harbour-island-renewables-2", "harbour-island-renewables", "Turbines delivered", "2027-09-24"],
-  ["milestone-harbour-island-renewables-3", "harbour-island-renewables", "Wind farm in service", "2028-06-30"],
-  ["milestone-harbour-island-terminal-1", "harbour-island-terminal", "Piers complete", "2026-11-27", true],
-  ["milestone-harbour-island-terminal-2", "harbour-island-terminal", "Terminal handover", "2027-06-30"],
-  ["milestone-harbour-island-terminal-3", "harbour-island-terminal", "First ferry", "2027-07-05"],
-  ["milestone-harbour-island-airfield-1", "harbour-island-airfield", "Aerodrome approval", "2028-02-25"],
-  ["milestone-harbour-island-airfield-2", "harbour-island-airfield", "Runway paved", "2029-02-23"],
-  ["milestone-harbour-island-airfield-3", "harbour-island-airfield", "First flight", "2029-05-15"],
+  ...islandSchedule.milestones,
 ]);
 
 // ---------------------------------------------------------------- people and organizations (the CRM)
@@ -124,11 +97,7 @@ export const orgs = R(["id", "name", "type", "city", "relationship", "owner", "n
   ["organization-18", "Modulink Structures", "Supplier", "London", "Proposal", "Andre Bouchard", "Two-storey modular offices; leasing 24 modules for the Northshore campus (commitment-17)."],
   ["organization-19", "Lakeshore Township building department", "Authority", "Lake shore, Ontario", "Authority having jurisdiction", "Andre Bouchard", "Site plan, temporary building and sewage system permits for the Northshore campus."],
   ["organization-20", "Waterloo building division", "Authority", "Waterloo", "Authority having jurisdiction", "Marc Tremblay", "Temporary building permits for the Lakeview site offices."],
-  // Harbour Island: the island's client, the tunnel joint venture, the towers' general contractor and the marine contractor
-  ["organization-21", "Harbour Island Development Corporation (fictional)", "Client", "Toronto", "Active client", "Dana Whitfield", "Owner of Harbour Island: the eight projects, one board a month."],
-  ["organization-22", "Lakecross Tunnel Joint Venture", "Subcontractor", "Toronto", "Design-build joint venture", "Tomas Lindqvist", "The immersed-tube tunnel, design-build; casts the elements in the Hamilton dry dock (commitment-hi-01)."],
-  ["organization-23", "Meridian Vertical Construction", "Subcontractor", "Toronto", "General contractor", "Aisha Benali", "General contractor for the five towers; owns the tower cranes (commitment-hi-02)."],
-  ["organization-24", "Great Lakes Marine Works", "Subcontractor", "Hamilton", "Marine contractor", "Maya Chen", "Dredging, fill, piers, the breakwater, the floating crane and the jack-up barge for the turbines."],
+  ...islandPeople.orgs,
 ]);
 export const contacts = R(["id", "name", "org", "role", "email", "phone", "last", "born"], [
   ["contact-01", "Daniel Kim", "organization-01", "Owner's representative", "d.kim@example.com", "416-555-0101", "2027-04-14"],
@@ -162,16 +131,7 @@ export const contacts = R(["id", "name", "org", "role", "email", "phone", "last"
   ["contact-jen-walsh", "Jen Walsh", "", "Field engineer", "j.walsh@example.com", "416-555-0128"],
   ["contact-nadia-petrov", "Nadia Petrov", "", "Procurement lead", "n.petrov@example.com", "416-555-0129"],
   ["contact-tom-becker", "Tom Becker", "", "Planner", "t.becker@example.com", "416-555-0130"],
-  // Harbour Island: the island's people, the company's own
-  ["contact-dana-whitfield", "Dana Whitfield", "", "VP, development", "d.whitfield@example.com", "416-555-0131"],
-  ["contact-ines-okafor", "Ines Okafor", "", "Project manager", "i.okafor@example.com", "416-555-0132"],
-  ["contact-tomas-lindqvist", "Tomas Lindqvist", "", "Project manager", "t.lindqvist@example.com", "416-555-0133"],
-  ["contact-aisha-benali", "Aisha Benali", "", "Project manager", "a.benali@example.com", "416-555-0134"],
-  ["contact-rohan-mehta", "Rohan Mehta", "", "Project manager", "r.mehta@example.com", "416-555-0135"],
-  ["contact-claire-dubois", "Claire Dubois", "", "Project manager", "c.dubois@example.com", "416-555-0136"],
-  ["contact-jonas-weber", "Jonas Weber", "", "Project manager", "j.weber@example.com", "416-555-0137"],
-  ["contact-maya-chen", "Maya Chen", "", "Project manager", "m.chen@example.com", "416-555-0138"],
-  ["contact-owen-kavanagh", "Owen Kavanagh", "", "Project manager", "o.kavanagh@example.com", "416-555-0139"],
+  ...islandPeople.contacts,
 ]);
 
 // ---------------------------------------------------------------- the org chart (decision 103)
@@ -205,16 +165,7 @@ export const positions = R(["id", "project", "title", "reports-to", "held-by", "
   ["position-project-manager-pipe-rack", "pipe-rack-pr-12", "Project manager", "position-director-capital-projects", "contact-omar-haddad", "2026-12-07"],
   ["position-project-manager-northshore-campus", "northshore-office-campus", "Project manager", "position-director-project-offices", "contact-andre-bouchard", "2027-02-01"],
   ["position-module-engineer-northshore-campus", "northshore-office-campus", "Project engineer, modules", "position-project-manager-northshore-campus", "contact-15", "2027-04-05"],
-  // Harbour Island: a VP, development over the eight project managers
-  ["position-vp-development", "", "VP, development", "position-general-manager", "contact-dana-whitfield", "2024-01-08"],
-  ["position-project-manager-hi-reclamation", "harbour-island-reclamation", "Project manager", "position-vp-development", "contact-ines-okafor", "2024-01-15"],
-  ["position-project-manager-hi-tunnel", "harbour-island-tunnel", "Project manager", "position-vp-development", "contact-tomas-lindqvist", "2025-06-02"],
-  ["position-project-manager-hi-towers", "harbour-island-towers", "Project manager", "position-vp-development", "contact-aisha-benali", "2025-10-06"],
-  ["position-project-manager-hi-wastewater", "harbour-island-wastewater", "Project manager", "position-vp-development", "contact-rohan-mehta", "2026-02-01"],
-  ["position-project-manager-hi-energy", "harbour-island-energy", "Project manager", "position-vp-development", "contact-claire-dubois", "2027-02-01"],
-  ["position-project-manager-hi-renewables", "harbour-island-renewables", "Project manager", "position-vp-development", "contact-jonas-weber", "2026-11-02"],
-  ["position-project-manager-hi-terminal", "harbour-island-terminal", "Project manager", "position-vp-development", "contact-maya-chen", "2025-10-06"],
-  ["position-project-manager-hi-airfield", "harbour-island-airfield", "Project manager", "position-vp-development", "contact-owen-kavanagh", "2027-03-01"],
+  ...islandPeople.positions,
 ]);
 // who held a position before its holder now: [position, holder, from, to, who recorded the change]
 export const positionsPast = [["position-project-manager-site-offices", "contact-luc-gagnon", "2027-01-04", "2027-02-26", "Farah Siddiqui"]];
@@ -346,65 +297,7 @@ export const wbs = R(["id", "parent", "name", "type", "discipline", "owner", "bu
   ["pipe-rack-pr-12", "", "Pipe Rack Module PR-12", "Project", "", "Omar Haddad", 3100000, "Fabrication"],
   ["pipe-rack-pr-12.2", "pipe-rack-pr-12", "Fabrication and the valve", "WBS", "Mechanical", "Omar Haddad", 2400000, "In progress", 1],
   ["pipe-rack-pr-12.3", "pipe-rack-pr-12", "Test, coat and ship", "WBS", "Mechanical", "Omar Haddad", 700000, "Planned", 2],
-  // Harbour Island: a root per project; the tunnel's and the towers' go down to work packages
-  ["harbour-island-reclamation", "", "Reclamation and seawall", "Project", "", "Ines Okafor", 410000000, "Closeout", "", ""],
-  ["harbour-island-reclamation.1", "harbour-island-reclamation", "Dredging and fill", "WBS", "Marine", "Ines Okafor", 260000000, "Complete", 1, ""],
-  ["harbour-island-reclamation.2", "harbour-island-reclamation", "Seawall and revetment", "WBS", "Marine", "Ines Okafor", 130000000, "Complete", 2, ""],
-  ["harbour-island-reclamation.3", "harbour-island-reclamation", "Closeout and settlement monitoring", "WBS", "Civil", "Ines Okafor", 20000000, "In progress", 3, ""],
-  ["harbour-island-tunnel", "", "Shore tunnel", "Project", "", "Tomas Lindqvist", 1900000000, "Construction", "", ""],
-  ["harbour-island-tunnel.1", "harbour-island-tunnel", "Immersed tube", "WBS", "Marine", "Tomas Lindqvist", 1240000000, "In progress", 1, ""],
-  ["construction-work-area-hi-tunnel-1", "harbour-island-tunnel.1", "Tunnel trench, shore to island", "CWA", "", "Tomas Lindqvist", 1240000000, "In progress", 1, "The lake bed between the shore portal and the island's north edge; a marine exclusion zone while elements are placed."],
-  ["construction-work-package-hi-tunnel-1.1", "construction-work-area-hi-tunnel-1", "Dredge the trench and lay the gravel bed", "CWP", "Marine", "Tomas Lindqvist", 180000000, "Complete", 1, ""],
-  ["construction-work-package-hi-tunnel-1.2", "construction-work-area-hi-tunnel-1", "Cast, float and place 18 tube elements", "CWP", "Structural", "Tomas Lindqvist", 1060000000, "In progress", 2, ""],
-  ["installation-work-package-hi-tunnel-1.2.01", "construction-work-package-hi-tunnel-1.2", "Elements 1 to 9, the shore half", "IWP", "Marine", "Tomas Lindqvist", 530000000, "Complete", "", ""],
-  ["installation-work-package-hi-tunnel-1.2.02", "construction-work-package-hi-tunnel-1.2", "Elements 10 to 18, the island half", "IWP", "Marine", "Tomas Lindqvist", 530000000, "In progress", "", "Elements 15 to 18 get a second gasket (decision-hi-02)."],
-  ["harbour-island-tunnel.2", "harbour-island-tunnel", "Portals and approaches", "WBS", "Structural", "Tomas Lindqvist", 310000000, "In progress", 2, ""],
-  ["construction-work-area-hi-tunnel-2", "harbour-island-tunnel.2", "Island portal and ramp", "CWA", "", "Tomas Lindqvist", 170000000, "In progress", 3, ""],
-  ["construction-work-package-hi-tunnel-2.1", "construction-work-area-hi-tunnel-2", "Portal cut-and-cover box and ramp", "CWP", "Structural", "Tomas Lindqvist", 170000000, "In progress", 1, ""],
-  ["installation-work-package-hi-tunnel-2.1.01", "construction-work-package-hi-tunnel-2.1", "Portal structure", "IWP", "Structural", "Tomas Lindqvist", 110000000, "In progress", "", ""],
-  ["installation-work-package-hi-tunnel-2.1.02", "construction-work-package-hi-tunnel-2.1", "Ramp and road deck", "IWP", "Civil", "Tomas Lindqvist", 60000000, "Planned", "", ""],
-  ["construction-work-area-hi-tunnel-3", "harbour-island-tunnel.2", "Shore portal and approach", "CWA", "", "Tomas Lindqvist", 140000000, "Complete", 2, ""],
-  ["harbour-island-tunnel.3", "harbour-island-tunnel", "Fit-out and systems", "WBS", "MEP", "Tomas Lindqvist", 350000000, "Planned", 3, ""],
-  ["construction-work-package-hi-tunnel-3.1", "harbour-island-tunnel.3", "Road deck, ventilation and drainage", "CWP", "Mechanical", "Tomas Lindqvist", 210000000, "Planned", 1, ""],
-  ["construction-work-package-hi-tunnel-3.2", "harbour-island-tunnel.3", "Power, lighting, controls and the utility gallery", "CWP", "Electrical", "Tomas Lindqvist", 140000000, "Planned", 2, "The gallery carries the gas main and the district energy pipes to the island (harbour-island-energy)."],
-  ["harbour-island-towers", "", "The towers", "Project", "", "Aisha Benali", 4600000000, "Construction", "", ""],
-  ["harbour-island-towers.1", "harbour-island-towers", "Rafts and podiums", "WBS", "Structural", "Aisha Benali", 620000000, "In progress", 1, ""],
-  ["construction-work-area-hi-towers-1", "harbour-island-towers.1", "Island centre: rafts and podiums", "CWA", "", "Aisha Benali", 620000000, "In progress", 1, ""],
-  ["construction-work-package-hi-towers-1.1", "construction-work-area-hi-towers-1", "Piled rafts, T1 to T5", "CWP", "Structural", "Aisha Benali", 380000000, "In progress", 1, ""],
-  ["construction-work-package-hi-towers-1.2", "construction-work-area-hi-towers-1", "Podiums, 25 m, with the retail and the parking", "CWP", "Structural", "Aisha Benali", 240000000, "In progress", 2, ""],
-  ["harbour-island-towers.2", "harbour-island-towers", "Tower structures", "WBS", "Structural", "Aisha Benali", 1900000000, "In progress", 2, ""],
-  ["construction-work-area-hi-towers-2", "harbour-island-towers.2", "Towers T1 to T5, the shafts", "CWA", "", "Aisha Benali", 1900000000, "In progress", 2, ""],
-  ["construction-work-package-hi-towers-2.1", "construction-work-area-hi-towers-2", "T1 and T2 structure", "CWP", "Structural", "Aisha Benali", 760000000, "In progress", 1, ""],
-  ["installation-work-package-hi-towers-2.1.01", "construction-work-package-hi-towers-2.1", "T1 core and floors to level 72", "IWP", "Structural", "Aisha Benali", 380000000, "Complete", "", ""],
-  ["installation-work-package-hi-towers-2.1.02", "construction-work-package-hi-towers-2.1", "T2 core and floors to level 60", "IWP", "Structural", "Aisha Benali", 380000000, "In progress", "", "At level 38; the level 40 outrigger thickness is open (rfi-hi-02)."],
-  ["construction-work-package-hi-towers-2.2", "construction-work-area-hi-towers-2", "T3 structure", "CWP", "Structural", "Aisha Benali", 300000000, "In progress", 2, ""],
-  ["installation-work-package-hi-towers-2.2.01", "construction-work-package-hi-towers-2.2", "T3 core and floors to level 48", "IWP", "Structural", "Aisha Benali", 300000000, "In progress", "", ""],
-  ["construction-work-package-hi-towers-2.3", "construction-work-area-hi-towers-2", "T4 and T5 structure", "CWP", "Structural", "Aisha Benali", 840000000, "Planned", 3, ""],
-  ["installation-work-package-hi-towers-2.3.01", "construction-work-package-hi-towers-2.3", "T4 core and floors to level 80", "IWP", "Structural", "Aisha Benali", 600000000, "Planned", "", ""],
-  ["installation-work-package-hi-towers-2.3.02", "construction-work-package-hi-towers-2.3", "T5 core and floors to level 36", "IWP", "Structural", "Aisha Benali", 240000000, "Planned", "", ""],
-  ["harbour-island-towers.3", "harbour-island-towers", "Cladding, fit-out and commissioning", "WBS", "Envelope", "Aisha Benali", 2080000000, "In progress", 3, ""],
-  ["construction-work-package-hi-towers-3.1", "harbour-island-towers.3", "Curtain wall, T1 to T5", "CWP", "Envelope", "Aisha Benali", 720000000, "In progress", 1, ""],
-  ["construction-work-package-hi-towers-3.2", "harbour-island-towers.3", "Suites and offices: fit-out", "CWP", "Architectural", "Aisha Benali", 1180000000, "In progress", 2, ""],
-  ["construction-work-package-hi-towers-3.3", "harbour-island-towers.3", "Commissioning and occupancy", "CWP", "Commissioning", "Aisha Benali", 180000000, "Planned", 3, ""],
-  ["harbour-island-wastewater", "", "Wastewater plant and outfall", "Project", "", "Rohan Mehta", 240000000, "Construction", "", ""],
-  ["harbour-island-wastewater.1", "harbour-island-wastewater", "Membrane plant", "WBS", "Process", "Rohan Mehta", 190000000, "In progress", 1, ""],
-  ["harbour-island-wastewater.2", "harbour-island-wastewater", "Outfall", "WBS", "Marine", "Rohan Mehta", 35000000, "Complete", 2, ""],
-  ["harbour-island-wastewater.3", "harbour-island-wastewater", "Commissioning", "WBS", "Commissioning", "Rohan Mehta", 15000000, "Planned", 3, ""],
-  ["harbour-island-energy", "", "Gas main and district energy", "Project", "", "Claire Dubois", 180000000, "Procurement", "", ""],
-  ["harbour-island-energy.1", "harbour-island-energy", "Gas main", "WBS", "Mechanical", "Claire Dubois", 70000000, "In tender", 1, ""],
-  ["harbour-island-energy.2", "harbour-island-energy", "Energy centre and loops", "WBS", "Mechanical", "Claire Dubois", 110000000, "Planned", 2, ""],
-  ["harbour-island-renewables", "", "Solar field and wind turbines", "Project", "", "Jonas Weber", 310000000, "Construction", "", ""],
-  ["harbour-island-renewables.1", "harbour-island-renewables", "Solar field", "WBS", "Electrical", "Jonas Weber", 90000000, "In progress", 1, ""],
-  ["harbour-island-renewables.2", "harbour-island-renewables", "Wind turbines", "WBS", "Mechanical", "Jonas Weber", 200000000, "Planned", 2, ""],
-  ["harbour-island-renewables.3", "harbour-island-renewables", "Grid connection", "WBS", "Electrical", "Jonas Weber", 20000000, "Planned", 3, ""],
-  ["harbour-island-terminal", "", "Marine terminal", "Project", "", "Maya Chen", 160000000, "Construction", "", ""],
-  ["harbour-island-terminal.1", "harbour-island-terminal", "Piers and breakwater", "WBS", "Marine", "Maya Chen", 95000000, "Complete", 1, ""],
-  ["harbour-island-terminal.2", "harbour-island-terminal", "Terminal building", "WBS", "Architectural", "Maya Chen", 55000000, "In progress", 2, ""],
-  ["harbour-island-terminal.3", "harbour-island-terminal", "Commissioning and opening", "WBS", "Commissioning", "Maya Chen", 10000000, "Planned", 3, ""],
-  ["harbour-island-airfield", "", "Airfield and helipad", "Project", "", "Owen Kavanagh", 390000000, "Planning", "", ""],
-  ["harbour-island-airfield.1", "harbour-island-airfield", "Approvals and design", "WBS", "PM", "Owen Kavanagh", 30000000, "In progress", 1, ""],
-  ["harbour-island-airfield.2", "harbour-island-airfield", "Fill and runway", "WBS", "Civil", "Owen Kavanagh", 270000000, "Planned", 2, ""],
-  ["harbour-island-airfield.3", "harbour-island-airfield", "Air terminal and helipad", "WBS", "Architectural", "Owen Kavanagh", 90000000, "Planned", 3, ""],
+  ...islandAwp.wbs,
 ]);
 // each element belongs to the project at the root of its branch
 for (const w of wbs) { let x = w; for (let i = 0; x.parent && i < 12; i++) x = wbs.find(y => y.id === x.parent) || {}; w.project = x.id || w.id; }
@@ -466,76 +359,7 @@ export const activities = R(["id", "project", "name", "wbs", "start", "finish", 
   ["activity-pipe-rack-test", "pipe-rack-pr-12", "Hydrostatic test", "pipe-rack-pr-12.3", "2027-06-28", "2027-07-09", 0, "fitters", 4, 0, true, "Omar Haddad"],
   ["activity-pipe-rack-coat", "pipe-rack-pr-12", "Coat, insulate and tag", "pipe-rack-pr-12.3", "2027-07-12", "2027-08-13", 0, "painters", 5, 0, true, "Omar Haddad"],
   ["activity-pipe-rack-ship", "pipe-rack-pr-12", "Module ships to Sarnia", "pipe-rack-pr-12.3", "2027-08-27", "2027-08-27", 0, "", 0, 0, true, "Omar Haddad"],
-  // Harbour Island: the island's plan; the logic is in each row's after (finish to start) and with (start to start), as the schedule reads it
-  ["activity-hi-reclaim-dredge", "harbour-island-reclamation", "Dredge the borrow area and the seawall footprint", "harbour-island-reclamation.1", "2024-03-04", "2024-09-27", 100, "dredging crew", 40, 130, false, "Ines Okafor", "", "", ""],
-  ["activity-hi-reclaim-fill", "harbour-island-reclamation", "Hydraulic fill, 54 ha, to 3 m above the lake", "harbour-island-reclamation.1", "2024-06-03", "2026-06-30", 100, "dredging crew", 55, 65, false, "Ines Okafor", "", "", "activity-hi-reclaim-dredge"],
-  ["activity-hi-seawall", "harbour-island-reclamation", "Seawall and revetment, 3.2 km", "harbour-island-reclamation.2", "2025-03-03", "2026-09-15", 100, "marine crew", 70, 10, false, "Ines Okafor", "", "", "activity-hi-reclaim-fill"],
-  ["activity-hi-reclaim-surcharge", "harbour-island-reclamation", "Surcharge and wick drains under the tower zone", "harbour-island-reclamation.1", "2025-03-03", "2025-12-19", 100, "earthworks crew", 18, 202, false, "Ines Okafor", "", "", "activity-hi-reclaim-fill"],
-  ["activity-hi-reclaim-handover", "harbour-island-reclamation", "Substantial completion: the island handed to the towers and the plant", "harbour-island-reclamation.3", "2026-09-30", "2026-09-30", 100, "", 0, 0, true, "Ines Okafor", "", "activity-hi-reclaim-fill, activity-hi-seawall, activity-hi-reclaim-surcharge", ""],
-  ["activity-hi-reclaim-settlement", "harbour-island-reclamation", "Settlement monitoring, twelve months", "harbour-island-reclamation.3", "2026-10-01", "2027-09-30", 55, "survey crew", 2, 0, true, "Ines Okafor", "", "activity-hi-reclaim-handover", ""],
-  ["activity-hi-reclaim-closeout", "harbour-island-reclamation", "Closeout: as-builts and the final account", "harbour-island-reclamation.3", "2027-04-05", "2027-05-28", 25, "", 2, 0, true, "Ines Okafor", "", "activity-hi-reclaim-handover", ""],
-  ["activity-hi-tunnel-trench", "harbour-island-tunnel", "Dredge the trench and lay the gravel bed", "construction-work-package-hi-tunnel-1.1", "2025-09-01", "2026-06-26", 100, "dredging crew", 36, 45, false, "Tomas Lindqvist", "", "", ""],
-  ["activity-hi-tunnel-casting", "harbour-island-tunnel", "Cast the 18 tube elements in the dry dock", "construction-work-package-hi-tunnel-1.2", "2025-09-15", "2027-05-28", 80, "concrete crew", 160, 35, false, "Tomas Lindqvist", "", "", ""],
-  ["activity-hi-tunnel-shore-portal", "harbour-island-tunnel", "Shore portal and approach cut", "construction-work-area-hi-tunnel-3", "2025-10-06", "2026-10-30", 100, "concrete crew", 45, 215, false, "Tomas Lindqvist", "", "", ""],
-  ["activity-hi-tunnel-tube", "harbour-island-tunnel", "Float and place tube elements 1 to 18", "construction-work-package-hi-tunnel-1.2", "2025-11-02", "2027-08-27", 68, "marine crew", 48, 0, true, "Tomas Lindqvist", "", "", "activity-hi-tunnel-trench, activity-hi-tunnel-casting"],
-  ["activity-hi-tunnel-cross-passages", "harbour-island-tunnel", "Cross-passages, and passage 7 recovered after the flood", "construction-work-package-hi-tunnel-1.2", "2026-09-07", "2027-06-11", 72, "tunnel crew", 24, 54, false, "Tomas Lindqvist", "", "", "activity-hi-tunnel-tube"],
-  ["activity-hi-tunnel-portal", "harbour-island-tunnel", "Island portal: cut-and-cover box", "installation-work-package-hi-tunnel-2.1.01", "2027-02-01", "2027-07-15", 40, "concrete crew", 52, 35, false, "Tomas Lindqvist", "", "activity-hi-reclaim-handover", ""],
-  ["activity-hi-tunnel-breakthrough", "harbour-island-tunnel", "Breakthrough: the portal cofferdam opened to the trench", "construction-work-package-hi-tunnel-2.1", "2027-06-15", "2027-06-15", 0, "", 0, 53, false, "Tomas Lindqvist", "", "activity-hi-tunnel-cross-passages", "activity-hi-tunnel-portal"],
-  ["activity-hi-tunnel-ramp", "harbour-island-tunnel", "Ramp and road deck to the island portal", "installation-work-package-hi-tunnel-2.1.02", "2027-07-16", "2027-09-24", 0, "concrete crew", 30, 35, false, "Tomas Lindqvist", "", "activity-hi-tunnel-portal", ""],
-  ["activity-hi-tunnel-deck", "harbour-island-tunnel", "Road deck, ventilation and drainage through the tube", "construction-work-package-hi-tunnel-3.1", "2027-08-30", "2027-11-12", 0, "tunnel crew", 60, 0, true, "Tomas Lindqvist", "", "activity-hi-tunnel-tube, activity-hi-tunnel-breakthrough, activity-hi-tunnel-shore-portal", ""],
-  ["activity-hi-tunnel-systems", "harbour-island-tunnel", "Power, lighting, controls and the utility gallery", "construction-work-package-hi-tunnel-3.2", "2027-09-13", "2027-11-12", 0, "electricians", 45, 0, true, "Tomas Lindqvist", "", "", "activity-hi-tunnel-deck"],
-  ["activity-hi-tunnel-commission", "harbour-island-tunnel", "Commissioning and the safety case", "harbour-island-tunnel.3", "2027-11-15", "2027-11-29", 0, "commissioning crew", 12, 0, true, "Tomas Lindqvist", "", "activity-hi-tunnel-deck, activity-hi-tunnel-systems, activity-hi-tunnel-ramp", ""],
-  ["activity-hi-tunnel-open", "harbour-island-tunnel", "Tunnel opens to traffic", "harbour-island-tunnel.3", "2027-11-30", "2027-11-30", 0, "", 0, 0, true, "Tomas Lindqvist", "", "activity-hi-tunnel-commission", ""],
-  ["activity-hi-rafts", "harbour-island-towers", "Piled rafts, T1 to T5", "construction-work-package-hi-towers-1.1", "2026-01-12", "2027-12-24", 70, "piling crew", 44, 0, true, "Aisha Benali", "", "activity-hi-reclaim-surcharge", ""],
-  ["activity-hi-t1-structure", "harbour-island-towers", "T1 structure: core and floors, 72 storeys", "installation-work-package-hi-towers-2.1.01", "2026-03-02", "2027-02-26", 100, "concrete crew", 120, 249, false, "Aisha Benali", "", "", "activity-hi-rafts"],
-  ["activity-hi-t2-structure", "harbour-island-towers", "T2 structure: core and floors, 60 storeys", "installation-work-package-hi-towers-2.1.02", "2026-06-01", "2027-10-29", 55, "concrete crew", 110, 0, true, "Aisha Benali", "", "", "activity-hi-rafts"],
-  ["activity-hi-t3-structure", "harbour-island-towers", "T3 structure: core and floors, 48 storeys", "installation-work-package-hi-towers-2.2.01", "2027-01-18", "2028-02-25", 15, "concrete crew", 95, 750, false, "Aisha Benali", "", "", "activity-hi-rafts"],
-  ["activity-hi-t4-structure", "harbour-island-towers", "T4 structure: core and floors, 80 storeys", "installation-work-package-hi-towers-2.3.01", "2028-01-10", "2030-03-27", 0, "concrete crew", 130, 0, true, "Aisha Benali", "", "activity-hi-rafts", ""],
-  ["activity-hi-t5-structure", "harbour-island-towers", "T5 structure: core and floors, 36 storeys", "installation-work-package-hi-towers-2.3.02", "2028-06-05", "2029-06-28", 0, "concrete crew", 80, 435, false, "Aisha Benali", "", "activity-hi-rafts", ""],
-  ["activity-hi-t1-cladding", "harbour-island-towers", "T1 curtain wall", "construction-work-package-hi-towers-3.1", "2026-10-05", "2027-08-27", 62, "glaziers", 60, 94, false, "Aisha Benali", "", "", "activity-hi-t1-structure"],
-  ["activity-hi-t1-fitout", "harbour-island-towers", "T1 fit-out: 640 suites and the podium offices", "construction-work-package-hi-towers-3.2", "2027-01-11", "2028-02-25", 28, "finishing trades", 240, 24, false, "Aisha Benali", "", "", "activity-hi-t1-cladding"],
-  ["activity-hi-t1-occupancy", "harbour-island-towers", "T1 occupancy: the first residents", "construction-work-package-hi-towers-3.3", "2028-03-31", "2028-03-31", 0, "", 0, 0, true, "Aisha Benali", "", "activity-hi-t1-fitout, activity-hi-wwtp-service, activity-hi-tunnel-open", ""],
-  ["activity-hi-t2-finish", "harbour-island-towers", "T2 curtain wall and fit-out: 560 suites", "construction-work-package-hi-towers-3.2", "2027-03-01", "2028-12-22", 12, "glaziers and finishing trades", 200, 0, true, "Aisha Benali", "", "", "activity-hi-t2-structure"],
-  ["activity-hi-t3-finish", "harbour-island-towers", "T3 curtain wall and fit-out: 480 suites", "construction-work-package-hi-towers-3.2", "2027-09-06", "2029-03-30", 0, "glaziers and finishing trades", 180, 585, false, "Aisha Benali", "", "", "activity-hi-t3-structure"],
-  ["activity-hi-t4-finish", "harbour-island-towers", "T4 curtain wall and fit-out: 820 suites and 180,000 m² of offices", "construction-work-package-hi-towers-3.2", "2028-09-04", "2031-06-27", 0, "glaziers and finishing trades", 300, 0, true, "Aisha Benali", "", "", "activity-hi-t4-structure"],
-  ["activity-hi-t5-finish", "harbour-island-towers", "T5 curtain wall and fit-out: 400 suites", "construction-work-package-hi-towers-3.2", "2029-01-08", "2030-05-31", 0, "glaziers and finishing trades", 140, 280, false, "Aisha Benali", "", "", "activity-hi-t5-structure"],
-  ["activity-hi-t4-complete", "harbour-island-towers", "T4 commissioned: Harbour Island complete", "construction-work-package-hi-towers-3.3", "2031-06-30", "2031-06-30", 0, "", 0, 0, true, "Aisha Benali", "", "activity-hi-t4-finish, activity-hi-t3-finish, activity-hi-t5-finish, activity-hi-t4-structure", ""],
-  ["activity-hi-wwtp-earthworks", "harbour-island-wastewater", "Plant site: earthworks and piled foundations", "harbour-island-wastewater.1", "2026-04-06", "2026-05-29", 100, "earthworks crew", 14, 0, true, "Rohan Mehta", "", "", ""],
-  ["activity-hi-wwtp-build", "harbour-island-wastewater", "Membrane plant: tanks and the process building", "harbour-island-wastewater.1", "2026-06-01", "2027-07-30", 70, "concrete crew", 48, 0, true, "Rohan Mehta", "", "activity-hi-wwtp-earthworks", ""],
-  ["activity-hi-outfall", "harbour-island-wastewater", "Outfall, 900 m, and the diffuser", "harbour-island-wastewater.2", "2026-08-03", "2026-12-18", 100, "marine crew", 22, 160, false, "Rohan Mehta", "", "", ""],
-  ["activity-hi-wwtp-membranes", "harbour-island-wastewater", "Membrane cassettes and blowers installed", "harbour-island-wastewater.1", "2027-03-01", "2027-06-11", 45, "mechanical crew", 20, 35, false, "Rohan Mehta", "", "", "activity-hi-wwtp-build"],
-  ["activity-hi-wwtp-electrical", "harbour-island-wastewater", "Electrical, instrumentation and controls", "harbour-island-wastewater.1", "2027-04-05", "2027-07-16", 10, "electricians", 16, 10, false, "Rohan Mehta", "", "", "activity-hi-wwtp-membranes"],
-  ["activity-hi-wwtp-commission", "harbour-island-wastewater", "Commissioning: seeding, wet tests and the performance run", "harbour-island-wastewater.3", "2027-08-02", "2027-08-30", 0, "commissioning crew", 8, 0, true, "Rohan Mehta", "", "activity-hi-wwtp-build, activity-hi-wwtp-membranes, activity-hi-wwtp-electrical, activity-hi-outfall", ""],
-  ["activity-hi-wwtp-service", "harbour-island-wastewater", "Plant in service", "harbour-island-wastewater.3", "2027-08-31", "2027-08-31", 0, "", 0, 0, true, "Rohan Mehta", "", "activity-hi-wwtp-commission", ""],
-  ["activity-hi-gas-tender", "harbour-island-energy", "Gas main and energy centre: tender and award", "harbour-island-energy.1", "2027-05-03", "2027-05-28", 0, "", 2, 71, false, "Claire Dubois", "", "", ""],
-  ["activity-hi-gas-main", "harbour-island-energy", "Gas main through the tunnel's utility gallery", "harbour-island-energy.1", "2027-08-02", "2027-12-17", 0, "pipefitters", 18, 51, false, "Claire Dubois", "", "activity-hi-gas-tender, activity-hi-tunnel-tube", ""],
-  ["activity-hi-gas-station", "harbour-island-energy", "Pressure reduction station at the island portal", "harbour-island-energy.1", "2027-10-04", "2027-12-10", 0, "pipefitters", 8, 56, false, "Claire Dubois", "", "", "activity-hi-gas-main"],
-  ["activity-hi-energy-centre", "harbour-island-energy", "District energy centre: heat pumps, chillers and boilers", "harbour-island-energy.2", "2027-09-06", "2028-02-25", 0, "mechanical crew", 36, 1, false, "Claire Dubois", "", "activity-hi-gas-tender", ""],
-  ["activity-hi-energy-loops", "harbour-island-energy", "Heating and cooling loops to the five towers", "harbour-island-energy.2", "2027-10-04", "2028-02-11", 0, "pipefitters", 24, 11, false, "Claire Dubois", "", "", "activity-hi-energy-centre"],
-  ["activity-hi-energy-service", "harbour-island-energy", "Gas and district energy in service", "harbour-island-energy.2", "2028-02-29", "2028-02-29", 0, "", 0, 0, true, "Claire Dubois", "", "activity-hi-gas-main, activity-hi-gas-station, activity-hi-energy-centre, activity-hi-energy-loops", ""],
-  ["activity-hi-solar-piles", "harbour-island-renewables", "Solar field: driven piles and racking", "harbour-island-renewables.1", "2027-03-01", "2027-06-25", 45, "solar crew", 24, 105, false, "Jonas Weber", "", "", ""],
-  ["activity-hi-solar-rows", "harbour-island-renewables", "Solar rows: 12 MW of modules on the east end", "harbour-island-renewables.1", "2027-03-15", "2027-09-10", 30, "solar crew", 36, 95, false, "Jonas Weber", "", "", "activity-hi-solar-piles"],
-  ["activity-hi-solar-inverters", "harbour-island-renewables", "Inverters, collector cabling and the island substation", "harbour-island-renewables.3", "2027-06-07", "2027-10-08", 0, "electricians", 14, 35, false, "Jonas Weber", "", "", "activity-hi-solar-rows"],
-  ["activity-hi-turbine-foundations", "harbour-island-renewables", "Monopile foundations for six turbines", "harbour-island-renewables.2", "2027-05-03", "2027-09-17", 0, "marine crew", 30, 10, false, "Jonas Weber", "", "activity-hi-breakwater", ""],
-  ["activity-hi-turbine-delivery", "harbour-island-renewables", "Turbines delivered to the marshalling pier", "harbour-island-renewables.2", "2027-09-24", "2027-09-24", 0, "", 0, 5, false, "Jonas Weber", "", "", ""],
-  ["activity-hi-turbines-erect", "harbour-island-renewables", "Erect six 4 MW turbines from the jack-up barge", "harbour-island-renewables.2", "2027-10-04", "2028-05-26", 0, "marine crew", 28, 0, true, "Jonas Weber", "", "activity-hi-turbine-foundations, activity-hi-turbine-delivery, activity-hi-breakwater", ""],
-  ["activity-hi-grid-connection", "harbour-island-renewables", "Export cable to the shore substation and the grid connection", "harbour-island-renewables.3", "2027-11-01", "2028-04-28", 0, "electricians", 16, 20, false, "Jonas Weber", "", "activity-hi-solar-inverters", ""],
-  ["activity-hi-wind-commission", "harbour-island-renewables", "Turbine commissioning: the wind farm in service", "harbour-island-renewables.2", "2028-05-29", "2028-06-30", 0, "commissioning crew", 8, 0, true, "Jonas Weber", "", "activity-hi-turbines-erect, activity-hi-grid-connection", ""],
-  ["activity-hi-piers", "harbour-island-terminal", "Two ferry piers on steel piles", "harbour-island-terminal.1", "2026-02-02", "2026-11-27", 100, "marine crew", 32, 92, false, "Maya Chen", "", "", ""],
-  ["activity-hi-breakwater", "harbour-island-terminal", "Rubble-mound breakwater, 400 m", "harbour-island-terminal.1", "2026-03-02", "2027-01-29", 100, "marine crew", 40, 102, false, "Maya Chen", "", "", "activity-hi-piers"],
-  ["activity-hi-terminal-foundations", "harbour-island-terminal", "Terminal building: foundations and slab", "harbour-island-terminal.2", "2026-08-03", "2026-10-30", 100, "concrete crew", 16, 2, false, "Maya Chen", "", "", ""],
-  ["activity-hi-terminal-building", "harbour-island-terminal", "Marine terminal building: steel, envelope and fit-out", "harbour-island-terminal.2", "2026-11-02", "2027-06-18", 85, "building trades", 45, 2, false, "Maya Chen", "", "activity-hi-terminal-foundations", ""],
-  ["activity-hi-pier-fenders", "harbour-island-terminal", "Fenders, the floating pontoon and gangways", "harbour-island-terminal.1", "2027-03-01", "2027-05-14", 60, "marine crew", 10, 27, false, "Maya Chen", "", "activity-hi-piers", ""],
-  ["activity-hi-terminal-commission", "harbour-island-terminal", "Commissioning and the operator's handover", "harbour-island-terminal.3", "2027-06-21", "2027-06-30", 0, "commissioning crew", 6, 2, false, "Maya Chen", "", "activity-hi-terminal-building, activity-hi-pier-fenders, activity-hi-breakwater", ""],
-  ["activity-hi-first-ferry", "harbour-island-terminal", "First ferry", "harbour-island-terminal.3", "2027-07-05", "2027-07-05", 0, "", 0, 0, true, "Maya Chen", "", "activity-hi-terminal-commission", ""],
-  ["activity-hi-airfield-approval", "harbour-island-airfield", "Aerodrome approvals and the environmental assessment", "harbour-island-airfield.1", "2027-05-03", "2028-02-25", 0, "", 3, 10, false, "Owen Kavanagh", "", "", ""],
-  ["activity-hi-airfield-fill", "harbour-island-airfield", "Airfield fill, 1,500 m, north of the island", "harbour-island-airfield.2", "2028-03-06", "2028-10-27", 0, "dredging crew", 40, 5, false, "Owen Kavanagh", "", "activity-hi-airfield-approval", ""],
-  ["activity-hi-runway", "harbour-island-airfield", "Runway, 1,200 m, taxiway and apron", "harbour-island-airfield.2", "2028-09-04", "2029-02-23", 0, "paving crew", 30, 45, false, "Owen Kavanagh", "", "activity-hi-airfield-fill", ""],
-  ["activity-hi-airfield-lighting", "harbour-island-airfield", "Airfield lighting, navigation aids and fencing", "harbour-island-airfield.2", "2029-01-08", "2029-03-30", 0, "electricians", 10, 20, false, "Owen Kavanagh", "", "", "activity-hi-runway"],
-  ["activity-hi-air-terminal", "harbour-island-airfield", "Air terminal building", "harbour-island-airfield.3", "2028-10-02", "2029-04-13", 0, "building trades", 30, 10, false, "Owen Kavanagh", "", "activity-hi-airfield-approval", "activity-hi-airfield-fill"],
-  ["activity-hi-helipad", "harbour-island-airfield", "Helipad, 40 m square, on the island's north shore", "harbour-island-airfield.3", "2029-01-08", "2029-02-16", 0, "concrete crew", 8, 50, false, "Owen Kavanagh", "", "activity-hi-airfield-approval", ""],
-  ["activity-hi-airfield-certify", "harbour-island-airfield", "Aerodrome certification", "harbour-island-airfield.3", "2029-04-16", "2029-04-30", 0, "", 2, 10, false, "Owen Kavanagh", "", "activity-hi-runway, activity-hi-airfield-lighting, activity-hi-air-terminal, activity-hi-helipad", ""],
-  ["activity-hi-first-flight", "harbour-island-airfield", "First flight", "harbour-island-airfield.3", "2029-05-15", "2029-05-15", 0, "", 0, 0, true, "Owen Kavanagh", "", "activity-hi-airfield-certify", ""],
+  ...islandSchedule.activities,
 ]);
 // the plan's logic: what each activity waits for (finish to start; a few overlap, as noted), and the baseline: the
 // dates first agreed, where they differ from the dates now forecast. The schedule is the plan; this is its memory.
@@ -571,46 +395,7 @@ const FMC = {
   "activity-fence": { fastest: 3, slowest: 6, weather: "rain" }, "activity-wash": { fastest: 2, slowest: 3 }, "activity-lower": { fastest: 1, slowest: 2, weather: "wind" }, "activity-upper": { fastest: 1, slowest: 2, weather: "wind" },
   "activity-stair": { fastest: 4, slowest: 9 }, "activity-power": { fastest: 3, slowest: 6 }, "activity-inspect": { fastest: 1, slowest: 2 }, "activity-riverside-offices-operate": { fixed: true }, "activity-riverside-offices-remove": { weather: "wind" },
   "activity-shoring": { weather: "rain" }, "activity-excavate": { weather: "rain" }, "activity-found": { weather: "cold" }, "activity-tower": { weather: "wind, cold" }, "activity-envelope": { weather: "wind" },
-  // Harbour Island: ranges for the critical and the long activities; wind stops the tube placing, the turbine erection and the tower cladding
-  "activity-hi-reclaim-settlement": { fixed: true },
-  "activity-hi-reclaim-closeout": { fastest: 37, slowest: 52 },
-  "activity-hi-tunnel-casting": { fastest: 409, slowest: 579, weather: "cold" },
-  "activity-hi-tunnel-tube": { fastest: 437, slowest: 618, weather: "wind" },
-  "activity-hi-tunnel-cross-passages": { fastest: 184, slowest: 260 },
-  "activity-hi-tunnel-portal": { fastest: 109, slowest: 155, weather: "cold" },
-  "activity-hi-tunnel-ramp": { weather: "cold" },
-  "activity-hi-tunnel-deck": { fastest: 51, slowest: 72 },
-  "activity-hi-tunnel-systems": { fastest: 41, slowest: 59 },
-  "activity-hi-tunnel-commission": { fastest: 10, slowest: 14 },
-  "activity-hi-rafts": { fastest: 469, slowest: 663 },
-  "activity-hi-t2-structure": { fastest: 340, slowest: 481, weather: "wind, cold" },
-  "activity-hi-t3-structure": { fastest: 267, slowest: 377, weather: "wind, cold" },
-  "activity-hi-t4-structure": { fastest: 532, slowest: 751, weather: "wind, cold" },
-  "activity-hi-t5-structure": { fastest: 257, slowest: 363, weather: "wind, cold" },
-  "activity-hi-t1-cladding": { fastest: 216, slowest: 306, weather: "wind" },
-  "activity-hi-t1-fitout": { fastest: 271, slowest: 384 },
-  "activity-hi-t2-finish": { fastest: 437, slowest: 618, weather: "wind" },
-  "activity-hi-t3-finish": { fastest: 377, slowest: 533, weather: "wind" },
-  "activity-hi-t4-finish": { fastest: 676, slowest: 956, weather: "wind" },
-  "activity-hi-t5-finish": { fastest: 336, slowest: 475, weather: "wind" },
-  "activity-hi-wwtp-build": { fastest: 281, slowest: 397, weather: "cold" },
-  "activity-hi-wwtp-commission": { fastest: 19, slowest: 27 },
-  "activity-hi-gas-station": { weather: "cold" },
-  "activity-hi-energy-centre": { fastest: 115, slowest: 163 },
-  "activity-hi-energy-loops": { weather: "cold" },
-  "activity-hi-solar-piles": { weather: "rain" },
-  "activity-hi-solar-rows": { fastest: 120, slowest: 169 },
-  "activity-hi-turbine-foundations": { weather: "wind" },
-  "activity-hi-turbines-erect": { fastest: 156, slowest: 221, weather: "wind" },
-  "activity-hi-grid-connection": { fastest: 120, slowest: 169, weather: "wind" },
-  "activity-hi-wind-commission": { fastest: 23, slowest: 33 },
-  "activity-hi-terminal-building": { fastest: 152, slowest: 215 },
-  "activity-hi-pier-fenders": { weather: "wind" },
-  "activity-hi-airfield-approval": { fastest: 198, slowest: 280 },
-  "activity-hi-airfield-fill": { fastest: 156, slowest: 221, weather: "wind" },
-  "activity-hi-runway": { fastest: 115, slowest: 163, weather: "rain" },
-  "activity-hi-air-terminal": { fastest: 129, slowest: 182, weather: "cold" },
-  "activity-hi-helipad": { weather: "cold" },
+  ...islandSchedule.fmc,
 };
 for (const a of activities) Object.assign(a, FMC[a.id] || {});
 // what the open items' owners have said about when they'll clear, and what clearing them takes: the cost of not acting
@@ -658,29 +443,7 @@ export const components = R(["id", "project", "name", "part", "ifc", "wbs", "act
   ["component-ext", "riverside-tower-site-offices", "Fire Extinguisher<1>", "Fire Extinguisher ×3", "IfcBuildingElementProxy", "installation-work-package-00.3.01", "activity-power", 420, "FE-1 to FE-3", "Site super", "2028-10-31", "Monthly visual, annual service", 60, "Serviced and kept"],
   ["component-crane", "riverside-tower-site-offices", "Mobile Crane<1>", "Mobile Crane and Boom", "IfcBuildingElementProxy", "installation-work-package-00.2.01", "activity-lower", 7400, "", "Talon Crane", "2027-04-22", "Daily pre-use inspection", 2200, "Leaves site"],
   ["component-line", "riverside-tower-site-offices", "Overhead Power Line<1>", "Overhead Power Line (the utility's)", "IfcBuildingElementProxy", "", "", 0, "", "Local hydro utility", "", "", 0, ""],
-  // Harbour Island: one component for each element of the island's model (#harbour-island), named as the model names it
-  ["component-hi-island-fill", "harbour-island-reclamation", "Reclaimed Island<1>", "Reclaimed Island", "IfcSlab", "harbour-island-reclamation.1", "activity-hi-reclaim-fill", 260000000, "", "Island operations", "", "Settlement survey twice a year", 190000000, "Stays"],
-  ["component-hi-seawall", "harbour-island-reclamation", "Seawall<1>", "Seawall", "IfcWall", "harbour-island-reclamation.2", "activity-hi-seawall", 130000000, "", "Island operations", "", "Armour stone walked each spring; crest level surveyed", 96000000, "Stays"],
-  ["component-hi-tower-t1", "harbour-island-towers", "Tower T1<1>", "Tower T1", "IfcBuilding", "installation-work-package-hi-towers-2.1.01", "activity-hi-t1-structure", 980000000, "", "Tower operator", "", "Facade access and anchors inspected yearly", 72000000, "Stays"],
-  ["component-hi-tower-t2", "harbour-island-towers", "Tower T2<1>", "Tower T2", "IfcBuilding", "installation-work-package-hi-towers-2.1.02", "activity-hi-t2-structure", 800000000, "", "Tower operator", "", "Facade access and anchors inspected yearly", 60000000, "Stays"],
-  ["component-hi-tower-t3", "harbour-island-towers", "Tower T3<1>", "Tower T3", "IfcBuilding", "installation-work-package-hi-towers-2.2.01", "activity-hi-t3-structure", 620000000, "", "Tower operator", "", "Facade access and anchors inspected yearly", 47500000, "Stays"],
-  ["component-hi-tower-t4", "harbour-island-towers", "Tower T4<1>", "Tower T4", "IfcBuilding", "installation-work-package-hi-towers-2.3.01", "activity-hi-t4-structure", 1300000000, "", "Tower operator", "", "Facade access and anchors inspected yearly", 95000000, "Stays"],
-  ["component-hi-tower-t5", "harbour-island-towers", "Tower T5<1>", "Tower T5", "IfcBuilding", "installation-work-package-hi-towers-2.3.02", "activity-hi-t5-structure", 420000000, "", "Tower operator", "", "Facade access and anchors inspected yearly", 30000000, "Stays"],
-  ["component-hi-tunnel-tube", "harbour-island-tunnel", "Shore Tunnel<1>", "Shore Tunnel", "IfcCivilElement", "construction-work-package-hi-tunnel-1.2", "activity-hi-tunnel-tube", 1060000000, "", "Tunnel operator", "", "Joint leak check monthly; ventilation and pumps on the plant's rounds", 310000000, "Stays"],
-  ["component-hi-tunnel-portal", "harbour-island-tunnel", "Tunnel Portal<1>", "Tunnel Portal", "IfcCivilElement", "installation-work-package-hi-tunnel-2.1.01", "activity-hi-tunnel-portal", 110000000, "", "Tunnel operator", "", "Flood gate tested twice a year", 38000000, "Stays"],
-  ["component-hi-wastewater-plant", "harbour-island-wastewater", "Wastewater Plant<1>", "Wastewater Plant", "IfcBuilding", "harbour-island-wastewater.1", "activity-hi-wwtp-build", 190000000, "", "Wastewater operator", "", "Membrane clean-in-place monthly; cassettes replaced at ten years", 42000000, "Stays"],
-  ["component-hi-outfall", "harbour-island-wastewater", "Outfall<1>", "Outfall", "IfcPipeSegment", "harbour-island-wastewater.2", "activity-hi-outfall", 35000000, "", "Wastewater operator", "", "Diffuser dive inspection each autumn", 9000000, "Stays"],
-  ["component-hi-gas-main", "harbour-island-energy", "Gas Main<1>", "Gas Main", "IfcPipeSegment", "harbour-island-energy.1", "activity-hi-gas-main", 52000000, "", "Gas utility", "", "Cathodic protection read quarterly; gallery walked monthly", 6000000, "Stays"],
-  ["component-hi-energy-centre", "harbour-island-energy", "District Energy Centre<1>", "District Energy Centre", "IfcBuilding", "harbour-island-energy.2", "activity-hi-energy-centre", 84000000, "", "District energy operator", "", "Heat pumps and chillers serviced each spring", 18000000, "Stays"],
-  ["component-hi-solar-field", "harbour-island-renewables", "Solar Field<1>", "Solar Field", "IfcSolarDevice", "harbour-island-renewables.1", "activity-hi-solar-rows", 62000000, "", "Island operations", "2057-09-10", "Panels washed twice a year; inverters at fifteen years", 14000000, "Modules recycled at thirty years"],
-  ["component-hi-wind-turbines", "harbour-island-renewables", "Wind Turbines<1>", "Wind Turbines", "IfcEnergyConversionDevice", "harbour-island-renewables.2", "activity-hi-turbines-erect", 168000000, "", "Turbine supplier, under the service agreement", "2053-06-30", "Two service visits a year by boat; blades inspected by drone", 26000000, "Repowered or taken down at twenty-five years"],
-  ["component-hi-ferry-piers", "harbour-island-terminal", "Ferry Piers<1>", "Ferry Piers", "IfcPile", "harbour-island-terminal.1", "activity-hi-piers", 48000000, "", "Ferry operator", "", "Fenders and pile coatings dived every two years", 11000000, "Stays"],
-  ["component-hi-breakwater", "harbour-island-terminal", "Breakwater<1>", "Breakwater", "IfcCivilElement", "harbour-island-terminal.1", "activity-hi-breakwater", 47000000, "", "Island operations", "", "Armour stone surveyed after each winter", 21000000, "Stays"],
-  ["component-hi-marine-terminal", "harbour-island-terminal", "Marine Terminal Building<1>", "Marine Terminal Building", "IfcBuilding", "harbour-island-terminal.2", "activity-hi-terminal-building", 55000000, "", "Ferry operator", "", "Building systems on the operator's rounds", 9500000, "Stays"],
-  ["component-hi-airfield-fill", "harbour-island-airfield", "Airfield Fill<1>", "Airfield Fill", "IfcSlab", "harbour-island-airfield.2", "activity-hi-airfield-fill", 160000000, "", "Aerodrome operator", "", "Settlement survey twice a year", 95000000, "Stays"],
-  ["component-hi-runway", "harbour-island-airfield", "Runway<1>", "Runway", "IfcSlab", "harbour-island-airfield.2", "activity-hi-runway", 90000000, "", "Aerodrome operator", "", "Friction tested yearly; markings repainted", 32000000, "Stays"],
-  ["component-hi-air-terminal", "harbour-island-airfield", "Air Terminal<1>", "Air Terminal", "IfcBuilding", "harbour-island-airfield.3", "activity-hi-air-terminal", 62000000, "", "Aerodrome operator", "", "Building systems on the operator's rounds", 8500000, "Stays"],
-  ["component-hi-helipad", "harbour-island-airfield", "Helipad<1>", "Helipad", "IfcSlab", "harbour-island-airfield.3", "activity-hi-helipad", 9000000, "", "Aerodrome operator", "", "Lighting and markings checked monthly", 1400000, "Stays"],
+  ...islandAwp.components,
 ]);
 
 // ---------------------------------------------------------------- the registers
@@ -704,13 +467,7 @@ export const rfis = R(RFI, [
   ["rfi-016", "northshore-office-campus", "Sanitary main to the campus site", "Does a sanitary main reach the campus west of the construction gate, or do we need holding tanks?", "No main within 1.2 km. Holding tanks: a Class 5 sewage system under OBC Part 8, permitted by the township.", "Civil", "Andre Bouchard", "Plans examiner", "2027-04-01", "2027-04-08", "Answered", "Contractor", "Yes", 10, "permit-07, risk-14, assumption-13, construction-work-package-northshore-1.2"],
   ["rfi-017", "lakeview-expansion-site-office", "Re-site the trailers on their own cribs?", "Can trailer-201 and trailer-202 move 40 m east on the cribs they sit on, or need new ones?", "New cribs on a new proof-rolled pad; the timbers may be reused after inspection.", "Structural", "Marc Tremblay", "Rui Costa", "2027-04-12", "2027-04-26", "Answered", "Contractor", "No", 0, "lakeview-expansion-site-office.1, procedure-15"],
   ["rfi-018", "project-office-construction", "Standard rev 4: one tie-down pattern for every site?", "Can one anchor pattern for the stacked offices cover every site with a 1-in-50 hourly wind pressure up to 0.60 kPa (OBC SB-1)?", "", "Structural", "Farah Siddiqui", "Rui Costa", "2027-04-16", "2027-05-07", "Open", "Designer", "TBD", 0, "standard-requirement-13, rfi-006, design-package-standard-compound"],
-  // Harbour Island: two open, one late (rfi-hi-01), one answered with the ball back with us
-  ["rfi-hi-01", "harbour-island-tunnel", "Cross-passage 7 after the flood: grout curtain or a second gasket?", "Cross-passage 7 flooded in February through the element joint. Do we grout the joint from inside, or fit a second Omega seal before the next element?", "", "Structural", "Tomas Lindqvist", "JV design manager", "2027-03-22", "2027-04-09", "Open", "Designer", "Yes", 10, "activity-hi-tunnel-cross-passages, risk-hi-01, issue-hi-01, potential-change-hi-01, decision-hi-02"],
-  ["rfi-hi-02", "harbour-island-towers", "T2 outrigger wall thickness at level 40", "The outrigger walls at level 40 show 900 mm on S-240 and 1,100 mm on the core elevations. Which governs? The jump form is set for 900.", "", "Structural", "Aisha Benali", "Tower structural engineer", "2027-04-12", "2027-04-26", "Open", "Designer", "TBD", 3, "activity-hi-t2-structure, installation-work-package-hi-towers-2.1.02, action-hi-02, submittal-hi-02"],
-  ["rfi-hi-03", "harbour-island-towers", "T1 curtain wall: anchor shims over 25 mm", "The slab edges on levels 48 to 56 are out by up to 32 mm; the anchor allows 25. Shim stacks, or a new anchor?", "Shim to 25 mm; above that, the site-welded plate detail, sketch SK-311.", "Envelope", "Aisha Benali", "Curtain wall engineer", "2027-03-29", "2027-04-12", "Answered", "Contractor", "Yes", 0, "activity-hi-t1-cladding, component-hi-tower-t1, punch-hi-03, issue-hi-03"],
-  ["rfi-hi-04", "harbour-island-wastewater", "Membrane tank coating before or after the cassette rails?", "The cassette rails anchor into the tank wall; the coating spec allows no penetrations after coating. Which goes first?", "Rails first, then coat; the anchors get the same coating.", "Process", "Rohan Mehta", "Process engineer", "2027-03-15", "2027-03-29", "Closed", "—", "No", 0, "activity-hi-wwtp-membranes, component-hi-wastewater-plant"],
-  ["rfi-hi-05", "harbour-island-renewables", "Monopile driving noise: is a bubble curtain required?", "The lake permit limits underwater noise at 750 m. Is a bubble curtain required for the six monopiles, or does the soft start suffice?", "", "Marine", "Jonas Weber", "Owner's environmental consultant", "2027-04-06", "2027-04-20", "Open", "Owner", "Yes", 5, "activity-hi-turbine-foundations, permit-hi-02, risk-hi-03, potential-change-hi-02"],
-  ["rfi-hi-06", "harbour-island-terminal", "Gangway slope at low water", "At chart datum the gangway runs at 1 in 9; the accessibility standard asks 1 in 12 or better. A longer gangway, or a floating pontoon?", "A 24 m gangway on a floating pontoon; the detail is in rev C.", "Marine", "Maya Chen", "Terminal architect", "2027-02-22", "2027-03-08", "Closed", "—", "Yes", 0, "activity-hi-pier-fenders, component-hi-ferry-piers, change-order-hi-01, lesson-hi-02"],
+  ...islandRecords.rfis,
 ]);
 export const assumptions = R(["id", "project", "title", "basis", "owner", "made", "verify", "status", "ifwrong", "links"], [
   ["assumption-01", "riverside-tower-site-offices", "The tower's peak crew is 140 workers on a shift", "The tower plan's resource histogram, MAR2028", "Tom Becker", "2027-02-10", "2027-05-15", "Open", "At 160 workers the site needs 11 toilets, not 10: a second washroom trailer, or three more portable toilets.", "requirement-101, action-04"],
@@ -728,10 +485,7 @@ export const assumptions = R(["id", "project", "title", "basis", "owner", "made"
   ["assumption-13", "northshore-office-campus", "Holding tanks pumped out twice a week", "Clearwater's sizing for 220 staff, 3 × 9,000 L tanks", "Grace Mensah", "2027-04-09", "2027-06-04", "Open", "A third pump-out a week adds about $61,600 a year.", "rfi-016, risk-14, commitment-13"],
   ["assumption-14", "project-office-construction", "The fleet's nine trailers cover 2027 without hiring more", "The fleet plan of 09APR2027", "Farah Siddiqui", "2027-04-09", "2027-06-30", "Open", "Two more office trailers from Arcbridge for northshore-office-campus's interim offices.", "risk-12, trailer-301, trailer-302"],
   ["assumption-15", "lakeview-expansion-site-office", "The expansion starts within a week of the warehouse's handover", "Lakeview Logistics' award letter", "Marc Tremblay", "2027-03-31", "2027-09-30", "Open", "Two idle trailers at $5,100 a month (risk-16).", "risk-16"],
-  // Harbour Island
-  ["assumption-hi-01", "harbour-island-towers", "A tower floor every five days on T2 and T3", "T1's cycle after level 20", "Aisha Benali", "2026-06-01", "2027-06-30", "Open", "At six days T2 tops out ten weeks late and T4's crews start late.", "activity-hi-t2-structure, activity-hi-t3-structure"],
-  ["assumption-hi-02", "harbour-island-renewables", "Turbines on the marshalling pier by 24SEP2027", "The supplier's schedule of 15JAN2027", "Jonas Weber", "2027-01-15", "2027-05-14", "Open", "The jack-up barge waits at $85,000 a day.", "risk-hi-02, activity-hi-turbine-delivery, fleet-hi-03"],
-  ["assumption-hi-03", "harbour-island-reclamation", "Settlement under the tower zone under 50 mm in the first year", "Surcharge and wick drains; geotechnical report HI-GR-04", "Ines Okafor", "2026-09-30", "2027-09-30", "Open", "The rafts' piles take the difference; the podium slabs need re-levelling.", "activity-hi-reclaim-settlement, activity-hi-rafts"],
+  ...islandRecords.assumptions,
 ]);
 export const commitments = R(["id", "project", "title", "vendor", "kind", "wbs", "budget", "value", "invoiced", "status", "awarded", "links"], [
   ["commitment-01", "riverside-tower-site-offices", "Call-up: two office trailers and a washroom trailer, 18 months", "organization-06", "Call-up", "construction-work-package-00.2", 112000, 104900, 12400, "Committed", "2027-03-30", "commitment-12, procurement-work-package-00-01, component-lower, component-upper, component-wash, trailer-101, trailer-102, trailer-103"],
@@ -755,11 +509,7 @@ export const commitments = R(["id", "project", "title", "vendor", "kind", "wbs",
   ["commitment-19", "lakeview-expansion-site-office", "Call-up: extend trailer-201 and trailer-202 nine months and re-site them", "organization-06", "Call-up", "lakeview-expansion-site-office.1", 52000, 46400, 0, "Pending", "", "commitment-12, decision-06, potential-change-05"],
   ["commitment-20", "sunfield-site-trailer", "Call-up: pump-outs for trailer-401's washroom, Guelph", "organization-16", "Call-up", "sunfield-site-trailer.2", 6000, 5400, 3600, "Committed", "2027-02-15", "commitment-13, trailer-401"],
   ["commitment-21", "glenridge-site-offices", "Call-up: Glenridge compound, four trailers", "organization-06", "Call-up", "glenridge-site-offices.2", 131000, 131000, 131000, "Closed", "2025-08-15", "commitment-12"],
-  // Harbour Island
-  ["commitment-hi-01", "harbour-island-tunnel", "Immersed-tube tunnel, design-build", "organization-22", "Subcontract", "harbour-island-tunnel.1", 1240000000, 1215000000, 826000000, "Committed", "2025-06-15", "activity-hi-tunnel-tube, potential-change-hi-01, inventory-hi-01"],
-  ["commitment-hi-02", "harbour-island-towers", "Towers T1 to T5: general contract", "organization-23", "Subcontract", "harbour-island-towers.2", 4100000000, 4060000000, 1420000000, "Committed", "2025-11-02", "activity-hi-t2-structure, activity-hi-t4-structure, fleet-hi-02"],
-  ["commitment-hi-03", "harbour-island-renewables", "Six 4 MW turbines: supply and commissioning", "", "Purchase order", "harbour-island-renewables.2", 150000000, 148000000, 44400000, "Late", "2026-09-01", "risk-hi-02, issue-hi-02, activity-hi-turbine-delivery, activity-hi-turbines-erect"],
-  ["commitment-hi-04", "harbour-island-energy", "Gas main and energy centre", "", "Tender", "harbour-island-energy.1", 170000000, 0, 0, "In tender", "", "activity-hi-gas-tender, design-package-hi-03, submittal-hi-05"],
+  ...islandCost.commitments,
 ]);
 export const actions = R(["id", "project", "title", "owner", "due", "status", "from", "links"], [
   ["action-01", "riverside-tower-site-offices", "requirement-201: redesign the stair for a 180 mm rise, or explain why not", "Luc Gagnon", "2027-04-09", "Open", "meeting-13", "requirement-201, rfi-002, component-stair"],
@@ -784,13 +534,7 @@ export const actions = R(["id", "project", "title", "owner", "due", "status", "f
   ["action-20", "sunfield-site-trailer", "Book trailer-401's removal for 28MAY2027, after the deficiency walk", "Luc Gagnon", "2027-05-07", "Open", "", "activity-sunfield-trailer-remove, trailer-401"],
   ["action-21", "project-office-construction", "Put the 2023 washroom amendments into the set-up and servicing procedures", "Grace Mensah", "2027-04-16", "Done", "meeting-16", "procedure-11, procedure-14, standard-requirement-02, standard-requirement-04"],
   ["action-22", "project-office-construction", "Pre-qualify a second trailer yard", "Omar Haddad", "2027-06-30", "Open", "meeting-16", "risk-11, lesson-01"],
-  // Harbour Island
-  ["action-hi-01", "harbour-island-tunnel", "Answer on cross-passage 7, grout or a second gasket, before element 15 floats", "Tomas Lindqvist", "2027-04-09", "Open", "meeting-hi-01", "rfi-hi-01, issue-hi-01"],
-  ["action-hi-02", "harbour-island-towers", "Confirm the T2 level 40 outrigger thickness before the jump form climbs", "Aisha Benali", "2027-04-26", "Open", "meeting-hi-01", "rfi-hi-02, submittal-hi-02"],
-  ["action-hi-03", "harbour-island-renewables", "Get the turbine supplier's revised delivery date in writing", "Jonas Weber", "2027-04-23", "Open", "meeting-hi-01", "risk-hi-02, commitment-hi-03, issue-hi-02"],
-  ["action-hi-04", "harbour-island", "Board paper: the T1 occupancy date against the tunnel's opening and the plant", "Dana Whitfield", "2027-05-07", "Open", "meeting-hi-01", "decision-hi-01, activity-hi-t1-occupancy, activity-hi-tunnel-open, activity-hi-wwtp-service"],
-  ["action-hi-05", "harbour-island-wastewater", "Book the seed sludge delivery for the first week of August", "Rohan Mehta", "2027-06-30", "Open", "meeting-hi-02", "activity-hi-wwtp-commission"],
-  ["action-hi-06", "harbour-island-terminal", "Walk the terminal building with the ferry operator", "Maya Chen", "2027-04-16", "Done", "meeting-hi-02", "activity-hi-terminal-building, activity-hi-first-ferry"],
+  ...islandRecords.actions,
 ]);
 export const meetings = R(["id", "project", "title", "kind", "on", "chair", "attendees", "status", "items"], [
   ["meeting-11", "pipe-rack-pr-12", "Pipe rack weekly #9", "Project", "2027-04-08", "Omar Haddad", "Omar Haddad, client engineer, Northgate Steel", "Issued", [["Info", "Valve V-102 is five weeks late at the supplier.", "commitment-11"], ["Action", "Approve an alternate source for V-102.", "action-13"], ["Info", "Module ship date at risk; float now 2 weeks.", "milestone-pipe-rack-pr-12-2, risk-09"]]],
@@ -801,9 +545,7 @@ export const meetings = R(["id", "project", "title", "kind", "on", "chair", "att
   ["meeting-16", "project-office-construction", "Project Office Construction portfolio review, April", "Portfolio", "2027-04-16", "Farah Siddiqui", "Farah Siddiqui, Marc Tremblay, Andre Bouchard, Luc Gagnon, Omar Haddad, Rui Costa, Grace Mensah", "Issued", [["Info", "riverside-tower-site-offices opens 03MAY2027. Four requirements not met as drawn, all from the standard's rev 3: the toilet count, the stair, the guard and the ramp.", "riverside-tower-site-offices, requirement-101, requirement-201, requirement-203, requirement-301"], ["Decision", "Rev 4 of the standard fixes the stair, guard and ramp and sizes toilets to the host's peak crew; every compound from northshore-office-campus on is built to it.", "decision-05"], ["Action", "Issue rev 4.", "action-16"], ["Info", "The 2023 washroom amendments: a women-only facility where five or more toilets are required, a clean-up facility with each single toilet, menstrual products at 20 workers for 3 months. Riverside needs a women-only facility.", "standard-requirement-02, standard-requirement-03, standard-requirement-04, requirement-107"], ["Action", "Women-only facility at Riverside.", "action-15"], ["Action", "Amendments into the procedures.", "action-21"], ["Info", "Fleet: nine trailers, six on site, two in the yard, one in repair. Lakeview keeps trailer-201 and trailer-202 for its expansion.", "trailer-201, trailer-202, trailer-302, risk-12"], ["Decision", "Keep the Lakeview trailers on the lot.", "decision-06"], ["Action", "Book them for the expansion.", "action-19"], ["Action", "A second trailer yard.", "action-22"], ["Info", "Northshore's campus is short of floor for 220 staff at 24 modules.", "requirement-northshore-107, action-17"]]],
   ["meeting-17", "northshore-office-campus", "Campus design review #2", "Design review", "2027-04-13", "Andre Bouchard", "Andre Bouchard, Rui Costa, Ravi Shah, Grace Mensah, Sam Okoro", "Issued", [["Info", "24 modules give 1,608 m²: 172 people at the Building Code's office load; 220 need 31 modules.", "requirement-northshore-107, assumption-12"], ["Action", "Price eight more modules.", "action-17"], ["Info", "No sanitary main: holding tanks, a Class 5 sewage system with its own permit.", "rfi-016, permit-07"], ["Action", "Size the tanks and apply for the permit.", "action-18"], ["Info", "The 44 kV line on the township road crosses the module delivery route; the lift plan keeps the 3 m limit.", "requirement-northshore-105"]]],
   ["meeting-18", "lakeview-site-office", "Site office walk, Lakeview", "Project", "2027-04-09", "Marc Tremblay", "Marc Tremblay, Paul Okafor (Clearwater), warehouse foreman", "Issued", [["Info", "The washroom trailer's tank alarm tripped twice in a week; pump-outs moved to twice weekly.", "issue-04, change-order-004"], ["Info", "Skirting loose on the office trailer's west side.", "punch-07"]]],
-  // Harbour Island
-  ["meeting-hi-01", "harbour-island", "Harbour Island portfolio review, April", "Portfolio", "2027-04-14", "Dana Whitfield", "Dana Whitfield, Ines Okafor, Tomas Lindqvist, Aisha Benali, Rohan Mehta, Claire Dubois, Jonas Weber, Maya Chen, Owen Kavanagh", "Issued", [["Info", "Tunnel: 14 of 18 elements placed. Cross-passage 7 cost three weeks; breakthrough still 15JUN2027.", "activity-hi-tunnel-tube, issue-hi-01"], ["Action", "Cross-passage 7 answer before element 15 floats.", "action-hi-01"], ["Info", "Towers: T1 structure topped out; T2 at level 38.", "activity-hi-t2-structure"], ["Action", "T2 outrigger thickness.", "action-hi-02"], ["Info", "Renewables: the turbine supplier says delivery slips to October.", "risk-hi-02"], ["Action", "The delivery date in writing.", "action-hi-03"], ["Decision", "T1 occupancy stays 31MAR2028, after the tunnel opens 30NOV2027 and the plant is in service.", "decision-hi-01"], ["Action", "Board paper on the occupancy date.", "action-hi-04"]]],
-  ["meeting-hi-02", "harbour-island-wastewater", "Plant and terminal readiness walk", "Project", "2027-04-08", "Rohan Mehta", "Rohan Mehta, Maya Chen, the ferry operator, Island operations", "Issued", [["Info", "Membranes 45% installed; commissioning from 02AUG2027.", "activity-hi-wwtp-membranes"], ["Action", "Seed sludge for August.", "action-hi-05"], ["Info", "Terminal building at 85%; the operator walks it 16APR2027.", "activity-hi-terminal-building"], ["Action", "Walk with the operator.", "action-hi-06"]]],
+  ...islandRecords.meetings,
 ]);
 export const requirements = R(["id", "project", "title", "source", "verify", "need", "have", "status", "from", "links"], [
   ["need-1", "riverside-tower-site-offices", "Everyone on site goes home safe", "Project charter", "Review", "", "", "Not met", ""],
@@ -859,9 +601,7 @@ export const requirements = R(["id", "project", "title", "source", "verify", "ne
   ["requirement-lakeview-expansion-101", "lakeview-expansion-site-office", "Toilets for the expansion's peak crew of 30", "O. Reg. 213/91 s.29.1", "Analysis", "2 toilets", "3", "Met", "", "standard-requirement-01, trailer-202"],
   ["requirement-lakeview-expansion-102", "lakeview-expansion-site-office", "3 m between the re-sited trailers", "Company site standard SS-04", "Analysis", "3000 mm", "4200 mm", "Met", "", "standard-requirement-10"],
   ["requirement-lakeview-101", "lakeview-site-office", "Toilets for the warehouse's peak crew of 31", "O. Reg. 213/91 s.29.1", "Analysis", "3 toilets", "3", "Met", "", "standard-requirement-01, trailer-202"],
-  // Harbour Island
-  ["requirement-hi-01", "harbour-island-tunnel", "Cross-passages no more than 300 m apart", "NFPA 502, as the owner's fire code adopts it", "Analysis", "≤ 300 m", "240 m", "Met", "", "activity-hi-tunnel-cross-passages, component-hi-tunnel-tube"],
-  ["requirement-hi-02", "harbour-island-towers", "Two exit stairs from every tower floor, one pressurized", "OBC 3.2.6 (high buildings)", "Analysis", "2", "2 in T1 and T2; T3 to T5 in design", "Open", "", "component-hi-tower-t3, component-hi-tower-t4, design-package-hi-02"],
+  ...islandRecords.requirements,
 ]);
 export const packages = R(["id", "project", "title", "discipline", "firm", "rev", "status", "planned", "forecast", "cwp", "links"], [
   ["design-package-civil-01", "riverside-tower-site-offices", "Compound layout and civil", "Civil", "organization-03", "C", "Issued for construction", "2027-03-12", "2027-03-12", "construction-work-package-00.1", "engineering-work-package-00-civil-01"],
@@ -879,10 +619,7 @@ export const packages = R(["id", "project", "title", "discipline", "firm", "rev"
   ["design-package-northshore-02", "northshore-office-campus", "Modular office layout and structure, 24 modules", "Architectural", "organization-18", "B", "Issued for review", "2027-05-07", "2027-05-21", "construction-work-package-northshore-2.1", "engineering-work-package-northshore-2-architectural-01, requirement-northshore-107, rfi-015"],
   ["design-package-northshore-03", "northshore-office-campus", "Gatehouse and access control", "Electrical", "organization-03", "0", "In design", "2027-06-25", "2027-06-25", "northshore-office-campus.4", "requirement-northshore-106"],
   ["design-package-lakeview-expansion-01", "lakeview-expansion-site-office", "Re-siting layout, Lakeview east lot", "Civil", "organization-03", "A", "In design", "2027-08-27", "2027-08-27", "lakeview-expansion-site-office.1", "rfi-017, requirement-lakeview-expansion-102"],
-  // Harbour Island
-  ["design-package-hi-01", "harbour-island-tunnel", "Island portal: cut-and-cover box and ramp", "Structural", "organization-22", "C", "Issued for construction", "2026-11-27", "2026-11-27", "construction-work-package-hi-tunnel-2.1", "activity-hi-tunnel-portal"],
-  ["design-package-hi-02", "harbour-island-towers", "T4 structure: core, outriggers and floors", "Structural", "organization-23", "A", "In design", "2027-09-24", "2027-10-15", "construction-work-package-hi-towers-2.3", "activity-hi-t4-structure, requirement-hi-02"],
-  ["design-package-hi-03", "harbour-island-energy", "Gas main through the utility gallery", "Mechanical", "", "B", "Issued for tender", "2027-04-02", "2027-04-02", "harbour-island-energy.1", "commitment-hi-04, submittal-hi-05"],
+  ...islandAwp.packages,
 ]);
 export const inventory = R(["id", "project", "title", "unit", "ordered", "received", "issued", "location", "pwp", "po", "need", "status"], [
   ["inventory-01", "riverside-tower-site-offices", "Granular A", "t", 620, 620, 620, "Placed", "", "commitment-05", "2027-04-06", "Issued"],
@@ -902,9 +639,7 @@ export const inventory = R(["id", "project", "title", "unit", "ordered", "receiv
   ["inventory-15", "northshore-office-campus", "Granular A, campus pad and parking", "t", 0, 0, 0, "", "", "commitment-16", "2027-08-02", "Not ordered"],
   ["inventory-16", "northshore-office-campus", "Holding tanks, 9,000 L", "ea", 0, 0, 0, "", "procurement-work-package-northshore-1-01", "", "2027-08-16", "Not ordered"],
   ["inventory-17", "lakeview-expansion-site-office", "Timber cribs, 600 × 600, reused from lakeview-site-office", "ea", 8, 8, 0, "Lakeview, laydown", "", "", "2027-11-01", "Received"],
-  // Harbour Island
-  ["inventory-hi-01", "harbour-island-tunnel", "Omega gaskets, second set, elements 15 to 18", "set", 4, 2, 1, "Dry dock, Hamilton", "", "commitment-hi-01", "2027-05-03", "Partly issued"],
-  ["inventory-hi-02", "harbour-island-renewables", "Solar modules, 545 W", "ea", 22000, 14600, 7900, "East end laydown", "", "", "2027-04-19", "Partly issued"],
+  ...islandAwp.inventory,
 ]);
 export const lessons = R(["id", "project", "title", "happened", "learned", "category", "applied", "links"], [
   ["lesson-01", "lakeview-warehouse", "One fabricator is one point of failure", "The steel came three weeks late; a second fabricator recovered two of them at a 4% premium.", "Pre-qualify a second fabricator for any package on the critical path; carry the premium as a mitigation.", "Procurement", "riverside-tower shoring and window wall", "risk-01, risk-05, commitment-10"],
@@ -919,9 +654,7 @@ export const lessons = R(["id", "project", "title", "happened", "learned", "cate
   ["lesson-10", "glenridge-site-offices", "Chain every cylinder", "A cylinder left unchained by the lunchroom trailer tipped in the wind.", "Chains and wall brackets go out with every cylinder; the set-up checklist checks them.", "Safety", "Every site", "safety-07, procedure-12, inventory-14"],
   ["lesson-11", "riverside-tower-site-offices", "Fix the standard, not each site", "Rev 3's toilet count, stair, guard and ramp failed four requirements at Riverside.", "Requirement flags go back into the standard model; each new compound starts from the fixed revision.", "Design", "northshore-office-campus (rev 4)", "decision-05, design-package-standard-compound, requirement-201"],
   ["lesson-12", "sunfield-site-trailer", "Plan the trailer's delivery path", "The float couldn't turn into the lot; trailer-401 was set from the street with a lane closure.", "Check the delivery path in the model with the truck's turning circle before the call-up.", "Planning", "lakeview-expansion-site-office", "procedure-11"],
-  // Harbour Island
-  ["lesson-hi-01", "harbour-island-tunnel", "Test every joint before the passage is cut", "Cross-passage 7 was cut before the joint's second test; it flooded in February.", "Leak-test each element joint twice, a week apart, before any cross-passage is cut.", "Quality", "Tunnel elements 15 to 18", "issue-hi-01, rfi-hi-01, decision-hi-02"],
-  ["lesson-hi-02", "harbour-island-terminal", "Check the gangway at low water, not at datum", "The fixed gangway ran 1 in 9 at low water; a pontoon fixed it late.", "Check marine access over the whole water range at concept.", "Design", "harbour-island-renewables (the turbine service dock)", "rfi-hi-06, change-order-hi-01"],
+  ...islandRecords.lessons,
 ]);
 export const sops = R(["id", "project", "title", "owner", "rev", "effective", "review", "phase", "links"], [
   ["procedure-01", "", "Requests for information: raise, answer, close", "Priya Raman", "3", "2026-09-01", "2027-09-01", "All", "lesson-08"],
@@ -959,11 +692,7 @@ export const risks = R(["id", "project", "title", "cause", "effect", "owner", "p
   ["risk-14", "northshore-office-campus", "Holding tanks for 220 staff, for seven years", "No sanitary main (rfi-016)", "Pump-outs cost about $123,000 a year; a missed one closes washrooms", "Andre Bouchard", 4, 3, 140000, 0, "Three tanks with alarms; pump-outs on the standing offer (commitment-13)", "Open", "flat", "rfi-016, assumption-13, permit-07"],
   ["risk-15", "northshore-office-campus", "The campus isn't ready when Northshore mobilizes", "northshore-1 starts 01SEP2027; the campus is ready for 120 on 26NOV2027", "Up to 60 staff with nowhere to work for three months", "Andre Bouchard", 4, 4, 95000, 0, "Interim trailers from the fleet from 30AUG2027 (activity-northshore-interim)", "Open", "up", "activity-northshore-interim, risk-12, milestone-northshore-office-campus-3"],
   ["risk-16", "lakeview-expansion-site-office", "The expansion starts late; trailers sit idle", "Award letter only; contract not signed", "$5,100 a month for two idle trailers", "Marc Tremblay", 2, 2, 10200, 0, "Off-hire after four weeks idle", "Watch", "flat", "assumption-15"],
-  // Harbour Island
-  ["risk-hi-01", "harbour-island-tunnel", "Another joint leaks at a cross-passage", "Element joints under 28 m of water; one has leaked", "Three more weeks and a flooded passage", "Tomas Lindqvist", 2, 4, 4800000, 15, "Second gasket on elements 15 to 18; leak tests before each passage is cut", "Open", "flat", "rfi-hi-01, issue-hi-01, potential-change-hi-01, lesson-hi-01"],
-  ["risk-hi-02", "harbour-island-renewables", "Turbines delivered late", "One supplier, one factory slot; the supplier says October", "The jack-up barge waits at day rate; erection runs into the winter", "Jonas Weber", 4, 4, 6200000, 40, "Delivery date in writing; the barge booked from 04OCT2027 with a cancellation window", "Open", "up", "action-hi-03, commitment-hi-03, activity-hi-turbines-erect, fleet-hi-03, assumption-hi-02"],
-  ["risk-hi-03", "harbour-island-renewables", "The underwater noise limit stops pile driving", "Lake permit at 750 m", "A bubble curtain and slower driving", "Jonas Weber", 3, 3, 1900000, 5, "Price the curtain now; soft start on every pile", "Open", "flat", "rfi-hi-05, permit-hi-02, potential-change-hi-02"],
-  ["risk-hi-04", "harbour-island-towers", "T1 residents arrive before the tunnel opens", "T1 fit-out runs ahead of the tunnel's systems", "Ferries only for the first months, or occupancy held", "Aisha Benali", 2, 3, 2400000, 0, "Occupancy after the tunnel opens (decision-hi-01); ferry service as the fallback", "Watch", "down", "decision-hi-01, activity-hi-t1-occupancy, activity-hi-tunnel-open"],
+  ...islandRisks.risks,
 ]);
 export const changes = R(["id", "project", "title", "kind", "reason", "value", "days", "status", "raised", "links"], [
   ["potential-change-01", "riverside-tower-site-offices", "Two more portable toilets for the tower's peak", "Potential change", "requirement-101: 10 needed for 140 workers (one for each 15), 8 rented; two more for 18 months", 7920, 0, "Pending", "2027-04-16", "requirement-101, action-04, commitment-02"],
@@ -975,10 +704,7 @@ export const changes = R(["id", "project", "title", "kind", "reason", "value", "
   ["change-order-004", "lakeview-site-office", "Pump-outs twice weekly after the tank alarms", "Change order", "issue-04", 3600, 0, "Approved", "2027-04-12", "issue-04, commitment-13"],
   ["potential-change-04", "northshore-office-campus", "Eight more modules for 220 staff", "Potential change", "requirement-northshore-107: 31 modules needed at 9.3 m² a person; 32 keeps the two storeys even. Seven-year lease and setting.", 1050400, 0, "Pending", "2027-04-14", "requirement-northshore-107, action-17, commitment-17"],
   ["potential-change-05", "lakeview-expansion-site-office", "Re-site the Lakeview trailers in place of off-hire and new delivery", "Change order", "decision-06: two deliveries and two pick-ups saved", -5600, -5, "Approved", "2027-04-16", "decision-06, commitment-19"],
-  // Harbour Island
-  ["potential-change-hi-01", "harbour-island-tunnel", "Cross-passage 7: recovery after the flood", "Potential change", "Pumping, cleaning, a second gasket and three weeks of the marine crew (rfi-hi-01)", 4800000, 15, "Pending", "2027-03-05", "rfi-hi-01, issue-hi-01, risk-hi-01, decision-hi-02"],
-  ["change-order-hi-01", "harbour-island-terminal", "Floating pontoon and a 24 m gangway", "Change order", "rfi-hi-06: the fixed gangway runs 1 in 9 at low water", 640000, 0, "Approved", "2027-03-12", "rfi-hi-06, activity-hi-pier-fenders"],
-  ["potential-change-hi-02", "harbour-island-renewables", "Bubble curtain for monopile driving", "Potential change", "rfi-hi-05: the lake permit's noise limit at 750 m", 1900000, 5, "Draft", "2027-04-14", "rfi-hi-05, permit-hi-02, risk-hi-03"],
+  ...islandCost.changes,
 ]);
 export const submittals = R(["id", "project", "title", "from", "spec", "due", "status", "links"], [
   ["submittal-01", "riverside-tower-site-offices", "Stair and landing shop drawings", "organization-05", "Temporary works", "2027-04-21", "Waiting on design", "engineering-work-package-00-structural-01, commitment-04"],
@@ -991,12 +717,7 @@ export const submittals = R(["id", "project", "title", "from", "spec", "due", "s
   ["submittal-08", "northshore-office-campus", "Module structural drawings, sealed by an Ontario engineer", "organization-18", "Temporary works", "2027-05-21", "Not yet due", "design-package-northshore-02, rfi-015"],
   ["submittal-09", "northshore-office-campus", "Holding tank sizing and alarm details", "organization-16", "OBC Part 8", "2027-04-23", "Submitted", "rfi-016, permit-07"],
   ["submittal-10", "lakeview-expansion-site-office", "Re-cribbing layout", "organization-06", "Temporary works", "2027-09-10", "Not yet due", "rfi-017"],
-  // Harbour Island
-  ["submittal-hi-01", "harbour-island-tunnel", "Tube element 15: pour records and the watertightness test", "organization-22", "03 70 00", "2027-04-23", "Under review", "activity-hi-tunnel-casting, inventory-hi-01"],
-  ["submittal-hi-02", "harbour-island-towers", "T2 jump form: the level 40 outrigger re-set", "organization-23", "03 11 00", "2027-04-30", "Waiting on design", "rfi-hi-02, action-hi-02"],
-  ["submittal-hi-03", "harbour-island-renewables", "Turbine erection method statement, jack-up barge", "organization-24", "procedure-03", "2027-08-13", "Not yet due", "activity-hi-turbines-erect, fleet-hi-03"],
-  ["submittal-hi-04", "harbour-island-wastewater", "Membrane cassette shop drawings and the performance guarantee", "", "46 61 00", "2027-02-26", "Approved as noted", "activity-hi-wwtp-membranes, rfi-hi-04"],
-  ["submittal-hi-05", "harbour-island-energy", "Gas main: pipe specification and cathodic protection", "", "33 51 00", "2027-07-16", "Not yet due", "activity-hi-gas-main, design-package-hi-03"],
+  ...islandRecords.submittals,
 ]);
 export const decisions = R(["id", "project", "title", "by", "on", "why", "links"], [
   ["decision-01", "riverside-tower-site-offices", "Concept: go", "Helen Brooks", "2027-02-15", "Offices on site from the first pour", ""],
@@ -1006,9 +727,7 @@ export const decisions = R(["id", "project", "title", "by", "on", "why", "links"
   ["decision-05", "project-office-construction", "The standard compound goes to rev 4 before Northshore", "Farah Siddiqui", "2027-04-16", "Rev 3 fails four requirements at Riverside; fix the standard once, not each site", "meeting-16, design-package-standard-compound, lesson-11"],
   ["decision-06", "lakeview-expansion-site-office", "Keep trailer-201 and trailer-202 on the Lakeview lot for the expansion", "Farah Siddiqui", "2027-04-16", "Saves two deliveries and two pick-ups ($5,600) and five days", "meeting-16, potential-change-05"],
   ["decision-07", "northshore-office-campus", "Two-storey modules, not stacked trailers, for the campus", "Andre Bouchard", "2027-03-19", "Seven years on site: a module lease beats trailer rent after year three", "commitment-17"],
-  // Harbour Island
-  ["decision-hi-01", "harbour-island", "T1 occupancy stays 31MAR2028, after the tunnel opens", "Dana Whitfield", "2027-04-14", "Residents need the road and the plant; ferries alone are the fallback, not the plan", "meeting-hi-01, risk-hi-04, activity-hi-t1-occupancy, action-hi-04"],
-  ["decision-hi-02", "harbour-island-tunnel", "A second gasket on elements 15 to 18", "Tomas Lindqvist", "2027-03-05", "One flooded passage is enough; the gasket costs less than a week of the marine crew", "rfi-hi-01, potential-change-hi-01, lesson-hi-01, inventory-hi-01"],
+  ...islandRecords.decisions,
 ]);
 export const issues = R(["id", "project", "title", "owner", "raised", "status", "priority", "links"], [
   ["issue-01", "riverside-tower-site-offices", "The fabricator can't start until engineering-work-package-00-structural-01 rev B", "Luc Gagnon", "2027-04-16", "Open", "High", "engineering-work-package-00-structural-01, commitment-04, installation-work-package-00.2.04"],
@@ -1016,10 +735,7 @@ export const issues = R(["id", "project", "title", "owner", "raised", "status", 
   ["issue-03", "pipe-rack-pr-12", "Module ship date at risk", "Omar Haddad", "2027-04-08", "Open", "High", "risk-09, milestone-pipe-rack-pr-12-2"],
   ["issue-04", "lakeview-site-office", "The washroom trailer's tank alarm tripped twice in a week", "Marc Tremblay", "2027-04-07", "Resolved", "Medium", "change-order-004, trailer-202, meeting-18"],
   ["issue-05", "project-office-construction", "trailer-302's floor is soft at the door", "Omar Haddad", "2027-04-02", "Open", "Medium", "trailer-302, risk-12"],
-  // Harbour Island
-  ["issue-hi-01", "harbour-island-tunnel", "Cross-passage 7 flooded; three weeks lost on the marine crew", "Tomas Lindqvist", "2027-02-16", "Open", "High", "rfi-hi-01, risk-hi-01, potential-change-hi-01"],
-  ["issue-hi-02", "harbour-island-renewables", "The turbine supplier's factory slot moved to September", "Jonas Weber", "2027-04-01", "Open", "High", "risk-hi-02, action-hi-03, commitment-hi-03"],
-  ["issue-hi-03", "harbour-island-towers", "T1 curtain wall shims over 25 mm on levels 48 to 56", "Aisha Benali", "2027-03-29", "Resolved", "Medium", "rfi-hi-03, punch-hi-03"],
+  ...islandRecords.issues,
 ]);
 export const safety = R(["id", "project", "title", "kind", "on", "by", "status", "links"], [
   ["safety-01", "riverside-tower-site-offices", "Crane will work near a live line: limit of approach marked", "Observation", "2027-04-12", "Sam Okoro", "Closed", "requirement-105, procedure-04"],
@@ -1030,10 +746,7 @@ export const safety = R(["id", "project", "title", "kind", "on", "by", "status",
   ["safety-06", "lakeview-site-office", "Ice on the office trailer's stair; salt bin added", "Observation", "2027-03-30", "Marc Tremblay", "Closed", "trailer-201"],
   ["safety-07", "glenridge-site-offices", "Near miss: an unchained propane cylinder tipped in the wind", "Near miss", "2026-11-04", "Luc Gagnon", "Closed", "lesson-10, procedure-12"],
   ["safety-08", "riverside-tower-site-offices", "Washroom trailer's barrier-free stall used for storage", "Observation", "2027-04-17", "Grace Mensah", "Open", "requirement-303, component-wash"],
-  // Harbour Island
-  ["safety-hi-01", "harbour-island-tunnel", "Near miss: a ballast hose let go on element 14's deck", "Near miss", "2027-03-30", "Tomas Lindqvist", "Closed", "activity-hi-tunnel-tube"],
-  ["safety-hi-02", "harbour-island-towers", "T2 level 36: perimeter screen gap over 150 mm at the jump form", "Observation", "2027-04-13", "Aisha Benali", "Open", "activity-hi-t2-structure"],
-  ["safety-hi-03", "harbour-island-renewables", "First aid: a cut hand on a racking rail, solar row 3", "First aid", "2027-04-07", "Jonas Weber", "Closed", "activity-hi-solar-rows"],
+  ...islandField.safety,
 ]);
 export const punch = R(["id", "project", "title", "location", "trade", "status"], [
   ["punch-01", "sunfield-fourplex", "Upper east door closer adjustment", "Upper East", "Carpentry", "Open"],
@@ -1043,13 +756,7 @@ export const punch = R(["id", "project", "title", "location", "trade", "status"]
   ["punch-05", "riverside-tower-site-offices", "Lower office door closer slams", "trailer-101", "Rental (Arcbridge)", "Open"],
   ["punch-06", "riverside-tower-site-offices", "Hand dryer in the washroom trailer not working", "trailer-103", "Rental (Arcbridge)", "Open"],
   ["punch-07", "lakeview-site-office", "Office trailer skirting loose on the west side", "trailer-201", "Rental (Arcbridge)", "Open"],
-  // Harbour Island: T1's deficiencies
-  ["punch-hi-01", "harbour-island-towers", "T1 level 12 corridor: sprinkler head cover plates missing", "T1 level 12", "Mechanical", "Open"],
-  ["punch-hi-02", "harbour-island-towers", "T1 podium lobby: terrazzo cracked at the expansion joint", "T1 lobby", "Finishes", "Open"],
-  ["punch-hi-03", "harbour-island-towers", "T1 level 52: curtain wall shim stack over 25 mm, plate detail to fit", "T1 level 52", "Curtain wall", "Open"],
-  ["punch-hi-04", "harbour-island-towers", "T1 level 8, suite 0804: balcony door drags on the sill", "T1 level 8", "Glazing", "Closed"],
-  ["punch-hi-05", "harbour-island-towers", "T1 parking P2: floor drain set high, water ponds", "T1 P2", "Concrete", "Open"],
-  ["punch-hi-06", "harbour-island-towers", "T1 roof: davit base bolts not torqued and tagged", "T1 roof", "Steel", "Done"],
+  ...islandField.punch,
 ]);
 export const permits = R(["id", "project", "title", "authority", "applied", "issued", "expires", "status", "links"], [
   ["permit-01", "riverside-tower-site-offices", "Temporary building permit: stacked site offices", "organization-09", "2027-02-26", "2027-03-26", "2028-12-31", "Issued", "assumption-08"],
@@ -1061,10 +768,7 @@ export const permits = R(["id", "project", "title", "authority", "applied", "iss
   ["permit-07", "northshore-office-campus", "Sewage system permit: Class 5 holding tanks (OBC Part 8)", "organization-19", "", "", "", "To apply", "rfi-016, submittal-09, action-18"],
   ["permit-08", "lakeview-expansion-site-office", "Temporary building permit amendment: trailers re-sited", "organization-20", "", "", "", "To apply", "design-package-lakeview-expansion-01"],
   ["permit-09", "lakeview-site-office", "Temporary building permit: site office", "organization-20", "2027-03-08", "2027-03-19", "2027-10-31", "Issued", ""],
-  // Harbour Island
-  ["permit-hi-01", "harbour-island-tunnel", "Navigable waters approval: the tunnel trench and the marine exclusion zone", "", "2025-03-03", "2025-08-15", "2027-12-31", "Issued", "activity-hi-tunnel-tube"],
-  ["permit-hi-02", "harbour-island-renewables", "Lake permit: monopile driving and the export cable", "", "2027-01-11", "", "", "In review", "rfi-hi-05, risk-hi-03, activity-hi-turbine-foundations"],
-  ["permit-hi-03", "harbour-island-airfield", "Aerodrome certificate: 1,200 m runway and the helipad", "", "", "", "", "To apply", "activity-hi-airfield-approval, activity-hi-airfield-certify"],
+  ...islandRecords.permits,
 ]);
 // ---------------------------------------------------------------- the trailer fleet, shared by Project Office Construction
 // Each trailer is one record wherever it goes: which project has it, since and until when, and where it goes next.
@@ -1078,10 +782,7 @@ export const fleet = R(["id", "project", "title", "kind", "size", "owner", "at",
   ["trailer-302", "project-office-construction", "Office trailer, two offices, owned", "Office", "3.05 × 14.6 m (10 × 48 ft)", "", "Yard, Vaughan", "2026-12-18", "2027-08-06", "", "In repair", "northshore-office-campus interim offices, if the floor is fixed", "issue-05, risk-12"],
   ["trailer-401", "project-office-construction", "Office trailer with a washroom, owned", "Office", "3.05 × 9.75 m (10 × 32 ft)", "", "sunfield-site-trailer", "2027-02-22", "2027-05-28", "", "On site", "Yard, then northshore-office-campus interim offices", "commitment-20, action-20, lesson-12"],
   ["trailer-501", "project-office-construction", "Washroom and lunchroom trailer, owned", "Washroom", "3.66 × 18.3 m (12 × 60 ft)", "", "Yard, Vaughan", "2026-12-18", "", "", "In the yard", "northshore-office-campus interim, 23AUG2027", "risk-12"],
-  // Harbour Island: the island's marine fleet, shared by its projects
-  ["fleet-hi-01", "harbour-island", "Floating crane, 1,200 t", "Crane", "90 × 36 m barge, 1,200 t at 30 m", "organization-24", "harbour-island-tunnel", "2025-11-02", "2027-08-27", 1900000, "On site", "harbour-island-renewables: turbine foundations on alternate weeks from 03MAY2027", "activity-hi-tunnel-tube, activity-hi-turbine-foundations"],
-  ["fleet-hi-02", "harbour-island", "Tower crane TC-4, luffing, 64 tonne-metres", "Crane", "Jib 55 m, climbing", "organization-23", "harbour-island-towers", "2026-06-01", "2027-11-05", 86000, "On site", "T4 from JAN2028, after the rafts", "activity-hi-t2-structure, activity-hi-t4-structure, commitment-hi-02"],
-  ["fleet-hi-03", "harbour-island", "Jack-up barge for the turbines", "Barge", "Four legs, 60 m; an 800 t crane", "organization-24", "Yard, Hamilton", "2027-04-01", "2028-05-26", 2550000, "Reserved", "harbour-island-renewables from 04OCT2027, if the turbines come", "activity-hi-turbines-erect, risk-hi-02, submittal-hi-03"],
+  ...islandField.fleet,
 ]);
 
 // ---------------------------------------------------------------- estimating: the factors, the standard items, the offsite modules
