@@ -37,6 +37,14 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   upstream chain only, to the root item, from the forecast record), Keeping up (cumulative flow of RFIs, submittals,
   constraints by status), One filter every view (a tap filters every chart and list; one filter bar for all five). Each
   lab card: picture, the question, one number, status. Plain labels for executives, design kit, light and dark.
+- [ ] Reporting, a lab group (the owner's "Lab - more reporting", 18DEC2026; show the Labs plan first): every item reads the
+  report's own figures (a tap shows the source), the kit's chart chapter, no ranking of people or companies. In order:
+  PDF (print stylesheet, cover, page numbers, an appendix of sources; no library), animations (history slider, the P50
+  to P80 band, what moved; reduced motion jumps to the end), inline spreadsheets (a query-filled grid with a small
+  formula set; typed cells are the writer's; record changes to Changes waiting; CSV and Excel through our own zip
+  writer), PowerPoint (the same writer, native chart parts, narrative in speaker notes; ask before any library),
+  dashboard builder (12-column wall, query, chart, colour rule per tile; one filter bar; from 1.0's control centre),
+  videos (canvas charts recorded in the browser), the Labs assistant only once the owner says what it means.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.
