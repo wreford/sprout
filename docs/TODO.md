@@ -39,7 +39,7 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   constraints, crane swing), headcount by area (counts only: nobody tracked, decision 136), deliveries. Automation:
   rules that watch the records (with a dry run), procedures that run themselves, make the date. Every proposal waits in
   Changes waiting. Map and location after Harbour Island's areas exist.
-- [ ] Labs, four more (the owner, 18DEC2026: "Yes go nuts for the lab stuff. You don't need to ask just black hat
+- [ ] Labs, five more (the owner, 18DEC2026: "Yes go nuts for the lab stuff. You don't need to ask just black hat
   yourself first"): no asking, but a black-hat pass on each design before it is built, and its findings fixed. All on
   Harbour Island, decision 136, and every proposal waits in Changes waiting for a person.
   1. Model hooks, each showing sample output without a key: submittal check (comments by spec clause; the reviewer picks
@@ -60,13 +60,26 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
      become blocks at a floor count on the island, with quantities per floor, proposed packages, and RFIs or changes
      from redline clouds linked to their pen stroke; two samples (a pavilion by the heliport, a tower level with 3
      clouds); labels tapped and typed without a key. Waits on Harbour Island's areas and the 3D library decision.
+  5. Design and constructability review (the owner's Allow, 18DEC2026): pins on the model or a sheet cut from it (sheet
+     and 3D pins match; pins follow elements into the next revision), model checks with their working shown (crane
+     reach against radius at height; laydown or work areas booked the same weeks; a haul route across another crew's
+     zone or the gas main; an activity before its predecessor; a firm-to-firm interface, the tunnel portal to the first
+     tube element, with no tolerance or one tighter than survey can check; each says what it can't see), status Open,
+     Responded, Back-checked, Closed (only the raiser closes, in TRACE; a disagreement stays open until accepted or
+     raised as a decision), an agreed comment needing an answer proposed as an RFI and a scope change as a change, an
+     open comment at release a constraint that holds the package, P80 days at risk from the forecast, a boss view
+     (open by package, releases held, reviewer turnaround ranked from records: decision 136). Demo: T4 podium, rev B
+     60%, the owner's engineer, the GC's constructability lead, the tower crane sub, about 12 comments plus model
+     flags. Seed tower cranes T1 to T5 and dated laydown on the fill; flags only from model numbers, tested against the
+     geometry; no fake PDFs (sheets in plain 2D); duplicate pins get a proposed merge. About 1.5 rounds.
   Black-hat findings already (fix in each design): no model identifier may sit in code or commits, so the person names
   the model with their key in settings, kept in this browser only, and the page says what leaves the browser; the
   JSA demo can't use a cross-passage (the immersed tube has escape doors, not cross-passages): use a confined space that
   exists, such as an element's ballast tank or the plant's wet well; a Gaussian splat sample can't be captured of a
   made-up island, so drop it unless rendered from our own scene; model weights are self-hosted or fetched from their
   source only after the person asks, never on page load; line-finding is our own code or an Apache-2.0 library, loaded
-  on the lab page only; photos used for progress are of the work: faces and plates are not kept.
+  on the lab page only; photos used for progress are of the work: faces and plates are not kept; the review lab
+  leads with what pins tied to the model and the schedule do, and names no other company's product on the page.
 - [ ] The FMC visualizer leads the lab (the owner, 18DEC2026), reading the shared forecast record (after PATH/FMC job a and
   Harbour Island as one project): why the CPM date falls short (2/lab/5-uncertain.html's three P50 to P80 bars), a live
   finish histogram, the thirty weather years in the runs and which push the finish (the engine's weather covers only 800
