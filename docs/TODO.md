@@ -20,6 +20,9 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 - [ ] The front view (plan part 2): apps grouped Plan it / See it / Do it / Record it, on the design kit.
   The bar (the owner, 17DEC2026): "Main TaskIAP.com page needs to be simple and overwhelmingly cool". Three mockups
   first (the island live, the forecast live, one calm wall), shown to the owner before any rebuild.
+  The visual bar (the owner, 18DEC2026): "Visuals should be gta5 level" (quality of light and detail only, nothing
+  copied); with the speed bar below: a baked still for the first paint, the live 3D after. A 3D library (three.js, MIT)
+  in the product is a decision to talk through with the owner first.
 - [ ] First impressions faster (the owner, 18DEC2026: "Improve performance on first impressions without sacrificing
   awesomeness"): measure taskiap.com's first load (cold and warm, desktop and a slow phone), fix what holds up the first
   paint and the first real numbers, keep the look; before and after numbers to the owner. The mockups are judged on it too.
