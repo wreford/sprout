@@ -3564,40 +3564,40 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
         await open("issues"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
-        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^When\s+Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
+        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
           `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt one short line (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
-      // the time machine (decision 94), under every app with no code of the app's: a change's receipt and Undo (a reverse
-      // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
+      // the time machine (decisions 94 and 144), with every app and no code of the app's: no When anywhere; a change's receipt
+      // and Undo (a reverse change); the date at the top opens the calendar and looks back: 01MAR2027 as one slim line at the
+      // top under the bar, the app's own date hidden, read-only, the item added later not there yet; the slider to its end;
+      // what changed since the day looked back to; a day before the log clamped to its first day; Back to today
       { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");
         const settle = re => ap.waitForFunction(re => new RegExp(re).test(document.body.innerText) && document.body.dataset.idle === "1", re, { timeout: 15000 });
-        const day = async (nth, d) => { const n = await aviews(); await ap.evaluate(([k, d]) => { const i = document.querySelectorAll(".timebar input[placeholder$='(DDMMMYYYY)']")[k]; i.value = d; i.dispatchEvent(new Event("change")); }, [nth, d]); await aafter(n); };
-        await ap.reload(); await settle("punch-06");
+        const pick = async d => { const n = await aviews(); await ap.click("#app .v-label.today"); await ap.$eval("input.date-pick", (e, d) => { e.value = d; e.dispatchEvent(new Event("change")) }, d); await aafter(n); };
+        const asOf = () => ap.evaluate(() => document.querySelector(".timebar .time.back .v-label.today")?.textContent || "");
+        await ap.reload(); await settle("punch-06"); const when = await ap.locator("button:text-is('When')").count();
         const id = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => [...b.querySelectorAll("button")].some(x => x.textContent === "Done"))?.innerText.match(/punch-\d+/)[0]);   // an open item
         n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
         const receipt = await tb(), done = await item(id);
         n = await aviews(); await ap.click(".timebar button:text-is('Undo')"); await aafter(n); await settle("Undone at");
         await ap.waitForFunction(id => /Open/.test([...document.querySelectorAll(".box")].find(b => b.innerText.includes(id))?.innerText || "") && document.body.dataset.idle === "1", id, { timeout: 15000 });
         const undone = await tb(), reopened = await item(id);
-        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
-        await day(0, "2027-03-01"); await settle("looking back");
-        const past = { band: await ap.innerText(".timebar .v-row"), today: /today 01MAR2027/.test(await ap.innerText("#app")), added: /punch-08/.test(await ap.innerText("#app")),
-          reach: await ap.evaluate(() => { const r = document.querySelector(".timebar").getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top > innerHeight / 3; }), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth) };
+        await pick("2027-03-01"); await settle("As of 01MAR2027");
+        const past = { day: await asOf(), added: /punch-08/.test(await ap.innerText("#app")), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          top: await ap.evaluate(() => { const t = document.querySelector("#app > .v-column > :first-child"), r = t.getBoundingClientRect(), bar = document.querySelector(".top").getBoundingClientRect(); return t.classList.contains("timebar") && r.top >= bar.bottom - 1 && r.top < bar.bottom + 40 }),
+          own: await ap.evaluate(() => [...document.querySelectorAll("#app .v-label.today")].filter(e => e.getClientRects().length && !e.closest(".timebar")).length) };
         n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
         const refused = await ap.innerText("#notes");
-        n = await aviews(); await ap.click(".timebar button:text-is('Now')"); await aafter(n); await settle("today 19APR2027");
-        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n); n = await aviews(); await ap.click(".timebar button:text-is('a date')"); await aafter(n);
-        await day(1, "2027-04-01"); const since = (await tb()).split("Changed since")[1] || "";
-        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
-        // the date at the top is a date picker (the owner, 18DEC2026: "Date picker needed too"): tapped, the browser's own calendar; the day picked looks back
-        await ap.click("#app .v-label.today"); await ap.$eval("input.date-pick", e => { e.value = "2027-03-01"; e.dispatchEvent(new Event("change")) });
-        await ap.waitForFunction(() => /As of 01MAR2027 — looking back/.test(document.querySelector(".timebar")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 30000 }).catch(() => {});
-        const picked = await ap.innerText(".timebar .v-row"); n = await aviews(); await ap.click(".timebar button:text-is('Now')"); await aafter(n); await settle("today 19APR2027");
-        ok(/^When\s+Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /Done/.test(done) && /^When\s+Undone at \d\d:\d\d\s+Undo$/.test(undone.trim()) && /Open/.test(reopened),
-          `2.0 apps, the time machine: after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
-        ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && !/looking back/.test(await tb()) && /As of 01MAR2027 — looking back/.test(picked),
-          `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back; the date at the top opens a calendar that looks back the same way (${picked.split("\n").join(" ").slice(0, 50)})`);
-        ok(/I last looked/.test(since) && /punch-08 added/.test(since) && !/no change/.test(since),
-          `2.0 apps, the time machine: what changed since 01APR2027 in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
+        n = await aviews(); await ap.$eval(".timebar input.v-slider", e => { e.value = e.max; e.dispatchEvent(new Event("change")) }); await aafter(n); const end = await asOf();
+        await pick("2027-04-01"); n = await aviews(); await ap.click(".timebar button:has-text('since')"); await aafter(n); const since = await tb();
+        await pick("2020-01-01"); const clamped = { day: await asOf(), at: await ap.$eval(".timebar input.v-slider", e => e.value) };
+        n = await aviews(); await ap.click(".timebar button:text-is('Back to today')"); await aafter(n); await settle("today 19APR2027");
+        const after = await ap.evaluate(() => ({ back: !!document.querySelector(".timebar .time.back"), today: /today 19APR2027/.test(document.querySelector("#app").innerText) }));
+        ok(!when && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /Done/.test(done) && /^Undone at \d\d:\d\d\s+Undo$/.test(undone.trim()) && /Open/.test(reopened),
+          `2.0 apps, the time machine: no When button (${when}); after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
+        ok(past.day === "As of 01MAR2027" && past.top && !past.own && !past.added && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && /Tap Back to today/.test(refused) && end === "As of 18APR2027" && /^As of \d\d[A-Z]{3}\d{4}$/.test(clamped.day) && clamped.at === "0" && !after.back && after.today,
+          `2.0 apps, the time machine on a phone: the date at the top looks back to 01MAR2027 (${past.day}), one slim line at the top under the bar (${past.top}), the app's own date hidden (${past.own} shown), without the item added today; a change refused with why; no sideways scroll; the slider's end ${end}; 01JAN2020 clamped to the log's first day (${clamped.day}, slider at ${clamped.at}); Back to today comes back`);
+        ok(/punch-08 added/.test(since) && !/no change/.test(since),
+          `2.0 apps, the time machine: looking back to 01APR2027, what changed since in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Submittals')");
       await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -4016,6 +4016,61 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(/Marc Tremblay \(Project manager\), or Andre Bouchard by delegation/.test(can) && still === "Submitted" && !own && tm.sam === "Approved Marc Tremblay " && tm.luc === "Approved Andre Bouchard grant-01" && tm.jen === "Approved Sam Okoro " && tm.who === "Sam Okoro" && tm.total === "160" && tm.old === 0,
       `2.0's Time: approval follows the org chart (${can.trim()}): Helen Brooks is refused and told who can, nobody approves their own, the delegate approves Luc Gagnon's week under grant-01 (${tm.luc}), the supervisor Sam Okoro's (${tm.sam.trim()}), and he Jen Walsh's; ${tm.total} h to date by package`);
     await tc.close(); }
+  // the right-click menu (decision 144): When gone from the apps (the date at the top looks back); a right-click on a record,
+  // a long press on a phone, or Shift+F10 opens one menu with what can be done with it, found from the app's own page; a
+  // step from it goes through the loop, its TRACE line naming the person; Escape closes it; a text box keeps the browser's
+  if (part("the right-click menu")) { const mc = await browser.newContext({ island: true, viewport: { width: 1440, height: 900 } }), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 menu: " + e.message));
+    await mc.addInitScript(() => { try { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Ann Lee" })) } catch (e) {} });
+    const seen = { when: [] }, live = pg => pg.waitForFunction(() => +document.body.dataset.views > 0 && document.body.dataset.idle === "1" && !document.querySelector("#app > .snap"), null, { timeout: 90000 });
+    const menu = pg => pg.waitForSelector('.ctx[data-ready="1"]', { timeout: 30000 }).then(() => pg.innerText(".ctx")), lines = t => t.split("\n").map(x => x.trim()).filter(Boolean);
+    const rowOf = (pg, status) => pg.evaluate(st => { const r = [...document.querySelectorAll("#app .v-row.box")].find(r => [...r.querySelectorAll(".v-chip")].some(c => c.textContent === st)); return r?.querySelector("button")?.textContent || "" }, status);
+    const row = (pg, id) => pg.locator("#app .v-row.box", { has: pg.locator(`button:text-is("${id}")`) }).first();
+    for (const name of ["home", "rfi", "punch", "path", "decisions"]) { await mp.goto(BASE + `../2/apps/app.html?name=${name}`); await live(mp);
+      const w = await mp.evaluate(() => ({ when: [...document.querySelectorAll("button")].filter(b => /^When\b/.test(b.textContent.trim())).length, bar: !!document.querySelector(".time.back, .timebar .v-slider") }));
+      if (w.when || w.bar) seen.when.push(name + JSON.stringify(w)) }
+    // the RFI log (left open by the loop above): the date at the top looks back, and the menu there changes nothing; Back to today returns
+    await mp.goto(BASE + "../2/apps/app.html?name=rfi"); await live(mp);
+    await mp.click("#app .v-label.today"); await mp.$eval("input.date-pick", e => { e.value = "2027-03-01"; e.dispatchEvent(new Event("change")) });
+    await mp.waitForFunction(() => /As of 01MAR2027/.test(document.querySelector("#app .time.back")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    seen.back = (await mp.innerText("#app .time.back")).replace(/\s+/g, " ").trim();
+    await row(mp, await rowOf(mp, "Open")).click({ button: "right" }); seen.past = lines(await menu(mp));
+    await mp.keyboard.press("Escape"); await mp.click("#app .time.back button:text-is('Back to today')");
+    await mp.waitForFunction(() => !document.querySelector("#app .time.back") && /today 19APR2027/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    // a right-click on an open RFI: its id and title, Open, its next steps in its app's words, History, Copy link; Escape closes it
+    const open = await rowOf(mp, "Open"); await row(mp, open).click({ button: "right" }); seen.rfi = lines(await menu(mp)); seen.focus = await mp.evaluate(() => document.activeElement.classList.contains("ctx"));
+    await mp.keyboard.press("Escape"); seen.closed = await mp.locator(".ctx").count();
+    // Shift+F10 on the row's own button: the first item takes focus, arrows move, Escape gives focus back
+    await row(mp, open).locator("button").first().focus(); await mp.keyboard.press("Shift+F10"); await menu(mp);
+    seen.keyed = await mp.evaluate(() => document.activeElement.textContent); await mp.keyboard.press("ArrowDown"); seen.next = await mp.evaluate(() => document.activeElement.textContent);
+    await mp.keyboard.press("Escape"); seen.back2 = await mp.evaluate(() => document.activeElement.textContent);
+    // empty space: the page's own few
+    await mp.mouse.click(1380, 300, { button: "right" }); seen.empty = lines(await menu(mp)); await mp.keyboard.press("Escape");
+    // a step from the menu: Close on an answered RFI goes through the loop; its History, in the same menu, names who did it (TRACE)
+    const answered = await rowOf(mp, "Answered"); await row(mp, answered).click({ button: "right" }); await menu(mp);
+    await mp.click('.ctx [role=menuitem]:text-is("Close")'); await mp.waitForFunction(id => document.body.dataset.idle === "1" && [...document.querySelectorAll("#app .v-row.box")].some(r => r.innerText.startsWith(id) && /\bClosed\b/.test(r.innerText)), answered, { timeout: 30000 });
+    seen.trace = await mp.evaluate(async id => (await (await import("/2/host/store.js")).query("select who, data->>'status' status from changes where kind = 'rfis' and id = ? order by n desc limit 1", [id]))[0], answered);
+    await row(mp, answered).click({ button: "right" }); await menu(mp); await mp.click('.ctx [role=menuitem]:has-text("History")'); seen.history = lines(await mp.innerText(".ctx .ctx-kids")); await mp.keyboard.press("Escape");
+    // a text box keeps the browser's own menu
+    await mp.click("#app button:text-is('Add')"); await mp.waitForSelector("#app input[type=text], #app textarea", { timeout: 15000 }).catch(() => {}); seen.field = await mp.evaluate(() => { const i = document.querySelector("#app input[type=text], #app textarea"); if (!i) return "no box"; const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }); i.dispatchEvent(e); return e.defaultPrevented ? "taken" : "the browser's" });
+    // Show in 4D: the pieces the record names, picked in the model
+    for (const id of await mp.evaluate(() => [...document.querySelectorAll("#app .v-row.box > button")].map(b => b.textContent))) { await row(mp, id).click({ button: "right" }); if (lines(await menu(mp)).includes("Show in 4D")) { seen.fourDFor = id; break } await mp.keyboard.press("Escape") }
+    if (seen.fourDFor) { await mp.click('.ctx [role=menuitem]:text-is("Show in 4D")'); await mp.waitForSelector(".lit", { timeout: 120000 }); seen.fourD = await mp.textContent(".lit") }
+    const pc = await browser.newContext({ island: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 menu on a phone: " + e.message));
+    await pp.goto(BASE + "../2/apps/app.html?name=rfi"); await live(pp);
+    const pid = await rowOf(pp, "Open"), r = row(pp, pid); await r.scrollIntoViewIfNeeded(); const bb = await r.boundingBox(), cdp = await pc.newCDPSession(pp);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 }] }); await pp.waitForTimeout(700); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    seen.sheet = lines(await menu(pp)); seen.sheetAt = await pp.evaluate(() => { const m = document.querySelector(".ctx"), b = m.getBoundingClientRect(); return { sheet: m.classList.contains("sheet"), foot: Math.round(innerHeight - b.bottom), width: Math.round(b.width), scrim: !!document.querySelector(".ctx-scrim"), list: document.querySelectorAll("#app .v-row.box").length } });
+    await pp.touchscreen.tap(195, 100); await pp.waitForTimeout(300); seen.sheetGone = await pp.locator(".ctx").count();
+    seen.stillList = await pp.evaluate(() => document.querySelectorAll("#app .v-row.box").length);
+    const has = (l, ...want) => want.every(w => l.includes(w));
+    ok(!seen.when.length && /^As of 01MAR2027\b.*\bBack to today$/.test(seen.back) && has(seen.past, "Looking back: nothing changes here", "Back to today")
+      && seen.rfi[0] === open && has(seen.rfi, "Open", "History", "Copy link", "Copy id", "As of…") && seen.rfi.some(x => /^(Answer…|Send to|Close)$/.test(x)) && seen.focus && !seen.closed
+      && seen.keyed === "Open" && seen.next !== "Open" && seen.back2 === open && has(seen.empty, "Find", "Copy page link", "As of…")
+      && seen.trace?.who === "Ann Lee" && seen.trace?.status === "Closed" && seen.history.some(x => /^\d\d[A-Z]{3}\d{4} \d\d:\d\d, Ann Lee: .*\bstatus\b/.test(x)) && seen.field === "the browser's"
+      && (!seen.fourDFor || new RegExp(`^\\d+ pieces? for ${seen.fourDFor}, picked in the model\\.$`).test(seen.fourD))
+      && seen.sheet[0] === pid && has(seen.sheet, "Open", "History", "Copy link") && seen.sheetAt.sheet && seen.sheetAt.foot === 0 && seen.sheetAt.width === 390 && seen.sheetAt.scrim && !seen.sheetGone && seen.stillList === seen.sheetAt.list,
+      `2.0's right-click menu: no When in the apps (${seen.when.join(", ") || "home, rfi, punch, path, decisions"}); the date at the top looks back (${seen.back}), the menu there changes nothing; on ${open}: ${seen.rfi.join(" | ")}; Escape closes it; Shift+F10 focuses ${seen.keyed}, arrows to ${seen.next}, Escape back to ${seen.back2}; empty space: ${seen.empty.join(" | ")}; Close from the menu on ${answered}: ${JSON.stringify(seen.trace)}, its History ${seen.history[0]}; a text box keeps ${seen.field} menu; Show in 4D for ${seen.fourDFor || "(none offered)"}: ${seen.fourD || ""}; a long press on a phone: a sheet at the foot (${JSON.stringify(seen.sheetAt)}) with ${seen.sheet.join(" | ")}, gone at a tap outside, the row not opened`);
+    await pc.close(); await mc.close(); }
   // the field calculators in 2.0 (2/apps/calculators.html): 1.0's three calculator screens, the same answers from the demo's numbers
   if (part("the field calculators")) { const kc = await browser.newContext(), kp = await kc.newPage(); kp.on("pageerror", e => pageErrors.push("2.0 Field calculators: " + e.message)); const got = {};
     for (const t of ["field", "quantities", "water"]) { await kp.goto(BASE + "../2/apps/calculators.html#" + t); await kp.reload(); await kp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });

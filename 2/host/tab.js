@@ -9,7 +9,8 @@ import { site } from './site.js';   // the Site app's map and scene (1.0's GIS a
 import * as F from './capture.js';   // PULSE's field capture: the camera, the fix and the compass, a map pin, the signal, completion, the home-screen hint
 import { colour, know, wordClass, matching, opens, noted, knowing } from './colour.js';   // Sprout in colour, by meaning: one line at a time, the same on every page
 import { library, pageMap } from './library.js';   // the IDE's library browser and the page's map
-const PICKED = 'taskiap.workspace.project', LOOKED = 'taskiap.looked.', COLUMNS = 'taskiap.columns.';   // the project in view, CORE's and 2.0's alike; the columns hidden in an app's list, in this browser
+import * as Menu from './menu.js';   // the right-click menu (decision 144): drawn there, filled here from the views and the worker
+const PICKED = 'taskiap.workspace.project', COLUMNS = 'taskiap.columns.';   // the project in view, CORE's and 2.0's alike; the columns hidden in an app's list, in this browser
 let columnsKey = COLUMNS;   // COLUMNS and this app's name, once it starts
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // ---- a mistake's spot and its one-tap fix, from the message's own words (did you mean…; write a - 1, with spaces; write
@@ -64,6 +65,7 @@ let worker, waiting = false, held = [], root, last = null, resting = 0, warnUnti
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 export function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   if (event?.switch) return worker.postMessage({ find: event.text ?? '' });   // the quick switcher's box: found by the worker, apart from the page's turns
+  if (event?.host === 'time' && event.event?.on === 'open') return openPicker(document.activeElement);   // PULSE's Look back in time (its menu): the calendar, as the date at the top opens it
   if (event?.me === true && String(event.text ?? '').trim()) worker.postMessage({ who: setMe(event.text) });   // a page's box for the person's name (PULSE's first send): kept as CORE keeps it, and the worker told
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
   if (waiting) { if (same(held.at(-1), event)) held[held.length - 1] = event; else held.push(event); return }
@@ -92,6 +94,7 @@ function patch(el, n) {
   if (tag === 'link') { if (allowed(n.go)) el.href = n.go ?? ''; else el.removeAttribute('href') }   // an address not allowed: its kids as plain text
   if (n.anchor || el.id) el.id = n.anchor || '';   // what a pill jumps to
   if (/^pop( |$)/.test(n.class ?? '') && !el._shown) { el._shown = 1; if (!matchMedia('(pointer: coarse)').matches) requestAnimationFrame(() => el.querySelector('input')?.focus()) }   // a menu just opened (⌃P), or the IDE's palette: its box takes the keys
+  if (tag === 'label') { const today = /(^| )today( |$)/.test(n.class ?? ''); if (today !== el.hasAttribute('tabindex')) { if (today) { el.tabIndex = 0; el.setAttribute('role', 'button') } else { el.removeAttribute('tabindex'); el.removeAttribute('role') } } }   // the date at the top: the way into the past, by keyboard too
   if (n.key) { el.dataset.key = n.key; el.dataset.show = keyShown(n.key) } else if (el.dataset.key) { delete el.dataset.key; delete el.dataset.show }   // a button's key: pressed by it, shown beside it
   if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button', 'csv'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
@@ -154,7 +157,7 @@ function swiping(el) { let x0 = null, y0 = 0, dx = 0;
   el.addEventListener('pointerdown', e => { if (!el._n?.left || e.target.closest('button, input, select, textarea')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; el.setPointerCapture?.(e.pointerId) });
   el.addEventListener('pointermove', e => { if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) > Math.abs(e.clientY - y0)) el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)` });
   el.addEventListener('pointercancel', () => { x0 = null; el.style.transform = '' });
-  el.addEventListener('pointerup', () => { if (x0 === null) return; x0 = null; el.style.transform = '';
+  el.addEventListener('pointerup', () => { if (x0 === null) return; x0 = null; el.style.transform = ''; if (Menu.held()) return;   // a long press opened the menu: not a tap
     const on = Math.abs(dx) > el.offsetWidth / 4 ? (dx < 0 ? el._n.left : el._n.right) : Math.abs(dx) < 8 ? el._n.tap : null; if (on?.on) send(eventFor(el, on)) }) }
 const edge = el => el.classList.toggle('more', el.scrollWidth - el.scrollLeft - el.clientWidth > 2);   // more of a line past the right edge
 // ---- a button's key (view word button's key): pressed by it anywhere on the page, shown beside its words at a desk
@@ -534,26 +537,78 @@ function bar(ta) {
   if (keybar._h !== rowHTML) keybar.innerHTML = keybar._h = rowHTML;   // drawn again only when it says something else (a key held, a word typed on: most keystrokes change nothing in it)
 }
 
-// ---- the date at the top of a page (the owner, 18DEC2026: "Why is today April? Date picker needed too"): tapping
-// "today 19APR2027" opens the phone's or the browser's own calendar; the day picked goes into the time machine under the app
-// (decision 94: its As of box), so the project shows as it was then. Only the calendar is the browser's: dates still show as DDMMMYYYY
-let datePick = null;
-addEventListener('click', e => { const t = e.target.closest?.('#app .v-label.today'); if (!t || t.closest('.timebar')) return;
-  if (!datePick) { datePick = Object.assign(document.createElement('input'), { type: 'date', className: 'date-pick', tabIndex: -1 }); datePick.setAttribute('aria-label', 'Look back to'); document.body.append(datePick);
-    datePick.addEventListener('change', () => datePick.value && lookBack(datePick.value)) }
-  const r = t.getBoundingClientRect(), box = document.querySelector('.timebar input[aria-label="As of"]'), today = iso(t.textContent.replace(/^today\s*/, '').trim());
-  Object.assign(datePick.style, { left: r.left + scrollX + 'px', top: r.bottom + scrollY + 'px' }); datePick.max = today || ''; datePick.value = (box?.value && iso(box.value)) || today || '';
-  try { datePick.showPicker() } catch (x) { lookBack('') } });
-function lookBack(day, tries = 0) {   // the time bar opened if it isn't, then its As of box given the day (or focused, where the browser has no calendar);
-  // a day before the change log starts is its first day (the slider's end is today); tried again while the page is still busy opening
-  const when = document.querySelector('.timebar .time > .v-row:first-child > .v-button'); if (when?.textContent === 'When' && !when.classList.contains('on')) when.click();
-  let n = 0; const ready = () => { const box = document.querySelector('.timebar input[aria-label="As of"]'), slide = document.querySelector('.timebar input.v-slider'); if (!box) return ++n < 100 && setTimeout(ready, 50);
-    if (!day) { box.scrollIntoView({ block: 'center' }); return box.focus() }
-    const today = iso(document.querySelector('#app .v-label.today')?.textContent.replace(/^today\s*/, '').trim() ?? ''), first = today && slide ? new Date(Date.parse(today) - slide.max * 864e5).toISOString().slice(0, 10) : '';
-    if (first && day < first) day = first; if (datePick && first) datePick.min = first;
-    box.value = dmy(day); box.dispatchEvent(new Event('change'));
-    let m = 0; const held = () => document.body.dataset.idle !== '1' ? ++m < 200 && setTimeout(held, 50) : !document.querySelector('.timebar .time.back') && tries < 3 && lookBack(day, tries + 1);
-    setTimeout(held, 300) }; ready() }
+// ---- the date at the top of a page, the one way into the past (decision 144; the owner, 18DEC2026: "Why is today April?
+// Date picker needed too" and "The fucking when button is still annoying and lame"): tapping "today 19APR2027" (or Enter
+// on it) opens the phone's or the browser's own calendar, from the log's first day to today; the day picked goes to the
+// time machine (decision 94), which clamps it, and the app shows as it was then. Where there's no calendar to open, the same
+// box shows in place to type a day into (DDMMMYYYY). Only the calendar is the browser's: dates still show as DDMMMYYYY
+let asOf = null;   // the log's first day, the day looked back to and today, from the worker's last view
+const openPicker = anchor => { if (asOf && !isWall()) Menu.askDate(anchor?.isConnected && anchor.closest?.('#app') ? anchor : root.querySelector('.v-label.today'), { min: asOf.first, max: asOf.today, value: asOf.back }, lookBack) };
+const lookBack = day => send({ host: 'time', event: { on: 'back', text: day } });   // the time machine clamps it: before the log's first day is its first day, today or later is now
+addEventListener('click', e => { const t = e.target.closest?.('#app .v-label.today'); if (t) openPicker(t) });
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#app .v-label.today')) { e.preventDefault(); openPicker(e.target) } });
+// looking back, the slim line sticks under the frame's bar and the app's own bars stick under it (tab.css): its height, kept
+const asofSeen = new ResizeObserver(() => de.style.setProperty('--asofh', (asofAt?.offsetHeight || 0) + 'px')); let asofAt = null;
+function asofLine() { const at = root.querySelector(':scope > .v-column > .v-frame.timebar:first-child'); if (at === asofAt) return;
+  asofSeen.disconnect(); asofAt = at; if (at) asofSeen.observe(at); else de.style.setProperty('--asofh', '0px') }
+
+// ---- the right-click menu (decision 144), on every app with no menu code in any: what's under the pointer is read from
+// the views. A part naming a record (data-id: a board's card, a month's item, a Gantt's bar, a grid's row);
+// a link to a record (?show=: the home's lines, Find's results) or to a page; an id in prose; else, up
+// from the pointer through a record's own box (a row, a box, a card, a line), the first that names exactly one id by its
+// controls' events. A level naming two or more, or a page's plain column, is empty space: never a wrong record
+const RECORD_BOX = '.v-row, .v-column.box, .v-column.swipe, .v-column.field, li, tr';
+function idsIn(p) {
+  const ids = new Set(), add = v => typeof v === 'string' && v && ids.add(v);
+  for (const x of [p, ...p.querySelectorAll('button, input, select, textarea, a[href], [data-id], .v-column.swipe')]) {
+    add(x.dataset?.id); if (x._on && typeof x._on === 'object') add(x._on.id); if (x._n?.tap) add(x._n.tap.id);
+    if (x.tagName === 'A') try { add(new URL(x.href).searchParams.get('show')) } catch (e) {} }
+  return ids;
+}
+const boxed = q => q && q !== root && root.contains(q) && (q.matches(RECORD_BOX) || !!q.parentElement?.closest('.v-column.box, .v-column.swipe'));   // the walk goes up through a record's own box, never past a page's plain column
+function targetOf(el) {
+  if (!root || isWall() || document.body.dataset.mode === 'edit' || !+document.body.dataset.views || root.querySelector(':scope > .snap, :scope > .opening')) return null;   // off in the wall view, in Edit, and until the first live view
+  const inFinder = finder && !finder.hidden && finder.contains(el), inPage = !!el.closest('.page') && !el.closest('.top, #side, footer, nav');
+  if (!root.contains(el) && !inFinder && !inPage) return null;   // the bar, the side menu, the footer: the browser's own
+  const d = el.closest('[data-id]:not(.lib-words *, .lib-head *, .lib-card)'); if (d) return { el: d, id: d.dataset.id, title: d.title || '' };
+  const link = Menu.linkTarget(el); if (link) return link;
+  const c = el.closest('.cite'), on = c && c.closest('.v-para')?._n?.links?.[+c.dataset.k]?.[1]; if (on?.id) return { el: c, id: String(on.id) };
+  if (root.contains(el)) for (let p = el; p && p !== root; p = p.parentElement) { const ids = idsIn(p); if (ids.size === 1) return { el: p, id: [...ids][0] }; if (ids.size > 1 || !boxed(p.parentElement)) break }
+  return inFinder ? null : { el: root, empty: true };
+}
+let menuAt = null, then = null;   // the record whose menu is waiting for the worker; what to focus once the next view is drawn
+const cap = w => w ? w[0].toUpperCase() + w.slice(1) : w;
+const boxFor = hint => [...root.querySelectorAll('input, textarea')].find(x => x.getAttribute('aria-label') === hint && x.getClientRects().length);
+const focusOn = el => { if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }) } };
+const addButton = () => [...root.querySelectorAll('button')].find(b => b._on?.on === 'open' && (b._on.is === 'add' || (b._on.is === '' && b.classList.contains('on') && b.textContent === 'Add')) && b.getClientRects().length);
+const formAfter = b => b?.closest('.v-row')?.nextElementSibling?.querySelector('input, textarea');
+function itemsFor(t, fill) {
+  const past = !!asOf?.back, asOfItem = { text: 'As of…', act: from => openPicker(from), focus: false }, now = past && { text: 'Back to today', act: () => send({ host: 'time', event: { on: 'now' } }) };
+  if (t.empty) { const add = addButton();
+    return { groups: [[{ text: 'Find', key: MAC ? '⌘K' : 'Ctrl K', act: () => switcher(true), focus: false }, add && { text: 'New', focus: false, act: () => { const b = addButton(); if (b?.classList.contains('on')) return focusOn(formAfter(b)); then = () => focusOn(formAfter(addButton())); b?.click() } }],
+      [asOfItem, now], [{ text: 'Copy page link', copy: location.href }]] } }
+  if (!t.id) return Menu.linkItems(t);
+  const id = t.id, n = (menuAt?.n ?? 0) + 1;
+  const groups = r => { const go = r?.go || t.link || '', open = r?.show ? { text: 'Open', act: () => send(eventFor(t.el, { on: 'show', id })) } : go ? { text: 'Open', href: go } : !r && { text: 'Open', off: true };
+    const steps = past ? [{ note: 'Looking back: nothing changes here' }] : !r?.steps ? [{ note: 'Finding what you can do…', wait: true }] : stepItems(r, n);
+    return [[open, Menu.deskOnly() && go && { text: 'Open in a new tab', href: go, tab: true }], steps,
+      [r?.fourDGo && { text: 'Show in 4D', href: r.fourDGo }, r?.history?.length && { text: 'History', kids: [...r.history.map(h => ({ note: h })), r.historyGo && go && { text: `All of it in ${r.app}`, href: go }] }],
+      [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
+  menuAt = { n, id, fill, groups, t }; worker.postMessage({ menu: { n, id } });
+  return { head: { id, title: t.title && t.title !== id ? t.title : '' }, groups: groups(null), ready: false };
+}
+function stepItems(r, n) {   // its next steps, in its app's own words: those behind a choice under it (Send to ▸), those needing words open it at the box (Answer…)
+  const out = [], under = new Map();
+  for (const s of r.steps || []) { const it = { text: s.answer ? `${s.text}…` : s.text, focus: false, act: () => { if (s.answer && !s.opens) return focusOn(boxFor(s.hint)); if (s.answer) then = () => focusOn(boxFor(s.hint)); send({ host: 'menu', n, id: r.id, k: s.k, text: s.text }) } };
+    if (!s.group) { out.push(it); continue } if (!under.has(s.group)) { const g = { text: s.group === 'send' ? 'Send to' : cap(s.group), kids: [] }; under.set(s.group, g); out.push(g) } under.get(s.group).kids.push(it) }
+  return out.length || !r.cut ? out : [{ note: 'Too slow to work out what you can do with it here: open it' }];   // none: no group, no line saying so
+}
+function menuAnswered(r) {   // the worker answers twice: the record (its title, links, 4D, history), then its next steps
+  if (!menuAt || r.n !== menuAt.n) return; const { fill, groups } = menuAt;
+  if (r.missing) return fill({ ...itemsFor({ el: root, empty: true }), ready: true });   // not a record after all: the page's own few
+  const got = menuAt.r = { ...menuAt.r, ...r };
+  fill({ head: { id: got.id, title: got.title }, groups: groups(got), ready: !!got.steps });
+}
 
 // ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's
 // typed and the view word switcher draws it here, over the page; Enter opens the first found, arrow keys move, Escape closes
@@ -605,6 +660,7 @@ function wallView() {
 export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
   root = place; if (boot.app === 'home') wallView();
+  Menu.attach({ targetOf, itemsFor, off: () => ['editor', 'ide'].includes(boot.app) || document.body.dataset.mode === 'edit' || isWall() });
   addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.shiftKey) { e.preventDefault(); switcher(!!finder?.hidden || !finder) } });
   addEventListener('keydown', e => { const k = !e.defaultPrevented && !e.isComposing && keyOf(e), b = k && [...root.querySelectorAll('[data-key]')].find(b => b.dataset.key === k && b.getClientRects().length);   // a button's key, if it's on screen
     if (b) { e.preventDefault(); b.click() } });
@@ -614,13 +670,14 @@ export function start(boot, place = document.querySelector('#app')) {
   worker.onmessage = ({ data }) => {
     if (data.broken) console.error(data.broken);
     if ('found' in data) return found(data.found);
+    if (data.menu) return menuAnswered(data.menu);
     if (data.projects) { stale = !!data.stale; return void dispatchEvent(new CustomEvent('projects', { detail: data })) }   // for the frame's project picker (frame.js); stale: records kept over an older demonstration
     if (data.failed) { const b = document.querySelector('#banner'); if (b && root.querySelector(':scope > .snap')) { b.hidden = false; b.textContent = 'This page could not start: ' + data.failed + ' Below is the page as built, from the demonstration\'s records; nothing on it responds.' } else root.textContent = 'This page could not start: ' + data.failed; return }
-    if (data.looked != null) try { localStorage.setItem(LOOKED + boot.app, data.looked) } catch (e) {}   // the log's end when this app opened: since you last looked, next time
+    if ('asOf' in data) asOf = data.asOf;   // the calendar's ends and the day looked back to
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }
     if (data.view && root.querySelector(':scope > .opening, :scope > .snap')) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
-    if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
+    if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); asofLine(); Menu.gone(); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
     const banner = document.querySelector('#banner'); if (data.where === 'memory' && (data.saved || !warned)) { warned = true; warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b && !stale) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds
     if (banner) banner.classList.toggle('plain', stale);   // new data is a plain notice; the warnings keep the red
@@ -629,11 +686,12 @@ export function start(boot, place = document.querySelector('#app')) {
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
     if (data.busy) return;   // a turn paused part way (the page's opening too): its end is still to come, so what's sent meanwhile isn't answered by this view
+    if (then) { const f = then; then = null; requestAnimationFrame(f) }   // what the menu asked to focus, now it's drawn (an Answer box, a New form)
     waiting = false; if (held.length) send(held.shift()); else if (!resting) { document.body.dataset.idle = '1'; document.body.dataset.working = '' }
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
   if (p.get('project')) try { localStorage.setItem(PICKED, p.get('project')) } catch (e) {}   // ?project=id: opened with that project in view (the portfolio schedule's tap), kept as CORE's pick
   const again = !!kept('taskiap2.store.clear'); try { localStorage.removeItem('taskiap2.store.clear') } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
-  waiting = true; worker.postMessage({ boot: { ...boot, again, kept: !!self.taskiapKept, who: me(), project: p.get('project') || kept(PICKED) || '', looked: kept(LOOKED + boot.app) === null ? null : +kept(LOOKED + boot.app), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
+  waiting = true; worker.postMessage({ boot: { ...boot, again, kept: !!self.taskiapKept, who: me(), project: p.get('project') || kept(PICKED) || '', columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
 }

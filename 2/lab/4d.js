@@ -139,7 +139,7 @@ export async function show(facts, early = []) {
     page.date = rows.today; ends(); refresh();
     say(`${I.pieces.length} pieces of the model, each built by its activity. Working out what holds them…`);
     F.step('model', 'on');
-    view.drawn().then(() => { performance.mark('4d-island'); document.body.dataset.drawn = '1'; F.step('model', 'ok'); page.drawn = true; unveil(); setTimeout(() => { page.waited = true; unveil() }, 2000) });   // the island on screen
+    view.drawn().then(() => { performance.mark('4d-island'); document.body.dataset.drawn = '1'; setTimeout(lit); F.step('model', 'ok'); page.drawn = true; unveil(); setTimeout(() => { page.waited = true; unveil() }, 2000) });   // the island on screen
   }
   // the view: the island from the south-southeast, the city on the shore behind it; a tall screen stands further back to hold the same island
   const frame = () => { const r = $('#gl').getBoundingClientRect(), tall = r.height > r.width;
@@ -288,5 +288,26 @@ export async function show(facts, early = []) {
     document.body.dataset.mode = page.mode; $('#awp').hidden = !awpOn; refresh() });
   $('#awp').addEventListener('click', e => { if (e.target.closest('a')) return; const li = e.target.closest('li[data-pieces]'); if (li && li.dataset.pieces) pick(li.dataset.pieces.split(' '), 'list', li) });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => refresh());
+  // ---- the right-click menu (decision 144): a piece's own on a right-click in the model, opened as it's let go, once the
+  // scene has picked what's under it (a right-drag moves the view); a link's anywhere else. Show in 4D (?show=) lights the
+  // pieces a record names: its own component, or those its activity builds
+  function lit() {
+    const u = new URL(location.href), want = (u.searchParams.get('show') || '').split(',').filter(Boolean), what = u.searchParams.get('for') || want[0]; if (!want.length) return;
+    const ids = I.pieces.filter(p => [p.id, p.comp.id, p.act?.id].some(x => want.includes(x))).map(p => p.id), el = Object.assign(document.createElement('p'), { className: 'st lit', role: 'status' });
+    el.textContent = ids.length ? `${ids.length} piece${ids.length === 1 ? '' : 's'} for ${what}, picked in the model.` : `Nothing in the model for ${what}.`;
+    document.querySelector('.lead').after(el); if (ids.length) pick(ids, 'list');
+  }
+  import('../host/menu.js').then(M => {
+    M.attach({ targetOf: el => M.linkTarget(el), itemsFor: M.linkItems });
+    const gl = $('#gl'); let down = null;
+    const items = p => { const go = address('components', p.comp.id), here = new URL(`4d.html?show=${encodeURIComponent(p.comp.id)}&for=${encodeURIComponent(p.comp.id)}`, location.href).href;
+      return { head: { id: p.comp.id, title: p.name }, groups: [[go && { text: 'Open', href: go }, { text: 'Zoom to it', act: () => view.focus([p.id]) }, { text: 'What holds it', act: () => $('#picked').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }],
+        [{ text: 'Copy link', copy: here }, { text: 'Copy id', copy: p.comp.id }]] } };
+    gl.addEventListener('contextmenu', e => e.preventDefault());
+    gl.addEventListener('pointerdown', e => { down = e.button === 2 ? [e.clientX, e.clientY] : null });
+    gl.addEventListener('pointerup', e => { if (e.button !== 2 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) >= 6 || !I) return; down = null;
+      const p = I.pieces.find(x => x.id === page.picked[0]);
+      M.show(p ? { el: gl, items: () => items(p) } : { el: gl, items: () => ({ groups: [[{ text: 'Copy page link', copy: location.href }]] }) }, { x: e.clientX, y: e.clientY, from: gl }) });
+  }).catch(() => {});
   window.fourD = { page, get info() { return view.info }, pixels: () => view.pixels(), set: d => { page.date = d; ends(); refresh() }, mode: m => document.querySelector(`[data-mode=${m}]`).click(), pick: id => pick([id], 'model') };
 }

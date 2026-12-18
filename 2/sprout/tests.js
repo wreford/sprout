@@ -580,17 +580,17 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   try { const s = await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } }); back.push(s.today === '2027-03-01');
     const said = []; const was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
     try { await W.sent({ on: 'set', id: 'punch-05', part: 'status', is: 'Closed' }) } finally { globalThis.postMessage = was }
-    back.push(status(), said.flatMap(m => m.notes || []).some(n => /you're looking back at 01MAR2027, so punch-05 wasn't saved: what was is only read\. Tap Now/.test(n)));
+    back.push(status(), said.flatMap(m => m.notes || []).some(n => /you're looking back at 01MAR2027, so punch-05 wasn't saved: what was is only read\. Tap Back to today/.test(n)));
     await W.sent({ host: 'time', event: { on: 'now' } }); back.push(L.cut) }
   catch (e) { back.push('threw: ' + e.message) }
-  extra.push(['looking back keeps nothing: the app\'s today is that day, a save says why it wasn\'t kept and what to do; Now comes back', () => back.join(), 'true,Done,true,']);
+  extra.push(['looking back keeps nothing: the app\'s today is that day, a save says why it wasn\'t kept and what to do; Back to today comes back', () => back.join(), 'true,Done,true,']);
   // (any view since: a part drawn already goes again as { same: 1 }, a pure word's remembered answer, decision 99)
   // every app at once, with no code of its own: each opens as of 01MAR2027 (its today that day, its records as they were) and draws
   for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3); let r;
     try { await W.opened(name, read(f), '2027-04-19'); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
-      try { r = JSON.stringify(await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } })).includes('"2027-03-01"') + ',' + said.some(m => JSON.stringify(m?.view ?? {}).includes('As of 01MAR2027 — looking back')) } finally { globalThis.postMessage = was }
+      try { r = JSON.stringify(await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } })).includes('"2027-03-01"') + ',' + said.some(m => JSON.stringify(m?.view?.$?.[0] ?? {}).includes('As of 01MAR2027')) } finally { globalThis.postMessage = was }
       await W.sent({ host: 'time', event: { on: 'now' } }) } catch (e) { r = 'threw: ' + e.message }
-    extra.push([`the app ${name} as of 01MAR2027: its today that day, and the time bar says so`, () => r, 'true,true']) }
+    extra.push([`the app ${name} as of 01MAR2027: its today that day, and the slim line at the top says so`, () => r, 'true,true']) }
   // stored records' keep, sort, take and sum-by as SQL (decision 100): random programs, each the same with query sql and load
   { const r = spawnSync(process.execPath, [new URL('../lab/stress/sql-harness.js', import.meta.url).pathname, '150', '80'], { encoding: 'utf8' });
     extra.push(['keep, sort, take and sum-by over stored records give the same answers in SQL as read into Sprout: 80 random programs', () => r.status === 0 ? 'same' : (r.stdout + r.stderr).slice(-400), 'same']) }
@@ -598,9 +598,9 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   // picked: the demonstration opens on Harbour Island)
   let since = '';
   try { await W.opened('rfi', read('../apps/rfi.sp'), '2027-04-19'); await W.sent({ on: 'project', is: 'riverside-tower-site-offices' }); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
-    try { await W.sent({ host: 'time', event: { on: 'open' } }); await W.sent({ host: 'time', event: { on: 'since', text: '2027-04-01' } }) } finally { globalThis.postMessage = was }
-    const all = JSON.stringify(said.at(-1).view); since = ['rfi-001 answered by Rui Costa', 'rfi-012 closed by Marc Tremblay', 'rfi-004 added by Priya Raman', 'rfi-007'].map(s => all.includes(s)).join() } catch (e) { since = 'threw: ' + e.message }
-  extra.push(['what changed since 01APR2027, in sentences (change-said), the project in view only (rfi-007 is another project\'s)', () => since, 'true,true,true,false']) }
+    try { await W.sent({ host: 'time', event: { on: 'back', text: '2027-04-01' } }); await W.sent({ host: 'time', event: { on: 'list' } }) } finally { globalThis.postMessage = was }
+    const all = JSON.stringify(said.at(-1).view); await W.sent({ host: 'time', event: { on: 'now' } }); since = ['rfi-001 answered by Rui Costa', 'rfi-012 closed by Marc Tremblay', 'rfi-004 added by Priya Raman', 'rfi-007'].map(s => all.includes(s)).join() } catch (e) { since = 'threw: ' + e.message }
+  extra.push(['looking back to 01APR2027, what changed since, in sentences (change-said), the project in view only (rfi-007 is another project\'s)', () => since, 'true,true,true,false']) }
 // the cost of waiting is one definition (ring 3): PATH, the project home and TODAY, each opened on the demonstration through the
 // real loop with PATH kept as a page, give the same figures: today's, what a day costs, the next float to run out, and
 // the first item's line; and none of them prints a range whose ends are the same (Riverside Tower's site offices picked:
