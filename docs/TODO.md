@@ -8,8 +8,15 @@ Written 12DEC2026 for any session (any model) to pick up. Each task is self-cont
 bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same commit that finishes the task.
 
 ## Queued by the owner (17DEC2026), in this order
-- [ ] Harbour Island the only project: the plan is with the owner (one project in areas, ~600 activities, ~30 risks,
-  AWP to week-sized IWPs); build only after the owner's go and answers.
+- Everything on Harbour Island (the owner, 18DEC2026: "All shit needs to be based on the harbour project"): every app,
+  page, lab experiment, mockup and sample reads Harbour Island's records. The two shown field notes that name other
+  projects in passing get that mention changed or are unlisted.
+- [ ] Harbour Island the only project (one project in areas, ~600 activities, ~30 risks, AWP to week-sized IWPs). Go
+  given 18DEC2026 with the defaults: one project made of areas; the engine additions below logged now, built after the
+  data lands. Ask the owner before job 6 (model fixes): heliport in place of the runway, and the offshore turbines.
+- [ ] Engine additions for Harbour Island, one at a time after its data lands: date constraints (the tunnel opening and
+  T1 occupancy critical in their own right); a second calendar (the in-water window and ice); weather beyond 800
+  working days (`engine/fmc.js`); risks ranked by the P80 days each adds.
 - [ ] The front view (plan part 2): apps grouped Plan it / See it / Do it / Record it, on the design kit.
   The bar (the owner, 17DEC2026): "Main TaskIAP.com page needs to be simple and overwhelmingly cool". Three mockups
   first (the island live, the forecast live, one calm wall), shown to the owner before any rebuild.
