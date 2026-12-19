@@ -37,14 +37,14 @@ export function contours(s, every = 1) {
 }
 
 // cut and fill from `from` (the ground as it is) to `to` (the ground as designed), over the grid points where `to` has
-// a height, each standing for the square of its step round it (and only those inside box [min x, max x, min y, max y]
-// when given): fill where the design is above the ground, cut where it is below, in cubic metres, with the plan area in
+// a height, each standing for the square of its step round it (and only those inside box [min x, max x, min y, max y],
+// or those a test (x, y) => true or false keeps, when given): fill where the design is above the ground, cut where it is below, in cubic metres, with the plan area in
 // square metres
 export function cutFill(from, to, box = null) {
   let fill = 0, cut = 0, area = 0; const a = to.step * to.step;
   for (let j = 0; j < to.ny; j++) for (let i = 0; i < to.nx; i++) {
     const v = to.z[j * to.nx + i], x = to.origin[0] + i * to.step, y = to.origin[1] + j * to.step; if (v == null) continue;
-    if (box && (x < box[0] || x > box[1] || y < box[2] || y > box[3])) continue;
+    if (box && (typeof box === 'function' ? !box(x, y) : x < box[0] || x > box[1] || y < box[2] || y > box[3])) continue;
     const bottom = heightAt(from, x, y); if (bottom == null) continue;
     area += a; if (v / 10 > bottom) fill += (v / 10 - bottom) * a; else cut += (bottom - v / 10) * a;
   }

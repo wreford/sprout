@@ -6,7 +6,7 @@
 // viewport uses it (MIT, parametricIDE/vendor). Tiles: tile.openstreetmap.org, under its tile usage policy (light use,
 // the attribution shown, no bulk download: only the tiles in view are fetched, and the browser caches them).
 import { geoOf, localOf } from '../../engine/geo.js';
-import { contours, range, heightAt } from '../../engine/terrain.js';
+import { contours, range, heightAt, cutFill } from '../../engine/terrain.js';
 
 const TILE = 256, MAXZ = 19, RAD = Math.PI / 180;
 const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
@@ -34,9 +34,10 @@ export function site(el, n, tag, send) {
 function map(el, n) {
   let u = el._ui;
   if (!u) {
-    el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div><button class="v-button site-measure" type="button" aria-pressed="false">Measure</button><div class="site-read" role="status" hidden></div>`;
+    el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div><div class="site-tools"><button class="v-button site-measure" type="button" aria-pressed="false">Measure</button><button class="v-button site-cutfill" type="button" aria-pressed="false">Cut and fill</button></div><div class="site-read" role="status" hidden></div>`;
     const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map(), meas: null };
-    el.querySelector('.site-measure').onclick = e => { u.meas = u.meas ? null : []; e.currentTarget.textContent = u.meas ? 'Done measuring' : 'Measure'; e.currentTarget.setAttribute('aria-pressed', String(!!u.meas)); paint(el) };
+    el.querySelector('.site-cutfill').onclick = e => { u.cf = !u.cf; e.currentTarget.setAttribute('aria-pressed', String(u.cf)); e.currentTarget.classList.toggle('on', u.cf); paint(el) };
+    el.querySelector('.site-measure').onclick = e => { u.meas = u.meas ? null : []; e.currentTarget.textContent = u.meas ? 'Done measuring' : 'Measure'; e.currentTarget.setAttribute('aria-pressed', String(!!u.meas)); e.currentTarget.classList.toggle('on', !!u.meas); paint(el) };
     const fit = () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); place(el); paint(el) };
     new ResizeObserver(fit).observe(el);
     let moved = 0, pinch = 0;
@@ -93,6 +94,7 @@ function paint(el) {
     g.globalAlpha = 1; u.hits.push([it, pick]);
   }
   surfaces.forEach(ground);
+  if (u.cf) cutAndFill(u, g, P);   // over what is built, which stands on it
   for (const it of n.items || []) if (['built', 'going-in'].includes(it.state) && /trailer-|Crane/.test(it.label)) { const s0 = it.shapes?.[0], [cx, cy] = centre(rect(Array.isArray(s0) ? s0 : it.box)); label(g, it.label, cx, cy, '#1d1d1d') }
   // over a site: the laydown that day and the crane's reach
   for (const r of n.areas || []) { poly(rect(r.box), 'rgba(110,90,160,0.22)', '#5b4a8a', [4, 3]); label(g, r.label, ...centre(rect(r.box)), '#3d3160') }
@@ -127,7 +129,7 @@ function mark(el, e) {
 const metres = d => `${d < 100 ? d.toFixed(1) : Math.round(d).toLocaleString('en-CA')} m`;
 const areaOf = q => Math.abs(q.reduce((t, p, i) => { const n = q[(i + 1) % q.length]; return t + p[0] * n[1] - n[0] * p[1] }, 0)) / 2;
 function measured(el, g, P) {
-  const u = el._ui, q = u.meas, out = el.querySelector('.site-read'); out.hidden = !q; if (!q) return;
+  const u = el._ui, q = u.meas, out = el.querySelector('.site-read'), vol = u.cf ? volumes(u, q && q.length > 2 ? q : null) : ''; out.hidden = !q && !vol; if (!q) { out.textContent = vol; return }
   const legs = q.slice(1).map((p, i) => Math.hypot(p[0] - q[i][0], p[1] - q[i][1])), all = legs.reduce((t, d) => t + d, 0), shut = q.length > 2, area = shut ? areaOf(q) : 0;
   const pts = q.map(p => P(...p));
   if (shut) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = 'rgba(29,29,29,0.12)'; g.fill(); g.beginPath(); g.moveTo(...pts.at(-1)); g.lineTo(...pts[0]); g.setLineDash([5, 4]); g.lineWidth = 1.5; g.strokeStyle = '#1d1d1d'; g.stroke(); g.setLineDash([]) }
@@ -135,9 +137,27 @@ function measured(el, g, P) {
   for (const p of pts) { g.beginPath(); g.arc(...p, 4, 0, 2 * Math.PI); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#1d1d1d'; g.stroke() }
   legs.forEach((d, i) => label(g, metres(d), (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2 - 10, '#1d1d1d'));
   const last = q.at(-1), heights = last ? (u.ground || []).map(s => [s.kind === 'existing' ? 'lakebed' : 'finished grade', heightAt(s.s, ...last)]).filter(([, h]) => h != null) : [];
-  out.textContent = !q.length ? 'Tap the map to add points.'
+  out.textContent = !q.length ? `Tap the map to add points.${vol ? ` ${vol}` : ''}`
     : `${q.length} ${q.length === 1 ? 'point' : 'points'}${legs.length ? `: ${metres(all)}${shut ? ` along, ${area < 10000 ? `${Math.round(area).toLocaleString('en-CA')} m²` : `${(area / 10000).toFixed(2)} ha`} inside` : ''}` : ''}.`
-      + (heights.length ? ` Ground at the last: ${heights.map(([k, h]) => `${k} ${h.toFixed(1)} m`).join(', ')}.` : '');
+      + (heights.length ? ` Ground at the last: ${heights.map(([k, h]) => `${k} ${h.toFixed(1)} m`).join(', ')}.` : '') + (vol ? ` ${vol}` : '');
+}
+// ---- Cut and fill (2.5D): each design surface against the lakebed as surveyed, a square for each of its grid points
+// coloured by how far the design is above it (fill, brown) or below it (cut or dredged, violet), deeper the stronger;
+// with the engine's volumes (cutFill): over all of it, or inside the shape measured
+function cutAndFill(u, g, P) {
+  const bed = u.ground?.find(s => s.kind === 'existing')?.s; if (!bed) return;
+  for (const { s, kind } of u.ground) { if (kind === 'existing') continue; const h = s.step * 0.51;   // a hair over half, so no seams
+    for (let j = 0; j < s.ny; j++) for (let i = 0; i < s.nx; i++) { const v = s.z[j * s.nx + i]; if (v == null) continue;
+      const x = s.origin[0] + i * s.step, y = s.origin[1] + j * s.step, b = heightAt(bed, x, y); if (b == null) continue;
+      const d = v / 10 - b, a = 0.12 + 0.5 * Math.min(1, Math.abs(d) / 12), q = [P(x - h, y - h), P(x + h, y - h), P(x + h, y + h), P(x - h, y + h)];
+      g.beginPath(); q.forEach((p, k) => k ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = d >= 0 ? `rgba(150,90,30,${a})` : `rgba(90,60,170,${a})`; g.fill() } }
+}
+const m3 = v => v >= 1e6 ? `${(v / 1e6).toFixed(2)} million m³` : `${Math.round(v).toLocaleString('en-CA')} m³`;
+function volumes(u, shape) {
+  const bed = u.ground?.find(s => s.kind === 'existing')?.s; if (!bed) return '';
+  const t = u.ground.filter(s => s.kind !== 'existing').map(s => cutFill(bed, s.s, shape ? (x, y) => inside([x, y], shape) : null)).reduce((a, b) => ({ fill: a.fill + b.fill, cut: a.cut + b.cut, area: a.area + b.area }), { fill: 0, cut: 0, area: 0 });
+  if (!t.area) return shape ? 'No design grade inside the shape.' : '';
+  return `${shape ? 'Inside the shape' : 'From the lakebed as surveyed to the design'}: fill ${m3(t.fill)} (brown), cut ${m3(t.cut)} (violet), over ${(t.area / 1e4).toFixed(1)} ha.`;
 }
 function pick(el, e) {   // the highest element under the tap (the upper office over the lower), else nothing chosen
   const u = el._ui, r = u.c.getBoundingClientRect(), p = [e.clientX - r.left, e.clientY - r.top];
