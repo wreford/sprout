@@ -661,6 +661,9 @@ onmessage = async ({ data }) => {
     if (requiresOf(shipped[b.app] ?? '').includes('apps')) {   // a page that drives the apps (PULSE, the project home): every app in the list, kept too
       const more = catalogue.map(a => a.name).filter(n => !(n in shipped));
       Object.assign(shipped, Object.fromEntries(await Promise.all(more.map(async n => [n, await text(new URL(`${n}.sp`, LIST))])))) }
+    else {   // a page that reads another's ("path" begun-with e: what waiting on an RFI costs, PATH's own words): that page too, kept
+      const named = [...new Set([...(shipped[b.app] ?? '').matchAll(/"([a-z][a-z0-9-]*)" begun-with\b/g)].map(m => m[1]))].filter(n => !(n in shipped) && catalogue.some(a => a.name === n));
+      Object.assign(shipped, Object.fromEntries(await Promise.all(named.map(async n => [n, await text(new URL(`${n}.sp`, LIST))])))) }
     // the demonstration if nothing is kept yet; shipped pages: a newer one is added unless edited, all in one turn;
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
     const tries = await use(() => { seedDemo(b.again); const seeds = [];
