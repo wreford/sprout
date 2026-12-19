@@ -4185,7 +4185,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         return [document.documentElement.scrollWidth > innerWidth + 1 && "sideways scroll", [...app.querySelectorAll(".v-chip")].some(c => /^0 /.test(c.textContent.trim())) && "a 0 chip",
           [...app.querySelectorAll("select[aria-label=Project]")].some(e => !e.closest(".box")) && "a picker of its own", (app.innerText.match(/\b(undefined|NaN|OPFS|Sprout)\b|\[object/) || [])[0]].filter(Boolean) });
       if (f.length) bad.push(href + ": " + f.join(", ")); }
+    // what's new in TaskIAP (news.js): nothing on a first visit; back after a release, a small popup once, closed with ×
+    const first = await pg.evaluate(() => !document.querySelector(".news") && !!localStorage.getItem("taskiap.news-seen"));
+    await pg.evaluate(() => localStorage.setItem("taskiap.news-seen", "2026-12-01")); await pg.goto(BASE + "../2/apps/home.html"); await pg.waitForSelector(".news li", { timeout: 15000 }).catch(() => {});
+    const news = await pg.evaluate(() => ({ items: document.querySelectorAll(".news li").length, wide: document.documentElement.scrollWidth <= innerWidth }));
+    await pg.click(".news .shut").catch(() => {}); await pg.reload(); await pg.waitForTimeout(1500); const gone = await pg.evaluate(() => !document.querySelector(".news"));
     await pctx.close();
+    ok(first && news.items >= 3 && news.wide && gone, `what's new: nothing on a first visit (${first}); back after a release, a small popup (${news.items} lines), closed with × and not shown again (${gone})`);
     ok(listed.length > 40 && !bad.length, `every app on a phone (${listed.length}): no sideways scroll, no 0 chip, no picker of its own, no developer words${bad.length ? " (not: " + bad.join("; ") + ")" : ""}`); }
   // the design kit (the owner's spec of 17DEC2026): every visible page, its CSS and the apps' code use the kit's tokens (2/host/kit.css), no more often
   // outside them than docs/design-baseline.json records, the areas docs/design-exceptions.json names left out (tools/design/check.mjs, which also runs on

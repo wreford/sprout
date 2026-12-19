@@ -830,3 +830,9 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 }
 .home > .head > .lead { flex-basis: 100%; margin: 0; color: var(--muted); font-size: var(--fs-2); max-width: 60ch; }   /* what TaskIAP does, under the project's name */
 @media (max-width: 760px) { .home > .head > .v-button, a.know .v-para.why { display: none; } }   /* a phone: no Arrange, no sentences explaining the figures (PATH does) */
+
+/* what's new in TaskIAP (frame.js, news.js): a small card in the corner, once, closed with × */
+.news { position: fixed; right: var(--sp-4); bottom: var(--sp-4); z-index: 40; width: min(320px, calc(100vw - 2 * var(--sp-4))); max-height: 50vh; overflow: auto; padding: var(--sp-2) var(--sp-3) var(--sp-3); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); font-size: var(--fs-2); }
+.news header { display: flex; align-items: center; justify-content: space-between; } .news header b { font-weight: 600; }
+.news .shut { min-width: var(--target); min-height: var(--target); border: 0; background: none; color: var(--muted); font-size: var(--fs-4); cursor: pointer; }
+.news .day { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--fs-1); } .news ul { margin: 2px 0 0; padding-left: 18px; } .news li { margin: 0; }
