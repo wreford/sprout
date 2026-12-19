@@ -137,6 +137,8 @@
           document.getElementById('bar').style.width = ok / lis.length * 100 + '%';
           if (ok === lis.length && !list.dataset.end) { list.dataset.end = 1; setTimeout(() => { list.classList.add('gone'); document.getElementById('bar').classList.add('gone') }, 1500) } };
         fourDFacts.paint();
+        // in Site (?embed): the frame told once this picture is ready to show (the styles are in by this script), so Site's own copy gives way to it unseen (tab.js, fourD)
+        if (frameElement) { const said = () => frameElement.dispatchEvent(new Event('picture')); document.querySelector('#poster img').decode().then(said, said) }
       </script>
     </div>
     <ul class="legend" id="legend"></ul>

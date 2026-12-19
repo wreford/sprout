@@ -15,9 +15,9 @@ suite where Sprout pages change), with a one-line note to the owner as it goes l
 Wave 0: the owner's three asks of 19DEC2026 15:27 UTC ("Procs is good but should look more like a real procedure.
 Every page should have a light / dark mode switch. The render isn't good enough for main page. Maybe just a nice simple
 animation that shows all records being the same and FMC driven schedule tied to Bim/gis")
-- [ ] PROCS reads as a controlled procedure: document control, numbered sections (purpose, scope, references, roles,
+- [x] PROCS reads as a controlled procedure: document control, numbered sections (purpose, scope, references, roles,
   prerequisites, steps with hold and witness points, records, revisions), a sign-off block; the live run marks it.
-- [ ] A light and dark switch on every page a visitor reaches (the apps have one; the Lab, the notes, Bootcamp and the
+- [x] A light and dark switch on every page a visitor reaches (the apps have one; the Lab, the notes, Bootcamp and the
   plain pages get the same one, one key for the whole site, no flash on load).
 - [ ] The home opens on a simple animation in the render's place: every record the same shape into one store, the FMC
   schedule's runs, the bars raising Harbour Island's pieces on the map; the five figures stay where they are.
@@ -37,7 +37,7 @@ Wave 2: what every visitor sees
 - [ ] No paragraph intros left on shown pages; every date in a form uses the one date control.
 - [ ] Shared views: timeline and map join the switcher; punch, change orders, minutes and submittals use the shared
   filters; the Type filter shows where a register has types; design packages list names.
-- [ ] Site on a phone: the grey box gone, first picture under 3 s (now about 10 s).
+- [x] Site on a phone: the grey box gone, first picture under 3 s (now about 10 s).
 - [x] Field notes: the six shown notes stop linking to hidden ones; the war room note written. The 9 old notes wait
   for their names.
 

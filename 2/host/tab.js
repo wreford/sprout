@@ -53,11 +53,13 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
   const ls = text.split('\n'), open = opens(ls); return ls.map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k), open[k])).join('') };
 
 // Site's main model (the owner, 18DEC2026: 4D folded into Site): the one 4D page in a frame, without its own head and notes, as tall as
-// what it draws (the same address, so its height is read); its stage as tall as this screen allows
+// what it draws (the same address, so its height is read). Until the frame's own picture of the island is up, the one drawn at publish holds
+// its place (tab.css, .v-four-d::before; in the page as built too): no grey box, no jump; the frame's stage as tall as that picture
 function fourD(el) {
-  const h = Math.round(Math.min(760, Math.max(360, innerHeight * .62))), f = Object.assign(document.createElement('iframe'), { src: `../lab/4d.html?embed&h=${h}`, title: 'Harbour Island in 4D' });
-  f.addEventListener('load', () => { const d = f.contentDocument; if (!d?.body) return; const fit = () => { f.style.height = d.documentElement.scrollHeight + 'px' }; new ResizeObserver(fit).observe(d.body); fit() });
-  el.append(f);
+  const f = Object.assign(document.createElement('iframe'), { title: 'Harbour Island in 4D' });
+  const up = () => { const d = f.contentDocument; if (!d?.body || 'up' in f.dataset) return; const fit = () => { f.style.height = d.documentElement.scrollHeight + 'px' }; new ResizeObserver(fit).observe(d.body); fit(); f.dataset.up = '' };
+  f.addEventListener('picture', up); f.addEventListener('load', up);   // picture: the 4D page's own copy is ready to show (4d.html)
+  queueMicrotask(() => { f.src = `../lab/4d.html?embed&h=${Math.round(el.getBoundingClientRect().height || Math.min(760, Math.max(360, innerHeight * .62)))}`; el.append(f) });   // once in the page, so its height is known
 }
 
 // ---- what an ask button asks the phone for: a photo (a picture, or with camera the phone's camera; made at most 1024 px,
