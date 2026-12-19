@@ -669,6 +669,8 @@ i { font-style: normal; }
 @media (max-width: 700px) { .site-both { grid-template-columns: 1fr } .site-both .v-map, .site-both .v-scene { height: 44vh } }
 .site-credit { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 1px 6px; background: rgba(255,255,255,0.8); color: #333 }
 .site-credit a { color: inherit }
+.site-measure { position: absolute; left: 8px; top: 8px; width: auto; }
+.site-read { position: absolute; left: 8px; top: 56px; right: 56px; max-width: 420px; font-size: var(--fs-1); padding: 6px 8px; border-radius: var(--r-s); background: var(--card); color: var(--ink) }
 /* PULSE's field capture (capture.js): the kinds in 1.0's colours, the steps, a report's card
    with its map pin, the time pane, the outbox line, the home-screen hint and the boxes that complete as CORE's minutes */
 .kind-rfi { --k: #19c6dc; } .kind-hazard { --k: #ff4fa8; } .kind-as-found { --k: #8a94a3; } .kind-as-left { --k: #2bb39b; } .kind-deficiency { --k: #ff8a3d; } .kind-progress { --k: #c08a2e; }

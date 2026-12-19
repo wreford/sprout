@@ -4214,6 +4214,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await pg.click(".v-segments button:has-text('Both'), button:has-text('Both')").catch(() => {}); await pg.waitForFunction(() => document.querySelector(".site-both .v-map canvas") && document.querySelector(".site-both .v-four-d iframe")?.contentDocument?.querySelector("#gl canvas"), null, { timeout: 30000 }).catch(() => {});
     const both = await pg.evaluate(() => [...document.querySelectorAll(".site-both > *")].map(e => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.width), Math.round(r.top)] }));
     ok(both.length === 2 && /v-map/.test(both[0][0]) && /v-four-d/.test(both[1][0]) && both.every(b => b[1] > 300) && both[1][2] > both[0][2], `Site's Both on a phone: the plan above the 4D, each drawn (${JSON.stringify(both)})`);
+    // Measure on the map: three taps give each leg's length, the length in all and the area inside; Done measuring clears it
+    await pg.click(".site-both .site-measure"); const mbox = await pg.locator(".site-both canvas.site-canvas").boundingBox();
+    for (const [dx, dy] of [[0.4, 0.4], [0.6, 0.4], [0.5, 0.6]]) await pg.touchscreen.tap(mbox.x + mbox.width * dx, mbox.y + mbox.height * dy);
+    const mread = await pg.textContent(".site-both .site-read"); await pg.click(".site-both .site-measure"); const mgone = await pg.$eval(".site-both .site-read", x => x.hidden);
+    ok(/^3 points: [\d,.]+ m along, [\d,.]+ (m²|ha) inside\./.test(mread) && mgone, `Site's Measure on a phone: three taps on the map read ${JSON.stringify(mread)}, cleared after (${mgone})`);
     // what's new in TaskIAP (news.js): nothing on a first visit; back after a release, a small popup once, closed with ×
     const first = await pg.evaluate(() => !document.querySelector(".news") && !!localStorage.getItem("taskiap.news-seen"));
     await pg.evaluate(() => localStorage.setItem("taskiap.news-seen", "2026-12-01")); await pg.goto(BASE + "../2/apps/home.html"); await pg.waitForSelector(".news li", { timeout: 15000 }).catch(() => {});
