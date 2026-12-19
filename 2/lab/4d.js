@@ -360,6 +360,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   $('#tour').addEventListener('click', e => { const b = e.target.closest('[data-tour]'); if (!b) return; const go = b.dataset.tour;
     tourShow(go === 'close' ? -1 : tour.step + (go === 'next' ? 1 : -1)) });
   $('#take').addEventListener('click', () => tourShow(0));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && tour.step >= 0) tourShow(-1) });   // Escape ends the tour, as a close button would
   const touring = /[?&]tour\b/.test(location.search);
   if (touring) { const ready = () => page.drawn && page.forecast?.settled ? tourShow(0) : setTimeout(ready, 200); ready() }
   // ---- the right-click menu (decision 144): a piece's own on a right-click in the model, opened as it's let go, once the
