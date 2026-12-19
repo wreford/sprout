@@ -240,7 +240,13 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 ## Improve later (noted as we go; the owner, 18DEC2026: "Excellence means iterating fast and keeping notes on what to improve later")
 - 4D: the lakebed barely shows through the water. Clear the water near the island, or add a cut-away section.
 - 4D: phone speed is measured only on an emulated phone with software graphics. It is also noisy under load: island at 8.4 s with the machine at load 5.8, 4.7 s when quieter. Measure on a real phone.
-- 4D: the offline picture (`tools/fourd/poster.cjs`) is made by hand. Make it in vp.sh when the model or seed changes.
+- 4D: the offline pictures (`tools/fourd/poster.cjs`: 4D's own and the home's hero) are made by hand. Make them in
+  vp.sh when the model, the look or the seed changes, gated on a hash of those (the water and clouds move, so the bytes
+  differ every run).
+- The home's hero, to make it look better (19DEC2026): the city behind is plain boxes (give it varied heights, roofs
+  and lit windows), the island's ground is one flat tan (paving, roads and laydown in their own colours), the far
+  horizon is a hard band of haze, and the unbuilt towers' outlines still show faintly. A real phone's screen is taller
+  than the test's: check the crop on one.
 - Ground: the ferry channel's dredging (147,000 m³) is worked out but shown nowhere. Show it on Site and in SCOPE.
 - Ground: Site's 3D view (Model, Both) still draws flat water over everything. Draw the lakebed there too.
 - Ground: cut and fill counts each grid point as its whole square, so the edges are within about 10 m. Clip to the

@@ -14,6 +14,8 @@ const FIRST = '2024-03-04', WEEK = 7 * 864e5;
 const day = d => Date.parse(d + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
 const dmy = d => d ? d.slice(8) + 'JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.substr(3 * (d.slice(5, 7) - 1), 3) + d.slice(0, 4) : '';
 const clamp = x => Math.max(0, Math.min(1, x));
+// the home's first screen (?poster=hero): closer than the page's own view, low over the water from the south-southwest, the towers in the low sun from the west-southwest, the city behind
+const HERO = { wide: [[-520, 520, -330, 330, 0, 330], { bearing: 200, tilt: 8, closer: 0.55, lift: 60 }], tall: [[-300, 300, -250, 250, 0, 330], { bearing: 195, tilt: 10, closer: 0.48, lift: -60 }] };
 const money = n => n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n).toLocaleString('en-CA')}`;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const KIND_WORD = { rfis: 'RFI', submittals: 'Submittal', permits: 'Permit', inventory: 'Materials', packages: 'EWP', requirements: 'Requirement', issues: 'Issue', commitments: 'Commitment', wbs: 'Work package', components: 'Component' };
@@ -108,9 +110,9 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   const $ = s => document.querySelector(s), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const page = { date: null, mode: 'build', picked: [], open: null, plan: null, forecast: null, playing: 0 };
   let I, rows, view, dressed = '';
-  const say = t => { $('#head').textContent = t }, F = window.fourDFacts ?? { step() {}, saw() {} }, detail = /[?&]poster\b/.test(location.search);   // ?poster: the island alone in more detail, for the picture made offline
+  const say = t => { $('#head').textContent = t }, F = window.fourDFacts ?? { step() {}, saw() {} }, detail = /[?&]poster\b/.test(location.search), hero = /[?&]poster=hero\b/.test(location.search);   // ?poster: the island alone in more detail, for the picture made offline; ?poster=hero: the home's, at sunset
   titled(); if (detail) document.body.classList.add('poster');
-  view = scene($('#gl'), { sun: [292, 17], held: css('--late'), picked: css('--act'), onPick: id => pick(id ? [id] : [], 'model'), detail });
+  view = scene($('#gl'), { sun: hero ? [250, 11] : [292, 17], held: css('--late'), picked: css('--act'), onPick: id => pick(id ? [id] : [], 'model'), detail, hero });
   if (!view) { say('This browser can\'t draw 3D.'); F.step('engine', 'no', 'no 3D'); document.body.dataset.done = '1'; return }
   F.step('engine', 'ok');
   // the picture drawn offline stays until the live island is drawn with what holds it (or two seconds after, or a touch)
@@ -171,6 +173,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   }
   // the view: the island from the south-southeast, the city on the shore behind it; a tall screen stands further back to hold the same island
   const frame = () => { const r = $('#gl').getBoundingClientRect(), tall = r.height > r.width;
+    if (hero) return view.fit(...HERO[tall ? 'tall' : 'wide']);
     view.fit([-720, 720, -460, 430, 0, 330], { bearing: 162, tilt: tall ? 13 : 10, closer: tall ? 0.7 : 0.5, lift: tall ? 150 : 90 }) };
   // the slider: a week a step from the first day of work to PATH's P80 (the plan's finish until the runs are in)
   function ends() {
