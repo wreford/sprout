@@ -844,7 +844,7 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 /* the dashboard's blocks on the wall (round 38): nothing to touch (Arrange, the box and Post, the hidden list gone); the line for the wall big under the head;
    the three weeks one row of columns over the tiles; a tile's chart a short band under its figures, its labels gone; the strip gives way so it all stays on one screen;
    no text under .9u, which is 1.6vh on a phone held landscape */
-:root[data-view=wall] .home > .head > .lead, :root[data-view=wall] .home > .head > .v-button, :root[data-view=wall] .notice > .post, :root[data-view=wall] .tiles > .hidden { display: none; }
+:root[data-view=wall] .home > .hero, :root[data-view=wall] .home > .head > .v-button, :root[data-view=wall] .notice > .post, :root[data-view=wall] .tiles > .hidden { display: none; }
 :root[data-view=wall] .v-column.notice { padding: 0; border: 0; gap: 0; } :root[data-view=wall] .notice .line { flex-wrap: nowrap; gap: calc(1 * var(--u)); min-width: 0; }
 :root[data-view=wall] .notice .words { font-size: calc(1.5 * var(--u)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } :root[data-view=wall] .notice .line .quiet { flex: none; font-size: calc(.9 * var(--u)); color: var(--mut); }
 :root[data-view=wall] .v-column.ahead { padding: 0; border: 0; gap: calc(.3 * var(--u)); max-height: calc(7 * var(--u)); overflow: hidden; }
@@ -877,7 +877,23 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
   :root[data-view=wall] .v-row.spark { height: calc(7 * var(--u)); }
   :root[data-view=wall] a.know > .v-heading { font-size: calc(3 * var(--u)); }
 }
-.home > .head > .lead { flex-basis: 100%; margin: 0; color: var(--muted); font-size: var(--fs-2); max-width: 60ch; }   /* what TaskIAP does, under the project's name */
+/* the first screen (the owner, 19DEC2026): Harbour Island in the low sun (2/lab/hero-*.webp, tools/fourd/poster.cjs), the
+   whole screen under the bar and edge to edge of the page; the head over its top, fading from the page, and the five
+   figures floating over its foot; the rest one scroll down. It comes last in the page, so it is moved first here */
+@media screen {
+  :root:not([data-view=wall]) .home:has(> .hero) { position: relative; --pt: 18px; --pl: max(26px, env(safe-area-inset-left)); --pr: max(26px, env(safe-area-inset-right)); --hero: calc(100svh - var(--barh, 59px)); }
+  :root:not([data-view=wall]) .home > .hero { order: -1; display: block; height: var(--hero); min-height: 320px; margin: calc(-1 * var(--pt)) calc(-1 * var(--pr)) var(--sp-4) calc(-1 * var(--pl)); padding: 0; border-radius: 0;
+    background: var(--slate-4) url(../lab/hero-wide.webp) center / cover no-repeat; }
+  :root:not([data-view=wall]) .home > .hero > .v-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root:not([data-view=wall]) .home:has(> .hero) > .head { position: absolute; z-index: 1; top: calc(-1 * var(--pt)); left: calc(-1 * var(--pl)); right: calc(-1 * var(--pr)); padding: var(--pt) var(--pr) var(--sp-7) var(--pl);
+    background-image: linear-gradient(var(--bg) 20%, transparent); pointer-events: none; }
+  :root:not([data-view=wall]) .home:has(> .hero) > .head > * { pointer-events: auto; }
+  :root:not([data-view=wall]) .home:has(> .hero) > .strip { position: absolute; z-index: 1; left: 0; right: 0; top: max(320px, var(--hero)); transform: translateY(calc(-100% - var(--pt) - var(--sp-4)));
+    margin: 0; padding: 0 var(--sp-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); }
+  @media (max-aspect-ratio: 1/1) { :root:not([data-view=wall]) .home > .hero { background-image: url(../lab/hero-tall.webp); } }
+  @media (max-width: 640px) { :root:not([data-view=wall]) .home:has(> .hero) { --pt: 14px; --pl: max(16px, env(safe-area-inset-left)); --pr: max(16px, env(safe-area-inset-right)); } }
+}
+@media print { .home > .hero { display: none; } }
 @media (max-width: 760px) { .home > .head > .v-button, a.know .v-para.why { display: none; } }   /* a phone: no Arrange, no sentences explaining the figures (PATH does) */
 
 /* what's new in TaskIAP (frame.js, news.js): a small card in the corner, once, closed with × */

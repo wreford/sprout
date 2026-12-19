@@ -2568,6 +2568,24 @@ one product. A copy of the schedule in SITE for speed: two copies drift; SITE re
 
 **Why.** One home for each fact (one of everything), and short names a visitor can learn in a day.
 
+## 150. The home opens on a picture of the island drawn at publish (19DEC2026)
+
+**Decision.** The owner (19DEC2026, relayed): "the home opens on a full-screen, high-quality render of Harbour Island
+(GTA-level look, instant on a phone, from the offline 4D render), with the five war room figures floating over its
+bottom edge, and the panels one scroll down. Keep it short, no paragraph intro."
+- The picture is drawn by the 4D page itself in a hero look (`?poster=hero`): a low sun from the west-southwest, a blue
+  sky, warm light, nothing held marked, closer than 4D's own view; tools/fourd/poster.cjs saves an upright one for
+  phones and a wide one (2/lab/hero-tall.webp, hero-wide.webp), its colour lifted a little.
+- The home's page asks for only the one its screen's shape needs before anything else loads (app.html), and the host's
+  styles lay it out: the whole screen under the bar, the head fading over its top, the five figures in a card over its
+  foot. The rest of the page is unchanged below it; the wall view and print leave it out.
+- The one-line intro under the name is gone.
+
+**Alternatives.** The live 3D as the first screen: seconds on a phone before anything shows, and a phone's battery. A
+photo or a stock picture: not the project. A picture made by hand: it goes stale when the model or the seed changes.
+
+**Why.** The first thing a visitor sees is the project itself, at once, and the figures that matter are on it.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

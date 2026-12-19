@@ -101,26 +101,26 @@ function waterNormals() {
 
 // the sky: blue overhead to haze at the horizon, the sun's disc and glow, and clouds drifting on a layer far overhead
 const SKY = {
-  uniforms: { sun: { value: new THREE.Vector3() }, time: { value: 0 } },
+  uniforms: { sun: { value: new THREE.Vector3() }, time: { value: 0 }, gold: { value: 0 } },
   vertexShader: `varying vec3 vDir; void main() { vDir = (modelMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); }`,
-  fragmentShader: `uniform vec3 sun; uniform float time; varying vec3 vDir;
+  fragmentShader: `uniform vec3 sun; uniform float time; uniform float gold; varying vec3 vDir;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
     float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 6; i++) { s += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
     void main() {
       vec3 d = normalize(vDir); float h = clamp(d.y, 0.0, 1.0), sd = max(dot(d, normalize(sun)), 0.0);
-      vec3 zenith = vec3(0.03, 0.13, 0.46), haze = vec3(0.5, 0.64, 0.8), warm = vec3(1.0, 0.72, 0.46);
-      vec3 col = mix(haze, zenith, pow(h, 0.3));
-      col = mix(col, warm, pow(sd, 6.0) * 0.45 * (1.0 - h));
+      vec3 zenith = mix(vec3(0.03, 0.13, 0.46), vec3(0.02, 0.1, 0.42), gold), haze = mix(vec3(0.5, 0.64, 0.8), mix(vec3(0.62, 0.6, 0.72), vec3(1.0, 0.62, 0.36), pow(0.5 + 0.5 * dot(d, normalize(sun)), 2.0)), gold), warm = mix(vec3(1.0, 0.72, 0.46), vec3(1.0, 0.5, 0.2), gold);
+      vec3 col = mix(haze, zenith, pow(h, mix(0.3, 0.3, gold)));
+      col = mix(col, warm, pow(sd, mix(6.0, 4.0, gold)) * mix(0.45, 0.9, gold) * (1.0 - h));
       col += vec3(1.0, 0.86, 0.66) * (pow(sd, 48.0) * 0.6 + pow(sd, 900.0) * 40.0);
       if (d.y > 0.0) {
         vec2 p = d.xz / (d.y + 0.08) * 1.6 + vec2(time * 0.006, time * 0.002);
-        float c = fbm(p * 0.9), puff = smoothstep(0.46, 0.8, c) * smoothstep(0.0, 0.05, d.y);
+        float c = fbm(p * 0.9), puff = smoothstep(mix(0.46, 0.56, gold), mix(0.8, 0.9, gold), c) * smoothstep(0.0, 0.05, d.y);
         float lit = clamp(0.55 + 0.45 * dot(normalize(vec3(d.x, 0.25, d.z)), normalize(sun)) + (c - 0.6) * 0.9, 0.0, 1.0);
-        vec3 cloud = mix(vec3(0.5, 0.56, 0.66), vec3(1.15, 1.07, 0.98), lit);
+        vec3 cloud = mix(mix(vec3(0.5, 0.56, 0.66), vec3(0.4, 0.38, 0.5), gold), mix(vec3(1.15, 1.07, 0.98), vec3(1.3, 0.85, 0.6), gold), lit);
         col = mix(col, mix(cloud, haze, pow(1.0 - h, 6.0)), puff * 0.92);
       } else col = haze * 0.85;
-      gl_FragColor = vec4(col * 1.25, 1.0);
+      gl_FragColor = vec4(col * mix(1.25, 1.0, gold), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -176,7 +176,7 @@ const KINDS = {   // how each kind of thing looks: its texture and its size in m
   pipe: { roughness: 0.45, metalness: 0.35 },
 };
 
-export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', picked = '#1d6fb8', onPick = () => {}, detail = false } = {}) {   // held and picked: the page's colours (the kit's); detail: drawn for a picture made offline (three pixels a point, the water's reflection at full size)
+export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', picked = '#1d6fb8', onPick = () => {}, detail = false, hero = false } = {}) {   // held and picked: the page's colours (the kit's); detail: drawn for a picture made offline (three pixels a point, the water's reflection at full size); hero: the home's first screen (the owner, 19DEC2026), the low sun's warm light and nothing held marked
   const canvasEl = document.createElement('canvas'); canvasEl.className = 'scene-gl';
   const gl = canvasEl.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
   if (!gl) { host.textContent = 'This browser can\'t draw 3D (it has no WebGL 2).'; return null }
@@ -184,7 +184,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const r = new THREE.WebGLRenderer({ canvas: canvasEl, context: gl, antialias: true });
   const phone = !detail && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;   // a phone: half the shadow map's and the reflection's pixels
   let most = Math.min(detail ? 3 : 2, devicePixelRatio || 1), reflect = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT, ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
-  r.setPixelRatio(ratio); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.96;
+  r.setPixelRatio(ratio); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = hero ? 0.95 : 0.96;
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.localClippingEnabled = true;
   const info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 4, 80000); cam.layers.enable(MAIN);
@@ -198,18 +198,18 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
 
   // the sun and the sky it lights; the sky is also the light everything else reflects (made once the first frame is up)
   const sunDir = new THREE.Vector3(Math.sin(sun[0] * RAD) * Math.cos(sun[1] * RAD), Math.sin(sun[1] * RAD), -Math.cos(sun[0] * RAD) * Math.cos(sun[1] * RAD));   // sun: [azimuth from north, clockwise; elevation]
-  const skyMat = new THREE.ShaderMaterial({ ...SKY, uniforms: THREE.UniformsUtils.clone(SKY.uniforms), side: THREE.BackSide, depthWrite: false, fog: false }); skyMat.uniforms.sun.value.copy(sunDir);
+  const skyMat = new THREE.ShaderMaterial({ ...SKY, uniforms: THREE.UniformsUtils.clone(SKY.uniforms), side: THREE.BackSide, depthWrite: false, fog: false }); skyMat.uniforms.sun.value.copy(sunDir); skyMat.uniforms.gold.value = hero ? 1 : 0;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(50000, 48, 24), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; sc.add(sky);
   let pm = null, envReady = false;
-  const environment = () => { if (envReady) return; pm = new THREE.PMREMGenerator(r); const only = new THREE.Scene(); only.add(new THREE.Mesh(sky.geometry, skyMat)); sc.environment = pm.fromScene(only, 0, 1, 60000).texture; sc.environmentIntensity = 0.9; envReady = true };
-  sc.fog = new THREE.FogExp2(0x9db7cf, 0.00009);
-  const light = new THREE.DirectionalLight(0xffd8a8, 4.3); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); light.shadow.camera.layers.enableAll();
+  const environment = () => { if (envReady) return; pm = new THREE.PMREMGenerator(r); const only = new THREE.Scene(); only.add(new THREE.Mesh(sky.geometry, skyMat)); sc.environment = pm.fromScene(only, 0, 1, 60000).texture; sc.environmentIntensity = hero ? 0.75 : 0.9; envReady = true };
+  sc.fog = new THREE.FogExp2(0x9db7cf, hero ? 0.00011 : 0.00009); if (hero) sc.fog.color.setRGB(0.63, 0.6, 0.71, THREE.LinearSRGBColorSpace);   // the sky's own haze at the horizon away from the sun, so the far shore fades into it
+  const light = new THREE.DirectionalLight(hero ? 0xffb060 : 0xffd8a8, hero ? 4.6 : 4.3); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); light.shadow.camera.layers.enableAll();
   Object.assign(light.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 100, far: 6000 }); light.shadow.camera.updateProjectionMatrix(); light.shadow.bias = -0.00025; light.shadow.normalBias = 0.6; light.shadow.radius = 4;
-  sc.add(light, light.target); sc.add(new THREE.HemisphereLight(0xbcd4ee, 0x5a4a38, 0.5));
+  sc.add(light, light.target); sc.add(hero ? new THREE.HemisphereLight(0x9fb4dc, 0x6b4a30, 0.3) : new THREE.HemisphereLight(0xbcd4ee, 0x5a4a38, 0.5));
 
   // the lake to the horizon, and a bed under it so what is under the water reads; the water's reflection is drawn at half
   // the view's size each way and of the things that show in it (the sky, the shore, the city and the pieces' own looks)
-  const water = new Water(new THREE.PlaneGeometry(160000, 160000), { textureWidth: 256, textureHeight: 256, waterNormals: waterNormals(), sunDirection: sunDir.clone(), sunColor: 0xffe8cc,
+  const water = new Water(new THREE.PlaneGeometry(160000, 160000), { textureWidth: 256, textureHeight: 256, waterNormals: waterNormals(), sunDirection: sunDir.clone(), sunColor: hero ? 0xffc27a : 0xffe8cc,
     waterColor: 0x0a4a5e, distortionScale: 3.2, fog: true, alpha: 0.88 });
   const mirror = water.material.uniforms.mirrorSampler.value.renderTarget;
   water.material.fragmentShader = water.material.fragmentShader.replace('reflectionSample + specularLight', 'reflectionSample * vec3(0.7, 0.82, 0.9) + specularLight');   // a lake, not a mirror: the sky it reflects darkened toward its blue
@@ -289,9 +289,9 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     const corners = []; for (const x of [p.lo.x, p.hi.x]) for (const y of [p.lo.y, p.hi.y]) for (const z of [p.lo.z, p.hi.z]) corners.push(n.dot(new THREE.Vector3(x, y, z)));
     const s0 = Math.min(...corners), s1 = Math.max(...corners), at = x => x >= 1 ? s1 + 1 : x <= 0 ? s0 - 1 : s0 + x * (s1 - s0), cut = at(f), skinCut = at(skin);
     p.below.set(n.clone().negate(), cut); p.above.set(n.clone(), -cut); p.skinBelow.set(n.clone().negate(), skinCut); p.skinAbove.set(n.clone(), -skinCut);
-    const shown = p.show !== 'hidden', held = shown && p.held > 0 && f < 1;
+    const shown = p.show !== 'hidden', held = !hero && shown && p.held > 0 && f < 1;
     if (p.paint) p.pmat.color.set(p.paint);
-    p.gmat.color.set(held ? heldColour : 0xeaf4ff); p.gmat.opacity = held ? 0.13 : 0.07; p.glmat.color.set(held ? heldColour : 0xf4fbff); p.glmat.opacity = held ? 0.38 : 0.3;
+    p.gmat.color.set(held ? heldColour : 0xeaf4ff); p.gmat.opacity = held ? 0.13 : 0.07; p.glmat.color.set(held ? heldColour : 0xf4fbff); p.glmat.opacity = held ? 0.38 : hero ? 0.1 : 0.3;
     for (const k of p.parts) { for (const m of k.looks) { m.material = p.paint ? p.pmat : m.userData.look; m.visible = shown && skin > 0 }
       if (k.f) k.f.visible = shown && !p.paint && f > skin; k.g.visible = k.gl.visible = shown && f < 1; k.ol.visible = shown && !!p.picked }
     for (const s of p.solids) if (s.cap) { const top = s.box[5], bottom = s.box[4]; s.cap.visible = shown && p.axis === 'up' && !p.paint && f > 0 && f < 1 && cut > bottom + 0.3 && cut < top - 0.2; s.cap.position.copy(V((s.box[0] + s.box[1]) / 2, (s.box[2] + s.box[3]) / 2, cut - (p.deck ? 0.45 : 0.25) + s.i * 0.15)) }
