@@ -3566,7 +3566,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
         await open("issues"); await press(cp.locator("button:text-is('Filter')")); { const n = await cviews(); await cp.selectOption("select[aria-label=Status]", "any"); await cafter(n); } await press(cp.locator("button:text-is('issue-01')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
-        ok(/\d+ open/.test(head) && !/\b0 /.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
+        ok(!/\bopen\b/.test(head) && !/\b0 /.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
           `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt one short line (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
       // the time machine (decisions 94 and 144), with every app and no code of the app's: no When anywhere; a change's receipt
       // and Undo (a reverse change); the date at the top opens the calendar and looks back: 01MAR2027 as one slim line at the
@@ -4177,6 +4177,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const picks = await vp.evaluate(() => [...document.querySelectorAll("select[aria-label=Project] option, .top #project option")].map(o => o.value)); await vc.close();
     ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays && picks.length === 1 && picks.every(v => v === "harbour-island"),
       `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays}); a visitor's one project picker holds Harbour Island alone (${picks.join(", ") || "none drawn"})`); }
+  // every app on a phone, before each publish (the owner, 18DEC2026): no sideways scroll, no 0 chip, no picker of its own, no developer words
+  if (part("every app on a phone")) { const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), pg = await pctx.newPage(), bad = [];
+    const listed = [...fs.readFileSync(path.join(__dirname, "../2/apps/index.html"), "utf8").matchAll(/<li><a href="([^"]+)"/g)].map(m => m[1]);
+    for (const href of listed) { await pg.goto(BASE + "../2/apps/" + href); await pg.waitForFunction(() => document.body.dataset.idle === "1" || (!("views" in document.body.dataset) && document.readyState === "complete" && performance.now() > 4000), null, { timeout: 30000 }).catch(() => bad.push(href + ": never settled")); await pg.waitForTimeout(300);   // a plain page (budget, metrics…) has no app to settle
+      const f = await pg.evaluate(() => { const app = document.querySelector("#app") || document.body;
+        return [document.documentElement.scrollWidth > innerWidth + 1 && "sideways scroll", [...app.querySelectorAll(".v-chip")].some(c => /^0 /.test(c.textContent.trim())) && "a 0 chip",
+          [...app.querySelectorAll("select[aria-label=Project]")].some(e => !e.closest(".box")) && "a picker of its own", (app.innerText.match(/\b(undefined|NaN|OPFS|Sprout)\b|\[object/) || [])[0]].filter(Boolean) });
+      if (f.length) bad.push(href + ": " + f.join(", ")); }
+    await pctx.close();
+    ok(listed.length > 40 && !bad.length, `every app on a phone (${listed.length}): no sideways scroll, no 0 chip, no picker of its own, no developer words${bad.length ? " (not: " + bad.join("; ") + ")" : ""}`); }
   // the design kit (the owner's spec of 17DEC2026): every visible page, its CSS and the apps' code use the kit's tokens (2/host/kit.css), no more often
   // outside them than docs/design-baseline.json records, the areas docs/design-exceptions.json names left out (tools/design/check.mjs, which also runs on
   // its own); then the gallery (2/kit.html) and five apps as a visitor opens them, light and dark: each visible element's colour, background, font size and

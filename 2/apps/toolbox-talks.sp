@@ -63,7 +63,7 @@ new-talk :
 talk-box :
   s t |
   box
-    row [label "{t on ddmmmyyyy} {t title}", chip "{t signed count} of {s people count} signed"]
+    row [label "{t on ddmmmyyyy} {t title}", chip (if (t signed count = 0) ["not signed yet", "{t signed count} of {s people count} signed"])]
     para "Given by {t by}" .. [class : "quiet"]
     row (s people each [p | button [p, [on : "sign", id : t id, who : p]] .. [active : (t signed keep [x | x = p] count > 0)]])
 
@@ -74,7 +74,7 @@ draw :
   s |
   mine : in-view [s talks, s view]
   column
-    row [heading title, chip "{mine count} talks", today-label (s today)]
+    row [heading title, if (mine count = 0) [nothing, chip "{mine count} talks"], today-label (s today)]
     project-pick (s view)
     if (s note = "") [nothing, para (s note)]
     row [button ["Add a talk", [on : "open", is : (if (s open = "add") ["", "add"])]] .. [active : (s open = "add")]]
@@ -90,4 +90,4 @@ tests :
   (update [start .. [talks := samples], [on : "sign", id : "toolbox-talk-02", who : "Erin Walsh"]]) talks 2 signed = ["Erin Walsh"]
   (update [start .. [talks := samples], [on : "sign", id : "toolbox-talk-01", who : "Ben Morrow"]]) talks 1 signed = ["Erin Walsh"]
   (draw (start .. [talks := samples])) 1 2 text = "2 talks"
-  (draw (update [start .. [talks := samples, view := view-for-tests], [on : "project", is : "sunfield-fourplex"]])) 1 2 text = "0 talks"
+  (draw (update [start .. [talks := samples, view := view-for-tests], [on : "project", is : "sunfield-fourplex"]])) 1 2 tag = "nothing"
