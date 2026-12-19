@@ -4,7 +4,7 @@ kind : "app"
 
 requires : ["save", "later", "apps"]
 
-about : "Schedule, 1.0's Gantt and its Interactive Planning in one app: the activities of the project in view (CORE's own records), worked out by ring 3's schedule core (the forward and backward pass, as PATH does), drawn as bars over a date axis you can drag. Drag a bar to move it, or its end to change its working days: the change is saved as this app's own event (the loop, the change log) and what follows it moves at once. Each bar shows its baseline and the variance in days, its float, whether it's critical, and the P50 to P80 finish from PATH's Monte Carlo runs. Pull plan: notes per trade on a wall of weeks, dragged into place, a constraint marked, then committed into activities. The project's home draws its chart: the people on site by week for the twelve weeks ahead, from the activities' sizes."
+about : "Schedule, 1.0's Gantt and its Interactive Planning in one app: the activities of the project in view (CORE's own records), worked out by ring 3's schedule core (the forward and backward pass, as PATH does), drawn as bars over a date axis you can drag. Drag a bar to move it, or its end to change its working days: the change is saved as this app's own event (the loop, the change log) and what follows it moves at once. Each bar shows its baseline and the variance in days, its float, whether it's critical, and the P50 to P80 finish from PATH's Monte Carlo runs. Opened on an area (a bar of Portfolio schedule), only its activities show, until All areas. Pull plan: notes per trade on a wall of weeks, dragged into place, a constraint marked, then committed into activities. The project's home draws its chart: the people on site by week for the twelve weeks ahead, from the activities' sizes."
 
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""]], portfolios : []]
 
@@ -16,7 +16,7 @@ examples :
   [id : "activity-inspect", project : "harbour-island", name : "Inspection, site offices", start : "2027-04-26", finish : "2027-04-26", pct : 0, crew : "", after : "activity-power", bstart : "2027-04-26", bfinish : "2027-04-26"]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : "", nodes : [], area : ""
   zoom : "week", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false
   plan : [rows : [], finish : "", base : ""]
   wall : [notes : [], trade : "", text : "", days : "5", picked : "", weeks : 8]
@@ -66,8 +66,13 @@ planned :
   t : (if (mine count = 0) [s .. [gen := g, plan := start plan], s .. [gen := g, plan := plan-of [mine, s today, s open]]])
   (go : [on : "odds", gen : g] later, t)
 
-#first-open : "CORE's activities, the open items holding them, today, who and the project in view"
-opened : [s e | found : "activities" records, ks : (holding-kinds each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, begin := e, view := (e project view-of), acts := found, open := open-items [ks, found]])]
+#first-open : "CORE's activities, the open items holding them, the WBS (its areas), today, who and the project in view"
+opened : [s e | found : "activities" records, ks : (holding-kinds each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, begin := e, view := (e project view-of), acts := found, nodes := "wbs" records, open := open-items [ks, found]])]
+
+#an-area : "an id shown (?show=, as Portfolio schedule's bars open it): an area of the project (a WBS node) draws only the activities under it, until All areas; an activity is picked, as a tap picks it"
+under : [nodes id | nodes keep [n | n get "parent" = id] fold [[id], [so-far n | so-far .. (under [nodes, n id])]]]
+show-of : [s id | if (s nodes keep [n | n id = id] count > 0) [s .. [area := id, sel := "", menu := false], if (act-of [s, id] = none) [s, s .. [sel := id, note := ""]]]]
+area-name : [s | found : (s nodes keep [n | n id = (s area)]), if (found count = 0) ["", found 1 get "name" else (s area)]]
 
 #odds-from-path : "each activity's P50 and P80 finish and how often it was critical, from PATH's own page as it opens (begun-with, as TODAY and the project home read it): its network, its risks and the open items holding work, 500 runs with PATH's first dice. An asking from an older plan is let go"
 odds-in : [s e | if (e gen != (s gen)) [s, (p : (("path" begun-with (s begin with ["project", s view project])) get "plan"), if (p = none or (p said runs = 0)) [s, (o : odds-of [activity-odds [p net acts, p net risks, 500, draws 7], p net acts, p net calendar], s .. [ran := true, odds := (p net ids count times [k | [p net ids k, o k]]) from-pairs])])]]
@@ -161,6 +166,8 @@ update :
     "odds", odds-in [state, event]
     "zoom", state .. [zoom := event is, menu := false]
     "only", state .. [only := event is, menu := false]
+    "show", show-of [state, event id]
+    "all-areas", state .. [area := ""]
     "tab", state .. [tab := event is, note := ""]
     "pick", state .. [sel := (if (state sel = (event id)) ["", event id]), note := ""]
     "drag", dragged [state, event]
@@ -179,10 +186,12 @@ update :
     "commit", commit state
     any, state
 
-#shown : "the rows the Gantt draws: all, or the look-ahead (not done, working in the next three weeks), with PATH's P50, P80 and how often critical once the runs are in"
+#shown : "the rows the Gantt draws: all, or the look-ahead (not done, working in the next three weeks), of the area shown or every one, with PATH's P50, P80 and how often critical once the runs are in"
 shown : [s |
   ahead : (s today day-number + 21 date)
-  rs : (if (s only = "ahead") [s plan rows keep [r | r pct < 100 and (r start <= ahead) and (r finish >= (s today))], s plan rows])
+  inside : (if (s area = "") [[], under [s nodes, s area]])
+  mine : (if (s area = "") [s plan rows, s plan rows keep [r | act-of [s, r id] get "wbs" else "" is-in inside]])
+  rs : (if (s only = "ahead") [mine keep [r | r pct < 100 and (r start <= ahead) and (r finish >= (s today))], mine])
   rs each [r | o : (if (s ran) [s odds get (r id), none]), if (o = none or (r pct >= 100)) [r, r .. [p50 := o p50, p80 := o p80, chance := o critical]]]
 ]
 
@@ -257,6 +266,7 @@ draw :
     headline (figures s)
     row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], if (gantt-on) [menu [button ["View: {s zoom}{if (s only = "ahead") [", look-ahead", ""]}", [on : "menu"]], s menu, [segments [[["day", "Day"], ["week", "Week"], ["month", "Month"]], s zoom, [on : "zoom"]], segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], button ["Close", [on : "menu"]] .. [key : "Escape"]]], nothing], if (gantt-on) [button ["Key", [on : "key"]] .. [active : s key], nothing], csv-export ["schedule", table s]] .. [class : "sched-bar"]
     if (s key and gantt-on) [para key-line .. [class : "quiet"], nothing]
+    if (s area = "" or (gantt-on = false)) [nothing, row [chip (area-name s), button ["All areas", [on : "all-areas"]]] .. [class : "area"]]
     if (s note = "") [nothing, para (s note)]
     if (gantt-on) [gantt-view s, wall-view s]
 
@@ -270,6 +280,8 @@ tests :
   (t : update [s0, [on : "drag", id : "activity-power", part : "end", days : 4]], [t acts 3 finish, t plan rows 3 days]) = ["2027-04-27", 5]
   (update [s0, [on : "drag", id : "activity-pad", part : "move", days : 3]]) note = "Gravel pad is done: it stays where it was."
   shown (update [s0, [on : "only", is : "ahead"]]) count = 3
+  (t : update [s0 .. [nodes := [[id : "area-a", parent : "harbour-island", name : "Site offices"], [id : "area-a.1", parent : "area-a", name : "The pad"]], acts := (s0 acts each [a | a .. [wbs : (if (a id = "activity-pad") ["area-a.1", ""])]])], [on : "show", id : "area-a"]], [shown t each [r | r id], (draw t) 5 1 text, shown (update [t, [on : "all-areas"]]) count]) = [["activity-pad"], "Site offices", 4]
+  [(update [s0, [on : "show", id : "activity-power"]]) sel, (update [s0, [on : "show", id : "nothing-here"]]) sel] = ["activity-power", ""]
   (t : sent [s0, [[on : "note-text", text : "Trench for power"], [on : "note-days", text : "3"], [on : "note-trade", is : "electrician"], [on : "add-note"], [on : "place", id : "note-001", week : 2, trade : "electrician"], [on : "pick-note", id : "note-001"], [on : "constraint", text : "locates done"], [on : "commit"]]], [t acts count, t acts 5 start, t acts 5 finish, t acts 5 constraint, t tab]) = [5, "2027-04-26", "2027-04-28", "locates done", "gantt"]
   (update [s0, [on : "add-note"]]) note = "Write the work on the note first (as: Form and pour the pad)."
   [(draw s0) 1 1 text, (draw s0) 1 2 text] = ["Schedule", "Finish 23APR2027, 1 working day ahead of the baseline"]

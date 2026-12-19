@@ -3178,9 +3178,6 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const aviews = () => ap.evaluate(() => +document.body.dataset.views || 0), aafter = n => ap.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
       const notice = () => ap.evaluate(() => ({ notice: /^© 2026 TaskIAP\. Released under the MIT licence\.$/.test(document.querySelector("footer").innerText.trim()) && !/Demonstration only/.test(document.body.innerText) && !document.querySelector(".experiment, .demochip"), wide: document.documentElement.scrollWidth <= innerWidth, late: document.querySelectorAll(".box .v-chip.late").length }));
       const idsOf = re => ap.evaluate(re => [...document.querySelectorAll(".box")].map(b => (b.innerText.match(new RegExp(re)) || [])[0]).filter(Boolean).join(" "), re);
-      const pickProject = async id => { const n = await aviews(); await ap.selectOption("select[aria-label=Project]", id); await aafter(n); };
-      // RFIs and the home have no picker of their own (the owner, 12DEC2026): the project is picked in the frame's bar, which opens the page again with it in view
-      const pickTop = async id => { await Promise.all([ap.waitForNavigation(), ap.selectOption(".top #project", id)]); await ap.waitForFunction(id => document.querySelector(".top #project")?.value === id && +document.body.dataset.views > 0 && document.body.dataset.idle === "1", id, { timeout: 30000 }); };
       // the TaskIAP front page under 2/ (BETA since 15DEC2026: no 1.0, no 2.0): its sections, every app and register in the apps list one tap away, the BETA tag
       { await ap.goto(BASE + "../2/"); await ap.waitForSelector("#apps-now a", { timeout: 20000 });
         const fp = await ap.evaluate(() => ({ heads: [...document.querySelectorAll(".front section > h2")].map(h => h.firstChild.textContent.trim()).join(" · "), beta: document.querySelector("h1 small.beta")?.textContent, old: (document.body.innerText.match(/\b[12]\.0\b/g) || []).join(" "),
@@ -3230,31 +3227,29 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           `the lab's twelve experiments (decisions 127 and 143, the 4D view, and the finish in the runs): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
-      const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector(".top #project").value, own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
+      const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), top: !!document.querySelector(".top #project"), own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
       let n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n);
       await ap.fill("input[aria-label=Subject]", "Stair nosing profile"); await ap.fill("input[aria-label=Question]", "Which nosing profile?"); await ap.fill("input[placeholder$='(DDMMMYYYY)']", "2027-04-26");
       n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
       // the log is calm rows now (the owner, 12DEC2026): the row opens the RFI, where Send to is one button that opens the people it can go to
-      const row19 = await ap.evaluate(() => { const r = [...document.querySelectorAll(".v-row.calm")].find(r => /rfi-019/.test(r.innerText)), k = [...r.children].filter(c => !c.classList.contains("v-nothing")); return { kids: k.map(c => c.textContent).join(" | "), buttons: r.querySelectorAll("button, input").length, rows: document.querySelectorAll(".v-row.calm").length } });
-      { const b = await ap.locator(".v-row.calm", { hasText: "rfi-019" }).locator(".v-label").boundingBox(); n = await aviews(); await ap.mouse.click(b.x + b.width - 4, b.y + b.height / 2); await aafter(n); await ap.waitForSelector("text=Linked from"); }   // tapped on its subject, not its number: the whole row opens it
+      const row19 = await ap.evaluate(() => { const r = [...document.querySelectorAll(".v-row.calm")].find(r => /rfi-001/.test(r.innerText)), k = [...r.children].filter(c => !c.classList.contains("v-nothing")); return { kids: k.map(c => c.textContent).join(" | "), buttons: r.querySelectorAll("button, input").length, rows: document.querySelectorAll(".v-row.calm").length } });
+      { const b = await ap.locator(".v-row.calm", { hasText: "rfi-001" }).locator(".v-label").boundingBox(); n = await aviews(); await ap.mouse.click(b.x + b.width - 4, b.y + b.height / 2); await aafter(n); await ap.waitForSelector("text=Linked from"); }   // tapped on its subject, not its number: the whole row opens it
       const folded = await ap.locator("button:text-is('Rui Costa')").count();
       n = await aviews(); await ap.click("button:text-is('Send to')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Rui Costa')"); await aafter(n);
       const sent = { text: await ap.innerText("#app"), closed: await ap.locator("button:text-is('Aiko Tanaka')").count() };
       n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4 && document.body.dataset.idle === "1", null, { timeout: 30000 });
-      const kept = await ap.locator(".box", { hasText: "rfi-019" }).innerText().catch(() => "");
+      const kept = await ap.locator(".box", { hasText: "rfi-001" }).innerText().catch(() => "");
       const filters = ap.locator(".box", { has: ap.locator("input[aria-label='Search the RFIs']") });
       n = await aviews(); await ap.click("button:text-is('Filter')"); await aafter(n);
       n = await aviews(); await filters.locator("button:text-is('Contractor')").click(); await aafter(n); const held = await idsOf("^rfi-(hi-)?\\d+"), filterSays = await ap.evaluate(() => [...document.querySelectorAll("button")].map(b => b.textContent).find(t => /^Filter/.test(t)));
       n = await aviews(); await filters.locator("button:text-is('anyone')").click(); await aafter(n); n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", "NOSING"); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n); const found = await idsOf("^rfi-\\d+");
       n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", ""); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n);
-      await pickTop("pipe-rack-pr-12"); const other = { ids: await idsOf("^rfi-\\d+"), late: (await notice()).late, kept: await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")) }; await pickTop("harbour-island");
-      ok(held && !/rfi-019/.test(held) && found === "rfi-019" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who has the ball (Contractor: ${held}, the button says ${filterSays}) and searched (${found})`);
-      ok(firstScreen.boxes >= 4 && !firstScreen.form && !firstScreen.filter && firstScreen.project === "harbour-island" && firstScreen.own === 0 && firstScreen.today, `2.0 apps: on a phone RFIs' first screen is the counts, the project in view (CORE's, ${firstScreen.project}, picked in the bar on top: no second picker) and CORE's RFIs; the form and the filters fold behind Add and Filter (${firstScreen.boxes} boxes)`);
-      ok(other.ids === "rfi-014" && other.late >= 1 && other.kept === "pipe-rack-pr-12", `2.0 apps: another project picked shows its RFIs (${other.ids}), the late one marked, and the pick kept for CORE (${other.kept})`);
+      ok(held && !/rfi-001/.test(held) && found === "rfi-001" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who has the ball (Contractor: ${held}, the button says ${filterSays}) and searched (${found})`);
+      ok(firstScreen.boxes >= 4 && !firstScreen.form && !firstScreen.filter && !firstScreen.top && firstScreen.own === 0 && firstScreen.today, `2.0 apps: on a phone RFIs' first screen is the counts and Harbour Island's RFIs, no project picker (the one project, decision 145); the form and the filters fold behind Add and Filter (${firstScreen.boxes} boxes)`);
       ok(first.notice && first.wide && /Stair nosing profile/.test(kept) && /due 26APR2027/.test(kept) && /To Rui Costa/.test(sent.text) && /with Rui Costa/.test(kept),
         `2.0 apps: RFIs opens from the list on a phone with the notice, no sideways scroll; an RFI raised and sent is CORE's next number and still there after a reload (${kept.replace(/\n/g, " ")})`);
-      ok(row19.kids === "rfi-019 | Stair nosing profile | Draft | due 26APR2027 | with us" && row19.buttons === 1 && row19.rows >= 4 && folded === 0 && sent.closed === 0 && /with Rui Costa/.test(sent.text),
+      ok(row19.kids === "rfi-001 | Stair nosing profile | Draft | due 26APR2027 | with us" && row19.buttons === 1 && row19.rows >= 4 && folded === 0 && sent.closed === 0 && /with Rui Costa/.test(sent.text),
         `2.0 apps: an RFI in the log is one calm row (${row19.kids}; nothing else, ${row19.rows} rows); tapping the row opens it, where Send to is one button: the people show when it's pressed (${folded} before) and fold away once it's sent`);
       // an iPhone's status bar and home indicator (the owner's phone, 12DEC2026), emulated: Chromium told the safe area is 47 px at the top and 34 px at the foot.
       // The frame's bar stays on top and takes the status bar's height, so nothing of the page is drawn under the clock, scrolled or not; the foot of the page clears the home indicator
@@ -3272,17 +3267,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // 2.0's own store (decision 105; 1.0 keeps its own): an RFI changed in another tab shows in 2.0's RFI app, and one changed
       // there shows in the other tab, both open at once, live (round 12: neither reloads); the change log names who and, for the app's, the turn that made it
       { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("a tab beside 2.0: " + e.message));
-        await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-019", { status: "Answered" })`);
-        const live2 = await ap.waitForFunction(() => [...document.querySelectorAll(".box")].some(b => /rfi-019/.test(b.innerText) && /Answered/.test(b.innerText)) && document.body.dataset.idle === "1", null, { timeout: 15000 }).then(() => true, () => false);
-        const seen2 = await ap.locator(".box", { hasText: "rfi-019" }).innerText().catch(() => "");
-        n = await aviews(); await ap.click("button:text-is('rfi-019')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Close')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
-        const live1 = await core.waitForFunction(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where kind = 'rfis' and id = 'rfi-019'"))[0].data).status === "Closed", null, { timeout: 15000, polling: 250 }).then(() => true, () => false);
+        await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-001", { status: "Answered" })`);
+        const live2 = await ap.waitForFunction(() => [...document.querySelectorAll(".box")].some(b => /rfi-001/.test(b.innerText) && /Answered/.test(b.innerText)) && document.body.dataset.idle === "1", null, { timeout: 15000 }).then(() => true, () => false);
+        const seen2 = await ap.locator(".box", { hasText: "rfi-001" }).innerText().catch(() => "");
+        n = await aviews(); await ap.click("button:text-is('rfi-001')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Close')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
+        const live1 = await core.waitForFunction(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where kind = 'rfis' and id = 'rfi-001'"))[0].data).status === "Closed", null, { timeout: 15000, polling: 250 }).then(() => true, () => false);
         const seen1 = await core.evaluate(async () => { const S = await import("/2/host/store.js");
-          return { pill: JSON.parse((await S.query("select data from records where kind = 'rfis' and id = 'rfi-019'"))[0].data).status, row: "Closed",
-            log: (await S.query("select coalesce(who, '') who, turn from changes where kind = 'rfis' and id = 'rfi-019' order by n desc limit 2")).map(r => `${r.turn ? "turn " + r.turn : "the other tab"}`).join(", ") }; });
+          return { pill: JSON.parse((await S.query("select data from records where kind = 'rfis' and id = 'rfi-001'"))[0].data).status, row: "Closed",
+            log: (await S.query("select coalesce(who, '') who, turn from changes where kind = 'rfis' and id = 'rfi-001' order by n desc limit 2")).map(r => `${r.turn ? "turn " + r.turn : "the other tab"}`).join(", ") }; });
         const piled = await core.evaluate(async () => (await (await import("/2/host/store.js")).query("select count(*) n from events where state = 'waiting' and kind = 'changed'"))[0].n);
         ok(live2 && live1 && /Answered/.test(seen2) && seen1.pill === "Closed" && /^turn \d+, the other tab$/.test(seen1.log) && piled === 0,
-          `2.0's store, live: rfi-019 answered in another tab shows in the open 2.0 RFI app without a reload (${seen2.replace(/\n/g, " ")}), closed there it shows in the other tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
+          `2.0's store, live: rfi-001 answered in another tab shows in the open 2.0 RFI app without a reload (${seen2.replace(/\n/g, " ")}), closed there it shows in the other tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
         await core.close(); }
       // RFI at 1.0's parity (round 13): an RFI opened on its own (CORE's drawer, for a phone): its links both ways, a field
       // changed in place, an id linked; after a reload all kept, and its history from the change log says what changed
@@ -3341,7 +3336,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const downSaid = await pu.evaluate(() => document.querySelector(".timebar").innerText.replace(/\s+/g, " ").trim());
         const wt = await actx.newPage(); await wt.goto(BASE + "../2/apps/waiting.html");
         const listed = await wt.waitForFunction(() => { const ts = [...document.querySelectorAll("[data-card]")].map(c => c.textContent.replace(/\s+/g, " ")).filter(t => /Close rfi-hi-02/.test(t)), a = ts.find(t => /Applied by/.test(t)), d = ts.find(t => /Turned down by/.test(t)); return a && d ? a + " || " + d : false }, null, { timeout: 30000 }).then(h => h.jsonValue(), () => ""); await wt.close();
-        await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
+        await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.tap("button:text-is('# Harbour Island')"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Harbour Island") && document.body.dataset.idle === "1", null, { timeout: 15000 });
         await say("? how many RFIs are late", "RFIs late in view: \\d+");
         const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/\brfi-[a-z0-9-]+/g) || []).length;   // island RFIs are rfi-hi-01 and so on (decision 130)
         for (const q of ["? show me all resources named Steve", "? less detail", "? add DOB"]) await say(q, `${q.slice(2)}[\\s\\S]*Changed the report|${q.slice(2)}[\\s\\S]*Here is the report`);
@@ -3349,7 +3344,6 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const report = await txt(), wide = await pu.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         await pu.goto(BASE + "../2/apps/app.html?name=rfi"); await pu.waitForFunction(() => /\d+ open/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
         const app = +(await txt()).match(/(\d+) late/)[1];
-        await Promise.all([pu.waitForNavigation(), pu.selectOption(".top #project", "harbour-island")]); await pu.waitForFunction(() => localStorage.getItem("taskiap.workspace.project") === "harbour-island" && document.body.dataset.idle === "1");   // the pick back, for the apps after
         ok(hint && inRfi && /Open|Draft/.test(before) && liveCard && late === app && late > 0 && cited === late && wide,
           `PULSE on a phone: /rfi raise made ${raised}, shown live in the open RFI app; the card for rfi-hi-02 changed to Answered when CORE answered it; ? how many RFIs are late said ${late} citing ${cited} (the RFI app: ${app}); no sideways scroll`);
         ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
@@ -3525,9 +3519,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const rows = await wp.locator(".v-row.tree").count(), small = await wp.evaluate(() => [...document.querySelectorAll(".v-row.tree button")].filter(b => b.getBoundingClientRect().height < 44).length), wide = await wp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         await wp.fill("input[aria-label='Find a node']", "portal"); await wp.keyboard.press("Enter"); await wp.waitForFunction(() => /\d+ found/.test(document.body.innerText), null, { timeout: 15000 }); await widle();
         await wp.locator(".tree .name", { hasText: "Portal structure" }).first().tap(); await wp.waitForFunction(() => /Under it/.test(document.body.innerText), null, { timeout: 15000 }); await widle();
-        await wp.selectOption("select[aria-label=Status]", "Released"); await wp.waitForFunction(() => /Status: In progress → Released/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+        await wp.selectOption("select[aria-label=Status]", "Complete"); await wp.waitForFunction(() => /Status: In progress → Complete/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
         const one = await wp.innerText("#app"); await wctx.close();
-        ok(rows > 10 && small === 0 && wide && /IWP Portal structure/.test(one) && /Status: In progress → Released/.test(one),
+        ok(rows > 10 && small === 0 && wide && /IWP Portal structure/.test(one) && /Status: In progress → Complete/.test(one),   // the statuses offered are those the island's nodes use
           `2.0 apps: WBS and work packages on a phone: the tree opened (${rows} nodes, ${small} targets under 44 px, no sideways scroll ${wide}), a node found and opened, its status changed in place and in its history (${(one.match(/Status: [^\n]*/) || ["none"])[0]})`); }
       // links, chosen columns and delete, built once for every app (decision 110), in a register (issues) on a phone: a record
       // linked to another by its id shows it under Links to, and that one shows it under Linked from; the grid's Columns menu
@@ -3714,16 +3708,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // another tab shows at once (a tile's figure, the count in the quiet line of what changed, and Action required's count); the quiet line unfolds the list in place, where
       // Mark read empties it, after a reload too; Action required (17DEC2026): five lines at most, each the id, the title, late or at risk, and the word for what to do, opening the
       // record in its app, then all of them in TODAY; the next three weeks a line a week, only the activities at risk named, each opening PATH
-      // the portfolio schedule (12DEC2026): every project of the portfolio on one timeline, read-only; a tap opens that project's Schedule
-      const pfwas = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")); await ap.evaluate(() => localStorage.setItem("taskiap.workspace.project", "project-office-construction"));   // until the areas take the projects' place (step 4)
+      // the portfolio schedule (18DEC2026, decision 145): Harbour Island's areas on one timeline under its heading, each a bar with its milestones; a tap opens Schedule on that area
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Portfolio schedule')");
       await ap.waitForFunction(() => document.querySelectorAll(".v-gantt.fixed .gt-bar").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
-      const pfs = await ap.evaluate(() => ({ bars: document.querySelectorAll(".gt-bar").length, marks: document.querySelectorAll(".gt-mk").length, groups: document.querySelectorAll(".gt-names .grp").length, wide: document.documentElement.scrollWidth <= innerWidth, notice: /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText) && !/Demonstration only/.test(document.body.innerText) }));
-      await ap.click(".gt-names [data-id='lakeview-site-office']"); await ap.waitForURL(/schedule\.html\?project=lakeview-site-office/);
-      await ap.waitForFunction(() => document.querySelectorAll(".gt-bar").length > 0 && document.body.dataset.idle === "1", null, { timeout: 60000 });
-      const pfpick = await ap.evaluate(() => document.querySelector("select").value);
-      await ap.evaluate(w => w === null ? localStorage.removeItem("taskiap.workspace.project") : localStorage.setItem("taskiap.workspace.project", w), pfwas);   // the pick as it was, for what follows
-      ok(pfs.bars > 3 && pfs.marks > 3 && pfs.groups >= 1 && pfs.wide && pfs.notice && pfpick === "lakeview-site-office", `2.0's portfolio schedule: ${pfs.bars} projects as bars under ${pfs.groups} portfolio heading(s), ${pfs.marks} milestones, no page scroll; a tap opens that project's Schedule with it in view (${pfpick})`);
+      const pfs = await ap.evaluate(() => ({ bars: document.querySelectorAll(".gt-bar").length, marks: document.querySelectorAll(".gt-mk").length, heads: [...document.querySelectorAll(".gt-names .grp")].map(g => g.textContent.trim()), wide: document.documentElement.scrollWidth <= innerWidth, notice: /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText) && !/Demonstration only/.test(document.body.innerText) }));
+      await ap.click(".gt-names [data-id='harbour-island-terminal']"); await ap.waitForURL(/schedule\.html\?show=harbour-island-terminal/);
+      await ap.waitForFunction(() => document.querySelectorAll(".gt-bar").length > 0 && document.querySelector(".area") && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const pfarea = await ap.evaluate(() => ({ said: document.querySelector(".area")?.innerText.replace(/\s+/g, " ").trim() || "", bars: document.querySelectorAll(".gt-bar").length }));
+      ok(pfs.bars >= 8 && pfs.marks > 3 && pfs.heads.length === 1 && pfs.wide && pfs.notice && /^Marine terminal All areas$/.test(pfarea.said) && pfarea.bars >= 1 && pfarea.bars < 70,
+        `2.0's portfolio schedule: Harbour Island's areas as ${pfs.bars} bars under one heading (${pfs.heads.join()}), ${pfs.marks} milestones, no page scroll; a tap opens Schedule on that area (${pfarea.said}: ${pfarea.bars} bars)`);
       await ap.goto(BASE + "../2/apps/"); const hfirst = await ap.evaluate(() => document.querySelector("#apps a").textContent); await ap.click("a:text-is('Project home')");
       const hfig = (tile, words) => ap.evaluate(([t, w]) => { const fs = [...[...document.querySelectorAll("a.tile")].find(a => a.firstElementChild.textContent === t)?.querySelectorAll(".figs > *") || []], k = fs.findIndex((f, i) => i % 2 && f.textContent === w); return k > 0 ? fs[k - 1].textContent : null }, [tile, words]);
       await ap.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
@@ -3801,7 +3794,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         && /^\$[\d,]+( to \$[\d,]+)? a day$/.test(hlook.waiting) && hlook.held >= 1 && hlook.lines && !hlook.twice && hlook.said && hlook.why && /^TaskIAP forecasts when the project finishes/.test(hlook.says) && hscene && hlook.order,
         `2.0 apps: the project home leads with the finish (${hlook.finish}: ${hlook.bars} bars, ${hlook.lit} from P50 to P80, the same P80 as PATH's row; ${hlook.base} The critical path's own date smaller), no picker of its own, nothing of other apps' seeding in the time bar (${JSON.stringify(hbar.slice(0, 80))}), what waiting costs (${hlook.waiting}, ${hlook.held} items shown with who holds each, what each holds and free until when, said for what it is) and the site as built today (a live scene), each opening its app; then what changed, then the apps`);
       // the quick switcher (Slack's), on every 2.0 page: Find on a phone (Ctrl-K or ⌘-K on a keyboard), words or an id as you type, from
-      // the store's full-text index; Enter opens the first found where it lives (rfi-004 in the RFI app, on its own); Escape closes it
+      // the store's full-text index; Enter opens the first found where it lives (rfi-hi-06 in the RFI app, on its own); Escape closes it
       await ap.tap("#find"); await ap.waitForSelector(".finder:not([hidden]) input");
       await ap.fill(".finder input", "gangway"); const sramp = await ap.waitForFunction(() => [...document.querySelectorAll(".finder a.found")].some(a => /^rfisrfi-hi-06Gangway slope/.test(a.textContent)), null, { timeout: 15000 }).then(() => true, () => false);
       const sfound = sramp ? [] : await ap.evaluate(() => [...document.querySelectorAll(".finder a.found")].map(a => a.textContent.slice(0, 40)));   // what it found instead, for the message
@@ -3885,17 +3878,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await pctx.close(); }
     // the demonstration's headline (decisions 130, 142): a visitor's first open is Harbour Island, one project made of areas: the home says so and leads with its finish, prices a day
     // of waiting (one project, so PATH has a cost a day), its site model draws in the home's site know and in the Site app (the five towers and the tunnel among the
-    // elements), and the five-minute demo's first step names it; the checks above picked Riverside
+    // elements), and the five-minute demo's first step names it; nothing to pick, and no model but the island's
     { const vctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), vp = await vctx.newPage(); vp.on("pageerror", e => pageErrors.push("2.0 headline: " + e.message));
       await vp.goto(BASE + "../2/apps/app.html?name=home"); await vp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 120000 });
-      const vms = await vp.evaluate(() => +document.body.dataset.ms || 0), vhead = await vp.evaluate(() => (document.querySelector(".home > .head")?.innerText || "").split("\n")[0].trim()), vpick = await vp.evaluate(() => document.querySelector(".top #project")?.value);
+      const vms = await vp.evaluate(() => +document.body.dataset.ms || 0), vhead = await vp.evaluate(() => (document.querySelector(".home > .head")?.innerText || "").split("\n")[0].trim()), vpick = await vp.evaluate(() => document.querySelectorAll(".top #project").length);
       const vscene = await vp.waitForFunction(() => document.querySelector(".knows a.know.site .v-scene canvas"), null, { timeout: 60000 }).then(() => true, () => false);
       const vwait = await vp.evaluate(() => (document.querySelectorAll(".knows .know")[1]?.innerText || "").replace(/\s+/g, " ")), vpriced = /^What waiting costs \$[\d,]+( to \$[\d,]+)? a day/i.test(vwait) && !/Pick one project/.test(vwait);
       await vp.goto(BASE + "../2/apps/app.html?name=site"); await vp.waitForFunction(() => document.querySelector(".site-gl canvas") && document.body.dataset.idle === "1", null, { timeout: 90000 });
       const vsite = await vp.evaluate(async () => { const q = async w => (await (await import("/2/host/store.js")).sql(`select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') = 'harbour-island'${w}`)).rows[0][0];
-        return { island: await q(""), towers: await q(" and json_extract(data, '$.element') like 'Tower T%'"), tunnel: await q(" and json_extract(data, '$.element') = 'Shore Tunnel<1>'"), compound: (await (await import("/2/host/store.js")).sql("select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') = 'compound'")).rows[0][0] } });
-      ok(vhead === "Harbour Island" && vpick === "harbour-island" && vpriced && vscene && vsite.island === 23 && vsite.towers === 5 && vsite.tunnel === 1 && vsite.compound === 14,
-        `2.0's headline: a visitor's first open is Harbour Island, one project (the head says "${vhead}", the picker ${vpick}); its finish, what a day of waiting costs (${vpriced ? "priced" : vwait.slice(0, 160)}) and its site model in the home (first turn ${vms} ms); the Site app draws its ${vsite.island} seeded elements (five towers, the tunnel) and the compound keeps its ${vsite.compound}`);
+        return { island: await q(""), towers: await q(" and json_extract(data, '$.element') like 'Tower T%'"), tunnel: await q(" and json_extract(data, '$.element') = 'Shore Tunnel<1>'"), other: (await (await import("/2/host/store.js")).sql("select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') != 'harbour-island'")).rows[0][0] } });
+      ok(vhead === "Harbour Island" && vpick === 0 && vpriced && vscene && vsite.island === 23 && vsite.towers === 5 && vsite.tunnel === 1 && vsite.other === 0,
+        `2.0's headline: a visitor's first open is Harbour Island, one project (the head says "${vhead}", ${vpick} pickers on top); its finish, what a day of waiting costs (${vpriced ? "priced" : vwait.slice(0, 160)}) and its site model in the home (first turn ${vms} ms); the Site app draws its ${vsite.island} seeded elements (five towers, the tunnel), ${vsite.other} elements of any other model`);
       await vctx.close(); }
     // real work, measured (2/lab/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     if (part("real work, measured")) {
@@ -3932,9 +3925,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const still = await sp.evaluate(async () => (await (await import("/2/host/store.js")).sql("select count(*) n from records where kind = 'rfis'")).rows[0][0]);
     await sp.click("[data-tab=browse]"); await sp.selectOption("#kind", "rfis"); await sp.waitForSelector("#bgrid a[data-rec]"); await sp.click("#bgrid a[data-rec]");
     await sp.waitForFunction(() => /rfi\.html\?show=rfi-/.test(location.href) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-    const opened = await sp.evaluate(() => /rfi-001/.test(document.querySelector("#app").innerText));
+    const opened = await sp.evaluate(() => (document.querySelector("#app").innerText.match(/rfi-hi-\d+/) || [""])[0]);
     ok(["records", "changes", "search"].every(t => tl.includes(t)) && rowsN > 5 && /only reads.+through the loop.+open rfi/s.test(refusedMsg) && still > 0 && opened,
-      `the SQLite browser lists ${tl.length} tables and views, records by kind gives ${rowsN} rows, a delete is refused (${refusedMsg.slice(0, 40)}…) and ${still} RFIs are still there, and rfi-001 opens in the RFI app`);
+      `the SQLite browser lists ${tl.length} tables and views, records by kind gives ${rowsN} rows, a delete is refused (${refusedMsg.slice(0, 40)}…) and ${still} RFIs are still there, and ${opened || "no RFI"} opens in the RFI app`);
     await sc.close(); }
   // Changes waiting in 2.0 (2/apps/waiting.html): the store's proposals; Apply writes the record through the store with who, and TRACE;
   // a command PULSE's assistant proposed links to PULSE to be applied, and turned down here, its card in PULSE says so
@@ -3988,7 +3981,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await bc.close(); }
   // the org chart in 2.0 (2/apps/org-chart.html, decision 103): the charts draw from the store's positions, a vacancy is said plainly, a holder assigned is logged with who did it (the position's earlier version kept), and a move that would loop the chain is refused
   if (part("the org chart")) { const oc = await browser.newContext(), op = await oc.newPage(); op.on("pageerror", e => pageErrors.push("2.0 Org chart: " + e.message));
-    await op.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Farah Siddiqui" })); localStorage.setItem("taskiap.workspace.project", "ALL"); });
+    await op.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Farah Siddiqui" })); });
     const idle = re => op.waitForFunction(re => new RegExp(re).test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", re, { timeout: 60000 });
     await op.goto(BASE + "../2/apps/app.html?name=org-chart"); await idle("\\d+ positions");
     const drawn = await op.evaluate(() => ({ charts: document.querySelectorAll(".org-chart").length, lines: document.querySelectorAll(".org-chart .tree").length, vacant: document.querySelectorAll(".org-chart .v-chip.vacant").length, first: document.querySelector(".org-chart").innerText.replace(/\s+/g, " ").slice(0, 60) }));
@@ -3998,16 +3991,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       return { by: vs.at(-1).who, now: JSON.parse(vs.at(-1).data)["held-by"], before: JSON.parse(vs.at(-2).data)["held-by"] || "", n: vs.length, holders: /Holders\s+Jen Walsh: 26APR2027 to now, recorded by Farah Siddiqui/.test(document.querySelector("#app").innerText) }; });
     await op.selectOption("select[aria-label='Reports to']", "position-piling-foreman-hi-towers"); await idle("can't report to Foreman, raft piling.+the chain would loop");   // the foreman reports to it
     const loop = await op.evaluate(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where id = 'position-superintendent-hi-towers'"))[0].data)["reports-to"]);
-    await op.click("button:text-is('Back')"); await idle("\\d+ positions"); await op.fill("input[aria-label='Find a person or a title']", "tremblay"); await idle("4 found");
-    // the company: five positions since Harbour Island added its VP, development (decision 130)
-    ok(drawn.charts >= 6 && drawn.lines >= 25 && drawn.vacant >= 3 && /^The company 5 positions, 1 vacant/.test(drawn.first) && held.by === "Farah Siddiqui" && held.now === "contact-jen-walsh" && held.before === "" && held.n === 2 && held.holders && loop === "position-project-manager-hi-towers",
-      `2.0's org chart: ${drawn.charts} charts (${drawn.first}…), ${drawn.lines} positions, ${drawn.vacant} vacant said plainly; Jen Walsh assigned to a vacant one is logged as ${held.by}, version ${held.n} of the record; reporting to its own foreman is refused (still ${loop}); find gives Marc Tremblay's four positions ${JSON.stringify(held.holders ? "" : held)}`);
+    await op.click("button:text-is('Back')"); await idle("\\d+ positions"); await op.fill("input[aria-label='Find a person or a title']", "tremblay"); await idle("2 found");
+    // two charts, the company and the island: the company five positions since Harbour Island added its VP, development (decision 130)
+    ok(drawn.charts === 2 && drawn.lines >= 25 && drawn.vacant >= 3 && /^The company 5 positions, 1 vacant/.test(drawn.first) && held.by === "Farah Siddiqui" && held.now === "contact-jen-walsh" && held.before === "" && held.n === 2 && held.holders && loop === "position-project-manager-hi-towers",
+      `2.0's org chart: ${drawn.charts} charts (${drawn.first}…), ${drawn.lines} positions, ${drawn.vacant} vacant said plainly; Jen Walsh assigned to a vacant one is logged as ${held.by}, version ${held.n} of the record; reporting to its own foreman is refused (still ${loop}); find gives Marc Tremblay's two positions ${JSON.stringify(held.holders ? "" : held)}`);
     await oc.close(); }
   // Time in 2.0 (2/apps/time.html): 1.0's time records; approval follows the org chart (ring 3's approvers): another person can't approve a week and is told who can, a delegate can while the grant is in date (kept with the grant), the supervisor by the chart can
   if (part("Time")) { const tc = await browser.newContext(), tp = await tc.newPage(); tp.on("pageerror", e => pageErrors.push("2.0 Time: " + e.message));
     const as = async n => { await tp.fill("#who", n); await tp.click("#me button"); }, says = re => tp.waitForFunction(re => new RegExp(re).test(document.querySelector(".t-said")?.textContent || ""), re, { timeout: 30000 });
     await tp.goto(BASE + "../2/apps/time.html"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
-    await tp.selectOption('[data-f=project]', "harbour-island"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
     const can = await tp.textContent('[data-can="Sam Okoro"]');
     await as("Helen Brooks"); await tp.click('[data-approve^="Sam Okoro|"]'); await says("Only Marc Tremblay \\(Area manager, general conditions\\), or Andre Bouchard by delegation can approve Sam Okoro's week");   // her grant lapsed 31MAR2027; she isn't his supervisor
     const still = await tp.evaluate(async () => [...new Set((await (await import("/2/host/store.js")).query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)).filter(t => t.person === "Sam Okoro").map(t => t.status))].join());
@@ -4088,15 +4080,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   if (part("the atlas")) { const ac = await browser.newContext(), ap = await ac.newPage(); ap.on("pageerror", e => pageErrors.push("2.0 Atlas: " + e.message));
     await ap.goto(BASE + "../2/apps/atlas.html"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector(".a-map circle"), null, { timeout: 60000 });
     const nodes = await ap.$$eval(".a-map circle", x => x.length);
-    await ap.click('a.go[href="#kind=rfis"]'); await ap.waitForSelector('a.go[href="#rec=rfis/rfi-001"]'); await ap.click('a.go[href="#rec=rfis/rfi-001"]'); await ap.waitForSelector(".a-open");
+    await ap.click('a.go[href="#kind=rfis"]'); await ap.waitForSelector('a.go[href="#rec=rfis/rfi-hi-01"]'); await ap.click('a.go[href="#rec=rfis/rfi-hi-01"]'); await ap.waitForSelector(".a-open");
     const href = await ap.getAttribute(".a-open", "href"), both = await ap.$$eval(".a-cols section", x => x.map(e => e.querySelectorAll("a.go").length));
-    ok(nodes > 20 && href === "rfi.html?show=rfi-001" && both[0] > 0 && both[1] > 0,
-      `2.0's atlas: ${nodes} kinds on the map; rfi-001 links to ${both[0]} and from ${both[1]} records, and opens in the RFI app`);
+    ok(nodes > 20 && href === "rfi.html?show=rfi-hi-01" && both[0] > 0 && both[1] > 0,
+      `2.0's atlas: ${nodes} kinds on the map; rfi-hi-01 links to ${both[0]} and from ${both[1]} records, and opens in the RFI app`);
     await ac.close(); }
   // metrics and the control centre in 2.0 (2/apps/metrics.html): 1.0's figures from the store, each a tap from its records
   if (part("metrics")) { const mc = await browser.newContext(), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 Metrics: " + e.message));
-    await mp.goto(BASE + "../2/apps/metrics.html"); await mp.waitForSelector(".m-tile", { timeout: 60000 });
-    await mp.selectOption("[name=scope]", "harbour-island"); const figs = await mp.$eval("#app", e => e.dataset.figures);
+    await mp.goto(BASE + "../2/apps/metrics.html"); await mp.waitForSelector("#app[data-figures]", { timeout: 60000 });   // the live figures, not the page as built
+    const figs = await mp.$eval("#app", e => e.dataset.figures);
     await mp.click("[data-fig=rfis]"); const rf = await mp.$$eval(".m-behind li a", x => x.map(a => a.getAttribute("href")));
     const green = await mp.$$eval(".m-tile", x => x.filter(e => /good/.test(e.className)).length);
     ok(/cpi=0\.97;spi=0\.96;ppc=81%;rfis=2;/.test(figs) && rf.length === 2 && rf.every(h => /^rfi\.html\?show=rfi-/.test(h)) && green === 0,
@@ -4165,12 +4157,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const shown = [];
     for (const u of ["", "about.html", "all.html", "2/", "2/apps/", "2/apps/rfi.html", "2/lab/", "2/sqlite/", "pmp-field-drill/", "notes/journal-driven-development.html"]) { const t = await (await vp.request.get(BASE + "../" + u)).text(); if (/hidden\.js/.test(t)) shown.push(u || "/"); }
     await vp.goto(BASE + "../2/lab/"); const labStays = /\/2\/lab\/$/.test(vp.url());
-    // a visitor sees Harbour Island only (the owner, 18DEC2026): both project pickers hold it alone, even with another project kept from an earlier visit
+    // a visitor sees Harbour Island only (the owner, 18DEC2026; decision 145), even with another project kept from an earlier visit: no picker on top, any other picker holds it alone
     await vp.evaluate(() => localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices")); await vp.goto(BASE + "../2/apps/app.html?name=change-orders");
-    await vp.waitForFunction(() => document.body.dataset.idle === "1" && document.querySelector("select[aria-label=Project]") && document.querySelector(".top #project option"), null, { timeout: 60000 }).catch(() => {});
-    const picks = await vp.evaluate(() => [...document.querySelectorAll("select[aria-label=Project] option, .top #project option")].map(o => o.value)); await vc.close();
-    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays && picks.length === 2 && picks.every(v => v === "harbour-island"),
-      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays}); a visitor's project pickers hold Harbour Island alone (${picks.join(", ") || "none drawn"})`); }
+    await vp.waitForFunction(() => document.body.dataset.idle === "1" && +document.body.dataset.views > 0, null, { timeout: 60000 }).catch(() => {});
+    const picks = await vp.evaluate(() => [...document.querySelectorAll("select[aria-label=Project] option")].map(o => o.value)), top = await vp.evaluate(() => document.querySelectorAll(".top #project").length); await vc.close();
+    ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays && !top && picks.every(v => v === "harbour-island"),
+      `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays}); a visitor sees Harbour Island alone (no picker on top; the page's: ${picks.join(", ") || "none drawn"})`); }
   // the design kit (the owner's spec of 17DEC2026): every visible page, its CSS and the apps' code use the kit's tokens (2/host/kit.css), no more often
   // outside them than docs/design-baseline.json records, the areas docs/design-exceptions.json names left out (tools/design/check.mjs, which also runs on
   // its own); then the gallery (2/kit.html) and five apps as a visitor opens them, light and dark: each visible element's colour, background, font size and

@@ -6,7 +6,7 @@
 // Read-only, as 1.0's is. Plain JavaScript: no Sprout runs here.
 import * as St from "../host/store.js";
 import * as THREE from "../../parametricIDE/vendor/three.min.js";
-import { seedRows, past } from "../demo/demo.js";
+import { seedRows, past, PROJECT } from "../demo/demo.js";
 import { headcount, headcountMonths } from "../demo/data.js";
 
 const $ = s => document.querySelector(s);
@@ -15,14 +15,12 @@ const money = v => (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleStri
 const short$ = v => v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "k" : money(v);
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], fmonth = m => MON[+m.slice(5, 7) - 1] + m.slice(0, 4);
 
-// ---- the records, and what's in view (1.0's core.js viewIds and chart3d.js inView, on the same records)
+// ---- the records, and what's in view: the one project and any it hosts
 const db = { projects: [], portfolios: [], risks: [], requirements: [] }, KINDS = Object.keys(db);
-let scope = ""; try { scope = localStorage.getItem("taskiap.workspace.project") || ""; } catch (e) {}
+const scope = PROJECT;   // the one project (decision 145)
 let set = "people"; try { set = new URLSearchParams(location.search).get("set") || set; } catch (e) {}
-const isPortfolio = id => db.portfolios.some(p => p.id === id);
-const viewIds = () => { const c = scope, ps = c === "ALL" ? db.projects : isPortfolio(c) ? db.projects.filter(p => p.portfolio === c) : db.projects.filter(p => p.id === c); return new Set(ps.flatMap(p => [p.id, ...db.projects.filter(q => q.host === p.id).map(q => q.id)])); };
-const inView = () => { const ids = viewIds(); return db.projects.filter(p => ids.has(p.id) && (scope === "ALL" || isPortfolio(scope) || p.id === scope || p.host === scope)); };
-const scopeName = () => scope === "ALL" ? "every project" : (db.projects.find(p => p.id === scope) || db.portfolios.find(p => p.id === scope) || {}).title || scope;
+const inView = () => db.projects.filter(p => p.id === scope || p.host === scope);   // the project and any it hosts
+const scopeName = () => (db.projects.find(p => p.id === scope) || {}).title || scope;
 
 // (workspace/chart3d.js's COLOURS and DATASETS, as they are there)
 const COLOURS = ["#5b6cff", "#0891b2", "#d97706", "#db2777", "#65a30d", "#7c3aed", "#0d9488", "#e11d48", "#475569", "#a16207", "#9333ea"];
@@ -87,10 +85,9 @@ function picture(t, host) {
 
 function draw() {
   const t = DATASETS[set].make(), fmt = v => t.money ? short$(v) : String(v), empty = !t.rows.length || !t.cols.length;
-  const opts = `<option value="ALL"${scope === "ALL" ? " selected" : ""}>Every portfolio</option>` + db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${esc(pf.id)}"${scope === pf.id ? " selected" : ""}>${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${esc(p.id)}"${scope === p.id ? " selected" : ""}>${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
   $("#app").innerHTML = `<h1>3D charts</h1>
     <p class="c-lede">Numbers from what's in view as bars in 3D, one for each value, its height its value. Drag to turn it. The table under it is the exact data; the picture is for looking, not for reading values off.</p>
-    <div class="c-find"><label><span>For</span> <select name="scope">${opts}</select></label><select name="set" aria-label="Numbers to chart">${Object.entries(DATASETS).map(([k, d]) => `<option value="${k}"${k === set ? " selected" : ""}>${esc(d.label)}</option>`).join("")}</select></div>
+    <div class="c-find"><select name="set" aria-label="Numbers to chart">${Object.entries(DATASETS).map(([k, d]) => `<option value="${k}"${k === set ? " selected" : ""}>${esc(d.label)}</option>`).join("")}</select></div>
     ${empty ? `<p class="c-mut">Nothing to chart for ${esc(scopeName())}.</p>` : `<figure class="c-fig"><div class="c-view"></div>
       <figcaption><b>${esc(t.title)}</b>, ${esc(scopeName())} · ${t.cols.length > 1 ? `columns from ${esc(t.cols[0])} on the left to ${esc(t.cols[t.cols.length - 1])} on the right` : esc(t.cols[0])} · ${t.rows.length > 1 ? "rows, nearest first:" : ""} ${t.rows.map(r => `<span class="c-key"><i style="background:${r.colour}"></i>${esc(r.label)}</span>`).join(" ")}</figcaption></figure>
       <p><button class="v-button" data-save>Save the picture</button></p>
@@ -101,7 +98,6 @@ function draw() {
 }
 
 $("#app").addEventListener("change", e => { const n = e.target.name;
-  if (n === "scope") { scope = e.target.value; try { localStorage.setItem("taskiap.workspace.project", scope); } catch (er) {} draw(); }
   if (n === "set") { set = e.target.value; draw(); } });
 $("#app").addEventListener("click", e => { if (!e.target.closest("[data-save]") || !view) return; const a = document.createElement("a"); a.href = view.save(); a.download = `taskiap-3d-${set}.png`; a.click(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw());   // the words take the theme's colour
@@ -112,7 +108,6 @@ async function read() {
   const rows = await St.query(`select kind, data from records where kind in (${KINDS.map(k => `'${k}'`).join(", ")})`);
   for (const k of KINDS) db[k] = []; for (const r of rows) db[r.kind].push(JSON.parse(r.data));
   if (!DATASETS[set]) set = "people";
-  if (!(scope === "ALL" || isPortfolio(scope) || db.projects.some(p => p.id === scope))) scope = "ALL";
 }
 St.heard(kinds => { if (kinds.some(k => KINDS.includes(k))) read().then(draw); });   // a record changed in another tab
 read().then(draw, e => { $("#app").innerHTML = `<h1>3D charts</h1><p class="c-bad">The store didn't open: ${esc(e.message || e)}</p>`; });

@@ -4,17 +4,17 @@ kind : "app"
 
 requires : []
 
-about : "1.0's Portfolio schedule: every project of the portfolio on one timeline, grouped by portfolio. Each project is one bar from its start to its forecast finish (its activities as the store keeps them, never before the project's own finish), the baseline under it, its milestones as diamonds (filled when done), and how far its finish is from the baseline in working days. Today is the line. Zoom by quarter or month. Tap a project to open its Schedule with it in view; tap a portfolio to see only its projects. Read-only, as 1.0's is. The project's home draws its chart: the milestones ahead of the project in view, taller when nearer."
+about : "Harbour Island on one timeline, area by area (decision 145): each area of the project (a node at the top of its WBS, in its order) is one bar from its first activity's start to its last one's forecast finish (its activities as the store keeps them), the baseline under it, its milestones as diamonds (filled when done), and how far its finish is from the baseline in working days. Today is the line. Zoom by quarter or month. Tap an area to open Schedule on it, its activities alone. Read-only, as 1.0's is. The project's home draws its chart: the milestones ahead of the project in view, taller when nearer."
 
-#examples-are-cores : "two of CORE's portfolios, three of its projects, a few milestones and activities as the store gives them (trimmed)"
+#examples-are-cores : "two of the island's areas, a node under one, a few activities and milestones as the store gives them (trimmed)"
 examples :
-  portfolios : [[id : "capital-projects", title : "Capital projects"], [id : "project-office-construction", title : "Project Office Construction"]]
-  projects : [[id : "lakeview-warehouse", title : "Lakeview Warehouse", portfolio : "capital-projects", start : "2027-04-01", finish : "2027-10-29"], [id : "sunfield-fourplex", title : "Sunfield Fourplex", portfolio : "capital-projects", start : "2027-03-01", finish : "2027-05-21"], [id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction", start : "2027-03-23", finish : "2027-05-03"]]
-  milestones : [[id : "milestone-sunfield-fourplex-1", project : "sunfield-fourplex", title : "Substantial completion", date : "2027-04-30", done : true], [id : "milestone-sunfield-fourplex-2", project : "sunfield-fourplex", title : "Deficiencies closed", date : "2027-05-21"]]
-  activities : [[id : "activity-pad", project : "riverside-tower-site-offices", start : "2027-04-06", finish : "2027-04-13", pct : 100, bstart : "2027-04-06", bfinish : "2027-04-13"], [id : "activity-open", project : "riverside-tower-site-offices", start : "2027-05-03", finish : "2027-05-10", pct : 0, bstart : "2027-04-29", bfinish : "2027-05-03"], [id : "activity-steel", project : "lakeview-warehouse", start : "2027-04-19", finish : "2027-06-04", pct : 50, bstart : "2027-04-19", bfinish : "2027-05-28"]]
+  projects : [[id : "harbour-island", title : "Harbour Island", start : "2024-03-04", finish : "2031-06-30"]]
+  wbs : [[id : "harbour-island-terminal", parent : "harbour-island", name : "Marine terminal", seq : 3], [id : "harbour-island-terminal.1", parent : "harbour-island-terminal", name : "Piers and breakwater", seq : 1], [id : "harbour-island-general", parent : "harbour-island", name : "General conditions", seq : 9], [id : "harbour-island-airfield", parent : "harbour-island", name : "Airfield and helipad", seq : 8]]
+  milestones : [[id : "milestone-harbour-island-terminal-1", project : "harbour-island", wbs : "harbour-island-terminal", title : "Piers complete", date : "2026-11-27", done : true], [id : "milestone-harbour-island-terminal-3", project : "harbour-island", wbs : "harbour-island-terminal", title : "First ferry", date : "2027-07-05"], [id : "milestone-harbour-island-general-1", project : "harbour-island", wbs : "harbour-island-general", title : "Site offices open in the north-east corner", date : "2027-05-03"]]
+  activities : [[id : "activity-hi-piers", project : "harbour-island", wbs : "harbour-island-terminal.1", start : "2026-02-02", finish : "2026-11-27", pct : 100, bstart : "2026-02-02", bfinish : "2026-11-27"], [id : "activity-hi-terminal-building", project : "harbour-island", wbs : "harbour-island-terminal.1", start : "2026-11-02", finish : "2027-06-18", pct : 70, bstart : "2026-11-02", bfinish : "2027-06-11"], [id : "activity-hi-site-offices", project : "harbour-island", wbs : "harbour-island-general", start : "2027-04-14", finish : "2027-04-30", pct : 40, bstart : "2027-04-14", bfinish : "2027-04-30"]]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], projects : [], portfolios : [], milestones : [], acts : [], zoom : "quarter"
+  today : "2027-04-19", view : [project : "harbour-island", projects : [], portfolios : []], projects : [], nodes : [], milestones : [], acts : [], zoom : "quarter"
 
 #field-or : "a record's field, or d when it hasn't one or it's empty"
 field-or : [a k d | v : (a get k), if (v = none or (v = "")) [d, v]]
@@ -23,45 +23,48 @@ field-or : [a k d | v : (a get k), if (v = none or (v = "")) [d, v]]
 earliest : [ds | ds sort [x y | x < y] 1]
 latest : [ds | ds sort [x y | x > y] 1]
 
-#what's-in-view : "the projects the timeline shows: every one with everything in view; a portfolio's own; for a project, its portfolio's, the project picked out; a project in no portfolio (Harbour Island) stands alone, as its own group"
-group-of : [p | field-or [p, "portfolio", p id]]
-portfolio-of : [s | c : (s view project), here : (s projects keep [p | p id = c]), if (here count > 0) [group-of (here 1), c]]
-shown : [s | c : portfolio-of s, if (c = "ALL") [s projects, s projects keep [p | group-of p = c]]]
+#under : "a WBS node's id and the ids of every node under it"
+under : [nodes id | nodes keep [n | n get "parent" = id] fold [[id], [so-far n | so-far .. (under [nodes, n id])]]]
 
-#one-project : "a project as one bar: from its start (or its first activity's, if sooner) to its forecast finish (its own finish, or its last activity's if later), its baseline the same from the activities' baseline dates, the variance in working days, the share done (its activities' working days, weighted; one with none, all done once its finish has passed), its milestones as diamonds; a tap opens its Schedule"
+#the-areas : "the areas of the project in view: the nodes at the top of its WBS, in the WBS's order"
+areas-of : [s | s nodes keep [n | n get "parent" = (s view project)] sort-by [n | field-or [n, "seq", 0]]]
+
+#one-area : "an area as one bar: from its first activity's start to its last one's finish (as the store keeps them), its baseline the same from the activities' baseline dates, the variance in working days, the share done (its activities' working days, weighted), its milestones as diamonds; a tap opens Schedule on it; none when it has no activities"
 bar-of :
-  s p by |
-  as : (by get (p id) else [])
-  st : earliest ([p start] .. (as each [a | a start]))
-  fin : latest ([p finish] .. (as each [a | a finish]))
-  bst : earliest ([p start] .. (as each [a | field-or [a, "bstart", a start]]))
-  bfin : latest ([p finish] .. (as each [a | field-or [a, "bfinish", a finish]]))
-  len : [a | weekdays working-days [a start, a finish] max 1]
-  total : (as fold [0, [t a | t + (len a)]])
-  done : (as fold [0, [t a | t + (len a * (field-or [a, "pct", 0]) / 100)]])
-  pct : (if (total = 0) [if (fin < (s today)) [100, 0], done * 100 / total + 0.5 floor])
-  v : (weekdays index fin - (weekdays index bfin))
-  ms : (s milestones keep [m | m project = (p id)] sort [x y | x date < (y date)])
-  said : (if (v = 0) ["on the baseline", if (v > 0) ["{v} working days past the baseline", "{0 - v} working days ahead of the baseline"]])
-  [id : p id, name : p title, start : st, finish : fin, bstart : bst, bfinish : bfin, variance : v, pct : pct, critical : false, milestone : false, after : [], marks : (ms each [m | [m date, m title, field-or [m, "done", false]]]), go : "schedule.html?project={p id}", tip : "{p title}: {st ddmmmyyyy} to {fin ddmmmyyyy}, {pct}% done; baseline finish {bfin ddmmmyyyy}, {said}. Tap to open its Schedule."]
+  s area |
+  inside : under [s nodes, area id]
+  as : (s acts keep [a | a get "wbs" else "" is-in inside])
+  if (as count = 0)
+    none
+    (
+      st : earliest (as each [a | a start])
+      fin : latest (as each [a | a finish])
+      bst : earliest (as each [a | field-or [a, "bstart", a start]])
+      bfin : latest (as each [a | field-or [a, "bfinish", a finish]])
+      len : [a | weekdays working-days [a start, a finish] max 1]
+      total : (as fold [0, [t a | t + (len a)]])
+      done : (as fold [0, [t a | t + (len a * (field-or [a, "pct", 0]) / 100)]])
+      pct : (done * 100 / total + 0.5 floor)
+      v : (weekdays index fin - (weekdays index bfin))
+      ms : (s milestones keep [m | m get "wbs" else "" = (area id)] sort [x y | x date < (y date)])
+      said : (if (v = 0) ["on the baseline", if (v > 0) ["{v} working days past the baseline", "{0 - v} working days ahead of the baseline"]])
+      [id : area id, name : area name, start : st, finish : fin, bstart : bst, bfinish : bfin, variance : v, pct : pct, critical : false, milestone : false, after : [], marks : (ms each [m | [m date, m title, field-or [m, "done", false]]]), go : "schedule.html?show={area id}", tip : "{area name}: {st ddmmmyyyy} to {fin ddmmmyyyy}, {pct}% done; baseline finish {bfin ddmmmyyyy}, {said}. Tap to open Schedule on it."]
+    )
 
-#the-rows : "the timeline's rows: the projects in no portfolio first, then a heading for each portfolio with projects in view and its projects, earliest start first"
+#the-rows : "the timeline's rows: the project in view as a heading, then its areas with work on the schedule, in the WBS's order"
 rows-of :
   s |
-  ps : shown s
-  by : (s acts group [a | a project])
-  alone : (ps keep [p | group-of p = (p id)] each [p | bar-of [s, p, by]] sort [x y | x start < (y start)])
-  alone .. (s portfolios each [f | mine : (ps keep [p | group-of p = (f id)]), if (mine count = 0) [[], [[id : f id, name : f title, group : true]] .. (mine each [p | bar-of [s, p, by]] sort [x y | x start < (y start)])]] fold [[], [t r | t .. r]])
+  here : (s projects keep [p | p id = (s view project)])
+  bars : (areas-of s each [a | bar-of [s, a]] keep [r | r != none])
+  if (here count = 0) [[], [[id : (here 1 id), name : (here 1 title), group : true]] .. bars]
 
-#first-open : "CORE's portfolios, projects, milestones and activities, today and the project in view"
-opened : [s e | s .. [today := e today, view := (e project view-of), portfolios := "portfolios" records, projects := "projects" records, milestones := "milestones" records, acts := "activities" records]]
+#first-open : "CORE's project, its WBS, milestones and activities, today and the project in view"
+opened : [s e | s .. [today := e today, view := (e project view-of), projects := "projects" records, nodes := "wbs" records, milestones := "milestones" records, acts := "activities" records]]
 
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view := state view .. [project := event is]]
-    "pick", state .. [view := state view .. [project := event id]]
     "zoom", state .. [zoom := event is]
     any, state
 
@@ -83,23 +86,19 @@ draw :
   bars : (rs keep [r | r get "group" = none])
   late : (bars keep [r | r variance > 0] count)
   column
-    row [heading title, chip "{bars count} project{if (bars count = 1) ["", "s"]}", if (late > 0) [chip "{late} past the baseline" .. [class : "late"], nothing], today-label (s today)]
-    project-pick (s view)
+    row [heading title, chip "{bars count} area{if (bars count = 1) ["", "s"]}", if (late > 0) [chip "{late} past the baseline" .. [class : "late"], nothing], today-label (s today)]
     segments [[["quarter", "Quarter"], ["month", "Month"]], s zoom, [on : "zoom"]]
-    if (bars count = 0) [para "No projects with this in view.", gantt [rows : rs, zoom : s zoom, today : s today, sel : (s view project), fixed : true, head : "Project", zooms : ["quarter", "month"], tap : [on : "pick"], pinch : [on : "zoom"]]]
-    para "Each bar runs from a project's start to its forecast finish; the line under it is the baseline, and the days after it how far the finish is from the baseline (red: past it). Diamonds are milestones, filled when done. The line is today. Tap a project to open its Schedule; tap a portfolio to see only its projects. Pinch or use Quarter and Month to zoom." .. [class : "quiet"]
+    if (bars count = 0) [para "No areas with work on the schedule.", gantt [rows : rs, zoom : s zoom, today : s today, sel : "", fixed : true, head : "Area", zooms : ["quarter", "month"], pinch : [on : "zoom"]]]
+    para "Each bar runs from an area's first activity to its forecast finish; the line under it is the baseline, and the days after it how far the finish is from the baseline (red: past it). Diamonds are milestones, filled when done. The line is today. Tap an area to open Schedule on it. Pinch or use Quarter and Month to zoom." .. [class : "quiet"]
 
-#tests-run-the-update : "from CORE's records above: the rows grouped by portfolio, a project's forecast against its baseline, the share done, milestones, a portfolio picked, the zoom"
-s0 : start .. [portfolios := examples portfolios, projects := examples projects, milestones := examples milestones, acts := examples activities]
+#tests-run-the-update : "from the island's records above: the rows (the project, then its areas with work, in the WBS's order), an area's forecast against its baseline, the share done, its milestones, the zoom, the home's chart"
+s0 : start .. [projects := examples projects, nodes := examples wbs, milestones := examples milestones, acts := examples activities]
 tests :
-  rows-of s0 each [r | r id] = ["capital-projects", "sunfield-fourplex", "lakeview-warehouse", "project-office-construction", "riverside-tower-site-offices"]
-  (r : (rows-of s0 5), [r start, r finish, r bfinish, r variance, r pct, r go]) = ["2027-03-23", "2027-05-10", "2027-05-03", 5, 50, "schedule.html?project=riverside-tower-site-offices"]
-  (r : (rows-of s0 3), [r finish, r variance, r pct]) = ["2027-10-29", 0, 50]
-  rows-of s0 2 marks = [["2027-04-30", "Substantial completion", true], ["2027-05-21", "Deficiencies closed", false]]
-  rows-of (update [s0, [on : "pick", id : "project-office-construction"]]) count = 2
-  rows-of (s0 .. [view := s0 view .. [project := "lakeview-warehouse"]]) count = 3
+  rows-of s0 each [r | r id] = ["harbour-island", "harbour-island-terminal", "harbour-island-general"]
+  (r : (rows-of s0 2), [r start, r finish, r bfinish, r variance, r pct, r go]) = ["2026-02-02", "2027-06-18", "2027-06-11", 5, 87, "schedule.html?show=harbour-island-terminal"]
+  rows-of s0 2 marks = [["2026-11-27", "Piers complete", true], ["2027-07-05", "First ferry", false]]
+  rows-of (s0 .. [acts := []]) each [r | r id] = ["harbour-island"]
   (update [s0, [on : "zoom", is : "month"]]) zoom = "month"
-  (draw s0) 1 1 text = "Portfolio schedule"
-  (c : chart (s0 .. [view := s0 view .. [project := "sunfield-fourplex"]]), [c 1 count, c 1 1 class, c 1 2 class, c 2 2 text]) = [2, "b h7", "b h4", "21MAY2027"]
+  [(draw s0) 1 1 text, (draw s0) 1 2 text] = ["Portfolio schedule", "2 areas"]
+  (c : chart s0, [c 1 count, c 1 1 class, c 1 2 class, c 2 2 text]) = [2, "b h6", "b h1", "05JUL2027"]
   (chart start) 2 1 text = "Nothing yet"
-  (s : s0 .. [projects := examples projects .. [[id : "island", title : "Island", start : "2027-01-04", finish : "2031-06-30"]]], [rows-of s each [r | r id], rows-of (s .. [view := s view .. [project := "island"]]) each [r | r id]]) = [["island", "capital-projects", "sunfield-fourplex", "lakeview-warehouse", "project-office-construction", "riverside-tower-site-offices"], ["island"]]

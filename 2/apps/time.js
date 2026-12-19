@@ -10,12 +10,12 @@
 import * as St from "../host/store.js";
 import * as T from "../../engine/trust.js";
 import { fdate, dayOf as day, isoOf as iso, weekday } from "../../engine/time.js";
-import { seedRows, past, orgMissing } from "../demo/demo.js";
+import { seedRows, past, orgMissing, PROJECT } from "../demo/demo.js";
 import * as S from "../sprout/compile.js";
 import { library, files } from "../sprout/rings.js";
 import { TODAY } from "../demo/data.js";
 
-const RATE = 95, PICKED = "taskiap.workspace.project";
+const RATE = 95;
 const GENERAL = [["general-supervision", "Supervision"], ["general-safety", "Safety: talks, inspections, orientation"], ["general-meetings", "Meetings and coordination"], ["general-travel", "Travel between sites"], ["general-training", "Training"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const $ = s => document.querySelector(s);
@@ -26,12 +26,12 @@ const sum = xs => xs.reduce((a, t) => a + (+t.hours || 0), 0);
 const locked = t => t.status === "Submitted" || t.status === "Approved";
 
 let time = [], pos = new Map(), wbs = new Map(), projects = new Map(), positions = [], grants = [], contacts = [];
-let project = ""; try { project = localStorage.getItem(PICKED) || ""; } catch (e) {}
+const project = PROJECT;   // the one project (decision 145)
 const st = { week: monday(TODAY), person: "", extra: [], said: "" };
 
 const scopeName = id => { const g = GENERAL.find(x => x[0] === id); if (g) return g[1]; const w = wbs.get(id); return w ? w.name : id; };
 const groupOf = id => { if (GENERAL.some(x => x[0] === id)) return "General"; const w = wbs.get(id), p = w && wbs.get(w.parent), a = p && wbs.get(p.parent); return a && a.type === "CWA" ? a.name : p ? p.name : ""; };
-const inView = t => !project || project === "ALL" || t.project === project || !t.project;
+const inView = t => t.project === project || !t.project;
 const nextId = () => `time-${String(Math.max(0, ...time.map(t => +(/^time-(\d+)$/.exec(t.id) || [0, 0])[1])) + 1).padStart(3, "0")}`;
 const keep = async (put, del = []) => { let at = Math.max(-1, ...pos.values()); St.write(put.map(r => ["time", r.id, r, pos.has(r.id) ? pos.get(r.id) : ++at]), del.map(r => ["time", r.id])); await St.idle(); await read(); };
 // ring 3's approvers, from Sprout's library as the host loads it: approvers([positions, grants, contact, project, what, today])
@@ -54,7 +54,6 @@ const mayWeek = (person, ts) => [...new Set(ts.map(t => t.project || ""))].map(p
 const who = () => T.whoOrAsk("for the timesheet");
 
 function draw() {
-  if (project !== "ALL" && !time.some(t => t.project === project)) project = "ALL";   // a project picked in 1.0 with no time: every project
   const me = T.me(), days = Array.from({ length: 7 }, (_, i) => iso(st.week + i)), all = time.filter(inView), week = all.filter(t => days.includes(t.date));
   const people = [...new Set([...time.map(t => t.person).filter(Boolean), ...(me ? [me] : [])])].sort((a, b) => a.localeCompare(b));
   if (!st.person) st.person = people.includes(me) ? me : people[0] || "";
@@ -72,7 +71,6 @@ function draw() {
     <p class="t-lede">Timesheets by person and week, in hours to the quarter: the hours PULSE's clock books, and any typed here. A person submits their week; their supervisor by the <a href="org-chart.html">org chart</a>, or someone that supervisor has delegated to, approves it or sends it back. Each change is kept with who made it.</p>
     <form class="t-bar t-me" id="me"><label><span>You are</span><input id="who" class="v-text-box" value="${esc(me)}" placeholder="Your name" autocomplete="name"></label><button class="v-button">${me ? "Change" : "Save"}</button></form>
     <div class="t-bar">
-      <label><span>Project</span><select class="v-pick" data-f="project"><option value="ALL">Every project</option>${[...projects.values()].filter(p => time.some(t => t.project === p.id)).map(p => `<option value="${esc(p.id)}"${p.id === project ? " selected" : ""}>${esc(p.title || p.id)}</option>`).join("")}</select></label>
       <label><span>Person</span><select class="v-pick" data-f="person">${people.map(p => `<option${p === st.person ? " selected" : ""}>${esc(p)}</option>`).join("") || `<option value="">Nobody has booked time</option>`}</select></label>
       <span class="t-week"><button class="v-button" data-wk="-7" aria-label="The week before">‹</button><button class="v-button" data-wk="0">This week</button><button class="v-button" data-wk="7" aria-label="The week after">›</button></span></div>
     <h2>${esc(st.person || "Timesheet")}: the week of ${fdate(days[0])}</h2>
@@ -105,14 +103,13 @@ function draw() {
 const said = s => { st.said = s; draw(); };
 $("#app").addEventListener("submit", e => { e.preventDefault(); const n = T.setMe($("#who").value); st.person = n || st.person; st.extra = []; said(n ? `Changes will be kept as made by ${n}.` : "Name cleared."); });
 $("#app").addEventListener("change", async e => { const t = e.target, f = t.dataset.f;
-  if (f === "project") { project = t.value; try { localStorage.setItem(PICKED, project); } catch (x) {} return said(""); }
   if (f === "person") { st.person = t.value; st.extra = []; return said(""); }
   if (f === "add") { if (t.value && !st.extra.includes(t.value)) st.extra.push(t.value); return said(""); }
   if (!t.dataset.cell) return;
   const [s, d] = t.dataset.cell.split("|"), v = t.value === "" ? 0 : +t.value; if (!Number.isFinite(v) || v < 0) return said("Hours are a number, to the quarter hour.");
   if (!who() || T.me() !== st.person) return said("Only the person whose timesheet it is types into it.");
   const old = time.filter(x => x.person === st.person && x.scope === s && x.date === d && !locked(x)), h = q4(Math.min(24, v));
-  const put = h > 0 ? [{ id: old[0] ? old[0].id : nextId(), project: old[0] ? old[0].project : project && project !== "ALL" ? project : (time.filter(x => x.person === st.person && x.project).sort((a, b) => b.date.localeCompare(a.date))[0] || {}).project || "", person: st.person, scope: s, date: d, hours: h, note: old[0] ? old[0].note || "" : "", status: "Draft" }] : [];
+  const put = h > 0 ? [{ id: old[0] ? old[0].id : nextId(), project: old[0] ? old[0].project : project, person: st.person, scope: s, date: d, hours: h, note: old[0] ? old[0].note || "" : "", status: "Draft" }] : [];
   await keep(put, old.filter(x => !put.some(p => p.id === x.id))); said(`${hh(h)} h on ${scopeName(s)}, ${fdate(d)}`); });
 $("#app").addEventListener("click", async e => { const b = e.target.closest("button"); if (!b || b.form) return;
   if (b.dataset.wk) { st.week = +b.dataset.wk === 0 ? monday(TODAY) : st.week + +b.dataset.wk; st.extra = []; return said(""); }

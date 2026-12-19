@@ -1,9 +1,9 @@
 // 2.0's frame, 1.0's look (workspace/look.css): the dark side menu with every app and its icon (1.0's icons), the bar along
-// the top with the menu (a phone's), the project picker, Find, the light-or-dark button. One list of
+// the top with the menu (a phone's), Find, the light-or-dark button. One list of
 // apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the footer,
 // where the demonstration's one line is); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
 import { icon } from './icons.js';
-const PICKED = 'taskiap.workspace.project', THEME = 'taskiap.workspace.theme';   // CORE's keys: the same project and look in both
+const THEME = 'taskiap.workspace.theme';   // CORE's key: the same look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's
 const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'weather', 'change-orders': 'changes', 'toolbox-talks': 'announce',
@@ -33,7 +33,7 @@ if (page && top) {
     page.before(shell); shell.querySelector('.mainwrap').append(top, page);
     // the bar: its own links go to the menu; Edit (an app's) stays, Find (the host's) comes in before it
     const edit = top.querySelector('#edit'); top.textContent = '';
-    top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Apps" title="Apps">${icon('menu')}</button><label class="proj" hidden><span class="sr">Project</span><select id="project"></select></label>`);
+    top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Apps" title="Apps">${icon('menu')}</button>`);
     if (edit) top.append(edit);
     top.insertAdjacentHTML('beforeend', `<span class="sp"></span><button id="theme" class="iconbtn">${icon('theme')}</button>`) }
   new ResizeObserver(() => de.style.setProperty('--barh', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
@@ -57,17 +57,6 @@ if (page && top) {
   side.addEventListener('click', async e => { if (!e.target.closest('a[href="#start-again"]')) return; e.preventDefault();
     if (!confirm('This clears every record in this browser. Start again?')) return;
     (await import('./store.js')).clearSoon(); self.appName ? location.reload() : location.assign(new URL('app.html?name=home', LIST)) });
-}
-
-// the project picker, as 1.0 has it: filled when the host says which projects there are (tab.js sends projects); a pick
-// is kept as CORE's and the page opens again with it in view
-addEventListener('projects', e => projects(e.detail.projects, e.detail.project));
-function projects(list, picked) {
-  const box = document.querySelector('.top .proj'), s = box?.querySelector('select'); if (!s || !list?.length) return;
-  const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`, ps = list.filter(p => p.kind === 'portfolios'), js = list.filter(p => p.kind === 'projects');
-  s.innerHTML = (ps.length || js.length > 1 ? opt('ALL', 'Everything') : '') + (ps.length ? `<optgroup label="Portfolios">${ps.map(p => opt(p.id, p.title)).join('')}</optgroup>` : '') + `<optgroup label="Projects">${js.map(p => opt(p.id, p.title)).join('')}</optgroup>`;
-  s.value = list.some(p => p.id === picked) || picked === 'ALL' ? picked : (js[0]?.id ?? 'ALL'); box.hidden = false;
-  s.onchange = () => { try { localStorage.setItem(PICKED, s.value) } catch (e) {} const u = new URL(location.href); u.searchParams.delete('project'); location.href = u.href };
 }
 
 // the right-click menu on a plain page (decision 144): a link's own (Open, Open in a new tab, Copy link, a record's id); an

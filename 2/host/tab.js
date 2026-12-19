@@ -10,7 +10,7 @@ import * as F from './capture.js';   // PULSE's field capture: the camera, the f
 import { colour, know, wordClass, matching, opens, noted, knowing } from './colour.js';   // Sprout in colour, by meaning: one line at a time, the same on every page
 import { library, pageMap } from './library.js';   // the IDE's library browser and the page's map
 import * as Menu from './menu.js';   // the right-click menu (decision 144): drawn there, filled here from the views and the worker
-const PICKED = 'taskiap.workspace.project', COLUMNS = 'taskiap.columns.';   // the project in view, CORE's and 2.0's alike; the columns hidden in an app's list, in this browser
+const COLUMNS = 'taskiap.columns.';   // the columns hidden in an app's list, in this browser
 let columnsKey = COLUMNS;   // COLUMNS and this app's name, once it starts
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // ---- a mistake's spot and its one-tap fix, from the message's own words (did you mean…; write a - 1, with spaces; write
@@ -69,7 +69,6 @@ export function send(event) {   // events go in the order made; while one is wor
   if (event?.me === true && String(event.text ?? '').trim()) worker.postMessage({ who: setMe(event.text) });   // a page's box for the person's name (PULSE's first send): kept as CORE keeps it, and the worker told
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
   if (waiting) { if (same(held.at(-1), event)) held[held.length - 1] = event; else held.push(event); return }
-  if (event?.on === 'project' && event.is) try { localStorage.setItem(PICKED, event.is) } catch (e) {}   // the same pick next time, in CORE too
   if (event?.on === 'columns' && Array.isArray(event.is)) try { localStorage.setItem(columnsKey, JSON.stringify(event.is)) } catch (e) {}   // the same columns next time
   waiting = true; worker.postMessage({ event });
 }
@@ -691,7 +690,6 @@ export function start(boot, place = document.querySelector('#app')) {
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
-  if (p.get('project')) try { localStorage.setItem(PICKED, p.get('project')) } catch (e) {}   // ?project=id: opened with that project in view (the portfolio schedule's tap), kept as CORE's pick
   const again = !!kept('taskiap2.store.clear'); try { localStorage.removeItem('taskiap2.store.clear') } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
-  waiting = true; worker.postMessage({ boot: { ...boot, again, kept: !!self.taskiapKept, who: me(), project: p.get('project') || kept(PICKED) || '', columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
+  waiting = true; worker.postMessage({ boot: { ...boot, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
 }

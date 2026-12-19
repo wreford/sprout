@@ -1,9 +1,8 @@
-// The model of the demonstration's sites, as Xtrůd publishes it (decision 52): each site's anchor (model-sites), each
+// The model of the demonstration's site, as Xtrůd publishes it (decision 52): the site's anchor (model-sites), each
 // element's box and solids in site metres from its anchor (model-elements: x east, y north, z up; a box is [min x, max x,
-// min y, max y, min z, max z], a beam is {from, to, size}) and the laydown areas. Harbour Island is the headline
-// project (the owner, 16DEC2026; one project made of areas, decision 142): a reclaimed island 2.8 km off Toronto's waterfront, its fill 3 m above the water.
-// Riverside Tower's compound is site.sp's samples, the same values: once these kinds are seeded, site.sp reads them and
-// not its samples. demo.js seeds them. Made up, like the rest of the demonstration.
+// min y, max y, min z, max z], a beam is {from, to, size}) and the laydown areas. Harbour Island is the one project
+// (decisions 142 and 145): a reclaimed island 2.8 km off Toronto's waterfront, its fill 3 m above the water. demo.js
+// seeds it, and site.sp reads it. Made up, like the rest of the demonstration.
 const r2 = v => Math.round(v * 100) / 100;
 // a solid's own box (a beam's ends padded by half its size), and the box round an element's solids
 const solid = s => Array.isArray(s) ? s : [0, 1, 2].flatMap(i => [Math.min(s.from[i], s.to[i]) - s.size / 2, Math.max(s.from[i], s.to[i]) + s.size / 2]);
@@ -40,39 +39,15 @@ const island = [
   element("shoreline", "Shoreline<1>", "#d9c79b", [[-1600, 1600, 1700, 1900, -0.6, 2]]),
 ];
 
-// Riverside Tower's compound: site.sp's published, anchored and laid, worked out the same way
-const cribs = Array.from({ length: 12 }, (_, n) => { const k = n % 6, y = n < 6 ? -4.9 : -7.36; return [6.3 + k * 2.2, 6.9 + k * 2.2, y, y + 0.6, 0, 0.9] });
-const toilets = Array.from({ length: 4 }, (_, n) => [15.6 + n * 1.4, 16.75 + n * 1.4, -14.31, -13.16, 0, 2.25]);
-const extinguishers = [[15.4, 15.58, -9.95, -9.77, 0, 0.56], [24.51, 24.69, -8.15, -7.97, 0, 0.56], [14.31, 14.49, -13.25, -13.07, 0, 0.56]];
-const compound = [
-  { id: "compound-pad", model: "compound", element: "Gravel Pad<1>", colour: "#b9b2a4", box: [0, 31, -27, 0, -0.3, 0], shapes: [[0, 31, -27, 0, -0.3, 0]] },
-  { id: "compound-cribs", model: "compound", element: "Cribbing<1>", colour: "#8a6b4a", box: [6.3, 17.9, -7.36, -4.3, 0, 0.9], shapes: cribs },
-  { id: "compound-lower", model: "compound", element: "Lower Office<1>", colour: "#e9e5db", box: [6, 18.2, -7.66, -4, 0.9, 3.95], shapes: [[6, 18.2, -7.66, -4, 0.9, 3.95]] },
-  { id: "compound-upper", model: "compound", element: "Upper Office<1>", colour: "#dfe6ea", box: [6, 18.2, -7.66, -4, 3.95, 7], shapes: [[6, 18.2, -7.66, -4, 3.95, 7]] },
-  { id: "compound-wash", model: "compound", element: "Washroom Trailer<1>", colour: "#cfe3e8", box: [8, 14.1, -15.6, -13.16, 0, 2.9], shapes: [[8, 14.1, -15.6, -13.16, 0, 2.9]] },
-  { id: "compound-toilets", model: "compound", element: "Portable Toilet<1>", colour: "#3d8b5a", box: [15.6, 20.95, -14.31, -13.16, 0, 2.25], shapes: toilets },
-  { id: "compound-stair", model: "compound", element: "Stair and Landing<1>", colour: "#8d97a1", box: [15.89, 24, -9.16, -7.66, 0, 5.15], shapes: [[15.89, 18.4, -9.16, -7.66, 4, 4.15], { from: [18.4, -8.41, 4], to: [24, -8.41, 0.1], size: 1.3 }, [15.89, 16.01, -9.16, -9.04, 0, 4], [18.28, 18.4, -9.16, -9.04, 0, 4], [15.89, 18.4, -9.16, -9.1, 5.1, 5.15]] },
-  { id: "compound-ramp", model: "compound", element: "Ramp<1>", colour: "#a9a397", box: [3.89, 17.8, -9.36, -7.66, 0, 1.1], shapes: [[15.89, 17.8, -9.36, -7.66, 0, 1.1], { from: [3.89, -8.51, 0.05], to: [15.89, -8.51, 1.05], size: 1.5 }] },
-  { id: "compound-fence", model: "compound", element: "Hoarding<1>", colour: "#d7c9a3", box: [0.5, 30.5, -26.5, -1.5, 0, 1.83], shapes: [[0.5, 30.5, -1.54, -1.5, 0, 1.83], [0.5, 0.54, -26.5, -1.5, 0, 1.83], [30.46, 30.5, -26.5, -1.5, 0, 1.83], [0.5, 20, -26.5, -26.46, 0, 1.83], [26, 30.5, -26.5, -26.46, 0, 1.83]] },
-  { id: "compound-gate", model: "compound", element: "Gate<1>", colour: "#c0ad7e", box: [20, 26, -26.52, -26.44, 0, 1.83], shapes: [[20, 26, -26.52, -26.44, 0, 1.83]] },
-  { id: "compound-tank", model: "compound", element: "Propane Tank<1>", colour: "#e4e6e8", box: [0.62, 1.38, -5.58, -4.82, 0, 1.31], shapes: [[0.62, 1.38, -5.58, -4.82, 0, 1.31]] },
-  { id: "compound-ext", model: "compound", element: "Fire Extinguisher<1>", colour: "#d0302c", box: [14.31, 24.69, -13.25, -7.97, 0, 0.56], shapes: extinguishers },
-  { id: "compound-crane", model: "compound", element: "Mobile Crane<1>", colour: "#e0a526", box: [6.1, 18.1, -23.4, -5.94, 0, 20.5], shapes: [[6.1, 18.1, -22.7, -21.3, 0.6, 2.1], [16.3, 18.1, -22.7, -21.8, 2.1, 3.4], [6.7, 7.1, -24.1, -19.9, 0, 0.9], [16.7, 17.1, -24.1, -19.9, 0, 0.9], [10.7, 13.5, -23.4, -20.6, 2.1, 2.7], { from: [12.1, -22, 2.7], to: [12.1, -5.94, 20.5], size: 0.9 }] },
-  { id: "compound-line", model: "compound", element: "Overhead Power Line<1>", colour: "#4a4f55", box: [-2.18, 32.18, 2.3, 3.7, 0, 10.5], shapes: [[-2.18, -1.82, 2.82, 3.18, 0, 10.5], [31.82, 32.18, 2.82, 3.18, 0, 10.5], [-2.6, -1.4, 2, 4, 10, 10.15], [31.4, 32.6, 2, 4, 10, 10.15], { from: [-2, 2.3, 10.15], to: [32, 2.3, 10.15], size: 0.09 }, { from: [-2, 3, 10.15], to: [32, 3, 10.15], size: 0.09 }, { from: [-2, 3.7, 10.15], to: [32, 3.7, 10.15], size: 0.09 }] },
-];
-
 export const MODEL = {
   "model-sites": [
-    { id: "compound", model: "compound", project: "riverside-tower-site-offices", title: "Riverside Tower site offices", latitude: 43.6455, longitude: -79.395, turn: 0, lot: [[43.645572, -79.395075], [43.645572, -79.394552], [43.645212, -79.394552], [43.645212, -79.395075]] },
     // the island's corners: 450 m east and west and 300 m north and south of the anchor (111,320 m a degree of latitude)
     { id: "harbour-island", model: "harbour-island", project: "harbour-island", title: "Harbour Island", latitude: 43.608, longitude: -79.356, turn: 0, lot: [[43.610695, -79.361583], [43.610695, -79.350417], [43.605305, -79.350417], [43.605305, -79.361583]] },
   ],
-  "model-elements": [...compound, ...island],
+  "model-elements": island,
   laydown: [
     // Harbour Island's two laydown pads: the towers' on the site offices' first pad, the portal's west of the ramp
     { id: "laydown-hi-01", project: "harbour-island", title: "Towers: rebar, formwork and curtain wall units", box: [40, 110, -130, -80], from: "2027-04-12", until: "2028-12-22" },
     { id: "laydown-hi-02", project: "harbour-island", title: "Tunnel portal: ramp formwork and the gas main's pipe", box: [-120, -50, 160, 220], from: "2027-06-01", until: "2027-12-17" },
-    { id: "laydown-01", project: "riverside-tower-site-offices", title: "Cribs and stair steel", box: [20.5, 29.5, -12, -3], from: "2027-04-12", until: "2027-04-29" },
-    { id: "laydown-02", project: "riverside-tower-site-offices", title: "Tower shoring and rebar", box: [20.5, 29.5, -25.5, -17], from: "2027-04-26", until: "2028-10-31" },
   ],
 };

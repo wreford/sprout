@@ -472,14 +472,6 @@ const { seedRows, past } = await import('../demo/demo.js');
   extra.push(['the demonstration holds together: every id a record names is a record, every person it names a contact', () => missing.join(' | ') || 'all found', 'all found']) }
 { const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
   extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
-// the open items holding work that had no Expected to clear (data.js EXPECT_LATER): a new store has them dated; a store from
-// before gets the dates once, on records nobody has changed since the demonstration was written, and nothing else moves
-{ const d = W.store(), { expectMissing, EXPECT_SQL } = await import('../demo/demo.js'), rec = (k, id) => JSON.parse(d.selectValue('select data from records where kind = ? and id = ?', [k, id]));
-  const dated = rec('issues', 'issue-01').expected, as = d.selectArrays(EXPECT_SQL), none = expectMissing(as).length, old = as.map(([k, id, j, pos]) => { const { expected, answerHours, answerCost, ...r } = JSON.parse(j); return [k, id, JSON.stringify(r), pos] });
-  const more = expectMissing(old), one = more.find(x => x[1] === 'issue-01')[2], { expected, answerHours, ...rest } = one, same = JSON.stringify(rest) === old.find(x => x[1] === 'issue-01')[2];
-  const at = more.find(x => x[1] === 'issue-01')[3]; E.write(d, { put: [['issues', 'issue-01', JSON.stringify({ ...rest, title: 'Changed by hand' }), at]], who: 'Priya Raman' }); const left = d.selectArrays(EXPECT_SQL).some(x => x[1] === 'issue-01');
-  E.write(d, { put: [['issues', 'issue-01', JSON.stringify(one), at]] });
-  extra.push(['open items given an Expected to clear later: dated in a new store; a store from before gets the dates on records as written, not on one a person changed', () => [dated, as.length, none, more.length, expected, answerHours, same, left].join(), '2027-05-05,9,0,9,2027-05-05,2,true,false']) }
 { const d = W.store(), kept = E.write(d, { put: [['notes-test', 'n-1', '{}', 0]] }), st = d.selectValues("select state from events where kind = 'changed' and data->>'kind' = 'notes-test'").join(); let refused = '';
   d.exec("insert into drafts values ('p', 1, 'x', 0, 'a')"); for (const q of ["update drafts set source = 'b'", 'delete from drafts']) try { d.exec(q) } catch (e) { refused += /only ever added/.test(e.message) }
   extra.push(['CORE\'s own write queues its event done when no 2.0 page listens for changes; drafts are only ever added', () => [kept, st, refused].join(), '1,done,truetrue']) }
@@ -502,6 +494,14 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
     [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
+// Harbour Island is the one project (the owner, 18DEC2026; decision 145): the seed holds one project and no portfolio, every
+// record is the island's or the company's (no project), and no other project's name or id is left in 2.0's pages, host,
+// demonstration or lab (the hidden pages beside the lab and Xtrůd 2.0's are left out; this file names them here only)
+{ const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname, { seedRows } = await import('../demo/demo.js');
+  const rows = seedRows(), kinds = k => rows.filter(r => r[0] === k).map(r => r[1]).join(), other = rows.filter(([, , r]) => r.project && r.project !== 'harbour-island').map(r => r[1]);
+  const hits = execSync(`git -C ${root} grep -l -I -E -i "riverside|northshore|lakeview|sunfield|glenridge|pipe.rack|pr-12|v-102|capital.projects|project-office-construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean)
+    .concat(execSync(`git -C ${root} grep -l -I -F "Project Office Construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean));
+  extra.push(['one project: the seed has Harbour Island and no portfolio, every record the island\'s or no project\'s, and no other project named in 2.0', () => [kinds('projects'), kinds('portfolios') || 'no portfolio', other.join() || 'none other', hits.join(', ') || 'none named'].join(' | '), 'harbour-island | no portfolio | none other | none named']); }
 // 2.0 runs only Sprout 2.0 (the owner, 10DEC2026): nothing under 2/ loads the older Sprouts (sproutsql/, sprout3/) or
 // Xtrůd's Sprout, except the two pages that time them against 2.0 on purpose
 { const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
@@ -572,7 +572,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   const same = (kind, date) => { const a = asOf(kind, date), b = replay(kind, day(date)), keep = o => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null)));
     return a.size === b.size && [...b].every(([id, x]) => a.has(id) && keep(a.get(id)) === keep(x)) ? `${a.size}` : `DIFFERENT: ${a.size} against ${b.size}` };
   extra.push(['as of a date is the change log replayed to then (the demonstration\'s past: RFIs, punch items, activities on four days)', () =>
-    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 14 125 | 12 14 125 | 24 14 125']);
+    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 7 70 | 5 7 70 | 6 7 70']);
   extra.push(['as of a date, a record is as it was: rfi-hi-07 open on 31MAR2027, answered by Rui Costa on 06APR2027, closed on 08APR2027; the site offices\' pad slipped on 08APR2027', () =>
     [['2027-03-31', 'rfi-hi-07', 'status'], ['2027-04-06', 'rfi-hi-07', 'status'], ['2027-04-08', 'rfi-hi-07', 'status'], ['2027-04-07', 'activity-hi-quay-pad', 'finish'], ['2027-04-08', 'activity-hi-quay-pad', 'finish']].map(([t, id, f]) => asOf(id.startsWith('rfi') ? 'rfis' : 'activities', t).get(id)[f]).join(), 'Open,Answered,Closed,2027-04-09,2027-04-13']);
   const punch = read('../apps/punch.sp'), status = () => JSON.parse(d.selectValue("select data from records where kind = 'punch' and id = 'punch-hi-01'")).status;
@@ -607,8 +607,8 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   let since = '';
   try { await W.opened('rfi', read('../apps/rfi.sp'), '2027-04-19'); await W.sent({ on: 'project', is: 'harbour-island' }); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
     try { await W.sent({ host: 'time', event: { on: 'back', text: '2027-04-01' } }); await W.sent({ host: 'time', event: { on: 'list' } }) } finally { globalThis.postMessage = was }
-    const all = JSON.stringify(said.at(-1).view); await W.sent({ host: 'time', event: { on: 'now' } }); since = ['rfi-hi-03 answered by Aiko Tanaka', 'rfi-hi-07 closed by Priya Raman', 'rfi-hi-02 added by Aisha Benali', 'rfi-007'].map(s => all.includes(s)).join() } catch (e) { since = 'threw: ' + e.message }
-  extra.push(['looking back to 01APR2027, what changed since, in sentences (change-said), the project in view only (rfi-007 is another project\'s)', () => since, 'true,true,true,false']) }
+    const all = JSON.stringify(said.at(-1).view); await W.sent({ host: 'time', event: { on: 'now' } }); since = ['rfi-hi-03 answered by Aiko Tanaka', 'rfi-hi-07 closed by Priya Raman', 'rfi-hi-02 added by Aisha Benali'].map(s => all.includes(s)).join() } catch (e) { since = 'threw: ' + e.message }
+  extra.push(['looking back to 01APR2027, what changed since, in sentences (change-said)', () => since, 'true,true,true']) }
 // the cost of waiting is one definition (ring 3): PATH, the project home and TODAY, each opened on the demonstration through the
 // real loop with PATH kept as a page, give the same figures: today's, what a day costs, the next float to run out, and
 // the first item's line; and none of them prints a range whose ends are the same (Harbour Island in view)

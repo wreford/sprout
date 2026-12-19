@@ -14,7 +14,7 @@ import { appById } from "../demo/apps.js";
 import { PROJECT } from "../demo/demo.js";
 import { lookOver } from "./assistant.js";
 
-const LKEY = "taskiap.trace.v1", PICKED = "taskiap.workspace.project";
+const LKEY = "taskiap.trace.v1";
 const KINDS = { update: "Change a record", add: "Add a record", delete: "Delete a record", hook: "A procedure's step", tile: "A control-centre tile", "tile-change": "A control-centre tile", layout: "The control centre's layout", xtrud: "A model change", command: "An app's command" };
 const FEATURES = { core: "Ask Claude", control: "Control centre", sops: "Procedures", "field-reports": "Field reports, pasted from a text", command: "The command line" };
 const HERE = new Set(["update", "add", "delete"]);   // the kinds applied here; the rest are listed only
@@ -39,7 +39,7 @@ let stored = [];
 const refresh = async () => { stored = (await St.query("select pos, data from records where kind = 'proposals' order by pos")).map(x => ({ ...JSON.parse(x.data), pos: x.pos })); draw(); };
 const queue = () => stored;
 async function saveCard(k) { const { pos, ...r } = k; St.write([["proposals", k.id, r, pos]]); return St.idle(); }
-const picked = () => { let p = ""; try { p = localStorage.getItem(PICKED) || ""; } catch (e) {} return p || PROJECT; };
+const picked = () => PROJECT;   // the one project (decision 145)
 // the assistant's rules over the project in view: what they propose joins the queue
 async function look() { const made = await lookOver(picked()); await refresh();
   return made.length ? `The rules proposed ${made.length} change${made.length === 1 ? "" : "s"}: each waits below for you.` : "The rules found nothing to propose in this project: every answered RFI is closed."; }
@@ -58,8 +58,7 @@ const DO = {
     if (k.fields.id && await found(k.fields.id)) return { ok: false, said: `${k.fields.id} is already in CORE.` };
     const list = (await St.list(app.data)) || [], prefix = (list.find(r => /-\d+$/.test(r.id)) || { id: app.id + "-0" }).id.replace(/-[\d.]+$/, "");
     const n = Math.max(0, ...list.map(r => +(/-(\d+)$/.exec(r.id) || [0, 0])[1])) + 1, id = k.fields.id || `${prefix}-${String(n).padStart(3, "0")}`;
-    let project = ""; try { project = localStorage.getItem(PICKED) || ""; } catch (e) {}
-    const r = { project: project === "ALL" ? "" : project, ...k.fields, id };
+    const r = { project: PROJECT, ...k.fields, id };
     if (!r.status && app.statuses && !app.status) r.status = Object.keys(app.statuses).find(s => /Open|Draft|Planned/.test(s)) || Object.keys(app.statuses)[0];
     k.target.id = id;
     St.write([[app.data, id, r, list.length]]); await St.idle(); return { ok: true, said: `Added ${id}`, undo: { id } }; },
