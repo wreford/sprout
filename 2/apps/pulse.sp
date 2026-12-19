@@ -578,7 +578,7 @@ capture-steps : [s |
   column [top, steps, s capturing match ["kind", kind-step s, "photo", photo-step s, any, details-step s]] .. [class : "capturing"]
 ]
 kind-step : [s | column [heading "What are you recording?", para "Pick one. A few fields, then the photo, where and when go with it." .. [class : "quiet"], row (report-kinds each [k | ask ["{k label}\n{k hint}", "fix", [on : "fix"]] .. [first : [on : "kind", is : k key], class : "kind kind-{k key}"]]) .. [class : "kinds"]]]
-photo-step : [s | t : s took, column [heading "Photo", if (t photo = "") [photo-none t, photo-have t], thumbs [button ["Back", [on : "step", is : "kind"]], button [if (t photo = "") ["Skip photo", "Next: details"], [on : "step", is : "details"]] .. [class : "primary"]]]]
+photo-step : [s | t : s took, column [heading "Photo", if (t photo = "") [photo-none t, photo-have t], thumbs [button ["Back", [on : "step", is : "kind"]], button [if (t photo = "") ["Skip photo", "Next: details"], [on : "step", is : "details"]] .. [class : "primary"]], label "Imagine if SCRs worked this way." .. [class : "aside"]]]
 photo-none : [t | column [ask ["Take photo", "camera", [on : "shot"]] .. [class : "big"], ask ["Choose a photo", "photo", [on : "shot"]], para "The photo is taken with the phone's own camera. No photo? Skip to the details; a report can go without one." .. [class : "quiet"]]]
 photo-have : [t | column [image [t photo, "The photo for {t id}"], row [ask ["Retake", "camera", [on : "shot"]], ask ["Choose photo", "photo", [on : "shot"]]]]]
 asked-view : [t f |
