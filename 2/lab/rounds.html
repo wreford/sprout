@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ROUNDS: today's walkdown</title>
+<meta name="description" content="Today's walk on Harbour Island: the work going on, what holds it, the crane zones and a route round them, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .page { max-width: var(--w-front); }
+  .top a { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--target); }
+  h1 abbr { text-decoration: none; cursor: help; }
+  .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-1); }
+  .experiment { font-size: var(--fs-1); line-height: 1.4; color: var(--mut); margin: 0 0 var(--sp-3); }
+  .sum { margin: 0 0 var(--sp-2); font-size: var(--fs-2); color: var(--mut); }
+  .sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .map { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: var(--sp-1) 0 var(--sp-2); }
+  #plan { display: block; width: 100%; height: auto; border-radius: var(--r-m); touch-action: manipulation; cursor: pointer; }
+  #plan .water { fill: var(--slate-1); } #plan .land { fill: var(--bg); }
+  #plan .piece { fill: var(--slate-2); stroke: var(--slate-4); stroke-width: .6; } #plan .piece.later { fill: none; stroke-dasharray: 3 2; }
+  #plan .piece.beam { fill: none; stroke: var(--slate-4); stroke-dasharray: none; } #plan .piece.later.beam { stroke-dasharray: 4 3; }
+  #plan .piece.on { fill: var(--act-tint); stroke: var(--act); stroke-width: 1.5; } #plan .piece.beam.on { stroke: var(--act); }
+  #plan .zone { fill: var(--risk-tint); fill-opacity: .85; stroke: var(--risk); stroke-width: 1.5; stroke-dasharray: 5 3; }
+  #plan text { font: 700 var(--fs-1) var(--sans); text-anchor: middle; fill: var(--ink); }
+  #plan .lay { fill: url(#hatch); stroke: var(--risk); stroke-width: 1.5; } #plan .hb { fill: var(--risk-tint); } #plan .hl { stroke: var(--risk); stroke-width: 1.2; }
+  #plan .zl, #plan .scale text { fill: var(--risk); text-anchor: start; paint-order: stroke; stroke: var(--bg); stroke-width: 3; }
+  #plan .halo { fill: none; stroke: var(--bg); stroke-width: 5; stroke-linejoin: round; } #plan .route { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+  #plan .mark circle, #plan .mark rect { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; } #plan .mark.start rect { fill: var(--ink); } #plan .mark.start text { fill: var(--bg); }
+  #plan .mark.on circle, #plan .mark.on rect { fill: var(--act); stroke: var(--act); } #plan .mark.on text { fill: var(--bg); }
+  #plan .scale line { stroke: var(--ink); stroke-width: 2; } #plan .scale text { fill: var(--ink); } #plan .north path { fill: var(--ink); }
+  .k { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 0; font-size: var(--fs-1); color: var(--mut); }
+  .k span { display: inline-flex; align-items: center; gap: var(--sp-1); } .k i { display: inline-block; width: 14px; height: 10px; flex: none; }
+  .k .stop { width: 12px; height: 12px; border: 1.5px solid var(--ink); border-radius: var(--r-pill); } .k .route { height: 3px; background: var(--ink); }
+  .k .zone { background: var(--risk-tint); border: 1.5px dashed var(--risk); border-radius: var(--r-pill); } .k .later { border: 1.5px dashed var(--slate-4); }
+  .k .lay { background: repeating-linear-gradient(45deg, var(--risk) 0 1.5px, var(--risk-tint) 1.5px 5px); border: 1.5px solid var(--risk); }
+  h2 { font-size: var(--fs-3); margin: var(--sp-4) 0 var(--sp-1); }
+  ol, ul { list-style: none; margin: 0; padding: 0; }
+  #stops > li { display: grid; grid-template-columns: 36px 1fr; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-1); min-height: var(--target); border-bottom: 1px solid var(--line); border-radius: var(--r-s); cursor: pointer; }
+  #stops > li > div { min-width: 0; } #stops > li:not(.on) .checks, #stops > li.on .gist, #stops > li.on .ids { display: none; }
+  #stops > li.on { background: var(--act-tint); } #stops > li:focus-visible { outline: 3px solid var(--act); outline-offset: -3px; }
+  .n { display: grid; place-items: center; width: 28px; height: 28px; margin-top: var(--sp-1); border: 1.5px solid var(--ink); border-radius: var(--r-pill); font-size: var(--fs-1); font-variant-numeric: tabular-nums; }
+  #stops > li:first-child .n { background: var(--ink); color: var(--bg); border-radius: var(--r-s); } #stops > li.on .n { background: var(--act); border-color: var(--act); color: var(--bg); }
+  .what { margin: var(--sp-2) 0 0; font-size: var(--fs-2); color: var(--mut); } .what b { color: var(--ink); }
+  .gist { margin: 0; font-size: var(--fs-1); color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gist b { color: var(--ink); }
+  .ids { display: flex; flex-wrap: wrap; column-gap: var(--sp-1); margin: 0; } .ids .chip { margin: 0; }
+  .held { white-space: nowrap; font-size: var(--fs-1); font-weight: 700; color: var(--risk); background: var(--risk-tint); border-radius: var(--r-pill); padding: 0 var(--sp-2); }
+  .checks li, #off li, #assumed li { min-height: var(--target); padding: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-2); line-height: 1.35; }
+  .chip { display: inline-flex; align-items: center; min-height: var(--target); vertical-align: middle; margin: calc(var(--sp-2) * -1) var(--sp-1) calc(var(--sp-2) * -1) 0; flex: none; text-decoration: none; }   /* a 44px target, a line's height in the text */
+  .chip span { font: var(--fs-1) var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); color: var(--act); background: var(--act-tint); }
+  span.chip span { color: var(--mut); background: var(--soft); } .chip.late span { color: var(--late); background: var(--late-tint); } #stops > li.on .chip span { background: var(--bg); }
+  .st, .pc { color: var(--mut); font-size: var(--fs-1); font-variant-numeric: tabular-nums; white-space: nowrap; } .pc { color: var(--ink); font-weight: 700; } .st.late { color: var(--late); font-weight: 700; } .loc { color: var(--mut); font-size: var(--fs-1); } .why { display: block; color: var(--mut); font-size: var(--fs-1); }
+  #assumed li { color: var(--mut); font-size: var(--fs-1); display: flex; align-items: center; min-height: 0; padding: var(--sp-1) 0; }
+  @media (min-width: 900px) { .walk { display: grid; grid-template-columns: 3fr 2fr; gap: var(--sp-5); align-items: start; } .map { top: var(--sp-3); } .list h2:first-child { margin-top: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1><abbr title="Real Observations, Up close, Not Desk Summaries">ROUNDS</abbr>: today's walkdown</h1>
+<p class="lead">Today's walk on Harbour Island: the work going on, what holds it, and a route kept out from under the cranes and the laydown.</p>
+<p class="experiment">An experiment on the demonstration's made-up data, never your own records.</p>
+<p class="sum" id="sum">Reading the records…</p>
+<div class="walk">
+<div class="map"><svg id="plan" role="img" aria-label="Plan of Harbour Island from above"></svg>
+<p class="k"><span><i class="stop"></i>stop, in order</span><span><i class="route"></i>route</span><span><i class="zone"></i>crane zone, no-go</span><span><i class="lay"></i>laydown, kept out</span><span><i class="later"></i>not started</span></p></div>
+<div class="list">
+<h2>The stops</h2><ol id="stops"></ol>
+<h2>Not on the walk</h2><ul id="off"></ul>
+<h2>Kept clear and assumed</h2><ul id="assumed"></ul>
+</div>
+</div>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './rounds.js'; show();</script>
+</body>
+</html>

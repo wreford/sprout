@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How TaskIAP is built</title>
+<meta name="description" content="How TaskIAP is built, in one picture: the rings from the outside in, the one store under them and what it runs on, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .page { max-width: var(--w-app); }
+  .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-2); }
+  .head { font-size: var(--fs-2); color: var(--mut); margin: var(--sp-2) 0 var(--sp-3); font-variant-numeric: tabular-nums; }
+  .head b { color: var(--ink); }
+  .wrap { display: grid; gap: var(--sp-4); align-items: start; }
+  @media (min-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr) 320px; } .panel { position: sticky; top: var(--sp-4); } .panel .shut { display: none; } }
+  #pic { display: block; width: 100%; height: auto; font-family: var(--sans); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+  #pic .ring { fill: var(--bg); stroke: var(--line); }
+  #pic .ring.alt { fill: var(--soft); }
+  #pic .ring.base { fill: var(--soft); stroke: var(--act); stroke-width: 2; }
+  #pic .label { font: 700 var(--fs-2) var(--head); fill: var(--mut); }
+  #pic .note, #pic .sub { font-size: var(--fs-1); fill: var(--mut); }
+  #pic .name { font-size: var(--fs-2); font-weight: 700; fill: var(--ink); }
+  #pic .box rect { fill: var(--panel); stroke: var(--line); }
+  #pic .tap { cursor: pointer; outline: none; }
+  #pic .tap:hover rect { stroke: var(--act); }
+  #pic .tap:focus-visible rect { stroke: var(--act); stroke-width: 3; }
+  #pic .on rect { fill: var(--act-tint); stroke: var(--act); stroke-width: 2; }
+  #pic .on .name { fill: var(--act); }
+  #pic .hit { fill: transparent; stroke: none; }
+  #pic .arrow { stroke: var(--act); stroke-width: 2; fill: none; }
+  #pic .head-tip { fill: var(--act); }
+  #pic .rule { font-size: var(--fs-2); fill: var(--act); font-weight: 700; }
+  #pic .then { font-size: var(--fs-3); fill: var(--mut); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--sp-4); min-width: 0; }
+  .panel h2 { font-size: var(--fs-4); margin: 0 var(--sp-7) var(--sp-2) 0; }
+  .panel ul { margin: 0; padding-left: var(--sp-5); font-size: var(--fs-2); }
+  .panel li { margin: var(--sp-1) 0; }
+  .panel .go { display: inline-flex; align-items: center; min-height: var(--target); margin-top: var(--sp-2); font-weight: 700; }
+  .panel .ids { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0 0; }
+  .panel .ids a { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--sp-3); border-radius: var(--r-pill); background: var(--act-tint); color: var(--act); font: var(--fs-1) var(--mono); text-decoration: none; }
+  .panel .shut { position: absolute; top: var(--sp-2); right: var(--sp-2); width: var(--target); height: var(--target); border: 0; border-radius: var(--r-pill); background: var(--soft); color: var(--ink); font-size: var(--fs-4); cursor: pointer; }
+  .num { font-variant-numeric: tabular-nums; }
+  @media (max-width: 899px) {
+    .panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 55vh; overflow-y: auto; border-radius: var(--r-m) var(--r-m) 0 0; box-shadow: var(--raise); padding-bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); }
+    .panel[hidden] { display: none; }
+  }
+  .note-line { font-size: var(--fs-1); color: var(--mut); margin: var(--sp-3) 0 0; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1>How TaskIAP is built</h1>
+<p class="lead">The rings from the outside in, the one store under them, and what it all runs on. Tap a box.</p>
+<p class="experiment"><b>An experiment on the demonstration's made-up data.</b> The numbers are the lab's own copy of Harbour Island, read in this browser, never your records.</p>
+<p class="head" id="head">Harbour Island today…</p>
+<div class="wrap">
+  <svg id="pic" role="group" aria-label="How TaskIAP is built: the screens, the apps, the outer ring and the CORE engine, one inside the other, on SQLite in the browser"></svg>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<p class="note-line" id="here">Reading the lab's copy…</p>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './how-it-works.js'; show();</script>
+</body>
+</html>
