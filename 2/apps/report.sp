@@ -4,7 +4,7 @@ kind : "app"
 
 requires : ["save", "apps"]
 
-about : "The project's monthly report, written the way a project manager writes one for the owner: prose with live figures, as in a notebook. Each figure (the finish and its P50 and P80, what moved since the last report and why, cost and contingency, RFIs and submittals, risks and the open items holding work with what waiting costs, safety, next month's critical activities) is worked out from CORE's records in the one store, again each time they change, and one tap on it shows what it was worked out from: the rule, then every record it counted. The schedule's figures are PATH's own: this page runs PATH's page (decision 85). The narrative is the writer's; the assistant may propose a paragraph from the figures, as a card a person applies or dismisses, never written on its own. A report is as of a date and frozen when issued: its figures and words are kept in its record as they were, so later changes don't alter it, and the next report says what moved since. Print saves it as a PDF through the browser. Dates read DDMMMYYYY, money in Canadian dollars. The project and its records are CORE's demonstration: made up."
+about : "The project's monthly report, written the way a project manager writes one for the owner: prose with live figures, as in a notebook. Each figure (the finish and its P50 and P80, what moved since the last report and why, cost and contingency, RFIs and submittals, risks and the open items holding work with what waiting costs, open and late actions, decisions made and requirements not met, safety, next month's critical activities) is worked out from CORE's records in the one store, again each time they change, and one tap on it shows what it was worked out from: the rule, then every record it counted. The schedule's figures are PATH's own: this page runs PATH's page (decision 85). The narrative is the writer's; the assistant may propose a paragraph from the figures, as a card a person applies or dismisses, never written on its own. A report is as of a date and frozen when issued: its figures and words are kept in its record as they were, so later changes don't alter it, and the next report says what moved since. Print saves it as a PDF through the browser. Dates read DDMMMYYYY, money in Canadian dollars. The project and its records are CORE's demonstration: made up."
 
 #sections : "the report's parts, in the order an owner reads them"
 sections :
@@ -12,12 +12,13 @@ sections :
   [key : "cost", title : "Cost"]
   [key : "rfis", title : "RFIs and submittals"]
   [key : "risks", title : "Risks and open items holding work"]
+  [key : "actions", title : "Actions, decisions and requirements"]
   [key : "safety", title : "Safety"]
   [key : "next", title : "Next month's critical activities"]
-blank : [progress : "", cost : "", rfis : "", risks : "", safety : "", next : ""]
+blank : [progress : "", cost : "", rfis : "", risks : "", actions : "", safety : "", next : ""]
 
 #kinds-read : "the kinds of record the figures are worked out from (2.0's toolbox talks among CORE's); each one read is a kind the host sends begin again for when it changes, so every figure is live"
-kinds : ["projects", "activities", "changes", "rfis", "submittals", "risks", "factors", "safety", "toolbox-talks"]
+kinds : ["projects", "activities", "changes", "rfis", "submittals", "risks", "actions", "decisions", "requirements", "factors", "safety", "toolbox-talks"]
 
 start :
   today : "2027-04-19", asof : "2027-04-19", period : "month", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"]
@@ -32,6 +33,9 @@ examples :
   rfis : [[id : "rfi-002", project : "harbour-island", title : "Stair risers over 180 mm", on : "2027-03-29", due : "2027-04-09", status : "Open"], [id : "rfi-006", project : "harbour-island", title : "Tie-downs for the stacked offices", on : "2027-04-12", due : "2027-04-26", status : "Open"], [id : "rfi-005", project : "harbour-island", title : "Voltage of the overhead line", on : "2027-03-30", due : "2027-04-06", status : "Closed"]]
   submittals : [[id : "submittal-03", project : "harbour-island", title : "Trailer anchorage", due : "2027-04-20", status : "Submitted"], [id : "submittal-05", project : "harbour-island", title : "Hoarding panels", due : "2027-04-12", status : "Under review"]]
   risks : [[id : "risk-02", project : "harbour-island", title : "Wind stops the lift", p : 3, i : 2, cost : 7400, status : "Watch"], [id : "risk-08", project : "harbour-island", title : "Requirements not met hold occupancy", p : 3, i : 5, cost : 24000, status : "Open"], [id : "risk-01", project : "harbour-island", title : "The trailers come late", p : 2, i : 3, cost : 12000, status : "Closed"]]
+  actions : [[id : "action-01", project : "harbour-island", title : "Send the stair shop drawings", owner : "Erin Walsh", due : "2027-04-09", status : "Open"], [id : "action-02", project : "harbour-island", title : "Book the crane", owner : "Ben Morrow", due : "2027-04-30", status : "Open"], [id : "action-03", project : "harbour-island", title : "Walk the hoarding line", owner : "Ben Morrow", due : "2027-04-01", status : "Done"]]
+  decisions : [[id : "decision-01", project : "harbour-island", title : "Offices stack two high", by : "Marc Tremblay", on : "2027-04-14"], [id : "decision-02", project : "harbour-island", title : "Hoarding panels, not fence", by : "Marc Tremblay", on : "2027-03-05"]]
+  requirements : [[id : "requirement-01", project : "harbour-island", title : "Two exits from the offices", status : "Open", need : "two exits", have : "one exit and a window"], [id : "requirement-02", project : "harbour-island", title : "Ramp no steeper than 1 in 12", status : "Met", need : "1 in 12", have : "1 in 14"]]
   factors : [[id : "factor-contingency-design", project : "", title : "Contingency once the standard is adapted: 5%", kind : "Contingency", value : 0.05]]
   safety : [[id : "safety-03", project : "harbour-island", title : "Goal posts and spotter", kind : "Observation", on : "2027-04-16", status : "Open"], [id : "safety-02", project : "harbour-island", title : "Gate swung shut in the wind", kind : "Near miss", on : "2027-04-14", status : "Closed"], [id : "safety-07", project : "harbour-island", title : "Propane cylinder tipped", kind : "Near miss", on : "2026-11-04", status : "Closed"]]
   toolbox-talks : [[id : "toolbox-talk-01", project : "harbour-island", on : "2027-04-14", title : "Working at heights", signed : ["Ben Morrow", "Erin Walsh"]], [id : "toolbox-talk-02", project : "harbour-island", on : "2027-04-16", title : "Cold weather", signed : []]]
@@ -111,6 +115,19 @@ risk-figures :
   p : c p
   [fig ["risks", "risks", "Open risks", "{c risks count}, {c risks keep [r | r p * (r i) >= 15] count} high", "risks in view not closed; high when likelihood × impact is 15 or more", c risks each [r | "{line r}: likelihood {r p} × impact {r i}"]], fig ["risks", "items", "Open items holding work", if (p = none) ["PATH isn't available", "{p items count}"], "open RFIs, submittals, permits and others holding an activity, each clearing on its expected day; waiting on one is free until its float is used up, then costs what a day of delay costs (P50 to P80 of PATH's runs)", if (p = none) [[], p waits items each [i | "{i id} {holds-said [i, []]}{if (i date = "") ["", ", clears {i date ddmmmyyyy}"]}: {wait-line [i, p waits]}"]]]]
 
+#past-due : "an action late as of a day: past its due date and not done (the gene's is-late, the action log's own rule); one without a due date isn't late"
+past-due : [r d | r get "due" != none and (r is-late d)]
+#action-figures : "open actions and the late ones, with owner and due date (no count per person); decisions dated in the period; requirements in view not met, and those still to verify"
+action-figures :
+  c |
+  open : (c mine "actions" keep [r | still-open r])
+  late : (open keep [r | past-due [r, c d]])
+  made : (c mine "decisions" keep [r | c within (r get "on" else "")])
+  reqs : (c mine "requirements")
+  unmet : (reqs keep [r | r status = "Not met"])
+  checking : (reqs keep [r | r status = "Open"])
+  [fig ["actions", "actions", "Open actions", "{open count}, {late count} late", "actions in view not done; late when past their due date, as of {c d ddmmmyyyy}", open each [r | "{line r}: {r get "owner" else "no owner"}{if (r get "due" = none) ["", ", due {r due ddmmmyyyy}"]}{if (past-due [r, c d]) [", late", ""]}"]], fig ["actions", "decisions", "Decisions made {c this}", "{made count}", "decisions in view dated {c this}, to {c d ddmmmyyyy}", made each [r | "{line r}: {r get "by" else "no one named"}, {r on ddmmmyyyy}"]], fig ["actions", "requirements", "Requirements not met", "{unmet count}, {checking count} still to verify", "requirements in view whose design doesn't meet them, and those not yet verified", (unmet .. checking) each [r | "{line r}: {r status}{if (r get "need" = none) ["", "; needs {r need}"]}{if (r get "have" = none) ["", "; the design has {r have}"]}"]]]
+
 safety-figures :
   c |
   talks : (c mine "toolbox-talks" keep [t | c within (t on)])
@@ -123,7 +140,7 @@ next-figures :
   [fig ["next", "critical", "Critical, next {c days-ahead} working days", if (c p = none) ["PATH isn't available", "{crit count}"], "PATH's critical activities not done that are under way or start by {c ahead ddmmmyyyy}", crit each [r | "{r name}: {r start ddmmmyyyy} to {r finish ddmmmyyyy}"]]]
 
 #the-figures : "every figure of the report, part by part"
-figures : [s | c : facts s, [progress-figures, cost-figures, rfi-figures, risk-figures, safety-figures, next-figures] fold [[], [a f | a .. (f c)]]]
+figures : [s | c : facts s, [progress-figures, cost-figures, rfi-figures, risk-figures, action-figures, safety-figures, next-figures] fold [[], [a f | a .. (f c)]]]
 
 #worked-out : "the records read again (each kind the figures read), the reports kept, PATH's figures and what moved, and every figure worked out from them"
 worked :
@@ -227,9 +244,11 @@ draw :
 tests :
   moved [examples activities, [], ""] = ["Stair, landing and ramp: finish 27APR2027 in the baseline, 29APR2027 now"]
   moved [examples activities, versions-for-tests, "2026-12-03 08:00"] = ["Stair, landing and ramp: finish 27APR2027 → 29APR2027, by Marc Tremblay"]
-  (figures for-tests) each [f | f value] = ["05MAY2027", "06MAY2027", "10MAY2027", "+2 working days", "$6,400.00", "$7,920.00 (2)", "$15,700", "$24,300", "2", "1", "14", "rfi-002, 21 days", "2, 1 late", "2, 1 high", "1", "2, 2 signatures", "2, 1 open", "2"]
+  (figures for-tests) each [f | f value] = ["05MAY2027", "06MAY2027", "10MAY2027", "+2 working days", "$6,400.00", "$7,920.00 (2)", "$15,700", "$24,300", "2", "1", "14", "rfi-002, 21 days", "2, 1 late", "2, 1 high", "1", "2, 1 late", "1", "0, 1 still to verify", "2, 2 signatures", "2, 1 open", "2"]
   (figures for-tests find [f | f key = "items"]) from = ["rfi-006 holds activity-stair, clears 26APR2027: free until 22APR2027, then $400 to $700 a day"]
   (figures for-tests find [f | f key = "known"]) from = ["risk-02 Wind stops the lift: $7,400.00 × 50%", "risk-08 Requirements not met hold occupancy: $24,000.00 × 50%"]
+  (figures for-tests find [f | f key = "actions"]) from = ["action-01 Send the stair shop drawings: Erin Walsh, due 09APR2027, late", "action-02 Book the crane: Ben Morrow, due 30APR2027"]
+  (figures (for-tests .. [period := "week"]) keep [f | f part = "actions"]) each [f | "{f label}: {f value}"] = ["Open actions: 2, 1 late", "Decisions made this week: 0", "Requirements not met: 0, 1 still to verify"]
   (figures (for-tests .. [path := none])) 1 value = "PATH isn't available"
   (s : write [for-tests, "cost", "Two changes wait on the owner."], [s reports 1 id, s reports 1 status, s reports 1 prose cost]) = ["monthly-report-001", "Draft", "Two changes wait on the owner."]
   (s : update [for-tests .. [figs := figures for-tests], [on : "propose", part : "rfis"]], s proposal text) = "As of 19APR2027, Open RFIs: 2; Late: 1; Average days open: 14; Oldest: rfi-002, 21 days; Open submittals: 2, 1 late."
