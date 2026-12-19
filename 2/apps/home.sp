@@ -59,7 +59,7 @@ days-late : [record today | due : (record get "due"), if (due = none or (due = "
 #to-do : "the one word for what to do, as its app's own button says it: an RFI sent (Send a draft, Close one answered), a submittal reviewed, a punch item checked, a change decided, a meeting's action done"
 to-do : [card | card app match ["rfi", (card r status match ["Draft", "Send", "Answered", "Close", any, "Answer"]), "submittals", "Review", "punch", "Check", "change-orders", "Decide", any, "Do"]]
 
-#what-path-knows : "the finish and what waiting costs, from PATH's own page run with the project in view (one definition: decision 85, as the monthly report reads it): its critical path and first runs (500, the same as PATH's tile below shows: one P80 on the page), and what waiting on each open item holding work costs (ring 3's cost of waiting, PATH's own figures). Kept: the P10 to P90 finish, where the runs land as 24 bars (each a height 1 to 8, and whether it is before the P50, from P50 to P80, or after), the baseline (the latest baseline finish of the activities in view, as the report takes it) and how many working days the critical path's finish is past it, today's figure in words, what a day of delay costs, and the items still holding work to begin, the one whose float runs out first on top, each with its title, who holds it (its ball in court), what it holds and through what, and what waiting on it costs (the library's words, as PATH and TODAY print them); and PATH's tile's figures and chart (sum, chart), from the same run; and, for Action required and the weeks ahead, the activities on the critical path not done (on-path), the open items with the activities each holds (holding), and the items whose float has run out or runs out within a week (at-risk)"
+#what-path-knows : "the finish and what waiting costs, from PATH's own page run with the project in view (one definition: decision 85, as the monthly report reads it): its critical path and first runs (500, the same as PATH's tile below shows: one P80 on the page), and what waiting on each open item holding work costs (ring 3's cost of waiting, PATH's own figures). Kept: the P10 to P90 finish, where the runs land as PATH's own 24 bars (finish-bars: each a height 1 to 8, and whether it is before the P50, from P50 to P80, or after), the baseline (the latest baseline finish of the activities in view, as the report takes it) and how many working days the critical path's finish is past it, today's figure in words, what a day of delay costs, and the items still holding work to begin, the one whose float runs out first on top, each with its title, who holds it (its ball in court), what it holds and through what, and what waiting on it costs (the library's words, as PATH and TODAY print them); and PATH's tile's figures and chart (sum, chart), from the same run; and, for Action required and the weeks ahead, the activities on the critical path not done (on-path), the open items with the activities each holds (holding), and the items whose float has run out or runs out within a week (at-risk)"
 knows :
   s |
   a : "path" app
@@ -68,15 +68,9 @@ knows :
     (t : (a update [a start, s begin with ["project", s view project]]), p : t plan, pic : (charted [a, t]), s .. [path := (if (p said runs = 0) [[ready : true, has : false, sum : (a summary t), chart : pic], (known [t, p]) .. [sum : (a summary t), chart : pic]])])
 known :
   t p |
-  fs : p fs
-  lo : (fs fold [fs 1, [m f | m min f]])
-  hi : (fs fold [fs 1, [m f | m max f]])
-  w : (hi - lo + 1 / 24)
-  counts : (24 times [k | fs keep [f | f - lo / w floor + 1 = k] count])
-  top : (counts fold [1, [m c | m max c]])
   i50 : (weekdays index (p said p50))
   i80 : (weekdays index (p said p80))
-  bars : (24 times [k | mid : (k - 0.5 * w + lo), [h : (counts k * 7 / top + 0.5 floor + 1), part : (if (mid < i50) ["early", if (mid <= (i80 + 1)) ["likely", "late"]])]])
+  bars : (p bars)
   base : (in-view [t acts, t view] fold ["", [m x | if (x get "bfinish" != none and (x bfinish > m)) [x bfinish, m]]])
   ws : p waits
   waits : (ws items keep [x | x under-way = false] sort-by [x | x free] each [x | r : (x kind records keep [z | z id = (x id)]), [id : x id, title : (if (r count = 0) ["", rec-name (r 1)]), who : (if (r count = 0) ["", r 1 ball]), holds : holds-said [x, p acts], line : wait-line [x, ws]]])

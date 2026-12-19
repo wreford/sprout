@@ -136,7 +136,7 @@ function boardDraw(el) {
   const card = r => `<div class="b-card${st.flip.has(r.id) ? ' flipped' : ''}" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="${esc(r.cells[0].s)}: tap to turn over; hold and drag to move (Alt and an arrow on a keyboard)">`
     + `<div class="b-front"><small>${esc(r.cells[0].s)}</small><span class="b-title">${esc(r.cells[1]?.s ?? '')}</span><div class="b-chips">${face(r).map(([k, x]) => `<span class="v-chip${x.s === 'late' ? ' late' : ''}" title="${esc(k.label)}">${esc(k.kind === 'date' ? x.s :k.lock && !/\D/.test(x.s) ? `${x.s} ${k.label.toLowerCase()}` : x.s)}</span>`).join('')}</div></div>`
     + (st.flip.has(r.id) ? `<dl class="b-back">${cols.map((k, c) => `<div data-c="${c}" class="${k.lock ? 'lock' : ''}"><dt>${esc(k.label)}</dt><dd>${esc(r.cells[c].s) || '—'}</dd></div>`).join('')}</dl>` : '') + '</div>';
-  box.innerHTML = lanes.map(l => `<section class="b-lane" data-lane="${esc(l.name)}"><h3>${esc(l.name || '(none)')}<span class="b-n">${l.rows.length}</span></h3><div class="b-list">${l.rows.map(card).join('') || `<p class="b-empty">No ${esc(what[1])}</p>`}</div></section>`).join('');
+  box.innerHTML = lanes.map(l => `<section class="b-lane" data-lane="${esc(l.name)}"><h3>${esc(l.name || '(none)')}<span class="b-n">${l.rows.length}</span></h3><div class="b-list">${l.rows.map(card).join('') || `<p class="b-empty">None</p>`}</div></section>`).join('');
   box.scrollLeft = x;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   for (const k of box.querySelectorAll('.b-card')) { const b = before.get(k.dataset.id), a = k.getBoundingClientRect(); if (!b || (b.left === a.left && b.top === a.top)) continue;   // smooth reflow: from where it was
