@@ -3415,7 +3415,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await tp.click(".segments button:text-is('Calendar')");
         const calOk = await tp.waitForFunction(`(${kindsOn})().length >= 3 && document.body.dataset.idle === "1"`, null, { timeout: 30000 }).then(() => true, () => false);
         const cal = await tp.evaluate(`({ kinds: (${kindsOn})(), said: document.querySelector(".m-said")?.textContent || "", wide: document.documentElement.scrollWidth <= innerWidth })`);
-        ok(calOk && /\d+ this month/.test(cal.said) && cal.wide, `TODAY's Calendar on a phone: every app's dated records on one month (${cal.kinds.join(", ")}; ${cal.said}), no sideways scroll`);
+        const offName = await tp.textContent(".kinds .v-button.on"); await tp.click(".kinds .v-button.on >> nth=0");
+        const off = await tp.waitForFunction(said => (document.querySelector(".m-said")?.textContent || "") !== said && document.body.dataset.idle === "1", cal.said, { timeout: 15000 }).then(() => tp.textContent(".m-said"), () => "");
+        ok(calOk && /\d+ this month/.test(cal.said) && cal.wide && /\d+ this month/.test(off), `TODAY's Calendar on a phone: every app's dated records on one month (${cal.kinds.join(", ")}; ${cal.said}), no sideways scroll; ${offName} hidden: ${off}`);
         await rp.close(); await tp.close(); }
       // the editor in place (round 15): Edit on RFI on a phone opens its own page over the app, marked as shared; a line
       // changed shows in the live preview at once (the app's own records); the console runs a step on the live state and

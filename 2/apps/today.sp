@@ -14,7 +14,7 @@ examples :
 forecast-for-tests : [finish : "2028-10-31", said : [p50 : "2028-11-14", p80 : "2028-11-28", runs : 500], waits : [day : [p50 : 18300, p80 : 20200], today : [p50 : 0, p80 : 0], next : "2027-04-21", items : [[id : "rfi-004", free : "2027-04-23", under-way : false, costing : false, p50 : 0, p80 : 0]]]]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], pages : [], as : "feed", months : [], cards : [], laters : [], looks : [], skipped : [], acted : [], typed : [], open : "", menu : "", log : [], note : "", path : [finish : "", said : [runs : 0], waits : [rows : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : "", items : []]]
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], pages : [], as : "feed", months : [], hide : [], cards : [], laters : [], looks : [], skipped : [], acted : [], typed : [], open : "", menu : "", log : [], note : "", path : [finish : "", said : [runs : 0], waits : [rows : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : "", items : []]]
 
 #what-needs-you : "each kind of record TODAY asks about: its app, which of its records need you (by the record's own words: who has the ball, late, its status) and what it waits for, the start of why it's here"
 asks :
@@ -68,12 +68,12 @@ forecast-said :
   moved : (if (was = "") ["P80 finish {now ddmmmyyyy}: you haven't looked yet", "P80 finish moved {if (now > was) ["later", "earlier"]}, from {was ddmmmyyyy} to {now ddmmmyyyy}, since you last looked"])
   if (now = was) [[], [[app : "path", title : title, kind : "", id : "path", r : [id : "PATH", title : "forecast", finish : p finish, p50 : (p said p50), p80 : now, was : was], why : moved, labels : [finish : "Finish on the critical path", p50 : "P50 finish (half the runs)", p80 : "P80 finish (four in five)", was : "P80 when you last looked"], acts : []]]]
 
-#the-calendar : "every app's dated records on one month, as each app's own calendar draws them (decision 113's month-view): its date field, its late and done marks, and moving a record (its own set, so its rules apply and TRACE names you); each app's page opened only while Calendar is chosen (none else), records with no date left out"
+#the-calendar : "every app's dated records on one month, as each app's own calendar draws them (decision 113's month-view): its date field, its late and done marks, and moving a record (its own set, so its rules apply and TRACE names you); each named by its app (a register by its own title, as Actions); each app's page opened only while Calendar is chosen (none else), records with no date left out"
 calendar-apps : ["rfi", "submittals", "minutes", "change-orders", "actions"]
 gathered-from :
   s names |
   e : (s begin with ["project", s view project])
-  one : [name | page : (name app), m : months (page draw (page update [name begun-with e, [on : "as", is : "calendar"]])), if (m count = 0) [[], m 1 items keep [i | i day != ""] each [i | i .. [app : name, part : (m 1 part), on : (m 1 on)]]]]
+  one : [name | page : (name app), b : (name begun-with e), m : months (page draw (page update [b, [on : "as", is : "calendar"]])), from : (if (b get "c" = none) [page title, b c title]), if (m count = 0) [[], m 1 items keep [i | i day != ""] each [i | i .. [app : name, from : from, part : (m 1 part), on : (m 1 on)]]]]
   names keep [name | s as = "calendar" and (name is-in (s pages))] fold [[], [all name | all .. (one name)]]
 gathered : [s | gathered-from [s, calendar-apps]]
 #one-app-a-turn : "chosen, the month shows at once and each app's calendar is gathered in a turn of its own (an app's page opened for the first time takes a while), so no turn runs long"
@@ -93,7 +93,9 @@ move-one :
   done : (found each [i | act [i app app, i app begun-with (s begin with ["project", s view project]), [opens : [], on : (i on) .. [id : i id, part : i part, text : e text]], []]])
   said : (if (done count = 0) ["", (done 1) get "note" else ""])
   if (done count = 0) [s, s .. [months := (s months each [x | if (x id = (e id)) [x .. [day := e text], x]]), note := (if (said = "") ["{e id} moved to {e text ddmmmyyyy}.", said])]]
-calendar : [s | [tag : "month", today : s today, part : "", on : [on : "move"], items : (s months each [i | [id : i id, day : i day, text : i text, late : i late, done : i done]])]]
+#what-to-show : "the apps whose records are on the month, each a button that shows or hides its records (all shown at first)"
+kinds-row : [s | names : (s months each [i | i app]) unique, row (names each [n | button [(s months find [i | i app = n]) get "from" else n, [on : "kind", is : n]] .. [active : (n is-in (s hide) = false)]]) .. [class : "chips kinds"]]
+calendar : [s | [tag : "month", today : s today, part : "", on : [on : "move"], items : (s months keep [i | (i app) is-in (s hide) = false] each [i | [id : i id, day : i day, text : i text, late : i late, done : i done]])]]
 
 #the-feed : "the cards still to see: not skipped, not put away until a later day"
 waiting : [s | s cards keep [c | (c id) is-in (s skipped) = false and (s laters keep [l | l record = (c id) and (l until > (s today))] count = 0)]]
@@ -132,6 +134,7 @@ update :
     "act", do-act [state .. [menu := ""], event id, event k]
     "as", chosen [state, event is]
     "gather", gather [state, event app]
+    "kind", state .. [hide := (if ((event is) is-in (state hide)) [state hide keep [x | x != (event is)], state hide .. [event is]])]
     "move", move-one [state, event]
     "menu", state .. [menu := event is]
     "type", state .. [typed := (state typed with ["{event id}-{event hint as-id}", event text])]
@@ -185,7 +188,7 @@ draw :
     (t : wait-today (s path waits), if (t = "") [nothing, para "Waiting costs {t}.{if (s path waits next = "") ["", " The next float runs out after {s path waits next ddmmmyyyy}."]}" .. [class : "quiet"]])
     segments [[["feed", "Needs you"], ["calendar", "Calendar"]], s as, [on : "as"]]
     if (s note = "") [nothing, para (s note) .. [class : "quiet"]]
-    if (s as = "calendar") [calendar s, if (w count = 0) [the-end s, card-view [s, w 1, w count]]]
+    if (s as = "calendar") [column [kinds-row s, calendar s], if (w count = 0) [the-end s, card-view [s, w 1, w count]]]
 
 #tests-run-the-pieces : "the records that need you and why, a card skipped, put away and looked at, the forecast's line, and the end with its counts by app"
 tests :
@@ -201,5 +204,6 @@ tests :
   (s : start .. [cards := (needing [asks 1, examples rfis, "2027-04-19"] each [c | c .. [title : "RFIs", labels : [title : "Subject"], acts : []]]), skipped := ["rfi-004", "rfi-008", "rfi-003"], acted := [[app : "RFIs", id : "rfi-002"]]], e : the-end s, [e 1 text, e 2 text, e 3 1 1 text, e 3 1 2 text, e 3 1 4 text]) = ["That's everything for today", "1 done, 0 for later, 3 skipped.", "RFIs", "1 done", "3 skipped"]
   (update [start .. [skipped := ["rfi-004"]], [on : "again"]]) skipped = []
   (c : costed [forecast-for-tests, needing [asks 1, examples rfis, "2027-04-19"] 1], d : draw (start .. [path := forecast-for-tests]), [c why, d 3 text]) = ["Due 15APR2027, 4 days late, with Aiko Tanaka; free until 23APR2027, then $18,300 to $20,200 a day", "Waiting costs nothing a day today. The next float runs out after 21APR2027."]
-  (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", part : "on", on : [on : "set"]]], v : (draw (start .. [as := "calendar", months := m])) 6, [v tag, v on on, v items each [i | "{i id} {i day}"], (draw (start .. [months := m])) 6 class]) = ["month", "move", ["rfi-004 2027-04-15", "meeting-13 2027-04-08"], "box"]
+  (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", part : "on", on : [on : "set"]]], v : ((draw (start .. [as := "calendar", months := m])) 6 2), [v tag, v on on, v items each [i | "{i id} {i day}"], (draw (start .. [months := m])) 6 class]) = ["month", "move", ["rfi-004 2027-04-15", "meeting-13 2027-04-08"], "box"]
+  (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", from : "RFIs", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", from : "Meeting minutes", part : "on", on : [on : "set"]]], s : update [start .. [as := "calendar", months := m], [on : "kind", is : "rfi"]], v : draw s, [v 6 1 each [b | "{b text} {b active}"], v 6 2 items each [i | i id], (update [s, [on : "kind", is : "rfi"]]) hide]) = [["RFIs false", "Meeting minutes true"], ["meeting-13"], []]
   (update [start .. [as := "calendar"], [on : "move", id : "rfi-999", text : "2027-04-30"]]) as = "calendar"
