@@ -28,6 +28,11 @@ animation that shows all records being the same and FMC driven schedule tied to 
   parametric parts to moving whole buildings by their parameters, with schedule, cost and 4D following along;
   BIMForum LOD 100 to 500 for elements, CityGML LOD 0 to 4 for city and site. In the menu under See it. The old
   Xtrůd page stays hidden and nothing of it is reused. A short design to the owner first, then small pieces.
+- [ ] The model's look (the owner, 19DEC2026: "I way visuals should work. Simplified blueprint style works too", with
+  a screenshot of a stylized construction game): in place of the photoreal target, a stylized look for 4D, SITE and the
+  home's tile (flat-shaded low-poly forms, soft outlines, cel-like shading, crisp sun shadows, bright readable colours,
+  the work's machines and pieces as the heroes), and a simplified blueprint look (clean lines on a blueprint ground)
+  to switch to. One style option in the shared scene, nothing copied from any game.
 
 Wave 1: ship what is built
 - [ ] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
