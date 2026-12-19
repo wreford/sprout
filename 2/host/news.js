@@ -1,0 +1,7 @@
+// What's new in TaskIAP, newest first: a visitor who has been before sees what came since, once, in a small popup
+// (frame.js; the owner, 18DEC2026: "Small popup what has changed since last time ... For TaskIAP itself"). Plain words,
+// a few lines a day. Add a day here when a change a visitor would notice goes live.
+export const NEWS = [
+  { day: '2026-12-19', items: ['Money reads short: $6.4K, $1.9M.', 'Tighter rows: more records on a phone screen.', 'No more 0 counts.'] },
+  { day: '2026-12-18', items: ['One project picker and one date, both at the top.', 'Looking back shows what changed in a small popup.', '4D opens at once.', 'Take the 60-second tour in 4D.', 'In 4D, ask what closing an item today does to the finish.'] },
+];

@@ -73,3 +73,16 @@ function projects(list, picked) {
 // the right-click menu on a plain page (decision 144): a link's own (Open, Open in a new tab, Copy link, a record's id); an
 // app's page (tab.js) puts its own over it
 if (page) import('./menu.js').then(M => M.attach({ targetOf: el => M.linkTarget(el), itemsFor: M.linkItems }, true)).catch(() => {});
+
+// what's new in TaskIAP since this browser was last here (news.js): once, a small popup with a close button; a first visit
+// has no last time, so it only notes the newest day
+import('./news.js').then(({ NEWS }) => { const KEY = 'taskiap.news-seen', newest = NEWS[0]?.day; let seen = null;
+  try { seen = localStorage.getItem(KEY) } catch (e) { return }
+  const keep = () => { try { localStorage.setItem(KEY, newest) } catch (e) {} };
+  if (!newest || seen === newest || de.dataset.view === 'wall') return; if (!seen) return keep();
+  const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], dmy = d => d.slice(8) + M[+d.slice(5, 7) - 1] + d.slice(0, 4);
+  const fresh = NEWS.filter(n => n.day > seen), box = Object.assign(document.createElement('aside'), { className: 'news' });
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', "What's new");
+  box.innerHTML = `<header><b>What's new</b><button class="shut" aria-label="Close" title="Close">×</button></header>` + fresh.map(n => `<p class="day">${dmy(n.day)}</p><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('');
+  box.querySelector('.shut').onclick = () => { keep(); box.remove() }; document.body.append(box);
+}).catch(() => {});
