@@ -635,7 +635,17 @@ function switcher(open) {
   finder.hidden = !open; document.body.dataset.finding = open ? '1' : '';   // (drawn hidden after the page's first view, so its box takes a phone's keyboard at the tap)
   if (open) { const box = finder.querySelector('input'); if (box) { box.value = ''; box.focus() } worker.postMessage({ find: '' }) }
 }
-function found(v) { if (!v) return; const el = patch(finder.firstElementChild, v); if (!el.parentNode) finder.appendChild(el) }
+function found(v) { if (!v) return; const el = patch(finder.firstElementChild, v); if (!el.parentNode) finder.appendChild(el); pageActs(el) }
+function pageActs(box) {   // under what's found, this page's own actions as they match what's typed: the right-click menu's page items (New, As of…, Back to today) and light or dark
+  box.querySelector('.page-acts')?.remove();
+  const q = (box.querySelector('input')?.value || '').trim().toLowerCase(), theme = document.querySelector('#theme'); if (/^[/?]/.test(q)) return;
+  const acts = [...itemsFor({ empty: true }).groups.flat().filter(x => x?.act && x.text !== 'Find'), theme && { text: theme.title || 'Light or dark', act: () => theme.click() }]
+    .filter(x => x && (!q || x.text.toLowerCase().includes(q))); if (!acts.length) return;
+  const g = Object.assign(document.createElement('div'), { className: 'page-acts' });
+  for (const x of acts) { const a = Object.assign(document.createElement('a'), { href: '#', className: 'v-row found', innerHTML: `<span class="v-chip">page</span><span class="v-label">${esc(x.text)}</span>` });
+    a.onclick = e => { e.preventDefault(); switcher(false); x.act(document.querySelector('#find')) }; g.append(a) }
+  box.append(g);
+}
 
 // ---- the wall view (decision 115; app.html sets data-view): a clock beside the page's today (the demonstration's day,
 // the time now, as the host's at-now), the page moved a few px each hour against burn-in, the arrow keys moving the focus

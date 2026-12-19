@@ -76,6 +76,16 @@ add :
     (s note := "Write what it is first.")
     (key : (s c fields 1 1), r : ([id : (prefix s next-id (s items each [x | x id])), project : project-for (s view)] with [status-field (s c), fresh (s c)] with [key, s draft]) .. (if (s due = "" or (s c due = "")) [[], [] with [s c due, s due]]), s c kind save r, s .. [items := s items .. [r], draft := "", due := "", note := "{r id} added."])
 
+#add-rows : "rows pasted into the grid as new records (its paste: lines below the last record, or under a line of the columns' headings), each made as Add makes one (the next id, the project in view, a fresh status) with the fields pasted over it, and all saved in one turn, so TRACE names who and undoing that turn (Time) takes the whole paste back; a row without what it is (the register's first field) left out, and said"
+add-rows :
+  s rows |
+  key : (s c fields 1 1)
+  ok : (rows keep [x | (x get key else "") words count > 0])
+  made : (ok fold [[], [made x | fresh-id : (prefix s next-id ((s items .. made) each [r | r id])), made .. [x pairs fold [[id : fresh-id, project : project-for (s view)] with [status-field (s c), fresh (s c)], [r p | r with [p 1, p 2]]]]]])
+  saved : (made each [r | s c kind save r])
+  left : (rows count - (ok count))
+  s .. [items := s items .. made, note := "{made count} added from the paste{if (left = 0) ["", "; {left} left out, with no {s c fields 1 2}"]}."]
+
 #keep-one : "a changed record kept: saved through the loop (TRACE names who), the list holding the new one, its history read again when it's the one open"
 keep-one :
   s r |
@@ -109,6 +119,7 @@ update :
     "due", (state due := event text)
     "add", add state
     "set", set-field [state, event id, event part, said event]
+    "add-rows", add-rows [state, event rows]
     "show", show [state, event id]
     "back", state .. [record := "", log := [], others := [], link := "", open := "", note := ""]
     "link-text", (state link := event text)
@@ -147,10 +158,11 @@ draw :
   c : s c
   if (s record != "")
     (one [s, (s items find [r | r id = (s record)])])
-    (seen : shown s, mine : in-view [s items, s view], late : (summary s 2 1), figured : figures [c, mine, s today], dated : date-field c, listed : [records : seen, columns : columns s, field : status-field c, what : [c title, c title], on : [on : "set"], date : dated, today : s today, facts-of : [r | facts [s, r]]], shown-columns : columns-shown [columns s, s hidden], column [counts [c title, counted [mine keep [r | (is-open [c, r])] count, "open"], late, s today], if (figured count = 0) [nothing, headline (figured keep [f | f 2 is-in ["open", "late"] = false])], if (s note = "") [nothing, para (s note)], folds [s open, add-form s, filters-set [s filter, no-filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], c statuses, c due != ""]], shown-line [seen, mine], view-bar [s as, ["list", "grid", "board"] .. (if (dated = "") [[], ["calendar"]]), listed, s hidden, s open = "columns", c name], shown-as [s as, column (seen each [r | record-row [as-listed [c, r], s today, [on : "show", id : r id], if (status-of [c, r] is-in (c bad)) [[chip "flagged" .. [class : "risk"]], []], []]]), listed .. [columns := shown-columns]]])
+    (seen : shown s, mine : in-view [s items, s view], late : (summary s 2 1), figured : figures [c, mine, s today], dated : date-field c, listed : [records : seen, columns : columns s, field : status-field c, what : ["record", "records"], on : [on : "set"], adds : [on : "add-rows"], date : dated, today : s today, facts-of : [r | facts [s, r]]], shown-columns : columns-shown [columns s, s hidden], column [counts [c title, counted [mine keep [r | (is-open [c, r])] count, "open"], late, s today], if (figured count = 0) [nothing, headline (figured keep [f | f 2 is-in ["open", "late"] = false])], if (s note = "") [nothing, para (s note)], folds [s open, add-form s, filters-set [s filter, no-filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], c statuses, c due != ""]], shown-line [seen, mine], view-bar [s as, ["list", "grid", "board"] .. (if (dated = "") [[], ["calendar"]]), listed, s hidden, s open = "columns", c name], shown-as [s as, column (seen each [r | record-row [as-listed [c, r], s today, [on : "show", id : r id], if (status-of [c, r] is-in (c bad)) [[chip "flagged" .. [class : "risk"]], []], []]]), listed .. [columns := shown-columns]]])
 
 tests :
   which "risks" kind = "risks"
+  (s : add-rows [start .. [c := which "actions", items := [[id : "action-01", title : "Walk the line", status : "Done"]]], [[title : "Book the crane", owner : "Ben Morrow", due : "2027-04-30"], [owner : "No title"], [title : "Order mats"]]], [s items each [r | r id], s items 2 owner, s items 2 status, s items 3 status, s note]) = [["action-01", "action-02", "action-03"], "Ben Morrow", "Open", "Open", "2 added from the paste; 1 left out, with no Action."]
   ((columns (start .. [c := which "actions"])) find [k | k get "field" = "owner"]) get "face" = true
   [kept-as [start, [as : "board"]], kept-as [start, [as : "board", by : "today"]], kept-as [start .. [as := "grid"], [as : "board", again : true]], kept-as [start, [on : "begin"]]] = ["board", "list", "grid", "list"]
   which "nothing-like-it" name = "issues"

@@ -382,6 +382,8 @@ a.v-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 a.found { padding: 8px; min-height: 44px; align-items: center; }
 a.found:hover, a.found:focus { background: var(--code); outline: none; }
 a.found:first-of-type { background: var(--code); }   /* Enter opens it */
+.page-acts { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+.page-acts > a.found:first-of-type:not(:hover):not(:focus) { background: none; }
 /* a project home's lead (the owner, 12DEC2026): the three things only TaskIAP knows, drawn big, each a plain link to its app: the finish (P50 to P80, the runs as
    small bars, those from P50 to P80 lit), what waiting costs a day, the site as built today. One under another on a phone, side by side at a desk */
 .v-column.knows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 36px; border-top: 1px solid var(--line); }

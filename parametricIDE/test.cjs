@@ -3827,6 +3827,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const wfound = await ap.waitForFunction(() => [...document.querySelectorAll(".finder a.found")].some(a => /^appChanges waiting/.test(a.textContent) && /\/2\/apps\/waiting\.html$/.test(a.href)), null, { timeout: 15000 }).then(() => true, () => false);
         await ap.keyboard.press("Escape");
         ok(wfound, `2.0 apps: Find lists the plain pages beside the apps ("changes wait" finds Changes waiting at waiting.html) ${wfound ? "" : JSON.stringify(await ap.evaluate(() => [...document.querySelectorAll(".finder a.found")].map(a => a.textContent + " " + a.href)))}`); }
+      // and the page's own actions under what's found, as the right-click menu has them: "dark" finds Switch to dark (or light), which switches it
+      { await ap.keyboard.press("Control+k"); await ap.waitForSelector(".finder:not([hidden]) input"); await ap.fill(".finder input", "switch to");
+        const act = await ap.waitForFunction(() => [...document.querySelectorAll(".finder .page-acts a.found")].find(a => /^pageSwitch to (dark|light)$/.test(a.textContent))?.textContent, null, { timeout: 15000 }).then(h => h.jsonValue(), () => "");
+        const was = await ap.evaluate(() => document.documentElement.dataset.theme || ""); if (act) await ap.click(".finder .page-acts a.found");
+        const now = await ap.evaluate(() => document.documentElement.dataset.theme || ""), shut = await ap.$eval(".finder", f => f.hidden);
+        if (act) await ap.evaluate(() => document.querySelector("#theme").click());
+        ok(!!act && now !== was && shut, `2.0 apps: Find lists the page's own actions under what's found ("switch to" finds ${act || "nothing"}, and choosing it switches light and dark and closes Find: ${JSON.stringify({ was, now, shut })})`); }
       // the monthly report (a notebook): open it from the list, a figure opens what it was worked out from, the narrative
       // written, the assistant's paragraph applied, issued, reload; the issued one keeps its words and figures (frozen)
       // while an RFI raised in another tab moves the live draft's count at once
