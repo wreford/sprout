@@ -20,7 +20,7 @@ blank : [progress : "", cost : "", rfis : "", risks : "", safety : "", next : ""
 kinds : ["projects", "activities", "changes", "rfis", "submittals", "risks", "factors", "safety", "toolbox-talks"]
 
 start :
-  today : "2027-04-19", asof : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"]
+  today : "2027-04-19", asof : "2027-04-19", period : "month", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"]
   records : [], moves : [], path : none, figs : [], reports : [], showing : "", why : "", proposal : [part : "", text : ""], note : ""
 
 #examples-are-cores : "a few of CORE's records as the store gives them (fields trimmed to those the report reads), and what PATH's page gives for them, for the tests cell; the app reads the store's own and runs PATH"
@@ -64,14 +64,19 @@ line : [r | "{r id} {r get "title"}"]
 num : [v | x : "{v}" number, x else 0]
 still-open : [r | [] closed-statuses keep [e | e = (r status)] count = 0]
 
-#the-facts : "what the figures share, worked out once from the records in view as of the report's date: the month runs from its first day to that date; next month is the next 22 working days; the finish is compared with the last report issued before that date, else the baseline (the latest baseline finish in view)"
+#this-period : "a report of the period chosen (a month, or a week: the Friday report); one kept before periods had no period and is a month's"
+of-period : [s r | (r get "period" else "month") = (s period)]
+
+#the-facts : "what the figures share, worked out once from the records in view as of the report's date: the period runs from its first day (the month's first, or the week's Monday) to that date; what's next is the next 22 working days (15 for a week); the finish is compared with the last report issued before that date, else the baseline (the latest baseline finish in view)"
 facts :
   s |
   d : s asof
   mine : [k | in-view [s records get k, s view]]
-  last : (s reports keep [r | r project = (project-for (s view)) and (r status = "Issued") and (r asof < d)])
+  last : (s reports keep [r | r project = (project-for (s view)) and (r status = "Issued") and (r asof < d) and (of-period [s, r])])
+  week : (s period = "week")
+  from : (if (week) [monday-of d, "{d split "-" take 2 join "-"}-01"])
   base : (mine "activities" fold ["", [m a | if (a get "bfinish" != none and (a bfinish > m)) [a bfinish, m]]])
-  [d : d, mine : mine, month : [x | x != "" and (x >= "{d split "-" take 2 join "-"}-01") and (x <= d)], p : s path, moves : s moves, view : s view, was : (if (last count > 0) [last last finish, base]), since : (if (last count > 0) ["the report as of {last last asof ddmmmyyyy}", "the baseline"]), rfis : (mine "rfis" keep [r | still-open r]), risks : (mine "risks" keep [r | r status != "Closed"] each [r | r .. [p := num (r p), i := num (r i), cost := num (r cost)]]), ahead : (weekdays add [d, 22])]
+  [d : d, mine : mine, within : [x | x != "" and (x >= from) and (x <= d)], this : (if (week) ["this week", "this month"]), days-ahead : (if (week) [15, 22]), p : s path, moves : s moves, view : s view, was : (if (last count > 0) [last last finish, base]), since : (if (last count > 0) ["the report as of {last last asof ddmmmyyyy}", "the baseline"]), rfis : (mine "rfis" keep [r | still-open r]), risks : (mine "risks" keep [r | r status != "Closed"] each [r | r .. [p := num (r p), i := num (r i), cost := num (r cost)]]), ahead : (weekdays add [d, if (week) [15, 22]])]
 
 progress-figures :
   c |
@@ -108,14 +113,14 @@ risk-figures :
 
 safety-figures :
   c |
-  talks : (c mine "toolbox-talks" keep [t | c month (t on)])
-  seen : (c mine "safety" keep [r | c month (r on)])
-  [fig ["safety", "talks", "Toolbox talks", "{talks count}, {plural [talks fold [0, [t x | t + (x signed count)]], "signature"]}", "toolbox talks held this month, to {c d ddmmmyyyy}, and who signed", talks each [t | "{t id} {t on ddmmmyyyy}: {t title}, {plural [t signed count, "signature"]}"]], fig ["safety", "observations", "Safety observations", "{seen count}, {seen keep [r | still-open r] count} open", "observations, near misses and incidents recorded this month", seen each [r | "{line r}: {r kind}, {r status}"]]]
+  talks : (c mine "toolbox-talks" keep [t | c within (t on)])
+  seen : (c mine "safety" keep [r | c within (r on)])
+  [fig ["safety", "talks", "Toolbox talks", "{talks count}, {plural [talks fold [0, [t x | t + (x signed count)]], "signature"]}", "toolbox talks held {c this}, to {c d ddmmmyyyy}, and who signed", talks each [t | "{t id} {t on ddmmmyyyy}: {t title}, {plural [t signed count, "signature"]}"]], fig ["safety", "observations", "Safety observations", "{seen count}, {seen keep [r | still-open r] count} open", "observations, near misses and incidents recorded {c this}", seen each [r | "{line r}: {r kind}, {r status}"]]]
 
 next-figures :
   c |
   crit : (if (c p = none) [[], c p rows keep [r | r critical and (r pct < 100) and (r start <= (c ahead)) and (r finish >= (c d))]])
-  [fig ["next", "critical", "Critical, next 22 working days", if (c p = none) ["PATH isn't available", "{crit count}"], "PATH's critical activities not done that are under way or start by {c ahead ddmmmyyyy}", crit each [r | "{r name}: {r start ddmmmyyyy} to {r finish ddmmmyyyy}"]]]
+  [fig ["next", "critical", "Critical, next {c days-ahead} working days", if (c p = none) ["PATH isn't available", "{crit count}"], "PATH's critical activities not done that are under way or start by {c ahead ddmmmyyyy}", crit each [r | "{r name}: {r start ddmmmyyyy} to {r finish ddmmmyyyy}"]]]
 
 #the-figures : "every figure of the report, part by part"
 figures : [s | c : facts s, [progress-figures, cost-figures, rfi-figures, risk-figures, safety-figures, next-figures] fold [[], [a f | a .. (f c)]]]
@@ -124,7 +129,7 @@ figures : [s | c : facts s, [progress-figures, cost-figures, rfi-figures, risk-f
 worked :
   s |
   reps : "monthly-reports" records
-  last : (reps keep [r | r project = (project-for (s view)) and (r status = "Issued") and (r asof < (s asof))])
+  last : (reps keep [r | r project = (project-for (s view)) and (r status = "Issued") and (r asof < (s asof)) and (of-period [s, r])])
   since : (if (last count = 0) ["", ("monthly-reports" history keep [v | v id = (last last id) and (v status = "Issued")]) 1 logged])
   pw : pathway s
   s1 : s .. [records := (kinds each [k | [k, k records]]) from-pairs, reports := reps, path := pw]
@@ -135,8 +140,8 @@ worked :
 opened : [s e | worked (s .. [today := e today, who := e who, view := (e project view-of), begin := e, asof := (if (e get "again" = true) [s asof, e today])])]
 
 #the-draft : "the project's report being written: its latest draft, or none"
-draft-of : [s | ds : (s reports keep [r | r project = (project-for (s view)) and (r status = "Draft")]), if (ds count = 0) [none, ds last]]
-new-report : [s | [id : ("monthly-report" next-id (s reports each [x | x id])), project : project-for (s view), asof : s asof, status : "Draft", prose : blank, by : s who, issued : "", figures : [], finish : ""]]
+draft-of : [s | ds : (s reports keep [r | r project = (project-for (s view)) and (r status = "Draft") and (of-period [s, r])]), if (ds count = 0) [none, ds last]]
+new-report : [s | [id : ("monthly-report" next-id (s reports each [x | x id])), project : project-for (s view), asof : s asof, period : s period, status : "Draft", prose : blank, by : s who, issued : "", figures : [], finish : ""]]
 
 #writing : "a part's words changed: kept in the draft (made when there's none), as the writer wrote them"
 write :
@@ -166,6 +171,7 @@ update :
     "begin", opened [state, event]
     "project", worked (state .. [view := state view .. [project := event is], showing := "", why := ""])
     "asof", if (event text count = 10 and (event text split "-" count = 3)) [worked (state .. [asof := event text, showing := ""]), state .. [note := "As of needs a date, as 2027-04-19."]]
+    "period", worked (state .. [period := event is, showing := "", why := ""])
     "why", state .. [why := (if (state why = (event is)) ["", event is])]
     "show", state .. [showing := event is, why := ""]
     "write", write [state, event part, event text]
@@ -185,7 +191,7 @@ part-box :
   text : (prose get (sec key))
   card : (s proposal part = (sec key))
   box
-    label (sec title) .. [class : "part"]
+    label (if (sec key = "next" and (s period = "week")) ["The next three weeks' critical activities", sec title]) .. [class : "part"]
     live-figures [figs keep [f | f part = (sec key)], s why, [on : "why"]]
     if (live) [prose-box [text : (text else ""), on : [on : "write", part : sec key], hint : "What to tell the owner: {sec title}"], nothing]
     if (text = none or (text = "")) [if (live) [nothing, para "Nothing written." .. [class : "quiet"]], para text .. [class : (if (live) ["printed", ""])]]
@@ -198,11 +204,11 @@ draw :
   live : (r = none)
   d : (if (live) [draft-of s, r])
   asof : (if (live) [s asof, r asof])
-  issued : (s reports keep [x | x project = (project-for (s view)) and (x status = "Issued")])
+  issued : (s reports keep [x | x project = (project-for (s view)) and (x status = "Issued") and (of-period [s, x])])
   column
-    row [heading title, chip (if (live) ["Draft, figures as they are now", "Issued, figures as they were then"]), chip "as of {asof ddmmmyyyy}"]
+    row [heading (if (s period = "week") ["Weekly report", title]), chip (if (live) ["Draft, figures as they are now", "Issued, figures as they were then"]), chip "as of {asof ddmmmyyyy}"]
     para "{project-title [s, if (live) [s view project, r project]]}{if (live) ["", ". Issued {r issued ddmmmyyyy}{if (r by = "") ["", " by {r by}"]}: its figures as they were then"]}"
-    column [project-pick (s view), row ([label "As of", text-box [text : s asof, on : [on : "asof"], hint : "As of", kind : "date"], button ["Draft", [on : "show", is : ""]] .. [active : live]] .. (issued each [x | button ["Issued {x asof ddmmmyyyy}", [on : "show", is : x id]] .. [active : (s showing = (x id))]]))] .. [class : "no-print"]
+    column [project-pick (s view), row ([segments [[["month", "Month"], ["week", "Week"]], s period, [on : "period"]], label "As of", text-box [text : s asof, on : [on : "asof"], hint : "As of", kind : "date"], button ["Draft", [on : "show", is : ""]] .. [active : live]] .. (issued each [x | button ["Issued {x asof ddmmmyyyy}", [on : "show", is : x id]] .. [active : (s showing = (x id))]]))] .. [class : "no-print"]
     if (s note = "") [nothing, para (s note) .. [class : "no-print"]]
     column (sections each [sec | part-box [s, sec, if (live) [s figs, r figures], if (d = none) [blank, d prose], live]])
     row [if (live) [button ["Issue as of {s asof ddmmmyyyy}", [on : "issue"]], nothing], ask ["Print or save as PDF", "print", [on : "printed"]]] .. [class : "no-print"]
@@ -227,3 +233,7 @@ tests :
   (draw (for-tests .. [figs := figures for-tests])) 1 2 text = "Draft, figures as they are now"
   controls (draw (update [for-tests .. [figs := figures for-tests], [on : "propose", part : "rfis"]])) keep [c | c text = "Apply"] count = 1
   (draw (update [for-tests .. [figs := figures for-tests], [on : "issue"]])) 1 2 text = "Issued, figures as they were then"
+  (figures (for-tests .. [period := "week"]) keep [f | f part = "safety"]) each [f | "{f value}: {f rule}"] = ["0, 0 signatures: toolbox talks held this week, to 19APR2027, and who signed", "0, 0 open: observations, near misses and incidents recorded this week"]
+  (figures (for-tests .. [period := "week"]) find [f | f key = "critical"]) label = "Critical, next 15 working days"
+  (draw (for-tests .. [period := "week", figs := figures (for-tests .. [period := "week"])])) 1 1 text = "Weekly report"
+  (s : write [(for-tests .. [period := "week"]), "cost", "Quiet week."], [s reports 1 period, draft-of (s .. [period := "month"])]) = ["week", none]
