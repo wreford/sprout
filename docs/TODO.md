@@ -379,7 +379,10 @@ Last
       (`docs/rounds/28-stress-test.md`). Add a shared view word that draws a window of a list; use it in RFIs, the
       registers, punch, submittals. Done when: the stress kit's 10,000-record case draws in under 1 s.
 - [ ] 3.3 **TODAY is quadratic** in records (`today.sp` `acts-for`, `cards-of`). Make it linear. Done when: 1,000
-      RFIs under 1 s.
+      RFIs under 1 s. Partly 19DEC2026: only the card on screen has its actions found (every card's were, as TODAY
+      opened), each card's cost of waiting is found by id, and the sorts go by key (600 activities and 200 more RFIs:
+      no turn past 5 s, a browser check). Left: PATH's plan grows with open items, and an RFI's actions draw the RFI
+      app's whole list once; 1,000 RFIs still take 6 to 10 s.
 - [ ] 3.4 **PULSE's menu on every keystroke** takes seconds under load. Work the menu out once typing pauses.
 - [ ] 3.5 **Queries as SQL** is built and off (decision 100). Run its speed test at 100, 10,000 and 100,000 records;
       turn it on only where it wins; report both.

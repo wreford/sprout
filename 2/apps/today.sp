@@ -28,12 +28,13 @@ asks :
 due-said : [r today | d : (r get "due"), n : (if (d = none or (d = "")) [none, today days-to d]), if (n = none) ["", if (r is-late today) ["due {d ddmmmyyyy}, {0 - n} {if (n = -1) ["day", "days"]} late", if (n = 0) ["due today", if (n > 0) ["due {d ddmmmyyyy}", ""]]]]]
 held-by : [r | b : (if (r get "status" = none) ["", r ball]), if (b = "") ["", if (b = "us") ["with you", "with {b}"]]]
 why : [a r today | [a lead r, due-said [r, today], held-by r] keep [x | x != ""] join ", " capitalized]
-#what-waiting-costs : "an open item holding work says what waiting on it costs, after why it's here: PATH's own line for it (ring 3's wait-line: free until a day, then so much a day), the words PATH and the project home print"
-costed : [p c | i : (p waits items find [x | x id = (c id)]), if (i = none) [c, c .. [why := "{c why}; {wait-line [i, p waits]}"]]]
+#what-waiting-costs : "an open item holding work says what waiting on it costs, after why it's here: PATH's own line for it (ring 3's wait-line: free until a day, then so much a day), the words PATH and the project home print; items: PATH's open items by id, found once for all the cards (a search for each card's took a third of a second at 200)"
+by-id : [p | p waits items each [i | [i id, i]] from-pairs]
+costed : [p items c | i : (items get (c id)), if (i = none) [c, c .. [why := "{c why}; {wait-line [i, p waits]}"]]]
 #cards : "the records of a kind that need you, as cards, what needs acting on first (ranked records, never people): the app, the kind, the record, and why it's here"
-needing : [a rs today | ns : (rs keep [r | a needs [r, today]]), (if (ns keep [r | r has "due" = false] count > 0) [ns, ns sort [x y | x before y]]) each [r | [app : a app, kind : a kind, id : r id, r : r, why : why [a, r, today]]]]
+needing : [a rs today | ns : (rs keep [r | a needs [r, today]]), (if (ns keep [r | r has "due" = false] count > 0) [ns, ns sort-by [r | [r rank, r due]]]) each [r | [app : a app, kind : a kind, id : r id, r : r, why : why [a, r, today]]]]
 
-#first-open : "the records that need you, in the project in view, each with its app's title, CORE's labels for its fields, and the actions its app has for it, found from the app's own page as it opens (an action item's from its meeting, opened first); PATH's forecast when its P80 has moved; your Laters and what you last looked at"
+#first-open : "the records that need you, in the project in view, each with its app's title and CORE's labels for its fields (its actions come when it comes up: acts-when-shown); PATH's forecast when its P80 has moved; your Laters and what you last looked at"
 opened :
   s e |
   ps : (e get "pages")
@@ -48,9 +49,15 @@ cards-of :
   s a |
   found : needing [a, in-view [a kind records, s view], s today]
   page : (a app app)
-  s0 : (a app begun-with (s begin with ["project", s view project]))
-  cs : (if (found count = 0) [[], commands [a app, page, s0, [[]]]])
-  found each [c | costed [s path, c] .. [title : page title, labels : (a kind field-labels), acts : acts-for [a app, page, s0, cs, c r]]]
+  items : (by-id (s path))
+  found each [c | costed [s path, items, c] .. [title : page title, labels : (a kind field-labels), acts : none]]
+#acts-when-shown : "the actions of the card on screen, found from its app's own page as it comes up (an action item's from its meeting, opened first), not every card's as TODAY opens: an RFI's take its record opened at the RFI app four times, so a feed of many ran past a turn's 5 s"
+shown-acts : [s | w : waiting s, if (w count = 0) [s, if (w 1 has "acts" and (w 1 get "acts" = none)) [(found : acts-of [s, w 1], s .. [cards := (s cards each [c | if (c id = (w 1 id)) [c .. [acts := found], c]])]), s]]]
+acts-of :
+  s c |
+  page : (c app app)
+  s0 : (c app begun-with (s begin with ["project", s view project]))
+  acts-for [c app, page, s0, commands [c app, page, s0, [[]]], c r]
 #acts-for : "the actions an app has for a record: those drawn for its id as the app opens; else those drawn once what it came from is opened (an action item's meeting); else, where the app's list is calm rows (RFIs), those drawn once the record itself is opened (record-acts)"
 acts-for :
   name page s0 cs r |
@@ -129,7 +136,8 @@ look :
 #open-one : "a card tapped: all of the record and its history from the change log; tapped again, back to the card"
 open-one : [s id | c : card-of [s, id], if (s open = id or (c = none)) [s .. [open := ""], s .. [open := id, log := (if (c kind = "") [[], c kind history keep [v | v id = id]])]]]
 
-update :
+update : [state event | shown-acts (updated [state, event])]
+updated :
   state event |
   event on match
     "begin", opened [state, event]
@@ -169,7 +177,7 @@ card-view :
     column (boxes each [b | text-box [text : typed-in [s, c id, b text], on : [on : "type", id : c id, hint : b text], hint : b text, kind : b box]])
     thumbs (own .. menus .. [button ["Later", [on : "later", id : c id]] .. [class : "quiet"], button ["Skip", [on : "skip", id : c id]] .. [class : "quiet"]])
   ]]
-#the-end : "the feed ends: nothing more loads; what came up today, app by app: done (it no longer needs you), put away until later, skipped"
+#the-end : "the feed ends: nothing more loads; what came up today, app by app: done (it no longer needs you), put away until later, skipped. Before the page has opened (its begin event not worked out, or stopped), it claims nothing: what needs you isn't worked out yet"
 the-end :
   s |
   gone : (s acted keep [x | s cards keep [c | c id = (x id)] count = 0])
@@ -191,7 +199,7 @@ draw :
     (t : wait-today (s path waits), if (t = "") [nothing, para "Waiting costs {t}.{if (s path waits next = "") ["", " The next float runs out after {s path waits next ddmmmyyyy}."]}" .. [class : "quiet"]])
     segments [[["feed", "Needs you"], ["calendar", "Calendar"]], s as, [on : "as"]]
     if (s note = "") [nothing, para (s note) .. [class : "quiet"]]
-    if (s as = "calendar") [column [kinds-row s, calendar s], if (w count = 0) [the-end s, card-view [s, w 1, w count]]]
+    if (s as = "calendar") [column [kinds-row s, calendar s], if (w count = 0) [if (s begin get "today" = none) [para "What needs you isn't worked out yet." .. [class : "quiet"], the-end s], card-view [s, w 1, w count]]]
 
 #tests-run-the-pieces : "the records that need you and why, a card skipped, put away and looked at, the forecast's line, and the end with its counts by app"
 tests :
@@ -207,7 +215,7 @@ tests :
   (s : start .. [cards := (needing [asks 1, examples rfis, "2027-04-19"] each [c | c .. [title : "RFIs", labels : [title : "Subject"], acts : []]]), skipped := ["rfi-004", "rfi-008"], acted := [[app : "RFIs", id : "rfi-002"]]], v : draw s, v 6 3 1 text) = "rfi-003 Which guard height governs"
   (s : start .. [cards := (needing [asks 1, examples rfis, "2027-04-19"] each [c | c .. [title : "RFIs", labels : [title : "Subject"], acts : []]]), skipped := ["rfi-004", "rfi-008", "rfi-003"], acted := [[app : "RFIs", id : "rfi-002"]]], e : the-end s, [e 1 text, e 2 text, e 3 1 1 text, e 3 1 2 text, e 3 1 4 text]) = ["That's everything for today", "1 done, 0 for later, 3 skipped.", "RFIs", "1 done", "3 skipped"]
   (update [start .. [skipped := ["rfi-004"]], [on : "again"]]) skipped = []
-  (c : costed [forecast-for-tests, needing [asks 1, examples rfis, "2027-04-19"] 1], d : draw (start .. [path := forecast-for-tests]), [c why, d 3 text]) = ["Due 15APR2027, 4 days late, with Aiko Tanaka; free until 23APR2027, then $18,300 to $20,200 a day", "Waiting costs nothing a day today. The next float runs out after 21APR2027."]
-  (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", part : "on", on : [on : "set"]]], v : ((draw (start .. [as := "calendar", months := m])) 6 2), [v tag, v on on, v items each [i | "{i id} {i day}"], (draw (start .. [months := m])) 6 class]) = ["month", "move", ["rfi-004 2027-04-15", "meeting-13 2027-04-08"], "box"]
+  (c : costed [forecast-for-tests, by-id forecast-for-tests, needing [asks 1, examples rfis, "2027-04-19"] 1], d : draw (start .. [path := forecast-for-tests]), [c why, d 3 text]) = ["Due 15APR2027, 4 days late, with Aiko Tanaka; free until 23APR2027, then $18,300 to $20,200 a day", "Waiting costs nothing a day today. The next float runs out after 21APR2027."]
+  (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", part : "on", on : [on : "set"]]], v : ((draw (start .. [as := "calendar", months := m])) 6 2), [v tag, v on on, v items each [i | "{i id} {i day}"], (draw (start .. [months := m, begin := [on : "begin", today : "2027-04-19"]])) 6 class, (draw start) 6 text]) = ["month", "move", ["rfi-004 2027-04-15", "meeting-13 2027-04-08"], "box", "What needs you isn't worked out yet."]
   (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", from : "RFIs", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", from : "Meeting minutes", part : "on", on : [on : "set"]]], s : update [start .. [as := "calendar", months := m], [on : "kind", is : "rfi"]], v : draw s, [v 6 1 each [b | "{b text} {b active}"], v 6 2 items each [i | i id], (update [s, [on : "kind", is : "rfi"]]) hide]) = [["RFIs false", "Meeting minutes true"], ["meeting-13"], []]
   (update [start .. [as := "calendar"], [on : "move", id : "rfi-999", text : "2027-04-30"]]) as = "calendar"

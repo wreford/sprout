@@ -96,3 +96,9 @@ Logged, never fixed on the spot; the owner rules.
 - S2: a pure word's answers are remembered only for words at a page's top (decision 99), so a calendar's `index` and
   the text word `day-number` were worked out again for every date. The library adds `day-number-of`, a word at its
   top, so a calendar reads each date once. Remembering a gene word's answers by its receiver too would need no extra word.
+
+## Found fixing TODAY's stop at 5 s (19DEC2026)
+- T1: `sort [a b | a before b]`, the way the `ranked` gene reads, works out both records' `rank` at every comparison:
+  about 600 ms for 200 RFIs, against 60 ms for `sort-by [r | [r rank, r due]]` (the same order). TODAY and RFIs now use
+  sort-by. S2's fix (a gene word's answers remembered by its receiver) would make both fast; else `before`'s note could
+  point to sort-by.
