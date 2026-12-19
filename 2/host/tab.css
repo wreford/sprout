@@ -392,7 +392,7 @@ a.know > .v-heading { font-size: 34px; line-height: 1.05; }
 a.know .v-para { margin: 0; font-size: 15px; } a.know .v-para.quiet { color: var(--muted); } a.know .v-para.late { color: var(--bad); font-weight: 600; }
 a.know:hover > .v-label:first-child, a.know:focus-visible > .v-label:first-child { color: var(--fg); }
 .v-row.spark { flex-wrap: nowrap; align-items: flex-end; gap: 2px; height: 64px; margin-top: 2px; }
-.spark .b { flex: 1 1 0; min-width: 0; height: 12%; border-radius: 2px 2px 0 0; background: var(--mutbg); } .spark .b.likely { background: var(--accent); }
+.spark .b { flex: 1 1 0; min-width: 0; height: 12%; border-radius: 0; background: var(--mutbg); } .spark .b.likely { background: var(--accent); }
 .spark .h2 { height: 24%; } .spark .h3 { height: 36%; } .spark .h4 { height: 50%; } .spark .h5 { height: 62%; } .spark .h6 { height: 75%; } .spark .h7 { height: 88%; } .spark .h8 { height: 100%; }
 .v-row.ends { flex-wrap: nowrap; justify-content: space-between; margin-top: -4px; } .ends .v-label { font-size: 12px; font-variant-numeric: tabular-nums; }
 .v-row.wait { gap: 2px 8px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -418,6 +418,10 @@ a.fig:hover, a.fig:focus-visible { background: var(--soft); }
 /* Action required beside the areas at a desk; the areas a line each: the name, ten blocks for the share done, the percent, late in red under it */
 .v-column.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 36px; }
 @media (min-width: 900px) { .v-column.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* PATH: the finish beside the schedule on a wide screen, kept in view as the activities scroll */
+.v-row.spark.tall { height: 96px; }
+.v-column.with-finish { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 28px; align-items: start; }
+@media (min-width: 1000px) { .v-column.with-finish { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } .with-finish > .finish { order: 2; position: sticky; top: 12px; } }
 .v-column.areas { gap: 0; padding: 16px 2px 6px; } .areas > .v-label:first-child { padding-bottom: 8px; font: 700 var(--fs-2) var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
 a.area { display: grid; grid-template-columns: minmax(0, 1fr) auto 3em; align-items: center; gap: 2px var(--sp-3); min-height: 44px; padding: 5px 2px; border-top: 1px solid var(--line); border-radius: 0; }
 a.area > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

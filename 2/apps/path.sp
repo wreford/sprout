@@ -58,7 +58,7 @@ planned :
   g : (s gen + 1)
   if (h acts count = 0)
     s .. [gen := g, plan := start plan]
-    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, t : s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, counts : [], slices : 1, settled : false, free : h free, day : h day, waits : cost-of-waiting [h free, h items, h day, s first, draws 7], rows : rows-of [h acts, sc, [], span-of sc]]], t .. [forks := (t forks each [f | f .. [seen := compared [t, f changes, none]]])])
+    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, t : s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, bars : finish-bars [fc finishes, fc], counts : [], slices : 1, settled : false, free : h free, day : h day, waits : cost-of-waiting [h free, h items, h day, s first, draws 7], rows : rows-of [h acts, sc, [], span-of sc]]], t .. [forks := (t forks each [f | f .. [seen := compared [t, f changes, none]]])])
 
 #more-runs : "the next slice in the background, a turn each (EVENT-LOOP.md rules 16 and 17): one more slice of runs (its own draws) with each activity's odds counted, until the P80 finish is known to a working day and its cost to half a per cent (2,000 runs at least, as 1.0's FMC) or the target is reached. While the first runs can't tell the P50 of today's cost of waiting from its P80, each slice's runs are added to it too (wait-runs, the slice's draws). An event from an older plan is let go."
 refine : [s e | p : s plan, if (e gen != (s gen) or (p said runs = 0) or (p settled)) [s, more s]]
@@ -77,7 +77,19 @@ more :
   go : (if (done) [true, [on : "refine", gen : s gen] later])
   w : p waits, same : (w today p80 > 0 and (money-range [w today p50, w today p80] = (w today p50 to-the-100)))
   w2 : (if (same) [wait-said [p free, p items, w rows .. (wait-runs [p free acts, p free risks, held-places [p free, p items], p day, s slice, d])], w])
-  s .. [plan := p .. [waits := w2, fs := fs2, cs := cs2, said := f, counts := all, slices := k, settled := done, rows := rows-of [p acts, p sch, odds-of [all, p net acts, p net calendar], span-of (p sch)]]]
+  s .. [plan := p .. [waits := w2, fs := fs2, cs := cs2, said := f, bars := finish-bars [fs2, f], counts := all, slices := k, settled := done, rows := rows-of [p acts, p sch, odds-of [all, p net acts, p net calendar], span-of (p sch)]]]
+
+#finish-bars : "where the runs land, as the project home draws it: 24 bars across the runs' finishes, each a height 1 to 8 and whether it is before the P50, from the P50 to the P80 (lit) or past it; worked out once a slice, not on every draw"
+finish-bars :
+  finishes said |
+  earliest : (if (finishes count = 0) [0, finishes fold [finishes 1, [m f | m min f]]])
+  latest : (if (finishes count = 0) [0, finishes fold [finishes 1, [m f | m max f]]])
+  width : (latest - earliest + 1 / 24)
+  counts : (24 times [k | finishes keep [f | f - earliest / width floor + 1 = k] count])
+  top : (counts fold [1, [m c | m max c]])
+  i50 : (weekdays index (said p50))
+  i80 : (weekdays index (said p80))
+  if (finishes count = 0) [[], 24 times [k | middle : (k - 0.5 * width + earliest), [h : (counts k * 7 / top + 0.5 floor + 1), part : (if (middle < i50) ["early", if (middle <= (i80 + 1)) ["likely", "late"]])]]]
 
 #span : "the working days a schedule's bars stretch over: its first activity's start to its finish"
 span-of : [sch | [sch activities fold [sch end, [m r | m min (r at)]], sch end]]
@@ -292,7 +304,9 @@ odds :
   p : s plan, f : p said
   box
     row [label "Finish {p finish ddmmmyyyy}", chip "P50 {f p50 ddmmmyyyy}", chip "P80 {f p80 ddmmmyyyy}"]
-    para "P10 {f p10 ddmmmyyyy} to P90 {f p90 ddmmmyyyy}; P80 ±{f band} working days" .. [class : "quiet"]
+    row (p bars each [b | label "" .. [class : "b h{b h} {b part}"]]) .. [class : "spark tall"]
+    row [label (f p10 ddmmmyyyy) .. [class : "quiet"], label "P50 to P80" .. [class : "quiet"], label (f p90 ddmmmyyyy) .. [class : "quiet"]] .. [class : "ends"]
+    para "P80 ±{f band} working days, P10 to P90 at the ends" .. [class : "quiet"]
     if (p cost) [row [label "Cost", chip "P50 {short-money (f cost p50)}", chip "P80 {short-money (f cost p80)}"], nothing]
     if (p cost) [para "P10 {short-money (f cost p10)} to P90 {short-money (f cost p90)}" .. [class : "quiet"], nothing]
     para "{f runs grouped} Monte Carlo runs{if (p settled) ["", ", refining"]}: each activity's working days drawn between its fastest and slowest, {p net risks count / 4} risks that may fire, {p items count} open items holding work, each clearing on its day. Weather isn't in the runs yet." .. [class : "quiet"]
@@ -326,10 +340,16 @@ draw :
       row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical and (r pct < 100)] count} critical", today-label (s today)]
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
-      if (p rows count = 0) [para "No activities with this project in view.", column [odds s, what-ifs s]]
-      waiting s
-      column (p rows keep [r | r pct < 100] each [r | act-box [s, r]])
-      (done : (p rows keep [r | r pct >= 100]), if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))])
+      if (p rows count = 0) [para "No activities with this project in view.", beside s]
+
+#beside : "the schedule with its finish beside it (side by side on a wide screen, the finish kept in view): what the runs say and the what-ifs; what waits, the activities ahead, then those done"
+beside :
+  s |
+  p : s plan
+  done : (p rows keep [r | r pct >= 100])
+  side : (column [odds s, what-ifs s] .. [class : "finish"])
+  main : (column [waiting s, column (p rows keep [r | r pct < 100] each [r | act-box [s, r]]), if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))]] .. [class : "schedule"])
+  column [side, main] .. [class : "with-finish"]
 
 #what-if-tests : "the what-if tests' states: the examples with a risk, an RFI holding the last activity (until 26APR2027), their project and a few runs; then a what-if with 2 more working days on the last"
 w0 : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], kinds := item-examples, projects := project-examples, view := view-for-tests, first := 20, slice := 20, fork-runs := 40, who := "Priya Raman", decisions := ["decision-03"]])
@@ -348,6 +368,7 @@ tests :
   (s : update [planned (start .. [acts := examples, view := view-for-tests, first := 20]), [on : "days", id : "activity-power", text : "5"]], [s acts 3 finish, s plan finish]) = ["2027-04-27", "2027-04-27"]
   (update [start .. [acts := examples, first := 20], [on : "days", id : "activity-power", text : "x"]]) note = "Working days are a whole number, 1 or more."
   (draw (planned (start .. [acts := examples, view := view-for-tests, first := 20]))) 1 3 text = "2 critical"
+  (s : planned (start .. [acts := examples, view := view-for-tests, first := 20]), b : (s plan bars), [b count, b keep [x | x part = "likely"] count > 0, b fold [0, [m x | m max (x h)]], (beside s) class, (beside s) 1 class, (beside s) 2 class, (odds s) 2 class]) = [24, true, 8, "with-finish", "finish", "schedule", "spark tall"]
   [w1 at, w1 forks count, (fork-of w1) seen finish, w1 acts 3 finish, w1 plan finish, w0 plan finish] = ["What-if 1", 1, "2027-05-03", "2027-04-23", "2027-04-29", "2027-04-29"]
   (fork-of w1) seen said starts-with "2 more working days on Temporary power and propane moves the finish 4 days later"
   (a : sent [w1, [[on : "why", text : "the electricians are short a hand"], [on : "apply"]]], h : update [w0, [on : "days", id : "activity-power", text : "5"]], [a acts = (h acts), a plan finish = (h plan finish), a forks count, a at, a decisions]) = [true, true, 0, "", ["decision-03", "decision-04"]]
