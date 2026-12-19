@@ -420,8 +420,14 @@ a.fig:hover, a.fig:focus-visible { background: var(--soft); }
 @media (min-width: 900px) { .v-column.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 /* PATH: the finish beside the schedule on a wide screen, kept in view as the activities scroll */
 .v-row.spark.tall { height: 96px; }
+/* PATH: what drives the P80, each a meter from its fastest (left) to its slowest (right) about the P80 as drawn */
+.v-column.driver { gap: 2px; padding: 6px 0 2px; border-top: 1px solid var(--line); }
+.driver > .name { font-size: var(--fs-2); overflow-wrap: anywhere; }
+.v-row.swing-line { flex-wrap: nowrap; gap: 10px; align-items: center; } .swing-line > .days { font-size: var(--fs-1); color: var(--muted); font-variant-numeric: tabular-nums; }
+.v-row.swing { flex-wrap: nowrap; gap: 2px; flex: none; } .swing > .seg { width: 9px; height: 14px; background: var(--mutbg); }
+.swing > .seg:nth-child(10) { margin-right: 4px; } .swing > .seg.fast { background: var(--slate-3); } .swing > .seg.slow { background: var(--accent); }
 .v-column.with-finish { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 28px; align-items: start; }
-@media (min-width: 1000px) { .v-column.with-finish { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } .with-finish > .finish { order: 2; position: sticky; top: 12px; } }
+@media (min-width: 1250px) { .v-column.with-finish { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } .with-finish > .finish { order: 2; position: sticky; top: calc(var(--barh, 0px) + 12px); max-height: calc(100dvh - var(--barh, 0px) - 24px); overflow-y: auto; } }
 .v-column.areas { gap: 0; padding: 16px 2px 6px; } .areas > .v-label:first-child { padding-bottom: 8px; font: 700 var(--fs-2) var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
 a.area { display: grid; grid-template-columns: minmax(0, 1fr) auto 3em; align-items: center; gap: 2px var(--sp-3); min-height: 44px; padding: 5px 2px; border-top: 1px solid var(--line); border-radius: 0; }
 a.area > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

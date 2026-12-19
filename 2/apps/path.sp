@@ -21,7 +21,7 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], risks : [], open : [], projects : [], sel : "", note : ""
   first : 500, slice : 500, target : 10000, gen : 0, who : "", kinds : [], decisions : []
   forks : [], at : "", form : "Working days", draft : [act : "", n : "", date : "", p : "3", cost : "", crew : "", item : ""], why : "", fork-runs : 2000
-  plan : [finish : "", rows : [], items : [], said : [runs : 0], settled : false, cost : false, waits : [runs : 0, rows : [], items : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : ""]]
+  plan : [finish : "", rows : [], items : [], said : [runs : 0], settled : false, drivers : [], driven : false, cost : false, waits : [runs : 0, rows : [], items : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : ""]]
 
 #working-days : "an activity's working days, as 1.0's engine counts them: from its start to its finish on the weekdays calendar, 1 at least; 0 for a milestone (one day, no crew)"
 days-of : [a | if (a start = (a finish) and (a crew = "")) [0, weekdays index (a finish) - (weekdays index (a start)) + 1 max 1]]
@@ -58,7 +58,7 @@ planned :
   g : (s gen + 1)
   if (h acts count = 0)
     s .. [gen := g, plan := start plan]
-    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, t : s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, bars : finish-bars [fc finishes, fc], counts : [], slices : 1, settled : false, free : h free, day : h day, waits : cost-of-waiting [h free, h items, h day, s first, draws 7], rows : rows-of [h acts, sc, [], span-of sc]]], t .. [forks := (t forks each [f | f .. [seen := compared [t, f changes, none]]])])
+    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, t : s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, bars : finish-bars [fc finishes, fc], drivers : [], driven : false, counts : [], slices : 1, settled : false, free : h free, day : h day, waits : cost-of-waiting [h free, h items, h day, s first, draws 7], rows : rows-of [h acts, sc, [], span-of sc]]], t .. [forks := (t forks each [f | f .. [seen := compared [t, f changes, none]]])])
 
 #more-runs : "the next slice in the background, a turn each (EVENT-LOOP.md rules 16 and 17): one more slice of runs (its own draws) with each activity's odds counted, until the P80 finish is known to a working day and its cost to half a per cent (2,000 runs at least, as 1.0's FMC) or the target is reached. While the first runs can't tell the P50 of today's cost of waiting from its P80, each slice's runs are added to it too (wait-runs, the slice's draws). An event from an older plan is let go."
 refine : [s e | p : s plan, if (e gen != (s gen) or (p said runs = 0) or (p settled)) [s, more s]]
@@ -74,7 +74,7 @@ more :
   cs2 : p cs .. (fc costs)
   f : forecast-said [p net calendar, fs2, cs2]
   done : (fs2 count >= (s target) or (fs2 count >= 2000 and (f band <= 1) and (f cost band <= (f cost p80 * 0.005 max 1))))
-  go : (if (done) [true, [on : "refine", gen : s gen] later])
+  go : (if (done) [[on : "drive", gen : s gen, from : 1] later, [on : "refine", gen : s gen] later])
   w : p waits, same : (w today p80 > 0 and (money-range [w today p50, w today p80] = (w today p50 to-the-100)))
   w2 : (if (same) [wait-said [p free, p items, w rows .. (wait-runs [p free acts, p free risks, held-places [p free, p items], p day, s slice, d])], w])
   s .. [plan := p .. [waits := w2, fs := fs2, cs := cs2, said := f, bars := finish-bars [fs2, f], counts := all, slices := k, settled := done, rows := rows-of [p acts, p sch, odds-of [all, p net acts, p net calendar], span-of (p sch)]]]
@@ -90,6 +90,37 @@ finish-bars :
   i50 : (weekdays index (said p50))
   i80 : (weekdays index (said p80))
   if (finishes count = 0) [[], 24 times [k | middle : (k - 0.5 * width + earliest), [h : (counts k * 7 / top + 0.5 floor + 1), part : (if (middle < i50) ["early", if (middle <= (i80 + 1)) ["likely", "late"]])]]]
+
+#what-drives-the-p80 : "what drives the P80, as the lab's finish page works it out (2/lab/fmc-facts.js): once the runs have settled, on the first runs' own draws (the first forecast's and the first slice's), one at a time, each activity ahead at its slowest and at its fastest (the most often critical first; its fastest not run when its slowest moves no run and it is never critical, as the lab's page skips it) and each risk with days never and always firing, the rest as drawn; each one's P80 against the P80 of the same runs as drawn, in working days. Six a turn in the background (EVENT-LOOP.md rules 16 and 17) until all are in"
+pin : [acts place days | acts count times [k | a : (acts k), if (k = place) [a .. [low := days, likely := days, high := days, shape := []], a]]]
+pin-risk : [risks place chance | risks count times [k | if (k = (place - 1 * 4 + 1)) [chance, risks k]]]
+same-runs : [s acts risks | monte-carlo [acts, risks, s first, draws 7] .. (monte-carlo [acts, risks, s slice, draws 8])]
+p80-of : [finishes | (finishes quantiles [0.8]) 1 at]
+driver-list :
+  p |
+  acts : (p net acts)
+  critical : [k | p counts (k - 1 * 65 + 1)]
+  ahead : ((acts count times [k | k]) keep [k | acts k done < 1 and (acts k high > (acts k low))] sort-by [k | 0 - (critical k)])
+  (ahead each [k | [kind : "activity", place : k]]) .. ((p net risks count / 4 times [j | [kind : "risk", place : j]]) keep [x | p net risks (x place - 1 * 4 + 2) > 0])
+swing :
+  s p named x base |
+  acts : (p net acts)
+  risks : (p net risks)
+  b80 : p80-of base
+  shift : [runs | p80-of runs - b80]
+  if (x kind = "activity")
+    (a : (acts (x place)), id : (p net ids (x place)), slow : same-runs [s, pin [acts, x place, a high], risks], still : (slow = base and (p counts (x place - 1 * 65 + 1) = 0)), [id : id, name : ((p acts keep [y | y id = id]) 1 name), fast : (if (still) [0, shift (same-runs [s, pin [acts, x place, a low], risks])]), slow : shift slow])
+    (r : (named (x place)), [id : r id, name : (((s risks keep [y | y id = (r id)]) 1 get "title") else (r id)), fast : shift (same-runs [s, acts, pin-risk [risks, x place, 0]]), slow : shift (same-runs [s, acts, pin-risk [risks, x place, 1]])])
+drive : [s e | if (e gen != (s gen) or (s plan settled = false)) [s, drive-some [s, e from]]]
+drive-some :
+  s from |
+  p : s plan
+  list : driver-list p
+  named : (risks-in [in-view [s risks, s view], p acts] sort [a b | a id < (b id)])
+  base : (p fs take (s first + (s slice)))
+  got : (list drop (from - 1) take 6 each [x | swing [s, p, named, x, base]])
+  go : (if (from + 6 > (list count)) [true, [on : "drive", gen : s gen, from : (from + 6)] later])
+  s .. [plan := p .. [drivers := p drivers .. got, driven := (from + 6 > (list count))]]
 
 #span : "the working days a schedule's bars stretch over: its first activity's start to its finish"
 span-of : [sch | [sch activities fold [sch end, [m r | m min (r at)]], sch end]]
@@ -286,6 +317,7 @@ update :
     "show", state .. [sel := event id, note := ""]
     "days", change-days [state, event id, event text]
     "refine", refine [state, event]
+    "drive", drive [state, event]
     "try", try state
     "fork", state .. [at := event is, note := "", why := ""]
     "name", renamed [state, event text]
@@ -342,12 +374,28 @@ draw :
       if (s note = "") [nothing, para (s note)]
       if (p rows count = 0) [para "No activities with this project in view.", beside s]
 
+#drivers-view : "what drives the P80, once the runs have settled: the six with the widest swing, each as a meter from its fastest (sooner, left) to its slowest (later, right) about the P80 as drawn, with the working days each way; while it is worked out, a line saying so"
+drivers-view :
+  s |
+  p : s plan
+  movers : (p drivers keep [d | d slow - (d fast) > 0] sort-by [d | d fast - (d slow)])
+  shown : (movers take 6)
+  widest : (shown fold [1, [m d | m max (d slow) max (0 - (d fast))]])
+  cells : [days | if (days <= 0) [0, days * 10 / widest + 0.5 floor max 1]]
+  sooner : [d | 10 times [k | label "" .. [class : (if (11 - k <= (cells (0 - (d fast)))) ["seg fast", "seg"])]]]
+  later : [d | 10 times [k | label "" .. [class : (if (k <= (cells (d slow))) ["seg slow", "seg"])]]]
+  line : [d | column [label (d name) .. [class : "name"], row [row (sooner d .. (later d)) .. [class : "swing"], label "{0 - (d fast)} days sooner, {d slow} later" .. [class : "days"]] .. [class : "swing-line"]] .. [class : "driver"]]
+  rest : ((if (movers count > 6) ["{movers count - 6} more, moving it less. ", ""]) .. (if (p driven) ["{p drivers count} checked, {movers count} moving it on their own.", ""]))
+  if (p settled = false or (p rows count = 0) or (p driven and (p drivers count = 0)))
+    nothing
+    box ([label "What drives the P80"] .. (if (shown count = 0) [[para (if (p driven) ["Nothing ahead moves the P80 on its own: {p drivers count} checked.", "Working it out…"]) .. [class : "quiet"]], (shown each line) .. [para "Each at its fastest (left) and slowest (right), one at a time, the rest as drawn. {rest}" .. [class : "quiet"]]]))
+
 #beside : "the schedule with its finish beside it (side by side on a wide screen, the finish kept in view): what the runs say and the what-ifs; what waits, the activities ahead, then those done"
 beside :
   s |
   p : s plan
   done : (p rows keep [r | r pct >= 100])
-  side : (column [odds s, what-ifs s] .. [class : "finish"])
+  side : (column [odds s, what-ifs s, drivers-view s] .. [class : "finish"])
   main : (column [waiting s, column (p rows keep [r | r pct < 100] each [r | act-box [s, r]]), if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))]] .. [class : "schedule"])
   column [side, main] .. [class : "with-finish"]
 
@@ -365,6 +413,7 @@ tests :
   (s : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), t : refine [s, [gen : 1]], [t plan said runs, t plan settled, t plan rows 3 odds critical, t plan rows 3 p80 > 0]) = [40, true, 1, true]
   (s : planned (start .. [acts := examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), w : (s plan waits), [w items 1 id, w items 1 free, w items 1 costing, wait-today w, wait-line [w items 1, w], (waiting s) 2 text]) = ["rfi-006", "2027-04-20", false, "nothing a day today", "free until 20APR2027, then $700 a day", "Waiting costs nothing a day today. The next float runs out after 20APR2027."]
   (refine [planned (start .. [acts := examples, view := view-for-tests, first := 20]), [gen : 7]]) plan said runs = 20
+  (s : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), t : refine [s, [gen : 1]], d : drive [t, [gen : 1, from : 1]], ds : (d plan drivers), [t plan settled, (drive [s, [gen : 1, from : 1]]) plan drivers count, ds count > 0, ds count = (driver-list (t plan) count), ds keep [x | x fast > 0 or (x slow < 0)] count, ds keep [x | x name = none or (x name = "")] count, (drivers-view d) 1 text, (drivers-view s) = nothing, d plan driven, (drivers-view (d .. [plan := d plan .. [drivers := []]])) = nothing, (drivers-view (d .. [plan := d plan .. [drivers := [[id : "a", name : "A", fast : 0, slow : 0]]]])) 2 text]) = [true, 0, true, true, 0, 0, "What drives the P80", true, true, true, "Nothing ahead moves the P80 on its own: 1 checked."]
   (s : update [planned (start .. [acts := examples, view := view-for-tests, first := 20]), [on : "days", id : "activity-power", text : "5"]], [s acts 3 finish, s plan finish]) = ["2027-04-27", "2027-04-27"]
   (update [start .. [acts := examples, first := 20], [on : "days", id : "activity-power", text : "x"]]) note = "Working days are a whole number, 1 or more."
   (draw (planned (start .. [acts := examples, view := view-for-tests, first := 20]))) 1 3 text = "2 critical"
