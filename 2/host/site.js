@@ -42,10 +42,10 @@ function map(el, n) {
     new ResizeObserver(fit).observe(el);
     let moved = 0, pinch = 0;
     c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); u.pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (u.pts.size === 2) pinch = spread(u.pts) });
-    c.addEventListener('pointermove', e => { const p = u.pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; u.pts.set(e.pointerId, [e.clientX, e.clientY]);
+    c.addEventListener('pointermove', e => { const p = u.pts.get(e.pointerId); if (!p) { if (probe(el, e)) paint(el); return } const dx = e.clientX - p[0], dy = e.clientY - p[1]; u.pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (u.pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); u.at[0] -= dx; u.at[1] -= dy; paint(el) }
       else if (u.pts.size === 2) { const s = spread(u.pts); zoomBy(u, Math.log2(s / pinch), mid(u.pts), c); pinch = s; moved = 99; paint(el) } });
-    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && moved < 6 && e.type === 'pointerup') (u.meas ? mark : pick)(el, e) };
+    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && moved < 6 && e.type === 'pointerup') { if (probe(el, e)) paint(el); else (u.meas ? mark : pick)(el, e) } };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
@@ -105,7 +105,7 @@ function paint(el) {
   g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(8, H - 30, px + 50, 22); g.fillStyle = '#1d1d1d'; g.fillRect(14, H - 16, px, 3); g.fillRect(14, H - 22, 2, 9); g.fillRect(14 + px - 2, H - 22, 2, 9);
   g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText(`${nice} m`, 20 + px, H - 13);
   if (u.ground?.length) { const t = 'Contours: lakebed every 1 m, finished grade every 0.2 m', w = g.measureText(t).width, beside = px + 88 + w < W - 230, x = beside ? px + 74 : 8, y = beside ? H - 30 : H - 56; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x, y, w + 14, 22); g.fillStyle = '#1d1d1d'; g.fillText(t, x + 7, y + 17) }   // beside the scale bar, or above it on a narrow map: clear of the map's credit
-  measured(el, g, P);
+  measured(el, g, P); profile(u, g, W, H, el.querySelector('.site-read'));
 }
 // the site's surfaces (records of kind surfaces for the page's model), read from the store once a model, and their
 // contour lines worked out by the engine (engine/terrain.js), kept for the tab
@@ -124,7 +124,7 @@ const inside = ([x, y], q) => { let r = false; for (let i = 0, j = q.length - 1;
 // looking, nothing is kept. Lengths in the site's own flat metres (geo.js: good to centimetres across a site)
 function mark(el, e) {
   const u = el._ui, r = u.c.getBoundingClientRect(), wx = u.at[0] - r.width / 2 + e.clientX - r.left, wy = u.at[1] - r.height / 2 + e.clientY - r.top;
-  u.meas.push(siteOf(u.a, ...latLon(wx, wy, u.z))); paint(el);
+  u.meas.push(siteOf(u.a, ...latLon(wx, wy, u.z))); u.probe = null; paint(el);
 }
 const metres = d => `${d < 100 ? d.toFixed(1) : Math.round(d).toLocaleString('en-CA')} m`;
 const areaOf = q => Math.abs(q.reduce((t, p, i) => { const n = q[(i + 1) % q.length]; return t + p[0] * n[1] - n[0] * p[1] }, 0)) / 2;
@@ -140,6 +140,39 @@ function measured(el, g, P) {
   out.textContent = !q.length ? `Tap the map to add points.${vol ? ` ${vol}` : ''}`
     : `${q.length} ${q.length === 1 ? 'point' : 'points'}${legs.length ? `: ${metres(all)}${shut ? ` along, ${area < 10000 ? `${Math.round(area).toLocaleString('en-CA')} m²` : `${(area / 10000).toFixed(2)} ha`} inside` : ''}` : ''}.`
       + (heights.length ? ` Ground at the last: ${heights.map(([k, h]) => `${k} ${h.toFixed(1)} m`).join(', ')}.` : '') + (vol ? ` ${vol}` : '');
+}
+// ---- the ground profile (2.5D): along what's measured, the lakebed and the finished grade (each surface's height every
+// so far, heightAt) as two lines over the length, the water's datum dashed, each line named at its end; the pointer on it,
+// or a tap, reads one place. In a white box on the map, as the scale bar is, in two colours checked for colour-blind reading
+const PROFILE = [[true, 'lakebed', '#1f5fa8'], [false, 'finished grade', '#a8641a']], STEPS = 160;
+function profile(u, g, W, H, out) {
+  const q = u.meas; u.prof = null; if (!q || q.length < 2 || !u.ground?.length) return;
+  const legs = q.slice(1).map((p, i) => Math.hypot(p[0] - q[i][0], p[1] - q[i][1])), all = legs.reduce((t, d) => t + d, 0); if (!all) return;
+  const along = d => { let i = 0; while (i < legs.length - 1 && d > legs[i]) d -= legs[i++]; const f = legs[i] ? Math.min(1, d / legs[i]) : 0; return [q[i][0] + (q[i + 1][0] - q[i][0]) * f, q[i][1] + (q[i + 1][1] - q[i][1]) * f] };
+  const spots = Array.from({ length: STEPS + 1 }, (_, k) => along(all * k / STEPS));
+  const lines = PROFILE.map(([bed, name, colour]) => ({ name, colour, h: spots.map(p => u.ground.filter(s => (s.kind === 'existing') === bed).map(s => heightAt(s.s, ...p)).find(v => v != null) ?? null) })).filter(l => l.h.some(v => v != null));
+  if (!lines.length) return;
+  const vs = lines.flatMap(l => l.h).filter(v => v != null), lo = Math.floor(Math.min(0, ...vs)), hi = Math.ceil(Math.max(0, ...vs)) || 1;
+  const bh = Math.min(120, Math.round(H * 0.24)), box = [8, H - 68 - bh, W - 16, bh], x0 = box[0] + 44, x1 = box[0] + box[2] - 92, y0 = box[1] + 22, y1 = box[1] + box[3] - 20;
+  const X = k => x0 + (x1 - x0) * k / STEPS, Y = v => y1 - (y1 - y0) * (v - lo) / (hi - lo || 1);
+  u.prof = { box, x0, x1, all };
+  g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(...box); g.textAlign = 'right';   // in the scale bar's font g.fillStyle = '#5a6270';
+  g.fillText(`${hi} m`, x0 - 6, y0 + 4); g.fillText(`${lo} m`, x0 - 6, y1 + 4); g.textAlign = 'left'; g.fillText('0', x0, y1 + 15); g.textAlign = 'right'; g.fillText(metres(all), x1, y1 + 15);
+  g.beginPath(); g.moveTo(x0, Y(0)); g.lineTo(x1, Y(0)); g.setLineDash([4, 4]); g.lineWidth = 1; g.strokeStyle = '#a3b1c4'; g.stroke(); g.setLineDash([]);
+  const ends = [];
+  for (const l of lines) { g.beginPath(); let on = false, last = null; l.h.forEach((v, k) => { if (v == null) { on = false; return } on ? g.lineTo(X(k), Y(v)) : g.moveTo(X(k), Y(v)); on = true; last = [X(k), Y(v)] });
+    g.lineWidth = 2; g.strokeStyle = l.colour; g.stroke(); if (last) ends.push([l.name, last[1]]) }
+  if (ends.length === 2 && Math.abs(ends[0][1] - ends[1][1]) < 14) { const m = (ends[0][1] + ends[1][1]) / 2, up = ends[0][1] <= ends[1][1] ? 0 : 1; ends[up][1] = m - 7; ends[1 - up][1] = m + 7 }
+  g.textAlign = 'left'; g.fillStyle = '#1c1f24'; for (const [name, y] of ends) g.fillText(name, x1 + 6, y + 4);
+  if (u.probe != null) { const k = u.probe, x = X(k); g.beginPath(); g.moveTo(x, y0 - 4); g.lineTo(x, y1); g.lineWidth = 1; g.strokeStyle = '#5a6270'; g.stroke();
+    const said = lines.filter(l => l.h[k] != null).map(l => { g.beginPath(); g.arc(x, Y(l.h[k]), 4, 0, 2 * Math.PI); g.fillStyle = l.colour; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); return `${l.name} ${l.h[k].toFixed(1)} m` });
+    const read = `${metres(all * k / STEPS)} along: ${said.join(', ') || 'no ground known'}`; g.fillStyle = '#1c1f24'; g.textAlign = 'left'; g.fillText(read, box[0] + 8, box[1] + 14); out.textContent += ` Profile at ${read}.` }
+  else { g.fillStyle = '#5a6270'; g.textAlign = 'left'; g.fillText('Ground along the line (tap it to read a place)', box[0] + 8, box[1] + 14) }
+}
+function probe(el, e) {   // the pointer or a tap on the profile: the place it's over, read; false when it isn't on it
+  const u = el._ui, f = u.prof; if (!f) return false; const r = u.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, [bx, by, bw, bh] = f.box;
+  if (x < bx || x > bx + bw || y < by || y > by + bh) return false;
+  u.probe = Math.max(0, Math.min(STEPS, Math.round((x - f.x0) / (f.x1 - f.x0) * STEPS))); return true;
 }
 // ---- Cut and fill (2.5D): each design surface against the lakebed as surveyed, a square for each of its grid points
 // coloured by how far the design is above it (fill, brown) or below it (cut or dredged, violet), deeper the stronger;

@@ -4216,7 +4216,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(both.length === 2 && /v-map/.test(both[0][0]) && /v-four-d/.test(both[1][0]) && both.every(b => b[1] > 300) && both[1][2] > both[0][2], `Site's Both on a phone: the plan above the 4D, each drawn (${JSON.stringify(both)})`);
     // Measure on the map: three taps give each leg's length, the length in all and the area inside; Done measuring clears it
     await pg.click(".site-both .site-measure"); const mbox = await pg.locator(".site-both canvas.site-canvas").boundingBox();
-    for (const [dx, dy] of [[0.4, 0.4], [0.6, 0.4], [0.5, 0.6]]) await pg.touchscreen.tap(mbox.x + mbox.width * dx, mbox.y + mbox.height * dy);
+    for (const [dx, dy] of [[0.3, 0.25], [0.7, 0.25], [0.5, 0.45]]) await pg.touchscreen.tap(mbox.x + mbox.width * dx, mbox.y + mbox.height * dy);
+    await pg.touchscreen.tap(mbox.x + mbox.width * 0.5, mbox.y + mbox.height - 68 - Math.min(120, Math.round(mbox.height * 0.24)) / 2); const pread = await pg.textContent(".site-both .site-read");
+    ok(/^3 points: .* Profile at [\d,.]+ m along: lakebed -?[\d.]+ m/.test(pread), `Site's ground profile on a phone: a tap on it reads the place (${JSON.stringify(pread.replace(/^.*Profile/, "Profile"))})`);
     const mread = await pg.textContent(".site-both .site-read"); await pg.click(".site-both .site-measure"); const mgone = await pg.$eval(".site-both .site-read", x => x.hidden);
     ok(/^3 points: [\d,.]+ m along, [\d,.]+ (m²|ha) inside\./.test(mread) && mgone, `Site's Measure on a phone: three taps on the map read ${JSON.stringify(mread)}, cleared after (${mgone})`);
     await pg.click(".site-both .site-cutfill"); const cread = await pg.textContent(".site-both .site-read"); await pg.click(".site-both .site-cutfill");
