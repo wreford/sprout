@@ -12,6 +12,16 @@ The open items of the 19DEC2026 audit of last week's 13 asks, plus the rest of t
 first; each piece is one job, published the moment it passes its checks (the apps on a phone, design kit, and the
 suite where Sprout pages change), with a one-line note to the owner as it goes live. Lab items go out in between.
 
+Wave 0: the owner's three asks of 19DEC2026 15:27 UTC ("Procs is good but should look more like a real procedure.
+Every page should have a light / dark mode switch. The render isn't good enough for main page. Maybe just a nice simple
+animation that shows all records being the same and FMC driven schedule tied to Bim/gis")
+- [ ] PROCS reads as a controlled procedure: document control, numbered sections (purpose, scope, references, roles,
+  prerequisites, steps with hold and witness points, records, revisions), a sign-off block; the live run marks it.
+- [ ] A light and dark switch on every page a visitor reaches (the apps have one; the Lab, the notes, Bootcamp and the
+  plain pages get the same one, one key for the whole site, no flash on load).
+- [ ] The home opens on a simple animation in the render's place: every record the same shape into one store, the FMC
+  schedule's runs, the bars raising Harbour Island's pieces on the map; the five figures stay where they are.
+
 Wave 1: ship what is built
 - [ ] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
   drawn only with no record open; "not worked out yet" instead of a false "Nothing needs you"). Built; check, publish.
