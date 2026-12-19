@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROCS: a procedure that runs</title>
+<meta name="description" content="A procedure written once: the words people read and, beside each step, the rule that runs it against Harbour Island's records, with hold points that wait for a signature, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .page { max-width: var(--w-front); }
+  .top a { display: inline-flex; align-items: center; min-height: var(--target); }
+  h1 { margin: var(--sp-2) 0 var(--sp-2); }
+  .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-2); }
+  .k-seg { margin: var(--sp-3) 0; max-width: 100%; }
+  .k-seg > button { min-height: var(--target); }
+  .subject { margin: 0 0 var(--sp-3); font-size: var(--fs-2); color: var(--mut); }
+  .subject p { margin: 0; }
+  .subject b { color: var(--ink); font-size: var(--fs-3); }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); background: var(--bg); border-bottom: 1px solid var(--line); padding: var(--sp-2) 0; }
+  .bar .k-row { gap: var(--sp-2); }
+  .bar .line { flex: 1 1 18em; display: flex; align-items: center; gap: var(--sp-2); }
+  .bar p { flex: 1; margin: 0; font-size: var(--fs-2); }
+  .steps { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-4); }
+  .steps h2 { font-size: var(--fs-4); margin: 0; }
+  .w, .r { border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--sp-2) var(--sp-3); background: var(--panel); font-size: var(--fs-2); min-width: 0; }
+  .w { display: flex; gap: var(--sp-2); background: var(--soft); border-color: transparent; }
+  .w .n, .r .n { font: 700 var(--fs-3)/1.3 var(--head); font-variant-numeric: tabular-nums; color: var(--mut); flex: none; }
+  .now { border-color: var(--act); border-left: 4px solid var(--act); }
+  .hp { font: 700 var(--fs-1) var(--sans); color: var(--mut); white-space: nowrap; }
+  .r header { display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; }
+  .r header b { flex: 1; min-width: 8em; }
+  .r p { margin: var(--sp-1) 0 0; color: var(--mut); overflow-wrap: anywhere; }
+  .r .k-chip.wait { color: var(--mut); background: var(--soft); }
+  .trail { list-style: none; margin: var(--sp-2) 0 0; padding: var(--sp-1) 0 0 var(--sp-3); border-left: 2px solid var(--line); font: var(--fs-1)/1.5 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+  .trail:empty { display: none; }
+  a.id { display: inline-flex; align-items: center; min-height: var(--target); margin-block: calc(var(--sp-2) * -1); vertical-align: middle; text-decoration: none; }
+  a.id span { font: var(--fs-1)/1 var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); background: var(--act-tint); color: var(--act); }
+  a.id:hover span { text-decoration: underline; }
+  .notes { margin: var(--sp-5) 0 0; padding-left: var(--sp-4); font-size: var(--fs-2); color: var(--mut); }
+  @media (max-width: 760px) {
+    .steps { grid-template-columns: minmax(0, 1fr); }
+    .steps .w { order: 1; } .steps .runhead { order: 2; margin-top: var(--sp-4); } .steps .r { order: 3; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1><abbr title="Programmable Rules Of Controlled Steps">PROCS</abbr>: a procedure that runs</h1>
+<p class="lead">Each step written once: the words people read, and beside them the rule that runs it against Harbour Island's records.</p>
+<p class="experiment"><b>An experiment on the demonstration's made-up data.</b></p>
+<div class="k-seg" role="group" aria-label="Procedure">
+  <button type="button" data-demo="pour" aria-pressed="true">Concrete pour</button>
+  <button type="button" data-demo="rfi" aria-pressed="false"><abbr title="request for information">RFI</abbr></button>
+</div>
+<div class="subject" id="subject">Reading the records…</div>
+<div class="bar">
+  <div class="k-row">
+    <button type="button" class="k-btn primary" id="run">Run</button>
+    <button type="button" class="k-btn" id="step">Step</button>
+    <button type="button" class="k-btn" id="sign" disabled>Sign</button>
+  </div>
+  <div class="line"><p id="status" aria-live="polite"></p><button type="button" class="k-btn quiet" id="again">Start again</button></div>
+</div>
+<div class="steps" id="steps"></div>
+<ul class="notes">
+  <li>Nothing is written to anyone's records: a run lives in this page and goes when you leave it.</li>
+  <li>Met is a rule satisfied or a hold point signed. Held is a record that stops the work today. Waiting is a step not reached, or a signature not given.</li>
+  <li>Signing times: the demonstration's today with your clock's time.</li>
+</ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './procs.js'; show();</script>
+</body>
+</html>
