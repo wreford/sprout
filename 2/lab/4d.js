@@ -368,7 +368,8 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   // browser and put on the scene once the model is in
   const SPEED = 'taskiap.4d.speed', pop = $('#speedpop'), speedBtn = $('#speed'); let speed = {};
   try { speed = JSON.parse(localStorage.getItem(SPEED)) || {} } catch (e) {}
-  const speedLit = () => { const now = { detail: 'auto', shadows: true, wire: false, ...speed, look: view.info.look }; for (const b of pop.querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', String(String(now[b.dataset.k]) === b.value)) };
+  const speedLit = () => { const now = { detail: 'auto', shadows: true, wire: false, ...speed, look: view.info.look }; document.documentElement.dataset.look = now.look;   // the legend's swatch in the look
+    for (const b of pop.querySelectorAll('[data-k]')) { b.setAttribute('aria-pressed', String(String(now[b.dataset.k]) === b.value)); if (b.dataset.k === 'shadows') b.disabled = now.look === 'blueprint' } };   // the blueprint has no shadows
   const useSpeed = look => { view.speed({ ...speed, look }); speedLit() };
   speedBtn.addEventListener('click', () => { pop.hidden = !pop.hidden; speedBtn.setAttribute("aria-expanded", String(!pop.hidden)); speedLit() });
   pop.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'look') return useSpeed(b.value);

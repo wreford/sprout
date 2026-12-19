@@ -1,12 +1,14 @@
 // The 4D page's pictures (2/lab/4d-wide.webp and 4d-tall.webp): Harbour Island drawn today in more detail than a
-// browser draws it live (three pixels a point, the water's reflection at full size), shown at once while the live 3D
-// loads; and the home's first screen (2/lab/hero-wide.webp and hero-tall.webp; the owner, 19DEC2026), the island in the
-// low sun with nothing held marked, its colour lifted a little. Run again when the island's model, its look or the
-// demonstration's seed changes (a word after it makes only the pictures whose names hold it, e.g. hero):
+// browser draws it live (three pixels a point; in the detailed look, the water's reflection at full size), shown at
+// once while the live 3D loads; and the home's first screen (2/lab/hero-wide.webp and hero-tall.webp; the owner,
+// 19DEC2026), the island in the low sun with nothing held marked, its colour lifted a little. Run again when the
+// island's model, its look or the demonstration's seed changes (a word after it makes only the pictures whose names
+// hold it, e.g. hero):
 //   NODE_PATH=/opt/node22/lib/node_modules node tools/fourd/poster.cjs [hero]
 // It serves the repo itself, opens 2/lab/4d.html?poster (the island alone, the whole window) and waits until the
-// island is drawn and PATH's forecast is settled, so the held pieces and the scenery are as the page shows them. It
-// draws in the look a new browser gets (stylized, decision 151), as its browser keeps no look.
+// island is drawn and PATH's forecast is settled, so the held pieces and the scenery are as the page shows them. 4D's
+// pictures are in the look a new browser gets (stylized, decision 151); the home's stay in the detailed look, with the
+// low sun of decision 150, until the owner picks the home's look.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process'), path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '../..'), PORT = 8000 + Math.floor(Math.random() * 900);
@@ -24,6 +26,7 @@ const SHOTS = [   // the file, the window in points, the picture's size as a sha
     const browser = await chromium.launch();
     for (const [name, w, h, scale, look] of SHOTS) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3 }), page = await ctx.newPage();
+      if (look === 'hero') await page.addInitScript(() => localStorage.setItem('taskiap.look', 'detailed'));
       page.on('pageerror', e => console.log(name, 'page error', e.message));
       await page.goto(`http://localhost:${PORT}/2/lab/4d.html?poster${look ? '=' + look : ''}`);
       await page.waitForFunction(() => document.body.dataset.drawn && window.fourD?.page.forecast?.settled, null, { timeout: 900000, polling: 1000 });
