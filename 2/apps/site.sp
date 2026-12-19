@@ -90,12 +90,12 @@ rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at rea
 #the-sites-own : "the state narrowed to the site's own: the elements of its model and the laydown of its project (Riverside's compound and Harbour Island share the kinds)"
 narrowed : [s site | s .. [elements := (s elements keep [el | el get "model" = (site model)]), laydown := (s laydown keep [l | l get "project" = (site project)])]]
 
-#the-view-tags : "the map (OpenStreetMap under the lot, the ground's contours from the model's surfaces, the compound's footprints and labels, north arrow and scale) and the scene (the model in 3D, over the map in both): what is shown, from the anchor"
+#the-view-tags : "the map (OpenStreetMap under the lot, the ground's contours from the model's surfaces, the compound's footprints and labels, north arrow and scale) and the scene (the model in 3D); both is the two side by side, one above the other on a phone: what is shown, from the anchor"
 view-of-site :
   s site |
   here : narrowed [s, site]
   v : [anchor : [site latitude, site longitude, site turn], model : site model, lot : site lot, items : drawn here, areas : areas here, rings : rings here, on : [on : "pick"]]
-  s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, any, [tag : "scene", ground : true] .. v]
+  s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, any, column [[tag : "map"] .. v, [tag : "scene", ground : false] .. v] .. [class : "site-both"]]
 
 #a-components-record : "a component's record (CORE's 6D model, one at a time): what it is (3D), when it goes in (4D), what it costs (5D) and everything linked to it (6D); its trailer's fleet record when it is one"
 picked :
@@ -153,7 +153,8 @@ tests :
   (update [start .. [chosen := "compound-lower"], [on : "pick", is : "compound-lower"]]) chosen = ""
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, fleet := fleet-examples, others := other-examples, chosen := "compound-lower"], (draw s) tag) = "column"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, show := "map"], view-of-site [s, anchored 1] tag) = "map"
+  (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, show := "both"], v : view-of-site [s, anchored 1], [v tag, v 1 tag, v 2 tag]) = ["column", "map", "scene"]
   (s : start .. [sites := anchored .. [[id : "island", model : "harbour-island", project : "harbour-island"], [id : "yard", model : "yard", project : "project-office-construction"]]], [site-of s, site-of (s .. [view := [project : "harbour-island", projects : [[id : "harbour-island"]], portfolios : []]]), site-of (s .. [view := [project : "lakeview-site-office", projects : [[id : "lakeview-site-office", portfolio : "project-office-construction"]], portfolios : []]]), site-of (s .. [view := [project : "riverside-tower-site-offices", projects : [], portfolios : []]]), site-of (s .. [view := [project : "lakeview-warehouse", projects : [], portfolios : []]])] each [x | if (x = none) ["none", x id]]) = ["compound", "island", "yard", "compound", "none"]
-  (s : start .. [elements := published .. [[id : "hi-pad", model : "harbour-island", element : "Pad<1>", colour : "#d8c8a0", box : [0, 1, 0, 1, 0, 1], shapes : []]], laydown := laid .. [[id : "laydown-hi", project : "harbour-island", title : "Fill", box : [0, 1, 0, 1], from : "2027-04-01", until : "2027-05-01"]], day := "2027-04-21", comps := examples, acts := act-examples], v : view-of-site [s, anchored 1], w : view-of-site [s, [model : "harbour-island", project : "harbour-island", latitude : 43.608, longitude : -79.356, turn : 0, lot : []]], [v items count, v areas count, v rings count, w items count, w areas count, w rings count]) = [14, 1, 2, 1, 1, 0]
+  (s : start .. [elements := published .. [[id : "hi-pad", model : "harbour-island", element : "Pad<1>", colour : "#d8c8a0", box : [0, 1, 0, 1, 0, 1], shapes : []]], laydown := laid .. [[id : "laydown-hi", project : "harbour-island", title : "Fill", box : [0, 1, 0, 1], from : "2027-04-01", until : "2027-05-01"]], day := "2027-04-21", comps := examples, acts := act-examples, show := "model"], v : view-of-site [s, anchored 1], w : view-of-site [s, [model : "harbour-island", project : "harbour-island", latitude : 43.608, longitude : -79.356, turn : 0, lot : []]], [v items count, v areas count, v rings count, w items count, w areas count, w rings count]) = [14, 1, 2, 1, 1, 0]
   linked-from [other-examples, "component-lower"] count = 1
   ifc-words "IfcStair" = "a stair"

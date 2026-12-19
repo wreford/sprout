@@ -4186,6 +4186,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         return [document.documentElement.scrollWidth > innerWidth + 1 && "sideways scroll", [...app.querySelectorAll(".v-chip")].some(c => /^0 /.test(c.textContent.trim())) && "a 0 chip",
           [...app.querySelectorAll("select[aria-label=Project]")].some(e => !e.closest(".box")) && "a picker of its own", (app.innerText.match(/\b(undefined|NaN|OPFS|Sprout)\b|\[object/) || [])[0]].filter(Boolean) });
       if (f.length) bad.push(href + ": " + f.join(", ")); }
+    // Site's Both (the owner, 19DEC2026): the plan and the model together, one above the other on a phone, each drawn
+    await pg.goto(BASE + "../2/apps/site.html"); await pg.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 }).catch(() => {});
+    await pg.click(".v-segments button:has-text('Both'), button:has-text('Both')").catch(() => {}); await pg.waitForFunction(() => document.querySelector(".site-both .v-map canvas") && document.querySelector(".site-both .v-scene canvas"), null, { timeout: 30000 }).catch(() => {});
+    const both = await pg.evaluate(() => [...document.querySelectorAll(".site-both > *")].map(e => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.width), Math.round(r.top)] }));
+    ok(both.length === 2 && /v-map/.test(both[0][0]) && /v-scene/.test(both[1][0]) && both.every(b => b[1] > 300) && both[1][2] > both[0][2], `Site's Both on a phone: the plan above the model, each drawn (${JSON.stringify(both)})`);
     // what's new in TaskIAP (news.js): nothing on a first visit; back after a release, a small popup once, closed with ×
     const first = await pg.evaluate(() => !document.querySelector(".news") && !!localStorage.getItem("taskiap.news-seen"));
     await pg.evaluate(() => localStorage.setItem("taskiap.news-seen", "2026-12-01")); await pg.goto(BASE + "../2/apps/home.html"); await pg.waitForSelector(".news li", { timeout: 15000 }).catch(() => {});

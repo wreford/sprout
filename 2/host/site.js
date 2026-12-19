@@ -34,7 +34,7 @@ function map(el, n) {
   if (!u) {
     el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>`;
     const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map() };
-    const fit = () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); paint(el) };
+    const fit = () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); place(el); paint(el) };
     new ResizeObserver(fit).observe(el);
     let moved = 0, pinch = 0;
     c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); u.pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (u.pts.size === 2) pinch = spread(u.pts) });
@@ -45,19 +45,21 @@ function map(el, n) {
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
-  u.n = n; u.a = anchorOf(n); grounds(el, n.model);
-  if (!u.at) { const e = extent(n, u.a) || [-25, 25, -25, 25], r = el.getBoundingClientRect();   // what is drawn fits, a tenth to spare (the compound about 45 m, the island about 2 km), around its middle
-    if (u.c.width) u.z = Math.max(12, Math.min(22, Math.log2(156543.03392 * Math.cos(u.a.latitude * RAD) * Math.min(r.width, r.height) / (1.1 * Math.max(e[1] - e[0], e[3] - e[2])))));
-    u.at = world(...ll(u.a, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2), u.z) }
+  u.n = n; u.a = anchorOf(n); grounds(el, n.model); place(el);
   paint(el);
 }
+function place(el) {   // once, when the map has a size: what is drawn fits, a tenth to spare (the compound about 45 m, the island about 2 km), around its middle
+  const u = el._ui, r = el.getBoundingClientRect(); if (u.at || !u.n || !r.width || !r.height) return;
+  const e = extent(u.n, u.a) || [-25, 25, -25, 25];
+  u.z = Math.max(12, Math.min(22, Math.log2(156543.03392 * Math.cos(u.a.latitude * RAD) * Math.min(r.width, r.height) / (1.1 * Math.max(e[1] - e[0], e[3] - e[2])))));
+  u.at = world(...ll(u.a, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2), u.z) }
 const spread = pts => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
 const mid = pts => { const [a, b] = [...pts.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
 function zoomBy(u, dz, [cx, cy], c) {   // about the point under the fingers or the pointer
   const z = Math.max(12, Math.min(22, u.z + dz)), k = 2 ** (z - u.z), r = c.getBoundingClientRect(), ox = cx - r.left - r.width / 2, oy = cy - r.top - r.height / 2;
   u.at = [(u.at[0] + ox) * k - ox, (u.at[1] + oy) * k - oy]; u.z = z }
 function paint(el) {
-  const u = el._ui; if (!u?.n || !u.c.width) return;
+  const u = el._ui; if (!u?.n || !u.at || !u.c.width) return;
   const { c, n, a } = u, g = c.getContext('2d'), d = devicePixelRatio || 1, W = c.width / d, H = c.height / d;
   g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, W, H);
   const tz = Math.min(MAXZ, Math.floor(u.z)), k = 2 ** (u.z - tz), x0 = u.at[0] - W / 2, y0 = u.at[1] - H / 2, size = TILE * k, nT = 2 ** tz;
@@ -97,7 +99,7 @@ function paint(el) {
   const m = mpp(a.latitude, u.z), want = 100 * m, nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v >= want / 2) || 1000, px = nice / m;
   g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(8, H - 30, px + 50, 22); g.fillStyle = '#1d1d1d'; g.fillRect(14, H - 16, px, 3); g.fillRect(14, H - 22, 2, 9); g.fillRect(14 + px - 2, H - 22, 2, 9);
   g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText(`${nice} m`, 20 + px, H - 13);
-  if (u.ground?.length) { const t = 'Contours: lakebed every 1 m, finished grade every 0.2 m', w = g.measureText(t).width; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(px + 74, H - 30, w + 14, 22); g.fillStyle = '#1d1d1d'; g.fillText(t, px + 81, H - 13) }   // beside the scale bar, clear of the map's credit
+  if (u.ground?.length) { const t = 'Contours: lakebed every 1 m, finished grade every 0.2 m', w = g.measureText(t).width, beside = px + 88 + w < W - 230, x = beside ? px + 74 : 8, y = beside ? H - 30 : H - 56; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x, y, w + 14, 22); g.fillStyle = '#1d1d1d'; g.fillText(t, x + 7, y + 17) }   // beside the scale bar, or above it on a narrow map: clear of the map's credit
 }
 // the site's surfaces (records of kind surfaces for the page's model), read from the store once a model, and their
 // contour lines worked out by the engine (engine/terrain.js), kept for the tab
