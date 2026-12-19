@@ -15,8 +15,9 @@ function draw(el) {
   const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const day = d => `${st.at}-${String(d).padStart(2, '0')}`, undated = items.filter(r => !r.day).length;
   const item = r => `<button class="m-item${r.id === st.pick ? ' on' : ''}${r.late ? ' late' : r.done ? ' done' : ''}" draggable="true" data-id="${esc(r.id)}" title="${esc(`${r.id} ${r.text}`)}">${esc(r.text || r.id)}</button>`;   // its title; its id on hover, and said when tapped
+  const shownAs = r => r.go ? `<a class="m-item fixed" href="${esc(r.go)}" draggable="false" data-id="${esc(r.id)}" title="${esc(r.text)}">${esc(r.text)}</a>` : item(r);   // read-only: a link to where it's moved (PATH's activities)
   const fits = innerWidth < 640 ? 2 : 1e9, shown = d => { const all = items.filter(r => r.day === day(d)), cut = all.length > fits && st.open !== day(d) ? fits - 1 : all.length;   // a phone's day: what fits, then +2
-    return all.slice(0, cut).map(item).join('') + (cut < all.length ? `<button class="m-more" data-more="${day(d)}" aria-label="${all.length - cut} more on this day">+${all.length - cut}</button>` : '') };
+    return all.slice(0, cut).map(shownAs).join('') + (cut < all.length ? `<button class="m-more" data-more="${day(d)}" aria-label="${all.length - cut} more on this day">+${all.length - cut}</button>` : '') };
   el.querySelector('.m-title').textContent = `${MONTHS[m - 1]} ${y}`;
   const month = items.filter(r => r.day.startsWith(st.at + '-')), late = month.filter(r => r.late).length;   // the month in a line: how many, how many late
   el.querySelector('.m-said').textContent = st.pick ? `${st.pick}: tap the day to move it to` : [month.length ? `${month.length} this month${late ? `, ${late} late` : ''}` : '', undated ? `${undated} with no date` : ''].filter(Boolean).join('. ');
@@ -30,6 +31,7 @@ function make(el) {
   el.addEventListener('click', e => { const more = e.target.closest('[data-more]'); if (more && !st.pick) { st.open = more.dataset.more; return draw(el) }
     const go = e.target.closest('[data-go]'), it = e.target.closest('.m-item'), to = e.target.closest('.m-day[data-day]');
     if (go) { const [y, m] = st.at.split('-').map(Number); st.at = new Date(Date.UTC(y, m - 1 + +go.dataset.go, 1)).toISOString().slice(0, 7); return draw(el) }
+    if (it?.matches('a[href]')) return;   // a read-only one opens where it's moved
     if (it && !(st.pick && st.pick !== it.dataset.id)) { st.pick = st.pick ? '' : it.dataset.id; return draw(el) }
     if (to && st.pick) move(st.pick, to.dataset.day) });
   el.addEventListener('dragstart', e => { const it = e.target.closest('.m-item'); if (it) e.dataTransfer.setData('text/plain', it.dataset.id) });

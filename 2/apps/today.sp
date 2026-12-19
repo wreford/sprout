@@ -39,7 +39,7 @@ opened :
   ps : (e get "pages")
   s0 : s .. [today := e today, who := e who, view := (e project view-of), begin := e, pages := (if (ps = none) [[], ps]), laters := ("later" records keep [x | x who = (e who)]), looks := ("looked" records keep [x | x who = (e who)])]
   pl : path-plan s0
-  s1 : s0 .. [path := [finish : pl finish, said : pl said, waits : pl waits .. [rows := []]]]
+  s1 : s0 .. [path := [finish : pl finish, said : pl said, waits : pl waits .. [rows := []], rows : (pl get "rows" else [])]]
   cs : (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)
   s2 : s1 .. [cards := cs]
   ms : (gathered s2)
@@ -93,9 +93,12 @@ move-one :
   done : (found each [i | act [i app app, i app begun-with (s begin with ["project", s view project]), [opens : [], on : (i on) .. [id : i id, part : i part, text : e text]], []]])
   said : (if (done count = 0) ["", (done 1) get "note" else ""])
   if (done count = 0) [s, s .. [months := (s months each [x | if (x id = (e id)) [x .. [day := e text], x]]), note := (if (said = "") ["{e id} moved to {e text ddmmmyyyy}.", said])]]
+#schedule-on-the-month : "PATH's activities not done, on the month read-only (the schedule moves only in PATH, decision 149): a start when not started and a finish, a milestone once; each opens PATH at it"
+schedule-items : [s | (s path get "rows" else []) keep [r | r pct < 100] each [r | at : [day what | [id : "{r id}-{what}", day : day, text : "{r name}{if (what = "milestone") ["", ", {what}"]}", late : false, done : false, app : "path", from : "PATH", go : "path.html?show={r id}"]], if (r length = 0) [[at [r start, "milestone"]], (if (r pct = 0) [[at [r start, "starts"]], []]) .. [at [r finish, "finishes"]]]] fold [[], [a x | a .. x]]]
+month-items : [s | s months .. (schedule-items s)]
 #what-to-show : "the apps whose records are on the month, each a button that shows or hides its records (all shown at first)"
-kinds-row : [s | names : (s months each [i | i app]) unique, row (names each [n | button [(s months find [i | i app = n]) get "from" else n, [on : "kind", is : n]] .. [active : (n is-in (s hide) = false)]]) .. [class : "chips kinds"]]
-calendar : [s | [tag : "month", today : s today, part : "", on : [on : "move"], items : (s months keep [i | (i app) is-in (s hide) = false] each [i | [id : i id, day : i day, text : i text, late : i late, done : i done]])]]
+kinds-row : [s | all : month-items s, names : (all each [i | i app]) unique, row (names each [n | button [(all find [i | i app = n]) get "from" else n, [on : "kind", is : n]] .. [active : (n is-in (s hide) = false)]]) .. [class : "chips kinds"]]
+calendar : [s | [tag : "month", today : s today, part : "", on : [on : "move"], items : (month-items s keep [i | (i app) is-in (s hide) = false] each [i | [id : i id, day : i day, text : i text, late : i late, done : i done, go : (i get "go" else "")]])]]
 
 #the-feed : "the cards still to see: not skipped, not put away until a later day"
 waiting : [s | s cards keep [c | (c id) is-in (s skipped) = false and (s laters keep [l | l record = (c id) and (l until > (s today))] count = 0)]]
@@ -192,6 +195,7 @@ draw :
 
 #tests-run-the-pieces : "the records that need you and why, a card skipped, put away and looked at, the forecast's line, and the end with its counts by app"
 tests :
+  (schedule-items (start .. [path := [rows : [[id : "a", name : "Pour", pct : 0, length : 3, start : "2027-04-20", finish : "2027-04-22"], [id : "m", name : "Handover", pct : 0, length : 0, start : "2027-05-03", finish : "2027-05-03"], [id : "b", name : "Strip", pct : 40, length : 2, start : "2027-04-19", finish : "2027-04-21"], [id : "d", name : "Done", pct : 100, length : 1, start : "2027-04-01", finish : "2027-04-01"]]]])) each [i | "{i day} {i text} {i go}"] = ["2027-04-20 Pour, starts path.html?show=a", "2027-04-22 Pour, finishes path.html?show=a", "2027-05-03 Handover path.html?show=m", "2027-04-21 Strip, finishes path.html?show=b"]
   asks each [a | needing [a, examples get (a kind), "2027-04-19"] each [c | c id]] = [["rfi-004", "rfi-008", "rfi-003"], ["submittal-04"], ["punch-03"], ["potential-change-02"], ["action-01"]]
   needing [asks 1, examples rfis, "2027-04-19"] each [c | c why] = ["Due 15APR2027, 4 days late, with Aiko Tanaka", "A draft, not sent yet, due 30APR2027, with you", "Answered, to close, with you"]
   [needing [asks 3, examples punch, "2027-04-19"] 1 why, needing [asks 5, examples actions, "2027-04-19"] 1 why, needing [asks 2, examples submittals, "2027-04-19"] 1 why] = ["Done, waiting for your check, with you", "An action from meeting-13, due today, with Rui Costa", "Waiting on review, due 20APR2027, with the reviewer"]
