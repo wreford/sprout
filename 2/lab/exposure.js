@@ -1,12 +1,12 @@
 // STKY³: where a day's work on Harbour Island can hurt someone, from the demonstration's own records (demo.js's fresh
-// copy, never the visitor's store). Each exposure is scored probability × severity × reversibility, 1 to 3 each; the plan
+// copy, never the visitor's store). Each exposure is scored probability × severity × irreversibility, 1 to 3 each; the plan
 // shades each piece by its highest score, red only where a high one has no control recorded. Nothing is written.
 import { fresh, PROJECT } from '../demo/demo.js';
 import { TODAY } from '../demo/data.js';
 import { APPS } from '../demo/apps.js';
 import { localOf } from '../../engine/geo.js';
 
-// hazard kinds: what, severity, reversibility, the control the page proposes (assumed, plain), what a record's title
+// hazard kinds: what, severity, irreversibility, the control the page proposes (assumed, plain), what a record's title
 // must say to count as a control for it, and the procedure the proposal names
 const HAZ = {
   height: ['Fall from height', 3, 3, 'A JSA signed each shift: guardrails or nets at every open edge, harnesses tied off above 3 m, a rescue plan.', /fall|height|guardrail|scaffold/i],
@@ -174,7 +174,7 @@ export async function show() {
     };
     const row = e => {
       const open = sel?.key === e.key, no = !e.controls.length, idea = asked.has(e.key) || applied.has(e.key), words = cs => cs.map(([k, r]) => chip(R, k, r.id)).join(' ');
-      const why = `<abbr title="probability">P</abbr>${e.p}: ${e.size ? e.size.toLocaleString('en-CA') + ' people' + (e.parts ? ` (${e.parts.join(', ')})` : '') : 'no crew recorded'}${e.reports.length ? `, ${e.reports.length} report${e.reports.length > 1 ? 's' : ''} there` : ''} · <abbr title="severity">S</abbr>${e.s} · <abbr title="reversibility">R</abbr>${e.r}: ${UNDONE[e.r]}`;
+      const why = `<abbr title="probability">P</abbr>${e.p}: ${e.size ? e.size.toLocaleString('en-CA') + ' people' + (e.parts ? ` (${e.parts.join(', ')})` : '') : 'no crew recorded'}${e.reports.length ? `, ${e.reports.length} report${e.reports.length > 1 ? 's' : ''} there` : ''} · <abbr title="severity">S</abbr>${e.s} · <abbr title="irreversibility">I</abbr>${e.r}: ${UNDONE[e.r]}`;
       const fix = esc(e.fix).replace('JSA', '<abbr title="job safety analysis">JSA</abbr>');
       const state = no ? `<span class="${red(e) ? 'no' : ''}">no control recorded</span>${applied.has(e.key) ? ', a suggestion applied here' : ''}` : 'control: ' + [...new Set(e.controls.map(([k]) => KIND_WORD[k]))].join(', ');
       return `<li class="${open ? 'on' : lit(e) ? 'lit' : ''}" data-key="${esc(e.key)}"><button class="sel" aria-expanded="${open}"><span class="sc${red(e) ? ' red' : ''}" style="--t: ${Math.round(100 * t(e.score))}%">${e.score}</span>`

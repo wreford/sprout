@@ -19,7 +19,7 @@ const chip = id => {
 const STKY = '<abbr title="things that can hurt you">STKY</abbr>';
 const LEVELS = ['Eliminate', 'Substitute', 'Engineer', 'Administrate', '<abbr title="personal protective equipment">PPE</abbr>'];
 
-// each hazard: what it is; its rating before and after controls (probability, severity, reversibility, each 1 to 5);
+// each hazard: what it is; its rating before and after controls (probability, severity, irreversibility, each 1 to 5);
 // its controls (level in the hierarchy, what, who owns it); and a control still missing, with what the foreman fills in
 const H = Object.fromEntries(Object.entries({
   flood: ['Water let into the tank while someone is inside', [3, 5, 5], [1, 5, 5],
