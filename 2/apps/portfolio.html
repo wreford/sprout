@@ -11,6 +11,7 @@
 <script>// the app: ?name=rfi, or the page's own name (rfi.html, the page as built: tools/prerender; its base, from the one-file download); light or dark set before the first paint
 self.appName = new URLSearchParams(location.search).get('name') || (new URL(document.baseURI).pathname.match(/\/([a-z][a-z0-9-]*)\.html$/) || [])[1] || ''; if (self.appName === 'app') self.appName = '';
 try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}
+try { const l = localStorage.getItem('taskiap.look'); if (l) document.documentElement.dataset.look = l } catch (e) {}   // the model's look (decision 151): Site's 4D shows its stylized picture first only in that look
 // the project home's wall view (decision 115): a landscape screen 2560 CSS px wide or more, ?view=wall, or a phone held landscape where its
 // person chose it (remembered on the device: a phone's screen mirrored to a TV); a phone held upright never; dark unless light was chosen
 if (self.appName === 'home') { const de = document.documentElement, wide = matchMedia('(orientation: landscape) and (min-width: 2560px)'), upright = matchMedia('(orientation: portrait) and (max-width: 600px)');
