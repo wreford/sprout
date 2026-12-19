@@ -2521,6 +2521,31 @@ probably should never be using json"; that is the next step, item 3 of his speed
 **Why.** A derived result the same for everyone is worked out once, by the same code, not on every phone. The store is
 still the source of truth: the kept file is made from it and a what-if goes back to it.
 
+## 149. Names and homes from the owner's call (18DEC2026)
+
+**Decision.** The owner, on a call (18DEC2026, relayed from his other chat):
+- Names, each a backronym: CORE (Common Official Record Environment), SITE (Schedule In The Environment), PATH
+  (Predicting All The Holdups), TODAY (The One Daily Agenda, Yours), SCOPE (Structured Cost Outline of Project Elements:
+  the whole WBS plus cost), PACK (Packages Assembled, Constraints Known), TRACE (Trail of Records, Approvals, Changes and
+  Evidence). Xtrůd stays a name. The glossary holds each; a visitor sees the short name, the long one on hover.
+- One home each: the schedule lives in PATH only; SITE draws the same activities and keeps no copy.
+- Record types (RFI, NCR, permit, actions, condition reports) live in CORE: one header, filter bar, links and history,
+  and a middle screen of each type's own (an RFI is a question and answer thread; a permit is a zone on the map and a
+  clock; an NCR is the defect, a photo and the disposition). Any type in any view; the sheet view works like a
+  spreadsheet.
+- Two Lab apps to come: ROUNDS (Real Observations, Up close, Not Desk Summaries), a walkdown planner with the day's 4D,
+  watch points, exclusion zones and a route kept out from under loads; PROCS (Programmable Rules Of Controlled Steps), a
+  procedure's words and its runnable steps kept in step, sign-offs in TRACE (first: a concrete pour with hold points,
+  and RFI processing).
+- PULSE screens what it captures the way a condition report is screened (raised, screened, owned, closed), each report
+  pinned to a model piece.
+- Programs and projects split the portfolio when the demonstration moves to Windsor, not before.
+
+**Alternatives.** Plain names (Schedule, Records, Cost): clear but forgettable, and the owner wants the set to read as
+one product. A copy of the schedule in SITE for speed: two copies drift; SITE reads PATH's records.
+
+**Why.** One home for each fact (one of everything), and short names a visitor can learn in a day.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

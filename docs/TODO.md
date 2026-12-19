@@ -178,6 +178,24 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   web pages fetched when needed, never in a download; a Sprout helper page for the IDE (syntax, the standard library,
   worked examples) built from the real Sprout docs and kept off the public site.
 
+## From the owner's call (18DEC2026, relayed; decision 149), ahead of other new work
+1. The war room (1.0's control centre) on the project home: Harbour Island only, finished-looking, tight, design kit.
+2. 4D folded into SITE as its main model.
+3. The FMC visualizer folded into PATH, the P80 beside the schedule.
+4. SITE: Both fixed (19DEC2026: the plan beside the model). Next, more 2D and 2.5D GIS: a flat map beside the 3D,
+   extruded footprints, terrain and height shading; the shared filter bar and record chips; fast on a phone.
+5. The backronyms on the site where apps are named (glossary, menu hover).
+6. CORE record types with a middle screen each (RFI thread, permit zone and clock, NCR defect, photo, disposition).
+7. Lab: ROUNDS (walkdown planner), PROCS (procedures as words and runnable steps), an architecture diagram (no
+   language, 1.0 or ACE names).
+8. PULSE: condition-report screening (raised, screened, owned, closed), each report pinned to a model piece.
+- 1.0 features with no equivalent yet, worth it first: cost of not acting, Friday reports, one calendar for every app,
+  the command line (Ctrl K), the assistant, import data, the plan-it room, civil tools (earthworks, storm water), the
+  action board.
+- Much later, noted only: site simulation, geotechnical model, soil plumes, noise map, light pollution, decision replay,
+  crews plan their own week, a regulator audit report, Monte Carlo ghost towers, a safety exposure map (a red flag only
+  while no controls are in place).
+
 ## Black-hat pass on 4D (19DEC2026)
 - Held up: no kept facts (the worker works it out), five what-ifs in a row (they add up, one answer), Next spammed,
   a phone turned mid-tour, dark mode, a hidden tab. Fixed: Escape closes the tour.
