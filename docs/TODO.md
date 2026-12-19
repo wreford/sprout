@@ -178,6 +178,12 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   web pages fetched when needed, never in a download; a Sprout helper page for the IDE (syntax, the standard library,
   worked examples) built from the real Sprout docs and kept off the public site.
 
+## Black-hat pass on 4D (19DEC2026)
+- Held up: no kept facts (the worker works it out), five what-ifs in a row (they add up, one answer), Next spammed,
+  a phone turned mid-tour, dark mode, a hidden tab. Fixed: Escape closes the tour.
+- Improve later: a five-item what-if bar is four lines on a phone; the page can scroll away from the bar after the tour
+  button takes focus.
+
 ## From the owner's phone review (18DEC2026, relayed from his other chat), order agreed ("Yes", 18DEC2026)
 1. One pass over the whole site. Done (18DEC2026): one project picker (the frame's), one date control (no slider; what
    changed is a small popup with a close button), the new-data note once per version, no 0 chips or 0 figures, no

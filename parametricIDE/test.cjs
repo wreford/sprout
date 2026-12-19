@@ -4126,7 +4126,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const bar = document.querySelector("#whatif").textContent.replace(/\s+/g, " "), freed = /Nothing open holds it today/.test(document.querySelector("#picked").textContent) && !!document.querySelector("#picked .k-chip.met");
       document.querySelector('#whatif [data-resolve=""]').click();
       return { bar: (bar.match(/P80 \w+ → \w+/) || [""])[0], freed, back: !fourD.page.whatif && /rfi-hi-02/.test(document.querySelector("#picked").textContent) } });
-    const tour = await fp.evaluate(() => { fourD.tour(0); const a = document.querySelector("#tour").textContent; fourD.tour(-1); return /1 of 4 · Plan it.*half the runs finish by \d\d[A-Z]{3}\d{4}/.test(a) && document.querySelector("#tour").hidden });   // the tour's first step, its figures the page's own, then closed
+    const tour = await fp.evaluate(() => { fourD.tour(0); const a = document.querySelector("#tour").textContent; dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return /1 of 4 · Plan it.*half the runs finish by \d\d[A-Z]{3}\d{4}/.test(a) && document.querySelector("#tour").hidden });   // the tour's first step, its figures the page's own, then Escape closes it
     await fp.evaluate(() => fourD.mode("awp"));
     const aw = await fp.evaluate(() => ({ cwas: document.querySelectorAll("#awp li.cwa").length, held: [...document.querySelectorAll("#awp li.iwp")].filter(l => l.querySelector(".k-chip.late") && l.querySelector(".by a")).length,
       planned: [...document.querySelectorAll("#awp li.iwp")].some(l => /Ramp and road deck/.test(l.textContent) && /Planned/.test(l.textContent)), locked: document.querySelector("#date").disabled }));
