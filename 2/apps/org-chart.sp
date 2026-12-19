@@ -7,11 +7,11 @@ requires : ["save"]
 examples :
   [id : "position-general-manager", project : "", title : "General manager", reports-to : "", held-by : "contact-helen-brooks", held-from : "2025-01-06", held-to : ""]
   [id : "position-director-project-offices", project : "", title : "Director, project office construction", reports-to : "position-general-manager", held-by : "", held-from : "", held-to : ""]
-  [id : "position-project-manager-site-offices", project : "riverside-tower-site-offices", title : "Project manager", reports-to : "position-director-project-offices", held-by : "contact-marc-tremblay", held-from : "2027-03-01", held-to : ""]
-  [id : "position-superintendent-site-offices", project : "riverside-tower-site-offices", title : "Site superintendent", reports-to : "position-project-manager-site-offices", held-by : "contact-sam-okoro", held-from : "2027-01-04", held-to : ""]
+  [id : "position-project-manager-site-offices", project : "harbour-island", title : "Project manager", reports-to : "position-director-project-offices", held-by : "contact-marc-tremblay", held-from : "2027-03-01", held-to : ""]
+  [id : "position-superintendent-site-offices", project : "harbour-island", title : "Site superintendent", reports-to : "position-project-manager-site-offices", held-by : "contact-sam-okoro", held-from : "2027-01-04", held-to : ""]
 people-for-tests : [[id : "contact-helen-brooks", name : "Helen Brooks", role : "General manager"], [id : "contact-marc-tremblay", name : "Marc Tremblay", role : "Project manager"], [id : "contact-sam-okoro", name : "Sam Okoro", role : "Site superintendent"], [id : "contact-jen-walsh", name : "Jen Walsh", role : "Field engineer"]]
 grants-for-tests : [[id : "grant-01", from : "position-general-manager", to : "contact-jen-walsh", what : "time approval", project : "", starts : "2027-04-12", ends : "2027-04-30"]]
-view-for-tests : [project : "ALL", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"]], portfolios : []]
+view-for-tests : [project : "ALL", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""]], portfolios : []]
 
 start :
   today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], positions : [], people : [], grants : [], find : "", record : "", log : [], note : "", shut : [], open : "", draft : [title : "", project : "", boss : ""], hold : [who : "", from : ""]
@@ -198,7 +198,7 @@ draw : [s | p : (s positions find [x | x id = (s record)]), if (s record = "" or
 #tests-run-the-update : "the charts and their tops, a vacancy, find, a holder assigned and a position vacated (the holders worked out from the log), a position added, a move, and a loop refused"
 tests :
   s0 : start .. [positions := examples, people := people-for-tests, grants := grants-for-tests, view := view-for-tests]
-  groups s0 = ["", "riverside-tower-site-offices"]
+  groups s0 = ["", "harbour-island"]
   roots-of (mine s0 keep [p | p project != ""]) each [p | p id] = ["position-project-manager-site-offices"]
   summary s0 = [[4, "positions"], [1, "vacant"]]
   draw s0 tag = "column"
@@ -210,9 +210,9 @@ tests :
   (a : update [s0 .. [record := "position-director-project-offices", hold := [who : "contact-jen-walsh", from : "2027-04-26"]], [on : "assign"]], [a positions 2 held-by, a positions 2 held-from, a note]) = ["contact-jen-walsh", "2027-04-26", "Jen Walsh holds Director, project office construction from 26APR2027."]
   (v : update [s0 .. [record := "position-superintendent-site-offices"], [on : "vacate"]], [v positions 4 held-by, v note]) = ["", "Site superintendent is vacant."]
   stints [s0, [examples 3 .. [held-by := "contact-sam-okoro", held-from := "2027-01-04", logged : "2027-01-04 09:00", logged-by : "Helen Brooks"], examples 3 .. [logged : "2027-03-01 09:00", logged-by : "Helen Brooks"]]] each [w | [w who, w from, w to]] = [["contact-marc-tremblay", "2027-03-01", ""], ["contact-sam-okoro", "2027-01-04", "2027-03-01"]]
-  (update [s0, [on : "set", id : "position-general-manager", part : "reports-to", is : "position-superintendent-site-offices"]]) note = "General manager can't report to Site superintendent, Riverside Tower site offices: that position reports up to it, so the chain would loop."
+  (update [s0, [on : "set", id : "position-general-manager", part : "reports-to", is : "position-superintendent-site-offices"]]) note = "General manager can't report to Site superintendent, Harbour Island: that position reports up to it, so the chain would loop."
   (update [s0, [on : "set", id : "position-superintendent-site-offices", part : "reports-to", is : "position-general-manager"]]) positions 4 reports-to = "position-general-manager"
   (update [s0, [on : "set", id : "position-general-manager", part : "title", text : " "]]) note = "A position needs a title."
-  (n : update [s0 .. [draft := [title : "Safety coordinator", project : "riverside-tower-site-offices", boss : "position-superintendent-site-offices"]], [on : "add"]], [n positions count, n positions last id, n positions last held-by, n record]) = [5, "position-safety-coordinator-riverside-tower-site-offices", "", "position-safety-coordinator-riverside-tower-site-offices"]
+  (n : update [s0 .. [draft := [title : "Safety coordinator", project : "harbour-island", boss : "position-superintendent-site-offices"]], [on : "add"]], [n positions count, n positions last id, n positions last held-by, n record]) = [5, "position-safety-coordinator-harbour-island", "", "position-safety-coordinator-harbour-island"]
   (update [s0, [on : "fold", id : "position-general-manager"]]) shut = ["position-general-manager"]
   (draw (s0 .. [record := "position-project-manager-site-offices"])) 2 text = "Project manager"

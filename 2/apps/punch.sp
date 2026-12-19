@@ -1,15 +1,15 @@
 title : "Punch list"
 kind : "app"
-about : "The punch list of the project in view, CORE's own (one store, decision 80): what's left to finish or fix, where it is, which trade does it, and by when. The trade marks an item done; we check it and close it. Every change is kept in CORE's records, so CORE shows it too. Where is CORE's location, written from the level and area picked (Upper · Stair), with the level and area kept beside it so the list can be shown by them. Dates read DDMMMYYYY; an item past its due date and not done is marked late. The list can be shown by trade, level and area, and as a grid (every field changed in place, a block pasted from a spreadsheet) or a board of cards by status. The project's home draws its chart: the open items by trade. The project, trades and items are CORE's demonstration: made up."
+about : "The punch list of the project in view, CORE's own (one store, decision 80): what's left to finish or fix, where it is, which trade does it, and by when. The trade marks an item done; we check it and close it. Every change is kept in CORE's records, so CORE shows it too. Where is CORE's location, written from the level and area picked (T1 level 12 · Stair), with the level and area kept beside it so the list can be shown by them. Dates read DDMMMYYYY; an item past its due date and not done is marked late. The list can be shown by trade, level and area, and as a grid (every field changed in place, a block pasted from a spreadsheet) or a board of cards by status. The project's home draws its chart: the open items by trade. The project, trades and items are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "three of CORE's demonstration items, as CORE keeps them (every field there, empty ones too), and one added here, for the tests cell; the app reads CORE's own"
 examples :
-  [id : "punch-01", project : "sunfield-fourplex", title : "Upper east door closer adjustment", location : "Upper East", level : "", area : "", trade : "Carpentry", raised : "", due : "", status : "Open"]
-  [id : "punch-05", project : "riverside-tower-site-offices", title : "Lower office door closer slams", location : "trailer-101", level : "", area : "", trade : "Rental (Arcbridge)", raised : "", due : "", status : "Open"]
-  [id : "punch-06", project : "riverside-tower-site-offices", title : "Hand dryer in the washroom trailer not working", location : "trailer-103", level : "", area : "", trade : "Rental (Arcbridge)", raised : "", due : "", status : "Done"]
-  [id : "punch-08", project : "riverside-tower-site-offices", title : "Stair nosing loose at the landing", location : "Upper · Stair", level : "Upper", area : "Stair", trade : "Keel Shoring", raised : "2027-04-12", due : "2027-04-16", status : "Open"]
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "sunfield-fourplex", title : "Sunfield fourplex", portfolio : "capital-projects"]], portfolios : []]
+  [id : "punch-01", project : "elsewhere", title : "Door closer adjustment", location : "Upper east", level : "", area : "", trade : "Carpentry", raised : "", due : "", status : "Open"]
+  [id : "punch-hi-06", project : "harbour-island", title : "T1 roof: davit base bolts not torqued and tagged", location : "T1 roof", level : "", area : "", trade : "Steel", raised : "", due : "", status : "Open"]
+  [id : "punch-hi-07", project : "harbour-island", title : "T1 level 12 stair: nosing loose at the landing", location : "T1 level 12", level : "", area : "", trade : "Steel", raised : "", due : "", status : "Done"]
+  [id : "punch-08", project : "harbour-island", title : "Handrail bracket loose at the landing", location : "T1 level 12 · Stair", level : "T1 level 12", area : "Stair", trade : "Meridian Vertical Construction", raised : "2027-04-12", due : "2027-04-16", status : "Open"]
+view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], items : [], trades : [], draft : [title : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all", open : "", as : "list", record : "", others : [], link : "", hidden : []
@@ -143,29 +143,29 @@ draw :
 tests :
   is-late [examples 4, "2027-04-19"]
   is-late [examples 2, "2027-04-19"] = false
-  trades [examples, [[name : "Keel Shoring", type : "Subcontractor"], [name : "Talon Crane", type : "Subcontractor"], [name : "Arcbridge Rentals", type : "Supplier"]]] = ["Carpentry", "Rental (Arcbridge)", "Keel Shoring", "Talon Crane"]
+  trades [examples, [[name : "Keel Shoring", type : "Subcontractor"], [name : "Talon Crane", type : "Subcontractor"], [name : "Arcbridge Rentals", type : "Supplier"]]] = ["Carpentry", "Steel", "Meridian Vertical Construction", "Keel Shoring", "Talon Crane"]
   (update [start .. [items := examples], [on : "add"]]) note = "An item needs what, the level, the area, the trade and a due date."
-  (s : update [start .. [items := examples, view := view-for-tests, draft := [title : "Caulk the washroom vanity", level : "Ground", area : "Washroom trailer", trade : "Carpentry", due : "2027-04-26"]], [on : "add"]], [s items last id, s items last status, s items last raised, s items last location, s items last project]) = ["punch-09", "Open", "2027-04-19", "Ground · Washroom trailer", "riverside-tower-site-offices"]
+  (s : update [start .. [items := examples, view := view-for-tests, draft := [title : "Caulk the suite's vanity", level : "T1 level 8", area : "Suite", trade : "Carpentry", due : "2027-04-26"]], [on : "add"]], [s items last id, s items last status, s items last raised, s items last location, s items last project]) = ["punch-09", "Open", "2027-04-19", "T1 level 8 · Suite", "harbour-island"]
   (update [start, [on : "pick", part : "trade", is : "Keel Shoring"]]) draft trade = "Keel Shoring"
-  (update [start .. [items := examples], [on : "set", id : "punch-05", part : "status", is : "Done"]]) items 2 status = "Done"
-  (update [start .. [items := examples], [on : "set", id : "punch-06", part : "status", is : "Closed"]]) items 3 status = "Closed"
-  (update [start .. [items := examples], [on : "set", id : "punch-06", part : "status", is : "Open"]]) items count = 4
-  in-order examples each [i | i id] = ["punch-01", "punch-05", "punch-08", "punch-06"]
-  shown (start .. [items := examples, view := view-for-tests]) each [i | i id] = ["punch-05", "punch-06", "punch-08"]
-  shown (update [start .. [items := examples, view := view-for-tests], [on : "project", is : "sunfield-fourplex"]]) each [i | i id] = ["punch-01"]
-  shown (update [start .. [items := examples], [on : "trade", is : "Rental (Arcbridge)"]]) each [i | i id] = ["punch-05", "punch-06"]
-  shown (update [start .. [items := examples], [on : "level", is : "Upper"]]) each [i | i id] = ["punch-08"]
-  shown (start .. [items := examples, level := "Upper", area := "Ramp"]) count = 0
-  examples each [i | i ball] = ["Carpentry", "Rental (Arcbridge)", "us", "Keel Shoring"]
+  (update [start .. [items := examples], [on : "set", id : "punch-hi-06", part : "status", is : "Done"]]) items 2 status = "Done"
+  (update [start .. [items := examples], [on : "set", id : "punch-hi-07", part : "status", is : "Closed"]]) items 3 status = "Closed"
+  (update [start .. [items := examples], [on : "set", id : "punch-hi-07", part : "status", is : "Open"]]) items count = 4
+  in-order examples each [i | i id] = ["punch-01", "punch-hi-06", "punch-08", "punch-hi-07"]
+  shown (start .. [items := examples, view := view-for-tests]) each [i | i id] = ["punch-hi-06", "punch-hi-07", "punch-08"]
+  shown (update [start .. [items := examples, view := view-for-tests], [on : "project", is : "elsewhere"]]) each [i | i id] = ["punch-01"]
+  shown (update [start .. [items := examples], [on : "trade", is : "Steel"]]) each [i | i id] = ["punch-hi-06", "punch-hi-07"]
+  shown (update [start .. [items := examples], [on : "level", is : "T1 level 12"]]) each [i | i id] = ["punch-08"]
+  shown (start .. [items := examples, level := "T1 level 12", area := "Balcony"]) count = 0
+  examples each [i | i ball] = ["Carpentry", "Steel", "us", "Meridian Vertical Construction"]
   (draw (start .. [items := examples])) 1 2 text = "4 open"
   draw (start .. [items := examples]) tag = "column"
-  (update [start .. [items := examples], [on : "set", id : "punch-08", part : "level", text : "Ground"]]) items 4 location = "Ground · Stair"
+  (update [start .. [items := examples], [on : "set", id : "punch-08", part : "level", text : "T1 level 8"]]) items 4 location = "T1 level 8 · Stair"
   (update [start .. [items := examples], [on : "set", id : "punch-08", part : "title", text : " "]]) note = "An item needs what's wrong."
-  (g : (draw (start .. [items := examples, as := "grid"])) 7, [g tag, g rows count, g cols 1 lock, g cols 8 lock, g rows 3 cells 7 s, g rows 3 cells 8 v, g rows 3 cells 9 s]) = ["grid", 4, true, true, "16APR2027", "Keel Shoring", "late"]
+  (g : (draw (start .. [items := examples, as := "grid"])) 7, [g tag, g rows count, g cols 1 lock, g cols 8 lock, g rows 3 cells 7 s, g rows 3 cells 8 v, g rows 3 cells 9 s]) = ["grid", 4, true, true, "16APR2027", "Meridian Vertical Construction", "late"]
   (b : (draw (start .. [items := examples, as := "board"])) 7, [b tag, b field, b cols 3 options]) = ["board", "status", ["Open", "Done", "Closed"]]
-  (s : update [start .. [items := examples, link := "punch-06"], [on : "link", id : "punch-05"]], [s items 2 links, linked-from [s items, "punch-06"] each [i | i id], (update [s, [on : "take-off", id : "punch-05", link : "punch-06"]]) items 2 links]) = ["punch-06", ["punch-05"], ""]
-  (v : draw (start .. [items := examples, record := "punch-05", open := "delete"]), [v 3 1 1 text, v 5 1 text]) = ["punch-05", "Delete punch-05?"]
-  (s : update [start .. [items := examples, record := "punch-05"], [on : "delete", id : "punch-05"]], [s items count, s record]) = [3, ""]
+  (s : update [start .. [items := examples, link := "punch-hi-07"], [on : "link", id : "punch-hi-06"]], [s items 2 links, linked-from [s items, "punch-hi-07"] each [i | i id], (update [s, [on : "take-off", id : "punch-hi-06", link : "punch-hi-07"]]) items 2 links]) = ["punch-hi-07", ["punch-hi-06"], ""]
+  (v : draw (start .. [items := examples, record := "punch-hi-06", open := "delete"]), [v 3 1 1 text, v 5 1 text]) = ["punch-hi-06", "Delete punch-hi-06?"]
+  (s : update [start .. [items := examples, record := "punch-hi-06"], [on : "delete", id : "punch-hi-06"]], [s items count, s record]) = [3, ""]
   (g : (draw (update [start .. [items := examples, as := "grid"], [on : "columns", is : ["level", "area"]]])) 7, g cols count) = 7
-  (c : chart (start .. [items := examples, view := view-for-tests]), [c 1 count, c 1 1 class, c 1 2 class, c 2 each [l | l text]]) = [2, "b h8", "b h5", ["Rental (Arcbridge)", "Keel Shoring"]]
+  (c : chart (start .. [items := examples, view := view-for-tests]), [c 1 count, c 1 1 class, c 1 2 class, c 2 each [l | l text]]) = [2, "b h8", "b h5", ["Steel", "Meridian Vertical Construction"]]
   (chart start) 2 1 text = "Nothing yet"

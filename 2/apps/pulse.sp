@@ -7,13 +7,13 @@ receipt : [quiet : ["seen", "pulse-clock", "pulse-outbox"], said : [messages : "
 
 #examples-for-tests : "a few of CORE's records and messages, for the tests cell; the app reads the store's own"
 examples :
-  [id : "rfi-002", project : "riverside-tower-site-offices", title : "Stair risers over 180 mm", due : "2027-04-21", status : "Open"]
-  [id : "rfi-003", project : "riverside-tower-site-offices", title : "Which guard height governs on the landing", due : "2027-04-16", status : "Answered"]
-  [id : "rfi-004", project : "riverside-tower-site-offices", title : "Ramp length for 1 in 15 within the pad", due : "2027-04-15", status : "Open"]
-  [id : "rfi-008", project : "riverside-tower", title : "Rebar congestion at the core wall coupling beams", due : "2027-04-16", status : "Draft"]
+  [id : "rfi-002", project : "harbour-island", title : "Stair risers over 180 mm", due : "2027-04-21", status : "Open"]
+  [id : "rfi-003", project : "harbour-island", title : "Which guard height governs on the landing", due : "2027-04-16", status : "Answered"]
+  [id : "rfi-004", project : "harbour-island", title : "Ramp length for 1 in 15 within the pad", due : "2027-04-15", status : "Open"]
+  [id : "rfi-008", project : "elsewhere", title : "Rebar congestion at the core wall coupling beams", due : "2027-04-16", status : "Draft"]
 people-for-tests : [[id : "contact-03", name : "Rui Costa", org : "organization-03", role : "Engineer of record", email : "r.costa@example.com", phone : "416-555-0103", last : "2027-04-16", born : ""], [id : "contact-17", name : "Steve Novak", org : "organization-05", role : "Site superintendent", email : "s.novak@example.com", phone : "905-555-0117", last : "2027-04-15", born : "1979-06-02"], [id : "contact-18", name : "Stephen Osei", org : "organization-08", role : "Foreman", email : "s.osei@example.com", phone : "416-555-0118", last : "2027-04-12", born : "1985-11-20"], [id : "contact-19", name : "Steven Park", org : "organization-06", role : "Estimator", email : "s.park@example.com", phone : "905-555-0119", last : "2027-04-07", born : "1991-03-14"]]
 orgs-for-tests : [[id : "organization-05", name : "Keel Shoring"], [id : "organization-08", name : "Brant Structural"]]
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
+view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
   today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
@@ -29,9 +29,10 @@ ids-in : [t | plain t keep is-id unique]
 #text-of : "a field read as text: \"\" where it's none"
 text-of : [v | "{v else ""}"]
 is-date : [w | w count = 10 and (w split "-" count = 3) and ((w split "-" 1) number != none)]
-#kind-of-an-id : "the kind of record an id is (rfi-004 is one of rfis): the word before its number, as CORE names its kinds"
+#kind-of-an-id : "the kind of record an id is (rfi-004 and rfi-hi-02 are rfis): the last word before its number that names one of CORE's kinds"
 odd-kinds : [organization : "orgs", activity : "activities", meeting : "meetings", contact : "contacts"]
-kind-of : [id | ps : (id split "-"), w : (if (ps count < 2) ["", ps take (ps count - 1) last]), odd : (odd-kinds get w), if (odd != none) [odd, (ks : (record-kinds keep [k | k = w or (k = "{w}s")]), if (ks count = 0) ["", ks 1])]]
+kind-of-word : [word | odd : (odd-kinds get word), if (odd != none) [odd, (kinds : (record-kinds keep [k | k = word or (k = "{word}s")]), if (kinds count = 0) ["", kinds 1])]]
+kind-of : [id | parts : (id split "-"), named : (parts take (parts count - 1) each [word | kind-of-word word] keep [k | k != ""]), if (named count = 0) ["", named last]]
 #words-for-kinds : "the words a question may use for a kind of record: its own name, one of it, and people for CORE's contacts"
 kind-in : [ws | people : [people : "contacts", resources : "contacts", persons : "contacts", contacts : "contacts", contact : "contacts"], named : (ws each [w | p : (people get w), if (p != none) [p, (ks : (record-kinds keep [k | k = w or (k = "{w}s") or (w = "{k}s")]), if (ks count = 0) ["", ks 1])]] keep [k | k != ""]), if (named count = 0) ["", named 1]]
 
@@ -634,7 +635,7 @@ tests :
   (s : start .. [apps := [[name : "rfi"], [name : "risks"], [name : "issues"]], draft := "/r"], options s each [o | o 1]) = ["/rfi", "/risks"]
   (s : start .. [messages := [[id : "m1", who : "", kind : "command", text : "/x", thread : "t"], [id : "m2", who : "", kind : "question", text : "? y", thread : "t"]]], [(recall [s, 1]) draft, (recall [recall [s, 1], 1]) draft, (recall [recall [recall [s, 1], 1], -1]) draft]) = ["? y", "/x", "? y"]
   ids-in "See rfi-004, and potential-change-06." = ["rfi-004", "potential-change-06"]
-  [kind-of "rfi-004", kind-of "potential-change-06", kind-of "organization-05", kind-of "punch-08", kind-of "ALL"] = ["rfis", "changes", "orgs", "punch", ""]
+  [kind-of "rfi-004", kind-of "rfi-hi-02", kind-of "potential-change-06", kind-of "organization-05", kind-of "punch-08", kind-of "ALL"] = ["rfis", "rfis", "changes", "orgs", "punch", ""]
   [kind-in (plain "how many RFIs are late?"), kind-in (plain "all resources named Steve")] = ["rfis", "contacts"]
   (t : table [new-report [plain "how many RFIs are late", in-view [examples, view-for-tests]], in-view [examples, view-for-tests], [], "Project manager", "2027-04-19"], t ids) = ["rfi-004"]
   (r1 : new-report [plain "show me all resources named Steve", people-for-tests], t : table [r1, people-for-tests, orgs-for-tests, "Project manager", "2027-04-19"], [t cols, t rows]) = [["name", "company", "role", "email", "phone", "last contact"], [["Steve Novak", "Keel Shoring", "Site superintendent", "s.novak@example.com", "905-555-0117", "15APR2027"]]]
@@ -644,11 +645,11 @@ tests :
   (r4 : follow [follow [follow [new-report [plain "show me all resources named Steve", people-for-tests], plain "less detail", people-for-tests], plain "add DOB", people-for-tests], plain "show Stephens too", people-for-tests], t : table [r4, people-for-tests, orgs-for-tests, "Project manager", "2027-04-19"], [t rows each [r | r 1], t matched, t line]) = [["Steve Novak", "Stephen Osei", "Steven Park"], ["Steve", "Stephen", "Steven"], "Contacts where first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found"]
   follow [new-report [plain "show me all resources named Steve", people-for-tests], plain "what is this", people-for-tests] = none
   csv-of [cols : ["name", "note"], rows : [["A", "say \"hi\""]]] = "\"name\",\"note\"\n\"A\",\"say \"\"hi\"\"\""
-  (s : start .. [messages := [[id : "message-001", thread : "rfi-004", project : "", kind : "talk", text : "a"], [id : "message-002", thread : "rfi-004", project : "", kind : "talk", text : "b"]], view := view-for-tests], [unread [s, "rfi-004"], threads s]) = [2, ["riverside-tower-site-offices", "rfi-004"]]
-  (draw (start .. [view := view-for-tests, thread := "riverside-tower-site-offices"])) class = "sides"
+  (s : start .. [messages := [[id : "message-001", thread : "rfi-004", project : "", kind : "talk", text : "a"], [id : "message-002", thread : "rfi-004", project : "", kind : "talk", text : "b"]], view := view-for-tests], [unread [s, "rfi-004"], threads s]) = [2, ["harbour-island", "rfi-004"]]
+  (draw (start .. [view := view-for-tests, thread := "harbour-island"])) class = "sides"
   [avatar "steve novak" text, avatar "" text, (day-divider "2027-04-19") text] = ["SN", "·", "19APR2027"]
   (mk : [i a x | [id : i, thread : "t", project : "", who : "Ann Lee", at : a, text : x, kind : "talk", photo : "", place : "", cites : [], apply : "", report : "", base : "", reply-to : ""]], s : start .. [view := view-for-tests, messages := [mk ["m1", "2027-04-18 09:00", "a"], mk ["m2", "2027-04-19 09:00", "b"], mk ["m3", "2027-04-19 09:05", "c"]], fresh := [t : 1]], talk [s, "t"] each [v | v class]) = ["divider", "message", "divider", "divider new", "message", "message more"]
   [starters start count, (send (start .. [draft := "Hi"])) asking, (send (start .. [draft := "Hi"])) draft, (send start) asking, (composer (send (start .. [draft := "Hi"])) 2) class, (composer start 2) get "tag"] = [3, true, "Hi", false, "name-box", "nothing"]
-  (h : header [start .. [view := view-for-tests], "riverside-tower-site-offices", 2], [h 1 text, h 4 1 text, h count]) = ["Riverside Tower site offices", "Menu · 2 new", 4]
-  (made : proposal-of [start .. [view := view-for-tests, who := "Ann Lee", thread := "rfi-004", proposals := [[id : "proposal-001"]]], [app : "rfi", text : "Close", id : "rfi-004"], "? close rfi-004", "2027-04-19 09:00"], [made id, made kind, made target, made command, made title, made why, made by label, made project, made thread, made state]) = ["proposal-002", "command", [app : "rfi", id : "rfi-004"], "/rfi rfi-004 close ", "Close rfi-004", "Ann Lee asked: close rfi-004", "PULSE's assistant", "riverside-tower-site-offices", "rfi-004", "waiting"]
+  (h : header [start .. [view := view-for-tests], "harbour-island", 2], [h 1 text, h 4 1 text, h count]) = ["Harbour Island", "Menu · 2 new", 4]
+  (made : proposal-of [start .. [view := view-for-tests, who := "Ann Lee", thread := "rfi-004", proposals := [[id : "proposal-001"]]], [app : "rfi", text : "Close", id : "rfi-004"], "? close rfi-004", "2027-04-19 09:00"], [made id, made kind, made target, made command, made title, made why, made by label, made project, made thread, made state]) = ["proposal-002", "command", [app : "rfi", id : "rfi-004"], "/rfi rfi-004 close ", "Close rfi-004", "Ann Lee asked: close rfi-004", "PULSE's assistant", "harbour-island", "rfi-004", "waiting"]
   (waiting-one : [id : "proposal-001", command : "/rfi rfi-004 close ", state : "waiting"], drawn : [one | proposal [start .. [proposals := [one]], [id : "m1", apply : "proposal-001"]] 3], down : settled [waiting-one, false, "Ann Lee", "2027-04-19 09:00"], [drawn waiting-one 1 text, drawn waiting-one 2 text, drawn down text, down droppedBy, drawn (settled [waiting-one, true, "Ann Lee", "2027-04-19 09:00"]) text]) = ["Apply", "Turn down", "Turned down", "Ann Lee", "Applied"]

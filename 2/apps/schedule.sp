@@ -6,14 +6,14 @@ requires : ["save", "later", "apps"]
 
 about : "Schedule, 1.0's Gantt and its Interactive Planning in one app: the activities of the project in view (CORE's own records), worked out by ring 3's schedule core (the forward and backward pass, as PATH does), drawn as bars over a date axis you can drag. Drag a bar to move it, or its end to change its working days: the change is saved as this app's own event (the loop, the change log) and what follows it moves at once. Each bar shows its baseline and the variance in days, its float, whether it's critical, and the P50 to P80 finish from PATH's Monte Carlo runs. Pull plan: notes per trade on a wall of weeks, dragged into place, a constraint marked, then committed into activities. The project's home draws its chart: the people on site by week for the twelve weeks ahead, from the activities' sizes."
 
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"]], portfolios : []]
+view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""]], portfolios : []]
 
 #examples-are-cores : "three of CORE's activities (data.js) as the store gives them, their links trimmed to these three and a baseline on the last: a done one, one started, one that waits for both, and a milestone after it"
 examples :
-  [id : "activity-pad", project : "riverside-tower-site-offices", name : "Gravel pad", start : "2027-04-06", finish : "2027-04-13", pct : 100, crew : "site crew", after : "", bstart : "2027-04-06", bfinish : "2027-04-13"]
-  [id : "activity-wash", project : "riverside-tower-site-offices", name : "Washroom trailer and portable toilets", start : "2027-04-19", finish : "2027-04-20", pct : 20, crew : "site crew", after : "activity-pad", bstart : "2027-04-19", bfinish : "2027-04-20"]
-  [id : "activity-power", project : "riverside-tower-site-offices", name : "Temporary power and propane", start : "2027-04-21", finish : "2027-04-23", pct : 0, crew : "electrician", after : "activity-pad, activity-wash", bstart : "2027-04-19", bfinish : "2027-04-21"]
-  [id : "activity-inspect", project : "riverside-tower-site-offices", name : "Inspection, site offices", start : "2027-04-26", finish : "2027-04-26", pct : 0, crew : "", after : "activity-power", bstart : "2027-04-26", bfinish : "2027-04-26"]
+  [id : "activity-pad", project : "harbour-island", name : "Gravel pad", start : "2027-04-06", finish : "2027-04-13", pct : 100, crew : "site crew", after : "", bstart : "2027-04-06", bfinish : "2027-04-13"]
+  [id : "activity-wash", project : "harbour-island", name : "Washroom trailer and portable toilets", start : "2027-04-19", finish : "2027-04-20", pct : 20, crew : "site crew", after : "activity-pad", bstart : "2027-04-19", bfinish : "2027-04-20"]
+  [id : "activity-power", project : "harbour-island", name : "Temporary power and propane", start : "2027-04-21", finish : "2027-04-23", pct : 0, crew : "electrician", after : "activity-pad, activity-wash", bstart : "2027-04-19", bfinish : "2027-04-21"]
+  [id : "activity-inspect", project : "harbour-island", name : "Inspection, site offices", start : "2027-04-26", finish : "2027-04-26", pct : 0, crew : "", after : "activity-power", bstart : "2027-04-26", bfinish : "2027-04-26"]
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : ""

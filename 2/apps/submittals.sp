@@ -5,12 +5,12 @@ requires : ["save"]
 
 #examples-for-tests : "three of CORE's demonstration submittals, as CORE keeps them (every field there, empty ones too), one of them resubmitted once, with its versions in the log, and two organizations, for the tests cell; the app reads CORE's own"
 examples :
-  [id : "submittal-03", project : "riverside-tower-site-offices", title : "Trailer anchorage", from : "organization-06", spec : "Temporary works", rev : 1, reviewer : "Rui Costa", submitted : "2027-04-14", due : "2027-04-16", reviewed : "", status : "Submitted", links : "rfi-006"]
-  [id : "submittal-04", project : "riverside-tower-site-offices", title : "Lift plan, upper office", from : "organization-07", spec : "procedure-03", rev : 0, reviewer : "", submitted : "", due : "2027-04-20", reviewed : "", status : "Under review", links : "action-05"]
-  [id : "submittal-06", project : "riverside-tower", title : "Concrete mix designs", from : "", spec : "03 30 00", rev : 0, reviewer : "", submitted : "", due : "2027-08-02", reviewed : "", status : "Not yet due", links : ""]
+  [id : "submittal-03", project : "harbour-island", title : "Trailer anchorage", from : "organization-06", spec : "Temporary works", rev : 1, reviewer : "Rui Costa", submitted : "2027-04-14", due : "2027-04-16", reviewed : "", status : "Submitted", links : "rfi-006"]
+  [id : "submittal-04", project : "harbour-island", title : "Lift plan, upper office", from : "organization-07", spec : "procedure-03", rev : 0, reviewer : "", submitted : "", due : "2027-04-20", reviewed : "", status : "Under review", links : "action-05"]
+  [id : "submittal-06", project : "elsewhere", title : "Concrete mix designs", from : "", spec : "03 30 00", rev : 0, reviewer : "", submitted : "", due : "2027-08-02", reviewed : "", status : "Not yet due", links : ""]
 log-for-tests : [[id : "submittal-03", rev : 0, status : "Submitted", reviewed : ""], [id : "submittal-03", rev : 0, status : "Revise and resubmit", reviewed : "2027-04-12"], [id : "submittal-03", rev : 1, status : "Submitted", reviewed : ""]]
 orgs-for-tests : [[id : "organization-06", name : "Arcbridge Rentals", type : "Supplier"], [id : "organization-07", name : "Talon Crane", type : "Subcontractor"]]
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
+view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : "", record : "", others : [], link : "", as : "list", activities : [], held-through : []
@@ -191,7 +191,7 @@ tests :
   (update [start .. [subs := examples], [on : "send-in", id : "submittal-06"]]) subs 3 status = "Submitted"
   in-order examples each [r | r id] = ["submittal-03", "submittal-04", "submittal-06"]
   shown (start .. [subs := examples, view := view-for-tests]) each [r | r id] = ["submittal-03", "submittal-04"]
-  shown (update [start .. [subs := examples, view := view-for-tests], [on : "project", is : "riverside-tower"]]) each [r | r id] = ["submittal-06"]
+  shown (update [start .. [subs := examples, view := view-for-tests], [on : "project", is : "elsewhere"]]) each [r | r id] = ["submittal-06"]
   shown (start .. [subs := examples, held := "Rui Costa"]) each [r | r id] = ["submittal-03"]
   shown (start .. [subs := examples, status := "Not yet due"]) count = 1
   (draw (start .. [subs := examples, orgs := orgs-for-tests, view := view-for-tests])) 1 2 text = "2 open"

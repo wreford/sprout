@@ -95,7 +95,8 @@ function draw() {
   const F = figures(), f = F.find(x => x.id === open), ev = evmInView(), pp = inView().flatMap(p => PPC[p.id] || []).sort((a, b) => a[0].localeCompare(b[0]));
   const rf = mine("rfis").filter(r => r.status === "Open"), rq = mine("requirements").filter(siteReq), sf = mine("safety"), ac = mine("actions");
   const hc = Object.entries(headcount).filter(([k]) => inView().some(p => p.id === k)), s0 = weekStart(), days = Array.from({ length: 21 }, (_, k) => s0 + k), crew = days.map(crewOn), peak = Math.max(1, ...crew);
-  const opts = `<option value="ALL"${scope === "ALL" ? " selected" : ""}>Every portfolio</option>` + db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${esc(pf.id)}"${scope === pf.id ? " selected" : ""}>${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${esc(p.id)}"${scope === p.id ? " selected" : ""}>${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
+  const opts = `<option value="ALL"${scope === "ALL" ? " selected" : ""}>Every portfolio</option>` + db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${esc(pf.id)}"${scope === pf.id ? " selected" : ""}>${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${esc(p.id)}"${scope === p.id ? " selected" : ""}>${esc(p.title)}</option>`).join("")}</optgroup>`).join("")
+    + db.projects.filter(p => !db.portfolios.some(pf => pf.id === p.portfolio)).map(p => `<option value="${esc(p.id)}"${scope === p.id ? " selected" : ""}>${esc(p.title)}</option>`).join("");   // a project of no portfolio (Harbour Island)
   document.body.classList.toggle("m-wall", wall);
   $("#app").innerHTML = `<div class="m-head"><h1>${wall ? "Control centre" : "Metrics"}</h1><label class="m-scope"><span>For</span><select class="v-pick" name="scope">${opts}</select></label>
       <button type="button" class="v-button" data-wall>${wall ? "Leave the big screen" : "Big screen"}</button><span class="m-asof">As of ${fdate(TODAY)}, the demo's own date${wall ? ` · refreshed ${new Date().toTimeString().slice(0, 5)}` : ""}</span></div>
@@ -129,7 +130,7 @@ async function read() {
   const rows = await St.query(`select kind, data from records where kind in (${KINDS.map(k => `'${k}'`).join(", ")})`);
   for (const k of KINDS) db[k] = []; kindOf.clear();
   for (const r of rows) { const x = JSON.parse(r.data); db[r.kind].push(x); if (!kindOf.has(x.id) || r.kind === "projects") kindOf.set(x.id, r.kind); }
-  if (!(scope === "ALL" || isPortfolio(scope) || db.projects.some(p => p.id === scope))) scope = "riverside-tower-site-offices";
+  if (!(scope === "ALL" || isPortfolio(scope) || db.projects.some(p => p.id === scope))) scope = "harbour-island";
 }
 St.heard(kinds => { if (kinds.some(k => KINDS.includes(k))) read().then(draw); });   // a record changed in another tab
 read().then(draw, e => { $("#app").innerHTML = `<h1>Metrics</h1><p class="m-bad">The store didn't open: ${esc(e.message || e)}</p>`; });

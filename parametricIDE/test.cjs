@@ -36,16 +36,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     };
   });
 
-  // the demonstration opens on Harbour Island (decision 130); the checks written on Riverside Tower's site offices read its numbers, so from the
-  // three apps' check in the model editor's part on, every browser context starts with that project picked, as a person who picked it would be;
-  // a context made with island: true starts as a visitor does. A run that skips that part (--only) starts on Riverside from the first part it runs
+  // the demonstration opens on Harbour Island (decision 130); 1.0's checks from the three apps' check in the model editor's part on were written
+  // on Riverside Tower's site offices and read its numbers, so there every browser context starts with that project picked, as a person who
+  // picked it would be; 2.0's checks start as a visitor does
   let riversideFirst = false;
   { const madeContext = browser.newContext.bind(browser), madePage = browser.newPage.bind(browser), riverside = () => { try { if (!localStorage.getItem("taskiap.workspace.project")) localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices") } catch (e) {} };
     // the old pages send a visitor home (/hidden.js, decision 134): every context the suite makes opens them, but one made with visitor: true
     const kept = () => { window.taskiapKept = true };
-    browser.newContext = async o => { const { island, visitor, ...rest } = o || {}; const c = await madeContext(rest); if (!visitor) await c.addInitScript(kept); if (riversideFirst && !island) await c.addInitScript(riverside); return c };
+    browser.newContext = async o => { const { visitor, ...rest } = o || {}; const c = await madeContext(rest); if (!visitor) await c.addInitScript(kept); if (riversideFirst) await c.addInitScript(riverside); return c };
     browser.newPage = async o => { const p = await madePage(o); await p.context().addInitScript(kept); if (riversideFirst) await p.addInitScript(riverside); return p }; }
-  if (!part.any("the model editor (1.0)")) riversideFirst = true;
 
   if (part("the model editor (1.0)")) {
   await page.goto(BASE + "#walkthrough");
@@ -2750,6 +2749,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(xtimes.length === 9 && xtimes.every(r => /^[\d,.]+$/.test(r[1])) && xt.some(r => /58 parts/.test(r[2])), `performance tests: Xtrůd's big model test (small) gives ${xtimes.length} timing rows of 9, each with a number, and the tower's size${xt.some(r => r[0] === "check") ? "; " + xt.map(r => r[2]).join(" | ") : ""}`); await pp.close(); }
   }
   // ------------------------------------------------------------------ TaskIAP 2.0: the Sprout editor, one code surface that edits pages, and itself
+  // 2.0's checks run on Harbour Island, the one project: every context from here starts as a visitor does
+  riversideFirst = false;
   console.log("sprout 2.0 editor");
   if (part.any("the Sprout editor", "the Sprout IDE", "the Sprout IDE on a phone", "pages from other sites", "the apps on a phone", "the home's wall view", "the home's wall view on a phone held landscape", "real work, measured", "Xtrůd 2.0's seed", "Bloom's screensaver")) { const ep = await browser.newPage({ viewport: { width: 1280, height: 900 } }); ep.on("pageerror", e => pageErrors.push("2.0 editor: " + e.message));
     ep.on("console", m => { if (m.type() === "error") pageErrors.push("2.0 editor: " + m.text()); });
@@ -3244,12 +3245,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const kept = await ap.locator(".box", { hasText: "rfi-019" }).innerText().catch(() => "");
       const filters = ap.locator(".box", { has: ap.locator("input[aria-label='Search the RFIs']") });
       n = await aviews(); await ap.click("button:text-is('Filter')"); await aafter(n);
-      n = await aviews(); await filters.locator("button:text-is('Contractor')").click(); await aafter(n); const held = await idsOf("^rfi-\\d+"), filterSays = await ap.evaluate(() => [...document.querySelectorAll("button")].map(b => b.textContent).find(t => /^Filter/.test(t)));
+      n = await aviews(); await filters.locator("button:text-is('Contractor')").click(); await aafter(n); const held = await idsOf("^rfi-(hi-)?\\d+"), filterSays = await ap.evaluate(() => [...document.querySelectorAll("button")].map(b => b.textContent).find(t => /^Filter/.test(t)));
       n = await aviews(); await filters.locator("button:text-is('anyone')").click(); await aafter(n); n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", "NOSING"); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n); const found = await idsOf("^rfi-\\d+");
       n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", ""); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n);
-      await pickTop("pipe-rack-pr-12"); const other = { ids: await idsOf("^rfi-\\d+"), late: (await notice()).late, kept: await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")) }; await pickTop("riverside-tower-site-offices");
+      await pickTop("pipe-rack-pr-12"); const other = { ids: await idsOf("^rfi-\\d+"), late: (await notice()).late, kept: await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")) }; await pickTop("harbour-island");
       ok(held && !/rfi-019/.test(held) && found === "rfi-019" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who has the ball (Contractor: ${held}, the button says ${filterSays}) and searched (${found})`);
-      ok(firstScreen.boxes >= 4 && !firstScreen.form && !firstScreen.filter && firstScreen.project === "riverside-tower-site-offices" && firstScreen.own === 0 && firstScreen.today, `2.0 apps: on a phone RFIs' first screen is the counts, the project in view (CORE's, ${firstScreen.project}, picked in the bar on top: no second picker) and CORE's RFIs; the form and the filters fold behind Add and Filter (${firstScreen.boxes} boxes)`);
+      ok(firstScreen.boxes >= 4 && !firstScreen.form && !firstScreen.filter && firstScreen.project === "harbour-island" && firstScreen.own === 0 && firstScreen.today, `2.0 apps: on a phone RFIs' first screen is the counts, the project in view (CORE's, ${firstScreen.project}, picked in the bar on top: no second picker) and CORE's RFIs; the form and the filters fold behind Add and Filter (${firstScreen.boxes} boxes)`);
       ok(other.ids === "rfi-014" && other.late >= 1 && other.kept === "pipe-rack-pr-12", `2.0 apps: another project picked shows its RFIs (${other.ids}), the late one marked, and the pick kept for CORE (${other.kept})`);
       ok(first.notice && first.wide && /Stair nosing profile/.test(kept) && /due 26APR2027/.test(kept) && /To Rui Costa/.test(sent.text) && /with Rui Costa/.test(kept),
         `2.0 apps: RFIs opens from the list on a phone with the notice, no sideways scroll; an RFI raised and sent is CORE's next number and still there after a reload (${kept.replace(/\n/g, " ")})`);
@@ -3271,37 +3272,38 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // 2.0's own store (decision 105; 1.0 keeps its own): an RFI changed in another tab shows in 2.0's RFI app, and one changed
       // there shows in the other tab, both open at once, live (round 12: neither reloads); the change log names who and, for the app's, the turn that made it
       { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("a tab beside 2.0: " + e.message));
-        await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-004", { status: "Answered" })`);
-        const live2 = await ap.waitForFunction(() => [...document.querySelectorAll(".box")].some(b => /rfi-004/.test(b.innerText) && /Answered/.test(b.innerText)) && document.body.dataset.idle === "1", null, { timeout: 15000 }).then(() => true, () => false);
-        const seen2 = await ap.locator(".box", { hasText: "rfi-004" }).innerText().catch(() => "");
-        n = await aviews(); await ap.click("button:text-is('rfi-004')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Close')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
-        const live1 = await core.waitForFunction(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where kind = 'rfis' and id = 'rfi-004'"))[0].data).status === "Closed", null, { timeout: 15000, polling: 250 }).then(() => true, () => false);
+        await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-019", { status: "Answered" })`);
+        const live2 = await ap.waitForFunction(() => [...document.querySelectorAll(".box")].some(b => /rfi-019/.test(b.innerText) && /Answered/.test(b.innerText)) && document.body.dataset.idle === "1", null, { timeout: 15000 }).then(() => true, () => false);
+        const seen2 = await ap.locator(".box", { hasText: "rfi-019" }).innerText().catch(() => "");
+        n = await aviews(); await ap.click("button:text-is('rfi-019')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Close')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n);
+        const live1 = await core.waitForFunction(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where kind = 'rfis' and id = 'rfi-019'"))[0].data).status === "Closed", null, { timeout: 15000, polling: 250 }).then(() => true, () => false);
         const seen1 = await core.evaluate(async () => { const S = await import("/2/host/store.js");
-          return { pill: JSON.parse((await S.query("select data from records where kind = 'rfis' and id = 'rfi-004'"))[0].data).status, row: "Closed",
-            log: (await S.query("select coalesce(who, '') who, turn from changes where kind = 'rfis' and id = 'rfi-004' order by n desc limit 2")).map(r => `${r.turn ? "turn " + r.turn : "the other tab"}`).join(", ") }; });
+          return { pill: JSON.parse((await S.query("select data from records where kind = 'rfis' and id = 'rfi-019'"))[0].data).status, row: "Closed",
+            log: (await S.query("select coalesce(who, '') who, turn from changes where kind = 'rfis' and id = 'rfi-019' order by n desc limit 2")).map(r => `${r.turn ? "turn " + r.turn : "the other tab"}`).join(", ") }; });
         const piled = await core.evaluate(async () => (await (await import("/2/host/store.js")).query("select count(*) n from events where state = 'waiting' and kind = 'changed'"))[0].n);
         ok(live2 && live1 && /Answered/.test(seen2) && seen1.pill === "Closed" && /^turn \d+, the other tab$/.test(seen1.log) && piled === 0,
-          `2.0's store, live: rfi-004 answered in another tab shows in the open 2.0 RFI app without a reload (${seen2.replace(/\n/g, " ")}), closed there it shows in the other tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
+          `2.0's store, live: rfi-019 answered in another tab shows in the open 2.0 RFI app without a reload (${seen2.replace(/\n/g, " ")}), closed there it shows in the other tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
         await core.close(); }
       // RFI at 1.0's parity (round 13): an RFI opened on its own (CORE's drawer, for a phone): its links both ways, a field
       // changed in place, an id linked; after a reload all kept, and its history from the change log says what changed
       { const openRfi = async id => { const n = await aviews(); await ap.click(`button:text-is('${id}')`); await aafter(n); await ap.waitForSelector("text=Linked from"); };
         const setBox = async (label, v, button) => { const n = await aviews(); await ap.fill(`input[aria-label='${label}']`, v); if (button) await ap.click(`button:text-is('${button}')`); else await ap.press(`input[aria-label='${label}']`, "Enter"); await aafter(n); };
-        await openRfi("rfi-002"); const panel = await ap.innerText("body");
-        await setBox("Schedule impact (days)", "4"); await setBox("Link to an id", "risk-02", "Link");
+        await openRfi("rfi-hi-01"); const panel = await ap.innerText("body");
+        await setBox("Schedule impact (days)", "11"); await setBox("Link to an id", "risk-hi-04", "Link");
         await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4 && document.body.dataset.idle === "1", null, { timeout: 30000 });
-        await openRfi("rfi-002"); const again = await ap.innerText("body"), wide = await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        await openRfi("rfi-hi-01"); const again = await ap.innerText("body"), wide = await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         const hist = again.split("History")[1] || "", to = (again.split("Links to")[1] || "").split("Linked from")[0], from = (again.split("Linked from")[1] || "").split("History")[0];
-        ok(/requirement-201/.test(to) && /design-package-structural-01/.test(from) && /\+2 days/.test(panel) && /\+4 days/.test(again) && /risk-02/.test(to) && /Schedule impact \(days\): 2 → 4/.test(hist) && /Linked to risk-02/.test(hist) && /Added/.test(hist) && wide,
-          `2.0 apps: an RFI on its own on a phone: links both ways (to requirement-201, from design-package-structural-01), its schedule impact changed in place and an id linked, kept after a reload, and its history from the change log: ${hist.trim().split("\n").filter(Boolean).slice(0, 2).join(" / ")}`);
+        ok(/activity-hi-tunnel-cross-passages/.test(to) && /action-hi-01/.test(from) && /\+10 days/.test(panel) && /\+11 days/.test(again) && /risk-hi-04/.test(to) && /Schedule impact \(days\): 10 → 11/.test(hist) && /Linked to risk-hi-04/.test(hist) && /Added/.test(hist) && wide,
+          `2.0 apps: an RFI on its own on a phone: links both ways (to activity-hi-tunnel-cross-passages, from action-hi-01), its schedule impact changed in place and an id linked, kept after a reload, and its history from the change log: ${hist.trim().split("\n").filter(Boolean).slice(0, 2).join(" / ")}`);
         const n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n); }
       // PULSE (round 17): on a phone, an RFI raised by /rfi raise (the RFI app's own events) appears in the open RFI app
-      // live; a card for rfi-006 changes when it's answered in CORE; ? how many RFIs are late gives the RFI app's number,
+      // live; a card for rfi-hi-02 changes when it's answered in CORE; ? how many RFIs are late gives the RFI app's number,
       // citing each; and the owner's four messages build a report, the date of birth refused for a project manager.
       // A first-timer's PULSE (12DEC2026): an empty channel offers its three actions (gone once there are messages, kept
       // behind +), the name is asked once in line at the first send and goes on the messages, the channel's name shows
       // whole with Threads, Search and Time behind Menu, the box is the last thing on the screen, and the receipt says
       // what the person did in plain words, never the read marks
+      let pulseRaised = "";   // the RFI raised from PULSE, answered before TODAY so the island has two to close
       { const pu = await actx.newPage(); pu.on("pageerror", e => pageErrors.push("PULSE: " + e.message));
         const txt = () => pu.evaluate(() => document.querySelector("#app").innerText);
         const until = (re, page = pu) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", re, { timeout: 30000 });
@@ -3314,31 +3316,31 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await pu.fill(".composer textarea", '/rfi raise "Slab edge at grid C" "Is the edge form to stay?" 2027-04-26'); await pu.press(".composer textarea", "Enter");
         first.asked = await pu.waitForSelector(".composer .name-box input", { timeout: 15000 }).then(() => true, () => false); first.held = !/raised/.test(await txt());   // the name first: nothing sent yet
         await pu.fill(".composer .name-box input", "Ann Lee"); await pu.press(".composer .name-box input", "Enter"); await until("rfi-0\\d\\d raised");
-        const raised = (await txt()).match(/(rfi-0\d\d) raised/)[1];
+        const raised = (await txt()).match(/(rfi-0\d\d) raised/)[1]; pulseRaised = raised;
         const inRfi = await until(`${raised}[\\s\\S]*Slab edge at grid C`, ap).then(() => true, () => false);
-        await say("Can someone look at rfi-006 before the pour?", "rfi-006");
+        await say("Can someone look at rfi-hi-02 before the pour?", "rfi-hi-02");
         Object.assign(first, await pu.evaluate(() => ({ once: !document.querySelector(".name-box"), by: [...document.querySelectorAll(".said-by")].at(-1)?.innerText.split("\n")[0], kept: JSON.parse(localStorage.getItem("taskiap.workspace.prefs")).me, gone: !document.querySelector(".starters"),
           receipt: document.querySelector(".timebar").innerText.replace(/\s+/g, " ").trim(), under: (scrollTo(0, 1e9), Math.round(innerHeight - document.querySelector(".composer").getBoundingClientRect().bottom)) })));
-        const card = () => pu.evaluate(() => [...document.querySelectorAll(".box.record")].map(b => b.innerText).find(t => /rfi-006/.test(t)) || "");
+        const card = () => pu.evaluate(() => [...document.querySelectorAll(".box.record")].map(b => b.innerText).find(t => /rfi-hi-02/.test(t)) || "");
         const before = await card();
-        const core = await actx.newPage(); await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-006", { status: "Answered" })`);
-        const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
+        const core = await actx.newPage(); await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("rfis", "rfi-hi-02", { status: "Answered" })`);
+        const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-hi-02/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
         await core.close();
-        // ? close rfi-006, asked twice: each kept as a proposals record, the card's Apply and Turn down read from it; the first applied here; the second's
-        // Apply refused (rfi-006 is closed by then), so it still waits, then turned down (the receipt says so); Changes waiting lists both with who settled them
+        // ? close rfi-hi-02, asked twice: each kept as a proposals record, the card's Apply and Turn down read from it; the first applied here; the second's
+        // Apply refused (rfi-hi-02 is closed by then), so it still waits, then turned down (the receipt says so); Changes waiting lists both with who settled them
         const had = await pu.locator(".box.proposal").count(), box = i => pu.locator(".box.proposal").nth(had + i);
         const reads = i => pu.evaluate(n => { const b = document.querySelectorAll(".box.proposal")[n]; return [b.innerText.trim().split("\n").at(-1), [...b.querySelectorAll("button")].map(x => x.innerText).join(" | ")] }, had + i);
-        await say("? close rfi-006", "Proposed for a person to apply"); await pu.fill(".composer textarea", "? close rfi-006"); await pu.press(".composer textarea", "Enter");
+        await say("? close rfi-hi-02", "Proposed for a person to apply"); await pu.fill(".composer textarea", "? close rfi-hi-02"); await pu.press(".composer textarea", "Enter");
         await pu.waitForFunction(n => document.querySelectorAll(".box.proposal").length === n && document.body.dataset.idle === "1", had + 2, { timeout: 30000 });
         const offered = (await reads(0))[1];
-        await box(0).locator("button:text-is('Apply')").tap(); await until("Applied: /rfi rfi-006 close");
-        const closed = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Closed/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);   // the live card, once the page reads the RFIs again
+        await box(0).locator("button:text-is('Apply')").tap(); await until("Applied: /rfi rfi-hi-02 close");
+        const closed = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-hi-02/.test(b.innerText) && /Closed/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);   // the live card, once the page reads the RFIs again
         const settled = (await reads(0))[0] + " | " + closed;
-        await box(1).locator("button:text-is('Apply')").tap(); await until("rfi has no close for rfi-006"); const refused = (await reads(1))[1];
+        await box(1).locator("button:text-is('Apply')").tap(); await until("rfi has no close for rfi-hi-02"); const refused = (await reads(1))[1];
         await box(1).locator("button:text-is('Turn down')").tap(); await pu.waitForFunction(n => /Turned down$/.test(document.querySelectorAll(".box.proposal")[n].innerText.trim()) && document.body.dataset.idle === "1", had + 1, { timeout: 30000 });
         const downSaid = await pu.evaluate(() => document.querySelector(".timebar").innerText.replace(/\s+/g, " ").trim());
         const wt = await actx.newPage(); await wt.goto(BASE + "../2/apps/waiting.html");
-        const listed = await wt.waitForFunction(() => { const ts = [...document.querySelectorAll("[data-card]")].map(c => c.textContent.replace(/\s+/g, " ")).filter(t => /Close rfi-006/.test(t)), a = ts.find(t => /Applied by/.test(t)), d = ts.find(t => /Turned down by/.test(t)); return a && d ? a + " || " + d : false }, null, { timeout: 30000 }).then(h => h.jsonValue(), () => ""); await wt.close();
+        const listed = await wt.waitForFunction(() => { const ts = [...document.querySelectorAll("[data-card]")].map(c => c.textContent.replace(/\s+/g, " ")).filter(t => /Close rfi-hi-02/.test(t)), a = ts.find(t => /Applied by/.test(t)), d = ts.find(t => /Turned down by/.test(t)); return a && d ? a + " || " + d : false }, null, { timeout: 30000 }).then(h => h.jsonValue(), () => ""); await wt.close();
         await pu.tap(".top-line .pop-menu > .v-button"); await pu.tap(".top-line .pop .v-button:has-text('Threads')"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
         await say("? how many RFIs are late", "RFIs late in view: \\d+");
         const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/\brfi-[a-z0-9-]+/g) || []).length;   // island RFIs are rfi-hi-01 and so on (decision 130)
@@ -3347,14 +3349,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const report = await txt(), wide = await pu.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         await pu.goto(BASE + "../2/apps/app.html?name=rfi"); await pu.waitForFunction(() => /\d+ open/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
         const app = +(await txt()).match(/(\d+) late/)[1];
-        await Promise.all([pu.waitForNavigation(), pu.selectOption(".top #project", "riverside-tower-site-offices")]); await pu.waitForFunction(() => localStorage.getItem("taskiap.workspace.project") === "riverside-tower-site-offices" && document.body.dataset.idle === "1");   // the pick back, for the apps after
+        await Promise.all([pu.waitForNavigation(), pu.selectOption(".top #project", "harbour-island")]); await pu.waitForFunction(() => localStorage.getItem("taskiap.workspace.project") === "harbour-island" && document.body.dataset.idle === "1");   // the pick back, for the apps after
         ok(hint && inRfi && /Open|Draft/.test(before) && liveCard && late === app && late > 0 && cited === late && wide,
-          `PULSE on a phone: /rfi raise made ${raised}, shown live in the open RFI app; the card for rfi-006 changed to Answered when CORE answered it; ? how many RFIs are late said ${late} citing ${cited} (the RFI app: ${app}); no sideways scroll`);
+          `PULSE on a phone: /rfi raise made ${raised}, shown live in the open RFI app; the card for rfi-hi-02 changed to Answered when CORE answered it; ? how many RFIs are late said ${late} citing ${cited} (the RFI app: ${app}); no sideways scroll`);
         ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
           "PULSE: the owner's four messages (all resources named Steve, less detail, add DOB, Stephens too) give the report's rows and columns, the date of birth refused for a project manager");
         ok(offered === "Apply | Turn down" && settled === "Applied | true" && refused === "Apply | Turn down" && /^You turned it down/.test(downSaid)
-          && /An app's command · proposed by PULSE's assistant.+From the command \/rfi rfi-006 close.+Why: Ann Lee asked: close rfi-006.+Applied by Ann Lee.+ \|\| .+Turned down by Ann Lee/.test(listed),
-          `PULSE's assistant: ? close rfi-006 proposed, the card offering ${offered}; applied, the card and rfi-006 read ${settled}; asked again, its Apply refused leaves it offering ${refused}, then turned down the receipt reads "${downSaid}"; Changes waiting lists them: ${listed.slice(0, 160)}`);
+          && /An app's command · proposed by PULSE's assistant.+From the command \/rfi rfi-hi-02 close.+Why: Ann Lee asked: close rfi-hi-02.+Applied by Ann Lee.+ \|\| .+Turned down by Ann Lee/.test(listed),
+          `PULSE's assistant: ? close rfi-hi-02 proposed, the card offering ${offered}; applied, the card and rfi-hi-02 read ${settled}; asked again, its Apply refused leaves it offering ${refused}, then turned down the receipt reads "${downSaid}"; Changes waiting lists them: ${listed.slice(0, 160)}`);
         ok(first.starts === "Report from site | Ask about the project | Do something" && first.gone && !first.old && /^Photo \| Place \| Report from site \| Do something with an app \| Ask about the project$/.test(first.plus) && first.asked && first.held && first.once && first.by === "Ann Lee" && first.kept === "Ann Lee"
           && first.head && /^[^|]+ \| Menu/.test(first.menu) && !/Search|Time|Threads/.test(first.menu) && first.footer === "none" && first.under === 0 && /^You sent a message ?Undo$/.test(first.receipt) && !/seen-|Counts/.test(first.receipt),
           `PULSE for a first-timer on a phone: an empty channel offers ${first.starts}, gone once there are messages and kept behind + (${first.plus}); the name asked once at the first send, then on the messages (${first.by}); the header is ${first.menu}; nothing under the box (${first.under} px, footer ${first.footer}); the receipt reads "${first.receipt}"`);
@@ -3388,6 +3390,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // open (its history), one put away for later (kept after a reload), an RFI closed with its app's own Close (it
       // leaves the feed, and the RFI app shows it closed), and one closed in the RFI app leaving the open feed, live
       { const tp = await actx.newPage(); tp.on("pageerror", e => pageErrors.push("TODAY: " + e.message));
+        await tp.goto(BASE + "../2/"); await tp.evaluate(`(${WRITE2})("rfis", "${pulseRaised}", { status: "Answered", answer: "Keep the edge form until the slab reaches 20 MPa.", court: "Contractor" })`);
         const idle = () => tp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
         const head = () => tp.evaluate(() => (document.querySelector(".swipe h2") || {}).textContent || "");
         const moved = from => tp.waitForFunction(h => ((document.querySelector(".swipe h2") || {}).textContent || "") !== h && document.body.dataset.idle === "1", from, { timeout: 30000 });
@@ -3434,7 +3437,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         n = await aviews(); await ap.tap("#edit"); await aafter(n); const offered = /Your draft from/.test(await ap.innerText("#app"));
         n = await aviews(); await ap.click("button:text-is('Keep')"); await aafter(n); n = await aviews(); await ap.click(".top-bar button:text-is('Save')"); await aafter(n);
         n = await aviews(); await ap.tap("#edit"); await aafter(n); const saved = await heading();
-        ok(opened.shared && /RFIs/.test(opened.preview) && /rfi-002/.test(opened.preview) && opened.wide && opened.code && live === "RFIs log",
+        ok(opened.shared && /RFIs/.test(opened.preview) && /rfi-hi-0\d/.test(opened.preview) && opened.wide && opened.code && live === "RFIs log",
           `2.0 apps: Edit on RFI on a phone opens its own page in place, code first, marked shared, the preview the app's live records, no sideways scroll; a line changed shows there at once (${live})`);
         ok(/^\d+/.test(counted.trim()) && /\d+ fields/.test(inspected) && /Not carried out: rfis save/.test(refused) && !elsewhere.notThis,
           `2.0 apps: the console runs a step on the live state (state rfis count gives ${counted.trim().split("\n")[0]}), inspects a value (${inspected.trim().split("\n")[0]}), and a step that would save isn't carried out`);
@@ -3442,28 +3445,28 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           `2.0 apps: Done goes back to the app as saved (${back}), another tab still gets ${elsewhere.heading}; the edit stays a draft, offered on the next Edit, and after Save the app runs it (${saved})`); }
       // meeting minutes: open it from the list, add an item to the latest meeting, reload, find it saved as a line of the meeting
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Meeting minutes')");
-      await ap.waitForFunction(() => /meeting-15/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      await ap.waitForFunction(() => /meeting-hi-01/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const mfirst = await ap.evaluate(() => ({ late: document.querySelectorAll(".v-chip.late").length, notice: /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText) && !/Demonstration only/.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
-      n = await aviews(); await ap.fill("input[aria-label='An item discussed']", "Hoarding along the north lane"); await ap.press("input[aria-label='An item discussed']", "Enter"); await aafter(n);
+      n = await aviews(); await ap.fill("input[aria-label='An item discussed']", "Silt curtain along the north quay"); await ap.press("input[aria-label='An item discussed']", "Enter"); await aafter(n);
       n = await aviews(); await ap.click("button:text-is('Add item')"); await aafter(n);
-      await ap.reload(); await ap.waitForFunction(() => /meeting-15/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-      const mkept = await ap.evaluate(() => (document.body.innerText.match(/Info: Hoarding[^\n]*/) || [""])[0]);
-      ok(mfirst.late >= 1 && mfirst.notice && mfirst.wide && mkept === "Info: Hoarding along the north lane",
+      await ap.reload(); await ap.waitForFunction(() => /meeting-hi-01/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const mkept = await ap.evaluate(() => (document.body.innerText.match(/Info: Silt curtain[^\n]*/) || [""])[0]);
+      ok(mfirst.late >= 1 && mfirst.notice && mfirst.wide && mkept === "Info: Silt curtain along the north quay",
         `2.0 apps: meeting minutes opens from the list on a phone with the notice, late actions marked (${mfirst.late}), no sideways scroll; an item added is a line of CORE's meeting after a reload (${mkept})`);
       // punch list: open it from the list, add an item (what, level, area, trade, due), reload, find it saved; then show one trade's
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Punch list')");
-      await ap.waitForFunction(() => /punch-06/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      await ap.waitForFunction(() => /punch-hi-01/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const pfirst = await notice();
       n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const pform = ap.locator(".box", { hasText: "New item" });
-      n = await aviews(); await ap.fill("input[aria-label=\"What's wrong\"]", "Stair nosing loose at the landing"); await ap.press("input[aria-label=\"What's wrong\"]", "Enter"); await aafter(n);
-      for (const b of ["Upper", "Stair", "Keel Shoring"]) { n = await aviews(); await pform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
+      n = await aviews(); await ap.fill("input[aria-label=\"What's wrong\"]", "Handrail bracket loose at the landing"); await ap.press("input[aria-label=\"What's wrong\"]", "Enter"); await aafter(n);
+      for (const b of ["T1 level 12", "Stair", "Meridian Vertical Construction"]) { n = await aviews(); await pform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
       await ap.fill("input[placeholder$='(DDMMMYYYY)']", "16 apr 2027"); n = await aviews(); await ap.click("button:text-is('Add item')"); await aafter(n);
-      await ap.reload(); await ap.waitForFunction(() => /punch-06/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-      const pkept = await ap.locator(".box", { hasText: "punch-08" }).innerText().catch(() => ""), plate = (await notice()).late;
+      await ap.reload(); await ap.waitForFunction(() => /punch-hi-01/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const pkept = await ap.locator(".box", { hasText: "Handrail bracket loose at the landing" }).innerText().catch(() => ""), plate = (await notice()).late, pnew = (pkept.match(/punch-\d+/) || ["none"])[0];
       n = await aviews(); await ap.click("button:text-is('Filter')"); await aafter(n);
-      const pfilters = ap.locator(".box", { has: ap.locator("button:text-is('all')") }); n = await aviews(); await pfilters.locator("button:text-is('Keel Shoring')").click(); await aafter(n);
+      const pfilters = ap.locator(".box", { has: ap.locator("button:text-is('all')") }); n = await aviews(); await pfilters.locator("button:text-is('Meridian Vertical Construction')").click(); await aafter(n);
       const pids = await idsOf("^punch-\\d+");
-      ok(pfirst.notice && pfirst.wide && /Stair nosing loose at the landing/.test(pkept) && /Upper · Stair; Keel Shoring/.test(pkept) && /due 16APR2027/.test(pkept) && plate >= 1 && pids === "punch-08",
+      ok(pfirst.notice && pfirst.wide && /Handrail bracket loose at the landing/.test(pkept) && /T1 level 12 · Stair; Meridian Vertical Construction/.test(pkept) && /due 16APR2027/.test(pkept) && plate >= 1 && pids === pnew,
         `2.0 apps: punch list opens from the list on a phone with the notice, no sideways scroll; an item added (its date typed as 16 apr 2027) is CORE's next number, late, and still there after a reload (${pkept.split("\n")[0]}), and shown by trade (${pids})`);
       // the grid and the board (view.sp's grid and board), on a phone (punch list) and a desktop (RFIs): a cell edited in
       // place, three rows pasted from a spreadsheet (shown first, then applied), a card dragged to another column; each a
@@ -3487,9 +3490,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const landed = await pg.evaluate(id => document.querySelector(`.b-card[data-id="${id}"]`)?.closest(".b-lane").dataset.lane, id);
         return { edited, plan, pasted, wide, id, to, landed };
       };
-      { const was = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")); let n = await aviews(); await ap.selectOption("select[aria-label=Project]", "ALL"); await aafter(n);
-        n = await aviews(); await ap.locator(".box button:text-is('all')").first().click(); await aafter(n);
-        const s = await sheetTest(ap, true); if (was) { n = await aviews(); await ap.selectOption("select[aria-label=Project]", was); await aafter(n); }
+      { let n = await aviews(); await ap.locator(".box button:text-is('all')").first().click(); await aafter(n);
+        const s = await sheetTest(ap, true);
         ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 punch items/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.wide && s.to && s.landed === s.to,
           `2.0 apps: the punch list as a grid on a phone: a cell edited in place (${s.edited}), three rows pasted (${s.plan.split("\n")[0]}: ${s.pasted}), no sideways scroll; as a board, ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
       { const dctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), dp = await dctx.newPage(); dp.on("pageerror", e => pageErrors.push("2.0 grid: " + e.message));
@@ -3521,11 +3523,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await wp.goto(BASE + "../2/apps/app.html?name=wbs"); await wp.waitForFunction(() => /\d+ nodes/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 });
         await wp.tap("button:text-is('Open all')"); await wp.waitForFunction(() => document.querySelectorAll(".v-row.tree").length > 10, null, { timeout: 15000 }); await widle();
         const rows = await wp.locator(".v-row.tree").count(), small = await wp.evaluate(() => [...document.querySelectorAll(".v-row.tree button")].filter(b => b.getBoundingClientRect().height < 44).length), wide = await wp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        await wp.fill("input[aria-label='Find a node']", "hoarding"); await wp.keyboard.press("Enter"); await wp.waitForFunction(() => /\d+ found/.test(document.body.innerText), null, { timeout: 15000 }); await widle();
-        await wp.locator(".tree .name", { hasText: "Hoarding and gate" }).first().tap(); await wp.waitForFunction(() => /Under it/.test(document.body.innerText), null, { timeout: 15000 }); await widle();
+        await wp.fill("input[aria-label='Find a node']", "portal"); await wp.keyboard.press("Enter"); await wp.waitForFunction(() => /\d+ found/.test(document.body.innerText), null, { timeout: 15000 }); await widle();
+        await wp.locator(".tree .name", { hasText: "Portal structure" }).first().tap(); await wp.waitForFunction(() => /Under it/.test(document.body.innerText), null, { timeout: 15000 }); await widle();
         await wp.selectOption("select[aria-label=Status]", "Released"); await wp.waitForFunction(() => /Status: In progress → Released/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
         const one = await wp.innerText("#app"); await wctx.close();
-        ok(rows > 10 && small === 0 && wide && /IWP Hoarding and gate/.test(one) && /Status: In progress → Released/.test(one),
+        ok(rows > 10 && small === 0 && wide && /IWP Portal structure/.test(one) && /Status: In progress → Released/.test(one),
           `2.0 apps: WBS and work packages on a phone: the tree opened (${rows} nodes, ${small} targets under 44 px, no sideways scroll ${wide}), a node found and opened, its status changed in place and in its history (${(one.match(/Status: [^\n]*/) || ["none"])[0]})`); }
       // links, chosen columns and delete, built once for every app (decision 110), in a register (issues) on a phone: a record
       // linked to another by its id shows it under Links to, and that one shows it under Linked from; the grid's Columns menu
@@ -3535,7 +3537,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const press = async (loc) => { const n = await lviews(); await loc.first().click(); await lafter(n); }, text = () => lp.innerText("#app");
         const open = async () => { await lp.goto(BASE + "../2/apps/app.html?name=issues"); await lp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 }); };
         await open(); await press(lp.locator("button:text-is('all')"));
-        const ids = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent).filter(t => /^issue-\d+$/.test(t))), [a, b] = ids;
+        const ids = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent).filter(t => /^issue-(hi-)?\d+$/.test(t))), [a, b] = ids;
         await press(lp.locator(`button:text-is('${a}')`)); let n = await lviews(); await lp.fill("input[aria-label='Link to an id']", b); await lp.keyboard.press("Enter"); await lafter(n);
         await press(lp.locator("button:text-is('Link')"));
         const linked = await text(); await lp.locator("text=Links to").scrollIntoViewIfNeeded(); await lp.screenshot({ path: "/tmp/claude-0/-home-user-sprout/12b11e48-c931-5cfc-8740-403ce467b352/scratchpad/parity-links.png" }).catch(() => {});
@@ -3546,7 +3548,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const heads = () => lp.evaluate(() => [...document.querySelectorAll("#app th")].map(t => t.textContent.trim()).join(" | ")), hid = await heads();
         await open(); await press(lp.locator("button:text-is('Sheet')")); const kept = await heads(); await lctx.close();
         const linkedOk = new RegExp(`Links to[^]*\\n${b}\\n[^]*Linked from`).test(linked) && new RegExp(`Linked from[^]*\\n${a}\\n`).test(back);
-        ok(ids.length > 2 && linkedOk && asked.includes(`Delete ${b}?`) && gone.includes(`${b} deleted.`) && !after.includes(b) && after.includes(a) && /Status/.test(hid) && !/Owner/.test(hid) && !/Owner/.test(kept) && /Status/.test(kept),
+        ok(ids.length >= 2 && linkedOk && asked.includes(`Delete ${b}?`) && gone.includes(`${b} deleted.`) && !after.includes(b) && after.includes(a) && /Status/.test(hid) && !/Owner/.test(hid) && !/Owner/.test(kept) && /Status/.test(kept),
           `2.0 apps: links, columns and delete in a register on a phone: ${a} linked to ${b} (Links to), ${b} shows ${a} under Linked from (${linkedOk}); Delete asks once (${asked.includes(`Delete ${b}?`)}) and ${b} leaves the list, still gone after a reload (${!after.includes(b)}); the grid's Columns menu hides Owner (${hid}), kept after a reload (${kept})`); }
       // parity batch 2, built once for every app (view.sp's headline, month-view and holds-up), in registers on a phone: the
       // headline figures as one quiet row; the calendar, a record tapped then a day tapped moving it (the app's own change,
@@ -3556,16 +3558,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const press = async loc => { const n = await cviews(); await loc.first().click(); await cafter(n); };
         const open = async name => { await cp.goto(BASE + `../2/apps/app.html?name=${name}`); await cp.waitForFunction(() => /\d+ open/.test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 60000 }); };
         await open("assumptions"); const head = await cp.innerText("#app .headline").catch(() => ""), green = await cp.evaluate(() => [...document.querySelectorAll("#app .headline *")].some(e => /\b(good|ok)\b/.test(e.className)));
-        await press(cp.locator("button:text-is('Calendar')")); const month = await cp.innerText("#app .m-title").catch(() => "");
-        await cp.locator(".m-item[data-id='assumption-04']").click(); const n = await cviews(); await cp.locator(".m-day[data-day='2027-04-28']").click(); await cafter(n);
+        await open("actions"); await press(cp.locator("button:text-is('Calendar')")); const month = await cp.innerText("#app .m-title").catch(() => "");
+        await cp.locator(".m-item[data-id='action-hi-02']").click(); const n = await cviews(); await cp.locator(".m-day[data-day='2027-04-28']").click(); await cafter(n);
         const fault = await cp.innerText("#notes").catch(() => ""), receipt = await cp.innerText(".timebar").catch(() => ""), chip = await cp.innerText(".m-day[data-day='2027-04-28'] .m-item").catch(() => "");
         const wide = await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        await open("assumptions"); await press(cp.locator("button:text-is('Calendar')"));
-        const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='assumption-04']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='assumption-04']").count();
-        await open("issues"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('issue-01')"));
+        await open("actions"); await press(cp.locator("button:text-is('Calendar')"));
+        const moved = await cp.locator(".m-day[data-day='2027-04-28'] .m-item[data-id='action-hi-02']").count(), left = await cp.locator(".m-day[data-day='2027-04-26'] .m-item[data-id='action-hi-02']").count();
+        await open("permits"); await press(cp.locator("button:text-is('all')")); await press(cp.locator("button:text-is('permit-hi-02')"));
         const holds = await cp.innerText("#app").catch(() => ""); await cctx.close();
-        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^The subgrade/.test(chip),
-          `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the calendar opens on ${month}, assumption-04 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt one short line (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); issue-01 holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
+        ok(/\d+ open/.test(head) && /past their date/.test(head) && /validated/.test(head) && !green && month === "April 2027" && moved === 1 && left === 0 && wide && /Holds up\s+activity-/.test(holds) && !fault.trim() && /^Saved at \d\d:\d\d\s+Undo$/.test(receipt.trim()) && /^Confirm the T2/.test(chip),
+          `2.0 apps: headline figures, the calendar and the work held up, in registers on a phone: the assumptions' figures in one quiet row (${head.replace(/\n/g, " · ")}); the actions' calendar opens on ${month}, action-hi-02 tapped then 28APR2027 tapped moves it there, kept after a reload (${moved === 1 && left === 0}), no sideways scroll (${wide}), no fault (${fault.trim() || "none"}), the receipt one short line (${receipt.replace(/\n/g, " ")}), the chip its title (${chip}); permit-hi-02 (the lake permit for the export cable) holds up ${(/Holds up\s+(activity-[^\n]*)/.exec(holds) || ["", "nothing"])[1]}`); }
       // the time machine (decisions 94 and 144), with every app and no code of the app's: no When anywhere; a change's receipt
       // and Undo (a reverse change); the date at the top opens the calendar and looks back: 01MAR2027 as one slim line at the
       // top under the bar, the app's own date hidden, read-only, the item added later not there yet; the slider to its end;
@@ -3574,15 +3576,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const settle = re => ap.waitForFunction(re => new RegExp(re).test(document.body.innerText) && document.body.dataset.idle === "1", re, { timeout: 15000 });
         const pick = async d => { const n = await aviews(); await ap.click("#app .v-label.today"); await ap.$eval("input.date-pick", (e, d) => { e.value = d; e.dispatchEvent(new Event("change")) }, d); await aafter(n); };
         const asOf = () => ap.evaluate(() => document.querySelector(".timebar .time.back .v-label.today")?.textContent || "");
-        await ap.reload(); await settle("punch-06"); const when = await ap.locator("button:text-is('When')").count();
-        const id = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => [...b.querySelectorAll("button")].some(x => x.textContent === "Done"))?.innerText.match(/punch-\d+/)[0]);   // an open item
+        await ap.reload(); await settle("punch-hi-01"); const when = await ap.locator("button:text-is('When')").count();
+        const id = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => [...b.querySelectorAll("button")].some(x => x.textContent === "Done"))?.innerText.match(/punch-(hi-)?\d+/)[0]);   // an open item
         n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
         const receipt = await tb(), done = await item(id);
         n = await aviews(); await ap.click(".timebar button:text-is('Undo')"); await aafter(n); await settle("Undone at");
         await ap.waitForFunction(id => /Open/.test([...document.querySelectorAll(".box")].find(b => b.innerText.includes(id))?.innerText || "") && document.body.dataset.idle === "1", id, { timeout: 15000 });
         const undone = await tb(), reopened = await item(id);
         await pick("2027-03-01"); await settle("As of 01MAR2027");
-        const past = { day: await asOf(), added: /punch-08/.test(await ap.innerText("#app")), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        const past = { day: await asOf(), added: (await ap.innerText("#app")).includes(pnew), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           top: await ap.evaluate(() => { const t = document.querySelector("#app > .v-column > :first-child"), r = t.getBoundingClientRect(), bar = document.querySelector(".top").getBoundingClientRect(); return t.classList.contains("timebar") && r.top >= bar.bottom - 1 && r.top < bar.bottom + 40 }),
           own: await ap.evaluate(() => [...document.querySelectorAll("#app .v-label.today")].filter(e => e.getClientRects().length && !e.closest(".timebar")).length) };
         n = await aviews(); await ap.locator(".box", { hasText: id }).locator("button:text-is('Done')").click(); await aafter(n);
@@ -3596,61 +3598,61 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           `2.0 apps, the time machine: no When button (${when}); after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
         ok(past.day === "As of 01MAR2027" && past.top && !past.own && !past.added && past.wide && refused.includes(`looking back at 01MAR2027, so ${id} wasn't saved`) && /Tap Back to today/.test(refused) && end === "As of 18APR2027" && /^As of \d\d[A-Z]{3}\d{4}$/.test(clamped.day) && clamped.at === "0" && !after.back && after.today,
           `2.0 apps, the time machine on a phone: the date at the top looks back to 01MAR2027 (${past.day}), one slim line at the top under the bar (${past.top}), the app's own date hidden (${past.own} shown), without the item added today; a change refused with why; no sideways scroll; the slider's end ${end}; 01JAN2020 clamped to the log's first day (${clamped.day}, slider at ${clamped.at}); Back to today comes back`);
-        ok(/punch-08 added/.test(since) && !/no change/.test(since),
+        ok(since.includes(pnew + " added") && !/no change/.test(since),
           `2.0 apps, the time machine: looking back to 01APR2027, what changed since in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Submittals')");
-      await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      await ap.waitForFunction(() => /submittal-hi-01/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const sfirst = await notice();
       n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const sform = ap.locator(".box", { hasText: "New submittal" });
       for (const [hint, text] of [["Spec section", "07 92 00"], ["What it is", "Joint sealants, product data"]]) { n = await aviews(); await ap.fill(`input[aria-label='${hint}']`, text); await ap.press(`input[aria-label='${hint}']`, "Enter"); await aafter(n); }
-      for (const b of ["Keel Shoring", "Rui Costa"]) { n = await aviews(); await sform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
+      for (const b of ["Meridian Vertical Construction", "Rui Costa"]) { n = await aviews(); await sform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
       await sform.locator("input[placeholder$='(DDMMMYYYY)']").fill("2027-04-23"); n = await aviews(); await ap.click("button:text-is('Submit')"); await aafter(n);
-      const sbox = () => ap.locator(".box", { hasText: "submittal-11" });
+      const sbox = () => ap.locator(".box", { hasText: "Joint sealants, product data" });
       n = await aviews(); await sbox().locator("button:text-is('Revise and resubmit')").click(); await aafter(n);
       await sbox().locator("input[placeholder$='(DDMMMYYYY)']").fill("2027-04-28"); n = await aviews(); await sbox().locator("button:text-is('Resubmit')").click(); await aafter(n);
-      await ap.reload(); await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
-      const skept = await sbox().innerText().catch(() => "");
-      ok(sfirst.notice && sfirst.wide && /submittal-11\s+rev 1/.test(skept) && /rev 0: Revise and resubmit, 19APR2027/.test(skept) && /due 28APR2027/.test(skept) && /with Rui Costa/.test(skept) && /Keel Shoring to Rui Costa/.test(skept),
+      await ap.reload(); await ap.waitForFunction(() => /submittal-hi-01/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const skept = await sbox().innerText().catch(() => ""), sid = (skept.match(/submittal-\d+/) || ["none"])[0];
+      ok(sfirst.notice && sfirst.wide && new RegExp(sid + "\\s+rev 1").test(skept) && /rev 0: Revise and resubmit, 19APR2027/.test(skept) && /due 28APR2027/.test(skept) && /with Rui Costa/.test(skept) && /Meridian Vertical Construction to Rui Costa/.test(skept),
         `2.0 apps: submittals opens from the list on a phone with the notice, no sideways scroll; one submitted, sent back and resubmitted is one record at rev 1 after a reload, rev 0's result beneath from CORE's change log (${skept.split("\n").slice(0, 2).join(" / ")})`);
       // daily site report: open it from the list, start today's, fill it in (weather, a crew, work done), submit it, reload, find it read-only; Correct makes version 1
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Daily site report')");
-      await ap.waitForFunction(() => /16APR2027: 15 on site/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      await ap.waitForFunction(() => /16APR2027: 1,244 on site/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const dfirst = await notice();
       n = await aviews(); await ap.click("button:has-text('Start the report')"); await aafter(n);
       n = await aviews(); await ap.click("button:text-is('rain')"); await aafter(n);
       n = await aviews(); await ap.locator(".v-row", { hasText: "Arrived" }).locator("button:text-is('Keel Shoring')").click(); await aafter(n);   // a trade is added as it arrives
       const dheads = ap.locator(".v-row", { hasText: "Keel Shoring" }).locator("input"); n = await aviews(); await dheads.fill("8"); await dheads.press("Enter"); await aafter(n);
-      n = await aviews(); await ap.fill("input[aria-label='What was done today']", "Tie-downs on the lower office"); await ap.press("input[aria-label='What was done today']", "Enter"); await aafter(n);
+      n = await aviews(); await ap.fill("input[aria-label='What was done today']", "Tie-downs on the office trailers"); await ap.press("input[aria-label='What was done today']", "Enter"); await aafter(n);
       n = await aviews(); await ap.click("button:text-is('Submit')"); await aafter(n);
-      await ap.reload(); await ap.waitForFunction(() => /16APR2027: 15 on site/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      await ap.reload(); await ap.waitForFunction(() => /16APR2027: 1,244 on site/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const dkept = await ap.evaluate(() => ({ text: document.body.innerText, inputs: document.querySelectorAll(".box input").length, submit: [...document.querySelectorAll("button")].some(b => b.textContent === "Submit") }));
       n = await aviews(); await ap.fill("input[aria-label=\"Why it's corrected\"]", "Keel had 9"); await ap.press("input[aria-label=\"Why it's corrected\"]", "Enter"); await aafter(n);
       n = await aviews(); await ap.click("button:text-is('Correct')"); await aafter(n);
       const dfixed = await ap.evaluate(() => /Version 1/.test(document.body.innerText) && /Corrected: Keel had 9/.test(document.body.innerText) && /Version 0 submitted \d\d[A-Z]{3}\d{4}/.test(document.body.innerText));
-      ok(dfirst.notice && dfirst.wide && /19APR2027: 8 on site, submitted/.test(dkept.text) && /Weather: rain/.test(dkept.text) && /Tie-downs on the lower office/.test(dkept.text) && dkept.inputs === 0 && !dkept.submit && dfixed,
+      ok(dfirst.notice && dfirst.wide && /19APR2027: 8 on site, submitted/.test(dkept.text) && /Weather: rain/.test(dkept.text) && /Tie-downs on the office trailers/.test(dkept.text) && dkept.inputs === 0 && !dkept.submit && dfixed,
         `2.0 apps: the daily site report opens from the list on a phone with the notice, no sideways scroll; today's started, filled in and submitted is read-only after a reload (${(dkept.text.match(/Monday 19APR2027: [^\n]*/) || [""])[0]}), and Correct makes version 1 with version 0 kept (${dfixed})`);
       // change orders: open it from the list, raise a potential change from an RFI, price it (a credit), send it, the owner approves it, reload, find it a change order and the totals
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Change orders')");
-      await ap.waitForFunction(() => /potential-change-02/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      await ap.waitForFunction(() => /potential-change-hi-01/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const cfirst = await notice(), ctop0 = await ap.evaluate(() => (document.body.innerText.match(/[-$\d,.]+ approved/) || [""])[0]);
       n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const cform = ap.locator(".box", { hasText: "New potential change" });
-      n = await aviews(); await ap.fill("input[aria-label='What changes']", "Stair nosing changed"); await ap.press("input[aria-label='What changes']", "Enter"); await aafter(n);
+      n = await aviews(); await ap.fill("input[aria-label='What changes']", "Handrail brackets changed"); await ap.press("input[aria-label='What changes']", "Enter"); await aafter(n);
       n = await aviews(); await cform.locator("button:text-is('RFI')").click(); await aafter(n);
-      n = await aviews(); await cform.locator("button:text-is('rfi-002')").click(); await aafter(n);
+      n = await aviews(); await cform.locator("button:text-is('rfi-hi-03')").click(); await aafter(n);
       n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
       const cid = await ap.evaluate(() => (document.body.innerText.match(/(potential-change-\d+) raised\./) || [])[1]), cbox = () => ap.locator(".box", { hasText: cid + " " });
-      for (const [hint, text] of [["Value $", "-950.5"], ["Schedule days", "0"], ["Basis of the price", "Keel Shoring's credit"]]) { n = await aviews(); await cbox().locator(`input[aria-label='${hint}']`).fill(text); await cbox().locator(`input[aria-label='${hint}']`).press("Enter"); await aafter(n); }
+      for (const [hint, text] of [["Value $", "-950.5"], ["Schedule days", "0"], ["Basis of the price", "Meridian's credit"]]) { n = await aviews(); await cbox().locator(`input[aria-label='${hint}']`).fill(text); await cbox().locator(`input[aria-label='${hint}']`).press("Enter"); await aafter(n); }
       n = await aviews(); await cbox().locator("button:text-is('Price')").click(); await aafter(n);
       n = await aviews(); await cbox().locator("button:text-is('Send to the owner')").click(); await aafter(n);
       n = await aviews(); await cbox().locator("button:text-is('Approved')").click(); await aafter(n);
       await ap.reload(); await ap.waitForFunction(cid => document.body.innerText.includes(cid) && document.body.dataset.idle === "1", cid, { timeout: 30000 });
       const ckept = await cbox().innerText().catch(() => ""), ctop = await ap.evaluate(() => (document.body.innerText.match(/[-$\d,.]+ approved/) || [""])[0]);
-      ok(cfirst.notice && cfirst.wide && ctop0 === "$6,400.00 approved" && ckept.startsWith(cid + " Stair nosing changed") && /Change order/.test(ckept) && /RFI rfi-002/.test(ckept) && /-\$950\.50, 0 schedule days/.test(ckept) && ctop === "$5,449.50 approved",
+      ok(cfirst.notice && cfirst.wide && ctop0 === "$640,000.00 approved" && ckept.startsWith(cid + " Handrail brackets changed") && /Change order/.test(ckept) && /RFI rfi-hi-03/.test(ckept) && /-\$950\.50, 0 schedule days/.test(ckept) && ctop === "$639,049.50 approved",
         `2.0 apps: change orders opens from the list on a phone with the notice, no sideways scroll; a change raised from an RFI, priced as a credit, sent and approved is a change order after a reload (${ckept.split("\n")[0]}), the approved total ${ctop0} then ${ctop}`);
       // toolbox talks (the first app written in the editor): open it from the list, add a talk, two people sign it, reload, find it signed
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Toolbox talks')");
-      await ap.waitForFunction(() => /toolbox-talk-02|Cold weather/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      await ap.waitForFunction(() => /toolbox-talk-02|Crane lifts in wind/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const tfirst = await ap.evaluate(() => ({ notice: /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText) && !/Demonstration only/.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
       n = await aviews(); await ap.click("button:text-is('Add a talk')"); await aafter(n);
       n = await aviews(); await ap.fill("input[aria-label='Topic']", "Silica dust"); await ap.press("input[aria-label='Topic']", "Enter"); await aafter(n);
@@ -3683,13 +3685,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // a risk added in another tab (through 2.0's store), likely and 40 days if it happens, moves PATH's P80 while it stays open
       const gp80 = () => ap.evaluate(() => (document.body.innerText.match(/P80 (\d\d[A-Z]{3}\d{4})/) || [])[1]), grisks = () => ap.evaluate(() => +(document.body.innerText.match(/(\d+) risks that may fire/) || [])[1]);
       const gsettled = await gsettle();
-      const gruns = await ap.evaluate(() => (document.body.innerText.match(/([\d,]+) Monte Carlo runs/) || [])[1]), gspread = await ap.evaluate(() => [...document.querySelectorAll(".v-label.bar")].some(b => b.textContent.includes("▒")) && /critical in \d+% of runs/.test(document.body.innerText) && /P50 \d\d[A-Z]{3}\d{4}, P80/.test(document.body.innerText));
+      const gruns = await ap.evaluate(() => (document.body.innerText.match(/([\d,]+) Monte Carlo runs/) || [])[1]), gspread = await ap.evaluate(() => /critical in \d+% of runs/.test(document.body.innerText) && /P50 \d\d[A-Z]{3}\d{4}, P80/.test(document.body.innerText)),
+        gbars = await ap.evaluate(() => [...document.querySelectorAll(".v-label.bar")].some(b => b.textContent.includes("▒")));   // the island's seven years in 40 places: a P50 to P80 under a place's 48 working days doesn't show (reported, 18DEC2026)
       const g80 = await gp80(), gr0 = await grisks();
       { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("a tab beside PATH: " + e.message));
-        await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("risks", "risk-90", { project: "riverside-tower-site-offices", title: "Crane mats sink in the thaw", p: 5, cost: 30000, days: 40, status: "Open" })`);
+        await core.goto(BASE + "../2/"); await core.evaluate(`(${WRITE2})("risks", "risk-90", { project: "harbour-island", title: "Crane mats sink in the thaw", p: 5, cost: 30000, days: 40, status: "Open" })`);
         const glive = await ap.waitForFunction(([was, n]) => +(document.body.innerText.match(/(\d+) risks that may fire/) || [])[1] === n + 1 && (document.body.innerText.match(/P80 (\d\d[A-Z]{3}\d{4})/) || [])[1] !== was, [g80, gr0], { timeout: 30000 }).then(() => true, () => false);
         const g81 = await gp80(); await core.close();
-        ok(gsettled && gspread && glive, `Hedge, live: PATH refines in the background to ${gruns} runs, each activity's P50 to P80 on its bar and how often it's critical; a risk added in another tab (likely, 40 days if it happens) moves PATH's P80 from ${g80} to ${g81} without a reload (${gr0} risks, then ${await grisks()})`); }
+        ok(gsettled && gspread && glive, `Hedge, live: PATH refines in the background to ${gruns} runs, the P50 and P80 finish and how often each activity is critical (a spread on the bars: ${gbars ? "shown" : "none at this scale"}); a risk added in another tab (likely, 40 days if it happens) moves PATH's P80 from ${g80} to ${g81} without a reload (${gr0} risks, then ${await grisks()})`); }
       // WHAT-IF (round 20): on a phone, a what-if with 10 more working days on that activity: the fork beside the real
       // schedule (both finishes, the sentence, its bars under the real ones); a reload shows the store untouched; then
       // tried again and applied with a why: the finish is the fork's, still after a reload
@@ -3712,10 +3715,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // Mark read empties it, after a reload too; Action required (17DEC2026): five lines at most, each the id, the title, late or at risk, and the word for what to do, opening the
       // record in its app, then all of them in TODAY; the next three weeks a line a week, only the activities at risk named, each opening PATH
       // the portfolio schedule (12DEC2026): every project of the portfolio on one timeline, read-only; a tap opens that project's Schedule
+      const pfwas = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")); await ap.evaluate(() => localStorage.setItem("taskiap.workspace.project", "project-office-construction"));   // until the areas take the projects' place (step 4)
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Portfolio schedule')");
       await ap.waitForFunction(() => document.querySelectorAll(".v-gantt.fixed .gt-bar").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
       const pfs = await ap.evaluate(() => ({ bars: document.querySelectorAll(".gt-bar").length, marks: document.querySelectorAll(".gt-mk").length, groups: document.querySelectorAll(".gt-names .grp").length, wide: document.documentElement.scrollWidth <= innerWidth, notice: /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText) && !/Demonstration only/.test(document.body.innerText) }));
-      const pfwas = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project"));
       await ap.click(".gt-names [data-id='lakeview-site-office']"); await ap.waitForURL(/schedule\.html\?project=lakeview-site-office/);
       await ap.waitForFunction(() => document.querySelectorAll(".gt-bar").length > 0 && document.body.dataset.idle === "1", null, { timeout: 60000 });
       const pfpick = await ap.evaluate(() => document.querySelector("select").value);
@@ -3800,14 +3803,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // the quick switcher (Slack's), on every 2.0 page: Find on a phone (Ctrl-K or ⌘-K on a keyboard), words or an id as you type, from
       // the store's full-text index; Enter opens the first found where it lives (rfi-004 in the RFI app, on its own); Escape closes it
       await ap.tap("#find"); await ap.waitForSelector(".finder:not([hidden]) input");
-      await ap.fill(".finder input", "ramp"); const sramp = await ap.waitForFunction(() => [...document.querySelectorAll(".finder a.found")].some(a => /^rfisrfi-004Ramp length/.test(a.textContent)), null, { timeout: 15000 }).then(() => true, () => false);
+      await ap.fill(".finder input", "gangway"); const sramp = await ap.waitForFunction(() => [...document.querySelectorAll(".finder a.found")].some(a => /^rfisrfi-hi-06Gangway slope/.test(a.textContent)), null, { timeout: 15000 }).then(() => true, () => false);
       const sfound = sramp ? [] : await ap.evaluate(() => [...document.querySelectorAll(".finder a.found")].map(a => a.textContent.slice(0, 40)));   // what it found instead, for the message
       await ap.fill(".finder input", "punch"); const sapp = await ap.waitForFunction(() => /^app/.test(document.querySelector(".finder a.found")?.textContent || "") && /Punch list/.test(document.querySelector(".finder a.found").textContent), null, { timeout: 15000 }).then(() => true, () => false);
       await ap.keyboard.press("Escape"); const sclosed = await ap.evaluate(() => document.querySelector(".finder").hidden);
-      await ap.keyboard.press("Control+k"); await ap.waitForSelector(".finder:not([hidden]) input"); await ap.fill(".finder input", "rfi-004");
-      await ap.waitForFunction(() => /rfi-004/.test(document.querySelector(".finder a.found")?.textContent || ""), null, { timeout: 15000 }); await ap.keyboard.press("Enter");
-      const sshown = await ap.waitForFunction(() => /rfi\.html\?show=rfi-004/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Ramp length/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
-      ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-004 from "ramp" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-004 and Enter open it in the RFI app on its own ${sramp && sapp && sclosed && sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, sshown, sfound, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
+      await ap.keyboard.press("Control+k"); await ap.waitForSelector(".finder:not([hidden]) input"); await ap.fill(".finder input", "rfi-hi-06");
+      await ap.waitForFunction(() => /rfi-hi-06/.test(document.querySelector(".finder a.found")?.textContent || ""), null, { timeout: 15000 }); await ap.keyboard.press("Enter");
+      const sshown = await ap.waitForFunction(() => /rfi\.html\?show=rfi-hi-06/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Gangway slope/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
+      ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-hi-06 from "gangway" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-hi-06 and Enter open it in the RFI app on its own ${sramp && sapp && sclosed && sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, sshown, sfound, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
       // the monthly report (a notebook): open it from the list, a figure opens what it was worked out from, the narrative
       // written, the assistant's paragraph applied, issued, reload; the issued one keeps its words and figures (frozen)
       // while an RFI raised in another tab moves the live draft's count at once
@@ -3817,7 +3820,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const rfirst = await notice(), r0 = await rfig();
         n = await aviews(); await ap.click("button.figure:has-text('Open RFIs:')"); await aafter(n); const rwhy = await ap.locator(".why").innerText();
         const rbox = ap.locator("textarea[aria-label='What to tell the owner: Progress against PATH']");
-        await rbox.fill("The offices open on 03MAY2027; the stair waits for its revised design."); await rbox.blur(); await rwait("Draft, figures as they are now");
+        await rbox.fill("The site offices open on 03MAY2027; T2's outrigger waits for its answer."); await rbox.blur(); await rwait("Draft, figures as they are now");
         await ap.locator(".box", { hasText: "Cost" }).locator("button:text-is('Propose a paragraph')").click(); await rwait("The assistant proposes");
         const rcard = await ap.locator(".box.no-print").innerText();
         await ap.click("button:text-is('Apply')"); await ap.waitForFunction(() => !document.querySelector(".box.no-print") && document.body.dataset.idle === "1");
@@ -3831,7 +3834,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         m = await other.evaluate(() => +document.body.dataset.views); await other.click("button:text-is('Raise')"); await other.waitForFunction(m => +document.body.dataset.views > m && document.body.dataset.idle === "1", m); await other.close();
         await ap.click("button:text-is('Draft')"); const rlive = await ap.waitForFunction(was => { const b = [...document.querySelectorAll("button.figure")].find(b => b.textContent.startsWith("Open RFIs:")); return b && b.textContent !== was && /Draft, figures as they are now/.test(document.body.innerText) }, rissued.fig, { timeout: 30000 }).then(() => true, () => false);
         const r1 = await rfig();
-        ok(rfirst.notice && rfirst.wide && /Worked out from/.test(rwhy) && /rfi-0\d\d/.test(rwhy) && /^As of 19APR2027, Approved changes: \$[\d,.]+;/m.test(rcard) && /Issued, figures as they were then/.test(rissued.text) && /the stair waits for its revised design/.test(rissued.text) && /As of 19APR2027, Approved changes/.test(rissued.text) && rissued.boxes === 0 && rlive && rissued.fig === r0,
+        ok(rfirst.notice && rfirst.wide && /Worked out from/.test(rwhy) && /rfi-(hi-)?\d+/.test(rwhy) && /^As of 19APR2027, Approved changes: \$[\d,.]+;/m.test(rcard) && /Issued, figures as they were then/.test(rissued.text) && /T2's outrigger waits for its answer/.test(rissued.text) && /As of 19APR2027, Approved changes/.test(rissued.text) && rissued.boxes === 0 && rlive && rissued.fig === r0,
           `2.0 apps: the monthly report opens from the list on a phone with the notice, no sideways scroll; a figure opens what it was worked out from (${rwhy.split("\n").filter(Boolean)[2]}); the narrative written and the assistant's cost paragraph applied, issued, kept frozen after a reload (${rissued.fig}), while an RFI raised in the RFI app moves the live draft to ${r1}`); }
       await actx.close(); }
     // the project home's wall view (decision 115): an 82-inch 4K screen as a TV browser reports it, 3840x2160 at 1x or 1920x1080 at 2x, with ?view=wall: one screen with no
@@ -3883,7 +3886,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // the demonstration's headline (decisions 130, 142): a visitor's first open is Harbour Island, one project made of areas: the home says so and leads with its finish, prices a day
     // of waiting (one project, so PATH has a cost a day), its site model draws in the home's site know and in the Site app (the five towers and the tunnel among the
     // elements), and the five-minute demo's first step names it; the checks above picked Riverside
-    { const vctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, island: true }), vp = await vctx.newPage(); vp.on("pageerror", e => pageErrors.push("2.0 headline: " + e.message));
+    { const vctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), vp = await vctx.newPage(); vp.on("pageerror", e => pageErrors.push("2.0 headline: " + e.message));
       await vp.goto(BASE + "../2/apps/app.html?name=home"); await vp.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 120000 });
       const vms = await vp.evaluate(() => +document.body.dataset.ms || 0), vhead = await vp.evaluate(() => (document.querySelector(".home > .head")?.innerText || "").split("\n")[0].trim()), vpick = await vp.evaluate(() => document.querySelector(".top #project")?.value);
       const vscene = await vp.waitForFunction(() => document.querySelector(".knows a.know.site .v-scene canvas"), null, { timeout: 60000 }).then(() => true, () => false);
@@ -3966,22 +3969,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await ap.click("#look"); await ap.waitForFunction(() => /found nothing to propose/.test(document.querySelector("#app").innerText), null, { timeout: 30000 });
     const again = await ap.$$eval("[data-card]", x => x.length);
     await ap.click('[data-apply="proposal-001"]'); await ap.waitForSelector(".w-receipt", { timeout: 30000 });
-    const a = await ap.evaluate(async () => { const S = await import("/2/host/store.js"), rec = JSON.parse((await S.query("select data from records where kind = 'rfis' and id = 'rfi-001'"))[0].data);
-      const who = (await S.query("select who from changes where kind = 'rfis' and id = 'rfi-001' order by n desc limit 1"))[0].who, kept = JSON.parse((await S.query("select data from records where kind = 'proposals' and id = 'proposal-001'"))[0].data);
+    const a = await ap.evaluate(async () => { const S = await import("/2/host/store.js"), rec = JSON.parse((await S.query("select data from records where kind = 'rfis' and id = 'rfi-hi-03'"))[0].data);
+      const who = (await S.query("select who from changes where kind = 'rfis' and id = 'rfi-hi-03' order by n desc limit 1"))[0].who, kept = JSON.parse((await S.query("select data from records where kind = 'proposals' and id = 'proposal-001'"))[0].data);
       return { status: rec.status, who, state: kept.state, by: kept.appliedBy, receipt: document.querySelector(".w-card.done").textContent }; });
-    await ap.goto(BASE + "../2/apps/app.html?name=rfi&show=rfi-001"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && /History/.test(document.querySelector("#app").innerText), null, { timeout: 60000 });
+    await ap.goto(BASE + "../2/apps/app.html?name=rfi&show=rfi-hi-03"); await ap.waitForFunction(() => document.body.dataset.idle === "1" && /History/.test(document.querySelector("#app").innerText), null, { timeout: 60000 });
     const hist = await ap.evaluate(() => document.querySelector("#app").innerText.replace(/\s+/g, " "));
-    ok(made === "proposal-001,proposal-002" && /answer recorded/.test(why) && again === 2 && a.status === "Closed" && a.who === "Sam Okafor" && a.state === "applied" && a.by === "Sam Okafor" && /proposed by The assistant's rules.+Applied by Sam Okafor.+TRACE \d/s.test(a.receipt) && /Sam Okafor: Status: Answered → Closed/.test(hist),
-      `the assistant's rules proposed ${made} (${why.slice(0, 50)}…), asked again proposed nothing new (${again} cards), Apply closed rfi-001 through the store as ${a.who}, and its history reads ${(/[^.]*Status: Answered → Closed/.exec(hist) || ["(no line)"])[0].slice(-60)}`);
+    ok(made === "proposal-001" && /rfi-hi-03 has its answer recorded/.test(why) && again === 1 && a.status === "Closed" && a.who === "Sam Okafor" && a.state === "applied" && a.by === "Sam Okafor" && /proposed by The assistant's rules.+Applied by Sam Okafor.+TRACE \d/s.test(a.receipt) && /Sam Okafor: Status: Answered → Closed/.test(hist),
+      `the assistant's rules proposed ${made} (${why.slice(0, 50)}…), asked again proposed nothing new (${again} card), Apply closed rfi-hi-03 through the store as ${a.who}, and its history reads ${(/[^.]*Status: Answered → Closed/.exec(hist) || ["(no line)"])[0].slice(-60)}`);
     await ap.evaluate(() => localStorage.removeItem("taskiap.trace.v1")); await ac.close(); }
   // the budget builder in 2.0 (2/apps/budget.html): 1.0's factors from the store, 1.0's totals; a choice moves every line
   if (part("the budget builder")) { const bc = await browser.newContext(), bp = await bc.newPage(); bp.on("pageerror", e => pageErrors.push("2.0 Budget builder: " + e.message));
     await bp.goto(BASE + "../2/apps/budget.html"); await bp.waitForSelector("[data-opt=trailers]", { timeout: 60000 });
-    await bp.selectOption("[name=project]", "riverside-tower-site-offices"); const tots = await bp.$$eval(".b-three .tot td", x => x.slice(1).map(e => e.textContent).join());
+    await bp.selectOption("[name=project]", "harbour-island-general.1"); const tots = await bp.$$eval(".b-three .tot td", x => x.slice(1).map(e => e.textContent).join());
     const lines = await bp.$$eval("[data-lines=trailers] tbody tr", x => x.length), fx = await bp.$$eval(".b-frow b", x => x.filter(e => e.textContent !== "× 1").length);
     await bp.fill("[name=months]", "24"); await bp.dispatchEvent("[name=months]", "change"); const moved = await bp.$$eval(".b-three .tot td", x => x.slice(1).map(e => e.textContent).join());
-    ok(tots === "$538,611,$683,793,$919,922" && lines > 8 && fx > 3 && moved !== tots,
-      `2.0's budget builder: Riverside Tower's site offices at 1.0's totals (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
+    ok(tots === "$544,777,$691,869,$953,230" && lines > 8 && fx > 3 && moved !== tots,
+      `2.0's budget builder: the island's site offices at 1.0's pricing (${tots}), ${lines} trailer lines each with its basis, ${fx} factors read from the store; 24 months moves them to ${moved}`);
     await bc.close(); }
   // the org chart in 2.0 (2/apps/org-chart.html, decision 103): the charts draw from the store's positions, a vacancy is said plainly, a holder assigned is logged with who did it (the position's earlier version kept), and a move that would loop the chain is refused
   if (part("the org chart")) { const oc = await browser.newContext(), op = await oc.newPage(); op.on("pageerror", e => pageErrors.push("2.0 Org chart: " + e.message));
@@ -3989,37 +3992,38 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const idle = re => op.waitForFunction(re => new RegExp(re).test(document.querySelector("#app")?.innerText || "") && document.body.dataset.idle === "1", re, { timeout: 60000 });
     await op.goto(BASE + "../2/apps/app.html?name=org-chart"); await idle("\\d+ positions");
     const drawn = await op.evaluate(() => ({ charts: document.querySelectorAll(".org-chart").length, lines: document.querySelectorAll(".org-chart .tree").length, vacant: document.querySelectorAll(".org-chart .v-chip.vacant").length, first: document.querySelector(".org-chart").innerText.replace(/\s+/g, " ").slice(0, 60) }));
-    await op.click(".org-chart button.name:text-is('Superintendent')"); await idle("Held by\\s+Vacant");   // Riverside Tower's, vacant
-    await op.selectOption("select[aria-label=Holder]", "contact-jen-walsh"); await idle("Held by"); await op.fill("input[aria-label=From]", "2027-04-26"); await op.click("button:text-is('Assign')"); await idle("Jen Walsh holds Superintendent from 26APR2027");
-    const held = await op.evaluate(async () => { const S = await import("/2/host/store.js"), vs = await S.query("select data, who from changes where kind = 'positions' and id = 'position-superintendent-riverside' order by n");
+    await op.click(".org-chart button.name:text-is('Superintendent, towers')"); await idle("Held by\\s+Vacant");   // the island's towers', vacant
+    await op.selectOption("select[aria-label=Holder]", "contact-jen-walsh"); await idle("Held by"); await op.fill("input[aria-label=From]", "2027-04-26"); await op.click("button:text-is('Assign')"); await idle("Jen Walsh holds Superintendent, towers from 26APR2027");
+    const held = await op.evaluate(async () => { const S = await import("/2/host/store.js"), vs = await S.query("select data, who from changes where kind = 'positions' and id = 'position-superintendent-hi-towers' order by n");
       return { by: vs.at(-1).who, now: JSON.parse(vs.at(-1).data)["held-by"], before: JSON.parse(vs.at(-2).data)["held-by"] || "", n: vs.length, holders: /Holders\s+Jen Walsh: 26APR2027 to now, recorded by Farah Siddiqui/.test(document.querySelector("#app").innerText) }; });
-    await op.selectOption("select[aria-label='Reports to']", "position-shoring-foreman-riverside"); await idle("can't report to Foreman, shoring.+the chain would loop");   // the foreman reports to it
-    const loop = await op.evaluate(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where id = 'position-superintendent-riverside'"))[0].data)["reports-to"]);
+    await op.selectOption("select[aria-label='Reports to']", "position-piling-foreman-hi-towers"); await idle("can't report to Foreman, raft piling.+the chain would loop");   // the foreman reports to it
+    const loop = await op.evaluate(async () => JSON.parse((await (await import("/2/host/store.js")).query("select data from records where id = 'position-superintendent-hi-towers'"))[0].data)["reports-to"]);
     await op.click("button:text-is('Back')"); await idle("\\d+ positions"); await op.fill("input[aria-label='Find a person or a title']", "tremblay"); await idle("4 found");
     // the company: five positions since Harbour Island added its VP, development (decision 130)
-    ok(drawn.charts >= 6 && drawn.lines >= 25 && drawn.vacant >= 3 && /^The company 5 positions, 1 vacant/.test(drawn.first) && held.by === "Farah Siddiqui" && held.now === "contact-jen-walsh" && held.before === "" && held.n === 2 && held.holders && loop === "position-project-manager-riverside",
+    ok(drawn.charts >= 6 && drawn.lines >= 25 && drawn.vacant >= 3 && /^The company 5 positions, 1 vacant/.test(drawn.first) && held.by === "Farah Siddiqui" && held.now === "contact-jen-walsh" && held.before === "" && held.n === 2 && held.holders && loop === "position-project-manager-hi-towers",
       `2.0's org chart: ${drawn.charts} charts (${drawn.first}…), ${drawn.lines} positions, ${drawn.vacant} vacant said plainly; Jen Walsh assigned to a vacant one is logged as ${held.by}, version ${held.n} of the record; reporting to its own foreman is refused (still ${loop}); find gives Marc Tremblay's four positions ${JSON.stringify(held.holders ? "" : held)}`);
     await oc.close(); }
   // Time in 2.0 (2/apps/time.html): 1.0's time records; approval follows the org chart (ring 3's approvers): another person can't approve a week and is told who can, a delegate can while the grant is in date (kept with the grant), the supervisor by the chart can
   if (part("Time")) { const tc = await browser.newContext(), tp = await tc.newPage(); tp.on("pageerror", e => pageErrors.push("2.0 Time: " + e.message));
     const as = async n => { await tp.fill("#who", n); await tp.click("#me button"); }, says = re => tp.waitForFunction(re => new RegExp(re).test(document.querySelector(".t-said")?.textContent || ""), re, { timeout: 30000 });
     await tp.goto(BASE + "../2/apps/time.html"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
+    await tp.selectOption('[data-f=project]', "harbour-island"); await tp.waitForSelector('[data-approve^="Sam Okoro|"]', { timeout: 60000 });
     const can = await tp.textContent('[data-can="Sam Okoro"]');
-    await as("Helen Brooks"); await tp.click('[data-approve^="Sam Okoro|"]'); await says("Only Marc Tremblay \\(Project manager\\), or Andre Bouchard by delegation can approve Sam Okoro's week");   // her grant lapsed 31MAR2027; she isn't his supervisor
+    await as("Helen Brooks"); await tp.click('[data-approve^="Sam Okoro|"]'); await says("Only Marc Tremblay \\(Area manager, general conditions\\), or Andre Bouchard by delegation can approve Sam Okoro's week");   // her grant lapsed 31MAR2027; she isn't his supervisor
     const still = await tp.evaluate(async () => [...new Set((await (await import("/2/host/store.js")).query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)).filter(t => t.person === "Sam Okoro").map(t => t.status))].join());
     await as("Sam Okoro"); const own = await tp.$('[data-approve^="Sam Okoro|"]');   // nobody approves their own
-    await as("Andre Bouchard"); await tp.click('[data-approve^="Luc Gagnon|"]'); await says("Approved Luc Gagnon");   // the delegate, grant-01, in date on 19APR2027
+    await as("Andre Bouchard"); await tp.click('[data-approve^="Luc Gagnon|"]'); await says("Approved Luc Gagnon");   // the delegate, grant-hi-01, in date on 19APR2027
     await as("Marc Tremblay"); await tp.click('[data-approve^="Sam Okoro|"]'); await says("Approved Sam Okoro");   // the supervisor by the chart
     await as("Sam Okoro"); await tp.click('[data-approve^="Jen Walsh|"]'); await says("Approved Jen Walsh");   // and he is hers
-    const tm = await tp.evaluate(async () => { const S = await import("/2/host/store.js"), ts = (await S.query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)), of = p => [...new Set(ts.filter(t => t.person === p && t.project === "riverside-tower-site-offices").map(t => [t.status, t.approvedBy, t.approvedUnder || ""].join(" ")))].join();
+    const tm = await tp.evaluate(async () => { const S = await import("/2/host/store.js"), ts = (await S.query("select data from records where kind = 'time'")).map(x => JSON.parse(x.data)), of = p => [...new Set(ts.filter(t => t.person === p && t.project === "harbour-island").map(t => [t.status, t.approvedBy, t.approvedUnder || ""].join(" ")))].join();
       return { sam: of("Sam Okoro"), luc: of("Luc Gagnon"), jen: of("Jen Walsh"), who: (await S.query("select who from changes where kind = 'time' order by n desc limit 1"))[0].who, total: document.querySelector(".t-table:not(.t-sheet) .tot td:nth-child(3)").textContent, old: performance.getEntriesByType("resource").filter(r => /sproutsql|sprout3/.test(r.name)).length }; });
-    ok(/Marc Tremblay \(Project manager\), or Andre Bouchard by delegation/.test(can) && still === "Submitted" && !own && tm.sam === "Approved Marc Tremblay " && tm.luc === "Approved Andre Bouchard grant-01" && tm.jen === "Approved Sam Okoro " && tm.who === "Sam Okoro" && tm.total === "160" && tm.old === 0,
-      `2.0's Time: approval follows the org chart (${can.trim()}): Helen Brooks is refused and told who can, nobody approves their own, the delegate approves Luc Gagnon's week under grant-01 (${tm.luc}), the supervisor Sam Okoro's (${tm.sam.trim()}), and he Jen Walsh's; ${tm.total} h to date by package`);
+    ok(/Marc Tremblay \(Area manager, general conditions\), or Andre Bouchard by delegation/.test(can) && still === "Submitted" && !own && tm.sam === "Approved Marc Tremblay " && tm.luc === "Approved Andre Bouchard grant-hi-01" && tm.jen === "Approved Sam Okoro " && tm.who === "Sam Okoro" && tm.total === "160" && tm.old === 0,
+      `2.0's Time: approval follows the org chart (${can.trim()}): Helen Brooks is refused and told who can, nobody approves their own, the delegate approves Luc Gagnon's week under grant-hi-01 (${tm.luc}), the supervisor Sam Okoro's (${tm.sam.trim()}), and he Jen Walsh's; ${tm.total} h to date by package`);
     await tc.close(); }
   // the right-click menu (decision 144): When gone from the apps (the date at the top looks back); a right-click on a record,
   // a long press on a phone, or Shift+F10 opens one menu with what can be done with it, found from the app's own page; a
   // step from it goes through the loop, its TRACE line naming the person; Escape closes it; a text box keeps the browser's
-  if (part("the right-click menu")) { const mc = await browser.newContext({ island: true, viewport: { width: 1440, height: 900 } }), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 menu: " + e.message));
+  if (part("the right-click menu")) { const mc = await browser.newContext({ viewport: { width: 1440, height: 900 } }), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 menu: " + e.message));
     await mc.addInitScript(() => { try { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ me: "Ann Lee" })) } catch (e) {} });
     const seen = { when: [] }, live = pg => pg.waitForFunction(() => +document.body.dataset.views > 0 && document.body.dataset.idle === "1" && !document.querySelector("#app > .snap"), null, { timeout: 90000 });
     const menu = pg => pg.waitForSelector('.ctx[data-ready="1"]', { timeout: 30000 }).then(() => pg.innerText(".ctx")), lines = t => t.split("\n").map(x => x.trim()).filter(Boolean);
@@ -4055,7 +4059,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // Show in 4D: the pieces the record names, picked in the model
     for (const id of await mp.evaluate(() => [...document.querySelectorAll("#app .v-row.box > button")].map(b => b.textContent))) { await row(mp, id).click({ button: "right" }); if (lines(await menu(mp)).includes("Show in 4D")) { seen.fourDFor = id; break } await mp.keyboard.press("Escape") }
     if (seen.fourDFor) { await mp.click('.ctx [role=menuitem]:text-is("Show in 4D")'); await mp.waitForSelector(".lit", { timeout: 120000 }); seen.fourD = await mp.textContent(".lit") }
-    const pc = await browser.newContext({ island: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 menu on a phone: " + e.message));
+    const pc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), pp = await pc.newPage(); pp.on("pageerror", e => pageErrors.push("2.0 menu on a phone: " + e.message));
     await pp.goto(BASE + "../2/apps/app.html?name=rfi"); await live(pp);
     const pid = await rowOf(pp, "Open"), r = row(pp, pid); await r.scrollIntoViewIfNeeded(); const bb = await r.boundingBox(), cdp = await pc.newCDPSession(pp);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 }] }); await pp.waitForTimeout(700); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -4092,11 +4096,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // metrics and the control centre in 2.0 (2/apps/metrics.html): 1.0's figures from the store, each a tap from its records
   if (part("metrics")) { const mc = await browser.newContext(), mp = await mc.newPage(); mp.on("pageerror", e => pageErrors.push("2.0 Metrics: " + e.message));
     await mp.goto(BASE + "../2/apps/metrics.html"); await mp.waitForSelector(".m-tile", { timeout: 60000 });
-    await mp.selectOption("[name=scope]", "riverside-tower-site-offices"); const figs = await mp.$eval("#app", e => e.dataset.figures);
+    await mp.selectOption("[name=scope]", "harbour-island"); const figs = await mp.$eval("#app", e => e.dataset.figures);
     await mp.click("[data-fig=rfis]"); const rf = await mp.$$eval(".m-behind li a", x => x.map(a => a.getAttribute("href")));
     const green = await mp.$$eval(".m-tile", x => x.filter(e => /good/.test(e.className)).length);
-    ok(/cpi=0\.95;spi=0\.90;ppc=83%;rfis=4;/.test(figs) && rf.length === 4 && rf.every(h => /^rfi\.html\?show=rfi-/.test(h)) && green === 0,
-      `2.0's metrics: Riverside Tower's site offices at 1.0's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
+    ok(/cpi=0\.97;spi=0\.96;ppc=81%;rfis=2;/.test(figs) && rf.length === 2 && rf.every(h => /^rfi\.html\?show=rfi-/.test(h)) && green === 0,
+      `2.0's metrics: Harbour Island's figures (${figs}); open RFIs opens its ${rf.length} records; no green tile`);
     await mc.close(); }
   // the component library and 3D charts in 2.0 (2/apps/library.html, charts3d.html): 1.0's library and tables from the store
   if (part("the component library and 3D charts")) { const lc = await browser.newContext(), lp = await lc.newPage(); lp.on("pageerror", e => pageErrors.push("2.0 Library: " + e.message));
@@ -4177,7 +4181,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     for (const l of D.report(s.failures, sc)) console.log("        " + l);
     ok(!sc.up.length && !gallery.length, `the design check, static: ${s.files} files read, ${s.failures.length} values outside the kit (${D.KINDS.map(k => `${st[k] || 0} ${k}`).join(", ")}), ${sc.up.length ? sc.up.length + " counts over the baseline" : "none over the baseline"}${sc.down.length ? `, ${sc.down.length} under it` : ""}; the gallery ${gallery.length} (${gallery.slice(0, 3).map(x => `${x.line} ${x.value}`).join(", ") || "none"})`);
     const counts = {}, failures = [], t0 = Date.now();
-    for (const theme of ["light", "dark"]) { const dc = await browser.newContext({ island: true, viewport: { width: 1440, height: 900 }, colorScheme: theme, reducedMotion: "reduce" }), dp = await dc.newPage(); dp.on("pageerror", e => pageErrors.push(`design kit, ${theme}: ${e.message}`));
+    for (const theme of ["light", "dark"]) { const dc = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme, reducedMotion: "reduce" }), dp = await dc.newPage(); dp.on("pageerror", e => pageErrors.push(`design kit, ${theme}: ${e.message}`));
       await dc.addInitScript(t => { try { localStorage.setItem("taskiap.workspace.theme", t) } catch (e) {} new MutationObserver(() => { self.designView = performance.now() }).observe(document, { subtree: true, attributeFilter: ["data-views"] }) }, theme);
       for (const [name, url] of D.BROWSER_PAGES) { const at = `${name} ${theme}`;   // an app drawn, its store idle, then no new view for 2.5 s (the home draws in stages, PATH's forecast comes in parts)
         await dp.goto(BASE + "../" + url); await dp.waitForFunction(() => (document.body.dataset.idle === "1" && document.querySelector("#app")?.childElementCount || document.querySelector(".k-page")) && document.fonts.status === "loaded", null, { timeout: 60000 });

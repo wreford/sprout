@@ -5,13 +5,13 @@ requires : ["save"]
 
 #examples-for-tests : "four of CORE's demonstration RFIs, as CORE keeps them (every field there, empty ones too), for the tests cell; the app reads CORE's own"
 examples :
-  [id : "rfi-002", project : "riverside-tower-site-offices", title : "Stair risers over 180 mm", question : "As drawn the stair rises 198 mm a step; OBC 3.4.6.8 allows 180. Redesign for 24 risers, or justify?", answer : "", discipline : "Structural", raised : "Luc Gagnon", to : "Rui Costa", on : "2027-04-12", due : "2027-04-21", status : "Open", court : "Designer", cost : "Yes", days : 2, links : "requirement-201, action-01"]
-  [id : "rfi-003", project : "riverside-tower-site-offices", title : "Which guard height governs on the landing", question : "Which governs for a two-year temporary structure?", answer : "Design to the stricter: 1070 mm.", discipline : "Structural", raised : "Luc Gagnon", to : "Rui Costa", on : "2027-04-12", due : "2027-04-16", status : "Answered", court : "Contractor", cost : "No", days : 0, links : ""]
-  [id : "rfi-004", project : "riverside-tower-site-offices", title : "Ramp length for 1 in 15 within the pad", question : "Switchback ramp, or a platform lift?", answer : "", discipline : "Architectural", raised : "Priya Raman", to : "Aiko Tanaka", on : "2027-04-13", due : "2027-04-15", status : "Open", court : "Designer", cost : "Yes", days : 3, links : "rfi-002"]
-  [id : "rfi-008", project : "riverside-tower", title : "Rebar congestion at the core wall coupling beams", question : "Mechanical couplers acceptable?", answer : "", discipline : "Structural", raised : "Marc Tremblay", to : "", on : "2027-04-16", due : "2027-04-30", status : "Draft", court : "Contractor", cost : "TBD", days : 0, links : ""]
+  [id : "rfi-002", project : "harbour-island", title : "Stair risers over 180 mm", question : "As drawn the stair rises 198 mm a step; OBC 3.4.6.8 allows 180. Redesign for 24 risers, or justify?", answer : "", discipline : "Structural", raised : "Luc Gagnon", to : "Rui Costa", on : "2027-04-12", due : "2027-04-21", status : "Open", court : "Designer", cost : "Yes", days : 2, links : "requirement-201, action-01"]
+  [id : "rfi-003", project : "harbour-island", title : "Which guard height governs on the landing", question : "Which governs for a two-year temporary structure?", answer : "Design to the stricter: 1070 mm.", discipline : "Structural", raised : "Luc Gagnon", to : "Rui Costa", on : "2027-04-12", due : "2027-04-16", status : "Answered", court : "Contractor", cost : "No", days : 0, links : ""]
+  [id : "rfi-004", project : "harbour-island", title : "Ramp length for 1 in 15 within the pad", question : "Switchback ramp, or a platform lift?", answer : "", discipline : "Architectural", raised : "Priya Raman", to : "Aiko Tanaka", on : "2027-04-13", due : "2027-04-15", status : "Open", court : "Designer", cost : "Yes", days : 3, links : "rfi-002"]
+  [id : "rfi-008", project : "elsewhere", title : "Rebar congestion at the core wall coupling beams", question : "Mechanical couplers acceptable?", answer : "", discipline : "Structural", raised : "Marc Tremblay", to : "", on : "2027-04-16", due : "2027-04-30", status : "Draft", court : "Contractor", cost : "TBD", days : 0, links : ""]
 others-for-tests : [[id : "requirement-201", title : "Stair risers no higher than 180 mm", status : "Not met", links : "component-stair, rfi-002, action-01"], [id : "action-01", title : "Redesign the stair for a 180 mm rise", status : "Open", from : "meeting-13", links : "requirement-201, rfi-002"]]
 log-for-tests : [(examples 1) .. [status := "Draft", to := "", court := "Contractor", logged : "2027-04-12 09:30", logged-by : ""], (examples 1) .. [logged : "2027-04-12 10:05", logged-by : "Luc Gagnon"]]
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
+view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
   today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : []
@@ -224,7 +224,7 @@ tests :
   examples each [r | r ball] = ["Rui Costa", "us", "Aiko Tanaka", "us"]
   answerers [examples, [[id : "o2", type : "Consultant"], [id : "o5", type : "Supplier"]], [[name : "Aiko Tanaka", org : "o2"], [name : "Victor Silva", org : "o5"], [name : "Ravi Shah", org : "o2"]]] = ["Rui Costa", "Aiko Tanaka", "Ravi Shah"]
   (update [start .. [rfis := examples], [on : "raise"]]) note = "An RFI needs a subject and the date an answer is needed by."
-  (s : update [start .. [rfis := examples, view := view-for-tests, who := "Priya Raman", draft := [title : "Stair nosing", question : "Which nosing profile?", due : "2027-04-26"]], [on : "raise"]], [s rfis last id, s rfis last status, s rfis last project, s rfis last raised, s rfis last on]) = ["rfi-009", "Draft", "riverside-tower-site-offices", "Priya Raman", "2027-04-19"]
+  (s : update [start .. [rfis := examples, view := view-for-tests, who := "Priya Raman", draft := [title : "Stair nosing", question : "Which nosing profile?", due : "2027-04-26"]], [on : "raise"]], [s rfis last id, s rfis last status, s rfis last project, s rfis last raised, s rfis last on]) = ["rfi-009", "Draft", "harbour-island", "Priya Raman", "2027-04-19"]
   (s : update [start .. [rfis := examples, view := view-for-tests, draft := [title : "Stair nosing", question : "", due : "2027-04-26"]], [on : "raise"]], draw s) tag = "column"
   (s : update [start .. [rfis := examples], [on : "send", id : "rfi-008", to : "Rui Costa"]], [s rfis 4 to, s rfis 4 status, s rfis 4 ball]) = ["Rui Costa", "Open", "Rui Costa"]
   (update [start .. [rfis := examples], [on : "answer", id : "rfi-002"]]) note = "Write the answer first."
@@ -234,7 +234,7 @@ tests :
   is-found [examples 1, "stair  RISERS"]
   is-found [examples 1, "risers stair"] = false
   shown (start .. [rfis := examples, view := view-for-tests]) each [r | r id] = ["rfi-002", "rfi-003", "rfi-004"]
-  shown (update [start .. [rfis := examples, view := view-for-tests], [on : "project", is : "riverside-tower"]]) each [r | r id] = ["rfi-008"]
+  shown (update [start .. [rfis := examples, view := view-for-tests], [on : "project", is : "elsewhere"]]) each [r | r id] = ["rfi-008"]
   shown (start .. [rfis := examples, find := "tanaka"]) each [r | r id] = ["rfi-004"]
   shown (update [start .. [rfis := examples], [on : "status", is : "Answered"]]) each [r | r id] = ["rfi-003"]
   shown (update [start .. [rfis := examples], [on : "held", is : "Contractor"]]) each [r | r id] = ["rfi-003", "rfi-008"]

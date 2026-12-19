@@ -6,7 +6,7 @@ import * as D from "./data.js";
 import { APPS } from "./apps.js";
 import { MODEL } from "./harbour-island.js";
 // each list and the app that owns it (the WBS comes first, so the project itself, not the WBS element of the same code,
-// answers to "riverside-tower")
+// answers to "harbour-island")
 // the project in view until someone picks another (CORE and 2.0's pages keep the pick in taskiap.workspace.project)
 export const PROJECT = "harbour-island";   // the headline: Harbour Island, one project made of areas (the owner, 18DEC2026; decision 142)
 // The demonstration's version, kept on its meta row: bump it whenever the seed changes. A store an older version wrote
@@ -55,7 +55,7 @@ export function past(rows) {
     if (k === "rfis" && /Answered|Closed/.test(r.status)) { const said = within(r.due < born ? born : r.due);
       vs = [[born, { ...r, status: "Open", answer: "", court: "Designer" }, r.raised], [said, { ...r, status: "Answered", court: "Contractor" }, r.to]];
       if (r.status === "Closed") vs.push([within(after(said, 2)), r, r.raised]); }
-    if (k === "activities") { const plan = born > PLAN ? PLAN : born, slip = id === "activity-pad";
+    if (k === "activities") { const plan = born > PLAN ? PLAN : born, slip = id === "activity-hi-quay-pad";
       vs = [[plan, { ...r, pct: 0, ...(slip ? { finish: "2027-04-09" } : {}) }, r.owner]];
       if (slip) vs.push(["2027-04-08", { ...r, pct: 50 }, r.owner]);
       if (r.pct > 0 || slip) vs.push([within(r.finish < r.start ? r.start : r.finish), r, r.owner]); }

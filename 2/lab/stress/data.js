@@ -13,13 +13,13 @@ export const plan = [
   ...sizes.map(n => [`punch ${n.toLocaleString('en-CA')}`, { kind: 'punch', n }, { limit: 600000, mb: 4096 }]),
   ...sizes.map(n => [`activities ${n.toLocaleString('en-CA')}`, { kind: 'activities', n }, { limit: 600000, mb: 4096 }]),
 ];
-const P = 'riverside-tower-site-offices', S = ['Draft', 'Open', 'Open', 'Answered', 'Closed'];
+const P = 'harbour-island', S = ['Draft', 'Open', 'Open', 'Answered', 'Closed'];
 // n made-up records of a kind, in the project in view, shaped as the demonstration's
 export function made(kind, n, demo) {
   const like = demo.filter(([k, , d]) => k === kind && d.project === P).map(r => r[2]), out = [];
-  if (kind === 'activities') {   // the project's 14 activities cloned, each clone after the one before: one network
+  if (kind === 'activities') {   // the project's activities cloned, each clone after the one before: one network
     for (let j = 0; out.length < n; j++) for (const a of like) { if (out.length >= n) break;
-      const id = x => `${x}-c${j}`, after = a.after ? a.after.split(', ').map(id).join(', ') : j ? `activity-riverside-offices-operate-c${j - 1}` : '';
+      const id = x => `${x}-c${j}`, after = a.after ? a.after.split(', ').map(id).join(', ') : j ? `${like.at(-1).id}-c${j - 1}` : '';
       out.push({ ...a, id: id(a.id), name: `${a.name} ${j}`, after, xtrud: '' }) } return out.slice(0, n) }
   for (let i = 0; i < n; i++) { const b = like[i % like.length], st = S[i % 5];
     out.push(kind === 'rfis' ? { ...b, id: `rfi-${String(1000 + i)}`, title: `${b.title} ${i}`, status: st, court: st === 'Closed' ? '—' : st === 'Open' ? 'Designer' : 'Contractor', due: `2027-0${1 + i % 9}-1${i % 10}` }
@@ -50,10 +50,10 @@ export async function run(name, a) {
   const step = async (label, f) => { out[label] = await time(f); said.push(label) };
   if (a.kind === 'rfis') {
     await step('open RFIs', () => W.opened('rfi', app('rfi'), '2027-04-19'));
-    await step('change one', () => W.sent({ on: 'set', id: (more[7] ?? { id: 'rfi-002' }).id, part: 'title', text: 'Stair 2 nosing' }));
+    await step('change one', () => W.sent({ on: 'set', id: (more[7] ?? { id: 'rfi-hi-01' }).id, part: 'title', text: 'Stair 2 nosing' }));
     await step('filter: a search', () => W.sent({ on: 'find', text: 'stair' }));
     await step('filter: Late', () => W.sent({ on: 'status', is: 'Late' }));
-    await step('open one', () => W.sent({ on: 'show', id: (more[9] ?? { id: 'rfi-004' }).id }));
+    await step('open one', () => W.sent({ on: 'show', id: (more[9] ?? { id: 'rfi-hi-02' }).id }));
   } else if (a.kind === 'punch') {
     await step('open punch', () => W.opened('punch', app('punch'), '2027-04-19'));
     await step('change one', () => W.sent({ on: 'set', id: more[7].id, part: 'status', is: 'Done' }));
@@ -64,7 +64,7 @@ export async function run(name, a) {
     await step('PATH: pick one', () => W.sent({ on: 'pick', is: more[5].id }));
   }
   if (a.n === 0) { await step('open punch', () => W.opened('punch', app('punch'), '2027-04-19')); await step('open PATH', () => W.opened('path', app('path'), '2027-04-19'));
-    await step('PATH: an activity\'s days changed', () => W.sent({ on: 'days', id: 'activity-lower', text: '2' })) }
+    await step('PATH: an activity\'s days changed', () => W.sent({ on: 'days', id: 'activity-hi-site-offices', text: '2' })) }
   if (a.n <= 100000) { await step('open the project home', () => W.opened('home', app('home'), '2027-04-19')); if (a.kind !== 'rfis' || a.n <= 1000) await step('open TODAY', () => W.opened('today', app('today'), '2027-04-19')) }   // TODAY is quadratic in RFIs: 271 s at 1,000
   out.heap = heap() - h0;
   return out;
