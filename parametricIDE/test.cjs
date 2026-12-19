@@ -4219,6 +4219,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     for (const [dx, dy] of [[0.4, 0.4], [0.6, 0.4], [0.5, 0.6]]) await pg.touchscreen.tap(mbox.x + mbox.width * dx, mbox.y + mbox.height * dy);
     const mread = await pg.textContent(".site-both .site-read"); await pg.click(".site-both .site-measure"); const mgone = await pg.$eval(".site-both .site-read", x => x.hidden);
     ok(/^3 points: [\d,.]+ m along, [\d,.]+ (m²|ha) inside\./.test(mread) && mgone, `Site's Measure on a phone: three taps on the map read ${JSON.stringify(mread)}, cleared after (${mgone})`);
+    await pg.click(".site-both .site-cutfill"); const cread = await pg.textContent(".site-both .site-read"); await pg.click(".site-both .site-cutfill");
+    ok(/^From the lakebed as surveyed to the design: fill [\d.,]+ (million )?m³ \(brown\), cut [\d.,]+ (million )?m³ \(violet\), over [\d.]+ ha\.$/.test(cread), `Site's Cut and fill on a phone: the volumes read ${JSON.stringify(cread)}`);
     // what's new in TaskIAP (news.js): nothing on a first visit; back after a release, a small popup once, closed with ×
     const first = await pg.evaluate(() => !document.querySelector(".news") && !!localStorage.getItem("taskiap.news-seen"));
     await pg.evaluate(() => localStorage.setItem("taskiap.news-seen", "2026-12-01")); await pg.goto(BASE + "../2/apps/home.html"); await pg.waitForSelector(".news li", { timeout: 15000 }).catch(() => {});
