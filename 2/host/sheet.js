@@ -132,7 +132,7 @@ const lanesOf = el => { const { cols, rows, field } = el._n, c = cols.findIndex(
 function boardDraw(el) {
   const { cols, what } = el._n, st = el._s, { c: fc, lanes } = lanesOf(el), box = el.querySelector('.b-lanes'), x = box.scrollLeft;
   const before = new Map([...box.querySelectorAll('.b-card')].map(k => [k.dataset.id, k.getBoundingClientRect()]));
-  const face = r => cols.map((k, c) => [k, r.cells[c], c]).filter(([k, x, c]) => c > 1 && c !== fc && x.s !== '' && (k.kind === 'date' || k.lock));
+  const face = r => cols.map((k, c) => [k, r.cells[c], c]).filter(([k, x, c]) => c > 1 && c !== fc && x.s !== '' && (k.kind === 'date' || k.lock || k.face));   // a card's front: its dates, what's locked, and what the page put there (face: an owner)
   const card = r => `<div class="b-card${st.flip.has(r.id) ? ' flipped' : ''}" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="${esc(r.cells[0].s)}: tap to turn over; hold and drag to move (Alt and an arrow on a keyboard)">`
     + `<div class="b-front"><small>${esc(r.cells[0].s)}</small><span class="b-title">${esc(r.cells[1]?.s ?? '')}</span><div class="b-chips">${face(r).map(([k, x]) => `<span class="v-chip${x.s === 'late' ? ' late' : ''}" title="${esc(k.label)}">${esc(k.kind === 'date' ? x.s :k.lock && !/\D/.test(x.s) ? `${x.s} ${k.label.toLowerCase()}` : x.s)}</span>`).join('')}</div></div>`
     + (st.flip.has(r.id) ? `<dl class="b-back">${cols.map((k, c) => `<div data-c="${c}" class="${k.lock ? 'lock' : ''}"><dt>${esc(k.label)}</dt><dd>${esc(r.cells[c].s) || '—'}</dd></div>`).join('')}</dl>` : '') + '</div>';

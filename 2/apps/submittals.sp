@@ -21,7 +21,7 @@ rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
 reviewers : [orgs contacts | firms : (orgs keep [o | o type = "Consultant"] each [o | o id]), contacts keep [c | (c org) is-in firms] each [c | c name]]
 
 #first-open : "CORE's submittals and their versions in the log, the project in view, the firms and the reviewers"
-opened : [s e | firms : "orgs" records, them : reviewers [firms, "contacts" records], ws : ([e] keep [x | (x get "by" else "") = ""] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), today := e today, view := (e project view-of), subs := ("submittals" records each rev-of), log := ("submittals" history each rev-of), orgs := firms, reviewers := them]]
+opened : [s e | firms : "orgs" records, them : reviewers [firms, "contacts" records], ws : ([e] keep [x | (x get "by" else "") = ""] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), as := kept-as [s, e], today := e today, view := (e project view-of), subs := ("submittals" records each rev-of), log := ("submittals" history each rev-of), orgs := firms, reviewers := them]]
 
 #firms : "a firm's name from its id (CORE's from field), and the firms that submit (subcontractors and suppliers)"
 name-of : [s id | o : (s orgs keep [x | x id = id]), if (o count = 0) [id, o 1 name]]

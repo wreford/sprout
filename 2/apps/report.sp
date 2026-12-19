@@ -172,6 +172,7 @@ update :
     "project", worked (state .. [view := state view .. [project := event is], showing := "", why := ""])
     "asof", if (event text count = 10 and (event text split "-" count = 3)) [worked (state .. [asof := event text, showing := ""]), state .. [note := "As of needs a date, as 2027-04-19."]]
     "period", worked (state .. [period := event is, showing := "", why := ""])
+    "copied", state .. [note := "The report's text is on the clipboard, ready to paste into an email."]
     "why", state .. [why := (if (state why = (event is)) ["", event is])]
     "show", state .. [showing := event is, why := ""]
     "write", write [state, event part, event text]
@@ -185,13 +186,22 @@ update :
 shown : [s | x : (s reports keep [r | r id = (s showing)]), if (s showing = "" or (x count = 0)) [none, x 1]]
 project-title : [s id | x : (s view projects keep [p | p id = id]), if (x count = 0) ["Everything in view", x 1 title]]
 
+part-title : [s sec | if (sec key = "next" and (s period = "week")) ["The next three weeks' critical activities", sec title]]
+#as-text : "the report as plain text, to paste into an email: its title, the project and its date, then each part: its title, its figures (label: value) and the words written"
+as-text :
+  s r live d asof |
+  figs : (if (live) [s figs, r figures])
+  prose : (if (d = none) [blank, d prose])
+  head : "{if (s period = "week") ["Weekly report", title]}, {project-title [s, if (live) [s view project, r project]]}, as of {asof ddmmmyyyy}"
+  parts : (sections each [sec | words : (prose get (sec key) else ""), lines : (figs keep [f | f part = (sec key)] each [f | "{f label}: {f value}"]), ([part-title [s, sec]] .. lines .. (if (words = "") [[], ["", words]])) join "\n"])
+  ([head] .. parts) join "\n\n"
 #one-part : "a part of the report: its title, its live figures (each one tap from what it was worked out from), the writer's words (a box while it's a draft; the words alone once issued, and in print) and, on a draft, Propose and the assistant's card"
 part-box :
   s sec figs prose live |
   text : (prose get (sec key))
   card : (s proposal part = (sec key))
   box
-    label (if (sec key = "next" and (s period = "week")) ["The next three weeks' critical activities", sec title]) .. [class : "part"]
+    label (part-title [s, sec]) .. [class : "part"]
     live-figures [figs keep [f | f part = (sec key)], s why, [on : "why"]]
     if (live) [prose-box [text : (text else ""), on : [on : "write", part : sec key], hint : "What to tell the owner: {sec title}"], nothing]
     if (text = none or (text = "")) [if (live) [nothing, para "Nothing written." .. [class : "quiet"]], para text .. [class : (if (live) ["printed", ""])]]
@@ -211,7 +221,7 @@ draw :
     column [project-pick (s view), row ([segments [[["month", "Month"], ["week", "Week"]], s period, [on : "period"]], label "As of", text-box [text : s asof, on : [on : "asof"], hint : "As of", kind : "date"], button ["Draft", [on : "show", is : ""]] .. [active : live]] .. (issued each [x | button ["Issued {x asof ddmmmyyyy}", [on : "show", is : x id]] .. [active : (s showing = (x id))]]))] .. [class : "no-print"]
     if (s note = "") [nothing, para (s note) .. [class : "no-print"]]
     column (sections each [sec | part-box [s, sec, if (live) [s figs, r figures], if (d = none) [blank, d prose], live]])
-    row [if (live) [button ["Issue as of {s asof ddmmmyyyy}", [on : "issue"]], nothing], ask ["Print or save as PDF", "print", [on : "printed"]]] .. [class : "no-print"]
+    row [if (live) [button ["Issue as of {s asof ddmmmyyyy}", [on : "issue"]], nothing], ask ["Print or save as PDF", "print", [on : "printed"]], ask ["Copy the text", "copy", [on : "copied"]] .. [copy : as-text [s, r, live, d, asof]]] .. [class : "no-print"]
 
 #tests-run-the-update : "each step a check, from CORE's records in the examples and what PATH gives for them: every figure, what moved (from the baseline, and from the change log since an issue), writing, a proposal applied, issuing frozen, one refused, the draw"
 tests :
@@ -236,4 +246,5 @@ tests :
   (figures (for-tests .. [period := "week"]) keep [f | f part = "safety"]) each [f | "{f value}: {f rule}"] = ["0, 0 signatures: toolbox talks held this week, to 19APR2027, and who signed", "0, 0 open: observations, near misses and incidents recorded this week"]
   (figures (for-tests .. [period := "week"]) find [f | f key = "critical"]) label = "Critical, next 15 working days"
   (draw (for-tests .. [period := "week", figs := figures (for-tests .. [period := "week"])])) 1 1 text = "Weekly report"
+  (s : for-tests .. [figs := figures for-tests], c : ((draw s) last 3), t : (c copy), [c ask, t split "\n\n" 1, t split "\n\n" 4 split "\n" take 3, (update [s, [on : "copied", text : "copied"]]) note]) = ["copy", "Monthly report, Harbour Island, as of 19APR2027", ["RFIs and submittals", "Open RFIs: 2", "Late: 1"], "The report's text is on the clipboard, ready to paste into an email."]
   (s : write [(for-tests .. [period := "week"]), "cost", "Quiet week."], [s reports 1 period, draft-of (s .. [period := "month"])]) = ["week", none]

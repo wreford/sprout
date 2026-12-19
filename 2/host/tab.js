@@ -12,6 +12,8 @@ import { library, pageMap } from './library.js';   // the IDE's library browser 
 import * as Menu from './menu.js';   // the right-click menu (decision 144): drawn there, filled here from the views and the worker
 const COLUMNS = 'taskiap.columns.';   // the columns hidden in an app's list, in this browser
 let columnsKey = COLUMNS;   // COLUMNS and this app's name, once it starts
+const SHOWN_AS = 'taskiap.as.';   // the way an app's list was last shown (List, Sheet, Board, Calendar), in this browser
+let asKey = SHOWN_AS;   // SHOWN_AS and this app's name, once it starts
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // ---- a mistake's spot and its one-tap fix, from the message's own words (did you mean…; write a - 1, with spaces; write
 // 40, without quotes): the text the message names on its line, and what to put there. Until the error catalogue
@@ -60,9 +62,10 @@ function fourD(el) {
 
 // ---- what an ask button asks the phone for: a photo (a picture, or with camera the phone's camera; made at most 1024 px,
 // as a JPEG data address, with its file's name), the place (latitude, longitude and how sure), or a fix (capture.js: the
-// place, how sure, the compass and the rest, as fields); "" or null when it gives none
-function ask(what) {
+// place, how sure, the compass and the rest, as fields); "" or null when it gives none; copy: the node's copy text put on the clipboard ("copied")
+function ask(what, n) {
   if (what === 'print') { print(); return Promise.resolve('') }   // the browser's print: a printer, or Save as PDF
+  if (what === 'copy') return Menu.copy(String(n?.copy ?? '')).then(ok => ok ? 'copied' : '');   // the browser's print: a printer, or Save as PDF
   if (what === 'photo' || what === 'camera') return F.photo(what === 'camera');
   if (what === 'fix') return F.fix();
   if (what === 'place') return new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok(`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)} m`), () => ok(''), { enableHighAccuracy: true, timeout: 15000 }) : ok(''));
@@ -78,6 +81,7 @@ export function send(event) {   // events go in the order made; while one is wor
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
   if (waiting) { if (same(held.at(-1), event)) held[held.length - 1] = event; else held.push(event); return }
   if (event?.on === 'columns' && Array.isArray(event.is)) try { localStorage.setItem(columnsKey, JSON.stringify(event.is)) } catch (e) {}   // the same columns next time
+  if (event?.on === 'as' && typeof event.is === 'string') try { localStorage.setItem(asKey, event.is) } catch (e) {}   // shown the same way next time
   waiting = true; worker.postMessage({ event });
 }
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
@@ -149,7 +153,7 @@ function make(el, tag) {
       if (k && !e.isComposing) { e.preventDefault(); el._take = true; return send(eventFor(el, { ...k, text: el.value, back: e.key === 'ArrowDown' ? -1 : 1 })) }
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = ''; grow(el); document.body.dataset.working = '1' } } }   // sent: the box empties, as a chat's does, and the page shows it's working until it's answered
   if (tag === 'ask') el.onclick = () => { if (el._n.first) send(eventFor(el, el._n.first));   // first: sent at the tap, before what's asked for comes (a kind picked, then its fix)
-    ask(el._ask).then(got => got && send(eventFor(el, { ...el._on, ...(typeof got === 'string' ? { text: got } : got) }))) };
+    ask(el._ask, el._n).then(got => got && send(eventFor(el, { ...el._on, ...(typeof got === 'string' ? { text: got } : got) }))) };
   if (tag === 'signal') F.signal(el, on => send(eventFor(el, on)));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'slider') el.onchange = () => send(eventFor(el, { ...el._on, is: +el.value }));   // sent when let go
@@ -703,5 +707,5 @@ export function start(boot, place = document.querySelector('#app')) {
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
   const again = !!kept('taskiap2.store.clear'); try { localStorage.removeItem('taskiap2.store.clear') } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
-  waiting = true; worker.postMessage({ boot: { ...boot, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
+  waiting = true; worker.postMessage({ boot: { ...boot, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), as: String(kept(asKey = SHOWN_AS + boot.app) || ''), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
 }

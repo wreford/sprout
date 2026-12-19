@@ -522,7 +522,7 @@ function openApp(name, tries, today) {
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
   // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
   if (!app) throw new Error(notes.join('; '));
-  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: PROJECT, who: boot.who || '', columns: boot.columns ?? [], last: boot.last ?? '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
+  mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: PROJECT, who: boot.who || '', columns: boot.columns ?? [], as: boot.as ?? '', last: boot.last ?? '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
   if (boot.show) inbox.push({ on: 'show', id: boot.show });   // a record found (the quick switcher): its app shows it, if it can
   if (boot.say && name === 'pulse') inbox.push({ on: 'draft', text: String(boot.say) });   // a / or ? line typed in Find: in PULSE's box, unsent (PULSE's own draft)
   return pump();

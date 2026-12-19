@@ -863,7 +863,7 @@ the kinds of record that can hold work (procedure-07's), each read with "rfis" r
 Example: holding-kinds 1 gives rfis
 
 ### cost-basis
-cost-basis [project, activities]: what the forecast's cost rests on (1.0's forecast): base, the project's forecast (or its budget); per-day, what a working day later costs: the likely of its time-related cost when someone gave one, else its indirect rate, else worked out by rule: of base, 9% (general conditions) or 65% for temporary facilities serving another project (it has a host), spread over its working days from its start to its finish, to the nearest $10, $10 at least; planned, the latest finish of its activities; day, per-day as a range [low, likely, high]: the time-related cost's own when someone gave one, else the one figure three times.
+cost-basis [project, activities]: what the forecast's cost rests on (1.0's forecast): base, the project's forecast (or its budget); per-day, what a working day later costs: the likely of its delay's parts that count when someone gave them (time-related costs always, liquidated damages and lost revenue when switched on), else its indirect rate, else worked out by rule: of base, 9% (general conditions) or 65% for temporary facilities serving another project (it has a host), spread over its working days from its start to its finish, to the nearest $10, $10 at least; planned, the latest finish of its activities; day, per-day as a range [low, likely, high]: those parts' own, added up, when someone gave them, else the one figure three times.
 Example: cost-basis [[budget : 100000, start : "2027-04-05", finish : "2027-04-30", host : ""], [[finish : "2027-04-30"]]] per-day gives 450
 
 ### the-cost-of-waiting

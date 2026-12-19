@@ -21,7 +21,7 @@ is-late-in : [c r today | c due != "" and (r has (c due)) and (r with ["status",
 said-of : [r f | "{r get f else ""}"]
 name-of : [r | ["title", "name", "summary"] each [f | said-of [r, f]] find [t | t != ""] else ""]
 
-opened : [s e | reg : which (e self), found : (reg kind records), ws : ([e] keep [x | (x get "by" else "") = "" and (reg kind is-in holding-kinds)] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), today := e today, c := reg, view := (e project view-of), items := found, hidden := (e get "columns" else [])]]
+opened : [s e | reg : which (e self), found : (reg kind records), ws : ([e] keep [x | (x get "by" else "") = "" and (reg kind is-in holding-kinds)] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), as := kept-as [s, e], today := e today, c := reg, view := (e project view-of), items := found, hidden := (e get "columns" else [])]]
 
 #as-listed : "a record as the shared list reads it: its status from the register's own field (stage for some), its due date from the date that can be late (due-field; a register without one leaves it out)"
 as-listed : [c r | (r with ["status", status-of [c, r]]) .. (if (c due = "") [[], [due-field : c due]])]
@@ -119,7 +119,7 @@ update :
     any, state
 
 #columns : "the list as a grid and a board: the register's own columns from the table, each changed in place; statuses and choices as options; and where the register has a date that can be late, Late as a formula (the board's red chip, as the punch list has it)"
-columns : [s | c : s c, [[field : "id", label : "Id", lock : true]] .. (c columns each [k | f : (c fields find [x | x 1 = k]), if (f = none) [[field : k, label : k], (f 3 match ["choice", [field : k, label : f 2, options : f 4], "status", [field : k, label : f 2, options : c statuses], "date", [field : k, label : f 2, kind : "date"], "number", [field : k, label : f 2, kind : "number"], "money", [field : k, label : f 2, kind : "number"], any, [field : k, label : f 2]])]]) .. (if (c due = "") [[], [[label : "Late", step : [r | if (is-late-in [c, r, s today]) ["late", ""]]]]])]
+columns : [s | c : s c, [[field : "id", label : "Id", lock : true]] .. (c columns each [k | f : (c fields find [x | x 1 = k]), if (f = none) [[field : k, label : k], (f 3 match ["choice", [field : k, label : f 2, options : f 4], "status", [field : k, label : f 2, options : c statuses], "date", [field : k, label : f 2, kind : "date"], "number", [field : k, label : f 2, kind : "number"], "money", [field : k, label : f 2, kind : "number"], any, [field : k, label : f 2] .. (if (k = "owner") [[face : true], []])])]]) .. (if (c due = "") [[], [[label : "Late", step : [r | if (is-late-in [c, r, s today]) ["late", ""]]]]])]
 
 #add-form : "a new record: what it is (the register's first field), its date that can be late when it has one, and Add"
 add-form : [s | c : s c, box [row [text-box [text : s draft, on : [on : "draft"], hint : "New: {c fields 1 2}"], if (c due = "") [nothing, text-box [text : s due, on : [on : "due"], hint : "Due", kind : "date"]], button ["Add", [on : "add"]]]]]
@@ -151,6 +151,8 @@ draw :
 
 tests :
   which "risks" kind = "risks"
+  ((columns (start .. [c := which "actions"])) find [k | k get "field" = "owner"]) get "face" = true
+  [kept-as [start, [as : "board"]], kept-as [start, [as : "board", by : "today"]], kept-as [start .. [as := "grid"], [as : "board", again : true]], kept-as [start, [on : "begin"]]] = ["board", "list", "grid", "list"]
   which "nothing-like-it" name = "issues"
   labels (which "issues") title = "Issue"
   is-open [which "issues", [status : "Open"]]

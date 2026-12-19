@@ -13,7 +13,7 @@ start :
   today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], meetings : [], actions : [], at : "", draft : [title : "", on : ""], item : "", action : [title : "", owner : "", due : ""], note : "", open : "", as : "list"
 
 #first-open : "CORE's meetings and actions, the project in view, and who is using it (a new meeting's chair)"
-opened : [s e | s .. [today := e today, who := e who, view := (e project view-of), meetings := "meetings" records, actions := "actions" records]]
+opened : [s e | s .. [as := kept-as [s, e], today := e today, who := e who, view := (e project view-of), meetings := "meetings" records, actions := "actions" records]]
 
 #the-meeting-shown : "the one picked, or else the latest by date of the project in view; none when there's none"
 meeting :
