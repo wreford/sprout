@@ -27,7 +27,8 @@
   .w { display: flex; gap: var(--sp-2); background: var(--soft); border-color: transparent; }
   .w .n, .r .n { font: 700 var(--fs-3)/1.3 var(--head); font-variant-numeric: tabular-nums; color: var(--mut); flex: none; }
   .now { border-color: var(--act); border-left: 4px solid var(--act); }
-  .hp { font: 700 var(--fs-1)/1 var(--sans); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--act); border-radius: var(--r-pill); background: var(--act-tint); color: var(--act); white-space: nowrap; }
+  .hp, .as { font: 700 var(--fs-1)/1 var(--sans); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--act); border-radius: var(--r-pill); background: var(--act-tint); color: var(--act); white-space: nowrap; }
+  .as { font-weight: 400; border: 1px dashed var(--mut); background: none; color: var(--mut); }
   .bar [hidden] { display: none; }
   .r header { display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; }
   .r header b { flex: 1; min-width: 8em; }
@@ -68,9 +69,9 @@
 <div class="steps" id="steps"></div>
 <ul class="notes">
   <li>Nothing is written to anyone's records: a run lives in this page and goes when you leave it.</li>
-  <li>Met: a rule the records satisfy, or a hold point signed with nothing held or waiting before it.</li>
-  <li>Signed: a signature given after the run went past a held or waiting step. Held: a record stops the work today. Waiting: not reached, not signed, or not in the records yet.</li>
-  <li>Signing times: the demonstration's today with your clock's time.</li>
+  <li>Met: a rule the records satisfy, or a signature given with nothing held or waiting before it.</li>
+  <li>Signed: a signature given after the run went past a held or waiting step. Held: the records break the rule today. Waiting: not reached, not signed, or not in the records yet.</li>
+  <li>Times: the demonstration's today with your clock's time. What if can move a run's clock on.</li>
 </ul>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
