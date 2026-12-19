@@ -103,6 +103,10 @@
     .main { position: sticky; top: var(--sp-3); }   /* the island stays in view while the side's lists scroll */
     #awp { max-height: calc(clamp(360px, 62vh, 760px) + 100px); overflow-y: auto; overscroll-behavior: contain; padding-right: var(--sp-1); }
   }
+  /* Speed (the owner, 18DEC2026): detail, shadows, wireframe, kept in this browser */
+  .time { position: relative; }
+  .speedpop { position: absolute; bottom: calc(100% + var(--sp-2)); left: 0; z-index: 6; display: grid; gap: var(--sp-2); padding: var(--sp-3); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); }
+  .speedpop[hidden] { display: none; } .speedpop .k-row { justify-content: space-between; gap: var(--sp-3); } .speedpop .k-seg > button { font-weight: 500; padding: 0 var(--sp-3); }
 </style>
 </head>
 <body>
@@ -134,6 +138,12 @@
       <button type="button" class="k-btn primary" id="play">Play</button>
       <button type="button" class="k-btn" id="today">Today</button>
       <button type="button" class="k-btn" id="take">Take the tour</button>
+      <button type="button" class="k-btn" id="speed" aria-expanded="false" aria-controls="speedpop">Speed</button>
+      <div class="speedpop" id="speedpop" hidden role="group" aria-label="Speed">
+        <div class="k-row"><span class="k-label">Detail</span><div class="k-seg"><button type="button" data-k="detail" value="low">Low</button><button type="button" data-k="detail" value="auto">Auto</button><button type="button" data-k="detail" value="high">High</button></div></div>
+        <div class="k-row"><span class="k-label">Shadows</span><div class="k-seg"><button type="button" data-k="shadows" value="true">On</button><button type="button" data-k="shadows" value="false">Off</button></div></div>
+        <div class="k-row"><span class="k-label">Wireframe</span><div class="k-seg"><button type="button" data-k="wire" value="false">Off</button><button type="button" data-k="wire" value="true">On</button></div></div>
+      </div>
       <div class="track"><input type="range" id="date" min="0" max="400" step="1" value="267" aria-label="The week shown"><i class="today" id="todayMark" title="Today"></i><div class="ends"><span id="first"></span><span id="last"></span></div></div>
     </div>
   </div>

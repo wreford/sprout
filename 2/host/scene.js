@@ -183,7 +183,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   host.appendChild(canvasEl);
   const r = new THREE.WebGLRenderer({ canvas: canvasEl, context: gl, antialias: true });
   const phone = !detail && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;   // a phone: half the shadow map's and the reflection's pixels
-  const most = Math.min(detail ? 3 : 2, devicePixelRatio || 1), reflect = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT; let ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
+  let most = Math.min(detail ? 3 : 2, devicePixelRatio || 1), reflect = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT, ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
   r.setPixelRatio(ratio); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.96;
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.localClippingEnabled = true;
   const info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
@@ -489,6 +489,16 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     // when the next frame with the model in it is drawn
     drawn: () => new Promise(f => { waiting.push(f); draw() }),
     get info() { return { gpu, ratio, motion, most, ms, frame: recent.length ? typical() : null, frames } },
+    // the reader's speed settings (4D's Speed; the owner, 18DEC2026: "settings for speed boosts. Like wire frame, LOD details
+    // toggles"): detail low draws one pixel a point and half the reflection, high the screen's every pixel; shadows off skips
+    // the shadow map; wire draws every lit surface as its lines. Moving still draws coarser, and still sharpens (frame)
+    speed({ detail: d = 'auto', shadows: on = true, wire = false } = {}) {
+      const top = Math.min(detail ? 3 : 2, devicePixelRatio || 1), base = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT;
+      most = d === 'low' ? 1 : d === 'high' ? Math.min(3, devicePixelRatio || 1) : top; reflect = d === 'low' ? base / 2 : base; motion = Math.min(motion, most);
+      light.castShadow = !!on; r.shadowMap.enabled = !!on;
+      sc.traverse(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (!m.isShaderMaterial) { if (m.wireframe !== !!wire) m.wireframe = !!wire; m.needsUpdate = true } });
+      w0 = 0; resized = true; still = true; shadows(); draw();
+    },
     // the test's look at the drawing: 64 points over the canvas, how many are lit, and how many change when the model's
     // pieces are hidden (so the sky alone can't pass for a drawn model)
     pixels() {
