@@ -14,6 +14,7 @@ export const rfis = [
 ];
 export const assumptions = [
   ["assumption-hi-01", "harbour-island", "A tower floor every five days on T2 and T3", "T1's cycle after level 20", "Aisha Benali", "2026-06-01", "2027-06-30", "Open", "At six days T2 tops out ten weeks late and T4's crews start late.", "activity-hi-t2-structure, activity-hi-t3-structure"],
+  ["assumption-hi-02", "harbour-island", "The lakebed clay carries the seawall without ground improvement", "Boreholes HI-BH-01 to 24 and the trial embankment's settlement plates", "Ines Okafor", "2026-03-15", "2027-01-31", "Validated", "Stone columns under the seawall: about 14 weeks and $38M more before the fill can close.", "activity-hi-seawall, activity-hi-reclaim-fill"],
   ["assumption-hi-03", "harbour-island", "Settlement under the tower zone under 50 mm in the first year", "Surcharge and wick drains; geotechnical report HI-GR-04", "Ines Okafor", "2026-09-30", "2027-09-30", "Open", "The rafts' piles take the difference; the podium slabs need re-levelling.", "activity-hi-reclaim-settlement, activity-hi-rafts"],
 ];
 export const actions = [

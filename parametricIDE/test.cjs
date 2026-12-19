@@ -3539,7 +3539,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await press(lp.locator(".box button", { hasText: b })); const back = await text();
         await press(lp.locator("button:text-is('Delete')")); const asked = await text(); await press(lp.locator("button:text-is('Delete')"));
         const gone = await text(); await open(); await all(); const after = await lp.evaluate(() => [...document.querySelectorAll("#app button")].map(b => b.textContent));
-        await press(lp.locator("button:text-is('Sheet')")); const rows = await lp.locator("#app .g tbody tr").count(), listed = after.filter(t => /^issue-\d+$/.test(t)).length;   // the filter kept as the view changes: the sheet holds the closed ones too
+        await press(lp.locator("button:text-is('Sheet')")); const rows = await lp.locator("#app .g tbody tr").count(), listed = after.filter(t => /^issue-(hi-)?\d+$/.test(t)).length;   // the filter kept as the view changes: the sheet holds the closed ones too
         await press(lp.locator("button:text-is('Columns')")); await press(lp.locator(".pop button:text-is('Owner')"));
         const heads = () => lp.evaluate(() => [...document.querySelectorAll("#app th")].map(t => t.textContent.trim()).join(" | ")), hid = await heads();
         await open(); await press(lp.locator("button:text-is('Sheet')")); const kept = await heads(); await lctx.close();
@@ -4174,6 +4174,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const picks = await vp.evaluate(() => [...document.querySelectorAll("select[aria-label=Project] option")].map(o => o.value)), top = await vp.evaluate(() => document.querySelectorAll(".top #project").length); await vc.close();
     ok(hideCheck.status === 0 && !landed.some(l => / stayed$/.test(l)) && !shown.length && labStays && !top && picks.every(v => v === "harbour-island"),
       `the old pages hidden: ${hideCheck.stdout.trim()}; a visitor sent home from ${landed.length} old addresses${landed.filter(l => / stayed$/.test(l)).length ? " (not: " + landed.filter(l => / stayed$/.test(l)).join(", ") + ")" : ""}; no shown page carries the gate${shown.length ? " (does: " + shown.join(", ") + ")" : ""}; the lab stays (${labStays}); a visitor sees Harbour Island alone (no picker on top; the page's: ${picks.join(", ") || "none drawn"})`); }
+  // every app on a phone, before each publish (the owner, 18DEC2026): no sideways scroll, no 0 chip, no picker of its own, no developer words
+  if (part("every app on a phone")) { const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), pg = await pctx.newPage(), bad = [];
+    const listed = [...fs.readFileSync(path.join(__dirname, "../2/apps/index.html"), "utf8").matchAll(/<li><a href="([^"]+)"/g)].map(m => m[1]);
+    for (const href of listed) { await pg.goto(BASE + "../2/apps/" + href); await pg.waitForFunction(() => document.body.dataset.idle === "1" || (!("views" in document.body.dataset) && document.readyState === "complete" && performance.now() > 4000), null, { timeout: 30000 }).catch(() => bad.push(href + ": never settled")); await pg.waitForTimeout(300);   // a plain page (budget, metrics…) has no app to settle
+      const f = await pg.evaluate(() => { const app = document.querySelector("#app") || document.body;
+        return [document.documentElement.scrollWidth > innerWidth + 1 && "sideways scroll", [...app.querySelectorAll(".v-chip")].some(c => /^0 /.test(c.textContent.trim())) && "a 0 chip",
+          [...app.querySelectorAll("select[aria-label=Project]")].some(e => !e.closest(".box")) && "a picker of its own", (app.innerText.match(/\b(undefined|NaN|OPFS|Sprout)\b|\[object/) || [])[0]].filter(Boolean) });
+      if (f.length) bad.push(href + ": " + f.join(", ")); }
+    // Site's Both (the owner, 19DEC2026): the plan and the model together, one above the other on a phone, each drawn
+    await pg.goto(BASE + "../2/apps/site.html"); await pg.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 }).catch(() => {});
+    await pg.click(".v-segments button:has-text('Both'), button:has-text('Both')").catch(() => {}); await pg.waitForFunction(() => document.querySelector(".site-both .v-map canvas") && document.querySelector(".site-both .v-scene canvas"), null, { timeout: 30000 }).catch(() => {});
+    const both = await pg.evaluate(() => [...document.querySelectorAll(".site-both > *")].map(e => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.width), Math.round(r.top)] }));
+    ok(both.length === 2 && /v-map/.test(both[0][0]) && /v-scene/.test(both[1][0]) && both.every(b => b[1] > 300) && both[1][2] > both[0][2], `Site's Both on a phone: the plan above the model, each drawn (${JSON.stringify(both)})`);
+    // what's new in TaskIAP (news.js): nothing on a first visit; back after a release, a small popup once, closed with ×
+    const first = await pg.evaluate(() => !document.querySelector(".news") && !!localStorage.getItem("taskiap.news-seen"));
+    await pg.evaluate(() => localStorage.setItem("taskiap.news-seen", "2026-12-01")); await pg.goto(BASE + "../2/apps/home.html"); await pg.waitForSelector(".news li", { timeout: 15000 }).catch(() => {});
+    const news = await pg.evaluate(() => ({ items: document.querySelectorAll(".news li").length, wide: document.documentElement.scrollWidth <= innerWidth }));
+    await pg.click(".news .shut").catch(() => {}); await pg.reload(); await pg.waitForTimeout(1500); const gone = await pg.evaluate(() => !document.querySelector(".news"));
+    await pctx.close();
+    ok(first && news.items >= 3 && news.wide && gone, `what's new: nothing on a first visit (${first}); back after a release, a small popup (${news.items} lines), closed with × and not shown again (${gone})`);
+    ok(listed.length > 40 && !bad.length, `every app on a phone (${listed.length}): no sideways scroll, no 0 chip, no picker of its own, no developer words${bad.length ? " (not: " + bad.join("; ") + ")" : ""}`); }
   // the design kit (the owner's spec of 17DEC2026): every visible page, its CSS and the apps' code use the kit's tokens (2/host/kit.css), no more often
   // outside them than docs/design-baseline.json records, the areas docs/design-exceptions.json names left out (tools/design/check.mjs, which also runs on
   // its own); then the gallery (2/kit.html) and five apps as a visitor opens them, light and dark: each visible element's colour, background, font size and
