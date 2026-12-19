@@ -316,6 +316,7 @@ update :
     "pick", state .. [sel := (if (state sel = (event is)) ["", event is]), note := ""]
     "show", state .. [sel := event id, note := ""]
     "days", change-days [state, event id, event text]
+    "delay", set-delay [state, event]
     "refine", refine [state, event]
     "drive", drive [state, event]
     "try", try state
@@ -349,6 +350,41 @@ waiting :
   p : s plan
   w : p waits, t : wait-today w
   if (p items count = 0) [nothing, box ([label "Open items holding work"] .. (if (t = "") [[], [para "Waiting costs {t}.{if (w next = "") ["", " The next float runs out after {w next ddmmmyyyy}."]}"]]) .. (w items each [i | para "{i id} {holds-said [i, p acts]}{if (i date = "") [", no date to clear by", ", clears {i date ddmmmyyyy}"]}: {wait-line [i, w]}."]))]
+
+#a-day-of-delay : "what a working day of delay costs the project in view: the one figure the runs and what waiting costs use (ring 3's cost-basis), in parts, each a range with its basis: time-related costs (always counted), liquidated damages and lost revenue (each counted when switched on). A button with the day's range opens them; each change is saved to the project through the loop, with your name, and the plan worked out again"
+delay-parts : [["time", "Time-related costs"], ["ld", "Liquidated damages"], ["revenue", "Lost revenue"]]
+no-part : [on : false, low : 0, likely : 0, high : 0, per : "working day", basis : ""]
+project-of : [s | s projects find [x | x id = (s view project)]]
+#its-delay : "a project's delay as kept, or, when none is kept, its time-related part at the figure already in use (its indirect rate, or worked out by rule), so a part added never drops it"
+delay-of : [p acts | kept : (p get "delay" else ""), pd : (cost-basis [p, acts]) per-day, if (kept = "") [[time : no-part .. [on := true, low := pd, likely := pd, high := pd, basis := "the project's indirect rate, or worked out by rule from its budget"]], kept]]
+delay-box :
+  s |
+  p : project-of s
+  if (p = none or (s plan cost = false))
+    nothing
+    (d : (cost-basis [p, s acts]) day, kept : delay-of [p, s acts], open : (s sel = "delay"), column ([button ["A day of delay: {money-range [d 1, d 3]}", [on : "pick", is : "delay"]] .. [active : open, hint : "What a working day of delay costs: its parts"]] .. (if (open) [[para "Dollars a working day. The runs, and what waiting on an open item costs, use the parts counted, added up." .. [class : "quiet"]] .. (delay-parts each [k | part-box [kept get (k 1) else no-part, k]]), []])) .. [class : "delay"])
+part-box :
+  c k |
+  on : (k 1 = "time" or (c get "on" = true))
+  num-box : [f name | row [label name, text-box [text : "{c get f else 0}", on : [on : "delay", part : k 1, field : f], hint : name, kind : "number"]]]
+  box
+    row [label (k 2), if (k 1 = "time") [chip "always counted", button [if (on) ["Counted", "Not counted"], [on : "delay", part : k 1, field : "on"]] .. [active : on]]]
+    num-box ["low", "Low"]
+    num-box ["likely", "Likely"]
+    num-box ["high", "High"]
+    row [label "Basis", text-box [text : (c get "basis" else ""), on : [on : "delay", part : k 1, field : "basis"], hint : "What it rests on"]]
+#setting-a-day : "a part's field changed: on switched, a number (dollars, 0 or more), or its basis; saved to the project's delay, and the plan worked out again with it"
+set-delay :
+  s e |
+  p : project-of s
+  d : delay-of [p, s acts]
+  c : (d get (e part) else no-part)
+  f : e field
+  n : ((e get "text" else "") number)
+  bad : (f is-in ["low", "likely", "high"] and (n = none or (n < 0)))
+  c2 : (if (f = "on") [c with ["on", (c get "on" = true) = false], if (f = "basis") [c with ["basis", e text], c with [f, if (n = none) [0, n]]]])
+  p2 : (p with ["delay", d with [e part, c2]])
+  if (bad) [s .. [note := "A day's cost is dollars, 0 or more: \"{e get "text" else ""}\" isn't. Example: 18000."], ("projects" save p2, planned (s .. [projects := held [s projects, p2], note := ""]))]
 
 #one-activity : "an activity (those not done first, earliest first, so a phone's first screen is what's ahead; the done ones after): its name, critical (red) or its float, how often the runs made it critical, its bar, its dates and P50 to P80 finish, and its working days as a button that opens a box to change them (a milestone has none)"
 act-box :
@@ -396,7 +432,7 @@ beside :
   p : s plan
   done : (p rows keep [r | r pct >= 100])
   side : (column [odds s, what-ifs s, drivers-view s] .. [class : "finish"])
-  main : (column [waiting s, column (p rows keep [r | r pct < 100] each [r | act-box [s, r]]), if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))]] .. [class : "schedule"])
+  main : (column [waiting s, delay-box s, column (p rows keep [r | r pct < 100] each [r | act-box [s, r]]), if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))]] .. [class : "schedule"])
   column [side, main] .. [class : "with-finish"]
 
 #what-if-tests : "the what-if tests' states: the examples with a risk, an RFI holding the last activity (until 26APR2027), their project and a few runs; then a what-if with 2 more working days on the last"
@@ -416,6 +452,8 @@ tests :
   (s : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), t : refine [s, [gen : 1]], d : drive [t, [gen : 1, from : 1]], ds : (d plan drivers), [t plan settled, (drive [s, [gen : 1, from : 1]]) plan drivers count, ds count > 0, ds count = (driver-list (t plan) count), ds keep [x | x fast > 0 or (x slow < 0)] count, ds keep [x | x name = none or (x name = "")] count, (drivers-view d) 1 text, (drivers-view s) = nothing, d plan driven, (drivers-view (d .. [plan := d plan .. [drivers := []]])) = nothing, (drivers-view (d .. [plan := d plan .. [drivers := [[id : "a", name : "A", fast : 0, slow : 0]]]])) 2 text]) = [true, 0, true, true, 0, 0, "What drives the P80", true, true, true, "Nothing ahead moves the P80 on its own: 1 checked."]
   (s : update [planned (start .. [acts := examples, view := view-for-tests, first := 20]), [on : "days", id : "activity-power", text : "5"]], [s acts 3 finish, s plan finish]) = ["2027-04-27", "2027-04-27"]
   (update [start .. [acts := examples, first := 20], [on : "days", id : "activity-power", text : "x"]]) note = "Working days are a whole number, 1 or more."
+  (cost-basis [[budget : 100000, start : "2027-04-05", finish : "2027-04-30", host : "", delay : [time : [on : true, low : 300, likely : 400, high : 500], ld : [on : true, low : 1000, likely : 1000, high : 1000], revenue : [on : false, likely : 9000]]], [[finish : "2027-04-30"]]]) day = [1300, 1400, 1500]
+  (s : update [planned (start .. [acts := examples, view := view-for-tests, projects := project-examples, first := 20]), [on : "delay", part : "ld", field : "likely", text : "2000"]], t : update [s, [on : "delay", part : "ld", field : "on"]], b : update [t, [on : "delay", part : "ld", field : "low", text : "lots"]], [s projects 1 delay ld likely, s projects 1 delay ld on, s projects 1 delay time likely, (cost-basis [t projects 1, t acts]) day, b note]) = [2000, false, 650, [2650, 2650, 2650], "A day's cost is dollars, 0 or more: \"lots\" isn't. Example: 18000."]
   (draw (planned (start .. [acts := examples, view := view-for-tests, first := 20]))) 1 3 text = "2 critical"
   (s : planned (start .. [acts := examples, view := view-for-tests, first := 20]), b : (s plan bars), [b count, b keep [x | x part = "likely"] count > 0, b fold [0, [m x | m max (x h)]], (beside s) class, (beside s) 1 class, (beside s) 2 class, (odds s) 2 class]) = [24, true, 8, "with-finish", "finish", "schedule", "spark tall"]
   [w1 at, w1 forks count, (fork-of w1) seen finish, w1 acts 3 finish, w1 plan finish, w0 plan finish] = ["What-if 1", 1, "2027-05-03", "2027-04-23", "2027-04-29", "2027-04-29"]
