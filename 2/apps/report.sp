@@ -80,7 +80,7 @@ facts :
   week : (s period = "week")
   from : (if (week) [monday-of d, "{d split "-" take 2 join "-"}-01"])
   base : (mine "activities" fold ["", [m a | if (a get "bfinish" != none and (a bfinish > m)) [a bfinish, m]]])
-  [d : d, mine : mine, within : [x | x != "" and (x >= from) and (x <= d)], this : (if (week) ["this week", "this month"]), days-ahead : (if (week) [15, 22]), p : s path, moves : s moves, view : s view, was : (if (last count > 0) [last last finish, base]), since : (if (last count > 0) ["the report as of {last last asof ddmmmyyyy}", "the baseline"]), rfis : (mine "rfis" keep [r | still-open r]), risks : (mine "risks" keep [r | r status != "Closed"] each [r | r .. [p := num (r p), i := num (r i), cost := num (r cost)]]), ahead : (weekdays add [d, if (week) [15, 22]])]
+  [d : d, week : week, mine : mine, within : [x | x != "" and (x >= from) and (x <= d)], this : (if (week) ["this week", "this month"]), days-ahead : (if (week) [15, 22]), p : s path, moves : s moves, view : s view, was : (if (last count > 0) [last last finish, base]), since : (if (last count > 0) ["the report as of {last last asof ddmmmyyyy}", "the baseline"]), rfis : (mine "rfis" keep [r | still-open r]), risks : (mine "risks" keep [r | r status != "Closed"] each [r | r .. [p := num (r p), i := num (r i), cost := num (r cost)]]), ahead : (weekdays add [d, if (week) [15, 22]])]
 
 progress-figures :
   c |
@@ -134,10 +134,26 @@ safety-figures :
   seen : (c mine "safety" keep [r | c within (r on)])
   [fig ["safety", "talks", "Toolbox talks", "{talks count}, {plural [talks fold [0, [t x | t + (x signed count)]], "signature"]}", "toolbox talks held {c this}, to {c d ddmmmyyyy}, and who signed", talks each [t | "{t id} {t on ddmmmyyyy}: {t title}, {plural [t signed count, "signature"]}"]], fig ["safety", "observations", "Safety observations", "{seen count}, {seen keep [r | still-open r] count} open", "observations, near misses and incidents recorded {c this}", seen each [r | "{line r}: {r kind}, {r status}"]]]
 
+#activity-days : "an activity not done as the look-ahead lists it: its start when it hasn't started, and its finish; one line when they're the same day"
+activity-days : [r who | at : [day what | [day : day, due : false, what : what, text : r name, who : who]], if (r pct = 0 and (r start = (r finish))) [[at [r start, "starts and finishes"]], (if (r pct = 0) [[at [r start, "starts"]], []]) .. [at [r finish, "finishes"]]]]
+#look-ahead : "the weekly report's next three weeks, this week first, a figure a week labelled by its Monday (as the home's weeks ahead): every RFI, submittal and action in view still open and due in it, and PATH's activities not done that start or finish in it, by date, each with who holds it (the RFI's addressee, the submittal's reviewer, the action's and the activity's owner)"
+look-ahead :
+  c |
+  first-day : (monday-of (c d) day-number)
+  due : ([["rfis", "to"], ["submittals", "reviewer"], ["actions", "owner"]] each [k | c mine (k 1) keep [r | still-open r and (r get "due" != none)] each [r | [day : r due, due : true, what : "due", text : line r, who : (r get (k 2) else "")]]] fold [[], [a x | a .. x]])
+  owners : (c mine "activities" each [a | [a id, a get "owner" else ""]] from-pairs)
+  work : (if (c p = none) [[], c p rows keep [r | r pct < 100] each [r | activity-days [r, owners get (r id) else ""]] fold [[], [a x | a .. x]]])
+  3 times [week |
+    from : (first-day + (week - 1 * 7))
+    listed : ((due .. work) keep [x | n : (x day day-number), n >= from and (n < (from + 7))] sort-by [x | x day])
+    n : (listed keep [x | x due] count)
+    fig ["next", "week-{week}", "Week of {from date ddmmmyyyy}", "{n} due, {listed count - n} starts or finishes", "open RFIs, submittals and actions due from {from date ddmmmyyyy} to {from + 6 date ddmmmyyyy}, and PATH's activities not done starting or finishing then; each with who holds it", listed each [x | "{x day ddmmmyyyy}, {x what}: {x text}{if (x who = "") ["", " ({x who})"]}"]]
+  ]
+
 next-figures :
   c |
   crit : (if (c p = none) [[], c p rows keep [r | r critical and (r pct < 100) and (r start <= (c ahead)) and (r finish >= (c d))]])
-  [fig ["next", "critical", "Critical, next {c days-ahead} working days", if (c p = none) ["PATH isn't available", "{crit count}"], "PATH's critical activities not done that are under way or start by {c ahead ddmmmyyyy}", crit each [r | "{r name}: {r start ddmmmyyyy} to {r finish ddmmmyyyy}"]]]
+  [fig ["next", "critical", "Critical, next {c days-ahead} working days", if (c p = none) ["PATH isn't available", "{crit count}"], "PATH's critical activities not done that are under way or start by {c ahead ddmmmyyyy}", crit each [r | "{r name}: {r start ddmmmyyyy} to {r finish ddmmmyyyy}"]]] .. (if (c week) [look-ahead c, []])
 
 #the-figures : "every figure of the report, part by part"
 figures : [s | c : facts s, [progress-figures, cost-figures, rfi-figures, risk-figures, action-figures, safety-figures, next-figures] fold [[], [a f | a .. (f c)]]]
@@ -203,7 +219,7 @@ update :
 shown : [s | x : (s reports keep [r | r id = (s showing)]), if (s showing = "" or (x count = 0)) [none, x 1]]
 project-title : [s id | x : (s view projects keep [p | p id = id]), if (x count = 0) ["Everything in view", x 1 title]]
 
-part-title : [s sec | if (sec key = "next" and (s period = "week")) ["The next three weeks' critical activities", sec title]]
+part-title : [s sec | if (sec key = "next" and (s period = "week")) ["The next three weeks", sec title]]
 #as-text : "the report as plain text, to paste into an email: its title, the project and its date, then each part: its title, its figures (label: value) and the words written"
 as-text :
   s r live d asof |
@@ -264,6 +280,9 @@ tests :
   (draw (update [for-tests .. [figs := figures for-tests], [on : "issue"]])) 1 2 text = "Issued, figures as they were then"
   (figures (for-tests .. [period := "week"]) keep [f | f part = "safety"]) each [f | "{f value}: {f rule}"] = ["0, 0 signatures: toolbox talks held this week, to 19APR2027, and who signed", "0, 0 open: observations, near misses and incidents recorded this week"]
   (figures (for-tests .. [period := "week"]) find [f | f key = "critical"]) label = "Critical, next 15 working days"
+  (figures (for-tests .. [period := "week"]) keep [f | f part = "next"]) each [f | "{f label}: {f value}"] = ["Critical, next 15 working days: 2", "Week of 19APR2027: 1 due, 1 starts or finishes", "Week of 26APR2027: 2 due, 1 starts or finishes", "Week of 03MAY2027: 0 due, 1 starts or finishes"]
+  (figures (for-tests .. [period := "week"]) find [f | f key = "week-2"]) from = ["26APR2027, due: rfi-006 Tie-downs for the stacked offices", "29APR2027, finishes: Stair, landing and ramp", "30APR2027, due: action-02 Book the crane (Ben Morrow)"]
+  (figures for-tests) keep [f | f part = "next"] count = 1
   (draw (for-tests .. [period := "week", figs := figures (for-tests .. [period := "week"])])) 1 1 text = "Weekly report"
   (s : for-tests .. [figs := figures for-tests], c : ((draw s) last 3), t : (c copy), [c ask, t split "\n\n" 1, t split "\n\n" 4 split "\n" take 3, (update [s, [on : "copied", text : "copied"]]) note]) = ["copy", "Monthly report, Harbour Island, as of 19APR2027", ["RFIs and submittals", "Open RFIs: 2", "Late: 1"], "The report's text is on the clipboard, ready to paste into an email."]
   (s : write [(for-tests .. [period := "week"]), "cost", "Quiet week."], [s reports 1 period, draft-of (s .. [period := "month"])]) = ["week", none]
