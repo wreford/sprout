@@ -13,6 +13,9 @@
 // Fast to the first frame: each piece's solids drawn as one per look, few shaders (the plain parts share the pieces'),
 // and the textures and shaders made while the page waits for its facts. The colours here are what things look like
 // (sky, water, glass, steel, a crane's yellow), never a status: a status colour comes from the page, from the kit.
+// Three looks, the reader's choice kept in this browser for every page (decision 151): stylized (the default), banded
+// light on a few bright flat colours, dark edges, crisp shadows, calm flat water; blueprint, pale lines on a deep blue
+// ground with a grid, no shadows; detailed, the textured look above. Every surface is made from what it is, in the look.
 import * as THREE from '../../parametricIDE/vendor/three.min.js';
 import { OrbitControls } from '../../engine/vendor/three/OrbitControls.js';
 import { Water } from '../../engine/vendor/three/Water.js';
@@ -82,6 +85,7 @@ const TEX = {
   ground: () => canvas(512, 512, (g, w, h) => { const rnd = seeded(91); speckle(g, w, h, 128, 40, 9000, 3, 92);
     for (let i = 0; i < 70; i++) { g.fillStyle = grey(90 + rnd() * 90); g.globalAlpha = 0.5; g.fillRect(rnd() * w, rnd() * h, 10 + rnd() * 40, 10 + rnd() * 40) } g.globalAlpha = 1;
     g.fillStyle = grey(170); for (let i = 0; i <= 4; i++) { g.fillRect(i * w / 4 - 2, 0, 4, h); g.fillRect(0, i * h / 4 - 2, w, 4) } }),
+  floors: () => canvas(4, 64, (g, w, h) => { g.fillStyle = grey(238); g.fillRect(0, 0, w, h); g.fillStyle = grey(186); g.fillRect(0, h * 0.72, w, h * 0.28) }),   // the stylized look's glass: a band at each floor, nothing finer
   facade: () => canvas(256, 256, (g, w, h) => { const rnd = seeded(97), n = 8, P = w / n; g.fillStyle = grey(150); g.fillRect(0, 0, w, h);
     for (let f = 0; f < n; f++) for (let p = 0; p < n; p++) { g.fillStyle = rnd() < 0.1 ? rgb(255, 214, 150) : grey(40 + rnd() * 50); g.fillRect(p * P + 3, f * P + 4, P - 6, P - 10) } }),
 };
@@ -161,6 +165,15 @@ const NONE = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e7);
 const MAIN = 1;   // the layer of what the view draws but the water doesn't reflect (ghosts, lines, pins, scenery): fewer draws and shaders there
 const REFLECT = 0.5;   // the water's reflection, at this share of the drawn size each way (it was 1024 by 1024 whatever the size)
 
+export const LOOKS = ['stylized', 'blueprint', 'detailed'];
+// the stylized look: three bands of sunlight; its colours by kind (the rest the model's own); the textures it keeps, those
+// that draw a thing's parts (a band at each floor, a storefront, a runway's marks, solar panels), not a surface's grain
+const BANDS = new THREE.DataTexture(new Uint8Array([70, 165, 255]), 3, 1, THREE.RedFormat); BANDS.minFilter = BANDS.magFilter = THREE.NearestFilter; BANDS.needsUpdate = true;
+const STYLE = { building: 0xe3ecf2, podium: 0xf3ede2, concrete: 0xded8cc, fill: 0xf1dca4, stone: 0xaca69c, asphalt: 0x5a616a, runway: 0xffffff, helipad: 0xffffff, solar: 0x2e5a9a, white: 0xf8f8f4 };
+const KEEP = new Set(['podium', 'runway', 'helipad', 'solar', 'floors']);
+const BLUE = { sky: 0x0b2d57, low: 0x1a4f8a, ground: 0x103d70, fill: 0x17497f, line: 0xe6f4ff };   // the blueprint's ground, its fills a little lighter, its lines
+const GROUND = new THREE.Color(BLUE.ground);
+
 const KINDS = {   // how each kind of thing looks: its texture and its size in metres, its surface
   glass: { wall: true, size: [24, 57.6], tint: 0.9 },
   building: { wall: true, size: [18, 43.2], tint: 0.8 },
@@ -177,6 +190,7 @@ const KINDS = {   // how each kind of thing looks: its texture and its size in m
 };
 
 export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', picked = '#1d6fb8', onPick = () => {}, detail = false, hero = false } = {}) {   // held and picked: the page's colours (the kit's); detail: drawn for a picture made offline (three pixels a point, the water's reflection at full size); hero: the home's first screen (the owner, 19DEC2026), the low sun's warm light and nothing held marked
+  let style = 'stylized', wired = false, shade = true; try { const l = localStorage.getItem('taskiap.look'); if (LOOKS.includes(l)) style = l } catch (e) {}   // the look, kept in this browser
   const canvasEl = document.createElement('canvas'); canvasEl.className = 'scene-gl';
   const gl = canvasEl.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
   if (!gl) { host.textContent = 'This browser can\'t draw 3D (it has no WebGL 2).'; return null }
@@ -197,15 +211,22 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); WHITE.needsUpdate = true;   // the plain parts' map, so they share the textured parts' shader
 
   // the sun and the sky it lights; the sky is also the light everything else reflects (made once the first frame is up)
-  const sunDir = new THREE.Vector3(Math.sin(sun[0] * RAD) * Math.cos(sun[1] * RAD), Math.sin(sun[1] * RAD), -Math.cos(sun[0] * RAD) * Math.cos(sun[1] * RAD));   // sun: [azimuth from north, clockwise; elevation]
+  const toward = ([az, el]) => new THREE.Vector3(Math.sin(az * RAD) * Math.cos(el * RAD), Math.sin(el * RAD), -Math.cos(az * RAD) * Math.cos(el * RAD));   // sun: [azimuth from north, clockwise; elevation]
+  const sunDir = toward(sun), highSun = toward([sun[0], Math.max(sun[1], 45)]);   // the other looks' sun stands higher: short, crisp shadows and bright tops
   const skyMat = new THREE.ShaderMaterial({ ...SKY, uniforms: THREE.UniformsUtils.clone(SKY.uniforms), side: THREE.BackSide, depthWrite: false, fog: false }); skyMat.uniforms.sun.value.copy(sunDir); skyMat.uniforms.gold.value = hero ? 1 : 0;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(50000, 48, 24), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; sc.add(sky);
+  const flatSky = new THREE.ShaderMaterial({ uniforms: { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: highSun }, disc: { value: 0 } }, side: THREE.BackSide, depthWrite: false, fog: false,   // the other looks' sky: clear, from the horizon's colour up, the sun's disc
+    vertexShader: SKY.vertexShader, fragmentShader: `uniform vec3 top; uniform vec3 low; uniform vec3 sun; uniform float disc; varying vec3 vDir;
+      void main() { vec3 d = normalize(vDir); vec3 col = mix(low, top, pow(clamp(d.y, 0.0, 1.0), 0.55)); col = mix(col, vec3(1.0, 0.96, 0.86), disc * smoothstep(0.9993, 0.9996, dot(d, normalize(sun)))); gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }` });
   let pm = null, envReady = false;
   const environment = () => { if (envReady) return; pm = new THREE.PMREMGenerator(r); const only = new THREE.Scene(); only.add(new THREE.Mesh(sky.geometry, skyMat)); sc.environment = pm.fromScene(only, 0, 1, 60000).texture; sc.environmentIntensity = hero ? 0.75 : 0.9; envReady = true };
   sc.fog = new THREE.FogExp2(0x9db7cf, hero ? 0.00011 : 0.00009); if (hero) sc.fog.color.setRGB(0.63, 0.6, 0.71, THREE.LinearSRGBColorSpace);   // the sky's own haze at the horizon away from the sun, so the far shore fades into it
   const light = new THREE.DirectionalLight(hero ? 0xffb060 : 0xffd8a8, hero ? 4.6 : 4.3); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); light.shadow.camera.layers.enableAll();
   Object.assign(light.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 100, far: 6000 }); light.shadow.camera.updateProjectionMatrix(); light.shadow.bias = -0.00025; light.shadow.normalBias = 0.6; light.shadow.radius = 4;
-  sc.add(light, light.target); sc.add(hero ? new THREE.HemisphereLight(0x9fb4dc, 0x6b4a30, 0.3) : new THREE.HemisphereLight(0xbcd4ee, 0x5a4a38, 0.5));
+  const ambient = hero ? new THREE.HemisphereLight(0x9fb4dc, 0x6b4a30, 0.3) : new THREE.HemisphereLight(0xbcd4ee, 0x5a4a38, 0.5); sc.add(light, light.target, ambient);
+  const kept = { fog: [sc.fog.color.clone(), sc.fog.density], sun: [light.color.clone(), light.intensity], sky: [ambient.color.clone(), ambient.groundColor.clone(), ambient.intensity] };   // the detailed look's, to go back to
 
   // the lake to the horizon, and a bed under it so what is under the water reads; the water's reflection is drawn at half
   // the view's size each way and of the things that show in it (the sky, the shore, the city and the pieces' own looks)
@@ -214,7 +235,12 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const mirror = water.material.uniforms.mirrorSampler.value.renderTarget;
   water.material.fragmentShader = water.material.fragmentShader.replace('reflectionSample + specularLight', 'reflectionSample * vec3(0.7, 0.82, 0.9) + specularLight');   // a lake, not a mirror: the sky it reflects darkened toward its blue
   water.rotation.x = -Math.PI / 2; water.position.y = -0.3; water.material.transparent = true; water.material.uniforms.size.value = 1.4; water.receiveShadow = true; sc.add(water);
-  const bed = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000), new THREE.MeshStandardMaterial({ color: 0x223630, roughness: 1, map: WHITE })); bed.rotation.x = -Math.PI / 2; bed.position.y = -30; bed.layers.set(MAIN); sc.add(bed);
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000), surface({ color: 0x223630, roughness: 1 })); bed.rotation.x = -Math.PI / 2; bed.position.y = -30; bed.layers.set(MAIN); bed.userData.under = true; sc.add(bed);
+  // the stylized look's calm water (a flat colour the shallows show through), and the blueprint's deep blue ground (what
+  // is under it showing faintly) with a fine grid over it, a line every 25 m and a stronger one every 100 m
+  const calm = new THREE.Mesh(water.geometry, new THREE.MeshToonMaterial({ color: 0x5ab6de, map: WHITE, gradientMap: BANDS, transparent: true, opacity: 0.88 })), paper = new THREE.Mesh(water.geometry, new THREE.MeshBasicMaterial({ color: BLUE.ground, transparent: true, opacity: 0.88, depthWrite: false }));
+  const grid = new THREE.Group(); for (const [n, a] of [[160, 0.06], [40, 0.2]]) { const g = new THREE.GridHelper(4000, n, BLUE.line, BLUE.line); Object.assign(g.material, { transparent: true, opacity: a, depthWrite: false }); g.layers.set(MAIN); grid.add(g) }
+  for (const o of [calm, paper]) { o.rotation.x = -Math.PI / 2; o.position.y = -0.3; o.layers.set(MAIN); sc.add(o) } calm.receiveShadow = true; grid.position.y = 2.1; sc.add(grid);
   const pieces = new Map(), meshes = [], cranes = [], rotors = [], movers = [], sceneries = new Map();
   let clay = false, town = null;
 
@@ -228,13 +254,27 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     if (k.tex) params.map = k.whole ? tex(k.tex) : sized(tex(k.tex), k.size, k.offset);
     return new THREE.MeshStandardMaterial(params);
   }
+  // a surface in the look chosen, from what it is (three's standard settings; kind, a kind of thing in its colour; drawn, a
+  // texture that draws its parts and its size; machine, a crane's part): detailed, three's lit materials (rich, the
+  // textured ones); stylized, banded light on its flat colour (the kind's in the stylized palette) and only the textures
+  // that draw its parts; blueprint, a flat fill a little lighter than the ground, the lighter the thing the lighter (a
+  // machine nearly white). It remakes itself in a new look
+  function surface(o, rich) {
+    const { kind, colour, machine, drawn, ...std } = o, k = KINDS[kind] ?? {}, own = new THREE.Color(STYLE[kind] ?? (k.whole ? 0xffffff : colour ?? std.color ?? 0xffffff));
+    const same = { clippingPlanes: std.clippingPlanes ?? null, vertexColors: !!std.vertexColors, transparent: !!std.transparent, depthWrite: std.depthWrite ?? true, polygonOffset: true, polygonOffsetFactor: std.polygonOffsetFactor ?? 0, polygonOffsetUnits: std.polygonOffsetUnits ?? 3 };   // a little behind the edges drawn on it
+    const art = () => k.wall ? sized(tex('floors'), [k.size[0], k.size[1] / 16]) : KEEP.has(k.tex) ? (k.whole ? tex(k.tex) : sized(tex(k.tex), k.size, k.offset)) : KEEP.has(drawn?.[0]) ? sized(tex(drawn[0]), drawn[1]) : std.map;
+    const m = style === 'detailed' ? rich?.() ?? new THREE.MeshStandardMaterial({ map: WHITE, ...std })
+      : style === 'stylized' ? new THREE.MeshToonMaterial({ ...same, color: k.wall ? own.lerp(new THREE.Color(0xffffff), 0.3) : own, map: art() ?? WHITE, gradientMap: BANDS, emissive: std.emissive ?? 0 })
+      : new THREE.MeshBasicMaterial({ ...same, color: new THREE.Color(BLUE.fill).lerp(new THREE.Color(BLUE.line), machine ? 0.6 : 0.03 + 0.1 * (own.r + own.g + own.b) / 3), map: std.map ?? null, opacity: std.transparent ? 0.3 : 1 });
+    m.wireframe = wired; m.userData.remake = () => surface(o, rich); return m;
+  }
   const cuts = (kind, cut) => (KINDS[kind] ?? KINDS.concrete).wall ? [cut] : [cut, NONE];
-  const plain = o => new THREE.MeshStandardMaterial({ map: WHITE, clippingPlanes: [NONE, NONE], ...o });
+  const plain = o => surface({ clippingPlanes: [NONE, NONE], ...o });
   const ghost = cut => new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.07, depthWrite: false, clippingPlanes: [cut] });
   const lines = (color, opacity, cut) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, clippingPlanes: [cut] });
   const pinMaterial = map => new THREE.SpriteMaterial({ map, depthTest: false, sizeAttenuation: false, toneMapped: false });
-  const cityMaterial = () => new THREE.MeshStandardMaterial({ map: sized(tex('facade'), [16, 20]), vertexColors: true, roughness: 0.55, metalness: 0.25, emissive: 0xffffff, emissiveMap: sized(tex('facade'), [16, 20]), emissiveIntensity: 0.05 });
-  const sheetMaterial = map => new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const cityMaterial = () => surface({ vertexColors: true, color: 0xf2f0ec }, () => new THREE.MeshStandardMaterial({ map: sized(tex('facade'), [16, 20]), vertexColors: true, roughness: 0.55, metalness: 0.25, emissive: 0xffffff, emissiveMap: sized(tex('facade'), [16, 20]), emissiveIntensity: 0.05 }));
+  const sheetMaterial = map => surface({ map, transparent: true, depthWrite: false, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const instanced = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.layers.set(MAIN); return m };
 
   // a piece: its solids drawn as one per look in their finished look (below the skin's cut), the bare frame between the
@@ -243,10 +283,10 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   function add(id, shapes, { kind = 'concrete', kinds, colour, axis = 'up', frame = false, spin = false } = {}) {
     const group = new THREE.Group(), below = new THREE.Plane(), above = new THREE.Plane(), skinBelow = new THREE.Plane(), skinAbove = new THREE.Plane();
     const p = { id, kind, group, below, above, skinBelow, skinAbove, axis, frame, solids: [], parts: [], show: 'built', fraction: 1, crane: null, mats: {} };
-    const matOf = k => p.mats[k] ??= material(k, colour, cuts(k, skinBelow));
-    p.fmat = frame ? new THREE.MeshStandardMaterial({ map: sized(tex('frame'), [24, 28.8]), roughness: 0.9, clippingPlanes: [below, skinAbove] }) : null;
+    const matOf = k => p.mats[k] ??= surface({ kind: k, colour, clippingPlanes: cuts(k, skinBelow) }, () => material(k, colour, cuts(k, skinBelow)));
+    p.fmat = frame ? surface({ color: 0x9aa4ae, drawn: ['floors', [24, 3.6]], clippingPlanes: [below, skinAbove] }, () => new THREE.MeshStandardMaterial({ map: sized(tex('frame'), [24, 28.8]), roughness: 0.9, clippingPlanes: [below, skinAbove] })) : null;
     p.pmat = plain({ color: 0xffffff, roughness: 0.7, metalness: 0, clippingPlanes: [below, NONE] });
-    p.gmat = ghost(above); p.glmat = lines(0xf4fbff, 0.32, above); p.olmat = lines(picked, 1, NONE);
+    p.gmat = ghost(above); p.glmat = lines(0xf4fbff, 0.32, above); p.olmat = lines(picked, 1, NONE); p.edmat = lines(0x22303c, 0.5, below);
     p.deck = frame ? plain({ color: 0xbdb9b0, roughness: 0.9 }) : null;
     const hubs = {}; if (spin) for (const s of shapes) if (!Array.isArray(s)) (hubs[s.from.join()] ??= []).push(s);
     const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity), at = new Map();
@@ -269,10 +309,10 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     for (const [parent, here] of at) {   // one draw per look, and one each for the frame, the ghost, its lines and the outline
       const all = here.looks.size > 1 ? merge(here.all.map(g => g.clone())) : null;
       const looks = [...here.looks].map(([k, geos]) => { const m = new THREE.Mesh(merge(geos), matOf(k)); m.userData.look = m.material; m.castShadow = m.receiveShadow = true; return m });
-      const whole = all ?? looks[0].geometry, f = p.fmat ? new THREE.Mesh(whole, p.fmat) : null, g = new THREE.Mesh(whole, p.gmat), e = merge(here.edges), gl = new THREE.LineSegments(e, p.glmat), ol = new THREE.LineSegments(e, p.olmat);
-      if (f) f.castShadow = f.receiveShadow = true; g.renderOrder = 2; gl.renderOrder = 3; ol.renderOrder = 5; for (const o of [g, gl, ol]) o.layers.set(MAIN);
-      for (const o of [...looks, f, g, gl, ol]) if (o) { o.userData.piece = id; parent.add(o) }
-      meshes.push(...looks, g); if (f) meshes.push(f); p.parts.push({ looks, f, g, gl, ol });
+      const whole = all ?? looks[0].geometry, f = p.fmat ? new THREE.Mesh(whole, p.fmat) : null, g = new THREE.Mesh(whole, p.gmat), e = merge(here.edges), gl = new THREE.LineSegments(e, p.glmat), ol = new THREE.LineSegments(e, p.olmat), ed = new THREE.LineSegments(e, p.edmat);   // ed: its edges as built, in the stylized and blueprint looks
+      if (f) f.castShadow = f.receiveShadow = true; g.renderOrder = 2; gl.renderOrder = 3; ol.renderOrder = 5; for (const o of [g, gl, ol, ed]) o.layers.set(MAIN);
+      for (const o of [...looks, f, g, gl, ol, ed]) if (o) { o.userData.piece = id; parent.add(o) }
+      meshes.push(...looks, g); if (f) meshes.push(f); p.parts.push({ looks, f, g, gl, ol, ed });
     }
     p.lo = lo; p.hi = hi; pieces.set(id, p); sc.add(group); set(id, {}); return p;
   }
@@ -290,10 +330,11 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     const s0 = Math.min(...corners), s1 = Math.max(...corners), at = x => x >= 1 ? s1 + 1 : x <= 0 ? s0 - 1 : s0 + x * (s1 - s0), cut = at(f), skinCut = at(skin);
     p.below.set(n.clone().negate(), cut); p.above.set(n.clone(), -cut); p.skinBelow.set(n.clone().negate(), skinCut); p.skinAbove.set(n.clone(), -skinCut);
     const shown = p.show !== 'hidden', held = !hero && shown && p.held > 0 && f < 1;
-    if (p.paint) p.pmat.color.set(p.paint);
+    if (p.paint) { p.pmat.color.set(p.paint); if (style === 'blueprint') p.pmat.color.lerp(GROUND, 0.4) }   // on the blueprint, a little of its ground in it, so its pale lines still read
     p.gmat.color.set(held ? heldColour : 0xeaf4ff); p.gmat.opacity = held ? 0.13 : 0.07; p.glmat.color.set(held ? heldColour : 0xf4fbff); p.glmat.opacity = held ? 0.38 : hero ? 0.1 : 0.3;
+    p.edmat.color.set(style === 'blueprint' ? BLUE.line : 0x22303c); p.edmat.opacity = style === 'blueprint' ? 0.9 : 0.5;
     for (const k of p.parts) { for (const m of k.looks) { m.material = p.paint ? p.pmat : m.userData.look; m.visible = shown && skin > 0 }
-      if (k.f) k.f.visible = shown && !p.paint && f > skin; k.g.visible = k.gl.visible = shown && f < 1; k.ol.visible = shown && !!p.picked }
+      if (k.f) { k.f.material = p.fmat; k.f.visible = shown && !p.paint && f > skin } k.g.visible = k.gl.visible = shown && f < 1; k.ol.visible = shown && !!p.picked; k.ed.visible = shown && f > 0 && style !== 'detailed' }
     for (const s of p.solids) if (s.cap) { const top = s.box[5], bottom = s.box[4]; s.cap.visible = shown && p.axis === 'up' && !p.paint && f > 0 && f < 1 && cut > bottom + 0.3 && cut < top - 0.2; s.cap.position.copy(V((s.box[0] + s.box[1]) / 2, (s.box[2] + s.box[3]) / 2, cut - (p.deck ? 0.45 : 0.25) + s.i * 0.15)) }
     pin(p, held ? p.held : 0); craneOn(p, shown && p.crane && f > 0 && f < 1 ? cut : null);
     shadows(); draw();
@@ -310,7 +351,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   }
 
   // a tower crane on a rising tower: its mast in the core, its jib turning slowly, a red light on top (five draws: its parts by colour)
-  const yellow = plain({ color: 0xf2b10f, roughness: 0.45, metalness: 0.2 }), dark = plain({ color: 0x2f3337, roughness: 0.6 }), red = plain({ color: 0x000000, emissive: 0xff2a1a, roughness: 1 });
+  let yellow = plain({ color: 0xf2b10f, roughness: 0.45, metalness: 0.2, machine: true }), dark = plain({ color: 0x2f3337, roughness: 0.6, machine: true }), red = plain({ color: 0x000000, emissive: 0xff2a1a, roughness: 1, machine: true });
   const parts = list => merge(list.map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)));
   function craneOn(p, top) {
     if (top == null) { if (p.craneGroup) p.craneGroup.visible = false; return }
@@ -334,14 +375,14 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     for (let k = 0; k < p.count; k++) { const i = k % s.nx, j = s.ny - 1 - Math.floor(k / s.nx), v = s.z[j * s.nx + i], z = v == null ? lo : v / 10;   // the plane's rows run north to south
       p.setZ(k, z); c.copy(sand).lerp(silt, Math.min(1, Math.max(0, -z / 10))); col.set([c.r, c.g, c.b], 3 * k) }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: WHITE })); m.rotation.x = -Math.PI / 2;
+    const m = new THREE.Mesh(g, surface({ vertexColors: true, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.userData.under = true; m.visible = style !== 'blueprint';
     m.position.copy(V(s.origin[0] + (s.nx - 1) * s.step / 2, s.origin[1] + (s.ny - 1) * s.step / 2, 0)); m.receiveShadow = true; m.layers.set(MAIN); sc.add(m);
     bed.position.y = lo - 0.5; draw();
   }
   function shore(box) {
-    const [x0, x1, y0, y1, , z1] = box, beach = new THREE.Mesh(boxGeometry(x1 - x0, z1 + 4, y1 - y0, -4, true), new THREE.MeshStandardMaterial({ color: 0xcdb991, map: sized(tex('fill'), [60, 60]), roughness: 1 }));
+    const [x0, x1, y0, y1, , z1] = box, beach = new THREE.Mesh(boxGeometry(x1 - x0, z1 + 4, y1 - y0, -4, true), surface({ kind: 'fill' }, () => new THREE.MeshStandardMaterial({ color: 0xcdb991, map: sized(tex('fill'), [60, 60]), roughness: 1 })));
     beach.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, (z1 - 4) / 2)); beach.receiveShadow = true; sc.add(beach);
-    const far = 30000, land = new THREE.Mesh(new THREE.PlaneGeometry(2 * far, far), new THREE.MeshStandardMaterial({ color: 0x8c8f80, map: sized(tex('ground'), [180, 180]), roughness: 1 }));
+    const far = 30000, land = new THREE.Mesh(new THREE.PlaneGeometry(2 * far, far), surface({ color: 0xb7c89c }, () => new THREE.MeshStandardMaterial({ color: 0x8c8f80, map: sized(tex('ground'), [180, 180]), roughness: 1 })));
     land.rotation.x = -Math.PI / 2; land.position.copy(V(0, y1 + far / 2, z1 - 0.05)); land.receiveShadow = true; sc.add(land);
     const rnd = seeded(1907), list = [], blocks = 120;
     for (let bx = -6000; bx < 6000; bx += blocks) for (let by = y1 + 320; by < y1 + 7000; by += blocks) { const back = by - y1, down = Math.abs(bx + 300) < 1300 && back < 1700;
@@ -360,18 +401,18 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
       const sheet = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), sheetMaterial(t));
       sheet.rotation.x = -Math.PI / 2; sheet.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, z)); sheet.receiveShadow = true; sheet.renderOrder = 1; sheet.layers.set(MAIN); group.add(sheet) }
-    if (trees.length) { const trunk = instanced(new THREE.CylinderGeometry(0.25, 0.4, 1, 6), new THREE.MeshStandardMaterial({ roughness: 1 }), trees.length), bark = new THREE.Color(0x4b3a2b);
+    if (trees.length) { const trunk = instanced(new THREE.CylinderGeometry(0.25, 0.4, 1, 6), surface({ roughness: 1, map: null }), trees.length), bark = new THREE.Color(0x4b3a2b);
       const facets = new THREE.IcosahedronGeometry(1, 1); facets.computeVertexNormals();   // each face its own normal: flat shaded, with the trunks' and boxes' shader
-      const crown = instanced(facets, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), trees.length), o = new THREE.Object3D(), rnd = seeded(trees.length);
+      const crown = instanced(facets, surface({ color: 0xffffff, roughness: 0.95, map: null }), trees.length), o = new THREE.Object3D(), rnd = seeded(trees.length);
       trees.forEach(([x, y, z, h], i) => { o.position.copy(V(x, y, z + h * 0.25)); o.scale.set(1, h * 0.5, 1); o.rotation.set(0, 0, 0); o.updateMatrix(); trunk.setMatrixAt(i, o.matrix); trunk.setColorAt(i, bark);
         o.position.copy(V(x, y, z + h * 0.62)); o.scale.set(h * 0.3, h * 0.38, h * 0.3); o.rotation.y = rnd() * 6; o.updateMatrix(); crown.setMatrixAt(i, o.matrix);
         crown.setColorAt(i, new THREE.Color().setHSL(0.19 + rnd() * 0.08, 0.3 + rnd() * 0.15, 0.1 + rnd() * 0.06)) });
       for (const m of [trunk, crown]) { m.castShadow = true; m.receiveShadow = true; group.add(m) } }
-    if (boxes.length) { const m = instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.2 }), boxes.length), o = new THREE.Object3D();
+    if (boxes.length) { const m = instanced(new THREE.BoxGeometry(1, 1, 1), surface({ roughness: 0.7, metalness: 0.2, map: null }), boxes.length), o = new THREE.Object3D();
       boxes.forEach(([x0, x1, y0, y1, z0, z1, colour], i) => { o.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); o.scale.set(x1 - x0, z1 - z0, y1 - y0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(colour)) });
       m.castShadow = m.receiveShadow = true; group.add(m) }
     for (const { line, n, size: [l, w, h], colours, speed = 9, z = 3 } of traffic) {   // vehicles along a line, there and back
-      const m = instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.5 }), n), pts = line.map(([x, y]) => V(x, y, z)), lens = [0];
+      const m = instanced(new THREE.BoxGeometry(1, 1, 1), surface({ roughness: 0.4, metalness: 0.5, map: null }), n), pts = line.map(([x, y]) => V(x, y, z)), lens = [0];
       for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + pts[i].distanceTo(pts[i - 1])); const rnd = seeded(n * 31 + line.length);
       const cars = Array.from({ length: n }, (_, i) => ({ s: rnd() * lens.at(-1), dir: i % 2 ? 1 : -1 })); cars.forEach((_, i) => m.setColorAt(i, new THREE.Color(colours[i % colours.length])));
       m.castShadow = true; group.add(m); movers.push({ group, m, pts, lens, cars, l, w, h, speed }); placeTraffic(movers.at(-1), 0) }
@@ -387,6 +428,27 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const showScenery = (name, on) => { const s = sceneries.get(name); if (!s) return; if (on && !s.built) { build(s); s.built = true } if (s.group.visible !== !!on) { s.group.visible = !!on; shadows(); draw() } };
   // clay: every piece in the page's paint (the page hides its scenery), so the colours are what speaks
   const look = on => { clay = !!on; draw() };
+  // the look on the world: its sky, water, light, shadows, fog and tone
+  function world() {
+    const rich = style === 'detailed', blue = style === 'blueprint';
+    sky.material = rich ? skyMat : flatSky; flatSky.uniforms.top.value.set(blue ? BLUE.sky : 0x3b8fe6); flatSky.uniforms.low.value.set(blue ? BLUE.low : hero ? 0xf9d6a8 : 0xd3eafc); flatSky.uniforms.disc.value = blue ? 0 : 1;
+    water.visible = rich; calm.visible = style === 'stylized'; paper.visible = grid.visible = blue; sc.traverse(o => { if (o.userData.under) o.visible = !blue });
+    r.toneMapping = rich ? THREE.ACESFilmicToneMapping : blue ? THREE.NoToneMapping : THREE.NeutralToneMapping; r.toneMappingExposure = rich ? (hero ? 0.95 : 0.96) : 1;
+    sc.fog.color.copy(rich ? kept.fog[0] : flatSky.uniforms.low.value); sc.fog.density = rich ? kept.fog[1] : blue ? 0.00016 : 0.00007;
+    light.position.copy(rich ? sunDir : highSun).multiplyScalar(2600); light.color.copy(rich ? kept.sun[0] : new THREE.Color(0xfff3e2)); light.intensity = rich ? kept.sun[1] : 2.5; light.shadow.radius = rich ? 4 : 1; light.shadow.intensity = rich ? 1 : 0.85;
+    ambient.color.copy(rich ? kept.sky[0] : new THREE.Color(0xd8ecff)); ambient.groundColor.copy(rich ? kept.sky[1] : new THREE.Color(0xd6cab2)); ambient.intensity = rich ? kept.sky[2] : 2.4;
+    light.castShadow = r.shadowMap.enabled = shade && !blue; shadows();
+  }
+  // a new look: every surface made again in it (one new material for each old one, so those shared stay shared), the
+  // world dressed for it and every piece set again
+  function restyle() {
+    const made = new Map(), again = m => m?.userData.remake ? made.get(m) ?? made.set(m, m.userData.remake()).get(m) : m;
+    sc.traverse(o => { if (o.material && !o.userData.piece) o.material = again(o.material) });
+    for (const p of pieces.values()) { p.pmat = again(p.pmat); p.fmat = again(p.fmat); p.deck = again(p.deck); for (const k of p.parts) for (const m of k.looks) m.userData.look = again(m.userData.look); for (const k in p.mats) p.mats[k] = again(p.mats[k]) }
+    yellow = again(yellow); dark = again(dark); red = again(red);
+    for (const m of made.keys()) m.dispose();
+    world(); for (const id of pieces.keys()) set(id, {});
+  }
 
   // the camera: from a bearing and a height above the horizon, far enough to hold the box
   function fit(box, { bearing = 160, tilt = 16, closer = 1, lift = 0 } = {}) {
@@ -442,7 +504,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     want = false; ratio = still ? most : motion; still = false; resize();
     if (live) { water.material.uniforms.time.value += dt * 0.6; skyMat.uniforms.time.value += dt; for (const g of cranes) if (g.visible) g.head.rotation.y += dt * 0.05;
       for (const x of rotors) if (pieces.get(x.piece)?.spinning) x.g.rotateOnAxis(x.axis, dt * 1.2); for (const t of movers) if (t.group.visible) placeTraffic(t, dt); if (++ticks % 45 === 0) shadows() }
-    if (pieces.size) environment();
+    if (pieces.size && style === 'detailed') environment();
     if (dirty) { const since = now - lastShadow; if (since >= 140) { r.shadowMap.needsUpdate = true; dirty = false; lastShadow = now } else { clearTimeout(timer); timer = later(draw, 140 - since) } }
     spread(); const t0 = performance.now(); r.render(sc, cam); ms = performance.now() - t0; frames++; host.dataset.ms = ms.toFixed(1);
     drawnAt = t0; timing = true;
@@ -467,19 +529,20 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   function warmUp() {
     const box = new THREE.BoxGeometry(1, 1, 1), cut = new THREE.Plane(), mesh = m => new THREE.Mesh(box, m), many = m => { const x = new THREE.InstancedMesh(box, m, 1); x.setColorAt(0, new THREE.Color()); return x };
     const compile = (objs, both) => { const s = new THREE.Scene(); s.add(...objs); r.compile(s, cam, sc); if (both) { const was = r.getRenderTarget(); r.setRenderTarget(mirror); r.compile(s, cam, sc); r.setRenderTarget(was) } };
-    const glass = new THREE.MeshPhysicalMaterial({ map: WHITE, roughnessMap: WHITE, metalnessMap: WHITE, normalMap: WHITE, emissiveMap: WHITE, clearcoat: 0.5, clippingPlanes: [cut] });
-    const steps = [environment,
-      () => compile([mesh(plain({ clippingPlanes: [cut, NONE] })), mesh(glass), mesh(new THREE.MeshStandardMaterial({ map: WHITE })), mesh(new THREE.MeshStandardMaterial({ map: WHITE, vertexColors: true, emissiveMap: WHITE }))], true),
-      () => compile([mesh(ghost(cut)), new THREE.LineSegments(new THREE.EdgesGeometry(box), lines(0xffffff, 1, cut)), new THREE.Sprite(pinMaterial(WHITE)), mesh(sheetMaterial(WHITE)), many(new THREE.MeshStandardMaterial())], false),
-      ...['fill', 'concrete', 'stone', 'podium', 'frame', 'ground', 'facade', 'runway', 'helipad', 'solar'].map(k => () => r.initTexture(tex(k))),
-      () => { for (const t of Object.values(wallTex())) r.initTexture(t); r.initTexture(WHITE) }];
+    const rich = style === 'detailed', own = o => rich ? new THREE.MeshStandardMaterial(o) : surface(o);   // the other looks: their own few shaders and textures
+    const glass = rich ? new THREE.MeshPhysicalMaterial({ map: WHITE, roughnessMap: WHITE, metalnessMap: WHITE, normalMap: WHITE, emissiveMap: WHITE, clearcoat: 0.5, clippingPlanes: [cut] }) : surface({ clippingPlanes: [cut] });
+    const steps = [...rich ? [environment] : [],
+      () => compile([mesh(plain({ clippingPlanes: [cut, NONE] })), mesh(glass), mesh(own({ map: WHITE })), mesh(own({ map: WHITE, vertexColors: true, emissiveMap: WHITE }))], rich),
+      () => compile([mesh(ghost(cut)), new THREE.LineSegments(new THREE.EdgesGeometry(box), lines(0xffffff, 1, cut)), new THREE.Sprite(pinMaterial(WHITE)), mesh(sheetMaterial(WHITE)), many(own({ map: null }))], false),
+      ...(rich ? ['fill', 'concrete', 'stone', 'podium', 'frame', 'ground', 'facade', 'runway', 'helipad', 'solar'] : style === 'stylized' ? [...KEEP] : []).map(k => () => r.initTexture(tex(k))),
+      () => { if (rich) for (const t of Object.values(wallTex())) r.initTexture(t); r.initTexture(WHITE) }];
     const next = () => { const s = steps.shift(); if (s) { s(); later(next) } }; next();
   }
   ctl.addEventListener('change', draw); ctl.addEventListener('start', () => wake());
   const ro = new ResizeObserver(() => { resized = true; draw() }); ro.observe(host);
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) draw() }); io.observe(host);
   addEventListener('visibilitychange', () => { if (!document.hidden) draw() });
-  draw();
+  world(); draw();
 
   return {
     add, set, shore, lakebed, scenery, showScenery, look, draw, wake,
@@ -488,14 +551,15 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     spin(id, on) { const p = pieces.get(id); if (p) p.spinning = !!on },
     // when the next frame with the model in it is drawn
     drawn: () => new Promise(f => { waiting.push(f); draw() }),
-    get info() { return { gpu, ratio, motion, most, ms, frame: recent.length ? typical() : null, frames } },
+    get info() { return { gpu, ratio, motion, most, ms, frame: recent.length ? typical() : null, frames, look: style } },
     // the reader's speed settings (4D's Speed; the owner, 18DEC2026: "settings for speed boosts. Like wire frame, LOD details
     // toggles"): detail low draws one pixel a point and half the reflection, high the screen's every pixel; shadows off skips
-    // the shadow map; wire draws every lit surface as its lines. Moving still draws coarser, and still sharpens (frame)
-    speed({ detail: d = 'auto', shadows: on = true, wire = false } = {}) {
+    // the shadow map; wire draws every lit surface as its lines; look, stylized, blueprint or detailed, kept in this browser
+    // for every page (none given: the one in use). Moving still draws coarser, and still sharpens (frame)
+    speed({ detail: d = 'auto', shadows: on = true, wire = false, look: l } = {}) {
       const top = Math.min(detail ? 3 : 2, devicePixelRatio || 1), base = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT;
       most = d === 'low' ? 1 : d === 'high' ? Math.min(3, devicePixelRatio || 1) : top; reflect = d === 'low' ? base / 2 : base; motion = Math.min(motion, most);
-      light.castShadow = !!on; r.shadowMap.enabled = !!on;
+      shade = !!on; wired = !!wire; if (LOOKS.includes(l) && l !== style) { style = l; try { localStorage.setItem('taskiap.look', l) } catch (e) {} restyle() } else world();
       sc.traverse(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (!m.isShaderMaterial) { if (m.wireframe !== !!wire) m.wireframe = !!wire; m.needsUpdate = true } });
       w0 = 0; resized = true; still = true; shadows(); draw();
     },

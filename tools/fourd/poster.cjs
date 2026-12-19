@@ -5,7 +5,8 @@
 // demonstration's seed changes (a word after it makes only the pictures whose names hold it, e.g. hero):
 //   NODE_PATH=/opt/node22/lib/node_modules node tools/fourd/poster.cjs [hero]
 // It serves the repo itself, opens 2/lab/4d.html?poster (the island alone, the whole window) and waits until the
-// island is drawn and PATH's forecast is settled, so the held pieces and the scenery are as the page shows them.
+// island is drawn and PATH's forecast is settled, so the held pieces and the scenery are as the page shows them. It
+// draws in the look a new browser gets (stylized, decision 151), as its browser keeps no look.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process'), path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '../..'), PORT = 8000 + Math.floor(Math.random() * 900);

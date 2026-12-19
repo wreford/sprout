@@ -2586,6 +2586,37 @@ photo or a stock picture: not the project. A picture made by hand: it goes stale
 
 **Why.** The first thing a visitor sees is the project itself, at once, and the figures that matter are on it.
 
+## 151. The model has three looks: stylized (the default), blueprint and detailed (19DEC2026)
+
+**Decision.** The owner (19DEC2026), with a screenshot of a stylized construction game: "I way visuals should work.
+Simplified blueprint style works too". The shared scene (`2/host/scene.js`, decision 143) draws every 3D page in one of
+three looks, the reader's choice, kept in this browser (`taskiap.look`) for every page with a scene and changed without
+reloading: 4D's Speed has Look beside detail, shadows and wireframe.
+- Stylized, the default: three bands of sunlight on a few bright flat colours by kind (glass, concrete, fill, stone,
+  steel, a crane's yellow), soft dark edges on every piece, crisp shadows from a sun at least 45 degrees up, a clear sky
+  and calm flat water the shallows show through. Only the textures that draw a thing's parts are kept (a band at each
+  floor, a storefront, a runway's marks, solar panels), none of a surface's grain.
+- Blueprint: pale lines on a deep blue ground, faint fills, a grid every 25 m and 100 m, no shadows; what is under the
+  water shows faintly through the ground.
+- Detailed: the textured look of decision 143, unchanged (the same pixels as before).
+- Every surface is made from what it is, in the look; a new look makes each again. A piece's states read in every
+  look: a ghost and its lines, rising, a tower's frame and its glass, held with its pin, painted (on the blueprint with
+  a little of the ground in it, so its lines still read), picked, a crane. The colours are what things look like, never
+  a status: a status colour still comes from the page.
+- Faster than detailed (software WebGL here, 1280 by 800, 4D today): the island's first frame about 1.1 s detailed,
+  0.6 s stylized, 0.5 s blueprint; a still frame with its shadows 183 ms, 106 ms, 47 ms; a moving frame about 130 ms,
+  70 to 110 ms, 30 ms. No water reflection, no sky light map and fewer textures and shaders.
+- 4D's pictures shown at first paint (4d-wide.webp, 4d-tall.webp) are drawn again in the stylized look by
+  `tools/fourd/poster.cjs 4d`. Nothing is copied from any game: style direction only.
+
+**Alternatives.** A post-process outline pass (a second render of the depth and normals: slower, and the edges each
+piece already has are free). An inverted hull per piece (a second draw of every piece). Stylized as a filter over the
+detailed look (all its cost, and the textures still fight the flat colours). A look per page (one reader setting is
+simpler, and the pages show the same island).
+
+**Why.** The owner's direction: a stylized model reads faster than a photoreal one, the pieces and machines stand out,
+and it is cheaper to draw on a phone. The blueprint reads as a drawing of the work.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
