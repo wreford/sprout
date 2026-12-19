@@ -1,8 +1,9 @@
 // The field notes' lists, built from the posts themselves. Each post is one page, notes/<slug>.html, and is the source
 // of truth for its title, description, date, topics and drawing. notes/shown.json lists the shown posts, oldest first
 // (same-day posts keep the order they are listed in); every other post stays served at its address, noindex, linked
-// from nowhere. On every post this rewrites the bar, the footer and the noindex line; on shown posts also the topic
-// counts, the related posts (up to four sharing the most topics, newest first) and the previous/next links. Then, from
+// from nowhere. On every post this rewrites the bar, the footer and the noindex line (shown: the light and dark switch's
+// script); on shown posts also the topic counts, the related posts (up to four sharing the most topics, newest first)
+// and the previous/next links. Then, from
 // the shown posts only, newest first, ten cards a page, it writes all.html and all-N.html, category/<name>.html and
 // tag/<topic>.html (from tools/notes/listing.html; a page left with no shown post keeps its file, noindex and empty),
 // journal-search.json and feed.xml (the 20 newest). Pages past the last are deleted. The pinned post sits above the
@@ -18,6 +19,7 @@ const perPage = 10;
 const site = "https://taskiap.com";
 const bar = `<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html" aria-current="page">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a></nav></header>`;
 const footer = `<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/feed.xml">RSS</a></footer>`;
+const theme = `<script src="/2/host/theme.js"></script>\n`;   // light or dark before the first paint, and the switch in the bar (2/host/theme.js)
 const noindex = `<meta name="robots" content="noindex"><script src="/hidden.js"></script>\n`;   // a hidden page sends visitors home (decision 134; tools/hide/build.mjs)
 const betaRule = `.bar .beta{font:600 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:2px;color:#ffffff99;vertical-align:middle;margin-left:2px}\n`;
 const pinnedRule = `/* pinned: a card in <section class="pinned"> sits above the series on the first page and is not part of it */\n.pinlabel{display:inline-block;margin-left:8px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink);font:700 12px/18px "Barlow Condensed",sans-serif;letter-spacing:1.2px;text-transform:uppercase;vertical-align:1px}\n`;
@@ -88,8 +90,8 @@ const item = (q) => `<li><a href="/notes/${q.slug}.html">${q.title}</a><small>${
 const navLink = (q, kind, label) => (q ? `<a class="${kind}" href="/notes/${q.slug}.html"><small>${label}</small><b>${q.title}</b></a>` : "");
 for (const p of posts) {
   const isShown = shown.includes(p);
-  let html = p.html.replace(/<header class="bar">[\s\S]*?<\/header>/, bar).replace(/<footer>[\s\S]*?<\/footer>/, footer).replace(/<meta name="robots" content="noindex">(<script src="\/hidden.js"><\/script>)?\n/, "");
-  if (!isShown) html = html.replace(/<meta charset="UTF-8">\n/, `$&${noindex}`);
+  let html = p.html.replace(/<header class="bar">[\s\S]*?<\/header>/, bar).replace(/<footer>[\s\S]*?<\/footer>/, footer).replace(/<meta name="robots" content="noindex">(<script src="\/hidden.js"><\/script>)?\n/, "").replace(theme, "");
+  html = isShown ? html.replace(/<link rel="stylesheet" href="\/fonts\/fonts.css">\n/, `${theme}$&`) : html.replace(/<meta charset="UTF-8">\n/, `$&${noindex}`);
   if (!html.includes(".bar .beta{")) html = html.replace(/\.bar \.iap\{[^}]*\}\n/, `$&${betaRule}`);
   if (isShown) {
     const at = newest.indexOf(p), older = newest[at + 1], newer = newest[at - 1];
