@@ -17,7 +17,7 @@
   #pic { display: block; width: 100%; height: auto; font-family: var(--sans); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
   #pic .ring { fill: var(--bg); stroke: var(--line); }
   #pic .ring.alt { fill: var(--soft); }
-  #pic .ring.base { fill: var(--act-tint); stroke: var(--act); }
+  #pic .ring.base { fill: var(--soft); stroke: var(--act); stroke-width: 2; }
   #pic .label { font: 700 var(--fs-2) var(--head); fill: var(--mut); }
   #pic .note, #pic .sub { font-size: var(--fs-1); fill: var(--mut); }
   #pic .name { font-size: var(--fs-2); font-weight: 700; fill: var(--ink); }
@@ -54,12 +54,12 @@
 <h1>How TaskIAP is built</h1>
 <p class="lead">The rings from the outside in, the one store under them, and what it all runs on. Tap a box.</p>
 <p class="experiment"><b>An experiment on the demonstration's made-up data.</b> The numbers are the lab's own copy of Harbour Island, read in this browser, never your records.</p>
-<p class="head" id="head">Reading the store…</p>
+<p class="head" id="head">Harbour Island today…</p>
 <div class="wrap">
   <svg id="pic" role="group" aria-label="How TaskIAP is built: the screens, the apps, the outer ring and the CORE engine, one inside the other, on SQLite in the browser"></svg>
   <aside class="panel" id="panel" aria-live="polite"></aside>
 </div>
-<p class="note-line" id="here">This browser: checking WebAssembly SIMD and WebGPU…</p>
+<p class="note-line" id="here">Reading the lab's copy…</p>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
 <script type="module">import { show } from './how-it-works.js'; show();</script>
