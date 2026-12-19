@@ -7,6 +7,9 @@
 <meta name="description" content="Harbour Island built week by week from its schedule, with what holds each piece of work and the readiness of its work packages, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <script>
+  // ?embed (the owner, 18DEC2026: 4D folded into Site as its main model): this page inside Site, without its own head, lead and notes; its links open in
+  // the app, not the frame; the stage as tall as Site asks (h), since a frame's own height can't size it
+  if (/[?&]embed\b/.test(location.search)) { const r = document.documentElement, h = +(/[?&]h=(\d+)/.exec(location.search) || [])[1]; r.classList.add('embed'); if (h) r.style.setProperty('--stage-h', h + 'px'); document.head.append(Object.assign(document.createElement('base'), { target: '_top' })) }
   // the facts start first, before the page's styles and 3D: the records, what holds work, PATH's plan and runs, worked out at publish (4d-kept.js); else a worker works them out (4d-facts.js). What comes before 4d.js is ready is kept for it.
   // The steps shown while the page loads: each waiting, under way or done (with the second it was done); saw() marks them from what the facts say
   const F = window.fourDFacts = { early: [], steps: {},
@@ -91,6 +94,8 @@
   .steps.gone, .bar.gone { opacity: 0; pointer-events: none; }
   body.poster .page > :not(.board), body.poster .side, body.poster .main > :not(.stage), body.poster .hud, body.poster .bar, body.poster .poster { display: none; }   /* ?poster: the island alone, the whole window, for the picture made offline (tools/fourd/poster.cjs) */
   body.poster .stage { position: fixed; inset: 0; height: auto; border-radius: 0; }
+  .embed body { margin: 0; } .embed .page { max-width: none; margin: 0; padding: 0; } .embed .stage { height: var(--stage-h, 520px); }
+  .embed .page > .top, .embed .page > h1, .embed .page > .lead, .embed .page > .note, .embed footer { display: none; }
   .note { font-size: var(--fs-2); color: var(--mut); margin: var(--sp-4) 0 0; padding-left: var(--sp-4); }
   @media (max-width: 599px) {   /* a phone: the same scene, the boxes over it smaller so more of the island shows; of the steps only those under way */
     .steps { right: var(--sp-2); bottom: var(--sp-2); } .steps li:not(.on) { display: none; }

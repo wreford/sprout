@@ -182,7 +182,12 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
 
 ## From the owner's call (18DEC2026, relayed; decision 149), ahead of other new work
 1. The war room (1.0's control centre) on the project home: Harbour Island only, finished-looking, tight, design kit.
-2. 4D folded into SITE as its main model.
+   First piece live (19DEC2026): five figures across the top, the areas beside Action required. Next: the wall view
+   with the strip; areas behind on the forecast, not just the stored dates.
+2. 4D folded into SITE as its main model. First piece live (19DEC2026): Site opens on 4D (the one 4D page in a frame,
+   without its head and notes), with Map and Both; the home's 4D link is the 60-second tour. Next: one page with no
+   frame; Site's date drives the 4D's week; the home's small picture from 4D (one 3D, not two); the 4D posters remade
+   without the turbines.
 3. The FMC visualizer folded into PATH, the P80 beside the schedule.
 4. SITE: Both fixed (19DEC2026: the plan beside the model). Next, more 2D and 2.5D GIS: a flat map beside the 3D,
    extruded footprints, terrain and height shading; the shared filter bar and record chips; fast on a phone.

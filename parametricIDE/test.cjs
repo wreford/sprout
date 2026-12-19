@@ -3887,7 +3887,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const vms = await vp.evaluate(() => +document.body.dataset.ms || 0), vhead = await vp.evaluate(() => (document.querySelector(".home > .head")?.innerText || "").split("\n")[0].trim()), vpick = await vp.evaluate(() => document.querySelectorAll(".top #project").length);
       const vscene = await vp.waitForFunction(() => document.querySelector(".knows a.know.site .v-scene canvas"), null, { timeout: 60000 }).then(() => true, () => false);
       const vwait = await vp.evaluate(() => (document.querySelectorAll(".knows .know")[1]?.innerText || "").replace(/\s+/g, " ")), vpriced = /^What waiting costs \$[\d,]+( to \$[\d,]+)? a day/i.test(vwait) && !/Pick one project/.test(vwait);
-      await vp.goto(BASE + "../2/apps/app.html?name=site"); await vp.waitForFunction(() => document.querySelector(".site-gl canvas") && document.body.dataset.idle === "1", null, { timeout: 90000 });
+      await vp.goto(BASE + "../2/apps/app.html?name=site"); await vp.waitForFunction(() => document.querySelector(".v-four-d iframe")?.contentDocument?.querySelector("#gl canvas") && document.body.dataset.idle === "1", null, { timeout: 90000 });   // Site opens on 4D (the owner, 18DEC2026)
       const vsite = await vp.evaluate(async () => { const q = async w => (await (await import("/2/host/store.js")).sql(`select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') = 'harbour-island'${w}`)).rows[0][0];
         return { island: await q(""), towers: await q(" and json_extract(data, '$.element') like 'Tower T%'"), tunnel: await q(" and json_extract(data, '$.element') = 'Shore Tunnel<1>'"), other: (await (await import("/2/host/store.js")).sql("select count(*) n from records where kind = 'model-elements' and json_extract(data, '$.model') != 'harbour-island'")).rows[0][0] } });
       ok(vhead === "Harbour Island" && vpick === 0 && vpriced && vscene && vsite.island === 23 && vsite.towers === 5 && vsite.tunnel === 1 && vsite.other === 0,
@@ -4182,11 +4182,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         return [document.documentElement.scrollWidth > innerWidth + 1 && "sideways scroll", [...app.querySelectorAll(".v-chip")].some(c => /^0 /.test(c.textContent.trim())) && "a 0 chip",
           [...app.querySelectorAll("select[aria-label=Project]")].some(e => !e.closest(".box")) && "a picker of its own", (app.innerText.match(/\b(undefined|NaN|OPFS|Sprout)\b|\[object/) || [])[0]].filter(Boolean) });
       if (f.length) bad.push(href + ": " + f.join(", ")); }
-    // Site's Both (the owner, 19DEC2026): the plan and the model together, one above the other on a phone, each drawn
+    // Site's Both (the owner, 19DEC2026): the plan and the model (4D, Site's main model) together, one above the other on a phone, each drawn
     await pg.goto(BASE + "../2/apps/site.html"); await pg.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 }).catch(() => {});
-    await pg.click(".v-segments button:has-text('Both'), button:has-text('Both')").catch(() => {}); await pg.waitForFunction(() => document.querySelector(".site-both .v-map canvas") && document.querySelector(".site-both .v-scene canvas"), null, { timeout: 30000 }).catch(() => {});
+    await pg.click(".v-segments button:has-text('Both'), button:has-text('Both')").catch(() => {}); await pg.waitForFunction(() => document.querySelector(".site-both .v-map canvas") && document.querySelector(".site-both .v-four-d iframe")?.contentDocument?.querySelector("#gl canvas"), null, { timeout: 30000 }).catch(() => {});
     const both = await pg.evaluate(() => [...document.querySelectorAll(".site-both > *")].map(e => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.width), Math.round(r.top)] }));
-    ok(both.length === 2 && /v-map/.test(both[0][0]) && /v-scene/.test(both[1][0]) && both.every(b => b[1] > 300) && both[1][2] > both[0][2], `Site's Both on a phone: the plan above the model, each drawn (${JSON.stringify(both)})`);
+    ok(both.length === 2 && /v-map/.test(both[0][0]) && /v-four-d/.test(both[1][0]) && both.every(b => b[1] > 300) && both[1][2] > both[0][2], `Site's Both on a phone: the plan above the 4D, each drawn (${JSON.stringify(both)})`);
     // what's new in TaskIAP (news.js): nothing on a first visit; back after a release, a small popup once, closed with ×
     const first = await pg.evaluate(() => !document.querySelector(".news") && !!localStorage.getItem("taskiap.news-seen"));
     await pg.evaluate(() => localStorage.setItem("taskiap.news-seen", "2026-12-01")); await pg.goto(BASE + "../2/apps/home.html"); await pg.waitForSelector(".news li", { timeout: 15000 }).catch(() => {});
