@@ -400,7 +400,7 @@ a.know:hover > .v-label:first-child, a.know:focus-visible > .v-label:first-child
 .wait .line { flex: 1 1 100%; min-width: 0; font-size: var(--fs-2); color: var(--muted); font-variant-numeric: tabular-nums; }   /* what it holds, and free until when: a sentence, so it wraps */
 a.know.site .v-scene, a.know.site .v-map { height: 210px; pointer-events: none; }   /* a picture here: the tap goes to Site, where it turns */
 a.know.site > .v-nothing { display: block; height: 210px; border-radius: 8px; background: var(--mutbg); }
-a.v-link.four-d { margin: -10px 0 0; padding: 0 2px var(--sp-3); font-size: var(--fs-2); font-weight: 700; color: var(--act); }   /* Open in 4D, under the site (Harbour Island) */
+a.v-link.four-d { margin: -10px 0 0; padding: 0 2px var(--sp-3); font-size: var(--fs-2); font-weight: 700; color: var(--act); }   /* the 60-second tour, under the site (Harbour Island) */
 a.v-link.four-d::after { content: " ›"; }
 @media (min-width: 900px) { a.v-link.four-d { grid-column: 3; } }
 :root[data-view=wall] .knows > a.four-d { display: none; }   /* a wall screen is not tapped */
@@ -650,6 +650,7 @@ i { font-style: normal; }
 /* the Site app's map and scene (site.js): a tall frame, the tiles' credit in its corner */
 .v-map, .v-scene { position: relative; height: min(62vh, 560px); border-radius: 8px; overflow: hidden; touch-action: none; background: #e8e4d8 }
 .v-map canvas, .site-gl, .site-gl canvas { display: block; width: 100%; height: 100% }
+.v-four-d iframe { display: block; width: 100%; min-height: 360px; border: 0; }
 .site-both { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3) }   /* Site's Both: the plan beside the model, one above the other on a phone */
 @media (max-width: 700px) { .site-both { grid-template-columns: 1fr } .site-both .v-map, .site-both .v-scene { height: 44vh } }
 .site-credit { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 1px 6px; background: rgba(255,255,255,0.8); color: #333 }

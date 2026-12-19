@@ -50,6 +50,14 @@ const lineDrawn = (l, v, e, open, wrap) => { if (wrap) v = calm(l, v); const sq 
 const lines = (text, from, values, errors) => { const val = new Map(values || []), err = new Map(errsOf({ errors }).map(e => [e.line, e]));
   const ls = text.split('\n'), open = opens(ls); return ls.map((l, k) => lineHTML(l, val.get(from + k), err.get(from + k), open[k])).join('') };
 
+// Site's main model (the owner, 18DEC2026: 4D folded into Site): the one 4D page in a frame, without its own head and notes, as tall as
+// what it draws (the same address, so its height is read); its stage as tall as this screen allows
+function fourD(el) {
+  const h = Math.round(Math.min(760, Math.max(360, innerHeight * .62))), f = Object.assign(document.createElement('iframe'), { src: `../lab/4d.html?embed&h=${h}`, title: 'Harbour Island in 4D' });
+  f.addEventListener('load', () => { const d = f.contentDocument; if (!d?.body) return; const fit = () => { f.style.height = d.documentElement.scrollHeight + 'px' }; new ResizeObserver(fit).observe(d.body); fit() });
+  el.append(f);
+}
+
 // ---- what an ask button asks the phone for: a photo (a picture, or with camera the phone's camera; made at most 1024 px,
 // as a JPEG data address, with its file's name), the place (latitude, longitude and how sure), or a fix (capture.js: the
 // place, how sure, the compass and the rest, as fields); "" or null when it gives none
@@ -81,7 +89,7 @@ const TILES = 'https://tile.openstreetmap.org';   // the one other host pictures
 export const allowed = (address, picture) => { let u, here; try { here = new URL(document.baseURI); u = new URL(String(address ?? ''), here) } catch (e) { return false }
   return u.protocol === here.protocol && u.host === here.host || (picture ? u.protocol === 'data:' || u.protocol === 'blob:' || u.origin === TILES : ['http:', 'https:', 'mailto:', 'tel:'].includes(u.protocol)) };
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
+const TAGS = { 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -106,6 +114,7 @@ function patch(el, n) {
   if (tag === 'gantt' || tag === 'wall') (tag === 'gantt' ? gantt : wall)(el, n, on => send(eventFor(el, on)));
   if (tag === 'blocks') redraw(el);
   if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
+  if (tag === 'four-d' && !el.firstChild) fourD(el);
   if (tag === 'pin') F.pin(el, n);
   if (tag === 'write') F.write(el, n, on => send(eventFor(el, on)));
   if (tag === 'home-hint') F.homeHint(el);
