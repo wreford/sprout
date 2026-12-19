@@ -1,13 +1,15 @@
 // ROUNDS, today's walkdown on Harbour Island: the island's plan from above (the model's footprints, as 4D and Site draw
 // them), the stops for today's walk, the no-go circles under today's crane lifts, and a route from the site offices round
-// every stop and back that never enters a circle. A stop is a piece that work in progress today is placed at, or that an
-// open item holds (the library's open-items, worked out ahead in 4d-kept.js). The records are the demonstration's own:
-// demo.js's seed, the rows the lab's store is written from, never the visitor's.
+// every stop and back that never enters a circle or today's laydown. A stop is a piece with work in progress today, a
+// watch point (an open safety record, a field report of the last week), or work an open item holds that starts within
+// two weeks (the library's open-items, worked out ahead in 4d-kept.js). The records are the demonstration's own: demo.js's
+// seed, the rows the lab's store is written from, never the visitor's.
 import kept from './4d-kept.js';
 import { seedRows, PROJECT } from '../demo/demo.js';
 import { APPS, late } from '../demo/apps.js';
+import { localOf } from '../../engine/geo.js';
 
-const TODAY = kept.rows.today, PACE = 4, CLEAR = 5, EDGE = 8, MERGE = 40;   // km/h; metres kept outside a zone; a stop's distance from a zone; stops nearer than this are one
+const TODAY = kept.rows.today, PACE = 4, CLEAR = 5, EDGE = 8, MERGE = 40, LOOK = 14, RECENT = 7;   // km/h; metres kept outside a zone; a stop's distance from a zone; stops nearer than this are one; days ahead for held work; days back for field reports
 const START = 'construction-work-area-hi-general-1', BETWEEN = ['hi-tower-t5', 'hi-helipad'], LAND = 'hi-island-fill';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dmy = d => d ? d.slice(8) + 'JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.substr(3 * (d.slice(5, 7) - 1), 3) + d.slice(0, 4) : '';
@@ -20,6 +22,17 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), unit = v => { const
 const nearest = (rs, p, m = 0) => rs.map(r => clampTo(p, r, m)).reduce((b, q) => dist(q, p) < dist(b, p) ? q : b);
 const segDist = (c, a, b) => { const v = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((c[0] - a[0]) * v[0] + (c[1] - a[1]) * v[1]) / (v[0] ** 2 + v[1] ** 2 || 1))); return dist(c, [a[0] + t * v[0], a[1] + t * v[1]]) };
 const length = path => path.slice(1).reduce((t, p, i) => t + dist(path[i], p), 0);
+const shift = (d, n) => new Date(Date.parse(d + 'T00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const inside = (p, r) => p[0] > r[0] && p[0] < r[1] && p[1] > r[2] && p[1] < r[3], grow = (r, k) => [r[0] - k, r[1] + k, r[2] - k, r[3] + k];
+const crosses = (a, b, r) => { let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];   // does the segment a-b pass through the box (Liang-Barsky)
+  for (const [p, q] of [[-dx, a[0] - r[0]], [dx, r[1] - a[0]], [-dy, a[1] - r[2]], [dy, r[3] - a[1]]]) { if (!p) { if (q < 0) return false } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p) }
+  return t0 < t1 };
+// round a box: the shortest way from a to b through its corners, kept k metres out
+const round = (a, b, r, k) => { const t = grow(r, k - 0.5), P = [a, b, [r[0] - k, r[2] - k], [r[1] + k, r[2] - k], [r[1] + k, r[3] + k], [r[0] - k, r[3] + k]], d = P.map((_, i) => i ? Infinity : 0), prev = [], done = new Set();
+  for (let u = 0; u >= 0 && u !== 1; u = d.reduce((m, x, i) => done.has(i) || x === Infinity || (m >= 0 && d[m] <= x) ? m : i, -1)) {
+    done.add(u); P.forEach((q, v) => { const c = crosses(P[u], q, t) ? Infinity : d[u] + dist(P[u], q); if (c < d[v]) { d[v] = c; prev[v] = u } }) }
+  if (d[1] === Infinity) return [a, b];
+  const out = [1]; while (out[0]) out.unshift(prev[out[0]]); return out.map(i => P[i]) };
 
 export function records() {
   const all = {}; for (const [kind, , r] of seedRows(null)) if (r.project === PROJECT || r.id === PROJECT) (all[kind] ??= []).push(r);
@@ -28,10 +41,10 @@ export function records() {
 
 // the walk: the start, the stops in route order, what is not walked and why, the crane zones, the route and its length
 export function walk(R = records(), open = kept.open) {
-  const acts = new Map(R.activities.map(a => [a.id, a])), wbs = new Map(R.wbs.map(w => [w.id, w])), els = new Map(R['model-elements'].map(e => [e.element, e]));
+  const SOON = shift(TODAY, LOOK), acts = new Map(R.activities.map(a => [a.id, a])), wbs = new Map(R.wbs.map(w => [w.id, w])), els = new Map(R['model-elements'].map(e => [e.element, e]));
   const root = PROJECT, land = R['model-elements'].find(e => e.id === LAND).shapes.map(box2), centre = mid(bbox(land));
   const up = id => { const out = []; for (let w = wbs.get(id); w && w.id !== root; w = wbs.get(w.parent)) out.push(w); return out };
-  const top = id => up(id).at(-1), going = a => a && a.start <= TODAY && a.finish >= TODAY && +a.pct < 100;
+  const top = id => up(id).at(-1), going = a => a && a.start <= TODAY && a.finish >= TODAY && +a.pct < 100, soon = a => going(a) || (a && a.start > TODAY && a.start <= SOON);
   const shapesOf = cs => cs.flatMap(c => els.get(c.name)?.shapes ?? []).map(box2);
   const clip = rs => rs.flatMap(r => land.map(i => [Math.max(r[0], i[0]), Math.min(r[1], i[1]), Math.max(r[2], i[2]), Math.min(r[3], i[3])])).filter(q => q[1] - q[0] > 0.5 && q[3] - q[2] > 0.5);
   // where an activity is done: its own component's piece; else where the work it starts with is, in its area; else the pieces under its nearest WBS parent
@@ -57,28 +70,46 @@ export function walk(R = records(), open = kept.open) {
     if (!places.has(key)) places.set(key, { ...spot(pl.cs), what: pl.cs.length > 2 && pl.node ? pl.node.name : pl.cs.map(c => c.part).join(', '), where: top(pl.cs[0].wbs)?.name ?? '', cs: pl.cs, items: [] });
     const s = places.get(key);
     if (s.off) return off.some(o => o.id === item.id) || off.push({ ...item, why: s.off, what: s.what });
-    if (!s.items.some(i => i.id === item.id)) s.items.push(item);
+    if (item.held) item = { ...item, soon: pl.cs.some(c => soon(acts.get(c.activity))), now: soon(a), through: item.through.filter(id => !pl.cs.some(c => c.id === id)) };
+    const had = s.items.find(i => i.id === item.id); if (!had) return s.items.push(item);
+    if (item.held) { had.soon ||= item.soon; had.now ||= item.now }
   };
-  for (const o of open) for (const h of o.holds) put(h, { kind: o.kind, id: o.id, text: o.title, held: o });
+  for (const o of open) o.holds.forEach((h, k) => put(h, { kind: o.kind, id: o.id, text: o.title, held: o, rec: R[o.kind]?.find(r => r.id === o.id), through: o.by?.[k] ?? [] }));
   for (const f of R.safety.filter(f => f.status === 'Open')) for (const h of links(f.links)) put(h, { kind: 'safety', id: f.id, text: f.title, watch: f });
   for (const a of R.activities.filter(going)) put(a.id, { kind: 'activities', id: a.id, text: a.name, pct: +a.pct });
+  // field reports of the last week: at the piece their record is about; one about no piece goes to the stop nearest its fix
+  const loose = [], from = shift(TODAY, -RECENT);
+  for (const f of (R['field-reports'] ?? []).filter(f => f.at.slice(0, 10) >= from && f.at.slice(0, 10) <= TODAY)) {
+    const ab = f.about?.[0], e = ab && R['model-elements'].find(e => e.model === ab.model && (e.id === ab.element || e.id.endsWith('-' + ab.element))), c = e && R.components.find(c => c.name === e.element);
+    const item = { kind: 'field-reports', id: f.id, text: f.title, report: f }; c ? put(c.activity, item) : loose.push(item) }
   const stops = [];
-  for (const s of places.values()) { if (s.off || !s.items.length) continue; const near = stops.find(t => dist(t.p, s.p) < MERGE);
+  for (const s of places.values()) { if (s.off || !s.items.length) continue;
+    if (!s.items.some(i => !i.held || i.soon)) { const at = s.cs.map(c => acts.get(c.activity)?.start).filter(d => d > TODAY).sort()[0];
+      for (const i of s.items) off.some(o => o.id === i.id) || off.push({ ...i, what: s.what, why: at ? `Nothing on site until ${dmy(at)}` : 'Nothing on site today' }); continue }
+    const near = stops.find(t => dist(t.p, s.p) < MERGE);
     if (!near) { stops.push({ ...s, cs: [...s.cs] }); continue }
-    if (!s.cs.every(c => near.cs.includes(c))) { near.what += ', ' + s.what; near.cs.push(...s.cs) } near.items.push(...s.items.filter(i => !near.items.some(j => j.id === i.id))) }
+    const add = s.cs.filter(c => !near.cs.includes(c)); if (add.length) { near.what += ', ' + add.map(c => c.part).join(', '); near.cs.push(...add) } near.items.push(...s.items.filter(i => !near.items.some(j => j.id === i.id))) }
+
+  const site = R['model-sites'][0];
+  for (const i of loose) { const [x, z] = i.report.fix ? localOf(site, i.report.fix.latitude, i.report.fix.longitude) : [NaN, NaN], p = [x / 1000, -z / 1000], s = stops.reduce((b, t) => !b || dist(t.p, p) < dist(b.p, p) ? t : b, null);
+    if (s && dist(s.p, p) < 150) s.items.push(i); else off.push({ ...i, why: 'No stop near where it was reported' }) }
 
   // today's crane lifts: a crane on site today working an activity in progress; its reach from its record; where it stands is assumed
   const zones = (R.fleet ?? []).filter(f => f.kind === 'Crane' && f.status === 'On site' && f.since <= TODAY && (!f.until || f.until >= TODAY)).flatMap(f => {
-    const a = links(f.links).map(id => acts.get(id)).find(going), pl = a && placeOf(a), r = +(String(f.size).match(/(?:jib|at)\s+([\d.]+)\s*m\b/i) || [])[1];
+    const a = links(f.links).map(id => acts.get(id)).find(going), pl = a && placeOf(a), jib = String(f.size).match(/jib\s+([\d.]+)\s*m\b/i), at = String(f.size).match(/([\d,.]+\s*t)\s+at\s+([\d.]+)\s*m\b/i);
+    const r = jib ? +jib[1] : at ? +at[2] : 0, reach = jib ? `its jib, ${r} m` : at ? `${r} m, its radius at ${at[1]}` : '';
     if (!pl || !r) return [];
     const shapes = shapesOf(pl.cs), on = clip(shapes), name = pl.cs.map(c => c.part).join(', ');
-    if (area(on) >= area(shapes) / 2) { const c = mid(bbox(on)); return [{ f, x: c[0], y: c[1], r, said: `stands at the middle of ${name}` }] }
+    if (area(on) >= area(shapes) / 2) { const c = mid(bbox(on)); return [{ f, x: c[0], y: c[1], r, reach, said: `stands at the middle of ${name}` }] }
     const q = nearest([shapes.reduce((b, s) => area([s]) > area([b]) ? s : b)], centre), u = unit([q[0] - centre[0], q[1] - centre[1]]);   // on the water
-    return [{ f, x: q[0] + u[0] * r, y: q[1] + u[1] * r, r, said: `works on the water, at the island end of ${name}` }];
+    return [{ f, x: q[0] + u[0] * r, y: q[1] + u[1] * r, r, reach, said: `works on the water, at the island end of ${name}` }];
   });
 
-  // the route: straight legs, and round a zone (tangent, arc, tangent) where a leg would cross it
+  // today's laydown: forklifts and loads, kept out of like a zone
+  const lay = (R.laydown ?? []).filter(l => l.from <= TODAY && (!l.until || l.until >= TODAY));
+  // the route: straight legs, round a zone (tangent, arc, tangent) or a laydown (its corners) where a leg would cross it
   const leg = (a, b, depth = 0) => {
+    for (const l of lay) { const t = grow(l.box, CLEAR - 0.5); if (depth > 4 || inside(a, t) || inside(b, t) || !crosses(a, b, t)) continue; return chain(round(a, b, l.box, CLEAR), depth + 1) }
     for (const z of zones) { const c = [z.x, z.y], k = z.r + CLEAR;
       if (depth > 4 || dist(a, c) <= k || dist(b, c) <= k || segDist(c, a, b) >= k - 0.5) continue;
       const A = Math.atan2(a[1] - c[1], a[0] - c[0]), B = Math.atan2(b[1] - c[1], b[0] - c[0]), ta = Math.acos(k / dist(a, c)), tb = Math.acos(k / dist(b, c));
@@ -103,48 +134,70 @@ export function walk(R = records(), open = kept.open) {
     const towards = p => unit([p[0] - z.x, p[1] - z.y]), pa = towards(ordered[i - 1]?.p ?? start.p), pb = towards(ordered[i + 1]?.p ?? start.p);
     const v = [pa[0] + pb[0], pa[1] + pb[1]], u = Math.hypot(...v) < 1e-6 ? pa : unit(v); s.p = [z.x + u[0] * (z.r + EDGE), z.y + u[1] * (z.r + EDGE)]; s.edge = z });
   const path = chain([start.p, ...ordered.map(s => s.p), start.p]), metres = length(path);
-  return { start, stops: ordered, off, zones, path, metres, minutes: metres / (PACE * 1000 / 60), land, R, acts };
+  return { start, stops: ordered, off, zones, lay, path, metres, minutes: metres / (PACE * 1000 / 60), land, R, acts };
 }
 
 // the page: the plan (SVG, the kit's colours by class, so dark mode holds), the stops as rows; a tap on either picks the other
 export function show() {
   const $ = s => document.querySelector(s), svg = $('#plan'), box = svg.parentElement;
   try {
-    const w = walk(), { R, acts, start, stops, zones } = w, F = [-465, 465, -315, 375];   // the frame, site metres: the island and the water to its north
+    const w = walk(), { R, acts, start, stops, zones, lay } = w, F = [-465, 465, -315, 375];   // the frame, site metres: the island and the water to its north
     const state = c => { const a = acts.get(c.activity); return !a || a.start > TODAY ? 'later' : +a.pct >= 100 ? 'built' : 'going' };
     const pieces = R.components.map(c => ({ c, e: R['model-elements'].find(e => e.element === c.name), st: state(c) })).filter(p => p.e && p.e.id !== LAND);
-    const chip = (kind, id) => { const app = APPS.find(a => a.data === kind); return app ? `<a class="chip" href="../apps/${app.id}.html?show=${encodeURIComponent(id)}"><span>${esc(id)}</span></a>` : `<span class="chip"><span>${esc(id)}</span></span>` };
-    const tail = i => i.held ? ` <span class="st${late({ due: i.held.date, status: i.held.status }) ? ' late' : ''}">${esc(i.held.status)}${i.held.date ? ', due ' + dmy(i.held.date) : ''}</span>`
-      : i.watch ? ` <span class="st">${esc(i.watch.status)} since ${dmy(i.watch.on)}</span>` : ` <span class="pc">${i.pct}%</span>`;
-    const line = i => `<li>${chip(i.kind, i.id)}<span class="t">${i.watch ? '<b>Watch:</b> ' : ''}${esc(i.text)}${tail(i)}</span></li>`;
-    const row = (s, n) => `<li class="stop" data-i="${n}" tabindex="0"><b class="n">${n ? n : 'S'}</b><div><p class="what"><b>${esc(s.what)}</b>${n ? '' : ' · start and finish'}${s.where && s.where !== s.what ? ` · ${esc(s.where)}` : ''}${s.edge ? ' · from outside the crane zone' : ''}${s.items.some(i => i.held) ? ' <span class="held">work held</span>' : ''}</p><ul class="checks">${s.items.map(line).join('')}</ul></div></li>`;
+    const kindOf = id => Object.keys(R).find(k => R[k].some(r => r.id === id)), isLate = i => !!(i.rec && late(i.rec));
+    const chip = (kind, id, cls = '') => { const app = APPS.find(a => a.data === kind); return app ? `<a class="chip ${cls}" href="../apps/${app.id}.html?show=${encodeURIComponent(id)}"><span>${esc(id)}</span></a>` : `<span class="chip"><span>${esc(id)}</span></span>` };
+    const watch = i => i.watch || i.report, rank = i => watch(i) ? 0 : i.held ? 1 : 2, type = t => t[0].toUpperCase() + t.slice(1).replace('-', ' ');
+    const tail = i => i.held ? ` <span class="st">${esc(i.held.status)}${i.held.date ? ', needed ' + dmy(i.held.date) : ''}</span>${isLate(i) ? ` <span class="st late">due ${dmy(i.rec.due)}</span>` : ''}${i.through?.length ? ` <span class="st">through</span> ${i.through.map(id => chip(kindOf(id), id)).join('')}` : ''}`
+      : i.watch ? ` <span class="st">${esc(i.watch.status)} since ${dmy(i.watch.on)}</span>`
+      : i.report ? ` <span class="st">${type(i.report.type)}, ${dmy(i.report.at.slice(0, 10))}</span> <span class="loc">${esc(i.report.location)}</span>` : ` <span class="pc">${i.pct}%</span>`;
+    const line = i => `<li>${chip(i.kind, i.id, isLate(i) ? 'late' : '')}<span class="t">${watch(i) ? '<b>Watch:</b> ' : ''}${esc(i.text)}${tail(i)}</span></li>`;
+    // a stop's row: its number, what and where, one line of what to look at, the chips of what holds or warns; the full lines when picked
+    const gist = s => [['Watch', s.items.filter(watch).map(i => i.text)], ['Held', s.items.filter(i => i.held).map(i => i.text)], ['Work', s.items.filter(i => 'pct' in i).map(i => `${i.text} ${i.pct}%`)]]
+      .filter(([, t]) => t.length).map(([k, t]) => `<b>${k}:</b> ${esc(t.join('; '))}`).join(' · ');
+    const ids = s => s.items.filter(i => watch(i) || i.held).map(i => chip(i.kind, i.id, isLate(i) ? 'late' : '')).join('');
+    const row = (s, n) => `<li class="stop" data-i="${n}" tabindex="0"><b class="n">${n || 'S'}</b><div><p class="what"><b>${esc(s.what)}</b>${n ? '' : ' · start and finish'}${s.where && s.where !== s.what ? ` · ${esc(s.where)}` : ''}${s.edge ? ' · from outside the crane zone' : ''}${s.items.some(i => i.held && i.now) ? ' <span class="held">work held</span>' : ''}</p>`
+      + (s.items.length ? `<p class="gist">${gist(s)}</p>${ids(s) ? `<p class="ids">${ids(s)}</p>` : ''}<ul class="checks">${[...s.items].sort((a, b) => rank(a) - rank(b)).map(line).join('')}</ul>` : '') + '</div></li>';
     $('#stops').innerHTML = [start, ...stops].map(row).join('');
-    $('#off').innerHTML = w.off.map(i => `<li>${chip(i.kind, i.id)}<span class="t">${i.what ? `<b>${esc(i.what)}</b> · ` : ''}${esc(i.text)}${tail(i)} <span class="st">${esc(i.why)}</span></span></li>`).join('');
+    $('#off').innerHTML = w.off.map(i => `<li>${chip(i.kind, i.id, isLate(i) ? 'late' : '')}<span class="t">${i.what ? `<b>${esc(i.what)}</b> · ` : ''}${esc(i.text)}${tail(i)} <span class="st">${esc(i.why)}</span></span></li>`).join('');
     const short = f => esc(f.title.split(',')[0]);
     $('#assumed').innerHTML = [`<li>Site offices: midway between T5 and the helipad, where their work area's record puts them.</li>`,
-      ...zones.map(z => `<li>${chip('fleet', z.f.id)}<span class="t">${short(z.f)} ${z.said}. No-go: its reach, ${z.r} m, the whole circle.</span></li>`),
-      `<li>The route keeps ${CLEAR} m outside each zone. Legs are straight: going round buildings is not counted.</li>`,
+      ...zones.map(z => `<li>${chip('fleet', z.f.id)}<span class="t">${short(z.f)} ${z.said}. No-go: ${esc(z.reach)}, the whole circle (assumed lifting today).</span></li>`),
+      ...lay.map(l => `<li>${chip('laydown', l.id)}<span class="t">Laydown, ${esc(l.title)}, in use since ${dmy(l.from)}: the route goes round it.</span></li>`),
+      `<li>The route keeps ${CLEAR} m outside each zone and laydown. Legs are straight: going round buildings is not counted.</li>`,
+      `<li>Watch points: open safety records and field reports since ${dmy(shift(TODAY, -RECENT))}. Held work is walked when its piece is at work within ${LOOK} days.</li>`,
       `<li>Walking at ${PACE} km/h; time spent at the stops is not counted.</li>`].join('');
-    $('#sum').innerHTML = `${dmy(TODAY)} · <b>${stops.length}</b> stops · route <b>${Math.round(w.metres).toLocaleString('en-CA')} m</b> · <b>${Math.round(w.minutes)}</b> min walking · <b>${zones.length}</b> crane zones kept clear`;
-    let sel = -1;
+    $('#sum').innerHTML = `${dmy(TODAY)} · <b>${stops.length}</b> stops · route <b>${Math.round(w.metres).toLocaleString('en-CA')} m</b> · <b>${Math.round(w.minutes)}</b> min walking · <b>${zones.length}</b> crane zones and <b>${lay.length}</b> laydown kept clear`;
+    let sel = -1, at = [], W = 0;
     const draw = () => {
-      const W = Math.floor(box.clientWidth), s = W / (F[1] - F[0]), H = Math.round((F[3] - F[2]) * s), X = x => ((x - F[0]) * s).toFixed(1), Y = y => ((F[3] - y) * s).toFixed(1);
+      W = Math.floor(box.clientWidth); const s = W / (F[1] - F[0]), H = Math.round((F[3] - F[2]) * s), X = x => ((x - F[0]) * s).toFixed(1), Y = y => ((F[3] - y) * s).toFixed(1);
       const rect = (r, cls) => `<rect class="${cls}" x="${X(r[0])}" y="${Y(r[3])}" width="${((r[1] - r[0]) * s).toFixed(1)}" height="${((r[3] - r[2]) * s).toFixed(1)}"/>`;
-      const on = new Set(sel > 0 ? stops[sel - 1].cs.map(c => c.id) : []), all = [start, ...stops];
+      const on = new Set(sel > 0 ? stops[sel - 1].cs.map(c => c.id) : []), all = [start, ...stops], RM = 11;
       const shape = (sh, cls) => Array.isArray(sh) ? rect(sh, cls) : `<line class="${cls} beam" x1="${X(sh.from[0])}" y1="${Y(sh.from[1])}" x2="${X(sh.to[0])}" y2="${Y(sh.to[1])}" stroke-width="${Math.max(1.5, sh.size * s).toFixed(1)}"/>`;
-      const bar = 100 * s, k = (z, i) => `<circle class="zone" cx="${X(z.x)}" cy="${Y(z.y)}" r="${(z.r * s).toFixed(1)}"/><text class="zl" x="${(+X(z.x) + z.r * s + 4).toFixed(1)}" y="${(+Y(z.y) + 4).toFixed(1)}">${short(z.f)}</text>`;
+      // a label beside its circle or box (x, y its middle, rx, ry half its size, px): right, left, below or above, the first clear of the marks and the labels and boxes already placed
+      const taken = [], gap = b => Math.min(...at.map(q => Math.hypot(Math.max(0, b[0] - q[0], q[0] - b[1]), Math.max(0, b[2] - q[1], q[1] - b[3])) - RM), ...taken.map(r => Math.hypot(Math.max(0, r[0] - b[1], b[0] - r[1]), Math.max(0, r[2] - b[3], b[2] - r[3]))));
+      const label = (t, x, y, rx, ry) => { const tw = t.length * 6.5, c = [[x + rx + 4, y + 4, 'start', x + rx + 4 + tw / 2], [x - rx - 4, y + 4, 'end', x - rx - 4 - tw / 2], [x, y + ry + 14, 'middle', x], [x, y - ry - 6, 'middle', x]]
+        .map(([lx, ly, a, m]) => { const b = [m - tw / 2, m + tw / 2, ly - 11, ly + 2]; return [lx, ly, a, b, b[0] < 2 || b[1] > W - 2 || b[2] < 2 || b[3] > H - 2 ? -99 : gap(b)] });
+        const best = c.find(q => q[4] >= 6) ?? c.reduce((b, q) => q[4] > b[4] ? q : b); taken.push(best[3]);
+        return `<text class="zl" x="${best[0].toFixed(1)}" y="${best[1].toFixed(1)}" style="text-anchor: ${best[2]}">${t}</text>` };
+      const bar = 100 * s, k = z => `<circle class="zone" cx="${X(z.x)}" cy="${Y(z.y)}" r="${(z.r * s).toFixed(1)}"/>` + label((z.f.title.match(/\b[A-Z]{2,}-\d+\b/) ?? [short(z.f)])[0], +X(z.x), +Y(z.y), z.r * s, z.r * s);
+      const ld = l => { const r = [+X(l.box[0]), +X(l.box[1]), +Y(l.box[3]), +Y(l.box[2])], out = rect(l.box, 'lay') + label('Laydown', (r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2); taken.push(r); return out };
+      // the marks where the stops are, nudged apart where two would touch
+      at = all.map(t => [(t.p[0] - F[0]) * s, (F[3] - t.p[1]) * s]);
+      for (let n = 0; n < 30; n++) at.forEach((a, i) => at.forEach((b, j) => { const d = dist(a, b), need = 2 * RM + 2; if (j <= i || d >= need) return;
+        const u = d ? [(b[0] - a[0]) / d, (b[1] - a[1]) / d] : [1, 0], m = (need - d) / 2; at[i] = [a[0] - u[0] * m, a[1] - u[1] * m]; at[j] = [b[0] + u[0] * m, b[1] + u[1] * m]; a = at[i] }));
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
-      svg.innerHTML = `<rect class="water" width="${W}" height="${H}"/>` + w.land.map(r => rect(r, 'land')).join('')
-        + pieces.map(p => p.e.shapes.map(sh => shape(sh, `piece ${p.st}${on.has(p.c.id) ? ' on' : ''}`)).join('')).join('') + zones.map(k).join('')
+      svg.innerHTML = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hb" width="6" height="6"/><line class="hl" y2="6"/></pattern></defs>`
+        + `<rect class="water" width="${W}" height="${H}"/>` + w.land.map(r => rect(r, 'land')).join('')
+        + pieces.map(p => p.e.shapes.map(sh => shape(sh, `piece ${p.st}${on.has(p.c.id) ? ' on' : ''}`)).join('')).join('') + lay.map(ld).join('') + zones.map(k).join('')
         + `<polyline class="halo" points="${w.path.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/><polyline class="route" points="${w.path.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`
-        + all.map((t, i) => `<g class="mark${i === sel ? ' on' : ''}${i ? '' : ' start'}" transform="translate(${X(t.p[0])},${Y(t.p[1])})">${i ? '<circle r="10"/>' : '<rect x="-10" y="-10" width="20" height="20"/>'}<text y="4">${i || 'S'}</text></g>`).join('')
+        + all.map((t, i) => `<g class="mark${i === sel ? ' on' : ''}${i ? '' : ' start'}" transform="translate(${at[i][0].toFixed(1)},${at[i][1].toFixed(1)})">${i ? `<circle r="${RM}"/>` : `<rect x="-${RM}" y="-${RM}" width="${2 * RM}" height="${2 * RM}"/>`}<text y="4">${i || 'S'}</text></g>`).join('')
         + `<g class="scale" transform="translate(10,16)"><line x2="${bar.toFixed(1)}"/><text x="${(bar + 6).toFixed(1)}" y="4">100 m</text></g><g class="north" transform="translate(${W - 18},20)"><path d="M0 -12 L6 6 L0 2 L-6 6 Z"/><text y="18">N</text></g>`;
-      svg.setAttribute('aria-label', `Plan of Harbour Island from above: ${stops.length} stops, the route ${Math.round(w.metres)} m, ${zones.length} crane zones`);
+      svg.setAttribute('aria-label', `Plan of Harbour Island from above: ${stops.length} stops, the route ${Math.round(w.metres)} m, ${zones.length} crane zones, ${lay.length} laydown`);
     };
     const pick = (i, from) => { sel = sel === i ? -1 : i; draw(); document.querySelectorAll('#stops > li').forEach((li, j) => li.classList.toggle('on', j === sel));
       const li = document.querySelectorAll('#stops > li')[sel]; if (li && from === 'plan') { li.style.scrollMarginTop = (matchMedia('(min-width: 900px)').matches ? 0 : $('.map').offsetHeight) + 8 + 'px'; li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } };
-    svg.addEventListener('click', e => { const b = svg.getBoundingClientRect(), W = b.width, s = W / (F[1] - F[0]); let best = -1, bd = 24;
-      [start, ...stops].forEach((t, i) => { const d = Math.hypot((t.p[0] - F[0]) * s - (e.clientX - b.left), (F[3] - t.p[1]) * s - (e.clientY - b.top)); if (d < bd) { bd = d; best = i } }); if (best >= 0) pick(best, 'plan') });
+    svg.addEventListener('click', e => { const b = svg.getBoundingClientRect(), k = b.width / W, p = [(e.clientX - b.left) / k, (e.clientY - b.top) / k]; let best = -1, bd = 24 / k;
+      at.forEach((q, i) => { const d = dist(q, p); if (d < bd) { bd = d; best = i } }); if (best >= 0) pick(best, 'plan') });
     $('#stops').addEventListener('click', e => { const li = e.target.closest('li.stop'); if (li && !e.target.closest('a')) pick(+li.dataset.i, 'list') });
     $('#stops').addEventListener('keydown', e => { const li = e.target.closest('li.stop'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(+li.dataset.i, 'list') } });
     let w0 = box.clientWidth; addEventListener('resize', () => { if (box.clientWidth !== w0) { w0 = box.clientWidth; draw() } });
