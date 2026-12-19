@@ -35,7 +35,7 @@ animation that shows all records being the same and FMC driven schedule tied to 
   to switch to. One style option in the shared scene, nothing copied from any game.
 
 Wave 1: ship what is built
-- [ ] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
+- [x] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
   drawn only with no record open; "not worked out yet" instead of a false "Nothing needs you"). Built; check, publish.
 - [x] Ghost towers in the Lab: each tower solid at the plan's level, rings at the P50 and P80 pace (the runs kept at
   publish hold P50 and P80 only). Built; one fix round left.
