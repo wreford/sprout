@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ghost towers</title>
+<meta name="description" content="Harbour Island's five towers in 3D on a date you pick: solid to the level the plan has, rings where the job's forecast slip, spread evenly, would leave them, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="modulepreload" href="4d-kept.js">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .page { max-width: var(--w-app); }
+  .top a { display: inline-flex; align-items: center; min-height: var(--target); }
+  .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-1); }
+  .experiment { font-size: var(--fs-1); line-height: 1.4; color: var(--mut); margin: 0 0 var(--sp-3); }
+  .stage { position: relative; height: 60vh; height: 60svh; min-height: 320px; border-radius: var(--r-m); overflow: hidden; background: var(--soft); }
+  .gl { position: absolute; inset: 0; } .gl canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  .over { position: absolute; top: var(--sp-2); left: var(--sp-2); right: var(--sp-2); display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-2); pointer-events: none; }
+  .over > * { pointer-events: auto; }
+  .when { margin: 0; padding: var(--sp-1) var(--sp-3); background: var(--panel); color: var(--ink); border-radius: var(--r-m); font: 700 var(--fs-3)/1.6 var(--head); font-variant-numeric: tabular-nums; }
+  .k-btn[aria-pressed=true] { background: var(--act); border-color: var(--act); color: var(--on-act); }
+  .say { margin: var(--sp-2) 0 0; font-size: var(--fs-2); line-height: 1.4; font-variant-numeric: tabular-nums; } .say b { font-weight: 700; }
+  .track { margin: var(--sp-2) 0 0; } .track input { display: block; width: 100%; min-height: var(--target); margin: 0; accent-color: var(--act); }
+  .ends { display: flex; justify-content: space-between; font-size: var(--fs-1); color: var(--mut); font-variant-numeric: tabular-nums; }
+  .key { --glass: var(--slate-5); --frame: var(--slate-2); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: var(--sp-4) 0 var(--sp-3); font-size: var(--fs-1); color: var(--mut); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .key { --glass: var(--slate-1); --frame: var(--slate-4); } }
+  :root[data-theme=dark] .key { --glass: var(--slate-1); --frame: var(--slate-4); }
+  .key > span { display: inline-flex; align-items: center; gap: var(--sp-2); } .key i { display: inline-block; width: var(--sp-3); height: var(--sp-4); flex: none; box-sizing: border-box; }
+  .key .solid { background: linear-gradient(var(--frame) 40%, var(--glass) 40%); } .key .rest { border: 1px solid var(--slate-3); }
+  .key .ring { width: var(--sp-4); height: var(--sp-2); background: var(--risk); } .key .line { border: 2px solid var(--act); }
+  .rows { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(var(--n), minmax(0, 1fr)); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .rows > * { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: var(--target); border-bottom: 1px solid var(--line); }
+  .rows .head { min-height: 0; padding: var(--sp-1) 0; font: 700 var(--fs-1)/1.2 var(--head); letter-spacing: 1px; text-transform: uppercase; color: var(--mut); }
+  .rows button { font: inherit; font-size: var(--fs-2); color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; text-align: left; cursor: pointer; touch-action: manipulation; }
+  .rows button[aria-pressed=true] { background: var(--act-tint); } .rows button:focus-visible { outline: 3px solid var(--act); outline-offset: -3px; }
+  .rows span { padding: 0 var(--sp-2); } .rows .st, .card .st { color: var(--mut); font-size: var(--fs-1); } .rows .behind { color: var(--risk); font-weight: 700; }
+  .card { margin: var(--sp-3) 0 0; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--panel); }
+  .card.none { color: var(--mut); font-size: var(--fs-2); }
+  .card h2 { font-size: var(--fs-4); margin: 0 0 var(--sp-1); } .card ul, #assumed { list-style: none; margin: 0; padding: 0; }
+  .card li { padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-2); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .lv { display: block; font: 700 var(--fs-1)/1.4 var(--head); letter-spacing: 1px; text-transform: uppercase; color: var(--mut); }
+  .chip { display: inline-flex; align-items: center; min-height: var(--target); vertical-align: middle; margin: calc(var(--sp-2) * -1) var(--sp-1) calc(var(--sp-2) * -1) 0; text-decoration: none; }
+  .chip span { font: var(--fs-1) var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); color: var(--act); background: var(--act-tint); overflow-wrap: anywhere; }
+  .chip.late span { color: var(--late); background: var(--late-tint); }
+  .id { display: inline-block; max-width: 100%; font: var(--fs-1) var(--mono); color: var(--mut); overflow-wrap: anywhere; }
+  h3 { font-size: var(--fs-3); margin: var(--sp-5) 0 var(--sp-1); } #assumed li { font-size: var(--fs-1); color: var(--mut); padding: var(--sp-1) 0; line-height: 1.4; }
+  @media (min-width: 900px) { .wrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; grid-template-areas: 'view list' 'view card'; column-gap: var(--sp-5); align-items: start; }
+    .view { grid-area: view; } .list { grid-area: list; } .card { grid-area: card; } .key { margin-top: 0; } .stage { height: min(62vh, 600px); } }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1>Ghost towers</h1>
+<p class="lead">Harbour Island's towers on a date you pick: solid to the plan, rings at the job's forecast slip spread evenly, not each tower's own runs.</p>
+<p class="experiment">An experiment on the demonstration's made-up data.</p>
+<div class="wrap">
+<div class="view">
+<div class="stage" id="stage"><div class="gl" id="gl" role="img" aria-label="Harbour Island in 3D: each tower solid to the plan's level, with rings at the job's slower paces"></div>
+<div class="over"><p class="when" id="when">Reading…</p><button type="button" class="k-btn" id="detail" aria-pressed="false">Detail</button></div>
+</div>
+<div class="track"><input type="range" id="date" min="0" max="1" step="1" value="0" aria-label="The date shown, a week a step"><div class="ends"><span id="first"></span><span id="last"></span></div></div>
+<p class="say" id="say" aria-live="polite">Reading the records…</p>
+</div>
+<section class="card" id="card"></section>
+<div class="list">
+<p class="key" id="key"></p>
+<div class="rows" id="rows" style="--n: 3"></div>
+</div>
+</div>
+<h3>Assumed</h3>
+<ul id="assumed"></ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './ghosts.js'; show();</script>
+</body>
+</html>
