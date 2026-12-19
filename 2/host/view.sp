@@ -183,7 +183,7 @@ record-row : [r today opens more acts |
   row ([if (opens get "go" = none) [button [record-id, opens], link [opens go, [label record-id]]], label called, if (facts status = "") [nothing, chip (facts status)], due, ball-chip (facts waiting)] .. more .. (if (acts count = 0) [[], [row acts .. [class : "acts"]]])) .. [class : "box calm"]
 ]
 #headline-fields : "headline figures: an app's few figures under its top line (1.0's headline numbers), each [value, words], as one quiet row in text inks, never green; a figure of 0 left out (the owner, 18DEC2026). Example: (headline [[3, \"placed\"], [1, \"safety\"]]) 1 text gives 3 placed"
-headline : [figures | row (figures keep [figure | figure 1 is-in [0, "0", "$0", "$0.00"] = false] each [figure | label "{figure 1} {figure 2}"]) .. [class : "headline"]]
+headline : [figures | shown : (figures keep [figure | figure 1 is-in [0, "0", "$0", "$0.00"] = false]), if (shown count = 0) [nothing, row (shown each [figure | label "{figure 1} {figure 2}"]) .. [class : "headline"]]]
 #holds-up-fields : "holds-up [kind, record, activities, kinds]: the schedule's activities waiting on a record of that kind while it holds work (ring 3's holds-work and holds-through, through the links the records carry; kinds as holds-through's), a line each: its id, name and start, and what it holds it through; nothing when it holds none. Example: (holds-up [\"rfis\", [id : \"rfi-1\", status : \"Open\", links : \"a\"], [[id : \"a\", name : \"Stair\", start : \"2027-04-20\", wbs : \"\"]], []]) 2 text gives a Stair, starts 20APR2027"
 holds-up : [kind record activities through |
   waiting : (activities keep [a | done : (a get "pct" else ""), done = "" or (done < 100)])
