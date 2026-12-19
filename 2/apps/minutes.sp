@@ -124,7 +124,7 @@ meetings-row :
     row [text-box [text : (s draft title), on : [on : "draft", part : "title"], hint : "New meeting's title"], text-box [text : (s draft on), on : [on : "draft", part : "on"], hint : "Date", kind : "date"], button ["New meeting", [on : "new"]]]
 
 #the-table : "the meetings of the project in view, as the calendar and a CSV file are drawn from them"
-table : [s | [records : (in-view [s meetings, s view] sort-by [m | m on]), columns : [[field : "id", label : "Meeting", lock : true], [field : "title", label : "Title"], [field : "kind", label : "Kind"], [field : "on", label : "On", kind : "date"], [field : "chair", label : "Chair"], [field : "attendees", label : "Attendees"], [field : "status", label : "Status", lock : true]], what : ["meeting", "meetings"], on : [on : "set"], date : "on", today : s today]]
+table : [s | [records : (in-view [s meetings, s view] sort-by [m | m on]), columns : [[field : "id", label : "Meeting", lock : true], [field : "title", label : "Title"], [field : "kind", label : "Kind"], [field : "on", label : "On", kind : "date"], [field : "chair", label : "Chair"], [field : "attendees", label : "Attendees"], [field : "status", label : "Status", lock : true]], what : ["meeting", "meetings"], on : [on : "set"], date : "on", today : s today, facts-of : [r | record-facts ["meetings", r, s today]]]]
 
 #summary : "the action items of the project in view in a few figures, for the project's home: open and late"
 summary : [s | mine : in-view [s actions, s view], [[mine keep [a | a status = "Open"] count, "actions open"], [mine keep [a | is-late [a, s today]] count, "late", late : true]]]

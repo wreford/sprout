@@ -193,7 +193,7 @@ draw :
   late : (mine keep [r | r is-late (s today)])
   age : (if (open count = 0) [0, (open fold [0, [a r | a + (r days-open (s today))]]) / (open count) + 0.5 floor])
   one : (s rfis keep [r | r id = (s record)])
-  listed : [records : seen, columns : columns s, field : "status", what : ["RFI", "RFIs"], on : [on : "set"], date : "due", today : s today]
+  listed : [records : seen, columns : columns s, field : "status", what : ["RFI", "RFIs"], on : [on : "set"], date : "due", today : s today, facts-of : [r | facts [s, r]]]
   shown-columns : columns-shown [columns s, s hidden]
   if (one count > 0)
     rfi-panel [s, one 1]
