@@ -44,7 +44,7 @@ function capture(note) {
     else if (el.tagName === "TEXTAREA") c.textContent = el.value;
     else if (el.type === "checkbox" || el.type === "radio") c.toggleAttribute("checked", el.checked);
     else c.setAttribute("value", el.value) });
-  copy.querySelectorAll("#find, script, .keybar").forEach(el => el.remove());
+  copy.querySelectorAll("#find, script, .keybar, iframe").forEach(el => el.remove());   // (a frame is a page of its own: the live view starts it; Site's 4D shows its picture till then, tab.css)
   copy.querySelectorAll('[title=""]').forEach(el => el.removeAttribute("title"));   // (the views set every title, most of them empty)
   copy.querySelectorAll("[data-ms]").forEach(el => el.removeAttribute("data-ms"));   // how long a draw took
   const notes = copy.querySelector("#notes"); if (notes) notes.textContent = "";

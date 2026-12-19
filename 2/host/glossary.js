@@ -8,6 +8,10 @@ export const GLOSSARY = {
   CORE: 'Common Official Record Environment', SITE: 'Schedule In The Environment', PATH: 'Predicting All The Holdups', TODAY: 'The One Daily Agenda, Yours',
   SCOPE: 'Structured Cost Outline of Project Elements', PACK: 'Packages Assembled, Constraints Known', TRACE: 'Trail of Records, Approvals, Changes and Evidence',
   ROUNDS: 'Real Observations, Up close, Not Desk Summaries', PROCS: 'Programmable Rules Of Controlled Steps',
+  // terms the procedures use and cite (PROCS shows them)
+  ITP: 'inspection and test plan', NCR: 'nonconformance report', OAC: 'owner, architect and contractor meeting', TBD: 'to be determined',
+  CCDC: 'Canadian Construction Documents Committee', GC: 'general condition', ISO: 'International Organization for Standardization',
+  OPSS: 'Ontario Provincial Standard Specification', CSA: 'Canadian Standards Association', OBC: 'Ontario Building Code',
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // an acronym as a page shows it: bare, its full term on hover; a plural adds an s to both

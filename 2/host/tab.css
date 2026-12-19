@@ -665,7 +665,13 @@ i { font-style: normal; }
 /* the Site app's map and scene (site.js): a tall frame, the tiles' credit in its corner */
 .v-map, .v-scene { position: relative; height: min(62vh, 560px); border-radius: 8px; overflow: hidden; touch-action: none; background: #e8e4d8 }
 .v-map canvas, .site-gl, .site-gl canvas { display: block; width: 100%; height: 100% }
-.v-four-d iframe { display: block; width: 100%; min-height: 360px; border: 0; }
+/* Site's 4D (tab.js, fourD): the island drawn at publish (2/lab/4d-*.webp, the 4D page's own) in the stage's place at once; the 4D page's frame,
+   unseen over it while it loads, takes its place when its own copy of that picture is up (data-up), then its live 3D replaces that */
+.v-four-d { position: relative; }
+.v-four-d::before { content: ""; display: block; height: clamp(360px, 62svh, 760px); border-radius: var(--r-m); background: var(--soft) url(../lab/4d-wide.webp) center / cover; }
+@media (max-width: 599px) { .v-four-d::before { background-image: url(../lab/4d-tall.webp); } }
+.v-four-d iframe { position: absolute; top: 0; left: 0; display: block; width: 100%; min-height: 360px; border: 0; opacity: 0; }
+.v-four-d:has(> iframe[data-up])::before { display: none; } .v-four-d iframe[data-up] { position: static; opacity: 1; }
 .site-both { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3) }   /* Site's Both: the plan beside the model, one above the other on a phone */
 @media (max-width: 700px) { .site-both { grid-template-columns: 1fr } .site-both .v-map, .site-both .v-scene { height: 44vh } }
 .site-credit { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 1px 6px; background: rgba(255,255,255,0.8); color: #333 }
@@ -750,7 +756,7 @@ a.brand, .framed .top a.one { color: inherit; }
 body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--on-act); }
 .framed #nav .moreapps a { padding-left: 14px; }
 .framed .page h1 { font-size: 34px; margin: 2px 0 10px; }
-#app > .v-column > .v-column:first-child > .v-row:first-child > .v-heading:first-child { font-size: 34px; margin-right: 6px; }   /* an app's title, as PULSE's */
+:is(#app, #app > .snap) > .v-column > .v-column:first-child > .v-row:first-child > .v-heading:first-child { font-size: 34px; margin-right: 6px; }   /* an app's title, as PULSE's; the same in the page as built (no jump when the live view comes) */
 .framed .page table thead th, .out-table th { font: 700 14px var(--head); letter-spacing: 1px; text-transform: uppercase; color: var(--mut); }   /* table heads in PULSE's small capitals */
 /* the lists: the grid's heads in small capitals on its grey, ids in a quiet monospace; the board's lanes and cards; a home's links */
 .g-wrap { border-radius: 14px; }
