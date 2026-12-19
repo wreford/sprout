@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The gate: trucks, cranes and the one road on</title>
-<meta name="description" content="A pour day on Harbour Island through its one gate: trucks queue, unload and leave, the queue over the day and the cold joint it risks, in TaskIAP's lab.">
+<meta name="description" content="A what-if pour day on Harbour Island through the tunnel's one gate: trucks queue, unload and leave, the queue over the day and the cold joint it risks, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="../host/tab.css">
 <style>
@@ -12,7 +12,7 @@
   .top a { display: inline-flex; align-items: center; min-height: var(--target); }
   .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-1); }
   .sum { margin: 0 0 var(--sp-3); font-size: var(--fs-2); color: var(--mut); } .sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
-  canvas { display: block; width: 100%; touch-action: manipulation; } #plan { border-radius: var(--r-m); cursor: pointer; }
+  canvas { display: block; width: 100%; touch-action: manipulation; } #plan { border: 1px solid var(--line); border-radius: var(--r-m); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 0; }
   .bar .k-btn { min-width: 7.5em; }
   select { font: inherit; font-size: var(--fs-2); min-height: var(--target); padding: 0 var(--sp-2); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-s); max-width: 100%; }
@@ -21,7 +21,7 @@
   .k { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; font-size: var(--fs-1); color: var(--mut); }
   .k span { display: inline-flex; align-items: center; gap: var(--sp-1); } .k i { display: inline-block; width: 9px; height: 9px; flex: none; }
   .k .c { background: var(--critical); border-radius: var(--r-pill); } .k .o { background: var(--slate-5); } .k .x { background: var(--late); }
-  .k .r { width: 14px; height: 0; border-top: 1.5px dashed var(--mut); } .k .l { width: 14px; background: var(--soft); border: 1px dashed var(--mut); }
+  .k .r { width: 14px; height: 0; border-top: 1.5px dashed var(--mut); } .k .l { width: 14px; background: var(--soft); border: 1px dashed var(--mut); } .k .n, .k .u { width: 12px; border: 1px dashed var(--slate-4); } .k .u { border-style: solid; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); margin: var(--sp-4) 0 0; }
   .stats div { min-width: 0; } .stats dt { font-size: var(--fs-1); color: var(--mut); } .stats dd { margin: 0; font-size: var(--fs-2); color: var(--mut); font-variant-numeric: tabular-nums; }
   .stats dd b { display: block; font: 700 var(--fs-4)/1.2 var(--head); color: var(--ink); } .stats .late { color: var(--late); } .stats .met { color: var(--met); }
@@ -46,7 +46,7 @@
 <div class="page">
 <div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
 <h1>The gate</h1>
-<p class="lead">One road on, one gate, a pour day: trucks queue, unload and leave, a working day in under a minute.</p>
+<p class="lead">What if the one road on were open on a pour day: trucks queue at the gate, unload and leave, a working day in under a minute.</p>
 <p class="experiment"><b>An experiment on the demonstration's made-up data, never your own records.</b></p>
 <p class="sum" id="sum">Reading the records…</p>
 <div class="sim">
@@ -54,7 +54,7 @@
 <canvas id="plan" role="img" aria-label="Plan from above: the gate, the roads and the trucks"></canvas>
 <div class="bar"><button class="k-btn primary" id="play">Play</button><select id="speed" aria-label="Speed"><option value="8">1 h in 8 s</option><option value="4" selected>1 h in 4 s</option><option value="2">1 h in 2 s</option></select><span class="clock" id="clock">07:00</span></div>
 <p class="info" id="info" aria-live="polite">Tap a truck to see where it is in its day.</p>
-<p class="k"><span><i class="c"></i>concrete, T2's floors (critical path)</span><span><i class="o"></i>other loads</span><span><i class="x"></i>turned away</span><span><i class="r"></i>TC-4's reach</span><span><i class="l"></i>laydown</span></p>
+<p class="k"><span><i class="c"></i>concrete, T2's floors (critical path)</span><span><i class="o"></i>other loads</span><span><i class="x"></i>turned away</span><span><i class="r"></i>TC-4's reach</span><span><i class="l"></i>laydown</span><span><i class="n"></i>not started</span><span><i class="u"></i>ramp, below ground</span></p>
 </div>
 <div>
 <dl class="stats" id="stats"></dl>
