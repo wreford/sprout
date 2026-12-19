@@ -45,16 +45,17 @@
 <div class="page">
 <div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
 <h1>Tomorrow's <abbr title="job safety analysis">JSA</abbr></h1>
-<p class="lead">Each job on 20APR2027 in steps, its hazards rated before and after controls, drafted from the schedule and the records.</p>
+<p class="lead">Each job on <span class="day"></span> in steps, its hazards rated before and after controls, drafted from the schedule and the records.</p>
 <p class="experiment"><b>An experiment on the demonstration's made-up data.</b></p>
-<label class="k-field pick"><span>Job on 20APR2027</span><select class="k-input" id="job"></select></label>
+<label class="k-field pick"><span>Job on <span class="day"></span></span><select class="k-input" id="job"></select></label>
 <p class="mut" id="day">Reading the records…</p>
 <section class="head" id="head"></section>
 <div class="cols">
 <section><h2>Steps</h2><ol class="steps" id="steps"></ol><div id="also"></div></section>
-<section><h2>Permits and isolations</h2><ul class="rows" id="permits"></ul>
+<section><h2>Permits, open items and isolations</h2><ul class="rows" id="permits"></ul>
 <h2>Sign on</h2>
-<p class="mut">Drafted from the records on 19APR2027. The foreman edits it and signs; the crew signs on by phone. A change after signing asks everyone to sign again.</p>
+<p class="mut">Drafted from the records on <span class="today"></span>. The foreman edits it and signs; the crew signs on by phone. A change after signing asks everyone to sign again.</p>
+<label class="k-field pick" id="fore-field"><span>Foreman's name, not in the records</span><input class="k-input" id="fore" autocomplete="off"></label>
 <label class="k-field pick"><span>Foreman's changes</span><textarea class="k-input" id="edit" rows="2"></textarea></label>
 <div class="signers" id="signers"></div>
 <p class="mut" id="count"></p>
@@ -62,9 +63,9 @@
 </section>
 </div>
 <ul class="notes">
-  <li><abbr title="things that can hurt you">STKY</abbr>: probability × severity × reversibility, each 1 to 5, so 1 to 125. Hollow dot before controls, filled after. Red only where a hazard has no control yet.</li>
-  <li>Steps, hazards and controls are a template for each kind of work. Permits, near misses, open hazards, lessons, firms and people come from the records.</li>
-  <li>Assumed: a hazard report or an open safety observation has no control yet and rates 3 × 4 × 4 until the foreman rates it. Element 15 is in the dry dock being readied to float.</li>
+  <li><abbr title="things that can hurt you">STKY</abbr>: probability × severity × reversibility, each 1 to 5, so 1 to 125. Hollow dot before controls, filled after. Red only where a control is still missing.</li>
+  <li>Steps, hazards and controls are a template for each kind of work. Permits, open items, near misses, open hazards, safety lessons, firms and people come from the records.</li>
+  <li>Assumed: a hazard report or an open safety observation has no control yet and rates 3 × 4 × 4 until the foreman rates it. Element 15 is next to float and still in the dry dock; its ballast tanks are not in the model records. The entry team is two entrants, an attendant and the foreman.</li>
   <li>Sign-on times: the brief's date with your clock's time. Nothing here is saved to anyone's records.</li>
 </ul>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
