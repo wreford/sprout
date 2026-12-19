@@ -524,6 +524,7 @@ function openApp(name, tries, today) {
   if (!app) throw new Error(notes.join('; '));
   mark('checked'); state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: PROJECT, who: boot.who || '', columns: boot.columns ?? [], last: boot.last ?? '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
   if (boot.show) inbox.push({ on: 'show', id: boot.show });   // a record found (the quick switcher): its app shows it, if it can
+  if (boot.say && name === 'pulse') inbox.push({ on: 'draft', text: String(boot.say) });   // a / or ? line typed in Find: in PULSE's box, unsent (PULSE's own draft)
   return pump();
 }
 // ---- the list of apps (2/apps/index.html, the one list), each { name, title } in its order: every app's begin event has
@@ -543,8 +544,10 @@ const showsOf = () => shows ??= (() => { const m = new Map();
   return m })();
 const at = (name, id) => new URL(`../apps/${name}.html${id ? '?show=' + encodeURIComponent(id) : ''}`, import.meta.url).href;   // each listed app's page as built (tools/prerender)
 function find(q) {
-  const w = q.trim().toLowerCase(), apps = catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) }));
-  const records = !w ? [] : use(d => { const shows = showsOf();
+  // a / command or a ? question goes to PULSE's box, unsent (1.0's command line; decision 67: one box for talking, commands and the assistant)
+  const line = q.trim(), toPulse = /^[/?]\S/.test(line) ? [{ what: 'PULSE', id: line, title: 'Opens PULSE with this in its box', go: at('pulse') + '?say=' + encodeURIComponent(line) }] : [];
+  const w = line.toLowerCase(), apps = toPulse.length ? toPulse : catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) }));
+  const records = !w || toPulse.length ? [] : use(d => { const shows = showsOf();
     // the project in view first (a portfolio's projects with it), then the rest of what the apps show, then anything else
     const v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '', kinds = JSON.stringify([...shows.keys()]);
     const here = typeof p === 'string' && p ? d.selectValues("select id from records where kind = 'projects' and (id = ?1 or data->>'portfolio' = ?1)", [p]) : [];

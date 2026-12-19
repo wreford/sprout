@@ -3807,6 +3807,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await ap.waitForFunction(() => /rfi-hi-06/.test(document.querySelector(".finder a.found")?.textContent || ""), null, { timeout: 15000 }); await ap.keyboard.press("Enter");
       const sshown = await ap.waitForFunction(() => /rfi\.html\?show=rfi-hi-06/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Gangway slope/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
       ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-hi-06 from "gangway" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-hi-06 and Enter open it in the RFI app on its own ${sramp && sapp && sclosed && sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, sshown, sfound, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
+      // a / or ? line typed in Find (1.0's command line): one line found, PULSE; Enter opens PULSE with the line in its box, unsent, and the
+      // address no longer holding it (a reload doesn't put it back)
+      { await ap.keyboard.press("Control+k"); await ap.waitForSelector(".finder:not([hidden]) input"); await ap.fill(".finder input", "/rfi list");
+        const pfound = await ap.waitForFunction(() => { const f = [...document.querySelectorAll(".finder a.found")]; return f.length === 1 && /^PULSE\/rfi list/.test(f[0].textContent) }, null, { timeout: 15000 }).then(() => true, () => false);
+        await ap.keyboard.press("Enter");
+        const pboxed = await ap.waitForFunction(() => /pulse\.html/.test(location.href) && !/say=/.test(location.href) && document.querySelector("#app textarea")?.value === "/rfi list" && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
+        ok(pfound && pboxed, `2.0 apps: Find takes a / command to PULSE: "/rfi list" finds one line, PULSE, and Enter opens PULSE with it in its box, unsent ${pfound && pboxed ? "" : JSON.stringify({ pfound, pboxed, at: await ap.evaluate(() => location.href + " " + (document.querySelector("#app textarea")?.value ?? "no box")) })}`); }
       // the monthly report (a notebook): open it from the list, a figure opens what it was worked out from, the narrative
       // written, the assistant's paragraph applied, issued, reload; the issued one keeps its words and figures (frozen)
       // while an RFI raised in another tab moves the live draft's count at once
