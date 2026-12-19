@@ -19,8 +19,15 @@ animation that shows all records being the same and FMC driven schedule tied to 
   prerequisites, steps with hold and witness points, records, revisions), a sign-off block; the live run marks it.
 - [x] A light and dark switch on every page a visitor reaches (the apps have one; the Lab, the notes, Bootcamp and the
   plain pages get the same one, one key for the whole site, no flash on load).
-- [ ] The home opens on a simple animation in the render's place: every record the same shape into one store, the FMC
-  schedule's runs, the bars raising Harbour Island's pieces on the map; the five figures stay where they are.
+- [ ] The home as a dashboard of live tiles you move and resize (the owner, 19DEC2026: "The dashboard with 5 things
+  was lame. The 1.0 dashboard that could be moved around like windows 8 was better"): today's figures and panels as
+  tiles, Arrange to drag, resize, add and remove, the layout kept per person in the store; the animation (every record
+  the same shape into one store, the FMC runs, the bars raising Harbour Island's pieces on its plan) as one tile; the
+  full-screen render leaves the home.
+- [ ] XTRUD, built fresh (the owner, 19DEC2026): edit the same Harbour Island model at every scale, from small
+  parametric parts to moving whole buildings by their parameters, with schedule, cost and 4D following along;
+  BIMForum LOD 100 to 500 for elements, CityGML LOD 0 to 4 for city and site. In the menu under See it. The old
+  Xtrůd page stays hidden and nothing of it is reused. A short design to the owner first, then small pieces.
 
 Wave 1: ship what is built
 - [ ] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
