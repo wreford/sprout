@@ -4,6 +4,10 @@ export const GLOSSARY = {
   RFI: 'request for information', CWA: 'construction work area', CWP: 'construction work package', EWP: 'engineering work package',
   PWP: 'procurement work package', IWP: 'installation work package', WBS: 'work breakdown structure', CO: 'change order',
   PCO: 'potential change order', PO: 'purchase order', SOP: 'standard operating procedure', AWP: 'advanced work packaging',
+  // the apps' own names, each a backronym (decision 149), and the lab's two to come
+  CORE: 'Common Official Record Environment', SITE: 'Schedule In The Environment', PATH: 'Predicting All The Holdups', TODAY: 'The One Daily Agenda, Yours',
+  SCOPE: 'Structured Cost Outline of Project Elements', PACK: 'Packages Assembled, Constraints Known', TRACE: 'Trail of Records, Approvals, Changes and Evidence',
+  ROUNDS: 'Real Observations, Up close, Not Desk Summaries', PROCS: 'Programmable Rules Of Controlled Steps',
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // an acronym as a page shows it: bare, its full term on hover; a plural adds an s to both

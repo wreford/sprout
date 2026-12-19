@@ -3,6 +3,7 @@
 // apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the footer,
 // where the demonstration's one line is); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
 import { icon } from './icons.js';
+import { GLOSSARY } from './glossary.js';
 const THEME = 'taskiap.workspace.theme';   // CORE's key: the same look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's
@@ -43,7 +44,7 @@ if (page && top) {
   const label = () => { const t = dark() ? 'Switch to light' : 'Switch to dark'; theme.title = t; theme.setAttribute('aria-label', t) }; label();
   theme.onclick = () => { de.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem(THEME, de.dataset.theme) } catch (e) {} label() };
   // the menu: the list of apps, the site beside them, then the registers folded (open when one of them is in view), then the tools
-  const link = (href, name, text) => `<a href="${esc(href)}"${name === here ? ' class="on" aria-current="page"' : ''}><i>${iconOf(name)}</i><span>${esc(text)}</span></a>`;
+  const link = (href, name, text) => `<a href="${esc(href)}"${GLOSSARY[text] && GLOSSARY[text] !== text ? ` title="${esc(GLOSSARY[text])}"` : ''}${name === here ? ' class="on" aria-current="page"' : ''}><i>${iconOf(name)}</i><span>${esc(text)}</span></a>`;
   if (!made) fetch(LIST).then(r => r.text()).then(html => {
     const d = new DOMParser().parseFromString(html, 'text/html'), items = sel => [...d.querySelectorAll(`${sel} > li > a:first-child`)].map(a => [new URL(a.getAttribute('href'), LIST).href, nameOf(a.getAttribute('href')), a.textContent]);
     const apps = items('#apps'), regs = items('#registers'), inRegs = regs.some(([, n]) => n === here);
