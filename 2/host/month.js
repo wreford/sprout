@@ -14,11 +14,12 @@ function draw(el) {
   const items = el._n.items || [], st = el._s, [y, m] = st.at.split('-').map(Number);
   const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const day = d => `${st.at}-${String(d).padStart(2, '0')}`, undated = items.filter(r => !r.day).length;
-  const item = r => `<button class="m-item${r.id === st.pick ? ' on' : ''}" draggable="true" data-id="${esc(r.id)}" title="${esc(`${r.id} ${r.text}`)}">${esc(r.text || r.id)}</button>`;   // its title; its id on hover, and said when tapped
+  const item = r => `<button class="m-item${r.id === st.pick ? ' on' : ''}${r.late ? ' late' : r.done ? ' done' : ''}" draggable="true" data-id="${esc(r.id)}" title="${esc(`${r.id} ${r.text}`)}">${esc(r.text || r.id)}</button>`;   // its title; its id on hover, and said when tapped
   const fits = innerWidth < 640 ? 2 : 1e9, shown = d => { const all = items.filter(r => r.day === day(d)), cut = all.length > fits && st.open !== day(d) ? fits - 1 : all.length;   // a phone's day: what fits, then +2
     return all.slice(0, cut).map(item).join('') + (cut < all.length ? `<button class="m-more" data-more="${day(d)}" aria-label="${all.length - cut} more on this day">+${all.length - cut}</button>` : '') };
   el.querySelector('.m-title').textContent = `${MONTHS[m - 1]} ${y}`;
-  el.querySelector('.m-said').textContent = st.pick ? `${st.pick}: tap the day to move it to` : undated ? `${undated} with no date` : '';
+  const month = items.filter(r => r.day.startsWith(st.at + '-')), late = month.filter(r => r.late).length;   // the month in a line: how many, how many late
+  el.querySelector('.m-said').textContent = st.pick ? `${st.pick}: tap the day to move it to` : [month.length ? `${month.length} this month${late ? `, ${late} late` : ''}` : '', undated ? `${undated} with no date` : ''].filter(Boolean).join('. ');
   el.querySelector('.m-grid').innerHTML = WEEK.map(w => `<div class="m-wd">${w}</div>`).join('') + Array.from({ length: Math.ceil((lead + days) / 7) * 7 }, (_, i) => i - lead + 1)
     .map(d => d < 1 || d > days ? '<div class="m-day out"></div>' : `<div class="m-day${day(d) === el._n.today ? ' today' : ''}" data-day="${day(d)}"><span class="m-n">${d}</span>${shown(d)}</div>`).join('');
 }
