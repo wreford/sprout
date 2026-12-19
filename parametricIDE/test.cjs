@@ -3420,8 +3420,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(calOk && /\d+ this month/.test(cal.said) && cal.wide && /\d+ this month/.test(off), `TODAY's Calendar on a phone: every app's dated records on one month (${cal.kinds.join(", ")}; ${cal.said}), no sideways scroll; ${offName} hidden: ${off}`);
         await rp.close(); await tp.close(); }
       // TODAY with 200 more open RFIs (late, each holding work) and 600 activities, in a store of its own: it opens with a
-      // card and its actions (found for the card on screen only), and two skips bring the next with theirs; no turn stopped at
-      // 5 s (it once worked out every card's actions as it opened, and stopped at 20 more, then said nothing needed you)
+      // card and its actions (found for the card on screen only), and two skips bring the next with theirs; PATH's plan comes
+      // in a turn of its own, then what waiting costs shows under the date and on the card; no turn stopped at 5 s (it once
+      // worked out PATH's plan and every card's actions as it opened, and stopped at 20 more, then said nothing needed you)
       { const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), mp = await mctx.newPage(); mp.on("pageerror", e => pageErrors.push("TODAY, many RFIs: " + e.message));
         await mp.goto(BASE + "../2/apps/app.html?name=rfi"); await mp.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 60000 });
         const many = await mp.evaluate(async () => { const S = await import("/2/host/store.js"), get = async id => JSON.parse((await S.query("select data from records where id = ?", [id]))[0].data), rfi = await get("rfi-hi-01"), act = await get("activity-hi-campus-upper"), rows = [];
@@ -3430,13 +3431,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           await S.write(rows); await S.idle(); return (await S.query("select kind, count(*) n from records where kind in ('rfis', 'activities') group by kind")).map(r => `${r.n} ${r.kind}`).join(", ") });
         const card = () => mp.evaluate(() => { const s = document.querySelector(".swipe"); return s && { head: s.querySelector("h2").textContent, left: +([...s.querySelectorAll(".v-chip")].map(c => c.textContent).find(t => / left$/.test(t)) || "0").split(" ")[0], acts: [...s.querySelectorAll(".thumbs button")].map(b => b.textContent) } });
         const stopped = () => mp.evaluate(() => /without finishing/.test(document.body.innerText) || !document.querySelector(".swipe"));
-        let t0 = Date.now(); await mp.goto(BASE + "../2/apps/today.html"); await mp.waitForFunction(() => (document.querySelector(".swipe") || /without finishing/.test(document.body.innerText)) && document.body.dataset.idle === "1", null, { timeout: 60000 }).catch(() => {});
+        const at = Date.now(); let t0 = at; await mp.goto(BASE + "../2/apps/today.html"); await mp.waitForFunction(() => (document.querySelector(".swipe") || /without finishing/.test(document.body.innerText)) && document.body.dataset.idle === "1", null, { timeout: 60000 }).catch(() => {});
         const opened = Date.now() - t0, seen = [await card()], skips = [];
         for (let k = 0; k < 2 && seen.at(-1); k++) { const h = seen.at(-1).head; t0 = Date.now(); await mp.click(".thumbs button:text-is('Skip')");
           await mp.waitForFunction(h => (((document.querySelector(".swipe h2") || {}).textContent || "") !== h || /without finishing/.test(document.body.innerText)) && document.body.dataset.idle === "1", h, { timeout: 30000 }).catch(() => {}); skips.push(Date.now() - t0); seen.push(await card()) }
-        const halted = await stopped();
-        ok(/\b20\d rfis\b/.test(many) && /\b600 activities\b/.test(many) && !halted && seen.length === 3 && seen.every(c => c && c.left >= 200 && c.acts.includes("Later") && c.acts.includes("Skip") && c.acts.length > 2) && new Set(seen.map(c => c.head)).size === 3,
-          `TODAY with many open RFIs (${many}): ${halted ? "a turn stopped at 5 s" : "no turn stopped"}; opened in ${opened} ms with ${seen[0]?.left} cards, the first ${seen[0]?.head} with ${seen[0]?.acts.join(" · ")}; two skips in ${skips.join(" and ")} ms, each card with its own actions (${seen.slice(1).map(c => c ? `${c.head}: ${c.acts.length - 2}` : "none").join(", ")})`);
+        const planned = await mp.waitForFunction(() => /Waiting costs|without finishing/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => Date.now() - at, () => -1);
+        const halted = await stopped(), why = await mp.evaluate(() => (document.querySelector(".swipe .why") || {}).innerText || "");
+        ok(/\b20\d rfis\b/.test(many) && /\b600 activities\b/.test(many) && !halted && seen.length === 3 && seen.every(c => c && c.left >= 200 && c.acts.includes("Later") && c.acts.includes("Skip") && c.acts.length > 2) && new Set(seen.map(c => c.head)).size === 3 && planned > 0 && /; (free until|its float ran out|nothing to wait for)/.test(why),
+          `TODAY with many open RFIs (${many}): ${halted ? "a turn stopped at 5 s" : "no turn stopped"}; opened in ${opened} ms with ${seen[0]?.left} cards, the first ${seen[0]?.head} with ${seen[0]?.acts.join(" · ")}; two skips in ${skips.join(" and ")} ms, each card with its own actions (${seen.slice(1).map(c => c ? `${c.head}: ${c.acts.length - 2}` : "none").join(", ")}); PATH's plan in by ${planned} ms, the card on screen: ${why}`);
         await mctx.close(); }
       // the editor in place (round 15): Edit on RFI on a phone opens its own page over the app, marked as shared; a line
       // changed shows in the live preview at once (the app's own records); the console runs a step on the live state and
