@@ -836,3 +836,4 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 .news header { display: flex; align-items: center; justify-content: space-between; } .news header b { font-weight: 600; }
 .news .shut { min-width: var(--target); min-height: var(--target); border: 0; background: none; color: var(--muted); font-size: var(--fs-4); cursor: pointer; }
 .news .day { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--fs-1); } .news ul { margin: 2px 0 0; padding-left: 18px; } .news li { margin: 0; }
+.capturing .v-label.aside { align-self: flex-end; margin-top: var(--sp-5); font-size: var(--fs-1); color: var(--muted); opacity: .6; }   /* a tucked-away line on PULSE's camera step (the owner, 18DEC2026) */
