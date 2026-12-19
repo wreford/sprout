@@ -385,17 +385,34 @@ a.found:hover, a.found:focus { background: var(--code); outline: none; }
 a.found:first-of-type { background: var(--code); }   /* Enter opens it */
 .page-acts { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
 .page-acts > a.found:first-of-type:not(:hover):not(:focus) { background: none; }
-/* a project home's lead (the owner, 12DEC2026): the three things only TaskIAP knows, drawn big, each a plain link to its app: the finish (P50 to P80, the runs as
-   small bars, those from P50 to P80 lit), what waiting costs a day, the site as built today. One under another on a phone, side by side at a desk */
-.v-column.knows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 36px; border-top: 1px solid var(--line); }
-@media (min-width: 900px) { .v-column.knows { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); } }
-a.know { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 16px 2px 18px; border-radius: 0; border-bottom: 1px solid var(--line); }
-@media (min-width: 900px) { a.know { border-bottom: 0; } }
-a.know > .v-label:first-child, .v-column.tiles > .v-label:first-child { font: 700 15px var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }   /* PULSE's small capitals */
-a.know > .v-label:first-child::after { content: " ›"; font-size: 14px; }
-a.know > .v-heading { font-size: 34px; line-height: 1.05; }
-a.know .v-para { margin: 0; font-size: 15px; } a.know .v-para.quiet { color: var(--muted); } a.know .v-para.late { color: var(--bad); font-weight: 600; }
-a.know:hover > .v-label:first-child, a.know:focus-visible > .v-label:first-child { color: var(--fg); }
+/* the project home (the owner, 19DEC2026: tiles you move and resize, like windows): live tiles on a grid of 12 columns at a
+   desk and 2 on a phone (4 columns or more takes the whole width there), rows of one height, small tiles filling the gaps;
+   each tile a card that opens its app (its title in small capitals, its figure big), cut at its foot when it holds more.
+   Arrange (dash.js): the tiles dashed, a cross on each, a corner to drag, the picked one outlined, the one lifted following
+   the pointer and the place it would take outlined; the picked tile's row kept at the foot of the screen */
+.home > .head { flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); } .home > .head > .v-heading { margin-right: auto; }
+.v-dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 96px; grid-auto-flow: row dense; gap: var(--sp-3); }
+.v-dash > .t { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; padding: var(--sp-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); }
+.t.w2 { grid-column: span 2; } .t.w3 { grid-column: span 3; } .t.w4 { grid-column: span 4; } .t.w5 { grid-column: span 5; } .t.w6 { grid-column: span 6; } .t.w7 { grid-column: span 7; }
+.t.w8 { grid-column: span 8; } .t.w9 { grid-column: span 9; } .t.w10 { grid-column: span 10; } .t.w11 { grid-column: span 11; } .t.w12 { grid-column: span 12; } .t.h2 { grid-row: span 2; } .t.h3 { grid-row: span 3; } .t.h4 { grid-row: span 4; }
+@media (max-width: 760px) { .v-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 88px; gap: var(--sp-2); } .v-dash > .t { grid-column: span 1; padding: var(--sp-2) var(--sp-3); }
+  .v-dash > .t:is(.w4, .w5, .w6, .w7, .w8, .w9, .w10, .w11, .w12) { grid-column: span 2; } .t .big { font-size: var(--fs-5); } }
+.v-dash > .t > :first-child { flex: 1 1 auto; min-height: 0; gap: var(--sp-1); } .v-dash > .t.h1 { padding-block: var(--sp-2); } .v-dash > .t.h1 .chart { display: none; } .t > a > *, .t > .v-column > * { flex-shrink: 0; }   /* cut at the foot, never squeezed */
+.t > :is(.act, .know, .ahead) { mask-image: linear-gradient(to bottom, black calc(100% - var(--sp-5)), transparent); }   /* a list cut at the tile's foot fades out */
+.t > a.v-link, .t > .v-column > a.v-link:first-child { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--sp-1); border-radius: 0; }
+.t > a > .v-label:first-child, .t > .v-column > .v-label:first-child, .t > .v-column > a:first-child > .v-label:first-child { font: 700 var(--fs-2)/1.2 var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.t a > .v-label:first-child::after { content: " ›"; }
+.v-dash:not(.arranging) > .t:hover { border-color: var(--slate-3); } .t a:hover > .v-label:first-child, .t a:focus-visible > .v-label:first-child { color: var(--fg); }
+.t .big { font: 700 var(--fs-6)/1.05 var(--head); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .t .words { font-size: var(--fs-1); font-weight: 400; color: var(--muted); }
+.t a.fig.late .big { color: var(--bad); }
+.t a > .v-heading { margin: 0; font: 700 var(--fs-5)/1.1 var(--head); font-variant-numeric: tabular-nums; }
+.t a .v-para, .t a .v-para p { margin: 0; font-size: var(--fs-2); } .t a .v-para.quiet { color: var(--muted); } .t a .v-para.late { color: var(--bad); font-weight: 600; }
+.t .crit { flex-wrap: nowrap; gap: var(--sp-2); padding-top: var(--sp-1); font-size: var(--fs-2); border-top: 1px solid var(--line); } .t .crit > .when { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; } .t .crit > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.t > a.tile > .chart { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; } .t .chart .v-row.spark { flex: 1 1 auto; height: auto; min-height: 20px; }
+.t .chart .v-row.quiet { flex-wrap: nowrap; justify-content: space-between; gap: var(--sp-2); } .t .chart .v-row.quiet .v-label { font-size: var(--fs-1); font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.figs { flex: 1 1 0; display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 1px 5px; font-size: 15px; }
+.figs .v-label { font-weight: 400; color: var(--muted); white-space: nowrap; } .figs .fig { margin-left: 9px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; } .figs .fig:first-child { margin-left: 0; }
+/* the finish's bars (and a tile's chart): one bar a run's place, those from P50 to P80 lit; what waiting costs, a row an item */
 .v-row.spark { flex-wrap: nowrap; align-items: flex-end; gap: 2px; height: 64px; margin-top: 2px; }
 .spark .b { flex: 1 1 0; min-width: 0; height: 12%; border-radius: 0; background: var(--mutbg); } .spark .b.likely { background: var(--accent); }
 .spark .h2 { height: 24%; } .spark .h3 { height: 36%; } .spark .h4 { height: 50%; } .spark .h5 { height: 62%; } .spark .h6 { height: 75%; } .spark .h7 { height: 88%; } .spark .h8 { height: 100%; }
@@ -403,26 +420,34 @@ a.know:hover > .v-label:first-child, a.know:focus-visible > .v-label:first-child
 .v-row.wait { gap: 2px 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .wait .v-label { font-weight: 400; } .wait .id { flex: none; font: var(--fs-1)/1.4 var(--mono); color: var(--muted); } .wait .v-chip { font-size: var(--fs-1); } .wait > .v-label:nth-child(2) { flex: 1 1 55%; min-width: 0; font-weight: 600; }
 .wait .line { flex: 1 1 100%; min-width: 0; font-size: var(--fs-2); color: var(--muted); font-variant-numeric: tabular-nums; }   /* what it holds, and free until when: a sentence, so it wraps */
-a.know.site .v-scene, a.know.site .v-map { height: 210px; pointer-events: none; }   /* a picture here: the tap goes to Site, where it turns */
-a.know.site > .v-nothing { display: block; height: 210px; border-radius: 8px; background: var(--mutbg); }
-a.v-link.four-d { margin: -10px 0 0; padding: 0 2px var(--sp-3); font-size: var(--fs-2); font-weight: 700; color: var(--act); }   /* the 60-second tour, under the site (Harbour Island) */
-a.v-link.four-d::after { content: " ›"; }
-@media (min-width: 900px) { a.v-link.four-d { grid-column: 3; } }
-:root[data-view=wall] .knows > a.four-d { display: none; }   /* a wall screen is not tapped */
-/* the war room's strip (the owner, 18DEC2026: the dashboard on the main view): five figures across the top, each a plain link to its app, red when behind;
-   two to a row on a phone, the last across */
-.v-row.strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin-top: var(--sp-2); border-top: 1px solid var(--line); }
-a.fig { align-self: stretch; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 2px; min-width: 0; padding: var(--sp-3) var(--sp-3) var(--sp-3) 0; border-radius: 0; }
-a.fig + a.fig { padding-left: var(--sp-3); border-left: 1px solid var(--line); }
-a.fig > .big { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--fs-5)/1.15 var(--head); font-variant-numeric: tabular-nums; }
-a.fig > .words { font-size: var(--fs-1); font-weight: 400; color: var(--muted); }
-a.fig.late > .big { color: var(--bad); }
-a.fig:hover, a.fig:focus-visible { background: var(--soft); }
-@media (max-width: 640px) { .v-row.strip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } a.fig, a.fig + a.fig { padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; border-left: 0; border-bottom: 1px solid var(--line); }
-  a.fig:nth-child(even) { padding-left: var(--sp-3); border-left: 1px solid var(--line); } a.fig:last-child { grid-column: 1 / -1; border-bottom: 0; } a.fig > .big { font-size: var(--fs-4); } }
-/* Action required beside the areas at a desk; the areas a line each: the name, ten blocks for the share done, the percent, late in red under it */
-.v-column.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 36px; }
-@media (min-width: 900px) { .v-column.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.t .v-row.spark { height: 44px; }
+/* the share done, then the areas a line each: the name, ten blocks for the share done, the percent, late in red under it */
+.t > .done > a.fig { flex: none; } .done > .areas { padding: var(--sp-2) 0 0; }
+.v-column.areas { gap: 0; padding: 16px 2px 6px; } .areas > .v-label:first-child { padding-bottom: 8px; font: 700 var(--fs-2) var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+a.area { display: grid; grid-template-columns: minmax(0, 1fr) auto 3em; align-items: center; gap: 2px var(--sp-3); min-height: 44px; padding: 5px 2px; border-top: 1px solid var(--line); border-radius: 0; }
+a.area > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+a.area:hover, a.area:focus-visible { background: var(--soft); }
+.v-row.meter { flex-wrap: nowrap; gap: 2px; } .meter > .seg { width: 8px; height: 12px; border-radius: 2px; background: var(--mutbg); } .meter > .seg.on { background: var(--accent); }
+a.area > .pct { text-align: right; font-size: var(--fs-2); font-variant-numeric: tabular-nums; color: var(--muted); }
+a.area > .v-chip { grid-column: 1 / -1; justify-self: start; font-size: var(--fs-1); }
+/* how it fits together (fits.js): the loop fills its tile, the 60-second tour under it */
+.t > .fits > a.v-link:first-child { flex: 1 1 auto; min-height: 0; } .t a > .v-fits { flex: 1 1 auto; min-height: 0; } .v-fits svg { display: block; width: 100%; height: 100%; }
+.v-fits text { font: var(--fs-1) var(--sans); fill: var(--mut); } .v-fits .cap { font: 700 var(--fs-3) var(--head); fill: var(--ink); } .v-fits .day { font-weight: 700; fill: var(--ink); }
+.v-fits .glyph, .v-fits .zoom { fill: none; stroke: var(--mut); stroke-width: 1.2; stroke-linejoin: round; } .v-fits .store { fill: var(--soft); stroke: var(--act); stroke-width: 1.5; }
+.v-fits .card rect { fill: var(--panel); stroke: var(--act); } .v-fits .card text { fill: var(--ink); } .v-fits .bar { fill: var(--slate-2); } .v-fits .built { fill: var(--act); }
+.v-fits .now { stroke: var(--ink); } .v-fits .run { fill: var(--act); } .v-fits .band { fill: var(--act-tint); } .v-fits .mark { fill: var(--ink); stroke: var(--ink); }
+.v-fits .coast { fill: var(--slate-1); stroke: var(--slate-3); stroke-width: 2; } .v-fits .land { fill: var(--slate-1); } .v-fits .hide { fill: var(--panel); } .v-fits .ghost { fill: none; stroke: var(--slate-3); stroke-width: 1.5; stroke-dasharray: 3 3; } .v-fits .shore { stroke: var(--slate-3); } .v-fits .tube { fill: none; stroke: var(--slate-4); stroke-width: 3; stroke-linecap: round; }
+.v-fits .top { fill: var(--slate-2); } .v-fits .front { fill: var(--slate-3); } .v-fits .side { fill: var(--slate-4); } .v-fits .rising .top { fill: var(--act); }
+a.v-link.four-d { flex: none; padding-top: var(--sp-1); font-size: var(--fs-2); font-weight: 700; color: var(--act); }
+/* Arrange */
+.v-dash.arranging > .t { border-style: dashed; border-color: var(--act); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.v-dash.arranging > .t > :first-child { pointer-events: none; opacity: .75; } .v-dash.arranging > .t:focus-visible, .v-dash > .t.picked { outline: 3px solid var(--act); outline-offset: 2px; }
+.v-dash > .t.lifted { z-index: 3; cursor: grabbing; box-shadow: var(--raise); opacity: .9; pointer-events: none; } .v-dash > .t.over { border-style: solid; background: var(--act-tint); }
+.t > .off { position: absolute; top: 0; right: 0; min-width: var(--target); min-height: var(--target); padding: 0; border: 0; background: none; font-size: var(--fs-4); line-height: 1; color: var(--muted); }
+.t > .grip { position: absolute; right: 0; bottom: 0; width: var(--target); height: var(--target); cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 62%, var(--act) 62% 70%, transparent 70% 78%, var(--act) 78% 86%, transparent 86%); }
+@media (max-width: 760px) { .t > .grip { display: none; } }
+.v-column.adding { gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-m); } .adding > .v-label:first-child { font-weight: 700; } .adding .spare { gap: var(--sp-2); }
+.home > .dock { margin-top: var(--sp-3); } .picked-acts { gap: var(--sp-2); } .picked-acts > .v-label { flex: 1 1 100%; font-weight: 700; } .picked-acts .v-button { min-height: var(--target); }
 /* PATH: the finish beside the schedule on a wide screen, kept in view as the activities scroll */
 .v-row.spark.tall { height: 96px; }
 /* PATH: what drives the P80, each a meter from its fastest (left) to its slowest (right) about the P80 as drawn */
@@ -433,42 +458,12 @@ a.fig:hover, a.fig:focus-visible { background: var(--soft); }
 .swing > .seg:nth-child(10) { margin-right: 4px; } .swing > .seg.fast { background: var(--slate-3); } .swing > .seg.slow { background: var(--accent); }
 .v-column.with-finish { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 28px; align-items: start; }
 @media (min-width: 1250px) { .v-column.with-finish { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } .with-finish > .finish { order: 2; position: sticky; top: calc(var(--barh, 0px) + 12px); max-height: calc(100dvh - var(--barh, 0px) - 24px); overflow-y: auto; } }
-.v-column.areas { gap: 0; padding: 16px 2px 6px; } .areas > .v-label:first-child { padding-bottom: 8px; font: 700 var(--fs-2) var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
-a.area { display: grid; grid-template-columns: minmax(0, 1fr) auto 3em; align-items: center; gap: 2px var(--sp-3); min-height: 44px; padding: 5px 2px; border-top: 1px solid var(--line); border-radius: 0; }
-a.area > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-a.area:hover, a.area:focus-visible { background: var(--soft); }
-.v-row.meter { flex-wrap: nowrap; gap: 2px; } .meter > .seg { width: 8px; height: 12px; border-radius: 2px; background: var(--mutbg); } .meter > .seg.on { background: var(--accent); }
-a.area > .pct { text-align: right; font-size: var(--fs-2); font-variant-numeric: tabular-nums; color: var(--muted); }
-a.area > .v-chip { grid-column: 1 / -1; justify-self: start; font-size: var(--fs-1); }
-:root[data-view=wall] .home > .strip, :root[data-view=wall] .pair > .areas { display: none; } :root[data-view=wall] .home > .pair { display: contents; }   /* the wall keeps its own layout for now */
-.v-column.tiles > .v-label:first-child { grid-column: 1 / -1; padding: 18px 2px 8px; border-bottom: 1px solid var(--line); }
-/* a project home: each app a plain link (the owner, 12DEC2026: cards looked as if they could be dragged): a quiet row, its name, its few figures beside it, a
-   chevron at the end; one list on a phone, two columns at a desk */
-.v-column.tiles { display: grid; grid-template-columns: 1fr; gap: 0 40px; }
-@media (min-width: 900px) { .v-column.tiles { grid-template-columns: 1fr 1fr; } }
-a.tile { flex-direction: row; flex-wrap: nowrap; align-items: baseline; gap: 12px; min-height: 56px; padding: 12px 6px; border-bottom: 1px solid var(--line); border-radius: 0; cursor: pointer; }
-a.tile > .v-label:first-child { flex: 0 0 9.5em; min-width: 0; }
-a.tile::after { content: "›"; flex: none; margin-left: auto; color: var(--muted); font-size: 18px; line-height: 1; }
-a.tile:hover, a.tile:focus-visible { background: var(--soft); }
-@media (max-width: 640px) { a.tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; } a.tile > .figs { grid-column: 1; grid-row: 2; } a.tile::after { grid-column: 2; grid-row: 1 / span 2; } }
-.figs { flex: 1 1 0; display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 1px 5px; font-size: 15px; }
-.figs .v-label { font-weight: 400; color: var(--muted); white-space: nowrap; } .figs .fig { margin-left: 9px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; } .figs .fig:first-child { margin-left: 0; }
-/* the home as the dashboard (round 38, 16DEC2026): a tile's chart under its figures (its page's chart word), Arrange's rows (Up, Down, Hide, a thumb's
-   size) with the hidden tiles listed under them, the three-week look-ahead (a row a week, the Monday then chips) and the line for the wall (a box and Post,
-   the line kept under it); a block the page leaves out draws nothing */
-a.tile:has(> .chart) { flex-wrap: wrap; } a.tile > .chart { flex: 1 1 100%; order: 3; gap: 0; max-height: 72px; overflow: hidden; } a.tile::after { order: 2; }
-a.tile .v-row.spark { height: 34px; margin: 2px 0 0; } a.tile .chart .v-row.quiet { flex-wrap: nowrap; justify-content: space-between; gap: 8px; } a.tile .chart .v-row.quiet .v-label { font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 640px) { a.tile > .chart { grid-column: 1 / -1; grid-row: 3; } }
-.home > .v-nothing { display: none; }
-.v-row.move { flex-wrap: nowrap; gap: 8px; min-height: 56px; padding: 6px 2px; border-bottom: 1px solid var(--line); } .v-row.move > .v-label { flex: 1 1 0; min-width: 0; font: 700 20px/1.2 var(--head); }
-.v-row.move .v-button, .hid .v-button { min-height: 44px; min-width: 64px; }
-.tiles > .hidden { grid-column: 1 / -1; padding: 12px 2px; gap: 8px 12px; } .hidden .v-row.hid { flex-wrap: nowrap; gap: 6px; }
-.v-column.ahead { gap: 8px; padding: 16px 2px 10px; border-top: 1px solid var(--line); } .v-column.ahead > .v-label:first-child { font: 700 15px var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.v-column.ahead { gap: var(--sp-2); }
 .ahead .weeks { gap: 8px; } .ahead .week { gap: 4px; } .ahead .week > .when { font-size: 14px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; } .ahead .v-chip { white-space: normal; }
-.v-column.notice { gap: 8px; padding: 12px 2px 10px; border-top: 1px solid var(--line); } .notice .post { flex-wrap: nowrap; } .notice .post .v-text-box { flex: 1 1 12em; }
+.v-column.notice { gap: var(--sp-2); } .notice .post { flex-wrap: nowrap; } .notice .post .v-text-box { flex: 1 1 12em; }
 .notice .line { gap: 2px 12px; align-items: baseline; } .notice .words { font: 700 18px/1.3 var(--head); } .notice .line .quiet { font-size: 13px; }
 /* Action required (17DEC2026): a line a record (its id, title, late or at risk, the word for what to do), each opening it; under them all of them in TODAY; then what changed as one quiet line that unfolds */
-.v-column.act { gap: 0; padding: 16px 2px 6px; } .act > .v-label:first-child { padding-bottom: 8px; font: 700 var(--fs-2) var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.v-column.act { gap: 0; } .act > a.th { padding-bottom: var(--sp-1); }
 a.todo, .act > a.all { flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 44px; padding: 5px 2px; border-top: 1px solid var(--line); border-radius: 0; } .act > .todos { gap: 0; }
 a.todo > .v-label:nth-child(2) { flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; font-weight: 600; }   /* a long title takes two lines, never more */
 a.todo > .id { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-1) var(--mono); color: var(--muted); } a.todo > .do, .act > a.all { flex: none; color: var(--accent); } a.todo:hover, .act > a.all:hover { background: var(--soft); } a.todo > .v-chip { font-size: var(--fs-1); }
@@ -766,7 +761,6 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 .b-card { border-radius: 10px; box-shadow: 0 1px 0 #0000000d; }
 .b-card:hover { border-color: var(--focus); }
 .b-lane h3 { font: 700 17px var(--head); letter-spacing: .3px; }
-a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 @media (pointer: coarse) {   /* a thumb's targets, and no zoom into a box on an iPhone */
   .v-text-box, .v-pick, .v-text-area, .top select { font-size: 16px; }
   .v-button, .v-pick, .v-text-box { min-height: 44px; } }
@@ -810,61 +804,22 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
 :root[data-view=wall] #app, :root[data-view=wall] #app > .v-column, :root[data-view=wall] #app > .snap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 :root[data-view=wall] footer { margin: calc(.4 * var(--u)) 0 0; padding: calc(.3 * var(--u)) 0 0; font-size: calc(.5 * var(--u)); }
 :root[data-view=wall] :focus-visible, :root[data-view=wall] a.v-link:focus-visible { outline: calc(.3 * var(--u)) solid var(--focus); outline-offset: calc(.15 * var(--u)); }
-:root[data-view=wall] .v-column.home { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "head since" "notice notice" "knows knows" "ahead ahead" "tiles tiles"; gap: calc(.6 * var(--u)) calc(2 * var(--u)); }
-/* the top: the project, the day and the time (a clock), and what changed since you last looked, two columns of one line each */
-.home > .head { grid-area: head; } .home > .since { grid-area: since; } .home > .knows { grid-area: knows; } .home > .tiles { grid-area: tiles; } .home > .notice { grid-area: notice; } .home > .ahead { grid-area: ahead; }
-:root[data-view=wall] .home > .head { flex-direction: column; align-items: flex-start; gap: calc(.3 * var(--u)); }
-:root[data-view=wall] #app > .v-column > .v-column.home:first-child > .v-row.head:first-child > .v-heading:first-child { font-size: calc(2.6 * var(--u)); margin: 0; }
-:root[data-view=wall] .home > .head > .v-label { font-size: calc(1.5 * var(--u)); font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+/* the tiles on the wall (the owner, 19DEC2026): the person's own layout, on one screen: the rows share its height, the
+   type sized from it, nothing to touch (Arrange, the box and Post, the tour gone); the head with the clock and what changed over them */
+:root[data-view=wall] .v-column.home { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(.5 * var(--u)); }
+:root[data-view=wall] .home > .head { flex: none; gap: calc(1 * var(--u)); align-items: baseline; }
+:root[data-view=wall] #app > .v-column > .v-column.home:first-child > .v-row.head:first-child > .v-heading:first-child { margin: 0; font-size: calc(2.2 * var(--u)); }
+:root[data-view=wall] .home > .head > .v-label { font-size: calc(1.3 * var(--u)); font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
 :root[data-view=wall] .home > .head > .v-label::after { content: var(--clock, ""); }
-:root[data-view=wall] .home > .since { gap: calc(.3 * var(--u)); min-width: 0; }
-:root[data-view=wall] .since > .v-row:first-child { gap: calc(.8 * var(--u)); }
-:root[data-view=wall] .since > .v-row:first-child > .v-label { font: 700 calc(.75 * var(--u)) var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-:root[data-view=wall] .home .v-button { font-size: calc(.8 * var(--u)); min-height: calc(1.6 * var(--u)); padding: calc(.15 * var(--u)) calc(.6 * var(--u)); border-radius: calc(.4 * var(--u)); border-width: calc(.08 * var(--u)); }
-:root[data-view=wall] .since > .v-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 calc(1.2 * var(--u)); }
-:root[data-view=wall] .v-row.changed { font-size: calc(.72 * var(--u)); padding-top: calc(.15 * var(--u)); gap: calc(.5 * var(--u)); }
-:root[data-view=wall] .v-row.changed .v-para p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
-:root[data-view=wall] .home .v-label { font-size: inherit; }
-:root[data-view=wall] .home .v-para.quiet p, :root[data-view=wall] .home .v-para p { font-size: inherit; max-width: none; margin: 0; }
-/* the middle: the finish on the left, the site as built today large in the centre, what's holding work on the right */
-:root[data-view=wall] .v-column.knows { grid-template-columns: minmax(0, 30fr) minmax(0, 38fr) minmax(0, 32fr); grid-template-rows: minmax(0, 1fr); gap: 0 calc(2 * var(--u)); min-height: 0; border-bottom: 1px solid var(--line); }
-:root[data-view=wall] .knows > a.know { grid-row: 1; min-height: 0; overflow: hidden; gap: calc(.5 * var(--u)); padding: calc(.7 * var(--u)) 0; border-bottom: 0; }
-:root[data-view=wall] .knows > a.know:first-child { grid-column: 1; } :root[data-view=wall] .knows > a.know:nth-child(2) { grid-column: 3; } :root[data-view=wall] .knows > a.know.site { grid-column: 2; }
-:root[data-view=wall] a.know > .v-label:first-child, :root[data-view=wall] .v-column.tiles > .v-label:first-child { font-size: calc(.75 * var(--u)); letter-spacing: .1em; }
-:root[data-view=wall] a.know > .v-label:first-child::after { font-size: inherit; }
-:root[data-view=wall] a.know > .v-heading { font-size: calc(3.4 * var(--u)); line-height: 1; }
-:root[data-view=wall] a.know .v-para { font-size: calc(.9 * var(--u)); }
-:root[data-view=wall] .v-row.spark { height: calc(10 * var(--u)); gap: calc(.12 * var(--u)); }
-:root[data-view=wall] .ends .v-label { font-size: calc(.65 * var(--u)); }
-:root[data-view=wall] .v-row.wait { gap: calc(.15 * var(--u)) calc(.5 * var(--u)); padding-top: calc(.4 * var(--u)); }
-:root[data-view=wall] .wait .id { font-size: calc(.65 * var(--u)); } :root[data-view=wall] .wait .line { font-size: calc(.78 * var(--u)); }
-:root[data-view=wall] .home .v-chip { font-size: calc(.7 * var(--u)); padding: 0 calc(.4 * var(--u)); color: var(--fg); background: none; border: calc(.06 * var(--u)) solid var(--line); }
-:root[data-view=wall] a.know.site .v-scene, :root[data-view=wall] a.know.site .v-map, :root[data-view=wall] a.know.site > .v-nothing { flex: 1; height: auto; min-height: 0; }
-/* the foot: each app's few figures, a strip of tiles */
-:root[data-view=wall] .v-column.tiles { grid-template-columns: repeat(auto-fill, minmax(calc(11 * var(--u)), 1fr)); gap: 0 calc(1 * var(--u)); }
-:root[data-view=wall] .v-column.tiles > .v-label:first-child { padding: 0 0 calc(.2 * var(--u)); }
-:root[data-view=wall] a.tile { flex-direction: column; align-items: flex-start; gap: calc(.1 * var(--u)); min-height: 0; padding: calc(.35 * var(--u)) calc(.2 * var(--u)); }
-:root[data-view=wall] a.tile > .v-label:first-child { flex: none; font-size: calc(1 * var(--u)); }
-:root[data-view=wall] a.tile::after { display: none; }
-:root[data-view=wall] .figs { flex: none; font-size: calc(.75 * var(--u)); gap: 0 calc(.25 * var(--u)); } :root[data-view=wall] .figs .fig { margin-left: calc(.4 * var(--u)); } :root[data-view=wall] .figs .fig:first-child { margin-left: 0; }
-/* the dashboard's blocks on the wall (round 38): nothing to touch (Arrange, the box and Post, the hidden list gone); the line for the wall big under the head;
-   the three weeks one row of columns over the tiles; a tile's chart a short band under its figures, its labels gone; the strip gives way so it all stays on one screen;
-   no text under .9u, which is 1.6vh on a phone held landscape */
-:root[data-view=wall] .home > .hero, :root[data-view=wall] .home > .head > .v-button, :root[data-view=wall] .notice > .post, :root[data-view=wall] .tiles > .hidden { display: none; }
-:root[data-view=wall] .v-column.notice { padding: 0; border: 0; gap: 0; } :root[data-view=wall] .notice .line { flex-wrap: nowrap; gap: calc(1 * var(--u)); min-width: 0; }
-:root[data-view=wall] .notice .words { font-size: calc(1.5 * var(--u)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } :root[data-view=wall] .notice .line .quiet { flex: none; font-size: calc(.9 * var(--u)); color: var(--mut); }
-:root[data-view=wall] .v-column.ahead { padding: 0; border: 0; gap: calc(.3 * var(--u)); max-height: calc(7 * var(--u)); overflow: hidden; }
-:root[data-view=wall] .v-column.ahead > .v-label:first-child { font-size: calc(.9 * var(--u)); letter-spacing: .1em; }
-:root[data-view=wall] .ahead .weeks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 calc(1.5 * var(--u)); min-height: 0; }
-:root[data-view=wall] .ahead .week { gap: calc(.2 * var(--u)); min-width: 0; overflow: hidden; } :root[data-view=wall] .ahead .week > .when { font-size: calc(.9 * var(--u)); color: var(--fg); } :root[data-view=wall] .ahead .week > .v-row { gap: calc(.2 * var(--u)) calc(.3 * var(--u)); }
-:root[data-view=wall] .ahead .v-chip { font-size: calc(.9 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-:root[data-view=wall] a.tile:has(> .chart) { flex-wrap: nowrap; } :root[data-view=wall] a.tile > .chart { flex: none; width: 100%; max-height: calc(1.8 * var(--u)); margin-top: calc(.1 * var(--u)); }   /* a column that wraps would put the chart beside the tile */ :root[data-view=wall] a.tile .v-row.spark { height: calc(1.6 * var(--u)); gap: calc(.08 * var(--u)); } :root[data-view=wall] a.tile .chart .v-row.quiet { display: none; }
-/* Action required on the wall: beside the head, its lines in two columns; the quiet line of what changed under the head */
-:root[data-view=wall] .v-column.home { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; grid-template-areas: "head act" "since act" "notice notice" "knows knows" "ahead ahead" "tiles tiles"; } .home > .act, :root[data-view=wall] .home > .pair > .act { grid-area: act; }
-:root[data-view=wall] .v-column.act { padding: 0; } :root[data-view=wall] .act > .v-label:first-child { padding: 0 0 calc(.2 * var(--u)); font-size: calc(.75 * var(--u)); letter-spacing: .1em; } :root[data-view=wall] .act > .todos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 calc(1.2 * var(--u)); }
-:root[data-view=wall] a.todo, :root[data-view=wall] .act > a.all { min-height: 0; padding: calc(.15 * var(--u)) 0; gap: calc(.5 * var(--u)); } :root[data-view=wall] a.todo > .id { font-size: inherit; } :root[data-view=wall] a.todo > .v-label:nth-child(2) { -webkit-line-clamp: 1; } :root[data-view=wall] .v-column.since { border: 0; } :root[data-view=wall] .since > .v-button.fold { min-height: 0; padding: 0; font-size: inherit; color: var(--mut); } :root[data-view=wall] .since > :not(.fold) { display: none; }   /* on the wall the quiet line never unfolds */
-@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) { :root[data-view=wall] .act > .v-label:first-child { font-size: calc(.9 * var(--u)); } }
+:root[data-view=wall] .home > .head > .v-button, :root[data-view=wall] .notice > .post, :root[data-view=wall] a.v-link.four-d, :root[data-view=wall] .home > .dock { display: none; }
+:root[data-view=wall] .home > .since { flex: none; } :root[data-view=wall] .home > .since :is(.v-button, .v-label, .v-para) { min-height: 0; padding: 0; font-size: calc(.9 * var(--u)); }   /* what changed: one quiet line */
+:root[data-view=wall] .v-dash { flex: 1; min-height: 0; margin: 0; grid-auto-rows: minmax(0, 1fr); gap: calc(.6 * var(--u)); }
+:root[data-view=wall] .v-dash > .t { padding: calc(.6 * var(--u)) calc(.8 * var(--u)); }
+:root[data-view=wall] #app .v-dash > .t :not(.big, .v-heading, .v-fits *) { font-size: calc(.9 * var(--u)); }   /* no text under .9u: the drawing scales as a whole */
+:root[data-view=wall] .t .big, :root[data-view=wall] .t a > .v-heading { font-size: calc(2.9 * var(--u)); } :root[data-view=wall] .t.h1 .big { font-size: calc(1.8 * var(--u)); }
+:root[data-view=wall] #app .v-dash .t .notice .words { font-size: calc(1.5 * var(--u)); line-height: 1.2; }
+:root[data-view=wall] a.todo, :root[data-view=wall] .act > a.all, :root[data-view=wall] a.area { min-height: 0; padding: calc(.15 * var(--u)) 0; gap: calc(.5 * var(--u)); }
+:root[data-view=wall] .t .v-row.spark { height: auto; flex: 1 1 auto; min-height: calc(2 * var(--u)); }
 /* a phone held landscape (its screen mirrored to a TV, say): the wall view on a 2:1 screen. Sized from its height (--u is
    1.78vh there), so no text under .9u (1.6vh, legible scaled up to the TV); it fits by leaving out the least of it: what
    changed shows four lines.
@@ -876,32 +831,9 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
   :root[data-view=wall] .wallswitch { bottom: auto; top: calc(6px + env(safe-area-inset-top)); right: calc(6px + env(safe-area-inset-right)); min-height: 0; font-size: calc(.9 * var(--u)); padding: calc(.15 * var(--u)) calc(.6 * var(--u)); color: var(--mut); background: var(--bg); }
   .wallswitch[data-quiet="1"] { opacity: 0; pointer-events: none; }
   :root[data-view=wall] .page { padding: calc(.8 * var(--u) + env(safe-area-inset-top)) calc(1.2 * var(--u) + env(safe-area-inset-right)) calc(.7 * var(--u) + env(safe-area-inset-bottom)) calc(1.2 * var(--u) + env(safe-area-inset-left)); }   /* the bottom: room for the hourly shift */
-  :root[data-view=wall] .v-column.home { gap: calc(.5 * var(--u)) calc(1.5 * var(--u)); }
-  :root[data-view=wall] footer, :root[data-view=wall] .since > .v-row:first-child > .v-label, :root[data-view=wall] .home .v-button, :root[data-view=wall] .v-row.changed,
-  :root[data-view=wall] a.know > .v-label:first-child, :root[data-view=wall] .v-column.tiles > .v-label:first-child, :root[data-view=wall] .ends .v-label, :root[data-view=wall] .wait .id,
-  :root[data-view=wall] .wait .line, :root[data-view=wall] .home .v-chip, :root[data-view=wall] .figs { font-size: calc(.9 * var(--u)); }
-  :root[data-view=wall] .since > .v-column > .v-row.changed:nth-child(n+5), :root[data-view=wall] .since > .v-para.quiet { display: none; }
-  :root[data-view=wall] .v-row.spark { height: calc(7 * var(--u)); }
-  :root[data-view=wall] a.know > .v-heading { font-size: calc(3 * var(--u)); }
+  :root[data-view=wall] footer, :root[data-view=wall] .home .v-button { font-size: calc(.9 * var(--u)); }   /* no text under .9u */
 }
-/* the first screen (the owner, 19DEC2026): Harbour Island in the low sun (2/lab/hero-*.webp, tools/fourd/poster.cjs), the
-   whole screen under the bar and edge to edge of the page; the head over its top, fading from the page, and the five
-   figures floating over its foot; the rest one scroll down. It comes last in the page, so it is moved first here */
-@media screen {
-  :root:not([data-view=wall]) .home:has(> .hero) { position: relative; --pt: 18px; --pl: max(26px, env(safe-area-inset-left)); --pr: max(26px, env(safe-area-inset-right)); --hero: calc(100svh - var(--barh, 59px)); }
-  :root:not([data-view=wall]) .home > .hero { order: -1; display: block; height: var(--hero); min-height: 320px; margin: calc(-1 * var(--pt)) calc(-1 * var(--pr)) var(--sp-4) calc(-1 * var(--pl)); padding: 0; border-radius: 0;
-    background: var(--slate-4) url(../lab/hero-wide.webp) center / cover no-repeat; }
-  :root:not([data-view=wall]) .home > .hero > .v-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  :root:not([data-view=wall]) .home:has(> .hero) > .head { position: absolute; z-index: 1; top: calc(-1 * var(--pt)); left: calc(-1 * var(--pl)); right: calc(-1 * var(--pr)); padding: var(--pt) var(--pr) var(--sp-7) var(--pl);
-    background-image: linear-gradient(var(--bg) 20%, transparent); pointer-events: none; }
-  :root:not([data-view=wall]) .home:has(> .hero) > .head > * { pointer-events: auto; }
-  :root:not([data-view=wall]) .home:has(> .hero) > .strip { position: absolute; z-index: 1; left: 0; right: 0; top: max(320px, var(--hero)); transform: translateY(calc(-100% - var(--pt) - var(--sp-4)));
-    margin: 0; padding: 0 var(--sp-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); }
-  @media (max-aspect-ratio: 1/1) { :root:not([data-view=wall]) .home > .hero { background-image: url(../lab/hero-tall.webp); } }
-  @media (max-width: 640px) { :root:not([data-view=wall]) .home:has(> .hero) { --pt: 14px; --pl: max(16px, env(safe-area-inset-left)); --pr: max(16px, env(safe-area-inset-right)); } }
-}
-@media print { .home > .hero { display: none; } }
-@media (max-width: 760px) { .home > .head > .v-button, a.know .v-para.why { display: none; } }   /* a phone: no Arrange, no sentences explaining the figures (PATH does) */
+@media (max-width: 760px) { .t a .v-para.why { display: none; } }   /* a phone: no sentences explaining the figures (PATH does) */
 
 /* what's new in TaskIAP (frame.js, news.js): a small card in the corner, once, closed with × */
 .news { position: fixed; right: var(--sp-4); bottom: var(--sp-4); z-index: 40; width: min(320px, calc(100vw - 2 * var(--sp-4))); max-height: 50vh; overflow: auto; padding: var(--sp-2) var(--sp-3) var(--sp-3); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); font-size: var(--fs-2); }
