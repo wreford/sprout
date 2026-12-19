@@ -1,30 +1,5 @@
 [
  {
-  "date": "2026-12-05T20:05:38.519Z",
-  "commit": "a36aadd7b",
-  "env": "headless Chromium, software GL",
-  "metrics": {
-   "load to bike ready": 2980,
-   "rebuild tysbyke": 1222.5,
-   "rebuild house": 36.9,
-   "rebuild fourplex": 79,
-   "rebuild rack": 116.3,
-   "rebuild arm": 55.6,
-   "rebuild turbine": 30.2,
-   "rebuild gearbox": 64.7,
-   "rebuild hinge": 38.5,
-   "rebuild bracket": 15.1,
-   "rebuild pulley": 61.2,
-   "rebuild piston": 94.5,
-   "rebuild blank": 6,
-   "edit one number (bike)": 87.6,
-   "frame (bike)": 118.2,
-   "drawing sheet (bike)": 1253.7,
-   "still 640×360, 8 passes": 1634.1,
-   "js heap MB": 39.8
-  }
- },
- {
   "date": "2026-12-05T20:15:29.774Z",
   "commit": "78187b39d",
   "env": "headless Chromium, software GL",
@@ -4996,6 +4971,31 @@
    "frame (bike)": 86.3,
    "drawing sheet (bike)": 1103.6,
    "still 640×360, 8 passes": 1505.6,
+   "js heap MB": 39.8
+  }
+ },
+ {
+  "date": "2026-12-19T11:14:30.122Z",
+  "commit": "e3e445d",
+  "env": "headless Chromium, software GL",
+  "metrics": {
+   "load to bike ready": 4245,
+   "rebuild tysbyke": 1501.3,
+   "rebuild house": 43.2,
+   "rebuild fourplex": 122.1,
+   "rebuild rack": 154.1,
+   "rebuild arm": 87.5,
+   "rebuild turbine": 44.5,
+   "rebuild gearbox": 66.8,
+   "rebuild hinge": 63.8,
+   "rebuild bracket": 26.7,
+   "rebuild pulley": 75.6,
+   "rebuild piston": 100.9,
+   "rebuild blank": 10.1,
+   "edit one number (bike)": 112,
+   "frame (bike)": 99.8,
+   "drawing sheet (bike)": 1593.8,
+   "still 640×360, 8 passes": 1984.9,
    "js heap MB": 39.8
   }
  }
