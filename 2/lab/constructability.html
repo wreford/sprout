@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Constructability review: hard to build, found before it is built</title>
+<meta name="description" content="Where Harbour Island's design and the plan to build it pull against each other, found from the records by eight plain rules, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .page { max-width: var(--w-front); } .top a { display: inline-flex; align-items: center; min-height: var(--target); }
+  h1 { margin: var(--sp-2) 0; } h2 { font-size: var(--fs-4); margin: var(--sp-5) 0 var(--sp-2); } .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-2); }
+  .sum { margin: var(--sp-2) 0; font-size: var(--fs-2); color: var(--mut); font-variant-numeric: tabular-nums; } .sum b { color: var(--ink); }
+  .areas { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-2); } .areas .k-btn { padding: 0 var(--sp-3); border-radius: var(--r-pill); font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
+  .areas .k-btn[aria-pressed=true] { background: var(--act); border-color: var(--act); color: var(--on-act); }
+  .legend { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-1); color: var(--mut); }
+  .legend li { display: flex; align-items: center; gap: var(--sp-1); } .legend i { width: var(--sp-4); height: var(--sp-3); border-radius: var(--r-s); }
+  .legend .mark { width: var(--sp-4); height: var(--sp-4); border-radius: var(--r-pill); background: var(--risk); } .legend .built { background: var(--slate-1); border: 1px solid var(--slate-4); }
+  .legend .later { border: 1px dashed var(--slate-4); } .legend .pad { background: var(--slate-2); border: 1px dashed var(--mut); } .legend .reach { border: 2px dashed var(--act); border-radius: var(--r-pill); }
+  .plan { position: sticky; top: 0; z-index: 1; padding: var(--sp-1) 0; background: var(--bg); }
+  @media (max-width: 899px) { .plan { border-bottom: 1px solid var(--line); } }
+  @media (min-width: 900px) { .cols { display: grid; gap: var(--sp-5); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; } .plan { top: var(--sp-2); } }
+  canvas { display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--r-m); touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rows, .clear, .why { list-style: none; margin: 0; padding: 0; } .rows > li { border-bottom: 1px solid var(--line); } .rows > li.on { background: var(--soft); }
+  .sel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--sp-2); align-items: center; width: 100%; min-height: var(--target); padding: var(--sp-2) var(--sp-1); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .num { grid-row: span 2; display: grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border-radius: var(--r-pill); background: var(--risk); color: var(--bg); font: 700 var(--fs-1)/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .num.done { background: var(--closed); } li.on .num { background: var(--act); color: var(--on-act); }
+  .what { font-size: var(--fs-2); font-weight: 700; overflow-wrap: anywhere; } .sub { font-size: var(--fs-1); color: var(--mut); overflow-wrap: anywhere; } .sub b { color: var(--ink); }
+  .more { padding: 0 var(--sp-2) var(--sp-2) calc(var(--sp-5) + var(--sp-3)); font-size: var(--fs-1); color: var(--mut); font-variant-numeric: tabular-nums; }
+  .more p { margin: 0; } .ids { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); } .why li { padding: var(--sp-1) 0; overflow-wrap: anywhere; }
+  a.id { display: inline-flex; align-items: center; vertical-align: middle; min-height: var(--target); max-width: 100%; text-decoration: none; } a.id:hover span { text-decoration: underline; }
+  .id span { overflow: hidden; text-overflow: ellipsis; font: var(--fs-1)/1 var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); background: var(--act-tint); color: var(--act); white-space: nowrap; }
+  .fix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); margin: var(--sp-1) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--bg); font-size: var(--fs-2); color: var(--ink); }
+  .fix p { flex: 1 1 100%; } .fix .k-btn { font-size: var(--fs-2); } .fix .said { color: var(--mut); }
+  .clear li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--sp-2); align-items: center; padding-top: var(--sp-2); font-size: var(--fs-2); color: var(--mut); border-bottom: 1px solid var(--line); }
+  .clear .id { grid-column: 2; justify-self: start; } .clear .ok { color: var(--met); font-weight: 700; }
+  @media (max-width: 899px) { .more { padding-left: var(--sp-2); } }
+  .notes { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-2); color: var(--mut); }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1>Constructability review</h1>
+<p class="lead">Where Harbour Island's design and the plan to build it pull against each other, found from the records.</p>
+<p class="experiment"><b>An experiment on the demonstration's made-up data.</b></p>
+<p class="sum" id="sum">Reading the records…</p>
+<div class="areas" id="areas" role="group" aria-label="Filter by area"></div>
+<ul class="legend"><li><i class="mark"></i>finding</li><li><i class="built"></i>built or under way</li><li><i class="later"></i>not started</li><li><i class="pad"></i>laydown</li><li><i class="reach"></i>tower crane's reach</li></ul>
+<div class="cols">
+<section class="plan"><canvas id="plan" role="img" aria-label="Harbour Island from above with the findings numbered on it"></canvas></section>
+<section><ol class="rows" id="rows"></ol>
+<h2>Checked and clear</h2><ul class="clear" id="clear"></ul></section>
+</div>
+<h2>Assumed</h2>
+<ul class="notes">
+  <li>Looks ahead 26 weeks: work under way, or starting by <span id="end">18OCT2027</span>. Design packages: checked against their first work however far ahead.</li>
+  <li>16 weeks from a design issued for construction, or an approved submittal, to the start of its work: shop drawings, buying, making.</li>
+  <li>Lifts: concrete crews and glaziers on a piece over 30 m tall need a tower crane whose jib covers all of it, on site to the end of their work.</li>
+  <li>TC-4 stands at the centre of the core it climbs today, T2: the records give no crane position. The floating crane works from the water, so it is not checked against the island.</li>
+  <li>No piece weights are in the records, so crane capacity (TC-4's 64 tonne-metres) is not checked.</li>
+  <li>No quantities are recorded on the pads, so a pad's size is not checked.</li>
+  <li>Crews: two or more crews on one piece for two weeks or more, where the plan does not link them to run together.</li>
+  <li>A floor every five days is read as five working days, a floor a week.</li>
+  <li>In-water work: the work a water permit names, inside that permit's dates. No fish timing window is in the records.</li>
+  <li>Places come from each piece's footprint in the model; work without a piece of its own is placed by its name.</li>
+  <li>Fixes are proposals: accepting or turning one down changes this page only and saves nothing.</li>
+</ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './constructability.js'; show();</script>
+</body>
+</html>
