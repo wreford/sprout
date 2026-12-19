@@ -7,6 +7,49 @@ task only where the BETA still depends on it or a test needs it.
 Written 12DEC2026 for any session (any model) to pick up. Each task is self-contained: one job, one push. Work top to
 bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same commit that finishes the task.
 
+## Today, 19DEC2026: finish last week's asks (the owner: "Make a detailed plan to complete this today an do it!")
+The open items of the 19DEC2026 audit of last week's 13 asks, plus the rest of the Lab queue. Biggest visible wins
+first; each piece is one job, published the moment it passes its checks (the apps on a phone, design kit, and the
+suite where Sprout pages change), with a one-line note to the owner as it goes live. Lab items go out in between.
+
+Wave 1: ship what is built
+- [ ] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
+  drawn only with no record open; "not worked out yet" instead of a false "Nothing needs you"). Built; check, publish.
+- [ ] Ghost towers in the Lab: each tower solid at the plan's level, rings at the P50 and P80 pace (the runs kept at
+  publish hold P50 and P80 only). Built; one fix round left.
+- [x] STKY³ is probability × severity × irreversibility (the owner, 19DEC2026).
+
+Wave 2: what every visitor sees
+- [ ] Record ids read as KIND-NNNN (RFI-0001) wherever a person reads one: chips, cards, lists, the 4D card, the Lab.
+  Display only: stored ids, links and the log are unchanged; one shared word works out the number per kind.
+- [ ] Action board in stages: To do, Doing, Waiting, Done; every action, not five; names, not slugs.
+- [ ] 4D's piece card: names, not raw ids; 1 day, not 1 days.
+- [ ] No paragraph intros left on shown pages; every date in a form uses the one date control.
+- [ ] Shared views: timeline and map join the switcher; punch, change orders, minutes and submittals use the shared
+  filters; the Type filter shows where a register has types; design packages list names.
+- [ ] Site on a phone: the grey box gone, first picture under 3 s (now about 10 s).
+- [ ] Field notes: the six shown notes stop linking to hidden ones; the war room note written. The 9 old notes wait
+  for their names.
+
+Wave 3: the Lab, one about every 10 to 20 minutes between the others
+- [x] PROCS, ROUNDS, How TaskIAP is built, Bid levelling, Who's away, Tomorrow's JSA, STKY³, The gate.
+- [ ] Constructability review; napkin to model; camera to model; the time machine as its own item; reporting (the
+  month drafted from the records); explore (ask the records a question); the proposals queue (AI proposes, a person
+  applies); decision replay; noise from the island at the shore.
+
+Wave 4: bigger; a three-line design to the owner first, then build
+- [ ] The menu: CORE, SITE, PATH, TODAY, SCOPE, PACK, TRACE, PULSE, XTRUD, grouped Plan, See, Do, Record.
+- [ ] The front page: Record Studio, before and after, 20-second hands-on cards, three intro versions.
+- [ ] The P80 moves when an item is resolved: handover milestones in Harbour Island's logic so holds drive real
+  dates (the older task above).
+- [ ] What waiting costs on an RFI page: a rule for pricing a hold on work already under way.
+- [ ] The monthly report finished, with PDF and PPT export.
+- [ ] SITE: 2.5D blocks, file import (CSV, XLSX, P6), a saved Plan it room, civil tools, ask the assistant.
+- [ ] 4D: real LOD, the look, posters made at publish.
+
+Last
+- [ ] Windsor, with programs and projects: waits on the move and the owner's call, heliport or airport.
+
 ## Queued by the owner (17DEC2026), in this order
 - [ ] The component library is Harbour Island's actual components (the owner, 18DEC2026: "Component library should be
   the actual components with xtrud views etc"): grouped by area and work package, each with an Xtrůd view of its own
