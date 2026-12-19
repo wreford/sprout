@@ -38,7 +38,7 @@ Wave 2: what every visitor sees
 - [ ] Shared views: timeline and map join the switcher; punch, change orders, minutes and submittals use the shared
   filters; the Type filter shows where a register has types; design packages list names.
 - [ ] Site on a phone: the grey box gone, first picture under 3 s (now about 10 s).
-- [ ] Field notes: the six shown notes stop linking to hidden ones; the war room note written. The 9 old notes wait
+- [x] Field notes: the six shown notes stop linking to hidden ones; the war room note written. The 9 old notes wait
   for their names.
 
 Wave 3: the Lab, one about every 10 to 20 minutes between the others
