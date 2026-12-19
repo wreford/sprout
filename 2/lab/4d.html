@@ -9,6 +9,8 @@
 <script>
   // ?embed (the owner, 18DEC2026: 4D folded into Site as its main model): this page inside Site, without its own head, lead and notes; its links open in
   // the app, not the frame; the stage as tall as Site asks (h), since a frame's own height can't size it
+  // the model's look, kept in this browser (decision 151): the pictures shown first are in the stylized look, so another look shows none
+  try { const l = localStorage.getItem('taskiap.look'); if (l) document.documentElement.dataset.look = l } catch (e) {}
   if (/[?&]embed\b/.test(location.search)) { const r = document.documentElement, h = +(/[?&]h=(\d+)/.exec(location.search) || [])[1]; r.classList.add('embed'); if (h) r.style.setProperty('--stage-h', h + 'px'); document.head.append(Object.assign(document.createElement('base'), { target: '_top' })) }
   // the facts start first, before the page's styles and 3D: the records, what holds work, PATH's plan and runs, worked out at publish (4d-kept.js); else a worker works them out (4d-facts.js). What comes before 4d.js is ready is kept for it.
   // The steps shown while the page loads: each waiting, under way or done (with the second it was done); saw() marks them from what the facts say
@@ -44,7 +46,8 @@
   .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 0; padding: 0; font-size: var(--fs-1); color: var(--mut); }
   .legend li { display: flex; align-items: center; gap: var(--sp-1); }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: var(--r-s); flex: none; }
-  .sw.ghost { border: 1px solid var(--slate-4); background: color-mix(in srgb, var(--slate-1) 50%, transparent); } .sw.built { background: linear-gradient(135deg, #5d7f9c, #b9cad8); }
+  .sw.ghost { border: 1px solid var(--slate-4); background: color-mix(in srgb, var(--slate-1) 50%, transparent); } .sw.built { background: #e3ecf2; border: 1px solid #22303c; }   /* built in the look shown */
+  :root[data-look=blueprint] .sw.built { background: #17497f; border-color: #e6f4ff; } :root[data-look=detailed] .sw.built { background: linear-gradient(135deg, #5d7f9c, #b9cad8); border: 0; }
   .sw.held { background: var(--late); } .sw.done { background: #e4e0d8; border: 1px solid var(--slate-3); }
   .sw.released { background: var(--met); } .sw.planned { background: #a9b6c4; } .sw.none { background: #7b8087; }
   .whatif { top: calc(var(--sp-3) + 5.6rem); left: var(--sp-3); max-width: min(30rem, calc(100% - 2 * var(--sp-3))); font-size: var(--fs-2); line-height: 1.4; border: 2px solid var(--met); }
@@ -82,7 +85,7 @@
   #awp li.cwp, #awp li.ewp, #awp li.piece { margin-left: var(--sp-3); } #awp li.iwp { margin-left: var(--sp-6); }
   #awp li .by { display: block; color: var(--mut); margin-top: 2px; }
   .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity .5s; }   /* the island drawn offline, shown at once; it fades when the live 3D is drawn */
-  .poster.gone img { opacity: 0; }
+  .poster.gone img { opacity: 0; } :root[data-look=blueprint] .poster, :root[data-look=detailed] .poster { display: none; }
   .steps { right: var(--sp-3); bottom: var(--sp-3); list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-1); transition: opacity .5s; }
   .steps li { display: flex; align-items: center; gap: var(--sp-2); color: var(--mut); }
   .steps li::before { content: ''; width: 8px; height: 8px; border-radius: var(--r-pill); border: 1.5px solid var(--slate-4); flex: none; }
@@ -109,10 +112,10 @@
     .main { position: sticky; top: var(--sp-3); }   /* the island stays in view while the side's lists scroll */
     #awp { max-height: calc(clamp(360px, 62vh, 760px) + 100px); overflow-y: auto; overscroll-behavior: contain; padding-right: var(--sp-1); }
   }
-  /* Speed (the owner, 18DEC2026): detail, shadows, wireframe, kept in this browser */
+  /* Speed (the owner, 18DEC2026): the look (decision 151), detail, shadows, wireframe, kept in this browser */
   .time { position: relative; }
   .speedpop { position: absolute; bottom: calc(100% + var(--sp-2)); left: 0; z-index: 6; display: grid; gap: var(--sp-2); padding: var(--sp-3); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); }
-  .speedpop[hidden] { display: none; } .speedpop .k-row { justify-content: space-between; gap: var(--sp-3); } .speedpop .k-seg > button { font-weight: 500; padding: 0 var(--sp-3); }
+  .speedpop[hidden] { display: none; } .speedpop .k-row { justify-content: space-between; gap: var(--sp-3); } .speedpop .k-seg > button { font-weight: 500; padding: 0 var(--sp-3); } .speedpop .k-seg > button:disabled { opacity: .45; cursor: default; background: none; color: var(--ink); }   /* the blueprint has no shadows */
 </style>
 </head>
 <body>
@@ -148,6 +151,7 @@
       <button type="button" class="k-btn" id="take">Take the tour</button>
       <button type="button" class="k-btn" id="speed" aria-expanded="false" aria-controls="speedpop">Speed</button>
       <div class="speedpop" id="speedpop" hidden role="group" aria-label="Speed">
+        <div class="k-row"><span class="k-label">Look</span><div class="k-seg"><button type="button" data-k="look" value="stylized">Stylized</button><button type="button" data-k="look" value="blueprint">Blueprint</button><button type="button" data-k="look" value="detailed">Detailed</button></div></div>
         <div class="k-row"><span class="k-label">Detail</span><div class="k-seg"><button type="button" data-k="detail" value="low">Low</button><button type="button" data-k="detail" value="auto">Auto</button><button type="button" data-k="detail" value="high">High</button></div></div>
         <div class="k-row"><span class="k-label">Shadows</span><div class="k-seg"><button type="button" data-k="shadows" value="true">On</button><button type="button" data-k="shadows" value="false">Off</button></div></div>
         <div class="k-row"><span class="k-label">Wireframe</span><div class="k-seg"><button type="button" data-k="wire" value="false">Off</button><button type="button" data-k="wire" value="true">On</button></div></div>

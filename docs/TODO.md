@@ -28,14 +28,16 @@ animation that shows all records being the same and FMC driven schedule tied to 
   parametric parts to moving whole buildings by their parameters, with schedule, cost and 4D following along;
   BIMForum LOD 100 to 500 for elements, CityGML LOD 0 to 4 for city and site. In the menu under See it. The old
   Xtrůd page stays hidden and nothing of it is reused. A short design to the owner first, then small pieces.
-- [ ] The model's look (the owner, 19DEC2026: "I way visuals should work. Simplified blueprint style works too", with
+- [x] The model's look (the owner, 19DEC2026: "I way visuals should work. Simplified blueprint style works too", with
   a screenshot of a stylized construction game): in place of the photoreal target, a stylized look for 4D, SITE and the
   home's tile (flat-shaded low-poly forms, soft outlines, cel-like shading, crisp sun shadows, bright readable colours,
   the work's machines and pieces as the heroes), and a simplified blueprint look (clean lines on a blueprint ground)
-  to switch to. One style option in the shared scene, nothing copied from any game.
+  to switch to. One style option in the shared scene, nothing copied from any game. Done in the shared scene (decision
+  151): 4D, Site's 4D, the Lab's FMC and ghosts. Not yet in the looks, as site.js draws them with its own renderer:
+  the home's live tile (with the dashboard job) and Site's Model view (a job of its own).
 
 Wave 1: ship what is built
-- [ ] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
+- [x] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
   drawn only with no record open; "not worked out yet" instead of a false "Nothing needs you"). Built; check, publish.
 - [x] Ghost towers in the Lab: each tower solid at the plan's level, rings at the P50 and P80 pace (the runs kept at
   publish hold P50 and P80 only). Built; one fix round left.
@@ -327,6 +329,8 @@ Last
   programme ties each tower, the tunnel and the airfield to its own handover milestone with a contract date, structure
   to finishes; then an RFI holding T2 moves T2's handover, and the what-if shows it. After the removal lands (same files).
 - 4D what-if: shows the P80 only; show the milestone the closed item moves too, once the logic above is in.
+- The Lab's FMC, plan against P80: a held piece's pin reads true (fmc.js passes held: true; scene.js's pin() prints
+  it). Pass a count, or have pin() draw no number when given true.
 
 ## Rules for whoever picks a task up (read CLAUDE.md first; these are the short form)
 1. One task per job. Don't widen it. If it grows, stop and report.

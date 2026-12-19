@@ -364,14 +364,16 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     tourShow(go === 'close' ? -1 : tour.step + (go === 'next' ? 1 : -1)) });
   $('#take').addEventListener('click', () => tourShow(0));
   addEventListener('keydown', e => { if (e.key === 'Escape' && tour.step >= 0) tourShow(-1) });
-  // Speed: detail, shadows and wireframe, kept in this browser and put on the scene once the model is in
+  // Speed: the look (the scene keeps it, for every page with one; decision 151), detail, shadows and wireframe, kept in this
+  // browser and put on the scene once the model is in
   const SPEED = 'taskiap.4d.speed', pop = $('#speedpop'), speedBtn = $('#speed'); let speed = {};
   try { speed = JSON.parse(localStorage.getItem(SPEED)) || {} } catch (e) {}
-  const speedLit = () => { const now = { detail: 'auto', shadows: true, wire: false, ...speed }; for (const b of pop.querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', String(String(now[b.dataset.k]) === b.value)) };
-  const useSpeed = () => { view.speed(speed); speedLit() };
+  const speedLit = () => { const now = { detail: 'auto', shadows: true, wire: false, ...speed, look: view.info.look }; document.documentElement.dataset.look = now.look;   // the legend's swatch in the look
+    for (const b of pop.querySelectorAll('[data-k]')) { b.setAttribute('aria-pressed', String(String(now[b.dataset.k]) === b.value)); if (b.dataset.k === 'shadows') b.disabled = now.look === 'blueprint' } };   // the blueprint has no shadows
+  const useSpeed = look => { view.speed({ ...speed, look }); speedLit() };
   speedBtn.addEventListener('click', () => { pop.hidden = !pop.hidden; speedBtn.setAttribute("aria-expanded", String(!pop.hidden)); speedLit() });
-  pop.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; speed[b.dataset.k] = b.dataset.k === 'detail' ? b.value : b.value === 'true';
-    try { localStorage.setItem(SPEED, JSON.stringify(speed)) } catch (e) {} useSpeed() });
+  pop.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'look') return useSpeed(b.value);
+    speed[b.dataset.k] = b.dataset.k === 'detail' ? b.value : b.value === 'true'; try { localStorage.setItem(SPEED, JSON.stringify(speed)) } catch (e) {} useSpeed() });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { pop.hidden = true; speedBtn.setAttribute('aria-expanded', 'false') } });
   if (Object.keys(speed).length) { const once = () => page.drawn ? useSpeed() : setTimeout(once, 300); once() }   // Escape ends the tour, as a close button would
   const touring = /[?&]tour\b/.test(location.search);
@@ -397,5 +399,5 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
       const p = I.pieces.find(x => x.id === page.picked[0]);
       M.show(p ? { el: gl, items: () => items(p) } : { el: gl, items: () => ({ groups: [[{ text: 'Copy page link', copy: location.href }]] }) }, { x: e.clientX, y: e.clientY, from: gl }) });
   }).catch(() => {});
-  window.fourD = { page, tour: k => tourShow(k), speed: v => { speed = { ...v }; useSpeed() }, get info() { return view.info }, pixels: () => view.pixels(), set: d => { page.date = d; ends(); refresh() }, mode: m => document.querySelector(`[data-mode=${m}]`).click(), pick: id => pick([id], 'model') };
+  window.fourD = { page, tour: k => tourShow(k), speed: ({ look, ...v } = {}) => { speed = v; useSpeed(look) }, get info() { return view.info }, pixels: () => view.pixels(), set: d => { page.date = d; ends(); refresh() }, mode: m => document.querySelector(`[data-mode=${m}]`).click(), pick: id => pick([id], 'model') };
 }

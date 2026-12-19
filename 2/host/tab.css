@@ -670,6 +670,7 @@ i { font-style: normal; }
 .v-four-d { position: relative; }
 .v-four-d::before { content: ""; display: block; height: clamp(360px, 62svh, 760px); border-radius: var(--r-m); background: var(--soft) url(../lab/4d-wide.webp) center / cover; }
 @media (max-width: 599px) { .v-four-d::before { background-image: url(../lab/4d-tall.webp); } }
+:root:is([data-look=blueprint], [data-look=detailed]) .v-four-d::before { background-image: none; }   /* the picture is in the stylized look (decision 151): another look shows none */
 .v-four-d iframe { position: absolute; top: 0; left: 0; display: block; width: 100%; min-height: 360px; border: 0; opacity: 0; }
 .v-four-d:has(> iframe[data-up])::before { display: none; } .v-four-d iframe[data-up] { position: static; opacity: 1; }
 .site-both { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3) }   /* Site's Both: the plan beside the model, one above the other on a phone */
