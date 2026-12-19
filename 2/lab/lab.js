@@ -49,9 +49,8 @@ export async function reader() {
   const FIELDS = Object.fromEntries(APPS.filter(a => a.data && a.fields).map(a => [a.data, ['id', ...a.fields.map(f => f.k)]]));
   return { fromRecord, FIELDS };
 }
-// made-up RFIs, shaped as 1.0's (workspace/data.js), sized like its eighteen: rfi-101 on, the demonstration's projects
-export const PROJECTS = ['riverside-tower', 'northshore-1', 'lakeview-warehouse', 'sunfield-fourplex', 'pipe-rack-pr-12', 'riverside-tower-site-offices',
-  'northshore-office-campus', 'lakeview-site-office', 'lakeview-expansion-site-office', 'sunfield-site-trailer', 'glenridge-site-offices'];
+// made-up RFIs, shaped as 1.0's (workspace/data.js), sized like its eighteen: rfi-101 on, on the demonstration's one project
+export const PROJECTS = ['harbour-island'];
 export const STATUSES = ['Draft', 'Open', 'Open', 'Open', 'Answered', 'Closed', 'Closed'], TODAY = '2027-04-19';
 const W = 'grid level slab beam column footing ramp stair guard anchor rebar embed opening sleeve duct conduit pad crane line wall joint drain'.split(' ');
 const DISC = ['Structural', 'Architectural', 'Electrical', 'Mechanical', 'Civil', 'Geotechnical'], WHO = ['Marc Tremblay', 'Priya Raman', 'Luc Gagnon', 'Sam Okoro', 'Nadia Petrov'];

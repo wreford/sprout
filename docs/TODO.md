@@ -18,7 +18,9 @@ bottom within a phase; phases 1 and 2 before the rest. Tick a box in the same co
   model; the project home's finish tile opens it. After the boss plan's tour, with the component library.
 - Everything on Harbour Island (the owner, 18DEC2026: "All shit needs to be based on the harbour project"): every app,
   page, lab experiment, mockup and sample reads Harbour Island's records. The two shown field notes that name other
-  projects in passing get that mention changed or are unlisted.
+  projects in passing get that mention changed or are unlisted (both changed in place, 18DEC2026).
+- [x] The other projects go (the owner, 18DEC2026: "Remove all non HI stuff"; decision 148): one project and no
+  portfolio in the seed, no project picker on top, Portfolio schedule the island's areas.
 - [ ] Harbour Island the only project (one project in areas, ~600 activities, ~30 risks, AWP to week-sized IWPs). Go
   given 18DEC2026 with the defaults: one project made of areas; the engine additions below logged now, built after the
   data lands. The owner, 18DEC2026: yes, the heliport replaces the runway and the offshore turbines go (job 6).

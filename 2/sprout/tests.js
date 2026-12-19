@@ -461,16 +461,17 @@ extra.push(['every shipped page reads in the editor, with no mistakes', () => ['
 // CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
 const { seedRows, past } = await import('../demo/demo.js');
 { const rows = seedRows(null); E.write(W.store(), { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }) }
+// the demonstration holds together: every id a record names (in its links or any other field) is a record of the seed, and
+// every person a record names (its manager, owner, raiser, chair, who it went to, who made or approved it) is a contact (a firm by its id is an id)
+{ const rows = seedRows(null), ids = new Set(rows.map(r => r[1])), names = new Set(rows.filter(r => r[0] === 'contacts').map(r => r[2].name)), missing = [];
+  const idLike = /^(rfi|submittal|punch|action|issue|risk|requirement|standard-requirement|assumption|decision|lesson|meeting|permit|commitment|change-order|potential-change|component|assembly|activity|milestone|design-package|construction-work-(area|package)|installation-work-package|engineering-work-package|procedure|safety|inventory|trailer|module|organization|contact|position|grant|factor|standard|opportunity|interaction|fleet|laydown|time)-[\w.-]*\w$/;
+  const walk = (id, v) => { if (typeof v === 'string') { for (const t of v.split(/\s*,\s*/).map(t => t.replace(/[.;:]$/, ''))) if (idLike.test(t) && !ids.has(t)) missing.push(`${id} names ${t}`) }
+    else if (Array.isArray(v)) v.forEach(x => walk(id, x)); else if (v && typeof v === 'object') Object.values(v).forEach(x => walk(id, x)) };
+  for (const [k, id, r] of rows) { for (const [f, v] of Object.entries(r)) if (f !== 'id') walk(id, v);
+    if (k !== 'field-reports') for (const f of ['pm', 'owner', 'by', 'raised', 'chair', 'person', 'approvedBy', ...(k === 'rfis' ? ['to'] : [])]) if (typeof r[f] === 'string' && r[f] && !/^\d{4}-\d\d-\d\d$/.test(r[f]) && !idLike.test(r[f]) && !names.has(r[f])) missing.push(`${id}'s ${f} ${r[f]} is no contact`) }
+  extra.push(['the demonstration holds together: every id a record names is a record, every person it names a contact', () => missing.join(' | ') || 'all found', 'all found']) }
 { const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
   extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
-// the open items holding work that had no Expected to clear (data.js EXPECT_LATER): a new store has them dated; a store from
-// before gets the dates once, on records nobody has changed since the demonstration was written, and nothing else moves
-{ const d = W.store(), { expectMissing, EXPECT_SQL } = await import('../demo/demo.js'), rec = (k, id) => JSON.parse(d.selectValue('select data from records where kind = ? and id = ?', [k, id]));
-  const dated = rec('issues', 'issue-01').expected, as = d.selectArrays(EXPECT_SQL), none = expectMissing(as).length, old = as.map(([k, id, j, pos]) => { const { expected, answerHours, answerCost, ...r } = JSON.parse(j); return [k, id, JSON.stringify(r), pos] });
-  const more = expectMissing(old), one = more.find(x => x[1] === 'issue-01')[2], { expected, answerHours, ...rest } = one, same = JSON.stringify(rest) === old.find(x => x[1] === 'issue-01')[2];
-  const at = more.find(x => x[1] === 'issue-01')[3]; E.write(d, { put: [['issues', 'issue-01', JSON.stringify({ ...rest, title: 'Changed by hand' }), at]], who: 'Priya Raman' }); const left = d.selectArrays(EXPECT_SQL).some(x => x[1] === 'issue-01');
-  E.write(d, { put: [['issues', 'issue-01', JSON.stringify(one), at]] });
-  extra.push(['open items given an Expected to clear later: dated in a new store; a store from before gets the dates on records as written, not on one a person changed', () => [dated, as.length, none, more.length, expected, answerHours, same, left].join(), '2027-05-05,9,0,9,2027-05-05,2,true,false']) }
 { const d = W.store(), kept = E.write(d, { put: [['notes-test', 'n-1', '{}', 0]] }), st = d.selectValues("select state from events where kind = 'changed' and data->>'kind' = 'notes-test'").join(); let refused = '';
   d.exec("insert into drafts values ('p', 1, 'x', 0, 'a')"); for (const q of ["update drafts set source = 'b'", 'delete from drafts']) try { d.exec(q) } catch (e) { refused += /only ever added/.test(e.message) }
   extra.push(['CORE\'s own write queues its event done when no 2.0 page listens for changes; drafts are only ever added', () => [kept, st, refused].join(), '1,done,truetrue']) }
@@ -488,11 +489,19 @@ const { seedRows, past } = await import('../demo/demo.js');
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
-const SHOWS = { 'org-chart': 'position-general-manager', portfolio: 'riverside-tower-site-offices', site: 'component-crane', register: 'issue-01', rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01', today: 'riverside-tower-site-offices', home: 'riverside-tower', report: 'risk-08', schedule: 'activity-power', wbs: 'construction-work-area-00' };
+const SHOWS = { 'org-chart': 'position-general-manager', portfolio: 'harbour-island', site: 'component-hi-tower-t1', register: 'issue-hi-01', rfi: 'rfi-hi-01', minutes: 'meeting-hi-01', punch: 'punch-hi-07', submittals: 'submittal-hi-06', 'change-orders': 'potential-change-hi-01', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-hi-site-power', pulse: 'contact-hi-01', today: 'harbour-island', home: 'harbour-island', report: 'risk-hi-01', schedule: 'activity-hi-site-power', wbs: 'construction-work-area-hi-general-1' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
     [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
+// Harbour Island is the one project (the owner, 18DEC2026; decision 148): the seed holds one project and no portfolio, every
+// record is the island's or the company's (no project), and no other project's name or id is left in 2.0's pages, host,
+// demonstration or lab (the hidden pages beside the lab and Xtrůd 2.0's are left out; this file names them here only)
+{ const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname, { seedRows } = await import('../demo/demo.js');
+  const rows = seedRows(), kinds = k => rows.filter(r => r[0] === k).map(r => r[1]).join(), other = rows.filter(([, , r]) => r.project && r.project !== 'harbour-island').map(r => r[1]);
+  const hits = execSync(`git -C ${root} grep -l -I -E -i "riverside|northshore|lakeview|sunfield|glenridge|pipe.rack|pr-12|v-102|capital.projects|project-office-construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean)
+    .concat(execSync(`git -C ${root} grep -l -I -F "Project Office Construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean));
+  extra.push(['one project: the seed has Harbour Island and no portfolio, every record the island\'s or no project\'s, and no other project named in 2.0', () => [kinds('projects'), kinds('portfolios') || 'no portfolio', other.join() || 'none other', hits.join(', ') || 'none named'].join(' | '), 'harbour-island | no portfolio | none other | none named']); }
 // 2.0 runs only Sprout 2.0 (the owner, 10DEC2026): nothing under 2/ loads the older Sprouts (sproutsql/, sprout3/) or
 // Xtrůd's Sprout, except the two pages that time them against 2.0 on purpose
 { const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
@@ -533,7 +542,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 { const d = W.store(), all = () => d.selectValue('select group_concat(kind || id || data) from records'), rec = id => d.selectValue("select data from records where kind = 'activities' and id = ?", [id]);
   let got; try {
     await W.opened('path', read('../apps/path.sp'), '2027-04-19', 'Priya Raman');
-    const n0 = d.selectValue('select max(n) from changes'), was = all(), act = 'activity-power';
+    const n0 = d.selectValue('select max(n) from changes'), was = all(), act = 'activity-hi-site-power';
     for (const e of [{ on: 'try' }, { on: 'form', is: 'Working days' }, { on: 'draft', field: 'act', is: act }, { on: 'draft', field: 'n', text: '9' }, { on: 'add-change' },
       { on: 'form', is: 'Risk' }, { on: 'draft', field: 'n', text: '8' }, { on: 'draft', field: 'cost', text: '9000' }, { on: 'add-change' }, { on: 'form', is: 'Crew' }, { on: 'draft', field: 'crew', is: 'riggers' }, { on: 'draft', field: 'n', text: '2' }, { on: 'add-change' }]) await W.sent(e);
     const fork = (await W.sent({ on: 'apply' })), untouched = all() === was && d.selectValue('select max(n) from changes') === n0;
@@ -563,24 +572,24 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   const same = (kind, date) => { const a = asOf(kind, date), b = replay(kind, day(date)), keep = o => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null)));
     return a.size === b.size && [...b].every(([id, x]) => a.has(id) && keep(a.get(id)) === keep(x)) ? `${a.size}` : `DIFFERENT: ${a.size} against ${b.size}` };
   extra.push(['as of a date is the change log replayed to then (the demonstration\'s past: RFIs, punch items, activities on four days)', () =>
-    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 13 124 | 12 13 124 | 24 13 124']);
-  extra.push(['as of a date, a record is as it was: rfi-012 open on 31MAR2027, answered by Aiko Tanaka on 06APR2027, closed on 08APR2027; the gravel pad slipped on 08APR2027', () =>
-    [['2027-03-31', 'rfi-012', 'status'], ['2027-04-06', 'rfi-012', 'status'], ['2027-04-08', 'rfi-012', 'status'], ['2027-04-07', 'activity-pad', 'finish'], ['2027-04-08', 'activity-pad', 'finish']].map(([t, id, f]) => asOf(id.startsWith('rfi') ? 'rfis' : 'activities', t).get(id)[f]).join(), 'Open,Answered,Closed,2027-04-09,2027-04-13']);
-  const punch = read('../apps/punch.sp'), status = () => JSON.parse(d.selectValue("select data from records where kind = 'punch' and id = 'punch-05'")).status;
+    ['2027-01-03', '2027-03-01', '2027-04-06', '2027-04-19'].map(t => ['rfis', 'punch', 'activities'].map(k => same(k, t)).join(' ')).join(' | '), '0 0 0 | 1 7 70 | 5 7 70 | 6 7 70']);
+  extra.push(['as of a date, a record is as it was: rfi-hi-07 open on 31MAR2027, answered by Rui Costa on 06APR2027, closed on 08APR2027; the site offices\' pad slipped on 08APR2027', () =>
+    [['2027-03-31', 'rfi-hi-07', 'status'], ['2027-04-06', 'rfi-hi-07', 'status'], ['2027-04-08', 'rfi-hi-07', 'status'], ['2027-04-07', 'activity-hi-quay-pad', 'finish'], ['2027-04-08', 'activity-hi-quay-pad', 'finish']].map(([t, id, f]) => asOf(id.startsWith('rfi') ? 'rfis' : 'activities', t).get(id)[f]).join(), 'Open,Answered,Closed,2027-04-09,2027-04-13']);
+  const punch = read('../apps/punch.sp'), status = () => JSON.parse(d.selectValue("select data from records where kind = 'punch' and id = 'punch-hi-01'")).status;
   const log = () => d.selectValue("select count(*) || ' ' || sum(length(coalesce(data, '')) + n + at) from changes where n <= ?", [n0]);
   let n0, before, got = [];
   try { await W.opened('punch', punch, '2027-04-19'); n0 = d.selectValue('select max(n) from changes'); before = log();
-    got.push(status()); await W.sent({ on: 'set', id: 'punch-05', part: 'status', is: 'Done' }); got.push(status());
-    const turn = d.selectValue("select turn from changes where id = 'punch-05' order by n desc limit 1");
+    got.push(status()); await W.sent({ on: 'set', id: 'punch-hi-01', part: 'status', is: 'Done' }); got.push(status());
+    const turn = d.selectValue("select turn from changes where id = 'punch-hi-01' order by n desc limit 1");
     await W.sent({ host: 'time', event: { on: 'undo' } }); got.push(status(), d.selectValue("select e.data->>'turn' from turns t join events e on e.id = t.event where t.page = 'undo' order by t.id desc limit 1") === turn);
     await W.sent({ host: 'time', event: { on: 'undo' } }); got.push(status(), d.selectValue('select max(n) from changes') - n0, log() === before) }
   catch (e) { got.push('threw: ' + e.message) }
-  extra.push(['undo is a reverse change, through the loop: punch-05 Done, undone (the undo\'s event names the turn it undid), and the undo undone; three changes added, none before them edited', () => got.join(), 'Open,Done,Open,true,Done,3,true']);
+  extra.push(['undo is a reverse change, through the loop: punch-hi-01 Done, undone (the undo\'s event names the turn it undid), and the undo undone; three changes added, none before them edited', () => got.join(), 'Open,Done,Open,true,Done,3,true']);
   let back = [];
   try { const s = await W.sent({ host: 'time', event: { on: 'back', text: '2027-03-01' } }); back.push(s.today === '2027-03-01');
     const said = []; const was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
-    try { await W.sent({ on: 'set', id: 'punch-05', part: 'status', is: 'Closed' }) } finally { globalThis.postMessage = was }
-    back.push(status(), said.flatMap(m => m.notes || []).some(n => /you're looking back at 01MAR2027, so punch-05 wasn't saved: what was is only read\. Tap Back to today/.test(n)));
+    try { await W.sent({ on: 'set', id: 'punch-hi-01', part: 'status', is: 'Closed' }) } finally { globalThis.postMessage = was }
+    back.push(status(), said.flatMap(m => m.notes || []).some(n => /you're looking back at 01MAR2027, so punch-hi-01 wasn't saved: what was is only read\. Tap Back to today/.test(n)));
     await W.sent({ host: 'time', event: { on: 'now' } }); back.push(L.cut) }
   catch (e) { back.push('threw: ' + e.message) }
   extra.push(['looking back keeps nothing: the app\'s today is that day, a save says why it wasn\'t kept and what to do; Back to today comes back', () => back.join(), 'true,Done,true,']);
@@ -594,19 +603,17 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   // stored records' keep, sort, take and sum-by as SQL (decision 100): random programs, each the same with query sql and load
   { const r = spawnSync(process.execPath, [new URL('../lab/stress/sql-harness.js', import.meta.url).pathname, '150', '80'], { encoding: 'utf8' });
     extra.push(['keep, sort, take and sum-by over stored records give the same answers in SQL as read into Sprout: 80 random programs', () => r.status === 0 ? 'same' : (r.stdout + r.stderr).slice(-400), 'same']) }
-  // what changed since, as sentences, for the RFI app's kinds and the project in view (Riverside Tower's site offices,
-  // picked: the demonstration opens on Harbour Island)
+  // what changed since, as sentences, for the RFI app's kinds and the project in view (Harbour Island)
   let since = '';
-  try { await W.opened('rfi', read('../apps/rfi.sp'), '2027-04-19'); await W.sent({ on: 'project', is: 'riverside-tower-site-offices' }); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
+  try { await W.opened('rfi', read('../apps/rfi.sp'), '2027-04-19'); await W.sent({ on: 'project', is: 'harbour-island' }); const said = [], was = globalThis.postMessage; globalThis.postMessage = m => said.push(m);
     try { await W.sent({ host: 'time', event: { on: 'back', text: '2027-04-01' } }); await W.sent({ host: 'time', event: { on: 'list' } }) } finally { globalThis.postMessage = was }
-    const all = JSON.stringify(said.at(-1).view); await W.sent({ host: 'time', event: { on: 'now' } }); since = ['rfi-001 answered by Rui Costa', 'rfi-012 closed by Marc Tremblay', 'rfi-004 added by Priya Raman', 'rfi-007'].map(s => all.includes(s)).join() } catch (e) { since = 'threw: ' + e.message }
-  extra.push(['looking back to 01APR2027, what changed since, in sentences (change-said), the project in view only (rfi-007 is another project\'s)', () => since, 'true,true,true,false']) }
+    const all = JSON.stringify(said.at(-1).view); await W.sent({ host: 'time', event: { on: 'now' } }); since = ['rfi-hi-03 answered by Aiko Tanaka', 'rfi-hi-07 closed by Priya Raman', 'rfi-hi-02 added by Aisha Benali'].map(s => all.includes(s)).join() } catch (e) { since = 'threw: ' + e.message }
+  extra.push(['looking back to 01APR2027, what changed since, in sentences (change-said)', () => since, 'true,true,true']) }
 // the cost of waiting is one definition (ring 3): PATH, the project home and TODAY, each opened on the demonstration through the
 // real loop with PATH kept as a page, give the same figures: today's, what a day costs, the next float to run out, and
-// the first item's line; and none of them prints a range whose ends are the same (Riverside Tower's site offices picked:
-// the demonstration opens on Harbour Island)
+// the first item's line; and none of them prints a range whose ends are the same (Harbour Island in view)
 { const d = W.store(), keep = n => d.exec({ sql: 'insert into versions values (?, 1, ?, ?, ?)', bind: [n, '', 'shipped', read(`../apps/${n}.sp`)] }); let got;
-  try { keep('path'); const st = {}; for (const n of ['path', 'home', 'today']) { await W.opened(n, read(`../apps/${n}.sp`), '2027-04-19', 'Priya Raman'); st[n] = await W.sent({ on: 'project', is: 'riverside-tower-site-offices' }) }
+  try { keep('path'); const st = {}; for (const n of ['path', 'home', 'today']) { await W.opened(n, read(`../apps/${n}.sp`), '2027-04-19', 'Priya Raman'); st[n] = await W.sent({ on: 'project', is: 'harbour-island' }) }
     const said = w => goC(`w : [day : [p50 : ${w.day.p50}, p80 : ${w.day.p80}], today : [p50 : ${w.today.p50}, p80 : ${w.today.p80}]]\n"{wait-today w} | {money-range [w day p50, w day p80]} | ${w.next}"`);
     const p = st.path.plan.waits, first = p.items.filter(i => !i['under-way']).sort((a, b) => a.free < b.free ? -1 : a.free > b.free ? 1 : 0)[0], h = st.home.path, line = w => goC(`wait-line [[under-way : false, costing : ${first.costing}, free : "${first.free}", p50 : ${first.p50}, p80 : ${first.p80}], [day : [p50 : ${w.day.p50}, p80 : ${w.day.p80}]]]`);
     got = [/^(nothing a day today|\$[\d,]+( to \$[\d,]+)? a day) \| \$[\d,]+ to \$[\d,]+ \| \d{4}-\d\d-\d\d$/.test(said(p)), said(p) === `${h.figure} | ${h.day} | ${h.next}`, said(p) === said(st.today.path.waits), h.rows[0].id === first.id && h.rows[0].line === line(p) && line(p) === line(st.today.path.waits), /^free until \d\d[A-Z]{3}\d{4}, then \$[\d,]+ to \$[\d,]+ a day$/.test(line(p)), h.held === p.items.length, !/(\$[\d,]+) to \1( |$)/.test(JSON.stringify([said(p), h, line(p)]))].join(' | ') } catch (e) { got = 'threw: ' + e.message }

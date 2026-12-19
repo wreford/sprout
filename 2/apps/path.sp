@@ -6,16 +6,16 @@ requires : ["save", "later"]
 
 about : "PATH, the schedule (decision 65: Plan, Assess, Track, Hedge), revision 3: the activities of the project in view, CORE's own in the one store (decision 80), worked out by ring 3's schedule core (decision 81) as 1.0's engine works them: each one's dates, its float and whether it is critical, and the finish. Hedge, as 1.0's FMC: the runs take in the project's risks (chance, days and cost, on the activity each bears on) and the open items holding work (each clears on its expected day; nothing it holds starts before), and give the P10 to P90 finish and cost; each activity's P50 to P80 finish and how often it is critical show on its bar, and what waiting on each open item costs (ring 3's cost of waiting: free until its float is used up, then what a day of delay costs; an item is found through a component it names, too). The first 500 runs answer a change at once; more follow in the background, a slice a turn, until the P80 is known to a working day (10,000 at most). Changing an activity's working days keeps its new finish and works it all out again. Try a what-if (decision 88): a fork of the project in this page's state, its changes (working days, a start, a crew, a risk, an open item held longer) worked out beside the real schedule; nothing on it reaches the store until a person applies it, with a why. Dates read DDMMMYYYY; critical is red, never green. The projects, activities, risks and open items are CORE's demonstration: made up."
 
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"]], portfolios : []]
+view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""]], portfolios : []]
 
 #examples-are-cores : "three of CORE's activities (data.js) as the store gives them, their dates and links trimmed to these three: a done one, one started, and one that waits for both; one of CORE's risks and one of its RFIs, linked to the last, and its project (cost trimmed)"
 examples :
-  [id : "activity-pad", project : "riverside-tower-site-offices", name : "Gravel pad", start : "2027-04-06", finish : "2027-04-13", pct : 100, crew : "site crew", wbs : "", after : "", with : "", fastest : "", slowest : ""]
-  [id : "activity-wash", project : "riverside-tower-site-offices", name : "Washroom trailer and portable toilets", start : "2027-04-19", finish : "2027-04-20", pct : 20, crew : "site crew", wbs : "", after : "activity-pad", with : "", fastest : 2, slowest : 3]
-  [id : "activity-power", project : "riverside-tower-site-offices", name : "Temporary power and propane", start : "2027-04-21", finish : "2027-04-23", pct : 0, crew : "electrician", wbs : "", after : "activity-pad, activity-wash", with : "", fastest : "", slowest : ""]
-risk-examples : [[id : "risk-02", project : "riverside-tower-site-offices", p : 5, days : 3, cost : 7400, status : "Watch", links : "activity-power"]]
-item-examples : [rfis : [[id : "rfi-006", project : "riverside-tower-site-offices", status : "Open", due : "2027-04-26", expected : "", links : "activity-power"]]]
-project-examples : [[id : "riverside-tower-site-offices", budget : 486000, forecast : 512520, start : "2027-03-15", finish : "2028-11-30", host : "riverside-tower", indirect : 650, delay : ""]]
+  [id : "activity-pad", project : "harbour-island", name : "Gravel pad", start : "2027-04-06", finish : "2027-04-13", pct : 100, crew : "site crew", wbs : "", after : "", with : "", fastest : "", slowest : ""]
+  [id : "activity-wash", project : "harbour-island", name : "Washroom trailer and portable toilets", start : "2027-04-19", finish : "2027-04-20", pct : 20, crew : "site crew", wbs : "", after : "activity-pad", with : "", fastest : 2, slowest : 3]
+  [id : "activity-power", project : "harbour-island", name : "Temporary power and propane", start : "2027-04-21", finish : "2027-04-23", pct : 0, crew : "electrician", wbs : "", after : "activity-pad, activity-wash", with : "", fastest : "", slowest : ""]
+risk-examples : [[id : "risk-02", project : "harbour-island", p : 5, days : 3, cost : 7400, status : "Watch", links : "activity-power"]]
+item-examples : [rfis : [[id : "rfi-006", project : "harbour-island", status : "Open", due : "2027-04-26", expected : "", links : "activity-power"]]]
+project-examples : [[id : "harbour-island", budget : 486000, forecast : 512520, start : "2027-03-15", finish : "2028-11-30", host : "elsewhere", indirect : 650, delay : ""]]
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], risks : [], open : [], projects : [], sel : "", note : ""

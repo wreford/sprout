@@ -6,11 +6,11 @@ requires : ["save"]
 
 about : "Toolbox talks of the project in view: a short safety talk before work, with its date, topic and who gives it, and the people who heard it signing. Every talk and signature is saved as a record where it happens, in the one store CORE keeps (decision 80); CORE has no toolbox talk of its own (its safety log keeps observations and incidents), so the kind, toolbox-talks, is 2.0's, written with CORE's field names (title, on, by), and its first two talks are made up. The people are CORE's contacts at the firms on site. Dates read DDMMMYYYY. The project, people and talks are CORE's demonstration: made up."
 
-#samples-are-made-up : "two talks on the project CORE's demonstration opens on, saved as records the first time the app opens"
+#samples-are-made-up : "two talks on Harbour Island, saved as records the first time the app opens"
 samples :
-  [id : "toolbox-talk-01", project : "riverside-tower-site-offices", on : "2027-04-14", title : "Working at heights: harness checks", by : "Lina Haddad", signed : ["Ben Morrow", "Erin Walsh"]]
-  [id : "toolbox-talk-02", project : "riverside-tower-site-offices", on : "2027-04-16", title : "Cold weather and frostbite", by : "Ben Morrow", signed : []]
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "sunfield-fourplex", title : "Sunfield fourplex", portfolio : "capital-projects"]], portfolios : []]
+  [id : "toolbox-talk-01", project : "harbour-island", on : "2027-04-14", title : "Working at heights: harness checks", by : "Lina Haddad", signed : ["Ben Morrow", "Erin Walsh"]]
+  [id : "toolbox-talk-02", project : "harbour-island", on : "2027-04-16", title : "Crane lifts in wind: when to stand down", by : "Ben Morrow", signed : []]
+view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], talks : [], people : [], draft : [on : "", title : "", by : ""], note : "", open : ""
@@ -85,9 +85,9 @@ draw :
 tests :
   people [samples, [[id : "o6", type : "Supplier"], [id : "o2", type : "Consultant"]], [[name : "Erin Walsh", org : "o6"], [name : "Aiko Tanaka", org : "o2"], [name : "Paul Okafor", org : "o6"]]] = ["Lina Haddad", "Ben Morrow", "Erin Walsh", "Paul Okafor"]
   (update [start .. [talks := samples], [on : "add"]]) note = "A talk needs a topic and who gives it."
-  (s : update [start .. [talks := samples, view := view-for-tests, draft := [on : "", title : "Ladders", by : "Lina Haddad"]], [on : "add"]], [s talks last id, s talks last on, s talks last signed, s talks last project]) = ["toolbox-talk-03", "2027-04-19", [], "riverside-tower-site-offices"]
+  (s : update [start .. [talks := samples, view := view-for-tests, draft := [on : "", title : "Ladders", by : "Lina Haddad"]], [on : "add"]], [s talks last id, s talks last on, s talks last signed, s talks last project]) = ["toolbox-talk-03", "2027-04-19", [], "harbour-island"]
   (update [start, [on : "pick", part : "by", is : "Erin Walsh"]]) draft by = "Erin Walsh"
   (update [start .. [talks := samples], [on : "sign", id : "toolbox-talk-02", who : "Erin Walsh"]]) talks 2 signed = ["Erin Walsh"]
   (update [start .. [talks := samples], [on : "sign", id : "toolbox-talk-01", who : "Ben Morrow"]]) talks 1 signed = ["Erin Walsh"]
   (draw (start .. [talks := samples])) 1 2 text = "2 talks"
-  (draw (update [start .. [talks := samples, view := view-for-tests], [on : "project", is : "sunfield-fourplex"]])) 1 2 tag = "nothing"
+  (draw (update [start .. [talks := samples, view := view-for-tests], [on : "project", is : "elsewhere"]])) 1 2 tag = "nothing"

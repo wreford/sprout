@@ -7,7 +7,7 @@ import { weatherYears, maskOf, YEARS } from '../../engine/fmc.js';
 import { dayOf, weekday, MON } from '../../engine/time.js';
 
 export const title = 'Thirty years of weather';
-const FIRST = 'riverside-tower-site-offices';
+const FIRST = 'harbour-island';
 // drawn in this order, so a day with more than one kind shows the last: cold over rain over wind
 const KINDS = [['wind', 1, '--s1'], ['rain', 2, '--num'], ['cold', 4, '--s2']];
 const MONTH_STARTS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];   // the day of the year each month begins (a leap day lands in March)

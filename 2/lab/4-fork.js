@@ -6,7 +6,7 @@ import { store, sprout, reader, text, once, K, ms, dmy, TODAY, cli } from './lab
 
 export const title = 'A scenario as a fork';
 export const about = `1.0's store with the demonstration, in memory. A what-if is a copy of the whole store: its bytes exported and opened again as a second database (sqlite3_deserialize), the change written in the copy through the store's own keep, so its log and search index follow. The schedule's forecast then runs on the copy as PATH runs it (ring 3's words: PATH's hedged, the critical path and 2,000 Monte Carlo runs with the project's risks and open items, in WebAssembly), and the finish, P50, P80 and cost are compared with the real store's; then the copy is closed and gone. Two what-ifs: the critical activity with the most work left takes 10 more working days, and a new risk. The other way to fork, a savepoint rolled back, is timed too.`;
-const PROJECT = 'riverside-tower-site-offices', RUNS = 2000, HOLDING = ['rfis', 'submittals', 'permits', 'inventory', 'packages', 'requirements', 'issues', 'commitments', 'wbs'];
+const PROJECT = 'harbour-island', RUNS = 2000, HOLDING = ['rfis', 'submittals', 'permits', 'inventory', 'packages', 'requirements', 'issues', 'commitments', 'wbs'];
 
 export async function run(say) {
   const { S, db, E } = await store(), { C, up } = await sprout(), { fromRecord, FIELDS } = await reader();
@@ -32,7 +32,7 @@ export async function run(say) {
   const crit = rows.filter(r => r.critical).map(r => ({ r, a: acts.find(a => a.id === r.id) })).filter(x => x.a && (x.a.pct ?? 0) < 100).sort((x, y) => y.r.days - x.r.days)[0];
   const later = (d, n) => { let t = Date.parse(d + 'T00:00:00Z'); while (n > 0) { t += 864e5; const w = new Date(t).getUTCDay(); if (w && w < 6) n-- } return new Date(t).toISOString().slice(0, 10) };
   const whatIfs = [[`${crit.a.id} (${crit.a.name}) takes 10 more working days`, d => ['activities', crit.a.id, { ...crit.a, finish: later(crit.a.finish, 10) }]],
-    ['a new risk on the same activity: the stacked offices need levelling again after the thaw, likely (4 of 5), 8 days and $9,000', d => ['risks', 'risk-99', { id: 'risk-99', project: PROJECT, title: 'The stacked offices need levelling again after the thaw', p: 4, i: 3, days: 8, cost: 9000, status: 'Open', links: crit.a.id }]]];
+    ['a new risk on the same activity: rework after the thaw, likely (4 of 5), 8 days and $9,000', d => ['risks', 'risk-99', { id: 'risk-99', project: PROJECT, title: 'Rework after the thaw', p: 4, i: 3, days: 8, cost: 9000, status: 'Open', links: crit.a.id }]]];
   for (const [what, change] of whatIfs) {
     // the fork: the live database's bytes, opened again as a database of its own
     const [tf, fork] = await once(() => { const b = S.capi.sqlite3_js_db_export(db), f = new S.oo1.DB(':memory:');

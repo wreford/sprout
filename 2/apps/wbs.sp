@@ -12,7 +12,7 @@ examples :
   [id : "cwp-1", parent : "cwa-1", name : "Compound civil", type : "CWP", discipline : "Civil", owner : "Marc Tremblay", budget : 82, status : "In progress", seq : 1, project : "p"]
   [id : "iwp-1", parent : "cwp-1", name : "Gravel pad", type : "IWP", discipline : "Civil", owner : "Marc Tremblay", budget : 50, status : "Complete", seq : "", project : "p"]
   [id : "iwp-2", parent : "cwp-1", name : "Hoarding and gate", type : "IWP", discipline : "Civil", owner : "Marc Tremblay", budget : 20, status : "Constrained", seq : "", project : "p"]
-  [id : "q", parent : "", name : "Fourplex", type : "Project", discipline : "", owner : "Luc Gagnon", budget : 90, status : "Closeout", seq : "", project : "q"]
+  [id : "q", parent : "", name : "Pier", type : "Project", discipline : "", owner : "Luc Gagnon", budget : 90, status : "Closeout", seq : "", project : "q"]
 acts-for-tests : [[id : "activity-pad", name : "Gravel pad", wbs : "iwp-1", start : "2027-04-05", finish : "2027-04-09", pct : 100]]
 commits-for-tests : [[id : "commitment-01", title : "Gravel supply", wbs : "cwp-1", value : 48000, status : "Awarded"]]
 
@@ -21,7 +21,7 @@ levels : [["Project", "the whole job"], ["WBS", "work breakdown structure: an el
 level-note : [t | (levels find [l | l 1 = t] else ["", ""]) 2]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], nodes : [], acts : [], commits : [], open : ["riverside-tower", "riverside-tower-site-offices", "riverside-tower-site-offices.1", "construction-work-area-00", "northshore-office-campus"], find : "", record : "", log : [], note : "", others : [], link : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], nodes : [], acts : [], commits : [], open : ["harbour-island"], find : "", record : "", log : [], note : "", others : [], link : ""
 
 #first-open : "CORE's breakdown, its activities and commitments, and the project in view"
 opened : [s e | found : "wbs" records, a : "activities" records, c : "commitments" records, s .. [today := e today, view := (e project view-of), nodes := found, acts := a, commits := c]]

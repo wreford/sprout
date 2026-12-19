@@ -5,7 +5,7 @@ import { store, K, seeded } from './lab.js';
 import { APPS } from '../demo/apps.js';
 
 export const title = 'The records as a constellation';
-const FIRST = 'riverside-tower-site-offices', ROUNDS = 300, SEED = 2026;
+const FIRST = 'harbour-island', ROUNDS = 300, SEED = 2026;
 // each app group's colour, a CSS variable so dark mode holds; kinds no app shows are muted
 const COLOURS = { Overview: '--hv', 'Scope and plan': '--num', 'Design and engineering': '--violet', Delivery: '--pk', Commercial: '--warn',
   'Safety and quality': '--bad', Knowledge: '--good', Relationships: '--orange', 'Shared by the portfolio': '--brown', Model: '--fg', Experimental: '--ghost', 'No app shows it': '--muted' };

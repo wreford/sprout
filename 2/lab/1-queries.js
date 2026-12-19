@@ -6,7 +6,7 @@ import { store, sprout, reader, rfis, median, once, heap, K, ms, MB, TODAY, cli 
 
 export const title = 'Queries instead of loading';
 export const about = `1.0's store in memory with the demonstration, then made-up RFIs to 10,000 and to 100,000. Three questions: the late RFIs of one project (keep), its RFIs by status (count-by), and the days of schedule impact by project (sum-by). Today's way reads every RFI into Sprout cells first, as a 2.0 page's "rfis" records does; the other way asks SQLite, with no index and then with indexes on the JSON's project with status, due and days. The answers must be the same.`;
-const P = 'riverside-tower', CLOSED = ['Closed', 'Done', 'Answered', 'Validated', 'Approved', 'Approved as noted', 'Rejected', 'Resolved', 'Issued', 'Met'];
+const P = 'harbour-island', CLOSED = ['Closed', 'Done', 'Answered', 'Validated', 'Approved', 'Approved as noted', 'Rejected', 'Resolved', 'Issued', 'Met'];
 // the three in Sprout, over the records as cells (ring 3's is-late, ring 1's keep, count-by, sum-by)
 const SP = `late : [rs p today | rs keep [r | r project = p and (r is-late today)] each [r | r id]]
 by-status : [rs p | rs keep [r | r project = p] count-by [r | r status]]

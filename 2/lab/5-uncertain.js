@@ -1,12 +1,12 @@
 // Experiment 5 (idea 1), second round: uncertain numbers, now Sprout's library (decision 107), proved on a real
-// schedule. Riverside Tower site offices' activities, read from the store as PATH reads them; each one's working days
+// schedule. Harbour Island's activities, read from the store as PATH reads them; each one's working days
 // written as an uncertain number (5-uncertain.sp); the critical path summed, then every path merged; beside PATH's own
 // P50 and P80 for the same project. The page runs it when it opens and draws three dates and where the finish lands.
 import { store, sprout, reader, text, K, dmy, TODAY, cli } from './lab.js';
 import { colourCode } from '../host/colour.js';
 
 export const title = 'Uncertain numbers';
-const PROJECT = 'riverside-tower-site-offices', RUNS = 500, SEED = 2026, HOLDING = ['rfis', 'submittals', 'permits', 'inventory', 'packages', 'requirements', 'issues', 'commitments', 'wbs'];
+const PROJECT = 'harbour-island', RUNS = 500, SEED = 2026, HOLDING = ['rfis', 'submittals', 'permits', 'inventory', 'packages', 'requirements', 'issues', 'commitments', 'wbs'];
 
 // the three finishes (P50 and P80, as working days and dates), the merged finish's samples, and the Sprout shown
 export async function forecast() {

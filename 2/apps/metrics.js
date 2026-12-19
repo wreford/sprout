@@ -8,7 +8,7 @@
 // Plain JavaScript: no Sprout runs here.
 import * as St from "../host/store.js";
 import { fdate, dayOf as day, isoOf } from "../../engine/time.js";
-import { seedRows, past } from "../demo/demo.js";
+import { seedRows, past, PROJECT } from "../demo/demo.js";
 import { TODAY, evm, ppc as PPC, headcount, headcountMonths } from "../demo/data.js";
 import { late } from "../demo/apps.js";
 
@@ -28,13 +28,11 @@ const db = {}, KINDS = ["projects", "portfolios", "rfis", "actions", "requiremen
 const APP = { rfis: "rfi", actions: "actions", requirements: "requirements", risks: "risks", safety: "safety", commitments: "commitments", activities: "schedule", projects: "home", wbs: "wbs" };
 const kindOf = new Map();
 const link = id => { const k = kindOf.get(id), a = APP[k]; return a ? `${a}.html?show=${encodeURIComponent(id)}` : `atlas.html#rec=${encodeURIComponent(k)}/${encodeURIComponent(id)}`; };
-let scope = ""; try { scope = localStorage.getItem("taskiap.workspace.project") || ""; } catch (e) {}
-const isPortfolio = id => db.portfolios.some(p => p.id === id), portfolioOf = id => isPortfolio(id) ? id : ((db.projects.find(p => p.id === id) || {}).portfolio || "");
-const inProject = r => { const c = scope; if (c === "ALL" || !r.project || r.project === c) return true; if (isPortfolio(c)) return db.projects.some(p => p.portfolio === c && p.id === r.project); return r.project === portfolioOf(c); };
-const inView = () => scope === "ALL" ? db.projects : isPortfolio(scope) ? db.projects.filter(p => p.portfolio === scope) : db.projects.filter(p => p.id === scope);
+const scope = PROJECT;   // the one project (decision 148)
 const countable = ps => ps.filter(p => !p.host || !ps.some(q => q.id === p.host));   // a site office is paid from its host's budget: count it once
+const inProject = r => !r.project || r.project === scope, inView = () => db.projects.filter(p => p.id === scope);
 const mine = k => (db[k] || []).filter(inProject);
-const scopeName = () => scope === "ALL" ? "every project" : (db.projects.find(p => p.id === scope) || db.portfolios.find(p => p.id === scope) || {}).title || scope;
+const scopeName = () => (db.projects.find(p => p.id === scope) || {}).title || scope;
 function evmInView() { const by = {}; for (const p of countable(inView())) for (const [m, pv, ev, ac] of evm[p.id] || []) { const x = by[m] = by[m] || [m, 0, 0, 0]; x[1] += pv; x[2] += ev; x[3] += ac; } return Object.values(by).sort((a, b) => a[0].localeCompare(b[0])); }
 const working = n => mine("activities").filter(a => a.pct < 100 && a.size && day(a.start) <= n && day(a.finish) >= n);
 const crewOn = n => dow(n) === 0 || dow(n) === 6 ? 0 : working(n).reduce((t, a) => t + a.size, 0);
@@ -95,28 +93,26 @@ function draw() {
   const F = figures(), f = F.find(x => x.id === open), ev = evmInView(), pp = inView().flatMap(p => PPC[p.id] || []).sort((a, b) => a[0].localeCompare(b[0]));
   const rf = mine("rfis").filter(r => r.status === "Open"), rq = mine("requirements").filter(siteReq), sf = mine("safety"), ac = mine("actions");
   const hc = Object.entries(headcount).filter(([k]) => inView().some(p => p.id === k)), s0 = weekStart(), days = Array.from({ length: 21 }, (_, k) => s0 + k), crew = days.map(crewOn), peak = Math.max(1, ...crew);
-  const opts = `<option value="ALL"${scope === "ALL" ? " selected" : ""}>Every portfolio</option>` + db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${esc(pf.id)}"${scope === pf.id ? " selected" : ""}>${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${esc(p.id)}"${scope === p.id ? " selected" : ""}>${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
   document.body.classList.toggle("m-wall", wall);
-  $("#app").innerHTML = `<div class="m-head"><h1>${wall ? "Control centre" : "Metrics"}</h1><label class="m-scope"><span>For</span><select class="v-pick" name="scope">${opts}</select></label>
+  $("#app").innerHTML = `<div class="m-head"><h1>${wall ? "Control centre" : "Metrics"}</h1>
       <button type="button" class="v-button" data-wall>${wall ? "Leave the big screen" : "Big screen"}</button><span class="m-asof">As of ${fdate(TODAY)}, the demo's own date${wall ? ` · refreshed ${new Date().toTimeString().slice(0, 5)}` : ""}</span></div>
     <p class="m-lede">How the work is going for ${esc(scopeName())}. Tap a figure for the records behind it. A figure that crosses no line says no known issues; it never says all is well.</p>
     <div class="m-tiles">${F.map(tile).join("")}</div>${f ? drawer(f) : ""}
     <div class="m-cols">
       <section class="m-panel m-wide"><h2>Earned value</h2><p class="m-mut">Cumulative. Earned below planned is behind; actual above earned is over cost.</p>${ev.length > 1 ? svgLine([{ name: "Planned", cls: "s1", pts: ev.map(e => e[1]) }, { name: "Earned", cls: "s2", pts: ev.map(e => e[2]) }, { name: "Actual", cls: "s3", pts: ev.map(e => e[3]) }], ev.map(e => fmonth(e[0])), short$) : `<p class="m-mut">Not enough months of earned value in view yet.</p>`}</section>
-      <section class="m-panel"><h2>PPC, week by week</h2><p class="m-mut">Percent plan complete. 80% is the mark.</p>${pp.length ? bars(pp.map(([w, v]) => ["Week of " + fdate(w), Math.round(v * 100), v >= 0.8 ? "" : "warn"]), { fmt: v => v + "%", max: 100 }) : `<p class="m-mut">No pull plan for what's in view. Riverside Tower's site offices have one.</p>`}</section>
+      <section class="m-panel"><h2>PPC, week by week</h2><p class="m-mut">Percent plan complete. 80% is the mark.</p>${pp.length ? bars(pp.map(([w, v]) => ["Week of " + fdate(w), Math.round(v * 100), v >= 0.8 ? "" : "warn"]), { fmt: v => v + "%", max: 100 }) : `<p class="m-mut">No pull plan for what's in view.</p>`}</section>
       <section class="m-panel"><h2>RFIs by age</h2><p class="m-mut">Open, days since raised.</p>${bars(rf.sort((a, b) => day(a.on) - day(b.on)).map(r => [`${r.id} ${r.title}`, today - day(r.on), late(r) ? "bad" : "", link(r.id)]), { fmt: v => v + " d" })}</section>
       <section class="m-panel"><h2>Requirements by source</h2><p class="m-mut">Share met; green is a requirement satisfied.</p>${bars(Object.entries(rq.reduce((o, r) => { const k = bodyOf(r.source); (o[k] = o[k] || [0, 0])[0]++; if (r.status === "Met") o[k][1]++; return o; }, {})).map(([k, [n, m]]) => [k, m / n * 100, m === n ? "met" : "warn", "requirements.html", `${m} of ${n}`]), { fmt: v => Math.round(v) + "%", max: 100 })}</section>
       <section class="m-panel"><h2>Safety: the leading indicators first</h2>${bars(["Observation", "Near miss", "First aid", "Medical aid", "Lost time"].map(k => [k, sf.filter(s => s.kind === k).length, /Observation|Near/.test(k) ? "" : "bad", "safety.html"]))}<p class="m-mut">Many observations and few injuries is the shape you want.</p></section>
       <section class="m-panel"><h2>Actions</h2>${bars([["Open, on time", ac.filter(a => a.status === "Open" && !late(a)).length, ""], ["Open, late", ac.filter(late).length, "bad"], ["Done", ac.filter(a => a.status === "Done").length, ""]].map(r => [...r, "actions.html"]))}</section>
       <section class="m-panel"><h2>Commitments against budget</h2>${bars(mine("commitments").filter(c => c.budget < 1e6 && c.value).map(c => [`${c.id} ${c.title}`, c.value / c.budget * 100, c.value > c.budget ? "bad" : "", link(c.id)]), { fmt: v => Math.round(v) + "%", max: 120 })}<p class="m-mut">Committed as a share of each budget line (the smaller ones).</p></section>
-      <section class="m-panel"><h2>Risk exposure by project</h2>${bars(inView().map(p => [`${p.id} ${p.title}`, db.risks.filter(r => r.project === p.id && r.status !== "Closed").reduce((t, r) => t + r.cost * r.p / 5, 0), "", "risks.html"]).concat(db.portfolios.filter(x => scope === "ALL" || x.id === portfolioOf(scope)).map(x => [`${x.title}: shared`, db.risks.filter(r => r.project === x.id && r.status !== "Closed").reduce((t, r) => t + r.cost * r.p / 5, 0), "", "risks.html"])).filter(r => r[1] > 0), { fmt: short$ })}</section>
+      <section class="m-panel"><h2>Risk exposure by project</h2>${bars(inView().map(p => [`${p.id} ${p.title}`, db.risks.filter(r => r.project === p.id && r.status !== "Closed").reduce((t, r) => t + r.cost * r.p / 5, 0), "", "risks.html"]).filter(r => r[1] > 0), { fmt: short$ })}</section>
       <section class="m-panel"><h2>People on site, three weeks</h2><p class="m-mut">Each activity's crew, every working day it runs. Today ${crewOn(today)}, peak ${Math.max(...crew)}.</p><div class="m-hist" role="img" aria-label="People on site each day for three weeks, peak ${Math.max(...crew)}">${days.map((n, k) => `<span class="${dow(n) % 6 ? "" : "wk"}${n === today ? " now" : ""}" title="${fdate(isoOf(n))}: ${crew[k]}"><i style="height:${crew[k] / peak * 100}%"></i></span>`).join("")}</div><div class="m-hx">${[0, 1, 2].map(k => `<span>${fdate(isoOf(s0 + 7 * k))}</span>`).join("")}</div></section>
       ${hc.length ? `<section class="m-panel"><h2>Headcount by month</h2><p class="m-mut">Two-monthly peaks; where they stack highest, projects compete for crews.</p><div class="m-tablewrap"><table class="m-table"><thead><tr><th>Project</th>${headcountMonths.map(m => `<th class="n">${fmonth(m)}</th>`).join("")}</tr></thead><tbody>${hc.map(([k, vs]) => `<tr><td><a href="${esc(link(k))}">${esc(k)}</a></td>${vs.map(v => `<td class="n">${v || ""}</td>`).join("")}</tr>`).join("")}<tr class="tot"><td>All</td>${headcountMonths.map((_, i) => `<td class="n">${hc.reduce((t, [, vs]) => t + vs[i], 0)}</td>`).join("")}</tr></tbody></table></div></section>` : ""}
     </div>`;
   $("#app").dataset.figures = F.map(x => `${x.id}=${x.v}`).join(";");
 }
 
-$("#app").addEventListener("change", e => { if (e.target.name === "scope") { scope = e.target.value; open = ""; try { localStorage.setItem("taskiap.workspace.project", scope); } catch (er) {} draw(); } });
 $("#app").addEventListener("click", e => {
   const t = e.target.closest("[data-fig]"); if (t) { open = open === t.dataset.fig ? "" : t.dataset.fig; draw(); const b = $(".m-behind"); if (b && !wall) b.scrollIntoView({ block: "nearest" }); return; }
   if (e.target.closest("[data-wall]")) { wall = !wall; try { if (wall) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); } catch (er) {} draw(); } });
@@ -129,7 +125,6 @@ async function read() {
   const rows = await St.query(`select kind, data from records where kind in (${KINDS.map(k => `'${k}'`).join(", ")})`);
   for (const k of KINDS) db[k] = []; kindOf.clear();
   for (const r of rows) { const x = JSON.parse(r.data); db[r.kind].push(x); if (!kindOf.has(x.id) || r.kind === "projects") kindOf.set(x.id, r.kind); }
-  if (!(scope === "ALL" || isPortfolio(scope) || db.projects.some(p => p.id === scope))) scope = "riverside-tower-site-offices";
 }
 St.heard(kinds => { if (kinds.some(k => KINDS.includes(k))) read().then(draw); });   // a record changed in another tab
 read().then(draw, e => { $("#app").innerHTML = `<h1>Metrics</h1><p class="m-bad">The store didn't open: ${esc(e.message || e)}</p>`; });

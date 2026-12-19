@@ -4,12 +4,12 @@ kind : "app"
 
 requires : []
 
-about : "The embodied carbon each component of the compound carries in its record, largest first, with what happens to it at the end. It reads the components in view (name, part, carbon, cost, end): the carbon field is kept in kg of CO2e, shown here in kg with the total in tonnes, each component's share of the total, and the shares by what becomes of it at the end (reused, returned, recycled, landfill, or other when the record says something else). Read-only."
+about : "The embodied carbon each component carries in its record, largest first, with what happens to it at the end. It reads the components in view (name, part, carbon, cost, end): the carbon field is kept in kg of CO2e, shown here in kg with the total in tonnes, each component's share of the total, and the shares by what becomes of it at the end (reused, returned, recycled, landfill, or other when the record says something else). Read-only."
 
-#samples-are-made-up : "four made-up components of one project, in kg, with the ends the compound's records use"
-samples : [[id : "component-pad", project : "riverside-tower-site-offices", name : "Gravel Pad<1>", part : "Gravel Pad", carbon : 6000, cost : 12000, end : "Reused as the laydown base", activity : "activity-pad"], [id : "component-office", project : "riverside-tower-site-offices", name : "Office<1>", part : "Office", carbon : 3000, cost : 20000, end : "Returned to the yard", activity : "activity-office"], [id : "component-stair", project : "riverside-tower-site-offices", name : "Stair<1>", part : "Stair", carbon : 1000, cost : 9000, end : "Steel recycled", activity : "activity-stair"], [id : "component-line", project : "riverside-tower-site-offices", name : "Power Line<1>", part : "Power Line", carbon : 0, cost : 0, end : "", activity : ""]]
+#samples-are-made-up : "four made-up components of one project, in kg, with the ends a site office's components have"
+samples : [[id : "component-pad", project : "pad", name : "Gravel Pad<1>", part : "Gravel Pad", carbon : 6000, cost : 12000, end : "Reused as the laydown base", activity : "activity-pad"], [id : "component-office", project : "pad", name : "Office<1>", part : "Office", carbon : 3000, cost : 20000, end : "Returned to the yard", activity : "activity-office"], [id : "component-stair", project : "pad", name : "Stair<1>", part : "Stair", carbon : 1000, cost : 9000, end : "Steel recycled", activity : "activity-stair"], [id : "component-line", project : "pad", name : "Power Line<1>", part : "Power Line", carbon : 0, cost : 0, end : "", activity : ""]]
 
-view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"]], portfolios : []]
+view-for-tests : [project : "pad", projects : [[id : "pad", title : "The pad", portfolio : "offices"]], portfolios : []]
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], components : []
@@ -53,7 +53,7 @@ draw :
   column
     row [heading title, chip "{cs count} component{if (cs count = 1) ["", "s"]}", today-label (s today)]
     project-pick (s view)
-    if (cs count = 0) [para "No components with a carbon figure in view.", column [headline [["{tonnes total} t", "of embodied carbon (CO2e) in {cs count} components"], ["{share [cs 1 carbon, total]}%", "in the {cs 1 part small}, {cs 1 end small}"]], row (by-end cs each [e | chip "{e 1} {e 3}%"]), column (cs each [c | one-row [c, total]])]]
+    if (cs count = 0) [para "No components with a carbon figure in view.", column [headline [["{if (tonnes total < 1000) [tonnes total, tonnes total grouped]} t", "of embodied carbon (CO2e) in {cs count} components"], ["{share [cs 1 carbon, total]}%", "in the {cs 1 part small}, {cs 1 end small}"]], row (by-end cs each [e | chip "{e 1} {e 3}%"]), column (cs each [c | one-row [c, total]])]]
     para "Carbon is the kg of CO2e each component's record carries (its carbon field); the total is in tonnes. Each line is a component's part, its kg, its share of the total, its cost and what its record says becomes of it at the end. The chips are the shares by end, worked out from the end field's words.{if (left-out > 0) [" {left-out} component{if (left-out = 1) [" has", "s have"]} no carbon figure and {if (left-out = 1) ["is", "are"]} left out.", ""]} As the records stand on {s today ddmmmyyyy}." .. [class : "quiet"]
 
 summary : [s | cs : carrying s, [[tonnes (total-kg cs), "t CO2e"], [cs count, "components"]]]

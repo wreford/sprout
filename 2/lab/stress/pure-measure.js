@@ -12,7 +12,7 @@ const work = [
   ['the RFI app opened and drawn', async () => W.opened('rfi', app('rfi'), '2027-04-19')],
   ['the RFI draw after a search', async () => W.sent({ on: 'find', text: ['stair', 'door', ''][++k % 3] })],
   ['PATH opened (its forecast)', async () => W.opened('path', path, '2027-04-19')],
-  ['PATH: an activity\'s days changed (forecast again)', async () => W.sent({ on: 'days', id: 'activity-lower', text: String(2 + ++k % 3) })],
+  ['PATH: an activity\'s days changed (forecast again)', async () => W.sent({ on: 'days', id: 'activity-hi-site-offices', text: String(2 + ++k % 3) })],
   ['the register page opened', async () => W.opened('register', app('register'), '2027-04-19')],
 ];
 const med = a => a.sort((x, y) => x - y)[a.length >> 1].toFixed(1);
