@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Who's away</title>
-<meta name="description" content="Harbour Island's key roles week by week against the critical work: who is away, the cover gaps, and a proposed delegate for each, in TaskIAP's lab.">
+<meta name="description" content="Harbour Island's key roles week by week against the work marked critical: who is away, the cover gaps, and a proposed delegate for each, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="../host/tab.css">
 <style>
@@ -15,13 +15,14 @@
   .sum { margin: 0 0 var(--sp-3); font-size: var(--fs-2); color: var(--mut); font-variant-numeric: tabular-nums; } .sum b { color: var(--ink); }
   .you { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-3); font-size: var(--fs-2); }
   .you select { width: auto; max-width: 100%; font-size: var(--fs-2); } .you .hint { color: var(--mut); flex: 1 1 240px; }
-  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-m); overscroll-behavior-x: contain; }
+  .scroll { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-m); overscroll-behavior-x: contain; }
   .grid { display: grid; width: max-content; min-width: 100%; grid-template-columns: var(--lab) repeat(16, minmax(calc(var(--target) + var(--sp-1)), 1fr)); font-size: var(--fs-1); font-variant-numeric: tabular-nums; }
   .grid > * { border-bottom: 1px solid var(--line); min-width: 0; }
   .lab { position: sticky; left: 0; z-index: 2; background: var(--bg); border-right: 1px solid var(--line); padding: var(--sp-1) var(--sp-2); display: flex; flex-direction: column; justify-content: center; line-height: 1.25; }
   .lab b { font-size: var(--fs-2); } .lab span { color: var(--mut); }
   .lab.mine { background: var(--act-tint); border-left: 3px solid var(--act); }
   .mon, .d { padding: var(--sp-1) var(--sp-1); color: var(--mut); white-space: nowrap; } .mon { font-weight: 700; color: var(--ink); } .d { text-align: center; }
+  .mon span { position: sticky; left: calc(var(--lab) + var(--sp-1)); }
   .d.now { color: var(--now); font-weight: 700; } .d.gap { color: var(--risk); background: var(--risk-tint); font-weight: 700; }
   .sec { grid-column: 1 / -1; background: var(--soft); font: 700 var(--fs-1)/1.2 var(--head); letter-spacing: 1px; text-transform: uppercase; color: var(--mut); padding: var(--sp-1) 0; }
   .sec span { position: sticky; left: 0; padding: 0 var(--sp-2); }
@@ -44,6 +45,7 @@
   .when { flex: 0 0 auto; min-width: 13em; min-height: var(--target); padding: 0; font: 700 var(--fs-2) var(--sans); font-variant-numeric: tabular-nums; text-align: left; color: var(--act); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .what { flex: 1 1 320px; min-width: 0; } .what .st { color: var(--mut); }
   .ok { color: var(--met); font-weight: 700; font-size: var(--fs-1); }
+  .acc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); } .acc .st { color: var(--mut); font-size: var(--fs-1); flex: 1 1 12em; }
   .none { color: var(--mut); font-size: var(--fs-2); padding: var(--sp-2) 0; }
   .chip { display: inline-flex; align-items: center; min-height: var(--target); vertical-align: middle; margin: calc(var(--sp-2) * -1) var(--sp-1) calc(var(--sp-2) * -1) 0; text-decoration: none; }
   .chip span { font: var(--fs-1) var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); color: var(--act); background: var(--act-tint); overflow-wrap: anywhere; }
@@ -56,15 +58,15 @@
 <div class="page">
 <div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
 <h1>Who's away</h1>
-<p class="lead">Who is away each week against the critical work, and who covers the gaps.</p>
+<p class="lead">Who is away each week against the work marked critical, and who covers the gaps.</p>
 <p class="experiment">An experiment on the demonstration's made-up data, never your own records. Nothing here is saved.</p>
 <p class="sum" id="sum">Reading the records…</p>
 <div class="you"><label for="you">You are</label><select id="you" class="k-input"></select><span class="hint" id="hint"></span></div>
-<div class="scroll"><div class="grid" id="grid" role="group" aria-label="Weeks across, key roles and crews down, the critical work on top"></div></div>
-<p class="key"><span><i class="run"></i>critical work</span><span><i class="ms"></i>milestone</span><span><i></i>away, firm</span><span><i class="pencilled"></i>away, pencilled</span><span><i class="gap"></i>away, leaves a gap</span></p>
+<div class="scroll"><div class="grid" id="grid" role="group" aria-label="Weeks across, key roles and crews down, the work marked critical on top"></div></div>
+<p class="key"><span><i class="run"></i>marked critical</span><span><i class="ms"></i>milestone</span><span><i></i>away, firm</span><span><i class="pencilled"></i>away, pencilled</span><span><i class="gap"></i>away, leaves a gap</span></p>
 <h2>Cover gaps</h2><ul id="gaps"></ul>
 <h2>Crews short</h2><ul id="crews"></ul>
-<details><summary>Critical work in these weeks</summary><ul id="work"></ul></details>
+<details><summary>Work marked critical in these weeks</summary><ul id="work"></ul></details>
 <h2>Assumed</h2><ul id="assumed"></ul>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
