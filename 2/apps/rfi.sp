@@ -20,7 +20,7 @@ start :
 answerers : [rfis orgs contacts | firms : (orgs keep [o | o type = "Consultant"] each [o | o id]), ((rfis each [r | r to]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
 
 #first-open : "CORE's RFIs, the project in view, who is using it, and who RFIs can go to"
-opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], ws : ([e] keep [x | (x get "by" else "") = ""] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), today := e today, who := e who, view := (e project view-of), rfis := found, answerers := them, hidden := (e get "columns" else [])]]
+opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], ws : ([e] keep [x | (x get "by" else "") = ""] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), as := kept-as [s, e], today := e today, who := e who, view := (e project view-of), rfis := found, answerers := them, hidden := (e get "columns" else [])]]
 
 days-said : [n | if (n = 1) ["1 day open", "{n} days open"]]
 

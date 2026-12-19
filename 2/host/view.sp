@@ -91,7 +91,7 @@ spark-chart :
     column [row (bars each [bar | label "" .. [class : "b h{bar}"]]) .. [class : "spark"], row (labels each [words | label words .. [class : "quiet"]]) .. [class : "quiet"]]
 #switcher-fields : "switcher [text, found]: the quick switcher, on every page (Slack's; Ctrl-K or ⌘-K, or Find at the top): a box to type into, then what's found as you type, each [what, id, title, go] a line that opens it; Enter opens the first, the arrow keys move between them, Escape closes it"
 switcher : [t found | column ([text-box [text : t, on : [switch : "find"], hint : "Find an app, a record or a person; / or ? for PULSE", live : true]] .. (if (found count = 0) [[para (if (t = "") ["Type a few letters.", "Nothing found for {t}."]) .. [class : "quiet"]], found each [x | link [x go, [chip (x what), label (if (x what = "app") [x title, x id]), if (x what = "app" or (x title = "")) [nothing, label (x title) .. [class : "quiet"]]]] .. [class : "found"]]])) .. [class : "switcher"]]
-#ask-fields : "ask [text, what, on]: a button that asks the phone for something and sends on with text: what \"photo\" (the camera or a picture, made small, as a data address) or \"place\" (where the phone is: latitude, longitude and how sure, ±8 m)"
+#ask-fields : "ask [text, what, on]: a button that asks the phone for something and sends on with text: what \"photo\" (the camera or a picture, made small, as a data address) or \"place\" (where the phone is: latitude, longitude and how sure, ±8 m), or \"print\" (the browser's print), or \"copy\" (the node's copy field, a text, put on the clipboard: on comes back with text copied)"
 ask : [t what on | [tag : "ask", text : t, ask : what, on : on]]
 #controls : "controls view: what a person can press or type into in a view, in the order drawn: each button and text box as [kind, text, on, box] (a text box's text is its hint, box its kind: date, number…), so a page can send another app's update the very events that app's own buttons send (PULSE's / commands). Example: controls (row [text-box [text : \"\", on : [on : \"a\"], hint : \"Answer\"], button [\"Answer\", [on : \"b\"]]]) each [c | c text] gives [\"Answer\", \"Answer\"]"
 controls : [v |
@@ -144,10 +144,10 @@ record-view : [r labels today all |
 swipe : [l r t kids | [tag : "column", class : "swipe", left : l, right : r, tap : t] .. kids]
 #thumbs : "thumbs kids: big buttons at the bottom of the screen, where a thumb reaches"
 thumbs : [kids | row kids .. [class : "thumbs"]]
-#sheet-fields : "sheet [records, columns, what, on]: what a grid and a board are drawn from. Each column a cell: field and label (a field changed in place), with kind (\"date\", shown DDMMMYYYY; \"number\", right-aligned) and options (a choice of those) as it needs, or lock : true (shown, never changed); or label and step, a formula (a step over the record, its value shown, never changed). Each record goes as its id and its cells, each [v : the value, s : as shown]. what is [one, many], as [\"RFI\", \"RFIs\"]; on is the app's own event for a field changed in place, sent with id, part (the field) and text"
+#sheet-fields : "sheet [records, columns, what, on]: what a grid and a board are drawn from. Each column a cell: field and label (a field changed in place), with kind (\"date\", shown DDMMMYYYY; \"number\", right-aligned) and options (a choice of those) as it needs, or lock : true (shown, never changed); face : true shows it on a board card's front (as an owner) beside the dates; or label and step, a formula (a step over the record, its value shown, never changed). Each record goes as its id and its cells, each [v : the value, s : as shown]. what is [one, many], as [\"RFI\", \"RFIs\"]; on is the app's own event for a field changed in place, sent with id, part (the field) and text"
 sheet : [c |
   blank : [x | x else ""]
-  cols : (c columns each [k | f : (k get "step"), o : (k get "options"), [label : k label, field : blank (k get "field"), kind : blank (k get "kind"), options : (o else []), lock : (f != none or (k get "lock" = true))]])
+  cols : (c columns each [k | f : (k get "step"), o : (k get "options"), [label : k label, field : blank (k get "field"), kind : blank (k get "kind"), options : (o else []), lock : (f != none or (k get "lock" = true)), face : (k get "face" = true)]])
   rows : (c records each [r | [id : r id, cells : (c columns each [k | f : (k get "step"), v : (if (f = none) [blank (r get (k field)), f r]), [v : v, s : (if (k get "kind" = "date" and (v != "")) [v ddmmmyyyy, "{v}"])]])]])
   [what : c what, on : c on, cols : cols, rows : rows]
 ]
@@ -156,6 +156,8 @@ grid : [c | [tag : "grid"] .. (sheet c)]
 #board-fields : "board sheet: records as cards in a column for each option of the field named (sheet's fields and field, as \"status\"); drag a card to another column to change it (the app's own event); tap a card for its back, every field, changed in place"
 board : [c | [tag : "board", field : c field] .. (sheet c)]
 #view-as : "view-as [chosen, ways]: the one small switcher between the ways an app's records can be shown, as segments in fixed words: list as List, grid as Sheet, board as Board, calendar as Calendar; the one chosen lit; sends [on : \"as\", is : …]. Example: view-as [\"grid\", [\"list\", \"grid\"]] 2 text gives Sheet"
+#kept-as : "kept-as [state, begin]: the way a list is shown as it opens: the way it was last shown in this browser (the begin's as), when it opens as itself; its own otherwise (opened by another page, as TODAY does, or read again)"
+kept-as : [s e | a : (e get "as" else ""), if (a = "" or ((e get "by" else "") != "") or ((e get "again" else false) = true)) [s as, a]]
 view-as : [chosen ways | segments [ways each [way | [way, way match ["list", "List", "grid", "Sheet", "board", "Board", "calendar", "Calendar"]]], chosen, [on : "as"]]]
 #shown-as : "shown-as [as, list, sheet]: an app's records the way chosen: as a grid, a board or a month (month-view: the sheet's records with its date and today) of the sheet, else the list view as it is"
 shown-as : [as l c | as match ["grid", grid c, "board", board c, "calendar", month-view c, any, l]]

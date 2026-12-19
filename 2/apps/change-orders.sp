@@ -19,7 +19,7 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], changes : [], rfis : [], draft : [title : "", cause : "", rfi : ""], price : [id : "", value : "", days : "", basis : ""], note : "", status : "all", open : "", asked : "", as : "list"
 
 #first-open : "CORE's changes, the project in view, and its RFIs' numbers, for linking"
-opened : [s e | seen : (e project view-of), ids : (in-view ["rfis" records, seen] each [r | r id]), s .. [today := e today, view := seen, changes := "changes" records, rfis := ids]]
+opened : [s e | seen : (e project view-of), ids : (in-view ["rfis" records, seen] each [r | r id]), s .. [as := kept-as [s, e], today := e today, view := seen, changes := "changes" records, rfis := ids]]
 
 total : [cs | cs fold [0, [t c | t + (if (c value = "") [0, c value])]]]
 #pending-means : "pending: not yet approved or rejected (in draft, priced, or with the owner)"
