@@ -189,23 +189,25 @@ chart :
 
 draw :
   s |
+  one : (s rfis keep [r | r id = (s record)])
+  if (one count > 0) [rfi-panel [s, one 1], rfi-list s]
+#the-list : "the RFIs in view as the list shows them, worked out only when no RFI is open (TODAY opens one for each RFI that needs you, to find its next steps)"
+rfi-list :
+  s |
   mine : in-view [s rfis, s view]
-  seen : (shown s sort [a b | a before b])
+  seen : (shown s sort-by [r | [r rank, r due]])
   open : (mine keep [r | r status = "Open"])
   late : (mine keep [r | r is-late (s today)])
   age : (if (open count = 0) [0, (open fold [0, [a r | a + (r days-open (s today))]]) / (open count) + 0.5 floor])
-  one : (s rfis keep [r | r id = (s record)])
   listed : [records : seen, columns : columns s, field : "status", what : ["RFI", "RFIs"], on : [on : "set"], date : "due", today : s today, facts-of : [r | facts [s, r]]]
   shown-columns : columns-shown [columns s, s hidden]
-  if (one count > 0)
-    rfi-panel [s, one 1]
-    column
-      counts [title, if (open count = 0) ["", "{open count} open, on average {days-said age}"], late count, s today]
-      if (s note = "") [nothing, para (s note)]
-      folds [s open, new-rfi s, filters-set [s filter, start filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], statuses]]
-      shown-line [seen, mine]
-      view-bar [s as, ["list", "grid", "board", "calendar"], listed, s hidden, s open = "columns", "rfis"]
-      shown-as [s as, column (seen each [r | record-row [r, s today, [on : "show", id : r id], [], []]]), listed .. [columns := shown-columns]]
+  column
+    counts [title, if (open count = 0) ["", "{open count} open, on average {days-said age}"], late count, s today]
+    if (s note = "") [nothing, para (s note)]
+    folds [s open, new-rfi s, filters-set [s filter, start filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], statuses]]
+    shown-line [seen, mine]
+    view-bar [s as, ["list", "grid", "board", "calendar"], listed, s hidden, s open = "columns", "rfis"]
+    shown-as [s as, column (seen each [r | record-row [r, s today, [on : "show", id : r id], [], []]]), listed .. [columns := shown-columns]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's RFIs: raise, send, answer, close, the project in view, and a late one marked"
 tests :

@@ -28,6 +28,11 @@ animation that shows all records being the same and FMC driven schedule tied to 
   parametric parts to moving whole buildings by their parameters, with schedule, cost and 4D following along;
   BIMForum LOD 100 to 500 for elements, CityGML LOD 0 to 4 for city and site. In the menu under See it. The old
   Xtrůd page stays hidden and nothing of it is reused. A short design to the owner first, then small pieces.
+- [ ] The model's look (the owner, 19DEC2026: "I way visuals should work. Simplified blueprint style works too", with
+  a screenshot of a stylized construction game): in place of the photoreal target, a stylized look for 4D, SITE and the
+  home's tile (flat-shaded low-poly forms, soft outlines, cel-like shading, crisp sun shadows, bright readable colours,
+  the work's machines and pieces as the heroes), and a simplified blueprint look (clean lines on a blueprint ground)
+  to switch to. One style option in the shared scene, nothing copied from any game.
 
 Wave 1: ship what is built
 - [ ] TODAY no longer stops at 5 s with many open RFIs (only the card on screen works out its actions; RFI's list is
@@ -374,7 +379,15 @@ Last
       (`docs/rounds/28-stress-test.md`). Add a shared view word that draws a window of a list; use it in RFIs, the
       registers, punch, submittals. Done when: the stress kit's 10,000-record case draws in under 1 s.
 - [ ] 3.3 **TODAY is quadratic** in records (`today.sp` `acts-for`, `cards-of`). Make it linear. Done when: 1,000
-      RFIs under 1 s.
+      RFIs under 1 s. Partly 19DEC2026: only the card on screen has its actions found, an RFI's without drawing the
+      RFI list (`calm-lists`); each card's cost of waiting is found by id; the sorts go by key; PATH's plan comes in a
+      turn of its own once the cards are shown. TODAY's turns at 600 activities (Node, a quiet machine): the opening
+      0.8 to 1.0 s with 200 more open RFIs, 1.2 to 1.4 s with 500, 1.7 to 2.1 s with 1,000; a Skip 0.3 to 0.7 s; PATH's
+      plan 1.7 to 2.0, 2.7 to 2.9 and 3.9 to 5.0 s. A browser check at 200 (passed at load 11 to 15, 4 cores). Left:
+      each RFI card still costs about 1 ms (needs, sort, why: S2); an RFI's actions open its record twice at the RFI
+      app (0.5 s at 1,000); PATH's plan grows with the open items holding work, so at 1,000 its turn stops at 5 s under
+      load and the cards go without what waiting costs (open-items, T3 in `SPROUT-PROBLEMS.md`; then wait-runs, a
+      float-ends for every item in every run).
 - [ ] 3.4 **PULSE's menu on every keystroke** takes seconds under load. Work the menu out once typing pauses.
 - [ ] 3.5 **Queries as SQL** is built and off (decision 100). Run its speed test at 100, 10,000 and 100,000 records;
       turn it on only where it wins; report both.

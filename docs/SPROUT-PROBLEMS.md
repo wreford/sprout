@@ -96,3 +96,23 @@ Logged, never fixed on the spot; the owner rules.
 - S2: a pure word's answers are remembered only for words at a page's top (decision 99), so a calendar's `index` and
   the text word `day-number` were worked out again for every date. The library adds `day-number-of`, a word at its
   top, so a calendar reads each date once. Remembering a gene word's answers by its receiver too would need no extra word.
+
+## Found fixing TODAY's stop at 5 s (19DEC2026)
+- T1: `sort [a b | a before b]`, the way the `ranked` gene reads, works out both records' `rank` at every comparison:
+  about 600 ms for 200 RFIs, against 60 ms for `sort-by [r | [r rank, r due]]` (the same order). TODAY and RFIs now use
+  sort-by. S2's fix (a gene word's answers remembered by its receiver) would make both fast; else `before`'s note could
+  point to sort-by.
+- T2: TODAY's turn for PATH's plan, written `path-read [state, path-plan state]`, worked the plan out more than once:
+  2.4 s against 1.7 s once it was named first (`plan : path-plan state, path-read [state, plan]`; 600 activities and
+  200 more RFIs, Node, a quiet machine; 7.9 against 2.7 s under load). A small page of the same shape didn't show it,
+  so the cause isn't pinned down: a long step passed in a message may be worked out again, in part, where it is read.
+- T3: `open-items` (batteries.sp) gives each record every activity that builds a component (`built`: 21 on Harbour
+  Island) to go through, not only those of the components it names (and of the requirements it names). At 600
+  activities it is 0.6 to 0.9 s of PATH's 1.7 to 2.5 s plan with 200 more open RFIs, 1.4 to 2.1 of 3.1 to 3.8 s with
+  500, 2.9 to 3.6 of 4.4 to 5.7 s with 1,000 (Node, load 5 to 9). A trial keyed by component id (and a requirement's
+  by its id) opened PATH in 3.1 s against 5.3 s with 200 more (its items not compared). A library word, so it waits
+  for a batch.
+- T4: the reader takes a cell's input for a step of the same name in another cell: in `f : [xs | xs keep [one | one =
+  2]]`, `one` is read as `h`'s step `one : [k | print k]`, so `g : [s | c : [a : f [1, 2]], c a]` stops at load (an
+  effect in a held step). With the input named `entry`, it loads. TODAY met it renaming `x` to `one` (its calendar has
+  a step `one` that opens another app).
