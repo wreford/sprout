@@ -5,8 +5,8 @@
 // the tiles' math and the map under the model are Xtrůd's (parametricIDE/gis.js); the 3D is three.js, as Xtrůd's
 // viewport uses it (MIT, parametricIDE/vendor). Tiles: tile.openstreetmap.org, under its tile usage policy (light use,
 // the attribution shown, no bulk download: only the tiles in view are fetched, and the browser caches them).
-import { geoOf } from '../../engine/geo.js';
-import { contours, range } from '../../engine/terrain.js';
+import { geoOf, localOf } from '../../engine/geo.js';
+import { contours, range, heightAt } from '../../engine/terrain.js';
 
 const TILE = 256, MAXZ = 19, RAD = Math.PI / 180;
 const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
@@ -16,9 +16,11 @@ function tile(z, x, y, redraw) { const k = `${z}/${x}/${y}`; let t = tiles.get(k
   return t }
 // web Mercator: latitude and longitude to world pixels at zoom z, and back
 const world = (lat, lon, z) => { const n = TILE * 2 ** z, s = Math.sin(lat * RAD); return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n] };
+const latLon = (wx, wy, z) => { const n = TILE * 2 ** z; return [Math.atan(Math.sinh(Math.PI * (1 - 2 * wy / n))) / RAD, wx / n * 360 - 180] };
 const mpp = (lat, z) => 156543.03392 * Math.cos(lat * RAD) / 2 ** z;   // metres a pixel
 const anchorOf = n => ({ latitude: n.anchor[0], longitude: n.anchor[1], turn: n.anchor[2] || 0 });
 const ll = (a, x, y) => geoOf(a, x * 1000, -y * 1000);   // site metres (x east, y north) to latitude and longitude
+const siteOf = (a, la, lo) => { const [x, z] = localOf(a, la, lo); return [x / 1000, -z / 1000] };   // and back
 const FILL = { built: 1, 'going-in': 0.85, there: 0.9, later: 0.18, gone: 0 };
 
 export function site(el, n, tag, send) {
@@ -32,8 +34,9 @@ export function site(el, n, tag, send) {
 function map(el, n) {
   let u = el._ui;
   if (!u) {
-    el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>`;
-    const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map() };
+    el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div><button class="v-button site-measure" type="button" aria-pressed="false">Measure</button><div class="site-read" role="status" hidden></div>`;
+    const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map(), meas: null };
+    el.querySelector('.site-measure').onclick = e => { u.meas = u.meas ? null : []; e.currentTarget.textContent = u.meas ? 'Done measuring' : 'Measure'; e.currentTarget.setAttribute('aria-pressed', String(!!u.meas)); paint(el) };
     const fit = () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); place(el); paint(el) };
     new ResizeObserver(fit).observe(el);
     let moved = 0, pinch = 0;
@@ -41,7 +44,7 @@ function map(el, n) {
     c.addEventListener('pointermove', e => { const p = u.pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; u.pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (u.pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); u.at[0] -= dx; u.at[1] -= dy; paint(el) }
       else if (u.pts.size === 2) { const s = spread(u.pts); zoomBy(u, Math.log2(s / pinch), mid(u.pts), c); pinch = s; moved = 99; paint(el) } });
-    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && moved < 6 && e.type === 'pointerup') pick(el, e) };
+    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && moved < 6 && e.type === 'pointerup') (u.meas ? mark : pick)(el, e) };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
@@ -100,19 +103,42 @@ function paint(el) {
   g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(8, H - 30, px + 50, 22); g.fillStyle = '#1d1d1d'; g.fillRect(14, H - 16, px, 3); g.fillRect(14, H - 22, 2, 9); g.fillRect(14 + px - 2, H - 22, 2, 9);
   g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText(`${nice} m`, 20 + px, H - 13);
   if (u.ground?.length) { const t = 'Contours: lakebed every 1 m, finished grade every 0.2 m', w = g.measureText(t).width, beside = px + 88 + w < W - 230, x = beside ? px + 74 : 8, y = beside ? H - 30 : H - 56; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x, y, w + 14, 22); g.fillStyle = '#1d1d1d'; g.fillText(t, x + 7, y + 17) }   // beside the scale bar, or above it on a narrow map: clear of the map's credit
+  measured(el, g, P);
 }
 // the site's surfaces (records of kind surfaces for the page's model), read from the store once a model, and their
 // contour lines worked out by the engine (engine/terrain.js), kept for the tab
 const grounded = new Map();
 function grounds(el, model) {
   const u = el._ui; if (!model) { u.ground = null; return }
-  if (!grounded.has(model)) grounded.set(model, import('./store.js').then(S => S.list('surfaces')).then(all => all.filter(s => s.model === model).map(s => ({ kind: s.kind, top: s.kind === 'existing' ? 0 : range(s)[1], lines: contours(s, s.kind === 'existing' ? 1 : 0.2) }))).catch(() => []));
+  if (!grounded.has(model)) grounded.set(model, import('./store.js').then(S => S.list('surfaces')).then(all => all.filter(s => s.model === model).map(s => ({ kind: s.kind, top: s.kind === 'existing' ? 0 : range(s)[1], lines: contours(s, s.kind === 'existing' ? 1 : 0.2), s }))).catch(() => []));
   grounded.get(model).then(g => { if (el._ui === u && u.n?.model === model && u.ground !== g) { u.ground = g; paint(el) } });
 }
 const centre = q => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length];
 function label(g, t, x, y, colour) { g.font = '12px system-ui'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.strokeText(t, x, y + 4); g.fillStyle = colour; g.fillText(t, x, y + 4) }
 const beamBox = s => { const [a, b] = [s.from, s.to], h = s.size / 2; return [Math.min(a[0], b[0]) - h, Math.max(a[0], b[0]) + h, Math.min(a[1], b[1]) - h, Math.max(a[1], b[1]) + h, Math.min(a[2], b[2]), Math.max(a[2], b[2])] };
 const inside = ([x, y], q) => { let r = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) r = !r; return r };
+// ---- Measure (2D and 2.5D): tap points on the map for each leg's length, the length in all, the area inside three or
+// more, and the ground's height at the last point on each of the site's surfaces (engine/terrain.js heightAt); only
+// looking, nothing is kept. Lengths in the site's own flat metres (geo.js: good to centimetres across a site)
+function mark(el, e) {
+  const u = el._ui, r = u.c.getBoundingClientRect(), wx = u.at[0] - r.width / 2 + e.clientX - r.left, wy = u.at[1] - r.height / 2 + e.clientY - r.top;
+  u.meas.push(siteOf(u.a, ...latLon(wx, wy, u.z))); paint(el);
+}
+const metres = d => `${d < 100 ? d.toFixed(1) : Math.round(d).toLocaleString('en-CA')} m`;
+const areaOf = q => Math.abs(q.reduce((t, p, i) => { const n = q[(i + 1) % q.length]; return t + p[0] * n[1] - n[0] * p[1] }, 0)) / 2;
+function measured(el, g, P) {
+  const u = el._ui, q = u.meas, out = el.querySelector('.site-read'); out.hidden = !q; if (!q) return;
+  const legs = q.slice(1).map((p, i) => Math.hypot(p[0] - q[i][0], p[1] - q[i][1])), all = legs.reduce((t, d) => t + d, 0), shut = q.length > 2, area = shut ? areaOf(q) : 0;
+  const pts = q.map(p => P(...p));
+  if (shut) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = 'rgba(29,29,29,0.12)'; g.fill(); g.beginPath(); g.moveTo(...pts.at(-1)); g.lineTo(...pts[0]); g.setLineDash([5, 4]); g.lineWidth = 1.5; g.strokeStyle = '#1d1d1d'; g.stroke(); g.setLineDash([]) }
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#1d1d1d'; g.stroke();
+  for (const p of pts) { g.beginPath(); g.arc(...p, 4, 0, 2 * Math.PI); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#1d1d1d'; g.stroke() }
+  legs.forEach((d, i) => label(g, metres(d), (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2 - 10, '#1d1d1d'));
+  const last = q.at(-1), heights = last ? (u.ground || []).map(s => [s.kind === 'existing' ? 'lakebed' : 'finished grade', heightAt(s.s, ...last)]).filter(([, h]) => h != null) : [];
+  out.textContent = !q.length ? 'Tap the map to add points.'
+    : `${q.length} ${q.length === 1 ? 'point' : 'points'}${legs.length ? `: ${metres(all)}${shut ? ` along, ${area < 10000 ? `${Math.round(area).toLocaleString('en-CA')} m²` : `${(area / 10000).toFixed(2)} ha`} inside` : ''}` : ''}.`
+      + (heights.length ? ` Ground at the last: ${heights.map(([k, h]) => `${k} ${h.toFixed(1)} m`).join(', ')}.` : '');
+}
 function pick(el, e) {   // the highest element under the tap (the upper office over the lower), else nothing chosen
   const u = el._ui, r = u.c.getBoundingClientRect(), p = [e.clientX - r.left, e.clientY - r.top];
   const hit = [...u.hits].reverse().find(([it, qs]) => it.state !== 'later' && qs.some(q => inside(p, q)) && it.box[1] - it.box[0] < 30);
