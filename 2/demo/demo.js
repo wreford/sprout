@@ -13,7 +13,7 @@ export const PROJECT = "harbour-island";   // the headline: Harbour Island, one 
 // is written again when nothing in its log is a person's (BY_A_PERSON: a change after the seed's meta, of a kind other than
 // the read marks and what pages keep for themselves as they open); else its records are kept and its pages say so,
 // with Start again under the apps (worker.js seedDemo, tab.js, frame.js)
-export const DEMO_VERSION = 5;
+export const DEMO_VERSION = 6;
 export const BY_A_PERSON = "select 1 from changes where n > (select min(n) from changes where kind = 'meta') and kind not in ('seen', 'meta', 'layouts', 'announcements', 'model-sites', 'model-elements', 'surfaces', 'laydown', 'daily', 'toolbox-talks') limit 1";
 export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model", "model-sites": "site", "model-elements": "site", surfaces: "site", laydown: "site" };
 export const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(k === "field-reports" ? D.fieldReports : MODEL[k] || D[k])]));

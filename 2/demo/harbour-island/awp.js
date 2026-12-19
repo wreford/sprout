@@ -22,7 +22,7 @@ export const wbs = [
   ["construction-work-area-hi-tunnel-3", "harbour-island-tunnel.2", "Shore portal and approach", "CWA", "", "Tomas Lindqvist", 140000000, "Complete", 2, ""],
   ["harbour-island-tunnel.3", "harbour-island-tunnel", "Fit-out and systems", "WBS", "MEP", "Tomas Lindqvist", 350000000, "Planned", 3, ""],
   ["construction-work-package-hi-tunnel-3.1", "harbour-island-tunnel.3", "Road deck, ventilation and drainage", "CWP", "Mechanical", "Tomas Lindqvist", 210000000, "Planned", 1, ""],
-  ["construction-work-package-hi-tunnel-3.2", "harbour-island-tunnel.3", "Power, lighting, controls and the utility gallery", "CWP", "Electrical", "Tomas Lindqvist", 140000000, "Planned", 2, "The gallery carries the gas main and the district energy pipes to the island (harbour-island-energy)."],
+  ["construction-work-package-hi-tunnel-3.2", "harbour-island-tunnel.3", "Power, lighting, controls and the utility gallery", "CWP", "Electrical", "Tomas Lindqvist", 140000000, "Planned", 2, "The gallery carries the district energy pipes to the island (harbour-island-energy); the gas main has its own trench beside the tube."],
   ["harbour-island-towers", "harbour-island", "The towers", "WBS", "", "Aisha Benali", 4552000000, "In progress", 4, ""],
   ["harbour-island-towers.1", "harbour-island-towers", "Rafts and podiums", "WBS", "Structural", "Aisha Benali", 620000000, "In progress", 1, ""],
   ["construction-work-area-hi-towers-1", "harbour-island-towers.1", "Island centre: rafts and podiums", "CWA", "", "Aisha Benali", 620000000, "In progress", 1, ""],
@@ -87,7 +87,7 @@ export const components = [
   ["component-hi-tunnel-portal", "harbour-island", "Tunnel Portal<1>", "Tunnel Portal", "IfcCivilElement", "installation-work-package-hi-tunnel-2.1.01", "activity-hi-tunnel-portal", 110000000, "", "Tunnel operator", "", "Flood gate tested twice a year", 38000000, "Stays"],
   ["component-hi-wastewater-plant", "harbour-island", "Wastewater Plant<1>", "Wastewater Plant", "IfcBuilding", "harbour-island-wastewater.1", "activity-hi-wwtp-build", 190000000, "", "Wastewater operator", "", "Membrane clean-in-place monthly; cassettes replaced at ten years", 42000000, "Stays"],
   ["component-hi-outfall", "harbour-island", "Outfall<1>", "Outfall", "IfcPipeSegment", "harbour-island-wastewater.2", "activity-hi-outfall", 35000000, "", "Wastewater operator", "", "Diffuser dive inspection each autumn", 9000000, "Stays"],
-  ["component-hi-gas-main", "harbour-island", "Gas Main<1>", "Gas Main", "IfcPipeSegment", "harbour-island-energy.1", "activity-hi-gas-main", 52000000, "", "Gas utility", "", "Cathodic protection read quarterly; gallery walked monthly", 6000000, "Stays"],
+  ["component-hi-gas-main", "harbour-island", "Gas Main<1>", "Gas Main", "IfcPipeSegment", "harbour-island-energy.1", "activity-hi-gas-main", 52000000, "", "Gas utility", "", "Cathodic protection read quarterly; trench route walked monthly", 6000000, "Stays"],
   ["component-hi-energy-centre", "harbour-island", "District Energy Centre<1>", "District Energy Centre", "IfcBuilding", "harbour-island-energy.2", "activity-hi-energy-centre", 84000000, "", "District energy operator", "", "Heat pumps and chillers serviced each spring", 18000000, "Stays"],
   ["component-hi-solar-field", "harbour-island", "Solar Field<1>", "Solar Field", "IfcSolarDevice", "harbour-island-renewables.1", "activity-hi-solar-rows", 62000000, "", "Island operations", "2057-09-10", "Panels washed twice a year; inverters at fifteen years", 14000000, "Modules recycled at thirty years"],
   ["component-hi-ferry-piers", "harbour-island", "Ferry Piers<1>", "Ferry Piers", "IfcPile", "harbour-island-terminal.1", "activity-hi-piers", 48000000, "", "Ferry operator", "", "Fenders and pile coatings dived every two years", 11000000, "Stays"],
@@ -101,7 +101,7 @@ export const components = [
 export const packages = [
   ["design-package-hi-01", "harbour-island", "Island portal: cut-and-cover box and ramp", "Structural", "organization-22", "C", "Issued for construction", "2026-11-27", "2026-11-27", "construction-work-package-hi-tunnel-2.1", "activity-hi-tunnel-portal"],
   ["design-package-hi-02", "harbour-island", "T4 structure: core, outriggers and floors", "Structural", "organization-23", "A", "In design", "2027-09-24", "2027-10-15", "construction-work-package-hi-towers-2.3", "activity-hi-t4-structure, requirement-hi-02"],
-  ["design-package-hi-03", "harbour-island", "Gas main through the utility gallery", "Mechanical", "", "B", "Issued for tender", "2027-04-02", "2027-04-02", "harbour-island-energy.1", "commitment-hi-04, submittal-hi-05"],
+  ["design-package-hi-03", "harbour-island", "Gas main in its own trench beside the tube", "Mechanical", "", "B", "Issued for tender", "2027-04-02", "2027-04-02", "harbour-island-energy.1", "commitment-hi-04, submittal-hi-05"],
 ];
 export const inventory = [
   ["inventory-hi-01", "harbour-island", "Omega gaskets, second set, elements 15 to 18", "set", 4, 2, 1, "Dry dock, Hamilton", "", "commitment-hi-01", "2027-05-03", "Partly issued"],

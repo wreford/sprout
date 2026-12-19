@@ -22,8 +22,7 @@ const weekdays = (a, b) => { const s = Math.sign(Date.parse(b) - Date.parse(a));
 const chip = (kind, id) => { const app = APPS.find(a => a.data === kind);
   return app ? `<a class="chip" href="../apps/${app.id}.html?show=${encodeURIComponent(id)}"><span>${esc(id)}</span></a>` : `<span class="chip"><span>${esc(id)}</span></span>` };
 
-// the owner's quantities (made up); the lines the records name take the record's words, except the pipe: its activity
-// still says the utility gallery, and the plan's trench is priced here (said under Assumed)
+// the owner's quantities (made up); a line the records name links its record
 const LINES = [
   { key: 'mob', name: 'Mobilization, marine plant and bonds', qty: 1, unit: 'lot' },
   { key: 'trench', name: "Dredge and backfill the gas main's own trench beside the tube", qty: TRENCH, unit: 'm' },
@@ -137,7 +136,7 @@ export function show() {
       `Late days: Monday to Friday after ${dmy(L.need)}. Inside the gas main's ${L.float} days of float (its activity record) they cost nothing; past it each costs ${money(L.delay.likely)}, the project's own delay rate${L.delay.low ? ` (low ${money(L.delay.low)}, high ${money(L.delay.high)})` : ''}${L.delay.basis ? ': ' + esc(L.delay.basis[0].toLowerCase() + L.delay.basis.slice(1)) : ''}.`,
       `Tender terms: weights fixed ${dmy(fixed)} when the tender went out; bids opened ${dmy(OPENED)}; award on the scorecard. Lateness counts once, in the price: there is no separate schedule score. A risk-adjusted total does not count toward award.`,
       "Key roles: yes or no against the required experience, never scored; proposals are scored, never people. A No is clarified before award; still a No at award, the bid fails.",
-      `The plan puts the gas main in its own trench beside the tube, never in the tunnel's gallery. Its activity and the tender drawings still say the utility gallery; this page prices the trench. ${chip('activities', 'activity-hi-gas-main')} ${pkg.id ? chip('packages', pkg.id) : ''}`].map(s => `<li>${s}</li>`).join('');
+      `The gas main runs in its own trench beside the tube, never in the tunnel's gallery. ${chip('activities', 'activity-hi-gas-main')} ${pkg.id ? chip('packages', pkg.id) : ''}`].map(s => `<li>${s}</li>`).join('');
   } catch (e) { $('#sum').textContent = 'It stopped: ' + e.message; console.error(e) }
   document.body.dataset.done = '1';
 }

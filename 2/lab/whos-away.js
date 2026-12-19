@@ -9,8 +9,8 @@ import { seedRows, PROJECT } from '../demo/demo.js';
 import { APPS } from '../demo/apps.js';
 
 const TODAY = kept.rows.today, WEEKS = 16, DAY = 864e5, NEAR = 5;   // an area's least-float work: within a working week of its least float
-// the demonstration's away weeks, by the week's Monday: both tunnel confined-space signers away the week of the closure
-// joint, Maya Chen away over the first ferry, and two that leave no gap
+// the demonstration's away weeks, by the week's Monday: both tunnel confined-space signers away the week the portal
+// cofferdam opens to the trench, Maya Chen away over the first ferry, and two that leave no gap
 const AWAY = { 'Sam Okoro': { '2027-05-10': 'pencilled', '2027-06-14': 'firm' }, 'Jen Walsh': { '2027-06-14': 'pencilled' },
   'Stephen Osei': { '2027-06-28': 'firm' }, 'Maya Chen': { '2027-07-05': 'firm' } };
 // who can sign which permit for which area's work: the permit, the area, its signers
@@ -20,9 +20,6 @@ const SIGNS = [['confined space', 'harbour-island-tunnel', 'Jen Walsh', 'Sam Oko
   ['excavation', 'harbour-island-towers', 'Stephen Osei', 'Sam Okoro']];
 // the crews their contractors have entered: the activity, the firm, the share of the crew there in a week (else all of it)
 const CREWS = [['activity-hi-t2-structure', 'organization-23', { '2027-08-02': 0.7 }], ['activity-hi-tunnel-tube', 'organization-22', {}]];
-// an immersed tube has a closure joint, not a breakthrough (the owner, 18DEC2026): the record's milestone as the page names it
-// (its chip is left off until the record itself is renamed)
-const NAMES = { 'activity-hi-tunnel-breakthrough': 'Closure joint' };
 const HOLIDAYS = { '2027-08-02': 'Civic Holiday' };   // the August long weekend's Monday, by its week
 
 const day = d => Date.parse(d + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10), plus = (d, n) => iso(day(d) + n * DAY);
@@ -30,9 +27,9 @@ const dmy = d => d.slice(8) + 'JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.substr(3 * 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cap = s => s[0].toUpperCase() + s.slice(1), list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 const workdays = (d, n) => { let t = day(d); while (n > 0) { t += DAY; if (new Date(t).getUTCDay() % 6) n-- } return iso(t) };   // n working days on, Monday to Friday
-const nameOf = a => NAMES[a.id] ?? a.name;
+const nameOf = a => a.name;
 const appOf = kind => kind === 'activities' ? 'path' : APPS.find(a => a.data === kind)?.id;   // PATH opens an activity, as the host's worker says
-const chip = (kind, id) => NAMES[id] ? '' : `<a class="chip" href="../apps/${appOf(kind)}.html?show=${encodeURIComponent(id)}"><span>${esc(id)}</span></a>`;
+const chip = (kind, id) => `<a class="chip" href="../apps/${appOf(kind)}.html?show=${encodeURIComponent(id)}"><span>${esc(id)}</span></a>`;
 
 // the records and what the page reads from them: the weeks, each area with work in them, its least float in PATH's plan,
 // the work within a week of it and the area's milestones; PATH's critical path; the key roles (each such area's manager,
@@ -104,7 +101,7 @@ export function show() {
     let you = '';
     $('#you').innerHTML = `<option value="">Pick who you are</option>` + M.people.map(n => `<option>${esc(n)}</option>`).join('')
       + firms.map(f => `<option value="${esc(f)}">${esc(f)} (crew)</option>`).join('');
-    const days = n => `${n.toLocaleString('en-CA')} day${n === 1 ? '' : 's'}`, joint = M.R.activities.find(a => NAMES[a.id]), first = M.path[0];
+    const days = n => `${n.toLocaleString('en-CA')} day${n === 1 ? '' : 's'}`, first = M.path[0];
     $('#path').innerHTML = first ? `<b>PATH’s critical path</b>: ${M.path.map(a => chip('activities', a.id)).join('')}${dmy(first.start)} to ${dmy(M.path.at(-1).finish)}${first.start > plus(M.weeks.at(-1), 6) ? ', after these weeks' : ''}.` : '';
     $('#assumed').innerHTML = [
       'Away weeks, permit signers and crew headcounts are made up: no record holds them yet.',
@@ -113,7 +110,6 @@ export function show() {
       'While that work runs, the area needs its manager or a delegate, and a signer for each permit.',
       'A delegate: who reports to the role, else the role above. For a permit: another signer, the same area’s first.',
       'Who accepts: the role’s holder or their manager. For a permit: a signer or the area’s manager.',
-      `Closure joint: the records’ tunnel milestone, ${dmy(joint.start)}.`,
       'A short crew loses its share of each working day, Monday to Friday, less the Civic Holiday.',
     ].map(t => `<li>${esc(t)}</li>`).join('');
     $('#work').innerHTML = M.areas.flatMap(A => [...new Set([...A.work, ...A.marks])]).sort((a, b) => a.start.localeCompare(b.start)).map(a => {
