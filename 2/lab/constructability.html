@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Constructability review: hard to build, found before it is built</title>
-<meta name="description" content="Where Harbour Island's design and the plan to build it pull against each other, found from the records by ten plain rules, in TaskIAP's lab.">
+<meta name="description" content="Where Harbour Island's design and the plan to build it pull against each other, found from the records by eight plain rules, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="../host/tab.css">
 <style>
@@ -28,9 +28,8 @@
   .what { font-size: var(--fs-2); font-weight: 700; overflow-wrap: anywhere; } .sub { font-size: var(--fs-1); color: var(--mut); overflow-wrap: anywhere; } .sub b { color: var(--ink); }
   .more { padding: 0 var(--sp-2) var(--sp-2) calc(var(--sp-5) + var(--sp-3)); font-size: var(--fs-1); color: var(--mut); font-variant-numeric: tabular-nums; }
   .more p { margin: 0; } .ids { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); } .why li { padding: var(--sp-1) 0; overflow-wrap: anywhere; }
-  a.id, span.id { display: inline-flex; align-items: center; vertical-align: middle; min-height: var(--target); max-width: 100%; text-decoration: none; } a.id:hover span { text-decoration: underline; }
+  a.id { display: inline-flex; align-items: center; vertical-align: middle; min-height: var(--target); max-width: 100%; text-decoration: none; } a.id:hover span { text-decoration: underline; }
   .id span { overflow: hidden; text-overflow: ellipsis; font: var(--fs-1)/1 var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); background: var(--act-tint); color: var(--act); white-space: nowrap; }
-  span.id span { background: var(--soft); color: var(--mut); }
   .fix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); margin: var(--sp-1) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--bg); font-size: var(--fs-2); color: var(--ink); }
   .fix p { flex: 1 1 100%; } .fix .k-btn { font-size: var(--fs-2); } .fix .said { color: var(--mut); }
   .clear li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--sp-2); align-items: center; padding-top: var(--sp-2); font-size: var(--fs-2); color: var(--mut); border-bottom: 1px solid var(--line); }
@@ -47,7 +46,7 @@
 <p class="experiment"><b>An experiment on the demonstration's made-up data.</b></p>
 <p class="sum" id="sum">Reading the records…</p>
 <div class="areas" id="areas" role="group" aria-label="Filter by area"></div>
-<ul class="legend"><li><i class="mark"></i>finding: tap again for the next on one piece</li><li><i class="built"></i>built or under way</li><li><i class="later"></i>not started</li><li><i class="pad"></i>laydown</li><li><i class="reach"></i>tower crane's reach</li></ul>
+<ul class="legend"><li><i class="mark"></i>finding</li><li><i class="built"></i>built or under way</li><li><i class="later"></i>not started</li><li><i class="pad"></i>laydown</li><li><i class="reach"></i>tower crane's reach</li></ul>
 <div class="cols">
 <section class="plan"><canvas id="plan" role="img" aria-label="Harbour Island from above with the findings numbered on it"></canvas></section>
 <section><ol class="rows" id="rows"></ol>
@@ -57,13 +56,13 @@
 <ul class="notes">
   <li>Looks ahead 26 weeks: work under way, or starting by <span id="end">18OCT2027</span>. Design packages: checked against their first work however far ahead.</li>
   <li>16 weeks from a design issued for construction, or an approved submittal, to the start of its work: shop drawings, buying, making.</li>
-  <li>Lifts: concrete crews and glaziers on a piece over 30 m tall need a tower crane whose jib covers all of it.</li>
+  <li>Lifts: concrete crews and glaziers on a piece over 30 m tall need a tower crane whose jib covers all of it, on site to the end of their work.</li>
   <li>TC-4 stands at the centre of the core it climbs today, T2: the records give no crane position. The floating crane works from the water, so it is not checked against the island.</li>
   <li>No piece weights are in the records, so crane capacity (TC-4's 64 tonne-metres) is not checked.</li>
   <li>No quantities are recorded on the pads, so a pad's size is not checked.</li>
   <li>Crews: two or more crews on one piece for two weeks or more, where the plan does not link them to run together.</li>
   <li>A floor every five days is read as five working days, a floor a week.</li>
-  <li>In-water work: marine and dredging crews, and work a water permit names. Its window is that permit's dates: no fish timing window is in the records.</li>
+  <li>In-water work: the work a water permit names, inside that permit's dates. No fish timing window is in the records.</li>
   <li>Places come from each piece's footprint in the model; work without a piece of its own is placed by its name.</li>
   <li>Fixes are proposals: accepting or turning one down changes this page only and saves nothing.</li>
 </ul>
