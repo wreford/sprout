@@ -391,7 +391,7 @@ a.found:first-of-type { background: var(--code); }   /* Enter opens it */
    Arrange (dash.js): the tiles dashed, a cross on each, a corner to drag, the picked one outlined, the one lifted following
    the pointer and the place it would take outlined; the picked tile's row kept at the foot of the screen */
 .home > .head { flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); } .home > .head > .v-heading { margin-right: auto; }
-.v-dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 96px; grid-auto-flow: row dense; gap: var(--sp-3); }
+.v-dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 96px; gap: var(--sp-3); }   /* in the saved order: a gap can show */
 .v-dash > .t { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; padding: var(--sp-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); }
 .t.w2 { grid-column: span 2; } .t.w3 { grid-column: span 3; } .t.w4 { grid-column: span 4; } .t.w5 { grid-column: span 5; } .t.w6 { grid-column: span 6; } .t.w7 { grid-column: span 7; }
 .t.w8 { grid-column: span 8; } .t.w9 { grid-column: span 9; } .t.w10 { grid-column: span 10; } .t.w11 { grid-column: span 11; } .t.w12 { grid-column: span 12; } .t.h2 { grid-row: span 2; } .t.h3 { grid-row: span 3; } .t.h4 { grid-row: span 4; }
@@ -408,7 +408,7 @@ a.found:first-of-type { background: var(--code); }   /* Enter opens it */
 .t a > .v-heading { margin: 0; font: 700 var(--fs-5)/1.1 var(--head); font-variant-numeric: tabular-nums; }
 .t a .v-para, .t a .v-para p { margin: 0; font-size: var(--fs-2); } .t a .v-para.quiet { color: var(--muted); } .t a .v-para.late { color: var(--bad); font-weight: 600; }
 .t .crit { flex-wrap: nowrap; gap: var(--sp-2); padding-top: var(--sp-1); font-size: var(--fs-2); border-top: 1px solid var(--line); } .t .crit > .when { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; } .t .crit > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
-.t > a.tile > .chart { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; } .t .chart .v-row.spark { flex: 1 1 auto; height: auto; min-height: 20px; }
+.t > a.tile > .chart { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; } .t .chart > .v-column { flex: 1 1 auto; min-height: 0; } .t .chart .v-row.spark { flex: 1 1 auto; height: auto; min-height: 20px; } .t .figs { flex: none; }   /* the chart takes the room left */
 .t .chart .v-row.quiet { flex-wrap: nowrap; justify-content: space-between; gap: var(--sp-2); } .t .chart .v-row.quiet .v-label { font-size: var(--fs-1); font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .figs { flex: 1 1 0; display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 1px 5px; font-size: 15px; }
 .figs .v-label { font-weight: 400; color: var(--muted); white-space: nowrap; } .figs .fig { margin-left: 9px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; } .figs .fig:first-child { margin-left: 0; }
@@ -430,11 +430,11 @@ a.area:hover, a.area:focus-visible { background: var(--soft); }
 .v-row.meter { flex-wrap: nowrap; gap: 2px; } .meter > .seg { width: 8px; height: 12px; border-radius: 2px; background: var(--mutbg); } .meter > .seg.on { background: var(--accent); }
 a.area > .pct { text-align: right; font-size: var(--fs-2); font-variant-numeric: tabular-nums; color: var(--muted); }
 a.area > .v-chip { grid-column: 1 / -1; justify-self: start; font-size: var(--fs-1); }
-/* how it fits together (fits.js): the loop fills its tile, the 60-second tour under it */
-.t > .fits > a.v-link:first-child { flex: 1 1 auto; min-height: 0; } .t a > .v-fits { flex: 1 1 auto; min-height: 0; } .v-fits svg { display: block; width: 100%; height: 100%; }
-.v-fits text { font: var(--fs-1) var(--sans); fill: var(--mut); } .v-fits .cap { font: 700 var(--fs-3) var(--head); fill: var(--ink); } .v-fits .day { font-weight: 700; fill: var(--ink); }
-.v-fits .glyph, .v-fits .zoom { fill: none; stroke: var(--mut); stroke-width: 1.2; stroke-linejoin: round; } .v-fits .store { fill: var(--soft); stroke: var(--act); stroke-width: 1.5; }
-.v-fits .card rect { fill: var(--panel); stroke: var(--act); } .v-fits .card text { fill: var(--ink); } .v-fits .bar { fill: var(--slate-2); } .v-fits .built { fill: var(--act); }
+/* how it fits together (fits.js): the loop fills its tile, its words in viewBox units (the drawing fits the tile), the 60-second tour under it */
+.t > .fits > a.v-link:first-child { flex: 1 1 auto; min-height: 0; } .t a > .v-fits { flex: 1 1 auto; min-height: 0; } .v-fits svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.v-fits text { font: var(--fs-2) var(--sans); fill: var(--mut); } .v-fits .cap { font: 700 var(--fs-3) var(--head); fill: var(--ink); } .v-fits .day { font-weight: 700; fill: var(--ink); }
+.v-fits .glyph, .v-fits .zoom, .v-fits .field { fill: none; stroke: var(--mut); stroke-width: 1.2; stroke-linejoin: round; } .v-fits .store { fill: var(--soft); stroke: var(--act); stroke-width: 1.5; }
+.v-fits .card rect { fill: var(--panel); stroke: var(--act); } .v-fits .card .glyph { stroke: var(--act); } .v-fits .bar { fill: var(--slate-2); } .v-fits .built { fill: var(--act); }
 .v-fits .now { stroke: var(--ink); } .v-fits .run { fill: var(--act); } .v-fits .band { fill: var(--act-tint); } .v-fits .mark { fill: var(--ink); stroke: var(--ink); }
 .v-fits .coast { fill: var(--slate-1); stroke: var(--slate-3); stroke-width: 2; } .v-fits .land { fill: var(--slate-1); } .v-fits .hide { fill: var(--panel); } .v-fits .ghost { fill: none; stroke: var(--slate-3); stroke-width: 1.5; stroke-dasharray: 3 3; } .v-fits .shore { stroke: var(--slate-3); } .v-fits .tube { fill: none; stroke: var(--slate-4); stroke-width: 3; stroke-linecap: round; }
 .v-fits .top { fill: var(--slate-2); } .v-fits .front { fill: var(--slate-3); } .v-fits .side { fill: var(--slate-4); } .v-fits .rising .top { fill: var(--act); }
@@ -820,6 +820,7 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 :root[data-view=wall] #app .v-dash .t .notice .words { font-size: calc(1.5 * var(--u)); line-height: 1.2; }
 :root[data-view=wall] a.todo, :root[data-view=wall] .act > a.all, :root[data-view=wall] a.area { min-height: 0; padding: calc(.15 * var(--u)) 0; gap: calc(.5 * var(--u)); }
 :root[data-view=wall] .t .v-row.spark { height: auto; flex: 1 1 auto; min-height: calc(2 * var(--u)); }
+:root[data-view=wall] .v-fits text { font-size: var(--fs-3); } :root[data-view=wall] .v-fits .cap { font-size: var(--fs-4); }   /* the drawing's words a step up, read from across the room */
 /* a phone held landscape (its screen mirrored to a TV, say): the wall view on a 2:1 screen. Sized from its height (--u is
    1.78vh there), so no text under .9u (1.6vh, legible scaled up to the TV); it fits by leaving out the least of it: what
    changed shows four lines.

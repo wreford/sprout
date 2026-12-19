@@ -2602,6 +2602,9 @@ was better."
   the tunnel and the five towers on the plan, with the dates kept at publish (2/lab/4d-kept.js). It stops off screen
   and in a hidden tab; with reduced motion it shows its last frame.
 - The render's styles and its preload are gone (the pictures stay in 2/lab/); the wall view shows the person's tiles.
+- The tiles show in their saved order (a gap can show, as on 1.0's grid), so a move always shows. The drawing fits its
+  tile's shape, its words 12 px or more on a desk or phone and 1.6vh or more on the wall; so how it fits together is at
+  least 4 columns by 3 rows.
 
 ## 151. The model has three looks: stylized (the default), blueprint and detailed (19DEC2026)
 
