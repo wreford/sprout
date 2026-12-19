@@ -11,7 +11,7 @@
   .page { max-width: var(--w-front); } .top a { display: inline-flex; align-items: center; min-height: var(--target); }
   h1 { margin: var(--sp-2) 0; } h2 { font-size: var(--fs-4); margin: var(--sp-5) 0 var(--sp-2); } .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-2); }
   .pick { margin: var(--sp-3) 0 var(--sp-2); max-width: 40em; } textarea.k-input { min-height: calc(3 * 1.5em); }
-  .mut { margin: 0; font-size: var(--fs-2); color: var(--mut); font-variant-numeric: tabular-nums; } .mut b { color: var(--ink); } .mut b.no { color: var(--late); }
+  .mut { margin: 0; font-size: var(--fs-2); color: var(--mut); font-variant-numeric: tabular-nums; } .mut b { color: var(--ink); } .mut b.no { color: var(--late); } .sum p { margin: 0; }
   .head { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-3); } .head .t { margin: 0; font: 700 var(--fs-5)/1.1 var(--head); }
   .state { margin: var(--sp-1) 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); font-size: var(--fs-2); background: var(--soft); }
   .state.held { background: var(--late-tint); } .state.held > b { color: var(--late); }
@@ -27,9 +27,11 @@
   .scale .b { border: 2px solid var(--risk); background: var(--panel); } .scale .a { background: var(--ink); } .hz.no .scale .b { border-color: var(--late); background: var(--late); }
   .scale s { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--mut); }
   .ctl { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; font-size: var(--fs-2); } .ctl .k-chip { justify-self: start; } .ctl em { font-style: normal; color: var(--mut); }
+  .hz .num i { font-style: normal; } .hz.no .num i, .hz.no .scale s, .hz.no .scale .a, .hz:not(.no) .ctl .late, .hz.no .ctl .fixed { display: none; }
+  .ctl .fix { margin-top: var(--sp-1); } .join { display: flex; align-items: flex-end; gap: var(--sp-2); max-width: 40em; } .join .k-field { flex: 1; }
   .ctl li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: var(--sp-2); align-items: baseline; padding: var(--sp-1) 0 0; }
   .ctl .lv { font: 700 var(--fs-1)/1.4 var(--head); letter-spacing: 1px; text-transform: uppercase; color: var(--mut); }
-  .seen { margin: var(--sp-2) 0 0; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-s); background: var(--soft); font-size: var(--fs-2); } #also:not(:empty) { margin-top: var(--sp-3); }
+  .seen { margin: var(--sp-2) 0 0; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-s); background: var(--soft); font-size: var(--fs-2); }
   .rows { list-style: none; margin: 0; padding: 0; font-size: var(--fs-2); } .rows li > b { flex: 1 1 100%; }
   .rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
   a.id { display: inline-flex; align-items: center; min-height: var(--target); margin-block: calc(var(--sp-3) * -1); vertical-align: middle; text-decoration: none; } a.id:hover span { text-decoration: underline; }
@@ -48,24 +50,25 @@
 <p class="lead">Each job on <span class="day"></span> in steps, its hazards rated before and after controls, drafted from the schedule and the records.</p>
 <p class="experiment"><b>An experiment on the demonstration's made-up data.</b></p>
 <label class="k-field pick"><span>Job on <span class="day"></span></span><select class="k-input" id="job"></select></label>
-<p class="mut" id="day">Reading the records…</p>
+<div class="mut sum" id="day">Reading the records…</div>
 <section class="head" id="head"></section>
 <div class="cols">
-<section><h2>Steps</h2><ol class="steps" id="steps"></ol><div id="also"></div></section>
+<section><h2>Steps</h2><ol class="steps" id="steps"></ol></section>
 <section><h2>Permits, open items and isolations</h2><ul class="rows" id="permits"></ul>
 <h2>Sign on</h2>
-<p class="mut">Drafted from the records on <span class="today"></span>. The foreman edits it and signs; the crew signs on by phone. A change after signing asks everyone to sign again.</p>
+<p class="mut">Drafted from the records on <span class="today"></span>. The foreman fills in what is missing, edits and signs; each crew member signs on by name. A change after signing asks everyone to sign again.</p>
 <label class="k-field pick" id="fore-field"><span>Foreman's name, not in the records</span><input class="k-input" id="fore" autocomplete="off"></label>
 <label class="k-field pick"><span>Foreman's changes</span><textarea class="k-input" id="edit" rows="2"></textarea></label>
 <div class="signers" id="signers"></div>
+<form class="join" id="join"><label class="k-field"><span>Crew member's name</span><input class="k-input" id="crew" autocomplete="off"></label><button class="k-btn">Sign on</button></form>
 <p class="mut" id="count"></p>
 <ol class="log" id="log" aria-live="polite"></ol>
 </section>
 </div>
 <ul class="notes">
-  <li><abbr title="things that can hurt you">STKY</abbr>: probability × severity × reversibility, each 1 to 5, so 1 to 125. Hollow dot before controls, filled after. Red only where a control is still missing.</li>
-  <li>Steps, hazards and controls are a template for each kind of work. Permits, open items, near misses, open hazards, safety lessons, firms and people come from the records.</li>
-  <li>Assumed: a hazard report or an open safety observation has no control yet and rates 3 × 4 × 4 until the foreman rates it. Element 15 is next to float and still in the dry dock; its ballast tanks are not in the model records. The entry team is two entrants, an attendant and the foreman.</li>
+  <li><abbr title="things that can hurt you">STKY</abbr>: probability × severity × reversibility, each 1 to 5, so 1 to 125. Hollow dot before controls, filled after. Red only where a control is missing; the foreman's entry clears it.</li>
+  <li>Steps, hazards and controls are a template for each kind of work. Permits, open items, near misses, open hazards, safety lessons and people come from the records.</li>
+  <li>Assumed: a hazard a record leaves open rates as its step's worst hazard, probability 3 or more, and as that hazard after controls once the foreman adds one. Element 15 is next to float and still in the dry dock; the tank entry on <span class="day"></span> is assumed, and its ballast tanks are not in the model records. The entry team is two entrants, an attendant and the foreman; any other task crew, 10 at most.</li>
   <li>Sign-on times: the brief's date with your clock's time. Nothing here is saved to anyone's records.</li>
 </ul>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
