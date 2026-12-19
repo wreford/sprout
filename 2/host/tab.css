@@ -159,6 +159,7 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .box.record .v-label { font-weight: 400; }
 .v-column.box.proposal { max-width: 520px; box-shadow: inset 4px 0 0 var(--accent); }
 .v-row.chips .v-button { min-height: 30px; padding: 2px 10px; font-size: 13px; border-radius: 999px; }
+.v-row.chips.kinds { display: flex; flex-wrap: wrap; gap: 6px; } .v-row.chips.kinds > .v-button { flex: none; width: auto; color: var(--muted); background: none; border-color: var(--line); } .v-row.chips.kinds > .v-button.on { background: var(--tint); color: var(--accent); border-color: transparent; }   /* TODAY's calendar: which apps show, quietly */
 .v-button.reaction { min-height: 26px; padding: 0 9px; font-size: 12.5px; border-radius: 999px; color: var(--muted); background: none; }
 .v-button.reaction.on { background: var(--tint); color: var(--accent); border-color: transparent; }
 @media (hover: hover) { .v-button.reaction.none { visibility: hidden; } .message:hover .v-button.reaction.none, .v-button.reaction.none:focus-visible { visibility: visible; } }   /* none yet: offered on hover */
