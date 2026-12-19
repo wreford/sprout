@@ -124,7 +124,6 @@ stepped :
     if (r pct >= 100) [s .. [note := "{a name} is done: it stays where it was."], if (e part = "end") [if (r days + (e n) < 1) [s .. [note := "{a name}: 1 working day is the least."], shifted [s, a, with-days [a .. [start := r start], r days + (e n)]]], if (r pct > 0) [s .. [note := "{a name} has started: it runs on from today. Change its days instead."], (st : (weekdays add [r start, e n]), shifted [s, a, a .. [start := st, finish := (weekdays add [st, r days - 1 max 0])]])]]]
 
 #pull-planning : "Interactive planning (1.0's plan.html, the room's wall): notes per trade on a wall of weeks from this week's Monday, each a piece of work and its working days, dragged to the week and trade it belongs in, a constraint marked on any (what must clear first), then committed: each note becomes an activity of the project in view, starting the Monday of its week (the next working day when that's a holiday), after the trade's note before it, its baseline the same dates"
-monday-of : [d | n : d day-number, n - (n + 4 mod 7 + 6 mod 7) date]
 week-start : [s k | monday-of (s today) day-number + (k - 1 * 7) date]
 trades-of : [s | cs : (in-view [s acts, s view] each [a | field-or [a, "crew", ""]]) .. ((s wall notes each [n | n trade]) keep [c | c != ""] unique), if (cs count = 0) [["site crew"], cs]]
 note-of : [s id | found : (s wall notes keep [n | n id = id]), if (found count = 0) [none, found 1]]

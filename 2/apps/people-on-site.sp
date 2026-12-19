@@ -42,7 +42,6 @@ said-days : [dates | if (dates count > 2) ["on {dates count} days from {dates 1 
 crews-on : [acts d | acts keep [a | a start <= d and (a finish >= d)] sort-by [a | 0 - (a size)] each [a | "{if (a crew = "") ["{a size}", "{a crew} of {a size}"]}: {a name}"]]
 
 #by-week : "the days as weeks when the span is over a year (more than 260 working days): each week its Monday and its busiest day"
-monday-of : [date | n : (date day-number), n - (n + 3 mod 7) date]
 weeks-of : [days | days fold [[], [weeks d | monday : monday-of (d date), fresh : [[date : monday, people : d people]], if (weeks count = 0) [fresh, if (weeks last date = monday) [weeks take (weeks count - 1) .. [[date : monday, people : (weeks last people max (d people))]], weeks .. fresh]]]]]
 
 #first-open : "CORE's activities, today and the project in view"
