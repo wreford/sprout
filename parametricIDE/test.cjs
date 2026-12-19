@@ -3410,6 +3410,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
           && cards.some(c => c.app === "RFIs" && c.acts.includes("Send to")) && cards.every(c => c.acts.length <= 6)   // an RFI's people sit behind one Send to (the owner, 18DEC2026: a grid of names was "a waste of space")
           && new RegExp(`That's everything for today[\\s\\S]*0 done, 0 for later, ${cards.length} skipped`).test(end) && /RFIs\n0 done\n0 later\n\d+ skipped/.test(end) && wide && kept && opened && left && /Closed/.test(inRfi) && live && !!other,
           `TODAY on a phone: ${cards.length} cards swiped through to the end (${[...apps].join(", ")}; the first: ${cards[0].head}, "${cards[0].why}", ${cards[0].acts.join(" · ")}), counts by app at the end; ${other} closed in the RFI app left the open feed, live; ${id} tapped open with its history, closed with the RFI app's own Close, gone from the feed and Closed in the RFI app (${inRfi}); one put away for later, kept after a reload`);
+        // TODAY's Calendar (1.0's one calendar, fitted into TODAY): every app's dated records on one month, each app's own
+        const kindsOn = () => [...new Set([...document.querySelectorAll(".m-item")].map(e => e.dataset.id.split("-")[0]))];
+        await tp.click(".segments button:text-is('Calendar')");
+        const calOk = await tp.waitForFunction(`(${kindsOn})().length >= 3 && document.body.dataset.idle === "1"`, null, { timeout: 30000 }).then(() => true, () => false);
+        const cal = await tp.evaluate(`({ kinds: (${kindsOn})(), said: document.querySelector(".m-said")?.textContent || "", wide: document.documentElement.scrollWidth <= innerWidth })`);
+        ok(calOk && /\d+ this month/.test(cal.said) && cal.wide, `TODAY's Calendar on a phone: every app's dated records on one month (${cal.kinds.join(", ")}; ${cal.said}), no sideways scroll`);
         await rp.close(); await tp.close(); }
       // the editor in place (round 15): Edit on RFI on a phone opens its own page over the app, marked as shared; a line
       // changed shows in the live preview at once (the app's own records); the console runs a step on the live state and
