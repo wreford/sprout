@@ -55,15 +55,24 @@ function go(el, dr, dc, extend) {
   if (extend) st.to = to; else { st.at = to; st.to = null } gridDraw(el);
   el.querySelector('td.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
-function propose(el, plan, said) { el._s.plan = plan.length ? { plan, said } : { plan: [], said: 'Nothing to change: the values are the same already.' }; gridDraw(el) }
-function paste(el, text) {   // a block copied from a spreadsheet: tab between cells, a line a row; into the records shown, from the chosen cell down
-  const { cols, what } = el._n, rows = shown(el), [r0, c0] = sel(el), lines = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
-  const plan = []; let locked = 0;
-  lines.forEach((l, i) => l.forEach((t, j) => { const row = rows[r0 + i], c = c0 + j; if (!row || c >= cols.length) return; if (cols[c].lock) return void locked++;
-    const v = cols[c].kind === 'date' ? iso(t) : t.trim(); if (v !== null && v !== String(row.cells[c].v)) plan.push({ id: row.id, c, text: v }) }));
-  const into = new Set(plan.map(p => p.id)).size, fit = Math.min(lines.length, rows.length - r0);
-  propose(el, plan, `Paste ${lines.length} ${lines.length === 1 ? 'row' : 'rows'} into ${into} ${into === 1 ? what[0] : what[1]}`
-    + (fit < lines.length ? `; ${lines.length - fit} more than there are ${what[1]} below, left out` : '') + (locked ? `; ${locked} read-only ${locked === 1 ? 'cell' : 'cells'} left as ${locked === 1 ? 'it is' : 'they are'}` : ''));
+function propose(el, plan, said, made = []) { el._s.plan = plan.length || made.length ? { plan, made, said } : { plan: [], made, said: 'Nothing to change: the values are the same already.' }; gridDraw(el) }
+const heading = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');   // a label as a pasted heading matches it: case and punctuation ignored
+function paste(el, text) {   // a block copied from a spreadsheet: tab between cells, a line a row; into the records shown, from the chosen cell down.
+  // Where the app adds records (adds), lines below the last record shown become new ones, and a first line of the columns' labels is read as headings: every line under it a new record, its columns matched by them
+  const { cols, what, adds } = el._n, rows = shown(el), [r0, c0] = sel(el), lines = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+  const value = (c, t) => cols[c].kind === 'date' ? iso(t) : t.trim(), many = n => n === 1 ? what[0] : what[1];
+  const heads = lines[0].map(t => heading(t) ? cols.findIndex(c => c.field && !c.lock && heading(c.label) === heading(t)) : -1);
+  const headed = !!adds && lines.length > 1 && heads.some(c => c >= 0) && lines[0].every((t, j) => !heading(t) || heads[j] >= 0);
+  const record = (l, at) => Object.fromEntries(l.map((t, j) => [at(j), t]).filter(([c]) => c >= 0 && c < cols.length && cols[c].field && !cols[c].lock).map(([c, t]) => [cols[c].field, value(c, t)]).filter(([, v]) => v));
+  const plan = [], made = []; let locked = 0;
+  if (headed) for (const l of lines.slice(1)) { const r = record(l, j => heads[j]); if (Object.keys(r).length) made.push(r) }
+  else lines.forEach((l, i) => { const row = rows[r0 + i]; if (!row) { const r = adds ? record(l, j => c0 + j) : {}; if (Object.keys(r).length) made.push(r); return }
+    l.forEach((t, j) => { const c = c0 + j; if (c >= cols.length) return; if (cols[c].lock) return void locked++;
+      const v = value(c, t); if (v !== null && v !== String(row.cells[c].v)) plan.push({ id: row.id, c, text: v }) }) });
+  const into = new Set(plan.map(p => p.id)).size, fit = Math.min(lines.length, rows.length - r0), adding = made.length ? `add ${made.length} new ${many(made.length)}` : '';
+  propose(el, plan, headed ? `Paste ${lines.length - 1} ${lines.length === 2 ? 'row' : 'rows'}, matched by their headings: ${adding}`
+    : (fit > 0 ? `Paste ${lines.length} ${lines.length === 1 ? 'row' : 'rows'} into ${into} ${many(into)}${adding ? ', and ' + adding : ''}` : `Paste ${lines.length} ${lines.length === 1 ? 'row' : 'rows'}: ${adding || 'nothing to add'}`)
+    + (!adds && fit < lines.length ? `; ${lines.length - fit} more than there are ${what[1]} below, left out` : '') + (locked ? `; ${locked} read-only ${locked === 1 ? 'cell' : 'cells'} left as ${locked === 1 ? 'it is' : 'they are'}` : ''), made);
 }
 function fill(el) {   // the top cell of the cells chosen, down them (one cell chosen: down to the last shown)
   const rows = shown(el), [r0, c, r1] = sel(el), col = el._n.cols[c], last = el._s.to ? r1 : rows.length - 1, v = String(rows[r0]?.cells[c].v ?? '');
@@ -81,7 +90,7 @@ function gridMake(el) {
   el.querySelector('.g-fill').onclick = () => fill(el);
   el.querySelector('.g-copy').onclick = () => navigator.clipboard?.writeText(tsv(el, true)).then(() => { el.querySelector('.g-said').textContent = `Copied ${shown(el).length} rows` }, () => {});
   el.querySelector('.g-plan').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = st.plan; st.plan = null;
-    if (b.dataset.do === 'apply') for (const x of p.plan) send(el, x.id, x.c, x.text); gridDraw(el) };
+    if (b.dataset.do === 'apply') { for (const x of p.plan) send(el, x.id, x.c, x.text); if (p.made?.length) el._emit({ ...el._n.adds, rows: p.made }) } gridDraw(el) };
   el.querySelector('.g-menu').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = st.menu;
     if (b.dataset.sort) st.sort = +b.dataset.sort ? { c, dir: +b.dataset.sort } : null;
     st.menu = -1; st.at = [0, st.at[1]]; st.to = null; gridDraw(el) };
@@ -116,7 +125,7 @@ function gridDraw(el) {
   const said = `${rows.length} ${rows.length === 1 ? what[0] : what[1]}`;
   el.querySelector('.g-said').textContent = said + (st.sort ? `, by ${cols[st.sort.c].label}` : '');
   const pl = el.querySelector('.g-plan'); pl.hidden = !st.plan;
-  if (st.plan) pl.innerHTML = `<span>${esc(st.plan.said)}</span>` + (st.plan.plan.length ? '<button class="v-button on" data-do="apply">Apply</button><button class="v-button" data-do="cancel">Cancel</button>' : '<button class="v-button" data-do="cancel">OK</button>');
+  if (st.plan) pl.innerHTML = `<span>${esc(st.plan.said)}</span>` + (st.plan.plan.length || st.plan.made?.length ? '<button class="v-button on" data-do="apply">Apply</button><button class="v-button" data-do="cancel">Cancel</button>' : '<button class="v-button" data-do="cancel">OK</button>');
   const menu = el.querySelector('.g-menu'); menu.hidden = st.menu < 0;
   if (st.menu >= 0) { const c = st.menu, k = cols[c];
     const [up, down] = k.kind === 'date' ? ['Earliest first', 'Latest first'] : num(c) ? ['Smallest first', 'Largest first'] : ['A to Z', 'Z to A'];

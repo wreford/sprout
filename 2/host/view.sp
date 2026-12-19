@@ -144,12 +144,12 @@ record-view : [r labels today all |
 swipe : [l r t kids | [tag : "column", class : "swipe", left : l, right : r, tap : t] .. kids]
 #thumbs : "thumbs kids: big buttons at the bottom of the screen, where a thumb reaches"
 thumbs : [kids | row kids .. [class : "thumbs"]]
-#sheet-fields : "sheet [records, columns, what, on]: what a grid and a board are drawn from. Each column a cell: field and label (a field changed in place), with kind (\"date\", shown DDMMMYYYY; \"number\", right-aligned) and options (a choice of those) as it needs, or lock : true (shown, never changed); face : true shows it on a board card's front (as an owner) beside the dates; or label and step, a formula (a step over the record, its value shown, never changed). Each record goes as its id and its cells, each [v : the value, s : as shown]. what is [one, many], as [\"RFI\", \"RFIs\"]; on is the app's own event for a field changed in place, sent with id, part (the field) and text"
+#sheet-fields : "sheet [records, columns, what, on]: what a grid and a board are drawn from. Each column a cell: field and label (a field changed in place), with kind (\"date\", shown DDMMMYYYY; \"number\", right-aligned) and options (a choice of those) as it needs, or lock : true (shown, never changed); face : true shows it on a board card's front (as an owner) beside the dates; or label and step, a formula (a step over the record, its value shown, never changed). Each record goes as its id and its cells, each [v : the value, s : as shown]. what is [one, many], as [\"RFI\", \"RFIs\"]; on is the app's own event for a field changed in place, sent with id, part (the field) and text; adds (when the app takes them) its event for rows pasted as new records, sent with rows, each a record of the fields pasted"
 sheet : [c |
   blank : [x | x else ""]
   cols : (c columns each [k | f : (k get "step"), o : (k get "options"), [label : k label, field : blank (k get "field"), kind : blank (k get "kind"), options : (o else []), lock : (f != none or (k get "lock" = true)), face : (k get "face" = true)]])
   rows : (c records each [r | [id : r id, cells : (c columns each [k | f : (k get "step"), v : (if (f = none) [blank (r get (k field)), f r]), [v : v, s : (if (k get "kind" = "date" and (v != "")) [v ddmmmyyyy, "{v}"])]])]])
-  [what : c what, on : c on, cols : cols, rows : rows]
+  [what : c what, on : c on, cols : cols, rows : rows, adds : (c get "adds" else none)]
 ]
 #grid-fields : "grid sheet: records as a spreadsheet (sheet's fields). Tap a cell to change it (the app's own event: its rules apply, it's saved and logged); tap a column's header to sort by it; fill down, paste a block copied from a spreadsheet and copy out; a change to several records is shown first, to apply or cancel. A keyboard works it as a spreadsheet's does: arrows, Enter, Tab, typing replaces"
 grid : [c | [tag : "grid"] .. (sheet c)]
