@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STKY³: where today's work can hurt someone</title>
+<meta name="description" content="A safety exposure map of Harbour Island for a day, scored probability × severity × reversibility from the records, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .page { max-width: var(--w-front); } .top a { display: inline-flex; align-items: center; min-height: var(--target); }
+  h1 { margin: var(--sp-2) 0; } h2 { font-size: var(--fs-4); margin: 0 0 var(--sp-2); } .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-2); }
+  .day { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0 0; } .day .k-btn { flex: none; min-width: var(--target); padding: 0; font-size: var(--fs-4); }
+  .day input { flex: 1 1 auto; min-width: 0; min-height: var(--target); margin: 0; accent-color: var(--act); }
+  .when { margin: var(--sp-2) 0 0; font-size: var(--fs-3); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sum { margin: 0 0 var(--sp-3); font-size: var(--fs-2); color: var(--mut); font-variant-numeric: tabular-nums; } .sum b { color: var(--ink); } .sum b.no { color: var(--late); }
+  .cols { display: grid; gap: var(--sp-4) var(--sp-5); }
+  @media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; } .plan { position: sticky; top: var(--sp-2); } }
+  canvas { display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--bg); touch-action: manipulation; cursor: pointer; }
+  .pick { min-height: var(--target); margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-2); color: var(--mut); font-variant-numeric: tabular-nums; } .pick b { color: var(--ink); }
+  .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-1); color: var(--mut); }
+  .legend li { display: flex; align-items: center; gap: var(--sp-1); } .legend i { width: var(--sp-5); height: var(--sp-3); border-radius: var(--r-s); }
+  .legend .ramp { background: linear-gradient(90deg, var(--risk-tint), var(--risk)); } .legend .red { background: var(--late); }
+  .legend .reach { border: 2px dashed var(--mut); } .legend .tried { border: 2px dashed var(--ink); }
+  .rows { list-style: none; margin: 0; padding: 0; } .rows li { padding: var(--sp-1) 0 var(--sp-2); border-bottom: 1px solid var(--line); }
+  .rows li.lit { background: var(--soft); } .rows li.on { background: var(--act-tint); }
+  .sel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--sp-2); align-items: center; width: 100%; min-height: var(--target); padding: var(--sp-1); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .sc { grid-row: span 2; display: flex; align-items: center; gap: var(--sp-1); min-width: calc(var(--sp-7) - var(--sp-1)); font: 700 var(--fs-4)/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .sc::before { content: ""; width: var(--sp-3); height: var(--sp-5); border-radius: var(--r-s); background: color-mix(in srgb, var(--risk) var(--t), var(--risk-tint)); }
+  .sc.red::before { background: var(--late); } .sc.red { color: var(--late); }
+  .what { font-size: var(--fs-2); font-weight: 700; overflow-wrap: anywhere; } .work { font-size: var(--fs-1); color: var(--mut); overflow-wrap: anywhere; }
+  .why, .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); margin: 0; padding: 0 var(--sp-1); font-size: var(--fs-1); color: var(--mut); font-variant-numeric: tabular-nums; } .ctl .no { color: var(--late); font-weight: 700; } .ctl .k-btn { min-height: var(--target); padding: 0 var(--sp-1); font-size: var(--fs-1); }
+  a.id { display: inline-flex; align-items: center; min-height: var(--target); text-decoration: none; } a.id:hover span { text-decoration: underline; } span.id { display: inline-flex; align-items: center; min-height: var(--target); }
+  .id span { font: var(--fs-1)/1 var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); background: var(--act-tint); color: var(--act); white-space: nowrap; } span.id span { background: var(--soft); color: var(--mut); }
+  .idea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); margin: var(--sp-1) var(--sp-1) 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--soft); font-size: var(--fs-2); }
+  .idea p { flex: 1 1 16em; margin: 0; } .idea .k-btn { font-size: var(--fs-2); }
+  .notes { margin: var(--sp-5) 0 0; padding-left: var(--sp-4); font-size: var(--fs-2); color: var(--mut); }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1><abbr title="things that can kill you or change a life">STKY</abbr>³: where today's work can hurt someone</h1>
+<p class="lead">Each exposure on Harbour Island, scored probability × severity × reversibility from the records.</p>
+<p class="experiment"><b>An experiment on the demonstration's made-up data.</b></p>
+<p class="when" id="when">19APR2027, today</p>
+<div class="day"><button class="k-btn" id="prev" aria-label="The day before">‹</button><input type="range" id="day" min="0" max="14" step="1" value="0" aria-label="Day, today to 14 days ahead"><button class="k-btn" id="next" aria-label="The day after">›</button></div>
+<p class="sum" id="sum">Reading the records…</p>
+<div class="cols">
+<section class="plan">
+<canvas id="plan" role="img" aria-label="Harbour Island from above, each piece shaded by its highest exposure score"></canvas>
+<p class="pick" id="pick">Tap a piece or a row.</p>
+<ul class="legend"><li><i class="ramp"></i>score 1 to 27</li><li><i class="red"></i>18 or more, no control recorded</li><li><span class="id"><span>permit</span></span>control recorded</li><li><i class="reach"></i>a crane's reach while it works</li><li><i class="tried"></i>suggestion applied here</li></ul>
+</section>
+<section><h2 id="head">Exposures</h2><ol class="rows" id="rows"></ol></section>
+</div>
+<ul class="notes">
+  <li>STKY³ = probability × severity × reversibility, each 1 to 3, so 1 to 27. High is 18 or more.</li>
+  <li>Probability: the crew on the activity, 1 under 30 people, 2 from 30, 3 from 100; one more for an open hazard there, or a near miss or first aid there in the 30 days before. At most 3.</li>
+  <li>Severity and reversibility: from the hazard kind, which the crew's trade sets (assumed). A fall, the water, a suspended load, a confined space or a shock is 3 and 3; struck by equipment or a fall on a stair 2 and 2; pile driving noise 1 and 3, as hearing does not come back; cuts 1 and 1.</li>
+  <li>Controls counted: an issued permit, a procedure, or an approved lift plan, linked to the work, the crane or the hazard. No <abbr title="job safety analysis">JSA</abbr> or safety hold point is in the records yet.</li>
+  <li>Places: each piece's footprint from the model. A crane's reach shows only while the work it serves runs: TC-4's 55 m jib around T2's core, the floating crane's 30 m each side of the trench. The site offices sit between T5 and the helipad, as their work area says, at an assumed 50 × 40 m. The water's edge counts the crews within 50 m of the seawall (assumed).</li>
+  <li>Hazard reports carry no status, so each counts as open. Suggestions are proposals: applying one changes this page only and saves nothing.</li>
+</ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './exposure.js'; show();</script>
+</body>
+</html>
