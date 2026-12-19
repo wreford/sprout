@@ -6,12 +6,12 @@ import { TODAY } from '../demo/data.js';
 import { APPS } from '../demo/apps.js';
 import { localOf } from '../../engine/geo.js';
 
-// hazard kinds: what, severity, reversibility, the control the page proposes (assumed, plain), and what a record's title
-// must say to count as a control for it
+// hazard kinds: what, severity, reversibility, the control the page proposes (assumed, plain), what a record's title
+// must say to count as a control for it, and the procedure the proposal names
 const HAZ = {
   height: ['Fall from height', 3, 3, 'A JSA signed each shift: guardrails or nets at every open edge, harnesses tied off above 3 m, a rescue plan.', /fall|height|guardrail|scaffold/i],
   water: ['Fall into the water', 3, 3, 'Life jackets on deck, a rescue boat on watch while the crew is out, a JSA signed each shift.', /life jacket|rescue boat|over water/i],
-  load: ['Struck by a suspended load', 3, 3, 'A lift plan under procedure-03 and an exclusion zone under the hook while it swings.', /lift|crane|hoist|rigging|power line/i],
+  load: ['Struck by a suspended load', 3, 3, 'A lift plan under the critical lift procedure and an exclusion zone under the hook while it swings.', /lift|crane|hoist|rigging|power line/i, 'procedure-03'],
   confined: ['Trapped or flooded in a confined space', 3, 3, 'An entry permit for each passage: gas tests, an attendant at the hatch, a rescue plan.', /entry|confined|gas test/i],
   electrical: ['Electric shock', 3, 3, 'A written isolation and lockout before anyone works on a live circuit.', /electri|isolation|lockout|power line/i],
   struck: ['Struck by equipment or material', 2, 2, 'Marked lanes for forklifts and rigs, loads strapped, a spotter on every lift off the forks.', /traffic|forklift|spotter/i],
@@ -68,11 +68,11 @@ export function island(R) {
 export function exposures(R, I, day) {
   const site = R['model-sites'].find(s => s.project === PROJECT), pm = R.projects.find(p => p.id === PROJECT)?.pm, mine = r => r.project === PROJECT;
   const acts = R.activities.filter(a => mine(a) && a.crew && a.start <= day && day <= a.finish), list = [];
-  const reports = [...R.safety.filter(s => mine(s) && s.on <= day && (s.status === 'Open' || days(s.on, day) <= 30)).map(s => ({ kind: 'safety', rec: s, open: s.status === 'Open',
+  const reports = [...R.safety.filter(s => mine(s) && s.on <= day && (s.status === 'Open' || days(s.on, day) <= 30)).map(s => ({ kind: 'safety', rec: s, open: s.status === 'Open', hazard: kindOf(SAID, s.title, 'struck'),
       cells: links(s).flatMap(id => { const a = R.activities.find(a => a.id === id); return a ? I.place(a) : [] }) })),
     ...R['field-reports'].filter(f => mine(f) && /^(hazard|near-miss)$/.test(f.type) && f.at.slice(0, 10) <= day && (f.type === 'hazard' || days(f.at.slice(0, 10), day) <= 30)).map(f => {
       const [x, z] = f.fix ? localOf(site, f.fix.latitude, f.fix.longitude).map(v => v / 1000) : [], at = f.fix && [...I.cells.values()].filter(c => c.box && inBox(c.box, x, -z)).sort((a, b) => area(a) - area(b));
-      return { kind: 'field-reports', rec: f, open: f.type === 'hazard', cells: f.about?.length ? f.about.map(a => 'hi-' + a.element).filter(id => I.cells.has(id)) : at?.length ? [at[0].id] : [] } })];
+      return { kind: 'field-reports', rec: f, open: f.type === 'hazard', hazard: kindOf(SAID, f.title, 'struck'), cells: f.about?.length ? f.about.map(a => 'hi-' + a.element).filter(id => I.cells.has(id)) : at?.length ? [at[0].id] : [] } })];
   const add = e => list.push({ recs: [], near: e.cells, ...e });
   for (const a of acts) add({ key: a.id, act: a, kind: kindOf(WORK, `${a.crew}: ${a.name.toLowerCase()}`, 'minor'), work: a.name, cells: I.place(a), size: a.size, who: a.owner, src: [a], recs: [['activities', a.id]] });
   for (const f of R.fleet.filter(f => mine(f) && f.kind === 'Crane' && f.status === 'On site' && f.since <= day && day <= (f.until ?? day))) {
@@ -89,9 +89,10 @@ export function exposures(R, I, day) {
   on.forEach((v, i) => { if (v) (on[i - 1] ? runs.at(-1) : runs[runs.push([]) - 1]).push(I.wall[i]) });
   if (runs.length > 1 && on[0] && on.at(-1)) runs[0].unshift(...runs.pop());
   I.cells.set('edge', { id: 'edge', name: "The water's edge", runs });
-  if (near.length) add({ key: 'edge', kind: 'water', work: `${near.length} outdoor crews within ${NEAR} m of the seawall`, cells: ['edge'], size: near.reduce((n, e) => n + e.size, 0), who: pm, src: [], fix: EDGE_FIX });
+  if (near.length) add({ key: 'edge', kind: 'water', work: `${near.length} outdoor crews within ${NEAR} m of the seawall`, cells: ['edge'], size: near.reduce((n, e) => n + e.size, 0), who: pm, src: near.map(e => e.act),
+    recs: near.map(e => ['activities', e.act.id]), parts: near.map(e => `${e.act.name.split(':')[0]} ${e.size}`), fix: EDGE_FIX });
   for (const r of reports.filter(r => r.open)) {   // an open report joins the work at its place with the same hazard, else stands alone
-    const kind = kindOf(SAID, r.rec.title, 'struck'), host = list.find(e => e.kind === kind && e.cells.some(c => r.cells.includes(c)));
+    const kind = r.hazard, host = list.find(e => e.kind === kind && e.cells.some(c => r.cells.includes(c)));
     if (host) continue;
     const there = list.filter(e => e.act && e.cells.some(c => r.cells.includes(c)));
     add({ key: r.rec.id, kind, work: r.rec.title, cells: r.cells, size: there.reduce((n, e) => n + e.size, 0), who: there[0]?.who ?? pm, src: [r.rec], recs: [] });
@@ -103,9 +104,9 @@ export function exposures(R, I, day) {
     const viaLesson = new Set(R.lessons.filter(l => mine(l) && l.category === 'Safety' && links(l).some(id => ids.includes(id))).flatMap(links));
     const [what, s, rv, fix, fits] = HAZ[e.kind], linked = controls.filter(([k, r]) => tied(r) || k === 'sops' && viaLesson.has(r.id));
     e.controls = linked.filter(([, r]) => fits.test(r.title)); e.related = linked.filter(c => !e.controls.includes(c));
-    e.reports = reports.filter(r => r.cells.some(c => e.near.includes(c)));
+    e.reports = reports.filter(r => e.act && links(r.rec).includes(e.act.id) || r.hazard === e.kind && r.cells.some(c => e.near.includes(c)));
     for (const r of e.reports) if (!e.recs.some(([, id]) => id === r.rec.id)) e.recs.push([r.kind, r.rec.id]);
-    Object.assign(e, { what, s, r: rv, fix: e.fix ?? fix, p: Math.min(3, 1 + (e.size >= 30) + (e.size >= 100) + (e.reports.length > 0)) });
+    Object.assign(e, { what, s, r: rv, fix: e.fix ?? fix, ref: e.fix ? null : HAZ[e.kind][5], p: Math.min(3, 1 + (e.size >= 30) + (e.size >= 100) + (e.reports.length > 0)) });
     e.score = e.p * e.s * e.r;
   }
   return list.sort((a, b) => b.score - a.score || !!a.controls.length - !!b.controls.length || a.work.localeCompare(b.work));
@@ -126,8 +127,8 @@ export async function show() {
     const at = id => list.filter(e => e.cells.includes(id)), t = s => Math.log(s) / Math.log(27);
     const lit = e => sel && (sel.key ? sel.key === e.key : e.cells.includes(sel.cell));
     const where = e => { const n = e.cells.map(id => I.cells.get(id)), short = c => c.label ?? c.name.replace(/^Tower /, '');
-      return !n.length ? 'Off the plan' : n.length > 2 ? `Towers ${short(n[0])} to ${short(n.at(-1))}` : n.map(c => c.name).join(', ') };
-    const place = e => e.cells.length ? 'at ' + where(e).replace(/^(The |Tunnel trench|Site offices|Floating|Laydown)/, m => m === 'The ' ? 'the ' : 'the ' + m.toLowerCase()) : 'off the plan';
+      return !n.length ? (/dry dock/i.test(e.work) ? 'Dry dock, off the island' : 'Across the island') : n.length > 2 ? `Towers ${short(n[0])} to ${short(n.at(-1))}` : n.map(c => c.name).join(', ') };
+    const place = e => e.cells.length ? 'at ' + where(e).replace(/^(The |Tunnel trench|Site offices|Floating|Laydown)/, m => m === 'The ' ? 'the ' : 'the ' + m.toLowerCase()) : /^D/.test(where(e)) ? 'in the dry dock, off the island' : 'across the island';
     const draw = () => {
       const w = canvas.clientWidth, h = Math.round(w * (TOP - Y0) / (X1 - X0)), dpr = devicePixelRatio || 1, k = w / (X1 - X0);
       canvas.style.height = h + 'px'; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -139,7 +140,7 @@ export async function show() {
       g.fillStyle = tok('--bg'); g.fillRect(0, 0, w, h);
       g.fillStyle = tok('--soft'); for (const s of I.fill.shapes) { path({ box: s }); g.fill() }
       const shown = new Set(list.flatMap(e => e.cells));
-      g.lineWidth = 1; g.strokeStyle = tok('--line'); for (const c of I.cells.values()) if (c.act && !shown.has(c.id) && R.activities.find(a => a.id === c.act)?.start <= day) { path(c); g.stroke() }   // built or under way
+      g.lineWidth = 1; g.strokeStyle = tok('--line'); for (const c of I.cells.values()) if (c.act && !shown.has(c.id) && (c.shore || inBox(I.fill.box, ...centre(c.box))) && R.activities.find(a => a.id === c.act)?.start <= day) { path(c); g.stroke() }   // built or under way, on the island
       const font = n => `${n} ${tok('--fs-1')} ${getComputedStyle(document.body).fontFamily}`;
       const cells = [...shown].map(id => I.cells.get(id)).sort((a, b) => area(b) - area(a));
       for (const c of cells) {
@@ -147,8 +148,8 @@ export async function show() {
         if (c.runs) { path(c); g.lineWidth = 6; g.lineCap = 'round'; g.strokeStyle = hot ? tok('--late') : tok('--risk'); g.globalAlpha = hot ? 1 : 0.3 + 0.7 * t(top.score); g.setLineDash(tried ? [8, 6] : []); g.stroke(); g.globalAlpha = 1; g.setLineDash([]); continue }
         path(c); g.globalAlpha = zone ? 0.35 : 1;
         if (hot) { g.fillStyle = tok('--late'); g.fill() } else { g.fillStyle = tok('--risk-tint'); g.fill(); g.globalAlpha *= t(top.score); g.fillStyle = tok('--risk'); g.fill() }
-        g.globalAlpha = 1; g.lineWidth = zone || tried ? 2 : 1; g.setLineDash(zone ? [6, 4] : tried ? [4, 3] : []);
-        g.strokeStyle = zone ? (hot ? tok('--late') : tok('--risk')) : tried ? tok('--ink') : tok('--panel'); g.stroke(); g.setLineDash([]);
+        g.globalAlpha = 1; g.lineWidth = zone || tried ? 2 : 1; g.setLineDash(tried ? [4, 3] : zone ? [6, 4] : []);
+        g.strokeStyle = tried ? tok('--ink') : zone ? (hot ? tok('--late') : tok('--risk')) : tok('--panel'); g.stroke(); g.setLineDash([]);
       }
       g.font = font(700); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       const taken = [], free = (x, y, tw) => { const r = [x - tw / 2 - 2, y - 8, tw + 4, 16];   // a label's box, if it is on the canvas and clear of the others
@@ -173,15 +174,15 @@ export async function show() {
     };
     const row = e => {
       const open = sel?.key === e.key, no = !e.controls.length, idea = asked.has(e.key) || applied.has(e.key), words = cs => cs.map(([k, r]) => chip(R, k, r.id)).join(' ');
-      const why = `<abbr title="probability">P</abbr>${e.p}: ${e.size ? e.size.toLocaleString('en-CA') + ' people' : 'no crew recorded'}${e.reports.length ? `, ${e.reports.length} report${e.reports.length > 1 ? 's' : ''} there` : ''} · <abbr title="severity">S</abbr>${e.s} · <abbr title="reversibility">R</abbr>${e.r}: ${UNDONE[e.r]}`;
-      const fix = esc(e.fix).replace('JSA', '<abbr title="job safety analysis">JSA</abbr>').replace(/procedure-\d+/, id => chip(R, 'sops', id));
+      const why = `<abbr title="probability">P</abbr>${e.p}: ${e.size ? e.size.toLocaleString('en-CA') + ' people' + (e.parts ? ` (${e.parts.join(', ')})` : '') : 'no crew recorded'}${e.reports.length ? `, ${e.reports.length} report${e.reports.length > 1 ? 's' : ''} there` : ''} · <abbr title="severity">S</abbr>${e.s} · <abbr title="reversibility">R</abbr>${e.r}: ${UNDONE[e.r]}`;
+      const fix = esc(e.fix).replace('JSA', '<abbr title="job safety analysis">JSA</abbr>');
       const state = no ? `<span class="${red(e) ? 'no' : ''}">no control recorded</span>${applied.has(e.key) ? ', a suggestion applied here' : ''}` : 'control: ' + [...new Set(e.controls.map(([k]) => KIND_WORD[k]))].join(', ');
       return `<li class="${open ? 'on' : lit(e) ? 'lit' : ''}" data-key="${esc(e.key)}"><button class="sel" aria-expanded="${open}"><span class="sc${red(e) ? ' red' : ''}" style="--t: ${Math.round(100 * t(e.score))}%">${e.score}</span>`
         + `<span class="what">${esc(e.what)} · ${esc(where(e))}</span><span class="work">${esc(e.work)} · ${state}</span></button>`
-        + (!open ? '' : `<div class="more"><p>${why}</p>${e.recs.length ? `<p>Records: ${e.recs.map(([k, id]) => chip(R, k, id)).join(' ')}</p>` : ''}`
-          + `<p>${no ? `No control recorded. ${esc(e.who)} could add one. <button class="k-btn quiet ask" aria-expanded="${idea}">Suggest a control</button>` : 'Control: ' + words(e.controls)}</p>`
-          + (e.related.length ? `<p>Related, not a control for this hazard: ${words(e.related)}</p>` : '')
-          + (no && idea ? `<div class="idea"><p>${applied.has(e.key) ? '<b>Applied by you on this page.</b> Nothing is saved: record it to make it count.' : '<b>Proposed:</b> ' + fix}</p><button class="k-btn apply">${applied.has(e.key) ? 'Undo' : 'Apply on this page'}</button></div>` : '') + '</div>')
+        + (!open ? '' : `<div class="more"><p>${why}</p>${e.recs.length ? `<p class="ids">Records: ${e.recs.map(([k, id]) => chip(R, k, id)).join(' ')}</p>` : ''}`
+          + `<p class="${no ? '' : 'ids'}">${no ? `No control recorded. ${esc(e.who)} could add one. <button class="k-btn quiet ask" aria-expanded="${idea}">Suggest a control</button>` : 'Control: ' + words(e.controls)}</p>`
+          + (e.related.length ? `<p class="ids">Related, not a control for this hazard: ${words(e.related)}</p>` : '')
+          + (no && idea ? `<div class="idea"><p>${applied.has(e.key) ? '<b>Applied by you on this page.</b> Nothing is saved: record it to make it count.' : '<b>Proposed:</b> ' + fix}</p>${e.ref && !applied.has(e.key) ? chip(R, 'sops', e.ref) : ''}<button class="k-btn apply">${applied.has(e.key) ? 'Undo' : 'Apply on this page'}</button></div>` : '') + '</div>')
         + '</li>';
     };
     const change = () => {   // what the day changes against today, so a step that changes little still reads
@@ -200,7 +201,7 @@ export async function show() {
       $('#sum').innerHTML = `<b>${list.length}</b> exposures · <b class="${reds ? 'no' : ''}">${reds}</b> high with no control recorded · <b>${ctl}</b> with a control recorded${n ? ` · ${n} suggestion${n > 1 ? 's' : ''} applied here, not saved` : ''}`;
       $('#head').textContent = `Exposures on ${dmy(day)}`;
       $('#rows').innerHTML = list.map(row).join('');
-      $('.plan').classList.toggle('stick', !!sel);
+      if (sel) $('.plan').classList.add('stick');   // and stays, so clearing a pick keeps the plan in view
       canvas.setAttribute('aria-label', `Harbour Island from above on ${dmy(day)}: ${list.length} exposures, ${reds} high with no control recorded`);
       const es = sel?.cell ? at(sel.cell) : sel ? list.filter(lit) : [], c = sel && I.cells.get(sel.cell ?? es[0]?.cells[0]);
       $('#pick').innerHTML = !es.length ? 'Tap a piece or a row.' : sel.cell ? `<b>${esc(c.name)}</b>: ${es.length} exposure${es.length > 1 ? 's' : ''}, score${es.length > 1 ? 's' : ''} ${es.map(e => e.score).join(', ')}. Highlighted in the list.`

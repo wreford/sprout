@@ -22,7 +22,7 @@
   .legend { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-1); color: var(--mut); }
   .legend li { display: flex; align-items: center; gap: var(--sp-1); } .legend i { width: var(--sp-5); height: var(--sp-3); border-radius: var(--r-s); }
   .legend .ramp { background: linear-gradient(90deg, var(--risk-tint), var(--risk)); } .legend .red { background: var(--late); }
-  .legend .reach { border: 2px dashed var(--mut); } .legend .tried { border: 2px dashed var(--ink); }
+  .legend .reach { border: 2px dashed var(--risk); background: var(--risk-tint); } .legend .tried { border: 2px dashed var(--ink); }
   .rows { list-style: none; margin: 0; padding: 0; } .rows li { border-bottom: 1px solid var(--line); }
   .rows li.lit { background: var(--act-tint); } .rows li.on { background: var(--soft); outline: 2px solid var(--act); outline-offset: -2px; }
   .sel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--sp-2); align-items: center; width: 100%; min-height: var(--target); padding: var(--sp-1); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -31,11 +31,11 @@
   .sc.red::before { background: var(--late); } .sc.red { color: var(--late); }
   .what { font-size: var(--fs-2); font-weight: 700; overflow-wrap: anywhere; } .work { font-size: var(--fs-1); color: var(--mut); overflow-wrap: anywhere; } .work .no { color: var(--late); font-weight: 700; }
   .more { padding: 0 var(--sp-2) var(--sp-2) calc(var(--sp-7) + var(--sp-2)); font-size: var(--fs-1); color: var(--mut); font-variant-numeric: tabular-nums; }
-  .more > p { margin: 0; } .more a.id { vertical-align: middle; margin-right: var(--sp-1); } .more .k-btn { padding: 0 var(--sp-2); font-size: var(--fs-1); }
+  .more > p { margin: 0; } .more .ids { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); } .more .k-btn { padding: 0 var(--sp-2); font-size: var(--fs-1); }
   a.id { display: inline-flex; align-items: center; min-height: var(--target); text-decoration: none; } a.id:hover span { text-decoration: underline; } span.id { display: inline-flex; align-items: center; min-height: var(--target); }
   .id span, .tag { font: var(--fs-1)/1 var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); background: var(--act-tint); color: var(--act); white-space: nowrap; } span.id span { background: var(--soft); color: var(--mut); }
   .idea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); margin: var(--sp-1) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--soft); font-size: var(--fs-2); }
-  .idea p { flex: 1 1 16em; margin: 0; } .idea .k-btn { font-size: var(--fs-2); }
+  .idea p { flex: 1 1 16em; margin: 0; } @media (max-width: 899px) { .more { padding-left: var(--sp-2); } } .idea .k-btn { font-size: var(--fs-2); }
   .notes { margin: var(--sp-5) 0 0; padding-left: var(--sp-4); font-size: var(--fs-2); color: var(--mut); }
 </style>
 </head>
@@ -59,7 +59,7 @@
 </div>
 <ul class="notes">
   <li>STKY³ = probability × severity × reversibility, each 1 to 3, so 1 to 27. High is 18 or more.</li>
-  <li>Probability: the crew on the activity, 1 under 30 people, 2 from 30, 3 from 100; one more for an open hazard there, or a near miss or first aid there in the 30 days before. At most 3. The activity's type, its crew's trade, sets the hazard kind, not the probability.</li>
+  <li>Probability: the crew on the activity, 1 under 30 people, 2 from 30, 3 from 100; one more for a report on that work, or one found at its place with the same hazard (an open hazard, or a near miss or first aid in the 30 days before). At most 3. The activity's type, its crew's trade, sets the hazard kind, not the probability.</li>
   <li>Severity and reversibility: from the hazard kind, which the crew's trade sets (assumed). A fall, the water, a suspended load, a confined space or a shock is 3 and 3; struck by equipment or a fall on a stair 2 and 2; pile driving noise 1 and 3, as hearing does not come back; cuts 1 and 1.</li>
   <li>Controls counted: an issued permit, a procedure or an approved lift plan, linked to the work, the crane or the hazard, whose title fits the hazard (a lift plan for a lift). Others linked show as related. No <abbr title="job safety analysis">JSA</abbr> or safety hold point is in the records yet.</li>
   <li>Places: each piece's footprint from the model. A crane's reach shows only while the work it serves runs: TC-4's 55 m jib around T2's core, the floating crane's 30 m each side of the trench. The site offices sit between T5 and the helipad, as their work area says, at an assumed 50 × 40 m. The water's edge counts each outdoor crew in full whose piece comes within 50 m of the seawall, and shows only those stretches; electricians, mechanical and finishing crews are taken to work indoors (assumed).</li>
