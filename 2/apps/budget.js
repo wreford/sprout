@@ -1,8 +1,8 @@
 // Budget builder, in 2.0 (1.0's workspace/#/budget): a site-office budget built from its design. Change a choice (how
 // many people, how long, where, when it starts, which office) and every line follows, each saying how it was worked out.
 // Trailers are what the budget carries; the office building we want (factory modules or built on site) is priced beside
-// them with what it adds. Every rate is adjusted by the portfolio's estimating factors and the standard items' learning
-// curves, read from 1.0's own records in the shared store (kinds factors, standards, projects): change a factor in
+// them with what it adds. Every rate is adjusted by the company's estimating factors and the standard items' learning
+// curves, read from 1.0's own records in the shared store (kinds factors, standards, projects, and the two general conditions WBS nodes it budgets): change a factor in
 // Estimating factors and this follows. Read-only, as 1.0's screen is: the choices are this page's, nothing is written.
 // The pricing is 1.0's (workspace/budget.js), carried over line for line. Plain JavaScript: no Sprout runs here.
 import * as St from "../host/store.js";
@@ -17,18 +17,13 @@ const recs = new Map();   // id → record, for the factors, standard items and 
 const F = id => (recs.get(id) || { value: 1 }).value;
 const S = id => recs.get(id) || {};
 const AREA = 67;          // m² in a 3.66 × 18.3 m (12 × 60 ft) trailer or module
-const PRESET = {
-  "riverside-tower-site-offices": { staff: 14, seats: 0, workers: 140, months: 18, start: "2027-04-01", place: "toronto", crew: "experienced", sewer: false, parking: 0, need: "2027-05-03" },
-  "northshore-office-campus": { staff: 220, seats: 220, workers: 220, months: 84, start: "2027-07-12", place: "lake-shore", crew: "mixed", sewer: false, parking: 240, need: "2027-09-01" },
-  "lakeview-site-office": { staff: 10, seats: 0, workers: 31, months: 7, start: "2027-03-22", place: "waterloo", crew: "experienced", sewer: false, parking: 0, need: "2027-04-01" },
-  "lakeview-expansion-site-office": { staff: 10, seats: 0, workers: 30, months: 9, start: "2027-11-01", place: "waterloo", crew: "experienced", sewer: false, parking: 0, need: "2027-11-04" },
-  "sunfield-site-trailer": { staff: 4, seats: 0, workers: 6, months: 3, start: "2027-02-22", place: "guelph", crew: "experienced", sewer: false, parking: 0, need: "2027-03-01" },
-  "glenridge-site-offices": { staff: 20, seats: 40, workers: 60, months: 15, start: "2025-09-02", place: "hamilton", crew: "new", sewer: true, parking: 0, need: "2025-09-29" },
+const PRESET = {   // Harbour Island's general conditions (WBS harbour-island-general): the site offices, then the office campus for the towers' peak
+  "harbour-island-general.1": { staff: 14, seats: 0, workers: 140, months: 18, start: "2027-04-14", place: "island", crew: "experienced", sewer: false, parking: 0, need: "2027-05-03" },
+  "harbour-island-general.2": { staff: 220, seats: 220, workers: 220, months: 48, start: "2027-10-04", place: "island", crew: "mixed", sewer: false, parking: 0, need: "2027-11-22" },
 };
-const PLACES = { toronto: "Toronto", "lake-shore": "the lake shore (remote)", waterloo: "Waterloo", guelph: "Guelph", hamilton: "Hamilton" };
+const PLACES = { island: "the island, by water", toronto: "Toronto", "lake-shore": "the lake shore (remote)", waterloo: "Waterloo", guelph: "Guelph", hamilton: "Hamilton" };
 const NAMES = { trailers: "Trailers", modular: "An office building of factory modules", "site-built": "An office building built on site" };
-let picked = ""; try { picked = localStorage.getItem("taskiap.workspace.project") || ""; } catch (e) {}
-const first = PRESET[picked] ? picked : "northshore-office-campus";
+const first = "harbour-island-general.1";
 const state = { want: "modular", standard: true, stage: "design", ...PRESET[first], project: first };
 let said = "";
 
@@ -85,7 +80,7 @@ function price(kind, p) {
   const sub = L.reduce((t, l) => t + l.amount, 0), yrs = Math.max(0, (day(p.start) - day("2027-01-01")) / 365), esc$ = Math.pow(F("factor-escalation"), yrs), cont = F(p.stage === "concept" ? "factor-contingency-concept" : "factor-contingency-design");
   if (yrs > 0.05) add("Allowances", "Escalation to the year of the work", `${((esc$ - 1) * 100).toFixed(1)}% (3% a year from 2027)`, sub * (esc$ - 1));
   add("Allowances", `Contingency (${p.stage === "concept" ? "concept" : "standard adapted"})`, `${Math.round(cont * 100)}% of the lines above`, L.reduce((t, l) => t + l.amount, 0) * cont);
-  const total = L.reduce((t, l) => t + l.amount, 0), days = Math.ceil(p._days * wx * crew * (p.place === "lake-shore" ? 1.05 : 1)), ready = iso(day(p.start) + Math.ceil(days * 7 / 5));
+  const total = L.reduce((t, l) => t + l.amount, 0), days = Math.ceil(p._days * wx * crew * (p.place === "lake-shore" || p.place === "island" ? 1.05 : 1)), ready = iso(day(p.start) + Math.ceil(days * 7 / 5));
   return { kind, lines: L, total, days, ready, perPersonMonth: total / p.staff / p.months };
 }
 
@@ -100,7 +95,7 @@ function draw() {
   $("#app").innerHTML = `<h1>Budget builder</h1>
     <p class="b-lede">A site-office budget built from its design: change a choice and every line follows, each with how it was worked out. Trailers are what the budget carries; the office building we want is priced beside them with what it adds. Nothing here is saved: the rates come from the portfolio's estimating factors and standard items.</p>
     <form class="b-form" aria-label="The design">
-      <label class="b-wide"><span>Site offices for</span><select class="v-pick" name="project">${Object.keys(PRESET).map(id => `<option value="${id}"${sel(id, p.project)}>${esc((recs.get(id) || {}).title || id)}</option>`).join("")}<option value=""${sel("", p.project)}>A new site (start from these numbers)</option></select></label>
+      <label class="b-wide"><span>Site offices for</span><select class="v-pick" name="project">${Object.keys(PRESET).map(id => `<option value="${id}"${sel(id, p.project)}>${esc((recs.get(id) || {}).title || (recs.get(id) || {}).name || id)}</option>`).join("")}<option value=""${sel("", p.project)}>A new site (start from these numbers)</option></select></label>
       <fieldset><legend>The job</legend>${num("staff", "People in the offices")}${num("seats", "Lunchroom seats", 0)}${num("workers", "People on site at the peak")}${num("months", "Months on site")}${num("parking", "Parking spaces", 0)}
         <label><span>Set-up starts</span><input class="v-text-box" name="start" value="${fdate(p.start)}" placeholder="19APR2027" autocomplete="off"></label><label><span>Needed by</span><input class="v-text-box" name="need" value="${fdate(p.need)}" placeholder="19APR2027" autocomplete="off"></label>
         <label><span>Where</span><select class="v-pick" name="place">${Object.entries(PLACES).map(([k, v]) => `<option value="${k}"${sel(k, p.place)}>${esc(v)}</option>`).join("")}</select></label>
@@ -109,7 +104,7 @@ function draw() {
       <fieldset><legend>The design</legend><label><span>The office building we want</span><select class="v-pick" name="want"><option value="modular"${sel("modular", p.want)}>Factory modules</option><option value="site-built"${sel("site-built", p.want)}>Built on site</option></select></label>
         <label><span>Design stage</span><select class="v-pick" name="stage"><option value="concept"${sel("concept", p.stage)}>Concept (10% contingency)</option><option value="design"${sel("design", p.stage)}>Standard adapted (5%)</option></select></label>
         <label class="b-check"><input type="checkbox" name="standard"${p.standard ? " checked" : ""}> Reuse the standard compound design</label></fieldset>
-      <details class="b-fx"><summary>The factors (${fx.length}) <span class="b-mut">from the portfolio's library</span></summary>${fx.map(([l, id]) => `<div class="b-frow"><a href="factors.html?show=${id}">${esc(l)}</a><b>× ${F(id)}</b></div>`).join("")}<p class="b-small b-mut">Change a factor in Estimating factors and every estimate here follows.</p></details>
+      <details class="b-fx"><summary>The factors (${fx.length}) <span class="b-mut">from the company's library</span></summary>${fx.map(([l, id]) => `<div class="b-frow"><a href="factors.html?show=${id}">${esc(l)}</a><b>× ${F(id)}</b></div>`).join("")}<p class="b-small b-mut">Change a factor in Estimating factors and every estimate here follows.</p></details>
     </form>
     ${said ? `<p class="b-said" role="status">${esc(said)}</p>` : ""}
     <div class="b-compare">${["trailers", p.want].map(k => { const o = opts[k], inB = k === "trailers", d = o.total - base.total;
@@ -145,8 +140,8 @@ $("#app").addEventListener("click", e => { const b = e.target.closest("[data-b]"
 // 1.0's records, read from the shared store (the demonstration seeded once, as 2.0's host does, where nothing is kept yet)
 async function read() {
   if (!(await St.query("select 1 from records where kind = 'meta' limit 1")).length) { const rows = seedRows({}); St.seed(rows, past(rows)); await St.idle(); }
-  const rows = await St.query("select data from records where kind in ('factors', 'standards', 'projects')");
+  const rows = await St.query("select data from records where kind in ('factors', 'standards', 'projects') or (kind = 'wbs' and id in ('" + Object.keys(PRESET).join("', '") + "'))");
   recs.clear(); for (const r of rows) { const x = JSON.parse(r.data); recs.set(x.id, x); }
 }
-St.heard(kinds => { if (kinds.some(k => k === "factors" || k === "standards" || k === "projects")) read().then(draw); });   // a factor changed in another tab
+St.heard(kinds => { if (kinds.some(k => k === "factors" || k === "standards" || k === "projects" || k === "wbs")) read().then(draw); });   // a factor changed in another tab
 read().then(draw, e => { $("#app").innerHTML = `<h1>Budget builder</h1><p class="b-late">The store didn't open: ${esc(e.message || e)}</p>`; });

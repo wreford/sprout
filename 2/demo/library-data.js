@@ -6,8 +6,8 @@
 // put it together beyond its pieces'. Everything rolls up: a change to the stair tower's price moves every office stack,
 // every compound and the campus. Sizes are millimetres, [length, height, width]; prices are fictional, set for an
 // 18-month job in the Toronto area.
-const C = (id, title, o) => ({ id: "component-" + id, kind: "Component", title, project: "project-office-construction", ...o });
-const A = (id, title, o) => ({ id: "assembly-" + id, kind: "Assembly", title, project: "project-office-construction", ...o });
+const C = (id, title, o) => ({ id: "component-" + id, kind: "Component", title, project: "", ...o });
+const A = (id, title, o) => ({ id: "assembly-" + id, kind: "Assembly", title, project: "", ...o });
 const use = (id, qty = 1, at = [0, 0, 0], more = {}) => ({ use: id, qty, at, ...more });
 
 export const library = [
@@ -45,7 +45,7 @@ export const library = [
   A("office-stack", "Office stack, two storeys", { category: "Offices", hours: 8, parts: [use("assembly-office-unit"), use("assembly-office-unit", 1, [0, 3950, 0]), use("assembly-access-stair", 1, [12400, 0, 0]), use("assembly-barrier-free-ramp", 1, [-14000, 0, 4200]), use("assembly-safety-point", 1, [6000, 0, 4600])] }),
   A("perimeter", "Perimeter: hoarding, gate and silt fence", { category: "Site", hours: 4, parts: [use("assembly-hoarding-run", 1, [0, 0, 0]), use("assembly-hoarding-run", 1, [0, 0, 30000]), use("assembly-hoarding-run", 1, [0, 0, 0], { turn: true }), use("assembly-hoarding-run", 1, [30000, 0, 0], { turn: true }), use("component-gate", 1, [12000, 0, -200]), use("component-silt-fence", 2, [0, 0, -1500], { step: [0, 0, 33000] }), use("component-inlet-protection", 2, [-1500, 0, 12000], { step: [33000, 0, 0] })] }),
 
-  // ---- three levels up: the standard compound, as Project Office Construction builds it on every job
+  // ---- three levels up: the standard compound, as the company builds it for every set of site offices
   A("standard-compound", "The standard site compound", { category: "Compounds", hours: 16, notes: "What every project in the portfolio starts from: the same pieces, set the same way, so each one costs less than the last (Standard items).",
     parts: [use("component-granular-pad"), use("assembly-office-stack", 1, [15000, 300, 4000]), use("assembly-washroom-block", 1, [3000, 300, 22000]), use("assembly-perimeter"), use("component-propane-tank", 1, [2000, 300, 4000]), use("component-light-tower", 2, [1500, 300, 1500], { step: [26000, 0, 0] }), use("component-electrical-service", 1, [28500, 300, 26000])] }),
 

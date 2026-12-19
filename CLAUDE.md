@@ -102,7 +102,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - No AI model identifiers in code, comments or commits (family names only in a post when the owner asks).
 - The owner's email and personal details stay private. No real client project data in this public repo.
 - Nothing nuclear on the site (the owner, 16DEC2026; decision 131): no reactors, regulators or licences in anything a
-  visitor reaches; the demonstration's power job (Northshore 1) is a pumped-storage station; Bootcamp is the Construction
+  visitor reaches; Bootcamp is the Construction
   Project Management Bootcamp, set on Harbour Island.
 - No copyleft: dependencies and anything ported in are MIT, Apache 2.0, BSD or public domain only (never GPL, LGPL, AGPL
   or MPL, so not web-ifc, IfcOpenShell, OpenSCAD or Blender code). Learn from them and exchange files with them; keep
@@ -112,11 +112,13 @@ tables in step, enforce append-only, and enqueue events: never logic.
 
 ## Publishing (taskiap.com is main: Porkbun hosts it, linked to the repo's main branch on GitHub)
 - Work happens on the session's working branch. Two scripts in `tools/publish/` (copy to the scratchpad, set the
-  variables at the top): `vp.sh <commit>` merges a commit onto the branch under a lock, rebuilds the generated files
-  (`offline/`, `source/files.json`) and pushes the branch, no tests; `pub.sh` runs the full suite on a clean copy of the
-  branch, records perf history and pushes it to main, going round again while the branch moves. Never push otherwise,
-  except (the owner, 11DEC2026): when asked, push the branch to main before the tests, as long as a backup exists (git
-  keeps the previous main; note its commit), and let pub.sh's run test it after.
+  variables at the top). First the Sprout suite by hand (`node 2/sprout/tests.js`), then `precheck.sh <commit>`: it
+  merges the commit onto the branch in a copy of its own, rebuilds, runs the parts of test.cjs the merge touches and
+  pushes nothing. Then `vp.sh <commit> full`: under a lock it merges the commit onto the branch, rebuilds the generated
+  files (2.0's pages as built, the home, `offline/`, `source/files.json`), runs the whole of test.cjs, records perf
+  history and pushes the branch and main. There is no pub.sh. Never push otherwise, except (the owner, 11DEC2026): when
+  asked, push the branch to main before the tests (`vp.sh <commit> quick`), as long as a backup exists (git keeps the
+  previous main; note its commit), and run the full suite after.
 - Journals (the owner, 12DEC2026, then 16DEC2026): the best half of the field notes is shown again, the rest stays at
   its addresses with noindex and no links from visible pages; the 2.0 log and the 2.0 architecture journal stay hidden
   the same way, kept as context for a rewrite later.
@@ -134,10 +136,10 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - SQLite in the browser is the official wasm build with the opfs-sahpool VFS in a worker; `preserveOnInitFailure: true`
   (its default deletes the database on a failed start). Safari private windows have no OPFS: the fallback is SQLite in
   memory with an IndexedDB snapshot and a plain banner (no persistence or tab coordination).
-- The demonstration opens on Harbour Island, one project made of areas (`PROJECT` in `2/demo/demo.js`; decisions 130, 142); today is 2027-04-19
+- The demonstration is Harbour Island, the one project, made of areas (`PROJECT` in `2/demo/demo.js`; decisions 130, 142, 148); today is 2027-04-19
   (`TODAY` in `2/demo/data.js`). The demo data is versioned: bump `DEMO_VERSION` in `2/demo/demo.js` whenever the seed
   changes; a browser seeded by an older version reseeds when its log holds nothing of the person's, else keeps its records
-  and offers Start again. The suite's older checks pick Riverside Tower's site offices in every browser context they make.
+  and offers Start again.
 - Chromium here only has software WebGPU; iPhone Safari is only emulated: say so when reporting numbers.
 - Tabs share the store through a Web Lock; a tab opening asks the holder to let go (store-worker.js), else a busy tab
   leaves it on an empty copy in memory.

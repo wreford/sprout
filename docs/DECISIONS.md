@@ -2521,6 +2521,53 @@ probably should never be using json"; that is the next step, item 3 of his speed
 **Why.** A derived result the same for everyone is worked out once, by the same code, not on every phone. The store is
 still the source of truth: the kept file is made from it and a what-if goes back to it.
 
+## 148. Harbour Island is the only project; the others go (18DEC2026)
+
+**Decision.** The owner (18DEC2026): "Remove all non HI stuff." The demonstration's seed holds one project, Harbour
+Island, and no portfolio. The eleven other projects, the two portfolios and every record that named them go (their
+RFIs, risks, activities, milestones, commitments, model and the rest); the company's own records stay (firms, people,
+positions, procedures, standards, the library), their examples on island records. The company's trailers and modules
+move onto the island's general conditions: the site offices, the solar field, the terminal and the office campus. The
+project in view is always Harbour Island: the project picker in the top bar goes, and the plain pages (metrics, 3D
+charts, Time, Changes waiting) read the one project; a pick kept in a browser from an earlier visit changes nothing.
+Portfolio schedule shows the island's areas as bars under its heading, each from its first activity's start to its
+last one's finish against the baseline, with its milestones; a tap opens Schedule on that area, with All areas to go
+back. A milestone names the area it marks (`wbs`). The Expected to clear dates written for other projects' open items
+(`EXPECT_LATER`) go with them. `DEMO_VERSION` 5. Two Sprout checks hold the line: the seed has one project and no
+portfolio, every record the island's or no project's, and no other project's name or id is in 2.0's pages, host,
+demonstration or lab. 1.0's frozen, hidden pages keep their own data. This finishes what decision 142 left.
+
+**Alternatives.** Hiding the other projects from visitors only (18DEC2026, the worker's `onlyProject`): the suite and
+any browser that kept a pick still saw them, and their records still turned up in company-wide views (RFIs by age, the
+budget builder's sites). A project picker with one entry: a control that does nothing.
+
+**Why.** The owner's call: one project is the demonstration, and the checks now read the records a visitor sees.
+
+## 149. Names and homes from the owner's call (18DEC2026)
+
+**Decision.** The owner, on a call (18DEC2026, relayed from his other chat):
+- Names, each a backronym: CORE (Common Official Record Environment), SITE (Schedule In The Environment), PATH
+  (Predicting All The Holdups), TODAY (The One Daily Agenda, Yours), SCOPE (Structured Cost Outline of Project Elements:
+  the whole WBS plus cost), PACK (Packages Assembled, Constraints Known), TRACE (Trail of Records, Approvals, Changes and
+  Evidence). Xtrůd stays a name. The glossary holds each; a visitor sees the short name, the long one on hover.
+- One home each: the schedule lives in PATH only; SITE draws the same activities and keeps no copy.
+- Record types (RFI, NCR, permit, actions, condition reports) live in CORE: one header, filter bar, links and history,
+  and a middle screen of each type's own (an RFI is a question and answer thread; a permit is a zone on the map and a
+  clock; an NCR is the defect, a photo and the disposition). Any type in any view; the sheet view works like a
+  spreadsheet.
+- Two Lab apps to come: ROUNDS (Real Observations, Up close, Not Desk Summaries), a walkdown planner with the day's 4D,
+  watch points, exclusion zones and a route kept out from under loads; PROCS (Programmable Rules Of Controlled Steps), a
+  procedure's words and its runnable steps kept in step, sign-offs in TRACE (first: a concrete pour with hold points,
+  and RFI processing).
+- PULSE screens what it captures the way a condition report is screened (raised, screened, owned, closed), each report
+  pinned to a model piece.
+- Programs and projects split the portfolio when the demonstration moves to Windsor, not before.
+
+**Alternatives.** Plain names (Schedule, Records, Cost): clear but forgettable, and the owner wants the set to read as
+one product. A copy of the schedule in SITE for speed: two copies drift; SITE reads PATH's records.
+
+**Why.** One home for each fact (one of everything), and short names a visitor can learn in a day.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

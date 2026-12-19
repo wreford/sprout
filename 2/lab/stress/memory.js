@@ -41,7 +41,7 @@ export async function run(name, a) {
     await W.opened('rfi', src('../../apps/rfi.sp'), '2027-04-19');
     const ch = new BroadcastChannel('taskiap.store'), begins = () => +db.selectValue("select count(*) from events where kind = 'ui' and data like '%\"on\":\"begin\"%'");
     const b0 = begins(), v0 = views(), h0 = heap();
-    const [write] = timed(() => { for (let i = 0; i < a.writes; i++) { E.write(db, { put: [['rfis', `rfi-x${i}`, JSON.stringify({ id: `rfi-x${i}`, project: 'riverside-tower-site-offices', title: 'From another tab ' + i, status: 'Open', due: '2027-04-30' }), 5000 + i]] }); ch.postMessage({ changed: ['rfis'] }) } });
+    const [write] = timed(() => { for (let i = 0; i < a.writes; i++) { E.write(db, { put: [['rfis', `rfi-x${i}`, JSON.stringify({ id: `rfi-x${i}`, project: 'harbour-island', title: 'From another tab ' + i, status: 'Open', due: '2027-04-30' }), 5000 + i]] }); ch.postMessage({ changed: ['rfis'] }) } });
     const t = performance.now(); let seen = '';
     for (let k = 0; k < 600; k++) { await new Promise(r => setTimeout(r, 25)); const s = await W.sent({ on: 'noop' }); seen = s.rfis?.length ?? s.rfis; if (seen >= 18 + a.writes && views() > v0 + 1) break }
     ch.close();

@@ -6,7 +6,7 @@ import { store, rfis, seeded, median, once, K, ms, day, dmy, cli } from './lab.j
 
 export const title = 'As-of and undo from the change log';
 export const about = `1.0's store with the demonstration, then a made-up history of RFIs written into its change log, dated in order: first 300 changes to the demonstration's eighteen RFIs in January and February 2027, then 2,000 more RFIs and their changes to 100,000 changes in all, to the end of April. Three things read from the log: an RFI as it was on a date, every open RFI of a project as of a date, and undo, written as a new change that puts back the version before (the log is only ever added to; the store's trigger refuses a change to it). Each answer is checked against the whole log replayed in JavaScript.`;
-const P = 'riverside-tower', OPEN = ['Open', 'Draft'], STATUS = ['Draft', 'Open', 'Open', 'Answered', 'Closed'];
+const P = 'harbour-island', OPEN = ['Open', 'Draft'], STATUS = ['Draft', 'Open', 'Open', 'Answered', 'Closed'];
 const at = d => Date.UTC(2027, 0, 1) + d * 864e5 + 9 * 36e5;   // 09:00 on day d of 2027
 // a made-up history: changes to the RFIs given (and their creation, for new ones), dated in order from day d0 to d1
 function history(db, base, add, count, d0, d1, seed) {
@@ -37,7 +37,7 @@ export async function run(say) {
     history(db, db.selectObjects("select data from records where kind = 'rfis'").map(x => JSON.parse(x.data)), add, count, d0, d1, seed);
     const n = db.selectValue('select count(*) from changes'), when = at(q) + 36e5, D = dmy(day(q));   // 10:00 that day
     say(label, `${K(n)} changes in the log, ${K(db.selectValue("select count(*) from changes where kind = 'rfis'"))} of them to ${K(db.selectValue("select count(*) from records where kind = 'rfis'"))} RFIs`);
-    const ref = replay(db, when), id = 'rfi-004';
+    const ref = replay(db, when), id = 'rfi-hi-01';
     const [t1, v1] = await median(() => db.selectValue(ONE, [id, when]), 9);
     say(`  ${id} as of ${D}`, `${ms(t1)}: ${JSON.parse(v1).status}, due ${dmy(JSON.parse(v1).due)} (${v1 === JSON.stringify(ref.get(id)) ? 'the same as the replay' : 'DIFFERENT from the replay'})`);
     const want = [...ref.values()].filter(x => x.project === P && OPEN.includes(x.status)).map(x => x.id).sort().join();

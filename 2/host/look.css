@@ -20,8 +20,6 @@ html{background:var(--bar)}
 .iconbtn{border:0;background:transparent;border-radius:10px;width:44px;height:44px;cursor:pointer;color:var(--bar-ink);padding:0}.iconbtn:hover{background:var(--bar-wash)}.iconbtn .ic{display:block;margin:auto;width:22px;height:22px}#menu{display:none}
 .top :focus-visible{outline-color:var(--act)}
 @media (max-width:980px){.shell{grid-template-columns:1fr}#side{position:fixed;z-index:50;left:0;top:0;width:280px;transform:translateX(-100%);transition:transform .2s}#side.open{transform:none;box-shadow:0 0 40px #0008}#menu{display:inline-block}}
-.top .proj{min-width:0;flex:0 1 380px}.top .proj select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
-.top .proj,.top .proj select{font:700 15px var(--sans)}
 #nav .moreapps>summary{list-style:none;cursor:pointer}#nav .moreapps>summary::-webkit-details-marker{display:none}#nav .moreapps>summary h4::after{content:" ▸"}#nav .moreapps[open]>summary h4::after{content:" ▾"}
 #nav .moreapps h4 small{font-weight:400;opacity:.8}
 .brand .brandic{width:28px;height:28px;border-radius:7px;vertical-align:-5px;margin-right:8px}

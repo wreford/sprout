@@ -728,7 +728,6 @@ a.tile > .v-label:first-child { font: 700 20px/1.2 var(--head); }
   .framed .page { padding: 14px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); } }
 @media (max-width: 560px) {   /* the bar on one line: the menu, the project, Find, Edit and light or dark */
   .framed .top { flex-wrap: nowrap; gap: 4px; padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
-  .framed .top .proj { flex: 1 1 0; min-width: 0; order: 0; }
   .framed .top #find { min-width: 0; flex: none; gap: 0; order: 0; background: transparent; font: 700 15px var(--head); letter-spacing: 1px; text-transform: uppercase; color: var(--bar-ink); } .framed .top #find::after { display: none; }
   .framed .top #theme { margin-left: auto; order: 0; }
   .framed .top a.one, .framed .top .sp { display: none; } }

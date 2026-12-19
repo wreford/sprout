@@ -116,7 +116,7 @@ const TABS = {
     results: () => { const e = earthworks(C), t = trenches(C), R = C.rates, dug = t.reduce((a, x) => a + x.ex, 0);
       const costs = [["Strip topsoil", e.strip, "m³", R.topsoil], ["Cut", e.cut, "m³", R.cut], ["Fill, placed and compacted", e.fill, "m³", R.fill], ["Haul away (loose)", e.exportV, "m³", R.haul], ["Bring in fill (trucking; placing is in Fill)", e.importV, "m³", R.haul],
         ["Granular A pad", e.gran, "m³", R.granular], ["Geotextile", e.geotextile, "m²", R.geotextile], ["Trenches, dug and backfilled", dug, "m³", R.trench]];
-      return `<p class="c-note">The site: Riverside Tower's site offices, a 40 × 40 m pad on a 10 m survey grid, falling to the south-east (the demo's numbers until you change them).</p>
+      return `<p class="c-note">The site: the island's site offices, a 40 × 40 m pad in the north-east corner on a 10 m survey grid, falling to the south-east (the demo's numbers until you change them).</p>
       <div class="c-tiles" data-out="earth">${tile("Cut", f0(e.cut) + " m³", "after the topsoil is off")}${tile("Fill", f0(e.fill) + " m³", "placed and compacted")}
         ${tile(e.net < 0 ? "To haul away" : "To bring in", f0(e.net < 0 ? e.exportV : e.importV) + " m³", e.net < 0 ? "loose, after the fill is made" : "bank measure", e.net < 0 ? "warn" : "")}
         ${tile("Truckloads", f0(e.loads), `${e.days} day${e.days === 1 ? "" : "s"} at ${C.trucksDay} a day`)}</div>
@@ -137,7 +137,7 @@ const TABS = {
         + `<label class="c-in"><span>Design storm</span><select data-c="storm">${Object.keys(IDF).map(y => `<option value="${y}"${+C.storm === +y ? " selected" : ""}>${y}-year</option>`).join("")}</select></label>`
         + `<label class="c-in"><span>Allowed to leave</span><select data-c="allow"><option value="before"${C.allow === "before" ? " selected" : ""}>No more than before the work</option><option value="c"${C.allow === "c" ? " selected" : ""}>The 2-year flow at a set coefficient</option></select></label>`
         + (C.allow === "c" ? cin("allowC", "That coefficient", "C", "0.05") : ""))
-      + mix("before", "Before the work") + mix("after", "After: the compound")
+      + mix("before", "Before the work") + mix("after", "After: the site offices")
       + fset("Outlet and pipe", cin("head", "Head over the orifice", "m", "0.1") + cin("slopePipe", "Pipe slope", "%", "0.1"))
       + fset("Dewatering", cin("pump", "Pumping", "L/s", "0.5") + cin("hours", "Hours a day", "hours", "1") + cin("days", "For how many days", "days", "1") + cin("drain", "Area draining to the sediment trap", "ha", "0.01")); },
     results: () => { const w = water(C), top = Math.max(w.Qa, w.Qb, w.Qallow) || 1;

@@ -11,16 +11,16 @@ causes : ["weather", "late delivery", "waiting on information", "inspection", "e
 
 #a-new-report : "a day's first version: no trade on site yet (each is added as it arrives), nothing filled in"
 blank :
-  date project : "riverside-tower-site-offices" |
+  date project : "harbour-island" |
   n : "daily-{date}"
   [id : "{n}-r0", project : project, number : n, rev : 0, date : date, conditions : "", high : "", low : "", precip : "", crews : [], work : "", delays : [], visitors : [], status : "draft", submitted : "", reason : ""]
 
-#samples-are-made-up : "three days of a made-up project, saved as records the first time the app opens; Friday's was corrected once"
+#samples-are-made-up : "three days on Harbour Island, made up, saved as records the first time the app opens; Friday's was corrected once"
 samples :
-  (blank ["2027-04-14"]) .. [conditions := "cloudy", high := "3", low := "-2", precip := "0", crews := [[trade : "Keel Shoring", heads : "6"], [trade : "Talon Crane", heads : "2"], [trade : "Arcbridge Rentals", heads : "4"]], work := "Pad proof-rolled; cribs set under the lower office; temporary power trenched.", visitors := ["Aiko Tanaka, Halden Architects"], status := "submitted", submitted := "2027-04-14"]
-  (blank ["2027-04-15"]) .. [conditions := "snow", high := "-1", low := "-6", precip := "8", crews := [[trade : "Keel Shoring", heads : "5"], [trade : "Arcbridge Rentals", heads : "4"]], work := "Cribs set under the upper office; temporary power trenched.", delays := [[what : "Crane mats stopped until the pad was cleared of snow", cause : "weather"]], status := "submitted", submitted := "2027-04-15"]
-  (blank ["2027-04-16"]) .. [conditions := "clear", high := "2", low := "-4", precip := "0", crews := [[trade : "Keel Shoring", heads : "6"], [trade : "Clearwater Sanitation", heads : "3"], [trade : "Talon Crane", heads : "2"], [trade : "Arcbridge Rentals", heads : "3"]], work := "Lower office set on its cribs; washroom trailer delivered.", delays := [[what : "Washroom trailer's tie-downs short two straps", cause : "late delivery"]], visitors := ["Rui Costa, Marrow Structural"], status := "submitted", submitted := "2027-04-16"]
-  (blank ["2027-04-16"]) .. [id := "daily-2027-04-16-r1", rev := 1, conditions := "clear", high := "2", low := "-4", precip := "0", crews := [[trade : "Keel Shoring", heads : "7"], [trade : "Clearwater Sanitation", heads : "3"], [trade : "Talon Crane", heads : "2"], [trade : "Arcbridge Rentals", heads : "3"]], work := "Lower office set on its cribs; washroom trailer delivered.", delays := [[what : "Washroom trailer's tie-downs short two straps", cause : "late delivery"]], visitors := ["Rui Costa, Marrow Structural"], status := "submitted", submitted := "2027-04-19", reason := "Keel Shoring had 7 on site, not 6."]
+  (blank ["2027-04-14"]) .. [conditions := "cloudy", high := "8", low := "2", precip := "0", crews := [[trade : "Meridian Vertical Construction", heads : "702"], [trade : "Lakecross Tunnel Joint Venture", heads : "284"], [trade : "Solar field crews", heads : "60"], [trade : "Plant concrete crew", heads : "48"], [trade : "Terminal building trades", heads : "45"], [trade : "Keel Shoring", heads : "44"], [trade : "Brightline Mechanical", heads : "36"], [trade : "Great Lakes Marine Works", heads : "10"], [trade : "Talon Crane", heads : "5"], [trade : "Arcbridge Rentals", heads : "4"], [trade : "Survey (own forces)", heads : "2"], [trade : "Clearwater Sanitation", heads : "2"]], work := "Element 17's base slab poured in the dry dock; T2's core at level 38; cribs set for the first office trailer.", visitors := ["Aiko Tanaka, Halden Architects"], status := "submitted", submitted := "2027-04-14"]
+  (blank ["2027-04-15"]) .. [conditions := "wind", high := "11", low := "4", precip := "2", crews := [[trade : "Meridian Vertical Construction", heads : "698"], [trade : "Lakecross Tunnel Joint Venture", heads : "280"], [trade : "Solar field crews", heads : "60"], [trade : "Plant concrete crew", heads : "48"], [trade : "Terminal building trades", heads : "45"], [trade : "Keel Shoring", heads : "44"], [trade : "Brightline Mechanical", heads : "36"], [trade : "Great Lakes Marine Works", heads : "10"], [trade : "Arcbridge Rentals", heads : "3"], [trade : "Survey (own forces)", heads : "2"], [trade : "Clearwater Sanitation", heads : "2"]], work := "Tower cranes on T2 and T3 stood down from 10:00; T1's fit-out and the plant's membranes carried on.", delays := [[what : "Tower cranes on T2 and T3 stood down from 10:00, gusts over 60 km/h", cause : "weather"]], status := "submitted", submitted := "2027-04-15"]
+  (blank ["2027-04-16"]) .. [conditions := "clear", high := "13", low := "3", precip := "0", crews := [[trade : "Meridian Vertical Construction", heads : "705"], [trade : "Lakecross Tunnel Joint Venture", heads : "284"], [trade : "Solar field crews", heads : "60"], [trade : "Plant concrete crew", heads : "48"], [trade : "Terminal building trades", heads : "45"], [trade : "Keel Shoring", heads : "38"], [trade : "Brightline Mechanical", heads : "36"], [trade : "Great Lakes Marine Works", heads : "10"], [trade : "Talon Crane", heads : "5"], [trade : "Arcbridge Rentals", heads : "3"], [trade : "Survey (own forces)", heads : "2"], [trade : "Clearwater Sanitation", heads : "2"]], work := "First office trailer set on its cribs; washroom trailer delivered; T2's level 38 slab poured.", delays := [[what : "Washroom trailer's tie-downs short two straps", cause : "late delivery"]], visitors := ["Rui Costa, Marrow Structural"], status := "submitted", submitted := "2027-04-16"]
+  (blank ["2027-04-16"]) .. [id := "daily-2027-04-16-r1", rev := 1, conditions := "clear", high := "13", low := "3", precip := "0", crews := [[trade : "Meridian Vertical Construction", heads : "705"], [trade : "Lakecross Tunnel Joint Venture", heads : "284"], [trade : "Solar field crews", heads : "60"], [trade : "Plant concrete crew", heads : "48"], [trade : "Terminal building trades", heads : "45"], [trade : "Keel Shoring", heads : "44"], [trade : "Brightline Mechanical", heads : "36"], [trade : "Great Lakes Marine Works", heads : "10"], [trade : "Talon Crane", heads : "5"], [trade : "Arcbridge Rentals", heads : "3"], [trade : "Survey (own forces)", heads : "2"], [trade : "Clearwater Sanitation", heads : "2"]], work := "First office trailer set on its cribs; washroom trailer delivered; T2's level 38 slab poured.", delays := [[what : "Washroom trailer's tie-downs short two straps", cause : "late delivery"]], visitors := ["Rui Costa, Marrow Structural"], status := "submitted", submitted := "2027-04-19", reason := "Keel Shoring had 44 on site, not 38."]
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], trades : [], reports : [], at : "2027-04-19", delay : [what : "", cause : ""], visitor : "", reason : "", note : ""
@@ -109,7 +109,7 @@ weather :
 crews :
   s r draft |
   box
-    label "Crews on site: {on-site r}"
+    label "Crews on site: {(on-site r) grouped}"
     column (r crews each [c | if (draft) [row [label (c trade), text-box [text : c heads, on : [on : "crew", trade : c trade], hint : "Head count", kind : "number"]], para "{c trade}: {if (c heads = "") ["0", c heads]}"]])
     (away : (s trades keep [t | r crews keep [c | c trade = t] count = 0]), if (draft and (away count > 0)) [choices ["Arrived", away, "", [on : "arrive"]], nothing])
 
@@ -146,7 +146,7 @@ day :
 #the-days : "every day with a report, newest first: its head count and state; pressing one shows it"
 days :
   s |
-  column (latest-revisions (in-view [s reports, s view]) sort-by [r | r date] reversed each [r | button ["{r date weekday} {r date ddmmmyyyy}: {on-site r} on site, {r status}{if (late [s, r]) [", late", ""]}", [on : "day", text : r date]] .. [active : (r date = (s at))]])
+  column (latest-revisions (in-view [s reports, s view]) sort-by [r | r date] reversed each [r | button ["{r date weekday} {r date ddmmmyyyy}: {(on-site r) grouped} on site, {r status}{if (late [s, r]) [", late", ""]}", [on : "day", text : r date]] .. [active : (r date = (s at))]])
 
 #summary : "the daily reports of the project in view in a few figures, for the project's home: in draft and late"
 summary : [s | now : latest-revisions (in-view [s reports, s view]), [[now keep [x | x status = "draft"] count, "in draft"], [now keep [x | late [s, x]] count, "late", late : true]]]
@@ -157,7 +157,7 @@ chart :
   done : (in-view [s reports, s view] keep [r | r status = "submitted"] sort-by [r | [r date, r rev]])
   if (done count = 0)
     spark-chart [[], []]
-    (r : done last, spark-chart [heights (r crews take 12 each [c | c heads number else 0]), [r date ddmmmyyyy, "{on-site r} on site"]])
+    (r : done last, spark-chart [heights (r crews take 12 each [c | c heads number else 0]), [r date ddmmmyyyy, "{(on-site r) grouped} on site"]])
 
 draw :
   s |
@@ -174,20 +174,20 @@ draw :
 
 #tests-run-the-update : "each step a check of the update, from a state with the made-up reports: start today's, fill it in, submit, read-only after, correct as a new version"
 tests :
-  on-site (samples 4) = 15
+  on-site (samples 4) = 1244
   report (start .. [reports := samples]) = none
   (s : start .. [reports := samples, at := "2027-04-16"], [report s rev, earlier-revisions [s reports, report s] count] = [1, 1])
   (s : update [start .. [reports := samples], [on : "new"]], [report s id, report s status, s reports count] = ["daily-2027-04-19-r0", "draft", 5])
   (s : ([[on : "new"], [on : "arrive", is : "Keel Shoring"], [on : "crew", trade : "Keel Shoring", text : "8"]] fold [start .. [reports := samples], [t e | update [t, e]]]), [on-site (report s), report s crews count] = [8, 1])
   (s : update [update [start .. [reports := samples], [on : "new"]], [on : "submit"]], s note = "A report needs the weather's conditions and the work done before it's submitted.")
-  (s : ([[on : "new"], [on : "weather", part : "conditions", is : "rain"], [on : "work", text : "Tie-downs on the lower office."], [on : "delay", part : "what", text : "Crane down"], [on : "delay", part : "cause", is : "equipment"], [on : "add-delay"], [on : "submit"]] fold [start .. [reports := samples], [t e | update [t, e]]]), [report s status, report s delays 1 cause, s note] = ["submitted", "equipment", "19APR2027 submitted."])
-  (s : update [start .. [reports := samples, at := "2027-04-15"], [on : "work", text : "changed"]], [report s work, s note] = ["Cribs set under the upper office; temporary power trenched.", "A submitted report is read-only; press Correct to make a new version."])
+  (s : ([[on : "new"], [on : "weather", part : "conditions", is : "rain"], [on : "work", text : "Tie-downs on the office trailers."], [on : "delay", part : "what", text : "Crane down"], [on : "delay", part : "cause", is : "equipment"], [on : "add-delay"], [on : "submit"]] fold [start .. [reports := samples], [t e | update [t, e]]]), [report s status, report s delays 1 cause, s note] = ["submitted", "equipment", "19APR2027 submitted."])
+  (s : update [start .. [reports := samples, at := "2027-04-15"], [on : "work", text : "changed"]], [report s work, s note] = ["Tower cranes on T2 and T3 stood down from 10:00; T1's fit-out and the plant's membranes carried on.", "A submitted report is read-only; press Correct to make a new version."])
   (update [start .. [reports := samples, at := "2027-04-15"], [on : "correct"]]) note = "A correction needs a short reason."
-  (s : ([[on : "reason", text : "The crane was on site."], [on : "correct"], [on : "arrive", is : "Talon Crane"], [on : "crew", trade : "Talon Crane", text : "1"]] fold [start .. [reports := samples, at := "2027-04-15"], [t e | update [t, e]]]), [report s rev, report s status, report s reason, on-site (report s), s reports count] = [1, "draft", "The crane was on site.", 10, 5])
+  (s : ([[on : "reason", text : "The crane was on site."], [on : "correct"], [on : "arrive", is : "Talon Crane"], [on : "crew", trade : "Talon Crane", text : "1"]] fold [start .. [reports := samples, at := "2027-04-15"], [t e | update [t, e]]]), [report s rev, report s status, report s reason, on-site (report s), s reports count] = [1, "draft", "The crane was on site.", 1229, 5])
   on-site (blank ["2027-04-19"] .. [crews := [[trade : "a", heads : "x"], [trade : "b", heads : "3"]]]) = 3
   late [start, blank ["2027-04-13"]]
   late [start, samples 1] = false
   (draw (start .. [reports := samples])) 1 2 tag = "nothing"
   draw (start .. [reports := samples, at := "2027-04-16"]) tag = "column"
-  (c : chart (start .. [reports := samples]), [c 1 count, c 1 1 class, c 1 3 class, c 2 1 text, c 2 2 text]) = [4, "b h8", "b h3", "16APR2027", "15 on site"]
+  (c : chart (start .. [reports := samples]), [c 1 count, c 1 1 class, c 1 3 class, c 2 1 text, c 2 2 text]) = [12, "b h8", "b h2", "16APR2027", "1,244 on site"]
   (chart start) 2 1 text = "Nothing yet"
