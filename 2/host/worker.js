@@ -530,8 +530,9 @@ function openApp(name, tries, today) {
 // ---- the list of apps (2/apps/index.html, the one list), each { name, title } in its order: every app's begin event has
 // it (less the app itself), the pages that drive the apps fetch each, and the quick switcher finds them
 const LIST = new URL('../apps/index.html', import.meta.url);
-let catalogue = [];
+let catalogue = [], pages = [];   // pages: the list's plain pages (no Sprout), for Find only
 const listed = html => [...html.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>([^<]*)<\/a>/g)].map(m => ({ name: m[1], title: m[2] }));
+const plainPages = html => [...html.matchAll(/<a href="((?:[a-z][a-z0-9-]*\.html)|(?:\.\.\/[a-z][a-z0-9-]*\/))">([^<]*)<\/a>/g)].filter(m => m[1] !== '../').map(m => ({ name: m[1].replace(/\.html$|^\.\.\/|\/$/g, ''), title: m[2], go: new URL(m[1], LIST).href }));   // Changes waiting, Metrics, the SQLite browser …
 // the quick switcher (tab.js, on every page): what's typed found among the apps by name, and among the store's records
 // (people too: CORE's contacts) through its full-text index, by id or words; each found [what, id, title, go], go the
 // address that opens it: an app; a record (those an app shows first) in the first app whose page reads its kind ("rfis" records), sent show with
@@ -546,7 +547,7 @@ const at = (name, id) => new URL(`../apps/${name}.html${id ? '?show=' + encodeUR
 function find(q) {
   // a / command or a ? question goes to PULSE's box, unsent (1.0's command line; decision 67: one box for talking, commands and the assistant)
   const line = q.trim(), toPulse = /^[/?]\S/.test(line) ? [{ what: 'PULSE', id: line, title: 'Opens PULSE with this in its box', go: at('pulse') + '?say=' + encodeURIComponent(line) }] : [];
-  const w = line.toLowerCase(), apps = toPulse.length ? toPulse : catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) }));
+  const w = line.toLowerCase(), apps = toPulse.length ? toPulse : catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) })).concat(pages.filter(a => w && (a.name.includes(w) || a.title.toLowerCase().includes(w))).map(a => ({ what: 'app', id: a.name, title: a.title, go: a.go })));
   const records = !w || toPulse.length ? [] : use(d => { const shows = showsOf();
     // the project in view first (a portfolio's projects with it), then the rest of what the apps show, then anything else
     const v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '', kinds = JSON.stringify([...shows.keys()]);
@@ -656,7 +657,7 @@ onmessage = async ({ data }) => {
     await (early?.prepare ?? prepare(text)); lap('sprout');
     await movePages();
     const [shipped, list] = await Promise.all([Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])).then(Object.fromEntries), text(LIST)]);
-    catalogue = listed(list);
+    catalogue = listed(list); pages = plainPages(list);
     if (requiresOf(shipped[b.app] ?? '').includes('apps')) {   // a page that drives the apps (PULSE, the project home): every app in the list, kept too
       const more = catalogue.map(a => a.name).filter(n => !(n in shipped));
       Object.assign(shipped, Object.fromEntries(await Promise.all(more.map(async n => [n, await text(new URL(`${n}.sp`, LIST))])))) }

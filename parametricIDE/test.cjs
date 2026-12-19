@@ -3814,6 +3814,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await ap.keyboard.press("Enter");
         const pboxed = await ap.waitForFunction(() => /pulse\.html/.test(location.href) && !/say=/.test(location.href) && document.querySelector("#app textarea")?.value === "/rfi list" && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
         ok(pfound && pboxed, `2.0 apps: Find takes a / command to PULSE: "/rfi list" finds one line, PULSE, and Enter opens PULSE with it in its box, unsent ${pfound && pboxed ? "" : JSON.stringify({ pfound, pboxed, at: await ap.evaluate(() => location.href + " " + (document.querySelector("#app textarea")?.value ?? "no box")) })}`); }
+      // the list's plain pages are found too (Changes waiting, Metrics, the SQLite browser …), each where the list links it
+      { await ap.keyboard.press("Control+k"); await ap.waitForSelector(".finder:not([hidden]) input"); await ap.fill(".finder input", "changes wait");
+        const wfound = await ap.waitForFunction(() => [...document.querySelectorAll(".finder a.found")].some(a => /^appChanges waiting/.test(a.textContent) && /\/2\/apps\/waiting\.html$/.test(a.href)), null, { timeout: 15000 }).then(() => true, () => false);
+        await ap.keyboard.press("Escape");
+        ok(wfound, `2.0 apps: Find lists the plain pages beside the apps ("changes wait" finds Changes waiting at waiting.html) ${wfound ? "" : JSON.stringify(await ap.evaluate(() => [...document.querySelectorAll(".finder a.found")].map(a => a.textContent + " " + a.href)))}`); }
       // the monthly report (a notebook): open it from the list, a figure opens what it was worked out from, the narrative
       // written, the assistant's paragraph applied, issued, reload; the issued one keeps its words and figures (frozen)
       // while an RFI raised in another tab moves the live draft's count at once
