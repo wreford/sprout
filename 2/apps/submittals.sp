@@ -13,7 +13,7 @@ orgs-for-tests : [[id : "organization-06", name : "Arcbridge Rentals", type : "S
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : "", record : "", others : [], link : "", as : "list", activities : [], held-through : []
+  today : "2027-04-19", waits : none, view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : "", record : "", others : [], link : "", as : "list", activities : [], held-through : []
 
 #revisions-count : "CORE's demonstration gives no revision: it's rev 0"
 rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
@@ -21,7 +21,7 @@ rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
 reviewers : [orgs contacts | firms : (orgs keep [o | o type = "Consultant"] each [o | o id]), contacts keep [c | (c org) is-in firms] each [c | c name]]
 
 #first-open : "CORE's submittals and their versions in the log, the project in view, the firms and the reviewers"
-opened : [s e | firms : "orgs" records, them : reviewers [firms, "contacts" records], s .. [today := e today, view := (e project view-of), subs := ("submittals" records each rev-of), log := ("submittals" history each rev-of), orgs := firms, reviewers := them]]
+opened : [s e | firms : "orgs" records, them : reviewers [firms, "contacts" records], ws : ([e] keep [x | (x get "by" else "") = ""] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), today := e today, view := (e project view-of), subs := ("submittals" records each rev-of), log := ("submittals" history each rev-of), orgs := firms, reviewers := them]]
 
 #firms : "a firm's name from its id (CORE's from field), and the firms that submit (subcontractors and suppliers)"
 name-of : [s id | o : (s orgs keep [x | x id = id]), if (o count = 0) [id, o 1 name]]
@@ -39,6 +39,8 @@ keep-sub :
   s .. [subs := kept, log := s log .. [r], note := ""]
 
 #open-one : "a submittal open on its own (its number tapped): every other kind's records, for its links both ways, and the schedule's activities and what work is held through (components, requirements)"
+#what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out as this page opens as itself (a few hundredths of a second; not when another page opens it, as TODAY does), the same for every record it shows; none when PATH isn't there"
+path-waits : [e | p : ("path" begun-with [on : "begin", today : e today, who : (e get "who" else ""), project : e project]), plan : (p get "plan" else none), if (plan = none) [none, plan waits]]
 show : [s id | kin : (record-kinds keep [k | k != "submittals"] each [k | k records] fold [[], [a x | a .. x]]), s .. [record := id, others := kin, link := "", note := "", open := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]]
 #link-one : "the id typed linked from the submittal (ring 3's link-refusal says why not); Take off unlinks one"
 add-link : [s id | r : (s subs find [x | x id = id]), other : (s link words join " "), why : link-refusal [s others .. (s subs), r, other], if (why = "") [(keep-sub [s, link-added [r, other]]) .. [link := ""], s .. [note := why]]]
@@ -141,7 +143,7 @@ sub-box :
       any, nothing
 
 #one-on-its-own : "a submittal on its own: back to the list; the submittal; the schedule work it holds up; its links both ways; Delete (asked once)"
-sub-view : [s r | column [row [button ["All submittals", [on : "back"]]], if (s note = "") [nothing, para (s note)], sub-box [s, r], holds-up ["submittals", r, s activities, s held-through], links-box [r, s others .. (s subs), s link, [x | if (s subs keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]], delete-ask [r id, s open = "delete"]]]
+sub-view : [s r | column [row [button ["All submittals", [on : "back"]]], if (s note = "") [nothing, para (s note)], sub-box [s, r], holds-up ["submittals", r, s activities, s held-through, s waits], links-box [r, s others .. (s subs), s link, [x | if (s subs keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]], delete-ask [r id, s open = "delete"]]]
 
 #the-table : "the submittals shown, as a grid, a board, a calendar and a CSV file are drawn from them: each field changed in place (the app's set), the firm by its name"
 statuses : ["Not yet due", "Waiting on design", "Submitted", "Under review", "Revise and resubmit", "Rejected", "Approved", "Approved as noted"]

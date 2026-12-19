@@ -186,11 +186,13 @@ record-row : [r today opens more acts |
 ]
 #headline-fields : "headline figures: an app's few figures under its top line (1.0's headline numbers), each [value, words], as one quiet row in text inks, never green; a figure of 0 left out (the owner, 18DEC2026). Example: (headline [[3, \"placed\"], [1, \"safety\"]]) 1 text gives 3 placed"
 headline : [figures | shown : (figures keep [figure | figure 1 is-in [0, "0", "$0", "$0.00"] = false]), if (shown count = 0) [nothing, row (shown each [figure | label "{figure 1} {figure 2}"]) .. [class : "headline"]]]
-#holds-up-fields : "holds-up [kind, record, activities, kinds]: the schedule's activities waiting on a record of that kind while it holds work (ring 3's holds-work and holds-through, through the links the records carry; kinds as holds-through's), a line each: its id, name and start, and what it holds it through; nothing when it holds none. Example: (holds-up [\"rfis\", [id : \"rfi-1\", status : \"Open\", links : \"a\"], [[id : \"a\", name : \"Stair\", start : \"2027-04-20\", wbs : \"\"]], []]) 2 text gives a Stair, starts 20APR2027"
-holds-up : [kind record activities through |
+#holds-up-fields : "holds-up [kind, record, activities, kinds, waits]: the schedule's activities waiting on a record of that kind while it holds work (ring 3's holds-work and holds-through, through the links the records carry; kinds as holds-through's), a line each: its id, name and start, and what it holds it through; then, given PATH's waits (none before PATH has said), what waiting on it costs in PATH's own words (ring 3's wait-line, as PATH, the project home and TODAY print it); nothing when it holds none. Example: (holds-up [\"rfis\", [id : \"rfi-1\", status : \"Open\", links : \"a\"], [[id : \"a\", name : \"Stair\", start : \"2027-04-20\", wbs : \"\"]], [], none]) 2 text gives a Stair, starts 20APR2027"
+holds-up : [kind record activities through waits |
   waiting : (activities keep [a | done : (a get "pct" else ""), done = "" or (done < 100)])
   held : (if (holds-work [kind, record]) [holds-through [record, waiting, through], []])
-  if (held count = 0) [nothing, box ([label "Holds up"] .. (held each [h | activity : (waiting find [a | a id = (h id)]), para "{activity id} {activity name}, starts {activity start ddmmmyyyy}{if (h by count = 0) ["", " through {h by join ", "}"]}" .. [class : "quiet"]]))]
+  item : (if (waits = none) [none, waits items find [i | i id = (record id)]])
+  cost : (if (item = none) [[], [label "What waiting on it costs", para "{wait-line [item, waits] capitalized}." .. [class : "quiet"]]])
+  if (held count = 0) [nothing, box ([label "Holds up"] .. (held each [h | activity : (waiting find [a | a id = (h id)]), para "{activity id} {activity name}, starts {activity start ddmmmyyyy}{if (h by count = 0) ["", " through {h by join ", "}"]}" .. [class : "quiet"]]) .. cost)]
 ]
 #prose-box-fields : "prose-box [text, on, hint]: paragraphs people write (a blank line starts the next); on comes back with text when they're done"
 prose-box : [c | [tag : "prose-box"] .. c]

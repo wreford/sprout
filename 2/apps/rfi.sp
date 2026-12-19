@@ -14,13 +14,13 @@ log-for-tests : [(examples 1) .. [status := "Draft", to := "", court := "Contrac
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", filter : (no-filter .. [status := "any"]), open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : []
+  today : "2027-04-19", who : "", waits : none, view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", filter : (no-filter .. [status := "any"]), open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : []
 
 #who-answers : "who an RFI can go to: the people RFIs have gone to, and the contacts at the consultants (CORE's organizations and contacts)"
 answerers : [rfis orgs contacts | firms : (orgs keep [o | o type = "Consultant"] each [o | o id]), ((rfis each [r | r to]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
 
 #first-open : "CORE's RFIs, the project in view, who is using it, and who RFIs can go to"
-opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], s .. [today := e today, who := e who, view := (e project view-of), rfis := found, answerers := them, hidden := (e get "columns" else [])]]
+opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], ws : ([e] keep [x | (x get "by" else "") = ""] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), today := e today, who := e who, view := (e project view-of), rfis := found, answerers := them, hidden := (e get "columns" else [])]]
 
 days-said : [n | if (n = 1) ["1 day open", "{n} days open"]]
 
@@ -60,6 +60,8 @@ set-field :
       (s note := "The schedule impact is a whole number of days (0 for none).")
       change [s, id, [r | r with [part, if (part = "days") [days, v]]]]
 
+#what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out as this page opens as itself (a few hundredths of a second; not when another page opens it, as TODAY does), the same for every record it shows; none when PATH isn't there"
+path-waits : [e | p : ("path" begun-with [on : "begin", today : e today, who : (e get "who" else ""), project : e project]), plan : (p get "plan" else none), if (plan = none) [none, plan waits]]
 #open-one : "an RFI open on its own: every other kind's records (for its links both ways; its own kind is s rfis), its versions from the change log, and the schedule's activities and what work is held through (components, requirements), read as it opens"
 show :
   s id |
@@ -168,7 +170,7 @@ rfi-panel :
       edit ["expected", "date"]
       choices [labels court, ["Contractor", "Designer", "Owner", "—"], r court, [on : "set", id : r id, part : "court"]]
       para "Raised {r on ddmmmyyyy}{if (r raised = "") ["", " by {r raised}"]}{if (r to = "") ["", ", to {r to}"]}" .. [class : "quiet"]
-    holds-up ["rfis", r, s activities, s held-through]
+    holds-up ["rfis", r, s activities, s held-through, s waits]
     links-box [r, all, s link, [x | if (s rfis keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]]
     box
       history-view (history-of [s log, labels])
@@ -255,5 +257,6 @@ tests :
   (drawn : draw (update [start .. [rfis := examples, as := "grid"], [on : "columns", is : ["court", "to"]]]), [drawn 6 cols count, drawn 5 2 1 text, drawn 5 3 file]) = [8, "Columns", "rfis.csv"]
   (m : (draw (start .. [rfis := examples, as := "calendar"])) 6, s : update [start .. [rfis := examples], (m on) .. [id : "rfi-004", part : m part, text : "2027-04-22"]], [m tag, m items each [i | i day], s rfis 3 due, s rfis 3 is-late (s today)]) = ["month", ["2027-04-15", "2027-04-21", "2027-04-30", "2027-04-16"], "2027-04-22", false]
   (s : start .. [rfis := examples, activities := [[id : "activity-stair", name : "Stair, landing and ramp", start : "2027-04-23", pct : 0, wbs : ""]], held-through := [components : [[id : "component-stair", activity : "activity-stair"]], requirements : [[id : "requirement-201", links : "component-stair"]]]], p : rfi-panel [s, examples 1], [p 5 2 text, (rfi-panel [s, examples 2]) 5 tag]) = ["activity-stair Stair, landing and ramp, starts 23APR2027 through requirement-201, component-stair", "nothing"]
+  (s : start .. [rfis := examples, activities := [[id : "activity-stair", name : "Stair, landing and ramp", start : "2027-04-23", pct : 0, wbs : ""]], held-through := [components : [[id : "component-stair", activity : "activity-stair"]], requirements : [[id : "requirement-201", links : "component-stair"]]], waits := [day : [p50 : 400, p80 : 700], items : [[id : (examples 1 id), free : "2027-04-22", under-way : false, costing : false, p50 : 0, p80 : 0]]]], p : rfi-panel [s, examples 1], [p 5 count, p 5 3 text, p 5 4 text]) = [4, "What waiting on it costs", "Free until 22APR2027, then $400 to $700 a day."]
   (c : chart (start .. [rfis := examples, view := view-for-tests]), [c 1 count, c 1 1 class, c 1 2 class, c 1 3 class, c 2 1 text]) = [4, "b h8", "b h8", "b h0", "under a week"]
   (chart start) 2 1 text = "Nothing yet"

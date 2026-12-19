@@ -6,7 +6,7 @@ about : "Any plain register (issues, risks, decisions, permits, assumptions, saf
 which : [name | registers find [x | x name = name] else (registers find [x | x name = "issues"])]
 
 start :
-  today : "2027-04-19", c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], filter : no-filter, open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : []
+  today : "2027-04-19", waits : none, c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], filter : no-filter, open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : []
 
 #labels : "the register's field labels as a cell (field : label), for the record's view and its history in sentences"
 labels : [c | c fields fold [[], [a f | a with [f 1, f 2]]]]
@@ -21,7 +21,7 @@ is-late-in : [c r today | c due != "" and (r has (c due)) and (r with ["status",
 said-of : [r f | "{r get f else ""}"]
 name-of : [r | ["title", "name", "summary"] each [f | said-of [r, f]] find [t | t != ""] else ""]
 
-opened : [s e | reg : which (e self), found : (reg kind records), s .. [today := e today, c := reg, view := (e project view-of), items := found, hidden := (e get "columns" else [])]]
+opened : [s e | reg : which (e self), found : (reg kind records), ws : ([e] keep [x | (x get "by" else "") = "" and (reg kind is-in holding-kinds)] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), today := e today, c := reg, view := (e project view-of), items := found, hidden := (e get "columns" else [])]]
 
 #as-listed : "a record as the shared list reads it: its status from the register's own field (stage for some), its due date from the date that can be late (due-field; a register without one leaves it out)"
 as-listed : [c r | (r with ["status", status-of [c, r]]) .. (if (c due = "") [[], [due-field : c due]])]
@@ -85,6 +85,8 @@ keep-one :
 set-field : [s id part v | keep-one [s, (s items find [x | x id = id]) with [part, v]]]
 
 #open-one : "a record open on its own: every other kind's records (for its links both ways), its versions from the change log, and, for a kind that can hold work, the schedule's activities and what work is held through (components, requirements), read as it opens"
+#what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out as this page opens as itself (a few hundredths of a second; not when another page opens it, as TODAY does), the same for every record it shows; none when PATH isn't there"
+path-waits : [e | p : ("path" begun-with [on : "begin", today : e today, who : (e get "who" else ""), project : e project]), plan : (p get "plan" else none), if (plan = none) [none, plan waits]]
 show : [s id | kin : (record-kinds keep [k | k != (s c kind)] each [k | k records] fold [[], [a x | a .. x]]), holds : (s c kind is-in holding-kinds), s .. [record := id, others := kin, log := (s c kind history keep [h | h id = id]), note := "", link := "", open := "", activities := (if (holds) ["activities" records, []]), held-through := (if (holds) [[components : "components" records, requirements : "requirements" records], []])]]
 
 #link-one : "the id typed linked from the record (ring 3's link-refusal says why not)"
@@ -132,7 +134,7 @@ one :
     heading "{r id} {name-of r}"
     if (s note = "") [nothing, para (s note)]
     box (c fields keep [f | f 1 != "project"] each [f | edit f])
-    holds-up [c kind, r, s activities, s held-through]
+    holds-up [c kind, r, s activities, s held-through, s waits]
     links-box [r, s others .. (s items), s link, [x | if (s items keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]]
     history-view (history-of [s log, labels c])
     delete-ask [r id, s open = "delete"]
