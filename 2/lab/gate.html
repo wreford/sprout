@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The gate: trucks, cranes and the one road on</title>
+<meta name="description" content="A pour day on Harbour Island through its one gate: trucks queue, unload and leave, the queue over the day and the cold joint it risks, in TaskIAP's lab.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>
+  .page { max-width: var(--w-front); }
+  .top a { display: inline-flex; align-items: center; min-height: var(--target); }
+  .lead { font-size: var(--fs-3); margin: 0 0 var(--sp-1); }
+  .sum { margin: 0 0 var(--sp-3); font-size: var(--fs-2); color: var(--mut); } .sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  canvas { display: block; width: 100%; touch-action: manipulation; } #plan { border-radius: var(--r-m); cursor: pointer; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 0; }
+  .bar .k-btn { min-width: 7.5em; }
+  select { font: inherit; font-size: var(--fs-2); min-height: var(--target); padding: 0 var(--sp-2); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-s); max-width: 100%; }
+  .clock { margin-left: auto; font: 700 var(--fs-5)/1 var(--head); font-variant-numeric: tabular-nums; }
+  .info { min-height: var(--target); margin: var(--sp-2) 0 0; font-size: var(--fs-2); color: var(--mut); } .info b { color: var(--ink); }
+  .k { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; font-size: var(--fs-1); color: var(--mut); }
+  .k span { display: inline-flex; align-items: center; gap: var(--sp-1); } .k i { display: inline-block; width: 9px; height: 9px; flex: none; }
+  .k .c { background: var(--critical); border-radius: var(--r-pill); } .k .o { background: var(--slate-5); } .k .x { background: var(--late); }
+  .k .r { width: 14px; height: 0; border-top: 1.5px dashed var(--mut); } .k .l { width: 14px; background: var(--soft); border: 1px dashed var(--mut); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); margin: var(--sp-4) 0 0; }
+  .stats div { min-width: 0; } .stats dt { font-size: var(--fs-1); color: var(--mut); } .stats dd { margin: 0; font-size: var(--fs-2); color: var(--mut); font-variant-numeric: tabular-nums; }
+  .stats dd b { display: block; font: 700 var(--fs-4)/1.2 var(--head); color: var(--ink); } .stats .late { color: var(--late); } .stats .met { color: var(--met); }
+  h2 { font-size: var(--fs-3); margin: var(--sp-4) 0 var(--sp-1); } h2 small { font: var(--fs-1) var(--sans); color: var(--mut); font-variant-numeric: tabular-nums; }
+  .set { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); margin: var(--sp-3) 0 0; }
+  .set label, .set .f { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-2); font-weight: 700; min-width: 0; }
+  .set .span { grid-column: 1 / -1; } .set output { font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; min-height: var(--target); margin: 0; accent-color: var(--act); }
+  .k-seg { align-self: flex-start; } .k-seg > button { min-width: var(--target); min-height: var(--target); }
+  #ai { margin: var(--sp-4) 0 0; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--panel); font-size: var(--fs-2); }
+  #ai p { margin: 0 0 var(--sp-2); } #ai p:last-child { margin: 0; } #ai.busy { opacity: .5; } #ai b { font-variant-numeric: tabular-nums; }
+  .note { margin: var(--sp-2) 0 0; font-size: var(--fs-1); color: var(--mut); }
+  ul.rows { list-style: none; margin: 0; padding: 0; } .rows li { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: var(--sp-1) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-2); line-height: 1.35; }
+  #assumed li { color: var(--mut); min-height: 0; padding: var(--sp-2) 0; }
+  .chip { display: inline-flex; align-items: center; min-height: var(--target); flex: none; text-decoration: none; }
+  .chip span { font: var(--fs-1) var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); color: var(--act); background: var(--act-tint); } span.chip span { color: var(--mut); background: var(--soft); }
+  @media (max-width: 520px) { .rows li { flex-direction: column; align-items: flex-start; gap: 0; } }
+  @media (min-width: 900px) { .sim { display: grid; grid-template-columns: 11fr 9fr; gap: var(--sp-5); align-items: start; } .stats { margin-top: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<h1>The gate</h1>
+<p class="lead">One road on, one gate, a pour day: trucks queue, unload and leave, a working day in under a minute.</p>
+<p class="experiment"><b>An experiment on the demonstration's made-up data, never your own records.</b></p>
+<p class="sum" id="sum">Reading the records…</p>
+<div class="sim">
+<div>
+<canvas id="plan" role="img" aria-label="Plan from above: the gate, the roads and the trucks"></canvas>
+<div class="bar"><button class="k-btn primary" id="play">Play</button><select id="speed" aria-label="Speed"><option value="8">1 h in 8 s</option><option value="4" selected>1 h in 4 s</option><option value="2">1 h in 2 s</option></select><span class="clock" id="clock">07:00</span></div>
+<p class="info" id="info" aria-live="polite">Tap a truck to see where it is in its day.</p>
+<p class="k"><span><i class="c"></i>concrete, T2's floors (critical path)</span><span><i class="o"></i>other loads</span><span><i class="x"></i>turned away</span><span><i class="r"></i>TC-4's reach</span><span><i class="l"></i>laydown</span></p>
+</div>
+<div>
+<dl class="stats" id="stats"></dl>
+<h2>Trucks waiting at the gate <small id="peak"></small></h2>
+<canvas id="queue" role="img" aria-label="Trucks waiting at the gate over the day"></canvas>
+<p class="note">Grey: the gate shut. Red: turned away, and the cold joint, dashed. Pink: now.</p>
+<div class="set">
+<label class="span"><span>Concrete trucks an hour: <output id="tphv">6</output></span><input type="range" id="tph" min="2" max="10" value="6"></label>
+<label>Gate opens<select id="open"><option value="300">05:00</option><option value="360">06:00</option><option value="420" selected>07:00</option><option value="480">08:00</option><option value="540">09:00</option></select></label>
+<label>Gate closes<select id="close"><option value="840">14:00</option><option value="900">15:00</option><option value="960">16:00</option><option value="1020" selected>17:00</option><option value="1080">18:00</option><option value="1140">19:00</option><option value="1200">20:00</option></select></label>
+<div class="f span">Unloading bays at the laydown<div class="k-seg" id="bays"><button data-n="1" aria-pressed="true">1</button><button data-n="2" aria-pressed="false">2</button></div></div>
+</div>
+<div id="ai" aria-live="polite"></div>
+<p class="note">A suggestion only: using it changes this page's day, and nothing writes records.</p>
+</div>
+</div>
+<h2>Read from the records</h2><ul class="rows" id="read"></ul>
+<h2>Assumed</h2><ul class="rows" id="assumed"></ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">import { show } from './gate.js'; show();</script>
+</body>
+</html>
