@@ -21,6 +21,8 @@ const mpp = (lat, z) => 156543.03392 * Math.cos(lat * RAD) / 2 ** z;   // metres
 const anchorOf = n => ({ latitude: n.anchor[0], longitude: n.anchor[1], turn: n.anchor[2] || 0 });
 const ll = (a, x, y) => geoOf(a, x * 1000, -y * 1000);   // site metres (x east, y north) to latitude and longitude
 const siteOf = (a, la, lo) => { const [x, z] = localOf(a, la, lo); return [x / 1000, -z / 1000] };   // and back
+// the map's layers, each on until turned off (a big site draws faster with fewer)
+const LAYERS = [['ground', 'Contours'], ['work', 'Work and its labels'], ['laydown', 'Laydown and crane reach']];
 const FILL = { built: 1, 'going-in': 0.85, there: 0.9, later: 0.18, gone: 0 };
 
 export function site(el, n, tag, send) {
@@ -34,8 +36,10 @@ export function site(el, n, tag, send) {
 function map(el, n) {
   let u = el._ui;
   if (!u) {
-    el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div><div class="site-tools"><button class="v-button site-measure" type="button" aria-pressed="false">Measure</button><button class="v-button site-cutfill" type="button" aria-pressed="false">Cut and fill</button></div><div class="site-read" role="status" hidden></div>`;
-    const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map(), meas: null };
+    el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div><div class="site-tools"><div class="site-btns"><button class="v-button site-measure" type="button" aria-pressed="false">Measure</button><button class="v-button site-cutfill" type="button" aria-pressed="false">Cut and fill</button><button class="v-button site-layers" type="button" aria-expanded="false">Layers</button></div><div class="site-layer-list" hidden>${LAYERS.map(([k, t]) => `<label><input type="checkbox" data-layer="${k}" checked> ${t}</label>`).join('')}</div><div class="site-read" role="status" hidden></div></div>`;
+    const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map(), meas: null, off: new Set() };
+    el.querySelector('.site-layers').onclick = e => { const l = el.querySelector('.site-layer-list'); l.hidden = !l.hidden; e.currentTarget.setAttribute('aria-expanded', String(!l.hidden)); e.currentTarget.classList.toggle('on', !l.hidden) };
+    el.querySelector('.site-layer-list').onchange = e => { const k = e.target.dataset.layer; if (k) { e.target.checked ? u.off.delete(k) : u.off.add(k); paint(el) } };
     el.querySelector('.site-cutfill').onclick = e => { u.cf = !u.cf; e.currentTarget.setAttribute('aria-pressed', String(u.cf)); e.currentTarget.classList.toggle('on', u.cf); paint(el) };
     el.querySelector('.site-measure').onclick = e => { u.meas = u.meas ? null : []; e.currentTarget.textContent = u.meas ? 'Done measuring' : 'Measure'; e.currentTarget.setAttribute('aria-pressed', String(!!u.meas)); e.currentTarget.classList.toggle('on', !!u.meas); paint(el) };
     const fit = () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); place(el); paint(el) };
@@ -77,7 +81,7 @@ function paint(el) {
   // the ground (decision 146): each surface's contours drawn over what lies at or under its highest height (the lakebed's
   // over the water, the finished grade's over the fill) and under the rest: the lakebed's every metre (each fifth
   // darker, every other one named), the finished grade's every 0.2 m
-  const ground = (s) => { const bed = s.kind === 'existing';
+  const ground = (s) => { const bed = s.kind === 'existing'; if (u.off.has('ground')) return;
     for (const { level, seg } of s.lines) { const strong = bed ? level % 5 === 0 : Math.round(level * 10) % 10 === 0;
       g.beginPath(); for (let i = 0; i < seg.length; i += 4) { g.moveTo(...P(seg[i], seg[i + 1])); g.lineTo(...P(seg[i + 2], seg[i + 3])) }
       g.setLineDash([]); g.lineWidth = strong ? 1.6 : 0.8; g.strokeStyle = bed ? (strong ? 'rgba(14,52,92,0.8)' : 'rgba(14,52,92,0.45)') : (strong ? 'rgba(122,86,30,0.8)' : 'rgba(122,86,30,0.45)'); g.stroke();
@@ -87,7 +91,7 @@ function paint(el) {
   u.hits = [];
   for (const it of [...(n.items || [])].sort((p, q) => p.box[5] - q.box[5])) {   // low ones first, so the stack's top is drawn last
     while (surfaces.length && it.box[5] > surfaces[0].top) ground(surfaces.shift());
-    const f = FILL[it.state] ?? 1; if (!f) continue;
+    const f = u.off.has('work') ? 0 : FILL[it.state] ?? 1; if (!f) continue;
     const shapes = (it.shapes || []).map(s => Array.isArray(s) ? s : beamBox(s)), pick = [];
     g.globalAlpha = f; g.lineWidth = it.chosen ? 3 : 1;
     for (const s of shapes) { const q = rect(s); poly(q, it.colour, it.chosen ? '#1d1d1d' : it.state === 'going-in' ? '#d2691e' : 'rgba(0,0,0,0.45)', it.state === 'later' ? [3, 3] : null); pick.push(q) }
@@ -95,16 +99,16 @@ function paint(el) {
   }
   surfaces.forEach(ground);
   if (u.cf) cutAndFill(u, g, P);   // over what is built, which stands on it
-  for (const it of n.items || []) if (['built', 'going-in'].includes(it.state) && /trailer-|Crane/.test(it.label)) { const s0 = it.shapes?.[0], [cx, cy] = centre(rect(Array.isArray(s0) ? s0 : it.box)); label(g, it.label, cx, cy, '#1d1d1d') }
+  if (!u.off.has('work')) for (const it of n.items || []) if (['built', 'going-in'].includes(it.state) && /trailer-|Crane/.test(it.label)) { const s0 = it.shapes?.[0], [cx, cy] = centre(rect(Array.isArray(s0) ? s0 : it.box)); label(g, it.label, cx, cy, '#1d1d1d') }
   // over a site: the laydown that day and the crane's reach
-  for (const r of n.areas || []) { poly(rect(r.box), 'rgba(110,90,160,0.22)', '#5b4a8a', [4, 3]); label(g, r.label, ...centre(rect(r.box)), '#3d3160') }
-  (n.rings || []).forEach((r, i) => { const m = mpp(a.latitude, u.z), [cx, cy] = P(r.x, r.y), t = (i ? -60 : -120) * RAD; g.beginPath(); g.arc(cx, cy, r.r / m, 0, 2 * Math.PI); g.setLineDash([6, 4]); g.strokeStyle = '#b06a00'; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); label(g, r.label, cx + Math.cos(t) * r.r / m, cy + Math.sin(t) * r.r / m - 8, '#7a4a00') });
+  if (!u.off.has('laydown')) for (const r of n.areas || []) { poly(rect(r.box), 'rgba(110,90,160,0.22)', '#5b4a8a', [4, 3]); label(g, r.label, ...centre(rect(r.box)), '#3d3160') }
+  (u.off.has('laydown') ? [] : n.rings || []).forEach((r, i) => { const m = mpp(a.latitude, u.z), [cx, cy] = P(r.x, r.y), t = (i ? -60 : -120) * RAD; g.beginPath(); g.arc(cx, cy, r.r / m, 0, 2 * Math.PI); g.setLineDash([6, 4]); g.strokeStyle = '#b06a00'; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); label(g, r.label, cx + Math.cos(t) * r.r / m, cy + Math.sin(t) * r.r / m - 8, '#7a4a00') });
   // north arrow (the map is north up) and a scale bar of a round length
   g.save(); g.translate(W - 28, 34); g.fillStyle = '#1d1d1d'; g.beginPath(); g.moveTo(0, -18); g.lineTo(8, 8); g.lineTo(0, 3); g.lineTo(-8, 8); g.closePath(); g.fill(); g.font = 'bold 12px system-ui'; g.textAlign = 'center'; g.fillText('N', 0, 22); g.restore();
   const m = mpp(a.latitude, u.z), want = 100 * m, nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v >= want / 2) || 1000, px = nice / m;
   g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(8, H - 30, px + 50, 22); g.fillStyle = '#1d1d1d'; g.fillRect(14, H - 16, px, 3); g.fillRect(14, H - 22, 2, 9); g.fillRect(14 + px - 2, H - 22, 2, 9);
   g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText(`${nice} m`, 20 + px, H - 13);
-  if (u.ground?.length) { const t = 'Contours: lakebed every 1 m, finished grade every 0.2 m', w = g.measureText(t).width, beside = px + 88 + w < W - 230, x = beside ? px + 74 : 8, y = beside ? H - 30 : H - 56; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x, y, w + 14, 22); g.fillStyle = '#1d1d1d'; g.fillText(t, x + 7, y + 17) }   // beside the scale bar, or above it on a narrow map: clear of the map's credit
+  if (u.ground?.length && !u.off.has('ground')) { const t = 'Contours: lakebed every 1 m, finished grade every 0.2 m', w = g.measureText(t).width, beside = px + 88 + w < W - 230, x = beside ? px + 74 : 8, y = beside ? H - 30 : H - 56; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x, y, w + 14, 22); g.fillStyle = '#1d1d1d'; g.fillText(t, x + 7, y + 17) }   // beside the scale bar, or above it on a narrow map: clear of the map's credit
   measured(el, g, P); profile(u, g, W, H, el.querySelector('.site-read'));
 }
 // the site's surfaces (records of kind surfaces for the page's model), read from the store once a model, and their
