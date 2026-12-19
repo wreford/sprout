@@ -207,6 +207,8 @@ prose : [t links marks | [tag : "para", class : "prose", text : t, links : links
 sides : [side main beside open | [tag : "row", class : "sides{if (open) [" open", ""]}{if (beside get "tag" = "nothing") ["", " beside"]}"] .. [column [side] .. [class : "side"], column [main] .. [class : "main"], column [beside] .. [class : "beside"]]]
 #text-area-fields : "text-area [text, on, hint, live, enter]: text-box's fields, for writing more than a line (a message): it grows with what's typed; Enter sends on with the text and then enter, Shift and Enter starts a new line"
 text-area : [c | [tag : "text-area"] .. c]
+#monday-of : "monday-of date: the Monday of its week (on or before it), a date: where the home's weeks ahead, the weekly report, the pull-planning wall and the people on site by week all start. Example: [monday-of \"2027-04-21\", monday-of \"2027-04-19\", monday-of \"2027-04-25\"] gives [\"2027-04-19\", \"2027-04-19\", \"2027-04-19\"]"
+monday-of : [date | n : (date day-number), n - (n + 3 mod 7) date]
 #pill : "pill [text, to]: a small button floating at the top of what scrolls; pressing it scrolls to the part drawn with anchor : to (a jump to the first unread)"
 pill : [t to | [tag : "button", class : "pill", text : t, jump : to]]
 #follow : "a column with follow : k keeps its newest (last) part in view: when k changes (another thread) or a part is added (a new message)"
