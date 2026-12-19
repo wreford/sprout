@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ghost towers</title>
-<meta name="description" content="Harbour Island's five towers in 3D on a date you pick: solid to the level the plan has, rings at the levels the pace of the forecast's P50 and P80 finishes gives, in TaskIAP's lab.">
+<meta name="description" content="Harbour Island's five towers in 3D on a date you pick: solid to the level the plan has, rings where the job's forecast slip, spread evenly, would leave them, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="modulepreload" href="4d-kept.js">
 <link rel="stylesheet" href="../host/tab.css">
@@ -19,14 +19,13 @@
   .over > * { pointer-events: auto; }
   .when { margin: 0; padding: var(--sp-1) var(--sp-3); background: var(--panel); color: var(--ink); border-radius: var(--r-m); font: 700 var(--fs-3)/1.6 var(--head); font-variant-numeric: tabular-nums; }
   .k-btn[aria-pressed=true] { background: var(--act); border-color: var(--act); color: var(--on-act); }
-  .say { position: absolute; left: var(--sp-2); right: var(--sp-2); bottom: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); background: var(--panel); color: var(--ink); border-radius: var(--r-m); box-shadow: var(--raise);
-    font-size: var(--fs-2); line-height: 1.4; font-variant-numeric: tabular-nums; pointer-events: none; } .say b { font-weight: 700; }
+  .say { margin: var(--sp-2) 0 0; font-size: var(--fs-2); line-height: 1.4; font-variant-numeric: tabular-nums; } .say b { font-weight: 700; }
   .track { margin: var(--sp-2) 0 0; } .track input { display: block; width: 100%; min-height: var(--target); margin: 0; accent-color: var(--act); }
   .ends { display: flex; justify-content: space-between; font-size: var(--fs-1); color: var(--mut); font-variant-numeric: tabular-nums; }
   .key { --glass: var(--slate-5); --frame: var(--slate-2); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: var(--sp-4) 0 var(--sp-3); font-size: var(--fs-1); color: var(--mut); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .key { --glass: var(--slate-1); --frame: var(--slate-4); } }
   :root[data-theme=dark] .key { --glass: var(--slate-1); --frame: var(--slate-4); }
-  .key span { display: inline-flex; align-items: center; gap: var(--sp-2); } .key i { display: inline-block; width: var(--sp-3); height: var(--sp-4); flex: none; box-sizing: border-box; }
+  .key > span { display: inline-flex; align-items: center; gap: var(--sp-2); } .key i { display: inline-block; width: var(--sp-3); height: var(--sp-4); flex: none; box-sizing: border-box; }
   .key .solid { background: linear-gradient(var(--frame) 40%, var(--glass) 40%); } .key .rest { border: 1px solid var(--slate-3); }
   .key .ring { width: var(--sp-4); height: var(--sp-2); background: var(--risk); } .key .line { border: 2px solid var(--act); }
   .rows { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(var(--n), minmax(0, 1fr)); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -43,7 +42,7 @@
   .chip { display: inline-flex; align-items: center; min-height: var(--target); vertical-align: middle; margin: calc(var(--sp-2) * -1) var(--sp-1) calc(var(--sp-2) * -1) 0; text-decoration: none; }
   .chip span { font: var(--fs-1) var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); color: var(--act); background: var(--act-tint); overflow-wrap: anywhere; }
   .chip.late span { color: var(--late); background: var(--late-tint); }
-  .id { font: var(--fs-1) var(--mono); color: var(--mut); margin-right: var(--sp-1); overflow-wrap: anywhere; }
+  .id { display: inline-block; max-width: 100%; font: var(--fs-1) var(--mono); color: var(--mut); overflow-wrap: anywhere; }
   h3 { font-size: var(--fs-3); margin: var(--sp-5) 0 var(--sp-1); } #assumed li { font-size: var(--fs-1); color: var(--mut); padding: var(--sp-1) 0; line-height: 1.4; }
   @media (min-width: 900px) { .wrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; grid-template-areas: 'view list' 'view card'; column-gap: var(--sp-5); align-items: start; }
     .view { grid-area: view; } .list { grid-area: list; } .card { grid-area: card; } .key { margin-top: 0; } .stage { height: min(62vh, 600px); } }
@@ -53,14 +52,15 @@
 <div class="page">
 <div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
 <h1>Ghost towers</h1>
-<p class="lead">Harbour Island's towers on a date you pick, against the forecast.</p>
+<p class="lead">Harbour Island's towers on a date you pick: solid to the plan, rings at the job's forecast slip spread evenly, not each tower's own runs.</p>
 <p class="experiment">An experiment on the demonstration's made-up data.</p>
 <div class="wrap">
 <div class="view">
-<div class="stage" id="stage"><div class="gl" id="gl" role="img" aria-label="Harbour Island in 3D: each tower solid to the plan's level, with rings at the forecast's slower paces"></div>
+<div class="stage" id="stage"><div class="gl" id="gl" role="img" aria-label="Harbour Island in 3D: each tower solid to the plan's level, with rings at the job's slower paces"></div>
 <div class="over"><p class="when" id="when">Reading…</p><button type="button" class="k-btn" id="detail" aria-pressed="false">Detail</button></div>
-<p class="say" id="say" aria-live="polite">Reading the records…</p></div>
+</div>
 <div class="track"><input type="range" id="date" min="0" max="1" step="1" value="0" aria-label="The date shown, a week a step"><div class="ends"><span id="first"></span><span id="last"></span></div></div>
+<p class="say" id="say" aria-live="polite">Reading the records…</p>
 </div>
 <section class="card" id="card"></section>
 <div class="list">
