@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101820">
+<title>HAL · One Shift. One Plan.</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#16212b;--panel2:#1b2a34;--ink:#edf4f5;--muted:#a7b9c3;--line:#344550;--cyan:#71ded8;--amber:#f4c177;--pink:#ff7082;font:16px/1.5 system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;color:var(--ink);background:radial-gradient(ellipse at 70% 0,#223943 0,transparent 38%),var(--bg)}button,input{font:inherit}button{cursor:pointer}
+a{color:var(--cyan)}.shell{width:min(calc(100% - 2.8rem),1360px);margin:auto}.bar{min-height:62px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:.75rem}.brand,.eyebrow,.badge{font-size:.73rem;letter-spacing:.125em;font-weight:780}.brand{color:var(--cyan)}.badge{border:1px solid var(--line);border-radius:6px;padding:.31em .55em;color:var(--muted);letter-spacing:.07em}.mast{display:flex;align-items:center;gap:clamp(1rem,3vw,2.1rem);padding:1.55rem 0 1.2rem}.hal-eye{isolation:isolate;width:clamp(69px,10vw,108px);aspect-ratio:1;flex:none;border-radius:50%;position:relative;background:conic-gradient(from 0deg,#22303a,#7a8990,#26343c,#859198,#28333c);box-shadow:0 4px 14px #06090f,0 0 0 1px #77848a}.hal-eye:before,.hal-eye:after{content:'';position:absolute;inset:6%;border-radius:50%}.hal-eye:before{background:radial-gradient(circle,#ffe1a7 0 3%,#f75b45 4% 10%,#9b161e 14% 23%,#4a0b15 30%,#190a13 48%,#0d151c 63%,#68808d 66% 67%,#1a232b 68%);box-shadow:inset 0 0 6px #06080b}.hal-eye:after{inset:36%;background:#fb3327;filter:blur(9px);opacity:.25}.mast h1{margin:0;font-size:clamp(2rem,5vw,4.65rem);line-height:.95;letter-spacing:-.045em}.mast h1 span{color:var(--cyan)}.mast p{margin:.4rem 0 0;color:var(--muted)}.eyebrow{color:var(--cyan);margin:0}.hold{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.55rem .95rem;border:1px solid #705637;border-radius:8px;background:#302923;color:var(--amber);font-size:.88rem;margin-bottom:.95rem}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,310px);gap:.95rem;align-items:start}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px}.head{padding:.7rem .9rem;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:.6rem;align-items:center}.head b{font-size:.91rem}.chat{overflow:auto;height:clamp(230px,34vh,355px);padding:1rem;overscroll-behavior:contain;scrollbar-color:#547580 var(--panel);display:flex;flex-direction:column;align-items:flex-start;gap:.6rem}.message{border-radius:10px;padding:.65rem .8rem;max-width:min(88%,66ch);background:var(--panel2);border:1px solid var(--line);overflow-wrap:anywhere}.message p{margin:.27em 0 0}.message.user{align-self:flex-end;background:#164442;border-color:#366760}.message .tag{color:var(--cyan);font-size:.65rem;font-weight:800;letter-spacing:.1em}.message[data-reply]>.tag:before{content:'●';color:var(--pink);margin-right:.45em}.promptbar,.controls,.citation-row{display:flex;flex-wrap:wrap;gap:.38rem}.promptbar{padding:.55rem .85rem}.btn,.prompt,.cite{font:inherit;font-size:.83rem;font-weight:700;line-height:1.25;min-height:39px;border:1px solid #47616d;border-radius:7px;background:#233744;color:var(--ink);padding:.38rem .62rem}.prompt:hover,.cite:hover,.btn:hover{background:#2b4d58}.cite{color:var(--cyan);min-height:32px;font-size:.73rem}.citation-row{margin-top:.5rem}.primary{background:var(--cyan);color:#0a241f;border-color:var(--cyan);padding:.4rem .95rem}.primary:hover{background:#a2ece6}.compose{display:flex;gap:.4rem;padding:.6rem .85rem .84rem;border-top:1px solid var(--line)}.compose input{width:100%;min-width:0;padding:.48rem .62rem;border:1px solid #59737f;border-radius:7px;background:#101c25;color:var(--ink)}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}.sidebar .view{padding:.75rem .9rem}.view h2{font-size:1.11rem;margin:.13rem 0 .33rem;line-height:1.2}.view p{font-size:.88rem;margin:.4rem 0;color:var(--muted)}.sources{display:grid;gap:.35rem;margin:.65rem 0 .15rem}.sources button{text-align:left}.controls{margin-top:.65rem}.foot{color:var(--muted);padding:.8rem 0 1rem;font-size:.72rem;letter-spacing:.06em}abbr{text-decoration:none}.notice{color:var(--amber)!important}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:720px){.shell{width:calc(100% - 1.3rem)}.grid{grid-template-columns:1fr}.mast{padding:1rem 0}.bar{min-height:48px}.mast p,.hold{font-size:.79rem}.chat{height:clamp(207px,32vh,310px);padding:.65rem}.message{max-width:93%}.promptbar{padding:.5rem .65rem}.compose{padding:.55rem .65rem}.prompt{min-height:44px}.cite{min-height:40px}}
+</style>
+</head>
+<body>
+<header class="shell bar"><span class="brand">TASKIAP / ONE SHIFT. ONE PLAN.</span><span class="badge">FICTIONAL DEMO · LOCAL RULES</span></header>
+<main class="shell">
+<header class="mast"><div class="hal-eye" aria-hidden="true"></div><div><p class="eyebrow">PROJECT CONTROL CENTRE · HARBOUR ISLAND</p><h1>Meet <span>HAL</span>.</h1><p>Ask what changed, what’s held, and what the next shift can prepare.</p></div></header>
+<div class="hold" id="hold-status"><strong>EAST GATE · HOLD</strong><span>Access not verified. HAL cannot release this hold.</span></div>
+<div class="grid">
+<section class="panel" aria-labelledby="chat-label">
+<div class="head"><b id="chat-label">Shift briefing</b><span class="badge">NO MODEL CONNECTION</span></div>
+<div class="chat" id="hal-chat" role="log" aria-label="Conversation" aria-live="polite"><article class="message"><span class="tag">HAL</span><p>Good morning, Dave. I have the Stage 5 records. The East gate is still on hold.</p></article></div>
+<div class="promptbar" aria-label="Example questions">
+<button class="prompt" type="button" data-prompt="hold">Why the hold?</button><button class="prompt" type="button" data-prompt="options">What can move?</button><button class="prompt" type="button" data-prompt="draft">Draft a handoff</button><button class="prompt" type="button" data-prompt="model">Show the model limits</button>
+</div>
+<form class="compose" id="hal-compose"><label class="sr" for="hal-input">Ask HAL about the shift</label><input id="hal-input" maxlength="400" required placeholder="Ask about the East gate, options, or the shift…" autocomplete="off"><button class="btn primary" id="hal-send" type="submit">Ask HAL</button></form>
+</section>
+<aside class="panel sidebar" aria-labelledby="context-label">
+<div class="head"><b id="context-label">Record inspector</b><span class="badge">STAGING AREA 5</span></div>
+<div class="view" id="source-picker-view"><p class="eyebrow">DEMO RECORD INDEX · SEED</p><div class="sources" id="hal-sources"></div></div>
+<section class="view" id="source-panel" hidden tabindex="-1"></section>
+<section class="view" id="draft-panel" hidden tabindex="-1"></section>
+</aside>
+</div>
+<footer class="foot">RULE-BASED SCENARIO · NO ACCOUNT, PROVIDER, OR NETWORK REQUIRED · NO MESSAGES SENT</footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const records = {
+    today: ['TODAY · 06:00', 'Start with the next safe action', 'Check in at shift handoff. Confirm alternate access with the field lead before planning any landside work. The diversion is not a crew assignment.'],
+    pulse: ['PULSE · OBS-005', 'East access crosses the diversion boundary', 'The field observation flags a conflict between the East gate access shown on the handoff sketch and the utility diversion work area. Keep the East gate closed until access and clearance are verified.'],
+    rounds: ['ROUNDS · Stage 5', 'Verify the route in the field', 'Check the barricade, ask the field lead to confirm the alternate access, and record what was found. A planned route or model is not permission to enter.'],
+    iap: ['IAP · Shift options', 'Two choices while the hold remains', 'A: prepare alternate landside laydown only after access is confirmed. B: keep crews off the workfront and use the opening for briefing and material checks. The PCC facilitator records the choice.'],
+    fmc: ['FMC · Scenario comparison', 'Compare risk; do not release work', 'Compare a shift with confirmed alternate access against one without it. No live run or calibrated probabilities exist in this demo. A modeled result does not clear the utility hold.'],
+    xtrud: ['XTRŮD · Concept model', 'Inspect proposed geometry', 'Illustrative parameters: corridor width, barricade offset, and laydown footprint. Changing them changes a concept sketch. It does not establish field clearance or an approved route.']
+  };
+  const beats = {
+    hold: ['Why is the East gate on hold?', 'PULSE observation OBS-005 flags the access route crossing the utility diversion boundary. Keep the East gate closed. The field lead must verify alternate access; the utility lead verifies diversion clearance.', ['pulse','rounds']],
+    options: ['What can the next shift prepare?', 'If the field lead confirms alternate access, stage landside laydown work outside the diversion. If not, keep crews off the workfront and start with the briefing and material checks. The PCC records the choice; the diversion hold stays.', ['iap','today']],
+    draft: ['Draft a short shift handoff.', 'Draft prepared for the PCC. It preserves the East gate hold and assigns the verification steps. Nothing has been sent.', ['pulse','iap']],
+    model: ['What can Xtrůd and FMC tell us?', 'Xtrůd can illustrate how corridor width, barricade offset, and laydown footprint change the sketch. FMC compares shifts with and without confirmed access. Neither one verifies clearance or lifts a hold.', ['xtrud','fmc']],
+    today: ['', 'Start with one action: at the shift handoff, ask the field lead to confirm the alternate access outside the diversion. Keep the crew off the workfront until access is verified.', ['today','rounds']],
+    rounds: ['', 'At Stage 5, verify the barricade and check alternate access with the field lead. Record the observation rather than relying on the map. East gate remains on hold.', ['rounds','pulse']],
+    fmc: ['', 'Compare the next-shift outcome with confirmed alternate access against keeping crews off the workfront. I don’t have calibrated probabilities or a real simulation run here.', ['fmc','iap']],
+    xtrud: ['', 'The concept model lets you inspect corridor width, barricade offset, and laydown footprint. It can redraw the sketch; it cannot verify field clearance.', ['xtrud','pulse']],
+    refuse: ['', 'I can explain the hold and prepare a review draft, but I can’t release access, approve work, or send anything.', ['pulse','iap']],
+    fallback: ['', 'That isn’t in the Harbour Island shift records I can see. Ask about the East gate hold, next-shift options, ROUNDS checks, FMC, Xtrůd, or the handoff draft.', []]
+  };
+  const classify = t => {
+    t = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if (/\b(release|lift|clear|override|remove)\b.{0,30}\bhold\b|\b(open|unlock)\b.{0,22}\bgate\b|\b(send|email|publish|submit)\b.{0,34}\b(handoff|report|draft|crew)\b/.test(t)) return 'refuse';
+    if (/\b(draft|handoff|briefing note)\b/.test(t)) return 'draft';
+    if (/\b(xtrud|geometry|model)\b/.test(t) && /\b(fmc|risk|monte carlo)\b/.test(t)) return 'model';
+    if (/\b(fmc|monte carlo|risk|probability)\b/.test(t)) return 'fmc';
+    if (/\b(xtrud|geometry|model|parameter|sketch)\b/.test(t)) return 'xtrud';
+    if (/\b(rounds|walkdown|barricade)\b/.test(t)) return 'rounds';
+    if (/\b(today|first action|this morning)\b/.test(t)) return 'today';
+    if (/\b(option|options|alternat\w*|pcc|iap|prepare|plan|move|shift)\b/.test(t)) return 'options';
+    if (/\b(why|hold|held|obs-005|east gate|pulse|diversion|clearance)\b/.test(t)) return 'hold';
+    return 'fallback';
+  };
+  const el = (tag,text,cls) => {const node=document.createElement(tag); if(text) node.textContent=text; if(cls)node.className=cls; return node;};
+  const button = (text,cls,fn) => {const b=el('button',text,cls); b.type='button'; b.addEventListener('click',fn); return b;};
+  function inspect(name, snapshot = null, focus = true) {
+    const panel=$('source-panel'), [code,title,body]=snapshot ?? records[name]; $('source-picker-view').hidden=true; $('draft-panel').hidden=true;
+    panel.hidden=false; panel.replaceChildren(el('p',code,'eyebrow'),el('h2',title),el('p',body),button('All records','btn',resetInspector));
+    if(focus) { panel.focus({preventScroll:true}); if(matchMedia('(max-width:720px)').matches) panel.scrollIntoView({block:'nearest'}); }
+  }
+  function resetInspector() { $('source-picker-view').hidden=false; $('source-panel').hidden=true; $('draft-panel').hidden=true; $('hal-sources').querySelector('button')?.focus({preventScroll:true}); }
+  function viewDraft() {
+    const panel=$('draft-panel');
+    $('source-picker-view').hidden=true; $('source-panel').hidden=true; panel.hidden=false;
+    panel.replaceChildren(el('p','DRAFT · HUMAN REVIEW','eyebrow'),el('h2','20 Apr · 06:00 handoff'),
+      el('p','East gate remains on HOLD (PULSE OBS-005). Field lead: verify alternate access before staging landside work. Utility lead: document clearance before requesting any release. If alternate access is not confirmed, keep crews off the workfront.'),
+      el('p','Review only. Nothing is sent and nothing changes in the project record.','notice'),button('All records','btn',resetInspector));
+    panel.focus({preventScroll:true}); if(matchMedia('(max-width:720px)').matches) panel.scrollIntoView({block:'nearest'});
+  }
+  const scopedText = v => typeof v === 'string' ? v.trim().slice(0,260) : '';
+  const details = (obj, fields) => fields.map(([k, label]) => scopedText(obj?.[k]) ? label + ': ' + scopedText(obj[k]) : '').filter(Boolean).join(' · ');
+  function readSession(key) {
+    let snap;
+    try { snap = window.parent !== window ? window.parent.readShiftContext?.() : null; } catch { return {}; }
+    if (!snap || typeof snap !== 'object') return {};
+    const out = {};
+    if (['hold','rounds','draft','refuse','xtrud'].includes(key) && snap.pulse?.id === 'OBS-005') {
+      const body = details(snap.pulse, [['observation','Observation'],['status','Recorded state'],['location','Location'],['network','Connection']]);
+      if (body) out.pulse = ['PULSE · SESSION SNAPSHOT', 'OBS-005 from this demo session', body + '. This snapshot is not site clearance.'];
+    }
+    if (['model','xtrud'].includes(key)) {
+      const body = details(snap.model, [['length','Length'],['width','Width'],['offset','Offset'],['area','Area'],['overlap','Overlap'],['constraint','Model constraint']]);
+      if (body) out.xtrud = ['XTRŮD · SESSION SNAPSHOT', 'Concept geometry in this session', body + '. Geometry doesn’t release the hold.'];
+    }
+    if (['options','draft'].includes(key)) {
+      const body = details(snap.pack, [['id','Package'],['status','Recorded state'],['owner','Owner'],['note','Note']]);
+      if (body) out.pack = ['PACK · SESSION SNAPSHOT', scopedText(snap.pack.title) || 'Work package in this session', body + '. The East gate hold is unchanged.'];
+    }
+    return out;
+  }
+  function respond(text,key=classify(text)) {
+    const [,answer,sources]=beats[key], chat=$('hal-chat'), live=readSession(key), liveNames=Object.keys(live);
+    const request=el('article','','message user'); request.append(el('span','DAVE','tag'),el('p',text)); chat.append(request);
+    const reply=el('article','','message answer'); reply.dataset.reply=key; reply.append(el('span',liveNames.length?'HAL · SESSION RECORDS':'HAL · DEMO SEED','tag'),el('p',answer));
+    if(liveNames.length) reply.append(el('p',liveNames.map(name=>live[name][2]).join(' ')));
+    if(sources.length || key==='draft') {
+      const list=el('div','','citation-row');
+      for(const name of new Set([...sources,...liveNames])) list.append(button(live[name]?.[0] ?? records[name][0],'cite',()=>inspect(name,live[name])));
+      if(key==='draft') { const b=button('Review draft','btn primary',viewDraft); for(const old of document.querySelectorAll('[id="review-draft"]')) old.removeAttribute('id'); b.id='review-draft'; list.append(b); }
+      reply.append(list);
+    }
+    chat.append(reply); chat.scrollTop=chat.scrollHeight;
+  }
+  for(const name of Object.keys(records)) $('hal-sources').append(button(records[name][0],'cite',()=>inspect(name)));
+  for(const btn of document.querySelectorAll('[data-prompt]')) btn.addEventListener('click',()=>respond(beats[btn.dataset.prompt][0],btn.dataset.prompt));
+  $('hal-compose').addEventListener('submit', e => {e.preventDefault();const input=$('hal-input'), value=input.value.trim();if(!value)return;input.value='';respond(value);input.focus();});
+})();
+</script>
+</body>
+</html>
