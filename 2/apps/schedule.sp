@@ -158,20 +158,22 @@ room-panel :
     row [label "Crew room · same browser", link [room-link s, [label "Open / join room"]], button ["Refresh proposals", [on : "refresh-iap"]]]
     para "Crew suggestions are not schedule changes. Open the room in a new tab to retain this draft wall. Add a proposal, review it, then confirm the schedule commit." .. [class : "quiet"]
     if (rs count = 0) [para "No pending proposals for these eight weeks." .. [class : "quiet"], column (rs each [p | row [label "{p trade} · {p proposer}", para "{p text} · {p days}d · {p date ddmmmyyyy}{if (p constraint = "") ["", " · {p constraint}"]}", if ((proposal-notes s keep [n | n proposal = (p id)] count) > 0) [chip "On draft wall", button ["Add to wall", [on : "accept-iap", id : p id]]]]])]
-confirm-ready : [s | s wall notes count > 0 and (s wall notes = (s wall confirm))]
-request-commit : [s | if ((project-for (s view)) = "" or (s wall notes count = 0)) [s .. [note := "Pick a project and add at least one note before committing."], s .. [wall := s wall .. [confirm := (s wall notes)], note := "Review: this creates {s wall notes count} activities in the selected project. Confirm to save, or cancel to keep editing."]]]
+planner-needed : [s | (proposal-notes s count) > 0 and (s who words count = 0)]
+name-planner : [s n | name : (n words join " "), if (name = "") [s, s .. [who := ((name split "" take 80) join ""), wall := s wall .. [confirm := []], note := "Planner named. Review the wall before confirming."]]]
+confirm-ready : [s | (planner-needed s = false) and (s wall notes count > 0) and (s wall notes = (s wall confirm))]
+request-commit : [s | if (planner-needed s) [s .. [note := "Enter your name before reviewing a crew proposal commit.", wall := s wall .. [confirm := []]], if ((project-for (s view)) = "" or (s wall notes count = 0)) [s .. [note := "Pick a project and add at least one note before committing."], s .. [wall := s wall .. [confirm := (s wall notes)], note := "Review: this creates {s wall notes count} activities in the selected project. Confirm to save, or cancel to keep editing."]]]]
 #commit : "the notes on the wall committed into activities of the project in view (one turn: each saved, the change log naming who), in week order, each after the one before it in its trade; then the wall is cleared and the Gantt shows them"
 commit :
   s |
-  if (confirm-ready s)
-    if ((proposal-notes s count) = 0) [commit-with [s, []], commit-with [s .. [acts := "activities" records], "iap-proposals" records]]
-    s .. [note := "Review and confirm the current wall before committing."]
+  if (planner-needed s)
+    s .. [note := "Enter your name before committing crew proposals."]
+    if (confirm-ready s) [if ((proposal-notes s count) = 0) [commit-with [s, []], commit-with [s .. [acts := "activities" records], "iap-proposals" records]], s .. [note := "Review and confirm the current wall before committing."]]
 commit-with :
   s fresh |
   todo : (s wall notes sort [x y | if (x week = (y week)) [x id < (y id), x week < (y week)]])
   p : project-for (s view)
-  if (todo count = 0 or (p = ""))
-    s .. [note := (if (p = "") ["Pick a project first: committed notes become its activities.", "Nothing on the wall to commit: add a note first."])]
+  if (todo count = 0 or (p = "") or (planner-needed s))
+    s .. [note := (if (planner-needed s) ["Enter your name before committing crew proposals.", if (p = "") ["Pick a project first: committed notes become its activities.", "Nothing on the wall to commit: add a note first."]])]
     (invalid : (proposal-notes s keep [n | (fresh keep [r | r id = (n proposal) and (r project = p) and (r status = "pending")]) count != 1]), if (invalid count > 0)
       s .. [note := "A crew proposal changed or was already committed. Remove that note, refresh proposals and review again.", wall := s wall .. [confirm := []]]
       (made : notes-as-activities [s, todo, p], saved : (made each [a | "activities" save a]), done : (todo count times [i | n : todo i, if ((n get "proposal") = none) [none, (r : (fresh find [q | q id = (n proposal)]), changed : r .. [status := "committed", activity := (made i id), committed-by := s who], "iap-proposals" save changed, changed)]]), t : planned (s .. [iap := (s iap each [r | c : (done find [q | q != none and ((q get "id") = (r id))]), if (c = none) [r, c]]), acts := s acts .. made, tab := "gantt", wall := s wall .. [notes := [], picked := "", confirm := []]]), t .. [note := "Committed {made count} note{plural (made count)} as activities: {made each [a | a name] join ", "}."]))
@@ -212,6 +214,7 @@ update :
     "pick-note", state .. [wall := state wall .. [picked := (if (state wall picked = (event id)) ["", event id])]]
     "constraint", with-note [state, state wall picked, [n | n .. [constraint := (event text words join " ")]]]
     "remove-note", state .. [wall := state wall .. [notes := (state wall notes keep [n | n id != (state wall picked)]), picked := ""]]
+    "planner-name", name-planner [state, event text]
     "refresh-iap", state .. [iap := "iap-proposals" records, note := "Crew proposals refreshed."]
     "accept-iap", accept-proposal [state, event id]
     "commit", request-commit state
@@ -268,6 +271,7 @@ wall-view :
     wall [trades : ts, weeks : (w weeks times [k | [k, week-start [s, k]]]), notes : w notes, picked : w picked, on : [on : "place"], tap : [on : "pick-note"]]
     if (picked = none) [nothing, box [label picked text, text-box [text : picked constraint, on : [on : "constraint"], hint : "Constraint: what must clear first (as: RFI 12 answered)"], row [button ["Remove note", [on : "remove-note"]]]]]
     if ((project-for (s view)) = "") [para "Select a project to open its crew room.", room-panel s]
+    if (planner-needed s) [box [label "Name required to commit crew proposals", text-box [text : "", on : [on : "planner-name", me : true], hint : "Planner name"]], if ((proposal-notes s count) > 0) [para "Committing as {s who}" .. [class : "quiet"], nothing]]
     dock [row [chip "{w notes count} note{plural (w notes count)}", if (confirm-ready s) [row [button ["Confirm: create activities", [on : "confirm-commit"]], button ["Cancel", [on : "cancel-commit"]]], button ["Review schedule commit", [on : "commit"]]]]]
 
 #the-key : "what the Gantt's marks mean, one line behind the Key button"
@@ -328,8 +332,10 @@ tests :
   (chart s0) 2 1 text = "Nothing yet"
   (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], [t wall notes 1 week, t wall notes 1 text, t wall notes 1 days, t acts count]) = [2, "Route temporary power", 3, 4]
   (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "accept-iap", id : "iap-proposal-1"]], [u wall notes count, (update [t, [on : "confirm-commit"]]) acts count]) = [1, 4]
-  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "commit"]], v : commit-with [u, [proposal-example]], [confirm-ready u, v acts count, v acts 5 name, v acts 5 constraint, v iap 1 status, v iap 1 activity]) = [true, 5, "Route temporary power", "Locates done", "committed", "activity-0000001"]
-  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "commit"]], v : commit-with [u, [proposal-example .. [status := "committed"]]], [v acts count, v wall notes count, confirm-ready v]) = [4, 1, false]
+  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], named : update [t, [on : "planner-name", text : "Priya Raman"]], u : update [named, [on : "commit"]], v : commit-with [u, [proposal-example]], [confirm-ready u, v acts count, v acts 5 name, v acts 5 constraint, v iap 1 status, v iap 1 activity, v iap 1 committed-by]) = [true, 5, "Route temporary power", "Locates done", "committed", "activity-0000001", "Priya Raman"]
+  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t .. [who := "Priya Raman"], [on : "commit"]], v : commit-with [u, [proposal-example .. [status := "committed"]]], [v acts count, v wall notes count, confirm-ready v]) = [4, 1, false]
 
+  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "commit"]], v : update [u, [on : "confirm-commit"]], [planner-needed t, confirm-ready u, v acts count, v wall notes count, v note]) = [true, false, 4, 1, "Enter your name before committing crew proposals."]
+  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "planner-name", text : "  "]], [planner-needed u, u who]) = [true, ""]
 #IAP-regression : "accepted suggestions use the same wall and become activities only after explicit confirmation; a stale proposal never creates an activity."
 proposal-example : [id : "iap-proposal-1", project : "harbour-island", room : "ABCD", status : "pending", date : "2027-04-26", days : 3, trade : "electrician", text : "Route temporary power", constraint : "Locates done", proposer : "Crew lead", activity : "", committed-by : ""]
