@@ -179,7 +179,7 @@ card-view :
   own : (behind "" each act-button) .. (if (c app = "path") [[button ["Reviewed", [on : "look"]]], []])
   menus : (choices each [choice | menu-key : "{c id} {choice}", unfolded : (s menu = menu-key), menu [button [(if (choice = "send") ["Send to", choice capitalized]), [on : "menu", is : (if (unfolded) ["", menu-key])]], unfolded, behind choice each act-button]])
   swipe [[on : "skip", id : c id], [on : "later", id : c id], [on : "open", id : c id], [
-    row [chip (c title), chip "{left} left"]
+    row [label "Next action" .. [class : "today-next"], chip (c title), chip "{left} left", button [(if (all) ["Hide details", "Details"]), [on : "open", id : c id]] .. [active : all, class : "today-details"]] .. [class : "today-card-head"]
     para (c why) .. [class : "why"]
     record-view [c r, c labels, s today, all]
     if (all and (s log count > 0)) [history-view (history-of [s log, c labels]), nothing]
@@ -202,13 +202,14 @@ the-end :
 draw :
   s |
   w : waiting s
-  column
+  (column
     row [heading "TODAY", today-label (s today)]
     project-pick (s view)
-    (t : wait-today (s path waits), if (t = "") [nothing, para "Waiting costs {t}.{if (s path waits next = "") ["", " The next float runs out after {s path waits next ddmmmyyyy}."]}" .. [class : "quiet"]])
+    (t : wait-today (s path waits), if (t = "") [nothing, para "Waiting costs {t}.{if (s path waits next = "") ["", " The next float runs out after {s path waits next ddmmmyyyy}."]}" .. [class : "quiet today-status"]])
     segments [[["feed", "Needs you"], ["calendar", "Calendar"]], s as, [on : "as"]]
     if (s note = "") [nothing, para (s note) .. [class : "quiet"]]
     if (s as = "calendar") [column [kinds-row s, calendar s], if (w count = 0) [if (s begin get "today" = none) [para "What needs you isn't worked out yet." .. [class : "quiet"], the-end s], card-view [s, w 1, w count]]]
+  ) .. [class : "today-flow"]
 
 #tests-run-the-pieces : "the records that need you and why, a card skipped, put away and looked at, the forecast's line, and the end with its counts by app"
 tests :

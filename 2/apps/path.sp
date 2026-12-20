@@ -18,7 +18,7 @@ item-examples : [rfis : [[id : "rfi-006", project : "harbour-island", status : "
 project-examples : [[id : "harbour-island", budget : 486000, forecast : 512520, start : "2027-03-15", finish : "2028-11-30", host : "elsewhere", indirect : 650, delay : ""]]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], risks : [], open : [], projects : [], sel : "", note : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], risks : [], open : [], projects : [], sel : "", note : "", critical-only : false, forecast-detail : false, completed-open : false
   first : 500, slice : 500, target : 10000, gen : 0, who : "", kinds : [], decisions : []
   forks : [], at : "", form : "Working days", draft : [act : "", n : "", date : "", p : "3", cost : "", crew : "", item : ""], why : "", fork-runs : 2000
   plan : [finish : "", rows : [], items : [], said : [runs : 0], settled : false, drivers : [], driven : false, cost : false, waits : [runs : 0, rows : [], items : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : ""]]
@@ -314,7 +314,10 @@ update :
     "begin", opened [state, event]
     "project", planned (state .. [view := state view .. [project := event is]])
     "pick", state .. [sel := (if (state sel = (event is)) ["", event is]), note := ""]
-    "show", state .. [sel := event id, note := ""]
+    "show", state .. [sel := event id, note := "", critical-only := false, completed-open := true]
+    "critical-only", state .. [critical-only := (state critical-only = false)]
+    "forecast-detail", state .. [forecast-detail := (state forecast-detail = false)]
+    "completed-open", state .. [completed-open := (state completed-open = false)]
     "days", change-days [state, event id, event text]
     "delay", set-delay [state, event]
     "refine", refine [state, event]
@@ -336,13 +339,17 @@ odds :
   s |
   p : s plan, f : p said
   box
-    row [label "Finish {p finish ddmmmyyyy}", chip "P50 {f p50 ddmmmyyyy}", chip "P80 {f p80 ddmmmyyyy}"]
+    row [label "P80 finish {f p80 ddmmmyyyy}" .. [class : "path-p80"], chip "P50 {f p50 ddmmmyyyy}", chip "Critical path {p finish ddmmmyyyy}"] .. [class : "path-forecast-lead"]
     row (p bars each [b | label "" .. [class : "b h{b h} {b part}"]]) .. [class : "spark tall"]
     row [label (f p10 ddmmmyyyy) .. [class : "quiet"], label "P50 to P80" .. [class : "quiet"], label (f p90 ddmmmyyyy) .. [class : "quiet"]] .. [class : "ends"]
-    para "P80 ±{f band} working days, P10 to P90 at the ends" .. [class : "quiet"]
-    if (p cost) [row [label "Cost", chip "P50 {short-money (f cost p50)}", chip "P80 {short-money (f cost p80)}"], nothing]
-    if (p cost) [para "P10 {short-money (f cost p10)} to P90 {short-money (f cost p90)}" .. [class : "quiet"], nothing]
-    para "{f runs grouped} Monte Carlo runs{if (p settled) ["", ", refining"]}: each activity's working days drawn between its fastest and slowest, {p net risks count / 4} risks that may fire, {p items count} open items holding work, each clearing on its day. Weather isn't in the runs yet." .. [class : "quiet"]
+    para "P80 ±{f band} working days" .. [class : "quiet"]
+    button [(if (s forecast-detail) ["Hide forecast details", "Forecast details"]), [on : "forecast-detail"]] .. [active : (s forecast-detail), class : "quiet"]
+    if (s forecast-detail)
+      column
+        if (p cost) [row [label "Cost", chip "P50 {short-money (f cost p50)}", chip "P80 {short-money (f cost p80)}"], nothing]
+        if (p cost) [para "P10 {short-money (f cost p10)} to P90 {short-money (f cost p90)}" .. [class : "quiet"], nothing]
+        para "{f runs grouped} Monte Carlo runs{if (p settled) ["", ", refining"]}: each activity's working days drawn between its fastest and slowest, {p net risks count / 4} risks that may fire, {p items count} open items holding work, each clearing on its day. Weather isn't in the runs yet." .. [class : "quiet"]
+      nothing
 
 #waiting : "the open items holding work: today's figure (what a day of waiting costs on everything past its float, a day counted once), then each item: what it holds and through what, the day it clears, and what waiting on it costs (free until a day, then so much a day; ring 3's words, the same the home and TODAY print)"
 waiting :
@@ -431,8 +438,17 @@ beside :
   s |
   p : s plan
   done : (p rows keep [r | r pct >= 100])
+  ahead : (p rows keep [r | r pct < 100])
+  critical : (ahead keep [r | r critical])
+  showing : (if (s critical-only) [critical, ahead])
   side : (column [odds s, what-ifs s, drivers-view s] .. [class : "finish"])
-  main : (column [waiting s, delay-box s, column (p rows keep [r | r pct < 100] each [r | act-box [s, r]]), if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))]] .. [class : "schedule"])
+  main : (column [
+    waiting s
+    delay-box s
+    row [label "Work ahead", button [(if (s critical-only) ["Show all {ahead count}", "Show critical only ({critical count})"]), [on : "critical-only"]] .. [active : (s critical-only)]] .. [class : "path-work-heading"]
+    if (showing count = 0) [para "No unfinished critical activities in this view.", column (showing each [r | act-box [s, r]])]
+    if (done count = 0) [nothing, column ([button [(if (s completed-open) ["Hide completed work", "Completed work ({done count})"]), [on : "completed-open"]] .. [active : (s completed-open), class : "quiet"]] .. (if (s completed-open) [done each [r | act-box [s, r]], []]))]
+  ] .. [class : "schedule"])
   column [side, main] .. [class : "with-finish"]
 
 #what-if-tests : "the what-if tests' states: the examples with a risk, an RFI holding the last activity (until 26APR2027), their project and a few runs; then a what-if with 2 more working days on the last"
