@@ -6,6 +6,7 @@ const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-CA',{maximu
 const svg=(tag,attrs={},content='')=>{const n=document.createElementNS(ns,tag); for(const [key,value] of Object.entries(attrs))n.setAttribute(key,value);n.textContent=content;return n};
 const element=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
 const label=r=>r.title||r.element||r.id;
+const query=new URL(location.href).searchParams;
 let sites=[],allPads=[],allElements=[],site,pads=[],models=[],base,p,zoom='study',controls={},studio;
 const fields=[['length','Length · local E/W',1,1000],['width','Width · local N/S',1,1000],['east','Offset · local E',-1000,1000],['north','Offset · local N',-1000,1000]];
 for(const [key,name,min,max] of fields){
@@ -22,7 +23,7 @@ function chooseSite(id,keep){site=sites.find(s=>s.id===id)||sites[0];if(!site)re
   const model=site.model||site.id;pads=allPads.filter(r=>r.project===site.project&&(!r.model||r.model===model)&&boxOf(r));models=allElements.filter(r=>r.model===model&&(!r.project||r.project===site.project)&&boxOf(r));
   options($('base-select'),[['','Blank concept at anchor'],...pads.map(r=>[r.id,label(r)])]);
   const previous=keep&&base?.id;$('base-select').value=pads.some(r=>r.id===previous)?previous:(pads[0]?.id||'');
-  $('project-title').textContent=site.title||site.id;chooseBase($('base-select').value);
+  $('project-title').textContent=site.title||site.id;const u=new URL(location.href);u.searchParams.set('project',site.project);u.searchParams.set('model',model);history.replaceState(null,'',u);chooseBase($('base-select').value);
 }
 function chooseBase(id){base=pads.find(r=>r.id===id)||null;p=parameters(base);studio.reset();$('base-dates').textContent=base?[base.from,base.until].filter(Boolean).join(' → '):'Offsets are measured from the model anchor.';resetInputs();render()}
 function resetInputs(){for(const [key,{num,range}] of Object.entries(controls)){num.value=p[key];range.value=p[key]}}
@@ -77,7 +78,7 @@ async function load(){
     if(!(await St.query("select 1 from records limit 1")).length){const rows=seedRows({});await St.seed(rows,past(rows));await St.idle()}
     [sites,allPads,allElements]=(await Promise.all(['model-sites','laydown','model-elements'].map(k=>St.list(k)))).map(rows=>rows||[]);
     if(!sites.length){$('source').textContent='No model sites in this project store.';$('work').hidden=true;return}
-    const prev=site?.id;options($('site-select'),sites.map(s=>[s.id,label(s)]));$('site-select').hidden=sites.length===1;document.querySelector('label[for=site-select]').hidden=sites.length===1;$('site-select').value=sites.some(s=>s.id===prev)?prev:sites[0].id;
+    const prev=site?.id||sites.find(s=>s.model===query.get('model')&&(!query.get('project')||s.project===query.get('project')))?.id||sites.find(s=>s.project===query.get('project'))?.id;options($('site-select'),sites.map(s=>[s.id,label(s)]));$('site-select').hidden=sites.length===1;document.querySelector('label[for=site-select]').hidden=sites.length===1;$('site-select').value=sites.some(s=>s.id===prev)?prev:sites[0].id;
     chooseSite($('site-select').value,true);$('source').textContent=(site.title||site.id)+' · '+pads.length+' recorded laydowns · '+models.length+' model elements';$('work').hidden=false;
   }catch(e){$('source').textContent='Shared project geometry unavailable: '+e.message;$('work').hidden=true}
 }

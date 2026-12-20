@@ -1,8 +1,8 @@
 // A local, read-only command conversation. No provider, posts or project writes.
-const projectDefault = 'harbour-island'
-const routes = {home:'home', site:'site', pulse:'pulse', core:'atlas', atlas:'atlas', today:'today', path:'path', scope:'wbs', pack:'pack', wbs:'wbs', iap:'iap-room', schedule:'schedule', xtrud:'xtrud', 'site + path':'site-path', 'site + pulse':'site-pulse', 'site + pack':'site-pack', 'pulse + path':'pulse-path', 'scope + path':'scope-path', estimating:'scope-path', estimate:'scope-path', 'path controls':'path-controls', 'site inspector':'site-inspect', 'bim gis':'site-inspect', handoff:'handoff', reporting:'daily', trace:'requirements', procs:'sops', 'field reports':'field-reports', 'field-reports':'field-reports', rfi:'rfi'}
-const special = {rounds:'/2/lab/rounds.html', 'rounds + pack':'/2/lab/rounds.html?view=checks', 'core workbench':'/2/apps/atlas.html#workbench'}
-const names = {atlas:'CORE', wbs:'SCOPE', pack:'PACK', schedule:'IAP / Schedule', 'iap-room':'IAP', xtrud:'XTRŮD', 'site-path':'SITE + PATH', 'site-pulse':'SITE + PULSE', 'site-pack':'SITE + PACK', 'pulse-path':'PULSE + PATH', 'scope-path':'SCOPE + PATH', 'path-controls':'PATH controls', 'site-inspect':'SITE inspector', sops:'PROCS', requirements:'TRACE', parametricIDE:'XTRŮD', iap:'IAP'}
+import {VIEWS,viewKey,viewURL,currentContext,routeOf,PROJECT} from './workspace-views.js';
+import {mountViews} from './workspace-switcher.js';
+const projectDefault=PROJECT;
+const names=Object.fromEntries(Object.entries(VIEWS).map(([k,v])=>[k,v.label]));
 const css = `
 :host{position:fixed;z-index:39;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:15px/1.4 system-ui;max-width:calc(100% - 24px);color:#edf7fa}
 *{box-sizing:border-box}[hidden]{display:none!important}button,input{font:inherit}button{cursor:pointer}button,a,input{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #7fe2df}
@@ -20,7 +20,7 @@ function mount() {
   // A collapsed command button belongs in the app toolbar, not over the work.
   const anchor=document.querySelector('.mainwrap > .top #theme, [data-hal-anchor]')
   const topButton=anchor?Object.assign(document.createElement('button'),{type:'button',className:'hal-toolbar',textContent:'HAL'}):null
-  if(topButton){topButton.setAttribute('aria-label','Open HAL command panel');topButton.setAttribute('title','HAL commands');anchor.before(topButton)}
+  if(topButton){topButton.setAttribute('aria-label','Open HAL command panel');topButton.setAttribute('title','HAL commands');anchor.before(topButton);mountViews()}
   // Standalone screens retain a small launcher; immersive views can anchor it in their navigation.
 
   const space=document.createElement('style');space.textContent=`
@@ -35,28 +35,16 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
 @media print{taskiap-hal-bar,.hal-toolbar{display:none!important}}
 `;document.head.append(space)
   const $=sel=>ui.querySelector(sel), launch=$('.launcher'), bar=$('.bar'), expand=$('.expand'), log=$('.log'), field=$('input')
-  const app=()=> host.dataset.app || window.appName || (location.pathname.endsWith('/parametricIDE/plan.html') ? 'iap' : location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
-  const selected=()=>{const q=new URLSearchParams(location.search);return q.get('show')||q.get('report')||q.get('activity')||q.get('package')||q.get('wbs')||q.get('object')||(location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')}
+  const app=()=> host.dataset.app || (VIEWS[routeOf(location.href)]?routeOf(location.href):'') || window.appName || (location.pathname.endsWith('/parametricIDE/plan.html') ? 'iap' : location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
+  const selected=()=>{const c=currentContext(),q=new URLSearchParams(location.search);const typed=c.report||c.activity||c.package||c.wbs||c.object;if(typed||['path','site','pulse','wbs'].includes(c.route))return typed||'';return q.get('show')||(location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')}
   const urlProject=()=>{const q=new URLSearchParams(location.search).get('project');return q&&/^[a-z0-9_-]{1,80}$/i.test(q)?q:null}
   let project=urlProject()||projectDefault, mode=0, rows=[], busy=false, inChannels=false
   const key=()=> 'taskiap.hal.session.'+project
   function load(){try {const parsed=JSON.parse(sessionStorage.getItem(key())); rows=Array.isArray(parsed)?parsed:[]} catch {rows=[]}}
   const write=()=> {try{sessionStorage.setItem(key(),JSON.stringify(rows.slice(-36)))}catch{}}
   const link=(name,id)=>'/2/apps/'+name+'.html'+(id?'?show='+encodeURIComponent(id):'')
-  // Combined workbench links carry project and unambiguous source selection.
-  function openLink(route, specialRoute, scope){
-    const href=specialRoute||link(route), next=new URL(href,location.origin), q=new URLSearchParams(location.search), origin=app();
-    if(['scope-path','path-controls','site-inspect','site-path','site-pulse','site-pack','pulse-path','iap-room'].includes(route)||specialRoute){
-      if(scope&&scope!=='ALL')next.searchParams.set('project',scope);
-      if(q.get('date')&&['site-path','site-pulse','site-pack','pulse-path'].includes(route))next.searchParams.set('date',q.get('date'));
-      if(route==='scope-path'||route==='path-controls'){
-        const activity=q.get('activity')||(['path','schedule','path-controls'].includes(origin)?q.get('show'):null);
-        if(activity)next.searchParams.set('activity',activity);
-        if(route==='scope-path'){const wbs=q.get('wbs')||(origin==='wbs'?q.get('show'):null);if(wbs)next.searchParams.set('wbs',wbs)}
-      }
-    }
-    return next.pathname+next.search+next.hash;
-  }
+  // HAL and the visible Views switcher use exactly the same route and context rules.
+  const openLink=(route,scope)=>viewURL(route,{...currentContext(),project:scope==='ALL'?'':scope});
   const add=(who,text,href,label)=>rows.push({who,text,href,label})
   function draw(){
     $('.sub').textContent=(names[app()] || app().toUpperCase())+' · '+project+' · Local commands only'
@@ -65,9 +53,9 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
     log.scrollTop=log.scrollHeight
   }
   const modeKey='taskiap.hal.mode'
-  function view(next,focus=false){mode=next;document.body.toggleAttribute('data-hal-visible',mode>0);bar.classList.toggle('compact',mode===1);
-    if(focus||mode!==2)try{sessionStorage.setItem(modeKey,String(mode===2?1:mode))}catch{};if(next!==2) inChannels=false;
-    $('.channels').hidden=mode!==2;$('.channels').textContent=inChannels?'Commands':'Channels';
+  function view(next,focus=false){const c=currentContext();if(VIEWS[c.route]&&(c.project||'ALL')!==project){project=c.project||'ALL';load()}mode=next;document.body.toggleAttribute('data-hal-visible',mode>0);bar.classList.toggle('compact',mode===1);
+    if(focus||mode!==2)try{sessionStorage.setItem(modeKey,String(mode===2?1:mode))}catch{};if(next!==2||project!==PROJECT) inChannels=false;
+    $('.channels').hidden=mode!==2||project!==PROJECT;$('.channels').textContent=inChannels?'Commands':'Channels';
     $('.channelsFrame').hidden=!inChannels;$('.full').hidden=!inChannels;$('.form').hidden=inChannels;launch.hidden=!!mode||!!topButton;launch.setAttribute('aria-expanded',String(!!mode));if(topButton)topButton.setAttribute('aria-expanded',String(!!mode));bar.hidden=!mode;log.hidden=mode!==2||inChannels;expand.setAttribute('aria-expanded',String(mode===2));expand.textContent=mode===2?'Compact':'Expand';expand.setAttribute('aria-label',mode===2?'Compact HAL panel':'Expand HAL panel');draw();if(focus)(mode?field:(topButton||launch)).focus({preventScroll:true})}
   function threadUrl(show='pulse-threads', say=''){
     const params=new URLSearchParams({show});
@@ -79,12 +67,13 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
     if (/^(?:\/?help|what can you do\??)$/i.test(input))return [help]
     if (/^(?:\/?context|where am i\??)$/i.test(input))return ['Current app: '+(names[app()]||app().toUpperCase())+(selected()?' · Record '+selected():'')+' · Project '+scope+'.']
     const open=input.match(/^\/?open\s+(.+)$/i)
-    if(open){const n=open[1].trim().toLowerCase().replaceAll('ů','u').replace(/\s*\+\s*/g,' + ').replace(/\s+/g,' '), route=routes[n];return special[n]||route?['App link ready.',openLink(route,special[n],scope),'Open '+open[1]]:['No matching app. Try SITE, PULSE, PACK, IAP, XTRŮD or a combined view.']}
-    if (/^\/?channels$/i.test(input))return ['Open human project and trade channels.','/2/apps/pulse.html?show=pulse-threads','Open channels']
+    if(open){const route=viewKey(open[1]);if(!route)return ['No matching app. Try SITE, PULSE, PACK, IAP, XTRŮD or a combined view.'];const href=openLink(route,scope);return href?['App link ready.',href,'Open '+VIEWS[route].label]:['That app currently uses Harbour Island only. This project has not been switched.']}
+    if (/^\/?channels$/i.test(input))return scope===PROJECT?['Open human project and trade channels.','/2/apps/pulse.html?show=pulse-threads','Open channels']:['Project channels currently use Harbour Island only.']
     if (input.startsWith('?') || /^\/[a-z][a-z-]+\s+\S/i.test(input) && !/^\/(?:thread|report)\s/i.test(input))
-      return ['Review this in Channels before sending it. HAL hasn’t run or posted it.',threadUrl('pulse-threads',input),'Open prepared channel draft']
+      return scope===PROJECT?['Review this in Channels before sending it. HAL hasn’t run or posted it.',threadUrl('pulse-threads',input),'Open prepared channel draft']:['Project channels currently use Harbour Island only. Nothing was posted.']
     const thread=input.match(/^\/?(?:thread|report)(?:\s+([a-z0-9][a-z0-9_-]{0,99}))?$/i)
     if(thread){
+      if(scope==='ALL')return ['Select one project before reading its report thread.'];
       const id=(thread[1]||selected()).toLowerCase()
       if(!id)return ['Enter a field report ID, for example /thread hazard-hi-1.','/2/apps/field-reports.html','Open Field reports']
       try {
@@ -117,7 +106,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
   async function ask(input){
     if(busy)return
     busy=true;$('.form button').disabled=true
-    const requested=document.querySelector('#lobby:not([hidden]) #project')?.value||urlProject();if(requested&&requested!==project){project=requested;load()}
+    const c=currentContext();const requested=VIEWS[c.route]?(c.project||'ALL'):urlProject();if(requested&&requested!==project){project=requested;load()}
     const scope=project
     add('You',input);write();view(2)
     try {const response=await answer(input,scope);if(scope===project){add('HAL',...response);write();draw()}}

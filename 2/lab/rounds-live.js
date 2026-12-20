@@ -13,7 +13,7 @@ const rowKey=x=>x.kind+'/'+x.r.id+'/'+(x.offset||'')+'/'+(x.next?.id||'');
 const chip=(k,r)=>'<a class="rd-link" href="'+e(sourceLink(k,r.id))+'">'+e(title(r))+'</a>';
 const status=r=>r.status?'<span class="rd-tag">'+e(r.status)+'</span>':'';
 const shapeBox=s=>Array.isArray(s)?s.slice(0,4):[Math.min(s.from[0],s.to[0])-s.size/2,Math.max(s.from[0],s.to[0])+s.size/2,Math.min(s.from[1],s.to[1])-s.size/2,Math.max(s.from[1],s.to[1])+s.size/2];
-function updateURL(){let q=new URLSearchParams(location.search);q.set('project',project);q.set('date',date.value);q.set('unit',unit.value);q.set('view',mode);if(selected)q.set('show',selected.r.id);else q.delete('show');history.replaceState(null,'','?'+q+location.hash)}
+function updateURL(){let q=new URLSearchParams(location.search);q.set('project',project);q.set('date',date.value);q.set('unit',unit.value);q.set('view',mode);if(selected){q.set('show',selected.r.id);q.set('kind',selected.kind==='wbs'&&['CWP','IWP'].includes(selected.r.type)?'package':selected.kind)}else{q.delete('show');q.delete('kind')};history.replaceState(null,'','?'+q+location.hash)}
 function locationOf(x){
   if(!model.site||x.kind!=='field-reports'||!x.r.fix||!Number.isFinite(x.r.fix.latitude)||!Number.isFinite(x.r.fix.longitude))return null;
   try{let [xx,zz]=localOf(model.site,x.r.fix.latitude,x.r.fix.longitude),q=[xx/1000,-zz/1000];return q.every(Number.isFinite)?q:null}catch{return null}
@@ -62,7 +62,7 @@ function drawDetail(){
 }
 function drawList(){
   const rs=rows();let n=$('#round-list');$('#round-count').textContent=rs.length+' '+(mode==='checks'?'check targets':mode==='observations'?'field observations':'saved actions');
-  if(!selected||!rs.some(x=>rowKey(x)===rowKey(selected))){selected=rs.find(x=>x.r.id===selectionKey)||rs[0]||null;selectionKey=''}else selected=rs.find(x=>rowKey(x)===rowKey(selected));
+  if(!selected||!rs.some(x=>rowKey(x)===rowKey(selected))){const requested=selectionKey;selected=requested?rs.find(x=>x.r.id===requested)||null:rs[0]||null;if(requested&&!selected)$('#round-count').textContent+=' · Requested item has no matching walkdown target';selectionKey=''}else selected=rs.find(x=>rowKey(x)===rowKey(selected));
   n.innerHTML=rs.length?rs.map(x=>'<button type="button" class="rd-row'+(selected&&rowKey(selected)===rowKey(x)?' on':'')+'" data-key="'+e(rowKey(x))+'" aria-pressed="'+String(!!selected&&rowKey(selected)===rowKey(x))+'"><div class="rd-row-main"><span class="rd-kicker">'+e(x.offset||x.r.type||x.r.status||'Walkdown')+' '+e(displayDate(x.due||x.r.due||String(x.r.at||'').slice(0,10)))+'</span><b>'+e(title(x.r))+'</b><span class="rd-muted">'+e(x.next?title(x.next)+' · '+(x.r.owner||'Owner not set'):x.r.owner||x.r.location||x.r.by||'Owner or location not set')+'</span></div><span class="rd-chevron">›</span></button>').join(''):'<p class="rd-muted">No matching '+(mode==='checks'?'check targets. Try All dates or another project.':'records.')+'</p>';
   drawDetail();updateURL()
 }
@@ -78,6 +78,7 @@ async function read(){
     projectPick.innerHTML=projects.map(r=>'<option value="'+e(r.id)+'">'+e(title(r))+'</option>').join('');projectPick.value=project;
     $('#round-loading').hidden=true;$('#round-work').hidden=false;
     if(selectionKey&&!selected&&!p.has('view')){const preview=projectModel(data,project);if(preview.reports.some(x=>x.r.id===selectionKey))mode='observations';else if(preview.actions.some(x=>x.id===selectionKey))mode='saved';else if(preview.packages.some(x=>x.r.id===selectionKey))horizon.value='all';for(const b of document.querySelectorAll('[data-round-mode]'))b.setAttribute('aria-pressed',String(b.dataset.roundMode===mode));$('#round-check-controls').hidden=mode!=='checks'}
+    if(selectionKey&&mode==='checks'&&projectModel(data,project).packages.some(x=>x.r.id===selectionKey))horizon.value='all';
     makeModel()
   }catch(err){$('#round-loading').textContent='Could not open project store: '+err.message;$('#round-loading').hidden=false}
   finally{refreshing=false}
