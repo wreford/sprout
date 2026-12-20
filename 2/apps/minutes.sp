@@ -76,7 +76,7 @@ update :
     "begin", opened [state, event]
     "project", state .. [view := state view .. [project := event is], at := ""]
     "pick", state .. [at := event id, note := ""]
-    "show", (m : (state meetings find [r | r id = (event id)]), if (m = none) [state, state .. [view := state view .. [project := (m get "project" else state view project)], at := m id, note := ""]])
+    "show", (m : (state meetings find [r | r id = (event id)]), if (m = none) [state, state .. [view := state view .. [project := ((m get "project") else (state view project))], at := m id, note := ""]])
     "draft", state .. [draft := (state draft with [event part, event text])]
     "new", new-meeting state
     "attend", attend [state, event name]
@@ -151,7 +151,8 @@ begun : start .. [meetings := examples meetings, actions := examples actions]
 tests :
   (s : begun, meeting s id = "meeting-15")
   meeting (begun .. [at := "meeting-13"]) kind = "Design review"
-  (update [begun, [on : "show", id : "meeting-13"]]) at = "meeting-13"
+  (s : update [begun, [on : "show", id : "meeting-13"]], [s at, s view project, (meeting s) id]) = ["meeting-13", "harbour-island", "meeting-13"]
+  (s : update [begun, [on : "show", id : "missing"]], [s at, s view project]) = [begun at, begun view project]
   names-of (examples meetings 1) = ["Priya Raman", "Rui Costa", "Aiko Tanaka"]
   people (begun) = ["Priya Raman", "Rui Costa", "Aiko Tanaka", "Trades in TaskIAP Interactive Planning"]
   is-late [examples actions 1, "2027-04-19"]
