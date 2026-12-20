@@ -11,7 +11,7 @@ const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'we
   report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code', ide: 'customize', 'start-again': 'time',
   notes: 'drawing', bootcamp: 'safety', about: 'help' };
 // the site beside the apps, in the menu after them: what the front page linked before it opened the project home (the owner, 16DEC2026)
-const BESIDE = [['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
+const BESIDE = [['../../index.html#films', 'films', 'Films'], ['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
 const iconOf = n => icon(ICON[n] || n);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const de = document.documentElement, dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);

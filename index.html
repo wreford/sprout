@@ -4,11 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TaskIAP · construction project software</title>
-<!-- the site's entry opens the project home at once (the owner, 16DEC2026: TaskIAP is TaskIAP); the old front page's links
-     are in its menu (2/host/frame.js). The tags below are what a shared link shows. Its addresses are relative, so the
-     one-file download (offline/single.js) follows them too. -->
-<script>location.replace("2/apps/home.html" + location.search + location.hash)</script>
-<meta http-equiv="refresh" content="0; url=2/apps/home.html">
 <meta name="description" content="Construction project software: the project home, the schedule, the site, RFIs, the budget and the field app, each a small page over one store of records.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: a project's records, its model and its schedule, linked"><meta property="og:description" content="Construction project software: the project home, the schedule, the site, RFIs, the budget and the field app, each a small page over one store of records."><meta property="og:url" content="https://taskiap.com/">
 <meta property="og:image" content="https://taskiap.com/notes/img/_site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -19,9 +14,32 @@
 <link rel="apple-touch-icon" href="/icons/home-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskIAP">
+<link rel="stylesheet" href="assets/front.css">
+<script type="module" src="assets/front.js"></script>
 </head>
 <body>
-<p><a href="2/apps/home.html">Open TaskIAP</a></p>
-<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+<header class="wrap topbar">
+<a class="wordmark" href="./"><img src="icons/core-64.png" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
+<nav aria-label="Site"><a href="#films">Films</a><a href="2/lab/">Lab</a><button id="more" aria-expanded="false" aria-controls="context" type="button">More <span aria-hidden="true">···</span></button></nav>
+</header>
+<main class="wrap" id="front">
+<section class="hero" aria-labelledby="page-title">
+<div class="eyebrow">CONSTRUCTION PROJECT SOFTWARE</div>
+<h1 id="page-title">One record.<br>One project.</h1>
+<p>Plan the work, see what’s ready and follow decisions from the office to the field.</p>
+<p class="muted">Start with Harbour Island. Your records stay in this browser.</p>
+<div class="actions"><a class="primary" id="open-project" href="2/apps/home.html">Open project</a><a class="secondary" href="#films">Watch the films</a></div>
+</section>
+<section class="film-section" id="films" aria-labelledby="film-title">
+<div class="section-head"><div class="eyebrow">WATCH &amp; EXPLORE</div><h2 id="film-title">Films and animations</h2></div>
+<div class="cards" id="featured"></div><div id="collections"></div>
+<p id="film-empty" class="muted" hidden>No films are published yet.</p>
+<noscript><p>Turn on JavaScript to watch the films and animations.</p></noscript>
+</section>
+<section class="resources" aria-label="More TaskIAP"><a href="2/apps/">Apps <span>Browse the tools</span></a><a href="2/lab/">Lab <span>Try the experiments</span></a><a href="pmp-field-drill/">Bootcamp <span>Practise project management</span></a><a href="all.html">Field notes <span>Read the journal</span></a></section>
+</main>
+<div id="context" class="context" hidden><button id="sprout-option" type="button">Sprout</button></div>
+<dialog id="player" aria-labelledby="dialog-title"><form method="dialog"><button aria-label="Close" type="submit">Close</button></form><h2 id="dialog-title"></h2><div id="dialog-body"></div></dialog>
+<footer class="wrap">© 2026 TaskIAP. Released under the MIT licence.</footer>
 </body>
 </html>
