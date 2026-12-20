@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Procedures · TaskIAP</title>
+<title>PROCS · TaskIAP</title>
 <meta name="description" content="The company's procedures: each one's steps, who approved it, who has read it, its runs and what it proposed.">
 <link rel="icon" href="/icons/home-180.png">
 <script src="../host/theme.js"></script>
@@ -37,11 +37,35 @@ a.v-button { display: inline-flex; align-items: center; min-height: 44px; text-d
 .p-run details summary { cursor: pointer; font-size: 14px; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
 .p-run pre { font: 13px/1.45 var(--mono); background: var(--code); padding: 8px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-width: 100%; }
 @media (max-width: 760px) { .p-pick { display: flex; } .p-lib { display: block; } .p-nav { display: none; } }
+.p-mast { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:4px 0 4px 14px; border-left:3px solid var(--hv); }
+.p-mast h1 { font-size:clamp(1.9rem,4vw,3rem); margin:0; line-height:1.05; }
+.p-kicker { color:var(--mut); font-size:.78rem; font-weight:750; letter-spacing:.08em; }
+.p-mode { font-size:.88rem; color:var(--mut); margin:12px 0 18px; }
+.p-doc { margin:6px 0 14px; }
+.p-doc h2 { font-size:clamp(1.35rem,3vw,2.1rem); line-height:1.15; margin:5px 0 12px; }
+.p-identity { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px 12px; margin:0; }
+.p-identity dt { color:var(--mut); font-size:.78rem; }
+.p-identity dd { font-size:.92rem; font-weight:650; margin:2px 0 0; }
+.p-approve { background:color-mix(in srgb,var(--hv) 7%,var(--card)); padding:9px 12px; border-left:3px solid var(--hv); border-radius:0 6px 6px 0; }
+.p-approve h3 { margin:0 0 5px; }
+.p-approve p:last-child { margin-bottom:0; }
+.p-jumps { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; padding:4px 0; border-bottom:1px solid var(--line); }
+.p-jumps button { min-height:40px; padding:3px 8px; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:5px; font:inherit; cursor:pointer; }
+.p-steps { padding-left:1.45em; }
+.p-steps li { padding:8px 0 10px 6px; border-bottom:1px solid var(--line); }
+.p-steps li::marker { color:var(--hv); font-weight:750; }
+.p-gate { display:block; font-size:.8rem; font-weight:650; color:var(--mut); margin-bottom:3px; }
+.p-gate.p-bad { color:var(--bad); }
+.p-card[id], .p-sec[id] { scroll-margin-top:68px; }
+.p-pick { width:100%; }
+.p-pick .v-pick { min-width:0; max-width:100%; width:100%; }
+@media(max-width:945px) { .p-pick { display:grid; } .p-lib { display:block; } .p-nav { display:none; } }
+@media(max-width:490px) { .p-identity { grid-template-columns:repeat(2,minmax(0,1fr)); } .p-card { padding:10px; } }
 </style>
 </head>
 <body>
 <div class="page">
-<div class="top"><a href="home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">Apps</a><span>Procedures</span></div>
+<div class="top"><a href="home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">Apps</a><span>PROCS</span></div>
 <div id="app"><p class="p-mut">Reading the procedures…</p></div>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>

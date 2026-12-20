@@ -76,6 +76,7 @@ const out = [], failed = [];
 const jobs = [...sprout.map(a => async () => {
     const html = await built(`app.html?name=${a.name}`, () => document.body.dataset.views && document.body.dataset.idle === "1" && document.querySelector("#nav a"));
     const page = read("2/apps/app.html").replace(/<title>[^<]*<\/title>/, `<title>${esc(a.title)} · TaskIAP BETA</title>`)
+      .replace("</head>", a.name === "requirements" ? '<link rel="stylesheet" href="../host/trace.css">\n</head>' : "</head>")
       .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(a.about.length > 200 ? a.about.slice(0, 199) + "…" : a.about)}`)
       .replace(/<body>[\s\S]*?(?=<script type="module" src="..\/host\/frame.js">)/, `<body class="framed">\n<!-- written by tools/prerender/build.mjs from app.html and ${a.name}'s first view on the demonstration's records: edit app.html -->\n${html.replaceAll(`/app.html?name=${a.name}`, `/${a.name}.html`)}\n`);
     out.push([`2/apps/${a.name}.html`, page]) }),
