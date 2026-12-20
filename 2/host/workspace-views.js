@@ -18,6 +18,7 @@ export const VIEWS=Object.freeze({
  'core-workbench':route('CORE Workbench','Sheet, board and pivot','workbench',true,[],'/2/apps/atlas.html#workbench'),
  sops:route('PROCS','Controlled procedures'),
  xtrud:route('XTRŮD','Parametric concept design','app',true,['model']),
+ 'schedule-studio':route('Schedule Studio','Draft logic, preview CPM and commit','workbench',true,['activity','date']),
  'path-controls':route('PATH Controls','Activity logic, float and variance','workbench',true,['activity','date']),
  'site-inspect':route('SITE Inspector','BIM/GIS section, measure and filter','workbench',true,['object','model']),
  'site-path':route('SITE + PATH','Model over schedule time','combined',true,['activity','object','date']),
@@ -44,10 +45,11 @@ const RELATED={
  rounds:['rounds-pack','pulse','pack','site-pulse','handoff'],
  site:['site-inspect','site-path','site-pulse','site-pack','xtrud'],
  'site-inspect':['site','site-path','site-pulse','site-pack','xtrud'],
- path:['path-controls','schedule','iap-room','site-path','pulse-path','scope-path'],
- 'path-controls':['path','schedule','iap-room','site-path','pulse-path','scope-path'],
- schedule:['iap-room','path','path-controls','site-path','scope-path'],
- 'iap-room':['schedule','path','path-controls','today','pack'],
+ path:['schedule-studio','path-controls','schedule','iap-room','site-path','pulse-path','scope-path'],
+ 'path-controls':['schedule-studio','path','schedule','iap-room','site-path','pulse-path','scope-path'],
+ schedule:['schedule-studio','iap-room','path','path-controls','site-path','scope-path'],
+ 'schedule-studio':['schedule','path','path-controls','site-path','scope-path','iap-room'],
+ 'iap-room':['schedule','schedule-studio','path','path-controls','today','pack'],
  wbs:['scope-path','budget','path-controls','core-workbench','pack'],
  pack:['site-pack','rounds-pack','rounds','scope-path','path-controls'],
  requirements:['atlas','core-workbench','pack','sops'],
@@ -55,12 +57,12 @@ const RELATED={
  'core-workbench':['atlas','requirements','wbs','handoff'],
  sops:['requirements','pack','atlas'],
  xtrud:['site','site-inspect','site-path','site-pack'],
- 'site-path':['site','path','path-controls','schedule','site-inspect','site-pulse','site-pack','scope-path'],
+ 'site-path':['site','path','schedule-studio','path-controls','schedule','site-inspect','site-pulse','site-pack','scope-path'],
  'site-pulse':['site','pulse','pulse-path','site-path','site-inspect','rounds'],
  'site-pack':['site','pack','rounds-pack','site-path','site-inspect','path-controls'],
  'pulse-path':['pulse','path','path-controls','site-pulse','site-path','rounds'],
  'rounds-pack':['rounds','pack','site-pack','pulse','today'],
- 'scope-path':['wbs','path','path-controls','schedule','budget','core-workbench'],
+ 'scope-path':['wbs','path','schedule-studio','path-controls','schedule','budget','core-workbench'],
  budget:['wbs','scope-path','path-controls'],
  handoff:['today','rounds','pulse','atlas','daily','report'],
  daily:['handoff','pulse','report'],report:['handoff','daily','scope-path'],rfi:['atlas','requirements','pack']
@@ -129,10 +131,10 @@ export function currentContext(){
  // Native Sprout pages already render their exact source-linked cross-view
  // URLs from the app's state. Read those rather than guessing from stale ?show
  // after the user has selected or cleared a record in the running app.
- if(document.body.dataset.running?.startsWith(key+' ')){
-  const target={path:['path-controls','site-path'],site:['site-inspect','site-path','site-pack'],pulse:['site-pulse'],wbs:['scope-path']}[key];
+ if(document.body.dataset.running?.startsWith(key+' ')&&document.body.dataset.idle==='1'){
+  const target={path:['path-controls','site-path'],schedule:['schedule-studio','path-controls'],site:['site-inspect','site-path','site-pack'],pulse:['site-pulse'],wbs:['scope-path']}[key];
   if(target){
-   const fields={path:['activity','date'],site:['object','model','package','date'],pulse:['report'],wbs:['wbs']}[key];
+   const fields={path:['activity','date'],schedule:['activity','date'],site:['object','model','package','date'],pulse:['report'],wbs:['wbs']}[key];
    for(const f of fields)c[f]='';
    for(const a of document.querySelectorAll('#app a[href]')){
     const k=routeOf(a.href);if(!target.includes(k))continue;

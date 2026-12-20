@@ -102,7 +102,7 @@ const OPS = {
   // its versions, [at, kind, id, json, who], logged first in their order, the last of each the record: demo.js)
   // (the events a write queues are done at once when no 2.0 page listens for changes, so CORE's own writes don't pile up;
   // an open 2.0 page hears the write on the store's channel instead)
-  write: (db, { put = [], del = [], who = null, seed = false, past = [] }) => db.transaction(() => { if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
+  write: (db, { put = [], del = [], who = null, seed = false, past = [], expectedRevision = null }) => db.transaction(() => { if (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision !== Number(db.selectValue("select coalesce(max(n), 0) from changes")))) throw new Error("Project records changed since preview."); if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
       if (!db.selectValue("select 1 from sqlite_master where name = 'listeners'") || !db.selectValue("select 1 from listeners where kind = 'changed'")) db.exec({ sql: "update events set state = 'done' where id > ? and kind = 'changed' and state = 'waiting'", bind: [from] });
       return n; }
     if (db.selectValue("select 1 from records where kind = 'meta'")) return 0;   // another tab wrote it first

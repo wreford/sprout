@@ -1,0 +1,13 @@
+# Schedule Studio — review before commit
+
+Schedule and PATH use the same Sprout network, with open holds and the 1.0 weekday calendar. Do not invent a second scheduler to support an editor. Schedule Studio uses `site-path-engine.calculate` twice: once for stored activities, then for the proposed activity inputs. The comparison separates changes to calendar dates, working-day float, critical status, and the project finish. Direct edits that do not move the forecast (because a hold or predecessor controls the work) are still visible in the review.
+
+The planner can stage date and FS/SS predecessor changes across multiple activities, search the activity register, inspect successors and review paired forecast bars before committing. The source record's progress, WBS, owner, explicit baseline and other fields are preserved. Completed activities are locked; already started work retains its start and predecessors. A milestone remains one date. The engine currently supports FS and SS only; lag, FF and SF are not shown as supported. The selected data date is for analysis, not a hidden project-date write.
+
+The edit validator rejects unknown or cross-project predecessors, self-references, multiple relationship types on the same predecessor, reversed/invalid dates and directed cycles. Kahn's algorithm validates the proposed network without recursively traversing potentially large projects. Existing unresolved links elsewhere remain visible in PATH Controls.
+
+A single SQLite query captures the relevant source rows and change-log revision. Preview writes nothing. Commit calls a revision-guarded write; the expected revision is checked inside the same SQLite transaction that writes the activity inputs and appends TRACE history. The planner enters their name explicitly. Any intervening change rejects the commit; reload and preview again. No other record types or derived forecast dates are silently written. The actual project data remains browser-local; if durable SQLite is unavailable, preview works but commit is disabled.
+
+The path from native Schedule's selected activity, PATH Controls, Views and HAL is the same typed activity/project/data-date URL. The long interactive film remains in Lab.
+
+Tests: `node 2/apps/schedule-studio-model.test.mjs` and `node 2/host/tests/workspace-views.test.mjs`. The native Schedule app tests check the selected activity link in both Sprout engines. Browser regression: seed Harbour Island, preview a date edit without changing SQLite, reject a circular link, reject a stale revision, commit with a named planner, inspect the actual activity and TRACE change, confirm baseline unchanged, change FS to SS, verify mobile 320/390px and desktop fit.
