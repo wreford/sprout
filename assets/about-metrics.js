@@ -13,7 +13,7 @@ fetch(new URL('./about-metrics.json',import.meta.url)).then(r=>{if(!r.ok)throw E
  const p=d.performance;
  $('metric-bench').append(metric('Field history join',ms(p.joinMs),number(p.reportCount)+' observations · '+number(p.activityCount)+' activities'),metric('Activity filter',ms(p.filterMs),'Same joined field history'),metric('Map grouping',ms(p.mapMs),number(p.mapRows)+' observations → '+number(p.mapGroups)+' groups at 390px'),metric('CPM forecast',ms(p.cpmMs),p.cpmActivities+' Harbour Island activities · warm engine'));
  $('metric-date').textContent='Measured '+d.performance.measuredAt.slice(0,10)+' · '+p.environment+' · median of five runs. Model computation, not page/network latency.';
- if(p.beforeMs){$('metric-before').textContent='Field join: '+ms(p.beforeMs)+' → '+ms(p.joinMs)+' ('+number(Math.round(p.beforeMs/p.joinMs))+'× faster), same synthetic records and exact relationships. Before median of three runs; after median of five.';$('metric-before').hidden=false}
+ if(p.beforeMs){$('metric-before').textContent='Field join: '+ms(p.beforeMs)+' → '+ms(p.comparisonAfterMs||p.joinMs)+' ('+number(Math.round(p.beforeMs/(p.comparisonAfterMs||p.joinMs)))+'× faster), same synthetic records and exact relationships. Before median of three runs; after median of five.';$('metric-before').hidden=false}
  $('metric-loading').hidden=true;$('metric-body').hidden=false;
 }).catch(()=>{$('metric-loading').textContent='The source measurement report is temporarily unavailable.'});
 const run=$('metric-run'),result=$('metric-local');let worker;

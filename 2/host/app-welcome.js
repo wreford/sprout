@@ -9,8 +9,8 @@ const allowed = {
 };
 const route = Object.keys(allowed).find(path => page.pathname.endsWith(path));
 const entry = route === '/2/apps/path.html' && page.searchParams.get('intro') === 'path-fmc' ? ['path-fmc','Full Monte Carlo'] : allowed[route];
-if (entry && page.searchParams.get('intro') === entry[0] && typeof HTMLDialogElement !== 'undefined') {
-  const [slug,label] = entry;
+export function showIntro(slug=entry?.[0],label=entry?.[1]) {
+  if(!entry||!label||!['path-fmc',allowed[route]?.[0]].includes(slug)||slug==='path-fmc'&&route!=='/2/apps/path.html'||typeof HTMLDialogElement==='undefined'||document.querySelector('.taskiap-app-welcome'))return;
   const dialog = document.createElement('dialog');
   dialog.className = 'taskiap-app-welcome';
   dialog.setAttribute('aria-labelledby','taskiap-app-welcome-title');
@@ -46,3 +46,5 @@ if (entry && page.searchParams.get('intro') === entry[0] && typeof HTMLDialogEle
   dialog.showModal();
   skip.focus();
 }
+
+if(entry&&page.searchParams.get('intro')===entry[0])showIntro();

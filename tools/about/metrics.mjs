@@ -9,8 +9,8 @@ import {measureField} from '../../2/lab/performance.js';
 import {fresh} from '../../2/demo/demo.js';
 import {calculate} from '../../2/apps/site-path-engine.js';
 const root=fileURLToPath(new URL('../..',import.meta.url));
-const language={'.js':'JavaScript','.mjs':'JavaScript','.ts':'TypeScript','.sp':'Sprout','.html':'HTML','.css':'CSS','.sql':'SQL','.c':'C','.h':'C headers','.wat':'WebAssembly text','.py':'Python','.sh':'Shell'};
-const roots=['2/apps','2/host','2/sprout','2/demo','2/lab','2/sqlite','engine','assets/films','tools/about','index.html','about.html','assets/front.js','assets/front.css','assets/about-metrics.js','assets/about-metrics.css'];
+const language={'.js':'JavaScript','.mjs':'JavaScript','.ts':'TypeScript','.sp':'Sprout','.html':'HTML','.css':'CSS','.sql':'SQL','.c':'C','.h':'C headers','.wat':'WebAssembly text','.py':'Python','.sh':'Shell','.svg':'SVG'};
+const roots=['2/apps','2/host','2/sprout','2/demo','2/lab','2/sqlite','engine','assets/films','icons','tools/about','index.html','about.html','assets/front.js','assets/front.css','assets/about-metrics.js','assets/about-metrics.css'];
 function walk(path){let s;try{s=statSync(path)}catch{return[]}if(s.isFile())return[path];if(!s.isDirectory()||['vendor','node_modules','.git'].includes(basename(path)))return[];return readdirSync(path).flatMap(f=>walk(resolve(path,f)))}
 function group(p){
  if(/(?:^|\/)(?:tests?|test[^/]*|[^/]*\.test\.[^/]+)(?:\/|$)/.test(p)||p.startsWith('tools/about/'))return 'Tests & measurement';
@@ -18,7 +18,7 @@ function group(p){
  if(p.startsWith('2/sqlite/')||/\/(?:host|engine)\/(?:store|worker|loop|changes|sqlite-taskiap)(?:[.-])/.test(p))return 'Persistence & event loop';
  if(p.startsWith('engine/'))return 'Shared engine (geometry, time, risk)';
  if(p.startsWith('2/demo/'))return 'Example project data';
- if(p.startsWith('assets/')||['index.html','about.html'].includes(p))return 'Website & introductions';
+ if(p.startsWith('assets/')||p.startsWith('icons/')||['index.html','about.html'].includes(p))return 'Website & introductions';
  if(/\/rounds(?:[.-])/.test(p)||/\/pulse(?:[.-])/.test(p)||/\/site-pulse(?:[.-])/.test(p)||/\/field-(?:events|viewport)(?:[.-])/.test(p)||/\/capture\.js$/.test(p))return 'PULSE & ROUNDS (field)';
  if(/\/(?:path|schedule|iap-room|gantt|portfolio|schedule-logic)(?:[.-])/.test(p))return 'PATH & IAP (planning)';
  if(/\/(?:site|xtrud|scene|gis)(?:[.-])/.test(p))return 'SITE & XTRŮD (spatial)';
@@ -39,5 +39,5 @@ for(const file of [...new Set(roots.flatMap(p=>walk(resolve(root,p))))].sort()){
 const field=await measureField();const db=fresh(),t=[];await calculate(db,'harbour-island','2027-04-19');let forecast;
 for(let i=0;i<5;i++){const start=performance.now();forecast=await calculate(db,'harbour-island','2027-04-19');t.push(performance.now()-start)}
 t.sort((a,b)=>a-b);
-const snapshot={generatedAt:new Date().toISOString(),scope:'TaskIAP 2.0 applications, shared engine, Sprout, Lab, website and code-based introductions; authored nonblank physical lines, including comments. Vendor, generated native app snapshots, binaries, articles and unrelated legacy prototypes excluded.',files:included,ignoredGenerated,total,languages,groups,performance:{...field,cpmMs:Math.round(t[2]*10)/10,cpmActivities:forecast.rows.length,environment:'Node '+process.versions.node+' · cloud test computer',measuredAt:new Date().toISOString()}};
+const snapshot={generatedAt:new Date().toISOString(),scope:'TaskIAP 2.0 applications, shared engine, Sprout, Lab, website, SVG marks and code-based introductions; authored nonblank physical lines, including comments. Vendor, generated native app snapshots, binaries, articles and unrelated legacy prototypes excluded.',files:included,ignoredGenerated,total,languages,groups,performance:{...field,cpmMs:Math.round(t[2]*10)/10,cpmActivities:forecast.rows.length,environment:'Node '+process.versions.node+' · cloud test computer',measuredAt:new Date().toISOString()}};
 writeFileSync(resolve(root,'assets/about-metrics.json'),JSON.stringify(snapshot,null,2)+'\n');console.log(JSON.stringify(snapshot,null,2));
