@@ -24,7 +24,9 @@ check(viewURL('site',contextOf(path+'atlas.html?project=ALL#rec=model-elements/f
 check(contextOf(path+'pulse.html?project=other&show=pulse-threads').project,'harbour-island');
 check(contextOf(path+'pulse.html?show=pulse-threads').report,'');
 check(viewURL('site-inspect',contextOf(path+'site-path.html?project=harbour-island&object=obj-hi-2')),path+'site-inspect.html?project=harbour-island&object=obj-hi-2');
-check(viewURL('xtrud',contextOf(path+'site-inspect.html?project=harbour-island&model=harbour-model')),path+'xtrud.html?project=harbour-island&model=harbour-model');
+check(viewURL('xtrud-study',contextOf(path+'site-inspect.html?project=harbour-island&model=harbour-model')),path+'xtrud.html?view=study&project=harbour-island&model=harbour-model');
+check(viewURL('xtrud',contextOf(path+'site-inspect.html?project=harbour-island&model=harbour-model')),path+'xtrud.html');
+check(routeOf('/parametricIDE/#house'),'xtrud');check(contextOf('/parametricIDE/#house').project,'');check(routeOf(path+'xtrud.html?model=harbour-model'),'xtrud-study');
 check(contextOf(path+'site-pulse.html?report=report:field-report-hi-9').report,'field-report-hi-9');
 check(contextOf(path+'site-pulse.html?report=message:msg-9').report,'');
 check(contextOf('/2/lab/rounds.html?view=checks&show=iwp-8&kind=package').package,'iwp-8');

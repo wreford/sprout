@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#101f2d"/><g fill="none" stroke="#6fece2" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 32a20 20 0 1 1 8 16M12 32l-4-7m4 7 7-5M32 19v15l10 7"/><circle cx="32" cy="34" r="3" fill="#fb83b3" stroke="none"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-112 -101 202 202">
+<!-- Mark from assets/films/trace.html final frame. -->
+<rect x="-112" y="-101" width="202" height="202" rx="30.3" fill="#202429"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M-67.777820 -12.929311 A69 69 0 1 1 -67.338257 15.051884" fill="none" stroke="#09e1e5" stroke-width="8"/><polygon points="-61,-23 -67,20 -94,-7" fill="#09e1e5" stroke="none" stroke-width="1" /><polyline points="0,-37 0,0 32,21" fill="none" stroke="#09e1e5" stroke-width="8" /><circle cx="0" cy="0" r="4" fill="#09e1e5" stroke="none" stroke-width="1" />
+</g>
+</svg>

@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#101f2d"/><g fill="none" stroke="#6fece2" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 13h-6v40h6M47 13h6v40h-6M32 49V20" stroke="#6fece2"/><path d="M32 37C17 37 16 17 27 22c8 3 9 12 5 15ZM32 29c1-12 11-16 16-12-1 9-9 14-16 12" fill="#95e2a3" stroke="none"/><circle cx="32" cy="49" r="3.2" fill="#fb83b3" stroke="none"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+<!-- Mark from assets/films/sprout.html final frame. -->
+<rect x="-100" y="-100" width="200" height="200" rx="30" fill="#202429"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<polyline points="-58,-67 -76,-67 -76,76 -58,76" fill="none" stroke="#09e1e5" stroke-width="8" /><polyline points="58,-67 76,-67 76,76 58,76" fill="none" stroke="#09e1e5" stroke-width="8" /><polyline points="0,54 0,-46" fill="none" stroke="#b6ef96" stroke-width="7" /><circle cx="0" cy="54" r="8" fill="#fa68a9" stroke="none" stroke-width="1" /><path d="M0 -9 C-48 -11 -49 -58 -16 -54 C8 -48 12 -20 0 -9" fill="#b6ef96"/><path d="M0 -29 C3 -61 35 -72 51 -60 C48 -29 18 -20 0 -29" fill="#09e1e5"/>
+</g>
+</svg>

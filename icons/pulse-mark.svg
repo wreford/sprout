@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-91 -85 182 182">
+<!-- Mark from assets/films/pulse.html final frame. -->
+<rect x="-91" y="-85" width="182" height="182" rx="27.3" fill="#202429"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<polygon points="-60,-54 60,-54 70,-44 70,38 60,48 -6,48 -42,75 -42,48 -60,48 -70,38 -70,-44" fill="none" stroke="#09e1e5" stroke-width="7" /><polyline points="-48,-3 -21,-3 -8,-28 9,23 21,-3 49,-3" fill="none" stroke="#09e1e5" stroke-width="8" />
+</g>
+</svg>
