@@ -2602,6 +2602,11 @@ was better."
   the tunnel and the five towers on the plan, with the dates kept at publish (2/lab/4d-kept.js). It stops off screen
   and in a hidden tab; with reduced motion it shows its last frame.
 - The render's styles and its preload are gone (the pictures stay in 2/lab/); the wall view shows the person's tiles.
+- The owner's animation (20DEC2026, given as a page, with the tagline "Everything is connected -- Now you can see how.")
+  is the first tile, the whole width, before how it fits together: six records of different kinds share one concept,
+  the constraint, and join into a cube; a building rises from it; it ends on the name and the tagline (2/host/intro.js,
+  a canvas; it starts on the page as built and the live tile carries on; a tap pauses, resumes or replays; reduced
+  motion shows its last frame; left off the wall).
 - The tiles show in their saved order (a gap can show, as on 1.0's grid), so a move always shows. The drawing fits its
   tile's shape, its words 12 px or more on a desk or phone and 1.6vh or more on the wall; so how it fits together is at
   least 4 columns by 3 rows.
