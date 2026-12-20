@@ -16,7 +16,7 @@ orgs-for-tests : [[id : "organization-05", name : "Keel Shoring"], [id : "organi
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", legacy : false, focus-report : "", comment : "", details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
+  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", legacy : false, focus-report : "", comment : "", field-rows : [], field-known : [ids : [], people : [], today : ""], details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
 
 #the-assistant : "who answers a ? with no model connected: plain rules over the records, said plainly"
 assistant : "Assistant"
@@ -58,10 +58,11 @@ opened :
   ms : "messages" records
   me : e who
   go : [on : "apps"] later
-  s1 : s .. [today := e today, who := me, view := (e project view-of), begin := e, messages := ms, seen := ("seen" records keep [x | x id = (seen-id me)]), proposals := "proposals" records, menu := start menu]
+  s1 : s .. [today := e today, who := me, view := (e project view-of), begin := e, messages := ms, field-rows := ("field-reports" records), seen := ("seen" records keep [x | x id = (seen-id me)]), proposals := "proposals" records, menu := start menu]
   s2 : (if (e get "again" = true and (s thread != "")) [s1, s1 .. [thread := channel s1]])
   s3 : s2 .. [records := named-records s2, people := "contacts" records, trades := ("orgs" records keep [o | o get "type" = "Subcontractor"]), outbox := ("pulse-outbox" records keep [x | text-of (x get "who") = me and (x state = "waiting")]), clock := clock-of me]
-  if (e get "again" = true or (e get "by" != none)) [s3 .. [results := results-for s3], open-thread [s3, here s3]]
+  st : s3 .. [field-known := known-for s3]
+  if (e get "again" = true or (e get "by" != none)) [st .. [results := results-for st], open-thread [st, here st]]
 #apps-listed : "the apps in the list of apps (but those that drive the apps, as this one does), each page checked, in a turn of their own after the first draw (apps)"
 listed-apps : [s | listed : (s begin get "apps"), s .. [apps := (if (listed = none) [[], listed keep [x | x name app get "kind" = "app" and (drives (x name) = false)]])]]
 #drives-the-apps : "a page that drives the other apps (this one, the project home): it requires apps"
@@ -274,7 +275,7 @@ settle :
 #settled : "a proposal settled: applied or turned down, by whom and when (the fields Changes waiting reads)"
 settled : [proposed yes who when | if (yes) [proposed .. [state := "applied"] with ["appliedBy", who] with ["appliedAt", when], proposed .. [state := "dropped"] with ["droppedBy", who] with ["droppedAt", when]]]
 #take-back : "a command's change undone from its answer's card: the turn it ran in taken back (the host's undo, the messages kept), said after it"
-take-back : [s id | m : (s messages find [x | x id = id]), id undo-of, s2 : post [s, [text : "Undone: {if (m cites count = 0) ["the change", m cites join ", "]} back as before.", kind : "undone", thread : m thread, reply-to : id, cites : m cites]], s3 : s2 .. [records := named-records s2], s4 : mark-seen [s3, m thread], s4 .. [fresh := (s4 fresh with [m thread, in-thread [s4, m thread] count])]]
+take-back : [s id | m : (s messages find [x | x id = id]), id undo-of, s2 : post [s, [text : "Undone: {if (m cites count = 0) ["the change", m cites join ", "]} back as before.", kind : "undone", thread : m thread, reply-to : id, cites : m cites]], s3 : s2 .. [records := named-records s2, field-rows := ((s2 field-rows keep [r | r id != (rec id)]) .. [rec])], s4 : mark-seen [s3, m thread], s4 .. [fresh := (s4 fresh with [m thread, in-thread [s4, m thread] count])]]
 #history : "what this person sent (commands and questions), newest first: the up arrow goes back through it, down forward"
 history : [s | unique-last (s messages keep [m | m who = (s who) and (m kind = "command" or (m kind = "question"))] each [m | m text])]
 unique-last : [ts | ts count times [i | i] keep [i | ts drop i keep [t | t = (ts i)] count = 0] each [i | ts i]]
@@ -327,9 +328,9 @@ chose-kind : [s k |
   kd : report-kind k
   hm : time-of (s today at-now)
   id0 : "{k}-{s today split "-" join ""}-{hm split ":" join ""}"
-  had : ("field-reports" records each [r | r id] keep [i | i = id0 or (i starts-with "{id0}-")])
+  had : ((s field-rows each [r | r id]) .. (s outbox each [r | r id]) unique keep [i | i = id0 or (i starts-with "{id0}-")])
   vs : (kd fields fold [[], [v f | v with [f id, if (f first = "+7") [(s today day-number + 7) date, f first]]]])
-  if (s took kind = k) [s .. [capturing := "photo"], s .. [capturing := "photo", took := blank-took .. [kind := k, id := (if (had count = 0) [id0, "{id0}-{had count + 1}"]), values := vs, known := known-for s]]]
+  if (s took kind = k) [s .. [capturing := "photo"], s .. [capturing := "photo", took := blank-took .. [kind := k, id := (if (had count = 0) [id0, "{id0}-{had count + 1}"]), values := vs, known := s field-known]]]
 ]
 known-for : [s | rs : (["rfis", "punch", "issues", "actions"] each [k | in-view [k records, s view]] fold [[], [a x | a .. x]]), [ids : (rs each [r | [r id, first-line r, text-of (r get "status")]]), people : (s people each [p | text-of (p get "name")] keep [n | n != ""]), today : s today]]
 #where : "the fix as the host gives it (latitude, longitude, accuracy, altitude, course, compass, time, zone, text; or error), as a line, and the heading said as 1.0 says it"
@@ -368,7 +369,7 @@ file : [s |
       if (s online) [sent [s1, m, rec], (o : [id : t id, who : s who, state : "waiting", message : m, record : rec], "pulse-outbox" save o, s1 .. [outbox := s outbox .. [o]])]
     )
 ]
-sent : [s m rec | s2 : post [s, m], "field-reports" save rec, s3 : s2 .. [records := named-records s2], s4 : mark-seen [s3 .. [results := results-for s3], m thread], s4 .. [fresh := (s4 fresh with [m thread, in-thread [s4, m thread] count])]]
+sent : [s m rec | s2 : post [s, m], "field-reports" save rec, s3 : s2 .. [records := named-records s2, field-rows := ((s2 field-rows keep [r | r id != (rec id)]) .. [rec])], s4 : mark-seen [s3 .. [results := results-for s3], m thread], s4 .. [fresh := (s4 fresh with [m thread, in-thread [s4, m thread] count])]]
 #the-outbox : "the phone's signal, as the host hears it: back again, each report waiting posts (in its own thread) and is kept, and leaves the outbox"
 signalled : [s on | s1 : s .. [online := on], if (on = false or (s outbox count = 0)) [s1, s1 outbox fold [s1 .. [outbox := []], [st o | "pulse-outbox" save (o .. [state := "sent"]), sent [st, o message, o record]]]]]
 
@@ -402,7 +403,7 @@ update :
   event on match
     "begin", opened [state, event]
     "apps", listed-apps state
-    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := "", comment := ""], open-thread [s, channel s])
+    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := "", comment := ""], open-thread [s .. [field-known := known-for s], channel s])
     "draft", typing [state .. [legacy := true], event text]
     "complete", typing [state .. [panel := ""], event text]
     "photo", state .. [photo := event text, panel := ""]
@@ -667,10 +668,10 @@ quick-kind : [s k |
      note : (if (main-text = "" or (new-main count > 0)) [t notes, if (t notes = "") [main-text, "{t notes}\n{main-text}"]]),
      made .. [capturing := "details", took := d .. [values := vals, photo := t photo, name := t name, notes := note, level := t level, fix := t fix]])]
 ]
-#Join saved register rows with their original PULSE message for the image, without hiding older reports.
+#field-history : "Join register rows to messages for photos without hiding older reports."
 field-entries : [s |
   captured : (in-view [s messages, s view] keep [m | m kind = "field-report" and (m get "capture" != none)]),
-  logged : in-view ["field-reports" records, s view],
+  logged : in-view [s field-rows, s view],
   known : (logged each [r | r id]),
   docs : (logged .. (captured each [m | m capture] keep [r | r id is-in known = false])),
   docs sort-by [r | text-of (r get "at")] reversed each [r |
@@ -687,7 +688,7 @@ report-kind-name : [r | k : report-kind (text-of (r get "type")), if (k = none) 
 report-place : [r | text-of (r get "location")]
 found-field : [m q |
   r : m capture,
-  ws : q small words,
+  ws : (q small words),
   haystack : "{m text} {r id} {report-kind-name r} {report-title r} {report-by [r, m]} {report-place r} {text-of (r get "level")} {text-of (r get "notes")} {m place}" small,
   ws keep [w | haystack includes w] count = (ws count)
 ]
@@ -709,7 +710,7 @@ save-comment : [s |
 ]
 report-details : [s m |
   r : m capture,
-  x : r get "fix",
+  x : (r get "fix"),
   kd : report-kind (text-of (r get "type")),
   extra : (if (kd = none) [[], kd fields keep [f | v : text-of (r fields get (f id)), f id != "location" and (v != "") and (v words join " " != (report-title r))] each [f | row [label (f label) .. [class : "quiet"], label (said-value [f, text-of (r fields get (f id))])] .. [class : "said-field"]]]),
   comments : report-comments [s, r id],
@@ -735,7 +736,7 @@ capture-actions : [id |
        button ["Write a note", [on : "capture", id : id]]] .. [class : "pulse-capture-actions"]
 ]
 outbox-bar : [s |
-  n : s outbox count,
+n : (s outbox count),
   if (n = 0 and (s online)) [nothing, para (if (n = 0) ["Offline. Field reports queue here until the signal returns.", "{n} in the outbox. {if (s online) ["Sending now.", "They post automatically when the signal returns."]}"]) .. [class : "outbox pulse-outbox"]]
 ]
 field-log : [s entries |
@@ -805,8 +806,8 @@ tests :
   (h : header [start .. [view := view-for-tests], "harbour-island", 2], [h 1 text, h 4 1 text, h count]) = ["Harbour Island", "Menu · 2 new", 6]
   (s : start .. [messages := [[id : "m1", kind : "talk", thread : "harbour-island", project : "harbour-island", text : "Level 3, west"], [id : "m2", kind : "field-report", thread : "harbour-island", project : "harbour-island", text : "Rebar delivery", who : "Ann Lee", capture : [location : "Level 3 west"]]], view := view-for-tests, feed := "reports", find := "west ann"], visible-talk [s, "harbour-island"] each [m | m id]) = ["m2"]
   (s : start .. [capturing := "details", took := blank-took .. [kind := "hazard", notes := "My draft"]], asked : update [s, [on : "close-capture"]], kept : update [asked, [on : "keep-capture"]], tossed : update [asked, [on : "discard-capture"]], [asked discard, kept capturing, kept took notes, tossed capturing, tossed took notes]) = [true, "details", "My draft", "", ""]
-  (s : update [start .. [view := view-for-tests, thread := "harbour-island"], [on : "capture", id : "harbour-island"]], [s capturing, s capture-thread, (draw s) class]) = ["details", "harbour-island", "pulse-ui pulse-field sides beside pulse-capture-open"]
-  (s : update [start .. [view := view-for-tests, thread := "harbour-island"], [on : "capture"]], empty : update [s, [on : "close-capture"]], [s took kind, s capture-project, empty capturing, empty discard, (update [s, [on : "show", id : "pulse-threads"]]) legacy]) = ["as-found", "harbour-island", "", false, true]
-  (s : start .. [capturing := "details", took := blank-took .. [kind := "as-found", photo := "test-image", values := [description : "Gate is blocked", location : "Grid A1"]]], k : quick-kind [s, "hazard"], [k capturing, k took kind, k took photo, k took values get "what", k took values get "location"]) = ["details", "hazard", "test-image", "Gate is blocked", "Grid A1"]
+  (s : start .. [view := view-for-tests, thread := "harbour-island", capture-thread := "harbour-island", capturing := "details", took := blank-took .. [kind := "as-found"]], (draw s) class) = "pulse-ui pulse-field sides beside pulse-capture-open"
+  (r : capture-actions "harbour-island", [r 1 text, r 1 on on, r 1 first id, r 2 text, r 3 text, (update [start, [on : "show", id : "pulse-threads"]]) legacy]) = ["Take photo", "shot", "harbour-island", "Choose photo", "Write a note", true]
+  [capture-dirty blank-took, capture-dirty (blank-took .. [kind := "as-found", photo := "test-image"]), capture-dirty (blank-took .. [kind := "as-found", values := [description : "Gate is blocked"]])] = [false, true, true]
   (made : proposal-of [start .. [view := view-for-tests, who := "Ann Lee", thread := "rfi-004", proposals := [[id : "proposal-001"]]], [app : "rfi", text : "Close", id : "rfi-004"], "? close rfi-004", "2027-04-19 09:00"], [made id, made kind, made target, made command, made title, made why, made by label, made project, made thread, made state]) = ["proposal-002", "command", [app : "rfi", id : "rfi-004"], "/rfi rfi-004 close ", "Close rfi-004", "Ann Lee asked: close rfi-004", "PULSE's assistant", "harbour-island", "rfi-004", "waiting"]
   (waiting-one : [id : "proposal-001", command : "/rfi rfi-004 close ", state : "waiting"], drawn : [one | proposal [start .. [proposals := [one]], [id : "m1", apply : "proposal-001"]] 3], down : settled [waiting-one, false, "Ann Lee", "2027-04-19 09:00"], [drawn waiting-one 1 text, drawn waiting-one 2 text, drawn down text, down droppedBy, drawn (settled [waiting-one, true, "Ann Lee", "2027-04-19 09:00"]) text]) = ["Apply", "Turn down", "Turned down", "Ann Lee", "Applied"]
