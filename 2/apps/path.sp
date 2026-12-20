@@ -412,7 +412,8 @@ draw :
   if (s at != "")
     what-if-view s
     column
-      row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical and (r pct < 100)] count} critical", today-label (s today), link ["site-path.html?project={s view project}&date={s today}&activity={s sel}&from=path", [label "SITE + PATH"]] .. [class : "v-button"]]
+      row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical and (r pct < 100)] count} critical", today-label (s today)]
+      row [link ["site-path.html?project={s view project}&date={s today}&activity={s sel}&from=path", [label "SITE + PATH"]] .. [class : "v-button"], link ["pulse-path.html?project={s view project}&activity={s sel}&to={s today}", [label "PULSE + PATH"]] .. [class : "v-button"]]
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
       if (p rows count = 0) [para "No activities with this project in view.", beside s]

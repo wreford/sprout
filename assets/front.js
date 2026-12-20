@@ -19,7 +19,7 @@ const groups = [
 const appPaths = {
   core:'apps/atlas.html', site:'apps/site.html', path:'apps/path.html', scope:'apps/wbs.html',
   today:'apps/today.html', procs:'apps/sops.html', pulse:'apps/pulse.html', trace:'apps/requirements.html',
-  'path-fmc':'apps/path.html', rounds:'lab/rounds.html', pack:'apps/pack.html', xtrud:'lab/one-shift-xtrud.html'
+  'path-fmc':'apps/path.html', rounds:'lab/rounds.html', pack:'apps/pack.html', xtrud:'apps/xtrud.html'
 };
 function node(tag, text, cls) {
   const el = document.createElement(tag);

@@ -709,6 +709,7 @@ report-details : [s m |
   column [
     row [button ["‹ Field log", [on : "report-close"]], ([tag : "link", go : "?hal=thread&show={r id}"] .. [label "Ask HAL about this report"]), link ["../lab/rounds.html?project={text-of (r get "project")}&show={r id}", [label "Plan walkdown"]]] .. [class : "top-line pulse-record-header"],
     box body .. [class := "box capture pulse-detail"],
+    row [link ["site-pulse.html?project={text-of (r get "project")}&report={r id}", [label "Map observation"]] .. [class : "v-button"], link ["pulse-path.html?project={text-of (r get "project")}&show={r id}", [label "Field timeline"]] .. [class : "v-button"]],
     box [heading "Report history", history]
   ] .. [class : "pulse-record"]
 ]
