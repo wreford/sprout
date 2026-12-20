@@ -3,7 +3,7 @@ import { fresh } from '../demo/demo.js';
 import { calculate,siteData,baseline,forecast,finishDelta } from './site-path-engine.js';
 const db=fresh(), today='2027-04-19', project='harbour-island';
 const model=siteData(db,project), first=await calculate(db,project,today);
-assert.equal(first.finish,'2031-06-27','Matches PATH demonstration schedule');
+assert.equal(first.finish,'2031-06-30','Matches PATH demonstration schedule');
 assert.equal(first.rows.length,70);
 assert.equal(model.elements.filter(e=>e.comp?.activity).length,21);
 assert.ok(!siteData(db,'missing').site);
@@ -21,3 +21,14 @@ const missing=structuredClone(db);const m=missing.activities.find(x=>x.id===id);
 const missingRow=(await calculate(missing,project,today)).rows.find(x=>x.id===id);
 assert.equal(missingRow.bstart,null);assert.equal(missingRow.bfinish,null);
 console.log('70 actual schedule rows, geometry joins, date progress, edited forecast, missing baseline: pass');
+
+// A zero-duration milestone is not a day of work. Its displayed date must
+// still be part of the project finish and have zero (not negative) float.
+const baseActivity={project:'p',name:'Inspection',start:'2027-04-26',finish:'2027-04-26',crew:'',pct:0,bstart:'2027-04-26',bfinish:'2027-04-26',after:'',with:''};
+const terminal=await calculate({activities:[{...baseActivity,id:'m'}]},'p',today);
+assert.equal(terminal.finish,'2027-04-26');assert.equal(terminal.rows[0].finish,'2027-04-26');assert.equal(terminal.rows[0].float,0);
+const chain=await calculate({activities:[{...baseActivity,id:'a',crew:'civil',start:'2027-04-19',finish:'2027-04-23'},{...baseActivity,id:'m',after:'a'},{...baseActivity,id:'b',crew:'civil',after:'m'}]},'p',today);
+assert.equal(chain.finish,'2027-04-26');
+assert.equal(chain.rows.find(x=>x.id==='b').start,'2027-04-26','Zero duration milestone does not consume a day');
+assert.equal(chain.rows.find(x=>x.id==='m').float,0);
+console.log('Milestone project finish, zero float and same-day successor: pass');

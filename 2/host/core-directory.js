@@ -57,16 +57,24 @@ export const OWNER_BY_KIND = new Map([...REGISTERS, ...[
   ["grants","org-chart","Org chart",false],
   ["milestones","portfolio","Portfolio schedule",false],
   ["monthly-reports","report","Monthly report",false],
-  ["sops","sops","PROCS",false],
+  ["sops","sops","PROCS",true],
   ["proposals","waiting","Changes waiting",false],
   ["library","library","Component library",false],
   ["time","time","Time",false]
 ].map(descriptor)].map(r => [r.kind,r]));
 export const ownerOf = kind => OWNER_BY_KIND.get(kind);
-export function ownerURL(kind,id="") {
+// Most original Sprout registers only edit Harbour Island (and shared records).
+// Do not silently route a different project's records into those pages.
+const DEMO_PROJECT='harbour-island';
+export const ownerSupportsProject=(kind,project)=>
+  !project||project==='ALL'||project==='@shared'||project===DEMO_PROJECT||['round-plans','sops'].includes(kind);
+export function ownerURL(kind,id="",project="") {
   const owner=ownerOf(kind);
-  if (!owner) return "";
-  return owner.route+".html"+(id && owner.select ? "?show="+encodeURIComponent(id) : "");
+  if (!owner||!ownerSupportsProject(kind,project)) return "";
+  const params=new URLSearchParams();
+  if(id&&owner.select)params.set('show',id);
+  if(kind==='round-plans'&&project&&project!=='ALL'&&project!=='@shared')params.set('project',project);
+  return owner.route+".html"+(params.size?'?'+params:'');
 }
 export const coreKindURL = kind => "atlas.html#kind="+encodeURIComponent(kind);
 
@@ -74,8 +82,8 @@ export const coreKindURL = kind => "atlas.html#kind="+encodeURIComponent(kind);
 // A capture is the field-facing representation; the CORE register stays editable.
 export function recordURL(kind,id,{capture=false,project=''}={}) {
   if(!kind||!id)return '';
-  if(kind==='field-reports'&&capture)return 'pulse.html?show='+encodeURIComponent(id);
+  if(kind==='field-reports'&&capture&&ownerSupportsProject(kind,project))return 'pulse.html?show='+encodeURIComponent(id);
   const owner=ownerOf(kind);
-  if(owner?.select)return ownerURL(kind,id);
+  if(owner?.select&&ownerSupportsProject(kind,project))return ownerURL(kind,id,project);
   return 'atlas.html'+(project?'?project='+encodeURIComponent(project):'')+'#rec='+encodeURIComponent(kind)+'/'+encodeURIComponent(id);
 }

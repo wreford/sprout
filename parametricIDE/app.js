@@ -7,6 +7,7 @@ import * as Store from "../engine/store.js";
 import { setOutside, evalSprout } from "./sprout-model.js";
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, overlaps, references } from "./cad.js";
 import { zip } from "./zip.js";
+import { CUT_AXES,sectionModel,sliceModel,sectionView,sectionSVG,sectionDXF } from "./section2d.js";
 import { planRename, renameSummary, usesOf, definedAt } from "./rename.js";
 import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
@@ -1965,37 +1966,46 @@ cmdTab("features");
 // ---- Draw on a Face: drag a rectangle on any face and it stands up as a boss (Shift: cut it in instead; Alt: a
 // circle from its centre). The PropertyManager opens with it, for the depth; drag again for the next one.
 let drawing3d = false, drag = null;
+const drawPrefs={kind:"extrude",shape:"rect",snap:5};
+$("#drawOptions").onclick=e=>{const b=e.target.closest("[data-draw-kind],[data-draw-shape]");if(!b)return;
+ const prop=b.dataset.drawKind?"kind":"shape",attr=prop==="kind"?"drawKind":"drawShape";drawPrefs[prop]=b.dataset[attr];
+ for(const x of $("#drawOptions").querySelectorAll(prop==="kind"?"[data-draw-kind]":"[data-draw-shape]"))x.setAttribute("aria-pressed",String(x===b));modeChip();
+};
+$("#drawSnap").onchange=e=>{drawPrefs.snap=+e.target.value;modeChip();};
+$("#drawDone").onclick=()=>drawMode(false);
 const uvOf = (f, [x, y, z]) => f.plane === "top" ? [x, -z] : f.plane === "front" ? [x, y] : [-z, y];
-function modeChip() { const c = $("#modeChip"); c.hidden = !drawing3d && !moving3d; c.textContent = drawing3d ? "Drawing on faces · Shift cuts · Alt circles · Esc stops" : moving3d ? "Moving components · Ctrl for any distance · Esc stops" : ""; }
+function modeChip() { const c = $("#modeChip"); c.hidden = !drawing3d && !moving3d; c.textContent = drawing3d ? "Drag "+(drawPrefs.shape==="circle"?"a circle":"a rectangle")+" · "+(drawPrefs.kind==="cut"?"cut":"boss")+" · "+drawPrefs.snap+" mm snap" : moving3d ? "Moving components · Ctrl for any distance · Esc stops" : ""; }
 function drawMode(on = !drawing3d) {
-  drawing3d = on; document.body.classList.toggle("drawing3d", on); setTimeout(modeChip);
+  drawing3d = on; if(on)$("#whatsNew").hidden=true; $("#drawOptions").hidden=!on; document.body.classList.toggle("drawing3d", on); setTimeout(modeChip);
   const b = [...document.querySelectorAll("#cmdBtns button")].find(x => /^Draw on a Face/.test(x.title)); if (b) b.classList.toggle("on", on);
-  toast(on ? "Drag on any face: a box stands up from it. Shift-drag cuts in, Alt-drag a circle, Ctrl for sizes off the 5 mm grid. Esc when done." : "Drawing off");
+  toast(on ? "Choose shape, cut or boss, and snap spacing; drag on a face. Shift, Alt and Ctrl still work as shortcuts." : "Drawing off");
 }
 $("#vp").addEventListener("pointerdown", e => {
   if (!drawing3d || e.button !== 0 || !model) return;
   const h = view._hit(e), f = h && faceFrom(h); if (!f) return;
   e.stopPropagation(); e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
-  const kind = e.shiftKey ? "cut" : "extrude"; startBuild(kind, h); if (!pm) return;
-  drag = { h, f, from: uvOf(f, h.local.point), circle: e.altKey };
+  const kind = e.shiftKey ? "cut" : drawPrefs.kind; startBuild(kind, h); if (!pm) return;
+  drag = { h, f, from: uvOf(f, h.local.point), circle: e.altKey||drawPrefs.shape==="circle", start:[e.clientX,e.clientY], moved:false };
   setFields({ shape: drag.circle ? "circle" : "rect", w: 1, h: 1, d: 1, ...(kind === "cut" ? { through: false, depth: 10 } : { depth: 20 }) });
 }, true);
 $("#vp").addEventListener("pointermove", e => {
   if (!drag || !pm) return; e.stopPropagation();
   const q = view.facePoint(e, drag.h); if (!q) return;
   // round sizes: the corner snaps to 5 mm steps from where the drag began (Ctrl or ⌘ for any size)
-  const g = e.ctrlKey || e.metaKey ? 0.1 : 5, sn = (x, x0) => x0 + Math.round((x - x0) / g) * g;
+  const g = e.ctrlKey || e.metaKey ? 0.1 : drawPrefs.snap, sn = (x, x0) => x0 + Math.round((x - x0) / g) * g;
   const [u0, v0] = drag.from, [uq, vq] = uvOf(drag.f, q), u = sn(uq, u0), v = sn(vq, v0);
-  if (drag.circle) setFields({ d: r1(Math.max(1, 2 * Math.hypot(u - u0, v - v0))), u: u0, v: v0 });
-  else setFields({ w: r1(Math.max(1, Math.abs(u - u0))), h: r1(Math.max(1, Math.abs(v - v0))), u: r1((u + u0) / 2), v: r1((v + v0) / 2) });
+  if(Math.hypot(e.clientX-drag.start[0],e.clientY-drag.start[1])>4)drag.moved=true;
+  if (drag.circle) setFields({ d: r1(Math.max(.1, 2 * Math.hypot(u - u0, v - v0))), u: u0, v: v0 });
+  else setFields({ w: r1(Math.max(.1, Math.abs(u - u0))), h: r1(Math.max(.1, Math.abs(v - v0))), u: r1((u + u0) / 2), v: r1((v + v0) / 2) });
   $("#modeChip").textContent = pm ? (drag.circle ? `Ø ${fmt(pm.values.d, 1)} mm` : `${fmt(pm.values.w, 1)} × ${fmt(pm.values.h, 1)} mm`) + " · let go, then set the depth" : $("#modeChip").textContent;
 }, true);
 $("#vp").addEventListener("pointerup", e => {
   if (!drag) return; e.stopPropagation(); const d = drag; drag = null; modeChip();
-  if (pm && (pm.values.w <= 2 && pm.values.h <= 2) && pm.values.d <= 2) { endBuild(false); return; }   // a click, not a drag
+  if (pm && !d.moved) { endBuild(false); return; }   // a click, not a drag
   toast(`${pm ? pm.name : "It"}: set the depth in the panel, then ✓ (or Enter)`);
   const dp = document.querySelector('#pmFields input[data-k="depth"]'); if (dp && matchMedia("(pointer:fine)").matches) { dp.focus(); dp.select(); }
 }, true);
+$("#vp").addEventListener("pointercancel",()=>{if(drag){drag=null;if(pm)endBuild(false);modeChip();}},true);
 // the panel's fields set from outside (a drag), and the feature written again
 function setFields(vals) {
   if (!pm) return; Object.assign(pm.values, vals);
@@ -2523,6 +2533,64 @@ async function makeDrawing() {
 }
 // the dialog takes the keyboard's focus when it opens (to its close button) and gives it back where it was when it shuts
 let drawFrom = null;
+// 2D section from the working mesh and current assembly placements; no model write.
+let cutModel,cutSegments=[],cutAxis="y",cutValue=0,cutFrame=0,cutMeasure=false,cutPoints=[],cutFit=false;
+function sectionClearPoints(){
+ cutPoints=[];for(const id of ["sectionMeasureLine","sectionPointA","sectionPointB"])$("#"+id).setAttribute("hidden","");
+}
+function sectionDraw(){
+ const source=cutFit&&cutSegments.length?(()=>{
+   const {u,v}=CUT_AXES[cutAxis],lo=[...cutModel.lo],hi=[...cutModel.hi];lo[u]=lo[v]=Infinity;hi[u]=hi[v]=-Infinity;
+   for(const s of cutSegments)for(const p of [s.a,s.b]){lo[u]=Math.min(lo[u],p[0]);hi[u]=Math.max(hi[u],p[0]);lo[v]=Math.min(lo[v],p[1]);hi[v]=Math.max(hi[v],p[1]);}return {lo,hi};
+ })():cutModel;
+ const v=sectionView(source,cutAxis,cutSegments),svg=$("#sectionSvg");
+ svg.setAttribute("viewBox",[v.x,v.y,v.w,v.h].join(" "));$("#sectionLinework").setAttribute("d",v.paths);
+ $("#sectionFit").setAttribute("aria-pressed",String(cutFit));$("#sectionFit").textContent=cutFit?"Model":"Fit";
+}
+function sectionRender(){
+  cutFrame=0;if(!cutModel)return;
+  const a=CUT_AXES[cutAxis].axis,lo=cutModel.lo[a],hi=cutModel.hi[a];
+  cutValue=Math.max(lo,Math.min(hi,cutValue));cutSegments=sliceModel(cutModel,cutAxis,cutValue);
+  sectionClearPoints();sectionDraw();
+  $("#sectionRange").value=cutValue;$("#sectionPosition").value=Number(cutValue.toFixed(3));
+  $("#sectionReadout").textContent=cutSegments.length?new Set(cutSegments.map(s=>s.name)).size+" bodies cut · "+cutSegments.length+" segments · "+CUT_AXES[cutAxis].labels+" (mm)"+(cutMeasure?" · Pick 2 points":""):"No geometry intersects this plane.";
+  $("#sectionSvgExport").disabled=$("#sectionDxfExport").disabled=!cutSegments.length;
+}
+function sectionAxis(){
+  cutAxis=$("#sectionAxis").value;const a=CUT_AXES[cutAxis].axis,lo=cutModel.lo[a],hi=cutModel.hi[a];cutValue=(lo+hi)/2;
+  for(const id of ["sectionPosition","sectionRange"]){const el=$("#"+id);el.min=lo;el.max=hi;el.step=id==="sectionRange"?Math.max(.001,(hi-lo)/500):"any";}
+  sectionRender();
+}
+function openSection2d(){
+  const items=shown.filter(b=>b.mesh).map((b,i)=>({name:b.comp?.name||model.parts[b.partIndex]?.name||String(i),mesh:b.mesh,place:b.place}));
+  if(!items.length){toast("Nothing to section yet");return;}
+  if(items.reduce((sum,b)=>sum+b.mesh.tri.length/3,0)>500000){toast("Section limited to 500,000 triangles; isolate a smaller part or subassembly first.");return;}
+  cutModel=sectionModel(items,mat.point);$("#whatsNew").hidden=true;cutMeasure=false;cutFit=false;cutPoints=[];$("#sectionMeasure").setAttribute("aria-pressed","false");$("#sectionSvg").classList.remove("measuring");$("#section2d").showModal();sectionAxis();
+}
+$("#bSection2d").onclick=openSection2d;
+$("#sectionClose").onclick=()=>$("#section2d").close();
+$("#section2d").addEventListener("close",()=>{if(cutFrame)cancelAnimationFrame(cutFrame);cutFrame=0;cutModel=null;cutSegments=[];});
+$("#sectionAxis").onchange=sectionAxis;
+$("#sectionFit").onclick=()=>{cutFit=!cutFit;sectionRender();};
+$("#sectionMeasure").onclick=()=>{
+ cutMeasure=!cutMeasure;$("#sectionMeasure").setAttribute("aria-pressed",String(cutMeasure));$("#sectionSvg").classList.toggle("measuring",cutMeasure);sectionRender();
+};
+$("#sectionSvg").onclick=e=>{
+ if(!cutMeasure||!cutSegments.length)return;
+ if(cutPoints.length===2)sectionClearPoints();
+ const svg=$("#sectionSvg"),m=svg.getScreenCTM();if(!m)return;
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
+ const picked=[p.x,-p.y];let chosen=picked,best=12/Math.max(.000001,Math.hypot(m.a,m.b));
+ for(const seg of cutSegments)for(const end of [seg.a,seg.b]){const d=Math.hypot(picked[0]-end[0],picked[1]-end[1]);if(d<best){best=d;chosen=end;}}
+ cutPoints.push(chosen);const c=$("#sectionPoint"+(cutPoints.length===1?"A":"B"));c.removeAttribute("hidden");c.setAttribute("cx",chosen[0]);c.setAttribute("cy",-chosen[1]);c.setAttribute("r",4/Math.max(.000001,Math.hypot(m.a,m.b)));
+ if(cutPoints.length===1){$("#sectionReadout").textContent="Pick second point · first at "+chosen.map(x=>x.toFixed(1)).join(", ")+" mm";return;}
+ const [a,b]=cutPoints,line=$("#sectionMeasureLine");line.removeAttribute("hidden");for(const [k,v] of Object.entries({x1:a[0],y1:-a[1],x2:b[0],y2:-b[1]}))line.setAttribute(k,v);
+ $("#sectionReadout").textContent="Distance "+Math.hypot(b[0]-a[0],b[1]-a[1]).toFixed(2)+" mm · Δ "+(b[0]-a[0]).toFixed(2)+" / "+(b[1]-a[1]).toFixed(2)+" mm";
+};
+$("#sectionPosition").onchange=e=>{if(e.target.value!==""&&Number.isFinite(+e.target.value)){cutValue=+e.target.value;sectionRender();}};
+$("#sectionRange").oninput=e=>{cutValue=+e.target.value;if(!cutFrame)cutFrame=requestAnimationFrame(sectionRender);};
+$("#sectionSvgExport").onclick=()=>save(new Blob([sectionSVG(cutModel,cutAxis,cutValue,cutSegments)],{type:"image/svg+xml"}),fileBase()+"-section-"+cutAxis+".svg");
+$("#sectionDxfExport").onclick=()=>save(new Blob([sectionDXF(cutSegments)],{type:"application/dxf"}),fileBase()+"-section-"+cutAxis+".dxf");
 function openDrawing() { if (!model || !shown.some(b => b.mesh)) { toast("Nothing to draw yet"); return; } fillDrawForm(); drawFrom = document.activeElement; $("#drawDlg").hidden = false; $("#drawClose").focus({ preventScroll: true }); makeDrawing(); }
 function closeDrawing() { if ($("#drawDlg").hidden) return; $("#drawDlg").hidden = true; if (drawFrom && drawFrom.isConnected && drawFrom.focus) drawFrom.focus({ preventScroll: true }); drawFrom = null; }
 $("#bDraw").onclick = openDrawing;
@@ -4278,6 +4346,7 @@ let toastT = 0;
 // what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
 const NEW = "2026-11-30f";
 function whatsNew(force = false) {
+  if(!force&&(drawing3d||$("#section2d").open))return;
   // a hidden frame taking a picture (CORE's charts) shows no card, and leaves the visit unrecorded
   if (!force && /[?&](render\b|perf=)/.test(location.search)) return;
   const seen = store.get("pide.seen.new", "");

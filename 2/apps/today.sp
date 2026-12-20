@@ -1,6 +1,6 @@
 title : "TODAY"
 kind : "app"
-about : "What needs you today, one thing at a time, for a phone: the RFIs with you or late, submittals waiting on review, punch items done and waiting for your check, changes waiting for a decision, PATH's forecast when its P80 finish has moved since you last looked, and a meeting's action items due. Under the date, what waiting costs today (ring 3's cost of waiting, PATH's own figure, the one the project home leads with). Each card shows the record as every app shows it, why it's here in one plain line (for an open item holding work, what waiting on it costs too: free until which day, then how much a day), and the actions its own app has for it as big buttons at the bottom (found from that app's page, the very events its own buttons send: nothing here decides what an RFI or a submittal does). Later puts it away until tomorrow (a record in the store); Skip passes it for now; swipe left to skip, right for later; tap the card to see all of it and its history. The feed ends: that's everything for today, with what you did, app by app. When something changes elsewhere, it changes here too. The project, people and records are CORE's demonstration: made up."
+about : "What needs you today, one thing at a time, for a phone: the RFIs with you or late, submittals waiting on review, punch items done and waiting for your check, changes waiting for a decision, PATH's forecast when its P80 finish has moved since you last looked, and shared action items due. Under the date, what waiting costs today (ring 3's cost of waiting, PATH's own figure, the one the project home leads with). Each card shows the record as every app shows it, why it's here in one plain line (for an open item holding work, what waiting on it costs too: free until which day, then how much a day), and the actions its own app has for it as big buttons at the bottom (found from that app's page, the very events its own buttons send: nothing here decides what an RFI or a submittal does), plus a direct source link when action needs its owning app. Later puts it away until tomorrow (a record in the store); Skip passes it for now; swipe left to skip, right for later; tap the card to see all of it and its history. The feed ends: that's everything for today, with what you did, app by app. When something changes elsewhere, it changes here too. The project, people and records are CORE's demonstration: made up."
 requires : ["save", "apps"]
 
 #examples-for-tests : "a few of CORE's records of each kind TODAY asks about (as the store keeps them, trimmed), for the tests cell; the app reads the store's own"
@@ -22,7 +22,7 @@ asks :
   [app : "submittals", kind : "submittals", needs : [r t | r status = "Submitted" or (r status = "Under review")], lead : [r | "waiting on review"]]
   [app : "punch", kind : "punch", needs : [r t | r status = "Done"], lead : [r | "done, waiting for your check"]]
   [app : "change-orders", kind : "changes", needs : [r t | r status = "Pending"], lead : [r | "waiting for a decision"]]
-  [app : "minutes", kind : "actions", needs : [r t | r status = "Open" and (r due != "") and (r due <= t)], lead : [r | "an action from {r from}"]]
+  [app : "minutes", kind : "actions", needs : [r t | r status = "Open" and (r due != "") and (r due <= t)], lead : [r | if ((r get "from" else "") = "") ["an open action", "an action from {r from}"]]]
 
 #why-its-here : "why a record is here, in one plain line: what it waits for, when it's due (how late, or today), and who has it (you, for the contractor)"
 due-said : [r today | d : (r get "due"), n : (if (d = none or (d = "")) [none, today days-to d]), if (n = none) ["", if (r is-late today) ["due {d ddmmmyyyy}, {0 - n} {if (n = -1) ["day", "days"]} late", if (n = 0) ["due today", if (n > 0) ["due {d ddmmmyyyy}", ""]]]]]
@@ -56,16 +56,19 @@ cards-of :
   app-title : (a app app title)
   kind-labels : (a kind field-labels)
   items : (by-id (s path))
-  found each [c | costed [s path, items, c] .. [title : app-title, labels : kind-labels, acts : none, plain-why : c why]]
+  meetings : (if (a kind = "actions") ["meetings" records each [m | m id], []])
+  found each [c | t : (if (c kind = "actions" and ((c r get "from") is-in meetings = false)) ["Action log", app-title]), costed [s path, items, c] .. [title : t, labels : kind-labels, acts : none, plain-why : c why]]
 #acts-when-shown : "the actions of the card on screen, found from its app's own page as it comes up (an action item's from its meeting, opened first), not every card's as TODAY opens: an RFI's take its record opened at the RFI app four times, so a feed of many ran past a turn's 5 s"
 #calm-lists : "the apps whose first screen lists calm rows (a row a record, no button but its number), so a record's actions show there only once it is opened (record-acts): their whole list isn't drawn for a card (at 500 open RFIs, drawing it took 2 s and found nothing)"
 calm-lists : ["rfi"]
 shown-acts : [s | feed : waiting s, if (feed count = 0) [s, if (feed 1 has "acts" and (feed 1 get "acts" = none)) [(found : acts-of [s, feed 1], s .. [cards := (s cards each [card | if (card id = (feed 1 id)) [card .. [acts := found], card]])]), s]]]
 acts-of :
   s card |
-  page : (card app app)
-  begun : (card app begun-with (s begin with ["project", s view project]))
-  acts-for [card app, page, begun, if ((card app) is-in calm-lists) [[], commands [card app, page, begun, [[]]]], card r]
+  if (card kind = "actions" and (card title = "Action log")) [[], (
+    page : (card app app)
+    begun : (card app begun-with (s begin with ["project", s view project]))
+    acts-for [card app, page, begun, if ((card app) is-in calm-lists) [[], commands [card app, page, begun, [[]]]], card r]
+  )]
 #acts-for : "the actions an app has for a record: those drawn for its id as the app opens; else those drawn once what it came from is opened (an action item's meeting); else, where the app's list is calm rows (RFIs), those drawn once the record itself is opened (record-acts)"
 acts-for :
   name page s0 cs r |
@@ -168,6 +171,7 @@ updated :
 #fold-of : "the choice an action sits behind in its app (the is of the open button pressed to draw it, as \"send\" for an RFI's Send to), or \"\" when it is drawn without one. Example: fold-of [text : \"Aiko Tanaka\", opens : [[on : \"show\"], [on : \"open\", is : \"send\"]]] gives \"send\""
 fold-of : [action | opens : (action get "opens" else []), last-event : (if (opens count = 0) [[], opens last]), if (last-event get "on" = "open") [last-event get "is", ""]]
 
+source-route : [c | if (c app = "path") ["path.html", if (c kind = "changes") ["atlas.html#rec=changes/{c id}", "{if (c kind = "actions") ["actions", c app]}.html?show={c id}"]]]
 #one-card : "one thing, the height of the screen: which app and how far through; why it's here; the record (all of it, and its history, when tapped); the boxes its actions need (what the last action said shows over the card, the app's own words); then in thumb reach its actions as big buttons, Later and Skip"
 card-view :
   s c left |
@@ -184,6 +188,7 @@ card-view :
     record-view [c r, c labels, s today, all]
     if (all and (s log count > 0)) [history-view (history-of [s log, c labels]), nothing]
     column (boxes each [b | text-box [text : typed-in [s, c id, b text], on : [on : "type", id : c id, hint : b text], hint : b text, kind : b box]])
+    row [link [source-route c, [label (if (c kind = "actions") ["Open action ↗", if (c app = "punch") ["Open to check ↗", "Open source ↗"]])]] .. [class : "v-button"]]
     thumbs (own .. menus .. [button ["Later", [on : "later", id : c id]] .. [class : "quiet"], button ["Skip", [on : "skip", id : c id]] .. [class : "quiet"]])
   ]]
 #the-end : "the feed ends: nothing more loads; what came up today, app by app: done (it no longer needs you), put away until later, skipped. Before the page has opened (its begin event not worked out, or stopped), it claims nothing: what needs you isn't worked out yet"
@@ -230,3 +235,4 @@ tests :
   (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", part : "on", on : [on : "set"]]], v : ((draw (start .. [as := "calendar", months := m])) 6 2), [v tag, v on on, v items each [i | "{i id} {i day}"], (draw (start .. [months := m, begin := [on : "begin", today : "2027-04-19"]])) 6 class, (draw start) 6 text]) = ["month", "move", ["rfi-004 2027-04-15", "meeting-13 2027-04-08"], "box", "What needs you isn't worked out yet."]
   (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", from : "RFIs", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", from : "Meeting minutes", part : "on", on : [on : "set"]]], s : update [start .. [as := "calendar", months := m], [on : "kind", is : "rfi"]], v : draw s, [v 6 1 each [b | "{b text} {b active}"], v 6 2 items each [i | i id], (update [s, [on : "kind", is : "rfi"]]) hide]) = [["RFIs false", "Meeting minutes true"], ["meeting-13"], []]
   (update [start .. [as := "calendar"], [on : "move", id : "rfi-999", text : "2027-04-30"]]) as = "calendar"
+  [source-route [app : "minutes", kind : "actions", id : "action-rounds-x"], source-route [app : "punch", kind : "punch", id : "punch-x"], source-route [app : "change-orders", kind : "changes", id : "change-x"]] = ["actions.html?show=action-rounds-x", "punch.html?show=punch-x", "atlas.html#rec=changes/change-x"]

@@ -5,7 +5,7 @@ const player = $('player'), body = $('dialog-body'), context = $('context'), men
 const directory = new URL('./films/', import.meta.url);
 const groups = [
   ['Plan the work', [
-    ['core','CORE','Connect the project records.'], ['site','SITE','See work in its location.'],
+    ['iap','IAP','Try the crew planning wall and room codes. Same-browser sessions.'], ['core','CORE','Connect the project records.'], ['site','SITE','See work in its location.'],
     ['path','PATH','Forecast the finish.'], ['path-fmc','Full Monte Carlo','Compare schedule risk.'],
     ['scope','SCOPE','See the cost of the work.'], ['xtrud','Xtrůd','Change the model and see what moves.']
   ]],
@@ -19,7 +19,7 @@ const groups = [
   ]]
 ];
 const appPaths = {
-  core:'apps/atlas.html', site:'apps/site.html', path:'apps/path.html', scope:'apps/wbs.html',
+  iap:'apps/iap-room.html', core:'apps/atlas.html', site:'apps/site.html', path:'apps/path.html', scope:'apps/wbs.html',
   today:'apps/today.html', procs:'apps/sops.html', pulse:'apps/pulse.html', trace:'apps/requirements.html',
   'path-fmc':'apps/path.html', rounds:'lab/rounds.html', pack:'apps/pack.html', xtrud:'apps/xtrud.html'
 };
@@ -105,12 +105,16 @@ for (const [title, entries] of groups) {
   for (const [slug, label, detail] of entries) {
     const item = node('li'), button = node('a', null, 'tool');
     const dest = new URL('../2/' + appPaths[slug], import.meta.url);
-    dest.searchParams.set('intro', slug);
+    const hasIntro=slug!=='iap';
+    if(hasIntro)dest.searchParams.set('intro', slug);
+    else dest.searchParams.set('project','harbour-island');
     button.href = dest.href;
-    button.setAttribute('aria-label', 'Open ' + label + ' app with introduction');
-    const mark=brandImage(slug,51),copy=node('div',null,'tool-copy');copy.append(node('strong',label),node('span',detail));if(mark)button.append(mark);button.append(copy,node('span','›','tool-next'));
-    const preview=node('button',null,'tool-preview');preview.type='button';preview.title='Watch '+label+' introduction';preview.setAttribute('aria-label',preview.title);preview.onclick=()=>play(slug,label);
-    item.append(button,preview); list.append(item);
+    button.setAttribute('aria-label', 'Open ' + label + ' app' + (hasIntro?' with introduction':''));
+
+    const mark=brandImage(slug==='iap'?'iap-room':slug,51),copy=node('div',null,'tool-copy');copy.append(node('strong',label),node('span',detail));if(mark)button.append(mark);button.append(copy,node('span','›','tool-next'));
+    item.append(button);
+    if(hasIntro){const preview=node('button',null,'tool-preview');preview.type='button';preview.title='Watch '+label+' introduction';preview.setAttribute('aria-label',preview.title);preview.onclick=()=>play(slug,label);item.append(preview)}
+    list.append(item);
   }
   section.append(list); $('collections').append(section);
 }

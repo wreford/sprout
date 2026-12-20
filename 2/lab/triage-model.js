@@ -22,7 +22,7 @@ const active=(kind,r,today)=>{
  if(kind==='assumptions')return ['Open','Invalidated'].includes(r.status);
  const tone=apps.get(kind)?.statuses?.[r.status];return ['open','warn','bad'].includes(tone)||['rfis','permits','inventory'].includes(kind)&&tone==='muted';
 };
-const dueOf=(kind,r)=>{const field={assumptions:'verify',inventory:'need',packages:'planned',permits:'expires'}[kind]||'due';const x=r[field];return validDate(x)?x:''};
+const dueOf=(kind,r)=>{const field={requirements:'expected',assumptions:'verify',inventory:'need',packages:'planned',permits:'expires'}[kind]||'due';const x=r[field];return validDate(x)?x:''};
 const detailOf=(kind,r)=>{
  if(kind==='rfis')return str(r.question);
  if(kind==='risks')return [str(r.cause),str(r.effect),str(r.response)].filter(Boolean).join(' · ');

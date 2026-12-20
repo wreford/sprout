@@ -125,8 +125,8 @@ action-figures :
   made : (c mine "decisions" keep [r | c within (r get "on" else "")])
   reqs : (c mine "requirements")
   unmet : (reqs keep [r | r status = "Not met"])
-  checking : (reqs keep [r | r status = "Open"])
-  [fig ["actions", "actions", "Open actions", "{open count}, {late count} late", "actions in view not done; late when past their due date, as of {c d ddmmmyyyy}", open each [r | "{line r}: {r get "owner" else "no owner"}{if (r get "due" = none) ["", ", due {r due ddmmmyyyy}"]}{if (past-due [r, c d]) [", late", ""]}"]], fig ["actions", "decisions", "Decisions made {c this}", "{made count}", "decisions in view dated {c this}, to {c d ddmmmyyyy}", made each [r | "{line r}: {r get "by" else "no one named"}, {r on ddmmmyyyy}"]], fig ["actions", "requirements", "Requirements not met", "{unmet count}, {checking count} still to verify", "requirements in view whose design doesn't meet them, and those not yet verified", (unmet .. checking) each [r | "{line r}: {r status}{if (r get "need" = none) ["", "; needs {r need}"]}{if (r get "have" = none) ["", "; the design has {r have}"]}"]]]
+  checking : (reqs keep [r | r status is-in ["Open", "Revising"]])
+  [fig ["actions", "actions", "Open actions", "{open count}, {late count} late", "actions in view not done; late when past their due date, as of {c d ddmmmyyyy}", open each [r | "{line r}: {r get "owner" else "no owner"}{if (r get "due" = none) ["", ", due {r due ddmmmyyyy}"]}{if (past-due [r, c d]) [", late", ""]}"]], fig ["actions", "decisions", "Decisions made {c this}", "{made count}", "decisions in view dated {c this}, to {c d ddmmmyyyy}", made each [r | "{line r}: {r get "by" else "no one named"}, {r on ddmmmyyyy}"]], fig ["actions", "requirements", "Requirements not met", "{unmet count}, {checking count} still to verify", "requirements with stored Not met status, and those Open or Revising; status is not automatic certification", (unmet .. checking) each [r | "{line r}: {r status}{if (r get "need" = none) ["", "; needs {r need}"]}{if (r get "have" = none) ["", "; the design has {r have}"]}"]]]
 
 safety-figures :
   c |
@@ -261,6 +261,7 @@ tests :
   moved [examples activities, [], ""] = ["Stair, landing and ramp: finish 27APR2027 in the baseline, 29APR2027 now"]
   moved [examples activities, versions-for-tests, "2026-12-03 08:00"] = ["Stair, landing and ramp: finish 27APR2027 → 29APR2027, by Marc Tremblay"]
   (figures for-tests) each [f | f value] = ["05MAY2027", "06MAY2027", "10MAY2027", "+2 working days", "$6,400.00", "$7,920.00 (2)", "$15,700", "$24,300", "2", "1", "14", "rfi-002, 21 days", "2, 1 late", "2, 1 high", "1", "2, 1 late", "1", "0, 1 still to verify", "2, 2 signatures", "2, 1 open", "2"]
+  (figures (for-tests .. [records := examples .. [requirements := examples requirements .. [[id : "requirement-03", project : "harbour-island", title : "Check final drawing", status : "Revising"]]]]) find [f | f key = "requirements"]) value = "0, 2 still to verify"
   (figures for-tests find [f | f key = "items"]) from = ["rfi-006 holds activity-stair, clears 26APR2027: free until 22APR2027, then $400 to $700 a day"]
   (figures for-tests find [f | f key = "known"]) from = ["risk-02 Wind stops the lift: $7,400.00 × 50%", "risk-08 Requirements not met hold occupancy: $24,000.00 × 50%"]
   (figures for-tests find [f | f key = "actions"]) from = ["action-01 Send the stair shop drawings: Erin Walsh, due 09APR2027, late", "action-02 Book the crane: Ben Morrow, due 30APR2027"]

@@ -4,6 +4,7 @@ import {dateMS as day,DAY_MS as MS} from '../../engine/time.js';
 import {parseIds,edges} from '../host/schedule-logic.js';
 export {parseIds,edges};
 export const editable=a=>({start:a.start||'',finish:a.finish||'',after:parseIds(a.after),with:parseIds(a.with)});
+const workingDay=d=>Number.isFinite(day(d))&&![0,6].includes(new Date(day(d)).getUTCDay());
 const equalIds=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x))&&b.every(x=>a.includes(x));
 export function changed(a,d){const b=editable(a);return b.start!==d.start||b.finish!==d.finish||!equalIds(b.after,d.after)||!equalIds(b.with,d.with)}
 export function patched(base,draft){return {...base,start:draft.start,finish:draft.finish,after:draft.after.join(', '),with:draft.with.join(', ')}}
@@ -15,6 +16,7 @@ export function validate(records,drafts){
   if(Number(a.pct)>=100){errors.push(a.name+': completed activities cannot be changed.');continue}
   if(Number(a.pct)>0&&(d.start!==a.start||!equalIds(d.after,parseIds(a.after))||!equalIds(d.with,parseIds(a.with))))errors.push(a.name+': started work retains its start and predecessors.');
   if(!Number.isFinite(day(d.start)+day(d.finish))||day(d.finish)<day(d.start))errors.push(a.name+': enter valid dates with finish on or after start.');
+  else if(d.start!==a.start&&!workingDay(d.start)||d.finish!==a.finish&&!workingDay(d.finish))errors.push(a.name+': changed planned dates must be Monday–Friday on the current working calendar.');
   if(!a.crew&&a.start===a.finish&&d.start!==d.finish)errors.push(a.name+': a milestone must keep one date.');
   const all=[...d.after,...d.with];if(new Set(all).size!==all.length)errors.push(a.name+': a predecessor can have only one relationship.');
   for(const id of all)if(id===key)errors.push(a.name+': an activity cannot depend on itself.');else if(!by.has(id))errors.push(a.name+': predecessor '+id+' is not in this project.');

@@ -27,7 +27,7 @@ start :
 days-of : [a | if (a start = (a finish) and (a crew = "")) [0, weekdays index (a finish) - (weekdays index (a start)) + 1 max 1]]
 
 #a-length : "an activity with a new length in working days: its start kept, its finish moved to match"
-with-days : [a n | a .. [finish := (weekdays add [a start, n - 1])]]
+with-days : [a n | a .. [finish := (weekdays add [a start, n - 1 max 0])]]
 
 #as-the-engine-reads-them : "CORE's activities (each with its length, days-of) as the schedule's core takes them: days, percent done, fastest and slowest when both are given (else 1.0's assumed range, network's own), after and with (ids, with commas; CORE lists neither among the fields, so they may not be there) only to activities among them, and held-until: the latest day an open item holding it clears"
 network-of : [acts today items |
@@ -147,10 +147,11 @@ opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["componen
 change-days :
   s id text |
   n : text number
-  a : (s acts find [x | x id = id])
-  if (n = none or (n < 1) or (n != (n floor)))
-    s .. [note := "Working days are a whole number, 1 or more."]
-    (b : with-days [a, n], "activities" save b, planned (s .. [acts := held [s acts, b], note := "{a name}: {n} working days, finishing {b finish ddmmmyyyy}."]))
+  a : act-of [s, id]
+  if (a = none) [s .. [note := "Activity is no longer available."],
+    if (a pct >= 100 or (days-of a = 0)) [s .. [note := "Completed activities and milestones cannot have their duration changed."],
+      if (n = none or (n < 1) or (n != (n floor))) [s .. [note := "Working days are a whole number, 1 or more."],
+        (b : with-days [a, n], "activities" save b, planned (s .. [acts := held [s acts, b], note := "{a name}: {n} working days, finishing {b finish ddmmmyyyy}."]))]]]
 
 #what-ifs : "WHAT-IF (Hedge, decision 65): a what-if is a fork of the project: its changes, kept by name in the page's state and made on copies of the activities, risks and open items (cells never change, so the copy costs nothing and can't touch the real ones); nothing on it reaches the store until a person applies it. Several are kept side by side; each is worked out against the real schedule with the same dice."
 fork-of : [s | (s forks find [x | x name = (s at)])]
@@ -166,7 +167,7 @@ forked :
     a : (if (c has "act") [act-of [t, c act], none])
     c what match
       "days", t .. [acts := held [t acts, with-days [a, c n]]]
-      "start", t .. [acts := held [t acts, with-days [a .. [start := c date], days-of a max 1]]]
+      "start", t .. [acts := held [t acts, with-days [a .. [start := c date], days-of a]]]
       "crews", t .. [acts := (t acts each [x | if (x crew = (c crew) and (x pct < 100) and (days-of x > 0)) [with-days [x, days-of x + (c n) - 1 / (c n) floor], x]])]
       "risk", t .. [risks := t risks .. [c risk]]
       "hold", t .. [open := (t open each [i | if (i id = (c item)) [i .. [date := (weekdays add [i date, c n])], i]])]
@@ -223,8 +224,8 @@ add-change :
   z : [t | if (t = "") [0, t number]], rn : z (d n), k : z (d cost)
   whole : [v least | v != none and (v >= least) and (v = (v floor))]
   c : (s form match
-    "Working days", if (a = none) [[note : "Pick an activity first."], if (whole [n, 1]) [[change : [what : "days", act : a id, n : n]], [note : "Working days are a whole number, 1 or more: \"{d n}\" isn't one. Example: 12."]]]
-    "Start", if (a = none) [[note : "Pick an activity first."], if (d date = "") [[note : "Pick the day it starts."], [change : [what : "start", act : a id, date : (if (weekdays is-working (d date)) [d date, weekdays add [d date, 1]])]]]]
+    "Working days", if (a = none) [[note : "Pick an activity first."], if (a pct >= 100 or (days-of a = 0)) [[note : "Completed activities and milestones cannot have their duration changed."], if (whole [n, 1]) [[change : [what : "days", act : a id, n : n]], [note : "Working days are a whole number, 1 or more: \"{d n}\" isn't one. Example: 12."]]]]
+    "Start", if (a = none) [[note : "Pick an activity first."], if (a pct > 0) [[note : "Started activities retain their actual start."], if (d date = "") [[note : "Pick the day it starts."], [change : [what : "start", act : a id, date : (if (weekdays is-working (d date)) [d date, weekdays add [d date, 1]])]]]]]
     "Crew", if (d crew = "") [[note : "Pick a crew first."], if (whole [n, 2]) [[change : [what : "crews", crew : d crew, n : n]], [note : "Crews are a whole number, 2 or more: \"{d n}\" isn't one. Example: 2 for a second crew."]]]
     "Risk", if (a = none) [[note : "Pick the activity the risk bears on first."], if (whole [rn, 0] and (whole [k, 0]) and (rn + k > 0)) [[change : [what : "risk", act : a id, risk : [id : ("risk" next-id (forked [s, f changes] risks each [r | r id])), project : a project, title : "What-if: a risk on {a name}", cause : "", effect : "", owner : s who, p : (d p number), i : 3, cost : k, days : rn, response : "", status : "Open", trend : "", links : a id]]], [note : "A risk needs whole working days or a cost if it happens, or both: \"{d n}\" days and \"{d cost}\" dollars won't do. Example: 8 days and 9000."]]]
     "Open item", if (d item = "") [[note : "Pick an open item first."], if (whole [n, 1]) [[change : [what : "hold", item : d item, n : n]], [note : "How much longer is a whole number of working days, 1 or more: \"{d n}\" isn't one. Example: 10."]]])
@@ -268,7 +269,7 @@ change-form :
   s |
   d : s draft
   box-for : [k hint kind | field-edit [hint, d get k, [on : "draft", field : k], kind]]
-  activity : pick ["Activity", [["", "Pick one"]] .. (s plan rows keep [r | r pct < 100 and (r length > 0)] each [r | [r id, r name]]), d act, [on : "draft", field : "act"]]
+  activity : pick ["Activity", [["", "Pick one"]] .. (s plan rows keep [r | r pct < 100 and (if (s form = "Start") [r pct = 0, if (s form = "Working days") [r length > 0, true]])] each [r | [r id, r name]]), d act, [on : "draft", field : "act"]]
   crews : (s plan acts keep [a | a crew != "" and (a pct < 100)] each [a | a crew] unique)
   items : (s plan items keep [i | i date != ""] each [i | [i id, "{i id}, clears {i date ddmmmyyyy}"]])
   box
@@ -399,9 +400,9 @@ act-box :
   box
     row [label (r name), if (r pct >= 100) [chip "done", if (r critical) [chip "critical" .. [class : "critical"], chip "float {r float}"]], if (r odds = none or (r pct >= 100)) [nothing, chip "critical in {r odds critical * 100 + 0.5 floor}% of runs"]]
     bar [r from, r to, r slack, r p50, r p80, r now, r critical and (r pct < 100)]
-    row [label "{r start ddmmmyyyy} to {r finish ddmmmyyyy}", if (r length = 0) [chip "milestone", button ["{r length} day{if (r length = 1) ["", "s"]}", [on : "pick", is : r id]] .. [active : (s sel = (r id))]], chip "{r pct}% done"]
+    row [label "{r start ddmmmyyyy} to {r finish ddmmmyyyy}", if (r length = 0) [chip "milestone", if (r pct >= 100) [chip "{r length} days", button ["{r length} day{if (r length = 1) ["", "s"]}", [on : "pick", is : r id]] .. [active : (s sel = (r id))]]], chip "{r pct}% done"]
     if (r odds = none or (r pct >= 100)) [nothing, para "P50 {r odds p50 ddmmmyyyy}, P80 {r odds p80 ddmmmyyyy}{if (r odds beyond) [" or later", ""]}" .. [class : "quiet"]]
-    if (s sel = (r id)) [row [label "Working days", text-box [text : "{r length}", on : [on : "days", id : r id], hint : "Working days", kind : "number"]], nothing]
+    if (s sel = (r id) and (r pct < 100) and (r length > 0)) [row [label "Working days", text-box [text : "{r length}", on : [on : "days", id : r id], hint : "Working days", kind : "number"]], nothing]
 
 #summary : "the schedule of the project in view in a few figures, for the project's home: its finish and, once runs have been made, the P80 finish"
 summary : [s | p : s plan, if (p rows count = 0) [[[0, "activities"]], [[p finish ddmmmyyyy, "finish"]] .. (if (p said runs = 0) [[], [[p said p80 ddmmmyyyy, "P80"]]])]]
@@ -481,3 +482,7 @@ tests :
   (forked [w0, [[what : "start", act : "activity-power", date : "2027-05-03"]]]) acts 3 = (examples 3 .. [start := "2027-05-03", finish := "2027-05-05"])
   [(sent [w1, [[on : "take-back", k : 1]]]) forks 1 changes count, (sent [w1, [[on : "discard"]]]) forks count, (sent [w1, [[on : "name", text : "Second crane"]]]) at, (draw w1) 1 1 text] = [0, 0, "Second crane", "What-if"]
   [(sent [w1, [[on : "draft", field : "n", text : "x"], [on : "add-change"]]]) note, (sent [w1, [[on : "form", is : "Crew"], [on : "draft", field : "crew", is : "electrician"], [on : "draft", field : "n", text : "1"], [on : "add-change"]]]) note, (sent [w1, [[on : "form", is : "Risk"], [on : "draft", field : "n", text : "x"], [on : "add-change"]]]) note, (sent [w1, [[on : "apply"]]]) note, (sent [w1, [[on : "try"], [on : "name", text : "What-if 1"]]]) note] = ["Working days are a whole number, 1 or more: \"x\" isn't one. Example: 12.", "Crews are a whole number, 2 or more: \"1\" isn't one. Example: 2 for a second crew.", "A risk needs whole working days or a cost if it happens, or both: \"x\" days and \"\" dollars won't do. Example: 8 days and 9000.", "Say why first, in a few words (as: the crane hire is confirmed): Apply keeps who and why with the change.", "A what-if needs a name of its own: \"What-if 1\" is empty or taken. Example: Second crane."]
+
+  (change-days [start .. [acts := examples], "activity-pad", "12"]) note = "Completed activities and milestones cannot have their duration changed."
+  (change-days [start .. [acts := examples], "missing", "12"]) note = "Activity is no longer available."
+  (with-days [examples 3 .. [start := "2027-04-26"], 0]) finish = "2027-04-26"

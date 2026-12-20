@@ -184,7 +184,7 @@ function make(el, tag) {
 // a swipe column (TODAY's card): dragged sideways it follows the finger, and let go past a quarter of its width it sends
 // left or right (else it springs back); a tap that isn't on a button or a box sends tap
 function swiping(el) { let x0 = null, y0 = 0, dx = 0;
-  el.addEventListener('pointerdown', e => { if (!el._n?.left || e.target.closest('button, input, select, textarea')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; el.setPointerCapture?.(e.pointerId) });
+  el.addEventListener('pointerdown', e => { if (!el._n?.left || e.target.closest('button, input, select, textarea, a')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; el.setPointerCapture?.(e.pointerId) });
   el.addEventListener('pointermove', e => { if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) > Math.abs(e.clientY - y0)) el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)` });
   el.addEventListener('pointercancel', () => { x0 = null; el.style.transform = '' });
   el.addEventListener('pointerup', () => { if (x0 === null) return; x0 = null; el.style.transform = ''; if (Menu.held()) return;   // a long press opened the menu: not a tap

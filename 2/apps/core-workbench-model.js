@@ -101,5 +101,5 @@ export function sqlFor(s) {
   // Include kind and id even if hidden in the sheet, so SQLite links can open their owner.
   const cols=[...new Set(["kind","id",...s.columns])];
   const refs=[...new Set([...searchable,...cols,s.sort,s.field].filter(Boolean))];
-  return "with core_rows as (select\n  "+refs.map(c=>sqlVal(c)+" as "+qi(c)).join(",\n  ")+"\nfrom records where kind <> 'meta')\nselect "+cols.map(qi).join(", ")+"\nfrom core_rows\nwhere "+tests.join("\n  and ")+"\norder by "+qi(s.sort)+(s.desc?" desc":" asc")+", kind, id";
+  return "with core_rows as (select\n  "+refs.map(c=>sqlVal(c)+" as "+qi(c)).join(",\n  ")+"\nfrom records where kind <> 'meta')\nselect "+cols.map(qi).join(", ")+"\nfrom core_rows\nwhere "+tests.join("\n  and ")+"\norder by ("+qi(s.sort)+" is null or "+qi(s.sort)+" = ''), "+qi(s.sort)+" collate nocase"+(s.desc?" desc":" asc")+", kind, id";
 }
