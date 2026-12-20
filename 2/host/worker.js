@@ -645,6 +645,19 @@ onmessage = async ({ data }) => {
   if (data.event?.host === 'menu') return menuStep(data.event).catch(e => { note(`the menu failed: ${e.message}`); return pump() });
   if (data.menu) return menuFor(data.menu).catch(e => say({ menu: { n: data.menu.n, missing: true }, broken: e.stack }));
   if (data.event) { inbox.push(data.event); return pump() }
+  if (data.halThread) {
+    const { id, token } = data.halThread, scope = app?.begin?.project || PROJECT;
+    if (typeof id !== "string" || !/^[a-z0-9][a-z0-9_-]{0,99}$/.test(id)) return;
+    try {
+      const answer = await use(() => {
+        const r = db.selectValue("select data from records where kind='field-reports' and lower(id)=? and json_extract(data,'$.project')=?", [id,scope]);
+        const ms = db.selectValues("select data from records where kind='messages' and json_extract(data,'$.project')=? and (lower(json_extract(data,'$.thread'))=? or lower(json_extract(data,'$.capture.id'))=?) order by pos desc limit 6", [scope,id,id]).reverse().map(x=>JSON.parse(x));
+        return {r:r?JSON.parse(r):null,ms};
+      });
+      say({halThread:{token,...answer}});
+    } catch {say({halThread:{token,error:true}})}
+    return;
+  }
   if (data.find !== undefined) return find(String(data.find)).catch(e => say({ found: null, broken: e.stack }));
   if (data.mode) return toMode(data.mode);
   if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)
