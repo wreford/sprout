@@ -8,7 +8,7 @@ const groups = [
     ['scope','SCOPE','See the cost of the work.'], ['xtrud','Xtrůd','Change the model and see what moves.']
   ]],
   ['Run the work', [
-    ['today','TODAY','Focus on the next move.'], ['pack','PACK','Find work that’s ready.'],
+    ['today','TODAY','Focus on the next move.'], ['pack','PACK','Review work-package constraints.'],
     ['procs','PROCS','Follow controlled steps.']
   ]],
   ['See and verify', [
@@ -19,7 +19,7 @@ const groups = [
 const appPaths = {
   core:'apps/atlas.html', site:'apps/site.html', path:'apps/path.html', scope:'apps/wbs.html',
   today:'apps/today.html', procs:'apps/sops.html', pulse:'apps/pulse.html', trace:'apps/requirements.html',
-  'path-fmc':'lab/mother-of-all-demos/fmc.html', rounds:'lab/rounds.html', pack:'lab/one-shift-pack.html', xtrud:'lab/one-shift-xtrud.html'
+  'path-fmc':'apps/path.html', rounds:'lab/rounds.html', pack:'apps/pack.html', xtrud:'lab/one-shift-xtrud.html'
 };
 function node(tag, text, cls) {
   const el = document.createElement(tag);
