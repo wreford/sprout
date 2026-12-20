@@ -4,6 +4,7 @@
 // where the demonstration's one line is); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
 import { icon } from './icons.js';
 import { GLOSSARY } from './glossary.js';
+import { CORE_REGISTER_ROUTES, REGISTER_BY_ROUTE, coreKindURL } from './core-directory.js';
 const THEME = 'taskiap.workspace.theme';   // CORE's key: the same look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's
@@ -30,17 +31,16 @@ const PRIMARY = [
   ['path', 'PATH'], ['schedule', 'IAP'], ['wbs', 'SCOPE'], ['atlas', 'CORE'],
   ['requirements', 'TRACE'], ['sops', 'PROCS']
 ];
+// Registers belong to CORE; these are specialized project tools, not duplicate register launchers.
 const TOOL_GROUPS = [
-  ['Field & execution', ['daily', 'field-reports', 'punch', 'toolbox-talks', 'safety', 'permits', 'time', 'inventory', 'calculators']],
-  ['Coordination & design', ['minutes', 'actions', 'rfi', 'submittals', 'packages', 'issues', 'decisions', 'assumptions', 'waiting']],
-  ['Project controls', ['portfolio', 'risks', 'change-orders', 'commitments', 'budget', 'metrics', 'report', 'charts3d']],
-  ['People & resources', ['org-chart', 'orgs', 'contacts', 'fleet', 'modules', 'standards', 'factors', 'library', 'lessons', 'pipeline', 'interactions']]
+  ['Project tools', ['time', 'calculators', 'waiting', 'portfolio', 'budget', 'metrics', 'report', 'charts3d', 'org-chart', 'library']]
 ];
 function arrangeLauncher(nav) {
-  if (!nav || nav.dataset.launcher === '1') return;
+  if (!nav || nav.dataset.launcher === '2') return;
   const links = [...nav.querySelectorAll('a[href]')];
   if (!links.length) return;
   const groups = links.map(a => ({a, key: nameOf(a.getAttribute('href')), used: false}));
+  const hasCore = groups.some(x => x.key === 'atlas');
   const take = key => {
     const item = groups.find(x => !x.used && x.key === key);
     if (item) { item.used = true; return item.a }
@@ -55,6 +55,7 @@ function arrangeLauncher(nav) {
       if (!a.title && old !== label) a.title = old;
       title.textContent = label;
     }
+    if (key === 'atlas' && CORE_REGISTER_ROUTES.has(here)) { a.classList.add('on'); a.setAttribute('aria-current','location'); }
     if (key === 'schedule') a.title = 'Schedule and interactive planning';
     if (key === 'home') { a.classList.add('launcher-home'); section.append(a) }
     else grid.append(a);
@@ -70,12 +71,12 @@ function arrangeLauncher(nav) {
     extra.append(group);
   };
   for (const [label, keys] of TOOL_GROUPS) add(label, keys.map(take).filter(Boolean));
-  // No feature disappears when the catalogue gains a new link. Keep site links and tools
-  // (including the confirmed reset action) in their own disclosure rather than the app grid.
+  // The CORE directory exposes every consolidated register, even when it has no records.
+  // Unknown links stay visible until explicitly classified; do not silently hide new tools.
   const other = [];
-  for (const item of groups) if (!item.used) other.push(item.a);
+  for (const item of groups) if (!item.used && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
   add('More tools & resources', other);
-  nav.replaceChildren(section, extra); nav.dataset.launcher = '1';
+  nav.replaceChildren(section, extra); nav.dataset.launcher = '2';
 }
 
 const page = document.querySelector('.page'), top = document.querySelector('.top');
@@ -100,6 +101,13 @@ if (page && top) {
       textContent: 'Meet HAL'
     });
     top.querySelector('#theme')?.before(meet);
+  }
+  // A direct old register URL still lands on its working page, with a short return to the CORE type.
+  if (CORE_REGISTER_ROUTES.has(here) && !top.querySelector('.core-register-back')) {
+    const register = REGISTER_BY_ROUTE.get(here);
+    const back = Object.assign(document.createElement('a'), { className:'chip core-register-back', href:new URL(coreKindURL(register.kind),LIST).href, textContent:'‹ CORE' });
+    back.setAttribute('aria-label', 'Back to CORE: ' + register.label);
+    top.querySelector('#theme')?.before(back);
   }
   new ResizeObserver(() => de.style.setProperty('--barh', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
