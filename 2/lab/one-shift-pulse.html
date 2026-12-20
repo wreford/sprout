@@ -236,6 +236,15 @@
       }
       return true;
     },
+    snapshot() {
+      const queued=state.queue.at(-1), report=queued||state.reports.at(-1);
+      return report?{
+        id:report.id, observation:report.note, status:"access constrained", hold:true,
+        location:"Staging Area 5 · East gate", network:state.online?"online":"offline",
+        delivery:queued?"queued":"posted", attached:report.attached,
+        pin:{grid:"Harbour Island demo grid",east:312,north:146}
+      }:null;
+    },
     reset
   });
 })();
