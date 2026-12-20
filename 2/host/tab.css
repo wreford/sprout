@@ -434,6 +434,11 @@ a.area:hover, a.area:focus-visible { background: var(--soft); }
 .v-row.meter { flex-wrap: nowrap; gap: 2px; } .meter > .seg { width: 8px; height: 12px; border-radius: 2px; background: var(--mutbg); } .meter > .seg.on { background: var(--accent); }
 a.area > .pct { text-align: right; font-size: var(--fs-2); font-variant-numeric: tabular-nums; color: var(--muted); }
 a.area > .v-chip { grid-column: 1 / -1; justify-self: start; font-size: var(--fs-1); }
+/* the owner's animation (intro.js): the canvas is the whole tile, edge to edge; a tap pauses, resumes or replays; left off the wall (a live screen) */
+.v-dash > .t:has(> .intro) { padding: 0; } .t > .intro { flex: 1 1 auto; min-height: 0; } .v-intro { flex: 1 1 auto; min-height: 0; display: flex; }
+.v-intro > button { position: relative; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; background: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.v-intro > button:focus-visible { outline: 3px solid var(--act); outline-offset: -4px; } .v-intro canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }   /* out of the flow: its pixels never size the tile */
+:root[data-view=wall] .v-dash > .t:has(> .intro) { display: none; }
 /* how it fits together (fits.js): the loop fills its tile, its words in viewBox units (the drawing fits the tile), the 60-second tour under it */
 .t > .fits > a.v-link:first-child { flex: 1 1 auto; min-height: 0; } .t a > .v-fits { flex: 1 1 auto; min-height: 0; } .v-fits svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .v-fits text { font: var(--fs-2) var(--sans); fill: var(--mut); } .v-fits .cap { font: 700 var(--fs-3) var(--head); fill: var(--ink); } .v-fits .day { font-weight: 700; fill: var(--ink); }
