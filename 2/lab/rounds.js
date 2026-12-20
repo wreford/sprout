@@ -161,19 +161,21 @@ export function show() {
     const pieces = R.components.map(c => ({ c, e: R['model-elements'].find(e => e.element === c.name), st: state(c) })).filter(p => p.e && p.e.id !== LAND);
     const kindOf = id => Object.keys(R).find(k => R[k].some(r => r.id === id)), isLate = i => !!(i.rec && late(i.rec));
     const chip = (kind, id, cls = '') => { const app = APPS.find(a => a.data === kind); return app ? `<a class="chip ${cls}" href="../apps/${app.id}.html?show=${encodeURIComponent(id)}"><span>${esc(id)}</span></a>` : `<span class="chip"><span>${esc(id)}</span></span>` };
-    const watch = i => i.watch || i.report, rank = i => watch(i) ? 0 : i.held ? 1 : 2, type = t => t[0].toUpperCase() + t.slice(1).replace('-', ' ');
+    const watch = i => i.watch || i.report, rank = i => watch(i) ? 0 : i.held ? 1 : 2, type = t => t ? t[0].toUpperCase() + t.slice(1).replaceAll('-', ' ') : 'Observation';
     // an open item: its status, the day it clears (the library's expected, else due) while that is ahead, how late it is, what it holds through, what later work it also holds
     const ago = d => Math.round((Date.parse(TODAY) - Date.parse(d)) / 864e5);
     const tail = i => i.held ? ` <span class="st">${esc(i.held.status)}${i.held.date >= TODAY ? ', clears ' + dmy(i.held.date) : ''}</span>${isLate(i) ? ` <span class="st late">· due ${dmy(i.rec.due)}, ${ago(i.rec.due)} days late</span>` : ''}${i.through?.length ? ` <span class="st">through</span> ${i.through.map(id => chip(kindOf(id), id)).join('')}` : ''}${i.also ? ` <span class="st">· also holds ${esc(i.also.join(', '))}</span>` : ''}`
-      : i.watch ? ` <span class="st">${esc(i.watch.status)} since ${dmy(i.watch.on)}</span>`
-      : i.report ? ` <span class="st">${type(i.report.type)}, ${dmy(i.report.at.slice(0, 10))}</span> <span class="loc">${esc(i.report.location)}</span>` : ` <span class="pc">${i.pct}%</span>`;
-    const line = i => `<li>${chip(i.kind, i.id, isLate(i) ? 'late' : '')}<span class="t">${watch(i) ? '<b>Watch:</b> ' : ''}${esc(i.text)}${tail(i)}</span></li>`;
+      : i.watch ? ` <span class="observation-meta">${[i.watch.kind, i.watch.status, i.watch.on && dmy(i.watch.on), i.watch.by && `Reported by ${i.watch.by}`].filter(Boolean).map(esc).join(' · ')}</span>`
+      : i.report ? ` <span class="observation-meta">${[i.report.at && dmy(i.report.at.slice(0, 10)), i.report.location, i.report.level && `Level ${i.report.level}`, i.report.by && `Reported by ${i.report.by}`].filter(Boolean).map(esc).join(' · ')}</span>` : ` <span class="pc">${i.pct}%</span>`;
+    const line = i => `<li>${chip(i.kind, i.id, isLate(i) ? 'late' : '')}<span class="t">${watch(i) ? `<b class="observation-kind">${esc(i.report ? type(i.report.type) : 'Safety watch')}:</b> ` : ''}${esc(i.text)}${tail(i)}</span></li>`;
+    const observedAt = i => String(i.report?.at ?? i.watch?.on ?? '');
+    const checksInOrder = (a, b) => rank(a) - rank(b) || observedAt(b).localeCompare(observedAt(a));
     // a stop's row: its number, what and where, one line of what to look at, the chips of what holds or warns; the full lines when picked
     const gist = s => [['Watch', s.items.filter(watch).map(i => i.text)], ['Held', s.items.filter(i => i.held).map(i => i.text)], ['Work', s.items.filter(i => 'pct' in i).map(i => `${i.text} ${i.pct}%`)]]
       .filter(([, t]) => t.length).map(([k, t]) => `<b>${k}:</b> ${esc(t.join('; '))}`).join(' · ');
     const ids = s => s.items.filter(i => watch(i) || i.held).map(i => chip(i.kind, i.id, isLate(i) ? 'late' : '')).join('');
     const row = (s, n) => `<li class="stop" data-i="${n}" tabindex="0"><b class="n">${n || 'S'}</b><div><p class="what"><b>${esc(s.what)}</b>${n ? '' : ' · start and finish'}${s.where && s.where !== s.what ? ` · ${esc(s.where)}` : ''}${s.edge ? ' · from outside the crane zone' : ''}${s.items.some(i => i.held && i.now) ? ' <span class="held">work held</span>' : ''}</p>`
-      + (s.items.length ? `<p class="gist">${gist(s)}</p>${ids(s) ? `<p class="ids">${ids(s)}</p>` : ''}<ul class="checks">${[...s.items].sort((a, b) => rank(a) - rank(b)).map(line).join('')}</ul>` : '') + '</div></li>';
+      + (s.items.length ? `<p class="gist">${gist(s)}</p>${ids(s) ? `<p class="ids">${ids(s)}</p>` : ''}<ul class="checks">${[...s.items].sort(checksInOrder).map(line).join('')}</ul>` : '') + '</div></li>';
     $('#stops').innerHTML = [start, ...stops].map(row).join('');
     $('#off').innerHTML = w.off.map(i => `<li>${chip(i.kind, i.id, isLate(i) ? 'late' : '')}<span class="t">${i.what ? `<b>${esc(i.what)}</b> · ` : ''}${esc(i.text)}${tail(i)}<span class="why">${esc(i.why)}</span></span></li>`).join('');
     const short = f => esc(f.title.split(',')[0]);
@@ -184,7 +186,7 @@ export function show() {
       `<li>The route keeps ${CLEAR} m outside each zone and laydown. Legs are straight: going round buildings is not counted.</li>`,
       `<li>Watch points: open safety records and field reports since ${dmy(shift(TODAY, -RECENT))}. Held work is walked when its piece is at work within ${LOOK} days.</li>`,
       `<li>Walking at ${PACE} km/h; time spent at the stops is not counted.</li>`].join('');
-    $('#sum').innerHTML = `${dmy(TODAY)} · <b>${stops.length}</b> stops · route <b>${Math.round(w.metres).toLocaleString('en-CA')} m</b> · <b>${Math.round(w.minutes)}</b> min walking · <b>${zones.length}</b> crane zones and <b>${lay.length}</b> laydown kept clear`;
+    $('#sum').innerHTML = `${dmy(TODAY)} · <b>${stops.length}</b> stops · route <b>${Math.round(w.metres).toLocaleString('en-CA')} m</b> · <b>${Math.round(w.minutes)}</b> min walking · <b>${zones.length}</b> modeled crane zones · <b>${lay.length}</b> laydown exclusions`;
     let sel = -1, at = [], W = 0;
     const draw = () => {
       W = Math.floor(box.clientWidth); const s = W / (F[1] - F[0]), H = Math.round((F[3] - F[2]) * s), X = x => ((x - F[0]) * s).toFixed(1), Y = y => ((F[3] - y) * s).toFixed(1);
@@ -222,7 +224,7 @@ export function show() {
       svg.setAttribute('aria-label', `Plan of Harbour Island from above: ${stops.length} stops, the route ${Math.round(w.metres)} m, ${zones.length} crane zones, ${lay.length} laydown`);
     };
     const pick = (i, from) => { sel = sel === i ? -1 : i; draw(); document.querySelectorAll('#stops > li').forEach((li, j) => li.classList.toggle('on', j === sel));
-      const li = document.querySelectorAll('#stops > li')[sel]; if (li && from === 'plan') { li.style.scrollMarginTop = (matchMedia('(min-width: 900px)').matches ? 0 : $('.map').offsetHeight) + 8 + 'px'; li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } };
+      const li = document.querySelectorAll('#stops > li')[sel]; if (li && from === 'plan') { li.style.scrollMarginTop = '8px'; li.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) } };
     svg.addEventListener('click', e => { const b = svg.getBoundingClientRect(), k = b.width / W, p = [(e.clientX - b.left) / k, (e.clientY - b.top) / k]; let best = -1, bd = 24 / k;
       at.forEach((q, i) => { const d = dist(q, p); if (d < bd) { bd = d; best = i } }); if (best >= 0) pick(best, 'plan') });
     $('#stops').addEventListener('click', e => { const li = e.target.closest('li.stop'); if (li && !e.target.closest('a')) pick(+li.dataset.i, 'list') });

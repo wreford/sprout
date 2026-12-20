@@ -16,7 +16,7 @@
   .experiment { font-size: var(--fs-1); line-height: 1.4; color: var(--mut); margin: 0 0 var(--sp-3); }
   .sum { margin: 0 0 var(--sp-2); font-size: var(--fs-2); color: var(--mut); }
   .sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
-  .map { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: var(--sp-1) 0 var(--sp-2); }
+  .map { position: relative; background: var(--bg); padding: var(--sp-1) 0 var(--sp-2); }
   #plan { display: block; width: 100%; height: auto; border-radius: var(--r-m); touch-action: manipulation; cursor: pointer; }
   #plan .water { fill: var(--slate-1); } #plan .land { fill: var(--bg); }
   #plan .piece { fill: var(--slate-2); stroke: var(--slate-4); stroke-width: .6; } #plan .piece.later { fill: none; stroke-dasharray: 3 2; }
@@ -42,6 +42,13 @@
   #stops > li.on { background: var(--act-tint); } #stops > li:focus-visible { outline: 3px solid var(--act); outline-offset: -3px; }
   .n { display: grid; place-items: center; width: 28px; height: 28px; margin-top: var(--sp-1); border: 1.5px solid var(--ink); border-radius: var(--r-pill); font-size: var(--fs-1); font-variant-numeric: tabular-nums; }
   #stops > li:first-child .n { background: var(--ink); color: var(--bg); border-radius: var(--r-s); } #stops > li.on .n { background: var(--act); border-color: var(--act); color: var(--bg); }
+  .field-note { padding: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); border-inline-start: 3px solid var(--risk); background: var(--risk-tint); color: var(--ink); font-size: var(--fs-2); }
+  .observation-meta { display: block; color: var(--mut); font-size: var(--fs-1); overflow-wrap: anywhere; }
+  .observation-kind { color: var(--risk); font-weight: 700; }
+  .record-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0; }
+  .record-actions a, .route-more summary { align-content: center; min-height: var(--target); }
+  .route-more { border-top: 1px solid var(--line); margin-top: var(--sp-2); }
+  .route-more summary { cursor: pointer; font-weight: 700; }
   .what { margin: var(--sp-2) 0 0; font-size: var(--fs-2); color: var(--mut); } .what b { color: var(--ink); }
   .gist { margin: 0; font-size: var(--fs-1); color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gist b { color: var(--ink); }
   .ids { display: flex; flex-wrap: wrap; column-gap: var(--sp-1); margin: 0; } .ids .chip { margin: 0; }
@@ -59,16 +66,18 @@
 <div class="page">
 <div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
 <h1><abbr title="Real Observations, Up close, Not Desk Summaries">ROUNDS</abbr>: today's walkdown</h1>
-<p class="lead">Today's walk on Harbour Island: the work going on, what holds it, and a route kept out from under the cranes and the laydown.</p>
-<p class="experiment">An experiment on the demonstration's made-up data, never your own records.</p>
+<p class="lead">Plan the walk. Know what to look for at each stop.</p>
+<p class="experiment">Harbour Island demonstration · read-only planning map</p>
+<p class="field-note"><b>Planning only.</b> Verify live access, barriers and lift exclusions on site. This route does not authorize entry.</p>
 <p class="sum" id="sum">Reading the records…</p>
 <div class="walk">
 <div class="map"><svg id="plan" role="img" aria-label="Plan of Harbour Island from above"></svg>
 <p class="k"><span><i class="stop"></i>stop, in order</span><span><i class="route"></i>route</span><span><i class="zone"></i>crane zone, no-go</span><span><i class="lay"></i>laydown, kept out</span><span><i class="later"></i>not started</span></p></div>
 <div class="list">
-<h2>The stops</h2><ol id="stops"></ol>
-<h2>Not on the walk</h2><ul id="off"></ul>
-<h2>Kept clear and assumed</h2><ul id="assumed"></ul>
+<h2>Walk stops</h2><ol id="stops"></ol>
+<p class="record-actions"><a href="../apps/pulse.html">Record in PULSE</a><a href="../apps/field-reports.html">Open field reports</a></p>
+<details class="route-more"><summary>Not on the walk</summary><ul id="off"></ul></details>
+<details class="route-more"><summary>Route assumptions and exclusions</summary><ul id="assumed"></ul></details>
 </div>
 </div>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
