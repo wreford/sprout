@@ -12,7 +12,7 @@ import * as E from '../../2/host/store-worker.js';
 import {calculate} from '../../2/apps/site-path-engine.js';
 const root=fileURLToPath(new URL('../..',import.meta.url));
 const language={'.js':'JavaScript','.mjs':'JavaScript','.cjs':'JavaScript','.ts':'TypeScript','.sp':'Sprout','.html':'HTML','.css':'CSS','.sql':'SQL','.c':'C','.h':'C headers','.wat':'WebAssembly text','.py':'Python','.sh':'Shell','.svg':'SVG'};
-const roots=['2/apps','2/host','2/sprout','2/demo','2/lab','2/sqlite','engine','assets/films','icons','tools/about','parametricIDE','sprout3/sprout3.js','sprout3/words.js','index.html','about.html','assets/front.js','assets/front.css','assets/about-metrics.js','assets/about-metrics.css'];
+const roots=['2/apps','2/host','2/sprout','2/demo','2/lab','2/sqlite','engine','assets/films','icons','tools/about','tools/demo','parametricIDE','sprout3/sprout3.js','sprout3/words.js','index.html','about.html','assets/front.js','assets/front.css','assets/about-metrics.js','assets/about-metrics.css'];
 function walk(path){let s;try{s=statSync(path)}catch{return[]}if(s.isFile())return[path];if(!s.isDirectory()||['vendor','node_modules','.git','perf','stress'].includes(basename(path)))return[];return readdirSync(path).flatMap(f=>walk(resolve(path,f)))}
 function group(p){
  if(/(?:^|\/)(?:tests?|test[^/]*|[^/]*\.test\.[^/]+)(?:\/|$)/.test(p)||p.startsWith('tools/about/'))return 'Tests & measurement';
@@ -28,7 +28,7 @@ function group(p){
  if(/\/(?:site|xtrud|scene|gis)(?:[.-])/.test(p))return 'SITE & XTRŮD (spatial)';
  if(/\/(?:scope|wbs|budget|pack)(?:[.-])/.test(p))return 'SCOPE & PACK (work and cost)';
  if(/\/(?:today|home|report|daily|handoff|metrics|charts3d)(?:[.-])/.test(p))return 'TODAY & reporting';
- if(p.startsWith('2/lab/'))return 'Lab & interactive demos';
+ if(p.startsWith('2/lab/')||p.startsWith('tools/demo/'))return 'Lab & interactive demos';
  if(p.startsWith('2/apps/')||/\/(?:core-directory|project-graph|csv|trace|sheet|library)\./.test(p))return 'CORE, TRACE & registers';
  return 'HAL & shared interface';
 }

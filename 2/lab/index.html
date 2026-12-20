@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The lab · TaskIAP BETA</title>
 <meta name="description" content="Explore interactive construction experiments and prototypes using the fictional Harbour Island project.">
-<link rel="icon" href="/icons/home-180.png">
+<link rel="icon" href="/icons/lab-mark.svg">
 <script src="../host/theme.js"></script>
 <link rel="stylesheet" href="../host/tab.css">
 <style>
@@ -13,7 +13,7 @@
 .lab-page .top{display:flex;align-items:center;min-height:44px;gap:8px;padding:0 0 10px;border-bottom:1px solid var(--line)}
 .lab-page .top a{display:inline-flex;align-items:center;gap:8px;min-height:44px;text-decoration:none}
 .lab-page .top img{width:28px;height:28px;border-radius:7px}
-.lab-head{padding:22px 0 8px}.lab-head h1{margin:0 0 5px;font-size:clamp(34px,5vw,51px);letter-spacing:-.025em}
+.lab-identity{display:flex;align-items:center;gap:12px;margin-bottom:8px}.lab-identity img{border-radius:10px;flex:none}.lab-head{padding:22px 0 8px}.lab-head h1{margin:0 0 5px;font-size:clamp(34px,5vw,51px);letter-spacing:-.025em}
 .lab-head p,.lab-section-head p{color:var(--mut);margin:0;max-width:70ch}
 .lab-section{margin:28px 0 0}.lab-section-head{margin:0 0 12px}.lab-section-head h2{margin:0 0 4px;font-size:clamp(22px,3vw,29px);line-height:1.1}
 .lab{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0;margin:0}
@@ -47,7 +47,7 @@
 <body>
 <div class="page lab-page">
 <div class="top"><a href="../apps/home.html"><img src="/icons/taskiap-mark.svg" alt="">TaskIAP <small class="beta">BETA</small></a><span>The lab</span></div>
-<header class="lab-head"><h1>The lab</h1><p>Try experiments in interactive planning, project controls and field execution. All use fictional Harbour Island data or standalone examples.</p></header>
+<header class="lab-head"><div class="lab-identity"><img src="/icons/lab-mark.svg" alt="" width="60" height="60"><h1>Lab</h1><button type="button" class="lab-intro" id="lab-intro">▶ Introduction</button></div><p>Try experiments in interactive planning, project controls and field execution. All use fictional Harbour Island data or standalone examples.</p></header>
 <section class="lab-section lab-featured" aria-labelledby="featured-title">
 <div class="lab-section-head"><h2 id="featured-title">Start here</h2><p>Three ways to explore the newest ideas.</p></div>
 <ul class="lab">
@@ -98,5 +98,7 @@
 </section>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>
+<style>.lab-intro{margin-left:auto;padding:8px 12px;min-height:44px;border:1px solid var(--line,#343944);border-radius:8px;background:var(--soft,#23262d);color:var(--ink,#eef0f3);font:inherit;font-weight:700;cursor:pointer}.lab-intro:hover{border-color:var(--act,#3ad7ea)}@media(max-width:340px){.lab-intro{font-size:.8rem;padding:6px}}</style>
+<script type="module">import {showIntro} from "../host/app-welcome.js";document.getElementById("lab-intro").onclick=()=>showIntro("lab","Lab");</script>
 </body>
 </html>

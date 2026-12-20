@@ -56,7 +56,7 @@ function arrangeLauncher(nav) {
     if (item) { for (const duplicate of groups.filter(x=>x.key===key)) duplicate.used=true; item.a.dataset.viewKey=key; if(VIEWS[key]){const span=item.a.querySelector('span');if(span)span.textContent=VIEWS[key].label;item.a.title=VIEWS[key].description;}const mark=brandImage(key,30),slot=item.a.querySelector('i');if(mark&&slot){slot.replaceChildren(mark);item.a.classList.add('branded-app')}return item.a }
   };
   const section = document.createElement('div'); section.className = 'launcher';
-  const heading = document.createElement('h4'); heading.textContent = 'Apps'; section.append(heading);
+  const heading = document.createElement('h4'); heading.textContent = 'Tools'; section.append(heading);
   const grid = document.createElement('div'); grid.className = 'launcher-grid';
   for (const [key, label] of PRIMARY) {
     const a = take(key); if (!a) continue;
@@ -70,6 +70,8 @@ function arrangeLauncher(nav) {
     if (key === 'home') { a.classList.add('launcher-home'); section.append(a) }
     else grid.append(a);
   }
+  const lab=take('lab')||Object.assign(document.createElement('a'),{href:'/2/lab/'});
+  lab.href='/2/lab/';lab.dataset.viewKey='lab';lab.classList.add('branded-app');lab.replaceChildren(Object.assign(document.createElement('i'),{}),Object.assign(document.createElement('span'),{textContent:'Lab'}));lab.querySelector('i').append(brandImage('lab',30));grid.append(lab);
   section.append(grid);const intros=document.createElement('a');intros.className='launcher-intros';intros.href='/#tools';intros.innerHTML='<span class="launcher-play" aria-hidden="true"></span><span>Tool introductions</span>';section.append(intros);
   const extra = document.createElement('div'); extra.className = 'launcher-tools';
   const add = (label, items) => {
@@ -84,7 +86,7 @@ function arrangeLauncher(nav) {
   // The CORE directory exposes every consolidated register, even when it has no records.
   // Unknown links stay visible until explicitly classified; do not silently hide new tools.
   const other = [];
-  for (const item of groups) if (!item.used && item.key!=='rounds-pack' && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
+  for (const item of groups) if (!item.used && !['rounds-pack','apps','index','lab'].includes(item.key) && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
   add('More tools & resources', other);
   nav.replaceChildren(section, extra); nav.dataset.launcher = '8';
 }
@@ -95,11 +97,11 @@ if (page && top) {
   document.body.classList.add('framed');
   const shell = made || Object.assign(document.createElement('div'), { className: 'shell' });
   if (!made) {
-    shell.innerHTML = `<aside id="side" aria-label="Apps"><a class="brand" href="${new URL('home.html', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>One store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
+    shell.innerHTML = `<aside id="side" aria-label="Tools"><a class="brand" href="${new URL('home.html', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>One store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
     page.before(shell); shell.querySelector('.mainwrap').append(top, page);
     // the bar: its own links go to the menu; Edit (an app's) stays, Find (the host's) comes in before it
     const edit = top.querySelector('#edit'); top.textContent = '';
-    top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Apps" title="Apps">${icon('menu')}</button>`);
+    top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Tools" title="Tools">${icon('menu')}</button>`);
     if (edit) top.append(edit);
     top.insertAdjacentHTML('beforeend', `<span class="sp"></span><button id="theme" class="iconbtn">${icon('theme')}</button>`) }
   // Set the shared mark on both generated and live app shells.
@@ -121,12 +123,13 @@ if (page && top) {
   }
   new ResizeObserver(() => de.style.setProperty('--barh', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
+  side.setAttribute('aria-label','Tools');menu.setAttribute('aria-label','Open tools');menu.title='Tools';
   const narrow = matchMedia('(max-width: 980px)'), mainwrap = shell.querySelector('.mainwrap');
   const close = Object.assign(document.createElement('button'), { className: 'launcher-close', type: 'button', textContent: '×' });
-  close.setAttribute('aria-label', 'Close apps'); side.querySelector('.brand').after(close);
+  close.setAttribute('aria-label', 'Close tools'); side.querySelector('.brand').after(close);
   const shade = Object.assign(document.createElement('div'), { className: 'launcher-shade' }); shade.hidden = true; shell.prepend(shade);
   menu.setAttribute('aria-controls', 'side'); menu.setAttribute('aria-expanded', 'false');
-  const refreshViewLinks = () => {const context=currentContext();for(const a of side.querySelectorAll('a[data-view-key]')){const key=a.dataset.viewKey;if(!VIEWS[key])continue;const href=viewURL(key,context);if(href){a.href=href;a.removeAttribute('aria-disabled');a.title=VIEWS[key].description;}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title=VIEWS[key].description+' · Harbour Island only';}const active=key===routeOf(location.href);if(!CORE_REGISTER_ROUTES.has(here)){a.classList.toggle('on',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');if(active)a.closest('details')?.setAttribute('open','');}}};
+  const refreshViewLinks = () => {const context=currentContext();for(const a of side.querySelectorAll('a[data-view-key]')){const key=a.dataset.viewKey;if(!VIEWS[key])continue;const href=viewURL(key,context);if(href){const dest=new URL(href,location.href);a.href=dest.href;a.removeAttribute('aria-disabled');a.title=VIEWS[key].description;}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title=VIEWS[key].description+' · Harbour Island only';}const active=key===routeOf(location.href);if(!CORE_REGISTER_ROUTES.has(here)){a.classList.toggle('on',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');if(active)a.closest('details')?.setAttribute('open','');}}};
   const setMenu = (open, restore = false) => {
     if(open)refreshViewLinks();
     if(!narrow.matches){side.removeAttribute('role');side.removeAttribute('aria-modal');shell.classList.toggle('launcher-collapsed',!open);side.inert=!open;menu.setAttribute('aria-expanded',String(open));shade.hidden=true;side.classList.remove('open');if(mainwrap)mainwrap.inert=false;return}
@@ -175,10 +178,10 @@ if (page && top) {
   if (!made) fetch(LIST).then(r => r.text()).then(html => {
     const d = new DOMParser().parseFromString(html, 'text/html'), items = sel => [...d.querySelectorAll(`${sel} > li > a:first-child`)].map(a => [new URL(a.getAttribute('href'), LIST).href, nameOf(a.getAttribute('href')), a.textContent]);
     const apps = items('#apps'), regs = items('#registers'), inRegs = regs.some(([, n]) => n === here);
-    shell.querySelector('#nav').innerHTML = `<div class="ng"><h4>Apps</h4>${apps.map(a => link(...a)).join('')}</div>`
-      + `<div class="ng"><h4>Beside the apps</h4>${BESIDE.map(([p, n, t]) => link(new URL(p, LIST).href, n, t)).join('')}</div>`
+    shell.querySelector('#nav').innerHTML = `<div class="ng"><h4>Tools</h4>${apps.map(a => link(...a)).join('')}</div>`
+      + `<div class="ng"><h4>Resources</h4>${BESIDE.map(([p, n, t]) => link(new URL(p, LIST).href, n, t)).join('')}</div>`
       + `<details class="ng moreapps"${inRegs ? ' open' : ''}><summary><h4>Registers <small>(${regs.length})</small></h4></summary>${regs.map(a => link(...a)).join('')}</details>`
-      + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link('#start-again', 'start-again', 'Start again')}</div>`;
+      + `<div class="ng"><h4>Data tools</h4>${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link('#start-again', 'start-again', 'Start again')}</div>`;
     arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();
   }).catch(() => {});
   // Start again: every record in this browser cleared and the demonstration written again, as the host's worker starts

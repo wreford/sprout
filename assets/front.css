@@ -25,3 +25,12 @@ footer{padding:25px 0;color:var(--muted);font-size:.9rem}.context{position:fixed
 .spotlight-media{position:relative}.spotlight-media .spotlight-frame{position:absolute;inset:0}.spotlight-media .spotlight-frame.loading{opacity:0;pointer-events:none}.menu-resources a,.menu-resources button{min-height:40px}
 
 .play-mark,.tool-preview::before,.spotlight-play::before{display:inline-block;content:"";width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid currentColor;vertical-align:-1px;flex:none}.tool-preview::before{color:var(--accent)}.spotlight-play::before{margin-right:8px;color:var(--accent)}.tool-preview{display:grid;place-items:center}
+
+/* The Lab is a real destination, not another duplicate Apps directory. */
+.topbar .lab-link,.menu-resources .lab-link{display:inline-flex;align-items:center;gap:5px}
+.topbar .lab-link img,.menu-resources .lab-link img{border-radius:5px;flex:none}
+.resources .lab-resource{display:flex;align-items:flex-start;gap:9px}
+.resources .lab-resource img{flex:none;border-radius:6px;margin-top:2px}
+.resources .lab-resource-copy{color:var(--ink);font-size:inherit;font-weight:700}
+.resources .lab-resource-copy small{display:block;color:var(--muted);font-size:.92rem;font-weight:400}
+@media(max-width:360px){.topbar .lab-link img{width:20px;height:20px}.topbar .lab-link{gap:3px}}

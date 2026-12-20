@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en-CA">
 <head>
+<!-- Catalogue remains available to the shell/prerender parser, but this legacy public URL is no longer a second home. -->
+<script>location.replace(new URL("home.html"+location.search+location.hash,location.href).href)</script>
+<noscript><meta http-equiv="refresh" content="0;url=home.html"></noscript>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Apps · TaskIAP BETA</title>
