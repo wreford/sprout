@@ -7,6 +7,7 @@ import * as St from "../host/store.js";
 import { fdate } from "../../engine/time.js";
 import { seedRows, past } from "../demo/demo.js";
 import { APPS } from "../demo/apps.js";
+import { REGISTER_SECTIONS, REGISTER_BY_KIND, ownerOf, ownerURL } from "../host/core-directory.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -16,24 +17,9 @@ const L = v => Array.isArray(v) ? v.map(String) : typeof v === "string" && v ? v
 const REF = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner", "standard", "set", "factory"];
 const ID_RE = /\b[a-z]+(?:-[a-z0-9.]+)*-\d[\w.]*\b/g;
 const app1 = new Map(APPS.filter(a => a.data).map(a => [a.data, a]));   // 1.0's app for a kind
-const nameOf = k => (app1.get(k) || {}).name || k;
+const nameOf = k => REGISTER_BY_KIND.get(k)?.label || (app1.get(k) || {}).name || k;
 
-// ---- each kind's 2.0 app: the 1.0 register 2.0 runs for it (register.sp), else the first listed app whose page reads
-// "kind" records (as the quick switcher finds it); each app's title as the list gives it
-const apps2 = new Map(), titles = new Map();
-async function readApps() {
-  const html = await fetch("index.html").then(r => r.text()).catch(() => "");
-  for (const [, n, t] of html.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>([^<]*)<\/a>/g)) titles.set(n, t);
-  const cut = html.indexOf('id="registers"'), of = h => [...h.matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>/g)].map(m => m[1]);
-  const names = of(cut < 0 ? html : html.slice(0, cut)), regs = cut < 0 ? [] : of(html.slice(cut));   // 2.0's own pages; 1.0's registers, run by register.sp
-  for (const n of regs) { const a = APPS.find(x => x.id === n); if (a && a.data && !apps2.has(a.data)) apps2.set(a.data, n); }
-  const srcs = await Promise.all(names.map(n => fetch(`${n}.sp`).then(r => r.ok ? r.text() : "").catch(() => "")));
-  names.forEach((n, i) => { const s = srcs[i];
-    if (/requires[^\n]*apps/.test(s.slice(0, 400))) return;   // a page that reads every app (home, TODAY) is no kind's own
-    for (const [, k] of s.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!apps2.has(k)) apps2.set(k, n); });
-}
-const open = (k, id) => apps2.has(k) ? `${apps2.get(k)}.html?show=${enc(id)}` : "";
-
+// Owning routes are explicit, shared with the compact launcher; no app source scan.
 // ---- the records, and the links between them
 let recs = [], byId = new Map(), out = new Map(), back = new Map(), kinds = [], pairs = new Map();
 async function read() {
@@ -41,6 +27,7 @@ async function read() {
   const rows = await St.query("select kind, id, data from records where kind <> 'meta' order by kind, pos");
   recs = rows.map(x => { let r; try { r = JSON.parse(x.data); } catch (e) { r = {}; } return { kind: x.kind, id: x.id, r: r && typeof r === "object" ? r : {} }; });
   byId = new Map(); for (const x of recs) if (!byId.has(x.id) || x.kind === "projects") byId.set(x.id, x);
+  if (project && project !== "@shared" && !recs.some(x=>x.kind==="projects" && x.id===project)) { project=""; try { sessionStorage.removeItem("taskiap.core.project"); } catch {} }
   out = new Map(); back = new Map(); pairs = new Map();
   const idsIn = t => (String(t).match(ID_RE) || []).map(s => s.replace(/\.+$/, ""));
   for (const x of recs) { const r = x.r, to = new Set([...L(r.links), ...L(r.after), ...L(r.with)]);
@@ -71,17 +58,12 @@ function map(sel) {
   return `<div class="a-map"><svg viewBox="${(C - ext).toFixed(0)} ${(C - ext).toFixed(0)} ${(2 * ext).toFixed(0)} ${(2 * ext).toFixed(0)}" role="img" aria-label="The kinds of record on a circle, each as big as its records, a line between two kinds that link, thicker for more links">${edges.join("")}${nodes.join("")}</svg></div>`;
 }
 const trail = (...xs) => `<nav class="a-trail" aria-label="Where you are"><a href="#">All records</a>${xs.map(x => ` › ${x}`).join("")}</nav>`;
-const openLink = x => { const o = open(x.kind, x.id); return o ? `<a class="a-open" href="${esc(o)}">Open in ${esc(titles.get(apps2.get(x.kind)) || nameOf(x.kind))}</a>` : `<span class="a-small">No app shows it yet.</span>`; };
+const openLink = x => { const owner=ownerOf(x.kind), url=ownerURL(x.kind,x.id);
+  return owner ? `<a class="a-open" href="${esc(url)}">${owner.select ? "Open in " : "Open "}${esc(owner.label)}${owner.select ? "" : " register"}</a>` : `<span class="a-small">No dedicated register for this kind. The stored fields and relationships are below.</span>`; };
 const recRow = x => `<li><a class="go" href="#rec=${enc(x.kind)}/${enc(x.id)}">${esc(titleOf(x.r))}</a><span class="n">${esc(x.id)}${x.r.status ? ` · ${esc(x.r.status)}` : ""}</span><span class="why">${esc(projectName(x))}</span></li>`;
 
 let shown = 100, find = "", project = "";
-const groupOrder = [
-  ["Projects & teams", /^(projects|portfolios|people|contacts|orgs|organizations|firms|trades|teams|roles)$/],
-  ["Plan & design", /^(activities|milestones|wbs|requirements|rfis|packages|submittals|components|scope|assumptions|models|areas|calendar)/],
-  ["Field & delivery", /^(daily|field|actions|meetings|toolbox|punch|inspections|procs|procedures|safety|lessons|observations|permits|issues)/],
-  ["Cost & procurement", /^(cost|budget|changes|potential-change|inventory|commitments|fleet|modules|rentals|estimat|purchase|factors|vendors|standards)/]
-];
-const groupOf = k => groupOrder.find(([, pattern]) => pattern.test(k))?.[0] || "Other records";
+try { project = sessionStorage.getItem("taskiap.core.project") || ""; } catch {}
 const projects = () => recs.filter(x => x.kind === "projects");
 const projectOf = x => x.kind === "projects" ? x.id : x.r.project || "";
 const scoped = x => !project || (project === "@shared" ? !projectOf(x) : projectOf(x) === project);
@@ -89,40 +71,41 @@ const projectName = x => titleOf(byId.get(projectOf(x))?.r || { id: projectOf(x)
 const match = x => !find || find.toLowerCase().split(/\s+/).every(w => [x.id, titleOf(x.r), x.r.status, x.r.owner, x.r.discipline, nameOf(x.kind), projectName(x)].join(" ").toLowerCase().includes(w));
 function controls(k = "") {
   const wanted = k;
+  const recordTypes = [...new Set([...REGISTER_BY_KIND.keys(), ...kinds.map(x=>x.k)])].sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
   return `<form class="a-find core-filters" id="find">
     <label>Project<select name="project"><option value="">All projects</option>${projects().map(x => `<option value="${esc(x.id)}"${project === x.id ? " selected" : ""}>${esc(titleOf(x.r))}</option>`).join("")}<option value="@shared"${project === "@shared" ? " selected" : ""}>Shared records</option></select></label>
-    <label>Record type<select name="family"><option value="">All record types</option>${kinds.map(x => `<option value="${esc(x.k)}"${wanted === x.k ? " selected" : ""}>${esc(nameOf(x.k))}</option>`).join("")}</select></label>
+    <label>Record type<select name="family"><option value="">All record types</option>${recordTypes.map(k => `<option value="${esc(k)}"${wanted === k ? " selected" : ""}>${esc(nameOf(k))}</option>`).join("")}</select></label>
     <label class="core-query">Search<input class="v-text-box" name="q" type="search" value="${esc(find)}" placeholder="Title, ID, status or owner"></label>
-    <button class="v-button">Find records</button>
+    <button class="v-button">Find</button>
   </form>`;
 }
 function home() {
-  const all = recs.filter(scoped), rs = all.filter(match);
+  const all = recs.filter(scoped), rs = find ? all.filter(match) : [];
   const counts = new Map(); for (const x of all) counts.set(x.kind, (counts.get(x.kind) || 0) + 1);
-  const gs = [...groupOrder.map(x => x[0]), "Other records"];
-  const folders = gs.map(group => {
-    const types = kinds.filter(x => counts.has(x.k) && groupOf(x.k) === group);
-    if (!types.length) return "";
-    return `<section class="core-family"><h2>${group}</h2><ul class="a-rows">${types.map(({ k }) =>
-      `<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k))}</span></li>`).join("")}</ul></section>`;
+  const desktop = matchMedia("(min-width:760px)").matches;
+  const folders = REGISTER_SECTIONS.map(([section, types]) => {
+    const n=types.reduce((total,[k])=>total+(counts.get(k)||0),0);
+    return `<details class="core-family"${desktop ? " open" : ""}><summary><strong>${esc(section)}</strong><span>${num(n)} records</span></summary><ul class="a-rows">${types.map(([k,route,label])=>
+      `<li><a class="go" href="#kind=${enc(k)}">${esc(label)} <span class="core-type-count">${num(counts.get(k)||0)}</span></a><a class="core-direct" href="${esc(route)}.html" aria-label="Open ${esc(label)} register">Open <span aria-hidden="true">›</span></a></li>`).join("")}</ul></details>`;
   }).join("");
-  return `<div class="core-head"><div><p class="core-kicker">SHARED PROJECT RECORDS</p><h1>CORE</h1><p class="a-small">Find any record, see how it connects, then open it in its app.</p></div><a class="a-open" href="../sqlite/">Open SQLite</a></div>
+  const rest = kinds.filter(({k})=>!REGISTER_BY_KIND.has(k) && counts.has(k));
+  const other = rest.length ? `<details class="core-map"><summary>Other stored record types <span class="a-mut">(${rest.length})</span></summary><p class="a-small">Specialized app data and system records. Browse them without changing the source.</p><ul class="a-rows">${rest.map(({k})=>`<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k)||0)}</span></li>`).join("")}</ul></details>` : "";
+  return `<div class="core-head"><div><p class="core-kicker">SHARED PROJECT RECORDS</p><h1>CORE</h1><p class="a-small">Find records, explore their connections or open a register.</p></div></div>
     ${controls()}
     ${find ? `<h2>Results <span class="a-mut">${num(rs.length)}</span></h2>${rs.length ? `<ul class="a-rows core-results">${rs.slice(0, shown).map(recRow).join("")}</ul>` : '<p class="a-mut">No matching records. Try a broader search or change the project.</p>'}${rs.length > shown ? '<p><button class="v-button a-more" data-more>Show more</button></p>' : ''}` :
-      `<div class="core-count">${num(all.length)} records · ${counts.size} types</div><div class="core-families">${folders || '<p class="a-mut">No records in this project.</p>'}</div>`}
-    <details class="core-map"><summary>Explore the relationship map</summary><p class="a-small">The full store. Bigger dots have more records; thicker lines have more links.</p>${map("")}</details>`;
+      `<div class="core-count">${num(all.length)} stored records · ${counts.size} types in view</div><div class="core-families">${folders}</div>${other}`}
+    <details class="core-map"><summary>Explore the relationship map</summary><p class="a-small">The full store. Bigger dots have more records; thicker lines have more links.</p>${map("")}</details><p class="core-db"><a href="../sqlite/">Open SQLite</a></p>`;
 }
 function kind(k) {
   const all = recs.filter(x => x.kind === k && scoped(x)), rs = all.filter(match);
-  const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), a2 = apps2.get(k);
+  const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), owner = ownerOf(k);
   return `${trail(esc(nameOf(k)))}<h1>${esc(nameOf(k))} <span class="a-mut">${num(all.length)}</span></h1>
-    <p class="a-small">${a2 ? `<a class="a-open" href="${esc(a2)}.html">Open ${esc(titles.get(a2) || a2)} register</a>` : "No dedicated register yet."}</p>
+    <p class="a-small">${owner ? `<a class="a-open" href="${esc(ownerURL(k))}">Open ${esc(owner.label)} register</a>` : "No dedicated register yet."}</p>
     ${controls(k)}
-    <details class="core-map"><summary>Explore this record type on the map</summary>${map(k)}</details>
-    <div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>
     <h2>Records <span class="a-mut">${num(rs.length)}</span></h2>
     <ul class="a-rows">${rs.slice(0, shown).map(recRow).join("")}</ul>
-    ${rs.length > shown ? `<p><button class="v-button a-more" data-more>The next ${Math.min(100, rs.length - shown)} of ${num(rs.length - shown)}</button></p>` : rs.length ? "" : `<p class="a-mut">None match.</p>`}`;
+    ${rs.length > shown ? `<p><button class="v-button a-more" data-more>The next ${Math.min(100, rs.length - shown)} of ${num(rs.length - shown)}</button></p>` : rs.length ? "" : `<p class="a-mut">None match.</p>`}
+    <details class="core-map"><summary>Explore this record type on the map</summary><div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>${map(k)}</details>`;
 }
 const show = v => v == null || v === "" ? `<span class="a-mut">empty</span>` : typeof v === "object" ? esc(JSON.stringify(v).slice(0, 300)) : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : typeof v === "number" ? num(v) : esc(String(v).slice(0, 600));
 const grouped = xs => { const by = {}; for (const x of xs) (by[x.kind] = by[x.kind] || []).push(x);
@@ -150,7 +133,7 @@ $("#app").addEventListener("submit", e => {
   if (e.target.id !== "find") return;
   e.preventDefault();
   const values = new FormData(e.target);
-  project = values.get("project"); const family = values.get("family"); find = values.get("q").trim(); shown = 100;
+  project = values.get("project"); try { sessionStorage.setItem("taskiap.core.project",project); } catch {} const family = values.get("family"); find = values.get("q").trim(); shown = 100;
   const next = family ? "#kind=" + enc(family) : "";
   if (location.hash !== next) location.hash = next;
   else { draw(); $("#find input").focus(); }
@@ -160,4 +143,4 @@ $("#app").addEventListener("change", e => {
 });
 $("#app").addEventListener("click", e => { if (e.target.closest("[data-more]")) { shown += 100; draw(); } });
 St.heard(() => read().then(draw));   // another tab wrote: the counts and links again
-Promise.all([readApps(), read()]).then(draw, e => { $("#app").innerHTML = `<h1>CORE</h1><p class="a-mut">The store didn't open: ${esc(e.message || e)}</p>`; });
+read().then(draw, e => { $("#app").innerHTML = `<h1>CORE</h1><p class="a-mut">The store didn't open: ${esc(e.message || e)}</p>`; });
