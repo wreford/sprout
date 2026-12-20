@@ -23,6 +23,61 @@ const here = (() => { const u = new URL(location.href), f = u.pathname.split('/'
   const last = (f.at(-1) || '').replace(/\.html$/, ''); return last === 'index' || last === 'apps' ? 'apps' : last })();
 const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.get('name') || (u.pathname.includes('/parametricIDE/') ? 'parametricIDE' : u.pathname.split('/').filter(Boolean).at(-1).replace(/\.html$/, '')) };
 
+// One compact launcher for both prerendered pages and shells assembled on demand.
+// The source catalogue still owns which links exist; grouping only changes navigation.
+const PRIMARY = [
+  ['home', 'Project home'], ['today', 'TODAY'], ['pulse', 'PULSE'], ['site', 'SITE'],
+  ['path', 'PATH'], ['schedule', 'IAP'], ['wbs', 'SCOPE'], ['atlas', 'CORE'],
+  ['requirements', 'TRACE'], ['sops', 'PROCS']
+];
+const TOOL_GROUPS = [
+  ['Field & execution', ['daily', 'field-reports', 'punch', 'toolbox-talks', 'safety', 'permits', 'time', 'inventory', 'calculators']],
+  ['Coordination & design', ['minutes', 'actions', 'rfi', 'submittals', 'packages', 'issues', 'decisions', 'assumptions', 'waiting']],
+  ['Project controls', ['portfolio', 'risks', 'change-orders', 'commitments', 'budget', 'metrics', 'report', 'charts3d']],
+  ['People & resources', ['org-chart', 'orgs', 'contacts', 'fleet', 'modules', 'standards', 'factors', 'library', 'lessons', 'pipeline', 'interactions']]
+];
+function arrangeLauncher(nav) {
+  if (!nav || nav.dataset.launcher === '1') return;
+  const links = [...nav.querySelectorAll('a[href]')];
+  if (!links.length) return;
+  const groups = links.map(a => ({a, key: nameOf(a.getAttribute('href')), used: false}));
+  const take = key => {
+    const item = groups.find(x => !x.used && x.key === key);
+    if (item) { item.used = true; return item.a }
+  };
+  const section = document.createElement('div'); section.className = 'launcher';
+  const heading = document.createElement('h4'); heading.textContent = 'Apps'; section.append(heading);
+  const grid = document.createElement('div'); grid.className = 'launcher-grid';
+  for (const [key, label] of PRIMARY) {
+    const a = take(key); if (!a) continue;
+    const title = a.querySelector('span'); if (title) {
+      const old = title.textContent;
+      if (!a.title && old !== label) a.title = old;
+      title.textContent = label;
+    }
+    if (key === 'schedule') a.title = 'Schedule and interactive planning';
+    if (key === 'home') { a.classList.add('launcher-home'); section.append(a) }
+    else grid.append(a);
+  }
+  section.append(grid);
+  const extra = document.createElement('div'); extra.className = 'launcher-tools';
+  const add = (label, items) => {
+    if (!items.length) return;
+    const group = document.createElement('details'); group.className = 'launcher-group';
+    const summary = document.createElement('summary'); summary.textContent = label;
+    group.append(summary, ...items);
+    if (items.some(a => a.matches('.on,[aria-current="page"]'))) group.open = true;
+    extra.append(group);
+  };
+  for (const [label, keys] of TOOL_GROUPS) add(label, keys.map(take).filter(Boolean));
+  // No feature disappears when the catalogue gains a new link. Keep site links and tools
+  // (including the confirmed reset action) in their own disclosure rather than the app grid.
+  const other = [];
+  for (const item of groups) if (!item.used) other.push(item.a);
+  add('More tools & resources', other);
+  nav.replaceChildren(section, extra); nav.dataset.launcher = '1';
+}
+
 const page = document.querySelector('.page'), top = document.querySelector('.top');
 const made = document.querySelector('.shell');   // the page as built (tools/prerender): the frame is there already, only wired here
 if (page && top) {
@@ -48,8 +103,26 @@ if (page && top) {
   }
   new ResizeObserver(() => de.style.setProperty('--barh', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
-  menu.onclick = e => { e.stopPropagation(); side.classList.toggle('open') };
-  document.addEventListener('click', e => { if (side.classList.contains('open') && !side.contains(e.target)) side.classList.remove('open') });
+  const narrow = matchMedia('(max-width: 980px)'), mainwrap = shell.querySelector('.mainwrap');
+  const close = Object.assign(document.createElement('button'), { className: 'launcher-close', type: 'button', textContent: '×' });
+  close.setAttribute('aria-label', 'Close apps'); side.querySelector('.brand').after(close);
+  const shade = Object.assign(document.createElement('div'), { className: 'launcher-shade' }); shade.hidden = true; shell.prepend(shade);
+  menu.setAttribute('aria-controls', 'side'); menu.setAttribute('aria-expanded', 'false');
+  const setMenu = (open, restore = false) => {
+    const active = narrow.matches && open;
+    side.classList.toggle('open', active); shade.hidden = !active;
+    menu.setAttribute('aria-expanded', String(active)); side.inert = narrow.matches && !active; if (mainwrap) mainwrap.inert = active;
+    if (active) close.focus({preventScroll:true});
+    else if (restore && narrow.matches) menu.focus({preventScroll:true});
+  };
+  setMenu(false);
+  menu.onclick = e => { e.stopPropagation(); setMenu(!side.classList.contains('open')) };
+  close.onclick = () => setMenu(false, true);
+  shade.onclick = () => setMenu(false, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) { e.preventDefault(); setMenu(false, true) } });
+  narrow.addEventListener('change', () => setMenu(false));
+  side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a[href]') && !e.target.closest('a[href="#start-again"]')) setMenu(false) });
+  if (made) arrangeLauncher(shell.querySelector('#nav'));
   const label = () => { const t = dark() ? 'Switch to light' : 'Switch to dark'; theme.title = t; theme.setAttribute('aria-label', t) }; label();
   theme.onclick = () => { de.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem(THEME, de.dataset.theme) } catch (e) {} label() };
   // the menu: the list of apps, the site beside them, then the registers folded (open when one of them is in view), then the tools
@@ -61,6 +134,7 @@ if (page && top) {
       + `<div class="ng"><h4>Beside the apps</h4>${BESIDE.map(([p, n, t]) => link(new URL(p, LIST).href, n, t)).join('')}</div>`
       + `<details class="ng moreapps"${inRegs ? ' open' : ''}><summary><h4>Registers <small>(${regs.length})</small></h4></summary>${regs.map(a => link(...a)).join('')}</details>`
       + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link('#start-again', 'start-again', 'Start again')}</div>`;
+    arrangeLauncher(shell.querySelector('#nav'));
   }).catch(() => {});
   // Start again: every record in this browser cleared and the demonstration written again, as the host's worker starts
   // (tab.js); a page the host doesn't run opens the project home to do it
