@@ -126,7 +126,7 @@ update :
   event on match
     "begin", opened [state, event]
     "project", (state .. [view := (state view .. [project := event is]), chosen := ""])
-    "show", (state show := event is)
+    "show", if (event get "id" != none) [state .. [chosen := event id], (state show := event is)]
     "pick", (state chosen := (if (event is = (state chosen)) ["", event is]))
     "select", (state chosen := event is)
     "day", (state day := event text)
@@ -147,6 +147,7 @@ workbench :
       row
         column [label "SITE / PROJECT MODEL", heading (site title)] .. [class : "site-title"]
         segments [[["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
+        link ["site-path.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PATH"]] .. [class : "v-button"]
       view-of-site [s, site]
       if (s show = "4d" and (site model = "harbour-island"))
         para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]
