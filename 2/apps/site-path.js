@@ -68,7 +68,7 @@ function details(){
   if(panel.hidden)return;
   panel.replaceChildren();
   const cell=(title,content,cls='')=>{const el=document.createElement('div');el.className=cls;const h=document.createElement('span');h.textContent=title;const b=document.createElement('strong');b.textContent=content;el.append(h,b);panel.append(el);return el};
-  if(!row){cell(p?.comp?.part||p?.element||'Component','No linked scheduled activity','title');return}
+  if(!row){cell(p?.comp?.part||p?.element||'Component',p?.ambiguous?'Ambiguous model link · not scheduled':'No linked scheduled activity','title');return}
   const title=cell(row.id,row.name,'title');const a=document.createElement('a');a.textContent='Open Schedule activity';a.href=href('schedule.html',{show:row.id});title.append(a);
   cell('Baseline',fmtRange(row.bstart,row.bfinish));
   cell('Forecast',fmtRange(row.start,row.finish));

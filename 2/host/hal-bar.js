@@ -75,7 +75,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
     if(thread){
       if(scope==='ALL')return ['Select one project before reading its report thread.'];
       const id=(thread[1]||selected()).toLowerCase()
-      if(!id)return ['Enter a field report ID, for example /thread hazard-hi-1.','/2/apps/field-reports.html','Open Field reports']
+      if(!id)return ['Enter a field report ID, for example /thread hazard-hi-1.','/2/apps/pulse.html','Open PULSE field log']
       try {
         const readFrame = () => new Promise((resolve,reject)=>{
           const token = Math.random().toString(36).slice(2)
@@ -96,10 +96,10 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
           addEventListener('projects',finish,{once:true})
         })
         const {r,ms}=window.appName ? await readFrame() : await fromStore()
-        if(!r&&!ms.length)return ['No matching report thread in this project.','/2/apps/field-reports.html','Open Field reports']
+        if(!r&&!ms.length)return ['No matching report thread in this project.','/2/apps/pulse.html','Open PULSE field log']
         const summary=r?[r.id+' · '+r.title,[r.location,r.by,r.at].filter(Boolean).join(' · ')]:[id]
-        return [summary.filter(Boolean).concat(ms.map(m=>String(m.who||'PULSE')+': '+String(m.text||'').slice(0,280))).join('\n'),r?link('field-reports',r.id):link('pulse'),'Open source']
-      }catch{return ['The local report store is unavailable.','/2/apps/field-reports.html','Open Field reports']}
+        return [summary.filter(Boolean).concat(ms.map(m=>String(m.who||'PULSE')+': '+String(m.text||'').slice(0,280))).join('\n'),r?link('pulse',r.id):link('pulse'),'Open source']
+      }catch{return ['The local report store is unavailable.','/2/apps/pulse.html','Open PULSE field log']}
     }
     return ['No local command matches that. '+help]
   }

@@ -9,10 +9,10 @@ const groups = [
   ]],
   ['Run the work', [
     ['today','TODAY','Focus on the next move.'], ['pack','PACK','Review work-package constraints.'],
-    ['procs','PROCS','Follow controlled steps.']
+    ['procs','PROCS','Follow controlled steps.'], ['rounds','ROUNDS','Plan recurring checks and walkdowns.']
   ]],
   ['See and verify', [
-    ['pulse','PULSE','Record field updates.'], ['rounds','ROUNDS','Capture what a walkdown reveals.'],
+    ['pulse','PULSE','Capture field notes, photos and observations.'],
     ['trace','TRACE','Follow the evidence to the decision.']
   ]]
 ];

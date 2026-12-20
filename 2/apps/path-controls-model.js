@@ -1,21 +1,21 @@
 // PATH controls: read-only view of Schedule's canonical planned rows and actual activity records.
 // No local schedule model, no inferred baseline, no synthetic links.
-const MS=86400000;
-export const day=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return NaN;const n=Date.parse(d+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===d?n:NaN};
-const date=d=>new Date(d).toISOString().slice(0,10);
+import {dateMS as day,shiftDate as plusDays} from '../../engine/time.js';
+import {edges} from '../host/schedule-logic.js';
+import {hierarchy} from '../host/project-graph.js';
+import {csvRows} from '../host/csv.js';
+export {day,plusDays};
 const number=v=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?null:Number(v);
-const ids=v=>[...new Set((Array.isArray(v)?v:String(v||'').split(',')).map(x=>String(x).trim()).filter(Boolean))];
-const relation=(a,k,type)=>ids(a[k]).map(id=>({id,type}));
-export const plusDays=(d,n)=>Number.isFinite(day(d))?date(day(d)+n*MS):'';
 export function createModel(records,plan,nodes=[]){
- const byId=new Map(), planBy=new Map((plan?.rows||[]).map(r=>[r.id,r])), nodeBy=new Map(nodes.map(n=>[n.id,n]));
- const ancestry=id=>{const found=[];while(id&&!found.includes(id)){found.push(id);id=nodeBy.get(id)?.parent}return found};
+ const byId=new Map(), planBy=new Map((plan?.rows||[]).map(r=>[r.id,r])), graph=hierarchy(nodes), nodeBy=graph.byId;
+
  for(const a of records){const r=planBy.get(a.id)||null, pct=number(a.pct), baseline=Number.isFinite(day(a.bstart))&&Number.isFinite(day(a.bfinish))&&day(a.bfinish)>=day(a.bstart);
-  byId.set(a.id,{id:a.id,name:a.name||a.id,project:a.project,crew:a.crew||'',owner:a.owner||'',wbs:a.wbs||'',wbsAncestors:ancestry(a.wbs),wbsName:nodeBy.get(a.wbs)?.name||a.wbs||'',plannedStart:a.start||'',plannedFinish:a.finish||'',start:r?.start||'',finish:r?.finish||'',lateFinish:r?.['late-finish']||'',duration:number(r?.days),float:number(r?.float),pct,critical:Boolean(r?.critical)&&!(pct>=100),baselineStart:baseline?a.bstart:'',baselineFinish:baseline?a.bfinish:'',variance:baseline?number(r?.variance):null,pushed:number(r?.pushed),constraint:a.constraint||'',milestone:Boolean(r?.milestone),predecessors:[...relation(a,'after','FS'),...relation(a,'with','SS')],successors:[],flags:[]})
+  byId.set(a.id,{id:a.id,name:a.name||a.id,project:a.project,crew:a.crew||'',owner:a.owner||'',wbs:a.wbs||'',wbsAncestors:graph.ancestors(a.wbs),wbsName:nodeBy.get(a.wbs)?.name||a.wbs||'',plannedStart:a.start||'',plannedFinish:a.finish||'',start:r?.start||'',finish:r?.finish||'',lateFinish:r?.['late-finish']||'',duration:number(r?.days),float:number(r?.float),pct,critical:Boolean(r?.critical)&&!(pct>=100),baselineStart:baseline?a.bstart:'',baselineFinish:baseline?a.bfinish:'',variance:baseline?number(r?.variance):null,pushed:number(r?.pushed),constraint:a.constraint||'',milestone:Boolean(r?.milestone),predecessors:edges(a),successors:[],flags:[]})
  }
  for(const a of byId.values())for(const p of a.predecessors){const b=byId.get(p.id);if(b)b.successors.push({id:a.id,type:p.type});else a.flags.push({key:'broken',label:'Missing '+p.type+' predecessor '+p.id})}
  const rows=[...byId.values()];
  for(const a of rows){
+  if(new Set(a.predecessors.map(p=>p.id)).size!==a.predecessors.length)a.flags.push({key:'broken',label:'Duplicate predecessor relationship'});
   if(!a.predecessors.length)a.flags.push({key:'no-pred',label:'No predecessor (review starting activity)'})
   if(!a.successors.length)a.flags.push({key:'no-succ',label:'No successor (review ending activity)'})
   if(!a.baselineFinish)a.flags.push({key:'baseline',label:'No explicit valid baseline'})
@@ -57,6 +57,5 @@ export function trace(model,id,direction,max=10000){
  return found;
 }
 export function kpis(rows){return {total:rows.length,critical:rows.filter(a=>a.critical).length,lowFloat:rows.filter(a=>a.float!==null&&a.float<=5&&status(a)!=='done').length,late:rows.filter(a=>a.variance!==null&&a.variance>0&&status(a)!=='done').length,uncertain:rows.filter(a=>a.flags.some(q=>q.key==='broken'||q.key==='unplanned'||q.key==='dates')).length}}
-const csvCell=v=>{if(v===null||v===undefined)return '""';let s=String(v);if(typeof v!=='number'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
 export function csv(rows){const heads=['Activity ID','Name','WBS','Crew','Owner','Progress %','Forecast start','Forecast finish','Late finish','Duration working days','Total float working days','Baseline start','Baseline finish','Finish variance working days','Critical','Predecessors (FS / SS)','Successors (FS / SS)','Quality checks'];
- return [heads,...rows.map(a=>[a.id,a.name,a.wbs,a.crew,a.owner,a.pct,a.start,a.finish,a.lateFinish,a.duration,a.float,a.baselineStart,a.baselineFinish,a.variance,a.critical?'Yes':'No',a.predecessors.map(p=>p.id+' '+p.type).join('; '),a.successors.map(p=>p.id+' '+p.type).join('; '),a.flags.map(q=>q.label).join('; ')])].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'}
+ return csvRows([heads,...rows.map(a=>[a.id,a.name,a.wbs,a.crew,a.owner,a.pct,a.start,a.finish,a.lateFinish,a.duration,a.float,a.baselineStart,a.baselineFinish,a.variance,a.critical?'Yes':'No',a.predecessors.map(p=>p.id+' '+p.type).join('; '),a.successors.map(p=>p.id+' '+p.type).join('; '),a.flags.map(q=>q.label).join('; ')])],true)+'\r\n'}

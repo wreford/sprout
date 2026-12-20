@@ -1,3 +1,4 @@
+import {fieldMessages} from '../host/field-events.js';
 // Shared browser store, same as CORE. Only the standard empty-store demo bootstrap may write;
 // every editing action opens its owning app. The generated shift draft is not issued or persisted.
 import * as St from "../host/store.js";
@@ -35,13 +36,14 @@ async function read(){
  model=null;$("#pane").innerHTML="";$("#manual").hidden=true;$("#copyfallback").hidden=true;
  try{
   const bind=[p,p], scope="(?='ALL' or json_extract(data,'$.project')=?)";
-  const [am,fd,src]=await Promise.all([
+  const [am,fd,src,messages]=await Promise.all([
     St.query("select kind,data from records where kind in ('actions','meetings') and "+scope+" order by kind,pos",bind),
-    St.query("select kind,data from records where kind in ('field-reports','daily') and "+scope+" and substr(coalesce(json_extract(data,'$.at'),json_extract(data,'$.on'),json_extract(data,'$.date')),1,10)=? order by kind,pos",[...bind,d]),
-    St.query("select kind,id,coalesce(json_extract(data,'$.title'),json_extract(data,'$.name'),id) as title from records where id in (select json_extract(data,'$.from') from records where kind='actions' and "+scope+")",bind)
+    St.query("select kind,data from records where kind in ('field-reports','daily') and "+scope+" and (kind='field-reports' or substr(coalesce(json_extract(data,'$.at'),json_extract(data,'$.on'),json_extract(data,'$.date')),1,10)=?) order by kind,pos",[...bind,d]),
+    St.query("select kind,id,coalesce(json_extract(data,'$.title'),json_extract(data,'$.name'),id) as title from records where id in (select json_extract(data,'$.from') from records where kind='actions' and "+scope+")",bind),
+    fieldMessages(St,p)
   ]);
   if(g!==generation)return;
-  db={actions:asRows(am.filter(x=>x.kind==="actions")),meetings:asRows(am.filter(x=>x.kind==="meetings")),"field-reports":asRows(fd.filter(x=>x.kind==="field-reports")),daily:asRows(fd.filter(x=>x.kind==="daily")),sources:src};
+  db={actions:asRows(am.filter(x=>x.kind==="actions")),meetings:asRows(am.filter(x=>x.kind==="meetings")),"field-reports":asRows(fd.filter(x=>x.kind==="field-reports")),daily:asRows(fd.filter(x=>x.kind==="daily")),sources:src,messages};
   meetingControl();status(St.lasting?"Current project records · read-only view":"Current records in this tab · store persistence is limited");render();putURL();
  }catch(e){if(g!==generation)return;status("Could not open the project records. Try again.");$("#pane").innerHTML='<button id="retry" type="button">Retry</button>';$("#retry").onclick=read;console.error(e)}
  finally{if(g===generation){$("#boardTab").disabled=false;$("#reportTab").disabled=false}}
@@ -58,7 +60,7 @@ const list=(label,rs,fn=row)=>`<section><h3>${esc(label)} <span class="badge">${
 const record=(r,kind,details)=>`<li><a href="${esc(sourceHref(kind,r.id))}">${esc(title(r))}</a><p class="meta">${esc(r.id)} · ${esc(details)}</p></li>`;
 function daily(r){
  const work=r.work||"No work entered",delays=Array.isArray(r.delays)?r.delays:[];
- return `<li><a href="daily.html?show=${enc(r.id)}">Daily report · revision ${esc(r.rev??0)}</a><p class="meta">${esc(r.id)} · ${esc(r.status||"Status not set")}</p><b>Work:</b> ${esc(work)}${delays.length?`<p><b>Reported delays</b></p><ul>${delays.map(d=>`<li>${esc(d.what||d)} · ${esc(d.cause||"Cause not entered")}</li>`).join("")}</ul>`:""}</li>`;
+ return `<li><a href="${esc(sourceHref("daily",r.id))}">Daily report · revision ${esc(r.rev??0)}</a><p class="meta">${esc(r.id)} · ${esc(r.status||"Status not set")}</p><b>Work:</b> ${esc(work)}${delays.length?`<p><b>Reported delays</b></p><ul>${delays.map(d=>`<li>${esc(d.what||d)} · ${esc(d.cause||"Cause not entered")}</li>`).join("")}</ul>`:""}</li>`;
 }
 function report(m){
  return `<div class="draft-head"><div><h2>Shift briefing <span class="badge">DRAFT</span></h2><p class="sub">${esc(projectTitle())} · ${esc(fdate(m.day))}</p></div><div class="jump"><button class="primary" id="copyDraft">Copy draft</button><button id="printDraft">Print</button></div></div><div class="draft"><p class="sub">Generated from current records. No approval, issue or work-release action is performed.${m.meeting?" Meeting filter applies to actions only. Field and daily records remain project-wide.":""}${m.query?" Search applies to actions only.":""}</p>${list("Overdue actions",m.overdue)}${list("Due on report date",m.dueToday)}${list("Due later",m.later)}${list("Missing due date",m.undated)}${list("Done · current status, completion date not established",m.done)}${m.other.length?list("Other status",m.other):""}${list("Meetings on report date",m.dayMeetings,r=>record(r,"meetings",r.status||"Status not set"))}${list("Field observations on report date",m.observations,r=>record(r,"field-reports",[r.type||"Unclassified",r.location||"",r.by||""].filter(Boolean).join(" · ")))}<section><h3>Daily site report · latest saved revision</h3>${m.daily.length?`<ul>${m.daily.map(daily).join("")}</ul>`:empty("No saved daily report for this date.")}</section></div>`;
@@ -79,7 +81,7 @@ $("#meeting").onchange=()=>{switchContext();render();putURL()};
 $("#search").oninput=()=>{state.query=$("#search").value;if(db&&model){render();putURL()}};
 $("#boardTab").onclick=()=>{state.mode="board";render();putURL()};
 $("#reportTab").onclick=()=>{state.mode="report";render();putURL()};
-St.heard(kinds=>{if(!kinds.length||kinds.some(k=>["actions","meetings","field-reports","daily","projects"].includes(k))){clearTimeout(reloadTimer);reloadTimer=setTimeout(read,120)}});
+St.heard(kinds=>{if(!kinds.length||kinds.some(k=>["actions","meetings","field-reports","messages","daily","projects","round-plans"].includes(k))){clearTimeout(reloadTimer);reloadTimer=setTimeout(read,120)}});
 addEventListener("pageshow",e=>{if(e.persisted&&db)read()});
 addEventListener("focus",()=>{if(db){clearTimeout(reloadTimer);reloadTimer=setTimeout(read,150)}});
 bootstrap().then(read,e=>{status("Unable to open the shared project store.");console.error(e)});

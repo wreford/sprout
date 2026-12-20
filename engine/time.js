@@ -26,3 +26,15 @@ export const fstamp = s => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/
 export function pdate(s) { s = String(s || "").trim().toUpperCase(); if (/^\d{4}-\d\d-\d\d$/.test(s)) return s; const m = /^(\d{1,2})[\s-]?([A-Z]{3})[A-Z]*[\s-,]*(\d{4})$/.exec(s); if (!m) return null; const mi = MON.indexOf(m[2]); if (mi < 0) return null;
   const d = new Date(Date.UTC(+m[3], mi, +m[1])); return d.getUTCMonth() === mi ? d.toISOString().slice(0, 10) : null; }
 export const dateIn = s => { const m = /\b(\d{4}-\d\d-\d\d)\b/.exec(s) || /\b(\d{1,2})([A-Z]{3})(\d{4})\b/.exec(String(s).toUpperCase()); return !m ? "" : m[2] ? `${m[3]}-${two(MON.indexOf(m[2]) + 1)}-${two(m[1])}` : m[1]; };
+
+// Strict date-only input for filters, plans and stored work windows. Timestamp
+// lenses deliberately use datePart, preserving the recorded local calendar day.
+export const DAY_MS = 864e5;
+export function dateMS(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return NaN;
+  const n = Date.parse(s+'T00:00:00Z');
+  return Number.isFinite(n) && new Date(n).toISOString().slice(0,10)===s ? n : NaN;
+}
+export const validDate = s => Number.isFinite(dateMS(s));
+export const datePart = s => { const d=typeof s==='string'?s.slice(0,10):'';return validDate(d)?d:''; };
+export const shiftDate = (s,n) => validDate(s) ? new Date(dateMS(s)+n*DAY_MS).toISOString().slice(0,10) : '';

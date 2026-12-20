@@ -9,11 +9,11 @@ export const REGISTER_SECTIONS = [
     ["requirements","requirements","TRACE · Requirements",true],
     ["assumptions","assumptions","Assumptions",true],
     ["decisions","decisions","Decisions",true],
-    ["meetings","minutes","Meeting minutes",false],
+    ["meetings","minutes","Meeting minutes",true],
     ["actions","actions","Actions",true]
   ]],
   ["Field & assurance", [
-    ["field-reports","field-reports","Field reports",true],
+    ["field-reports","field-reports","PULSE · Data register",true],
     ["punch","punch","Punch list",true],
     ["issues","issues","Issues",true],
     ["permits","permits","Permits",true],
@@ -47,6 +47,7 @@ export const REGISTER_BY_ROUTE = new Map(REGISTERS.map(r => [r.route,r]));
 export const CORE_REGISTER_ROUTES = new Set(REGISTERS.filter(r => r.route !== "requirements").map(r => r.route));
 export const OWNER_BY_KIND = new Map([...REGISTERS, ...[
   ["activities","schedule","IAP · Schedule",true],
+  ["round-plans","../lab/rounds","ROUNDS · Recurring checks",true],
   ["wbs","wbs","SCOPE",true],
   ["model-sites","site","SITE",false],
   ["model-elements","site","SITE",false],
@@ -68,3 +69,13 @@ export function ownerURL(kind,id="") {
   return owner.route+".html"+(id && owner.select ? "?show="+encodeURIComponent(id) : "");
 }
 export const coreKindURL = kind => "atlas.html#kind="+encodeURIComponent(kind);
+
+// Source links must open that exact record, not the first row of another view.
+// A capture is the field-facing representation; the CORE register stays editable.
+export function recordURL(kind,id,{capture=false,project=''}={}) {
+  if(!kind||!id)return '';
+  if(kind==='field-reports'&&capture)return 'pulse.html?show='+encodeURIComponent(id);
+  const owner=ownerOf(kind);
+  if(owner?.select)return ownerURL(kind,id);
+  return 'atlas.html'+(project?'?project='+encodeURIComponent(project):'')+'#rec='+encodeURIComponent(kind)+'/'+encodeURIComponent(id);
+}

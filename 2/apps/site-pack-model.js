@@ -1,7 +1,8 @@
 // SITE + PACK: bounded geometry is not a verified work envelope.
 // Site coordinates follow the model-sites anchor; box = [xmin,xmax,ymin,ymax,zmin,zmax] in metres.
 const list=(x)=>Array.isArray(x)?x:[];
-const date=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&!Number.isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+import {validDate as date} from '../../engine/time.js';
+import {modelLinks} from '../host/project-graph.js';
 export const bounds=(x,n=6)=>Array.isArray(x)&&x.length===n&&x.every(v=>typeof v==='number'&&Number.isFinite(v))&&x.every((v,i)=>i%2===0?v<x[i+1]:true);
 export const interval=(start,finish)=>date(start)&&date(finish)&&start<=finish?[start,finish]:null;
 export function timeOverlap(...ranges){if(ranges.some(r=>!r))return null;const from=ranges.map(r=>r[0]).sort().at(-1),to=ranges.map(r=>r[1]).sort()[0];return from<=to?[from,to]:null}
@@ -11,7 +12,7 @@ export function buildLens(db,packages,project,model,selected,range){
  const elements=rows('model-elements').filter(e=>e.model===model), selectedIds=new Set((selected?.packageActs||[]).map(a=>a.id));
  const owners=new Map();for(const p of packages)for(const a of p.packageActs){const prior=owners.get(a.id);if(!prior||p.id===a.wbs||prior.type==='CWP'&&p.type==='IWP')owners.set(a.id,p)}
  const matching=components.reduce((m,c)=>(m.set(c.activity,[...(m.get(c.activity)||[]),c]),m),new Map());
- const geometry=new Map();for(const e of elements)geometry.set(e.element,[...(geometry.get(e.element)||[]),e]);
+ const links=modelLinks(components,elements);
  const mapped=[],missing=[];
  for(const a of allActs){
   const time=interval(a.start,a.finish), cs=matching.get(a.id)||[], reasons=[];
@@ -19,9 +20,9 @@ export function buildLens(db,packages,project,model,selected,range){
   if(!cs.length)reasons.push('No linked component');
   const own=owners.get(a.id), found=[];
   for(const c of cs){
-   const es=geometry.get(c.name)||[];
-   if(es.length!==1){reasons.push(c.name+': '+(es.length?'Ambiguous element link':'No element in this model'));continue}
-   const e=es[0];if(!bounds(e.box)){reasons.push(c.name+': No valid 3D bounds');continue}
+   const link=links.lookup(c.name);
+   if(!link.element){reasons.push(c.name+': '+(link.ambiguous?'Ambiguous element link':'No element in this model'));continue}
+   const e=link.element;if(!bounds(e.box)){reasons.push(c.name+': No valid 3D bounds');continue}
    if(time){const lifespan=c.until&&date(c.until)?[time[0],c.until]:time;const active=timeOverlap(time,lifespan);if(active)found.push({a,c,e,time:active,own,selected:selectedIds.has(a.id)})}
   }
   if(!found.length&&!reasons.length)reasons.push('Component not present during stored activity dates');

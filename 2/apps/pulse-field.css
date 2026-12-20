@@ -77,3 +77,11 @@ body:has(#app .pulse-field.pulse-capture-open) taskiap-hal-bar { display:none!im
 #app .pulse-field .pulse-extra { min-height:44px;align-self:stretch;text-align:left;padding:8px 10px!important;border:1px dashed var(--line)!important;border-radius:8px }
 #app .pulse-field .pulse-form .segments { flex-wrap:wrap }
 @media(max-width:360px){#app .pulse-field .pulse-types { grid-template-columns:repeat(4,minmax(0,1fr)) }}
+
+#app .pulse-view-links{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 4px}
+#app .pulse-view-links a{min-height:44px;display:inline-flex;align-items:center;font-size:12px;font-weight:650;color:var(--act);text-decoration:none}
+
+#app .pulse-check-context{display:flex;align-items:center;gap:10px;padding:7px 9px;background:var(--act-tint);border-radius:8px;min-width:0;margin-bottom:9px}
+#app .pulse-check-name{flex:1;min-width:0;overflow-wrap:anywhere}
+#app .pulse-check-name p{font-size:13px;font-weight:650;line-height:1.3;margin:2px 0}
+#app .pulse-check-context a{flex:none;min-height:44px;display:inline-flex;align-items:center;color:var(--act)}
