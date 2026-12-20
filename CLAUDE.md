@@ -3,6 +3,8 @@
 TaskIAP (taskiap.com): construction project software and a field-notes site, built by its owner with an AI assistant.
 These notes are what a new session needs before touching anything. Keep them short and true; fix them when they drift.
 
+A second coding assistant will be helping with TaskIAP. We’ll coordinate through the existing decision log and task list to avoid overlapping work.
+
 ## How to work with the owner (the owner, 11DEC2026)
 Talking
 - Answer the owner's message first, before starting or continuing any work; never make them wait on a build for a reply.
