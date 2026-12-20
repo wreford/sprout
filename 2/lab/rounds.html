@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ROUNDS: today's walkdown</title>
+<title>ROUNDS · TaskIAP</title>
 <meta name="description" content="Today's walk on Harbour Island: the work going on, what holds it, the crane zones and a route round them, in TaskIAP's lab.">
 <link rel="icon" href="/icons/home-180.png">
 <script src="../host/theme.js"></script>
@@ -61,10 +61,31 @@
   #assumed li { color: var(--mut); font-size: var(--fs-1); display: flex; align-items: center; min-height: 0; padding: var(--sp-1) 0; }
   @media (min-width: 900px) { .walk { display: grid; grid-template-columns: 3fr 2fr; gap: var(--sp-5); align-items: start; } .map { top: var(--sp-3); } .list h2:first-child { margin-top: 0; } }
 </style>
+<style>
+[hidden]{display:none!important}.rd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 16px}.rd-head h1{margin:0;font-size:clamp(27px,4vw,42px);letter-spacing:.025em}.rd-head p{margin:2px 0 0;color:var(--mut)}
+#round-view button,#round-demo-toggle,#round-view input,#round-view select,#round-view textarea{font:inherit;min-height:44px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--bg);padding:8px 11px}#round-view button,#round-demo-toggle{cursor:pointer;white-space:normal}#round-view button:focus-visible,#round-view a:focus-visible,#round-demo-toggle:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.rd-filter{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:9px;margin:12px 0}.rd-filter label,#round-plan label{display:grid;gap:4px;font-size:var(--fs-1);color:var(--mut);min-width:0}.rd-filter :is(input,select),#round-plan :is(input,textarea){width:100%;min-width:0;font-size:16px}
+.rd-tabs{display:flex;gap:5px;margin:12px 0}.rd-tabs button{flex:1}.rd-tabs button[aria-pressed=true]{color:var(--act);background:var(--act-tint);font-weight:750;border-color:var(--act)!important}.rd-offsets{grid-template-columns:1fr 1fr}
+.rd-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:15px;align-items:start}.rd-spatial,.rd-list-pane{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;background:var(--bg)}
+.rd-map-head,.rd-detail-title{display:flex;gap:8px;align-items:center;justify-content:space-between}.rd-map-head span{font-size:var(--fs-1);color:var(--mut)}.rd-map{width:100%;height:clamp(220px,36vh,400px);display:block;background:var(--slate-1);border-radius:9px;margin:8px 0}.rd-model-shape{fill:var(--slate-2);stroke:var(--slate-4);vector-effect:non-scaling-stroke;stroke-width:1}.rd-water-shape{fill:#adbac9;stroke:none}.rd-land-shape{fill:#e4dfc8;stroke:#7e8b8a}.rd-building-shape{fill:#94a6b8;stroke:#526779}.rd-map-label{text-anchor:middle;dominant-baseline:middle;fill:#263645;paint-order:stroke;stroke:#e4dfc8;stroke-width:2;stroke-linejoin:round;pointer-events:none}.rd-selected-shape{fill:var(--act-tint);stroke:var(--act);vector-effect:non-scaling-stroke;stroke-width:2.5}.rd-pin-ring{stroke:var(--risk);fill:var(--risk-tint);stroke-width:1;vector-effect:non-scaling-stroke}.rd-pin{stroke:var(--bg);fill:var(--act);stroke-width:2;vector-effect:non-scaling-stroke}
+.rd-muted{color:var(--mut);font-size:var(--fs-1);margin:5px 0;overflow-wrap:anywhere}.rd-kicker{font-size:var(--fs-1);font-weight:750;color:var(--act);text-transform:uppercase;letter-spacing:.035em}.rd-tag{font-size:var(--fs-1);background:var(--soft);padding:4px 7px;border-radius:6px;color:var(--ink);max-width:40%;overflow-wrap:anywhere}.rd-detail-title h2,.rd-list-pane h2,#round-plan h2{font-size:1.1rem;margin:3px 0;overflow-wrap:anywhere}
+.rd-facts,.rd-plan-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0}.rd-facts>div{background:var(--soft);padding:9px;border-radius:8px;display:grid;gap:4px}.rd-facts span{color:var(--mut);font-size:var(--fs-1)}.rd-links{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.rd-link{font-size:var(--fs-1);display:inline-flex;align-items:center;min-height:36px;padding:5px 9px;background:var(--act-tint);color:var(--act);border-radius:8px;text-decoration:none;overflow-wrap:anywhere}.rd-evidence{list-style:none;margin:6px 0 10px;padding:0}.rd-evidence li{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--line)}.rd-evidence a{min-height:44px}#round-detail details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+#round-list{display:grid;gap:4px;max-height:620px;overflow:auto}#round-list .rd-row{display:flex;text-align:left;align-items:center;justify-content:space-between;gap:8px;border-color:transparent}#round-list .rd-row.on{border-color:var(--act);background:var(--act-tint)}.rd-row-main{display:grid;gap:3px;min-width:0}.rd-row-main b{overflow-wrap:anywhere;font-size:var(--fs-2)}.rd-chevron{font-size:25px;color:var(--mut)}#round-plan{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}#round-plan textarea{resize:vertical}#round-save{background:var(--act)!important;color:var(--bg)!important;width:100%;font-weight:750!important}#round-message{font-size:var(--fs-1);color:var(--act);margin:6px 0}
+@media(max-width:760px){.rd-grid{grid-template-columns:1fr}.rd-list-pane{grid-row:1}.rd-filter{grid-template-columns:1fr 1fr}.rd-filter label:last-child{grid-column:1/-1}.rd-offsets label:last-child{grid-column:auto}.rd-tabs{gap:4px}.rd-tabs button{font-size:.85rem!important;padding:6px!important}.rd-map{height:240px}#round-list{max-height:235px}.rd-list-pane,.rd-spatial{padding:10px}.rd-map-head span{font-size:.72rem}.rd-head button{font-size:.85rem}}
+</style>
 </head>
 <body>
 <div class="page">
 <div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
+<div class="rd-head"><div><h1>ROUNDS</h1><p>Walkdown planning · PACK + PULSE</p></div><button id="round-demo-toggle" type="button">Illustrative route</button></div>
+<section id="round-view" aria-label="Project walkdown planning"><p class="field-note"><b>Planning only.</b> Verify live access, hazards, barriers and lift exclusions on site. No walkdown action releases work or authorizes entry.</p><p id="round-loading" role="status">Opening the project store…</p>
+<div id="round-work" hidden><div class="rd-filter"><label>Project<select id="round-project"></select></label><label>Review date<input type="date" id="round-date"></label><label>Search<input type="search" id="round-filter" placeholder="Package, owner, observation"></label></div>
+<div class="rd-tabs" aria-label="Walkdown sources"><button data-round-mode="checks" type="button">Package checks</button><button data-round-mode="observations" type="button">PULSE reports</button><button data-round-mode="saved" type="button">Planned walks</button></div>
+<div class="rd-filter rd-offsets" id="round-check-controls"><label>Check offsets<select id="round-unit"><option value="days">T−3 / T−1 calendar days</option><option value="weeks">T−3 / T−1 calendar weeks</option></select></label><label>Show targets<select id="round-horizon"><option value="60">7 days back / 60 ahead</option><option value="21">7 days back / 21 ahead</option><option value="all">All dates</option></select></label></div>
+<div class="rd-grid"><div class="rd-spatial"><div class="rd-map-head"><strong>Linked model area</strong><span>Planning schematic</span></div><svg id="round-map" class="rd-map" role="img" aria-label="Model geometry and selected source location" preserveAspectRatio="xMidYMid meet"></svg><p id="round-map-empty" hidden class="rd-muted">No mapped geometry yet.</p><p class="rd-muted" id="round-map-note">Select a check or report.</p>
+<div id="round-detail"></div><form id="round-plan" hidden><h2>Plan walkdown</h2><p class="rd-muted">Creates an open action with the source links. No status or authorization changes to the source.</p><label>Instruction<textarea id="round-description" required rows="2"></textarea></label><div class="rd-plan-fields"><label>Owner<input id="round-owner" required placeholder="Person accountable"></label><label>Due<input type="date" id="round-due" required></label></div><button id="round-save" type="submit">Save walkdown action</button></form><p id="round-message" aria-live="polite"></p></div>
+<div class="rd-list-pane"><h2 id="round-count">Targets</h2><div id="round-list"></div></div></div></div></section>
+<section id="round-demo" hidden aria-label="Illustrative route">
 <h1><abbr title="Real Observations, Up close, Not Desk Summaries">ROUNDS</abbr>: today's walkdown</h1>
 <p class="lead">Plan the walk. Know what to look for at each stop.</p>
 <p class="experiment">Harbour Island demonstration · read-only planning map</p>
@@ -80,9 +101,10 @@
 <details class="route-more"><summary>Route assumptions and exclusions</summary><ul id="assumed"></ul></details>
 </div>
 </div>
+</section>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
-<script type="module">import { show } from './rounds.js'; show();</script>
+<script type="module" src="./rounds-live.js"></script>
 <script type="module" src="../host/hal-bar.js"></script>
 <script type="module">if(new URLSearchParams(location.search).has("intro"))import("../host/app-welcome.js")</script>
 </body>
