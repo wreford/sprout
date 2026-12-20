@@ -122,7 +122,7 @@ function patch(el, n) {
   if (tag === 'blocks') redraw(el);
   if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
   if (tag === 'four-d' && !el.firstChild) fourD(el);
-  if (tag === 'fits' && !el._fits) { el._fits = 1; import('./fits.js').then(m => m.fits(el)) }   // the home's loop of how it fits together, loaded with its first tile
+  if (tag === 'fits') (el._fits ||= import('./fits.js')).then(m => m.fits(el));   // the home's loop of how it fits together, loaded with its first tile, drawn afresh when PATH's figures on it change
   if (tag === 'pin') F.pin(el, n);
   if (tag === 'write') F.write(el, n, on => send(eventFor(el, on)));
   if (tag === 'home-hint') F.homeHint(el);

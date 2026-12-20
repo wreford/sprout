@@ -6,8 +6,8 @@ const HOLD = 450, SLOP = 8, ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], A
 export function dash(el, emit) {
   const on = el.classList.contains('arranging');
   for (const t of el.children) { if (t.firstElementChild) t.firstElementChild.inert = on;   // arranging: only the tile and its cross take focus, never its links
-    if (on) { t.tabIndex = 0; t.setAttribute('aria-label', `${t.querySelector('.v-label')?.textContent || 'A tile'}: the arrows move it, shift and the arrows resize it, Delete takes it off`);
-    const x = t.querySelector(':scope > .off'); x?.setAttribute('aria-label', x.title) } else { t.removeAttribute('tabindex'); t.removeAttribute('aria-label') } }   // the cross is read as its hint
+    if (on) { t.tabIndex = 0; t.setAttribute('role', 'group'); t.setAttribute('aria-label', `${t.querySelector('.v-label')?.textContent || 'A tile'}: the arrows move it, shift and the arrows resize it, Delete takes it off`);
+    const x = t.querySelector(':scope > .off'); x?.setAttribute('aria-label', x.title) } else { t.removeAttribute('tabindex'); t.removeAttribute('role'); t.removeAttribute('aria-label') } }   // the cross is read as its hint
   const f = document.activeElement;   // the tile moved keeps the focus, wherever it went (until another is used)
   if (!on) el._want = ''; else if (el._want && (el.contains(f) || f === document.body) && f._n?.name !== el._want) [...el.children].find(t => t._n?.name === el._want)?.focus();
   if (el._dash) return; el._dash = true;
@@ -35,7 +35,7 @@ export function dash(el, emit) {
   el.addEventListener('pointerup', () => {
     if (!d) return; const { t, live, grip, over, w, h, g } = d; end();
     if (!live) send(t, { on: 'pick' }, '');
-    else if (grip && w) send(t, { on: 'size', w: g.cols > 2 ? w : w > 1 ? 12 : 3, h });   // on two columns: the whole width, or half (4 wide and more take both)
+    else if (grip && w) send(t, { on: 'size', w: g.cols === 12 ? w : w > g.cols / 2 ? 12 : g.cols === 2 ? 3 : w, h });   // on two columns the whole width or half, on six (a tablet) a third, half or the whole width: 4 wide and more take it all
     else if (over) send(t, { on: 'place', to: [...el.children].indexOf(over) + 1 }) });
   el.addEventListener('pointercancel', end);
   el.addEventListener('touchmove', e => { if (d?.live) e.preventDefault() }, { passive: false });   // lifted: the finger moves the tile, not the page

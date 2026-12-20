@@ -386,7 +386,7 @@ a.found:first-of-type { background: var(--code); }   /* Enter opens it */
 .page-acts { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
 .page-acts > a.found:first-of-type:not(:hover):not(:focus) { background: none; }
 /* the project home (the owner, 19DEC2026: tiles you move and resize, like windows): live tiles on a grid of 12 columns at a
-   desk and 2 on a phone (4 columns or more takes the whole width there), rows of one height, small tiles filling the gaps;
+   desk, 6 on a tablet and 2 on a phone (4 columns or more takes the whole width there), rows of one height, small tiles filling the gaps;
    each tile a card that opens its app (its title in small capitals, its figure big), cut at its foot when it holds more.
    Arrange (dash.js): the tiles dashed, a cross on each, a corner to drag, the picked one outlined, the one lifted following
    the pointer and the place it would take outlined; the picked tile's row kept at the foot of the screen */
@@ -395,13 +395,15 @@ a.found:first-of-type { background: var(--code); }   /* Enter opens it */
 .v-dash > .t { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; padding: var(--sp-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); }
 .t.w2 { grid-column: span 2; } .t.w3 { grid-column: span 3; } .t.w4 { grid-column: span 4; } .t.w5 { grid-column: span 5; } .t.w6 { grid-column: span 6; } .t.w7 { grid-column: span 7; }
 .t.w8 { grid-column: span 8; } .t.w9 { grid-column: span 9; } .t.w10 { grid-column: span 10; } .t.w11 { grid-column: span 11; } .t.w12 { grid-column: span 12; } .t.h2 { grid-row: span 2; } .t.h3 { grid-row: span 3; } .t.h4 { grid-row: span 4; }
+@media (min-width: 761px) and (max-width: 1100px) { :root:not([data-view=wall]) .v-dash { grid-template-columns: repeat(6, minmax(0, 1fr)); }   /* a tablet or a narrow window: six columns, 4 wide and more the whole width */
+  :root:not([data-view=wall]) .v-dash > .t:is(.w4, .w5, .w6, .w7, .w8, .w9, .w10, .w11, .w12) { grid-column: span 6; } }
 @media (max-width: 760px) { .v-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 88px; gap: var(--sp-2); } .v-dash > .t { grid-column: span 1; padding: var(--sp-2) var(--sp-3); }
   .v-dash > .t:is(.w4, .w5, .w6, .w7, .w8, .w9, .w10, .w11, .w12) { grid-column: span 2; } .t .big { font-size: var(--fs-5); } }
 .v-dash > .t > :first-child { flex: 1 1 auto; min-height: 0; gap: var(--sp-1); } .v-dash > .t.h1 { padding-block: var(--sp-2); } .v-dash > .t.h1 .chart { display: none; } .t > a > *, .t > .v-column > * { flex-shrink: 0; }   /* cut at the foot, never squeezed */
 .t > :is(.act, .know, .ahead) { mask-image: linear-gradient(to bottom, black calc(100% - var(--sp-5)), transparent); }   /* a list cut at the tile's foot fades out */
 .t > a.v-link, .t > .v-column > a.v-link:first-child { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--sp-1); border-radius: 0; }
 .t > a > .v-label:first-child, .t > .v-column > .v-label:first-child, .t > .v-column > a:first-child > .v-label:first-child { font: 700 var(--fs-2)/1.2 var(--head); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
-.t a > .v-label:first-child::after { content: " ›"; }
+.t > a > .v-label:first-child::after, .t > .v-column > a:first-child > .v-label:first-child::after { content: " ›"; }   /* a tile's head opens its app */
 .v-dash:not(.arranging) > .t:hover { border-color: var(--slate-3); } .t a:hover > .v-label:first-child, .t a:focus-visible > .v-label:first-child { color: var(--fg); }
 .t .big { font: 700 var(--fs-6)/1.05 var(--head); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .t .words { font-size: var(--fs-1); font-weight: 400; color: var(--muted); }
 .t a.fig.late .big { color: var(--bad); }
@@ -412,6 +414,8 @@ a.found:first-of-type { background: var(--code); }   /* Enter opens it */
 .t .chart .v-row.quiet { flex-wrap: nowrap; justify-content: space-between; gap: var(--sp-2); } .t .chart .v-row.quiet .v-label { font-size: var(--fs-1); font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .figs { flex: 1 1 0; display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 1px 5px; font-size: 15px; }
 .figs .v-label { font-weight: 400; color: var(--muted); white-space: nowrap; } .figs .fig { margin-left: 9px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; } .figs .fig:first-child { margin-left: 0; }
+.v-dash > .t { container-type: inline-size; }
+@container (max-width: 200px) { .figs { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 5px; } .figs .fig { margin-left: 0; text-align: right; } .figs .v-label { overflow: hidden; text-overflow: ellipsis; } }   /* a narrow tile: two figures a line, each with its word */
 /* the finish's bars (and a tile's chart): one bar a run's place, those from P50 to P80 lit; what waiting costs, a row an item */
 .v-row.spark { flex-wrap: nowrap; align-items: flex-end; gap: 2px; height: 64px; margin-top: 2px; }
 .spark .b { flex: 1 1 0; min-width: 0; height: 12%; border-radius: 0; background: var(--mutbg); } .spark .b.likely { background: var(--accent); }
@@ -439,6 +443,7 @@ a.area > .v-chip { grid-column: 1 / -1; justify-self: start; font-size: var(--fs
 .v-fits .coast { fill: var(--slate-1); stroke: var(--slate-3); stroke-width: 2; } .v-fits .land { fill: var(--slate-1); } .v-fits .hide { fill: var(--panel); } .v-fits .ghost { fill: none; stroke: var(--slate-3); stroke-width: 1.5; stroke-dasharray: 3 3; } .v-fits .shore { stroke: var(--slate-3); } .v-fits .tube { fill: none; stroke: var(--slate-4); stroke-width: 3; stroke-linecap: round; }
 .v-fits .top { fill: var(--slate-2); } .v-fits .front { fill: var(--slate-3); } .v-fits .side { fill: var(--slate-4); } .v-fits .rising .top { fill: var(--act); }
 a.v-link.four-d { flex: none; padding-top: var(--sp-1); font-size: var(--fs-2); font-weight: 700; color: var(--act); }
+.t > .v-column > a.v-link.th, .t > .v-column > a.v-link.four-d { display: flex; flex-direction: row; align-items: center; min-height: var(--target); padding-block: 0; }   /* a head link and the tour: a finger's height */
 /* Arrange */
 .v-dash.arranging > .t { border-style: dashed; border-color: var(--act); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
 .v-dash.arranging > .t > :first-child { pointer-events: none; opacity: .75; } .v-dash.arranging > .t:focus-visible, .v-dash > .t.picked { outline: 3px solid var(--act); outline-offset: 2px; }
@@ -821,6 +826,10 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 :root[data-view=wall] a.todo, :root[data-view=wall] .act > a.all, :root[data-view=wall] a.area { min-height: 0; padding: calc(.15 * var(--u)) 0; gap: calc(.5 * var(--u)); }
 :root[data-view=wall] .t .v-row.spark { height: auto; flex: 1 1 auto; min-height: calc(2 * var(--u)); }
 :root[data-view=wall] .v-fits text { font-size: var(--fs-3); } :root[data-view=wall] .v-fits .cap { font-size: var(--fs-4); }   /* the drawing's words a step up, read from across the room */
+:root[data-view=wall] .t.h1 a.fig { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; column-gap: calc(.6 * var(--u)); }   /* a tile one row tall: its words beside the figure, not under it */
+:root[data-view=wall] .t.h1 a.fig > :not(.big, .words) { flex: 1 1 100%; } :root[data-view=wall] .t.h1 a.fig > .words { flex: 1 1 0; min-width: 0; }
+:root[data-view=wall] .v-dash > .t:has(> .notice.empty), :root[data-view=wall] .notice.empty { display: none; }   /* no line posted: nothing for the wall */
+:root[data-view=wall] .t > .v-column > a.v-link.th { min-height: 0; }
 /* a phone held landscape (its screen mirrored to a TV, say): the wall view on a 2:1 screen. Sized from its height (--u is
    1.78vh there), so no text under .9u (1.6vh, legible scaled up to the TV); it fits by leaving out the least of it: what
    changed shows four lines.
