@@ -2,7 +2,7 @@ import * as St from '../host/store.js';
 import {seedRows,past,PROJECT} from '../demo/demo.js';
 import {stateLabel,sourceURL,LABELS} from './pack-model.js';
 import {buildLens,interval,bounds} from './site-pack-model.js';
-const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),e=Object.fromEntries(['project','model','package','from','to','fit','refresh','status','map','zoom','detail'].map(k=>[k,$('#'+k)])),url=new URL(location.href);
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),e=Object.fromEntries(['project','model','package','from','to','fit','refresh','status','map','zoom','detail','controls','filtersToggle','showHal','selection'].map(k=>[k,$('#'+k)])),url=new URL(location.href);
 let project=url.searchParams.get('project')||PROJECT,model=url.searchParams.get('model')||'',pick=url.searchParams.get('show')||'',data={},packages=[],lens=null,busy=false,again=false,overview=false,serial=0;
 const K=['projects','model-sites','model-elements','laydown','activities','components','orgs',...Object.keys(LABELS)];
 const opt=(v,t)=>'<option value="'+esc(v)+'">'+esc(t)+'</option>',rangeText=r=>r?.join(' – ')||'No dates',selected=()=>packages.find(r=>r.id===pick);
@@ -14,7 +14,7 @@ function packageDates(){const p=selected();if(p?.start&&p?.finish){e.from.value=
 function setURL(){const u=new URL(location.href);for(const [k,v] of Object.entries({project,model,show:pick,from:e.from.value,to:e.to.value}))v?u.searchParams.set(k,v):u.searchParams.delete(k);history.replaceState(null,'',u)}
 const activity=a=>'<a href="'+esc(sourceURL('activities',a.id))+'">'+esc(a.name||a.id)+'</a>',element=r=>'<a href="'+esc(sourceURL('components',r.c.id))+'">'+esc(r.c.part||r.e.element)+'</a>';
 function render(){
- const p=selected(),window=interval(e.from.value,e.to.value);setURL();
+ const p=selected(),window=interval(e.from.value,e.to.value);setURL();e.selection.textContent=p?(p.name||p.id)+' · '+rangeText(window):'No work package selected';
  if(!p||!model||!window){lens=null;draw();e.status.textContent=!p?'No IWP/CWP for this project.':!model?'No anchored site model for this project.':'Select a valid date range.';e.detail.textContent='Select a work package, site model and stored date range.';return}
  lens=buildLens(data,packages,project,model,p,window);
  const covered=new Set(lens.focus.map(r=>r.a.id)).size,active=p.packageActs.filter(a=>interval(a.start,a.finish)&&a.start<=window[1]&&a.finish>=window[0]).length;
@@ -60,4 +60,9 @@ async function read(initial=false){if(busy){again=true;return}busy=true;e.refres
  }catch(err){lens=null;draw();e.status.textContent='Could not load project data';e.detail.textContent=err.message||'Refresh and try again.'}finally{busy=false;e.refresh.disabled=false;if(again){again=false;read()}}}
 e.project.addEventListener('change',()=>{project=e.project.value;model=pick='';e.from.value=e.to.value='';read()});e.model.addEventListener('change',()=>{model=e.model.value;render()});e.package.addEventListener('change',()=>{pick=e.package.value;packageDates();render()});
 for(const x of [e.from,e.to])x.addEventListener('change',render);
-e.fit.addEventListener('click',()=>{packageDates();render()});e.refresh.addEventListener('click',()=>read());e.zoom.addEventListener('click',()=>{overview=!overview;e.zoom.textContent=overview?'Focus package':'Site overview';e.zoom.setAttribute('aria-pressed',overview);draw()});new ResizeObserver(draw).observe(e.map);let debounce;St.heard(kinds=>{if(!kinds.length||kinds.some(k=>K.includes(k))){clearTimeout(debounce);debounce=setTimeout(read,180)}});read(true);
+e.fit.addEventListener('click',()=>{packageDates();render()});e.refresh.addEventListener('click',()=>read());e.zoom.addEventListener('click',()=>{overview=!overview;e.zoom.textContent=overview?'Focus package':'Site overview';e.zoom.setAttribute('aria-pressed',overview);draw()});new ResizeObserver(draw).observe(e.map);let debounce;St.heard(kinds=>{if(!kinds.length||kinds.some(k=>K.includes(k))){clearTimeout(debounce);debounce=setTimeout(read,180)}});const compact=matchMedia('(max-width:730px), (max-height:500px) and (orientation:landscape)'), immersive=matchMedia('(max-height:500px) and (orientation:landscape)');
+function filterView(shown){e.controls.hidden=!shown;e.filtersToggle.setAttribute('aria-expanded',String(shown));e.filtersToggle.textContent=shown?'Hide filters':'Filters'}
+function alignMode(){filterView(!compact.matches);document.body.classList.toggle('sp-immersive',immersive.matches);e.showHal.setAttribute('aria-pressed','false');e.showHal.textContent='Exit focus'}
+e.filtersToggle.addEventListener('click',()=>filterView(e.controls.hidden));
+e.showHal.addEventListener('click',()=>{const hidden=document.body.classList.toggle('sp-immersive');e.showHal.setAttribute('aria-pressed',String(!hidden));e.showHal.textContent=hidden?'Exit focus':'Focus map'});
+compact.addEventListener('change',alignMode);immersive.addEventListener('change',alignMode);alignMode();read(true);
