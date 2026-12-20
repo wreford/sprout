@@ -18,7 +18,8 @@ export const VIEWS=Object.freeze({
  atlas:route('CORE','Project data and registers','app',true),
  'core-workbench':route('CORE Workbench','Sheet, board and pivot','workbench',true,[],'/2/apps/atlas.html#workbench'),
  sops:route('PROCS','Controlled procedures'),
- xtrud:route('XTRŮD','Parametric concept design','app',true,['model']),
+ xtrud:route('XTRŮD','Full parametric CAD workspace','app',false),
+ 'xtrud-study':route('XTRŮD Site study','Concept solid and footprint against shared geometry','workbench',true,['model'],'/2/apps/xtrud.html?view=study'),
  'schedule-studio':route('Schedule Studio','Draft logic, preview CPM and commit','workbench',true,['activity','date']),
  'path-controls':route('PATH Controls','Activity logic, float and variance','workbench',true,['activity','date']),
  'site-inspect':route('SITE Inspector','BIM/GIS section, measure and filter','workbench',true,['object','model']),
@@ -44,8 +45,8 @@ const RELATED={
  pulse:['rounds','site-pulse','pulse-path','handoff'],
  'field-reports':['pulse','site-pulse','pulse-path','rounds'],
  rounds:['pulse','pack','site-pulse','pulse-path','handoff'],
- site:['site-inspect','site-path','site-pulse','site-pack','xtrud'],
- 'site-inspect':['site','site-path','site-pulse','site-pack','xtrud'],
+ site:['site-inspect','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
+ 'site-inspect':['site','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
  path:['schedule-studio','path-controls','schedule','iap-room','site-path','pulse-path','scope-path'],
  'path-controls':['schedule-studio','path','schedule','iap-room','site-path','pulse-path','scope-path'],
  schedule:['schedule-studio','iap-room','path','path-controls','site-path','scope-path'],
@@ -57,7 +58,8 @@ const RELATED={
  atlas:['core-workbench','requirements','wbs','handoff'],
  'core-workbench':['atlas','requirements','wbs','handoff'],
  sops:['requirements','pack','atlas'],
- xtrud:['site','site-inspect','site-path','site-pack'],
+ xtrud:['xtrud-study','site','site-inspect','site-path','site-pack'],
+ 'xtrud-study':['xtrud','site','site-inspect','site-path','site-pack'],
  'site-path':['site','path','schedule-studio','path-controls','schedule','site-inspect','site-pulse','site-pack','scope-path'],
  'site-pulse':['site','pulse','pulse-path','site-path','site-inspect','rounds'],
  'site-pack':['site','pack','rounds','site-path','site-inspect','path-controls'],
@@ -85,6 +87,8 @@ const id=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9_.-]{0,119}$/i.test(v)?v:'';
 const date=v=>validDate(v)?v:'';
 export function routeOf(address){
  const u=new URL(address,'https://taskiap.com'), name=u.pathname.split('/').filter(Boolean).at(-1)?.replace(/\.html$/,'');
+ if(/\/parametricIDE\/(?:index\.html)?$/.test(u.pathname))return 'xtrud';
+ if(name==='xtrud'&&(u.searchParams.get('view')==='study'||u.searchParams.has('model')))return 'xtrud-study';
  if(name==='app')return u.searchParams.get('name')||'';
  if(name==='atlas'&&/^#workbench(?:=|$)/.test(u.hash))return 'core-workbench';
  
@@ -92,7 +96,7 @@ export function routeOf(address){
 }
 export function contextOf(address,override={}){
  const u=new URL(address,'https://taskiap.com'), key=routeOf(u), v=VIEWS[key], q=u.searchParams;
- const contextual=v?.project?(override.project??q.get('project')):PROJECT;
+ const contextual=key==='xtrud'?'':v?.project?(override.project??q.get('project')):PROJECT;
  const c={route:key,project:id(contextual)&&contextual!=='ALL'?contextual:contextual==='ALL'||contextual==='@shared'||contextual===''?'':PROJECT,shared:contextual==='@shared'};
  for(const k of ['activity','report','package','wbs','object','model'])c[k]=id(q.get(k));
  c.date=date(q.get('date')||q.get('day'));
@@ -117,7 +121,7 @@ export function viewURL(key,c={}){
  const v=VIEWS[key];if(!v)return null;
  // Original Sprout apps are explicitly Harbour Island only. Never pass another
  // project's selected record to a fixed-project app, or silently switch projects.
- if(!v.project&&c.project&&c.project!==PROJECT)return null;
+ if(!v.project&&c.project&&c.project!==PROJECT&&key!=='xtrud')return null;
  const u=new URL(v.path||('/2/apps/'+key+'.html'),'https://taskiap.com');
  if(v.project&&c.project)u.searchParams.set('project',c.project);
  if(v.project&&!c.project&&['atlas','core-workbench','handoff'].includes(key))u.searchParams.set('project',c.shared&&key!=='handoff'?'@shared':'ALL');
@@ -135,7 +139,7 @@ export function viewURL(key,c={}){
  }
  return u.pathname+u.search+u.hash;
 }
-const aliases={'core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds'};
+const aliases={'core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds'};
 export function viewKey(s){
  const n=String(s).trim().toLowerCase().replaceAll('ů','u').replace(/\s*\+\s*/g,' + ').replace(/\s+/g,' ');
  return aliases[n]||Object.keys(VIEWS).find(k=>k===n||VIEWS[k].label.toLowerCase().replaceAll('ů','u')===n)||null;

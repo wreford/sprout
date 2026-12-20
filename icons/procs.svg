@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#101f2d"/><g fill="none" stroke="#6fece2" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10h22l11 11v33H16zM38 10v11h11M22 30l3 3 5-6m-8 13 3 3 5-6M34 30h9M34 40h9"/><path d="M34 49h9" stroke="#fb83b3"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+<!-- Mark from assets/films/procs.html final frame. -->
+<rect x="-100" y="-100" width="200" height="200" rx="30" fill="#202429"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<polygon points="-61,-74 24,-74 64,-34 64,75 -61,75" fill="none" stroke="#09e1e5" stroke-width="7" /><polyline points="24,-74 24,-34 64,-34" fill="none" stroke="#09e1e5" stroke-width="7" /><polyline points="-40.15,-12 -34.65,-6.28 -24.86,-18.05" fill="none" stroke="#09e1e5" stroke-width="6" /><polyline points="-3,-12 40,-12" fill="none" stroke="#09e1e5" stroke-width="5" /><polyline points="-40.15,20 -34.65,25.72 -24.86,13.95" fill="none" stroke="#09e1e5" stroke-width="6" /><polyline points="-3,20 40,20" fill="none" stroke="#09e1e5" stroke-width="5" /><polyline points="-40.15,52 -34.65,57.72 -24.86,45.95" fill="none" stroke="#09e1e5" stroke-width="6" /><polyline points="-3,52 40,52" fill="none" stroke="#09e1e5" stroke-width="5" />
+</g>
+</svg>

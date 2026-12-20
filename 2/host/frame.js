@@ -41,7 +41,7 @@ function arrangeLauncher(nav) {
   if (!nav || nav.dataset.launcher === '8') return;
   const links = [...nav.querySelectorAll('a[href]')];
   if (!links.length) return;
-  const groups = links.map(a => ({a, key: routeOf(a.href)==='rounds-pack'?'rounds-pack':routeOf(a.href)==='core-workbench'?'core-workbench':nameOf(a.getAttribute('href')), used: false}));
+  const groups = links.map(a => ({a, key: routeOf(a.href)==='rounds-pack'?'rounds-pack':routeOf(a.href)==='core-workbench'?'core-workbench':routeOf(a.href)==='xtrud-study'?'xtrud-study':nameOf(a.getAttribute('href')), used: false}));
   // Older prerendered shells may not have the new working app routes yet.
   for (const key of [...PRIMARY_KEYS,...COMBINED,...WORKBENCHES]) {
     if (groups.some(x => x.key === key)) continue;

@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#101f2d"/><g fill="none" stroke="#6fece2" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="m32 44 22-11-22-11-22 11 22 11ZM22 31V20M32 32V11M42 31V16"/><circle cx="32" cy="11" r="3" fill="#fb83b3" stroke="none"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-88 -103 176 176">
+<!-- Mark from assets/films/site.html final frame. -->
+<rect x="-88" y="-103" width="176" height="176" rx="26.4" fill="#202429"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<polygon points="0,-33 66,0 0,33 -66,0" fill="none" stroke="#09e1e5" stroke-width="4.7" /><polyline points="-28.05,-6.27 -28.05,-39.468" fill="none" stroke="#202429" stroke-width="12.22" /><polyline points="-28.05,-6.27 -28.05,-39.468" fill="none" stroke="#09e1e5" stroke-width="6.6739999999999995" /><polyline points="0,5.61 0,-67.32" fill="none" stroke="#202429" stroke-width="12.22" /><polyline points="0,5.61 0,-67.32" fill="none" stroke="#09e1e5" stroke-width="6.6739999999999995" /><polyline points="28.05,-6.27 28.05,-51.15" fill="none" stroke="#202429" stroke-width="12.22" /><polyline points="28.05,-6.27 28.05,-51.15" fill="none" stroke="#09e1e5" stroke-width="6.6739999999999995" /><circle cx="0" cy="-67.32" r="14" fill="#202429" stroke="none" stroke-width="1" /><circle cx="0" cy="-67.32" r="10" fill="#fa68a9" stroke="none" stroke-width="1" />
+</g>
+</svg>
