@@ -82,6 +82,7 @@ update :
     "begin", opened [state, event]
     "project", state .. [view := state view .. [project := event is]]
     "day", state .. [at := event text, note := ""]
+    "show", (r : (state reports find [x | x id = (event id)]), if (r = none) [state, state .. [view := state view .. [project := ((r get "project") else (state view project))], at := r date, note := ""]])
     "new", begin-day state
     "weather", change [state, [r | r with [event part, event is]]]
     "measure", change [state, [r | r with [event part, event text]]]
@@ -166,7 +167,7 @@ draw :
   column
     counts [title, counted [now keep [x | x status = "draft"] count, "in draft"], now keep [x | late [s, x]] count, s today]
     project-pick (s view)
-    row [heading "{s at weekday} {s at ddmmmyyyy}", text-box [text : s at, on : [on : "day"], hint : "Pick a day", kind : "date"]]
+    row [heading "{s at weekday} {s at ddmmmyyyy}", text-box [text : s at, on : [on : "day"], hint : "Pick a day", kind : "date"], link ["handoff.html?project={s view project}&day={s at}&view=report", [label "Shift handoff →"]]]
     if (s note = "") [nothing, para (s note)]
     if (r = none) [button ["Start the report for {s at ddmmmyyyy}", [on : "new"]], day [s, r]]
     label "Reports"
@@ -174,6 +175,8 @@ draw :
 
 #tests-run-the-update : "each step a check of the update, from a state with the made-up reports: start today's, fill it in, submit, read-only after, correct as a new version"
 tests :
+  (s : update [start .. [reports := samples], [on : "show", id : "daily-2027-04-16-r1"]], [s at, s view project, (report s) id]) = ["2027-04-16", "harbour-island", "daily-2027-04-16-r1"]
+  (s : update [start .. [reports := samples], [on : "show", id : "missing"]], [s at, s view project]) = [start at, start view project]
   on-site (samples 4) = 1244
   report (start .. [reports := samples]) = none
   (s : start .. [reports := samples, at := "2027-04-16"], [report s rev, earlier-revisions [s reports, report s] count] = [1, 1])

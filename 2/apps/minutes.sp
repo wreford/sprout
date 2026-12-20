@@ -76,6 +76,7 @@ update :
     "begin", opened [state, event]
     "project", state .. [view := state view .. [project := event is], at := ""]
     "pick", state .. [at := event id, note := ""]
+    "show", (m : (state meetings find [r | r id = (event id)]), if (m = none) [state, state .. [view := state view .. [project := ((m get "project") else (state view project))], at := m id, note := ""]])
     "draft", state .. [draft := (state draft with [event part, event text])]
     "new", new-meeting state
     "attend", attend [state, event name]
@@ -109,7 +110,7 @@ meeting-box :
     label "Items discussed"
     column (m items each [i | para "{i 1}: {i 2}"])
     row [text-box [text : s item, on : [on : "item-text"], hint : "An item discussed"], button ["Add item", [on : "add-item"]]]
-    label "Action items"
+    row [label "Action items", link ["handoff.html?project={m project}&meeting={m id}&day={s today}", [label "Review meeting handoff →"]]]
     column ((s actions keep [a | a from = (m id)]) each [a | action-box [s, a]])
     text-box [text : (s action title), on : [on : "action", part : "title"], hint : "What is to be done"]
     row ([label "Who"] .. (names-of m each [n | button [n, [on : "who", name : n]] .. [active : (s action owner = n)]]))
@@ -139,7 +140,7 @@ draw :
     counts [title, counted [open count, "actions open"], late count, s today]
     project-pick (s view)
     if (s note = "") [nothing, para (s note)]
-    row [view-as [s as, ["list", "calendar"]], csv-export ["meetings", table s]]
+    row [view-as [s as, ["list", "calendar"]], csv-export ["meetings", table s], link ["handoff.html?project={s view project}&day={s today}", [label "Shift handoff →"]]]
     shown-as [s as, meetings-row s, table s]
     if (m = none) [nothing, meeting-box [s, m]]
 
@@ -150,6 +151,8 @@ begun : start .. [meetings := examples meetings, actions := examples actions]
 tests :
   (s : begun, meeting s id = "meeting-15")
   meeting (begun .. [at := "meeting-13"]) kind = "Design review"
+  (s : update [begun, [on : "show", id : "meeting-13"]], [s at, s view project, (meeting s) id]) = ["meeting-13", "harbour-island", "meeting-13"]
+  (s : update [begun, [on : "show", id : "missing"]], [s at, s view project]) = [begun at, begun view project]
   names-of (examples meetings 1) = ["Priya Raman", "Rui Costa", "Aiko Tanaka"]
   people (begun) = ["Priya Raman", "Rui Costa", "Aiko Tanaka", "Trades in TaskIAP Interactive Planning"]
   is-late [examples actions 1, "2027-04-19"]
