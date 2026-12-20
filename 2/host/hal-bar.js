@@ -8,16 +8,16 @@ const css = `
 *{box-sizing:border-box}[hidden]{display:none!important}button,input{font:inherit}button{cursor:pointer}button,a,input{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #7fe2df}
 button{border:1px solid #597480;background:#203542;color:inherit;border-radius:7px;min-height:40px;padding:.3rem .65rem;font-weight:700;white-space:nowrap}.launcher{border-radius:50px;background:#15242e;box-shadow:0 2px 12px #0007}.eye{color:#ff7e87;margin-inline-end:.32em}
 .bar{display:flex;flex-direction:column;width:min(410px,calc(100vw - 24px));max-height:calc(100dvh - 38px);border-radius:12px;background:#14222d;border:1px solid #597480;box-shadow:0 4px 24px #0008;overflow:hidden}
-.head,.form{display:flex;align-items:center;padding:.45rem;gap:.35rem}.channelsFrame{width:100%;height:min(49dvh,440px);min-height:200px;border:0;border-top:1px solid #597480;background:#14222d}.bar.compact{display:flex;flex-direction:row;width:min(430px,calc(100vw - 24px))}.bar.compact .head{padding:.25rem .35rem}.bar.compact .form{flex:1;min-width:0;padding:.25rem;border-top:0}.bar.compact .sub{display:none}.bar.compact .head span{font-size:.8rem}.bar.compact button{padding-inline:.38rem}.head span{margin-right:auto;font-weight:700}.form{border-top:1px solid #3d515c}.form input{flex:1;min-width:0;border:1px solid #597480;background:#0c1821;color:#edf7fa;border-radius:7px;min-height:40px;padding:.3rem .55rem}.form button{background:#6de0d7;color:#132726}
+.head,.form{display:flex;align-items:center;padding:.45rem;gap:.35rem}.full{color:#a5f4ec;font-size:.78rem;white-space:nowrap}.channelsFrame{width:100%;height:min(49dvh,440px);min-height:200px;border:0;border-top:1px solid #597480;background:#14222d}.bar.compact{display:flex;flex-direction:row;width:min(430px,calc(100vw - 24px))}.bar.compact .head{padding:.25rem .35rem}.bar.compact .form{flex:1;min-width:0;padding:.25rem;border-top:0}.bar.compact .sub{display:none}.bar.compact .head span{font-size:.8rem}.bar.compact button{padding-inline:.38rem}.head span{margin-right:auto;font-weight:700}.form{border-top:1px solid #3d515c}.form input{flex:1;min-width:0;border:1px solid #597480;background:#0c1821;color:#edf7fa;border-radius:7px;min-height:40px;padding:.3rem .55rem}.form button{background:#6de0d7;color:#132726}
 .sub{padding:0 .65rem .45rem;color:#b8c7d0;font-size:.79rem}.log{min-height:65px;max-height:min(40dvh,310px);overflow:auto;overscroll-behavior:contain;padding:.3rem .65rem;border-block:1px solid #3d515c}.msg{padding:.42rem 0;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #3d515c}.msg:last-child{border:none}.msg b{color:#8ce6df}.msg a{color:#a5f4ec;display:inline-block;margin-top:.25rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:420px){button,.form input{min-height:44px}}
 `
 function mount() {
   if (document.querySelector('taskiap-hal-bar')) return
   const host=document.createElement('taskiap-hal-bar'), ui=host.attachShadow({mode:'open'})
-  ui.innerHTML=`<style>${css}</style><button class="launcher" type="button" aria-expanded="false" aria-controls="hal-panel"><span class="eye" aria-hidden="true">●</span>HAL</button><section class="bar" id="hal-panel" aria-label="HAL command panel" hidden><header class="head"><span><i class="eye" aria-hidden="true">●</i> HAL</span><button class="expand" type="button" aria-expanded="false" aria-controls="hal-log">Expand</button><button class="channels" type="button" hidden>Channels</button><button class="collapse" type="button" aria-label="Collapse HAL">×</button></header><div class="sub"></div><div class="log" id="hal-log" role="log" aria-live="polite" hidden></div><iframe class="channelsFrame" title="PULSE project, trade and record channels" hidden></iframe><form class="form"><label class="sr" for="hal-command">HAL command</label><input id="hal-command" placeholder="Try /help or /thread" maxlength="350" autocomplete="off"><button type="submit">Ask</button></form></section>`
+  ui.innerHTML=`<style>${css}</style><button class="launcher" type="button" aria-expanded="false" aria-controls="hal-panel"><span class="eye" aria-hidden="true">●</span>HAL</button><section class="bar" id="hal-panel" aria-label="HAL command panel" hidden><header class="head"><span><i class="eye" aria-hidden="true">●</i> HAL</span><button class="expand" type="button" aria-expanded="false" aria-controls="hal-log">Expand</button><a class="full" href="/2/apps/pulse.html?show=pulse-threads" hidden>Full page</a><button class="channels" type="button" hidden>Channels</button><button class="collapse" type="button" aria-label="Collapse HAL">×</button></header><div class="sub"></div><div class="log" id="hal-log" role="log" aria-live="polite" hidden></div><iframe class="channelsFrame" title="PULSE project, trade and record channels" hidden></iframe><form class="form"><label class="sr" for="hal-command">HAL command</label><input id="hal-command" placeholder="Try /help or /thread" maxlength="350" autocomplete="off"><button type="submit">Ask</button></form></section>`
   document.body.append(host)
-  const space=document.createElement('style');space.textContent='body:not([data-view="wall"]){padding-bottom:72px}';document.head.append(space)
+  const space=document.createElement('style');space.textContent='body:not([data-view="wall"]) .mainwrap>.page,body:not(.framed) .page{padding-bottom:calc(78px + env(safe-area-inset-bottom))}body[data-hal-visible] .v-column.box.dock,body[data-hal-visible] .v-column.composer,body[data-hal-visible] .v-frame.timebar{bottom:calc(64px + env(safe-area-inset-bottom))}body:has(.capturing,.keybar) taskiap-hal-bar{display:none}';document.head.append(space)
   const $=sel=>ui.querySelector(sel), launch=$('.launcher'), bar=$('.bar'), expand=$('.expand'), log=$('.log'), field=$('input')
   const app=()=> host.dataset.app || window.appName || (location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
   const selected=()=>new URLSearchParams(location.search).get('show') || (location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')
@@ -34,10 +34,10 @@ function mount() {
     log.scrollTop=log.scrollHeight
   }
   const modeKey='taskiap.hal.mode'
-  function view(next,focus=false){mode=next;bar.classList.toggle('compact',mode===1);
+  function view(next,focus=false){mode=next;document.body.toggleAttribute('data-hal-visible',mode>0);bar.classList.toggle('compact',mode===1);
     if(focus||mode!==2)try{sessionStorage.setItem(modeKey,String(mode===2?1:mode))}catch{};if(next!==2) inChannels=false;
     $('.channels').hidden=mode!==2;$('.channels').textContent=inChannels?'Commands':'Channels';
-    $('.channelsFrame').hidden=!inChannels;$('.form').hidden=inChannels;launch.hidden=!!mode;launch.setAttribute('aria-expanded',String(!!mode));bar.hidden=!mode;log.hidden=mode!==2||inChannels;expand.setAttribute('aria-expanded',String(mode===2));expand.textContent=mode===2?'Compact':'Expand';draw();if(focus)(mode?field:launch).focus({preventScroll:true})}
+    $('.channelsFrame').hidden=!inChannels;$('.full').hidden=!inChannels;$('.form').hidden=inChannels;launch.hidden=!!mode;launch.setAttribute('aria-expanded',String(!!mode));bar.hidden=!mode;log.hidden=mode!==2||inChannels;expand.setAttribute('aria-expanded',String(mode===2));expand.textContent=mode===2?'Compact':'Expand';draw();if(focus)(mode?field:launch).focus({preventScroll:true})}
   function threadUrl(show='pulse-threads', say=''){
     const params=new URLSearchParams({show});
     if(say)params.set('say',say)
@@ -70,6 +70,11 @@ function mount() {
           const ms=(messages||[]).filter(m=>m.project===scope&&(String(m.thread).toLowerCase()===id||String(m.capture?.id).toLowerCase()===id)).slice(-6)
           return {r,ms}
         }
+        if(window.appName&&!document.body.dataset.running) await new Promise(resolve=>{
+          const finish=()=>{clearTimeout(timer);removeEventListener('projects',finish);resolve()}
+          const timer=setTimeout(finish,2000)
+          addEventListener('projects',finish,{once:true})
+        })
         const {r,ms}=window.appName ? await readFrame() : await fromStore()
         if(!r&&!ms.length)return ['No matching report thread in this project.','/2/apps/field-reports.html','Open Field reports']
         const summary=r?[r.id+' · '+r.title,[r.location,r.by,r.at].filter(Boolean).join(' · ')]:[id]
@@ -96,7 +101,7 @@ function mount() {
   }
   $('.collapse').onclick=()=>view(0,true)
   ui.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode){e.stopPropagation();view(mode===2?1:0,true)}})
-  $('.form').onsubmit=e=>{e.preventDefault();const value=field.value.trim();if(value&&!busy){field.value='';ask(value)}}
+  $('.form').onsubmit=e=>{e.preventDefault();const value=field.value.trim();if(value&&!busy){field.value='';field.focus();ask(value)}}
   addEventListener('projects',e=>{const next=e.detail?.project;if(typeof next==='string'&&/^[a-z0-9_-]{1,80}$/i.test(next)&&next!==project){project=next;load();draw()}})
   load();let keptMode=1;try{if(sessionStorage.getItem(modeKey)==='0')keptMode=0}catch{}
   view(document.documentElement.dataset.view==='wall'?0:keptMode)
