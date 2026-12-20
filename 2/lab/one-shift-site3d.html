@@ -1,0 +1,20 @@
+<!doctype html><html lang="en-CA" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>One Shift · SITE model · TaskIAP</title><link rel="icon" href="/icons/site.svg"><link rel="stylesheet" href="../host/kit.css"><link rel="stylesheet" href="one-shift-site3d.css"></head>
+<body><main id="model-screen">
+<header><span class="brand" aria-label="TaskIAP SITE demonstration"><img src="/icons/taskiap-mark.svg" alt=""><strong>Task<span>IAP</span></strong><i>BETA</i></span><span class="divider"></span><img class="appmark" src="/icons/site.svg" alt=""><strong>SITE</strong><span class="project">Harbour Island</span><span id="mode">DEMO MODEL</span></header>
+<section class="stage" aria-label="Interactive 3D Harbour Island model">
+ <div id="viewport" tabindex="0" aria-label="3D model, drag to orbit, wheel or pinch to zoom"></div>
+ <div class="scene-label"><small id="eyebrow">HARBOUR ISLAND / SITE</small><h1 id="scene-title">Project overview</h1><p id="scene-desc">Reading the demonstration geometry…</p></div>
+ <div class="compass" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="#121a2399" stroke="#89b2c1aa"/><path d="M22 8l5 16-5-4-5 4z" fill="#83f0e3"/><text x="22" y="37" text-anchor="middle" fill="#dbe8f0" font-size="9">N</text></svg></div>
+ <div class="selection" id="selected" hidden role="status"><span id="sel-class"></span><strong id="sel-title"></strong><small id="sel-activity"></small><div class="selected-actions"><button id="isolate" type="button">LOD 3 · Isolate</button><button id="clear" aria-label="Clear selection">×</button></div></div>
+ <div class="legend" id="legend"><span><i class="built"></i>Built</span><span><i class="going"></i>In progress</span><span><i class="planned"></i>Planned</span><span><i class="lay"></i>Laydown</span></div>
+ <div class="stage-actions"><button id="fit" type="button" title="Fit this view">⌗ <span>Fit</span></button><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div>
+ <div id="fallback" hidden>WebGL unavailable. The actual model remains available as a 2D drawing.</div>
+</section>
+<footer>
+ <div class="shot-control"><label for="shot">Scene</label><select id="shot"></select></div>
+ <div class="time-control" id="time-control"><label for="day">Model date <output id="date"></output></label><input id="day" type="range" min="0" max="1800" value="0"></div>
+ <div class="time-control" id="concept-control" hidden><label for="concept-east">East offset <output id="concept-offset">10 m</output></label><input id="concept-east" type="range" min="-50" max="50" value="10"></div>
+ <div class="lod-control"><label for="lod">Level of detail</label><select id="lod"><option value="">LOD 0 · Overview</option></select></div>
+ <div class="readout"><span id="count">—</span><small id="state">Illustrative project data · read-only</small></div>
+</footer>
+</main><script type="module" src="one-shift-site3d.js"></script></body></html>

@@ -3,9 +3,9 @@
   const $ = id => document.getElementById(id);
   const startingNote = $("note").value;
   const scenes = [
-    {no:"01 / FIELD", title:"Stop first. Then report.", caption:"Maya, the foreman, steps back to the protected side of the barricade. She can see the access problem without entering the work zone.", app:"PULSE", device:"Phone preview", captionPlace:"Harbour Island · Staging Area 5", time:"06:42", image:"pulse-rounds-field.svg", alt:"Illustration of a foreman standing behind the barricade at Staging Area 5"},
+    {no:"01 / FIELD", title:"Stop first. Then report.", caption:"Maya, the foreperson, steps back to the protected side of the barricade. She can see the access problem without entering the work zone.", app:"PULSE", device:"Phone preview", captionPlace:"Harbour Island · Staging Area 5", time:"06:42", image:"pulse-rounds-field.svg", alt:"Illustration of a foreperson standing behind the barricade at Staging Area 5"},
     {no:"02 / PULSE", title:"Give the next person context.", caption:"Show where the access is blocked, what is already in place, and what drivers are asking. Attach the sample photo from the safe side, then post.", app:"PULSE", device:"Phone preview", captionPlace:"Harbour Island · East gate", time:"06:42", image:"pulse-rounds-field.svg", alt:"Illustrative field attachment showing a blocked gate and a barricade"},
-    {no:"03 / ROUNDS", title:"Go look, together.", caption:"The planning team follows the source observation back to Maya. The walkdown adds a question you can’t answer from a map: can a driver actually see the marshal from the queue?", app:"ROUNDS", device:"Tablet / PCC preview", captionPlace:"Harbour Island · Walkdown brief", time:"06:56", image:"pulse-rounds-map.svg", alt:"Schematic showing the safe-side meeting point separate from the closed access area"}
+    {no:"03 / ROUNDS", title:"Go look, together.", caption:"The planning team follows the source observation back to Maya. The walkdown adds a question you can’t answer from a map: can a driver see the traffic control person from the delivery staging area?", app:"ROUNDS", device:"Tablet / PCC preview", captionPlace:"Harbour Island · Walkdown brief", time:"06:56", image:"pulse-rounds-map.svg", alt:"Schematic showing the safe-side meeting point separate from the closed access area"}
   ];
   const panels = [...document.querySelectorAll("[data-panel]")], tabs = [...document.querySelectorAll("[data-stage]")];
   let unlocked = 0, attached = false, posted = null, scheduled = null;
@@ -15,14 +15,14 @@
     panels.forEach((p, i) => { p.hidden = i !== n; if (i === n) {p.classList.remove("animate"); void p.offsetWidth; p.classList.add("animate");} });
     tabs.forEach((t, i) => { t.disabled = i > unlocked; if(i === n) t.setAttribute("aria-current","step"); else t.removeAttribute("aria-current"); });
     $("number").textContent=s.no; $("scene-title").textContent=s.title; $("scene-caption").textContent=s.caption;
-    $("app-name").querySelector("b").textContent=s.app; $("device").textContent=s.device;
+    $("app-name").querySelector("b").textContent=s.app; $("app-name").querySelector(".app-mark").hidden=s.app!=="PULSE"; $("device").textContent=s.device;
     $("camera").textContent=s.captionPlace; $("time").textContent=s.time;
     if ($("view").getAttribute("src") !== s.image) $("view").src=s.image;
     $("view").alt=s.alt;
     if(receipt) $("receipt").textContent=receipt;
     if(focus) { tabs[n].focus({preventScroll:true}); panels[n].scrollIntoView({block:"nearest",behavior:"instant"}); }
   }
-  function photo(){ $("proof").hidden=!attached; $("attach").textContent=attached?"Remove sample photo":"Attach sample photo"; $("attach").setAttribute("aria-pressed",String(attached)); }
+  function photo(){ $("proof").hidden=!attached; $("attach").textContent=attached?"Remove photo":"Take sample photo"; $("attach").setAttribute("aria-pressed",String(attached)); }
   function plan(){ $("walk-state").textContent=scheduled?"ROUNDS · Scheduled":"ROUNDS · Proposed stop"; $("walk-saved").hidden=!scheduled; $("walk-saved").textContent=scheduled?scheduled+" · Maya Singh and the utilities lead · East gate safe-side muster. Access remains constrained.":""; $("add-stop").textContent=scheduled?"Update demo walkdown":"Schedule walkdown in demo"; }
   tabs.forEach((tab,i)=>tab.addEventListener("click",()=>show(i)));
   $("safe").addEventListener("click",()=>{unlocked=Math.max(1,unlocked);show(1,"Safe stop confirmed. You can now capture the observation.");});
