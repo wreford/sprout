@@ -95,7 +95,7 @@ a{color:var(--cyan)}.shell{width:min(calc(100% - 2.8rem),1360px);margin:auto}.ba
     if (!snap || typeof snap !== 'object') return {};
     const out = {};
     if (['hold','rounds','draft','refuse','xtrud'].includes(key) && snap.pulse?.id === 'OBS-005') {
-      const body = details(snap.pulse, [['observation','Observation'],['status','Recorded state'],['location','Location'],['network','Connection']]);
+      const body = details(snap.pulse, [['observation','Observation'],['status','Recorded state'],['location','Location'],['network','Connection'],['delivery','Delivery']]);
       if (body) out.pulse = ['PULSE · SESSION SNAPSHOT', 'OBS-005 from this demo session', body + '. This snapshot is not site clearance.'];
     }
     if (['model','xtrud'].includes(key)) {
