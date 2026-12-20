@@ -7,6 +7,7 @@ check(routeOf(path+'atlas.html#workbench=actions'),'core-workbench');check(route
 let c=contextOf(path+'path-controls.html?project=harbour-island&activity=act-hi-8&date=2027-04-19');
 check(viewURL('scope-path',c),path+'scope-path.html?project=harbour-island&activity=act-hi-8&date=2027-04-19');
 check(viewURL('site-path',c),path+'site-path.html?project=harbour-island&activity=act-hi-8&date=2027-04-19');
+check(viewURL('schedule-studio',c),path+'schedule-studio.html?project=harbour-island&activity=act-hi-8&date=2027-04-19');
 check(viewURL('schedule',c),path+'schedule.html?show=act-hi-8');
 check(viewURL('site-pulse',c),path+'site-pulse.html?project=harbour-island&date=2027-04-19');
 c=contextOf(path+'pulse.html?show=field-report-hi-9');

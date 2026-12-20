@@ -45,7 +45,7 @@ function arrangeLauncher(nav) {
   for (const key of [...PRIMARY_KEYS,...COMBINED,...WORKBENCHES]) {
     if (groups.some(x => x.key === key)) continue;
     const a = Object.assign(document.createElement('a'), {href:new URL(VIEWS[key].path||key+'.html', LIST).href});
-    a.innerHTML = `<i>${iconOf(key==='iap-room'?'schedule':key==='core-workbench'?'atlas':key==='path-controls'?'path':key==='site-inspect'?'site':key)}</i><span>${esc(VIEWS[key].label)}</span>`;
+    a.innerHTML = `<i>${iconOf(key==='iap-room'?'schedule':key==='core-workbench'?'atlas':['path-controls','schedule-studio'].includes(key)?'path':key==='site-inspect'?'site':key)}</i><span>${esc(VIEWS[key].label)}</span>`;
     if (key === routeOf(location.href)) { a.className='on'; a.setAttribute('aria-current','page') }
     groups.push({a,key,used:false});
   }

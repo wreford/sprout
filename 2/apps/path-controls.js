@@ -18,7 +18,7 @@ function options(select,items,defaultLabel){
  if([...select.options].some(o=>o.value===value))select.value=value
 }
 function setBusy(v){state.busy=v;$('run').disabled=v;$('export').disabled=v||!state.rows.length;$('project').disabled=v;$('today').disabled=v}
-function context(){const u=new URL(location.href);for(const [k,v] of Object.entries({project:state.project,date:state.today,activity:state.selected}))v?u.searchParams.set(k,v):u.searchParams.delete(k);history.replaceState(null,'',u);$('path-return').href=url('path.html',{project:state.project,show:state.selected})}
+function context(){const u=new URL(location.href);for(const [k,v] of Object.entries({project:state.project,date:state.today,activity:state.selected}))v?u.searchParams.set(k,v):u.searchParams.delete(k);history.replaceState(null,'',u);$('path-return').href=url('path.html',{project:state.project,show:state.selected});$('studio-link').href=url('schedule-studio.html',{project:state.project,date:state.today,activity:state.selected})}
 function filters(){return {...Object.fromEntries(filterKeys.map(k=>[k,$(k).value])),focus:state.focus,today:state.today}}
 function setFocus(f){state.focus=state.focus===f?'':f;render()}
 const statName=a=>({done:'Complete',started:'In progress','not-started':'Not started',unknown:'Unknown'})[status(a)];
@@ -57,7 +57,7 @@ function renderDetail(){
  if(!a){detail.append(el('p','Use the register to inspect an activity’s schedule and logic.'));return}
  detail.append(facts([['Forecast start',fmt(a.start)],['Forecast finish',fmt(a.finish)],['Baseline start',fmt(a.baselineStart)],['Baseline finish',fmt(a.baselineFinish)],['Finish Δ (workdays)',signed(a.variance)],['Total float (workdays)',value(a.float)],['Late finish',fmt(a.lateFinish)],['Duration (workdays)',value(a.duration)],['Status',statName(a)],['Owner',a.owner||'Unassigned'],['Crew',a.crew||'Unassigned'],['WBS',a.wbsName||'Unassigned']]));
  if(a.constraint){detail.append(el('h3','Recorded constraint'),el('p',a.constraint))}
- const links=el('nav',undefined,'pc-links');for(const [label,file] of [['Edit in Schedule','schedule.html'],['Open forecast','path.html'],['Estimate in SCOPE + PATH','scope-path.html']]){const link=el('a',label,'pc-btn pc-quiet');link.href=url(file,{project:state.project,date:state.today,activity:a.id,show:a.id,wbs:a.wbs});links.append(link)}detail.append(links);
+ const links=el('nav',undefined,'pc-links');for(const [label,file] of [['Edit logic & preview','schedule-studio.html'],['Edit in Schedule','schedule.html'],['Open forecast','path.html'],['Estimate in SCOPE + PATH','scope-path.html']]){const link=el('a',label,'pc-btn pc-quiet');link.href=url(file,{project:state.project,date:state.today,activity:a.id,show:a.id,wbs:a.wbs});links.append(link)}detail.append(links);
  const toggle=el('button',state.allChains?'Show direct links':'Trace full network','pc-btn pc-quiet');toggle.type='button';toggle.setAttribute('aria-pressed',String(state.allChains));toggle.onclick=()=>{state.allChains=!state.allChains;renderDetail()};detail.append(toggle);
  detail.append(chain('Predecessors',state.allChains?trace(state.model,a.id,'up'):a.predecessors,state.allChains),chain('Successors',state.allChains?trace(state.model,a.id,'down'):a.successors,state.allChains));
  detail.append(el('h3','Quality review'));if(a.flags.length){const ul=el('ul',undefined,'pc-flags');for(const flag of a.flags)ul.append(el('li',flag.label));detail.append(ul)}else detail.append(el('p','No review flags from these checks.'))

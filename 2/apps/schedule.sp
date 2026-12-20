@@ -242,6 +242,7 @@ detail :
     row [label (r name), if (r pct >= 100) [chip "done", if (r critical) [chip "critical" .. [class : "critical"], chip "float {r float}"]], if (r milestone) [chip "milestone", chip "{r pct}% done"], button ["Close", [on : "pick", id : r id]] .. [key : "Escape"]]
     para "{r start ddmmmyyyy} to {r finish ddmmmyyyy}{if (r milestone) ["", ", {r days} working day{plural (r days)}"]}; baseline {r bfinish ddmmmyyyy}, {if (r variance = 0) ["on it", if (r variance > 0) ["{r variance} working day{plural (r variance)} late", "{0 - (r variance)} working day{plural (r variance)} early"]]}.{if (r pushed > 0) [" Pushed {r pushed} working day{plural (r pushed)} by what it waits on.", ""]}"
     para "Waits on {said waits}. Waited on by {said waited}.{if (r constraint = "") ["", " Constraint: {r constraint}."]}" .. [class : "quiet"]
+    link ["schedule-studio.html?project={s view project}&date={s today}&activity={r id}", [label "Edit logic & preview"]] .. [class : "v-button"]
     if (r p50 = "") [nothing, para "PATH's runs: P50 {r p50 ddmmmyyyy}, P80 {r p80 ddmmmyyyy}; critical in {r chance * 100 + 0.5 floor}% of runs." .. [class : "quiet"]]
     if (r pct >= 100) [nothing, column [if (r pct > 0) [nothing, row [label "Move", button ["◀ 1 day earlier", [on : "step", id : r id, part : "move", n : -1]], button ["1 day later ▶", [on : "step", id : r id, part : "move", n : 1]]] .. [class : "steppers"]], if (r milestone) [nothing, row [label "Change days", button ["− 1 day", [on : "step", id : r id, part : "end", n : -1]], button ["+ 1 day", [on : "step", id : r id, part : "end", n : 1]]] .. [class : "steppers"]], para "Dragging works too: the bar's middle moves it, its right end changes its days." .. [class : "quiet"]]]
 
@@ -325,7 +326,7 @@ tests :
   [(draw s0) 1 1 text, (draw s0) 1 2 text] = ["Schedule", "Finish 23APR2027, 1 working day ahead of the baseline"]
   (t : update [s0, [on : "step", id : "activity-power", part : "move", n : 1]], [t acts 3 start, t acts 3 finish, t plan rows 4 start]) = ["2027-04-22", "2027-04-26", "2027-04-27"]
   (t : update [s0, [on : "step", id : "activity-power", part : "end", n : -1]], [t acts 3 finish, (update [t, [on : "step", id : "activity-wash", part : "move", n : 1]]) note starts-with "Washroom"]) = ["2027-04-22", true]
-  (d : detail [s0, s0 plan rows 3], [d 3 text, d count]) = ["Waits on Gravel pad, Washroom trailer and portable toilets. Waited on by Inspection, site offices.", 5]
+  (d : detail [s0, s0 plan rows 3], [d 3 text, d 4 go, d count]) = ["Waits on Gravel pad, Washroom trailer and portable toilets. Waited on by Inspection, site offices.", "schedule-studio.html?project=harbour-island&date=2027-04-19&activity=activity-power", 6]
   ((draw s0) 2 each [l | l text]) = ["4 activities", "3 critical", "1 in progress", "3 start in the next two weeks"]
   (c : ((draw s0) 3 last), [c tag, c file, c rows count, c rows 3 cells 9 s]) = ["csv", "schedule.csv", 4, "critical"]
   (c : chart (start .. [acts := (examples each [a | a .. [size : 4]]), view := view-for-tests]), [c 1 count, c 1 1 class, c 1 2 class, c 1 3 class, c 2 1 text, c 2 3 text]) = [12, "b h8", "b h5", "b h0", "19APR2027", "05JUL2027"]

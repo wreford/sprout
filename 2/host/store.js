@@ -39,6 +39,13 @@ export function write(put = [], del = [], seed = false, past = [], who = me() ||
   last = last.then(() => opened).then(() => run("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del, who, seed, past })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
   return last;
 }
+// A reviewed multi-record change is conditional on the exact source revision.
+ // SQLite checks the guard inside the same transaction as keep()/TRACE writes.
+export function guardedWrite(put, expectedRevision, who) {
+  if (!Array.isArray(put) || !put.length || !Number.isSafeInteger(expectedRevision) || !String(who||'').trim()) return Promise.reject(new Error("Reviewed changes, source revision and planner name are required."));
+  const pending=last.then(()=>opened).then(()=>run("write",{put:put.map(([k,id,r,pos])=>[k,id,typeof r==="string"?r:JSON.stringify(r),pos||0]),who,expectedRevision})).then(n=>{chan?.postMessage({changed:[...new Set(put.map(x=>x[0]))]});return n});
+  last=pending.catch(()=>{});return pending;
+}
 export const idle = () => last;
 // the demonstration (2/demo/demo.js), written in one transaction and heard as one event, when nothing is kept yet, with its past
 export const seed = (put, past) => write(put, [], true, past);
