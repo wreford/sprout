@@ -1,13 +1,17 @@
 const events=[
  {id:"OBS-051",time:"07:16",kind:"Field observation",title:"Access route crosses the diversion work area",by:"Mira Chen · field coordinator",note:"Verified in the demo by the field lead at 07:28.",quote:"The east access shown on the handoff sketch crosses the temporary utility diversion boundary. Keep it closed pending a utility walkdown."},
- {id:"MIN-014",time:"13:40",kind:"PCC meeting minutes",title:"Next-shift access plan agreed",by:"Priya Raman · PCC chair",note:"Minutes marked verified in the demo at 14:10. The east route stays closed; the west route is for deliveries only.",quote:"Walk the diversion boundary with the utilities lead. Brief the temporary delivery route. Update the access sketch after the walkdown is confirmed."},
- {id:"LOG-018",time:"15:35",kind:"Shift event",title:"West delivery route briefed",by:"Dave Singh · foreperson",note:"Crew briefing confirmed by the field coordinator at 15:46.",quote:"Delivery leads acknowledged the west route. No change to the east access restriction."}
+ {id:"MIN-014",time:"13:40",kind:"PCC meeting minutes",title:"Next-shift access plan agreed",by:"Priya Raman · PCC chair",note:"Minutes marked verified in the demo at 14:10. The east route stays closed; the west route is for deliveries only.",quote:"Walk the diversion boundary with the utilities lead. Brief the temporary delivery route. Update the access sketch after the walkdown is confirmed.",assignments:[
+    {id:"ACT-081",title:"Walk the diversion boundary",owner:"Ines Okafor · utilities lead",due:"20 Apr · day shift"},
+    {id:"ACT-082",title:"Brief the west delivery route",owner:"Dave Singh · foreperson",due:"19 Apr · day shift"},
+    {id:"ACT-083",title:"Update the access sketch",owner:"Mira Chen · field coordinator",due:"20 Apr · day shift",after:"ACT-081"}
+ ]},
+ {id:"LOG-018",time:"15:35",kind:"Shift event",title:"West delivery route briefed",completed:"ACT-082",by:"Dave Singh · foreperson",note:"Crew briefing confirmed by the field coordinator at 15:46.",quote:"Delivery leads acknowledged the west route. No change to the east access restriction."}
 ];
-const seed=[
- {id:"ACT-081",title:"Walk the diversion boundary",owner:"Ines Okafor · utilities lead",due:"20 Apr · day shift",source:"MIN-014",status:"To do"},
- {id:"ACT-082",title:"Brief the west delivery route",owner:"Dave Singh · foreperson",due:"19 Apr · day shift",source:"MIN-014",evidence:"LOG-018",status:"Done"},
- {id:"ACT-083",title:"Update the access sketch",owner:"Mira Chen · field coordinator",due:"20 Apr · day shift",source:"MIN-014",status:"To do",after:"ACT-081"}
-];
+// The board comes from the minutes' structured assignments; the verified log supplies initial completion.
+const seed=events.flatMap(e=>(e.assignments||[]).map(a=>{
+ const log=events.find(x=>x.completed===a.id);
+ return {...a,source:e.id,evidence:log?.id,status:log?"Done":"To do"};
+}));
 const states=["To do","In progress","Done"],key="taskiap.demo.shift.v1";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
