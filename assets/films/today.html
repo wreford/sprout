@@ -84,18 +84,18 @@ function draw(t){
     circle(x,y,o.s*.50,i%11===0?pink:'#6d929b');group(.65,()=>circle(x,y,o.s+5,null,'#638a93'+'55',.8));
     if(i%4===0)label(o.kind,x+16,y-5,20,i%11===0?pink:'#b7c5c7',false);
    }
-   group(S(t,0,.6)*(1-S(t,1.4,2.4)),()=>{label('A thousand things.',720,101,52,white,true,'center');label('You don’t need to carry them all.',720,159,30,muted,false,'center')});
+   group(S(t,0,.6)*(1-S(t,1.4,2.4)),()=>{label('Today\'s work.',720,101,52,white,true,'center');label('Decisions, actions and follow-ups.',720,159,30,muted,false,'center')});
   });
   // Breath of empty space: records converge into the one thing that matters.
   group(settle*(1-cardIn),()=>{
    const rad=95+11*Math.sin(t*2);
    circle(720,390,rad,null,teal,2.1);circle(720,390,rad+22,null,teal+'47',1.2);circle(720,390,rad+50,null,teal+'22',1.2);
    circle(720,390,12,teal);
-   label('Breathe.',720,585,58,white,true,'center');
+   label('Priorities.',720,585,58,white,true,'center');
   });
   group(cardIn*(1-lift),()=>{
-    label('GOOD MORNING.',720,100,29,teal,true,'center');
-    label('Here’s what needs you today.',720,157,50,white,true,'center');
+    label('DAY SHIFT',720,100,29,teal,true,'center');
+    label('What needs your attention?',720,157,50,white,true,'center');
     const p1=S(t,5.1,5.62),p2=S(t,6.40,6.91),p3=S(t,7.7,8.18);
     const out1=S(t,5.47,5.9),out2=S(t,6.71,7.17);
     recordCard(0,720-720*out1,438,1-out1,p1,t);
@@ -103,17 +103,17 @@ function draw(t){
     recordCard(2,720+690*(1-out2),438,out2,p3,t);
     const ix=out2>.5?2:out1>.5?1:0;
     for(let j=0;j<3;j++){circle(680+j*40,695,7,j<=ix?teal:'#4a676e')}
-    label((ix+1)+' OF 3  •  ONE THING AT A TIME',720,742,26,muted,false,'center')
+    label((ix+1)+' OF 3  •  PRIORITY QUEUE',720,742,26,muted,false,'center')
   });
   group(lift,()=>{
     group(S(t,8.3,9.0),()=>{circle(720,350,91,'#173d40',teal,3);check(720,350,56,teal,9);circle(720,350,112,null,'#09e1e544',1.3)});
-    label('Clear head.',720,520,64,white,true,'center');label('Clear next step.',720,599,64,white,true,'center');
-    group(S(t,9.4,10.25),()=>{box(445,760,550,89,'#087c85',null,13);label('LET’S DO THIS.',720,804,48,white,true,'center')});
+    label('Review complete.',720,520,64,white,true,'center');label('Next action identified.',720,599,64,white,true,'center');
+    group(S(t,9.4,10.25),()=>{box(445,760,550,89,'#087c85',null,13);label('START THE SHIFT.',720,804,48,white,true,'center')});
   });
  });
  group(end,()=>{
   todayIcon(362,411,.94,teal);group(S(t,11.85,12.55),()=>label('TODAY',509,410,157,ink,true));
-  group(S(t,12.5,13.25),()=>{label('The One Daily Agenda, Yours',720,603,54,ink,true,'center');label('Make today count.',720,680,58,'#007e87',true,'center')});
+  group(S(t,12.5,13.25),()=>{label('The One Daily Agenda, Yours',720,603,54,ink,true,'center');label('Know what needs doing.',720,680,58,'#007e87',true,'center')});
  });
 }
 let start=0,paused=false,elapsed=0,raf=0;
