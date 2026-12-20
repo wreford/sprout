@@ -1,0 +1,7 @@
+# Lab: contract deliverables blackout
+
+The deliverables record type represents a distinct contractual artefact, not physical progress, cost, or a release. The fictional immersed-tube design-build commitment has 55 named deliverables distributed across trench/bedding, fabrication, marine placement, cross-passages and handover. Each references the actual stored commitment, WBS, control activity, gate and source obligation. Illustrative accepted states are deliberately supplied example review dispositions, never calculated from activity percentage.
+
+The blackout matrix makes accepted entries dark and leaves submitted, blocked, in-progress and not-started work visible. Clicking a cell opens its precise source links and named review form. A real acceptance needs an entered reviewer, review reference and explicit acknowledgement; a linked not-met requirement cannot be silently accepted. Updates use the existing guarded SQLite transaction and change log; linked source status and budget remain unchanged.
+
+Demo schema version 9 adds the 55 example deliverables to fresh stores and migrates version 8 additively. The migration never overwrites current entries or recreates an ID found in deletion history. Missing canonical sources suppress the corresponding example; unrelated projects are untouched. Version 7 can migrate directly to 9. The Lab remains optional and exposes actual saved deliverable records to CORE and the SHAPE workface coverage explorer.

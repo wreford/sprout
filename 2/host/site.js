@@ -7,6 +7,7 @@
 // the attribution shown, no bulk download: only the tiles in view are fetched, and the browser caches them).
 import { geoOf, localOf } from '../../engine/geo.js';
 import { contours, range, heightAt, cutFill } from '../../engine/terrain.js';
+import { installGis, loadGis, paintGis, inspectGis } from './site-gis.js';
 
 const TILE = 256, MAXZ = 19, RAD = Math.PI / 180;
 const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
@@ -22,7 +23,7 @@ const anchorOf = n => ({ latitude: n.anchor[0], longitude: n.anchor[1], turn: n.
 const ll = (a, x, y) => geoOf(a, x * 1000, -y * 1000);   // site metres (x east, y north) to latitude and longitude
 const siteOf = (a, la, lo) => { const [x, z] = localOf(a, la, lo); return [x / 1000, -z / 1000] };   // and back
 // the map's layers, each on until turned off (a big site draws faster with fewer)
-const LAYERS = [['ground', 'Contours'], ['work', 'Work and its labels'], ['laydown', 'Laydown and crane reach']];
+const LAYERS = [['ground', 'Topo / elevation contours'], ['work', 'Work and its labels'], ['laydown', 'Laydown and crane reach']];
 const FILL = { built: 1, 'going-in': 0.85, there: 0.9, later: 0.18, gone: 0 };
 
 export function site(el, n, tag, send) {
@@ -38,6 +39,7 @@ function map(el, n) {
   if (!u) {
     el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div><div class="site-tools"><div class="site-btns"><button class="v-button site-measure" type="button" aria-pressed="false">Measure</button><button class="v-button site-cutfill" type="button" aria-pressed="false">Cut and fill</button><button class="v-button site-layers" type="button" aria-expanded="false">Layers</button></div><div class="site-layer-list" hidden>${LAYERS.map(([k, t]) => `<label><input type="checkbox" data-layer="${k}" checked> ${t}</label>`).join('')}</div><div class="site-read" role="status" hidden></div></div>`;
     const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map(), meas: null, off: new Set() };
+    installGis(el, u, () => paint(el));
     el.querySelector('.site-layers').onclick = e => { const l = el.querySelector('.site-layer-list'); l.hidden = !l.hidden; e.currentTarget.setAttribute('aria-expanded', String(!l.hidden)); e.currentTarget.classList.toggle('on', !l.hidden) };
     el.querySelector('.site-layer-list').onchange = e => { const k = e.target.dataset.layer; if (k) { e.target.checked ? u.off.delete(k) : u.off.add(k); paint(el) } };
     el.querySelector('.site-cutfill').onclick = e => { u.cf = !u.cf; e.currentTarget.setAttribute('aria-pressed', String(u.cf)); e.currentTarget.classList.toggle('on', u.cf); paint(el) };
@@ -53,7 +55,7 @@ function map(el, n) {
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
-  u.n = n; u.a = anchorOf(n); grounds(el, n.model); place(el);
+  u.n = n; u.a = anchorOf(n); loadGis(u, n.model || ''); grounds(el, n.model); place(el);
   paint(el);
 }
 function place(el) {   // once, when the map has a size: what is drawn fits, a tenth to spare (the island about 2 km), around its middle
@@ -82,12 +84,14 @@ function paint(el) {
   // over the water, the finished grade's over the fill) and under the rest: the lakebed's every metre (each fifth
   // darker, every other one named), the finished grade's every 0.2 m
   const ground = (s) => { const bed = s.kind === 'existing'; if (u.off.has('ground')) return;
+    g.save(); g.globalAlpha = u.gis?.topoAlpha ?? 1;
     for (const { level, seg } of s.lines) { const strong = bed ? level % 5 === 0 : Math.round(level * 10) % 10 === 0;
       g.beginPath(); for (let i = 0; i < seg.length; i += 4) { g.moveTo(...P(seg[i], seg[i + 1])); g.lineTo(...P(seg[i + 2], seg[i + 3])) }
       g.setLineDash([]); g.lineWidth = strong ? 1.6 : 0.8; g.strokeStyle = bed ? (strong ? 'rgba(14,52,92,0.8)' : 'rgba(14,52,92,0.45)') : (strong ? 'rgba(122,86,30,0.8)' : 'rgba(122,86,30,0.45)'); g.stroke();
-      if (bed && level % 2 === 0) { const k = 4 * Math.floor(seg.length / 8); label(g, `${level} m`, ...P(seg[k], seg[k + 1]), '#0e345c') } } };
+      if (bed && level % 2 === 0) { const k = 4 * Math.floor(seg.length / 8); label(g, `${level} m`, ...P(seg[k], seg[k + 1]), '#0e345c') } } g.restore(); };
   const surfaces = [...(u.ground || [])].sort((p, q) => p.top - q.top);
   g.lineWidth = 2; poly((n.lot || []).map(L), 'rgba(255,255,255,0.25)', '#7a2e8c', [8, 5]);   // the lot
+  paintGis(u, g, P);
   u.hits = [];
   for (const it of [...(n.items || [])].sort((p, q) => p.box[5] - q.box[5])) {   // low ones first, so the stack's top is drawn last
     while (surfaces.length && it.box[5] > surfaces[0].top) ground(surfaces.shift());
@@ -198,6 +202,8 @@ function volumes(u, shape) {
 }
 function pick(el, e) {   // the highest element under the tap (the upper office over the lower), else nothing chosen
   const u = el._ui, r = u.c.getBoundingClientRect(), p = [e.clientX - r.left, e.clientY - r.top];
+  const coords = siteOf(u.a, ...latLon(u.at[0] + p[0] - r.width / 2, u.at[1] + p[1] - r.height / 2, u.z));
+  if (inspectGis(u, e, coords)) return;
   const hit = [...u.hits].reverse().find(([it, qs]) => it.state !== 'later' && qs.some(q => inside(p, q)) && it.box[1] - it.box[0] < 30);
   el._send({ ...u.n.on, is: hit ? hit[0].id : '' });
 }

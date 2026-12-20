@@ -92,7 +92,15 @@ keep-one :
   s c kind save r
   s .. [items := (s items each [x | if (x id = (r id)) [r, x]]), log := (if (s record = (r id)) [s c kind history keep [h | h id = (r id)], s log]), note := ""]
 
-set-field : [s id part v | keep-one [s, (s items find [x | x id = id]) with [part, v]]]
+set-field :
+  s id part v |
+  r : (s items find [x | x id = id])
+  legal : ((r get "legalReference" else "") != "")
+  if (legal and (part = "legalApplicability") and (v = "Not applicable") and ((r get "legalBasis" else "") words count = 0))
+    (s .. [note := "Enter the basis for non-applicability first."])
+    (if (legal and (part = "status") and (v = "Met") and (((r get "legalApplicability" else "") != "Applicable") or ((r get "legalBasis" else "") words count = 0) or ((r get "owner" else "") words count = 0) or ((r get "verify" else "") = "") or ((r get "have" else "") words count = 0) or ((r get "have" else "") includes "Applicability and verification not assessed")))
+      (s .. [note := "Record applicability, basis, accountable owner, verification method and supporting evidence first. TRACE does not certify compliance."])
+      keep-one [s, r with [part, v]])
 
 #open-one : "a record open on its own: every other kind's records (for its links both ways), its versions from the change log, and, for a kind that can hold work, the schedule's activities and what work is held through (components, requirements), read as it opens"
 #what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out as this page opens as itself (a few hundredths of a second; not when another page opens it, as TODAY does), the same for every record it shows; none when PATH isn't there"
@@ -139,8 +147,8 @@ add-form : [s | c : s c, box [row [text-box [text : s draft, on : [on : "draft"]
 #trace-view : "TRACE keeps the real requirement status visible; an unknown owner stays unassigned until someone enters it."
 trace-status : [c r | status : status-of [c, r], chip status .. [class : (if (status = "Not met") ["trace-status risk", if (status = "Met") ["trace-status met", "trace-status"]])]]
 trace-owner : [r | owner : said-of [r, "owner"], if (owner = "") ["Unassigned", owner]]
-trace-row : [s r | row [column [button [name-of r, [on : "show", id : r id]] .. [class : "trace-name", hint : "Open {r id}"], label (r id) .. [class : "trace-muted"], if (said-of [r, "source"] = "") [nothing, label (said-of [r, "source"]) .. [class : "trace-muted"]]] .. [class : "trace-identity"], column [trace-status [s c, r], label "Owner: {trace-owner r}" .. [class : "trace-muted"]] .. [class : "trace-assigned"]] .. [class : "trace-row"]]
-trace-title : [text | column [label "REQUIREMENTS & ACCOUNTABILITY" .. [class : "trace-kicker"], heading text, para "See what is required, how the design measures up, and who owns the next step." .. [class : "quiet"]] .. [class : "trace-head"]]
+trace-row : [s r | row [column [button [name-of r, [on : "show", id : r id]] .. [class : "trace-name", hint : "Open {r id}"], label (r id) .. [class : "trace-muted"], if (said-of [r, "source"] = "") [nothing, label (said-of [r, "source"]) .. [class : "trace-muted"]]] .. [class : "trace-identity"], column [trace-status [s c, r], label "Owner: {trace-owner r}" .. [class : "trace-muted"], if ((r get "legalReference" else "") != "") [label "Applicability: {r get "legalApplicability" else "Unassessed"}" .. [class : "trace-muted"], nothing]] .. [class : "trace-assigned"]] .. [class : "trace-row"]]
+trace-title : [text | column [label "REQUIREMENTS & ACCOUNTABILITY" .. [class : "trace-kicker"], heading text, para "See what is required, how the design measures up, and who owns the next step." .. [class : "quiet"], link ["trace-legal.html", [label "Ontario OHSA + ESA library ↗"]] .. [class : "v-button"]] .. [class : "trace-head"]]
 trace-fields : [c names edit | names each [k | edit (c fields find [f | f 1 = k])]]
 
 #one-record : "one record: every field under its label, each changed in place (a status or a choice as buttons), the schedule work it holds up, its links both ways, its history, then Delete (asked once)"
@@ -157,7 +165,8 @@ one :
     if (c name = "requirements")
       (column [
         box ([heading "Ownership and status", para "Status is a person’s assessment, not an automatic certification. Record the verification method and link supporting records." .. [class : "quiet"]] .. (trace-fields [c, ["status", "owner", "expected"], edit]))
-        box ([heading "Source, need and design"] .. (trace-fields [c, ["title", "source", "from", "need", "have", "verify"], edit]))
+        box ([heading "Source, need and design", if ((r get "legalReference" else "") != "") [link [r legalReference, [label "Read the cited Ontario provision and edition ↗"]], nothing]] .. (trace-fields [c, ["title", "source", "from", "need", "have", "verify"], edit]))
+        if ((r get "legalReference" else "") != "") [box [heading "Legal applicability", para "Assess whether this provision applies; this does not establish compliance." .. [class : "quiet"], field-edit ["Applicability basis", r get "legalBasis" else "", [on : "set", id : r id, part : "legalBasis"], "text"], choices ["Applicability", ["Unassessed", "Applicable", "Not applicable"], r get "legalApplicability" else "Unassessed", [on : "set", id : r id, part : "legalApplicability"]]], nothing]
         box ([heading "Cost and effort to close"] .. (trace-fields [c, ["answerHours", "answerCost"], edit]))
       ] .. [class : "trace-sections"])
       (box (c fields keep [f | f 1 != "project"] each [f | edit f]))

@@ -25,6 +25,7 @@ export const REGISTER_SECTIONS = [
   ["Commercial & resources", [
     ["changes","change-orders","Change orders",false],
     ["commitments","commitments","Commitments",true],
+    ["deliverables","../lab/contract-blackout","Contract deliverables",true],
     ["risks","risks","Risks",true],
     ["fleet","fleet","Trailer fleet",true],
     ["modules","modules","Offsite modules",true],
@@ -51,6 +52,7 @@ export const OWNER_BY_KIND = new Map([...REGISTERS, ...[
   ["wbs","wbs","SCOPE",true],
   ["model-sites","site","SITE",false],
   ["model-elements","site","SITE",false],
+  ["site-gis-layers","site","SITE · GIS layers",false],
   ["laydown","site","SITE",false],
   ["components","site","SITE",false],
   ["positions","org-chart","Org chart",true],

@@ -98,7 +98,7 @@ export function keep(db, put = [], del = [], who = null, turn = null, logged = n
   }
   return put.length + del.length;
 }
-// Upgrade an existing stock v7 demonstration once, even if the person has
+// Upgrade existing stock v7/v8 demonstrations once, even if the person has
 // edited it. Only new deterministic detail IDs are added; every existing
 // record and historical deletion remains untouched. One transaction, one
 // seeded event, not thousands of changed turns. Used by both native/Sprout and
@@ -107,11 +107,11 @@ export function applyDepthUpgrade(db, demo) {
  return db.transaction(()=>{
   const row=db.selectValue("select data from records where kind='meta' and id='kinds'");
   if(!row)return null;const meta=JSON.parse(row);
-  if(meta.version!==demo.COMPACT_DEMO_VERSION||!db.selectValue("select 1 from records where kind='projects' and id=?", [demo.PROJECT]))return null;
+  if(![demo.COMPACT_DEMO_VERSION,demo.DEPTH_DEMO_VERSION].includes(meta.version)||!db.selectValue("select 1 from records where kind='projects' and id=?", [demo.PROJECT]))return null;
   const have=db.selectArrays("select kind,id from records"),history=db.selectArrays("select distinct kind,id from changes");
-  const extra=demo.depthUpgradeRows(have,history);
+  const from=meta.version;const extra=demo.depthUpgradeRows(have,history,from===demo.DEPTH_DEMO_VERSION?{onlyKinds:["deliverables"]}:{});
   const list=[...new Set([...(meta.list||[]),...extra.map(([k])=>k)])];
-  const upgraded={...meta,list,version:demo.DEMO_VERSION,detailSeed:{added:extra.length,from:demo.COMPACT_DEMO_VERSION}};
+  const upgraded={...meta,list,version:demo.DEMO_VERSION,...(from===demo.COMPACT_DEMO_VERSION?{detailSeed:{added:extra.length,from}}:{deliverableSeed:{added:extra.length,from}})};
   db.exec("insert into now values(null,-1)");
   try{
    keep(db,[...extra.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),["meta","kinds",JSON.stringify(upgraded),0]],[],null,null,null,"add");
@@ -121,7 +121,7 @@ export function applyDepthUpgrade(db, demo) {
  });
 }
 async function upgradeDepthWhenNeeded(){
- const needs=await withDb(db=>db.selectValue("select 1 from records where kind='meta' and id='kinds' and cast(data->>'version' as integer)=7"));
+ const needs=await withDb(db=>db.selectValue("select 1 from records where kind='meta' and id='kinds' and cast(data->>'version' as integer) in (7,8)"));
  if(!needs)return;
  const demo=await import("../demo/demo.js"), result=await withDb(db=>applyDepthUpgrade(db,demo));
  if(result){wrote();if(typeof BroadcastChannel==="function"){const c=new BroadcastChannel(NAME+".store");c.postMessage({changed:[...result.kinds,"meta"]});c.close()}}
