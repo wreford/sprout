@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en-CA">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>One Shift. One Plan. · TaskIAP Lab</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="One Shift"><title>One Shift. One Plan. · TaskIAP Lab</title>
 <style>
 :root{color-scheme:dark;--bg:#111b25;--panel:#1b2937;--ink:#fff5e6;--dim:#bbc8d5;--line:#94a9bc50;--act:#ffc081;font:16px/1.45 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at right top,#55404c,transparent 47vh),var(--bg);color:var(--ink)}[hidden]{display:none!important}main{width:min(calc(100% - 32px),1440px);margin:auto;padding:22px 0 12px}header{display:flex;justify-content:space-between;gap:14px;align-items:end;flex-wrap:wrap}h1{font:500 clamp(2.3rem,5vw,4rem)/.95 Georgia,serif;letter-spacing:-.052em;margin:4px 0}.label,.mode{display:inline-block;font-weight:750;text-transform:uppercase;letter-spacing:.105em;font-size:.72rem;color:var(--act)}.mode{border:1px solid var(--line);padding:7px 10px;border-radius:6px}.mode[data-mode=hands]{color:#b1efdc}.note,.direction{font-size:.87rem;color:var(--dim);margin:10px 0}nav{display:flex;overflow:auto;gap:6px;margin:12px 0 9px;padding:4px 3px 6px;scrollbar-width:thin}button{min-height:42px;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font:700 .86rem system-ui,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}button:hover{border-color:var(--act)}button:focus-visible,input:focus-visible,iframe:focus-visible{outline:3px solid #b0dbff;outline-offset:3px}button.primary,nav [aria-current=true]{color:#1d1511;background:var(--act);border-color:var(--act)}.transport{display:grid;grid-template-columns:auto minmax(48px,1fr) auto auto;gap:8px;align-items:center;margin:8px 0}input[type=range]{width:100%;accent-color:var(--act);min-height:38px;margin:0}output{font-size:.77rem;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}.cue{min-height:2.8em;background:#182737;padding:10px 13px;border-left:3px solid var(--act);margin:0 0 8px;font-size:.94rem}.cue b{color:var(--act);margin-right:8px}.deck{position:relative;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#131e28}.deck iframe{border:0;display:block;width:100%;height:clamp(420px,66vh,850px);background:#16212b}.deck:not(.hands) iframe{pointer-events:none}.deck.pair{display:grid;grid-template-columns:1.5fr 1fr}.deck.pair iframe{min-width:0}.deck.pair .person{border-left:1px solid var(--line)}.footer{color:var(--dim);font-size:.79rem;margin:11px 0}.footer strong{color:var(--ink)}
 @media(max-width:620px){main{width:calc(100% - 22px);padding-top:14px}.transport{grid-template-columns:auto minmax(40px,1fr) auto}.transport #hands{grid-row:2;grid-column:1/-1;justify-self:start}.deck iframe{height:66svh;min-height:400px}.deck.pair{display:block}.deck.pair .person{border-left:0;border-top:1px solid var(--line)}.cue{min-height:0}nav button{min-height:44px}}
@@ -97,9 +97,59 @@ body.theater.cinema.hud-hidden #hud-reveal{display:block;right:max(6px,env(safe-
  body.theater.cinema .deck .slate{top:max(50px,env(safe-area-inset-top))}
 }
 @media(prefers-reduced-motion:reduce){body.theater.cinema header,body.theater.cinema #chapter-select,body.theater.cinema .transport{transition:none}}
+#fullscreen{display:none}
+.cinema #fullscreen{display:grid;place-items:center;width:36px}
+#screen-help{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:min(92vw,26rem);padding:18px}
+#screen-help::backdrop{background:#050a10b0}
+#screen-help p{margin:0 0 14px}
+@media(display-mode:standalone),(display-mode:fullscreen){.cinema #fullscreen[aria-pressed=false]{display:none}}
+/* In landscape the picture, subtitles and transport have separate rows.
+   The picture can grow into the controls' space during playback. */
+@media(min-aspect-ratio: 7/5) and (min-width:540px){
+ body.theater.cinema main{
+  display:grid;grid-template-columns:minmax(0,21%) minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(0,1fr) auto;align-items:center;
+  padding:max(3px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+ }
+ body.theater.cinema main>header,body.theater.cinema main>#chapter-select,body.theater.cinema main>.transport,
+ body.theater.cinema main>.cue,body.theater.cinema main>.deck.fit{position:relative;inset:auto;width:100%;max-width:none;min-width:0;transform:none}
+ body.theater.cinema main>header{grid-area:1/3;padding:0;justify-content:end}
+ body.theater.cinema header>div:first-child{display:none}
+ body.theater.cinema main>#chapter-select{grid-area:1/1;margin:0}
+ body.theater.cinema main>.transport{grid-area:1/2;background:none;padding:2px 6px}
+ body.theater.cinema main>.deck.fit{grid-area:2/1/3/-1;align-self:stretch;height:auto}
+ body.theater.cinema .deck .slate{top:6%;left:3%}
+ body.theater.cinema main>.cue{grid-area:3/1/4/-1;display:block;align-content:center;min-height:3.1em;padding:.24em .5em;background:none;box-shadow:none;text-wrap:balance;font-size:clamp(.81rem,1.62vw,1.18rem)}
+ body.theater.cinema.hud-hidden main>header,body.theater.cinema.hud-hidden main>#chapter-select,body.theater.cinema.hud-hidden main>.transport{position:absolute}
+ body.theater.cinema.hud-hidden #hud-reveal:not(:focus-visible){opacity:0;pointer-events:none}
+}
+@media(min-aspect-ratio:7/5) and (max-width:740px){
+ body.theater.cinema .transport output{display:none}
+ body.theater.cinema main>.transport{grid-template-columns:auto minmax(20px,1fr) auto}
+ body.theater.cinema .utility button,body.theater.cinema .transport button{padding-inline:5px;font-size:.72rem}
+}
+@media(max-width:460px){
+ body.theater.cinema header h1{font-size:.94rem}
+ body.theater.cinema .utility button{padding-inline:5px;font-size:.68rem}
+ body.theater.cinema #chapter-select{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}
+}
+/* Keep the live tools scrollable and their controls within the safe area. */
+@media(min-aspect-ratio:7/5) and (min-width:540px) and (max-height:600px){
+ body.theater:not(.cinema) main{display:grid;grid-template-columns:21% minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);align-items:center;gap:5px;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ body.theater:not(.cinema) header{grid-area:1/3}
+ body.theater:not(.cinema) :is(header>div:first-child,.mode,.stage-meta,#chapters,.cue,.direction,output,#play,#seek){display:none}
+ body.theater:not(.cinema) #chapter-select{display:block;grid-area:1/1;margin:0;width:100%}
+ body.theater:not(.cinema) .transport{grid-area:1/2;display:flex;justify-content:end;margin:0}
+ body.theater:not(.cinema) .deck.hands{grid-area:2/1/3/-1;align-self:stretch}
+ body.theater:not(.cinema) .utility{flex-wrap:nowrap}
+ body.theater:not(.cinema) .utility button,body.theater:not(.cinema) .transport button{font-size:.77rem;min-height:36px;padding:5px 7px}
+}
 </style></head>
-<body><main>
-<header><div><span class="label">TaskIAP / Interactive demo</span><h1>One Shift. One Plan.</h1></div><div class="utility"><span class="stage-meta" id="act-marker" aria-live="polite">The shift</span><span class="mode" id="mode" data-mode="guided">Guided view</span><button id="music" aria-pressed="true" title="Toggle background score">Music on</button><button id="theater" aria-pressed="false" title="Fit the player to this screen">Theater view</button></div></header>
+<body><dialog id="screen-help" aria-label="Full screen"><form method="dialog">
+<p>In iPhone Safari, tap the page menu beside the address, then <b>More → Hide Toolbar</b>.</p>
+<p>For a full-screen shortcut, use <b>Share → Add to Home Screen</b> and turn on <b>Open as Web App</b>.</p>
+<button class="primary">Got it</button></form></dialog><main>
+<header><div><span class="label">TaskIAP / Interactive demo</span><h1>One Shift. One Plan.</h1></div><div class="utility"><span class="stage-meta" id="act-marker" aria-live="polite">The shift</span><span class="mode" id="mode" data-mode="guided">Guided view</span><button id="music" aria-pressed="true" title="Toggle background score">Music on</button><button id="fullscreen" type="button" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8V2H8M12 2H18V8M18 12V18H12M8 18H2V12"/></svg></button><button id="theater" aria-pressed="false" title="Fit the player to this screen">Theater view</button></div></header>
 <p class="note">One fictional shift at Harbour Island. Follow the story, then go inside the tools. Take control whenever you want.</p>
 <nav id="chapters" aria-label="Chapters"></nav><select id="chapter-select" aria-label="Choose chapter"></select>
 <div class="transport"><button class="primary" id="play">Start guided demo</button><input id="seek" type="range" min="0" max="30" value="0" step=".1" aria-label="Position within chapter"><output id="clock" for="seek">0:00 / 0:30</output><button id="hands" aria-pressed="false">Take control</button></div>
@@ -140,18 +190,104 @@ function measured(f,w,baseline){
  let height=Math.max(baseline,Math.ceil(doc?.body?.scrollHeight||0),Math.ceil(doc?.documentElement?.scrollHeight||0));
  f.style.height=height+'px';const extra=Math.max(doc?.body?.scrollHeight||0,doc?.documentElement?.scrollHeight||0)-height;if(extra>0&&extra<=120){height+=extra;f.style.height=height+'px'}const target=doc?.querySelector('main');const r=target?.getBoundingClientRect();let crop={x:0,y:0,w,h:height};if(r&&r.width>180&&r.height>120&&r.x>=-1&&r.y>=-1&&r.right<=w+2&&r.bottom<=height+2){const pad=8,x=Math.max(0,r.x-pad),y=Math.max(0,r.y-pad);crop={x,y,w:Math.min(w,r.right+pad)-x,h:Math.min(height,r.bottom+pad)-y}}return {f,w,h:height,crop};
 }
+// The prototypes also run as standalone pages. In guided landscape shots,
+// lay out their working areas across the screen and leave the originals intact.
+const landscape=matchMedia('(min-aspect-ratio:7/5) and (min-width:540px)');
+const shotCSS={
+ 0:`
+ .shell{padding:0;max-width:none}header,.step,.lead,.plan .controls{display:none}
+ .frame{min-height:100vh;padding:3vw 6vw}.frame h1{font-size:7vw}.opening{margin-block:14px}
+ .plan{padding:18px}.plan h1{font-size:2.6rem;max-width:none;margin-bottom:12px}
+ .grid{grid-template-columns:1.2fr 1fr;align-items:stretch}.card{padding:14px}.card p{margin:7px 0}.card h2{font-size:1.3rem;margin:5px 0}
+ .plan:has(.draft:not([hidden])){display:grid;grid-template-columns:1fr 1.25fr;gap:10px}
+ .plan:has(.draft:not([hidden]))>.grid{grid-template-columns:1fr;gap:10px}
+ .plan:has(.draft:not([hidden]))>.grid .owner,.plan:has(.draft:not([hidden]))>h1,.plan:has(.draft:not([hidden]))>.eyebrow{display:none}
+ .draft{margin:0;display:flex;flex-direction:column}textarea{flex:1;min-height:190px;margin:0;padding:10px}`,
+ 1:`
+ .mast,.intro,.hud,.sequence,.caption{display:none}
+ .deck{border:0;border-radius:0}.grid{grid-template-columns:55fr 45fr;min-height:100vh}
+ .stage{position:relative}.scene{position:absolute;inset:0;aspect-ratio:auto;border:0}
+ #view{object-position:center 68%}.scene-corner{left:12px;top:12px}
+ .ui{align-self:center;padding:10px 14px}.prehead{margin-bottom:8px}.applabel{font-size:1.2rem}
+ .card{padding:13px}.card p{font-size:1rem}.card label{margin:6px 0 3px}.card textarea,.card select{padding:6px}
+ .tag{padding:4px 8px}.keyrow{padding:6px 0}.keyrow:first-of-type,.proof,.actions{margin-top:7px}
+ .button{min-height:34px;padding:5px 10px}
+ .grid:has([data-panel="2"]:not([hidden])){grid-template-columns:35fr 65fr}
+ [data-panel="2"]{display:grid;grid-template-columns:1fr 1.1fr;gap:10px}
+ .card+.card{margin:0}.handoff{display:none}.keyrow{flex-wrap:wrap;gap:3px}
+ .grid:has([data-panel="2"]:not([hidden])) #view{object-fit:contain!important}.role-list{padding-left:15px;margin-top:7px}`,
+ 2:`
+ .top,header.intro,.participant .intro p,.participant>p:last-child,#app>.none,.live:empty{display:none}
+ .hold,.tabs,.stats{margin:5px 0}.panel h2,.panel p,.results li{margin:4px 0;padding-block:2px}.stat{display:flex;align-items:center;gap:10px;justify-content:space-between}.stat,.panel,.wall,.note{padding:8px 11px}
+ .btn,input,select{min-height:30px;padding:4px 9px}.note p,.side p,.terminal,.live,.results{margin:4px 0}
+ .fields,.wall{gap:6px}.split h2,.fields h2{font-size:1.15rem;margin:2px 0}
+ .participant .intro{margin:6px 0}.participant h1{font-size:1.4rem}
+ #commit-form{grid-template-columns:1fr 1fr}#commit-form :is(h2,label:last-of-type,button,.live){grid-column:1/-1}`,
+ 3:`
+ header,.intro,.actions,#runinfo{display:none}
+ main{display:grid;grid-template-columns:1fr 2.85fr 1.36fr;gap:10px}.layout{display:contents}
+ .metrics{grid-template-columns:1fr;margin:0;gap:8px}.card,.panel{padding:12px}.card b{font-size:1.85rem}
+ .control{margin:8px 0}.plot{margin:0 auto;max-height:255px}.note{font-size:.9rem}`,
+ 4:`
+ .top,.mast,.switcher,.work-head p,.approval,.ticket .empty{display:none}
+ .desk{gap:10px}.work,.sources{padding:10px}.work-head,.sources-title{margin-bottom:8px}
+ .work-head h2,.sources-title h2{font-size:1.2rem}.source-button{min-height:0;padding:5px}
+ .ticket{padding:7px}.ticket h4{margin:4px 0}.ticket dl{grid-template-columns:auto 1fr}
+ .ticket select,.src-link,.report .src-link{min-height:22px;margin:0}.ticket select{padding:2px}
+ .report{grid-template-columns:1fr 1fr}.report section:last-of-type{grid-column:1/-1}.report li{margin:3px 0}`,
+ 5:`
+ .top,.hero,.foot,.status-line,.visual-caption p,.seed,.spot,.card .quiet{display:none}
+ .shell{grid-template-columns:36fr 64fr}.visual{align-self:center}.visual-caption{padding:10px 14px}
+ .workspace-head,.stage,.card{padding:7px 12px}.tabs,.feed-head{margin-bottom:6px}
+ .button{min-height:30px;padding:4px 9px}.toolbar,.field,.proof{margin-top:5px}
+ .rule,.rule:first-of-type{padding:4px 0;margin:0}.input{padding:5px;min-height:55px}
+ .event:has([data-x="thread"]:not([hidden])) :is(.proof,.toolbar,[data-x="reply-form"]){display:none} .card p,.card h2,.card h3{margin:4px 0}.feed{gap:5px}`,
+ 6:`
+ .bar,.mast,.foot,.compose{display:none}.hold{margin:0 0 6px;padding:6px 10px}
+ .grid{grid-template-columns:1.8fr 1fr;gap:10px}.head,.sidebar .view,.compose,.promptbar{padding:7px 10px}
+ .chat{height:clamp(226px,62vh,340px);padding:10px}.message{padding:8px}
+ .btn,.prompt,.cite{min-height:28px}.view p{margin:5px 0}`,
+ 7:`
+ header,main>h1,main>p,.help,.actions{display:none}
+ .layout{grid-template-columns:1.65fr 1fr;margin:0;gap:10px}.panel{padding:12px}
+ .viewport svg{height:clamp(280px,76vh,455px)}.ctrl,h2{margin-bottom:8px}.status{font-size:.9rem}.readout{margin:8px 0}`,
+ 8:`
+ body>header,.hero,.filters,.detail-head .hint{display:none}
+ .desk{grid-template-columns:1fr 2.5fr;gap:10px}.panel,.section,.package{padding:9px}
+ .panel h2{font-size:1.22rem}.details-grid,.evidence-bar,.editor,.gate{margin:6px 0}
+ .section li{margin-bottom:3px}.editor input,.editor textarea{min-height:32px;padding:5px}
+ .editor textarea{height:4em}.gate{padding-top:5px}.gate p br{display:none}.gate p b{margin-right:.45em}.map svg{max-height:106px}.map figcaption{display:none}`
+};
+function layoutShot(f,wide){
+ const doc=f.contentDocument;
+ if(!doc?.head)return;
+ let style=doc.getElementById('guided-wide');
+ if(!style&&wide){
+  style=doc.createElement('style');style.id='guided-wide';
+  style.textContent=':root{overflow:hidden;line-height:1.32;-webkit-text-size-adjust:100%} body main,body main.wrap,body main.shell{width:100%;max-width:none;padding:0} footer,main>details{display:none}'+shotCSS[f.name==='participant'?2:f.name];
+  doc.head.append(style);
+ }
+ if(style&&style.disabled===wide)style.disabled=!wide;
+}
 function fitDeck(){
  if(fitBusy)return;fitBusy=true;
  try{
   const deck=$('deck'),fit=guidedFit();document.body.classList.toggle('cinema',fit);deck.classList.toggle('fit',fit);
   const visible=Object.values(frameNodes).filter(f=>!f.hidden);
+  const wide=fit&&landscape.matches;
+  for(const f of visible)layoutShot(f,wide);
   if(!fit){for(const f of visible)resetFrame(f);return}
   const W=deck.clientWidth,H=deck.clientHeight;if(!W||!H||!visible.length)return;
-  const pair=visible.length>1,portrait=W<H*.86 || W<620;
+  const pair=visible.length>1,portrait=!wide&&(W<H*.86 || W<620);
   // On narrow screens, the participant shot takes the frame; the PCC stays mounted and receives input.
   const view=pair&&portrait?visible.filter(f=>f.name==='participant'):visible;
   for(const f of visible)f.style.visibility=view.includes(f)?'visible':'hidden';
   const dims=view.map(f=>{
+    if(wide){
+      const participant=f.name==='participant';
+      const width=participant?370:pair?1030:Math.max(1060,Math.min(1420,Math.round(W/H*(f.name==='1'?362:420))));
+      return measured(f,width,Math.floor((pair?1412:width)*H/W));
+    }
     if(f.name==='participant')return measured(f,390,690);
     if(!portrait)return measured(f,Math.min(1600,Math.max(1120,W/H*670)),620);
     const cached=f._fitBasis;if(cached&&Math.abs(cached.viewport-W)<40)return measured(f,cached.width,620);
@@ -160,7 +296,7 @@ function fitDeck(){
     const best=options.sort((a,b)=>score(b)-score(a))[0];f._fitBasis={viewport:W,width:best.w};return measured(f,best.w,620);
   });
   const gap=dims.length>1?12:0,fullW=dims.reduce((a,b)=>a+b.crop.w,0)+gap,fullH=Math.max(...dims.map(x=>x.crop.h));
-  const scale=Math.min(1,W/fullW,H/fullH);
+  const scale=Math.min(wide?Infinity:1,W/fullW,H/fullH);
   let x=(W-fullW*scale)/2;
   for(const {f,w,h,crop:c} of dims){f.style.left=(x-c.x*scale)+'px';f.style.top=((H-c.h*scale)/2-c.y*scale)+'px';f.style.transform='scale('+scale+')';const clip='inset('+c.y+'px '+Math.max(0,w-c.x-c.w)+'px '+Math.max(0,h-c.y-c.h)+'px '+c.x+'px)';f.style.setProperty('clip-path',clip);f.style.setProperty('-webkit-clip-path',clip);x+=(c.w+gap)*scale}
  }finally{fitBusy=false}
@@ -308,10 +444,41 @@ for(const el of [document.querySelector('header'),$('chapter-select'),document.q
 }
 document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&guidedFit()&&document.body.classList.contains('hud-hidden'))showHud()});
 document.addEventListener('keydown',e=>{keyboardHud=true;if(e.key==='Escape'&&guidedFit()&&playing){e.preventDefault();toggleHud()}else if(e.key==='Tab'&&guidedFit())showHud(false)});
+const root=document.documentElement,screenButton=$('fullscreen'),screenHelp=$('screen-help');
+const fullscreenActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function syncScreen(){
+ const active=fullscreenActive();
+ screenButton.setAttribute('aria-pressed',String(active));
+ screenButton.title=active?'Exit full screen':'Full screen';
+ screenButton.setAttribute('aria-label',screenButton.title);
+ requestFit();
+}
+function leaveScreen(){
+ if(fullscreenActive())(document.exitFullscreen||document.webkitExitFullscreen)?.call(document)?.catch(()=>{});
+}
+async function enterScreen(auto=false){
+ if(fullscreenActive()||navigator.standalone||matchMedia('(display-mode:standalone)').matches)return;
+ const request=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(request&&(document.fullscreenEnabled??document.webkitFullscreenEnabled)){
+  try{await request.call(root,{navigationUI:'hide'});return}catch{}
+ }
+ if(!auto){
+  showHud(false);
+  if(!/iPad|iPhone|iPod/.test(navigator.userAgent)&&!(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){
+   screenHelp.querySelector("p").textContent="Full screen is unavailable here. Open the demo in a separate tab or use your browser’s full-screen command.";
+   screenHelp.querySelector("p+p").hidden=true;
+  }
+  screenHelp.showModal();
+ }
+}
+screenButton.onclick=()=>fullscreenActive()?leaveScreen():enterScreen();
+screenHelp.onclose=()=>showHud();
+document.addEventListener('fullscreenchange',syncScreen);
+document.addEventListener('webkitfullscreenchange',syncScreen);
 let theaterChosen=false;
-function theater(on){showHud(false);document.body.classList.toggle('theater',on);$('theater').setAttribute('aria-pressed',String(on));$('theater').textContent=on?'Exit theater':'Theater view';window.scrollTo(0,0);update();fitDeck();requestFit();if(on&&playing)showHud()}
+function theater(on){if(!on)leaveScreen();showHud(false);document.body.classList.toggle('theater',on);$('theater').setAttribute('aria-pressed',String(on));$('theater').textContent=on?'Exit theater':'Theater view';window.scrollTo(0,0);update();fitDeck();requestFit();if(on&&playing)showHud()}
 $('theater').onclick=()=>{theaterChosen=true;theater(!document.body.classList.contains('theater'))};
-$('play').onclick=()=>{if(playing)return stop();if(!theaterChosen){theaterChosen=true;theater(true)}play()};$('hands').onclick=takeover;
+$('play').onclick=()=>{if(playing)return stop();if(!theaterChosen){theaterChosen=true;theater(true);if(landscape.matches&&matchMedia('(pointer:coarse)').matches)enterScreen(true)}play()};$('hands').onclick=takeover;
 $('seek').oninput=e=>{showHud();const v=+e.target.value;if(usesAudio&&audio.readyState>0)audio.currentTime=v;else base=v;seekScore();update()};
 audio.addEventListener('playing',()=>{if(playing&&guidedFit()&&!document.body.classList.contains('hud-hidden'))showHud()});audio.addEventListener('ended',()=>{if(playing)finish()});audio.addEventListener('loadedmetadata',update);
 function chooseChapter(i){const keep=playing,manual=hands;select(i);if(manual){touched.add(chapters[at].app);hands=true;display()}else if(keep)play()}$('chapter-select').onchange=e=>chooseChapter(Number(e.target.value));
