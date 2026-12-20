@@ -91,3 +91,17 @@
   #app .pulse-field .pulse-log-head .v-heading { flex: 1; }
   #app .pulse-ui .pulse-log-search .v-text-box { flex-grow: 1; }
 }
+#app .pulse-ui .capturing .top-line .v-heading { flex: 1 1 0; min-width: 0; }
+#app .pulse-ui .capturing .pulse-kind .v-pick { min-height: 44px; max-width: 100%; }
+#app .pulse-ui .capturing .thumbs { z-index: 4; border-top: 1px solid var(--line); }
+@media (min-width: 761px) {
+  #app .pulse-ui.pulse-capture-open > .beside { height: 100%; min-height: 0; padding-inline: 2px; overflow-y: auto; }
+}
+@media (max-width: 760px) {
+  #app .pulse-ui .capturing .top-line .v-button { flex: none; }
+  #app .pulse-field .pulse-record-header { flex-wrap: wrap; }
+  #app .pulse-ui .capturing .pulse-kind .v-pick { font-size: 16px; }
+}
+#app .pulse-ui .capturing .field .v-text-area {
+  min-height: 68px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+}

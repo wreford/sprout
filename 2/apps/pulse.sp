@@ -588,31 +588,12 @@ capture-card : [s m |
   acts : [button ["Reply", [on : "thread", id : r id]] .. [hint : "Talk about it in its own thread"]] .. (r type match ["rfi", [button ["Raise the RFI", [on : "draft", text : "/rfi raise \"{r title}\" \"{q}\" {text-of (r fields get "neededBy")}"]] .. [hint : "Put the RFI app's command in the box, to check and send"]], "deficiency", [button ["Add to the punch list", [on : "draft", text : "/punch add item \"{r title}\" "]] .. [hint : "Put the punch list's command in the box, to finish and send"]], any, []])
   box ([row [chip (if (kd = none) [r type, kd label]) .. [class : "kind kind-{r type}"], if (location = "") [nothing, label location .. [class : "pulse-location"]]] .. [class : "pulse-report-meta"], para (r title) .. [class : "pulse-report-title"], label source .. [class : "quiet pulse-source"]] .. (if (m photo = "") [[], [image [m photo, "Photo with {r id}"]]]) .. fs .. [where, row acts .. [class : "chips"]]) .. [class := "box capture"]
 ]
-#the-steps : "capturing, beside the talk (over it on a phone): the kind, the photo, the details and where, a step at a time, the step shown, Back and the next in thumb reach"
-capture-steps : [s |
-  t : s took
-  kd : report-kind (t kind)
-  top : row [label (if (kd = none) ["Field report", "{kd label} report"]) .. [class : "kicker kind-{t kind}"], button ["Cancel", [on : "close-capture"]] .. [hint : "Cancel this field report"]] .. [class : "top-line"]
-  steps : row (["kind", "photo", "details"] each [k | label (k match ["kind", "1 Type", "photo", "2 Photo", any, "3 Details"]) .. [class : (if (k = (s capturing)) ["step on", "step"])]]) .. [class : "steps"]
-  prompt : box [heading "Discard this field report?", para "The draft and any attached photo will be lost.", row [button ["Keep editing", [on : "keep-capture"]] .. [class : "primary"], button ["Discard draft", [on : "discard-capture"]]]]
-  column [top, label "Posting to {thread-title [s, s capture-thread]}" .. [class : "quiet pulse-destination"], if (s discard) [prompt, column [steps, s capturing match ["kind", kind-step s, "photo", photo-step s, any, details-step s]] .. [class : "pulse-form"]]] .. [class : "capturing"]
-]
-kind-step : [s | column [heading "What happened?", para "Stop somewhere safe before using your phone. For urgent hazards, follow site procedures first." .. [class : "pulse-safety"], row (report-kinds each [k | button ["{k label}\n{k hint}", [on : "kind", is : k key]] .. [class : "kind kind-{k key}"]]) .. [class : "kinds"]]]
-photo-step : [s | t : s took, column [heading "Add a photo", para "Optional. Take one only if it’s safe, or attach one you already have." .. [class : "quiet"], if (t photo = "") [photo-none t, photo-have t], thumbs [button ["Back", [on : "step", is : "kind"]], button [if (t photo = "") ["Skip photo", "Continue"], [on : "step", is : "details"]] .. [class : "primary"]]]]
-photo-none : [t | row [ask ["Take photo", "camera", [on : "shot"]], ask ["Choose photo", "photo", [on : "shot"]]]]
-photo-have : [t | column [image [t photo, "The photo for {t id}"], row [ask ["Retake", "camera", [on : "shot"]], ask ["Choose photo", "photo", [on : "shot"]]]]]
 asked-view : [t f |
   v : text-of (t values get (f id))
   o : [on : "value", part : f id]
   ph : (if (f ph = "") [f label, f ph])
   w : (f how match ["lines", [tag : "write", text : v, on : o, hint : ph, lines : 3, known : t known], "choice", [tag : "pick", options : f options, chosen : v, on : o, hint : f label], "segments", row (f options each [x | button [x 2, o .. [is : x 1]] .. [active : (v = (x 1))]]) .. [class : "segments"], "percent", row [[tag : "slider", min : 0, max : 100, value : (if (v number = none) [0, v number]), on : o, hint : f label], label "{v}%"], "date", text-box [text : v, on : o, hint : f label, kind : "date"], any, [tag : "write", text : v, on : o, hint : ph, lines : 1, known : t known]])
   column [label "{f label}{if (f need) ["", " (optional)"]}", w] .. [class : "field"]
-]
-details-step : [s |
-  t : s took
-  kd : report-kind (t kind)
-  x : t fix
-  column [heading "Details", column (kd fields each [f | asked-view [t, f]]), column [label "Level (optional)", text-box [text : t level, on : [on : "took-level"], hint : "Ground"]] .. [class : "field"], column [label "Notes (optional)", [tag : "write", text : t notes, on : [on : "took-notes"], hint : "Notes", lines : 3, known : t known]] .. [class : "field"], box [row [label "GPS and heading (optional)", ask [if (x get "latitude" = none) ["Attach GPS", "Refresh GPS"], "fix", [on : "fix", for : t id]]], if (x count = 0) [para "No GPS attached. The written location is enough if GPS is unavailable." .. [class : "quiet"], column [para (fix-text x), if (x get "compass" = none) [nothing, para (compass-said x) .. [class : "quiet"]]]]], if (s who = "" and (s anon = false)) [name-box ["Your name, kept with the report.", "Save"], nothing], if (t say = "") [nothing, para (t say) .. [class : "fault"]], if (s online) [nothing, para "No signal. Save to the outbox now; the report posts automatically when the connection comes back." .. [class : "quiet"]], thumbs [button ["Back", [on : "step", is : "photo"]], button [if (s online) ["Post field report", "Save to outbox"], [on : "file"]] .. [class : "primary"]]]
 ]
 #the-time-pane : "the work to book to, found by a few letters; the clock running, with where it started; today's time"
 time-pane : [s |
@@ -710,12 +691,15 @@ save-comment : [s |
 ]
 report-details : [s m |
   r : m capture,
-  x : (r get "fix"),
+  raw-fix : (r get "fix"),
+  x : (if (raw-fix = none or (raw-fix = "")) [[], raw-fix]),
+  raw-fields : (r get "fields"),
+  saved-fields : (if (raw-fields = none or (raw-fields = "")) [[], raw-fields]),
   kd : report-kind (text-of (r get "type")),
-  extra : (if (kd = none) [[], kd fields keep [f | v : text-of (r fields get (f id)), f id != "location" and (v != "") and (v words join " " != (report-title r))] each [f | row [label (f label) .. [class : "quiet"], label (said-value [f, text-of (r fields get (f id))])] .. [class : "said-field"]]]),
+  extra : (if (kd = none) [[], kd fields keep [f | v : text-of (saved-fields get (f id)), f id != "location" and (v != "") and (v words join " " != (report-title r))] each [f | row [label (f label) .. [class : "quiet"], label (said-value [f, text-of (saved-fields get (f id))])] .. [class : "said-field"]]]),
   comments : report-comments [s, r id],
   photo : (if (m photo = "") [nothing, image [m photo, "Field photo for {r id}"]]),
-  gps : (if (x = none or (x get "latitude" = none) or (x get "longitude" = none)) [nothing,
+  gps : (if (x get "latitude" = none or (x get "longitude" = none) or (x get "latitude" = "") or (x get "longitude" = "")) [nothing,
     row [[tag : "pin", latitude : x latitude, longitude : x longitude, accuracy : text-of (x get "accuracy"), heading : text-of (r get "compass")],
       column [label (if (m place = "") ["{x latitude}, {x longitude}", m place]) .. [class : "quiet"], label (heading-said (r get "compass")) .. [class : "quiet"]]] .. [class : "where"]]),
   note : text-of (r get "notes"),
@@ -724,7 +708,7 @@ report-details : [s m |
     label "{r id} · {report-by [r, m]} · {report-date r} {report-time r}" .. [class : "quiet pulse-source"],
     if (place = "") [nothing, label place .. [class : "pulse-location"]], photo, gps] .. extra .. [if (note = "") [nothing, para note]]),
   column [
-    row [button ["‹ Field log", [on : "report-close"]], [tag : "link", text : "Ask HAL about this report", go : "?hal=thread&show={r id}"]] .. [class : "top-line pulse-record-header"],
+    row [button ["‹ Field log", [on : "report-close"]], ([tag : "link", go : "?hal=thread&show={r id}"] .. [label "Ask HAL about this report"])] .. [class : "top-line pulse-record-header"],
     box body .. [class := "box capture pulse-detail"],
     box ([heading "Report comments"] .. (if (comments count = 0) [[para "No comments on this report yet." .. [class : "quiet"]], comments each [c | column [label "{shown-name (c who)} · {c at}" .. [class : "quiet"], para (c text)] .. [class : "pulse-comment"]]]) ..
       (if (s who = "") [[para "Add your name to leave a comment." .. [class : "quiet"], text-box [text : "", on : [on : "name", me : true], hint : "Your name"]], [text-area [text : s comment, on : [on : "report-comment"], hint : "Comment on this report", live : true], button ["Add comment", [on : "save-comment"]] .. [class : "primary"]]]))
@@ -755,14 +739,15 @@ quick-form : [s |
   kind : column [label "Report type", [tag : "pick", hint : "Report type", options : (report-kinds each [k | [k key, k label]]), chosen : t kind, on : [on : "quick-kind"]]] .. [class : "field pulse-kind"],
   location : (kd fields find [f | f id = "location"]),
   loc : (if (location = none) [asked ["location", "Location", "text"] .. [ph := "Area, gridline or landmark"], location]),
+  where : column [label "{loc label}{if (loc need) ["", " (optional)"]}", text-box [text : text-of (t values get "location"), on : [on : "value", part : "location"], hint : (if (loc ph = "") [loc label, loc ph]), live : true]] .. [class : "field"],
   basic : (kd fields keep [f | f need and (f id != "location")]),
-  wanted : (if (t kind = "as-found") [column [label (if (t photo = "") ["Observation", "Observation (optional)"]), [tag : "write", text : text-of (t values get "description"), on : [on : "value", part : "description"], hint : "What did you find?", lines : 3, known : t known]] .. [class : "field"], column (basic each [f | asked-view [t, f]])]),
+  wanted : (if (t kind = "as-found") [column [label (if (t photo = "") ["Observation", "Observation (optional)"]), text-area [text : text-of (t values get "description"), on : [on : "value", part : "description"], hint : "What did you find?", live : true]] .. [class : "field"], column (basic each [f | asked-view [t, f]])]),
   photo : (if (t photo = "") [nothing, row [image [t photo, "Draft field photo"], button ["Remove photo", [on : "remove-shot"]]] .. [class : "pulse-draft-photo"]]),
   gps : (if (x count = 0) [nothing, para (fix-text x) .. [class : "quiet"]]),
   extras : (kd fields keep [f | f need = false and (f id != "location")]),
   optional : (if (s details-more) [column ((extras each [f | asked-view [t, f]]) .. [column [label "Level (optional)", text-box [text : t level, on : [on : "took-level"], hint : "Ground"]] .. [class : "field"], column [label "Notes (optional)", [tag : "write", text : t notes, on : [on : "took-notes"], hint : "Notes", lines : 3, known : t known]] .. [class : "field"]]), nothing]),
   prompt : box [heading "Discard this draft?", para "Your photo and notes won’t be kept.", row [button ["Keep editing", [on : "keep-capture"]] .. [class : "primary"], button ["Discard draft", [on : "discard-capture"]]]],
-  body : column [photo, wanted, asked-view [t, loc], row [ask [if (t photo = "") ["Take photo", "Retake photo"], "camera", [on : "shot"]], ask ["Choose photo", "photo", [on : "shot"]], ask ["Attach GPS", "fix", [on : "fix", for : t id]]] .. [class : "pulse-capture-actions"], gps,
+  body : column [photo, wanted, where, row [ask [if (t photo = "") ["Take photo", "Retake photo"], "camera", [on : "shot"]], ask ["Choose photo", "photo", [on : "shot"]], ask ["Attach GPS", "fix", [on : "fix", for : t id]]] .. [class : "pulse-capture-actions"], gps,
      kind, button [if (s details-more) ["Fewer details", "More details"], [on : "details-more"]] .. [class : "pulse-extra"], optional,
      if (s who = "") [column [label "Your name (optional)", text-box [text : "", on : [on : "name", me : true], hint : "Your name"]] .. [class : "field"], nothing],
      if (t say = "") [nothing, para (t say) .. [class : "fault"]],
