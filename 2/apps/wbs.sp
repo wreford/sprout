@@ -1,4 +1,4 @@
-title : "WBS and work packages"
+title : "SCOPE"
 kind : "app"
 about : "The work breakdown of the project in view, CORE's own records (one store, decision 80): the project, its elements of work (WBS), and under them Advanced Work Packaging: the construction work areas (CWA) in path-of-construction order, the construction work packages (CWP) in each, the engineering (EWP) and procurement (PWP) packages that feed a CWP, and the installation work packages (IWP) crews build from. Each node's discipline, owner, budget (rolled up from what's under it), status and the activities that do it. Open and fold the tree, find a node, open one to change its fields in place and see its activities, commitments and history. Every change is kept in CORE's records, so CORE shows it too. The projects and packages are CORE's demonstration: made up."
 requires : ["save"]
@@ -21,10 +21,10 @@ levels : [["Project", "the whole job"], ["WBS", "work breakdown structure: an el
 level-note : [t | (levels find [l | l 1 = t] else ["", ""]) 2]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], nodes : [], acts : [], commits : [], open : ["harbour-island"], find : "", record : "", log : [], note : "", others : [], link : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], nodes : [], acts : [], commits : [], projects : [], open : ["harbour-island"], find : "", record : "", log : [], note : "", others : [], link : ""
 
 #first-open : "CORE's breakdown, its activities and commitments, and the project in view"
-opened : [s e | found : "wbs" records, a : "activities" records, c : "commitments" records, s .. [today := e today, view := (e project view-of), nodes := found, acts := a, commits := c]]
+opened : [s e | found : "wbs" records, a : "activities" records, c : "commitments" records, s .. [today := e today, view := (e project view-of), nodes := found, acts := a, commits := c, projects := ("projects" records)]]
 
 #the-tree : "a node's children in path-of-construction order (seq; none last), then by id; the roots are the nodes whose parent isn't shown"
 seq-of : [n | if (n get "seq" = none or (n get "seq" = "")) [99, n seq]]
@@ -38,7 +38,9 @@ rolled : [ns n | k : kids-of [ns, n id], t : (k total-of [c | rolled [ns, c]]), 
 #path : "the ids from a root down to a node's parent, for where a node sits"
 path-of : [ns n | p : (ns find [m | m id = (n get "parent")]), if (p = none) [[], (path-of [ns, p]) .. [p name]]]
 
-money : [n | if (n = 0) ["", n to-the-100]]
+money : [n | if (n = none or (n = "")) ["—", n dollars]]
+money-heading : [caption n | column [label caption, label (money n)] .. [class : "scope-stat"]]
+budget-shown : [ns n | r : rolled [ns, n], if (r = 0) [n get "budget", r]]
 
 #in-view : "the nodes of the project in view"
 mine : [s | in-view [s nodes, s view]]
@@ -84,12 +86,19 @@ update :
     "set", set-field [state, event id, event part, said event]
     any, state
 
-#one-line : "a node in the tree: open or fold it, its level (the full term on hover), its name (opens it), discipline, owner, its budget (and what what's under it rolls up to, when that differs), status and how many activities do it"
+#one-line : "A named WBS row; the adjacent roll-up is not the same as the recorded budget"
 line :
   s ns n depth |
   k : kids-of [ns, n id]
   a : (s acts keep [x | x get "wbs" = (n id)] count)
-  row [if (k count = 0) [label "" .. [class : "tw"], button [if (n id is-in (s open)) ["▾", "▸"], [on : "fold", id : n id]] .. [class : "tw", hint : (if (n id is-in (s open)) ["Fold", "Open"])]], chip (n type) .. [hint : level-note (n type)], button [n name, [on : "show", id : n id]] .. [class : "name"], label (n get "discipline" else "") .. [class : "quiet"], label (n get "owner" else "") .. [class : "quiet"], label (money (amount n)) .. [class : "n"], (r : rolled [ns, n], if (k count = 0 or (r = (amount n))) [nothing, label "rolled up {money r}" .. [class : "quiet n"]]), if (n get "status" else "" = "") [nothing, chip (n status)], if (a = 0) [nothing, label "{a} activit{if (a = 1) ["y", "ies"]}" .. [class : "quiet"]]] .. [class : "tree d{if (depth > 6) [6, depth]}"]
+  expanded : (n id is-in (s open))
+  status : (n get "status" else "")
+  row [
+    row [if (k count = 0 or (s find != "")) [label "" .. [class : "scope-toggle"], button [if (expanded) ["▾", "▸"], [on : "fold", id : n id]] .. [class : "scope-toggle", hint : "{if (expanded) ["Collapse", "Expand"]} {n name}"]], column [button [n name, [on : "show", id : n id]] .. [class : "scope-name", hint : "Open {n name}"], row [chip (n type) .. [hint : level-note (n type)], label (n id) .. [class : "scope-code"]]] .. [class : "scope-id"]] .. [class : "scope-work"]
+    column [label (n get "owner" else "—"), label (n get "discipline" else "")] .. [class : "scope-owner"]
+    label (money (budget-shown [ns, n])) .. [class : "scope-money", hint : "WBS budget roll-up (CAD)"]
+    column [if (status = "") [nothing, chip status .. [class : "scope-status"]], if (a = 0) [nothing, label "{a} activit{if (a = 1) ["y", "ies"]}" .. [class : "scope-code"]]] .. [class : "scope-state"]
+  ] .. [class : "scope-item scope-depth-{if (depth > 6) [6, depth]}"]
 
 #the-rows : "the tree as rows, each open node's children under it"
 rows : [s ns n depth | [line [s, ns, n, depth]] .. (if (n id is-in (s open)) [kids-of [ns, n id] fold [[], [x c | x .. (rows [s, ns, c, depth + 1])]], []])]
@@ -102,17 +111,18 @@ one :
   r : rolled [ns, n]
   ed : [l f kind | field-edit [l, n get f, [on : "set", id : n id, part : f], kind]]
   column
-    row [button ["Back", [on : "back"]]]
-    heading "{n type} {n name}"
-    para ((path-of [ns, n]) join " › ") .. [class : "quiet"]
+    row [button ["← Back to scope", [on : "back"]]] .. [class : "scope-back"]
+    column [para ((path-of [ns, n]) join " › ") .. [class : "scope-kicker"], heading (n name), row [chip (n type) .. [hint : level-note (n type)], label (n id) .. [class : "scope-code"], chip (n get "status" else "")]] .. [class : "scope-header"]
+    row [money-heading ["Assigned budget", n get "budget"], money-heading ["WBS budget roll-up", budget-shown [ns, n]]] .. [class : "scope-stats"]
+    heading "Package details" .. [class : "scope-section"]
     if (s note = "") [nothing, para (s note)]
-    box [ed ["Name", "name", ""], choices ["Level", levels each [l | l 1], n type, [on : "set", id : n id, part : "type"]], ed ["Parent", "parent", ""], ed ["Discipline", "discipline", ""], ed ["Owner", "owner", ""], ed ["Budget", "budget", "number"], if (k count = 0 or (r = (amount n))) [nothing, para "Rolled up from what's under it: {r to-the-100}" .. [class : "quiet"]], pick ["Status", statuses s each [t | [t, t]], n get "status" else "", [on : "set", id : n id, part : "status"]], ed ["Path of construction", "seq", "number"], ed ["Planned start", "start", "date"], ed ["Planned finish", "finish", "date"], ed ["Notes", "notes", ""]]
-    label "Under it"
+    box [ed ["Name", "name", ""], choices ["Level", levels each [l | l 1], n type, [on : "set", id : n id, part : "type"]], ed ["Parent", "parent", ""], ed ["Discipline", "discipline", ""], ed ["Owner", "owner", ""], ed ["Budget", "budget", "number"], pick ["Status", statuses s each [t | [t, t]], n get "status" else "", [on : "set", id : n id, part : "status"]], ed ["Path of construction", "seq", "number"], ed ["Planned start", "start", "date"], ed ["Planned finish", "finish", "date"], ed ["Notes", "notes", ""]]
+    heading "Child packages" .. [class : "scope-section"]
     if (k count = 0) [para "Nothing under it." .. [class : "quiet"], column (k each [c | row [chip (c type) .. [hint : level-note (c type)], button [c name, [on : "show", id : c id]], label (money (rolled [ns, c])) .. [class : "n"], chip (c get "status" else "")]])]
-    label "Activities"
+    heading "Activities" .. [class : "scope-section"]
     (a : (s acts keep [x | x get "wbs" = (n id)]), if (a count = 0) [para "No activity does it yet." .. [class : "quiet"], column (a each [x | row [label (x id), label (x name), label "{x get "start" else "" ddmmmyyyy} to {x get "finish" else "" ddmmmyyyy}" .. [class : "quiet"], label "{x get "pct" else 0}%" .. [class : "n"]]])])
-    label "Commitments"
-    (c : (s commits keep [x | x get "wbs" = (n id)]), if (c count = 0) [para "No commitment against it." .. [class : "quiet"], column (c each [x | row [label (x id), label (x get "title" else ""), label (money (amount [budget : (x get "value" else 0)])) .. [class : "n"], chip (x get "status" else "")]])])
+    heading "Commitments and invoices" .. [class : "scope-section"]
+    (c : (s commits keep [x | x get "wbs" = (n id)]), if (c count = 0) [para "No commitment against it." .. [class : "quiet"], column (c each [x | row [label (x id), label (x get "title" else ""), label "Committed {money (x get "value")}" .. [class : "scope-money"], label "Invoiced {money (x get "invoiced")}" .. [class : "scope-money"], chip (x get "status" else "")]])])
     links-box [n, s others .. ns, s link, [x | if (ns keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]]]
     history-view (history-of [s log, [name : "Name", type : "Level", parent : "Parent", discipline : "Discipline", owner : "Owner", budget : "Budget", status : "Status", seq : "Path of construction", start : "Planned start", finish : "Planned finish", notes : "Notes"]])
 
@@ -122,11 +132,35 @@ statuses : [s | s nodes each [n | n get "status" else ""] keep [t | t != ""] uni
 #summary : "the breakdown of the project in view in a few figures, for the project's home: work areas, construction packages, installation packages, constrained ones"
 summary : [s | m : mine s, i : (m keep [n | n type = "IWP"]), [[m keep [n | n type = "CWA"] count, "CWA"], [m keep [n | n type = "CWP"] count, "CWP"], [i count, "IWP"], [i keep [n | n status = "Constrained"] count, "constrained", late : true]]]
 
+#budget-summary : "Compare like with like: project budget/forecast are recorded project figures, separate from the WBS roll-up. Package invoices are not project actual cost."
+budget-summary :
+  s m |
+  p : (s projects find [p | p id = (s view project)])
+  total : (roots m total-of [n | rolled [m, n]])
+  row ([money-heading ["WBS budget roll-up", if (m count = 0) [none, total]]] ..
+    (if (p = none) [[], [money-heading ["Project budget", p get "budget"], money-heading ["Project forecast", p get "forecast"]]])) .. [class : "scope-stats"]
+
 draw :
   s |
   if (s record != "")
-    (one [s, s nodes find [n | n id = (s record)]])
-    (m : mine s, i : (m keep [n | n type = "IWP"]), held-up : (i keep [n | n status = "Constrained"] count), column [counts [title, counted [m count, "nodes"], 0, s today], para "{m keep [n | n type = "CWA"] count} CWA, {m keep [n | n type = "CWP"] count} CWP, {i count} IWP{if (held-up = 0) ["", ", {held-up} constrained"]}; budget at the top {money (roots m total-of [n | amount n])}." .. [class : "quiet"], project-pick (s view), if (s note = "") [nothing, para (s note)], text-box [text : s find, on : [on : "find"], hint : "Find a node", live : true], if (s find != "") [(f : found s, column ([para "{f count} found" .. [class : "quiet"]] .. (f each [n | line [s, m, n, 0]]))), column ([row [button ["Open all", [on : "all", is : "open"]], button ["Fold all", [on : "all", is : "fold"]], csv-export ["wbs", table s]]] .. (roots m fold [[], [x n | x .. (rows [s, m, n, 0])]]))]])
+    ((one [s, s nodes find [n | n id = (s record)]]) .. [class : "scope-app scope-detail"])
+    (
+      m : mine s
+      i : (m keep [n | n type = "IWP"])
+      held-up : (i keep [n | n status = "Constrained"] count)
+      f : found s
+      column [
+        column [label "WORK BREAKDOWN STRUCTURE" .. [class : "scope-kicker"], heading title, para "Follow the budget from project to work package." .. [class : "quiet"]] .. [class : "scope-header"]
+        budget-summary [s, m]
+        para "CAD. WBS roll-ups use child budgets where available; they are not actual spend." .. [class : "scope-basis quiet"]
+        row [heading "Work packages" .. [class : "scope-section"], label "{m count} nodes" .. [class : "quiet"], if (held-up = 0) [nothing, chip "{held-up} IWP constrained" .. [class : "scope-status"]]] .. [class : "scope-list-head"]
+        row [text-box [text : s find, on : [on : "find"], hint : "Find work by name, code or owner", live : true], if (s find = "") [nothing, button ["Clear search", [on : "find", text : ""]]], button ["Expand all", [on : "all", is : "open"]] .. [class : "scope-tree-tool"], button ["Collapse all", [on : "all", is : "fold"]] .. [class : "scope-tree-tool"], csv-export ["wbs", table s]] .. [class : (if (s find = "") ["scope-tools", "scope-tools scope-searching"])]
+        if (s find = "") [nothing, para "{f count} results" .. [class : "quiet"]]
+        if ((s find != "" and (f count = 0)) or (m count = 0))
+          (para (if (m count = 0) ["No work packages in this project.", "No matches. Try the package name, code, owner, discipline or status."]) .. [class : "scope-empty"])
+          (column ([row [label "Work breakdown", label "Owner / discipline", label "WBS budget (CAD)", label "Status"] .. [class : "scope-columns"]] .. (if (s find != "") [f each [n | line [s, m, n, 0]], (roots m fold [[], [x n | x .. (rows [s, m, n, 0])]])])) .. [class : "scope-ledger"])
+      ] .. [class : "scope-app"]
+    )
 
 #the-table : "the nodes of the project in view, as a CSV file is drawn from them, each with its budget rolled up from what's under it"
 table : [s | m : mine s, [records : m, columns : [[field : "id", label : "Id", lock : true], [field : "name", label : "Name", lock : true], [field : "type", label : "Level", lock : true], [field : "parent", label : "Parent", lock : true], [field : "discipline", label : "Discipline", lock : true], [field : "owner", label : "Owner", lock : true], [field : "status", label : "Status", lock : true], [field : "budget", label : "Budget", kind : "number", lock : true], [label : "Rolled up", step : [n | rolled [m, n]]]], what : ["node", "nodes"], on : [on : "set"]]]
@@ -148,7 +182,9 @@ tests :
   (update [start .. [nodes := examples], [on : "set", id : "iwp-2", part : "budget", text : "lots"]]) note = "Budget is a number."
   (update [start .. [nodes := examples], [on : "set", id : "iwp-2", part : "name", text : " "]]) note = "A node needs a name."
   (update [start .. [nodes := examples], [on : "set", id : "iwp-2", part : "parent", text : "nowhere"]]) note = "The parent is another node's id."
-  (draw (start .. [nodes := examples])) 1 2 text = "8 nodes"
+  (draw (start .. [nodes := examples])) class = "scope-app"
+  (budget-summary [start, examples]) 1 2 text = "$760.00"
+  money 50 = "$50.00"
   (draw (start .. [nodes := examples, acts := acts-for-tests, commits := commits-for-tests, record := "cwp-1"])) tag = "column"
   summary (start .. [nodes := examples]) each [f | f 1] = [1, 1, 2, 1]
   (s : update [start .. [nodes := examples, link := "activity-pad", others := acts-for-tests], [on : "link", id : "cwp-1"]], [(s nodes find [n | n id = "cwp-1"]) links, linked-from [s nodes, "activity-pad"] each [n | n id], (update [s, [on : "take-off", id : "cwp-1", link : "activity-pad"]]) nodes find [n | n id = "cwp-1"] get "links"]) = ["activity-pad", ["cwp-1"], ""]

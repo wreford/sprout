@@ -70,30 +70,59 @@ function map(sel) {
   const ext = R + 20 + 6.2 * Math.max(0, ...kinds.map(x => nameOf(x.k).length));
   return `<div class="a-map"><svg viewBox="${(C - ext).toFixed(0)} ${(C - ext).toFixed(0)} ${(2 * ext).toFixed(0)} ${(2 * ext).toFixed(0)}" role="img" aria-label="The kinds of record on a circle, each as big as its records, a line between two kinds that link, thicker for more links">${edges.join("")}${nodes.join("")}</svg></div>`;
 }
-const trail = (...xs) => `<nav class="a-trail" aria-label="Where you are"><a href="#">Every kind</a>${xs.map(x => ` › ${x}`).join("")}</nav>`;
+const trail = (...xs) => `<nav class="a-trail" aria-label="Where you are"><a href="#">All records</a>${xs.map(x => ` › ${x}`).join("")}</nav>`;
 const openLink = x => { const o = open(x.kind, x.id); return o ? `<a class="a-open" href="${esc(o)}">Open in ${esc(titles.get(apps2.get(x.kind)) || nameOf(x.kind))}</a>` : `<span class="a-small">No app shows it yet.</span>`; };
-const recRow = x => `<li><a class="go" href="#rec=${enc(x.kind)}/${enc(x.id)}">${esc(titleOf(x.r))}</a><span class="n">${esc(x.id)}${x.r.status ? ` · ${esc(x.r.status)}` : ""}</span></li>`;
+const recRow = x => `<li><a class="go" href="#rec=${enc(x.kind)}/${enc(x.id)}">${esc(titleOf(x.r))}</a><span class="n">${esc(x.id)}${x.r.status ? ` · ${esc(x.r.status)}` : ""}</span><span class="why">${esc(projectName(x))}</span></li>`;
 
-function home() {
-  const links = [...pairs.values()].reduce((a, b) => a + b, 0);
-  return `<h1>Atlas: all the data</h1>
-    <p class="a-small">${num(recs.length)} records of ${kinds.length} kinds in this browser's store, with ${num(links)} links between them. Each kind is a dot as big as its records; a line joins two kinds whose records link, thicker for more. Tap a kind to see its records.</p>
-    ${map("")}
-    <h2>The kinds</h2>
-    <ul class="a-rows">${kinds.map(({ k, n }) => { const o = linksOfKind(k, "out"); return `<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(n)} records</span>${o.length ? `<span class="why">Links to ${kindList(o.slice(0, 6))}${o.length > 6 ? ` and ${o.length - 6} more` : ""}</span>` : ""}</li>`; }).join("")}</ul>`;
+let shown = 100, find = "", project = "";
+const groupOrder = [
+  ["Projects & teams", /^(projects|portfolios|people|contacts|orgs|organizations|firms|trades|teams|roles)$/],
+  ["Plan & design", /^(activities|milestones|wbs|requirements|rfis|packages|submittals|components|scope|assumptions|models|areas|calendar)/],
+  ["Field & delivery", /^(daily|field|actions|meetings|toolbox|punch|inspections|procs|procedures|safety|lessons|observations|permits|issues)/],
+  ["Cost & procurement", /^(cost|budget|changes|potential-change|inventory|commitments|fleet|modules|rentals|estimat|purchase|factors|vendors|standards)/]
+];
+const groupOf = k => groupOrder.find(([, pattern]) => pattern.test(k))?.[0] || "Other records";
+const projects = () => recs.filter(x => x.kind === "projects");
+const projectOf = x => x.kind === "projects" ? x.id : x.r.project || "";
+const scoped = x => !project || (project === "@shared" ? !projectOf(x) : projectOf(x) === project);
+const projectName = x => titleOf(byId.get(projectOf(x))?.r || { id: projectOf(x) }) || "Shared";
+const match = x => !find || find.toLowerCase().split(/\s+/).every(w => [x.id, titleOf(x.r), x.r.status, x.r.owner, x.r.discipline, nameOf(x.kind), projectName(x)].join(" ").toLowerCase().includes(w));
+function controls(k = "") {
+  const wanted = k;
+  return `<form class="a-find core-filters" id="find">
+    <label>Project<select name="project"><option value="">All projects</option>${projects().map(x => `<option value="${esc(x.id)}"${project === x.id ? " selected" : ""}>${esc(titleOf(x.r))}</option>`).join("")}<option value="@shared"${project === "@shared" ? " selected" : ""}>Shared records</option></select></label>
+    <label>Record type<select name="family"><option value="">All record types</option>${kinds.map(x => `<option value="${esc(x.k)}"${wanted === x.k ? " selected" : ""}>${esc(nameOf(x.k))}</option>`).join("")}</select></label>
+    <label class="core-query">Search<input class="v-text-box" name="q" type="search" value="${esc(find)}" placeholder="Title, ID, status or owner"></label>
+    <button class="v-button">Find records</button>
+  </form>`;
 }
-let shown = 200, find = "";
+function home() {
+  const all = recs.filter(scoped), rs = all.filter(match);
+  const counts = new Map(); for (const x of all) counts.set(x.kind, (counts.get(x.kind) || 0) + 1);
+  const gs = [...groupOrder.map(x => x[0]), "Other records"];
+  const folders = gs.map(group => {
+    const types = kinds.filter(x => counts.has(x.k) && groupOf(x.k) === group);
+    if (!types.length) return "";
+    return `<section class="core-family"><h2>${group}</h2><ul class="a-rows">${types.map(({ k }) =>
+      `<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k))}</span></li>`).join("")}</ul></section>`;
+  }).join("");
+  return `<div class="core-head"><div><p class="core-kicker">SHARED PROJECT RECORDS</p><h1>CORE</h1><p class="a-small">Find any record, see how it connects, then open it in its app.</p></div><a class="a-open" href="../sqlite/">Open SQLite</a></div>
+    ${controls()}
+    ${find ? `<h2>Results <span class="a-mut">${num(rs.length)}</span></h2>${rs.length ? `<ul class="a-rows core-results">${rs.slice(0, shown).map(recRow).join("")}</ul>` : '<p class="a-mut">No matching records. Try a broader search or change the project.</p>'}${rs.length > shown ? '<p><button class="v-button a-more" data-more>Show more</button></p>' : ''}` :
+      `<div class="core-count">${num(all.length)} records · ${counts.size} types</div><div class="core-families">${folders || '<p class="a-mut">No records in this project.</p>'}</div>`}
+    <details class="core-map"><summary>Explore the relationship map</summary><p class="a-small">The full store. Bigger dots have more records; thicker lines have more links.</p>${map("")}</details>`;
+}
 function kind(k) {
-  const all = recs.filter(x => x.kind === k), w = find.toLowerCase(), rs = w ? all.filter(x => (x.id + " " + titleOf(x.r)).toLowerCase().includes(w)) : all;
+  const all = recs.filter(x => x.kind === k && scoped(x)), rs = all.filter(match);
   const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), a2 = apps2.get(k);
   return `${trail(esc(nameOf(k)))}<h1>${esc(nameOf(k))} <span class="a-mut">${num(all.length)}</span></h1>
-    <p class="a-small">Kept as <b>${esc(k)}</b> records. ${a2 ? `They open in <a href="${esc(a2)}.html">${esc(titles.get(a2) || a2)}</a>.` : "No app shows them on their own yet."}</p>
-    ${map(k)}
+    <p class="a-small">${a2 ? `<a class="a-open" href="${esc(a2)}.html">Open ${esc(titles.get(a2) || a2)} register</a>` : "No dedicated register yet."}</p>
+    ${controls(k)}
+    <details class="core-map"><summary>Explore this record type on the map</summary>${map(k)}</details>
     <div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>
-    <h2>The records</h2>
-    <form class="a-find" id="find"><input class="v-text-box" name="q" value="${esc(find)}" placeholder="Find by id or title" aria-label="Find by id or title"><button class="v-button">Find</button></form>
+    <h2>Records <span class="a-mut">${num(rs.length)}</span></h2>
     <ul class="a-rows">${rs.slice(0, shown).map(recRow).join("")}</ul>
-    ${rs.length > shown ? `<p><button class="v-button a-more" data-more>The next ${Math.min(200, rs.length - shown)} of ${num(rs.length - shown)}</button></p>` : rs.length ? "" : `<p class="a-mut">None match.</p>`}`;
+    ${rs.length > shown ? `<p><button class="v-button a-more" data-more>The next ${Math.min(100, rs.length - shown)} of ${num(rs.length - shown)}</button></p>` : rs.length ? "" : `<p class="a-mut">None match.</p>`}`;
 }
 const show = v => v == null || v === "" ? `<span class="a-mut">empty</span>` : typeof v === "object" ? esc(JSON.stringify(v).slice(0, 300)) : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : typeof v === "number" ? num(v) : esc(String(v).slice(0, 600));
 const grouped = xs => { const by = {}; for (const x of xs) (by[x.kind] = by[x.kind] || []).push(x);
@@ -103,20 +132,32 @@ function record(k, id) {
   if (!x) return `${trail(`<a href="#kind=${enc(k)}">${esc(nameOf(k))}</a>`)}<h1>${esc(id)}</h1><p class="a-mut">No ${esc(k)} record ${esc(id)} in the store.</p>`;
   const fields = Object.entries(x.r).filter(([f]) => f !== "id" && f !== "log"), lg = Array.isArray(x.r.log) ? x.r.log.length : 0;
   return `${trail(`<a href="#kind=${enc(k)}">${esc(nameOf(k))}</a>`, esc(id))}<h1>${esc(titleOf(x.r))}</h1>
-    <p class="a-small">${esc(id)} · ${esc(nameOf(k))}${lg ? ` · ${lg} entr${lg === 1 ? "y" : "ies"} in its history` : ""}</p>
+    <p class="a-small">${esc(id)} · ${esc(nameOf(k))} · ${esc(projectName(x))}${x.r.status ? ` · ${esc(x.r.status)}` : ""}${lg ? ` · ${lg} entr${lg === 1 ? "y" : "ies"} in its history` : ""}</p>
     <p>${openLink(x)}</p>
     <div class="a-cols"><section><h2>Links to <span class="a-mut">${(out.get(x) || []).length}</span></h2>${grouped(out.get(x) || [])}</section>
     <section><h2>Linked from <span class="a-mut">${(back.get(x) || []).length}</span></h2>${grouped(back.get(x) || [])}</section></div>
     <h2>Fields</h2><table class="a-fields"><tbody>${fields.map(([f, v]) => `<tr><th>${esc(f)}</th><td>${show(v)}</td></tr>`).join("")}</tbody></table>`;
 }
 function draw() {
-  const h = decodeURIComponent(location.hash.slice(1)), m = /^(kind|rec)=([^/]+)(?:\/(.+))?$/.exec(h);
+  let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch {}
+  const m = /^(kind|rec)=([^/]+)(?:\/(.+))?$/.exec(h);
   $("#app").innerHTML = !m ? home() : m[1] === "kind" ? kind(m[2]) : record(m[2], m[3] || "");
-  document.title = `${m ? (m[1] === "rec" ? m[3] : nameOf(m[2])) + " · " : ""}Atlas · TaskIAP BETA`;
+  document.title = `${m ? (m[1] === "rec" ? m[3] : nameOf(m[2])) + " · " : ""}CORE · TaskIAP BETA`;
   document.body.dataset.idle = "1";
 }
-addEventListener("hashchange", () => { shown = 200; find = ""; draw(); scrollTo(0, 0); });
-$("#app").addEventListener("submit", e => { e.preventDefault(); find = e.target.q.value.trim(); shown = 200; draw(); $("#find input").focus(); });
-$("#app").addEventListener("click", e => { if (e.target.closest("[data-more]")) { shown += 200; draw(); } });
+addEventListener("hashchange", () => { shown = 100; draw(); scrollTo(0, 0); });
+$("#app").addEventListener("submit", e => {
+  if (e.target.id !== "find") return;
+  e.preventDefault();
+  const values = new FormData(e.target);
+  project = values.get("project"); const family = values.get("family"); find = values.get("q").trim(); shown = 100;
+  const next = family ? "#kind=" + enc(family) : "";
+  if (location.hash !== next) location.hash = next;
+  else { draw(); $("#find input").focus(); }
+});
+$("#app").addEventListener("change", e => {
+  if (e.target.matches("#find select")) e.target.form.requestSubmit();
+});
+$("#app").addEventListener("click", e => { if (e.target.closest("[data-more]")) { shown += 100; draw(); } });
 St.heard(() => read().then(draw));   // another tab wrote: the counts and links again
-Promise.all([readApps(), read()]).then(draw, e => { $("#app").innerHTML = `<h1>Atlas</h1><p class="a-mut">The store didn't open: ${esc(e.message || e)}</p>`; });
+Promise.all([readApps(), read()]).then(draw, e => { $("#app").innerHTML = `<h1>CORE</h1><p class="a-mut">The store didn't open: ${esc(e.message || e)}</p>`; });

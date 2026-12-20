@@ -167,6 +167,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     const sc = sceneryOf(I); view.scenery('works', sc.works); view.scenery('done', sc.done);
     frame(); addEventListener('resize', frame);
     page.date = rows.today; ends(); refresh();
+    frameElement?.dispatchEvent(new CustomEvent('taskiap-site-ready'));
     say(`${I.pieces.length} pieces of the model, each built by its activity. Working out what holds them…`);
     F.step('model', 'on');
     view.drawn().then(() => { performance.mark('4d-island'); document.body.dataset.drawn = '1'; facts?.postMessage({ drawn: true }); setTimeout(lit); F.step('model', 'ok'); page.drawn = true; unveil(); setTimeout(() => { page.waited = true; unveil() }, 2000) });   // the island on screen
@@ -205,6 +206,18 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   // clay looks like in the 3D, the same in either theme
   const paintOf = s => ({ held: css('--late'), released: css('--met'), done: '#e4e0d8', planned: '#a9b6c4', none: '#7b8087' })[s];
 
+  // SITE and its embedded demo share timeline and model element IDs, never store contents.
+  let fromSite = false, lastSiteDay, lastSitePiece;
+  addEventListener('taskiap-site-sync', e => {
+    if (!I) return;
+    const { day: date, chosen } = e.detail;
+    const id = I.pieces.some(p => p.id === chosen) ? chosen : '';
+    fromSite = true;
+    if (date && date !== page.date && page.mode !== 'awp') { page.date = date; ends(); refresh() }
+    if (id !== (page.picked[0] ?? '')) pick(id ? [id] : [], 'site');
+    fromSite = false;
+    lastSiteDay = page.date; lastSitePiece = page.picked[0] ?? '';
+  });
   // ---- the day picked: each piece's state, the lines under it
   function refresh() {
     if (!I) return; const d = page.date, picked = new Set(page.picked), today = isToday(); let built = 0;
@@ -215,6 +228,14 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     const fill = I.pieces.find(p => /Reclaimed Island/.test(p.element)), dress = page.mode === 'awp' ? '' : built === I.pieces.length ? 'done' : fill && done(fill.act, d, rows.today) >= 1 ? 'works' : '';
     if (dress !== dressed) { view.showScenery('works', dress === 'works'); view.showScenery('done', dress === 'done'); dressed = dress } view.look(page.mode === 'awp');
     document.body.dataset.built = built; $('#when').textContent = dmy(d); $('#whenNote').textContent = page.mode === 'awp' ? 'Today' : today ? 'Today' : day(d) < day(rows.today) ? 'Done to date' : 'The plan';
+    if (frameElement && !fromSite && (d !== lastSiteDay || (page.picked[0] ?? '') !== lastSitePiece)) {
+      const chosen = page.picked[0] ?? '';
+      const detail = {};
+      if (lastSiteDay !== undefined && d !== lastSiteDay) detail.day = d;
+      if (lastSitePiece !== undefined && chosen !== lastSitePiece) detail.chosen = chosen;
+      lastSiteDay = d; lastSitePiece = chosen;
+      if (Object.keys(detail).length) frameElement.dispatchEvent(new CustomEvent('taskiap-site-change', { detail }));
+    }
     week(); legend(); tag(); if (page.picked.length) card(I.pieces.find(p => p.id === page.picked[0]));
   }
   function week() {
@@ -248,7 +269,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   function tag() {
     const el = $('#tag'), p = page.picked.length && I.pieces.find(x => x.id === page.picked[0]); if (!p) { el.hidden = true; return }
     const items = isToday() ? heldBy(p) : [], f = progress(p, page.date, rows.today), st = pieceAwp(p);
-    el.innerHTML = `<b>${esc(p.name)}${page.picked.length > 1 ? ` and ${page.picked.length - 1} more` : ''}</b><span>${page.mode === 'awp' ? { done: 'Done', held: `${abbr('IWP')} held`, released: `${abbr('IWP')} released`, planned: `${abbr('IWP')} planned`, none: `No ${abbr('IWP')}` }[st] : `${Math.round(f * 100)}% done${items.length ? `; held by ${items.length}` : ''}`}</span><a href="#picked">Details</a>`;
+    el.innerHTML = `<b>${esc(p.name)}${page.picked.length > 1 ? ` and ${page.picked.length - 1} more` : ''}</b><span>${page.mode === 'awp' ? { done: 'Done', held: `${abbr('IWP')} held`, released: `${abbr('IWP')} released`, planned: `${abbr('IWP')} planned`, none: `No ${abbr('IWP')}` }[st] : `${Math.round(f * 100)}% done${items.length ? `; held by ${items.length}` : ''}`}</span><a href="#picked" target="_self">Details</a>`;
     el.hidden = false;
   }
 

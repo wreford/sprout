@@ -1,0 +1,62 @@
+/* PULSE only: its field log and focused capture form use the host tokens. */
+#app .pulse-ui { --pulse-soft: color-mix(in srgb, var(--accent) 6%, var(--bg)); }
+#app .pulse-ui > .side { background: var(--card); }
+#app .pulse-ui .side .thread .v-button.on { border-left: 3px solid var(--accent); font-weight: 700; }
+#app .pulse-ui .top-line { gap: 8px; }
+#app .pulse-ui .top-line .v-heading { font-size: clamp(17px, 2vw, 24px); letter-spacing: -.02em; }
+#app .pulse-ui .pulse-new { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 750; }
+#app .pulse-ui .pulse-filters { padding: 2px 0 6px; border-bottom: 1px solid var(--line); }
+#app .pulse-ui .pulse-filters .v-button { background: transparent; border-color: transparent; font-size: 14px; border-radius: 9px; }
+#app .pulse-ui .pulse-filters .v-button.on { background: var(--pulse-soft); border-color: var(--line); color: var(--accent); font-weight: 700; }
+#app .pulse-ui .pulse-offline { margin-left: auto; color: var(--fg); font-size: 13px; }
+#app .pulse-ui .pulse-empty { padding: 20px; background: var(--pulse-soft); border: 1px solid var(--line); border-radius: 12px; }
+#app .pulse-ui .starters.pulse-empty { margin-top: 12px; max-width: none; gap: 4px; }
+#app .pulse-ui .pulse-empty .v-heading { font-size: 18px; }
+#app .pulse-ui .pulse-empty p { margin: 0; }
+#app .pulse-ui .pulse-empty .v-row { margin-top: 8px; }
+#app .pulse-ui .pulse-empty .v-button { background: var(--bg); font-size: 14px; }
+#app .pulse-ui .pulse-report-title p { margin: 0; font-size: 16px; font-weight: 700; }
+#app .pulse-ui .pulse-report-meta { gap: 8px; }
+#app .pulse-ui .pulse-location { overflow-wrap: anywhere; font-weight: 700; font-size: 13px; }
+#app .pulse-ui .pulse-source { font-size: 12px; overflow-wrap: anywhere; }
+#app .pulse-ui .capture .where { flex-wrap: wrap; }
+#app .pulse-ui .capture .said-field { gap: 4px 8px; }
+#app .pulse-ui .capture .said-field .v-label { overflow-wrap: anywhere; }
+#app .pulse-ui .composer .write-row :is(.plus, .send, .v-text-area) { min-height: 44px; }
+#app .pulse-ui .composer .write-row .plus { width: 44px; }
+#app .pulse-ui.pulse-capture-open { display: block; border: 0; }
+#app .pulse-ui.pulse-capture-open > :is(.side, .main) { display: none; }
+#app .pulse-ui.pulse-capture-open > .beside {
+  display: block; position: static; width: min(100%, 780px); height: auto;
+  margin-inline: auto; padding: 0; border: 0; overflow: visible; animation: none;
+}
+#app .pulse-ui .capturing { gap: 12px; }
+#app .pulse-ui .capturing .top-line { justify-content: space-between; padding-block: 8px; }
+#app .pulse-ui .capturing .kicker { font-weight: 750; overflow-wrap: anywhere; min-width: 0; }
+#app .pulse-ui .pulse-destination { font-size: 14px; overflow-wrap: anywhere; }
+#app .pulse-ui .pulse-form { gap: 12px; }
+#app .pulse-ui .pulse-safety { padding: 8px 12px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--pulse-soft); }
+#app .pulse-ui .pulse-safety p { margin: 0; font-size: 14px; }
+#app .pulse-ui .kinds { grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); }
+#app .pulse-ui .kinds .kind {
+  height: 100%; border: 1px solid var(--line); border-inline-start: 4px solid var(--k, var(--accent));
+  border-radius: 9px; min-height: 62px; text-align: left; white-space: pre-line;
+  color: var(--muted); background: var(--card); overflow-wrap: anywhere;
+  font-size: 13px; font-weight: 400; line-height: 1.35;
+}
+#app .pulse-ui .kinds .kind::first-line { color: var(--fg); font-weight: 750; font-size: 15px; }
+#app .pulse-ui .kinds .kind:hover { background: var(--pulse-soft); }
+#app .pulse-ui .capturing .steps .v-label.on { border-color: var(--accent); }
+#app .pulse-ui .capturing .thumbs .primary { margin-inline-start: auto; }
+#app .pulse-ui :is(.v-button, .v-ask):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  #app .pulse-ui .top-line { flex-wrap: wrap; gap: 5px; }
+  #app .pulse-ui .top-line .v-heading { flex: 1 0 100%; }
+  #app .pulse-ui .top-line .pulse-new { margin-inline-start: auto; }
+  #app .pulse-ui .top-line .v-button { padding-inline: 9px; font-size: 14px; }
+  #app .pulse-ui .side .thread .v-button { min-height: 44px; white-space: normal; }
+  #app .pulse-ui .pulse-empty { padding: 12px; }
+  #app .pulse-ui .capturing .segments { flex-wrap: wrap; }
+  #app .pulse-ui .capturing .top-line { flex-wrap: nowrap; }
+  #app .pulse-ui :is(.capture .v-button, .reactions .v-button) { min-height: 44px; }
+}
