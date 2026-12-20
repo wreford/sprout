@@ -26,9 +26,11 @@ end;`;
 // written, now holds a row with depth -1, and the whole of it is one event, seeded. A change in the log is never
 // changed; the demonstration's reset (clear) deletes it, the one exception to only ever added (demonstration data only).
 const LOGGED = db => { if (!db.selectValue("select 1 from pragma_table_info('changes') where name = 'who'")) db.exec("alter table changes add column who text; alter table changes add column turn integer"); };
-// a record's row in the index, for the records that pass a condition (not a model's derived rows, model-*); built once for records kept before there was an index
+// Search text excludes inline image bytes, not their captions, filenames or stored photo records.
+// Existing records remain untouched; rows are refreshed through the normal write/index path.
+// A record's row in the index, for the records that pass a condition (not a model's derived rows, model-*); built once for records kept before there was an index
 const INDEX = when => `insert into search select kind, id, data->>'project', coalesce(data->>'title', data->>'name', data->>'summary', id),
-  (select group_concat(value, ' ') from json_tree(data) where type = 'text') from records where kind <> 'meta' and kind not like 'model-%' and ${when}`;
+  (select group_concat(value, ' ') from json_tree(data) where type = 'text' and lower(substr(value,1,11)) <> 'data:image/') from records where kind <> 'meta' and kind not like 'model-%' and ${when}`;
 const KEYS = "(kind, id) in (select value->>0, value->>1 from json_each(?))";
 import { SQL_FUNCTIONS, GIS_SQL } from "../../engine/geo.js";
 // the engine's calculations, for SQL as for Sprout (geo.js: site coordinates from latitude and longitude and back), and

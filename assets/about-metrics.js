@@ -1,0 +1,26 @@
+const $=id=>document.getElementById(id),number=n=>Number(n).toLocaleString('en-CA'),ms=n=>number(n)+' ms';
+function rows(target,values,total){
+ const el=$(target);
+ for(const [name,count] of Object.entries(values).sort((a,b)=>b[1]-a[1])){
+  const row=document.createElement('li'),label=document.createElement('span'),value=document.createElement('strong'),bar=document.createElement('i');
+  label.textContent=name;value.textContent=number(count);bar.setAttribute('aria-hidden','true');bar.style.setProperty('--share',String(count/total*100)+'%');row.append(label,value,bar);el.append(row)
+ }
+}
+function metric(label,value,sub){const el=document.createElement('div'),h=document.createElement('span'),v=document.createElement('strong'),p=document.createElement('small');h.textContent=label;v.textContent=value;p.textContent=sub;el.append(h,v,p);return el}
+fetch(new URL('./about-metrics.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('unavailable');return r.json()}).then(d=>{
+ $('metric-total').textContent=number(d.total);$('metric-files').textContent=number(d.files)+' source files · '+number(d.ignoredGenerated)+' generated app snapshots excluded';
+ $('metric-scope').textContent=d.scope;rows('metric-languages',d.languages,d.total);rows('metric-groups',d.groups,d.total);
+ const p=d.performance;
+ $('metric-bench').append(metric('Field history join',ms(p.joinMs),number(p.reportCount)+' observations · '+number(p.activityCount)+' activities'),metric('Activity filter',ms(p.filterMs),'Same joined field history'),metric('Map grouping',ms(p.mapMs),number(p.mapRows)+' observations → '+number(p.mapGroups)+' groups at 390px'),metric('CPM forecast',ms(p.cpmMs),p.cpmActivities+' Harbour Island activities · warm engine'));
+ $('metric-date').textContent='Measured '+d.performance.measuredAt.slice(0,10)+' · '+p.environment+' · median of five runs. Model computation, not page/network latency.';
+ if(p.beforeMs){$('metric-before').textContent='Field join: '+ms(p.beforeMs)+' → '+ms(p.joinMs)+' ('+number(Math.round(p.beforeMs/p.joinMs))+'× faster), same synthetic records and exact relationships. Before median of three runs; after median of five.';$('metric-before').hidden=false}
+ $('metric-loading').hidden=true;$('metric-body').hidden=false;
+}).catch(()=>{$('metric-loading').textContent='The source measurement report is temporarily unavailable.'});
+const run=$('metric-run'),result=$('metric-local');let worker;
+run.addEventListener('click',()=>{
+ if(worker)return;run.disabled=true;result.textContent='Running locally…';
+ try{worker=new Worker(new URL('../2/lab/performance-worker.js',import.meta.url),{type:'module'});const finish=()=>{worker?.terminate();worker=null;run.disabled=false};
+ const timeout=setTimeout(()=>{result.textContent='Benchmark did not finish in 45 seconds.';finish()},45000);
+ worker.onmessage=({data})=>{clearTimeout(timeout);finish();result.textContent=data.error?'Benchmark unavailable: '+data.error:'This device: '+ms(data.result.joinMs)+' field join · '+ms(data.result.filterMs)+' filter · '+ms(data.result.mapMs)+' map grouping. Median of '+data.result.reps+' runs.'};
+ worker.onerror=()=>{clearTimeout(timeout);finish();result.textContent='The local worker could not start.'};worker.postMessage('run')}catch{worker=null;run.disabled=false;result.textContent='This browser cannot start a benchmark worker.'}
+});

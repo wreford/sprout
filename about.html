@@ -45,6 +45,8 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 
 .about h1{font-size:44px;margin:4px 0 12px}.about h2{font-size:26px;margin:30px 0 8px}.about p{font-size:18px;line-height:1.6;margin:0 0 12px;max-width:62ch}
 .about a{color:var(--hv)}.what{margin:0;border-top:1px solid var(--line)}.what dt{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:0;padding-top:12px}.what dt a{text-decoration:none}.what dt a:hover{text-decoration:underline}.what dd{margin:2px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:16.5px}</style>
+<link rel="stylesheet" href="/assets/about-metrics.css">
+<script type="module" src="/assets/about-metrics.js"></script>
 </head>
 <body>
 <header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html" aria-current="page">About</a></nav></header>
@@ -55,9 +57,18 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <dl class="what">
 <dt><a href="/2/apps/">The apps</a></dt><dd>Schedule, site and model, RFIs, submittals, changes, budget, the field app. One store of records in your browser. A change in one app shows in the others.</dd>
 <dt><a href="/2/lab/">The lab</a></dt><dd>Small experiments on the demonstration project's records. Each ends with a verdict.</dd>
-<dt><a href="/all.html">Field notes</a></dt><dd>How construction projects run, and how this site gets built: the note comes first, then the page.</dd>
+<dt><a href="/all.html">Journal</a></dt><dd>How construction projects run, and how this site gets built: the note comes first, then the page.</dd>
 <dt><a href="/pmp-field-drill/">Bootcamp</a></dt><dd>Free PMP exam practice, set on a fictional island build in Lake Ontario.</dd>
 </dl>
+<section id="technical-metrics" aria-labelledby="technical-title">
+<h2 id="technical-title">Under the hood</h2>
+<p id="metric-loading" role="status">Reading the source measurements…</p>
+<div id="metric-body" hidden><div class="metric-hero"><strong id="metric-total"></strong><span>lines of source</span></div><p id="metric-files"></p><p id="metric-scope"></p>
+<h3>By language</h3><ul id="metric-languages" class="metric-list"></ul>
+<h3>By feature group</h3><ul id="metric-groups" class="metric-list"></ul>
+<h3>Measured performance</h3><div id="metric-bench" class="bench-grid"></div><p id="metric-before" hidden></p><p id="metric-date"></p>
+<div class="metric-actions"><button id="metric-run" type="button">Run on this device</button><a href="https://github.com/wreford/sprout/blob/main/tools/about/metrics.mjs">Measurement source ↗</a></div><p id="metric-local" aria-live="polite">Local benchmark, synthetic data only. Nothing is uploaded.</p></div>
+</section>
 <h2>Beta</h2>
 <p>Built far enough to try, not finished. The demonstration data is made up. Things change.</p>
 <h2>Your data</h2>

@@ -10,17 +10,22 @@ const timestamp=r=>{const n=Date.parse(String(r.at??''));return Number.isFinite(
 export const title=r=>r?.title||r?.name||r?.id||'Untitled';
 export const source=(kind,id)=>recordURL({report:'field-reports',activity:'activities',wbs:'wbs'}[kind]||kind,id,{capture:true});
 export const photoBytes=v=>imageSource(v)||'';
+// Invert exact references once per loaded project instead of re-parsing every
+// activity and WBS link for every observation. Preserve source order.
+function recordIndex(rows){
+ const byId=new Map(), reverse=new Map(), order=new Map();
+ rows.forEach((r,i)=>{byId.set(r.id,r);order.set(r.id,i);for(const id of refset(r)){if(!reverse.has(id))reverse.set(id,[]);reverse.get(id).push(r)}});
+ return {order,match:(refs,id)=>{const found=new Map();for(const k of refs){const r=byId.get(k);if(r)found.set(r.id,r)}for(const r of reverse.get(id)||[])found.set(r.id,r);return [...found.values()].sort((a,b)=>order.get(a.id)-order.get(b.id))}};
+}
 export function projectTimeline(data,project){
-  const own=k=>(data[k]||[]).filter(r=>r.project===project);
-  const activities=own('activities'), wbs=own('wbs');
-  return {project,activities,wbs,reports:fieldEntries(data,project).observations.map(({r,photo,messageId,hasPhoto})=>{
-    const rr=refset(r);
-    const direct=activities.filter(a=>rr.has(a.id)||refset(a).has(r.id));
-    const work=wbs.filter(w=>rr.has(w.id)||refset(w).has(r.id));
-    const ids=new Set(work.map(w=>w.id));
-    const context=activities.filter(a=>ids.has(a.wbs)&&!direct.some(d=>d.id===a.id));
-    return {r,direct,work,context,photo,messageId,hasPhoto,day:day(r.at)};
-  }).sort((a,b)=>timestamp(b.r)-timestamp(a.r)||String(a.r.id).localeCompare(String(b.r.id)))};
+ const own=k=>(data[k]||[]).filter(r=>r.project===project);
+ const activities=own('activities'),wbs=own('wbs'),a=recordIndex(activities),w=recordIndex(wbs),byWBS=new Map();
+ for(const act of activities){if(!byWBS.has(act.wbs))byWBS.set(act.wbs,[]);byWBS.get(act.wbs).push(act)}
+ return {project,activities,wbs,reports:fieldEntries(data,project).observations.map(({r,photo,messageId,hasPhoto})=>{
+  const rr=refset(r),direct=a.match(rr,r.id),work=w.match(rr,r.id),directIds=new Set(direct.map(x=>x.id));
+  const context=work.flatMap(x=>byWBS.get(x.id)||[]).filter(x=>!directIds.has(x.id)).sort((x,y)=>a.order.get(x.id)-a.order.get(y.id));
+  return {r,direct,work,context,photo,messageId,hasPhoto,day:day(r.at),stamp:timestamp(r)};
+ }).sort((a,b)=>b.stamp-a.stamp||String(a.r.id).localeCompare(String(b.r.id)))};
 }
 export function lens(model,{activity='',from='',to='',type='',photos=false}={}){
   const chosen=model.activities.find(a=>a.id===activity);

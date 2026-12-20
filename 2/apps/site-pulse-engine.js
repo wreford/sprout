@@ -32,5 +32,5 @@ export function reports(db,project,anchor) {
 }
 export function filter(rows,{from='',to='',type='',trade='',location='',photos=false,scope='all'}={}) {
  const needle=location.trim().toLocaleLowerCase();
- return rows.filter(r=>(!from||day(r.at)&&day(r.at)>=from)&&(!to||day(r.at)&&day(r.at)<=to)&&(!type||r.type===type)&&(!trade||(trade==='unknown'?!r.trade:r.trade===trade))&&(!needle||[r.location,r.level].some(s=>s.toLocaleLowerCase().includes(needle)))&&(!photos||r.hasPhoto||r.photoName)&&(scope==='all'||scope==='located'&&!!r.gps||scope==='unlocated'&&!r.gps));
+ return rows.filter(r=>{const d=from||to?day(r.at):'';return (!from||d&&d>=from)&&(!to||d&&d<=to)&&(!type||r.type===type)&&(!trade||(trade==='unknown'?!r.trade:r.trade===trade))&&(!needle||[r.location,r.level].some(s=>s.toLocaleLowerCase().includes(needle)))&&(!photos||r.hasPhoto||r.photoName)&&(scope==='all'||scope==='located'&&!!r.gps||scope==='unlocated'&&!r.gps)});
 }

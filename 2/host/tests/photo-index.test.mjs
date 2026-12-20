@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {sqlite} from '../../lab/lab.js';
+import * as E from '../store-worker.js';
+const S=await sqlite(),db=new S.oo1.DB(':memory:');E.ready(db);
+const photo='data:image/png;base64,'+'Ab9x'.repeat(32768);
+const rec={id:'photo-1',project:'p',title:'Access inspection',text:'Housekeeping clear at stair 4',photo,capture:{id:'report-1',project:'p',notes:'Loose handrail',photo:{name:'stairs.jpg'}}};
+E.write(db,{put:[['messages',rec.id,JSON.stringify(rec),0]]});
+assert.equal(JSON.parse(db.selectValue("select data from records where kind='messages'")).photo,photo);
+assert(!db.selectValue("select body from search where id='photo-1'").includes('data:image/'));
+assert.equal(E.search(db,{q:'handrail',kinds:'["messages"]',project:'["p"]'})[0].id,'photo-1');
+assert.equal(E.search(db,{q:'housekeeping',kinds:'["messages"]',project:'["p"]'})[0].id,'photo-1');
+assert.equal(E.search(db,{q:'stairs',kinds:'["messages"]',project:'["p"]'})[0].id,'photo-1');db.close();
+console.log('SQLite photo bytes preserved; searchable note, caption and file name retained; no image payload indexed.');

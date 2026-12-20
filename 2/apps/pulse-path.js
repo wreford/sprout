@@ -1,11 +1,12 @@
+import {pageSlice} from '../host/field-viewport.js';
 import {fieldMessages,photoReader} from '../host/field-events.js';
 import * as St from '../host/store.js';
 import {seedRows,past} from '../demo/demo.js';
 import {day,title,source,projectTimeline,lens,buckets} from './pulse-path-model.js';
 const $=sel=>document.querySelector(sel), e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p=new URLSearchParams(location.search), project=$('#pp-project'), activity=$('#pp-activity'), from=$('#pp-from'), to=$('#pp-to'), type=$('#pp-type'), photo=$('#pp-photos');
-let model=null,view=null,allDays=[],limit=30,stripLimit=36,active=p.get('show')||'',current=p.get('project')||'',reading=false,again=false,initial=true,filterReady=false;
-const names=v=>String(v||'observation').replace(/-/g,' '), fmt=v=>v==='undated'?'Date not entered':day(v)?new Intl.DateTimeFormat('en-CA',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(day(v)+'T00:00Z')):'Not set';
+let model=null,view=null,allDays=[],dayStart=0,stripStart=0,lanePages=new Map(),active=p.get('show')||'',current=p.get('project')||'',reading=false,again=false,initial=true,filterReady=false;
+const dateFormat=new Intl.DateTimeFormat('en-CA',{dateStyle:'medium',timeZone:'UTC'}),names=v=>String(v||'observation').replace(/-/g,' '), fmt=v=>v==='undated'?'Date not entered':day(v)?dateFormat.format(new Date(day(v)+'T00:00Z')):'Not set';
 const dateShift=(d,n)=>new Date(Date.parse(d+'T00:00Z')+n*864e5).toISOString().slice(0,10);
 const option=(v,n)=>'<option value="'+e(v)+'">'+e(n)+'</option>';
 const noPhoto='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="1.4"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>';
@@ -52,21 +53,30 @@ function reportCard(x,kind){
 }
 function scheduleCard(x){return '<article class="pp-schedule"><span class="pp-kind">Stored '+e(x.kind)+'</span><b>'+e(title(x.a))+'</b><a href="'+href('activity',x.a.id)+'">Open activity ›</a></article>'}
 const laneNames={schedule:'Schedule dates',linked:'Linked activity',context:'WBS context – not an activity link',unlinked:'No schedule link'};
+const DAY_PAGE=10,LANE_PAGE=12,STRIP_PAGE=36;
 function renderDays(){
-  $('#pp-days').innerHTML=allDays.slice(0,limit).map(d=>'<section class="pp-date"><h3 class="pp-day">'+e(fmt(d.day))+'</h3><div class="pp-grid">'+Object.entries(laneNames).map(([k,n])=>'<div class="pp-lane '+k+'"><h3>'+e(n)+'</h3>'+d[k].map(x=>k==='schedule'?scheduleCard(x):reportCard(x,k)).join('')+'</div>').join('')+'</div></section>').join('')||'<p class="pp-empty">No stored date markers or reports match this selection.</p>';
-  $('#pp-more').hidden=allDays.length<=limit;watchPhotos();
+ const page=pageSlice(allDays,dayStart,DAY_PAGE);dayStart=page.offset;seenPhotos.disconnect();
+ $('#pp-days').innerHTML=page.rows.map(d=>'<section class="pp-date"><h3 class="pp-day">'+e(fmt(d.day))+'</h3><div class="pp-grid">'+Object.entries(laneNames).map(([k,n])=>{
+  const key=d.day+'|'+k,chunk=pageSlice(d[k],lanePages.get(key)||0,LANE_PAGE);lanePages.set(key,chunk.offset);
+  const cards=chunk.rows.map(x=>k==='schedule'?scheduleCard(x):reportCard(x,k)).join('');
+  const actions=chunk.total>LANE_PAGE?'<div class="pp-lane-pages">'+(chunk.prev?'<button data-lane="'+e(key)+'" data-dir="-1" type="button">‹</button>':'')+'<span>'+(chunk.offset+1)+'–'+(chunk.offset+chunk.rows.length)+' / '+chunk.total+'</span>'+(chunk.next?'<button data-lane="'+e(key)+'" data-dir="1" type="button">›</button>':'')+'</div>':'';
+  return '<div class="pp-lane '+k+'"><h3>'+e(n)+'</h3>'+cards+actions+'</div>'
+ }).join('')+'</div></section>').join('')||'<p class="pp-empty">No stored date markers or reports match this selection.</p>';
+ $('#pp-prev').hidden=!page.prev;$('#pp-more').hidden=!page.next;
+ $('#pp-page').textContent=page.total?(page.offset+1)+'–'+(page.offset+page.rows.length)+' of '+page.total+' dates':'';
+ watchPhotos()
 }
 function renderStrip(){
-  const xs=[...view.reports].sort((a,b)=>(Date.parse(b.r.at)||0)-(Date.parse(a.r.at)||0)||String(a.r.id).localeCompare(String(b.r.id)));
-  $('#pp-strip').innerHTML=xs.slice(0,stripLimit).map(x=>'<button type="button" class="pp-tile" data-report="'+e(x.r.id)+'">'+picture(x)+'<span class="pp-body"><span class="pp-kind">'+e(names(x.r.type))+'</span><b>'+e(reportTitle(x))+'</b><small>'+e(fmt(x.day))+'</small></span></button>').join('')+(xs.length>stripLimit?'<button type="button" id="pp-strip-more">More ('+(xs.length-stripLimit)+')</button>':'')||'<p class="pp-empty">No matching field reports. Schedule dates remain visible below.</p>';watchPhotos();
+ const xs=[...view.reports].sort((a,b)=>b.stamp-a.stamp||String(a.r.id).localeCompare(String(b.r.id))),page=pageSlice(xs,stripStart,STRIP_PAGE);stripStart=page.offset;
+ $('#pp-strip').innerHTML=(page.prev?'<button type="button" data-strip-dir="-1">‹ Newer</button>':'')+page.rows.map(x=>'<button type="button" class="pp-tile" data-report="'+e(x.r.id)+'">'+picture(x)+'<span class="pp-body"><span class="pp-kind">'+e(names(x.r.type))+'</span><b>'+e(reportTitle(x))+'</b><small>'+e(fmt(x.day))+'</small></span></button>').join('')+(page.next?'<button type="button" data-strip-dir="1">Older ›</button>':'')||'<p class="pp-empty">No matching field reports. Schedule dates remain visible below.</p>';watchPhotos()
 }
 function focusReport(id){
-  const ix=allDays.findIndex(d=>['linked','context','unlinked'].some(k=>d[k].some(x=>x.r.id===id)));
-  if(ix<0)return;
-  if(ix>=limit){limit=ix+1;renderDays()}
-  const el=document.getElementById('report-'+id);if(!el)return;
-  for(const n of document.querySelectorAll('.pp-focus'))n.classList.remove('pp-focus');
-  el.classList.add('pp-focus');el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'instant'});active=id;replace()
+ const ix=allDays.findIndex(d=>['linked','context','unlinked'].some(k=>d[k].some(x=>x.r.id===id)));if(ix<0)return;
+ const target=allDays[ix],lane=['linked','context','unlinked'].find(k=>target[k].some(x=>x.r.id===id)),row=target[lane].findIndex(x=>x.r.id===id);
+ dayStart=Math.floor(ix/DAY_PAGE)*DAY_PAGE;lanePages.set(target.day+'|'+lane,Math.floor(row/LANE_PAGE)*LANE_PAGE);renderDays();
+ const el=document.getElementById('report-'+id);if(!el)return;
+ for(const n of document.querySelectorAll('.pp-focus'))n.classList.remove('pp-focus');
+ el.classList.add('pp-focus');el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'instant'});active=id;replace()
 }
 function render(){
   if(!model)return;
@@ -77,7 +87,7 @@ function render(){
   if(!view.chosen)stats.push(view.unlinked.length+' without schedule link');else stats.push('Other project reports hidden');
   $('#pp-summary').textContent=stats.join(' · ');
   const site=new URLSearchParams({project:current});if(activity.value)site.set('activity',activity.value);$('#pp-site').href='site-path.html?'+site;
-  limit=30;stripLimit=36;seenPhotos.disconnect();renderPlan();renderStrip();renderDays();replace();
+  dayStart=0;stripStart=0;lanePages.clear();seenPhotos.disconnect();renderPlan();renderStrip();renderDays();replace();
 }
 async function load(){
   if(reading){again=true;return}reading=true;
@@ -106,8 +116,10 @@ project.addEventListener('change',()=>{current=project.value;activity.value='';t
 for(const el of [activity,from,to,type,photo])el.addEventListener('change',()=>{active='';render()});
 $('#pp-all').addEventListener('click',()=>{from.value='';to.value='';active='';render()});
 $('#pp-refresh').addEventListener('click',load);
-$('#pp-more').addEventListener('click',()=>{limit+=30;renderDays()});
-$('#pp-strip').addEventListener('click',ev=>{const b=ev.target.closest('[data-report]');if(b)focusReport(b.dataset.report);else if(ev.target.closest('#pp-strip-more')){stripLimit+=36;renderStrip()}});
+$('#pp-more').addEventListener('click',()=>{dayStart+=DAY_PAGE;renderDays();$('#pp-days').scrollIntoView({block:'start'})});
+$('#pp-prev').addEventListener('click',()=>{dayStart-=DAY_PAGE;renderDays();$('#pp-days').scrollIntoView({block:'start'})});
+$('#pp-days').addEventListener('click',ev=>{const b=ev.target.closest('[data-lane]');if(b){lanePages.set(b.dataset.lane,(lanePages.get(b.dataset.lane)||0)+Number(b.dataset.dir)*LANE_PAGE);renderDays()}});
+$('#pp-strip').addEventListener('click',ev=>{const b=ev.target.closest('[data-report]');if(b)focusReport(b.dataset.report);else{const dir=ev.target.closest('[data-strip-dir]');if(dir){stripStart+=Number(dir.dataset.stripDir)*STRIP_PAGE;renderStrip();$('#pp-strip').scrollLeft=0}}});
 document.addEventListener('error',ev=>{const img=ev.target;if(img instanceof HTMLImageElement&&img.closest('.pp-picture')){const card=img.parentElement;img.remove();card.textContent='Photo could not be decoded'}},true);
 let timer;St.heard(kinds=>{if(kinds.some(k=>['projects','activities','wbs','field-reports','messages'].includes(k))){clearTimeout(timer);timer=setTimeout(load,250)}});
 if(matchMedia('(min-width:761px)').matches)$('.pp-advanced').open=true;
