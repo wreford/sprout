@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121820">
+<title>Shift handoff · TaskIAP Demo Lab</title>
+<link rel="stylesheet" href="mother-shift.css">
+<script type="module" src="mother-shift.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner"><a class="brand" href="./" aria-label="TaskIAP Demo Lab"><span class="brandmark" aria-hidden="true">◫</span> TASK<span>IAP</span></a><span class="top-tag">DEMO LAB / SHIFT HANDOFF</span><span class="flag"><i></i> Fictional project</span></div>
+</header>
+<main>
+  <header class="mast">
+    <div><div class="eyebrow">HARBOUR ISLAND <span>/</span> STAGING AREA 5</div><h1>Shift handoff<span>.</span></h1><p>From a field observation to the next shift’s plan.</p></div>
+    <div class="shift"><span class="eyebrow">SHIFT IN VIEW</span><strong>19 APR 2027 · DAY</strong><p>Next shift: 20 Apr · 06:00</p></div>
+  </header>
+  <nav aria-label="Handoff views" class="switcher">
+    <button type="button" data-view="board" aria-pressed="true">Action board <span id="board-badge"></span></button>
+    <button type="button" data-view="report" aria-pressed="false">Shift report <span id="report-badge"></span></button>
+  </nav>
+  <div class="desk">
+    <section class="work" id="work" aria-label="Shift workspace"></section>
+    <aside class="sources" aria-labelledby="sources-title"><div class="sources-title"><div><div class="eyebrow">SOURCE TRAIL</div><h2 id="sources-title">What happened</h2></div><span class="count" aria-label="3 events">03</span></div><div id="sources"></div><article id="source-detail" class="source-detail" tabindex="-1" aria-label="Selected source"></article></aside>
+  </div>
+  <p class="sr" id="notice" role="status" aria-live="polite"></p>
+  <footer><span>DEMONSTRATION DATA · NOT FOR FIELD USE</span><button type="button" data-reset>Reset demo</button></footer>
+</main>
+<noscript>This demonstration needs JavaScript to connect minutes, actions, and the shift report.</noscript>
+</body>
+</html>
