@@ -1,6 +1,6 @@
 title : "PULSE"
 kind : "app"
-about : "The project's chat (decision 67), with the field built in. A channel for the project in view, one for each trade on it, and a thread on every record (an RFI, a change, a punch item); a record named in a message (rfi-004) shows as a live card that changes when the record does. An empty channel offers the three things a person does here (report from site, ask about the project, do something with an app), and the + beside the box keeps them in reach. One box does three things: plain text is talk to people; a line starting with / runs an app's action, sending that app's update the very events its own buttons send (/rfi raise \"Slab edge at grid C\" \"Is the edge form to stay?\" 2027-04-26; /rfi rfi-004 answer \"Use a platform lift\"), the commands found from the apps' own pages, not listed here (a record's too: its choices and fields, as its app draws them shown); Tab completes an app, a command, a record's id or a person, the up arrow brings back what was sent, an app or a record can be written as 1.0's glossary writes it (/RFI rfi-4), and a command's answer carries the record as a live card and an Undo; a line starting with ? asks the assistant, which answers from the records, citing each one it used, makes reports you refine in a few words (? show me all resources named Steve; ? less detail; ? add DOB; ? show Stephens too), and proposes changes as commands a person applies or turns down, each kept as a proposal, so Changes waiting lists it too. With no model connected it works by plain rules and says so. A photo and the place it was taken attach to a message, and the camera button reports from the field as 1.0's PULSE does (a hazard, an RFI, progress and the rest: a photo, the details, the GPS fix and the heading), posting a card and keeping a field report, held in an outbox on the phone while there's no signal; Time clocks in to the work, where you are going with it. Your name is asked once, the first time you send (the name CORE keeps), and goes on your messages. Messages are records in the one store, only ever added, with who and when. The project, people and records are CORE's demonstration: made up."
+about : "Field reports in one place: take or choose a photo, add an observation and location, and file it. Reports taken offline wait in the outbox. Project and trade conversations are available from HAL."
 requires : ["save", "apps", "later"]
 #receipt : "what the host's time bar says of this page's turns: the read marks, the clock running and the outbox are its bookkeeping (never shown, nor what Undo takes back); a message, a report, time added or a proposal turned down is said in plain words"
 receipt : [quiet : ["seen", "pulse-clock", "pulse-outbox"], said : [messages : "You sent a message", field-reports : "You sent a report from site", time : "You booked time", proposals : "You turned it down"]]
@@ -16,7 +16,7 @@ orgs-for-tests : [[id : "organization-05", name : "Keel Shoring"], [id : "organi
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
+  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", legacy : false, focus-report : "", comment : "", details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
 
 #the-assistant : "who answers a ? with no model connected: plain rules over the records, said plainly"
 assistant : "Assistant"
@@ -347,7 +347,7 @@ record-of : [s t kd |
   fs : (kd fields fold [[], [c f | c with [f id, val f]]])
   main : (kd fields keep [f | f how = "lines"]) .. (kd fields keep [f | f need])
   said : (if (main count = 0) ["", text-of (vs get (main 1 id)) words join " "])
-  ttl : (if (said = "") ["{kd label} {t id}", said .. (if (t kind = "progress") [", {text-of (vs get "percent")}%", ""])])
+  ttl : (if (said = "") ["Site observation", said .. (if (t kind = "progress") [", {text-of (vs get "percent")}%", ""])])
   x : t fix
   zone : text-of (x get "zone")
   some : [c k | v : (c get k), if (v = none) [[], [] with [k, v]]]
@@ -358,13 +358,13 @@ record-of : [s t kd |
 file : [s |
   t : s took
   kd : report-kind (t kind)
-  missing : (kd fields keep [f | f need and ((text-of (t values get (f id))) words count = 0)])
+  missing : (kd fields keep [f | f need and ((text-of (t values get (f id))) words count = 0) and (t kind != "as-found" or (t photo = ""))])
   if (missing count > 0)
-    s .. [took := t .. [say := "{missing 1 label} is needed."], capturing := "details"]
+    s .. [took := t .. [say := (if (t kind = "as-found") ["Add an observation or a photo.", "Complete this field: {missing 1 label}."])], capturing := "details"]
     (
       rec : record-of [s, t, kd]
       m : [text : "{kd label} {t id}: {rec title}", kind : "field-report", project : rec project, thread : s capture-thread, who : s who, at : (s today at-now), photo : t photo, place : text-of (t fix get "text"), capture : rec]
-      s1 : s .. [capturing := "", took := blank-took]
+      s1 : s .. [capturing := "", took := blank-took, find := "", focus-report := ""]
       if (s online) [sent [s1, m, rec], (o : [id : t id, who : s who, state : "waiting", message : m, record : rec], "pulse-outbox" save o, s1 .. [outbox := s outbox .. [o]])]
     )
 ]
@@ -402,15 +402,15 @@ update :
   event on match
     "begin", opened [state, event]
     "apps", listed-apps state
-    "project", (s : state .. [view := state view .. [project := event is], chan := ""], open-thread [s, channel s])
-    "draft", typing [state, event text]
+    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := "", comment := ""], open-thread [s, channel s])
+    "draft", typing [state .. [legacy := true], event text]
     "complete", typing [state .. [panel := ""], event text]
     "photo", state .. [photo := event text, panel := ""]
     "place", state .. [place := event text, panel := ""]
     "unphoto", state .. [photo := "", place := ""]
     "send", send state
     "thread", open-thread [state, event id]
-    "show", open-thread [state, event id]
+    "show", if (event id = "pulse-threads") [state .. [legacy := true], (s : open-thread [state, event id], s .. [focus-report := event id, comment := ""])]
     "threads", state .. [list := (state list = false), panel := ""]
     "plus", state .. [panel := (if (state panel = "plus" or (state panel = "apps")) ["", "plus"])]
     "more", state .. [panel := (if (state panel = "menu") ["", "menu"])]
@@ -428,13 +428,20 @@ update :
     "csv", state .. [csv := (if (state csv = event id) ["", event id])]
     "pin", post [state, [text : "Pinned.", kind : "pin", report : (state messages find [m | m id = (event id)]) report]]
     "unfollow", send (state .. [draft := "? {event say}"])
-    "capture", state .. [capturing := "kind", capture-thread := ((event get "id") else (state thread)), capture-project := project-for (state view), took := blank-took, pane := "", panel := "", discard := false]
-    "close-capture", if (state took kind = "") [state .. [capturing := ""], state .. [discard := true]]
+    "capture", quick-start [state, event]
+    "quick-kind", quick-kind [state, event is]
+    "details-more", state .. [details-more := (state details-more = false)]
+    "remove-shot", state .. [took := state took .. [photo := "", name := ""]]
+    "close-capture", if (capture-dirty (state took)) [state .. [discard := true], state .. [capturing := "", took := blank-took]]
+    "report-open", state .. [focus-report := event id, comment := ""]
+    "report-close", state .. [focus-report := "", comment := ""]
+    "report-comment", state .. [comment := event text]
+    "save-comment", save-comment state
     "keep-capture", state .. [discard := false]
     "discard-capture", state .. [capturing := "", took := blank-took, discard := false]
     "kind", chose-kind [state, event is]
     "fix", if (event get "for" = "clock" or (event get "for" = (state took id) and (state capturing != ""))) [fixed [state, event], state]
-    "shot", state .. [took := state took .. [photo := event text, name := text-of (event get "name")]]
+    "shot", if (state capturing = "") [state, state .. [took := state took .. [photo := event text, name := text-of (event get "name"), say := ""]]]
     "step", state .. [capturing := event is, took := state took .. [say := ""]]
     "value", state .. [took := state took .. [values := (state took values with [event part, "{said event}"])]]
     "took-notes", state .. [took := state took .. [notes := event text]]
@@ -629,7 +636,7 @@ header :
   s c waiting |
   more : menu [button [if (waiting = 0) ["Menu", "Menu · {waiting} new"], [on : "more"]] .. [hint : "Threads, search and time"], s panel = "menu", [button ["Close", [on : "more"]] .. [class : "close"], button ["Search activity", [on : "panel", is : "find"]], button [if (ticking s) ["Time · on the clock", "Time · clock in to your work"], [on : "time"]], [tag : "frame", on : [host : "time"]] .. [button ["Look back in time", [on : "open"]]], [tag : "home-hint"], para "© 2026 TaskIAP. Released under the MIT licence." .. [class : "quiet"]]]
   row [heading (if (c = (channel s)) [thread-title [s, c], "# {thread-title [s, c]}"]), text-box [text : s find, on : [on : "find"], hint : "Search", kind : "search", live : true] .. [class : "find desk"], button [if (ticking s) ["On the clock", "Time"], [on : "time"]] .. [class : "time-button desk", hint : "Clock in to the work you're on"], more .. [class := "pop-menu phone-only"], button [if (waiting = 0) ["Channels", "Channels · {waiting} new"], [on : "threads"]] .. [class : "pulse-channels phone-only"], button ["Field report", [on : "capture", id : c]] .. [class : "pulse-new primary"]]
-draw :
+legacy-draw :
   s |
   c : here s
   t : s thread
@@ -637,8 +644,141 @@ draw :
   all : threads s
   waiting : (all fold [0, [n x | n + (unread [s, x])]])
   main : (if (s pane = "time") [time-pane s, conversation [s, c, header [s, c, waiting], if (open) [nothing, composer s]]])
-  surface : sides [side-list [s, all], main, if (s capturing != "") [capture-steps s, if (open) [conversation [s, t, row [button ["‹ Back", [on : "thread", id : c]] .. [hint : "Back to the channel"], heading (thread-title [s, t]), button ["Search", [on : "panel", is : "find"]], button ["Field report", [on : "capture", id : t]] .. [class : "pulse-new primary"]], composer s], nothing]], s list]
+  surface : sides [side-list [s, all], main, if (s capturing != "") [quick-form s, if (open) [conversation [s, t, row [button ["‹ Back", [on : "thread", id : c]] .. [hint : "Back to the channel"], heading (thread-title [s, t]), button ["Search", [on : "panel", is : "find"]], button ["Field report", [on : "capture", id : t]] .. [class : "pulse-new primary"]], composer s], nothing]], s list]
   surface .. [class := "pulse-ui {surface class}{if (s capturing = "") ["", " pulse-capture-open"]}"]
+
+
+#camera-first : "The field log is PULSE's default. HAL can open the existing channel view with show=pulse-threads."
+quick-start : [s e |
+  if (s capturing != "") [s,
+    (st : s .. [capture-thread := ((e get "id") else (channel s)), capture-project := project-for (s view), took := blank-took, pane := "", panel := "", discard := false, details-more := false],
+     picked : chose-kind [st, "as-found"],
+     picked .. [capturing := "details"])]
+]
+capture-dirty : [t | t photo != "" or (t kind != "" and (t kind != "as-found")) or (t level != "") or (t notes != "") or (text-of (t values get "description") words count > 0) or (text-of (t values get "location") words count > 0)]
+quick-kind : [s k |
+  if (s took kind = k) [s,
+    (t : s took, made : chose-kind [s, k], d : made took,
+     loc : text-of (t values get "location"), before : report-kind (t kind), after : report-kind k,
+     old-main : (before fields keep [f | f how = "lines"]), new-main : (after fields keep [f | f how = "lines"]),
+     main-text : (if (old-main count = 0) ["", text-of (t values get (old-main 1 id))]),
+     vs : (d values with ["location", loc]),
+     vals : (if (main-text = "" or (new-main count = 0)) [vs, vs with [(new-main 1) id, main-text]]),
+     note : (if (main-text = "" or (new-main count > 0)) [t notes, if (t notes = "") [main-text, "{t notes}\n{main-text}"]]),
+     made .. [capturing := "details", took := d .. [values := vals, photo := t photo, name := t name, notes := note, level := t level, fix := t fix]])]
+]
+#Join saved register rows with their original PULSE message for the image, without hiding older reports.
+field-entries : [s |
+  captured : (in-view [s messages, s view] keep [m | m kind = "field-report" and (m get "capture" != none)]),
+  logged : in-view ["field-reports" records, s view],
+  known : (logged each [r | r id]),
+  docs : (logged .. (captured each [m | m capture] keep [r | r id is-in known = false])),
+  docs sort-by [r | text-of (r get "at")] reversed each [r |
+    original : (captured find [m | m capture id = (r id)]),
+    if (original = none)
+      [capture : r, photo : "", who : text-of (r get "by"), text : text-of (r get "title"), at : text-of (r get "at"), place : "", id : r id, kind : "field-report"]
+      original .. [capture := r]]
+]
+report-date : [r | d : text-of (r get "at"), if (d = "") ["Date not set", d split "T" 1 ddmmmyyyy]]
+report-time : [r | d : (text-of (r get "at") split "T"), if (d count < 2) ["", d 2 split ":" take 2 join ":"]]
+report-by : [r m | n : text-of (r get "by"), if (n = "") [shown-name (m who), n]]
+report-title : [r | t : text-of (r get "title"), if (t = "") ["Site observation", t]]
+report-kind-name : [r | k : report-kind (text-of (r get "type")), if (k = none) ["Observation", k label]]
+report-place : [r | text-of (r get "location")]
+found-field : [m q |
+  r : m capture,
+  ws : q small words,
+  haystack : "{m text} {r id} {report-kind-name r} {report-title r} {report-by [r, m]} {report-place r} {text-of (r get "level")} {text-of (r get "notes")} {m place}" small,
+  ws keep [w | haystack includes w] count = (ws count)
+]
+report-tile : [m |
+  r : m capture,
+  place : report-place r,
+  box [row [chip (report-kind-name r) .. [class : "kind kind-{text-of (r get "type")}"], label (report-date r) .. [class : "quiet"]] .. [class : "pulse-report-meta"],
+    heading (report-title r),
+    if (place = "") [nothing, label place .. [class : "pulse-location"]],
+    label "{r id} · {report-by [r, m]} {report-time r}" .. [class : "quiet pulse-source"],
+    button ["Open report", [on : "report-open", id : r id]] .. [hint : "Open {r id}: {report-title r}"]] .. [class := "box pulse-report-tile"]
+]
+report-comments : [s id | in-view [s messages, s view] keep [m | m thread = id and (m kind = "talk" or (m kind = "reply") or (m kind = "field-comment"))]]
+save-comment : [s |
+  id : s focus-report,
+  item : (field-entries s find [m | m capture id = id]),
+  if (item = none or (s comment words count = 0) or (s who = "")) [s,
+    (saved : post [s, [thread : id, project : text-of (item capture get "project"), kind : "talk", text : s comment]], saved .. [comment := ""])]
+]
+report-details : [s m |
+  r : m capture,
+  x : r get "fix",
+  kd : report-kind (text-of (r get "type")),
+  extra : (if (kd = none) [[], kd fields keep [f | v : text-of (r fields get (f id)), f id != "location" and (v != "") and (v words join " " != (report-title r))] each [f | row [label (f label) .. [class : "quiet"], label (said-value [f, text-of (r fields get (f id))])] .. [class : "said-field"]]]),
+  comments : report-comments [s, r id],
+  photo : (if (m photo = "") [nothing, image [m photo, "Field photo for {r id}"]]),
+  gps : (if (x = none or (x get "latitude" = none) or (x get "longitude" = none)) [nothing,
+    row [[tag : "pin", latitude : x latitude, longitude : x longitude, accuracy : text-of (x get "accuracy"), heading : text-of (r get "compass")],
+      column [label (if (m place = "") ["{x latitude}, {x longitude}", m place]) .. [class : "quiet"], label (heading-said (r get "compass")) .. [class : "quiet"]]] .. [class : "where"]]),
+  note : text-of (r get "notes"),
+  place : ([report-place r, text-of (r get "level")] keep [t | t != ""] join " · "),
+  body : ([chip (report-kind-name r) .. [class : "kind kind-{text-of (r get "type")}"], heading (report-title r),
+    label "{r id} · {report-by [r, m]} · {report-date r} {report-time r}" .. [class : "quiet pulse-source"],
+    if (place = "") [nothing, label place .. [class : "pulse-location"]], photo, gps] .. extra .. [if (note = "") [nothing, para note]]),
+  column [
+    row [button ["‹ Field log", [on : "report-close"]], [tag : "link", text : "Ask HAL about this report", go : "?hal=thread&show={r id}"]] .. [class : "top-line pulse-record-header"],
+    box body .. [class := "box capture pulse-detail"],
+    box ([heading "Report comments"] .. (if (comments count = 0) [[para "No comments on this report yet." .. [class : "quiet"]], comments each [c | column [label "{shown-name (c who)} · {c at}" .. [class : "quiet"], para (c text)] .. [class : "pulse-comment"]]]) ..
+      (if (s who = "") [[para "Add your name to leave a comment." .. [class : "quiet"], text-box [text : "", on : [on : "name", me : true], hint : "Your name"]], [text-area [text : s comment, on : [on : "report-comment"], hint : "Comment on this report", live : true], button ["Add comment", [on : "save-comment"]] .. [class : "primary"]]]))
+  ] .. [class : "pulse-record"]
+]
+capture-actions : [id |
+  row [ask ["Take photo", "camera", [on : "shot"]] .. [first : [on : "capture", id : id], class : "pulse-new primary"],
+       ask ["Choose photo", "photo", [on : "shot"]] .. [first : [on : "capture", id : id]],
+       button ["Write a note", [on : "capture", id : id]]] .. [class : "pulse-capture-actions"]
+]
+outbox-bar : [s |
+  n : s outbox count,
+  if (n = 0 and (s online)) [nothing, para (if (n = 0) ["Offline. Field reports queue here until the signal returns.", "{n} in the outbox. {if (s online) ["Sending now.", "They post automatically when the signal returns."]}"]) .. [class : "outbox pulse-outbox"]]
+]
+field-log : [s entries |
+  shown : (entries keep [m | found-field [m, s find]]),
+  column [row [heading "Field log", today-label (s today), button [if (ticking s) ["On the clock", "Time"], [on : "time"]]] .. [class : "top-line pulse-log-head"],
+    box [heading "New field report", para "Stop somewhere safe before using your phone. For urgent hazards, follow site procedures first." .. [class : "pulse-safety"], capture-actions (channel s)] .. [class := "box pulse-start"],
+    outbox-bar s,
+    row [heading "Recent field reports", text-box [text : s find, on : [on : "find"], hint : "Search field reports", kind : "search", live : true]] .. [class : "pulse-log-search"],
+    if (shown count = 0) [para (if (s find = "") ["No reports in this project yet.", "No field reports match your search."]) .. [class : "pulse-empty quiet"], column ((shown take 40 each report-tile) .. [if (shown count > 40) [para "Showing the latest 40. Search to narrow the list." .. [class : "quiet"], nothing]]) .. [class : "pulse-list"]]
+  ] .. [class : "pulse-log"]
+]
+quick-form : [s |
+  t : s took,
+  kd : report-kind (t kind),
+  x : t fix,
+  kind : column [label "Report type", [tag : "pick", hint : "Report type", options : (report-kinds each [k | [k key, k label]]), chosen : t kind, on : [on : "quick-kind"]]] .. [class : "field pulse-kind"],
+  location : (kd fields find [f | f id = "location"]),
+  loc : (if (location = none) [asked ["location", "Location", "text"] .. [ph := "Area, gridline or landmark"], location]),
+  basic : (kd fields keep [f | f need and (f id != "location")]),
+  wanted : (if (t kind = "as-found") [column [label (if (t photo = "") ["Observation", "Observation (optional)"]), [tag : "write", text : text-of (t values get "description"), on : [on : "value", part : "description"], hint : "What did you find?", lines : 3, known : t known]] .. [class : "field"], column (basic each [f | asked-view [t, f]])]),
+  photo : (if (t photo = "") [nothing, row [image [t photo, "Draft field photo"], button ["Remove photo", [on : "remove-shot"]]] .. [class : "pulse-draft-photo"]]),
+  gps : (if (x count = 0) [nothing, para (fix-text x) .. [class : "quiet"]]),
+  extras : (kd fields keep [f | f need = false and (f id != "location")]),
+  optional : (if (s details-more) [column ((extras each [f | asked-view [t, f]]) .. [column [label "Level (optional)", text-box [text : t level, on : [on : "took-level"], hint : "Ground"]] .. [class : "field"], column [label "Notes (optional)", [tag : "write", text : t notes, on : [on : "took-notes"], hint : "Notes", lines : 3, known : t known]] .. [class : "field"]]), nothing]),
+  prompt : box [heading "Discard this draft?", para "Your photo and notes won’t be kept.", row [button ["Keep editing", [on : "keep-capture"]] .. [class : "primary"], button ["Discard draft", [on : "discard-capture"]]]],
+  body : column [photo, wanted, asked-view [t, loc], row [ask [if (t photo = "") ["Take photo", "Retake photo"], "camera", [on : "shot"]], ask ["Choose photo", "photo", [on : "shot"]], ask ["Attach GPS", "fix", [on : "fix", for : t id]]] .. [class : "pulse-capture-actions"], gps,
+     kind, button [if (s details-more) ["Fewer details", "More details"], [on : "details-more"]] .. [class : "pulse-extra"], optional,
+     if (s who = "") [column [label "Your name (optional)", text-box [text : "", on : [on : "name", me : true], hint : "Your name"]] .. [class : "field"], nothing],
+     if (t say = "") [nothing, para (t say) .. [class : "fault"]],
+     if (s online) [nothing, para "Offline. This report will post when the signal returns." .. [class : "quiet"]],
+     thumbs [button [if (s online) ["Post field report", "Save to outbox"], [on : "file"]] .. [class : "primary"]]] .. [class : "pulse-form"],
+  column [row [heading "Field report", button ["Cancel", [on : "close-capture"]]] .. [class : "top-line"],
+    label "Destination: {thread-title [s, s capture-thread]}" .. [class : "quiet pulse-destination"],
+    if (s discard) [prompt, body]] .. [class : "capturing"]
+]
+draw : [s |
+  if (s legacy) [legacy-draw s,
+    (entries : field-entries s,
+     focused : (entries find [m | m capture id = (s focus-report)]),
+     page : (if (s pane = "time") [time-pane s, if (focused = none) [field-log [s, entries], report-details [s, focused]]]),
+     surface : sides [nothing, column [[tag : "signal", on : [on : "signal"]], page], if (s capturing = "") [nothing, quick-form s], false],
+     surface .. [class := "pulse-ui pulse-field {surface class}{if (s capturing = "") ["", " pulse-capture-open"]}"])]
+]
 
 #tests-run-the-pieces : "the words read from a message, the assistant's plain answers over CORE's RFIs, the owner's four messages building a report on CORE's people, a thread drawn in turns (days, New, one person's messages as one turn), and a proposal kept as a record, settled, and its card reading it"
 tests :
@@ -658,13 +798,15 @@ tests :
   follow [new-report [plain "show me all resources named Steve", people-for-tests], plain "what is this", people-for-tests] = none
   csv-of [cols : ["name", "note"], rows : [["A", "say \"hi\""]]] = "\"name\",\"note\"\n\"A\",\"say \"\"hi\"\"\""
   (s : start .. [messages := [[id : "message-001", thread : "rfi-004", project : "", kind : "talk", text : "a"], [id : "message-002", thread : "rfi-004", project : "", kind : "talk", text : "b"]], view := view-for-tests], [unread [s, "rfi-004"], threads s]) = [2, ["harbour-island", "rfi-004"]]
-  (draw (start .. [view := view-for-tests, thread := "harbour-island"])) class = "pulse-ui sides"
+  (draw (start .. [view := view-for-tests, thread := "harbour-island"])) class = "pulse-ui pulse-field sides"
   [avatar "steve novak" text, avatar "" text, (day-divider "2027-04-19") text] = ["SN", "·", "19APR2027"]
   (mk : [i a x | [id : i, thread : "t", project : "", who : "Ann Lee", at : a, text : x, kind : "talk", photo : "", place : "", cites : [], apply : "", report : "", base : "", reply-to : ""]], s : start .. [view := view-for-tests, messages := [mk ["m1", "2027-04-18 09:00", "a"], mk ["m2", "2027-04-19 09:00", "b"], mk ["m3", "2027-04-19 09:05", "c"]], fresh := [t : 1]], talk [s, "t"] each [v | v class]) = ["divider", "message", "divider", "divider new", "message", "message more"]
   [starters start count, (send (start .. [draft := "Hi"])) asking, (send (start .. [draft := "Hi"])) draft, (send start) asking, (composer (send (start .. [draft := "Hi"])) 2) class, (composer start 2) get "tag"] = [3, true, "Hi", false, "name-box", "nothing"]
   (h : header [start .. [view := view-for-tests], "harbour-island", 2], [h 1 text, h 4 1 text, h count]) = ["Harbour Island", "Menu · 2 new", 6]
   (s : start .. [messages := [[id : "m1", kind : "talk", thread : "harbour-island", project : "harbour-island", text : "Level 3, west"], [id : "m2", kind : "field-report", thread : "harbour-island", project : "harbour-island", text : "Rebar delivery", who : "Ann Lee", capture : [location : "Level 3 west"]]], view := view-for-tests, feed := "reports", find := "west ann"], visible-talk [s, "harbour-island"] each [m | m id]) = ["m2"]
   (s : start .. [capturing := "details", took := blank-took .. [kind := "hazard", notes := "My draft"]], asked : update [s, [on : "close-capture"]], kept : update [asked, [on : "keep-capture"]], tossed : update [asked, [on : "discard-capture"]], [asked discard, kept capturing, kept took notes, tossed capturing, tossed took notes]) = [true, "details", "My draft", "", ""]
-  (s : update [start .. [view := view-for-tests, thread := "harbour-island"], [on : "capture", id : "harbour-island"]], [s capturing, s capture-thread, (draw s) class]) = ["kind", "harbour-island", "pulse-ui sides beside pulse-capture-open"]
+  (s : update [start .. [view := view-for-tests, thread := "harbour-island"], [on : "capture", id : "harbour-island"]], [s capturing, s capture-thread, (draw s) class]) = ["details", "harbour-island", "pulse-ui pulse-field sides beside pulse-capture-open"]
+  (s : update [start .. [view := view-for-tests, thread := "harbour-island"], [on : "capture"]], empty : update [s, [on : "close-capture"]], [s took kind, s capture-project, empty capturing, empty discard, (update [s, [on : "show", id : "pulse-threads"]]) legacy]) = ["as-found", "harbour-island", "", false, true]
+  (s : start .. [capturing := "details", took := blank-took .. [kind := "as-found", photo := "test-image", values := [description : "Gate is blocked", location : "Grid A1"]]], k : quick-kind [s, "hazard"], [k capturing, k took kind, k took photo, k took values get "what", k took values get "location"]) = ["details", "hazard", "test-image", "Gate is blocked", "Grid A1"]
   (made : proposal-of [start .. [view := view-for-tests, who := "Ann Lee", thread := "rfi-004", proposals := [[id : "proposal-001"]]], [app : "rfi", text : "Close", id : "rfi-004"], "? close rfi-004", "2027-04-19 09:00"], [made id, made kind, made target, made command, made title, made why, made by label, made project, made thread, made state]) = ["proposal-002", "command", [app : "rfi", id : "rfi-004"], "/rfi rfi-004 close ", "Close rfi-004", "Ann Lee asked: close rfi-004", "PULSE's assistant", "harbour-island", "rfi-004", "waiting"]
   (waiting-one : [id : "proposal-001", command : "/rfi rfi-004 close ", state : "waiting"], drawn : [one | proposal [start .. [proposals := [one]], [id : "m1", apply : "proposal-001"]] 3], down : settled [waiting-one, false, "Ann Lee", "2027-04-19 09:00"], [drawn waiting-one 1 text, drawn waiting-one 2 text, drawn down text, down droppedBy, drawn (settled [waiting-one, true, "Ann Lee", "2027-04-19 09:00"]) text]) = ["Apply", "Turn down", "Turned down", "Ann Lee", "Applied"]
