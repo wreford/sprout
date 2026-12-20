@@ -72,37 +72,51 @@ state-on : [s el d |
 drawn : [s | s elements each [el | c : comp-of [s, el], t : (if (c = none) [none, trailer-of [s, c]]), [id : el id, label : (if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"]), colour : el colour, box : el box, shapes : el shapes, state : state-on [s, el, s day], chosen : (el id = (s chosen))]]]
 areas : [s | s laydown keep [l | s day >= (l from) and (s day <= (l until))] each [l | [id : l id, label : l title, box : l box]]]
 crane-on : [s | cr : (s elements keep [el | el element includes "Crane"]), cr count > 0 and (["going-in", "built", "there"] keep [x | x = (state-on [s, cr 1, s day])] count > 0)]
-rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at reach, label : "crane reach at 48°"], [x : crane-at x, y : crane-at y, r : crane-at limit, label : "at the limiter, 32°"]], []]]
+rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at reach, label : "crane reach at 48°"], [x : crane-at x, y : crane-at y, r : crane-at limit, label : "at the limiter, 20°"]], []]]
 
 #the-sites-own : "the state narrowed to the site's own: the elements of its model and the laydown of its project (every site's model shares the kinds)"
 narrowed : [s site | s .. [elements := (s elements keep [el | el get "model" = (site model)]), laydown := (s laydown keep [l | l get "project" = (site project)])]]
 
-#the-view-tags : "the map (OpenStreetMap under the lot, the ground's contours from the model's surfaces, the elements' footprints and labels, north arrow and scale) and the scene (the model in 3D, the home's small picture); 4d is the island built from its schedule (the lab's 4D page, folded in as Site's main model: the owner, 18DEC2026); both is the map and 4D side by side, one above the other on a phone: what is shown, from the anchor"
+#the-view-tags : "Harbour Island has a full demonstration 4D sequence. Other projects show their own published geometry, never the demo."
+model-view :
+  s site v |
+  if (site model = "harbour-island")
+    [tag : "four-d", day : s day, chosen : s chosen, compact : (s show = "both")]
+    [tag : "scene", ground : false] .. v
 view-of-site :
   s site |
   here : narrowed [s, site]
   v : [anchor : [site latitude, site longitude, site turn], model : site model, lot : site lot, items : drawn here, areas : areas here, rings : rings here, on : [on : "pick"]]
-  s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, "4d", [tag : "four-d"], any, column [[tag : "map"] .. v, [tag : "four-d"]] .. [class : "site-both"]]
+  model : model-view [s, site, v]
+  s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, "4d", model, any, column [[tag : "map"] .. v, model] .. [class : "site-both"]]
 
-#a-components-record : "a component's record (CORE's 6D model, one at a time): what it is (3D), when it goes in (4D), what it costs (5D) and everything linked to it (6D); its trailer's fleet record when it is one"
+component-picker :
+  s |
+  items : drawn s
+  pick ["Find a component", [["", "Select on the map or from this list"]] .. ((items keep [el | el box count >= 4]) each [el | [el id, el label]]), s chosen, [on : "select"]] .. [class : "site-picker"]
+
 picked :
   s |
   el : (s elements keep [x | x id = (s chosen)])
   c : (if (el count = 0) [none, comp-of [s, el 1]])
-  if (c = none) [nothing, record-box [s, el 1, c]]
+  if (el count = 0)
+    nothing
+    if (c = none) [box [heading (el 1 element), para "This geometry has no linked CORE component.", button ["Clear selection", [on : "select", is : ""]]] .. [class := "site-inspector"], record-box [s, el 1, c]]
 record-box :
   s el c |
   a : act-of [s, c]
   t : trailer-of [s, c]
   links : linked-from [s others, c id]
-  box
-    row [heading (got [c, "part"]), chip (state-on [s, el, s day] match ["built", "built", "going-in", "going in", "later", "not yet", "gone", "gone", any, "there"]), button ["Close", [on : "pick", is : ""]]]
-    para "3D: {ifc-words (got [c, "ifc"])}, {c id}{if (got [c, "tag"] = "") ["", ", tag " .. (got [c, "tag"])]}."
-    para (if (a = none) ["4D: no activity puts it in.", "4D: {a name} ({a id}), {a start ddmmmyyyy} to {a finish ddmmmyyyy}, {got [a, "pct"]}% done."])
-    para "5D: {if (got [c, "cost"] = "" or (c cost = 0)) ["not bought", c cost dollars]}."
+  panel : box
+    row [heading (got [c, "part"]), chip (state-on [s, el, s day] match ["built", "Built", "going-in", "In progress", "later", "Not started", "gone", "Removed", any, "On site"]), button ["Clear selection", [on : "select", is : ""]]] .. [class : "site-inspector-head"]
+    column
+      column [label "Component", para "{ifc-words (got [c, "ifc"])} · {c id}{if (got [c, "tag"] = "") ["", " · " .. (got [c, "tag"])]}."]
+      column [label "Scheduled work", para (if (a = none) ["No scheduled activity.", "{a name} · {a start ddmmmyyyy} to {a finish ddmmmyyyy} · {got [a, "pct"]}% reported complete."])]
+      column [label "Cost", para (if (got [c, "cost"] = "" or (c cost = 0)) ["No cost assigned.", c cost dollars])]
     if (t = none) [nothing, para "Fleet: {t id}, {t title}, {t status}{if (got [t, "rate"] = "") ["", ", " .. (t rate dollars) .. " a month"]}."]
-    label "6D: linked to it"
-    column (if (links count = 0) [[para "Nothing links here yet." .. [class : "quiet"]], links each [x | record-line [x, nothing]]])
+    label "Linked records"
+    column (if (links count = 0) [[para "No records link to this component yet." .. [class : "quiet"]], links each [x | record-line [x, nothing]]])
+  panel .. [class := "site-inspector"]
 
 #ifc-words : "what kind of thing a component is, in words (IFC's class names are for software), as 1.0's model view says it"
 ifc-words : [t | t match ["IfcSlab", "a slab", "IfcFooting", "a footing", "IfcStair", "a stair", "IfcRailing", "a railing", "IfcDoor", "a door", "IfcTank", "a tank", "IfcSanitaryTerminal", "toilet fixtures", any, "a building element"]]
@@ -111,9 +125,12 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", (state view project := event is)
+    "project", (state .. [view := (state view .. [project := event is]), chosen := ""])
     "show", (state show := event is)
     "pick", (state chosen := (if (event is = (state chosen)) ["", event is]))
+    "select", (state chosen := event is)
+    "day", (state day := event text)
+    "today", (state day := state today)
     any, state
 
 draw :
@@ -121,13 +138,26 @@ draw :
   site : site-of s
   here : (if (site = none) [s, narrowed [s, site]])
   if (site = none)
-    column [heading "Site", para "No site is modelled for the project in view."]
-    column
-      row [heading "Site", today-label (s today)]
-      segments [[["4d", "4D"], ["map", "Map"], ["both", "Both"]], s show, [on : "show"]]
+    column [heading "SITE", para "No model has been published for this project. Switch projects to view a site with published geometry."] .. [class : "site-workbench site-empty"]
+    workbench [s, site, here]
+
+workbench :
+  s site here |
+  content : column
+      row
+        column [label "SITE / PROJECT MODEL", heading (site title)] .. [class : "site-title"]
+        segments [[["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
       view-of-site [s, site]
-      if (s show = "4d") [nothing, row [chip "built", chip "going in" .. [class : "late"], chip "not yet: faint", if (crane-on here) [chip "crane on site", nothing], if (areas here count > 0) [chip "{areas here count} laydown", nothing]]]
-      picked s
+      if (s show = "4d" and (site model = "harbour-island"))
+        para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]
+        row
+          row
+            label (if (s show = "both" and (site model = "harbour-island")) ["Map follows model week · {s day ddmmmyyyy}", "Map date"])
+            if (s show = "both" and (site model = "harbour-island")) [nothing, row [[tag : "text-box", kind : "date", text : s day, hint : "Map date", on : [on : "day"]], button ["Today", [on : "today"]]]]
+          label "Solid: built · Amber outline: in progress · Faint: planned"
+      component-picker here
+      picked here
+  content .. [class : "site-workbench"]
 
 tests :
   published count = 4

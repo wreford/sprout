@@ -58,7 +58,19 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
 // its place (tab.css, .v-four-d::before; in the page as built too): no grey box, no jump; the frame's stage as tall as that picture
 function fourD(el) {
   const f = Object.assign(document.createElement('iframe'), { title: 'Harbour Island in 4D' });
-  const up = () => { const d = f.contentDocument; if (!d?.body || 'up' in f.dataset) return; const fit = () => { f.style.height = d.documentElement.scrollHeight + 'px' }; new ResizeObserver(fit).observe(d.body); fit(); f.dataset.up = '' };
+  const up = () => { const d = f.contentDocument; if (!d?.body || 'up' in f.dataset) return; const fit = () => { f.style.height = Math.ceil(d.body.getBoundingClientRect().height) + 'px' }; new ResizeObserver(fit).observe(d.body); fit(); f.dataset.up = '' };
+  const sync = (initial = false) => f.contentWindow?.dispatchEvent(new CustomEvent('taskiap-site-sync', { detail: { day: initial ? el._n.day : undefined, chosen: el._n.chosen } }));
+  const changed = e => {
+    if (e.detail.day !== undefined && e.detail.day !== el._n.day) send(eventFor(el, { on: 'day', text: e.detail.day }));
+    if (e.detail.chosen !== undefined && e.detail.chosen !== el._n.chosen) send(eventFor(el, { on: 'select', is: e.detail.chosen }));
+  };
+  f.addEventListener('taskiap-site-change', changed);
+  f.addEventListener('taskiap-site-ready', () => sync(true));
+  el._syncFourD = sync;
+  el._sizeFourD = () => f.contentDocument?.documentElement?.style.setProperty('--stage-h', Math.round(innerWidth <= 599 ? 330 : el._n.compact ? 390 : Math.min(680, Math.max(420, innerHeight * .57))) + 'px');
+  f.addEventListener('load', el._sizeFourD);
+  const size = new ResizeObserver(el._sizeFourD);
+  size.observe(el);
   f.addEventListener('picture', up); f.addEventListener('load', up);   // picture: the 4D page's own copy is ready to show (4d.html)
   queueMicrotask(() => { f.src = `../lab/4d.html?embed&h=${Math.round(el.getBoundingClientRect().height || Math.min(760, Math.max(360, innerHeight * .62)))}`; el.append(f) });   // once in the page, so its height is known
 }
@@ -121,7 +133,7 @@ function patch(el, n) {
   if (tag === 'gantt' || tag === 'wall') (tag === 'gantt' ? gantt : wall)(el, n, on => send(eventFor(el, on)));
   if (tag === 'blocks') redraw(el);
   if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
-  if (tag === 'four-d' && !el.firstChild) fourD(el);
+  if (tag === 'four-d') { if (!el._syncFourD) fourD(el); else { el._syncFourD(); el._sizeFourD() } }
   if (tag === 'intro' && !el._intro) el._intro = import('./intro.js').then(m => m.intro(el));   // the owner's animation, the home's first tile, made once
   if (tag === 'fits') (el._fits ||= import('./fits.js')).then(m => m.fits(el));   // the home's loop of how it fits together, loaded with its first tile, drawn afresh when PATH's figures on it change
   if (tag === 'pin') F.pin(el, n);
