@@ -60,3 +60,34 @@
   #app .pulse-ui .capturing .top-line { flex-wrap: nowrap; }
   #app .pulse-ui :is(.capture .v-button, .reactions .v-button) { min-height: 44px; }
 }
+
+/* The field log is the normal PULSE entry. The opted-in HAL channel view keeps the legacy layout. */
+#app .pulse-field:not(.pulse-capture-open) { grid-template-columns: minmax(0, 1fr); }
+#app .pulse-field > .side { display: none; }
+#app .pulse-field > .main { width: 100%; padding-inline: clamp(8px, 3vw, 28px); }
+#app .pulse-field :is(.pulse-log,.pulse-record,.time-pane) { width: min(100%, 820px); margin-inline: auto; }
+#app .pulse-field .pulse-log-head { align-items: center; }
+#app .pulse-field .pulse-log-head .v-heading { font-size: clamp(24px, 5vw, 38px); line-height: 1.1; }
+#app .pulse-field .pulse-start { gap: 10px; padding: clamp(14px, 2.5vw, 22px); background: var(--pulse-soft); border: 1px solid var(--line); }
+#app .pulse-ui .pulse-capture-actions { gap: 8px; }
+#app .pulse-ui .pulse-capture-actions :is(.v-ask, .v-button) { min-height: 44px; }
+#app .pulse-ui .pulse-draft-photo { flex-wrap: wrap; align-items: flex-end; }
+#app .pulse-ui .pulse-draft-photo .v-image { max-height: 180px; width: auto; max-width: 100%; object-fit: contain; border-radius: 7px; }
+#app .pulse-ui .pulse-log-search { justify-content: space-between; align-items: center; margin-top: 8px; }
+#app .pulse-ui .pulse-log-search .v-heading { font-size: 20px; }
+#app .pulse-ui .pulse-log-search .v-text-box { flex: 0 1 260px; min-width: 170px; }
+#app .pulse-ui .pulse-report-tile { padding: 13px 15px; border: 1px solid var(--line); background: var(--card); gap: 5px; }
+#app .pulse-ui .pulse-report-tile .v-heading { font-size: 1.1rem; overflow-wrap: anywhere; }
+#app .pulse-ui .pulse-report-tile .v-button { align-self: flex-start; }
+#app .pulse-ui .pulse-report-meta { display: flex; justify-content: space-between; }
+#app .pulse-ui .pulse-comment { border-inline-start: 2px solid var(--line); padding-inline: 10px; }
+#app .pulse-ui .pulse-comment p { overflow-wrap: anywhere; margin: 3px 0; }
+#app .pulse-ui .pulse-record-header { justify-content: space-between; }
+#app .pulse-ui .pulse-record-header .v-link { font-size: .86rem; }
+#app .pulse-ui .pulse-extra { align-self: flex-start; }
+#app .pulse-ui .pulse-outbox { background: var(--soft); padding: 7px 10px; border-radius: 7px; }
+@media (max-width: 760px) {
+  #app .pulse-field > .main { padding-inline: 0; }
+  #app .pulse-field .pulse-log-head .v-heading { flex: 1; }
+  #app .pulse-ui .pulse-log-search .v-text-box { flex-grow: 1; }
+}
