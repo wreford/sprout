@@ -76,6 +76,6 @@ export const interactions = [
   ["interaction-hi-02", "2027-04-15", "organization-06", "contact-06", "Call", "Omar Haddad", "Two more office trailers for the tunnel portal from June; the Vaughan yard has them.", "commitment-hi-06"],
   ["interaction-hi-03", "2027-04-12", "organization-07", "contact-07", "Site visit", "Sam Okoro", "Walked the lift for the second office trailer; the lake cable's route marked before the outriggers go down.", "activity-hi-site-offices"],
   ["interaction-hi-04", "2027-04-13", "organization-18", "contact-15", "Call", "Andre Bouchard", "Modules are 14 weeks from order; the 32 for the office campus priced by 30APR2027.", "commitment-hi-05, activity-hi-campus-ground"],
-  ["interaction-hi-05", "2027-04-16", "organization-16", "contact-13", "Meeting", "Grace Mensah", "Pump-outs twice weekly at the towers' peak; menstrual products stocked at every washroom under the standing offer.", "procedure-14"],
+  ["interaction-hi-05", "2027-04-16", "organization-16", "contact-13", "Meeting", "Grace Mensah", "Pump-outs twice weekly at the towers' peak; every washroom restocked at each service under the standing offer.", "procedure-14"],
   ["interaction-hi-06", "2027-04-08", "organization-02", "contact-02", "Meeting", "Priya Raman", "T3's lobby: the second exit stair moves to the east core wall.", "requirement-hi-02, design-package-hi-02"],
 ];
