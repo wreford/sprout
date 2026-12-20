@@ -82,7 +82,7 @@ update :
     "begin", opened [state, event]
     "project", state .. [view := state view .. [project := event is]]
     "day", state .. [at := event text, note := ""]
-    "show", (r : (state reports find [x | x id = (event id)]), if (r = none) [state, state .. [view := state view .. [project := (r get "project" else state view project)], at := r date, note := ""]])
+    "show", (r : (state reports find [x | x id = (event id)]), if (r = none) [state, state .. [view := state view .. [project := ((r get "project") else (state view project))], at := r date, note := ""]])
     "new", begin-day state
     "weather", change [state, [r | r with [event part, event is]]]
     "measure", change [state, [r | r with [event part, event text]]]
@@ -175,7 +175,8 @@ draw :
 
 #tests-run-the-update : "each step a check of the update, from a state with the made-up reports: start today's, fill it in, submit, read-only after, correct as a new version"
 tests :
-  (update [start .. [reports := samples], [on : "show", id : "daily-2027-04-16-r1"]]) at = "2027-04-16"
+  (s : update [start .. [reports := samples], [on : "show", id : "daily-2027-04-16-r1"]], [s at, s view project, (report s) id]) = ["2027-04-16", "harbour-island", "daily-2027-04-16-r1"]
+  (s : update [start .. [reports := samples], [on : "show", id : "missing"]], [s at, s view project]) = [start at, start view project]
   on-site (samples 4) = 1244
   report (start .. [reports := samples]) = none
   (s : start .. [reports := samples, at := "2027-04-16"], [report s rev, earlier-revisions [s reports, report s] count] = [1, 1])
