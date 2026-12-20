@@ -148,6 +148,7 @@ workbench :
         column [label "SITE / PROJECT MODEL", heading (site title)] .. [class : "site-title"]
         segments [[["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
         link ["site-path.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PATH"]] .. [class : "v-button"]
+        link ["site-pulse.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PULSE"]] .. [class : "v-button"]
       view-of-site [s, site]
       if (s show = "4d" and (site model = "harbour-island"))
         para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]
