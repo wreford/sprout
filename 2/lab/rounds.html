@@ -84,5 +84,6 @@
 </div>
 <script type="module">import { show } from './rounds.js'; show();</script>
 <script type="module" src="../host/hal-bar.js"></script>
+<script type="module">if(new URLSearchParams(location.search).has("intro"))import("../host/app-welcome.js")</script>
 </body>
 </html>

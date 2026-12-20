@@ -80,4 +80,5 @@ $("next").addEventListener("click",()=>{seed++;update()});
 $("reset").addEventListener("click",()=>{$("conflict").value=45;$("lead").value=4;$("window").value=4;seed=START;update()});
 update();
 </script>
+<script type="module">if(new URLSearchParams(location.search).has("intro"))import("../../host/app-welcome.js")</script>
 </html>
