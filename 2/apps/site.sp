@@ -149,7 +149,7 @@ workbench :
       row
         column [label "SITE / PROJECT MODEL", heading (site title)] .. [class : "site-title"]
         segments [[["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
-      row [link ["site-path.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PATH"]] .. [class : "v-button"], link ["site-pulse.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PULSE"]] .. [class : "v-button"], link ["site-pack.html?project={site project}&model={site model}&show={selected-package s}", [label "SITE + PACK"]] .. [class : "v-button"]] .. [class : "site-views"]
+      row [link ["site-path.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PATH"]] .. [class : "v-button"], link ["site-pulse.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PULSE"]] .. [class : "v-button"], link ["site-pack.html?project={site project}&model={site model}&show={selected-package s}", [label "SITE + PACK"]] .. [class : "v-button"], link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]] .. [class : "site-views"]
       view-of-site [s, site]
       if (s show = "4d" and (site model = "harbour-island"))
         para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]

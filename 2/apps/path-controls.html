@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PATH · Schedule controls</title>
+<meta name="description" content="Activity register, logic trace, schedule quality and baseline variance from your project's working schedule.">
+<link rel="icon" href="/icons/home-180.png"><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="path-controls.css"></head>
+<body><div class="top"><button type="button" id="path-back">PATH</button></div><main class="page pc">
+<header class="pc-heading"><div><p class="pc-kicker">PATH / PROJECT CONTROLS</p><h1>Schedule controls</h1><p>Inspect activity logic, float, change against baseline and work coming up.</p></div><a class="pc-btn pc-quiet" href="path.html" id="path-return">Forecast ↗</a></header>
+<form class="pc-project" id="project-form"><label>Project<select id="project" required disabled></select></label><label>Data date<input type="date" id="today" required></label><button class="pc-btn pc-primary" id="run" disabled>Recalculate</button></form>
+<p id="pc-status" role="status" aria-live="polite">Reading project activities…</p>
+<section id="workspace" hidden>
+<div class="pc-kpis" id="kpis" aria-label="Schedule indicators"></div>
+<div class="pc-filter">
+  <label class="pc-search">Find activities<input type="search" id="search" placeholder="Activity, WBS, trade, owner…"></label>
+  <div class="pc-filters">
+  <label>Trade<select id="crew"><option value="">All trades</option></select></label>
+  <label>WBS branch<select id="wbs"><option value="">All WBS</option></select></label>
+  <label>Status<select id="status"><option value="">Any status</option><option value="not-started">Not started</option><option value="started">In progress</option><option value="done">Complete</option><option value="unknown">Unknown</option></select></label>
+  <label>Quality review<select id="issue"><option value="">Any check</option><option value="broken">Unresolved links</option><option value="no-pred">No predecessor</option><option value="no-succ">No successor</option><option value="baseline">No baseline</option><option value="wbs">Unresolved WBS</option><option value="dates">Invalid dates</option><option value="pct">Invalid progress</option><option value="negative">Negative float</option><option value="unplanned">Not calculated</option></select></label>
+  <label>Group<select id="group"><option value="">Flat list</option><option value="wbs">WBS</option><option value="crew">Trade</option><option value="owner">Owner</option></select></label>
+  <label>Sort<select id="sort"><option value="start">Forecast start</option><option value="finish">Forecast finish</option><option value="float">Total float</option><option value="variance">Finish variance</option><option value="name">Name</option><option value="pct">Progress</option></select></label>
+  <div class="pc-end"><button type="button" class="pc-btn pc-quiet" id="direction" aria-label="Sort ascending">↑ Ascending</button><button type="button" class="pc-btn pc-quiet" id="reset">Reset</button></div>
+  </div>
+</div>
+<div class="pc-list-head"><span id="results"></span><button class="pc-btn pc-quiet" type="button" id="export">Export filtered CSV</button></div>
+<div class="pc-grid">
+<section class="pc-table" aria-label="Activity register"><table><thead><tr><th scope="col">Activity</th><th scope="col">Trade / WBS</th><th scope="col">Forecast dates</th><th scope="col">Float</th><th scope="col">Finish Δ</th><th scope="col">Progress</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" hidden>No activities match these filters.</p></section>
+<aside class="pc-inspector" id="inspector" aria-label="Activity details"><header><p class="pc-kicker">ACTIVITY INSPECTOR</p><h2 id="detail-name">Select an activity</h2><p id="detail-id"></p></header><div id="detail"></div></aside>
+</div>
+<details class="pc-method"><summary>How these measures are calculated</summary><p>Forecast dates and total float come from the same Schedule forward / backward pass used by PATH, with linked open holds and its standard weekday calendar. Finish Δ is forecast finish minus explicitly captured baseline finish in working days. Missing baselines are never replaced by current dates. Six-week look-ahead uses forecast start/finish overlap and omits completed work. Missing predecessor or successor is a review item, not necessarily an error (start and end milestones may be intentional). FS = finish-to-start; SS = start-to-start. Relationship chains show network connectivity, not a proven driving critical path. This workspace reads the shared SQLite project records and never changes schedule dates.</p></details>
+</section>
+<footer>TaskIAP · Local project records · Schedule analysis, not an authorization to execute</footer>
+</main><script type="module" src="../host/frame.js"></script><script type="module" src="path-controls.js"></script></body></html>

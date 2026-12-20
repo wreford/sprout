@@ -1,8 +1,8 @@
 // A local, read-only command conversation. No provider, posts or project writes.
 const projectDefault = 'harbour-island'
-const routes = {home:'home', site:'site', pulse:'pulse', core:'atlas', atlas:'atlas', today:'today', path:'path', scope:'wbs', pack:'pack', wbs:'wbs', iap:'iap-room', schedule:'schedule', xtrud:'xtrud', 'site + path':'site-path', 'site + pulse':'site-pulse', 'site + pack':'site-pack', 'pulse + path':'pulse-path', handoff:'handoff', reporting:'daily', trace:'requirements', procs:'sops', 'field reports':'field-reports', 'field-reports':'field-reports', rfi:'rfi'}
-const special = {rounds:'/2/lab/rounds.html', 'rounds + pack':'/2/lab/rounds.html?view=checks'}
-const names = {atlas:'CORE', wbs:'SCOPE', pack:'PACK', schedule:'IAP / Schedule', 'iap-room':'IAP', xtrud:'XTRŮD', 'site-path':'SITE + PATH', 'site-pulse':'SITE + PULSE', 'site-pack':'SITE + PACK', 'pulse-path':'PULSE + PATH', sops:'PROCS', requirements:'TRACE', parametricIDE:'XTRŮD', iap:'IAP'}
+const routes = {home:'home', site:'site', pulse:'pulse', core:'atlas', atlas:'atlas', today:'today', path:'path', scope:'wbs', pack:'pack', wbs:'wbs', iap:'iap-room', schedule:'schedule', xtrud:'xtrud', 'site + path':'site-path', 'site + pulse':'site-pulse', 'site + pack':'site-pack', 'pulse + path':'pulse-path', 'scope + path':'scope-path', estimating:'scope-path', estimate:'scope-path', 'path controls':'path-controls', 'site inspector':'site-inspect', 'bim gis':'site-inspect', handoff:'handoff', reporting:'daily', trace:'requirements', procs:'sops', 'field reports':'field-reports', 'field-reports':'field-reports', rfi:'rfi'}
+const special = {rounds:'/2/lab/rounds.html', 'rounds + pack':'/2/lab/rounds.html?view=checks', 'core workbench':'/2/apps/atlas.html#workbench'}
+const names = {atlas:'CORE', wbs:'SCOPE', pack:'PACK', schedule:'IAP / Schedule', 'iap-room':'IAP', xtrud:'XTRŮD', 'site-path':'SITE + PATH', 'site-pulse':'SITE + PULSE', 'site-pack':'SITE + PACK', 'pulse-path':'PULSE + PATH', 'scope-path':'SCOPE + PATH', 'path-controls':'PATH controls', 'site-inspect':'SITE inspector', sops:'PROCS', requirements:'TRACE', parametricIDE:'XTRŮD', iap:'IAP'}
 const css = `
 :host{position:fixed;z-index:39;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:15px/1.4 system-ui;max-width:calc(100% - 24px);color:#edf7fa}
 *{box-sizing:border-box}[hidden]{display:none!important}button,input{font:inherit}button{cursor:pointer}button,a,input{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #7fe2df}
@@ -36,13 +36,27 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
 `;document.head.append(space)
   const $=sel=>ui.querySelector(sel), launch=$('.launcher'), bar=$('.bar'), expand=$('.expand'), log=$('.log'), field=$('input')
   const app=()=> host.dataset.app || window.appName || (location.pathname.endsWith('/parametricIDE/plan.html') ? 'iap' : location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
-  const selected=()=>{const q=new URLSearchParams(location.search);return q.get('show')||q.get('report')||q.get('activity')||q.get('package')||q.get('object')||(location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')}
+  const selected=()=>{const q=new URLSearchParams(location.search);return q.get('show')||q.get('report')||q.get('activity')||q.get('package')||q.get('wbs')||q.get('object')||(location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')}
   const urlProject=()=>{const q=new URLSearchParams(location.search).get('project');return q&&/^[a-z0-9_-]{1,80}$/i.test(q)?q:null}
   let project=urlProject()||projectDefault, mode=0, rows=[], busy=false, inChannels=false
   const key=()=> 'taskiap.hal.session.'+project
   function load(){try {const parsed=JSON.parse(sessionStorage.getItem(key())); rows=Array.isArray(parsed)?parsed:[]} catch {rows=[]}}
   const write=()=> {try{sessionStorage.setItem(key(),JSON.stringify(rows.slice(-36)))}catch{}}
   const link=(name,id)=>'/2/apps/'+name+'.html'+(id?'?show='+encodeURIComponent(id):'')
+  // Combined workbench links carry project and unambiguous source selection.
+  function openLink(route, specialRoute, scope){
+    const href=specialRoute||link(route), next=new URL(href,location.origin), q=new URLSearchParams(location.search), origin=app();
+    if(['scope-path','path-controls','site-inspect','site-path','site-pulse','site-pack','pulse-path','iap-room'].includes(route)||specialRoute){
+      if(scope&&scope!=='ALL')next.searchParams.set('project',scope);
+      if(q.get('date')&&['site-path','site-pulse','site-pack','pulse-path'].includes(route))next.searchParams.set('date',q.get('date'));
+      if(route==='scope-path'||route==='path-controls'){
+        const activity=q.get('activity')||(['path','schedule','path-controls'].includes(origin)?q.get('show'):null);
+        if(activity)next.searchParams.set('activity',activity);
+        if(route==='scope-path'){const wbs=q.get('wbs')||(origin==='wbs'?q.get('show'):null);if(wbs)next.searchParams.set('wbs',wbs)}
+      }
+    }
+    return next.pathname+next.search+next.hash;
+  }
   const add=(who,text,href,label)=>rows.push({who,text,href,label})
   function draw(){
     $('.sub').textContent=(names[app()] || app().toUpperCase())+' · '+project+' · Local commands only'
@@ -65,7 +79,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
     if (/^(?:\/?help|what can you do\??)$/i.test(input))return [help]
     if (/^(?:\/?context|where am i\??)$/i.test(input))return ['Current app: '+(names[app()]||app().toUpperCase())+(selected()?' · Record '+selected():'')+' · Project '+scope+'.']
     const open=input.match(/^\/?open\s+(.+)$/i)
-    if(open){const n=open[1].trim().toLowerCase().replaceAll('ů','u'), route=routes[n];return special[n]||route?['App link ready.',special[n]||link(route),'Open '+open[1]]:['No matching app. Try SITE, PULSE, PACK, IAP, XTRŮD or a combined view.']}
+    if(open){const n=open[1].trim().toLowerCase().replaceAll('ů','u').replace(/\s*\+\s*/g,' + ').replace(/\s+/g,' '), route=routes[n];return special[n]||route?['App link ready.',openLink(route,special[n],scope),'Open '+open[1]]:['No matching app. Try SITE, PULSE, PACK, IAP, XTRŮD or a combined view.']}
     if (/^\/?channels$/i.test(input))return ['Open human project and trade channels.','/2/apps/pulse.html?show=pulse-threads','Open channels']
     if (input.startsWith('?') || /^\/[a-z][a-z-]+\s+\S/i.test(input) && !/^\/(?:thread|report)\s/i.test(input))
       return ['Review this in Channels before sending it. HAL hasn’t run or posted it.',threadUrl('pulse-threads',input),'Open prepared channel draft']

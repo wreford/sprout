@@ -7,3 +7,24 @@
 /* Keep the existing HAL panel usable without covering study controls. */
 @media(max-width:720px),(max-height:480px){body[data-hal-visible] .mainwrap>.page:has(.xd){max-height:calc(100dvh - 124px);overflow-y:auto;padding-bottom:8px!important;overscroll-behavior:contain}}
 @media(max-height:480px) and (min-width:650px){body.framed .mainwrap>.page:has(.xd){padding:4px 12px 8px!important}.xd-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.xd-head>div{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.xd-head h1{font-size:19px}.xd-head .xd-kicker{font-size:8px}.xd-head p{margin:0;font-size:9px}.xd-head h1{margin:0}#plan{height:135px}.xd-metrics{padding:4px 8px}.xd-metrics strong{font-size:18px}.xd-metrics small{line-height:1.1}.xd-legend{font-size:9px}}
+
+/* Solid mode is a second view of the same project-linked sketch, not a separate demo. */
+#xd-solid-map{display:block;width:100%;height:clamp(260px,48vh,525px);background:radial-gradient(ellipse at center,#233b48,#111c26 78%)}
+.xd-cad-view{display:flex;gap:5px;padding:6px 10px;border-top:1px solid #364c58}
+.xd-cad-view button{background:transparent;color:#c1d8e4;font-size:12px}
+.xd-cad-view button[aria-pressed=true]{background:#286260;color:#fff}
+.xd-cad-foot{padding:8px 12px;font-size:11px;color:#b8cbd4;line-height:1.4}
+#xd-solid-error{display:grid;place-items:center;text-align:center;padding:24px;min-height:150px;background:#3d2c29;color:#ffe0c1;line-height:1.5}
+.xd-cad-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.xd-cad-heading h2{font-size:16px;margin:0}.xd-cad-heading span{font-size:10px;opacity:.7}
+.xd-feature-tree{margin:0 0 12px;padding:0 0 0 8px;list-style:none;border-left:2px solid #7d9b9b55}
+.xd-feature-tree li{position:relative;padding:7px 0 8px 10px;border-bottom:1px solid #829aa333}
+.xd-feature-tree li::before{content:'';position:absolute;top:12px;left:-13px;width:8px;height:8px;border-radius:50%;background:#42b6a9;border:1px solid #285c5d}
+.xd-feature-tree b{font-size:12px;display:block}.xd-feature-tree small{display:block;opacity:.72;margin:1px 0 6px}
+.xd-feature-tree label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;margin:3px 0}
+.xd-feature-tree label input[type=number]{width:85px;padding:6px;background:transparent;color:inherit;border:1px solid #84939a77;border-radius:5px;text-align:right}
+.xd-feature-tree label select{width:130px;margin:0}.xd-feature-tree .xd-check{justify-content:flex-start}
+.xd-cad-tools .xd-actions{flex-wrap:wrap}.xd-cad-tools .xd-actions button:disabled,.xd-feature-tree input:disabled,.xd-params input:disabled{opacity:.5;cursor:not-allowed}
+#xd-stl{font-weight:750;background:#68dfd5;color:#102622;border-color:#68dfd5}#xd-revision-status{min-height:1em;padding-bottom:0}
+@media(max-width:720px){#xd-solid-map{height:clamp(185px,28vh,260px)}.xd-maphead{height:auto;min-height:38px;flex-wrap:wrap}.xd-maphead>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xd-cad-view button{min-height:32px}.xd-side{padding-bottom:8px}}
+@media(max-height:480px) and (min-width:650px){#xd-solid-map{height:145px}.xd-maphead{height:auto;min-height:32px}.xd-cad-view{padding:3px 8px}.xd-cad-view button{min-height:26px;font-size:11px}.xd-cad-foot{font-size:10px;padding:4px 8px}}
