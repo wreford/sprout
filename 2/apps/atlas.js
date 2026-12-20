@@ -141,7 +141,7 @@ $("#app").addEventListener("submit", e => {
   if (e.target.id !== "find") return;
   e.preventDefault();
   const values = new FormData(e.target);
-  project = values.get("project"); try { sessionStorage.setItem("taskiap.core.project",project); } catch {} const family = values.get("family"); find = values.get("q").trim(); shown = 100;
+  project = values.get("project"); const u=new URL(location.href);u.searchParams.set("project",project||"ALL");history.replaceState(null,"",u); try { sessionStorage.setItem("taskiap.core.project",project); } catch {} const family = values.get("family"); find = values.get("q").trim(); shown = 100;
   const next = family ? "#kind=" + enc(family) : "";
   if (location.hash !== next) location.hash = next;
   else { draw(); $("#find input").focus(); }

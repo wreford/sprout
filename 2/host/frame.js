@@ -4,6 +4,7 @@
 // where the demonstration's one line is); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
 import { icon } from './icons.js';
 import { GLOSSARY } from './glossary.js';
+import { VIEWS, PRIMARY as PRIMARY_KEYS, COMBINED, WORKBENCHES, routeOf, currentContext, viewURL } from './workspace-views.js';
 import { CORE_REGISTER_ROUTES, REGISTER_BY_ROUTE, coreKindURL } from './core-directory.js';
 const THEME = 'taskiap.workspace.theme';   // CORE's key: the same look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
@@ -26,34 +27,32 @@ const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.ge
 
 // One compact launcher for both prerendered pages and shells assembled on demand.
 // The source catalogue still owns which links exist; grouping only changes navigation.
-const PRIMARY = [
-  ['home', 'Project home'], ['today', 'TODAY'], ['pulse', 'PULSE'], ['rounds', 'ROUNDS'],
-  ['site', 'SITE'], ['path', 'PATH'], ['schedule', 'IAP'], ['wbs', 'SCOPE'], ['pack', 'PACK'],
-  ['requirements', 'TRACE'], ['atlas', 'CORE'], ['sops', 'PROCS'], ['xtrud', 'XTRŮD']
-];
-// Registers belong to CORE; these are specialized project tools, not duplicate register launchers.
+const PRIMARY = PRIMARY_KEYS.map(key=>[key,VIEWS[key].label]);
+// Project registers belong in CORE; the workbenches and integrated views
+// are lenses on those same records, not another collection of apps.
 const TOOL_GROUPS = [
-  ['Combined views', ['site-path','site-pulse','site-pack','pulse-path','rounds-pack','scope-path']],
+  ['Combined views', COMBINED],
+  ['Workbenches', WORKBENCHES],
   ['Reporting', ['daily','report','handoff']],
   ['Project tools', ['time', 'calculators', 'waiting', 'portfolio', 'budget', 'metrics', 'charts3d', 'org-chart', 'library']]
 ];
 function arrangeLauncher(nav) {
-  if (!nav || nav.dataset.launcher === '5') return;
+  if (!nav || nav.dataset.launcher === '6') return;
   const links = [...nav.querySelectorAll('a[href]')];
   if (!links.length) return;
-  const groups = links.map(a => ({a, key: nameOf(a.getAttribute('href')), used: false}));
+  const groups = links.map(a => ({a, key: routeOf(a.href)==='rounds-pack'?'rounds-pack':routeOf(a.href)==='core-workbench'?'core-workbench':nameOf(a.getAttribute('href')), used: false}));
   // Older prerendered shells may not have the new working app routes yet.
-  for (const [key,href,label] of [['pack','pack.html','PACK'],['rounds','../lab/rounds.html','ROUNDS'],['handoff','handoff.html','Shift handoff'],['xtrud','xtrud.html','XTRŮD'],['site-path','site-path.html','SITE + PATH'],['site-pulse','site-pulse.html','SITE + PULSE'],['site-pack','site-pack.html','SITE + PACK'],['pulse-path','pulse-path.html','PULSE + PATH'],['rounds-pack','../lab/rounds.html?view=checks','ROUNDS + PACK'],['scope-path','scope-path.html','SCOPE + PATH']]) {
+  for (const key of [...PRIMARY_KEYS,...COMBINED,...WORKBENCHES]) {
     if (groups.some(x => x.key === key)) continue;
-    const a = Object.assign(document.createElement('a'), {href:new URL(href, LIST).href});
-    a.innerHTML = `<i>${iconOf(key)}</i><span>${esc(label)}</span>`;
-    if (key === here) { a.className='on'; a.setAttribute('aria-current','page') }
+    const a = Object.assign(document.createElement('a'), {href:new URL(VIEWS[key].path||key+'.html', LIST).href});
+    a.innerHTML = `<i>${iconOf(key==='iap-room'?'schedule':key==='core-workbench'?'atlas':key==='path-controls'?'path':key==='site-inspect'?'site':key)}</i><span>${esc(VIEWS[key].label)}</span>`;
+    if (key === routeOf(location.href)) { a.className='on'; a.setAttribute('aria-current','page') }
     groups.push({a,key,used:false});
   }
   const hasCore = groups.some(x => x.key === 'atlas');
   const take = key => {
     const item = groups.find(x => !x.used && x.key === key);
-    if (item) { item.used = true; return item.a }
+    if (item) { for (const duplicate of groups.filter(x=>x.key===key)) duplicate.used=true; item.a.dataset.viewKey=key; if(VIEWS[key]){const span=item.a.querySelector('span');if(span)span.textContent=VIEWS[key].label;item.a.title=VIEWS[key].description;}return item.a }
   };
   const section = document.createElement('div'); section.className = 'launcher';
   const heading = document.createElement('h4'); heading.textContent = 'Apps'; section.append(heading);
@@ -66,7 +65,7 @@ function arrangeLauncher(nav) {
       title.textContent = label;
     }
     if (key === 'atlas' && CORE_REGISTER_ROUTES.has(here)) { a.classList.add('on'); a.setAttribute('aria-current','location'); }
-    if (key === 'schedule') a.title = 'Schedule and interactive planning';
+    if (key === 'iap-room') a.title = 'Interactive planning crew room';
     if (key === 'home') { a.classList.add('launcher-home'); section.append(a) }
     else grid.append(a);
   }
@@ -86,7 +85,7 @@ function arrangeLauncher(nav) {
   const other = [];
   for (const item of groups) if (!item.used && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
   add('More tools & resources', other);
-  nav.replaceChildren(section, extra); nav.dataset.launcher = '5';
+  nav.replaceChildren(section, extra); nav.dataset.launcher = '6';
 }
 
 const page = document.querySelector('.page'), top = document.querySelector('.top');
@@ -126,7 +125,9 @@ if (page && top) {
   close.setAttribute('aria-label', 'Close apps'); side.querySelector('.brand').after(close);
   const shade = Object.assign(document.createElement('div'), { className: 'launcher-shade' }); shade.hidden = true; shell.prepend(shade);
   menu.setAttribute('aria-controls', 'side'); menu.setAttribute('aria-expanded', 'false');
+  const refreshViewLinks = () => {const context=currentContext();for(const a of side.querySelectorAll('a[data-view-key]')){const key=a.dataset.viewKey;if(!VIEWS[key])continue;const href=viewURL(key,context);if(href){a.href=href;a.removeAttribute('aria-disabled');a.title=VIEWS[key].description;}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title=VIEWS[key].description+' · Harbour Island only';}const active=key===routeOf(location.href);if(!CORE_REGISTER_ROUTES.has(here)){a.classList.toggle('on',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');if(active)a.closest('details')?.setAttribute('open','');}}};
   const setMenu = (open, restore = false) => {
+    if(open)refreshViewLinks();
     const active = narrow.matches && open;
     side.classList.toggle('open', active); shade.hidden = !active;
     menu.setAttribute('aria-expanded', String(active)); side.inert = narrow.matches && !active; if (mainwrap) mainwrap.inert = active;
@@ -140,7 +141,10 @@ if (page && top) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) { e.preventDefault(); setMenu(false, true) } });
   narrow.addEventListener('change', () => setMenu(false));
   side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a[href]') && !e.target.closest('a[href="#start-again"]')) setMenu(false) });
-  if (made) arrangeLauncher(shell.querySelector('#nav'));
+  if (made) {arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();}
+  addEventListener('hashchange',refreshViewLinks);
+  const scopeStyle=document.createElement('style');scopeStyle.textContent='#nav a[aria-disabled=true]{opacity:.45;cursor:not-allowed}';document.head.append(scopeStyle);
+  for(const ev of ['pointerover','focusin','contextmenu','click'])side.addEventListener(ev, e=>{if(e.target.closest('a[data-view-key]'))refreshViewLinks()},true);
   const label = () => { const t = dark() ? 'Switch to light' : 'Switch to dark'; theme.title = t; theme.setAttribute('aria-label', t) }; label();
   theme.onclick = () => { de.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem(THEME, de.dataset.theme) } catch (e) {} label() };
   // the menu: the list of apps, the site beside them, then the registers folded (open when one of them is in view), then the tools
@@ -152,7 +156,7 @@ if (page && top) {
       + `<div class="ng"><h4>Beside the apps</h4>${BESIDE.map(([p, n, t]) => link(new URL(p, LIST).href, n, t)).join('')}</div>`
       + `<details class="ng moreapps"${inRegs ? ' open' : ''}><summary><h4>Registers <small>(${regs.length})</small></h4></summary>${regs.map(a => link(...a)).join('')}</details>`
       + `<div class="ng"><h4>Under the apps</h4>${link(new URL('./', LIST).href, 'apps', 'All apps, described')}${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link('#start-again', 'start-again', 'Start again')}</div>`;
-    arrangeLauncher(shell.querySelector('#nav'));
+    arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();
   }).catch(() => {});
   // Start again: every record in this browser cleared and the demonstration written again, as the host's worker starts
   // (tab.js); a page the host doesn't run opens the project home to do it
