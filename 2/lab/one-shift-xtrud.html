@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XTRŮD · One Shift. One Plan. · TaskIAP Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#081319;--panel:#112430;--line:#304554;--text:#e5f2f2;--muted:#aec1cb;--ice:#87fae1;--amber:#ffb782;--red:#ff866c;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 10%,#133940,transparent 58%),var(--bg);color:var(--text)}
+main{max-width:1200px;margin:auto;padding:clamp(16px,4vw,48px)}header{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:18px}.brand{letter-spacing:.17em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--ice)}.tag{border:1px solid var(--line);border-radius:99px;padding:6px 11px;color:var(--muted);font-size:.75rem}
+h1{font-size:clamp(2.55rem,6.4vw,5.15rem);margin:0;letter-spacing:-.063em;line-height:1.02}p{color:var(--muted);line-height:1.52;margin:9px 0}h2{font-size:1.04rem;margin:0 0 14px}
+.layout{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(245px,1fr);gap:14px;margin-top:20px}.panel{min-width:0;border:1px solid var(--line);border-radius:14px;background:linear-gradient(150deg,#172e39,#0e1d27);padding:clamp(12px,2vw,20px)}
+.viewport{background:radial-gradient(ellipse at 40% 38%,#234650,#0a171f 70%);overflow:hidden}.view-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}.view-label{font-size:.7rem;letter-spacing:.14em;font-weight:750;color:var(--ice)}svg{width:100%;height:auto;display:block;margin-top:5px;overflow:visible}svg text{font-family:system-ui,sans-serif}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.76rem}.legend span{display:flex;gap:6px;align-items:center}.sw{width:10px;height:10px;border-radius:2px;display:inline-block}.ctrl{display:block;margin:0 0 15px;font-weight:700;font-size:.86rem}.ctrl output{float:right;color:var(--ice)}input[type=range]{width:100%;margin:7px 0;accent-color:var(--ice)}.help{display:block;font-size:.72rem;font-weight:400;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}button{background:#1a4b46;color:var(--text);border:1px solid #6bbaad;border-radius:8px;padding:9px 12px;font:inherit;font-size:.77rem;min-height:42px;cursor:pointer}button.secondary{background:#162633;border-color:#446078}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ice);outline-offset:4px}
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:13px 0}.metric{padding:10px 8px;border-top:1px solid var(--line)}.metric b{font-size:1.38rem;display:block}.metric small{font-size:.73rem;color:var(--muted)}
+.status{border:1px solid #825547;background:#422d2b;border-radius:8px;padding:10px;font-size:.81rem;min-height:61px}.status.clear{border-color:#548a80;background:#183c38;color:#a4f3dd}.status b{display:block;margin-bottom:3px}
+details{margin-top:14px;color:var(--muted);font-size:.8rem}summary{cursor:pointer;color:var(--text);font-weight:650}footer{margin-top:18px;font-size:.74rem;color:var(--muted)}
+@media(max-width:730px){.layout{grid-template-columns:1fr}.viewport{order:-1}.view-top{font-size:.72rem}}
+</style>
+<main>
+<header><span class="brand">TaskIAP Lab / Xtrůd</span><span class="tag">ONE SHIFT. ONE PLAN. · HARBOUR ISLAND</span></header>
+<h1>Derive, don’t draw.</h1><p>Staging Area 5 · Can an alternate temporary laydown footprint avoid the marked access hold?</p>
+<section class="layout">
+<div class="panel viewport" aria-labelledby="model-title">
+<div class="view-top"><span class="view-label" id="model-title">LIVE PARAMETRIC CONCEPT</span><span class="tag">Illustrative grid · not to scale</span></div>
+<svg id="geometry" viewBox="0 0 740 451" role="img" aria-labelledby="svg-title svg-desc"></svg>
+<div class="legend"><span><i class="sw" style="background:#67e7ce"></i>Laydown concept</span><span><i class="sw" style="background:#f28567"></i>Access hold</span><span><i class="sw" style="background:#365563"></i>Study boundary</span></div>
+</div>
+<section class="panel" aria-labelledby="parameters"><h2 id="parameters">Change the inputs</h2>
+<label class="ctrl" for="length">Length <output id="length-value" for="length"></output><input id="length" type="range" min="4" max="18" step="1" value="13"><span class="help">Extrudes the footprint along the site grid.</span></label>
+<label class="ctrl" for="width">Width <output id="width-value" for="width"></output><input id="width" type="range" min="3" max="16" step="1" value="8"><span class="help">Changes the footprint and boundary fit.</span></label>
+<label class="ctrl" for="offset">Side shift <output id="offset-value" for="offset"></output><input id="offset" type="range" min="-8" max="16" step="1" value="0"><span class="help">Slides the same concept across the grid.</span></label>
+<div class="readout" aria-live="polite"><div class="metric"><b id="area-readout">—</b><small>Grid area · units²</small></div><div class="metric"><b id="overlap-readout">—</b><small>Hold overlap · units²</small></div></div>
+<div id="constraint-status" class="status" aria-live="polite"></div>
+<div class="actions"><button type="button" id="apply-alternate">Try alternate concept</button><button type="button" id="reset" class="secondary">Reset study</button></div>
+</section>
+</section>
+<details><summary>What is derived here?</summary><p>The deck, edge lengths, illustrative storage bands, area and two geometry checks (overlap with the fixed hold and fit within the site boundary) are recalculated from one parametric footprint. Grid values are fictional and carry no dimensional, constructability, capacity or approval meaning.</p></details>
+<footer>Concept study only. The access hold remains in force. No work authorization, design approval or live project record is implied.</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), hold={x:10,y:2,w:5,d:11}, lot={x:0,y:0,w:28,d:18};
+const overlap=(a,b)=>{const x=Math.max(a.x,b.x),y=Math.max(a.y,b.y);return {x,y,w:Math.max(0,Math.min(a.x+a.w,b.x+b.w)-x),d:Math.max(0,Math.min(a.y+a.d,b.y+b.d)-y)}};
+function p(x,y,z=0){return [52+12.7*x+7.2*y,228+4*x-7*y-13*z]}
+function pt(a){return a.map(v=>v.toFixed(2)).join(",")}
+function poly(points,fill,stroke="#384d58",sw=1){return '<polygon points="'+points.map(pt).join(" ")+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>'}
+function line(a,b,c,w=1,extra=""){return '<line x1="'+a[0]+'" x2="'+b[0]+'" y1="'+a[1]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+w+'" '+extra+'/>'}
+function text(a,label,c,size,anchor="start"){return '<text x="'+a[0]+'" y="'+a[1]+'" text-anchor="'+anchor+'" fill="'+c+'" font-size="'+size+'" font-weight="650">'+label+'</text>'}
+function corners(r,z=0){const {x,y,w,d}=r;return [p(x,y,z),p(x+w,y,z),p(x+w,y+d,z),p(x,y+d,z)]}
+function plate(r,h,base,top,side1,side2,edge){const a=corners(r,base),b=corners(r,base+h);return poly([a[0],a[1],b[1],b[0]],side1,edge)+poly([a[1],a[2],b[2],b[1]],side2,edge)+poly(b,top,edge)}
+function scene(r,hit,bounds){
+ const held=hit.w*hit.d>0;
+ let svg='<title id="svg-title">Isometric temporary laydown concept</title><desc id="svg-desc">Length '+r.w+', width '+r.d+', '+(held?'overlaps access hold':'does not overlap access hold')+'. '+(bounds?'Fits within study boundary.':'Exceeds study boundary.')+'</desc><defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><rect width="3" height="8" fill="#ff9269" opacity=".48"/></pattern><filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs>';
+ svg+='<g filter="url(#shadow)" opacity=".45">'+poly(corners({x:-.5,y:-.5,w:29,d:19},-1),"#03080c","none")+'</g>';
+ svg+=plate(lot,.65,-.65,"#294450","#1b313e","#162831","#4b6671");
+ for(let x=0;x<=28;x+=2)svg+=line(p(x,0,.02),p(x,18,.02),"#43606a",.65);
+ for(let y=0;y<=18;y+=2)svg+=line(p(0,y,.02),p(28,y,.02),"#43606a",.65);
+ svg+=poly(corners(hold,.07),"#7c4439","#ff9b7e",1.55)+poly(corners(hold,.075),"url(#hatch)","none");
+ const d=p(hold.x+2.5,hold.y+hold.d+1,.1);svg+=line(p(hold.x+2.5,hold.y+hold.d,.1),[d[0],d[1]-25],"#ffb293",1.2);
+ svg+=text([d[0]-1,d[1]-29],"ACCESS HOLD","#ffc4aa",14,"middle");
+ const col=held?"#6aa59e":bounds?"#63d5be":"#b29b64";
+ svg+=plate(r,.29,.10,col,"#265255","#31635e","#91f3d9");
+ for(let x=r.x+1;x<r.x+r.w-1;x+=2.7){const lanes=Math.floor((r.d-1)/2.1);for(let k=lanes-1;k>=0;k--){const y=r.y+.7+k*2.1;svg+=plate({x,y,w:Math.min(1.65,r.x+r.w-x-.35),d:1.12},.46,.39,"#aff5df","#418b87","#286b67","#b3eeee")}}
+ if(held)svg+=poly(corners(hit,.95),"#f08668aa","#ffab86",1.4)+poly(corners(hit,.96),"url(#hatch)","none");
+ const a=p(r.x,r.y-.8,.4),b=p(r.x+r.w,r.y-.8,.4);
+ svg+=line(a,b,"#a7f1e2",1.25)+line([a[0],a[1]-4],[a[0],a[1]+4],"#a7f1e2",1.25)+line([b[0],b[1]-4],[b[0],b[1]+4],"#a7f1e2",1.25)+text([(a[0]+b[0])/2,(a[1]+b[1])/2+16],r.w+" L","#d2fff4",12,"middle");
+ const c=p(r.x+r.w+.6,r.y,.42),e=p(r.x+r.w+.6,r.y+r.d,.42);svg+=line(c,e,"#a7f1e2",1.15)+text([(c[0]+e[0])/2+6,(c[1]+e[1])/2+9],r.d+" W","#d2fff4",13);
+ return svg;
+}
+function update(){
+ const l=+$("length").value,w=+$("width").value,o=+$("offset").value, r={x:7+o,y:4,w:l,d:w};
+ const hit=overlap(r,hold), area=hit.w*hit.d, inside=overlap(r,lot), bounds=inside.w*inside.d===l*w;
+ $("length-value").value=l+" u";$("width-value").value=w+" u";$("offset-value").value=(o>0?"+":"")+o+" u";
+ $("area-readout").textContent=l*w;$("overlap-readout").textContent=area;
+ const s=$("constraint-status");s.className=area===0&&bounds?"status clear":"status";
+ s.innerHTML=area>0?'<b>Intersects the access hold</b>Revise the footprint; the hold stays.':bounds?'<b>Geometry checks clear</b>Concept for review, not a work release.':'<b>Outside the study boundary</b>Revise the size or shift.';
+ if(area>0&&!bounds)s.innerHTML="<b>Two geometry conflicts</b>Overlap with hold and study boundary exceeded.";
+ $("geometry").innerHTML=scene(r,hit,bounds);
+}
+for(const k of ["length","width","offset"])$(k).addEventListener("input",update);
+function preset(l,w,o){$("length").value=l;$("width").value=w;$("offset").value=o;update()}
+$("apply-alternate").addEventListener("click",()=>preset(10,7,10));
+$("reset").addEventListener("click",()=>preset(13,8,0));update();
+</script>
+</html>
