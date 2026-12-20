@@ -856,3 +856,15 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 .news .shut { min-width: var(--target); min-height: var(--target); border: 0; background: none; color: var(--muted); font-size: var(--fs-4); cursor: pointer; }
 .news .day { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--fs-1); } .news ul { margin: 2px 0 0; padding-left: 18px; } .news li { margin: 0; }
 .capturing .v-label.aside { align-self: flex-end; margin-top: var(--sp-5); font-size: var(--fs-1); color: var(--muted); opacity: .6; }   /* a tucked-away line on PULSE's camera step (the owner, 18DEC2026) */
+
+/* PATH: distinguish the risk forecast from the deterministic finish. */
+.v-row.path-forecast-lead { align-items: baseline; gap: 6px 8px; }
+.path-forecast-lead > .path-p80 { flex-basis: 100%; font-weight: 750; font-size: clamp(18px, 2.3vw, 25px); line-height: 1.15; }
+.v-row.path-work-heading { align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 5px 0; }
+.path-work-heading > .v-label { font-weight: 700; }
+/* TODAY: keep the action first and present project context after it. */
+.v-column.today-flow { max-width: 62rem; margin-inline: auto; }
+.today-flow > .today-status { order: 2; font-size: var(--fs-1); }
+.v-row.today-card-head { align-items: center; gap: 6px; }
+.today-card-head > .today-next { flex-basis: 100%; color: var(--accent); font-weight: 750; }
+.today-card-head > .today-details { margin-inline-start: auto; }
