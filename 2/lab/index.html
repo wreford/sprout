@@ -16,23 +16,45 @@
 .lab p { margin: 3px 0 0; }
 .lab .verdict { font-size: 14px; color: var(--muted); }
 .lab .verdict b { color: var(--fg); }
+
+.chapter-list{display:grid;grid-template-columns:1fr 1.2fr;gap:clamp(18px,4vw,52px);align-items:stretch;margin-top:24px}
+.feature{background:#0e2432 url(../../assets/harbour-elevation.svg) bottom left/920px auto no-repeat;border-radius:13px;padding:clamp(18px,3vw,34px) clamp(18px,3vw,34px) 135px;color:#eaf5fa}
+.flag{color:#98e6df;font:600 13px ui-monospace,monospace;text-transform:uppercase}
+.page .feature h2{font-size:clamp(32px,4vw,50px);color:inherit;line-height:1;margin:12px 0}
+.feature p{max-width:43ch;color:#d7e5ec}.page .feature a{display:inline-block;padding:12px 14px;color:#0c2229;background:#93ebe2;text-decoration:none;border-radius:6px}
+.page .examples h2{margin:0 0 8px}.examples a{display:grid;grid-template-columns:minmax(108px,28%) 1fr auto;align-items:center;gap:9px;padding:13px 0;color:var(--fg);text-decoration:none;border-top:1px solid var(--line)}
+.examples a:after{content:"→"}.examples a b,.examples a:after{color:var(--accent)}.examples a:hover{text-decoration:underline}
+.note-link{margin:22px 0;padding:12px 0;border-block:1px solid var(--line)}
+.lab-find{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:30px 0 12px}.page .lab-find h2{margin:0 auto 0 0}
+#lab-count{font-variant-numeric:tabular-nums;color:var(--muted)}#lab-search{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;padding:8px 12px;min-width:0;width:min(270px,65%)}
+.lab li{padding:18px 0}.lab li>a{display:inline-block;font-size:19px}.lab li>a:hover{text-decoration:underline}
+@media(max-width:760px){.chapter-list{grid-template-columns:1fr}.feature{background-size:650px auto;padding-bottom:98px}.examples a{font-size:15px;grid-template-columns:96px 1fr auto}.page .lab-find h2{width:100%}}
 </style>
 </head>
 <body>
 <div class="page">
-<div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><span>The lab</span></div>
+<div class="top"><a href="/">TaskIAP <small class="beta">BETA</small></a><span>The lab</span></div>
 <h1>The lab</h1>
-<p class="experiment">Small experiments on the demonstration project's records, made-up data. Each ends with a verdict.</p>
-
-<section aria-labelledby="one-shift-title" style="border:1px solid var(--line);background:var(--card);border-radius:14px;padding:18px 22px;margin:24px 0">
-<p style="margin:0;color:var(--mut);font-weight:700;letter-spacing:.08em;font-size:.8rem">INTERACTIVE FILM · 4 MINUTES</p>
-<h2 id="one-shift-title" style="margin:5px 0">One Shift. One Plan.</h2>
-<p style="margin:0 0 13px">Follow a fictional Harbour Island shift through 11 narrated chapters. Pause the story and take control of the working tools at any point.</p>
-<a class="k-btn primary" href="one-shift-one-plan.html">Play the interactive film <span aria-hidden="true">→</span></a>
+<p class="experiment">Try a decision on Harbour Island. These examples use fictional data.</p>
+<section class="chapter-list" aria-label="Interactive examples">
+<div class="feature">
+<div class="flag">One Shift. One Plan. &nbsp; / &nbsp; 4:49</div>
+<h2 id="one-shift-title">The east gate is blocked.</h2>
+<p>Follow the report from the barricade to the next shift. Pause any of the 11 chapters to take control.</p>
+<a class="k-btn primary" href="one-shift-one-plan.html">Watch the shift →</a>
+</div>
+<div class="examples">
+<h2>Start with a question</h2>
+<a href="one-shift-one-plan.html?chapter=5&amp;mode=try"><b>08:30 handoff</b> Which delay moves the finish?</a>
+<a href="one-shift-one-plan.html?chapter=6&amp;mode=try"><b>Forecast</b> What does an earlier walkdown buy?</a>
+<a href="one-shift-one-plan.html?chapter=8&amp;mode=try"><b>PULSE</b> Where does an offline report go?</a>
+<a href="one-shift-one-plan.html?chapter=9&amp;mode=try"><b>HAL</b> Which record explains the hold?</a>
+<a href="one-shift-one-plan.html?chapter=10&amp;mode=try"><b>Xtrůd</b> Does the laydown area fit?</a>
+<a href="one-shift-one-plan.html?chapter=11&amp;mode=try"><b>PACK</b> What work can still go ahead?</a>
+</div>
 </section>
-
-<h2>Experiments</h2>
-<p>Twenty-two experiments, each on the demonstration project's own records in this browser.</p>
+<p class="note-link"><a href="/notes/demo-driven-development.html">Demo-Driven Development</a> · Give two crews the same delay and see why the finish changes only once.</p>
+<div class="lab-find"><h2>Experiments</h2><input type="search" aria-label="Filter experiments" placeholder="Find an experiment" id="lab-search"><span role="status" id="lab-count"></span></div>
 <ul class="lab" id="ten">
 <li><a href="fmc.html">When Harbour Island finishes</a><p>The island's schedule run 3,000 times as the runs come in: the chance of the plan's date, why it falls short, what drives the P80, a what-if on the same draws, thirty weather years, and the model coloured by how often each piece is critical and built at a date as four runs in five have it.</p><p class="verdict"><b>Keep.</b> Four in five runs finish by 10DEC2031, 24 weeks after the plan's 27JUN2031, which only 14 runs in 100 make. One activity drives it: T4's curtain wall and fit-out, 44 weeks between its fastest and its slowest, critical in 80 runs in 100; one risk, another joint leaking at a cross-passage, moves it 3 weeks, and nothing else moves it at all. Starting that fit-out 13 weeks sooner moves the P80 13 weeks earlier. The engine's thirty weather years would add 6 to 21 weeks, but its own runs check weather only to 26MAR2027, so today they add none.</p></li>
 <li><a href="../apps/holdback.html" data-sprout>Holdback and prompt payment</a><p>The Construction Act's clocks from an invoice date, and the 10% held back on each invoiced commitment of the project in view.</p><p class="verdict"><b>Keep.</b> From a proper invoice given 19APR2027 the clocks run to 17MAY2027 (28 days), 24MAY2027 (35 days) and 18JUN2027 (60 days); the island holds back $224,604,200.00 on three invoiced commitments, $2,246,042,000.00 invoiced, most of it on the towers' general contract and the tunnel's design-build.</p></li>
@@ -63,5 +85,18 @@
 
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>
-</body>
+<script>
+const experiments=[...document.querySelectorAll('#ten>li')], search=document.getElementById('lab-search')
+function filterLab(){
+ const words=search.value.toLowerCase().trim().split(/\s+/)
+ let count=0
+ for(const item of experiments){
+   item.hidden=!words.every(word=>item.textContent.toLowerCase().includes(word))
+   if(!item.hidden)count++
+ }
+ document.getElementById('lab-count').textContent=count?count+' of '+experiments.length:'No matches'
+}
+search.addEventListener('input',filterLab)
+filterLab()
+</script></body>
 </html>
