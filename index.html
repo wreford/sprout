@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TaskIAP · Construction-first project management tools</title>
-<meta name="description" content="Construction-first project management tools. Modular by design. Integrated by default.">
-<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: Construction-first project management tools"><meta property="og:description" content="Construction-first project management tools. Modular by design. Integrated by default."><meta property="og:url" content="https://taskiap.com/">
+<meta name="description" content="Construction planning and field tools. Try a shift on Harbour Island, change the durations and see what moves.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: Construction-first project management tools"><meta property="og:description" content="Construction planning and field tools. Try a shift on Harbour Island, change the durations and see what moves."><meta property="og:url" content="https://taskiap.com/">
 <meta property="og:image" content="https://taskiap.com/notes/img/_site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2b2f36">
@@ -14,36 +14,63 @@
 <link rel="apple-touch-icon" href="/icons/home-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskIAP">
-<link rel="stylesheet" href="assets/front.css">
-<script type="module" src="assets/front.js"></script>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="assets/front.css?v=shift">
+<script defer src="assets/shift-plan.js"></script>
+<script defer src="assets/shift-demo.js"></script>
+<script type="module" src="assets/front.js?v=shift"></script>
 </head>
 <body>
 <header class="wrap topbar">
 <a class="wordmark" href="./"><img src="icons/taskiap-mark.svg" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
-<nav aria-label="Site"><a href="#tools">Tools</a><a href="2/lab/">Lab</a><button id="more" aria-expanded="false" aria-controls="context" type="button">More <span aria-hidden="true">···</span></button></nav>
+<nav aria-label="Site"><a href="#tools">Tools</a><a href="#meet-hal">HAL</a><a class="notes-link" href="all.html">Field notes</a><a href="2/lab/">Lab</a><button id="more" aria-expanded="false" aria-controls="context" type="button">More <span aria-hidden="true">···</span></button></nav>
 </header>
-<main class="wrap" id="front">
+<main id="front">
 <section class="hero" aria-labelledby="page-title">
+<div class="wrap opening">
 <div class="pitch">
-<h1 id="page-title"><span class="hero-lead">Construction-first</span> project management tools.</h1>
-<p>Modular by design. Integrated by default.</p>
-<div class="actions"><a class="primary" id="open-project" href="2/apps/home.html">Open project</a><a class="secondary" href="2/lab/one-shift-one-plan.html">One Shift. One Plan.</a></div>
-<p class="muted local">Explore Harbour Island. Your records stay in this browser.</p>
+<div class="eyebrow">Harbour Island &nbsp; / &nbsp; Shift planning</div>
+<h1 id="page-title">Can we still make the <em>08:30</em> handoff?</h1>
+<p>Two crews start at 06:00. Civil needs access and materials before they can prepare the laydown area.</p>
+<div class="actions"><a class="primary" id="open-project" href="2/apps/home.html">Open project <span aria-hidden="true">↗</span></a><a class="secondary" href="2/lab/one-shift-one-plan.html"><span aria-hidden="true">▶</span> One Shift. One Plan. <small>4:49</small></a></div>
+<p class="muted local">Fictional project. Your changes stay in this browser.</p>
 </div>
-<section class="hal-feature" id="meet-hal" aria-labelledby="hal-title">
-<div class="eyebrow"><span class="hal-dot" aria-hidden="true"></span> FIELD TO CONTROL ROOM</div>
-<h2 id="hal-title">Meet HAL</h2>
-<p>Follow the project assistant from a morning call to a decision at the control centre.</p>
-<a class="secondary watch" id="watch-hal" href="assets/films/hal-showcase.mp4"><span aria-hidden="true">▶</span> Watch the film <small>2:55</small></a>
+<shift-demo share><a href="2/lab/one-shift-one-plan.html?chapter=5&amp;mode=try">Try the planning board</a></shift-demo>
+</div>
 </section>
-</section>
+<div class="wrap">
+<aside class="dispatch"><span class="eyebrow">Field notes &nbsp; / &nbsp; 20DEC2026</span><a href="notes/demo-driven-development.html">Demo-Driven Development <span aria-hidden="true">→</span></a><span>Why I’d give the same 15 minutes to a different crew.</span></aside>
+<section class="cases" aria-labelledby="cases-title">
+<div class="section-head"><div class="eyebrow">On the same shift</div><h2 id="cases-title">Try another decision</h2></div>
+<div class="case-grid">
+<a class="case" href="2/lab/one-shift-one-plan.html?chapter=6&amp;mode=try">
+<svg viewBox="0 0 320 125" aria-hidden="true"><path d="M10 105H310M10 75H310M10 45H310M10 15H310" stroke="#344957" stroke-dasharray="3 5"/>
+<g fill="#6094bf"><rect x="25" y="102" width="11" height="3" rx="2"/><rect x="41" y="99" width="11" height="6" rx="2"/><rect x="57" y="93" width="11" height="12" rx="2"/><rect x="73" y="86" width="11" height="19" rx="2"/><rect x="89" y="77" width="11" height="28" rx="2"/><rect x="105" y="61" width="11" height="44" rx="2"/><rect x="121" y="44" width="11" height="61" rx="2"/><rect x="137" y="34" width="11" height="71" rx="2"/><rect x="153" y="22" width="11" height="83" rx="2"/><rect x="169" y="29" width="11" height="76" rx="2"/><rect x="185" y="44" width="11" height="61" rx="2"/><rect x="201" y="64" width="11" height="41" rx="2"/><rect x="217" y="74" width="11" height="31" rx="2"/><rect x="233" y="82" width="11" height="23" rx="2"/><rect x="249" y="90" width="11" height="15" rx="2"/><rect x="265" y="98" width="11" height="7" rx="2"/><rect x="281" y="101" width="11" height="4" rx="2"/></g><path d="M17 103Q52 97 76 50T118 18Q140 18 160 56T209 91Q240 103 295 104" fill="none" stroke="#88eadf" stroke-width="3"/><path d="M152 10V110" stroke="#ffbe87" stroke-width="2" stroke-dasharray="4 4"/></svg>
+<span class="eyebrow">Full Monte Carlo</span><h3>Will access be ready by Day 12?</h3><p>Move the walkdown up. Compare the chance of missing the date across 10,000 trials.</p><b>Run the forecast →</b></a>
+<a class="case" href="2/lab/one-shift-one-plan.html?chapter=10&amp;mode=try">
+<svg viewBox="0 0 320 125" aria-hidden="true"><g transform="matrix(1 .4 -1 .4 165 6)"><path d="M0 0H155V130H0Z" fill="#213d4d" stroke="#7693a1"/><path d="M10 0v130" stroke="#547382" opacity=".62"/><path d="M20 0v130" stroke="#547382" opacity=".62"/><path d="M30 0v130" stroke="#547382" opacity=".62"/><path d="M40 0v130" stroke="#547382" opacity=".62"/><path d="M50 0v130" stroke="#547382" opacity=".62"/><path d="M60 0v130" stroke="#547382" opacity=".62"/><path d="M70 0v130" stroke="#547382" opacity=".62"/><path d="M80 0v130" stroke="#547382" opacity=".62"/><path d="M90 0v130" stroke="#547382" opacity=".62"/><path d="M100 0v130" stroke="#547382" opacity=".62"/><path d="M110 0v130" stroke="#547382" opacity=".62"/><path d="M120 0v130" stroke="#547382" opacity=".62"/><path d="M130 0v130" stroke="#547382" opacity=".62"/><path d="M140 0v130" stroke="#547382" opacity=".62"/><path d="M150 0v130" stroke="#547382" opacity=".62"/><path d="M0 10h155" stroke="#547382" opacity=".62"/><path d="M0 20h155" stroke="#547382" opacity=".62"/><path d="M0 30h155" stroke="#547382" opacity=".62"/><path d="M0 40h155" stroke="#547382" opacity=".62"/><path d="M0 50h155" stroke="#547382" opacity=".62"/><path d="M0 60h155" stroke="#547382" opacity=".62"/><path d="M0 70h155" stroke="#547382" opacity=".62"/><path d="M0 80h155" stroke="#547382" opacity=".62"/><path d="M0 90h155" stroke="#547382" opacity=".62"/><path d="M0 100h155" stroke="#547382" opacity=".62"/><path d="M0 110h155" stroke="#547382" opacity=".62"/><path d="M0 120h155" stroke="#547382" opacity=".62"/><path d="M90 0H120V130H90Z" fill="#ed916c" fill-opacity=".67" stroke="#ffbc93" stroke-width="2"/><path d="M22 37H102V99H22Z" fill="#377d82" stroke="#86eee1" stroke-width="2"/><path d="M90 37H102V99H90Z" fill="#ffbc93"/><path d="M22 27H102M12 37V99M22 21V33M102 21V33M6 37H18M6 99H18" stroke="#cafbf6" stroke-width="2"/></g></svg>
+<span class="eyebrow">Xtrůd</span><h3>Does the laydown area fit?</h3><p>Change the footprint. Check the overlap with the restricted area and the site boundary.</p><b>Move the footprint →</b></a>
+<a class="case" href="2/lab/4d.html"><img src="2/lab/4d-wide.webp" alt="Model of Harbour Island during construction" width="1900" height="1250" loading="lazy">
+<span class="eyebrow">Harbour Island in 4D</span><h3>What will be built by then?</h3><p>Move through the schedule week by week. Find the work an open item is holding up.</p><b>Explore the model →</b></a>
+</div></section>
 <section class="film-section" id="tools" aria-labelledby="tool-title">
-<div class="section-head" id="films"><div class="eyebrow">TASKIAP TOOLS</div><h2 id="tool-title">See the tools in action</h2></div>
+<div class="section-head" id="films"><div class="eyebrow">TaskIAP</div><h2 id="tool-title">Construction tools</h2></div>
 <div id="collections"></div>
 <noscript><p>Turn on JavaScript for introductory animations, or <a href="2/apps/">browse the apps directly</a>.</p></noscript>
 </section>
+<section id="meet-hal" aria-labelledby="hal-title">
+<div class="hal-feature">
+<div><div class="eyebrow">Project assistant</div><h2 id="hal-title">Four levels of HAL</h2></div>
+<div class="actions"><a class="secondary" href="2/lab/one-shift-one-plan.html?chapter=9&amp;mode=try">Try a scripted example</a><a class="secondary watch" id="watch-hal" href="assets/films/hal-showcase.mp4"><span aria-hidden="true">▶</span> Watch the film <small>2:55</small></a></div>
+</div>
+<ol class="levels">
+<li><h3>Built-in commands</h3><p>Type <code>/context</code> to see the current project and record, or <code>/open SITE</code> to find the map.</p><a href="2/apps/home.html?hal=commands">Open HAL →</a></li>
+<li><h3>SQLite queries</h3><p>Ask for exact counts. Inspect the query and run it against the records in your browser.</p><a href="2/sqlite/?view=sql">Try a read-only query →</a></li>
+<li><h3>Local AI</h3><p>Summarize a field note on the device. Requires a supported browser and hardware, such as a compatible desktop running Chrome.</p><small>Not connected in this demo</small></li>
+<li><h3>Frontier models</h3><p>Use a lower-cost Gemini option for routine drafting, or a model like Fable or Astra for a more involved review.</p><small>Requires a provider connection</small></li>
+</ol></section>
 <section class="resources" aria-label="More TaskIAP"><a href="2/apps/">Apps <span>Browse the tools</span></a><a href="2/lab/">Lab <span>Try the experiments</span></a><a href="pmp-field-drill/">Bootcamp <span>Practise project management</span></a><a href="all.html">Field notes <span>Read the journal</span></a></section>
-</main>
+</div></main>
 <div id="context" class="context" hidden><button id="sprout-option" type="button">Sprout</button></div>
 <dialog id="player" aria-labelledby="dialog-title"><form method="dialog"><button aria-label="Close" type="submit">Close</button></form><h2 id="dialog-title"></h2><div id="dialog-body"></div></dialog>
 <footer class="wrap">© 2026 TaskIAP. Released under the MIT licence.</footer>

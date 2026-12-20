@@ -3,17 +3,17 @@ const player = $('player'), body = $('dialog-body'), context = $('context'), mor
 const directory = new URL('./films/', import.meta.url);
 const groups = [
   ['Plan the work', [
-    ['core','CORE','Connect the project records.'], ['site','SITE','See work in its location.'],
+    ['core','CORE','Trace links between project records.'], ['site','SITE','Locate work on the site model.'],
     ['path','PATH','Forecast the finish.'], ['path-fmc','Full Monte Carlo','Compare schedule risk.'],
-    ['scope','SCOPE','See the cost of the work.'], ['xtrud','Xtrůd','Change the model and see what moves.']
+    ['scope','SCOPE','Check cost by work package.'], ['xtrud','Xtrůd','Change the model and see what moves.']
   ]],
   ['Run the work', [
-    ['today','TODAY','Focus on the next move.'], ['pack','PACK','Find work that’s ready.'],
+    ['today','TODAY','Review today’s work and open holds.'], ['pack','PACK','Find work that’s ready.'],
     ['procs','PROCS','Follow controlled steps.']
   ]],
   ['See and verify', [
     ['pulse','PULSE','Record field updates.'], ['rounds','ROUNDS','Capture what a walkdown reveals.'],
-    ['trace','TRACE','Follow the evidence to the decision.']
+    ['trace','TRACE','Trace a decision to its source.']
   ]]
 ];
 const appPaths = {
@@ -80,6 +80,7 @@ $('watch-hal').addEventListener('click', event => {
 const locationOptions = new URL(location.href);
 const viaHome = locationOptions.searchParams.get('watch') === 'hal';
 locationOptions.searchParams.delete('watch');
+if(['walk','prep'].includes(locationOptions.searchParams.get('plan')))locationOptions.searchParams.delete('plan');
 $('open-project').href += locationOptions.search + (['#films','#tools','#meet-hal'].includes(locationOptions.hash) ? '' : locationOptions.hash);
 if (viaHome) {
   history.replaceState(null, '', locationOptions);

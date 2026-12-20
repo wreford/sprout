@@ -224,6 +224,9 @@ St.heard(() => tables().then(() => B.table && browse()));   // another tab wrote
   if (!await St.list("meta")) { const rows = seedRows({ "field-reports": await St.list("field-reports") }); await St.write(rows, [], true, past(rows), null); await tables(); }
   $("#ver").textContent = "SQLite " + St.version;
   if (!St.lasting) { $("#banner").hidden = false; $("#banner").textContent = "This browser can't keep records for this page (a private window, or another tab has them open), so this is a copy in memory that lasts until this tab closes."; $("#banner").title = St.why; }
-  await appsKnown; openTable(new URLSearchParams(location.search).get("table") || "records");
+  await appsKnown;
+  const params = new URLSearchParams(location.search);
+  if (params.get("view") === "sql") tab("sql");
+  else openTable(params.get("table") || "records");
   document.body.dataset.ready = "1";
 })();

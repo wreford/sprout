@@ -105,3 +105,15 @@
 #app .pulse-ui .capturing .field .v-text-area {
   min-height: 68px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
 }
+
+/* Keep the name and the two decisions comfortably sized at phone widths. */
+@media (max-width: 500px) {
+  #app .pulse-ui .composer .name-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+  #app .pulse-ui .composer .name-row .v-text-box { grid-column: 1/-1; width: 100%; }
+  #app .pulse-ui .composer .name-row .v-button { min-height: 44px; font: 600 16px/1.2 "Atkinson Hyperlegible",system-ui,sans-serif; }
+  #app .pulse-ui .composer { max-height: 66dvh; overflow-y: auto; }
+  #app .pulse-ui .composer .write-row { gap: 6px; }
+  #app .pulse-ui .composer .write-row .v-text-area { font-size: 16px; min-width: 0; }
+  #app .pulse-ui .pulse-empty { padding: 12px; }
+  #app .pulse-ui .pulse-empty .v-row { flex-wrap: wrap; }
+}
