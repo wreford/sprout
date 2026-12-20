@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:">
+<title>PULSE + PATH · TaskIAP</title><meta name="description" content="Field observations and stored schedule dates in one timeline.">
+<link rel="icon" href="/icons/home-180.png"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="pulse-path.css">
+</head><body><main class="page pp"><div class="top"><a href="home.html">TaskIAP</a></div>
+<div class="pp-header"><div><div class="pp-eyebrow">Field history / Schedule</div><h1>PULSE <span>+</span> PATH</h1></div><nav><a href="pulse.html">PULSE ›</a><a href="path.html">PATH ›</a></nav></div>
+<p class="pp-intro">What was observed, alongside what the plan says. Field reports do not change schedule dates or establish completion.</p>
+<div id="pp-loading" role="status">Opening project store…</div>
+<div id="pp-work" hidden>
+<form id="pp-filters" class="pp-filters">
+<label>Project<select id="pp-project"></select></label><label>Activity<select id="pp-activity"></select></label>
+<details class="pp-advanced"><summary>Dates and report filters <span id="pp-filter-note"></span></summary><div class="pp-advanced-grid"><label>From<input id="pp-from" type="date"></label><label>To<input id="pp-to" type="date"></label>
+<label>Report type<select id="pp-type"></select></label><div class="pp-filter-actions"><label class="pp-check"><input type="checkbox" id="pp-photos"> Photos only</label><button id="pp-all" type="button">All dates</button></div></div></details>
+</form>
+<div class="pp-meta"><div id="pp-summary" aria-live="polite"></div><div><a id="pp-site" href="site-path.html">SITE + PATH ›</a><button id="pp-refresh" type="button">Refresh</button></div></div>
+<section class="pp-film"><div class="pp-sectionhead"><h2>Field strip</h2><small>Newest first · actual local reports</small></div><div id="pp-strip" class="pp-strip"></div></section>
+<section id="pp-plan" class="pp-plan" aria-label="Stored schedule context"></section>
+<section class="pp-timeline"><div class="pp-sectionhead"><h2>Timeline</h2><small>Stored dates · no inferred activity status</small></div><div class="pp-legend"><b>Schedule dates</b><b>Linked activity</b><b>WBS context</b><b>No schedule link</b></div><div id="pp-days"></div><button id="pp-more" type="button" hidden>Show more dates</button></section>
+</div><footer>Local project data · Read-only lens</footer></main>
+<script type="module" src="../host/frame.js"></script><script type="module" src="pulse-path.js"></script>
+</body></html>
