@@ -26,6 +26,8 @@ if (self.appName === 'home') { const de = document.documentElement, wide = match
   addEventListener('DOMContentLoaded', () => { const el = document.querySelector('.v-intro'); if (el) import('../host/intro.js').then(m => m.intro(el)) }) }
 // Site's first picture (tab.css, .v-four-d), the island drawn at publish, asked for now, for this screen's width only
 if (self.appName === 'site') for (const [f, m] of [['tall', '(max-width: 599px)'], ['wide', '(min-width: 600px)']]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `../lab/4d-${f}.webp`, media: m, fetchPriority: 'high' }))
+// Detailed work records use the indexed SCOPE register, rather than loading thousands in the control tree.
+if (self.appName === 'wbs') { const p = new URLSearchParams(location.search); if ((p.get('show')||'').startsWith('work-detail-hi-')) { p.delete('name'); location.replace('scope-detail.html?'+p); self.appName = ''; } }
 // the host's worker started first, before this page's modules load: SQLite opens and the library comes while they do (tab.js takes it); before the styles, which would hold it
 try { if (/^[a-z][a-z0-9-]*$/.test(self.appName)) self.earlyWorker = new Worker('../host/worker.js', { type: 'module' }) } catch (e) {}</script>
 <link rel="stylesheet" href="../host/tab.css">

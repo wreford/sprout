@@ -15,11 +15,11 @@ const groups = [
   ]],
   ['See and verify', [
     ['pulse','PULSE','Capture field notes, photos and observations.'],
-    ['trace','TRACE','Follow the evidence to the decision.']
+    ['trace','TRACE','Follow the evidence to the decision.'], ['lab','Lab','Explore interactive simulations, prototypes and experiments.']
   ]]
 ];
 const appPaths = {
-  iap:'apps/iap-room.html', core:'apps/atlas.html', site:'apps/site.html', path:'apps/path.html', scope:'apps/wbs.html',
+  iap:'apps/iap-room.html', lab:'lab/', core:'apps/atlas.html', site:'apps/site.html', path:'apps/path.html', scope:'apps/wbs.html',
   today:'apps/today.html', procs:'apps/sops.html', pulse:'apps/pulse.html', trace:'apps/requirements.html',
   'path-fmc':'apps/path.html', rounds:'lab/rounds.html', pack:'apps/pack.html', xtrud:'apps/xtrud.html'
 };
@@ -46,7 +46,7 @@ function play(slug, title, film = false, autoplay = false) {
     view.sandbox = 'allow-scripts';
   }
   show(title, view);
-  view.src = new URL(slug + (film ? '.mp4' : '.html'), directory).href;
+  const source=new URL(slug+(film?'.mp4':'.html'),directory);if(!film&&['iap','lab'].includes(slug))source.searchParams.set('play','1');view.src=source.href;
   if (autoplay) view.play().catch(() => {});
 }
 function closeContext() { context.hidden = true; }
@@ -68,6 +68,7 @@ for(const key of PRIMARY.filter(k=>k!=='home')){
  const a=node('a',null,'menu-tile'),mark=brandImage(key,32);const dest=new URL(viewURL(key,{project:'harbour-island'}),location.href),intro=brandOf(key)?.intro;if(intro)dest.searchParams.set('intro',intro);a.href=dest.href;if(mark)a.append(mark);a.append(node('strong',VIEWS[key].label));$('landing-app-grid').append(a)
 }
 const rounds=node('a',null,'menu-tile'),roundsMark=brandImage('rounds',32);rounds.href='/2/lab/rounds.html?intro=rounds';rounds.append(roundsMark,node('strong','ROUNDS'));$('landing-app-grid').append(rounds);
+const lab=node('a',null,'menu-tile'),labMark=brandImage('lab',32);lab.href='/2/lab/?intro=lab';lab.append(labMark,node('strong','Lab'));$('landing-app-grid').append(lab);
 $('sprout-option').onclick = openSprout;
 document.addEventListener('contextmenu', event => {
   if (player.open || event.target.closest('a, button, input, textarea, video, iframe') || getSelection()?.toString()) return;
@@ -105,13 +106,13 @@ for (const [title, entries] of groups) {
   for (const [slug, label, detail] of entries) {
     const item = node('li'), button = node('a', null, 'tool');
     const dest = new URL('../2/' + appPaths[slug], import.meta.url);
-    const hasIntro=slug!=='iap';
+    const hasIntro=Boolean(brandOf(slug)?.intro)||slug==='path-fmc';
     if(hasIntro)dest.searchParams.set('intro', slug);
-    else dest.searchParams.set('project','harbour-island');
+    if(slug==='iap')dest.searchParams.set('project','harbour-island');
     button.href = dest.href;
-    button.setAttribute('aria-label', 'Open ' + label + ' app' + (hasIntro?' with introduction':''));
+    button.setAttribute('aria-label', 'Open ' + label + (slug==='lab'?'':' app') + (hasIntro?' with introduction':''));
 
-    const mark=brandImage(slug==='iap'?'iap-room':slug,51),copy=node('div',null,'tool-copy');copy.append(node('strong',label),node('span',detail));if(mark)button.append(mark);button.append(copy,node('span','›','tool-next'));
+    const mark=brandImage(slug,51),copy=node('div',null,'tool-copy');copy.append(node('strong',label),node('span',detail));if(mark)button.append(mark);button.append(copy,node('span','›','tool-next'));
     item.append(button);
     if(hasIntro){const preview=node('button',null,'tool-preview');preview.type='button';preview.title='Watch '+label+' introduction';preview.setAttribute('aria-label',preview.title);preview.onclick=()=>play(slug,label);item.append(preview)}
     list.append(item);

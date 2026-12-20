@@ -244,9 +244,17 @@ function fill(el) {
   const lot = (n.lot || []).map(([la, lo]) => { const d = localXY(a, la, lo); return V(T, d[0], d[1], 0.06) });
   if (lot.length) group.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(lot), mat(0x7a2e8c, 1, true)));
   const e = extent(n, a);   // the camera, once a site: one diagonal of the extent from the middle of its foot, from the south-east and above (about 62 m for a 45 m pad)
-  if (e && u.fitted !== String(n.anchor)) { u.fitted = String(n.anchor); const { cam, ctl } = u, c = V(T, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2, e[4]), d = Math.hypot(e[1] - e[0], e[3] - e[2], e[5] - e[4]);
-    cam.position.copy(c).add(new T.Vector3(1, 0.8, 1).normalize().multiplyScalar(d)); cam.near = d / 150; cam.far = 20 * d; cam.updateProjectionMatrix();
-    ctl.target.copy(c); ctl.minDistance = 10 * cam.near; ctl.maxDistance = cam.far / 3; ctl.update() }
+  const fitKey=String(n.anchor)+'/'+(n.focus||'');
+  if (e && u.fitted !== fitKey) {
+    u.fitted=fitKey; const {cam,ctl}=u, diagonal=Math.hypot(e[1]-e[0],e[3]-e[2],e[5]-e[4]);
+    // An assembly is framed around its 3D centre. Fit a bounding sphere in the narrower view angle,
+    // including phone portrait; all original overview framing retains the prior foot-centred behaviour.
+    const box=el.querySelector('.site-gl'),aspect=(box.clientWidth||1)/(box.clientHeight||1),halfV=cam.fov*Math.PI/360,
+      half=Math.min(halfV,Math.atan(Math.tan(halfV)*aspect)),d=n.focus?Math.max(1,.55*diagonal/Math.sin(half)):Math.max(1,diagonal),
+      c=V(T,(e[0]+e[1])/2,(e[2]+e[3])/2,n.focus?(e[4]+e[5])/2:e[4]);
+    cam.position.copy(c).add(new T.Vector3(1,0.8,1).normalize().multiplyScalar(d));cam.near=d/150;cam.far=20*d;cam.updateProjectionMatrix();
+    ctl.target.copy(c);ctl.minDistance=10*cam.near;ctl.maxDistance=cam.far/3;ctl.update()
+  }
   ground(el, n, a);
   u.draw?.();
 }
@@ -264,9 +272,10 @@ function localXY(a, la, lo) {   // latitude and longitude to site metres, throug
 // the map under the model: Xtrůd's way (gis.js mapAround), the tiles round the anchor drawn into one square picture, laid
 // flat under the model, centred on the anchor and turned by its turn; a plain ground when ground is false
 async function ground(el, n, a) {
-  const u = el._ui, { T } = u, want = n.ground ? [a.latitude, a.longitude, a.turn].join() : 'plain'; if (u.groundKey === want) return; u.groundKey = want;
+  const u = el._ui, { T } = u, want = n.focus?'none':n.ground ? [a.latitude, a.longitude, a.turn].join() : 'plain'; if (u.groundKey === want) return; u.groundKey = want;
   if (u.ground) { u.sc.remove(u.ground); u.ground.material.map?.dispose(); u.ground.material.dispose(); u.ground.geometry.dispose(); u.ground = null }
   const credit = el.querySelector('.site-credit'); credit.innerHTML = '';
+  if(n.focus)return;
   if (!n.ground) { const g = new T.Mesh(new T.CircleGeometry(120, 64), new T.MeshLambertMaterial({ color: 0xcfd6cc })); g.rotation.x = -Math.PI / 2; g.position.y = -0.32; u.sc.add(u.ground = g); u.draw?.(); return }
   const { mapAround } = await import('./gis.js'), metres = 240, m = await mapAround(a, metres, 1024);
   if (u.groundKey !== want) return;

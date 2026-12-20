@@ -6,7 +6,7 @@ about : "Any plain register (issues, risks, decisions, permits, assumptions, saf
 which : [name | registers find [x | x name = name] else (registers find [x | x name = "issues"])]
 
 start :
-  today : "2027-04-19", waits : none, c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], filter : no-filter, open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : []
+  today : "2027-04-19", waits : none, c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], filter : no-filter, open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : [], page : 1
 
 #labels : "the register's field labels as a cell (field : label), for the record's view and its history in sentences"
 labels : [c | c fields fold [[], [a f | a with [f 1, f 2]]]]
@@ -97,10 +97,10 @@ set-field : [s id part v | keep-one [s, (s items find [x | x id = id]) with [par
 #open-one : "a record open on its own: every other kind's records (for its links both ways), its versions from the change log, and, for a kind that can hold work, the schedule's activities and what work is held through (components, requirements), read as it opens"
 #what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out as this page opens as itself (a few hundredths of a second; not when another page opens it, as TODAY does), the same for every record it shows; none when PATH isn't there"
 path-waits : [e | p : ("path" begun-with [on : "begin", today : e today, who : (e get "who" else ""), project : e project]), plan : (p get "plan" else none), if (plan = none) [none, plan waits]]
-show : [s id | kin : (record-kinds keep [k | k != (s c kind)] each [k | k records] fold [[], [a x | a .. x]]), holds : (s c kind is-in holding-kinds), s .. [record := id, others := kin, log := (s c kind history keep [h | h id = id]), note := "", link := "", open := "", activities := (if (holds) ["activities" records, []]), held-through := (if (holds) [[components : "components" records, requirements : "requirements" records], []])]]
+show : [s id | selected : (s items find [x | x id = id]), named : (link-ids selected), kin : (record-kinds keep [k | k != (s c kind)] each [k | got : (try [k related [id : id, ids : named]]), if (got get "ok" = none) [k records, got ok]] fold [[], [a x | a .. x]]), holds : (s c kind is-in holding-kinds), s .. [record := id, others := kin, log := (s c kind history keep [h | h id = id]), note := "", link := "", open := "", activities := (if (holds) ["activities" records, []]), held-through := (if (holds) [[components : "components" records, requirements : "requirements" records], []])]]
 
 #link-one : "the id typed linked from the record (ring 3's link-refusal says why not)"
-add-link : [s id | r : (s items find [x | x id = id]), other : (s link words join " "), why : link-refusal [s others .. (s items), r, other], if (why = "") [(keep-one [s, link-added [r, other]]) .. [link := ""], s .. [note := why]]]
+add-link : [s id | r : (s items find [x | x id = id]), other : (s link words join " "), candidate : (if ((s others .. (s items)) has-any [x | x id = other]) [[], (record-kinds keep [k | k != (s c kind)] each [k | got : (try [k related [id : "", ids : [other]]]), got get "ok" else []] fold [[], [a x | a .. x]])]), why : link-refusal [s others .. candidate .. (s items), r, other], if (why = "") [(keep-one [s .. [others := (s others .. (candidate keep [x | (s others find [y | y id = (x id)]) = none]))], link-added [r, other]]) .. [link := ""], s .. [note := why]]]
 take-off : [s id other | keep-one [s, link-taken-off [s items find [x | x id = id], other]]]
 
 #delete-one : "a record deleted: saved marked removed (the host takes it out; the change log keeps its versions and who did it, for undo), and gone from the list"
@@ -110,10 +110,11 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", (state view project := event is)
-    "filter", (state filter := (state filter with [event part, said event]))
-    "unfilter", (state filter := (no-filter .. [status := "any"]))
-    "as", (state as := event is)
+    "project", state .. [view := state view .. [project := event is], page := 1]
+    "filter", state .. [filter := (state filter with [event part, said event]), page := 1]
+    "unfilter", state .. [filter := (no-filter .. [status := "any"]), page := 1]
+    "as", state .. [as := event is, page := 1]
+    "page", state .. [page := event is]
     "open", (state open := event is)
     "draft", (state draft := event text)
     "due", (state due := event text)
@@ -174,7 +175,7 @@ draw :
   c : s c
   if (s record != "")
     ((one [s, (s items find [r | r id = (s record)])]) .. [class : (if (c name = "requirements") ["trace-app trace-detail", ""])])
-    (seen : shown s, mine : in-view [s items, s view], late : (summary s 2 1), figured : figures [c, mine, s today], dated : date-field c, listed : [records : seen, columns : columns s, field : status-field c, what : ["record", "records"], on : [on : "set"], adds : [on : "add-rows"], date : dated, today : s today, facts-of : [r | facts [s, r]]], shown-columns : columns-shown [columns s, s hidden], top : counts [c title, counted [mine keep [r | (is-open [c, r])] count, "open"], late, s today], column [if (c name = "requirements") [column [trace-title "TRACE", top], top], if (figured count = 0) [nothing, headline (figured keep [f | f 2 is-in ["open", "late"] = false])], if (s note = "") [nothing, para (s note)], folds [s open, add-form s, filters-set [s filter, no-filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], c statuses, c due != ""]], shown-line [seen, mine], view-bar [s as, ["list", "grid", "board"] .. (if (dated = "") [[], ["calendar"]]), listed, s hidden, s open = "columns", c name], shown-as [s as, column (seen each [r | if (c name = "requirements") [trace-row [s, r], record-row [as-listed [c, r], s today, [on : "show", id : r id], if (status-of [c, r] is-in (c bad)) [[chip "flagged" .. [class : "risk"]], []], []]]]), listed .. [columns := shown-columns]]] .. [class : (if (c name = "requirements") ["trace-app", ""])])
+    (seen : shown s, page : (s page min ((seen count + 79) / 80 floor max 1)), visible : (seen drop ((page - 1) * 80) take 80), mine : in-view [s items, s view], late : (summary s 2 1), figured : figures [c, mine, s today], dated : date-field c, listed : [records : seen, columns : columns s, field : status-field c, what : ["record", "records"], on : [on : "set"], adds : [on : "add-rows"], date : dated, today : s today, facts-of : [r | facts [s, r]]], shown-columns : columns-shown [columns s, s hidden], top : counts [c title, counted [mine keep [r | (is-open [c, r])] count, "open"], late, s today], column [if (c name = "requirements") [column [trace-title "TRACE", top], top], if (figured count = 0) [nothing, headline (figured keep [f | f 2 is-in ["open", "late"] = false])], if (s note = "") [nothing, para (s note)], folds [s open, add-form s, filters-set [s filter, no-filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], c statuses, c due != ""]], shown-line [seen, mine], view-bar [s as, ["list", "grid", "board"] .. (if (dated = "") [[], ["calendar"]]), listed, s hidden, s open = "columns", c name], shown-as [s as, column ((visible each [r | if (c name = "requirements") [trace-row [s, r], record-row [as-listed [c, r], s today, [on : "show", id : r id], if (status-of [c, r] is-in (c bad)) [[chip "flagged" .. [class : "risk"]], []], []]]]) .. (if (seen count > 80) [[row [if (page > 1) [button ["Previous 80", [on : "page", is : (page - 1)]], nothing], label "Showing {(page - 1) * 80 + 1}–{page * 80 min (seen count)} of {seen count}", if (page * 80 < (seen count)) [button ["Next 80", [on : "page", is : (page + 1)]], nothing]]], []])), listed .. [columns := shown-columns]]] .. [class : (if (c name = "requirements") ["trace-app", ""])])
 
 tests :
   trace-owner [id : "requirement-1"] = "Unassigned"

@@ -1,4 +1,4 @@
-// What the finish page shows (fmc.html), worked out off the page: a module worker (in Node, node 2/lab/fmc-facts.js
+// What the fixed-example visualization shows (fmc-example.html), worked out off the page: a module worker (in Node, node 2/lab/fmc-facts.js
 // prints it). From the lab's copy of the store (never the visitor's own), Harbour Island's records as PATH reads them,
 // then PATH's own words (2/apps/path.sp and the library it runs on): open-items, hedged, schedule, forecast,
 // activity-odds and odds-of, and forked for a what-if, run as the lab's fork runs them (4-fork.js, 4d-facts.js). No

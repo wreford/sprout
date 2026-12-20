@@ -37,10 +37,12 @@ export async function sqlite(ours = false) {
 }
 // 1.0's store in memory, made by the engine's own store-worker.js (its schema, triggers, search index and writes), with
 // the demonstration written in once. Never the visitor's own store: no OPFS, no IndexedDB copy is read or saved.
-export async function store(ours = false) {
+// The fixed Lab experiments keep the compact, reproducible historical snapshot.
+// New experiments can opt into the richer demo by passing { detail: true }.
+export async function store(ours = false, {detail=false}={}) {
   const [E, { seedRows }, S] = await Promise.all([import('../host/store-worker.js'), import('../demo/demo.js'), sqlite(ours)]);
   const db = new S.oo1.DB(':memory:'); E.ready(db);
-  E.write(db, { put: seedRows(null).map(([k, id, d, pos]) => [k, id, JSON.stringify(d), pos]), seed: true });
+  E.write(db, { put: seedRows(null,{detail}).map(([k, id, d, pos]) => [k, id, JSON.stringify(d), pos]), seed: true });
   return { S, db, E };
 }
 // 2.0's reading of a record (2/host/loop.js's fromRecord) and the fields CORE lists for each kind

@@ -26,15 +26,18 @@ if (self.appName === 'home') { const de = document.documentElement, wide = match
 // Site's first picture (tab.css, .v-four-d), the island drawn at publish, asked for now, for this screen's width only
 if (self.appName === 'site') for (const [f, m] of [['tall', '(max-width: 599px)'], ['wide', '(min-width: 600px)']]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `../lab/4d-${f}.webp`, media: m, fetchPriority: 'high' }))
 if (self.appName === "site") document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "../host/site-workbench.css" }));
+// Detailed work records use the indexed SCOPE register, rather than loading thousands in the control tree.
+if (self.appName === 'wbs') { const p = new URLSearchParams(location.search); if ((p.get('show')||'').startsWith('work-detail-hi-')) { p.delete('name'); location.replace('scope-detail.html?'+p); self.appName = ''; } }
 // the host's worker started first, before this page's modules load: SQLite opens and the library comes while they do (tab.js takes it); before the styles, which would hold it
 try { if (/^[a-z][a-z0-9-]*$/.test(self.appName)) self.earlyWorker = new Worker('../host/worker.js', { type: 'module' }) } catch (e) {}</script>
 <link rel="stylesheet" href="../host/tab.css">
+<script>if (self.appName === 'path') document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: './path-risk.css' }))</script>
 <script>if (self.appName === 'pulse') for (const href of ['./pulse.css','./pulse-field.css']) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }))</script>
 <link rel="preload" href="../host/kit.css" as="style"><link rel="preload" href="../host/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style"><!-- what tab.css imports, asked for at once -->
 </head>
 <body>
 <div class="page">
-<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><a href="./">Apps</a><button id="edit" class="v-button" hidden>Edit</button></div>
+<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><a href="home.html">Project</a><button id="edit" class="v-button" hidden>Edit</button></div>
 <p id="banner" hidden>This browser can't keep records for this page (a private window, or another tab has them open), so changes last only until this tab closes.</p>
 <div id="app"><div class="opening" aria-busy="true"><span class="sr">Opening the app…</span><i></i><i></i><i></i></div></div>
 <div id="notes" role="status"></div>
@@ -46,7 +49,7 @@ try { if (/^[a-z][a-z0-9-]*$/.test(self.appName)) self.earlyWorker = new Worker(
 // sends it show with that id after its begin (what the quick switcher found); PULSE takes &say=/rfi … into its box, unsent (a / or ? line typed in Find)
 import { start, mode } from '../host/tab.js';
 const p = new URLSearchParams(location.search), name = self.appName || '';
-if (/^[a-z][a-z0-9-]*$/.test(name)) { start({ app: name, pages: { [name]: `${name}.sp` }, show: p.get('show') || '', say: p.get('say') || '' });
+if (/^[a-z][a-z0-9-]*$/.test(name)) { start({ app: name, pages: { [name]: `${name}.sp` }, show: p.get('show') || (name === 'path' && p.get('intro') === 'path-fmc' ? 'fmc' : ''), say: p.get('say') || '' });
   if (p.has('say')) { p.delete('say'); history.replaceState(null, '', location.pathname + (p.size ? '?' + p : '') + location.hash) }   // said once: a reload doesn't put it back in the box
   // Edit: a deliberate tap, never a gesture; the editor is loaded only then (an app's start-up never pays for it)
   const b = document.querySelector('#edit'), asked = p.has('edit') || (() => { try { return localStorage.getItem('taskiap.edit') === '1' } catch (e) { return false } })(); b.hidden = !asked; b.onclick = () => { const on = b.textContent === 'Edit'; b.textContent = on ? 'Done' : 'Edit'; mode(on ? 'edit' : 'browse') } }

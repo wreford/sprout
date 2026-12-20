@@ -77,7 +77,7 @@ spark-chart :
 #chart : "the milestones ahead of the project in view, for the project's home's tile: one bar a milestone, the nearest first, eight at most, taller when nearer (8 within the week, one less each week away, 1 at seven weeks or more), then the first and last dates; Nothing yet when none is ahead"
 chart :
   s |
-  ahead : (in-view [s milestones, s view] keep [m | m date >= (s today)] sort-by [m | m date] take 8)
+  ahead : (in-view [s milestones, s view] keep [m | m date >= (s today) and (m get "planningDetail" != true)] sort-by [m | m date] take 8)
   spark-chart [ahead each [m | 8 - (s today days-to (m date) / 7 floor) max 1], if (ahead count > 1) [[ahead 1 date ddmmmyyyy, ahead last date ddmmmyyyy], ahead each [m | m date ddmmmyyyy]]]
 
 draw :

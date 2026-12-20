@@ -23,7 +23,7 @@ assert.equal(createModel(raw,{rows:[],error:'cycle'},nodes).rows[0].flags.some(x
 const cycle=createModel([{...raw[0],after:'c'},raw[1],raw[2]],plan,nodes);
 assert.equal(trace(cycle,'b','up').some(x=>x.id==='b'),false);
 console.log('19 core controls assertions passed');
-import {fresh} from '../2/demo/demo.js';import {TODAY} from '../2/demo/data.js';import {calculate} from '../2/apps/site-path-engine.js';
+import {freshCompact as fresh} from '../2/demo/demo.js';import {TODAY} from '../2/demo/data.js';import {calculate} from '../2/apps/site-path-engine.js';
 const db=fresh(),project='harbour-island',canonical=await calculate(db,project,TODAY),rows=db.activities.filter(a=>a.project===project),canonicalNodes=db.wbs.filter(a=>a.project===project||a.id===project);
 const live=createModel(rows,canonical,canonicalNodes);
 assert.equal(live.rows.length,70);

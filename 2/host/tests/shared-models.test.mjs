@@ -16,7 +16,7 @@ import {packageRows} from '../../apps/pack-model.js';
 import {scopeModel} from '../../apps/scope-path-model.js';
 import {createModel} from '../../apps/path-controls-model.js';
 import {handoff} from '../../apps/handoff-model.js';
-import {fresh} from '../../demo/demo.js';
+import {freshCompact as fresh} from '../../demo/demo.js';
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const ok=a=>{assert.ok(a);n++};
 eq(validDate('2028-02-29'),true);eq(validDate('2027-02-29'),false);eq(datePart('2027-02-30T08:00'), '');eq(shiftDate('2027-12-31',1),'2028-01-01');ok(Number.isNaN(dateMS('2027-04-31')));
 const graph=hierarchy([{id:'a',parent:'c'},{id:'b',parent:'a'},{id:'c',parent:'b'},{id:'d',parent:'other'}]);eq(graph.ancestors('a'),['a','c','b']);eq(graph.branch('a').map(r=>r.id),['a','b','c']);eq(graph.under('d','a'),false);

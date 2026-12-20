@@ -8,8 +8,8 @@ export const interval=(start,finish)=>date(start)&&date(finish)&&start<=finish?[
 export function timeOverlap(...ranges){if(ranges.some(r=>!r))return null;const from=ranges.map(r=>r[0]).sort().at(-1),to=ranges.map(r=>r[1]).sort()[0];return from<=to?[from,to]:null}
 export function intersection(a,b,n=6){if(!bounds(a,n)||!bounds(b,n))return null;const x=a.map((v,i)=>i%2===0?Math.max(v,b[i]):Math.min(v,b[i]));return bounds(x,n)?x:null}
 export function buildLens(db,packages,project,model,selected,range){
- const rows=k=>list(db[k]).filter(r=>r.project===project), allActs=rows('activities'), components=rows('components'), sites=rows('model-sites');
- const elements=rows('model-elements').filter(e=>e.model===model), selectedIds=new Set((selected?.packageActs||[]).map(a=>a.id));
+ const rows=k=>list(db[k]).filter(r=>r.project===project), allActs=rows('activities'), components=rows('components').filter(c=>!c.detailOf), sites=rows('model-sites');
+ const elements=rows('model-elements').filter(e=>e.model===model&&!e.detailOf), selectedIds=new Set((selected?.packageActs||[]).map(a=>a.id));
  const owners=new Map();for(const p of packages)for(const a of p.packageActs){const prior=owners.get(a.id);if(!prior||p.id===a.wbs||prior.type==='CWP'&&p.type==='IWP')owners.set(a.id,p)}
  const matching=components.reduce((m,c)=>(m.set(c.activity,[...(m.get(c.activity)||[]),c]),m),new Map());
  const links=modelLinks(components,elements);

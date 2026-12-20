@@ -15,7 +15,7 @@ const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 const enc = encodeURIComponent, num = n => n.toLocaleString("en-CA");
 const titleOf = r => r.title || r.name || r.summary || r.id;
 const L = v => Array.isArray(v) ? v.map(String) : typeof v === "string" && v ? v.split(/\s*,\s*/).filter(Boolean) : [];
-const REF = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner", "standard", "set", "factory"];
+const REF = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner", "standard", "set", "factory", "control", "detailOf", "modelElement", "component", "scope"];
 const ID_RE = /\b[a-z]+(?:-[a-z0-9.]+)*-\d[\w.]*\b/g;
 const app1 = new Map(APPS.filter(a => a.data).map(a => [a.data, a]));   // 1.0's app for a kind
 const nameOf = k => REGISTER_BY_KIND.get(k)?.label || (app1.get(k) || {}).name || k;
@@ -25,7 +25,7 @@ const nameOf = k => REGISTER_BY_KIND.get(k)?.label || (app1.get(k) || {}).name |
 let recs = [], byId = new Map(), out = new Map(), back = new Map(), kinds = [], pairs = new Map();
 async function read() {
   if (!(await St.query("select 1 from records where kind = 'meta' limit 1")).length) { const rows = seedRows({}); St.seed(rows, past(rows)); await St.idle(); }
-  const rows = await St.query("select kind, id, data from records where kind <> 'meta' order by kind, pos");
+  const rows = await St.query("select kind, id, case when json_type(data,'$.photo')='text' then json_set(json_remove(data,'$.photo'),'$.hasPhoto',json('true')) else data end data from records where kind <> 'meta' order by kind, pos");
   recs = rows.map(x => { let r; try { r = JSON.parse(x.data); } catch (e) { r = {}; } return { kind: x.kind, id: x.id, r: r && typeof r === "object" ? r : {} }; });
   byId = new Map(); for (const x of recs) if (!byId.has(x.id) || x.kind === "projects") byId.set(x.id, x);
   if (project && project !== "@shared" && !recs.some(x=>x.kind==="projects" && x.id===project)) { project=""; try { sessionStorage.removeItem("taskiap.core.project"); } catch {} }
@@ -115,8 +115,14 @@ function kind(k) {
     <details class="core-map"><summary>Explore this record type on the map</summary><div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>${map(k)}</details>`;
 }
 const show = v => v == null || v === "" ? `<span class="a-mut">empty</span>` : typeof v === "object" ? esc(JSON.stringify(v).slice(0, 300)) : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : typeof v === "number" ? num(v) : esc(String(v).slice(0, 600));
-const grouped = xs => { const by = {}; for (const x of xs) (by[x.kind] = by[x.kind] || []).push(x);
-  return Object.keys(by).length ? Object.entries(by).map(([k, ys]) => `<h3 class="a-small">${esc(nameOf(k))} <span class="a-mut">${ys.length}</span></h3><ul class="a-rows">${ys.map(recRow).join("")}</ul>`).join("") : `<p class="a-mut">Nothing.</p>`; };
+// High-fanout WBS/action records may link to thousands of timesheet and
+// model rows. Keep the initially rendered relationship list bounded.
+const linkShown=new Map();
+const grouped = (xs,dir) => { const by = {}; for (const x of xs) (by[x.kind] = by[x.kind] || []).push(x);
+  return Object.keys(by).length ? Object.entries(by).map(([k, ys]) => {
+    const key=dir+"/"+k,limit=linkShown.get(key)||50;
+    return `<h3 class="a-small">${esc(nameOf(k))} <span class="a-mut">${num(ys.length)}</span></h3><ul class="a-rows">${ys.slice(0,limit).map(recRow).join("")}</ul>${ys.length>limit?`<button class="v-button a-more" data-link-more="${esc(key)}">Next ${Math.min(50,ys.length-limit)} of ${num(ys.length-limit)}</button>`:''}`;
+  }).join("") : `<p class="a-mut">Nothing.</p>`; };
 function record(k, id) {
   const x = recs.find(y => y.kind === k && y.id === id);
   if (!x) return `${trail(`<a href="#kind=${enc(k)}">${esc(nameOf(k))}</a>`)}<h1>${esc(id)}</h1><p class="a-mut">No ${esc(k)} record ${esc(id)} in the store.</p>`;
@@ -126,8 +132,8 @@ function record(k, id) {
   return `${trail(`<a href="#kind=${enc(k)}">${esc(nameOf(k))}</a>`, esc(id))}<h1>${esc(titleOf(x.r))}</h1>
     <p class="a-small">${esc(id)} · ${esc(nameOf(k))} · ${esc(projectName(x))}${x.r.status ? ` · ${esc(x.r.status)}` : ""}${lg ? ` · ${lg} entr${lg === 1 ? "y" : "ies"} in its history` : ""}</p>
     <p>${openLink(x)}</p>
-    <div class="a-cols"><section><h2>Links to <span class="a-mut">${(out.get(x) || []).length}</span></h2>${grouped(out.get(x) || [])}</section>
-    <section><h2>Linked from <span class="a-mut">${(back.get(x) || []).length}</span></h2>${grouped(back.get(x) || [])}</section></div>
+    <div class="a-cols"><section><h2>Links to <span class="a-mut">${(out.get(x) || []).length}</span></h2>${grouped(out.get(x) || [],"out")}</section>
+    <section><h2>Linked from <span class="a-mut">${(back.get(x) || []).length}</span></h2>${grouped(back.get(x) || [],"back")}</section></div>
     <h2>Fields</h2><table class="a-fields"><tbody>${fields.map(([f, v]) => `<tr><th>${esc(f)}</th><td>${show(v)}</td></tr>`).join("")}</tbody></table>`;
 }
 function draw() {
@@ -140,7 +146,7 @@ function draw() {
   document.title = `${m ? (m[1] === "rec" ? m[3] : nameOf(m[2])) + " · " : ""}CORE · TaskIAP BETA`;
   document.body.dataset.idle = "1";
 }
-addEventListener("hashchange", () => { shown = 100; draw(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { shown = 100; linkShown.clear(); draw(); scrollTo(0, 0); });
 $("#app").addEventListener("submit", e => {
   if (wb.isActive()) return wb.submit(e);
   if (e.target.id !== "find") return;
@@ -155,6 +161,11 @@ $("#app").addEventListener("change", e => {
   if (wb.isActive()) return wb.change(e);
   if (e.target.matches("#find select")) e.target.form.requestSubmit();
 });
-$("#app").addEventListener("click", e => { if (wb.isActive()) return wb.click(e); if (e.target.closest("[data-more]")) { shown += 100; draw(); } });
-St.heard(() => read().then(draw));   // another tab wrote: the counts and links again
-read().then(draw, e => { $("#app").innerHTML = `<h1>CORE</h1><p class="a-mut">The store didn't open: ${esc(e.message || e)}</p>`; });
+$("#app").addEventListener("click", e => { if (wb.isActive()) return wb.click(e); if (e.target.closest("[data-more]")) { shown += 100; draw(); } else {const b=e.target.closest("[data-link-more]");if(b){const k=b.dataset.linkMore;linkShown.set(k,(linkShown.get(k)||50)+50);draw();const next=[...$("#app").querySelectorAll("[data-link-more]")].find(x=>x.dataset.linkMore===k);next?.focus({preventScroll:true});}} });
+let readBusy=false,readAgain=false,readTimer;
+async function refresh(){
+ if(readBusy){readAgain=true;return}readBusy=true;
+ try{await read();draw()}catch(e){$("#app").innerHTML=`<h1>CORE</h1><p class="a-mut">The store didn't open: ${esc(e.message||e)}</p>`}
+ finally{readBusy=false;if(readAgain){readAgain=false;refresh()}}
+}
+St.heard(()=>{clearTimeout(readTimer);readTimer=setTimeout(refresh,120)});refresh();

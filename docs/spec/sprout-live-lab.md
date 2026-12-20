@@ -1,0 +1,10 @@
+# Sprout Live in the Lab
+The five starter programs use the current TaskIAP Sprout 2.0 runtime, not a JavaScript imitation or a separate project database. The editable program defines a `result` cell. Its `kind` chooses a small generic visual adapter (section, schedule, histogram, table or vector curve), while a list of `[label, value]` pairs becomes metrics. Other results appear as raw JSON. The sliders rewrite literal field definitions in the visible source; typing and sliders share the same evaluation path.
+
+The code runs in a dedicated worker with the pure library only. No host record access, project writes, cloud model calls or network effects are exposed. Each edit makes a fresh cell; generation IDs suppress stale output. The runtime has a bounded execution budget, worker timeout, source and serialized result limits. Syntax errors retain the previous valid output explicitly labelled as such. Drafts are stored per example in localStorage; reset restores the shipped source. Auto-run can be disabled for manual edits.
+
+Examples cover geometry and quantity/cost derivation, the canonical critical-path engine, seeded uncertain numbers and probability, filtering records and generating a vector curve. They are synthetic educational examples; the footing is not a design calculation for execution.
+
+The Lab index is curated: newest experiments, visual simulations, delivery/field tools, and collapsed older utilities. Every linked experiment has a small WebP screenshot of the actual running page, 640×400. The preview manifest lists the page and screenshot. Archive preview requests are deferred until the older section opens. Retain `data-sprout` source catalogue attributes for the prerender build.
+
+Verification: `node 2/host/tests/sprout-live.test.mjs` evaluates the actual starter programs and proves source edits change outputs. Browser tests used 1280×800, 390×844, 320×568 and 844×390; all five examples, slider edits, syntax feedback, reset, manual run, and draft reload passed. No data was written to project's store.

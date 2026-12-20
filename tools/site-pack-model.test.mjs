@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {fresh,PROJECT} from '../2/demo/demo.js';
+import {freshCompact as fresh,PROJECT} from '../2/demo/demo.js';
 import {analyse} from '../2/apps/pack-worker.js';
 import {bounds,intersection,timeOverlap,buildLens} from '../2/apps/site-pack-model.js';
 const db=fresh(), read=f=>readFile(new URL('../2/sprout/'+f,import.meta.url),'utf8'), packages=await analyse(db,PROJECT,read);

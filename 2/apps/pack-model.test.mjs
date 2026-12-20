@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fresh} from '../demo/demo.js';
+import {freshCompact as fresh} from '../demo/demo.js';
 import {calculate} from './site-path-engine.js';
 import {packageRows,withForecast} from './pack-model.js';
 const db=fresh(), project='harbour-island', today='2027-04-19';

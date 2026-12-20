@@ -3,11 +3,11 @@ const brand=(icon,intro=null,label=null)=>Object.freeze({icon,intro,label});
 export const BRANDS=Object.freeze({
  home:brand('taskiap-mark',null,'Project home'),today:brand('today','today','TODAY'),pulse:brand('pulse-mark','pulse','PULSE'),
  rounds:brand('rounds','rounds','ROUNDS'),site:brand('site','site','SITE'),path:brand('path','path','PATH'),
- 'iap-room':brand('planroom',null,'IAP'),wbs:brand('scope','scope','SCOPE'),pack:brand('pack','pack','PACK'),
+ 'iap-room':brand('iap-mark','iap','IAP'),lab:brand('lab-mark','lab','Lab'),wbs:brand('scope','scope','SCOPE'),pack:brand('pack','pack','PACK'),
  requirements:brand('trace','trace','TRACE'),atlas:brand('core-mark','core','CORE'),sops:brand('procs','procs','PROCS'),
  xtrud:brand('xtrud-mark','xtrud','XTRŮD'),hal:brand('hal',null,'HAL'),sprout:brand('sprout','sprout','Sprout')
 });
-const aliases={core:'atlas',scope:'wbs',trace:'requirements',procs:'sops','path-fmc':'path','schedule':'path','schedule-studio':'path','path-controls':'path','site-inspect':'site','xtrud-study':'xtrud','core-workbench':'atlas','rounds-pack':'rounds','field-reports':'pulse'};
+const aliases={iap:'iap-room',core:'atlas',scope:'wbs',trace:'requirements',procs:'sops','path-fmc':'path','schedule':'path','schedule-studio':'path','path-controls':'path','site-inspect':'site','xtrud-study':'xtrud','core-workbench':'atlas','rounds-pack':'rounds','field-reports':'pulse'};
 export const brandOf=key=>BRANDS[aliases[key]||key]||null;
 export const brandURL=key=>{const b=brandOf(key);return b?'/icons/'+b.icon+'.svg':null};
 export function brandImage(key,size=32){

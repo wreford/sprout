@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {seedRows,PROJECT} from '../2/demo/demo.js';
 import {projectModel,checks,walkAction,shift,day,sourceLink} from '../2/lab/rounds-model.js';
-const data={}; for(const [kind,id,r] of seedRows({}))(data[kind]??=[]).push(r);
+const data={}; for(const [kind,id,r] of seedRows({},{detail:false}))(data[kind]??=[]).push(r);
 assert.equal(day('2027-02-29'),false);assert.equal(shift('2028-03-01',-1),'2028-02-29');
 const m=projectModel(data,PROJECT);
 const d=checks(m,{date:'2027-04-19',unit:'days',horizon:60});

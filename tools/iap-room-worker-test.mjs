@@ -8,7 +8,7 @@ globalThis.onmessage??=null;globalThis.postMessage=()=>{};
 const W=await import(dir+'2/host/worker.js'), E=await import(dir+'2/host/store-worker.js'), {seedRows,past}=await import(dir+'2/demo/demo.js');
 globalThis.onmessage??=null;let msgs=[];globalThis.postMessage=m=>msgs.push(m);
 await W.prepare(async u=>readFileSync(new URL(u),'utf8'),new sq.oo1.DB(':memory:'));
-const seed=seedRows(null);E.write(W.store(),{put:seed.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:past(seed)});
+const seed=seedRows(null,{detail:false});E.write(W.store(),{put:seed.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:past(seed)});
 const p={id:'iap-proposal-test',project:'harbour-island',room:'ROOM23',status:'pending',date:'2027-04-26',days:3,trade:'electrician',text:'IAP worker proof',constraint:'Locates',proposer:'Lead',activity:'','committed-by':''};E.write(W.store(),{put:[['iap-proposals',p.id,JSON.stringify(p),1]]});
 await W.opened('schedule',src,'2027-04-19'); const base=W.store().selectValue("select count(*) from records where kind='activities'");
 for(const event of [{on:'project',is:'harbour-island'},{on:'tab',is:'wall'},{on:'refresh-iap'},{on:'accept-iap',id:p.id},{on:'commit'}]){const st=await W.sent(event);console.log(event.on,st.note,st.wall?.notes?.length,st.iap?.length)}

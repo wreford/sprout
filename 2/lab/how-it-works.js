@@ -85,8 +85,8 @@ const INFO = {
     'Procedures run on the records by themselves, once a person approves their revision.', 'The forecast and the assistant queue only propose.']),
   sops: f => I('Procedures', A + 'sops.html', 'Open the procedures', [
     `${n(f, 'sops')} procedures (${ab('SOP')}s): purpose, roles, steps and checks.`, 'Each runs only once a person approves its revision.']),
-  forecast: () => I('The forecast', './fmc.html', 'See when Harbour Island finishes', [
-    `The finish and the cost from P10 to P90 by ${ab('FMC')}, after every change. It never moves a date.`, `Harbour Island: ${ODDS}; plan ${PLAN}.`]),
+  forecast: () => I('The forecast', A + 'path.html?show=fmc', 'Open current PATH risk forecast', [
+    `The finish and the cost from P10 to P90 by ${ab('FMC')}, after every change. It never moves a date.`, `Published fixed example: ${ODDS}; plan ${PLAN}. The current PATH view recalculates from stored records.`]),
   queue: () => I('The assistant queue', A + 'waiting.html', 'See changes waiting', [
     'Changes an assistant or a procedure proposes, each with before and after, by whom or what, and why.',
     'Each waits until a person applies it or turns it down; the change carries their name.']),
@@ -98,7 +98,7 @@ const INFO = {
     'A turn is all or nothing, in one transaction with its event; one past 5 s is stopped.']),
   time: () => I('Time', A + 'schedule.html', 'Open the schedule', [
     'Working days: one calendar for the critical path, the look-ahead and Monte Carlo.', `The demonstration's today: ${num(dmy(R.today))}.`]),
-  fmc: () => I(ab('FMC'), './fmc.html', 'See the runs', ['The schedule run thousands of times with its risks, its open items and its cost.',
+  fmc: () => I(ab('FMC'), A + 'path.html?show=fmc', 'Open current PATH risk forecast', ['The schedule run thousands of times with its risks, its open items and its cost.',
     `It runs in a worker beside the page, over numbers in WebAssembly where it can; the 4D page's ${num(K(kept.forecast.runs))} runs`
       + ' are worked out at publish.']),
   geo: f => I(`Geo and ${ab('BIM')}`, A + 'site.html', 'Open SITE', [
@@ -123,13 +123,13 @@ const INFO = {
   versions: () => I('Append-only versions', A + 'index.html', 'See every app', [
     'Each app page\'s code is kept as versions, only ever added: triggers refuse any update or delete; drafts the same.',
     'A new version queues an event, as any change does.']),
-  runs: () => I('What it runs on', './fmc.html', 'See the forecast run', [
+  runs: () => I('What it runs on', A + 'path.html?show=fmc', 'Open current PATH risk forecast', [
     'WebAssembly for dense work, WebGPU for parallel work where the browser has it, JavaScript as thin glue.',
     `This browser: ${ab('SIMD')} ${SIMD}; WebGPU ${GPU}.`]),
   wasm: () => I(`WebAssembly ${ab('SIMD')}`, DB, 'See SQLite at work', [
     'SQLite itself runs as WebAssembly; so do runs over numbers, the schedule\'s passes and Monte Carlo.',
     `${ab('SIMD')} kernels are built and measured; no app loads them yet. This browser: ${ab('SIMD')} ${SIMD}.`]),
-  gpu: () => I('WebGPU', './fmc.html', 'See the runs', [
+  gpu: () => I('WebGPU', A + 'path.html?show=fmc', 'Open current PATH risk forecast', [
     'For parallel work, where the browser has it. The forecast runs on the CPU today, in a worker beside the page.', `This browser: WebGPU ${GPU}.`]),
   js: () => I('JavaScript', A + 'home.html', 'See it in the project home', [
     'Thin glue: the tab draws, a worker holds the store and runs the apps.', 'Moving slowly to WebAssembly.']),

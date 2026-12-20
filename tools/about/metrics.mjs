@@ -6,11 +6,13 @@ import {readFileSync,readdirSync,statSync,writeFileSync} from 'node:fs';
 import {resolve,relative,extname,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {measureField} from '../../2/lab/performance.js';
-import {fresh} from '../../2/demo/demo.js';
+import {fresh,seedRows,past} from '../../2/demo/demo.js';
+import {sqlite} from '../../2/lab/lab.js';
+import * as E from '../../2/host/store-worker.js';
 import {calculate} from '../../2/apps/site-path-engine.js';
 const root=fileURLToPath(new URL('../..',import.meta.url));
 const language={'.js':'JavaScript','.mjs':'JavaScript','.cjs':'JavaScript','.ts':'TypeScript','.sp':'Sprout','.html':'HTML','.css':'CSS','.sql':'SQL','.c':'C','.h':'C headers','.wat':'WebAssembly text','.py':'Python','.sh':'Shell','.svg':'SVG'};
-const roots=['2/apps','2/host','2/sprout','2/demo','2/lab','2/sqlite','engine','assets/films','icons','tools/about','parametricIDE','sprout3/sprout3.js','sprout3/words.js','index.html','about.html','assets/front.js','assets/front.css','assets/about-metrics.js','assets/about-metrics.css'];
+const roots=['2/apps','2/host','2/sprout','2/demo','2/lab','2/sqlite','engine','assets/films','icons','tools/about','tools/demo','parametricIDE','sprout3/sprout3.js','sprout3/words.js','index.html','about.html','assets/front.js','assets/front.css','assets/about-metrics.js','assets/about-metrics.css'];
 function walk(path){let s;try{s=statSync(path)}catch{return[]}if(s.isFile())return[path];if(!s.isDirectory()||['vendor','node_modules','.git','perf','stress'].includes(basename(path)))return[];return readdirSync(path).flatMap(f=>walk(resolve(path,f)))}
 function group(p){
  if(/(?:^|\/)(?:tests?|test[^/]*|[^/]*\.test\.[^/]+)(?:\/|$)/.test(p)||p.startsWith('tools/about/'))return 'Tests & measurement';
@@ -26,7 +28,7 @@ function group(p){
  if(/\/(?:site|xtrud|scene|gis)(?:[.-])/.test(p))return 'SITE & XTRŮD (spatial)';
  if(/\/(?:scope|wbs|budget|pack)(?:[.-])/.test(p))return 'SCOPE & PACK (work and cost)';
  if(/\/(?:today|home|report|daily|handoff|metrics|charts3d)(?:[.-])/.test(p))return 'TODAY & reporting';
- if(p.startsWith('2/lab/'))return 'Lab & interactive demos';
+ if(p.startsWith('2/lab/')||p.startsWith('tools/demo/'))return 'Lab & interactive demos';
  if(p.startsWith('2/apps/')||/\/(?:core-directory|project-graph|csv|trace|sheet|library)\./.test(p))return 'CORE, TRACE & registers';
  return 'HAL & shared interface';
 }
@@ -41,5 +43,12 @@ for(const file of [...new Set(roots.flatMap(p=>walk(resolve(root,p))))].sort()){
 const field=await measureField();const db=fresh(),t=[];await calculate(db,'harbour-island','2027-04-19');let forecast;
 for(let i=0;i<5;i++){const start=performance.now();forecast=await calculate(db,'harbour-island','2027-04-19');t.push(performance.now()-start)}
 t.sort((a,b)=>a-b);
-const snapshot={generatedAt:new Date().toISOString(),scope:'TaskIAP 2.0 applications, restored Xtrůd CAD and its Sprout3 runtime, shared engine, Lab, website, SVG marks and code-based introductions; authored nonblank physical lines, including comments. Vendor, generated native app snapshots, binaries, articles and unrelated legacy prototypes excluded.',files:included,ignoredGenerated,total,languages,groups,performance:{...field,cpmMs:Math.round(t[2]*10)/10,cpmActivities:forecast.rows.length,environment:'Node '+process.versions.node+' · cloud test computer',measuredAt:new Date().toISOString()}};
+// Measure the actual Harbour Island fixture in SQLite, with its full-text index
+// and historical changes, rather than an unrelated synthetic throughput number.
+const S=await sqlite(),store=new S.oo1.DB(':memory:');E.ready(store);
+const records=seedRows(null),put=records.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),log=past(records),seedStart=performance.now();
+E.write(store,{put,seed:true,past:log});const seedMs=Math.round(performance.now()-seedStart),projectRecords=store.selectValue('select count(*) from records');store.close();
+let baseline={};try{const p=JSON.parse(readFileSync(resolve(root,'assets/about-metrics.json'),'utf8')).performance;for(const k of ['beforeMs','comparisonAfterMs','baselineMeasuredAt'])if(p[k])baseline[k]=p[k]}catch{}
+
+const snapshot={generatedAt:new Date().toISOString(),scope:'TaskIAP 2.0 applications, restored Xtrůd CAD and its Sprout3 runtime, shared engine, Lab, website, SVG marks and code-based introductions; authored nonblank physical lines, including comments. Vendor, generated native app snapshots, binaries, articles and unrelated legacy prototypes excluded.',files:included,ignoredGenerated,total,languages,groups,performance:{...baseline,...field,projectRecords,seedMs,modelElements:db['model-elements'].length,workDetails:db.wbs.filter(x=>x.planningDetail).length,cpmMs:Math.round(t[2]*10)/10,cpmActivities:forecast.rows.length,environment:'Node '+process.versions.node+' · cloud test computer',measuredAt:new Date().toISOString()}};
 writeFileSync(resolve(root,'assets/about-metrics.json'),JSON.stringify(snapshot,null,2)+'\n');console.log(JSON.stringify(snapshot,null,2));

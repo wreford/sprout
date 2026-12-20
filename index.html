@@ -19,8 +19,8 @@
 </head>
 <body>
 <header class="wrap topbar">
-<button id="site-menu" type="button" aria-label="Open apps" aria-controls="site-launcher" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="wordmark" href="./"><img src="icons/taskiap-mark.svg" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
-<nav aria-label="Site"><a href="#tools">Tools</a><a href="2/lab/">Lab</a></nav>
+<button id="site-menu" type="button" aria-label="Open menu" aria-controls="site-launcher" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="wordmark" href="./"><img src="icons/taskiap-mark.svg" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
+<nav aria-label="Site"><a href="#tools">Tools</a><a class="lab-link" href="2/lab/?intro=lab"><img src="icons/lab-mark.svg" alt="" width="23" height="23">Lab</a></nav>
 </header>
 <main class="wrap" id="front">
 <section class="hero" aria-labelledby="page-title">
@@ -41,11 +41,11 @@
 <div class="section-head" id="films"><div class="eyebrow">TASKIAP TOOLS</div><h2 id="tool-title">See the tools in action</h2></div>
 <div id="intro-spotlight" class="spotlight"><div class="spotlight-media" id="spotlight-media"><img src="icons/pulse-mark.svg" alt="" width="76" height="76"><button id="spotlight-play" type="button" class="spotlight-play">Play PULSE introduction</button></div><div class="spotlight-copy"><div class="eyebrow">APP INTRODUCTION</div><h3>From field to fact.</h3><p>Field notes and photographs become a shared project record.</p><a id="spotlight-app" href="2/apps/pulse.html?intro=pulse">Open PULSE →</a><small>Tap the animation to pause or replay.</small></div></div>
 <div id="collections"></div>
-<noscript><p>Turn on JavaScript for introductory animations, or <a href="2/apps/">browse the apps directly</a>.</p></noscript>
+<noscript><p>Turn on JavaScript for introductory animations, or <a href="2/apps/home.html">open the project directly</a>.</p></noscript>
 </section>
-<section class="resources" aria-label="More TaskIAP"><a href="2/apps/">Apps <span>Browse the tools</span></a><a href="2/lab/">Lab <span>Try the experiments</span></a><a href="pmp-field-drill/">Bootcamp <span>Practise project management</span></a><a href="all.html">Journal <span>Construction and design articles</span></a><a href="about.html">About <span>Source size and performance</span></a></section>
+<section class="resources" aria-label="More TaskIAP"><a href="pmp-field-drill/">Bootcamp <span>Practise project management</span></a><a href="all.html">Journal <span>Construction and design articles</span></a><a href="about.html">About <span>Source size and performance</span></a></section>
 </main>
-<dialog id="site-launcher" class="site-launcher" aria-labelledby="launcher-title"><header><a href="/" class="wordmark"><img src="icons/taskiap-mark.svg" alt="" width="28" height="28">TaskIAP</a><button id="launcher-close" type="button" aria-label="Close apps">×</button></header><h2 id="launcher-title">Apps</h2><a class="menu-project" href="2/apps/home.html"><img src="icons/taskiap-mark.svg" alt="" width="28" height="28">Project home →</a><div class="menu-grid" id="landing-app-grid"></div><nav class="menu-resources" aria-label="More TaskIAP"><a href="#tools"><span class="play-mark" aria-hidden="true"></span>Tool introductions</a><a href="2/lab/">Lab</a><a href="all.html">Journal</a><a href="about.html">About · performance</a><a href="pmp-field-drill/">Bootcamp</a><button id="menu-sprout" type="button"><img src="icons/sprout.svg" alt="" width="25" height="25">Sprout</button></nav></dialog>
+<dialog id="site-launcher" class="site-launcher" aria-labelledby="launcher-title"><header><a href="/" class="wordmark"><img src="icons/taskiap-mark.svg" alt="" width="28" height="28">TaskIAP</a><button id="launcher-close" type="button" aria-label="Close menu">×</button></header><h2 id="launcher-title">Tools</h2><a class="menu-project" href="2/apps/home.html"><img src="icons/taskiap-mark.svg" alt="" width="28" height="28">Project home →</a><div class="menu-grid" id="landing-app-grid"></div><nav class="menu-resources" aria-label="More TaskIAP"><a href="#tools"><span class="play-mark" aria-hidden="true"></span>Tool introductions</a><a href="all.html">Journal</a><a href="about.html">About · performance</a><a href="pmp-field-drill/">Bootcamp</a><button id="menu-sprout" type="button"><img src="icons/sprout.svg" alt="" width="25" height="25">Sprout</button></nav></dialog>
 <div id="context" class="context" hidden><button id="sprout-option" type="button">Sprout</button></div>
 <dialog id="player" aria-labelledby="dialog-title"><form method="dialog"><button aria-label="Close" type="submit">Close</button></form><h2 id="dialog-title"></h2><div id="dialog-body"></div></dialog>
 <footer class="wrap">© 2026 TaskIAP. Released under the MIT licence.</footer>

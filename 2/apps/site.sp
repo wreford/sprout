@@ -29,17 +29,26 @@ other-examples : [[id : "rfi-hi-02", title : "T2 outrigger wall thickness at lev
 fleet-examples : [[id : "fleet-hi-02", title : "Tower crane TC-4, luffing, 64 tonne-metres", rate : 86000, status : "On site"]]
 
 start :
-  today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", view : [project : "ALL", projects : [], portfolios : []]
-  sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], others : []
+  today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", detail : "", isolated : false, view : [project : "ALL", projects : [], portfolios : []]
+  sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], others : [], detailParents : [], elementIndex : [], compIndex : [], actIndex : []
 
 #first-open : "the site (its anchor), Xtrůd's elements, the laydown, and CORE's components, activities, fleet and every record that can link to a component"
 opened :
   s e |
-  kin : (record-kinds keep [k | k != "components"] each [k | k records] fold [[], [a x | a .. x]])
+  kin : (record-kinds keep [k | k != "components" and (k != "model-elements") and (k != "surfaces")] each [k | k records] fold [[], [a x | a .. x]])
   here : ("model-sites" records-or anchored)
   els : ("model-elements" records-or published)
   lay : ("laydown" records-or laid)
-  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := "components" records, acts := "activities" records, fleet := "fleet" records, others := kin]
+  cs : "components" records
+  ac : "activities" records
+  -- Seed and published model rows arrive clustered by assembly; compress repeated neighbours before unique.
+  parent-raw : ((els keep [el | got [el, "detailOf"] != ""]) each [el | got [el, "detailOf"]])
+  parent-ids : ((spread [1, parent-raw count, [i | if (i = 1) [[parent-raw i], if (parent-raw i = (parent-raw (i - 1))) [[], [parent-raw i]]]]]) unique)
+  parents : (parent-ids each [id | [id, true]] from-pairs)
+  ei : (els each [el | [el id, el]] from-pairs)
+  ci : (cs each [c | [c id, c]] from-pairs)
+  ai : (ac each [a | [a id, a]] from-pairs)
+  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := (cs keep [c | got [c, "detailOf"] = ""]), acts := ac, fleet := "fleet" records, others := kin, detailParents := parents, elementIndex := ei, compIndex := ci, actIndex := ai]
 
 #the-site-in-view : "the site of the project in view: its own (Harbour Island shows the island), else its portfolio's; with everything in view, the first one"
 site-of :
@@ -55,8 +64,8 @@ site-of :
 got : [r f | v : (r get f), if (v = none) ["", v]]
 
 #a-component-of : "the component an element is (CORE's component names the element, as Xtrůd's Gravel Pad<1>), its activity, and its fleet record (a trailer's tag)"
-comp-of : [s el | c : (s comps keep [x | x name = (el element)]), if (c count = 0) [none, c 1]]
-act-of : [s c | a : (s acts keep [x | x id = (c get "activity")]), if (a count = 0) [none, a 1]]
+comp-of : [s el | direct : (s compIndex get (got [el, "component"])), if (direct != none) [direct, (c : (s comps keep [x | x name = (el element)]), if (c count = 0) [none, c 1])]]
+act-of : [s c | direct : (s actIndex get (got [c, "activity"])), if (direct != none) [direct, (a : (s acts keep [x | x id = (c get "activity")]), if (a count = 0) [none, a 1])]]
 trailer-of : [s c | t : (s fleet keep [x | x id = (got [c, "tag"])]), if (t count = 0) [none, t 1]]
 
 #as-built-that-day : "where a component stands on a day (4D): gone after its until (the crane leaves), later before its activity starts, going in while it runs, built after; there for what no activity puts in (the harbour)"
@@ -69,24 +78,32 @@ state-on : [s el d |
 ]
 
 #what-is-drawn : "each element as the host's map and scene draw it: id, its label (the part, and the trailer's fleet id), colour, solids, where it stands that day and whether it is chosen"
-drawn : [s | s elements each [el | c : comp-of [s, el], t : (if (c = none) [none, trailer-of [s, c]]), [id : el id, label : (if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"]), colour : el colour, box : el box, shapes : el shapes, state : state-on [s, el, s day], chosen : (el id = (s chosen))]]]
+drawn : [s | s elements each [el | c : comp-of [s, el], t : (if (c = none) [none, trailer-of [s, c]]), [id : el id, label : (if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"]), colour : el colour, box : el box, shapes : el shapes, state : (if (s detail = "" and (s isolated = false)) [state-on [s, el, s day], "there"]), chosen : (el id = (s chosen))]]]
 areas : [s | s laydown keep [l | s day >= (l from) and (s day <= (l until))] each [l | [id : l id, label : l title, box : l box]]]
 crane-on : [s | cr : (s elements keep [el | el element includes "Crane"]), cr count > 0 and (["going-in", "built", "there"] keep [x | x = (state-on [s, cr 1, s day])] count > 0)]
 rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at reach, label : "crane reach at 48°"], [x : crane-at x, y : crane-at y, r : crane-at limit, label : "at the limiter, 20°"]], []]]
 
 #the-sites-own : "the state narrowed to the site's own: the elements of its model and the laydown of its project (every site's model shares the kinds)"
-narrowed : [s site | s .. [elements := (s elements keep [el | el get "model" = (site model)]), laydown := (s laydown keep [l | l get "project" = (site project)])]]
+#details : "Macro view is the original model. Each LOD shows one level; never display a parent envelope together with its descendants."
+detail-group : [s site | s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = (s detail)) and (s detail != "")]]
+narrowed : [s site |
+  local : (s elements keep [el | el get "model" = (site model)])
+  kids : detail-group [s, site]
+  macro : (local keep [el | got [el, "detailOf"] = "" and (s detail = "")])
+  all : (macro .. kids)
+  s .. [elements := (if (s isolated and (s chosen != "")) [all keep [el | el id = (s chosen)], all]), laydown := (s laydown keep [l | l get "project" = (site project)])]
+]
 
 #the-view-tags : "Harbour Island has a full demonstration 4D sequence. Other projects show their own published geometry, never the demo."
 model-view :
   s site v |
-  if (site model = "harbour-island")
+  if (site model = "harbour-island" and (s detail = "") and (s isolated = false))
     [tag : "four-d", day : s day, chosen : s chosen, compact : (s show = "both")]
     [tag : "scene", ground : false] .. v
 view-of-site :
   s site |
   here : narrowed [s, site]
-  v : [anchor : [site latitude, site longitude, site turn], model : site model, lot : site lot, items : drawn here, areas : areas here, rings : rings here, on : [on : "pick"]]
+  v : [anchor : [site latitude, site longitude, site turn], model : site model, focus : (if (s isolated) [s chosen, s detail]), lot : (if (s detail = "" and (s isolated = false)) [site lot, []]), items : drawn here, areas : (if (s detail = "" and (s isolated = false)) [areas here, []]), rings : (if (s detail = "" and (s isolated = false)) [rings here, []]), on : [on : "pick"]]
   model : model-view [s, site, v]
   s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, "4d", model, any, column [[tag : "map"] .. v, model] .. [class : "site-both"]]
 
@@ -112,7 +129,8 @@ record-box :
     column
       column [label "Component", para "{ifc-words (got [c, "ifc"])} · {c id}{if (got [c, "tag"] = "") ["", " · " .. (got [c, "tag"])]}."]
       column [label "Scheduled work", para (if (a = none) ["No scheduled activity.", "{a name} · {a start ddmmmyyyy} to {a finish ddmmmyyyy} · {got [a, "pct"]}% reported complete."])]
-      column [label "Cost", para (if (got [c, "cost"] = "" or (c cost = 0)) ["No cost assigned.", c cost dollars])]
+      column [label "Cost", para (if (got [c, "detailOf"] != "") ["Included in parent component; no separate cost allocation.", if (got [c, "cost"] = "" or (c cost = 0)) ["No cost assigned.", c cost dollars]])]
+    if (got [c, "level"] = "" and (got [c, "zone"] = "")) [nothing, para "Level {got [c, "level"]} · zone {got [c, "zone"]}"]
     if (t = none) [nothing, para "Fleet: {t id}, {t title}, {t status}{if (got [t, "rate"] = "") ["", ", " .. (t rate dollars) .. " a month"]}."]
     label "Linked records"
     column (if (links count = 0) [[para "No records link to this component yet." .. [class : "quiet"]], links each [x | record-line [x, nothing]]])
@@ -121,14 +139,21 @@ record-box :
 #ifc-words : "what kind of thing a component is, in words (IFC's class names are for software), as 1.0's model view says it"
 ifc-words : [t | t match ["IfcSlab", "a slab", "IfcFooting", "a footing", "IfcStair", "a stair", "IfcRailing", "a railing", "IfcDoor", "a door", "IfcTank", "a tank", "IfcSanitaryTerminal", "toilet fixtures", any, "a building element"]]
 
+show-element : [s id |
+  rows : (s elements keep [el | el id = id])
+  parent : (if (rows count = 0) ["", got [rows 1, "detailOf"]])
+  if (parent = "") [s .. [chosen := id, detail := "", isolated := false], s .. [chosen := id, detail := parent, show := "model", isolated := false]]
+]
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", (state .. [view := (state view .. [project := event is]), chosen := ""])
-    "show", if (event get "id" != none) [state .. [chosen := event id], (state show := event is)]
-    "pick", (state chosen := (if (event is = (state chosen)) ["", event is]))
-    "select", (state chosen := event is)
+    "project", (state .. [view := (state view .. [project := event is]), chosen := "", detail := "", isolated := false])
+    "show", if (event get "id" != none) [show-element [state, event id], if (event is = "4d") [state .. [show := event is, detail := "", isolated := false, chosen := (if (state detail = "") [state chosen, ""])], (state show := event is)]]
+    "detail", state .. [detail := event is, show := (if (event is = "") ["4d", "model"]), chosen := "", isolated := false]
+    "pick", state .. [chosen := (if (event is = (state chosen)) ["", event is]), isolated := false]
+    "select", state .. [chosen := event is, isolated := false]
+    "isolate", state .. [isolated := (state isolated = false), show := "model"]
     "day", (state day := event text)
     "today", (state day := state today)
     any, state
@@ -143,14 +168,32 @@ draw :
 
 selected-package : [s | els : (s elements keep [el | el id = (s chosen)]), c : (if (els count = 0) [none, comp-of [s, els 1]]), a : (if (c = none) [none, act-of [s, c]]), if (a = none) ["", got [a, "wbs"]]]
 
+element-of : [s id | x : (s elementIndex get id), if (x != none) [x, (rows : (s elements keep [el | el id = id]), if (rows count = 0) [none, rows 1])]]
+detail-root : [s |
+  el : element-of [s, s detail]
+  p : (if (el = none) ["", got [el, "detailOf"]])
+  if (p = "") [s detail, p]
+]
+selected-macro : [s |
+  el : element-of [s, s chosen]
+  parent : (if (el = none) ["", got [el, "detailOf"]])
+  macro : (if (el = none) ["", got [el, "macroOf"]])
+  if (macro != "") [macro, if (parent = "") [s chosen, parent]]
+]
 workbench :
   s site here |
+  root : detail-root s
+  sub : (s elements keep [el | root != "" and (got [el, "detailOf"] = root) and (s detailParents get (el id) = true)])
   content : column
       row
         column [label "SITE / PROJECT MODEL", heading (site title)] .. [class : "site-title"]
-        segments [[["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
-      row [link ["site-path.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PATH"]] .. [class : "v-button"], link ["site-pulse.html?project={s view project}&date={s day}&object={s chosen}&from=site", [label "SITE + PULSE"]] .. [class : "v-button"], link ["site-pack.html?project={site project}&model={site model}&show={selected-package s}", [label "SITE + PACK"]] .. [class : "v-button"], link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]] .. [class : "site-views"]
-      view-of-site [s, site]
+        segments [[["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["model", "3D geometry"], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
+      row [link ["site-path.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "SITE + PATH"]] .. [class : "v-button"], link ["site-pulse.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "SITE + PULSE"]] .. [class : "v-button"], link ["site-pack.html?project={site project}&model={site model}&show={selected-package s}", [label "SITE + PACK"]] .. [class : "v-button"], link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]] .. [class : "site-views"]
+      pick ["Model detail", [["", "LOD 0 · Project overview (4D)"]] .. ((s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "") and (s detailParents get (el id) = true)]) each [el | [el id, el element]]), root, [on : "detail"]] .. [class : "site-picker"]
+      if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "LOD 1 · Assembly overview"]] .. (sub each [el | [el id, el element]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
+      row [label (if (s isolated) ["LOD 3 · Individual component", if (s detail = "") ["LOD 0 · Project overview", if (s detail = root) ["LOD 1 · Assembly", "LOD 2 · Subassembly / floor band"]]]), if (s chosen = "") [nothing, button [(if (s isolated) ["Return to group", "LOD 3 · Isolate selected"]), [on : "isolate"]]]] .. [class : "site-views"]
+      if (s detail = "" and (s isolated = false)) [nothing, para "Focused illustrative geometry; not a dated 4D view. Choose LOD 0 for context. Costs remain on parent components." .. [class : "site-view-caption"]]
+      view-of-site [here, site]
       if (s show = "4d" and (site model = "harbour-island"))
         para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]
         row

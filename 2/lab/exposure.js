@@ -1,7 +1,7 @@
 // STKY³: where a day's work on Harbour Island can hurt someone, from the demonstration's own records (demo.js's fresh
 // copy, never the visitor's store). Each exposure is scored probability × severity × irreversibility, 1 to 3 each; the plan
 // shades each piece by its highest score, red only where a high one has no control recorded. Nothing is written.
-import { fresh, PROJECT } from '../demo/demo.js';
+import { freshCompact as fresh, PROJECT } from '../demo/demo.js';
 import { TODAY } from '../demo/data.js';
 import { APPS } from '../demo/apps.js';
 import { localOf } from '../../engine/geo.js';

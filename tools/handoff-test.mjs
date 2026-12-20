@@ -3,7 +3,7 @@ import { handoff, reportText, sourceHref, validDay } from "../2/apps/handoff-mod
 import { seedRows, PROJECT } from "../2/demo/demo.js";
 import { TODAY } from "../2/demo/data.js";
 
-const rows=seedRows({}), data={};
+const rows=seedRows({},{detail:false}), data={};
 for(const [kind,id,r] of rows)(data[kind]??=[]).push(r);
 data.sources=rows.map(([kind,id,r])=>({kind,id,title:r.title||r.name||id}));
 const lens={project:PROJECT,day:TODAY};
@@ -15,7 +15,7 @@ const a=m.open.find(r=>r.source?.kind==="meetings");
 assert(a?.id);
 assert.equal(sourceHref("meetings",a.from),"minutes.html?show="+encodeURIComponent(a.from));
 assert.equal(sourceHref("field-reports","obs-test"),"pulse.html?show=obs-test");
-assert.equal(sourceHref("daily","daily-2027-04-19-r0"),"daily.html?show=daily-2027-04-19-r0");
+assert.equal(sourceHref("daily","daily-2027-04-19-r0"),"atlas.html#rec=daily/daily-2027-04-19-r0");
 const changed={...data,actions:data.actions.map(r=>r.id===a.id?{...r,status:"Done"}:r)};
 const selected=handoff(changed,{...lens,meeting:a.from});
 assert(!selected.open.some(r=>r.id===a.id));
