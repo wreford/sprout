@@ -67,3 +67,13 @@ body:has(#app .pulse-field.pulse-capture-open) taskiap-hal-bar { display:none!im
 #app .pulse-field .pulse-form .field > :is(.v-pick,.v-text-box) { flex:0 0 auto;width:100%;height:44px;min-height:44px }
 #app .pulse-field .pulse-report-meta .v-chip.kind { border:1px solid color-mix(in srgb,var(--k,var(--accent)) 65%,var(--line));background:color-mix(in srgb,var(--k,var(--accent)) 12%,var(--card));color:var(--fg) }
 #app .pulse-field .pulse-report-meta .v-chip.kind::before { content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--k,var(--accent));vertical-align:1px }
+
+/* Repeated capture: visible type buttons, not a picker; no keyboard needed. */
+#app .pulse-field .pulse-kind { gap:4px }
+#app .pulse-field .pulse-types { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px }
+#app .pulse-field .pulse-types .pulse-type { display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:4px 2px;line-height:1.12;font:650 12px/1.12 var(--sans);white-space:normal;overflow-wrap:normal;border:1px solid var(--line);border-top:3px solid var(--k,var(--accent));border-radius:7px;background:var(--card);color:var(--fg) }
+#app .pulse-field .pulse-types .pulse-type.on { border-color:var(--k,var(--accent));background:color-mix(in srgb,var(--k,var(--accent)) 22%,var(--card));box-shadow:inset 0 0 0 1px var(--k,var(--accent));font-weight:800 }
+#app .pulse-field .pulse-optional-details { border-top:1px solid var(--line);padding-top:8px;gap:9px }
+#app .pulse-field .pulse-extra { min-height:44px;align-self:stretch;text-align:left;padding:8px 10px!important;border:1px dashed var(--line)!important;border-radius:8px }
+#app .pulse-field .pulse-form .segments { flex-wrap:wrap }
+@media(max-width:360px){#app .pulse-field .pulse-types { grid-template-columns:repeat(4,minmax(0,1fr)) }}
