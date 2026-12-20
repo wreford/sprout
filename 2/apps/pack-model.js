@@ -1,26 +1,25 @@
 // PACK works on the shared project record graph, not a fixture. This pure module
 // is also usable by future combined views (SITE/PACK and ROUNDS/PACK).
 export const LABELS = {rfis:'RFI',submittals:'Submittal',permits:'Permit',inventory:'Materials',packages:'Design package',requirements:'Requirement',issues:'Issue',commitments:'Commitment',wbs:'Work package'};
-const ROUTES = {rfis:'rfi',submittals:'submittals',permits:'permits',inventory:'inventory',packages:'packages',requirements:'requirements',issues:'issues',commitments:'commitments',wbs:'wbs',activities:'schedule'};
-export const sourceURL=(kind,id)=>ROUTES[kind] ? `${ROUTES[kind]}.html?show=${encodeURIComponent(id)}` : `atlas.html#rec=${encodeURIComponent(kind)}/${encodeURIComponent(id)}`;
+export {recordURL as sourceURL} from '../host/core-directory.js';
+import {recordURL as sourceURL} from '../host/core-directory.js';
+import {hierarchy} from '../host/project-graph.js';
+import {validDate as dated} from '../../engine/time.js';
 const titleOf=r=>r.title||r.name||r.id;
 const array=x=>Array.isArray(x)?x:[];
-const dated=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x);
 const min=xs=>xs.filter(dated).sort()[0]||'';
 const max=xs=>xs.filter(dated).sort().at(-1)||'';
 const unfinished=a=>a.pct===''||a.pct==null||Number(a.pct)<100;
 const normalized=s=>String(s||'').toLowerCase();
 export function packageRows(db, project, analysis) {
  const scoped=kind=>array(db[kind]).filter(r=>!r.project||r.project===project);
- const wbs=scoped('wbs'), acts=scoped('activities'), idx=new Map(wbs.map(r=>[r.id,r])), children=new Map();
- for(const r of wbs){if(!children.has(r.parent))children.set(r.parent,[]);children.get(r.parent).push(r.id)}
- const tree=id=>{const found=new Set(), stack=[id]; while(stack.length){const k=stack.pop();if(found.has(k))continue;found.add(k);stack.push(...(children.get(k)||[]))}return found};
- const ancestry=id=>{const a=[],seen=new Set([id]);let p=idx.get(id);while(p?.parent&&!seen.has(p.parent)){seen.add(p.parent);p=idx.get(p.parent);if(p)a.unshift(titleOf(p))}return a};
+ const wbs=scoped('wbs'), acts=scoped('activities'), graph=hierarchy(wbs);
+ const ancestry=id=>graph.ancestors(id).slice(1).reverse().map(k=>graph.byId.get(k)).filter(Boolean).map(titleOf);
  const lookup=new Map(); for(const k of Object.keys(LABELS))for(const r of scoped(k))lookup.set(k+'|'+r.id,r);
  const touches=new Map(); for(const item of array(analysis?.open))touches.set(item.kind+'|'+item.id,item);
  const allOpen=array(analysis?.review);
  return wbs.filter(r=>(r.type==='IWP'||r.type==='CWP')&&r.project===project).map(r=>{
-  const branch=tree(r.id), packageActs=acts.filter(a=>branch.has(a.wbs)), activityIds=new Set(packageActs.map(a=>a.id)), unfinishedActs=packageActs.filter(unfinished);
+  const branch=new Set(graph.branch(r.id).map(x=>x.id)), packageActs=acts.filter(a=>branch.has(a.wbs)), activityIds=new Set(packageActs.map(a=>a.id)), unfinishedActs=packageActs.filter(unfinished);
   const holds=[];
   for(const item of allOpen){
    const key=item.kind+'|'+item.id, linked=touches.get(key), hit=array(linked?.holds).filter(a=>activityIds.has(a));

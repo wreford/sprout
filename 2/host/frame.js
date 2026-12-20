@@ -32,12 +32,12 @@ const PRIMARY = PRIMARY_KEYS.map(key=>[key,VIEWS[key].label]);
 // are lenses on those same records, not another collection of apps.
 const TOOL_GROUPS = [
   ['Combined views', COMBINED],
-  ['Workbenches', WORKBENCHES],
+  ['Detailed views', WORKBENCHES],
   ['Reporting', ['daily','report','handoff']],
   ['Project tools', ['time', 'calculators', 'waiting', 'portfolio', 'budget', 'metrics', 'charts3d', 'org-chart', 'library']]
 ];
 function arrangeLauncher(nav) {
-  if (!nav || nav.dataset.launcher === '6') return;
+  if (!nav || nav.dataset.launcher === '7') return;
   const links = [...nav.querySelectorAll('a[href]')];
   if (!links.length) return;
   const groups = links.map(a => ({a, key: routeOf(a.href)==='rounds-pack'?'rounds-pack':routeOf(a.href)==='core-workbench'?'core-workbench':nameOf(a.getAttribute('href')), used: false}));
@@ -83,9 +83,9 @@ function arrangeLauncher(nav) {
   // The CORE directory exposes every consolidated register, even when it has no records.
   // Unknown links stay visible until explicitly classified; do not silently hide new tools.
   const other = [];
-  for (const item of groups) if (!item.used && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
+  for (const item of groups) if (!item.used && item.key!=='rounds-pack' && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
   add('More tools & resources', other);
-  nav.replaceChildren(section, extra); nav.dataset.launcher = '6';
+  nav.replaceChildren(section, extra); nav.dataset.launcher = '7';
 }
 
 const page = document.querySelector('.page'), top = document.querySelector('.top');

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { VIEWS,PRIMARY,COMBINED,WORKBENCHES,viewURL,viewKey,contextOf,routeOf,relatedViews } from '../workspace-views.js';
+import { VIEWS,PRIMARY,COMBINED,WORKBENCHES,viewURL,viewKey,contextOf,routeOf,relatedViews,relatedGroups } from '../workspace-views.js';
 const path='/2/apps/';
 let n=0;const check=(v,e)=>{assert.deepEqual(v,e);n++};
 check(viewKey('scope+path'),'scope-path');check(viewKey('XTRŮD'),'xtrud');check(viewKey('IAP'),'iap-room');check(viewKey('CORE Workbench'),'core-workbench');
-check(routeOf(path+'atlas.html#workbench=actions'),'core-workbench');check(routeOf('/2/lab/rounds.html?view=checks'),'rounds-pack');
+check(routeOf(path+'atlas.html#workbench=actions'),'core-workbench');check(routeOf('/2/lab/rounds.html?view=checks'),'rounds');
 let c=contextOf(path+'path-controls.html?project=harbour-island&activity=act-hi-8&date=2027-04-19');
 check(viewURL('scope-path',c),path+'scope-path.html?project=harbour-island&activity=act-hi-8&date=2027-04-19');
 check(viewURL('site-path',c),path+'site-path.html?project=harbour-island&activity=act-hi-8&date=2027-04-19');
@@ -30,4 +30,10 @@ check(contextOf(path+'site-pulse.html?report=message:msg-9').report,'');
 check(contextOf('/2/lab/rounds.html?view=checks&show=iwp-8&kind=package').package,'iwp-8');
 check(new Set([...PRIMARY,...COMBINED,...WORKBENCHES]).size,PRIMARY.length+COMBINED.length+WORKBENCHES.length);
 for(const k of Object.keys(VIEWS))for(const r of relatedViews(k)){assert.ok(VIEWS[r]);n++}
+check(viewKey('field notes'),'pulse');check(viewKey('rounds + pack'),'rounds');
+check(PRIMARY.includes('rounds'),false);check(COMBINED.includes('rounds-pack'),false);
+check(relatedGroups('pulse')[0],['PULSE · Field',['rounds']]);
+check(viewURL('rounds',contextOf(path+'pack.html?project=harbour-island&show=iwp-8')),'/2/lab/rounds.html?project=harbour-island&show=iwp-8&view=checks&kind=package');
+check(viewURL('pulse-path',contextOf(path+'site-pulse.html?project=harbour-island&report=report:r1&after=2027-04-01&before=2027-04-19&type=hazard&photos=1')),path+'pulse-path.html?project=harbour-island&show=r1&after=2027-04-01&before=2027-04-19&type=hazard&photos=1');
+check(viewURL('site-pulse',contextOf(path+'pulse-path.html?project=harbour-island&from=2027-04-01&to=2027-04-19&photos=1')),path+'site-pulse.html?project=harbour-island&after=2027-04-01&before=2027-04-19&photos=1');
 console.log(n+' route and context checks passed');

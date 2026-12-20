@@ -1,22 +1,17 @@
+import {fieldObservations} from '../host/field-events.js';
 // Shift handoff: pure projection of current CORE records, never a second database or historical snapshot.
 // An action remains Open or Done, matching the real register and TODAY. Date filters observations, meetings
 // and daily reports, and determines due/overdue; it does not imply an action was completed on that date.
-export function validDay(v) {
-  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const d=new Date(v+"T00:00:00Z"); return !isNaN(d) && d.toISOString().slice(0,10)===v;
-}
+import {validDate as validDay,datePart as dayOf} from '../../engine/time.js';
+import {recordURL} from '../host/core-directory.js';
+export {validDay};
 const title=r=>r.title||r.name||r.id;
 const safeArray=x=>Array.isArray(x)?x:[];
 const unique=xs=>[...new Set(xs)];
 const text=v=>v==null?"":String(v);
 const arr=(d,k)=>safeArray(d[k]).filter(r=>r&&r.id&&!r.removed);
-const dayOf=v=>typeof v==="string"?v.slice(0,10):"";
 const order=(a,b)=>text(a.due||"9999-99-99").localeCompare(text(b.due||"9999-99-99"))||title(a).localeCompare(title(b))||a.id.localeCompare(b.id);
-export const sourceKinds={"meetings":"minutes","rfis":"rfi","requirements":"requirements","actions":"actions","field-reports":"pulse","daily":"daily"};
-export function sourceHref(kind,id) {
-  if(!kind||!id)return "";
-  return Object.hasOwn(sourceKinds,kind)?sourceKinds[kind]+".html?show="+encodeURIComponent(id):"atlas.html#rec="+encodeURIComponent(kind)+"/"+encodeURIComponent(id);
-}
+export const sourceHref=(kind,id)=>recordURL(kind,id,{capture:true});
 export function handoff(data,{project,day,meeting="",query=""}={}) {
   if(!validDay(day))throw Error("Choose a valid report date.");
   const scoped=r=>project==="ALL"||r.project===project, meetings=arr(data,"meetings").filter(scoped).sort((a,b)=>text(b.on).localeCompare(text(a.on))||title(a).localeCompare(title(b)));
@@ -29,7 +24,7 @@ export function handoff(data,{project,day,meeting="",query=""}={}) {
   const q=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const visible=actions.filter(r=>q.every(term=>[r.id,title(r),r.owner,r.status,r.from,r.source?.title].join(" ").toLowerCase().includes(term)));
   const open=visible.filter(r=>r.status==="Open"), done=visible.filter(r=>r.status==="Done"), other=visible.filter(r=>r.status!=="Open"&&r.status!=="Done");
-  const observations=arr(data,"field-reports").filter(r=>scoped(r)&&dayOf(r.at||r.on||r.date)===day).sort((a,b)=>text(b.at).localeCompare(text(a.at))||a.id.localeCompare(b.id));
+  const observations=fieldObservations(data,project).map(x=>x.r).filter(r=>dayOf(r.at||r.on||r.date)===day).sort((a,b)=>text(b.at).localeCompare(text(a.at))||a.id.localeCompare(b.id));
   const dayMeetings=meetings.filter(r=>dayOf(r.on)===day);
   const daily=arr(data,"daily").filter(r=>scoped(r)&&r.date===day);
   const newest=new Map(); for(const r of daily){const key=[r.project,r.number||r.date].join("\u0000"),old=newest.get(key);if(!old||Number(r.rev||0)>Number(old.rev||0))newest.set(key,r)}

@@ -1,9 +1,10 @@
 // SITE + PATH's read-only join. Schedule's own plan-of (same network, holds and
 // calendar as PATH) is used, never the lab's published forecast or a second scheduler.
 import { sprout, text, reader } from '../lab/lab.js';
-export const MS = 86400000;
+import {dateMS as day,DAY_MS as MS} from '../../engine/time.js';
+import {modelLinks} from '../host/project-graph.js';
+export {day,MS};
 export const iso = n => new Date(n).toISOString().slice(0,10);
-export const day = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? Date.parse(d + 'T00:00:00Z') : NaN;
 export const clamp = n => Math.max(0, Math.min(1,n));
 export const HOLDING = ['rfis','submittals','permits','inventory','packages','requirements','issues','commitments','wbs','components'];
 export const KINDS = [...new Set(['projects','portfolios','model-sites','model-elements','surfaces','activities','components',...HOLDING])];
@@ -28,9 +29,9 @@ export function siteData(db,requested) {
   // are only the project's own (never silently substitute another project's plan).
   const activities=(db.activities||[]).filter(a=>a.project===project);
   const comps=(db.components||[]).filter(c=>c.project===project);
-  const byName=new Map(comps.map(c=>[c.name,c]));
   const elements=(db['model-elements']||[]).filter(e=>e.model===site.model && Array.isArray(e.box) && e.box.length===6 && Array.isArray(e.shapes)&&e.shapes.length);
-  return {project,site,activities,elements:elements.map(e=>({...e,comp:byName.get(e.element)})),surfaces:(db.surfaces||[]).filter(s=>s.model===site.model),projectTitle:projects.find(p=>p.id===project)?.name||projects.find(p=>p.id===project)?.title||site.title||project};
+  const links=modelLinks(comps,(db['model-elements']||[]).filter(e=>e.model===site.model));
+  return {project,site,activities,elements:elements.map(e=>({...e,comp:links.lookup(e.element).component,ambiguous:links.lookup(e.element).ambiguous})),surfaces:(db.surfaces||[]).filter(s=>s.model===site.model),projectTitle:projects.find(p=>p.id===project)?.name||projects.find(p=>p.id===project)?.title||site.title||project};
 }
 let prepared;
 async function planner(){

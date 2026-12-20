@@ -16,7 +16,7 @@ orgs-for-tests : [[id : "organization-05", name : "Keel Shoring"], [id : "organi
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", legacy : false, focus-report : "", field-rows : [], field-known : [ids : [], people : [], today : ""], details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
+  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", legacy : false, focus-report : "", round-source : "", field-rows : [], field-known : [ids : [], people : [], today : ""], details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
 
 #the-assistant : "who answers a ? with no model connected: plain rules over the records, said plainly"
 assistant : "Assistant"
@@ -356,7 +356,7 @@ record-of : [s t kd |
   zone : text-of (x get "zone")
   some : [c k | v : (c get k), if (v = none) [[], [] with [k, v]]]
   where : (if (x get "latitude" = none) [[], [fix : [latitude : x latitude, longitude : x longitude] .. (some [x, "accuracy"]) .. (some [x, "altitude"]) .. (if (x get "course" = none) [[], [heading : x course]]) .. (some [x, "time"])]])
-  [id : t id, type : t kind, title : ttl, project : s capture-project, at : "{s today}T{time-of (s today at-now)}:00{zone}", level : t level, location : text-of (vs get "location"), fields : fs, notes : t notes, by : by-line s] .. where .. (if (t photo = "") [[], [photo : [name : t name]]]) .. (some [x, "compass"]) .. [about : []]
+  [id : t id, type : t kind, title : ttl, project : s capture-project, at : "{s today}T{time-of (s today at-now)}:00{zone}", level : t level, location : text-of (vs get "location"), fields : fs, notes : t notes, by : by-line s] .. where .. (if (t photo = "") [[], [photo : [name : t name]]]) .. (some [x, "compass"]) .. [about : []] .. (if (s round-source = "") [[], [from : s round-source, links : s round-source]])
 ]
 #filing : "Send: a needed field left empty says so; else the report posts in the thread it was made in (the record kept with it), or, with no signal, waits in the outbox on this phone"
 file : [s |
@@ -406,7 +406,7 @@ update :
   event on match
     "begin", opened [state, event]
     "apps", listed-apps state
-    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := "", find := ""], ready : s .. [field-known := known-for s], if (ready legacy) [open-thread [ready, channel ready], ready .. [thread := channel ready]])
+    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := "", round-source := "", find := ""], ready : s .. [field-known := known-for s], if (ready legacy) [open-thread [ready, channel ready], ready .. [thread := channel ready]])
     "draft", typing [enter-channels state, event text]
     "complete", typing [state .. [panel := ""], event text]
     "photo", state .. [photo := event text, panel := ""]
@@ -414,7 +414,7 @@ update :
     "unphoto", state .. [photo := "", place := ""]
     "send", send state
     "thread", open-thread [state, event id]
-    "show", if (event id = "pulse-threads") [enter-channels state, (s : open-thread [state, event id], s .. [focus-report := event id])]
+    "show", if (event id = "pulse-threads") [enter-channels state, (s : open-thread [state, event id], round : ("actions" records find [a | a id = (event id) and ((a id starts-with "action-rounds-") or (a title starts-with "ROUNDS · ")) and (a project = (project-for (s view)))]), s .. [focus-report := event id, round-source := (if (round = none) ["", round id])])]
     "threads", state .. [list := (state list = false), panel := ""]
     "plus", state .. [panel := (if (state panel = "plus" or (state panel = "apps")) ["", "plus"])]
     "more", state .. [panel := (if (state panel = "menu") ["", "menu"])]
@@ -657,10 +657,10 @@ field-entries : [s |
   logged : in-view [s field-rows, s view],
   known : (logged group [r | r id]),
   by-report : (captured group [m | m capture id]),
-  docs : (logged .. (captured each [m | m capture] keep [r | (known has (r id)) = false])),
+  docs : (logged .. (by-report fields keep [id | (known has id) = false] each [id | ((by-report get id) 1) capture])),
   docs sort-by [r | text-of (r get "at")] reversed each [r |
     matches : (by-report get (r id)),
-    original : (if (matches = none) [none, matches 1]),
+    original : (if (matches = none) [none, (photos : (matches keep [m | m photo != ""]), if (photos count > 0) [photos 1, matches 1])]),
     if (original = none)
       [capture : r, photo : "", who : text-of (r get "by"), text : text-of (r get "title"), at : text-of (r get "at"), place : "", id : r id, kind : "field-report"]
       original .. [capture := r]]
@@ -709,7 +709,7 @@ report-details : [s m |
   column [
     row [button ["‹ Field log", [on : "report-close"]], ([tag : "link", go : "?hal=thread&show={r id}"] .. [label "Ask HAL about this report"]), link ["../lab/rounds.html?project={text-of (r get "project")}&show={r id}", [label "Plan walkdown"]]] .. [class : "top-line pulse-record-header"],
     box body .. [class := "box capture pulse-detail"],
-    row [link ["site-pulse.html?project={text-of (r get "project")}&report={r id}", [label "Map observation"]] .. [class : "v-button"], link ["pulse-path.html?project={text-of (r get "project")}&show={r id}", [label "Field timeline"]] .. [class : "v-button"]],
+    row [if (text-of (r get "from") starts-with "action-rounds-") [link ["../lab/rounds.html?project={text-of (r get "project")}&view=saved&show={text-of (r get "from")}", [label "Open planned check"]], nothing], link ["site-pulse.html?project={text-of (r get "project")}&report={r id}", [label "Map observation"]] .. [class : "v-button"], link ["pulse-path.html?project={text-of (r get "project")}&show={r id}", [label "Field timeline"]] .. [class : "v-button"]],
     box [heading "Report history", history]
   ] .. [class : "pulse-record"]
 ]
@@ -724,9 +724,11 @@ n : (s outbox count),
 ]
 field-log : [s entries |
   shown : (if (s find words count = 0) [entries, entries keep [m | found-field [m, s find]]]),
+  planned : (if (s round-source = "") [none, "actions" records find [a | a id = (s round-source)]]),
   column [row [heading "PULSE", today-label (s today), button [if (ticking s) ["On the clock", "Time"], [on : "time"]]] .. [class : "top-line pulse-log-head"],
-    box [capture-actions (channel s), para "Capture from a safe position. Urgent hazards: follow site procedures first." .. [class : "pulse-safety"]] .. [class := "box pulse-start"],
+    box [if (s round-source = "") [nothing, row [column [label "PLANNED CHECK" .. [class : "quiet"], para (if (planned = none) ["Walkdown", planned title])] .. [class : "pulse-check-name"], link ["pulse.html", [label "Clear"]]] .. [class : "pulse-check-context"]], capture-actions (channel s), para "Capture from a safe position. Urgent hazards: follow site procedures first." .. [class : "pulse-safety"]] .. [class := "box pulse-start"],
     outbox-bar s,
+    row [link ["../lab/rounds.html", [label "Plan checks & walkdowns →"]]] .. [class : "pulse-view-links"],
     row [heading "Field log", text-box [text : s find, on : [on : "find"], hint : "Search field reports", kind : "search", live : true]] .. [class : "pulse-log-search"],
     if (shown count = 0) [para (if (s find = "") ["No reports in this project yet.", "No field reports match your search."]) .. [class : "pulse-empty quiet"], column ((shown take 40 each report-tile) .. [if (shown count > 40) [para "Showing the latest 40. Search to narrow the list." .. [class : "quiet"], nothing]]) .. [class : "pulse-list"]]
   ] .. [class : "pulse-log"]
@@ -798,7 +800,7 @@ tests :
   (waiting-one : [id : "proposal-001", command : "/rfi rfi-004 close ", state : "waiting"], drawn : [one | proposal [start .. [proposals := [one]], [id : "m1", apply : "proposal-001"]] 3], down : settled [waiting-one, false, "Ann Lee", "2027-04-19 09:00"], [drawn waiting-one 1 text, drawn waiting-one 2 text, drawn down text, down droppedBy, drawn (settled [waiting-one, true, "Ann Lee", "2027-04-19 09:00"]) text]) = ["Apply", "Turn down", "Turned down", "Ann Lee", "Applied"]
 
   #field-fast-path : "Group message photos by id, keep orphan reports, preserve first attachment on duplicate messages; a second click after Post is harmless."
-  (a : [id : "a-one", project : "harbour-island", at : "2027-04-19T09:00"], b : [id : "b-two", project : "harbour-island", at : "2027-04-19T10:00"], x : [id : "x-three", project : "harbour-island", at : "2027-04-19T11:00"], one : [kind : "field-report", project : "harbour-island", capture : a, photo : "first"], two : one .. [photo := "second"], three : one .. [capture := x, photo := "other"], s : start .. [view := view-for-tests, field-rows := [a, b], messages := [one, two, three]], got : field-entries s, [got each [m | m capture id], got each [m | m photo]]) = [["x-three", "b-two", "a-one"], ["other", "", "first"]]
+  (a : [id : "a-one", project : "harbour-island", at : "2027-04-19T09:00"], b : [id : "b-two", project : "harbour-island", at : "2027-04-19T10:00"], x : [id : "x-three", project : "harbour-island", at : "2027-04-19T11:00"], one : [kind : "field-report", project : "harbour-island", capture : a, photo : "first"], two : one .. [photo := "second"], three : one .. [capture := x, photo := "other"], s : start .. [view := view-for-tests, field-rows := [a, b], messages := [one, two, three, three]], got : field-entries s, [got each [m | m capture id], got each [m | m photo]]) = [["x-three", "b-two", "a-one"], ["other", "", "first"]]
   (update [start, [on : "file"]]) = start
 
   (k : report-kind "hazard", v : blank-report-values k, t : blank-took .. [kind := "hazard", photo := "test-photo", values := v], [v get "severity", v get "madeSafe", needed-fields [t, k] count, needed-fields [t .. [photo := ""], k] count]) = ["", "", 0, 1]

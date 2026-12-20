@@ -1,4 +1,4 @@
-import {VIEWS,routeOf,relatedViews,currentContext,viewURL,PROJECT} from './workspace-views.js';
+import {VIEWS,routeOf,relatedViews,currentContext,viewURL,PROJECT,relatedGroups} from './workspace-views.js';
 export function mountViews(){
  if(document.querySelector('.workspace-views-button'))return;
  const key=routeOf(location.href),related=relatedViews(key);if(!related.length)return;
@@ -27,11 +27,10 @@ body:has(.capturing,.keybar) .workspace-views-button,html[data-view=wall] .works
  function close(focus=false){pane.hidden=true;b.setAttribute('aria-expanded','false');if(focus)b.focus({preventScroll:true})}
  function place(){if(pane.hidden)return;const r=b.getBoundingClientRect(), w=Math.min(330,innerWidth-20);pane.style.left=Math.max(10,Math.min(innerWidth-w-10,r.right-w))+'px';pane.style.top=Math.max(8,r.bottom+5)+'px';pane.style.maxHeight=Math.max(80,innerHeight-r.bottom-15)+'px'}
  function open(){
-  const current=currentContext(),keys=relatedViews(current.route);pane.replaceChildren();
+  const current=currentContext();pane.replaceChildren();
   const head=document.createElement('div');head.className='wv-header';const h=document.createElement('b');h.textContent='Switch view';const x=document.createElement('button');x.type='button';x.className='wv-close';x.textContent='×';x.setAttribute('aria-label','Close views');x.onclick=()=>close(true);head.append(h,x);pane.append(head);
-  const note=document.createElement('p');note.className='wv-context';note.textContent=(current.project===PROJECT?'Harbour Island':current.project||'All projects')+' · '+(VIEWS[current.route]?.label||'Project')+' · shared source data';pane.append(note);const chosen=['activity','object','report','package','wbs'].filter(k=>current[k]);if(chosen.length){const sel=document.createElement('p');sel.className='wv-context';sel.textContent=chosen.map(k=>k.charAt(0).toUpperCase()+k.slice(1)+': '+current[k]).join(' · ');pane.append(sel)}
-  for(const [group,label] of [['combined','Combined views'],['workbench','Workbenches'],['app','Apps']]){
-   const subset=keys.filter(k=>VIEWS[k].group===group);if(!subset.length)continue;
+  const note=document.createElement('p');note.className='wv-context';note.textContent=(current.project===PROJECT?'Harbour Island':current.project||'All projects')+' · '+(VIEWS[current.route]?.label||'Project');pane.append(note);const chosen=['activity','object','report','package','wbs'].filter(k=>current[k]);if(chosen.length){const sel=document.createElement('p');sel.className='wv-context';sel.textContent=chosen.map(k=>k.charAt(0).toUpperCase()+k.slice(1)+': '+current[k]).join(' · ');pane.append(sel)}
+  for(const [label,subset] of relatedGroups(current.route)){
    const title=document.createElement('div');title.className='wv-group';title.textContent=label;pane.append(title);
    for(const k of subset){const v=VIEWS[k],href=viewURL(k,current),a=document.createElement(href?'a':'span');a.className='wv-link';if(href)a.href=href;else a.setAttribute('aria-disabled','true');const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=v.label;small.textContent=href?v.description:'Harbour Island only';a.append(strong,small);pane.append(a)}
   }

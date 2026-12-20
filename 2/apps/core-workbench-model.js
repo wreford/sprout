@@ -1,3 +1,5 @@
+import {csvCell} from '../host/csv.js';
+export {csvCell};
 // CORE cross-register workbench: real records, not a second editable store.
 // The owning app is responsible for all changes and its change log.
 export const BASE_COLUMNS = [
@@ -71,11 +73,6 @@ export function pivot(rows) {
 }
 // CSV targets spreadsheet apps: text formula prefixes are quoted with an apostrophe.
 // Numbers remain numbers; meaningful negatives typed as numeric are not changed.
-export function csvCell(v) {
-  let s=string(v);
-  if(typeof v!=="number" && /^(?:[\t\r\n]|[\x00-\x20]*[=+\-@])/.test(s))s="'"+s;
-  return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
-}
 export function csv(rows,columns,labels) {
   return [columns.map(c=>labels.get(c)||c),...rows.map(x=>columns.map(c=>value(x,c)))].map(r=>r.map(csvCell).join(",")).join("\r\n")+"\r\n";
 }

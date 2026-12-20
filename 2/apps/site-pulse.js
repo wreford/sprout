@@ -1,5 +1,6 @@
+import {fieldMessages,photoReader} from '../host/field-events.js';
 import * as S from '../host/store.js';
-import {geo,reports,filter,types,imageSource,day} from './site-pulse-engine.js';
+import {geo,reports,filter,types,day} from './site-pulse-engine.js';
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search), SVG='http://www.w3.org/2000/svg';
 const svg=(tag,attrs={},text)=>{const el=document.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(text)el.textContent=text;return el};
 const colors={hazard:'#ff9c68',deficiency:'#fa8197','near-miss':'#f8d477',progress:'#76e6ca',delivery:'#78b8ff','message-photo':'#b5a7f7','as-found':'#7ce9d8'};
@@ -64,8 +65,9 @@ function pins(){
  }
 }
 function node(tag,text,cls=''){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
-const cache=new Map();
-async function localImage(messageId,project){const key=project+':'+messageId;if(cache.has(key))return cache.get(key);const result=await S.query("select json_extract(data,'$.photo') photo from records where kind='messages' and id=? and json_extract(data,'$.project')=?",[messageId,project]);const src=imageSource(result[0]?.photo);if(cache.size>=24)cache.delete(cache.keys().next().value);cache.set(key,src);return src}
+
+const imageReader=photoReader(S),localImage=imageReader.read;
+
 const thumbs=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){const b=e.target;thumbs.unobserve(b);localImage(b.dataset.message,state.project).then(src=>{if(src&&b.isConnected){const img=document.createElement('img');img.alt='';img.src=src;img.className='thumbnail';b.classList.add('with-photo');b.prepend(img)}}).catch(()=>{})}},{root:$('list')});
 async function detail(r){
  const n=++selection,p=$('detail');p.replaceChildren();p.hidden=false;
@@ -107,13 +109,14 @@ async function read(){
  if(!main.length){const {fresh}=await import('../demo/demo.js');Object.assign(db,fresh());source='Demonstration · no local project records'}
  const project=state.project&&state.project!=='ALL'?state.project:db['model-sites']?.[0]?.project;
  // Metadata only, not image bytes; the selected image is fetched on demand.
- const msg=project?await S.query("select json_remove(data,'$.photo') data, (json_type(data,'$.photo')='text' and length(json_extract(data,'$.photo'))>0) hasPhoto from records where kind='messages' and json_extract(data,'$.project')=? and (json_type(data,'$.capture')='object' or (json_type(data,'$.photo')='text' and length(json_extract(data,'$.photo'))>0)) and coalesce(json_extract(data,'$.kind'),'')!='reaction'",[project]):[];
+ const msg=await fieldMessages(S,project);
  if(n!==generation)return;
- db.messages=msg.map(r=>({...JSON.parse(r.data),hasPhoto:!!r.hasPhoto}));data=db;state.project=project||'';
+ db.messages=msg;data=db;state.project=project||'';
  const portfolio=(db.projects||[]).find(p=>p.id===project)?.portfolio;
  anchor=(db['model-sites']||[]).find(s=>s.project===project)||(db['model-sites']||[]).find(s=>portfolio&&s.project===portfolio);
  const title=(db.projects||[]).find(p=>p.id===project);$('project').textContent=title?.title||title?.name||anchor?.title||project||'Field images';
- cache.clear();rows=reports(db,project,anchor);geometry();
+ imageReader.clear();rows=reports(db,project,anchor);
+ const exact=rows.find(r=>r.key===state.selected)||rows.find(r=>r.id===state.selected&&r.key.startsWith('report:'))||rows.find(r=>r.id===state.selected);if(exact)state.selected=exact.key;geometry();
  options('type',[...new Set(rows.map(r=>r.type))].map(t=>[t,types[t]||t]),'All types',state.type);
  const trades=[...new Set(rows.map(r=>r.trade).filter(Boolean))].sort().map(x=>[x,x]);if(rows.some(r=>!r.trade))trades.push(['unknown','Not recorded']);options('trade',trades,'All trades',state.trade);
  $('source').textContent=source+' · Published plan (not as-built) · Coordinates as recorded; no guessed positions or remote images.';

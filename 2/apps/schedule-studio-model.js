@@ -1,12 +1,11 @@
 // Edits the existing activity records. Forecasts always come from the common
 // Schedule/PATH engine, never an independent CPM implementation.
-import {day} from './path-controls-model.js';
-const MS=86400000;
-export const parseIds=v=>(Array.isArray(v)?v:String(v??'').split(',')).map(x=>String(x).trim()).filter(Boolean);
+import {dateMS as day,DAY_MS as MS} from '../../engine/time.js';
+import {parseIds,edges} from '../host/schedule-logic.js';
+export {parseIds,edges};
 export const editable=a=>({start:a.start||'',finish:a.finish||'',after:parseIds(a.after),with:parseIds(a.with)});
 const equalIds=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x))&&b.every(x=>a.includes(x));
 export function changed(a,d){const b=editable(a);return b.start!==d.start||b.finish!==d.finish||!equalIds(b.after,d.after)||!equalIds(b.with,d.with)}
-export function edges(a){return [...parseIds(a.after).map(id=>({id,type:'FS'})),...parseIds(a.with).map(id=>({id,type:'SS'}))]}
 export function patched(base,draft){return {...base,start:draft.start,finish:draft.finish,after:draft.after.join(', '),with:draft.with.join(', ')}}
 export function validate(records,drafts){
  const by=new Map(records.map(a=>[a.id,a])), proposed=new Map(by), errors=[];

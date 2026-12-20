@@ -1,3 +1,4 @@
+import {fieldMessages} from '../host/field-events.js';
 import * as S from '../host/store.js';
 import {seedRows,past} from '../demo/demo.js';
 import {validAnchor,asGeo,asLocal,dimensions,center,envelope,measure,modelData,matches,section,featureCollection,csv} from './site-inspect-model.js';
@@ -46,7 +47,7 @@ function setModel(preserve=false){site=sites.find(s=>s.model===$('model').value)
  if(selected)$('from').value=selected;$('measurement').textContent='Select two distinct elements.';$('converted').textContent='';$('anchor').textContent=validAnchor(site)?'Origin '+fmt(site.latitude,6)+', '+fmt(site.longitude,6)+' · plan north bearing '+fmt(site.turn||0)+'°':'No valid WGS84 anchor';renderList();details();if(!preserve)fit(Boolean(selected),!selected);draw();remember();reportStatus()}
 async function read(){if(busy){again=true;return}busy=true;try{
  await S.idle();const count=await S.query('select count(*) as n from records');if(!Number(count[0]?.n)){const seed=seedRows({});await S.seed(seed,past(seed));await S.idle()}
- const rows=await S.query('select kind,data from records where kind in ('+K.map(()=>'?').join(',')+') order by kind,pos',K);db={};for(const r of rows)(db[r.kind]||=[]).push(JSON.parse(r.data));sites=(db['model-sites']||[]).filter(s=>s.model);const model=site?.model||q.get('model')||sites.find(s=>s.project===q.get('project'))?.model||sites[0]?.model;
+ const rows=await S.query('select kind,data from records where kind in ('+K.map(()=>'?').join(',')+') order by kind,pos',K);db={};for(const r of rows)(db[r.kind]||=[]).push(JSON.parse(r.data));db.messages=await fieldMessages(S,'ALL');sites=(db['model-sites']||[]).filter(s=>s.model);const model=site?.model||q.get('model')||sites.find(s=>s.project===q.get('project'))?.model||sites[0]?.model;
  $('model').replaceChildren(...sites.map(s=>option(s.model,(s.title||s.model)+' · '+s.project)));if(sites.some(s=>s.model===model))$('model').value=model;$('model').disabled=!sites.length;setModel(site?.model===$('model').value)
  }catch(e){$('status').textContent='Could not read shared project records: '+e.message}finally{busy=false;if(again){again=false;read()}}}
 $('model').onchange=()=>setModel(false);for(const id of ['search','class'])$(id).addEventListener(id==='search'?'input':'change',()=>{renderList();draw()});
@@ -70,4 +71,4 @@ $('convert').onclick=()=>{const a=$('a').valueAsNumber,b=$('b').valueAsNumber,lo
 function download(content,type,file){const u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=u;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),500)}
 $('geo').onclick=()=>{try{const {collection,skipped}=featureCollection(site,visible());if(!collection.features.length)throw Error('No valid non-zero footprint in the selected rows.');download(JSON.stringify(collection,null,2),'application/geo+json',site.model+'-bounds.geojson');$('export-status').textContent=collection.features.length+' exported · '+skipped+' invalid or zero-area footprints omitted.'}catch(e){$('export-status').textContent=e.message}};
 $('csv').onclick=()=>{const r=visible();if(!r.length)return;download(csv(r),'text/csv;charset=utf-8',site.model+'-bounds.csv');$('export-status').textContent=r.length+' elements exported.'};
-let debounce;S.heard(k=>{if(!k.length||k.some(x=>K.includes(x))){clearTimeout(debounce);debounce=setTimeout(read,200)}});read();
+let debounce;S.heard(k=>{if(!k.length||k.some(x=>K.includes(x)||x==='messages')){clearTimeout(debounce);debounce=setTimeout(read,200)}});read();
