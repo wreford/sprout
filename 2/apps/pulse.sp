@@ -707,7 +707,7 @@ report-details : [s m |
   history : (if (comments count = 0) [para "No comments on this report yet." .. [class : "quiet"], column (comments each [c | column [label "{shown-name (c who)} · {c at}" .. [class : "quiet"], para (c text)] .. [class : "pulse-comment"]])]),
 
   column [
-    row [button ["‹ Field log", [on : "report-close"]], ([tag : "link", go : "?hal=thread&show={r id}"] .. [label "Ask HAL about this report"])] .. [class : "top-line pulse-record-header"],
+    row [button ["‹ Field log", [on : "report-close"]], ([tag : "link", go : "?hal=thread&show={r id}"] .. [label "Ask HAL about this report"]), link ["../lab/rounds.html?project={text-of (r get "project")}&show={r id}", [label "Plan walkdown"]]] .. [class : "top-line pulse-record-header"],
     box body .. [class := "box capture pulse-detail"],
     box [heading "Report history", history]
   ] .. [class : "pulse-record"]
