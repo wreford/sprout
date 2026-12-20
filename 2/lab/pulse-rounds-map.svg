@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 630" role="img" aria-labelledby="t">
+<title id="t">Walkdown brief schematic: protected muster point outside the east gate access constraint</title>
+<defs><pattern id="grid" width="31" height="31" patternUnits="userSpaceOnUse"><path d="M0 0h31v31" fill="none" stroke="#31505c" stroke-width="1"/></pattern><pattern id="hatch" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="15" height="15" fill="#482b28"/><path d="M0 0v15" stroke="#bd805e" stroke-width="5"/></pattern><filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+<rect width="900" height="630" fill="#10242f"/><rect width="900" height="630" fill="url(#grid)"/>
+<g transform="translate(20 35)"><path d="M135 97 742 87 811 169 764 506 142 519 63 376Z" fill="#1c333e" stroke="#496878" stroke-width="3"/>
+<g fill="#294550" stroke="#54717a" stroke-width="2"><rect x="99" y="199" width="221" height="134" rx="4"/><rect x="146" y="361" width="130" height="42" rx="4"/><rect x="418" y="122" width="166" height="45" rx="4"/><path d="M622 128h103l45 45-10 77H622z"/></g>
+<path d="M173 458h537l66-97M342 456V181h270M341 272h265" fill="none" stroke="#364e57" stroke-width="26"/><path d="M173 458h537l66-97M342 456V181h270M341 272h265" fill="none" stroke="#617580" stroke-width="1.3" stroke-dasharray="8 8"/>
+<path d="M625 267 768 236 819 367 708 411 625 361Z" fill="url(#hatch)" stroke="#f0a778" stroke-width="2"/>
+<path d="M630 238v166" stroke="#ffd19b" stroke-width="5" stroke-dasharray="9 7"/><path d="M351 438h122l71-56" fill="none" stroke="#7ce1da" stroke-width="11" stroke-opacity=".35" filter="url(#glow)"/><path d="M351 438h122l71-56" fill="none" stroke="#7ce1da" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+<g fill="#b7cdd4" font-family="ui-monospace,monospace" font-weight="700" font-size="15"><text x="108" y="225">STAGING AREA 5</text><text x="652" y="307" fill="#fff1df">ACCESS</text><text x="652" y="327" fill="#fff1df">CONSTRAINED</text><text x="530" y="221" fill="#ffe0b3">EAST GATE</text><text x="390" y="470">APPROACH TO CONFIRM</text></g>
+<circle cx="550" cy="375" r="30" fill="#67dfd0" opacity=".2"/><circle cx="550" cy="375" r="13" fill="#70efdc" stroke="#0f2b34" stroke-width="4"/><path d="M539 357 494 329H361" fill="none" stroke="#75d5cc" stroke-width="2"/><text x="364" y="319" fill="#a9fdeb" font-family="ui-monospace,monospace" font-weight="700" font-size="15">SAFE-SIDE MUSTER</text>
+</g>
+<text x="38" y="598" fill="#a7bcc1" font-family="ui-monospace,monospace" font-size="13">ILLUSTRATIVE BRIEF · NOT A ROUTING AUTHORIZATION</text>
+</svg>
