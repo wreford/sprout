@@ -1,20 +1,22 @@
 import * as St from '../host/store.js';
 import {seedRows,past} from '../demo/demo.js';
 import {boxOf,parameters,analyze,contextElement,envelopes} from './xtrud-model.js';
+import {solidStudio} from './xtrud-solid.js';
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-CA',{maximumFractionDigits:1}), ns='http://www.w3.org/2000/svg';
 const svg=(tag,attrs={},content='')=>{const n=document.createElementNS(ns,tag); for(const [key,value] of Object.entries(attrs))n.setAttribute(key,value);n.textContent=content;return n};
 const element=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
 const label=r=>r.title||r.element||r.id;
-let sites=[],allPads=[],allElements=[],site,pads=[],models=[],base,p,zoom='study',controls={};
+let sites=[],allPads=[],allElements=[],site,pads=[],models=[],base,p,zoom='study',controls={},studio;
 const fields=[['length','Length · local E/W',1,1000],['width','Width · local N/S',1,1000],['east','Offset · local E',-1000,1000],['north','Offset · local N',-1000,1000]];
 for(const [key,name,min,max] of fields){
   const wrap=document.createElement('div'),lab=element('label',name+' (m)'),num=document.createElement('input'),range=document.createElement('input');
   num.type='number';num.min=min;num.max=max;num.step='any';num.id=key;num.setAttribute('aria-label',name+' in metres');
   range.type='range';range.min=min;range.max=max;range.step='1';range.setAttribute('aria-label',name+' slider');
   lab.htmlFor=key;lab.append(num);wrap.append(lab,range);$('parameters').append(wrap);controls[key]={num,range};
-  const change=source=>{if(!p||source.value==='')return;const value=Number(source.value);if(!Number.isFinite(value))return;p[key]=Math.max(min,Math.min(max,value));if(source!==num)num.value=p[key];range.value=p[key];render()};
+  const change=source=>{if(!p||source.value==='')return;const value=Number(source.value);if(!Number.isFinite(value))return;if(key==='width'&&studio?.square())return;p[key]=Math.max(min,Math.min(max,value));if(key==='length'&&studio?.square()){p.width=p.length;controls.width.num.value=p.width;controls.width.range.value=p.width}if(source!==num)num.value=p[key];range.value=p[key];render()};
   num.addEventListener('input',()=>change(num));num.addEventListener('change',()=>{if(p)num.value=p[key]});range.addEventListener('input',()=>change(range));
 }
+studio=solidStudio(()=>({site,base,p}),()=>render(),values=>{Object.assign(p,values);resetInputs()});
 function options(select,rows){select.replaceChildren(...rows.map(([value,text])=>{const opt=element('option',text);opt.value=value;return opt}))}
 function chooseSite(id,keep){site=sites.find(s=>s.id===id)||sites[0];if(!site)return;
   const model=site.model||site.id;pads=allPads.filter(r=>r.project===site.project&&(!r.model||r.model===model)&&boxOf(r));models=allElements.filter(r=>r.model===model&&(!r.project||r.project===site.project)&&boxOf(r));
@@ -22,7 +24,7 @@ function chooseSite(id,keep){site=sites.find(s=>s.id===id)||sites[0];if(!site)re
   const previous=keep&&base?.id;$('base-select').value=pads.some(r=>r.id===previous)?previous:(pads[0]?.id||'');
   $('project-title').textContent=site.title||site.id;chooseBase($('base-select').value);
 }
-function chooseBase(id){base=pads.find(r=>r.id===id)||null;p=parameters(base);$('base-dates').textContent=base?[base.from,base.until].filter(Boolean).join(' → '):'Offsets are measured from the model anchor.';resetInputs();render()}
+function chooseBase(id){base=pads.find(r=>r.id===id)||null;p=parameters(base);studio.reset();$('base-dates').textContent=base?[base.from,base.until].filter(Boolean).join(' → '):'Offsets are measured from the model anchor.';resetInputs();render()}
 function resetInputs(){for(const [key,{num,range}] of Object.entries(controls)){num.value=p[key];range.value=p[key]}}
 function setZoom(v){zoom=v;$('sitefit').setAttribute('aria-pressed',v==='site');$('focus').setAttribute('aria-pressed',v==='study');render()}
 function draw(a){
@@ -65,11 +67,11 @@ function render(){if(!site||!p)return;
   $('outside').textContent=a.fit&&!a.fit.within?fmt(a.fit.outside)+' m² outside':a.fit?'Lot polygon checked':'No valid lot polygon';
   $('overlap-title').textContent=a.overlaps.length+' plan overlap'+(a.overlaps.length===1?'':'s');
   $('overlap-list').replaceChildren(...(a.overlaps.length?a.overlaps.map(row):[element('li','No positive area overlaps in these envelopes')]));
-  $('context-title').textContent=a.context.length+' context envelope'+(a.context.length===1?'':'s')+' · ground/water';$('context-list').replaceChildren(...a.context.map(row));$('contexts').hidden=!a.context.length;draw(a)
+  $('context-title').textContent=a.context.length+' context envelope'+(a.context.length===1?'':'s')+' · ground/water';$('context-list').replaceChildren(...a.context.map(row));$('contexts').hidden=!a.context.length;draw(a);studio.refresh(a)
 }
 $('site-select').addEventListener('change',e=>chooseSite(e.target.value));$('base-select').addEventListener('change',e=>chooseBase(e.target.value));
 $('focus').onclick=()=>setZoom('study');$('sitefit').onclick=()=>setZoom('site');$('reset').onclick=()=>chooseBase(base?.id||'');
-$('export').onclick=()=>{const a=analyze(site,pads,models,base,p),data={kind:'xtrud-footprint-concept',model:site.model||site.id,project:site.project,base:base?.id||null,parameters:{...p},box:a.box,area:a.area,lotFit:a.fit,overlap:a.overlaps.map(o=>({id:o.record.id,type:o.type,area:o.area})),context:a.context.map(o=>({id:o.record.id,area:o.area})),note:'Concept plan only; shared geometry unchanged. Envelope overlaps are not clashes or approvals.'};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const el=element('a','');el.href=u;el.download='xtrud-concept.json';el.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('export').onclick=()=>{const a=analyze(site,pads,models,base,p),data={kind:'xtrud-footprint-concept',model:site.model||site.id,project:site.project,base:base?.id||null,parameters:{...p},parametric:studio.export(),box:a.box,area:a.area,lotFit:a.fit,overlap:a.overlaps.map(o=>({id:o.record.id,type:o.type,area:o.area})),context:a.context.map(o=>({id:o.record.id,area:o.area})),note:'Concept plan and orthogonal solid only; shared geometry unchanged. Envelope overlaps are not clashes or approvals.'};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const el=element('a','');el.href=u;el.download='xtrud-concept.json';el.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 async function load(){
   try{
     if(!(await St.query("select 1 from records limit 1")).length){const rows=seedRows({});await St.seed(rows,past(rows));await St.idle()}

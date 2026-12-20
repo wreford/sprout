@@ -11,6 +11,7 @@
 | SITE + PACK | Which mapped work packages might overlap in space and time? | Recorded model/laydown bounds and activity dates; distinguish spatial-only, temporal-only and concurrent potential overlaps. No automated clearance or work release. |
 | PULSE + PATH | What did the field report relative to the plan? | Explicit activity references are direct links; common WBS is context; unlinked observations stay separate. A photograph does not by itself establish completion. |
 | ROUNDS + PACK | What needs a foreman's walkdown before planned execution? | Calendar-day or calendar-week T−3/T−1 offsets are explicit; source links and responsible owner go into the open action. A planned walkdown does not authorize work or establish a safe route. |
+| SCOPE + PATH | What is the estimated cost of planned work, and when might it be incurred? | WBS and activity IDs link the estimate. Quantities and rates are explicit assumptions unless measured; budget, invoiced costs, model estimates and scenarios remain separate. Time phasing is a forecast, not an actual or an earned-value measurement. |
 
 Additional views should earn a place by answering a real construction question. Keep the model or timeline dominant, with compact, contextual controls and details on demand. Phone portrait and landscape are first-class; do not reserve the useful screen for giant headers, duplicate controls, or idle empty panes. Avoid requiring a keyboard for ordinary photo capture.
 

@@ -8,6 +8,7 @@ import { fdate } from "../../engine/time.js";
 import { seedRows, past } from "../demo/demo.js";
 import { APPS } from "../demo/apps.js";
 import { REGISTER_SECTIONS, REGISTER_BY_KIND, ownerOf, ownerURL } from "../host/core-directory.js";
+import { createWorkbench } from "./core-workbench.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -64,11 +65,14 @@ const recRow = x => `<li><a class="go" href="#rec=${enc(x.kind)}/${enc(x.id)}">$
 
 let shown = 100, find = "", project = "";
 try { project = sessionStorage.getItem("taskiap.core.project") || ""; } catch {}
+const requestedProject = new URLSearchParams(location.search).get("project"); if (requestedProject !== null) project = requestedProject === "ALL" ? "" : requestedProject;
 const projects = () => recs.filter(x => x.kind === "projects");
 const projectOf = x => x.kind === "projects" ? x.id : x.r.project || "";
 const scoped = x => !project || (project === "@shared" ? !projectOf(x) : projectOf(x) === project);
 const projectName = x => titleOf(byId.get(projectOf(x))?.r || { id: projectOf(x) }) || "Shared";
 const match = x => !find || find.toLowerCase().split(/\s+/).every(w => [x.id, titleOf(x.r), x.r.status, x.r.owner, x.r.discipline, nameOf(x.kind), projectName(x)].join(" ").toLowerCase().includes(w));
+const wb = createWorkbench($("#app"), { nameOf, projectName, ownerOf, ownerURL });
+let wbHash = "";
 function controls(k = "") {
   const wanted = k;
   const recordTypes = [...new Set([...REGISTER_BY_KIND.keys(), ...kinds.map(x=>x.k)])].sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
@@ -90,7 +94,7 @@ function home() {
   }).join("");
   const rest = kinds.filter(({k})=>!REGISTER_BY_KIND.has(k) && counts.has(k));
   const other = rest.length ? `<details class="core-map"><summary>Other stored record types <span class="a-mut">(${rest.length})</span></summary><p class="a-small">Specialized app data and system records. Browse them without changing the source.</p><ul class="a-rows">${rest.map(({k})=>`<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k)||0)}</span></li>`).join("")}</ul></details>` : "";
-  return `<div class="core-head"><div><p class="core-kicker">SHARED PROJECT RECORDS</p><h1>CORE</h1><p class="a-small">Find records, explore their connections or open a register.</p></div></div>
+  return `<div class="core-head"><div><p class="core-kicker">SHARED PROJECT RECORDS</p><h1>CORE</h1><p class="a-small">Find records, explore their connections or open a register.</p></div><a class="cw-home-link" href="#workbench">Open workbench ↗</a></div>
     ${controls()}
     ${find ? `<h2>Results <span class="a-mut">${num(rs.length)}</span></h2>${rs.length ? `<ul class="a-rows core-results">${rs.slice(0, shown).map(recRow).join("")}</ul>` : '<p class="a-mut">No matching records. Try a broader search or change the project.</p>'}${rs.length > shown ? '<p><button class="v-button a-more" data-more>Show more</button></p>' : ''}` :
       `<div class="core-count">${num(all.length)} stored records · ${counts.size} types in view</div><div class="core-families">${folders}</div>${other}`}
@@ -100,7 +104,7 @@ function kind(k) {
   const all = recs.filter(x => x.kind === k && scoped(x)), rs = all.filter(match);
   const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), owner = ownerOf(k);
   return `${trail(esc(nameOf(k)))}<h1>${esc(nameOf(k))} <span class="a-mut">${num(all.length)}</span></h1>
-    <p class="a-small">${owner ? `<a class="a-open" href="${esc(ownerURL(k))}">Open ${esc(owner.label)} register</a>` : "No dedicated register yet."}</p>
+    <p class="a-small">${owner ? `<a class="a-open" href="${esc(ownerURL(k))}">Open ${esc(owner.label)} register</a>` : "No dedicated register yet."} <a class="a-open" href="#workbench=${enc(k)}">Workbench: ${esc(nameOf(k))}</a></p>
     ${controls(k)}
     <h2>Records <span class="a-mut">${num(rs.length)}</span></h2>
     <ul class="a-rows">${rs.slice(0, shown).map(recRow).join("")}</ul>
@@ -123,6 +127,9 @@ function record(k, id) {
 }
 function draw() {
   let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch {}
+  const wh = /^workbench(?:=(.+))?$/.exec(h);
+  if (wh) { if (!wb.isActive() || wbHash !== h) {wb.enter(wh[1] || "",project,wbHash===h); wbHash=h;} wb.render(recs); document.title="CORE Workbench · TaskIAP BETA"; document.body.dataset.idle="1"; return; }
+  wb.leave();
   const m = /^(kind|rec)=([^/]+)(?:\/(.+))?$/.exec(h);
   $("#app").innerHTML = !m ? home() : m[1] === "kind" ? kind(m[2]) : record(m[2], m[3] || "");
   document.title = `${m ? (m[1] === "rec" ? m[3] : nameOf(m[2])) + " · " : ""}CORE · TaskIAP BETA`;
@@ -130,6 +137,7 @@ function draw() {
 }
 addEventListener("hashchange", () => { shown = 100; draw(); scrollTo(0, 0); });
 $("#app").addEventListener("submit", e => {
+  if (wb.isActive()) return wb.submit(e);
   if (e.target.id !== "find") return;
   e.preventDefault();
   const values = new FormData(e.target);
@@ -139,8 +147,9 @@ $("#app").addEventListener("submit", e => {
   else { draw(); $("#find input").focus(); }
 });
 $("#app").addEventListener("change", e => {
+  if (wb.isActive()) return wb.change(e);
   if (e.target.matches("#find select")) e.target.form.requestSubmit();
 });
-$("#app").addEventListener("click", e => { if (e.target.closest("[data-more]")) { shown += 100; draw(); } });
+$("#app").addEventListener("click", e => { if (wb.isActive()) return wb.click(e); if (e.target.closest("[data-more]")) { shown += 100; draw(); } });
 St.heard(() => read().then(draw));   // another tab wrote: the counts and links again
 read().then(draw, e => { $("#app").innerHTML = `<h1>CORE</h1><p class="a-mut">The store didn't open: ${esc(e.message || e)}</p>`; });
