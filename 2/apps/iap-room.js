@@ -10,7 +10,7 @@ const rows=async k=>await list(k)||[];
 let rooms=[],projects=[],activities=[],current=null,refreshing=false;
 function monday(){const d=new Date();d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
 function code(){const bytes=crypto.getRandomValues(new Uint8Array(6));const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from(bytes,v=>chars[v%chars.length]).join('')}
-function setUrl(room){const u=new URL(location.href);if(room)u.searchParams.set('room',room.code);else u.searchParams.delete('room');history.replaceState(null,'',u)}
+function setUrl(room){const u=new URL(location.href);if(room){u.searchParams.set('room',room.code);u.searchParams.set('project',room.project)}else u.searchParams.delete('room');history.replaceState(null,'',u)}
 async function getRooms(){rooms=await rows('iap-rooms');return rooms}
 function lobby(){$('session').hidden=true;$('lobby').hidden=false;current=null;setUrl(null);renderRooms()}
 function renderRooms(){const el=$('rooms');el.replaceChildren();for(const r of rooms.filter(r=>projects.some(p=>p.id===r.project))){const b=node('button',r.code+' · '+r.title+' · '+(projects.find(p=>p.id===r.project)?.title||r.project));b.type='button';b.onclick=()=>join(r.code).catch(e=>say(e.message,true));el.append(b)}if(!el.children.length)el.append(node('p','No rooms yet. Create one for your project.'))}
