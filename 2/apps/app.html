@@ -20,10 +20,9 @@ if (self.appName === 'home') { const de = document.documentElement, wide = match
     set() { const on = !upright.matches && (wall.forced || wide.matches || wall.phone.matches && wall.chosen());
       if (on) { de.dataset.view = 'wall'; if (!de.dataset.theme) de.dataset.theme = de.dataset.wallDark = 'dark' } else { delete de.dataset.view; if (de.dataset.wallDark) { delete de.dataset.theme; delete de.dataset.wallDark } } } };
   wall.set(); for (const m of [wide, upright, wall.phone]) m.addEventListener('change', wall.set)
-  // the owner's animation and the loop of how it fits together (the default's first two tiles, host/intro.js and host/fits.js) and the island it draws, asked for now, so the live page has them when it comes
-  for (const f of ['../host/intro.js', '../host/fits.js', '../lab/4d-kept.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: f }))
-  // the animation starts on the page as built (tools/prerender): the live tile carries on from the same moment
-  addEventListener('DOMContentLoaded', () => { const el = document.querySelector('.v-intro'); if (el) import('../host/intro.js').then(m => m.intro(el)) }) }
+  // Keep the project context illustration ready for the live dashboard.
+  for (const f of ['../host/fits.js', '../lab/4d-kept.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: f }))
+}
 // Site's first picture (tab.css, .v-four-d), the island drawn at publish, asked for now, for this screen's width only
 if (self.appName === 'site') for (const [f, m] of [['tall', '(max-width: 599px)'], ['wide', '(min-width: 600px)']]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `../lab/4d-${f}.webp`, media: m, fetchPriority: 'high' }))
 // the host's worker started first, before this page's modules load: SQLite opens and the library comes while they do (tab.js takes it); before the styles, which would hold it

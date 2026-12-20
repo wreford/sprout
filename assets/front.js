@@ -1,24 +1,20 @@
 const $ = id => document.getElementById(id);
 const player = $('player'), body = $('dialog-body'), context = $('context'), more = $('more');
 const directory = new URL('./films/', import.meta.url);
-let inventory = {};
-const ready = fetch(new URL('manifest.json', directory)).then(res => {
-  if (!res.ok) throw new Error('Film manifest unavailable');
-  return res.json();
-}).then(data => { inventory = data; }).catch(() => {});
-const featured = [
-  ['taskiap', 'TaskIAP', 'The connected set of tools.'],
-  ['hal-showcase', 'HAL showcase', 'A day in the life of the project assistant.']
-];
 const groups = [
-  ['Tool previews', [
-    ['core','CORE'], ['site','SITE'], ['path','PATH'], ['today','TODAY'], ['scope','SCOPE'],
-    ['pack','PACK'], ['procs','PROCS'], ['pulse','PULSE'], ['rounds','ROUNDS'], ['trace','TRACE'], ['xtrud','Xtrůd']
+  ['Plan the work', [
+    ['core','CORE','Connect the project records.'], ['site','SITE','See work in its location.'],
+    ['path','PATH','Forecast the finish.'], ['path-fmc','Full Monte Carlo','Compare schedule risk.'],
+    ['scope','SCOPE','See the cost of the work.'], ['xtrud','Xtrůd','Change the model and see what moves.']
   ]],
-  ['More films', [['hal-intro','HAL introduction'], ['hal-a-day-in-the-life','HAL: A Day in the Life'], ['path-fmc','PATH: Full Monte Carlo']]]
-];
-const privatePreviews = [
-  ['sprout', 'Sprout'], ['taskiap-flagship','TaskIAP: flagship'], ['taskiap-cinematic','TaskIAP: cinematic']
+  ['Run the work', [
+    ['today','TODAY','Focus on the next move.'], ['pack','PACK','Find work that’s ready.'],
+    ['procs','PROCS','Follow controlled steps.']
+  ]],
+  ['See and verify', [
+    ['pulse','PULSE','Record field updates.'], ['rounds','ROUNDS','Capture what a walkdown reveals.'],
+    ['trace','TRACE','Follow the evidence to the decision.']
+  ]]
 ];
 function node(tag, text, cls) {
   const el = document.createElement(tag);
@@ -26,53 +22,24 @@ function node(tag, text, cls) {
   if (cls) el.className = cls;
   return el;
 }
-function show(title, content, append = false) {
-  if (!append) body.replaceChildren();
-  body.append(content);
+function show(title, content) {
+  body.replaceChildren(content);
   $('dialog-title').textContent = title;
   if (!player.open) player.showModal();
 }
-function play(item, media, title) {
-  const source = new URL(item[media], directory);
-  const view = document.createElement(media === 'video' ? 'video' : 'iframe');
-  if (media === 'video') {
-    view.controls = true; view.playsInline = true; view.preload = 'metadata';
-    if (item.poster) view.poster = new URL(item.poster, directory).href;
+function play(slug, title, film = false, autoplay = false) {
+  const view = document.createElement(film ? 'video' : 'iframe');
+  if (film) {
+    view.controls = true;
+    view.playsInline = true;
+    view.preload = 'metadata';
   } else {
-    view.title = title + ' animation'; view.sandbox = 'allow-scripts'; view.loading = 'lazy';
+    view.title = title + ' animation';
+    view.sandbox = 'allow-scripts';
   }
-  if (player.open) {
-    const back = node('button', 'Back to Sprout');
-    back.type = 'button'; back.onclick = openSprout;
-    show(title, back);
-    body.append(view);
-  } else show(title, view);
-  view.src = source.href;
-}
-function card([slug, title, description]) {
-  const item = inventory[slug];
-  if (!item) return null;
-  const card = node('article', null, 'film-card');
-  const poster = node('div', title, 'poster');
-  if (item.poster) {
-    const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-    img.src = new URL(item.poster, directory).href; poster.append(img);
-  }
-  const content = node('div', null, 'card-body'); content.append(node('h3', title));
-  if (description) content.append(node('p', description));
-  const actions = node('div', null, 'film-actions');
-  for (const [media, label] of [['video','Watch film'],['animation','Open animation']]) {
-    if (!item[media]) continue;
-    const button = node('button', label); button.type = 'button';
-    button.setAttribute('aria-label', label + ': ' + title);
-    button.onclick = () => play(item, media, title); actions.append(button);
-  }
-  content.append(actions); card.append(poster,content);
-  return card;
-}
-function cardList(entries, container) {
-  for (const entry of entries) { const tile = card(entry); if (tile) container.append(tile); }
-  return container.childElementCount;
+  show(title, view);
+  view.src = new URL(slug + (film ? '.mp4' : '.html'), directory).href;
+  if (autoplay) view.play().catch(() => {});
 }
 function closeContext() { context.hidden = true; more.setAttribute('aria-expanded', 'false'); }
 function openContext(x, y) {
@@ -82,13 +49,8 @@ function openContext(x, y) {
   more.setAttribute('aria-expanded', 'true');
   $('sprout-option').focus({ preventScroll: true });
 }
-async function openSprout() {
-  closeContext(); await ready;
-  const holder = node('div');
-  holder.append(node('p','Sprout is the language behind TaskIAP. Explore its animation and the full-length cuts here.'));
-  const list = node('div', null, 'cards');
-  if (cardList(privatePreviews, list)) holder.append(list);
-  show('Sprout', holder);
+function openSprout() {
+  closeContext(); play('sprout', 'Sprout');
 }
 more.onclick = () => {
   if (!context.hidden) return closeContext();
@@ -106,14 +68,29 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !context.hidden) { closeContext(); more.focus(); }
 });
 player.addEventListener('close', () => { body.replaceChildren(); });
-$('open-project').href += location.search + location.hash.replace(/^#films$/, '');
-ready.then(() => {
-  let count = cardList(featured, $('featured'));
-  for (const [label, entries] of groups) {
-    const list = node('div', null, 'cards');
-    const n = cardList(entries, list); if (!n) continue;
-    count += n;
-    const section = node('details'); section.append(node('summary', label + ' (' + n + ')'), list); $('collections').append(section);
-  }
-  $('film-empty').hidden = Boolean(count);
+$('watch-hal').addEventListener('click', event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  event.preventDefault(); play('hal-showcase', 'Meet HAL', true, true);
 });
+const locationOptions = new URL(location.href);
+const viaHome = locationOptions.searchParams.get('watch') === 'hal';
+locationOptions.searchParams.delete('watch');
+$('open-project').href += locationOptions.search + (['#films','#tools','#meet-hal'].includes(locationOptions.hash) ? '' : locationOptions.hash);
+if (viaHome) {
+  history.replaceState(null, '', locationOptions);
+  play('hal-showcase', 'Meet HAL', true);
+}
+for (const [title, entries] of groups) {
+  const section = node('section', null, 'tool-group');
+  section.append(node('h3', title));
+  const list = node('ul', null, 'tool-list');
+  for (const [slug, label, detail] of entries) {
+    const item = node('li'), button = node('button', null, 'tool');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Open ' + label + ' animation');
+    button.append(node('strong',label), node('span',detail),node('span','›','tool-next'));
+    button.onclick = () => play(slug, label);
+    item.append(button); list.append(item);
+  }
+  section.append(list); $('collections').append(section);
+}
