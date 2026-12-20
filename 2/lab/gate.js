@@ -26,7 +26,7 @@ const nth = k => BOOKED.slice(0, k + 1).filter(b => b[0] === BOOKED[k][0]).lengt
 
 // the records the day rests on, and the places worked out from the model's boxes
 export function facts() {
-  const R = {}; for (const [kind, id, r] of seedRows(null)) if (r.project === PROJECT || id === 'factor-location-island') (R[kind] ??= {})[id] = r;
+  const R = {}; for (const [kind, id, r] of seedRows(null,{detail:false})) if (r.project === PROJECT || id === 'factor-location-island') (R[kind] ??= {})[id] = r;
   const el = R['model-elements'], box = id => el[id].box, t2 = box('hi-tower-t2'), t3 = box('hi-tower-t3'), t4 = box('hi-tower-t4'), portal = box('hi-tunnel-portal');
   const plate = el['hi-tower-t4'].shapes[1], tc4 = R.fleet['fleet-hi-02'], jib = +String(tc4.size).match(/jib\s+([\d.]+)\s*m/i)[1], lay = R.laydown['laydown-hi-01'];
   const road = (t2[1] + t3[0]) / 2, gx = (portal[0] + portal[1]) / 2, gate = [gx, portal[2]], top = [gx, portal[2] - 10], turn = [road, portal[2] - 10], low = [road, lay.box[3] + 5];

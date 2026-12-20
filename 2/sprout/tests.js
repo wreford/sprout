@@ -460,10 +460,10 @@ extra.push(['every shipped page reads in the editor, with no mistakes', () => ['
   .map(f => { const r = C.toJS(W.check(read(f))); return r.loads && r.ok ? '' : `${f}: ${r.errors[0]?.line}: ${r.errors[0]?.message}` }).filter(Boolean).join(' | ') || 'all read', 'all read']);
 // CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
 const { seedRows, past } = await import('../demo/demo.js');
-{ const rows = seedRows(null); E.write(W.store(), { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }) }
+{ const rows = seedRows(null,{detail:false}); E.write(W.store(), { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }) }
 // the demonstration holds together: every id a record names (in its links or any other field) is a record of the seed, and
 // every person a record names (its manager, owner, raiser, chair, who it went to, who made or approved it) is a contact (a firm by its id is an id)
-{ const rows = seedRows(null), ids = new Set(rows.map(r => r[1])), names = new Set(rows.filter(r => r[0] === 'contacts').map(r => r[2].name)), missing = [];
+{ const rows = seedRows(null,{detail:false}), ids = new Set(rows.map(r => r[1])), names = new Set(rows.filter(r => r[0] === 'contacts').map(r => r[2].name)), missing = [];
   const idLike = /^(rfi|submittal|punch|action|issue|risk|requirement|standard-requirement|assumption|decision|lesson|meeting|permit|commitment|change-order|potential-change|component|assembly|activity|milestone|design-package|construction-work-(area|package)|installation-work-package|engineering-work-package|procedure|safety|inventory|trailer|module|organization|contact|position|grant|factor|standard|opportunity|interaction|fleet|laydown|time)-[\w.-]*\w$/;
   const walk = (id, v) => { if (typeof v === 'string') { for (const t of v.split(/\s*,\s*/).map(t => t.replace(/[.;:]$/, ''))) if (idLike.test(t) && !ids.has(t)) missing.push(`${id} names ${t}`) }
     else if (Array.isArray(v)) v.forEach(x => walk(id, x)); else if (v && typeof v === 'object') Object.values(v).forEach(x => walk(id, x)) };
@@ -498,7 +498,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 // record is the island's or the company's (no project), and no other project's name or id is left in 2.0's pages, host,
 // demonstration or lab (the hidden pages beside the lab and Xtrůd 2.0's are left out; this file names them here only)
 { const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname, { seedRows } = await import('../demo/demo.js');
-  const rows = seedRows(), kinds = k => rows.filter(r => r[0] === k).map(r => r[1]).join(), other = rows.filter(([, , r]) => r.project && r.project !== 'harbour-island').map(r => r[1]);
+  const rows = seedRows(null,{detail:false}), kinds = k => rows.filter(r => r[0] === k).map(r => r[1]).join(), other = rows.filter(([, , r]) => r.project && r.project !== 'harbour-island').map(r => r[1]);
   const hits = execSync(`git -C ${root} grep -l -I -E -i "riverside|northshore|lakeview|sunfield|glenridge|pipe.rack|pr-12|v-102|capital.projects|project-office-construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean)
     .concat(execSync(`git -C ${root} grep -l -I -F "Project Office Construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean));
   extra.push(['one project: the seed has Harbour Island and no portfolio, every record the island\'s or no project\'s, and no other project named in 2.0', () => [kinds('projects'), kinds('portfolios') || 'no portfolio', other.join() || 'none other', hits.join(', ') || 'none named'].join(' | '), 'harbour-island | no portfolio | none other | none named']); }

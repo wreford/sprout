@@ -10,6 +10,10 @@
 // the record, stemmed and without accents, so cranes finds crane and xtrud finds Xtrůd), kept in step by every write.
 const NAME = "taskiap2", FILE = "store.db";
 const SCHEMA = `create table if not exists records(kind text not null, id text not null, pos integer not null, data text not null, primary key(kind, id)) without rowid;
+-- Fast per-kind ordering, cross-register drill-through and project slices.
+create index if not exists records_by_position on records(kind,pos);
+create index if not exists records_by_id on records(id);
+create index if not exists records_by_project on records(kind,json_extract(data,'$.project'),pos);
 create table if not exists changes(n integer primary key, at integer not null, kind text not null, id text not null, data text, who text, turn integer);
 create index if not exists changes_by_record on changes(kind, id, n);
 create trigger if not exists changes_kept before update on changes begin select raise(abort, 'the change log is only ever added to'); end;
@@ -50,20 +54,22 @@ export async function open(opfs) {
   // Edge's Enhanced Security Mode (and some locked-down browsers) turn WebAssembly off, which SQLite runs on: one plain sentence, not the loader's
   try { if (typeof WebAssembly === "undefined") throw new Error("no WebAssembly"); S = await (await import("../../engine/vendor/sqlite/sqlite3.js")).default({ print: () => {}, printErr: () => {} }); }
   catch (e) { throw new Error(/WebAssembly|Wasm/i.test(e.message || e) ? BLOCKED : `SQLite could not load: ${e.message || e}`); }
+  let persistent = false;
   try { if (!opfs) throw new Error("this browser has no private file system (OPFS)"); if (!navigator.locks) throw new Error("this browser has no Web Locks");
     // a tab opening asks whoever holds the store to let go, as a turn does, and keeps asking while it waits: a busy tab
     // (CORE refining its forecast) otherwise keeps it past the wait, and this tab would start on an empty copy in memory
     const ask = new BroadcastChannel(NAME + ".store.turn"), nag = setInterval(() => ask.postMessage(0), 500); ask.postMessage(0);
     pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true }); p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
-    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; return; } catch (e) { why = e.name === "TimeoutError" ? "another tab kept the records for 10 seconds, so this one works on a copy in memory" : `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
+    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; persistent = true; } catch (e) { why = e.name === "TimeoutError" ? "another tab kept the records for 10 seconds, so this one works on a copy in memory" : `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
+  if (persistent) { await upgradeDepthWhenNeeded(); return; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); } catch (e) {}
-  ready(mem);
+  ready(mem); await upgradeDepthWhenNeeded();
 }
 // once a database is open: its schema, functions and index, and the writes' statements prepared (finalized as it closes)
 const HOT = { put: "insert or replace into records values(?,?,?,?)", log: "insert into changes(at,kind,id,data,who,turn) values(?,?,?,?,?,?)", del: "delete from records where kind=? and id=?",
   unfind: `delete from search where search match ? and ${KEYS}`, unkey: `delete from search where ${KEYS}`, find: INDEX(KEYS) };
-export const ready = db => { if (db.selectValue("select 1 from sqlite_master where name = 'changes'")) LOGGED(db); db.exec(SCHEMA); withGis(db); db.exec(INDEX("not exists (select 1 from search)")); const p = {}; for (const k in HOT) p[k] = db.prepare(HOT[k]); P.set(db, p); };
+export const ready = db => { if (db.selectValue("select 1 from sqlite_master where name = 'changes'")) LOGGED(db); db.exec(SCHEMA); withGis(db); if(!db.selectValue("select 1 from search limit 1"))db.exec(INDEX("1")); const p = {}; for (const k in HOT) p[k] = db.prepare(HOT[k]); P.set(db, p); };
 const step = (db, k, ...a) => { const st = P.get(db)[k]; try { st.bind(a).step(); } finally { st.reset(); } };
 // OPFS: the first operation takes the lock (asking the tab that has it, on a channel), wakes the file pool and opens the
 // database; it stays open for the next ones. This tab lets go (closes, puts the pool to sleep, frees the lock) a quarter
@@ -76,14 +82,49 @@ const take = () => held || (turns.postMessage(0), held = new Promise((ok, no) =>
 export const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : (busy++, take()).then(({ db }) => fn(db))
   .finally(() => { busy--; clearTimeout(idle); if (asked) letGo(); else idle = setTimeout(letGo, 250); });
 // records written and logged, and the index kept in step: inside a transaction already open (a write here, or a 2.0 turn's)
-export function keep(db, put = [], del = [], who = null, turn = null, logged = null) { const at = Date.now();   // logged: the kinds and ids whose versions are in the log already (the demonstration's past)
+export function keep(db, put = [], del = [], who = null, turn = null, logged = null, indexMode = "normal") { const at = Date.now();   // logged: the kinds and ids whose versions are in the log already (the demonstration's past)
   for (const [k, id, d, pos] of put) { step(db, "put", k, id, pos || 0, d); if (!logged?.has(k + " " + id)) step(db, "log", at, k, id, d, who, turn); }
   for (const [k, id] of del) { step(db, "del", k, id); step(db, "log", at, k, id, null, who, turn); }
   // the index in step: these records' rows found through the index by their ids' words (unless an id has none), then made again
   // (a model's derived rows, model-*, are never in the index, so they skip this: a big model writes thousands at once)
-  const kept = [...put, ...del].filter(([k]) => !String(k).startsWith("model-")), ids = kept.map(([, id]) => String(id)), keys = JSON.stringify(kept.map(([k, id]) => [k, id])), byWords = ids.every(id => /[\p{L}\p{N}]/u.test(id));
-  if (kept.length) { if (byWords) step(db, "unfind", `id: (${ids.map(id => `"${id.replace(/"/g, '""')}"`).join(" OR ")})`, keys); else step(db, "unkey", keys); step(db, "find", keys); }
+  if(indexMode==="fresh"){db.exec(INDEX("1"));return put.length+del.length;}
+  const kept = [...put, ...del].filter(([k]) => !String(k).startsWith("model-"));
+  const batchSize=indexMode==="add"?512:128;
+  for(let i=0;i<kept.length;i+=batchSize){
+    const batch=kept.slice(i,i+batchSize),ids=batch.map(([,id])=>String(id)),keys=JSON.stringify(batch.map(([k,id])=>[k,id])),byWords=ids.every(id=>/[\p{L}\p{N}]/u.test(id));
+    if(indexMode==="add"){step(db,"find",keys);continue;}
+    if(byWords)step(db,"unfind",`id: (${ids.map(id=>`"${id.replace(/"/g,'""')}"`).join(" OR ")})`,keys);else step(db,"unkey",keys);
+    step(db,"find",keys);
+  }
   return put.length + del.length;
+}
+// Upgrade an existing stock v7 demonstration once, even if the person has
+// edited it. Only new deterministic detail IDs are added; every existing
+// record and historical deletion remains untouched. One transaction, one
+// seeded event, not thousands of changed turns. Used by both native/Sprout and
+// standalone app stores before any reads. A different project's store is left alone.
+export function applyDepthUpgrade(db, demo) {
+ return db.transaction(()=>{
+  const row=db.selectValue("select data from records where kind='meta' and id='kinds'");
+  if(!row)return null;const meta=JSON.parse(row);
+  if(meta.version!==demo.COMPACT_DEMO_VERSION||!db.selectValue("select 1 from records where kind='projects' and id=?", [demo.PROJECT]))return null;
+  const have=db.selectArrays("select kind,id from records"),history=db.selectArrays("select distinct kind,id from changes");
+  const extra=demo.depthUpgradeRows(have,history);
+  const list=[...new Set([...(meta.list||[]),...extra.map(([k])=>k)])];
+  const upgraded={...meta,list,version:demo.DEMO_VERSION,detailSeed:{added:extra.length,from:demo.COMPACT_DEMO_VERSION}};
+  db.exec("insert into now values(null,-1)");
+  try{
+   keep(db,[...extra.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),["meta","kinds",JSON.stringify(upgraded),0]],[],null,null,null,"add");
+  }finally{db.exec("delete from now where event is null and depth=-1")}
+  db.exec({sql:"insert into events(kind,data) values ('seeded',json_object('records',?,'upgrade',1))",bind:[extra.length]});
+  return {added:extra.length,kinds:[...new Set(extra.map(([k])=>k))]};
+ });
+}
+async function upgradeDepthWhenNeeded(){
+ const needs=await withDb(db=>db.selectValue("select 1 from records where kind='meta' and id='kinds' and cast(data->>'version' as integer)=7"));
+ if(!needs)return;
+ const demo=await import("../demo/demo.js"), result=await withDb(db=>applyDepthUpgrade(db,demo));
+ if(result){wrote();if(typeof BroadcastChannel==="function"){const c=new BroadcastChannel(NAME+".store");c.postMessage({changed:[...result.kinds,"meta"]});c.close()}}
 }
 export const write = (db, arg) => OPS.write(db, arg), search = (db, arg) => OPS.search(db, arg), clear = db => OPS.clear(db);   // for 2.0's host, holding the database already
 // what a person typed, as an FTS5 query: each word a prefix (cran finds cranes; rfi-004 finds it), "quoted phrases" kept, OR
@@ -138,8 +179,9 @@ const OPS = {
       if (!db.selectValue("select 1 from sqlite_master where name = 'listeners'") || !db.selectValue("select 1 from listeners where kind = 'changed'")) db.exec({ sql: "update events set state = 'done' where id > ? and kind = 'changed' and state = 'waiting'", bind: [from] });
       return n; }
     if (db.selectValue("select 1 from records where kind = 'meta'")) return 0;   // another tab wrote it first
+    const empty=!db.selectValue("select 1 from records limit 1")&&!db.selectValue("select 1 from search limit 1");
     db.exec("insert into now values (null, -1)"); try { for (const [at, k, id, d, by] of past) step(db, "log", at, k, id, d, by, null);
-      keep(db, put, del, who, null, new Set(past.map(([, k, id]) => k + " " + id))); } finally { db.exec("delete from now"); }
+      keep(db, put, del, who, null, new Set(past.map(([, k, id]) => k + " " + id)),empty?"fresh":"normal"); } finally { db.exec("delete from now"); }
     db.exec({ sql: "insert into events(kind, data) values ('seeded', json_object('records', ?))", bind: [put.length] }); return put.length; }),
   clear: db => db.exec("delete from records; delete from changes; delete from search;"),
   // what a person typed (q), ranked (the id and title count ten times the rest), each with a snippet whose matched words sit between

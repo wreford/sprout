@@ -12,36 +12,36 @@ const max=xs=>xs.filter(dated).sort().at(-1)||'';
 const unfinished=a=>a.pct===''||a.pct==null||Number(a.pct)<100;
 export function withForecast(rows,plan,error=''){
  const by=new Map((plan?.rows||[]).map(a=>[a.id,a]));
- return rows.map(r=>{const scheduled=r.packageActs.map(a=>by.get(a.id)).filter(Boolean), complete=scheduled.length===r.packageActs.length&&scheduled.every(a=>dated(a.start)&&dated(a.finish));return {...r,packageActs:r.packageActs.map(a=>({...a,forecastStart:by.get(a.id)?.start||'',forecastFinish:by.get(a.id)?.finish||''})),forecastStart:complete?min(scheduled.map(a=>a.start)):'',forecastFinish:complete?max(scheduled.map(a=>a.finish)):'',forecastError:error||(!complete&&r.packageActs.length?'Forecast did not include all linked activities.':'')}})
+ return rows.map(r=>{const scheduled=r.packageActs.map(a=>by.get(a.id)).filter(Boolean), complete=scheduled.length===r.packageActs.length&&scheduled.every(a=>dated(a.start)&&dated(a.finish));return {...r,controlForecast:r.controlRecord?by.get(r.controlRecord.id)||null:null,packageActs:r.packageActs.map(a=>({...a,forecastStart:by.get(a.id)?.start||'',forecastFinish:by.get(a.id)?.finish||''})),forecastStart:complete?min(scheduled.map(a=>a.start)):'',forecastFinish:complete?max(scheduled.map(a=>a.finish)):'',forecastError:error||(!complete&&r.packageActs.length?'Forecast did not include all linked activities.':'')}})
 }
 const normalized=s=>String(s||'').toLowerCase();
 export function packageRows(db, project, analysis) {
  const scoped=kind=>array(db[kind]).filter(r=>!r.project||r.project===project);
- const wbs=scoped('wbs'), acts=scoped('activities'), graph=hierarchy(wbs);
+ const wbs=scoped('wbs'), acts=scoped('activities'), graph=hierarchy(wbs), actBy=new Map(acts.map(a=>[a.id,a]));
  const ancestry=id=>graph.ancestors(id).slice(1).reverse().map(k=>graph.byId.get(k)).filter(Boolean).map(titleOf);
  const lookup=new Map(); for(const k of Object.keys(LABELS))for(const r of scoped(k))lookup.set(k+'|'+r.id,r);
  const touches=new Map(); for(const item of array(analysis?.open))touches.set(item.kind+'|'+item.id,item);
  const allOpen=array(analysis?.review);
  return wbs.filter(r=>(r.type==='IWP'||r.type==='CWP')&&r.project===project).map(r=>{
-  const branch=new Set(graph.branch(r.id).map(x=>x.id)), packageActs=acts.filter(a=>branch.has(a.wbs)), activityIds=new Set(packageActs.map(a=>a.id)), unfinishedActs=packageActs.filter(unfinished);
-  const holds=[];
+  const descendants=graph.branch(r.id),branch=new Set(descendants.map(x=>x.id)),workDetails=descendants.filter(x=>x.id!==r.id&&x.planningDetail),childDetails=(graph.children.get(r.id)||[]).filter(x=>x.planningDetail||graph.branch(x.id).some(y=>y.planningDetail)),controlRecord=r.planningDetail?actBy.get(r.control)||null:null, packageActs=acts.filter(a=>branch.has(a.wbs)), activityIds=new Set(packageActs.map(a=>a.id)), unfinishedActs=packageActs.filter(unfinished);
+  const holds=[],masterHolds=[];
   for(const item of allOpen){
    const key=item.kind+'|'+item.id, linked=touches.get(key), hit=array(linked?.holds).filter(a=>activityIds.has(a));
    // Direct package references remain visible even with no activity assignment.
    // A reference to an activity already complete is not an open-work mapping.
    const direct=item.kind==='wbs'&&branch.has(item.id)||array(item.refs).some(id=>branch.has(id));
-   if(!hit.length&&!direct)continue;
+   const masterHit=controlRecord&&array(linked?.holds).includes(controlRecord.id);if(!hit.length&&!direct&&!masterHit)continue;
    const record=lookup.get(key)||{};
    const paths=hit.map(id=>({id,via:array(linked.by?.[linked.holds.indexOf(id)])}));
-   holds.push({...item,title:titleOf(record)||item.id,status:record.status||'Not stated',
+   const mapped={...item,title:titleOf(record)||item.id,status:record.status||'Not stated',
     owner:record.owner||record.to||record.raised||record.from||record.firm||record.vendor||'',
-    activity:paths,direct,href:project==='harbour-island'?sourceURL(item.kind,item.id,{project}):'atlas.html?project='+encodeURIComponent(project)+'#rec='+encodeURIComponent(item.kind)+'/'+encodeURIComponent(item.id)});
+    activity:paths,direct,href:project==='harbour-island'?sourceURL(item.kind,item.id,{project}):'atlas.html?project='+encodeURIComponent(project)+'#rec='+encodeURIComponent(item.kind)+'/'+encodeURIComponent(item.id)};if(hit.length||direct)holds.push(mapped);else if(masterHit)masterHolds.push({...mapped,activity:[{id:controlRecord.id,via:array(linked.by?.[linked.holds.indexOf(controlRecord.id)])}]});
   }
   holds.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id));
   const stored=String(r.status||'Not stated'), complete=/^complete[d]?$/i.test(stored), ownHold=/^constrained$|^on hold$|^held$/i.test(stored);
   const known=holds.length>0||ownHold;
-  const state=known?'hold':complete?'complete':!packageActs.length?'unmapped':'review';
-  return {...r,stored,complete,state,holds,packageActs,unfinishedActs,start:min(packageActs.map(a=>a.start)),finish:max(packageActs.map(a=>a.finish)),ancestry:ancestry(r.id)};
+  const state=known?'hold':r.planningDetail&&!packageActs.length?'detail':complete?'complete':!packageActs.length?'unmapped':'review';
+  return {...r,stored,complete,state,holds,masterHolds,controlRecord,planningStart:r.planningDetail?r.start:'',planningFinish:r.planningDetail?r.finish:'',workDetailCount:workDetails.length,childDetails,parentCwp:graph.ancestors(r.id).slice(1).find(id=>graph.byId.get(id)?.type==='CWP')||'',packageActs,unfinishedActs,start:min(packageActs.map(a=>a.start)),finish:max(packageActs.map(a=>a.finish)),ancestry:ancestry(r.id)};
  }).sort((a,b)=>Number(b.state==='hold')-Number(a.state==='hold')||(a.start||'9999').localeCompare(b.start||'9999')||String(a.name||a.id).localeCompare(String(b.name||b.id)));
 }
 export function filterRows(rows,{type='IWP',filter='all',q=''}={}) {
@@ -49,5 +49,5 @@ export function filterRows(rows,{type='IWP',filter='all',q=''}={}) {
  return rows.filter(r=>(type==='all'||r.type===type)&&(filter==='all'||r.state===filter)&&terms.every(t=>normalized([r.name,r.id,r.owner,r.discipline,r.stored,...r.ancestry,...r.holds.map(x=>x.title)].join(' ')).includes(t)));
 }
 export function stateLabel(r) {
- return r.state==='hold'?(r.complete?'Completed · hold flagged':'Known hold'):r.state==='complete'?'Stored complete':r.state==='unmapped'?'No activity link':'No mapped open holds';
+ return r.state==='hold'?(r.complete?'Completed · hold flagged':'Known hold'):r.state==='detail'?(r.complete?'Detail · master complete':'Detail · release review'):r.state==='complete'?'Stored complete':r.state==='unmapped'?'No activity link':'No mapped open holds';
 }

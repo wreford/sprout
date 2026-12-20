@@ -35,7 +35,7 @@ const round = (a, b, r, k) => { const t = grow(r, k - 0.5), P = [a, b, [r[0] - k
   const out = [1]; while (out[0]) out.unshift(prev[out[0]]); return out.map(i => P[i]) };
 
 export function records() {
-  const all = {}; for (const [kind, , r] of seedRows(null)) if (r.project === PROJECT || r.id === PROJECT) (all[kind] ??= []).push(r);
+  const all = {}; for (const [kind, , r] of seedRows(null,{detail:false})) if (r.project === PROJECT || r.id === PROJECT) (all[kind] ??= []).push(r);
   return all;
 }
 

@@ -17,7 +17,7 @@ export function scopeModel(db,project,selected,planRows=null){
  const planBy=new Map((planRows||[]).map(r=>[r.id,r]));
  const acts=stored.map(r=>{const p=planBy.get(r.id);return {...r,bstart:r.bstart||null,bfinish:r.bfinish||null,forecastStart:p?.start||r.start||null,forecastFinish:p?.finish||r.finish||null,calculated:!!(p&&validDate(p.start)&&validDate(p.finish)&&p.start<=p.finish)}}).sort((a,b)=>String(a.forecastStart||'z').localeCompare(String(b.forecastStart||'z'))||String(a.id).localeCompare(String(b.id)));
  const commits=(db.commitments||[]).filter(r=>r.project===project&&ids.has(r.wbs));
- const comps=(db.components||[]).filter(r=>r.project===project&&ids.has(r.wbs));
+ const comps=(db.components||[]).filter(r=>r.project===project&&ids.has(r.wbs)&&!r.detailOf);
  const baselineStart=dateEdge(acts,'bstart','first'),baselineFinish=dateEdge(acts,'bfinish','last'),forecastStart=dateEdge(acts,'forecastStart','first'),forecastFinish=dateEdge(acts,'forecastFinish','last');
  const variance=baselineFinish&&forecastFinish?Math.round((Date.parse(forecastFinish)-Date.parse(baselineFinish))/MS):null;
  const path=r=>graph.ancestors(r.id).reverse().map(id=>byId.get(id)).filter(Boolean).map(r=>r.name||r.id).join(' › ');

@@ -134,6 +134,16 @@ export function makeLoop(db, o) {
         if (L.cut === null && S.use.query === 'sql') return lazy({ kind, r, where: '', args: [], order: [] });
         const rows = L.cut === null ? db.selectObjects('select id, data from records where kind = ? order by pos', [kind]) : db.selectObjects(AS_OF, [kind, L.cut]);
         return S.list(rows.map(x => { if (r) r.was[kind + '/' + x.id] ??= x.data; return fromRecord(x.data, o.fields?.(kind)) })) }, { now: true }),
+      // The register detail view only needs explicitly named rows and possible backlinks.
+      // Read the same per-kind revision and preserve historical views; filter candidate JSON in
+      // SQLite, then the existing Sprout link-ids function verifies exact links before display.
+      related: S.word('related', (kind, arg) => {
+        const r=current;if(r&&!r.reads.has(kind))r.reads.set(kind,counter(kind));
+        const q=S.toJS(arg),id=typeof q?.id==='string'?q.id:'',ids=Array.isArray(q?.ids)?q.ids.map(String):[];
+        const match=x=>ids.includes(x.id)||(id&&x.data.includes(id));
+        const rows=L.cut===null?db.selectObjects("select id,data from records where kind=? and (id in (select value from json_each(?)) or (?<>'' and instr(data,?)>0)) order by pos",[kind,JSON.stringify(ids),id,id]):db.selectObjects(AS_OF,[kind,L.cut]).filter(match);
+        return S.list(rows.map(x=>{if(r)r.was[kind+'/'+x.id]??=x.data;return fromRecord(x.data,o.fields?.(kind))}));
+      }, { now: true }),
       was: S.word('was', (kind, rec) => { const t = current?.was[kind + '/' + S.get(rec, 'id', o.up)]; return t ? fromRecord(t, o.fields?.(kind)) : rec }),
       // "submittals" history: every version of a kind's records in the log, oldest first (a record's earlier revisions), each
       // with when it was logged (logged: 2027-04-19 14:05, this device's time) and who (logged-by: "" for CORE's seed), for ring 3's history-of

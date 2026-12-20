@@ -27,7 +27,8 @@ const locked = t => t.status === "Submitted" || t.status === "Approved";
 
 let time = [], pos = new Map(), wbs = new Map(), projects = new Map(), positions = [], grants = [], contacts = [];
 const project = PROJECT;   // the one project (decision 148)
-const st = { week: monday(TODAY), person: "", extra: [], said: "" };
+const st = { week: monday(TODAY), person: "", extra: [], said: "", queuePage: 0, queuePerson: false };
+const QUEUE_PAGE = 40;
 
 const scopeName = id => { const g = GENERAL.find(x => x[0] === id); if (g) return g[1]; const w = wbs.get(id); return w ? w.name : id; };
 const groupOf = id => { if (GENERAL.some(x => x[0] === id)) return "General"; const w = wbs.get(id), p = w && wbs.get(w.parent), a = p && wbs.get(p.parent); return a && a.type === "CWA" ? a.name : p ? p.name : ""; };
@@ -65,6 +66,10 @@ function draw() {
   // waiting for a supervisor: each person's submitted week, by name, then week
   const subs = new Map(); for (const t of all) if (t.status === "Submitted") { const k = t.person + "|" + monday(t.date); (subs.get(k) || subs.set(k, []).get(k)).push(t); }
   const queue = [...subs.entries()].map(([k, ts]) => ({ person: k.split("|")[0], week: +k.split("|")[1], ts })).sort((a, b) => a.person.localeCompare(b.person) || b.week - a.week);
+  const filteredQueue = st.queuePerson ? queue.filter(q => q.person === st.person) : queue;
+  const queuePages = Math.max(1, Math.ceil(filteredQueue.length / QUEUE_PAGE));
+  st.queuePage = Math.min(queuePages-1, Math.max(0,st.queuePage));
+  const pageStart=st.queuePage*QUEUE_PAGE, visibleQueue=filteredQueue.slice(pageStart,pageStart+QUEUE_PAGE);
   // the totals: by project, then package or code, this week and to date (every person together)
   const projs = [...new Set(all.map(t => t.project || ""))].sort();
   $("#app").innerHTML = `<h1>Time</h1>
@@ -85,10 +90,12 @@ function draw() {
       ${drafts.length ? `<button class="v-button" data-b="submit">Submit the week (${hh(sum(drafts))} h)</button>` : ""}</div>` : ""}
     <p class="t-small t-mut">Type a number into any day to change it (to the quarter hour). Submitted and approved days are locked; a week sent back opens again. PULSE's clock books into these same records.</p>
     ${st.said ? `<p class="t-said" role="status">${esc(st.said)}</p>` : ""}
+    <div class="t-acts"><button class="v-button" data-b="csv">Download the week as CSV</button><button class="v-button" data-b="print">Print or save as PDF</button></div>
     <h2>Waiting for approval</h2>
-    ${queue.length ? `<ul class="t-q">${queue.map(q => { const ms = mayWeek(q.person, q.ts), can = ms.map(m => (ms.length > 1 ? pname(m.pr) + ": " : "") + m.said).join("; ");
+    <div class="t-bar"><label><span>Approval queue</span><select class="v-pick" data-f="queue-person"><option value="all"${st.queuePerson?"":" selected"}>All people</option><option value="person"${st.queuePerson?" selected":""}>Selected person</option></select></label><span class="t-small t-mut">${queue.length} submitted weeks total</span></div>
+    ${filteredQueue.length ? `<div class="t-acts" aria-label="Approval queue pages"><button class="v-button" data-b="queue-prev"${st.queuePage===0?" disabled":""}>‹ Previous</button><span class="t-small">Showing ${pageStart+1}–${pageStart+visibleQueue.length} of ${filteredQueue.length}</span><button class="v-button" data-b="queue-next"${st.queuePage===queuePages-1?" disabled":""}>Next ›</button></div><ul class="t-q">${visibleQueue.map(q => { const ms = mayWeek(q.person, q.ts), can = ms.map(m => (ms.length > 1 ? pname(m.pr) + ": " : "") + m.said).join("; ");
       return `<li><span class="t-who"><b>${esc(q.person)}</b>, the week of ${fdate(iso(q.week))}: ${hh(sum(q.ts))} h in ${q.ts.length} entr${q.ts.length === 1 ? "y" : "ies"} <button class="v-button" data-open="${esc(q.person)}|${q.week}">Open</button><br><span class="t-mut t-small" data-can="${esc(q.person)}">Approves: ${esc(can)}</span></span>
-      <span>${q.person === me ? `<span class="t-mut t-small">Your own week: you don't approve it</span>` : `<button class="v-button" data-approve="${esc(q.person)}|${q.week}">Approve</button> <button class="v-button" data-back="${esc(q.person)}|${q.week}">Send back</button>`}</span></li>`; }).join("")}</ul>` : `<p class="t-mut">No submitted weeks waiting${project && project !== "ALL" ? " on this project" : ""}.</p>`}
+      <span>${q.person === me ? `<span class="t-mut t-small">Your own week: you don't approve it</span>` : `<button class="v-button" data-approve="${esc(q.person)}|${q.week}">Approve</button> <button class="v-button" data-back="${esc(q.person)}|${q.week}">Send back</button>`}</span></li>`; }).join("")}</ul>` : `<p class="t-mut">No submitted weeks waiting${st.queuePerson?" for "+esc(st.person):project && project !== "ALL" ? " on this project" : ""}.</p>`}
     <h2>Totals by project and package</h2>
     <div class="t-wrap"><table class="t-table"><thead><tr><th>Work</th><th class="n">Week of ${fdate(days[0])}</th><th class="n">To date</th><th class="n">Budget allows about</th></tr></thead><tbody>
       ${projs.map(p => { const ts = all.filter(t => (t.project || "") === p), sc = [...new Set(ts.map(t => t.scope))].sort((a, b) => scopeName(a).localeCompare(scopeName(b)));
@@ -96,24 +103,26 @@ function draw() {
           return `<tr><td>${esc(scopeName(s))}</td><td class="n">${hh(sum(x.filter(t => days.includes(t.date))))}</td><td class="n${allow && to > allow ? " t-bad" : ""}">${hh(to)}</td><td class="n">${allow ? hh(allow) + " h" : "—"}</td></tr>`; }).join(""); }).join("") || `<tr><td colspan="4" class="t-mut">No hours booked.</td></tr>`}
       <tr class="tot"><td>Total</td><td class="n">${hh(sum(week))}</td><td class="n">${hh(sum(all))}</td><td></td></tr></tbody></table></div>
     <p class="t-small t-mut">What a package's budget allows is its budget at $${RATE} an hour, the demo's blended crew rate. Hours are added up by work, not by person.</p>
-    <div class="t-acts"><button class="v-button" data-b="csv">Download the week as CSV</button><button class="v-button" data-b="print">Print or save as PDF</button></div>`;
+`;
   $("#app").dataset.week = days[0];
 }
 
 const said = s => { st.said = s; draw(); };
 $("#app").addEventListener("submit", e => { e.preventDefault(); const n = T.setMe($("#who").value); st.person = n || st.person; st.extra = []; said(n ? `Changes will be kept as made by ${n}.` : "Name cleared."); });
 $("#app").addEventListener("change", async e => { const t = e.target, f = t.dataset.f;
-  if (f === "person") { st.person = t.value; st.extra = []; return said(""); }
+  if (f === "person") { st.person = t.value; st.extra = []; st.queuePage=0; return said(""); }
+  if (f === "queue-person") { st.queuePerson = t.value === "person"; st.queuePage=0; return said(""); }
   if (f === "add") { if (t.value && !st.extra.includes(t.value)) st.extra.push(t.value); return said(""); }
   if (!t.dataset.cell) return;
   const [s, d] = t.dataset.cell.split("|"), v = t.value === "" ? 0 : +t.value; if (!Number.isFinite(v) || v < 0) return said("Hours are a number, to the quarter hour.");
   if (!who() || T.me() !== st.person) return said("Only the person whose timesheet it is types into it.");
   const old = time.filter(x => x.person === st.person && x.scope === s && x.date === d && !locked(x)), h = q4(Math.min(24, v));
-  const put = h > 0 ? [{ id: old[0] ? old[0].id : nextId(), project: old[0] ? old[0].project : project, person: st.person, scope: s, date: d, hours: h, note: old[0] ? old[0].note || "" : "", status: "Draft" }] : [];
+  const put = h > 0 ? [{ ...old[0], id: old[0] ? old[0].id : nextId(), project: old[0] ? old[0].project : project, person: st.person, scope: s, date: d, hours: h, note: old[0] ? old[0].note || "" : "", status: "Draft" }] : [];
   await keep(put, old.filter(x => !put.some(p => p.id === x.id))); said(`${hh(h)} h on ${scopeName(s)}, ${fdate(d)}`); });
 $("#app").addEventListener("click", async e => { const b = e.target.closest("button"); if (!b || b.form) return;
+  if (b.dataset.b === "queue-prev" || b.dataset.b === "queue-next") { st.queuePage += b.dataset.b === "queue-next" ? 1 : -1; return said(""); }
   if (b.dataset.wk) { st.week = +b.dataset.wk === 0 ? monday(TODAY) : st.week + +b.dataset.wk; st.extra = []; return said(""); }
-  if (b.dataset.open) { const [p, w] = b.dataset.open.split("|"); st.person = p; st.week = +w; return said(""); }
+  if (b.dataset.open) { const [p, w] = b.dataset.open.split("|"); st.person = p; st.week = +w; if(st.queuePerson) st.queuePage=0; return said(""); }
   const pw = b.dataset.approve || b.dataset.back;
   if (pw) { const [p, w] = pw.split("|"), n = who(); if (!n) return said("Give your name first: an approval is kept with who gave it.");
     if (n === p) return said("A person doesn't approve their own week.");
@@ -129,7 +138,7 @@ $("#app").addEventListener("click", async e => { const b = e.target.closest("but
     await keep(ds.map(t => ({ ...t, status: "Submitted", submitted: TODAY }))); return said(`Submitted ${hh(sum(ds))} h for approval`); }
   if (b.dataset.b === "print") return window.print();
   if (b.dataset.b === "csv") { const days = Array.from({ length: 7 }, (_, i) => iso(st.week + i)), q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const rows = [["id", "project", "person", "scope", "scope name", "date", "hours", "status", "approved by", "note"], ...time.filter(t => inView(t) && days.includes(t.date)).sort((a, b) => a.person.localeCompare(b.person) || a.date.localeCompare(b.date)).map(t => [t.id, t.project, t.person, t.scope, scopeName(t.scope), t.date, t.hours, t.status, t.approvedBy, t.note])];
+    const rows = [["id", "project", "person", "scope", "scope name", "date", "hours", "status", "approved by", "note", "crew", "shift", "activity", "work detail", "work detail name"], ...time.filter(t => inView(t) && days.includes(t.date)).sort((a, b) => a.person.localeCompare(b.person) || a.date.localeCompare(b.date)).map(t => [t.id, t.project, t.person, t.scope, scopeName(t.scope), t.date, t.hours, t.status, t.approvedBy, t.note, t.crew, t.shift, t.activity, t.workDetail, t.workDetail ? scopeName(t.workDetail) : ""])];
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = `taskiap-demo-time-${days[0]}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     return said("The week is saved as CSV."); } });
 

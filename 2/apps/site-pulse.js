@@ -25,7 +25,7 @@ function projectShape(b,cls,fill='#55737a',name=''){
 function geometry(){
  const g=$('geometry');g.replaceChildren();if(!anchor){natural=null;return}
  const lot=(anchor.lot||[]).map(p=>Array.isArray(p)&&geo(anchor,{latitude:p[0],longitude:p[1]})).filter(Boolean).map(p=>[p.x,-p.y]);
- const els=(data['model-elements']||[]).filter(e=>e.model===anchor.model&&validBox(e.box)&&!/Harbour<1>|Shoreline<1>/.test(e.element||''));
+ const els=(data['model-elements']||[]).filter(e=>e.model===anchor.model&&!e.detailOf&&validBox(e.box)&&!/Harbour<1>|Shoreline<1>/.test(e.element||''));
  if(lot.length>2)g.append(svg('polygon',{points:lot.map(p=>p.join(',')).join(' '),fill:'#718e7526',stroke:'#91bd9c','stroke-width':1.4,'stroke-dasharray':'6 4','vector-effect':'non-scaling-stroke'}));
  for(const e of els.sort((a,b)=>(b.box[1]-b.box[0])*(b.box[3]-b.box[2])-(a.box[1]-a.box[0])*(a.box[3]-a.box[2]))){
    const name=String(e.element||e.id).replace(/<\d+>/g,'');

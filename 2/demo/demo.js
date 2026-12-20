@@ -5,6 +5,17 @@
 import * as D from "./data.js";
 import { APPS } from "./apps.js";
 import { MODEL } from "./harbour-island.js";
+import {expandModel} from "./harbour-island/detail-model.js";
+import {expandPlanning} from "./harbour-island/detail-planning.js";
+import {expandAssurance} from "./harbour-island/detail-assurance.js";
+import {expandField} from "./harbour-island/detail-field.js";
+import {expandFieldNext} from "./harbour-island/detail-field-next.js";
+import {expandCommercial} from "./harbour-island/detail-commercial.js";
+import {expandSupport} from "./harbour-island/detail-support.js";
+import {expandModelNext} from "./harbour-island/detail-model-next.js";
+import {expandPlanningNext} from "./harbour-island/detail-planning-next.js";
+import {expandAssuranceNext} from "./harbour-island/detail-assurance-next.js";
+import {expandCommercialNext} from "./harbour-island/detail-commercial-next.js";
 // each list and the app that owns it (the WBS comes first, so the project itself, not the WBS element of the same code,
 // answers to "harbour-island")
 // the one project, always in view (decision 148)
@@ -13,17 +24,72 @@ export const PROJECT = "harbour-island";   // the headline: Harbour Island, one 
 // is written again when nothing in its log is a person's (BY_A_PERSON: a change after the seed's meta, of a kind other than
 // the read marks and what pages keep for themselves as they open); else its records are kept and its pages say so,
 // with Start again under the apps (worker.js seedDemo, tab.js, frame.js)
-export const DEMO_VERSION = 7;
+export const COMPACT_DEMO_VERSION = 7;
+export const DEMO_VERSION = 8;
 export const BY_A_PERSON = "select 1 from changes where n > (select min(n) from changes where kind = 'meta') and kind not in ('seen', 'meta', 'layouts', 'announcements', 'model-sites', 'model-elements', 'surfaces', 'laydown', 'daily', 'toolbox-talks') limit 1";
-export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model", "model-sites": "site", "model-elements": "site", surfaces: "site", laydown: "site" };
-export const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(k === "field-reports" ? D.fieldReports : MODEL[k] || D[k])]));
+export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model", "model-sites": "site", "model-elements": "site", surfaces: "site", laydown: "site", "round-plans": "rounds" };
+// A compact snapshot remains useful for old fixed-data Lab experiments and
+// stable unit fixtures; the actual demo project always starts enriched.
+export const freshCompact = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone((k === "field-reports" ? D.fieldReports : MODEL[k] || D[k]) || [])]));
+let cachedDetails,cachedWave1;
+export function freshWave1(){if(!cachedWave1)detailRecords();return structuredClone(cachedWave1);}
+export function detailRecords(){
+  if(!cachedDetails){
+    const base=freshCompact(), extra={}, ids=new Map(Object.entries(base).filter(([,v])=>Array.isArray(v)).map(([k,v])=>[k,new Set(v.map(r=>r.id))]));
+    const append=(expand,context)=>{
+      const rows=expand(context);
+      for(const [kind,records] of Object.entries(rows)){
+        if(!Array.isArray(records))throw Error("Invalid detail records: "+kind);
+        if(!ids.has(kind))ids.set(kind,new Set());
+        for(const r of records){if(!r.id||ids.get(kind).has(r.id))throw Error("Duplicate demonstration detail: "+kind+" / "+r.id);ids.get(kind).add(r.id);(extra[kind]??=[]).push(r);}
+      }
+    }
+    for(const expand of [expandPlanning,expandModel,expandAssurance,expandCommercial,expandField,expandSupport])append(expand,base);
+    const wave1={...base};for(const [kind,records] of Object.entries(extra))wave1[kind]=[...(base[kind]||[]),...records];
+    cachedWave1=wave1;
+    for(const expand of [expandModelNext,expandPlanningNext,expandAssuranceNext,expandCommercialNext,expandFieldNext])append(expand,wave1);
+    cachedDetails=extra;
+  }
+  return structuredClone(cachedDetails);
+}
+export const fresh = ({detail=true}={}) => {
+  const base=freshCompact();if(detail)for(const [kind,rows] of Object.entries(detailRecords()))(base[kind]??=[]).push(...rows);return base;
+};
+// Version 7 -> 8 is strictly additive even for a browser that has edited the
+// demonstration. Do not resurrect a deleted row or overwrite a person's data.
+// Skip new rows whose required canonical relationship is no longer present.
+export function depthUpgradeRows(have, history=[]){
+  const compact=freshCompact(),extra=detailRecords(),key=(k,id)=>k+"\0"+id;
+  const existing=new Set(have.map(([k,id])=>key(k,id))), ever=new Set([...have,...history].map(([k,id])=>key(k,id)));
+  if(!existing.has(key("projects",PROJECT)))return [];
+  const allIds=new Map();
+  for(const [kind,rs] of Object.entries(compact))if(Array.isArray(rs))for(const r of rs){const a=allIds.get(r.id)||[];a.push(key(kind,r.id));allIds.set(r.id,a)}
+  for(const [kind,rs] of Object.entries(extra))for(const r of rs){const a=allIds.get(r.id)||[];a.push(key(kind,r.id));allIds.set(r.id,a)}
+  const additions=[];
+  for(const [kind,rs] of Object.entries(extra))rs.forEach((r,i)=>{if(!ever.has(key(kind,r.id)))additions.push([kind,r.id,r,(compact[kind]?.length||0)+i])});
+  // Only explicit and known IDs are relational. Human-readable notes and
+  // named owners are not treated as IDs. Resolve typed IDs where possible.
+  const dependencies=(kind,r)=>{
+    const required=[];
+    const add=(field,k)=>{if(typeof r[field]==="string"&&r[field]&&allIds.has(r[field]))required.push(k?[key(k,r[field])]:allIds.get(r[field]))};
+    add("parent","wbs");add("wbs","wbs");add("activity","activities");add("control","activities");add("cwp","wbs");add("pwp","wbs");
+    if(kind==="model-elements")add("detailOf","model-elements");
+    else if(kind==="components")add("detailOf","components");
+    add("component","components");add("modelElement","model-elements");add("org","orgs");add("contact","contacts");add("standard","standards");add("set","activities");add("firm","orgs");add("factory","orgs");add("scope",null);add("at",null);add("owner",null);add("from",null);
+    for(const field of ["links","after","with","predecessors"]){const refs=Array.isArray(r[field])?r[field]:String(r[field]||"").split(/[,;]/);for(const ref of refs){const id=String(ref).trim();if(allIds.has(id))required.push(allIds.get(id))}}
+    return required;
+  };
+  let remaining=additions;
+  for(;;){const available=new Set([...existing,...remaining.map(([k,id])=>key(k,id))]);const next=remaining.filter(([kind,,r])=>dependencies(kind,r).every(choices=>choices.some(x=>available.has(x))));if(next.length===remaining.length)break;remaining=next}
+  return remaining;
+}
 // what's written the first time: every list, then meta (CORE's list of kinds, and the version) last, so a change after it is an edit;
 // field reports PULSE kept before are kept, after the demonstration's
-export function seedRows(stored) {
-  const db = fresh(), had = (stored && stored["field-reports"]) || [];
+export function seedRows(stored, {detail=true}={}) {
+  const db = fresh({detail}), had = (stored && stored["field-reports"]) || [];
   db["field-reports"].push(...had.filter(r => !db["field-reports"].some(d => d.id === r.id)));
   const lists = Object.keys(db).filter(k => Array.isArray(db[k]));
-  return [...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i])), ...orgRows().filter(([k]) => k !== "contacts"), ["meta", "kinds", { id: "kinds", list: lists, version: DEMO_VERSION }, 0]];
+  return [...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i])), ...orgRows().filter(([k]) => k !== "contacts"), ["meta", "kinds", { id: "kinds", list: lists, version: detail?DEMO_VERSION:COMPACT_DEMO_VERSION }, 0]];
 }
 // The org chart (decision 103), kinds 2.0 added after stores were first written: positions and grants, and the company's
 // own people among the contacts (the ones whose ids are words), each [kind, id, record, place]. A new store gets them
@@ -44,7 +110,7 @@ export function past(rows) {
   const within = d => d < FIRST ? FIRST : d > D.TODAY ? D.TODAY : d, after = (d, n) => new Date(Date.UTC(...d.split("-").map((x, i) => +x - (i === 1))) + n * 864e5).toISOString().slice(0, 10);
   const out = [], pm = Object.fromEntries(rows.filter(([k]) => k === "projects").map(([, id, r]) => [id, r.pm])), person = v => typeof v === "string" && !/^\d{4}-\d\d-\d\d$/.test(v) ? v : null;
   for (const [k, id, r] of rows) {
-    const born = r.project ? within(Object.values(r).filter(v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)).sort()[0] ?? FIRST) : FIRST;
+    const born = r.project ? within(Object.values(r).filter(v => typeof v === "string" && /^\d{4}-\d\d-\d\d(?:$|T)/.test(v)).map(v=>v.slice(0,10)).sort()[0] ?? FIRST) : FIRST;
     let vs = [[k === "meta" ? D.TODAY : born, r, person(r.raised) || person(r.owner) || pm[r.project] || null]];
     if (k === "rfis" && /Answered|Closed/.test(r.status)) { const said = within(r.due < born ? born : r.due);
       vs = [[born, { ...r, status: "Open", answer: "", court: "Designer" }, r.raised], [said, { ...r, status: "Answered", court: "Contractor" }, r.to]];

@@ -1,7 +1,7 @@
 // Run: node tools/pack-model.test.mjs
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {fresh,PROJECT} from '../2/demo/demo.js';
+import {freshCompact as fresh,PROJECT} from '../2/demo/demo.js';
 import {analyse} from '../2/apps/pack-worker.js';
 import {filterRows,sourceURL} from '../2/apps/pack-model.js';
 const read=f=>readFile(new URL('../2/sprout/'+f,import.meta.url),'utf8');

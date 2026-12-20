@@ -1,7 +1,7 @@
 // A constructability review of Harbour Island: where the design and the plan of how it gets built pull against each
 // other, found by eight plain rules over the demonstration's own records (demo.js's fresh copy, never the visitor's store).
 // Each finding proposes a fix a person accepts or turns down on this page; nothing is written.
-import { fresh, PROJECT } from '../demo/demo.js';
+import { freshCompact as fresh, PROJECT } from '../demo/demo.js';
 import { TODAY } from '../demo/data.js';
 import { APPS } from '../demo/apps.js';
 import { abbr } from '../host/glossary.js';

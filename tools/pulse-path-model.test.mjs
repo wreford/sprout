@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { seedRows } from '../2/demo/demo.js';
 import { projectTimeline,lens,buckets,photoBytes,source,day } from '../2/apps/pulse-path-model.js';
-const data={}; for(const [k,id,r] of seedRows({}))(data[k]??=[]).push(r);
+const data={}; for(const [k,id,r] of seedRows({},{detail:false}))(data[k]??=[]).push(r);
 const project='harbour-island', img='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX0sAAAAASUVORK5CYII=';
 const a=data.activities.find(x=>x.project===project), w=data.wbs.find(x=>x.id===a.wbs);
 let model=projectTimeline(data,project);assert.equal(model.reports.length,7);assert.equal(model.reports.filter(x=>x.photo).length,0);assert.equal(lens(model).unlinked.length,7);

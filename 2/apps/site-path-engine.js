@@ -29,7 +29,7 @@ export function siteData(db,requested) {
   // are only the project's own (never silently substitute another project's plan).
   const activities=(db.activities||[]).filter(a=>a.project===project);
   const comps=(db.components||[]).filter(c=>c.project===project);
-  const elements=(db['model-elements']||[]).filter(e=>e.model===site.model && Array.isArray(e.box) && e.box.length===6 && Array.isArray(e.shapes)&&e.shapes.length);
+  const elements=(db['model-elements']||[]).filter(e=>e.model===site.model && !e.detailOf && Array.isArray(e.box) && e.box.length===6 && Array.isArray(e.shapes)&&e.shapes.length);
   const links=modelLinks(comps,(db['model-elements']||[]).filter(e=>e.model===site.model));
   return {project,site,activities,elements:elements.map(e=>({...e,comp:links.lookup(e.element).component,ambiguous:links.lookup(e.element).ambiguous})),surfaces:(db.surfaces||[]).filter(s=>s.model===site.model),projectTitle:projects.find(p=>p.id===project)?.name||projects.find(p=>p.id===project)?.title||site.title||project};
 }

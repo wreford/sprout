@@ -30,7 +30,7 @@ function render(){
 function draw(){
  const can=e.map,rect=can.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);can.width=Math.max(1,Math.round(rect.width*d));can.height=Math.max(1,Math.round(rect.height*d));const g=can.getContext('2d');g.scale(d,d);const w=rect.width,h=rect.height;g.fillStyle='#10232c';g.fillRect(0,0,w,h);
  if(!lens){g.fillStyle='#a7bcc7';g.font='14px system-ui';g.fillText('Select a project and work package',14,24);return}
- const surrounding=(data['model-elements']||[]).filter(a=>a.project===project&&a.model===model&&bounds(a.box));
+ const surrounding=(data['model-elements']||[]).filter(a=>a.project===project&&a.model===model&&!a.detailOf&&bounds(a.box));
  const selectedBoxes=[...lens.focus.map(r=>r.e.box),...lens.overlaps.map(r=>r.b.e.box),...lens.laydown.map(r=>r.p.box)];
  const box=overview||!selectedBoxes.length?surrounding.map(r=>r.box):selectedBoxes;
  if(!box.length){g.fillStyle='#a7bcc7';g.font='14px system-ui';g.fillText('No valid model bounds',14,24);return}

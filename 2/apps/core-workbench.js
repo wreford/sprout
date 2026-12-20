@@ -82,8 +82,7 @@ export function createWorkbench(root,options) {
       '</tbody><tfoot><tr><th scope="row">Total</th>'+total.map(n=>'<td>'+number(n)+'</td>').join("")+'<td>'+number(rows.length)+'</td></tr></tfoot></table></div>';
   }
   function render(records) {
-    all=records;
-    cols=columnsFor(all);labels=new Map(cols.map(c=>[c.id,c.label]));
+    if(all!==records){all=records;cols=columnsFor(all);labels=new Map(cols.map(c=>[c.id,c.label]));}
     state=normalizeState(state,cols.map(c=>c.id));
     if(state.project && state.project!=="@shared" && !all.some(x=>x.kind==="projects"&&x.id===state.project))state.project="";
     projectSelected?.(state.project);
