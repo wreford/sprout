@@ -2586,13 +2586,33 @@ photo or a stock picture: not the project. A picture made by hand: it goes stale
 
 **Why.** The first thing a visitor sees is the project itself, at once, and the figures that matter are on it.
 
+**Changed (the owner, 19DEC2026: tiles you arrange, the animation as a tile, the render gone).** "The render isn't good
+enough for main page. Maybe just a nice simple animation that shows all records being the same and FMC driven schedule
+tied to Bim/gis", then "The dashboard with 5 things was lame. The 1.0 dashboard that could be moved around like windows 8
+was better."
+- The home is a grid of tiles (12 columns on a desk, 2 on a phone), each a live figure or list that opens its app: the
+  finish, what needs you today, the cost, the share done, what waiting costs, the critical path, the next three weeks,
+  the line for the wall and the apps' own tiles (RFIs by age, milestones ahead, risks, safety, the crew).
+- Arrange: drag a tile to move it (a long press first on a phone), drag its corner to resize it, take it off with its
+  cross, Add tile, Reset, Done; on a phone a tap picks a tile for Move earlier, Move later and four sizes; in focus, the
+  arrows move it and shift and the arrows resize it. The layout is the person's layouts record (the order and each
+  tile's size), kept on Done. home.sp holds the tiles and the rules; dash.js only turns the hand into events.
+- How it fits together (fits.js, SVG, a 15 s loop) is the first tile, the whole width, and can be taken off: records of
+  every kind become one card in one store, PATH's runs spread the finish from P50 to P80, the bars raise the island,
+  the tunnel and the five towers on the plan, with the dates kept at publish (2/lab/4d-kept.js). It stops off screen
+  and in a hidden tab; with reduced motion it shows its last frame.
+- The render's styles and its preload are gone (the pictures stay in 2/lab/); the wall view shows the person's tiles.
+- The tiles show in their saved order (a gap can show, as on 1.0's grid), so a move always shows. The drawing fits its
+  tile's shape, its words 12 px or more on a desk or phone and 1.6vh or more on the wall; so how it fits together is at
+  least 4 columns by 3 rows.
+
 ## 151. The model has three looks: stylized (the default), blueprint and detailed (19DEC2026)
 
 **Decision.** The owner (19DEC2026), with a screenshot of a stylized construction game: "I way visuals should work.
 Simplified blueprint style works too". The shared scene (`2/host/scene.js`, decision 143) draws 4D, Site's 4D and the
 Lab's FMC and ghosts in one of three looks, the reader's choice, kept in this browser (`taskiap.look`) for every page
-with the scene and changed without reloading: 4D's Speed has Look beside detail, shadows and wireframe. The home's live
-tile and Site's Model view are drawn by `2/host/site.js`'s own renderer and keep their look for now.
+with the scene and changed without reloading: 4D's Speed has Look beside detail, shadows and wireframe. Site's Model view
+is drawn by `2/host/site.js`'s own renderer and keeps its look for now.
 - Stylized, the default: three bands of sunlight on a few bright flat colours by kind (glass, concrete, fill, stone,
   steel, a crane's yellow), soft dark edges on every piece, crisp shadows from a sun at least 45 degrees up, a clear sky
   and calm flat water the shallows show through. Only the textures that draw a thing's parts are kept (a band at each
@@ -2611,7 +2631,7 @@ tile and Site's Model view are drawn by `2/host/site.js`'s own renderer and keep
   70 to 110 ms, 30 ms. No water reflection, no sky light map and fewer textures and shaders.
 - 4D's pictures shown at first paint (4d-wide.webp, 4d-tall.webp) are drawn again in the stylized look by
   `tools/fourd/poster.cjs 4d`; a reader in another look sees the live view without a picture first (4D and Site's 4D).
-  The home's pictures stay in the detailed look, with decision 150's low sun, until the owner picks the home's look.
+  The hero pictures (no longer on the home) stay in the detailed look, with decision 150's low sun.
   Nothing is copied from any game: style direction only.
 
 **Alternatives.** A post-process outline pass (a second render of the depth and normals: slower, and the edges each

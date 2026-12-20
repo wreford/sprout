@@ -5,6 +5,7 @@ import { me, setMe } from '../../engine/trust.js';   // who is using it: the nam
 import { sheet, dmy, iso, saveCsv } from './sheet.js';   // the grid and the board; dates as DDMMMYYYY, and typed back; a sheet saved as CSV
 import { month } from './month.js';   // a month's calendar of an app's dated records
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
+import { dash } from './dash.js';   // the project home's tiles, moved and resized while arranging
 import { site } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
 import * as F from './capture.js';   // PULSE's field capture: the camera, the fix and the compass, a map pin, the signal, completion, the home-screen hint
 import { colour, know, wordClass, matching, opens, noted, knowing } from './colour.js';   // Sprout in colour, by meaning: one line at a time, the same on every page
@@ -95,7 +96,7 @@ const TILES = 'https://tile.openstreetmap.org';   // the one other host pictures
 export const allowed = (address, picture) => { let u, here; try { here = new URL(document.baseURI); u = new URL(String(address ?? ''), here) } catch (e) { return false }
   return u.protocol === here.protocol && u.host === here.host || (picture ? u.protocol === 'data:' || u.protocol === 'blob:' || u.origin === TILES : ['http:', 'https:', 'mailto:', 'tel:'].includes(u.protocol)) };
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
+const TAGS = { 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', dash: 'div', fits: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -121,6 +122,7 @@ function patch(el, n) {
   if (tag === 'blocks') redraw(el);
   if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
   if (tag === 'four-d' && !el.firstChild) fourD(el);
+  if (tag === 'fits') (el._fits ||= import('./fits.js')).then(m => m.fits(el));   // the home's loop of how it fits together, loaded with its first tile, drawn afresh when PATH's figures on it change
   if (tag === 'pin') F.pin(el, n);
   if (tag === 'write') F.write(el, n, on => send(eventFor(el, on)));
   if (tag === 'home-hint') F.homeHint(el);
@@ -135,12 +137,13 @@ function patch(el, n) {
   if (tag === 'image' && el.getAttribute('src') !== String(n.src ?? '')) { el.src = n.src ?? ''; el.alt = n.hint || '' }
   if (tag === 'ask') { el.textContent = n.text ?? ''; el._ask = n.ask }
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) { el.innerHTML = el._h = h; if (n.class === 'open') el.querySelector('details')?.setAttribute('open', '') } }   // open: its fields shown at once (the console's inspector)
-  if (['column', 'row', 'split', 'frame', 'link'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
+  if (['column', 'row', 'split', 'frame', 'link', 'dash'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
     for (let i = kids.length; i < have.length; i++) have[i].remove();
     if (n.follow !== undefined) { let p = el; while ((p = p.parentElement) && !/auto|scroll/.test(getComputedStyle(p).overflowY)); p ||= document.scrollingElement;   // the newest kept in view: what scrolls it goes to its end (and stays there as what's under the newest grows: a card that comes, a receipt)
       if (el._follow !== n.follow || kids.length > el._count || p.scrollHeight - p.scrollTop - p.clientHeight < 160) requestAnimationFrame(() => { p.scrollTop = 1e9 }) }
     el._follow = n.follow; el._count = kids.length }
+  if (tag === 'dash') dash(el, on => send(eventFor(el, on)));
   return el;
 }
 function make(el, tag) {

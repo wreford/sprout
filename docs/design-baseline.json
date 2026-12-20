@@ -19,7 +19,7 @@
   "2/host/gis.js": { "colour": 1 },
   "2/host/look.css": { "colour": 4, "font size": 5, "corner": 5, "shadow": 2 },
   "2/host/site.js": { "colour": 16, "font size": 3 },
-  "2/host/tab.css": { "colour": 48, "font size": 186, "corner": 87, "root block": 3, "shadow": 27 },
+  "2/host/tab.css": { "colour": 48, "font size": 174, "corner": 83, "root block": 3, "shadow": 27 },
   "2/index.html": { "font size": 4, "corner": 1 },
   "2/lab/constellation.html": { "colour": 9, "font size": 6, "corner": 3, "root block": 3 },
   "2/lab/constellation.js": { "colour": 1 },
@@ -132,7 +132,7 @@
   "RFIs light": { "colour": 2, "background": 1, "font size": 6, "corner": 1, "contrast": 1 },
   "TODAY dark": { "colour": 3, "background": 1, "font size": 6, "corner": 2 },
   "TODAY light": { "colour": 2, "background": 1, "font size": 6, "corner": 2, "contrast": 1 },
-  "home dark": { "colour": 3, "background": 3, "font size": 6, "corner": 3 },
-  "home light": { "colour": 2, "background": 3, "font size": 6, "corner": 3, "contrast": 1 }
+  "home dark": { "colour": 3, "background": 3, "font size": 6, "corner": 2 },
+  "home light": { "colour": 2, "background": 3, "font size": 6, "corner": 2, "contrast": 1 }
  }
 }

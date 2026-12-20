@@ -6,7 +6,7 @@
 // and with Ctrl or ⌘ held, so people can still copy and inspect. Plain JavaScript, no Sprout.
 let config = null, open = null, wired = false, press = null, heldUntil = 0, keyedAt = 0;
 const PLAIN = 'input, textarea, select, [contenteditable=""], [contenteditable=true], .v-code-edit, .v-code-view, .v-blocks';
-const OWN_HOLD = '.b-card, .gt-bar, .gt-ms, .wl-note, .m-item, .bk-grip, .bk-tree, canvas';   // their own hold gesture (a board's lift, a Gantt's drag, a wall's note, a month's item, blocks, the 3D): right-click and the menu key still work there
+const OWN_HOLD = '.b-card, .gt-bar, .gt-ms, .wl-note, .m-item, .bk-grip, .bk-tree, canvas, .arranging > .t';   // their own hold gesture (a board's lift, a Gantt's drag, a wall's note, a month's item, blocks, the 3D, the home's tiles while arranging): right-click and the menu key still work there
 const focusable = el => el?.matches?.('button, a[href], input, [tabindex]') ? el : el?.querySelector?.('button, a[href], [tabindex]') ?? document.activeElement;   // where focus goes back to
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
