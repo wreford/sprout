@@ -46,11 +46,43 @@ export async function fix() {
 // ---- a photo: the camera (capture: the phone's own, facing out) or a picture; made at most 1024 px as a JPEG data
 // address, with its file's name; none when none is taken
 export function photo(camera) {
-  return new Promise(ok => { const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' }); if (camera) f.setAttribute('capture', 'environment');
-    f.onchange = async () => { const file = f.files[0]; if (!file) return ok(null);
-      try { const b = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file)), k = Math.min(1, 1024 / Math.max(b.width, b.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(b.width * k), height: Math.round(b.height * k) });
-        c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); ok({ text: c.toDataURL('image/jpeg', 0.72), name: file.name || 'photo.jpg' }) } catch (e) { ok(null) } };
-    f.click() });
+  return new Promise(ok => {
+    const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+    if (camera) f.setAttribute('capture', 'environment');
+    // Keep the native chooser attached (iOS), but never leave a hidden input or
+    // a pending promise behind when a worker cancels, retakes or leaves it.
+    Object.assign(f.style,{position:'fixed',width:'1px',height:'1px',opacity:'0',pointerEvents:'none'});
+    f.tabIndex = -1; f.setAttribute('aria-hidden','true');
+    let settled = false;
+    const done = result => { if (settled) return; settled = true; f.remove(); ok(result) };
+    f.oncancel = () => done(null);
+    f.onchange = async () => {
+      const file = f.files?.[0]; if (!file) return done(null);
+      let img, url;
+      try {
+        // ImageBitmap is fast where supported. Safari/HEIC may only decode via
+        // HTMLImageElement; use the same orientation-aware browser decode.
+        if (typeof createImageBitmap === 'function') {
+          try { img = await createImageBitmap(file,{imageOrientation:'from-image'}) }
+          catch { try { img = await createImageBitmap(file) } catch {} }
+        }
+        if (!img) {
+          url = URL.createObjectURL(file);
+          img = new Image();
+          await new Promise((resolve,reject) => { img.onload=resolve;img.onerror=reject;img.src=url });
+        }
+        const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+        if(!w||!h) return done(null);
+        const k=Math.min(1,1024/Math.max(w,h));
+        const c=Object.assign(document.createElement('canvas'),{width:Math.max(1,Math.round(w*k)),height:Math.max(1,Math.round(h*k))});
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        done({text:c.toDataURL('image/jpeg',0.72),name:file.name||'photo.jpg'});
+      } catch { done(null) }
+      finally { img?.close?.(); if(url) URL.revokeObjectURL(url) }
+    };
+    document.body.append(f);
+    try { f.click() } catch { done(null) }
+  });
 }
 
 // ---- pin [latitude, longitude, accuracy, heading]: a small map, OpenStreetMap's tile under the spot (z 17; light use,
