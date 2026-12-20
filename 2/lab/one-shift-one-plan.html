@@ -63,7 +63,7 @@ body.theater .cue{line-height:1.35;min-height:3.05em;max-height:5.25em;overflow:
 .deck.shot .slate{animation:slate-in 2.2s ease both}
 @keyframes slate-in{0%{opacity:0;transform:translateY(5px)}16%,69%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 .deck.hands .slate{display:none}
-.deck .slate.opening{bottom:clamp(10px,5vh,62px)}.deck .slate.opening strong{font-size:clamp(1.8rem,4vw,3.4rem)}
+.harbour-mark{display:none}.slate.opening .harbour-mark{display:block;width:58px;height:21px;color:#f4bd90;margin-bottom:4px}.deck .slate.opening{bottom:clamp(10px,5vh,62px)}.deck .slate.opening strong{font-size:clamp(1.8rem,4vw,3.4rem)}
 @media(max-width:620px){.deck .slate{padding:7px 20px 8px 8px;bottom:15px}.slate strong{font-size:1.5rem}}
 @media(prefers-reduced-motion:reduce){.deck.shot .slate{animation:slate-static 1.8s steps(1,end) both}@keyframes slate-static{0%,99%{opacity:1}100%{opacity:0}}}
 </style></head>
@@ -74,7 +74,7 @@ body.theater .cue{line-height:1.35;min-height:3.05em;max-height:5.25em;overflow:
 <div class="transport"><button class="primary" id="play">Start guided demo</button><input id="seek" type="range" min="0" max="30" value="0" step=".1" aria-label="Position within chapter"><output id="clock" for="seek">0:00 / 0:30</output><button id="hands" aria-pressed="false">Take control</button></div>
 <p class="cue" id="cue" aria-live="polite"></p>
 <p class="direction" id="direction">Guided view: choose a chapter or use Start guided demo. Take control to use the tools.</p>
-<div class="deck" id="deck"><div id="slate" class="slate" aria-hidden="true"><span id="slate-line"></span><strong id="slate-place"></strong></div></div>
+<div class="deck" id="deck"><div id="slate" class="slate" aria-hidden="true"><svg class="harbour-mark" viewBox="0 0 72 23" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 21h70M10 21v-6h12v6M28 21V9h9v12m8 0V2h25M45 5l11-3m13 0v9M49 21v-7h13v7" stroke-width="1.2"/></svg><span id="slate-line"></span><strong id="slate-place"></strong></div></div>
 <details id="words"><summary>Narration transcript</summary><p class="note" id="transcript"></p></details><p class="footer"><strong>Fictional, isolated demonstration.</strong> No operational records change. Planning room and participant panels share memory in this file, not across devices. Audio starts only when you choose to play.</p>
 <audio id="narration" preload="none"></audio><audio id="score" preload="none" src="./one-shift-audio/score.mp3"></audio>
 </main>
