@@ -10,7 +10,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2b2f36">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/icons/home-180.png">
+<link rel="icon" href="/icons/taskiap-mark.svg">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskIAP">
@@ -19,22 +19,29 @@
 </head>
 <body>
 <header class="wrap topbar">
-<a class="wordmark" href="./"><img src="icons/core-64.png" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
-<nav aria-label="Site"><a href="#films">Films</a><a href="2/lab/">Lab</a><button id="more" aria-expanded="false" aria-controls="context" type="button">More <span aria-hidden="true">···</span></button></nav>
+<a class="wordmark" href="./"><img src="icons/taskiap-mark.svg" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
+<nav aria-label="Site"><a href="#tools">Tools</a><a href="2/lab/">Lab</a><button id="more" aria-expanded="false" aria-controls="context" type="button">More <span aria-hidden="true">···</span></button></nav>
 </header>
 <main class="wrap" id="front">
 <section class="hero" aria-labelledby="page-title">
+<div class="pitch">
 <div class="eyebrow">CONSTRUCTION PROJECT SOFTWARE</div>
-<h1 id="page-title">One record.<br>One project.</h1>
-<p>Plan the work, see what’s ready and follow decisions from the office to the field.</p>
-<p class="muted">Start with Harbour Island. Your records stay in this browser.</p>
-<div class="actions"><a class="primary" id="open-project" href="2/apps/home.html">Open project</a><a class="secondary" href="#films">Watch the films</a></div>
+<h1 id="page-title">Everything is connected.</h1>
+<p><strong>Now you can see how.</strong> See what’s ready, what’s holding and who owns the next move.</p>
+<div class="actions"><a class="primary" id="open-project" href="2/apps/home.html">Open project</a></div>
+<p class="muted local">Explore Harbour Island. Your records stay in this browser.</p>
+</div>
+<section class="hal-feature" id="meet-hal" aria-labelledby="hal-title">
+<div class="eyebrow"><span class="hal-dot" aria-hidden="true"></span> FIELD TO CONTROL ROOM</div>
+<h2 id="hal-title">Meet HAL</h2>
+<p>Follow the project assistant from a morning call to a decision at the control centre.</p>
+<a class="secondary watch" id="watch-hal" href="assets/films/hal-showcase.mp4"><span aria-hidden="true">▶</span> Watch the film <small>2:55</small></a>
 </section>
-<section class="film-section" id="films" aria-labelledby="film-title">
-<div class="section-head"><div class="eyebrow">WATCH &amp; EXPLORE</div><h2 id="film-title">Films and animations</h2></div>
-<div class="cards" id="featured"></div><div id="collections"></div>
-<p id="film-empty" class="muted" hidden>No films are published yet.</p>
-<noscript><p>Turn on JavaScript to watch the films and animations.</p></noscript>
+</section>
+<section class="film-section" id="tools" aria-labelledby="tool-title">
+<div class="section-head" id="films"><div class="eyebrow">TASKIAP TOOLS</div><h2 id="tool-title">See the tools in action</h2></div>
+<div id="collections"></div>
+<noscript><p>Turn on JavaScript to open the tool animations.</p></noscript>
 </section>
 <section class="resources" aria-label="More TaskIAP"><a href="2/apps/">Apps <span>Browse the tools</span></a><a href="2/lab/">Lab <span>Try the experiments</span></a><a href="pmp-field-drill/">Bootcamp <span>Practise project management</span></a><a href="all.html">Field notes <span>Read the journal</span></a></section>
 </main>

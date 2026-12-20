@@ -11,7 +11,7 @@ const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'we
   report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code', ide: 'customize', 'start-again': 'time',
   notes: 'drawing', bootcamp: 'safety', about: 'help' };
 // the site beside the apps, in the menu after them: what the front page linked before it opened the project home (the owner, 16DEC2026)
-const BESIDE = [['../../index.html#films', 'films', 'Films'], ['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
+const BESIDE = [['../../index.html#tools', 'films', 'Tool animations'], ['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
 const iconOf = n => icon(ICON[n] || n);
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const de = document.documentElement, dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -30,13 +30,22 @@ if (page && top) {
   const shell = made || Object.assign(document.createElement('div'), { className: 'shell' });
   if (!made) {
     shell.innerHTML = `<aside id="side" aria-label="Apps"><a class="brand" href="${new URL('home.html', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>One store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
-    shell.querySelector('.brandic').setAttribute('src', '/icons/core-64.png');   // set, not written in the HTML: the one-file build maps it as it's set (offline/single.js), before the browser asks for it
     page.before(shell); shell.querySelector('.mainwrap').append(top, page);
     // the bar: its own links go to the menu; Edit (an app's) stays, Find (the host's) comes in before it
     const edit = top.querySelector('#edit'); top.textContent = '';
     top.insertAdjacentHTML('beforeend', `<button id="menu" class="iconbtn" aria-label="Apps" title="Apps">${icon('menu')}</button>`);
     if (edit) top.append(edit);
     top.insertAdjacentHTML('beforeend', `<span class="sp"></span><button id="theme" class="iconbtn">${icon('theme')}</button>`) }
+  // Set the shared mark on both generated and live app shells.
+  const mark = shell.querySelector('.brandic');
+  if (mark?.getAttribute('src') !== '/icons/taskiap-mark.svg') mark?.setAttribute('src', '/icons/taskiap-mark.svg');
+  if (here === 'home') {
+    const meet = Object.assign(document.createElement('a'), {
+      className: 'chip meet-hal', href: new URL('../../index.html?watch=hal#meet-hal', LIST).href,
+      textContent: 'Meet HAL'
+    });
+    top.querySelector('#theme')?.before(meet);
+  }
   new ResizeObserver(() => de.style.setProperty('--barh', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
   menu.onclick = e => { e.stopPropagation(); side.classList.toggle('open') };
