@@ -30,9 +30,14 @@ export function occurrences(plan,from,to){
   return out;
 }
 export const occurrenceId=(plan,due)=>'action-rounds-'+plan.id+'-'+due;
-export function recurringTargets(plans,actions,project,from,to){
+export function recurringTargets(plans,actions,project,from,to,{carryMissed=false}={}){
   const byId=new Map(actions.filter(a=>a.project===project).map(a=>[a.id,a]));
-  return plans.filter(p=>p.project===project).flatMap(r=>occurrences(r,from,to).map(due=>({kind:'round-plans',r,due,offset:cadences[r.cadence],action:byId.get(occurrenceId(r,due))||null,sources:[],geometry:[]})));
+  return plans.filter(p=>p.project===project).flatMap(r=>{
+    const dates=occurrences(r,from,to), prior=shiftDate(from,-1), end=r.until&&r.until<prior?r.until:prior;
+    const span={daily:1,weekly:7,monthly:31,quarterly:92,yearly:366}[r.cadence];
+    const missed=carryMissed&&span&&validDate(end)?occurrences(r,shiftDate(end,-span),end).at(-1):null;
+    if(missed&&!byId.has(occurrenceId(r,missed)))dates.unshift(missed);
+    return dates.map(due=>({kind:'round-plans',r,due,offset:cadences[r.cadence],action:byId.get(occurrenceId(r,due))||null,carryover:due<from,sources:[],geometry:[]}))});
 }
 export function occurrenceAction(target,owner,instructions){
   if(target.kind!=='round-plans'||target.action||!occurrences(target.r,target.due,target.due).length)throw Error('Choose an unplanned recurring occurrence.');

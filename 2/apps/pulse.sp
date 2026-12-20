@@ -639,6 +639,10 @@ quick-start : [s e |
      picked .. [capturing := "details"])]
 ]
 capture-dirty : [t | t photo != "" or (t kind != "" and (t kind != "as-found")) or (t level != "") or (t notes != "") or (text-of (t values get "description") words count > 0) or (text-of (t values get "location") words count > 0)]
+carry-type-notes : [t before old-main note |
+  carried : (before fields keep [f | f id != "location" and ((old-main count = 0) or (f id != (old-main 1 id))) and (text-of (t values get (f id)) != "")] each [f | "{before label} · {f label}: {said-value [f, text-of (t values get (f id))]}"])
+  ([note] .. carried) keep [n | n != ""] join "\n"
+]
 quick-kind : [s k |
   if (s took kind = k) [s,
     (t : s took, made : chose-kind [s, k], d : made took,
@@ -649,7 +653,8 @@ quick-kind : [s k |
      vs : (empty with ["location", loc]),
      vals : (if (main-text = "" or (new-main count = 0)) [vs, vs with [(new-main 1) id, main-text]]),
      note : (if (main-text = "" or (new-main count > 0)) [t notes, if (t notes = "") [main-text, "{t notes}\n{main-text}"]]),
-     made .. [capturing := "details", took := d .. [values := vals, photo := t photo, name := t name, notes := note, level := t level, fix := t fix]])]
+     all-notes : (carry-type-notes [t, before, old-main, note]),
+     made .. [capturing := "details", took := d .. [values := vals, photo := t photo, name := t name, notes := all-notes, level := t level, fix := t fix]])]
 ]
 #field-history : "Join register rows to messages for photos without hiding older reports."
 field-entries : [s |
@@ -749,7 +754,7 @@ quick-form : [s |
   optional : (if (s details-more) [column ((extras each [f | asked-view [t, if (f how = "choice") [f .. [how := "segments"], f]]]) .. [column [label "Level (optional)", text-box [text : t level, on : [on : "took-level"], hint : "Ground"]] .. [class : "field"], column [label "Notes (optional)", [tag : "write", text : t notes, on : [on : "took-notes"], hint : "Notes", lines : 3, known : t known]] .. [class : "field"]]), nothing]),
   prompt : box [heading "Discard this draft?", para "Your photo and notes won’t be kept.", row [button ["Keep editing", [on : "keep-capture"]] .. [class : "primary"], button ["Discard draft", [on : "discard-capture"]]]],
   body : column [photo, row [ask [if (t photo = "") ["Take photo", "Retake photo"], "camera", [on : "shot"]] .. [class : "pulse-camera"], ask ["Choose photo", "photo", [on : "shot"]] .. [class : "pulse-gallery"], ask [if (x get "latitude" = none) ["Attach GPS", "Update GPS"], "fix", [on : "fix", for : t id]] .. [class : "pulse-gps"]] .. [class : "pulse-capture-actions pulse-photo-tools"], gps,
-     kind, button [if (s details-more) ["Hide details", "Add details (optional)"], [on : "details-more"]] .. [class : "pulse-extra"],
+     kind, if (t photo != "" and ((t kind = "hazard" and (text-of (t values get "madeSafe") = "")) or (t kind = "inspection" and (text-of (t values get "result") = "")))) [para "Photo only does not confirm safe conditions or a passed inspection." .. [class : "quiet"], nothing], button [if (s details-more) ["Hide details", "Add details (optional)"], [on : "details-more"]] .. [class : "pulse-extra"],
      if (s details-more) [column [wanted, where, optional, if (s who = "") [column [label "Your name (optional)", text-box [text : "", on : [on : "name", me : true], hint : "Your name"]] .. [class : "field"], nothing]] .. [class : "pulse-optional-details"], nothing],
      if (t say = "") [nothing, para (t say) .. [class : "fault"]],
      if (s online) [nothing, para "Offline. This report will post when the signal returns." .. [class : "quiet"]],
@@ -804,3 +809,5 @@ tests :
   (update [start, [on : "file"]]) = start
 
   (k : report-kind "hazard", v : blank-report-values k, t : blank-took .. [kind := "hazard", photo := "test-photo", values := v], [v get "severity", v get "madeSafe", needed-fields [t, k] count, needed-fields [t .. [photo := ""], k] count]) = ["", "", 0, 1]
+
+  (t : blank-took .. [values := [activity : "Pour", percent : "70", location : "Gate A"]], carry-type-notes [t, report-kind "progress", [], "Existing note"]) = "Existing note\nProgress · Activity: Pour\nProgress · Percent complete: 70%"

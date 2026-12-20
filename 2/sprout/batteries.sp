@@ -186,15 +186,15 @@ length : [a d add | if (a likely > 0) [a begun + (d * (a left) + add + 0.5 floor
 early-starts : [acts days | acts fold [[], [ss a |
   ss .. [a pred count times [j | q : (a pred j), ss q + (days q * (a pred-fs j)) + (a pred-lag j)] fold [a start, [m x | m max x]]]
 ]]]
-#finish-of : "finish-of [starts, days]: the last working day any activity works (a milestone finishes the day before its start, as in 1.0's engine). Example: finish-of [[1, 6], [3, 4]] gives 9"
-finish-of : [es days | es count times [k | es k + (days k) - 1] fold [es 1 + (days 1) - 1, [m x | m max x]]]
+#finish-of : "finish-of [starts, days]: the last working day of any activity or the actual date of a zero-duration milestone. A milestone consumes no working time in the forward pass. Example: finish-of [[1, 6], [3, 4]] gives 9"
+finish-of : [es days | es count times [k | es k + (days k - 1 max 0)] fold [es 1 + (days 1 - 1 max 0), [m x | m max x]]]
 #late-starts : "late-starts [acts, days, finish]: each activity's latest start that doesn't move the finish, worked back from the last. Example: late-starts [[[succ : [2], succ-fs : [1], succ-lag : [2]], [succ : [], succ-fs : [], succ-lag : []]], [3, 4], 9] gives [1, 6]"
 late-starts : [acts days end |
   n : acts count
   back : (n times [i | i] fold [[], [ls i |
     k : (n + 1 - i)
     a : acts k
-    ls .. [a succ count times [j | ls (n + 1 - (a succ j)) - (days k * (a succ-fs j)) - (a succ-lag j)] fold [end - (days k) + 1, [m x | m min x]]]
+    ls .. [a succ count times [j | ls (n + 1 - (a succ j)) - (days k * (a succ-fs j)) - (a succ-lag j)] fold [end - (days k - 1 max 0), [m x | m min x]]]
   ]])
   n times [i | back (n + 1 - i)]
 ]
@@ -300,7 +300,7 @@ activity-odds : [acts rs runs draw |
   n : acts count, d0 : (n times [k | length [acts k, acts k likely, 0]]), e0 : early-starts [acts, d0]
   runs times [r | r] fold [n * 65 times [i | 0], [h r |
     ds : run-lengths [acts, rs, r, draw], es : early-starts [acts, ds], ls : late-starts [acts, ds, finish-of [es, ds]]
-    h count times [i | k : (i - 1 / 65 floor + 1), b : (i - 1 mod 65), v : (es k + (ds k) - (e0 k + (d0 k)) + 16 max 0 min 63), h i + (if (b < 1) [if (ls k - (es k) <= 0) [1, 0], if (b - 1 < v) [0, if (b - 1 > v) [0, 1]]])]
+    h count times [i | k : (i - 1 / 65 floor + 1), b : (i - 1 mod 65), v : (es k + (ds k - 1 max 0) - (e0 k + (d0 k - 1 max 0)) + 16 max 0 min 63), h i + (if (b < 1) [if (ls k - (es k) <= 0) [1, 0], if (b - 1 < v) [0, if (b - 1 > v) [0, 1]]])]
   ]]
 ]
 #odds-of : "odds-of [counts, acts, calendar]: what activity-odds counted, said: for each activity, how often it was critical (0 to 1) and the dates by which half and four in five of the runs finished it. Example: odds-of [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] .. (47 times [i | 0]), [[start : 0, likely : 1, left : 1, begun : 0, pred : [], pred-fs : [], pred-lag : []]], weekdays] 1 p50 gives 1969-12-29"

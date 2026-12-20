@@ -97,6 +97,36 @@ const withFile = db => { if (!F) return; db.exec("attach ':memory:' as file");
 const unfile = db => { if (db.selectValue("select count(*) from pragma_database_list where name = 'file'")) db.exec("detach file"); };
 const read = (db, sql) => { let st = null, out = { columns: [], rows: [] };
   db.exec({ sql, rowMode: "array", callback: (row, s) => { if (s !== st) { st = s; out = { columns: s.getColumnNames(), rows: [] }; } if (out.rows.length < 200000) out.rows.push(row); } }); return out; };
+// SQLite's authorizer, rather than a text filter or a writable PRAGMA, is
+// the boundary for user SQL. A query cannot turn query_only off or escape
+// the savepoint. Preview edits may touch the existing temporary tables only.
+const READ_PRAGMAS = new Set(['table_info','table_xinfo','index_info','index_xinfo','index_list','foreign_key_list',
+  'database_list','data_version','compile_options','encoding','page_count','page_size','freelist_count','integrity_check','quick_check','schema_version','user_version','application_id','query_only']);
+const PRAGMA_ARG = new Set(['table_info','table_xinfo','index_info','index_xinfo','index_list','foreign_key_list','integrity_check','quick_check']);
+const sqlAuthorizer = (mode, _ctx, op, name, arg, at) => {
+  if ([20,21,31,33].includes(op)) return 0; // read, select, function, recursive CTE
+  if (op===19) return READ_PRAGMAS.has(name?.toLowerCase()) && (!arg || PRAGMA_ARG.has(name?.toLowerCase())) ? 0 : 1;
+  if (mode && at==='temp' && [9,18,23].includes(op)) return 0; // delete, insert, update
+  if (mode==='prelude' && at==='temp' && [3,4,5,6,12,13,14,15].includes(op)) return 0; // create/drop temporary schema
+  return 1; // no transaction, savepoint, attach, DDL or unknown operation
+};
+export function userSql(db, { prelude, pbind, sql, dry }, sqlite = S, budgetMs = 5000) {
+    withFile(db); db.exec("savepoint q");
+    const auth = mode => sqlite.capi.sqlite3_set_authorizer(db.pointer, (...args) => sqlAuthorizer(mode, ...args), 0);
+    const reset = () => sqlite.capi.sqlite3_set_authorizer(db.pointer, 0, 0);
+    const deadline = performance.now() + budgetMs;
+    let timedOut = false;
+    sqlite.capi.sqlite3_progress_handler(db.pointer, 10000, () => performance.now() > deadline ? (timedOut = true, 1) : 0, 0);
+    try {
+      if (prelude) { auth('prelude'); try { db.exec({ sql: prelude, bind: pbind }); } finally { reset(); } }
+      if (!dry) { db.exec("pragma query_only = 1"); auth(false); try { return read(db, sql); } finally { reset(); } }
+      if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(dry)) throw new Error('Invalid preview table name');
+      const was = db.selectArrays(`select rowid, id from temp.${dry}`);
+      auth('dry'); try { db.exec(sql); } finally { reset(); }
+      return { ...read(db, `select rowid, * from temp.${dry}`), was };
+    } catch (e) { if (timedOut) throw new Error("SQL preview timed out. Narrow your filters or use a smaller result."); throw e; }
+    finally { sqlite.capi.sqlite3_progress_handler(db.pointer, 0, 0, 0); reset(); db.exec("pragma query_only = 0; rollback to q; release q"); unfile(db); }
+  }
 const OPS = {
   all: db => db.selectArrays("select kind, data from records order by kind, pos"),
   // put: [[kind, id, json, pos]] (pos: its place in its list); del: [[kind, id]]; who: the person; each written and logged in one transaction
@@ -125,13 +155,7 @@ const OPS = {
   // (a list the prelude made a temporary table), the query may write to temporary tables and nothing else (the
   // authorizer refuses the rest); that table as it ends up comes back, with was (each row's rowid and id before).
   // (Inside a savepoint rolled back after, the file detached, so a database kept open in memory is as it was.)
-  sql: (db, { prelude, pbind, sql, dry }) => { withFile(db); db.exec("savepoint q"); try { if (prelude) db.exec({ sql: prelude, bind: pbind });
-    if (!dry) { db.exec("pragma query_only = 1"); return read(db, sql); }
-    const was = db.selectArrays(`select rowid, id from temp.${dry}`);
-    S.capi.sqlite3_set_authorizer(db.pointer, (_, op, t, c, at) => op === 24 || [9, 18, 23].includes(op) && at !== "temp" ? 1 : 0, 0);   // attach; delete, insert, update
-    try { db.exec(sql); } finally { S.capi.sqlite3_set_authorizer(db.pointer, 0, 0); }
-    return { ...read(db, `select rowid, * from temp.${dry}`), was }; }
-    finally { db.exec("pragma query_only = 0; rollback to q; release q"); unfile(db); } },
+  sql: userSql,
   // the database file as kept, to save
   file: db => mem ? S.capi.sqlite3_js_db_export(mem) : pool.exportFile("/" + FILE),
   // a file (its bytes) to attach read-only as file to people's SQL from now on, or none (null); its tables

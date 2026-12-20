@@ -16,6 +16,7 @@ v=validate([{...a,pct:100},b,c],new Map([['a',{...d,finish:'2027-04-22'}]]));ass
 v=validate([{...a,pct:25},b,c],new Map([['a',{...d,start:'2027-04-20'}]]));assert.match(v.errors.join(' '),/started/);n++;
 v=validate([{...a,pct:25},b,c],new Map([['a',{...d,finish:'2027-04-22'}]]));check(v.errors,[]);
 v=validate([{...a,crew:'',finish:a.start}],new Map([['a',{...d,finish:'2027-04-22'}]]));assert.match(v.errors.join(' '),/milestone/);n++;
+v=validate(records,new Map([['a',{...d,finish:'2027-04-24'}]]));assert.match(v.errors.join(' '),/Monday–Friday/);n++;
 check(following(records,'a'),[{id:'b',type:'FS'}]);check(labelDelta(-3),'-3 d');check(labelDelta(2),'+2 d');
 const before={finish:c.finish,rows:records.map(r=>({...r,float:3,critical:false}))};
 const after={finish:'2027-04-30',rows:[...before.rows.slice(0,2),{...before.rows[2],finish:'2027-04-30',float:0,critical:true}]};

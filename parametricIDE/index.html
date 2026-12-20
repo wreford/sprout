@@ -27,7 +27,7 @@
     <button id="bPlan" title="Open the schedule in TaskIAP Interactive Planning: put it on a big screen, and the team joins from their phones">TaskIAP Interactive Planning</button>
     <button id="bShare" title="Copy a link to this model, with your edits inside it">Share</button>
     <button id="bExport" title="Take the model out: an STL file, a picture, its numbers, a summary in words" aria-expanded="false">Export</button>
-    <a class="site-study-link" href="../2/apps/xtrud.html?view=study">Site study</a><button id="bMore" class="round" title="More: walkthrough, drawing, import, rebuild, revert, help" aria-label="More" aria-haspopup="menu" aria-controls="moreMenu" aria-expanded="false">⋯</button>
+    <button id="bSection2d" title="Slice model geometry at a chosen elevation or station">2D section</button><a class="site-study-link" href="../2/apps/xtrud.html?view=study">Site study</a><button id="bMore" class="round" title="More: walkthrough, drawing, import, rebuild, revert, help" aria-label="More" aria-haspopup="menu" aria-controls="moreMenu" aria-expanded="false">⋯</button>
     <span class="more" hidden>
     <button id="bTour" class="tour" title="A guided build, step by step (F8 for the next step)"><i></i>Walkthrough</button>
     <button id="bDraw" title="A drawing sheet: plan, front, right and 3D views with dimensions and a title block (D)">Drawing</button>
@@ -37,7 +37,7 @@
     <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
     </span>
   </div>
-  <div id="moreMenu" hidden role="menu"><button role="menuitem" data-for="bNew">New project</button><button role="menuitem" data-for="bPlan">TaskIAP Interactive Planning</button><button role="menuitem" data-for="bShare">Share</button><button role="menuitem" data-for="bExport">Export</button><button role="menuitem" data-for="bTour">Walkthrough</button><button role="menuitem" data-for="bDraw">Drawing</button><button role="menuitem" data-for="bImport">Import a file</button><button role="menuitem" data-for="bRebuild">Rebuild</button><button role="menuitem" data-for="bRevert">Revert to the model as written</button><button role="menuitem" data-for="bHelp">Help and keys</button><button role="menuitem" data-for="customize">Customize…</button><button role="menuitem" data-for="treeJump">Find a name or command (<span class="kmod">Ctrl+K</span>)</button><a href="../2/apps/xtrud.html?view=study" role="menuitem">Shared site study</a><a href="../2/apps/home.html" role="menuitem">TaskIAP project home</a><a href="../2/apps/atlas.html" role="menuitem">TaskIAP CORE</a><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
+  <div id="moreMenu" hidden role="menu"><button role="menuitem" data-for="bNew">New project</button><button role="menuitem" data-for="bPlan">TaskIAP Interactive Planning</button><button role="menuitem" data-for="bShare">Share</button><button role="menuitem" data-for="bExport">Export</button><button role="menuitem" data-for="bTour">Walkthrough</button><button role="menuitem" data-for="bSection2d">2D section &amp; vector export</button><button role="menuitem" data-for="bDraw">Drawing</button><button role="menuitem" data-for="bImport">Import a file</button><button role="menuitem" data-for="bRebuild">Rebuild</button><button role="menuitem" data-for="bRevert">Revert to the model as written</button><button role="menuitem" data-for="bHelp">Help and keys</button><button role="menuitem" data-for="customize">Customize…</button><button role="menuitem" data-for="treeJump">Find a name or command (<span class="kmod">Ctrl+K</span>)</button><a href="../2/apps/xtrud.html?view=study" role="menuitem">Shared site study</a><a href="../2/apps/home.html" role="menuitem">TaskIAP project home</a><a href="../2/apps/atlas.html" role="menuitem">TaskIAP CORE</a><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
 </header>
 <nav id="cmd" aria-label="Commands">
   <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
@@ -199,6 +199,11 @@
     </aside>
     <div id="playNote" hidden role="status"></div>
     <div id="modeChip" hidden role="status"></div>
+    <div id="drawOptions" hidden role="group" aria-label="Draw on face controls">
+      <button type="button" data-draw-kind="extrude" aria-pressed="true">Boss</button><button type="button" data-draw-kind="cut" aria-pressed="false">Cut</button><span class="draw-divider"></span>
+      <button type="button" data-draw-shape="rect" aria-pressed="true">Rect</button><button type="button" data-draw-shape="circle" aria-pressed="false">Circle</button>
+      <label>Snap <select id="drawSnap" aria-label="Drawing snap spacing"><option value=".1">0.1 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="10">10 mm</option><option value="25">25 mm</option><option value="100">100 mm</option></select></label><button type="button" id="drawDone">Done</button>
+    </div>
     <div id="emptyHint" hidden>An empty model. Click <b>New Part</b> above, or type <code>box : part "Box"</code> in the code.</div>
     <div id="timeline" hidden role="group" aria-label="The model's motion"><button id="tlPlay" aria-label="Play">▶</button><button id="tlBack" aria-label="Back to the start" title="Back to the start, and the joints back to what the code says">⏮</button><input type="range" id="tlTime" min="0" max="10" step="0.01" value="0" aria-label="Time"><output id="tlNow">0.0 s</output><button id="tlLoop" aria-pressed="true" title="Go round again at the end">loop</button></div>
     <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><button id="sbReqs" hidden></button><button id="sbPlan" hidden></button><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
@@ -217,6 +222,13 @@
 <input type="file" id="codeFile" accept=".sp,.ace,.txt,text/plain" hidden>
 <input type="file" id="importFile" accept=".svg,.dxf,.stl,.obj,.xer,.json" hidden>
 <div id="tip"></div>
+<dialog id="section2d" aria-labelledby="section2dTitle">
+  <header><div><small>MODEL / 2D</small><h2 id="section2dTitle">Section explorer</h2></div><button id="sectionClose" type="button" aria-label="Close 2D section">✕</button></header>
+  <div class="section-controls"><label>Plane<select id="sectionAxis"><option value="y">Plan · Y elevation</option><option value="z">Front · Z station</option><option value="x">Side · X station</option></select></label><label>Cut position (mm)<input id="sectionPosition" type="number" step="any"></label><label class="section-range">Move the cut<input id="sectionRange" type="range"></label></div>
+  <svg id="sectionSvg" role="img" aria-label="Section through actual model meshes" preserveAspectRatio="xMidYMid meet"><path id="sectionLinework" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/><line id="sectionMeasureLine" stroke="#be006a" stroke-width="2" vector-effect="non-scaling-stroke" hidden/><circle id="sectionPointA" fill="#be006a" hidden/><circle id="sectionPointB" fill="#be006a" hidden/></svg>
+  <div class="section-footer"><span id="sectionReadout" role="status"></span><button id="sectionFit" type="button" title="Fit cut contours">Fit</button><button id="sectionMeasure" type="button" aria-pressed="false">Measure</button><button id="sectionSvgExport" type="button">SVG ↓</button><button id="sectionDxfExport" type="button">DXF ↓</button></div>
+  <p>Exact cut through the current tessellated model, in local millimetres. Includes coincident outlines; not a certified drawing.</p>
+</dialog>
 <div id="drawDlg" hidden><div class="sheetbox drawbox" role="dialog" aria-modal="true" aria-labelledby="drawTitle">
   <div class="sheethead"><h3 id="drawTitle">Drawing</h3><button id="drawClose" aria-label="Close">✕</button></div>
   <div class="drawgrid">

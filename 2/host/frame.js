@@ -129,18 +129,39 @@ if (page && top) {
   const refreshViewLinks = () => {const context=currentContext();for(const a of side.querySelectorAll('a[data-view-key]')){const key=a.dataset.viewKey;if(!VIEWS[key])continue;const href=viewURL(key,context);if(href){a.href=href;a.removeAttribute('aria-disabled');a.title=VIEWS[key].description;}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title=VIEWS[key].description+' · Harbour Island only';}const active=key===routeOf(location.href);if(!CORE_REGISTER_ROUTES.has(here)){a.classList.toggle('on',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');if(active)a.closest('details')?.setAttribute('open','');}}};
   const setMenu = (open, restore = false) => {
     if(open)refreshViewLinks();
-    if(!narrow.matches){shell.classList.toggle('launcher-collapsed',!open);side.inert=!open;menu.setAttribute('aria-expanded',String(open));shade.hidden=true;side.classList.remove('open');if(mainwrap)mainwrap.inert=false;return}
+    if(!narrow.matches){side.removeAttribute('role');side.removeAttribute('aria-modal');shell.classList.toggle('launcher-collapsed',!open);side.inert=!open;menu.setAttribute('aria-expanded',String(open));shade.hidden=true;side.classList.remove('open');if(mainwrap)mainwrap.inert=false;return}
     const active = open;
     side.classList.toggle('open', active); shade.hidden = !active;
     menu.setAttribute('aria-expanded', String(active)); side.inert = narrow.matches && !active; if (mainwrap) mainwrap.inert = active;
-    if (active) close.focus({preventScroll:true});
-    else if (restore && narrow.matches) menu.focus({preventScroll:true});
+    if (active) {
+      side.setAttribute('role','dialog');side.setAttribute('aria-modal','true');
+      close.focus({preventScroll:true});
+    } else {
+      side.removeAttribute('role');side.removeAttribute('aria-modal');
+      if(restore)menu.focus({preventScroll:true});
+    }
   };
   setMenu(!narrow.matches);
   menu.onclick = e => { e.stopPropagation(); setMenu(narrow.matches?!side.classList.contains('open'):shell.classList.contains('launcher-collapsed')) };
   close.onclick = () => setMenu(false, true);
   shade.onclick = () => setMenu(false, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) { e.preventDefault(); setMenu(false, true) } });
+  document.addEventListener('keydown', e => {
+    if(!narrow.matches||!side.classList.contains('open'))return;
+    if(e.key==='Escape'){e.preventDefault();setMenu(false,true);return}
+    if(e.key!=='Tab')return;
+    const focusable=[...side.querySelectorAll('a[href],button:not([disabled]),summary,input:not([disabled]),[tabindex]')]
+      .filter(el=>{
+        const closed=el.closest('details:not([open])');
+        if(closed&&!closed.querySelector(':scope > summary')?.contains(el))return false;
+        const box=el.getBoundingClientRect();
+        return (el.tabIndex>=0||el.matches('summary:not([tabindex])'))&&box.width>0&&box.height>0&&getComputedStyle(el).visibility==='visible';
+      });
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable.at(-1),active=document.activeElement;
+    if(!side.contains(active)||(e.shiftKey&&active===first)||(!e.shiftKey&&active===last)){
+      e.preventDefault();(e.shiftKey?last:first).focus();
+    }
+  });
   narrow.addEventListener('change', () => {shell.classList.remove('launcher-collapsed');setMenu(!narrow.matches)});
   side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a[href]') && !e.target.closest('a[href="#start-again"]')) setMenu(false) });
   if (made) {arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();}

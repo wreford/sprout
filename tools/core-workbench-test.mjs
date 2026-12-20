@@ -39,6 +39,8 @@ assert.equal(db.prepare("select count(*) n from records").get().n,data.length);
 assert.equal(value(data[2],"status"),"won");
 assert.equal(value(data[4],"project"),"p1");
 assert.deepEqual(ordered(data,config({sort:"field:cost"})).slice(0,4).map(x=>value(x,"field:cost")),[-5,2,10,12]);
+const moneySort=config({sort:"field:cost"});
+assert.deepEqual(db.prepare(sqlFor(moneySort)).all().slice(0,4).map(x=>x.id),ordered(data,moneySort).slice(0,4).map(x=>x.id));
 const p=pivot(data);assert.equal(p.rows.reduce((n,r)=>n+r.total,0),data.length);
 assert.equal(csvCell("=1+1"),"'=1+1");
 assert.equal(csvCell(" \t=1+1"),"' \t=1+1");
@@ -48,10 +50,13 @@ assert.match(csv([data[5]],["id","title"],labels),/'=cmd/);
 
 // The same renderer the Atlas route imports: sheet, board, pivot, drill-down, source IDs.
 const root={innerHTML:"",querySelectorAll:()=>[],querySelector:()=>null};
-const wb=createWorkbench(root,{ nameOf:k=>k,projectName:x=>value(x,"project"),ownerOf:k=>({label:k}),ownerURL:(k,id)=>k+".html?show="+id });
+let scope;
+const wb=createWorkbench(root,{ nameOf:k=>k,projectName:x=>value(x,"project"),ownerOf:k=>({label:k}),ownerURL:(k,id,project)=>project==="p1"?k+".html?show="+id:"",projectSelected:p=>scope=p });
 wb.enter("","p1");
 let shown=wb.render(data);
 assert.equal(shown.length,4);
+assert.equal(scope,"p1");
+assert.match(root.innerHTML,/\?project=p1#rec=actions\/a1/);
 assert.match(root.innerHTML,/cw-sheet/);
 assert.match(root.innerHTML,/#rec=actions\/a1/);
 assert.match(root.innerHTML,/actions.html\?show=a1/);

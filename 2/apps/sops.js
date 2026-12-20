@@ -22,7 +22,8 @@ const STATE = { waiting: "Waiting for a person", applied: "Applied", dropped: "T
 const approved = r => !!(r.approved && r.approved.rev === r.rev);
 const docOf = r => r.doc || SOP_DOCS[r.id] || {};
 
-let list = [], proposals = [], sel = decodeURIComponent((location.hash.match(/^#([\w.-]+)/) || [])[1] || "");
+const hashId=()=>{try{return decodeURIComponent(location.hash.slice(1))}catch{return ""}};
+let list = [], proposals = [], sel = hashId() || new URLSearchParams(location.search).get("show") || "";
 
 function stepHtml(s, r) {
   const run = s.run;
@@ -46,12 +47,14 @@ function sectionHtml(k, v, r) {
 
 function draw() {
   if (!list.length) { $("#app").innerHTML = `<h1>PROCS</h1><p class="p-mut">No procedures in the store.</p>`; return; }
+  const missing=sel&&!list.some(r => r.id === sel)?sel:"";
   if (!list.some(r => r.id === sel)) sel = list[0].id;
   const r = list.find(x => x.id === sel), d = docOf(r), runs = r.runs || [], acks = r.acks || [], ideas = (r.ideas || []).filter(i => !i.closed);
   const trig = (d.steps || []).filter(s => s.run && s.run.kind !== "hook" && s.run.when);
   const readNow = acks.filter(a => a.rev === r.rev), props = proposals.filter(k => k.by && k.by.sop === r.id).reverse();
   const overdue = r.review && r.review < TODAY;
   $("#app").innerHTML = `<header class="p-mast"><div><span class="p-kicker">CONTROLLED PROCEDURES</span><h1>PROCS</h1><p class="p-lede">The current revision, who does each step, and what needs human approval.</p></div><a class="v-button" href="waiting.html">Changes waiting</a></header>
+    ${missing ? `<p role="alert" class="p-bad">Procedure ${esc(missing)} was not found; showing the first available procedure.</p>` : ""}
     <p class="p-mode"><b>Read-only here.</b> Run procedures and manage authorizations in <a href="/workspace/#/sops">Workspace</a>. A person still applies any proposed change.</p>
     <label class="p-pick"><span>Procedure</span><select id="pick" class="v-pick">${list.map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.id)}: ${esc(x.title)}</option>`).join("")}</select></label>
     <div class="p-lib"><nav class="p-nav" aria-label="Procedures">${list.map(x => `<button data-pick="${esc(x.id)}"${x.id === sel ? ` class="on" aria-current="true"` : ""}><span>${esc(x.title)}</span><small>${x.review && x.review < TODAY ? `<span class="p-bad">review overdue</span>` : `rev ${esc(x.rev)}`}</small></button>`).join("")}</nav>
@@ -81,7 +84,7 @@ $("#app").addEventListener("change", e => { if (e.target.id === "pick") pick(e.t
 $("#app").addEventListener("click", e => { const b = e.target.closest("[data-pick]"); if (b) { pick(b.dataset.pick); $("#proc-title")?.focus({ preventScroll: true }); return; }
   const jump = e.target.closest("[data-jump]"), target = jump && document.getElementById(jump.dataset.jump);
   if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }); target.scrollIntoView({ block: "start" }); } });
-window.addEventListener("hashchange", () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && id !== sel) { sel = id; if (list.length) draw(); } });
+window.addEventListener("hashchange", () => { const id = hashId(); if (id && id !== sel) { sel = id; if (list.length) draw(); } });
 
 // 1.0's procedures and the store's proposals, read from the shared store (the demonstration seeded once, as 2.0's host does, where nothing is kept yet)
 async function read() {

@@ -878,3 +878,29 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 /* A work-first dashboard card must make every action reachable without resizing. */
 .v-dash:not(.arranging) > .t > .act{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;mask-image:none}
 .v-dash:not(.arranging) > .t > .act > a:first-child{position:sticky;top:0;z-index:1;background:var(--panel);padding-bottom:4px}
+
+/* Project home on phones: the row title is the decision, not the record ID.
+   Keep its full wording, then the identifier/status/action as a compact second line. */
+@media (max-width:760px) {
+  :root:not([data-view=wall]) .v-dash:not(.arranging) a.todo {
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+    gap:3px 8px;padding-block:8px;
+  }
+  :root:not([data-view=wall]) .v-dash:not(.arranging) a.todo > .v-label:nth-child(2) {
+    grid-column:1/-1;grid-row:1;display:block;white-space:normal;overflow-wrap:anywhere;-webkit-line-clamp:unset;overflow:visible;
+  }
+  :root:not([data-view=wall]) .v-dash:not(.arranging) a.todo > .id {grid-row:2;grid-column:1}
+  :root:not([data-view=wall]) .v-dash:not(.arranging) a.todo > .v-chip {grid-row:2;grid-column:2}
+  :root:not([data-view=wall]) .v-dash:not(.arranging) a.todo > .do {grid-row:2;grid-column:3;text-align:right}
+  /* Make the late variance and cost-of-waiting caveats readable; more rows can
+     scroll inside the existing tile instead of masking an executive decision. */
+  :root:not([data-view=wall]) .v-dash:not(.arranging) > .t > a.know {
+    overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;mask-image:none;
+  }
+  :root:not([data-view=wall]) .v-dash:not(.arranging) > .t > a.know:has(.wait) > .why {
+    display:block;
+  }
+  :root:not([data-view=wall]) .v-dash:not(.arranging) > .t > a.know:has(.spark) > .spark {
+    height:36px;flex-shrink:0;
+  }
+}

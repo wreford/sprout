@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {recurringPlan,recurringTargets,occurrenceAction} from './rounds-recurring.js';
+const plan=recurringPlan({id:'jhsc',project:'p',title:'JHSC monthly',location:'Gate 1',owner:'Inspector',instructions:'Walk the area',category:'JHSC walkdown',cadence:'monthly',first:'2027-01-31'});
+const range=['2027-04-12','2027-05-31'];
+const targets=recurringTargets([plan],[],'p',...range,{carryMissed:true});
+assert.deepEqual(targets.map(t=>[t.due,t.carryover]),[['2027-03-31',true],['2027-04-30',false],['2027-05-31',false]]);
+const saved=occurrenceAction(targets[0],'Inspector','Inspect');
+assert.deepEqual(recurringTargets([plan],[saved],'p',...range,{carryMissed:true}).map(t=>t.due),['2027-04-30','2027-05-31']);
+assert.deepEqual(recurringTargets([{...plan,active:false}],[],'p',...range,{carryMissed:true}),[]);
+assert.deepEqual(recurringTargets([{...plan,until:'2027-02-28'}],[],'p',...range,{carryMissed:true}).map(t=>t.due),['2027-02-28']);
+console.log('ROUNDS carries the latest missed unplanned occurrence without changing recorded actions.');

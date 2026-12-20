@@ -20,4 +20,8 @@ assert.deepEqual(windowRange(10000,400*500,500,500),{first:400,start:398,end:403
 assert.equal(mappedHolds([{holds:[{kind:'rfis',id:'late',activity:[{id:'a1'}]}]},{holds:[{kind:'rfis',id:'late',activity:[{id:'a1'},{id:'a2'}]}]}]).get('rfis\u0000late'),2);
 const fixture=fresh(),real=Object.entries(fixture).filter(([,v])=>Array.isArray(v)).flatMap(([kind,rs])=>rs.map((r,i)=>({kind,r,n:i+1})));
 const queue=projectQueue(real,[],{project,today});
+const foreign=projectQueue([r('requirements','revision-other',{project:'other',status:'Revising',expected:'2027-04-18'}),r('field-reports','field-other',{project:'other',type:'hazard'})],[],{project:'other',today});
+assert.equal(foreign.find(c=>c.id==='revision-other').due,'2027-04-18');
+assert.equal(foreign.find(c=>c.id==='revision-other').rank,1);
+assert.equal(foreign.find(c=>c.id==='field-other').href,'../apps/atlas.html?project=other#rec=field-reports/field-other');
 assert(queue.some(c=>c.kind==='rfis'));assert(queue.some(c=>c.kind==='actions'));assert(queue.some(c=>c.kind==='field-reports'));assert(queue.every(c=>c.r.project===project));console.log(queue.length,'actual Harbour Island review candidates; source revisions, later, existing action, virtual window passed');

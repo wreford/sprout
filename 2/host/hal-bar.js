@@ -1,6 +1,7 @@
 // A local, read-only command conversation. No provider, posts or project writes.
 import {VIEWS,viewKey,viewURL,currentContext,routeOf,PROJECT} from './workspace-views.js';
 import {mountViews} from './workspace-switcher.js';
+import {recordURL} from './core-directory.js';
 const projectDefault=PROJECT;
 const names=Object.fromEntries(Object.entries(VIEWS).map(([k,v])=>[k,v.label]));
 const css = `
@@ -36,15 +37,17 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
 `;document.head.append(space)
   const $=sel=>ui.querySelector(sel), launch=$('.launcher'), bar=$('.bar'), expand=$('.expand'), log=$('.log'), field=$('input')
   const app=()=> host.dataset.app || (VIEWS[routeOf(location.href)]?routeOf(location.href):'') || window.appName || (location.pathname.endsWith('/parametricIDE/plan.html') ? 'iap' : location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
-  const selected=()=>{const c=currentContext(),q=new URLSearchParams(location.search);const typed=c.report||c.activity||c.package||c.wbs||c.object;if(typed||['path','site','pulse','wbs'].includes(c.route))return typed||'';return q.get('show')||(location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')}
+  const selected=()=>{const c=currentContext(),q=new URLSearchParams(location.search);if(c.route==='sops')return document.querySelector('#pick')?.value||'';if(c.route==='requirements'&&document.body.dataset.idle==='1')return document.querySelector('.trace-detail .trace-kicker')?.textContent.trim()||'';const typed=c.report||c.activity||c.package||c.wbs||c.object;if(typed||['path','site','pulse','wbs'].includes(c.route))return typed||'';return q.get('show')||(location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')}
+  const scopeOf=c=>c.shared?'@shared':c.project||'ALL';
   const urlProject=()=>{const q=new URLSearchParams(location.search).get('project');return q&&/^[a-z0-9_-]{1,80}$/i.test(q)?q:null}
-  let project=urlProject()||projectDefault, mode=0, rows=[], busy=false, inChannels=false
+  let project=VIEWS[currentContext().route]?scopeOf(currentContext()):urlProject()||projectDefault, mode=0, rows=[], busy=false, inChannels=false
   const key=()=> 'taskiap.hal.session.'+project
   function load(){try {const parsed=JSON.parse(sessionStorage.getItem(key())); rows=Array.isArray(parsed)?parsed:[]} catch {rows=[]}}
   const write=()=> {try{sessionStorage.setItem(key(),JSON.stringify(rows.slice(-36)))}catch{}}
-  const link=(name,id)=>'/2/apps/'+name+'.html'+(id?'?show='+encodeURIComponent(id):'')
+  const fieldSource=(scope,id)=>'/2/apps/'+recordURL('field-reports',id,{capture:true,project:scope});
+  const fieldLog=scope=>scope===PROJECT?['/2/apps/pulse.html','Open PULSE field log']:['/2/apps/atlas.html?project='+encodeURIComponent(scope)+'#kind=field-reports','Inspect project field reports in CORE'];
   // HAL and the visible Views switcher use exactly the same route and context rules.
-  const openLink=(route,scope)=>viewURL(route,{...currentContext(),project:scope==='ALL'?'':scope});
+  const openLink=(route,scope)=>viewURL(route,{...currentContext(),project:scope==='ALL'||scope==='@shared'?'':scope});
   const add=(who,text,href,label)=>rows.push({who,text,href,label})
   function draw(){
     $('.sub').textContent=(names[app()] || app().toUpperCase())+' · '+project+' · Local commands only'
@@ -53,7 +56,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
     log.scrollTop=log.scrollHeight
   }
   const modeKey='taskiap.hal.mode'
-  function view(next,focus=false){const c=currentContext();if(VIEWS[c.route]&&(c.project||'ALL')!==project){project=c.project||'ALL';load()}mode=next;document.body.toggleAttribute('data-hal-visible',mode>0);bar.classList.toggle('compact',mode===1);
+  function view(next,focus=false){const c=currentContext();if(VIEWS[c.route]&&scopeOf(c)!==project){project=scopeOf(c);load()}mode=next;document.body.toggleAttribute('data-hal-visible',mode>0);bar.classList.toggle('compact',mode===1);
     if(focus||mode!==2)try{sessionStorage.setItem(modeKey,String(mode===2?1:mode))}catch{};if(next!==2||project!==PROJECT) inChannels=false;
     $('.channels').hidden=mode!==2||project!==PROJECT;$('.channels').textContent=inChannels?'Commands':'Channels';
     $('.channelsFrame').hidden=!inChannels;$('.full').hidden=!inChannels;$('.form').hidden=inChannels;launch.hidden=!!mode||!!topButton;launch.setAttribute('aria-expanded',String(!!mode));if(topButton)topButton.setAttribute('aria-expanded',String(!!mode));bar.hidden=!mode;log.hidden=mode!==2||inChannels;expand.setAttribute('aria-expanded',String(mode===2));expand.textContent=mode===2?'Compact':'Expand';expand.setAttribute('aria-label',mode===2?'Compact HAL panel':'Expand HAL panel');draw();if(focus)(mode?field:(topButton||launch)).focus({preventScroll:true})}
@@ -67,15 +70,15 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
     if (/^(?:\/?help|what can you do\??)$/i.test(input))return [help]
     if (/^(?:\/?context|where am i\??)$/i.test(input))return ['Current app: '+(names[app()]||app().toUpperCase())+(selected()?' · Record '+selected():'')+' · Project '+scope+'.']
     const open=input.match(/^\/?open\s+(.+)$/i)
-    if(open){const route=viewKey(open[1]);if(!route)return ['No matching app. Try SITE, PULSE, PACK, IAP, XTRŮD or a combined view.'];const href=openLink(route,scope);return href?['App link ready.',href,'Open '+VIEWS[route].label]:['That app currently uses Harbour Island only. This project has not been switched.']}
+    if(open){const route=viewKey(open[1]);if(!route)return ['No matching app. Try SITE, PULSE, PACK, IAP, XTRŮD or a combined view.'];const href=openLink(route,scope);if(href&&['ALL','@shared'].includes(scope)&&!VIEWS[route].project&&route!=='xtrud')return [VIEWS[route].label+' opens Harbour Island only. The link will switch to that project.',href,'Open '+VIEWS[route].label+' · Harbour Island'];return href?['App link ready.',href,'Open '+VIEWS[route].label]:['That app currently uses Harbour Island only. This project has not been switched.']}
     if (/^\/?channels$/i.test(input))return scope===PROJECT?['Open human project and trade channels.','/2/apps/pulse.html?show=pulse-threads','Open channels']:['Project channels currently use Harbour Island only.']
     if (input.startsWith('?') || /^\/[a-z][a-z-]+\s+\S/i.test(input) && !/^\/(?:thread|report)\s/i.test(input))
       return scope===PROJECT?['Review this in Channels before sending it. HAL hasn’t run or posted it.',threadUrl('pulse-threads',input),'Open prepared channel draft']:['Project channels currently use Harbour Island only. Nothing was posted.']
     const thread=input.match(/^\/?(?:thread|report)(?:\s+([a-z0-9][a-z0-9_-]{0,99}))?$/i)
     if(thread){
-      if(scope==='ALL')return ['Select one project before reading its report thread.'];
+      if(scope==='ALL'||scope==='@shared')return ['Select one project before reading its report thread.'];
       const id=(thread[1]||selected()).toLowerCase()
-      if(!id)return ['Enter a field report ID, for example /thread hazard-hi-1.','/2/apps/pulse.html','Open PULSE field log']
+      if(!id)return ['Enter a field report ID, for example /thread hazard-hi-1.',...fieldLog(scope)]
       try {
         const readFrame = () => new Promise((resolve,reject)=>{
           const token = Math.random().toString(36).slice(2)
@@ -95,18 +98,18 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
           const timer=setTimeout(finish,2000)
           addEventListener('projects',finish,{once:true})
         })
-        const {r,ms}=window.appName ? await readFrame() : await fromStore()
-        if(!r&&!ms.length)return ['No matching report thread in this project.','/2/apps/pulse.html','Open PULSE field log']
+        const {r,ms}=window.appName&&scope===PROJECT ? await readFrame() : await fromStore()
+        if(!r&&!ms.length)return ['No matching report thread in this project.',...fieldLog(scope)]
         const summary=r?[r.id+' · '+r.title,[r.location,r.by,r.at].filter(Boolean).join(' · ')]:[id]
-        return [summary.filter(Boolean).concat(ms.map(m=>String(m.who||'PULSE')+': '+String(m.text||'').slice(0,280))).join('\n'),r?link('pulse',r.id):link('pulse'),'Open source']
-      }catch{return ['The local report store is unavailable.','/2/apps/pulse.html','Open PULSE field log']}
+        return [summary.filter(Boolean).concat(ms.map(m=>String(m.who||'PULSE')+': '+String(m.text||'').slice(0,280))).join('\n'),...(r?[fieldSource(scope,r.id),scope===PROJECT?'Open source':'Inspect source in CORE']:fieldLog(scope))]
+      }catch{return ['The local report store is unavailable.',...fieldLog(scope)]}
     }
     return ['No local command matches that. '+help]
   }
   async function ask(input){
     if(busy)return
     busy=true;$('.form button').disabled=true
-    const c=currentContext();const requested=VIEWS[c.route]?(c.project||'ALL'):urlProject();if(requested&&requested!==project){project=requested;load()}
+    const c=currentContext();const requested=VIEWS[c.route]?scopeOf(c):urlProject();if(requested&&requested!==project){project=requested;load()}
     const scope=project
     add('You',input);write();view(2)
     try {const response=await answer(input,scope);if(scope===project){add('HAL',...response);write();draw()}}

@@ -717,7 +717,7 @@ early-starts [acts, days]: each activity's earliest start, a working-day number:
 Example: early-starts [[[start : 1, pred : [], pred-fs : [], pred-lag : []], [start : 0, pred : [1], pred-fs : [1], pred-lag : [2]]], [3, 4]] gives [1, 6]
 
 ### finish-of
-finish-of [starts, days]: the last working day any activity works (a milestone finishes the day before its start, as in 1.0's engine).
+finish-of [starts, days]: the last working day of any activity or the actual date of a zero-duration milestone. A milestone consumes no working time in the forward pass.
 Example: finish-of [[1, 6], [3, 4]] gives 9
 
 ### late-starts

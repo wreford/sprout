@@ -5,6 +5,7 @@
 // is kept in SQLite as versions, only ever added; records are CORE's, in CORE's kinds. One app page runs here; its
 // update and draw are Sprout. A turn (one event) is all or nothing: the effects its run sends (`"rfis" save r`, `page
 // save`) get their results at once and are held, then carried out in one transaction when the run finishes cleanly.
+import {appSourceURL} from './app-sources.js';
 import * as S from '../sprout/compile.js';
 import * as E from './store-worker.js';
 import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
@@ -633,7 +634,7 @@ export async function sent(event) { await onmessage({ data: { event } }); await 
 export { check, drawing, viewOf }; export const scopeUp = () => up, store = () => db, looper = () => loop;
 // a file's text, fetched once (an app with no page of its own is one of 1.0's registers, register.sp); kept by the browser
 // for the host's 5 minutes, as the scripts are (so a page just published can take that long to show on a reload)
-const got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) ? r.text() : text(new URL('register.sp', u)))); return got.get(u) };
+const got = new Map(), text = u => { u = appSourceURL(String(u)); if (!got.has(u)) got.set(u, fetch(u).then(r => r.ok || !/\/apps\/[a-z0-9-]+\.sp$/.test(u) || u.endsWith('/register.sp') ? (r.ok ? r.text() : Promise.reject(new Error("Could not load "+u))) : text(new URL('register.sp', u)))); return got.get(u) };
 // in a tab's worker, begun as soon as it loads, before the tab's boot comes (the app's shell starts the worker first):
 // SQLite opened; the library's files and the view words fetched and compiled (and the numbers' WebAssembly loaded)
 const early = typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope ? (() => {

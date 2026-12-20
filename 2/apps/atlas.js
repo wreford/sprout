@@ -59,9 +59,9 @@ function map(sel) {
   return `<div class="a-map"><svg viewBox="${(C - ext).toFixed(0)} ${(C - ext).toFixed(0)} ${(2 * ext).toFixed(0)} ${(2 * ext).toFixed(0)}" role="img" aria-label="The kinds of record on a circle, each as big as its records, a line between two kinds that link, thicker for more links">${edges.join("")}${nodes.join("")}</svg></div>`;
 }
 const trail = (...xs) => `<nav class="a-trail" aria-label="Where you are"><a href="#">All records</a>${xs.map(x => ` › ${x}`).join("")}</nav>`;
-const openLink = x => { const owner=ownerOf(x.kind), url=ownerURL(x.kind,x.id);
-  return owner ? `<a class="a-open" href="${esc(url)}">${owner.select ? "Open in " : "Open "}${esc(owner.label)}${owner.select ? "" : " register"}</a>` : `<span class="a-small">No dedicated register for this kind. The stored fields and relationships are below.</span>`; };
-const recRow = x => `<li><a class="go" href="#rec=${enc(x.kind)}/${enc(x.id)}">${esc(titleOf(x.r))}</a><span class="n">${esc(x.id)}${x.r.status ? ` · ${esc(x.r.status)}` : ""}</span><span class="why">${esc(projectName(x))}</span></li>`;
+const openLink = x => { const owner=ownerOf(x.kind), url=ownerURL(x.kind,x.id,projectOf(x));
+  return owner && url ? `<a class="a-open" href="${esc(url)}">${owner.select ? "Open in " : "Open "}${esc(owner.label)}${owner.select ? "" : " register"}</a>` : `<span class="a-small">${owner ? "The owning register opens in Harbour Island context. To avoid switching projects, inspect this record here." : "No dedicated register for this kind. The stored fields and relationships are below."}</span>`; };
+const recRow = x => `<li><a class="go" href="?project=${enc(projectOf(x)||"@shared")}#rec=${enc(x.kind)}/${enc(x.id)}">${esc(titleOf(x.r))}</a><span class="n">${esc(x.id)}${x.r.status ? ` · ${esc(x.r.status)}` : ""}</span><span class="why">${esc(projectName(x))}</span></li>`;
 
 let shown = 100, find = "", project = "";
 try { project = sessionStorage.getItem("taskiap.core.project") || ""; } catch {}
@@ -71,7 +71,8 @@ const projectOf = x => x.kind === "projects" ? x.id : x.r.project || "";
 const scoped = x => !project || (project === "@shared" ? !projectOf(x) : projectOf(x) === project);
 const projectName = x => titleOf(byId.get(projectOf(x))?.r || { id: projectOf(x) }) || "Shared";
 const match = x => !find || find.toLowerCase().split(/\s+/).every(w => [x.id, titleOf(x.r), x.r.status, x.r.owner, x.r.discipline, nameOf(x.kind), projectName(x)].join(" ").toLowerCase().includes(w));
-const wb = createWorkbench($("#app"), { nameOf, projectName, ownerOf, ownerURL });
+const setProject=p=>{project=p;const u=new URL(location.href);u.searchParams.set("project",project||"ALL");if(u.href!==location.href)history.replaceState(null,"",u);try{sessionStorage.setItem("taskiap.core.project",project)}catch{}};
+const wb = createWorkbench($("#app"), { nameOf, projectName, ownerOf, ownerURL, projectSelected:setProject });
 let wbHash = "";
 function controls(k = "") {
   const wanted = k;
@@ -83,6 +84,8 @@ function controls(k = "") {
     <button class="v-button">Find</button>
   </form>`;
 }
+// A filtered other-project list must never imply a working editor for that scope.
+const registerLink=(kind,label)=>{const url=ownerURL(kind,"",project);return url? `<a class="core-direct" href="${esc(url)}" aria-label="Open ${esc(label)} register">${project&&project!=="@shared"?"Open":"Open register"} <span aria-hidden="true">›</span></a>`:"";};
 function home() {
   const all = recs.filter(scoped), rs = find ? all.filter(match) : [];
   const counts = new Map(); for (const x of all) counts.set(x.kind, (counts.get(x.kind) || 0) + 1);
@@ -90,7 +93,7 @@ function home() {
   const folders = REGISTER_SECTIONS.map(([section, types]) => {
     const n=types.reduce((total,[k])=>total+(counts.get(k)||0),0);
     return `<details class="core-family"${desktop ? " open" : ""}><summary><strong>${esc(section)}</strong><span>${num(n)} records</span></summary><ul class="a-rows">${types.map(([k,route,label])=>
-      `<li><a class="go" href="#kind=${enc(k)}">${esc(label)} <span class="core-type-count">${num(counts.get(k)||0)}</span></a><a class="core-direct" href="${esc(route)}.html" aria-label="Open ${esc(label)} register">Open <span aria-hidden="true">›</span></a></li>`).join("")}</ul></details>`;
+      `<li><a class="go" href="#kind=${enc(k)}">${esc(label)} <span class="core-type-count">${num(counts.get(k)||0)}</span></a>${registerLink(k,label)}</li>`).join("")}</ul></details>`;
   }).join("");
   const rest = kinds.filter(({k})=>!REGISTER_BY_KIND.has(k) && counts.has(k));
   const other = rest.length ? `<details class="core-map"><summary>Other stored record types <span class="a-mut">(${rest.length})</span></summary><p class="a-small">Specialized app data and system records. Browse them without changing the source.</p><ul class="a-rows">${rest.map(({k})=>`<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k)||0)}</span></li>`).join("")}</ul></details>` : "";
@@ -102,9 +105,9 @@ function home() {
 }
 function kind(k) {
   const all = recs.filter(x => x.kind === k && scoped(x)), rs = all.filter(match);
-  const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), owner = ownerOf(k);
+  const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), owner = ownerOf(k), register=ownerURL(k,"",project);
   return `${trail(esc(nameOf(k)))}<h1>${esc(nameOf(k))} <span class="a-mut">${num(all.length)}</span></h1>
-    <p class="a-small">${owner ? `<a class="a-open" href="${esc(ownerURL(k))}">Open ${esc(owner.label)} register</a>` : "No dedicated register yet."} <a class="a-open" href="#workbench=${enc(k)}">Workbench: ${esc(nameOf(k))}</a></p>
+    <p class="a-small">${register ? `<a class="a-open" href="${esc(register)}">Open ${esc(owner.label)} register</a>` : owner ? "The owning register opens in Harbour Island context; inspect these records here." : "No dedicated register yet."} <a class="a-open" href="#workbench=${enc(k)}">Workbench: ${esc(nameOf(k))}</a></p>
     ${controls(k)}
     <h2>Records <span class="a-mut">${num(rs.length)}</span></h2>
     <ul class="a-rows">${rs.slice(0, shown).map(recRow).join("")}</ul>
@@ -117,6 +120,8 @@ const grouped = xs => { const by = {}; for (const x of xs) (by[x.kind] = by[x.ki
 function record(k, id) {
   const x = recs.find(y => y.kind === k && y.id === id);
   if (!x) return `${trail(`<a href="#kind=${enc(k)}">${esc(nameOf(k))}</a>`)}<h1>${esc(id)}</h1><p class="a-mut">No ${esc(k)} record ${esc(id)} in the store.</p>`;
+  // An explicit record link is authoritative even if a previous filter differs.
+  setProject(projectOf(x)||"@shared");
   const fields = Object.entries(x.r).filter(([f]) => f !== "id" && f !== "log"), lg = Array.isArray(x.r.log) ? x.r.log.length : 0;
   return `${trail(`<a href="#kind=${enc(k)}">${esc(nameOf(k))}</a>`, esc(id))}<h1>${esc(titleOf(x.r))}</h1>
     <p class="a-small">${esc(id)} · ${esc(nameOf(k))} · ${esc(projectName(x))}${x.r.status ? ` · ${esc(x.r.status)}` : ""}${lg ? ` · ${lg} entr${lg === 1 ? "y" : "ies"} in its history` : ""}</p>
@@ -141,7 +146,7 @@ $("#app").addEventListener("submit", e => {
   if (e.target.id !== "find") return;
   e.preventDefault();
   const values = new FormData(e.target);
-  project = values.get("project"); const u=new URL(location.href);u.searchParams.set("project",project||"ALL");history.replaceState(null,"",u); try { sessionStorage.setItem("taskiap.core.project",project); } catch {} const family = values.get("family"); find = values.get("q").trim(); shown = 100;
+  setProject(values.get("project")); const family = values.get("family"); find = values.get("q").trim(); shown = 100;
   const next = family ? "#kind=" + enc(family) : "";
   if (location.hash !== next) location.hash = next;
   else { draw(); $("#find input").focus(); }

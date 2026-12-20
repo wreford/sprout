@@ -51,6 +51,7 @@ export const maskOf = tags => String(tags || "").toLowerCase().split(/[\s,;]+/).
 // input: { seed, today (ISO), acts: [{ id, start, finish (ISO), pct, fastest?, slowest? (working days), after: [ids],
 //   with: [ids] (start together), weather: "wind, rain", fixed (a set term), milestone }], risks: [{ id, chance, days, cost, on: activity id | null }],
 //   cost: { base, perDay }, planned (ISO, the planned finish) }
+// Opt-in visible milestone dates for the 2.0 reference tests; legacy forecasts keep their original convention.
 export function compile(input) {
   const acts = input.acts, n0 = acts.length, byId = new Map(acts.map((a, i) => [a.id, i]));
   // the order to work them in: what an activity waits for comes first (a loop in the logic is broken, and counted)
@@ -83,7 +84,7 @@ export function compile(input) {
   gates.forEach((g, x) => { GD[x] = wdOf(dayOf(g.due || g.date)); GW[x] = Math.max(wdOf(dayOf(g.date)), wT); for (const id of g.holds || []) { const i = byId.get(id); if (i !== undefined) gl[pos[i]].push(x); } });
   const gateFrom = new Int32Array(n + 1), gi = []; for (let k = 0; k < n; k++) { gateFrom[k] = gi.length; gi.push(...gl[k]); } gateFrom[n] = gi.length;
   const w0 = Math.min(wT, ...Array.from(S0)), span = 800, doy = new Uint16Array(span); for (let x = 0; x < span; x++) doy[x] = doyOf(dayOfWd(w0 + x));
-  return { seed, n, ids: order.map(i => acts[i].id), atom, A, M, B, S0, F0, pct, mask, linkFrom, LQ: Int32Array.from(lq), LK: Uint8Array.from(lk), succFrom, SQ: Int32Array.from(sq), SK: Uint8Array.from(sk),
+  return { seed, n, milestoneDates: input.milestoneDates === true, ids: order.map(i => acts[i].id), atom, A, M, B, S0, F0, pct, mask, linkFrom, LQ: Int32Array.from(lq), LK: Uint8Array.from(lk), succFrom, SQ: Int32Array.from(sq), SK: Uint8Array.from(sk),
     gates: gates.map(g => g.id), GW, GD, gateFrom, GI: Int32Array.from(gi), trackGates: false,
     risks: risks.map(r => r.id), rAtom, rChance, rDays, rCost, rOn, wT, w0, doy, base: +((input.cost || {}).base) || 0, perDay: +((input.cost || {}).perDay) || 0,
     planned: input.planned ? wdOf(dayOf(input.planned)) : Math.max(wT, ...Array.from(F0)), assumed, loops, weather: Array.from(mask).some(Boolean) };
@@ -106,7 +107,7 @@ export function runRange(C, from, to) {
     const year = Y ? Y[Math.floor(u(seed, 0x5eed, r, SLOT.year) * Y.length)] : null;
     let end = -Infinity;
     for (let k = 0; k < n; k++) {
-      if (pct[k] >= 100) { st[k] = S0[k]; fi[k] = F0[k]; if (fi[k] > end) end = fi[k]; continue; }   // done: as recorded
+      if (pct[k] >= 100) { st[k] = S0[k]; fi[k] = C.milestoneDates && M[k] === 0 ? S0[k] - 1 : F0[k]; if (F0[k] > end) end = F0[k]; continue; }   // done: as recorded
       const total = M[k] ? tri(A[k], M[k], B[k], u(seed, atom[k], r, SLOT.length)) : 0;
       let len = Math.round(total * (1 - pct[k] / 100) + add[k]); if (M[k] && len < 1) len = 1;
       let s;
@@ -117,15 +118,16 @@ export function runRange(C, from, to) {
       if (year && mask[k] && len) { let left = len, lost = 0; while (left > 0) { const i = w - w0; if (i >= 0 && i < doy.length && (year[doy[i]] & mask[k]) && lost < 2 * len + 5) lost++; else left--; w++; } w -= 1; }
       else w = s + len - 1;
       st[k] = pct[k] > 0 ? Math.min(S0[k], s) : s; fi[k] = w;
-      if (w > end) end = w;
+      const visible = C.milestoneDates ? Math.max(w, st[k]) : w;
+      if (visible > end) end = visible;
     }
     end += loose; finish[r - from] = end;
     // float: the latest each could finish without moving the end, worked backwards
     for (let k = n - 1; k >= 0; k--) {
-      const d = fi[k] - st[k]; let L = end;
+      const d = fi[k] - st[k]; let L = C.milestoneDates && d < 0 ? end + d : end;
       for (let x = succFrom[k], e = succFrom[k + 1]; x < e; x++) { const s = SQ[x], v = SK[x] === 1 ? ls[s] + d : ls[s] - 1; if (v < L) L = v; }
       lf[k] = L; ls[k] = L - d;
-      if (pct[k] < 100) { const fl = L - fi[k]; if (fl <= 0) crit[k]++; hist[k * BINS + Math.max(0, Math.min(BINS - 1, Math.round(fl)))]++; fin[k * BINS + Math.max(0, Math.min(BINS - 1, fi[k] - F0[k] + SLIP0))]++; }
+      if (pct[k] < 100) { const fl = L - fi[k]; if (fl <= 0) crit[k]++; hist[k * BINS + Math.max(0, Math.min(BINS - 1, Math.round(fl)))]++; fin[k * BINS + Math.max(0, Math.min(BINS - 1, (C.milestoneDates ? Math.max(fi[k], st[k]) : fi[k]) - F0[k] + SLIP0))]++; }
     }
     cost[r - from] = c + C.perDay * (end - C.planned);
     // each gate's float in this run: how many working days later it could clear without moving the end

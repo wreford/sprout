@@ -10,6 +10,10 @@ const array=x=>Array.isArray(x)?x:[];
 const min=xs=>xs.filter(dated).sort()[0]||'';
 const max=xs=>xs.filter(dated).sort().at(-1)||'';
 const unfinished=a=>a.pct===''||a.pct==null||Number(a.pct)<100;
+export function withForecast(rows,plan,error=''){
+ const by=new Map((plan?.rows||[]).map(a=>[a.id,a]));
+ return rows.map(r=>{const scheduled=r.packageActs.map(a=>by.get(a.id)).filter(Boolean), complete=scheduled.length===r.packageActs.length&&scheduled.every(a=>dated(a.start)&&dated(a.finish));return {...r,packageActs:r.packageActs.map(a=>({...a,forecastStart:by.get(a.id)?.start||'',forecastFinish:by.get(a.id)?.finish||''})),forecastStart:complete?min(scheduled.map(a=>a.start)):'',forecastFinish:complete?max(scheduled.map(a=>a.finish)):'',forecastError:error||(!complete&&r.packageActs.length?'Forecast did not include all linked activities.':'')}})
+}
 const normalized=s=>String(s||'').toLowerCase();
 export function packageRows(db, project, analysis) {
  const scoped=kind=>array(db[kind]).filter(r=>!r.project||r.project===project);
@@ -31,7 +35,7 @@ export function packageRows(db, project, analysis) {
    const paths=hit.map(id=>({id,via:array(linked.by?.[linked.holds.indexOf(id)])}));
    holds.push({...item,title:titleOf(record)||item.id,status:record.status||'Not stated',
     owner:record.owner||record.to||record.raised||record.from||record.firm||record.vendor||'',
-    activity:paths,direct,href:sourceURL(item.kind,item.id)});
+    activity:paths,direct,href:project==='harbour-island'?sourceURL(item.kind,item.id,{project}):'atlas.html?project='+encodeURIComponent(project)+'#rec='+encodeURIComponent(item.kind)+'/'+encodeURIComponent(item.id)});
   }
   holds.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id));
   const stored=String(r.status||'Not stated'), complete=/^complete[d]?$/i.test(stored), ownHold=/^constrained$|^on hold$|^held$/i.test(stored);

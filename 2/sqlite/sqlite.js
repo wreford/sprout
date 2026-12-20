@@ -6,7 +6,7 @@
 // sqlime by Anton Zhiyanov (MIT, https://github.com/nalgeon/sqlime; THIRD-PARTY.md); the rest is TaskIAP's.
 import * as St from "../host/store.js";
 import { seedRows, past } from "../demo/demo.js";
-import { ownerOf, ownerURL } from "../host/core-directory.js";
+import { ownerOf, ownerURL, recordURL } from "../host/core-directory.js";
 import { csvCell as safeCSVCell } from "../apps/core-workbench-model.js";
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -34,15 +34,17 @@ export function refused(sql) {
 }
 
 // Explicit owner map shared with CORE. A consumer of a kind is not necessarily its owner.
-const recordLink = (kind,id) => ownerOf(kind)?.select?("../apps/"+ownerURL(kind,id)):("../apps/atlas.html#rec="+encodeURIComponent(kind)+"/"+encodeURIComponent(id));
+const recordLink = (kind,id,project) => project===undefined?
+  "../apps/atlas.html#rec="+encodeURIComponent(kind)+"/"+encodeURIComponent(id):
+  "../apps/"+recordURL(kind,id,{project:project||"@shared"});
 
 // ---- the grid: a result as a table; a kind and id together open the record in its app; at (milliseconds) as a date
 function grid(el, { columns, rows }, sort) {
-  const ki = columns.indexOf("kind"), ii = columns.indexOf("id");
+  const ki = columns.indexOf("kind"), ii = columns.indexOf("id"), pi = columns.indexOf("project");
   const cell = (v, c, r) => { if (v == null) return `<td class="null">null</td>`;
     if (typeof v === "number") return `<td class="n"${/^(at|when)$/.test(columns[c]) && v > 1e11 ? ` title="${v}">${when(v)}` : `>${v}`}</td>`;
     if (v instanceof Uint8Array) return `<td class="null">${v.length} bytes</td>`;
-    if (c === ii && ki >= 0 && r[ki]) return `<td><a href="${recordLink(r[ki], v)}" data-rec>${esc(v)}</a></td>`;
+    if (c === ii && ki >= 0 && r[ki]) return `<td><a href="${esc(recordLink(r[ki],v,pi>=0?r[pi]:undefined))}" data-rec>${esc(v)}</a></td>`;
     return `<td title="${esc(String(v).slice(0, 600))}">${esc(String(v).slice(0, 300))}</td>`; };
   el.innerHTML = columns.length ? `<table><thead><tr>${columns.map((c, i) => `<th data-c="${i}">${esc(c)}${sort && sort.col === c ? (sort.desc ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, c) => cell(v, c, r)).join("")}</tr>`).join("")}</tbody></table>` : "";
 }

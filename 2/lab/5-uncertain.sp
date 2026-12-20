@@ -13,9 +13,9 @@ days : [net seed round | net acts count times [k |
 ]]
 
 #critical-sum : "critical-sum [sch, ds]: the critical path summed: from the first critical activity's start, each critical activity's days, to its last working day (one chain here; two critical chains side by side would need merged)"
-critical-sum : [sch ds | ks : (ds count times [k | k] keep [k | sch activities k critical]), ks fold [sch activities (ks 1) at certain, [t k | t + (ds k)]] - 1]
+critical-sum : [sch ds | ks : (ds count times [k | k] keep [k | sch activities k critical]), ks fold [sch activities (ks 1) at certain, [t k | t + (ds k)]] - (if (sch activities (ks last) days = 0) [0, 1])]
 
-#merged : "merged [network, durations]: every path merged: the schedule's forward pass (ring 3's early-starts and finish-of) written with the uncertain numbers' own + and max: an activity starts no sooner than its start, nor than what it waits for allows; the finish is the last working day any of them works"
+#merged : "merged [network, durations]: every path merged: the schedule's forward pass (ring 3's early-starts and finish-of) written with the uncertain numbers' own + and max: an activity starts no sooner than its start, nor than what it waits for allows; the finish is the last working day of any activity or the date of a zero-duration milestone"
 merged : [network durations |
   earliest-starts : (network acts fold [[], [starts activity | starts .. [
     activity pred count times [link |
@@ -23,7 +23,7 @@ merged : [network durations |
       starts predecessor + (durations predecessor * (activity pred-fs link)) + (activity pred-lag link)
     ] fold [activity start certain, [latest next | latest max next]]
   ]]])
-  durations count times [index | earliest-starts index + (durations index) - 1] fold [earliest-starts 1 + (durations 1) - 1, [latest next | latest max next]]
+  durations count times [index | earliest-starts index + (durations index - 1 max 0)] fold [earliest-starts 1 + (durations 1 - 1 max 0), [latest next | latest max next]]
 ]
 
 #date-of : "date-of [net, n]: working day n of the network's calendar as a date, n rounded to a whole day"

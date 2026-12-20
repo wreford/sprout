@@ -32,7 +32,8 @@ function holidays(y) {
 // and the same activities as Sprout's network takes them (low and high as 1.0's engine works them out, ranges assumed
 // included; held-until, the latest open item holding it)
 function both(acts1, today, seed, fixed, hedge = {}) {
-  const input = { seed, today, acts: acts1.map(a => ({ ...a, fixed })), ...hedge }, c = F.compile(input), k = new Map(c.ids.map((id, i) => [id, i]));
+  // Compare independently with the reference's explicit visible-milestone convention.
+  const input = { seed, today, milestoneDates: true, acts: acts1.map(a => ({ ...a, fixed })), ...hedge }, c = F.compile(input), k = new Map(c.ids.map((id, i) => [id, i]));
   const held = id => (hedge.gates || []).filter(g => g.holds.includes(id)).map(g => g.date).sort().pop() ?? '';
   const acts2 = acts1.map(a => { const i = k.get(a.id); return { id: a.id, start: a.start, days: c.M[i], low: c.A[i], high: c.B[i], done: a.pct, after: a.after, with: a.with, 'held-until': held(a.id) } });
   return { c, acts2 };
@@ -58,7 +59,7 @@ function compare(up, acts1, today, seed, runs, hedge) {
   if (r1.finish[0] !== s2.end) bad.push(`finish ${r1.finish[0]} · ${s2.end}`);
   for (let k = 0; k < C1.n; k++) { if (C1.pct[k] >= 100) continue; n++;
     const i = at.get(C1.ids[k]), bin = h => h.subarray(k * F.BINS, (k + 1) * F.BINS).findIndex(x => x > 0), clamp = x => Math.max(0, Math.min(F.BINS - 1, x));
-    const fi = s2.es[i] + s2.ds[i] - 1, fl = s2.ls[i] - s2.es[i];
+    const fi = s2.es[i] + Math.max(0, s2.ds[i] - 1), fl = s2.ls[i] - s2.es[i];
     if (bin(r1.hist) !== clamp(Math.round(fl))) bad.push(`${C1.ids[k]} float ${bin(r1.hist)} · ${fl}`);
     if (bin(r1.fin) !== clamp(fi - C1.F0[k] + F.SLIP0)) bad.push(`${C1.ids[k]} finish ${bin(r1.fin) - F.SLIP0 + C1.F0[k]} · ${fi}`);
     if ((r1.crit[k] > 0) !== (fl <= 0)) bad.push(`${C1.ids[k]} critical`) }
@@ -77,11 +78,11 @@ function compare(up, acts1, today, seed, runs, hedge) {
   const want = ['p10', 'p50', 'p80', 'p90'].map(k => s.finish[k]), cw = ['p10', 'p50', 'p80', 'p90'].map(k => s.cost[k]);
   if (JSON.stringify(m2.p) !== JSON.stringify(want) || m2.band !== s.finish.p80band) bad.push(`P10 to P90 ${want} · ${m2.p} (band ${s.finish.p80band} · ${m2.band})`);
   if (JSON.stringify(cw) !== JSON.stringify(['p10', 'p50', 'p80', 'p90'].map(k => m2.cost[k])) || Math.round(m2.cost.band) !== s.cost.p80band) bad.push(`cost ${cw} · ${JSON.stringify(m2.cost)}`);
-  // an activity's finish spread is 1.0's against its recorded finish, Sprout's against its early finish: the same when those agree, neither is past the edge, and it isn't a milestone (1.0 counts one as finishing the day before it, Sprout on its day)
+  // an activity's finish spread is 1.0's against its recorded finish, Sprout's against its early finish: the same when those agree and neither is past the edge; the reference uses the opt-in inclusive milestone date convention
   m2.ids.forEach((id, i) => { const a = s.atoms[id], o = m2.odds[i], k = C2.ids.indexOf(id); if (!a) return;
     if (!risks.some(r => !r.on) && Math.abs(a.critical - Math.round(o.critical * 1000) / 1000) > 1e-9) bad.push(`${id} critical ${a.critical} · ${o.critical}`);
-    const e = det.c.F0[k], early = s2.es[at.get(id)] + s2.ds[at.get(id)] - 1;
-    if (e === early && s2.ds[at.get(id)] > 0 && !a.beyond && !o.beyond && a.slip50 > -16 && (a.finish50 !== o.p50 || a.finish80 !== o.p80)) bad.push(`${id} finish ${a.finish50} ${a.finish80} · ${o.p50} ${o.p80}`) });
+    const e = det.c.F0[k], early = s2.es[at.get(id)] + Math.max(0, s2.ds[at.get(id)] - 1);
+    if (e === early && !a.beyond && !o.beyond && a.slip50 > -16 && (a.finish50 !== o.p50 || a.finish80 !== o.p80)) bad.push(`${id} finish ${a.finish50} ${a.finish80} · ${o.p50} ${o.p80}`) });
   return { n, bad, p50: s.finish.p50, p80: T.isoOf(T.dayOfWd(s.finish.p80wd)) };
 }
 // a random network: ids in no particular order, planned starts around today (weekends too), some done, some started,
