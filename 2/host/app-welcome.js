@@ -24,17 +24,23 @@ if (entry && page.searchParams.get('intro') === entry[0] && typeof HTMLDialogEle
     view.src=new URL('../../assets/films/'+slug+'.html',import.meta.url).href;
     media.replaceChildren(view);
     const foot=document.createElement('footer'), open=document.createElement('button');
-    open.type='button';open.textContent='Open app';open.onclick=()=>dialog.close();
+    open.type='button';open.textContent='Open app';open.onclick=dismiss;
     foot.append(open);media.append(foot);
   }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const play=document.createElement('button');
     play.type='button';play.textContent='Play animation';play.onclick=preview;media.append(play);
   } else preview();
-  skip.onclick=()=>dialog.close();
+  function dismiss(){
+    const live = new URL(location.href);
+    live.searchParams.delete('intro');
+    history.replaceState(history.state,'',live);
+    if(dialog.open) dialog.close();
+  }
+  skip.onclick=dismiss;
+  dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
   dialog.addEventListener('close',()=>{
-    page.searchParams.delete('intro');
-    history.replaceState(history.state,'',page);
+    if(new URL(location.href).searchParams.has('intro')) dismiss();
     dialog.remove();
     const target=document.querySelector('#app h1, #app h2, main h1, .page h1');
     if(target){if(!target.hasAttribute('tabindex'))target.tabIndex=-1;target.focus({preventScroll:true});}
