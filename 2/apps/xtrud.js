@@ -26,25 +26,31 @@ function chooseBase(id){base=pads.find(r=>r.id===id)||null;p=parameters(base);$(
 function resetInputs(){for(const [key,{num,range}] of Object.entries(controls)){num.value=p[key];range.value=p[key]}}
 function setZoom(v){zoom=v;$('sitefit').setAttribute('aria-pressed',v==='site');$('focus').setAttribute('aria-pressed',v==='study');render()}
 function draw(a){
-  const bounds=zoom==='site'&&a.lot.length?[Math.min(...a.lot.map(v=>v[0]),a.box[0]),Math.max(...a.lot.map(v=>v[0]),a.box[1]),Math.min(...a.lot.map(v=>v[1]),a.box[2]),Math.max(...a.lot.map(v=>v[1]),a.box[3])]:a.box;
-  const map=$('plan'),W=600,H=440,pad=zoom==='site'?48:100, scale=Math.min((W-2*pad)/(bounds[1]-bounds[0]),(H-2*pad)/(bounds[3]-bounds[2]));
+  const origin=boxOf(base)||[-30,30,-20,20], distance=b=>Math.hypot(Math.max(0,b[0]-origin[1],origin[0]-b[1]),Math.max(0,b[2]-origin[3],origin[2]-b[3]));
+  // Keep the camera anchored on the chosen base, include the two nearest small
+  // model envelopes for context, and pan/fit only when a concept moves beyond it.
+  const nearby=models.filter(r=>!contextElement(r)).flatMap(r=>{const b=envelopes(r).filter(b=>b[1]-b[0]<250&&b[3]-b[2]<250).sort((x,y)=>distance(x)-distance(y))[0];return b?[{b,r,d:distance(b)}]:[]}).sort((a,b)=>a.d-b.d).filter(v=>v.d<160).slice(0,2);
+  const study=[a.box,origin,...nearby.map(v=>v.b)];
+  const bounds=zoom==='site'&&a.lot.length?[Math.min(...a.lot.map(v=>v[0]),a.box[0]),Math.max(...a.lot.map(v=>v[0]),a.box[1]),Math.min(...a.lot.map(v=>v[1]),a.box[2]),Math.max(...a.lot.map(v=>v[1]),a.box[3])]:[Math.min(...study.map(b=>b[0]))-15,Math.max(...study.map(b=>b[1]))+15,Math.min(...study.map(b=>b[2]))-15,Math.max(...study.map(b=>b[3]))+15];
+  const map=$('plan'),W=600,H=440,pad=zoom==='site'?40:35,scale=Math.min((W-2*pad)/(bounds[1]-bounds[0]),(H-2*pad)/(bounds[3]-bounds[2]));
   const cx=(bounds[0]+bounds[1])/2,cy=(bounds[2]+bounds[3])/2,X=x=>W/2+(x-cx)*scale,Y=y=>H/2-(y-cy)*scale;
   const rect=(b,style)=>svg('rect',{x:X(b[0]),y:Y(b[3]),width:(b[1]-b[0])*scale,height:(b[3]-b[2])*scale,...style});
   const line=(x1,y1,x2,y2,style)=>svg('line',{x1,y1,x2,y2,...style});
-  const tx=(x,y,t,style={})=>svg('text',{x,y,fill:'#c1d8e4','font-size':12,'text-anchor':'middle',...style},t);
+  const tx=(x,y,t,style={})=>svg('text',{x,y,fill:'#c1d8e4','font-size':15,'text-anchor':'middle',...style},t);
   const title=svg('title',{},'Concept footprint on the shared project model, north up');
   const desc=svg('desc',{},fmt(a.area)+' square metres; '+a.overlaps.length+' overlapping recorded envelopes or other laydowns');
-  const nodes=[title,desc];const step=[5,10,20,50,100,200,500,1000].find(s=>s*scale>=35)||2000;
+  const nodes=[title,desc];if(a.lot.length>=3)nodes.push(svg('polygon',{points:a.lot.map(([x,y])=>X(x)+','+Y(y)).join(' '),fill:'#253b43','fill-opacity':.82,stroke:'#b2d8d1','stroke-width':1.5,'stroke-dasharray':'7 4'}));const step=[5,10,20,50,100,200,500,1000].find(s=>s*scale>=35)||2000;
   const xStart=cx-W/2/scale,yStart=cy-H/2/scale;
   for(let x=Math.floor(xStart/step)*step;X(x)<W;x+=step)nodes.push(line(X(x),0,X(x),H,{stroke:'#304754','stroke-width':.6}));
   for(let y=Math.floor(yStart/step)*step;Y(y)>0;y+=step)nodes.push(line(0,Y(y),W,Y(y),{stroke:'#304754','stroke-width':.6}));
-  if(a.lot.length>=3)nodes.push(svg('polygon',{points:a.lot.map(([x,y])=>X(x)+','+Y(y)).join(' '),fill:'#253b43','fill-opacity':.82,stroke:'#b2d8d1','stroke-width':1.5,'stroke-dasharray':'7 4'}));
+
   for(const r of models.filter(r=>!contextElement(r))){for(const b of envelopes(r)){const n=rect(b,{fill:r.colour||'#52798c','fill-opacity':.26,stroke:'#8aa6b9','stroke-opacity':.6,'stroke-width':.8});n.append(svg('title',{},label(r)));nodes.push(n)}}
+  if(zoom==='study')for(const {b,r} of nearby){const x=(X(b[0])+X(b[1]))/2,y=(Y(b[2])+Y(b[3]))/2;if(x>0&&x<W&&y>12&&y<H)nodes.push(tx(x,y,label(r).replace(/<.*>$/,''),{fill:'#b9d5e3','font-weight':'600'}))}
   for(const r of pads){const n=rect(boxOf(r),{fill:'#69aab6','fill-opacity':.13,stroke:'#b7d7df','stroke-width':1.4,'stroke-dasharray':'4 4'});n.append(svg('title',{},label(r)));nodes.push(n)}
   nodes.push(rect(a.box,{fill:'#68dfd5','fill-opacity':.19,stroke:'#68dfd5','stroke-width':2}));
   for(const r of a.overlaps){for(const b of r.boxes){const n=rect(b,{fill:'#ffb778','fill-opacity':.65,stroke:'#ffb778','stroke-width':.5});n.append(svg('title',{},label(r.record)+' · '+fmt(r.area)+' m² plan overlap'));nodes.push(n)}}
   const [x0,x1,y0,y1]=a.box,mx=(X(x0)+X(x1))/2,my=(Y(y0)+Y(y1))/2, ds={stroke:'#96f7ec','stroke-width':1.25};
-  const dy=Y(y1)-17,dx=X(x1)+17;
+  const dy=Y(y1)-17,dx=X(x1)+14;
   nodes.push(line(X(x0),dy,X(x1),dy,ds),line(X(x0),dy-5,X(x0),dy+5,ds),line(X(x1),dy-5,X(x1),dy+5,ds),
   line(dx,Y(y1),dx,Y(y0),ds),line(dx-5,Y(y1),dx+5,Y(y1),ds),line(dx-5,Y(y0),dx+5,Y(y0),ds),
   tx(mx,dy-7,fmt(p.length)+' m',{fill:'#96f7ec','font-weight':'700'}),tx(dx+7,my,fmt(p.width)+' m',{fill:'#96f7ec','font-weight':'700','text-anchor':'start','dominant-baseline':'middle'}),
@@ -69,7 +75,7 @@ async function load(){
     if(!(await St.query("select 1 from records limit 1")).length){const rows=seedRows({});await St.seed(rows,past(rows));await St.idle()}
     [sites,allPads,allElements]=(await Promise.all(['model-sites','laydown','model-elements'].map(k=>St.list(k)))).map(rows=>rows||[]);
     if(!sites.length){$('source').textContent='No model sites in this project store.';$('work').hidden=true;return}
-    const prev=site?.id;options($('site-select'),sites.map(s=>[s.id,label(s)]));$('site-select').value=sites.some(s=>s.id===prev)?prev:sites[0].id;
+    const prev=site?.id;options($('site-select'),sites.map(s=>[s.id,label(s)]));$('site-select').hidden=sites.length===1;document.querySelector('label[for=site-select]').hidden=sites.length===1;$('site-select').value=sites.some(s=>s.id===prev)?prev:sites[0].id;
     chooseSite($('site-select').value,true);$('source').textContent=(site.title||site.id)+' · '+pads.length+' recorded laydowns · '+models.length+' model elements';$('work').hidden=false;
   }catch(e){$('source').textContent='Shared project geometry unavailable: '+e.message;$('work').hidden=true}
 }
