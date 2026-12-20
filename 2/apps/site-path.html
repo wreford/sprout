@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SITE + PATH · Development view</title>
+<meta name="description" content="Scrub the project model against its baseline and current schedule. Select a component to see its activity.">
+<link rel="icon" href="/icons/home-180.png"><link rel="stylesheet" href="site-path.css">
+<link rel="modulepreload" href="../host/scene.js"><link rel="modulepreload" href="site-path-engine.js">
+</head>
+<body>
+<main class="lens" id="lens">
+  <div id="canvas" aria-label="Interactive 3D model"></div>
+  <header class="lens-head">
+    <div class="brand"><a class="back" id="back" href="site.html" aria-label="Back to SITE">‹</a><span class="mark">SITE <b>+</b> PATH</span><span id="project-label">Development</span></div>
+    <nav aria-label="Project views"><a id="site" href="site.html">SITE</a><a id="path" href="path.html">PATH</a><a id="schedule" href="schedule.html">Schedule</a></nav>
+  </header>
+  <div class="viewbar">
+    <div role="group" aria-label="Schedule lens" class="segments"><button data-mode="forecast" aria-pressed="true">Forecast</button><button data-mode="baseline" aria-pressed="false">Baseline</button><button data-mode="compare" aria-pressed="false">Compare</button></div>
+    <button id="critical" aria-pressed="false" title="Show unfinished critical activities only"><span class="dot red"></span> Critical</button>
+    <button id="reset" title="Fit entire model" aria-label="Fit entire model">⌖</button>
+  </div>
+  <div class="date-badge"><strong id="date-title">–</strong><small id="date-context">Loading project records</small></div>
+  <div class="loading" id="loading" role="status"><span class="spinner"></span><strong id="loading-text">Reading the project</strong></div>
+  <div id="legend" class="legend" aria-live="polite"></div>
+  <div class="dock">
+    <div class="selection"><label for="activity">Activity</label><select id="activity" aria-label="Select an activity"><option value="">All activities</option></select><button id="focus" aria-label="Focus activity geometry" title="Focus activity geometry" disabled>⌖</button><button id="detail-toggle" aria-expanded="false" title="Activity details" disabled>Details</button></div>
+    <div id="detail" class="detail" hidden></div>
+    <div class="timeline">
+      <button class="play" id="play" aria-label="Play construction sequence" disabled>▶︎</button>
+      <button id="prev" aria-label="Back one week" disabled>‹</button>
+      <div class="track">
+        <div class="range-labels"><span id="first">–</span><span id="last">–</span></div>
+        <div class="bands" aria-hidden="true"><span id="baseline-band"></span><span id="forecast-band"></span><i id="now-marker"></i></div>
+        <input type="range" id="scrub" aria-label="Project timeline date" min="0" max="1" value="0" disabled>
+      </div>
+      <button id="next" aria-label="Forward one week" disabled>›</button>
+      <button id="today" disabled>Today</button>
+      <input type="date" id="date" aria-label="Jump to date" disabled>
+    </div>
+    <div class="foot"><span id="source">Schedule interpolation, not observed construction.</span><span id="summary"></span></div>
+  </div>
+</main>
+<script type="module" src="site-path.js"></script>
+</body></html>
