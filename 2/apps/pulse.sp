@@ -324,6 +324,8 @@ report-kinds :
   [key : "inspection", label : "Inspection", hint : "Checked against a standard", fields : [asked ["item", "What was inspected", "text"] .. [need := true, ph := "Rebar before pour, footing F3"], asked ["result", "Result", "segments"] .. [options := [["pass", "Pass"], ["conditional", "Conditional"], ["fail", "Fail"]], first := "pass"], asked ["inspector", "Inspector", "text"]]]
 report-kind : [k | ks : (report-kinds keep [x | x key = k]), if (ks count = 0) [none, ks 1]]
 blank-took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]]
+blank-report-values : [kd | kd fields fold [[], [v f | v with [f id, ""]]]]
+needed-fields : [t kd | if (t photo != "") [[], kd fields keep [f | f need and ((text-of (t values get (f id))) words count = 0)]]]
 #a-kind-picked : "a kind picked: its id as 1.0 makes it (the kind, the day and the time: hazard-20270419-1432; -2, -3 for a second that minute), its fields' first values, and what the details' boxes complete from (the open records in view and the people)"
 chose-kind : [s k |
   kd : report-kind k
@@ -349,7 +351,7 @@ record-of : [s t kd |
   fs : (kd fields fold [[], [c f | c with [f id, val f]]])
   main : (kd fields keep [f | f how = "lines"]) .. (kd fields keep [f | f need])
   said : (if (main count = 0) ["", text-of (vs get (main 1 id)) words join " "])
-  ttl : (if (said = "") ["Site observation", said .. (if (t kind = "progress") [", {text-of (vs get "percent")}%", ""])])
+  ttl : (if (said = "") [if (t photo = "") ["{kd label} observation", "{kd label} photo"], said .. (if (t kind = "progress" and (text-of (vs get "percent") != "")) [", {text-of (vs get "percent")}%", ""])])
   x : t fix
   zone : text-of (x get "zone")
   some : [c k | v : (c get k), if (v = none) [[], [] with [k, v]]]
@@ -360,9 +362,9 @@ record-of : [s t kd |
 file : [s |
   t : s took
   kd : report-kind (t kind)
-  missing : (kd fields keep [f | f need and ((text-of (t values get (f id))) words count = 0) and (t kind != "as-found" or (t photo = ""))])
+  missing : needed-fields [t, kd]
   if (missing count > 0)
-    s .. [took := t .. [say := (if (t kind = "as-found") ["Add an observation or a photo.", "Complete this field: {missing 1 label}."])], capturing := "details"]
+    s .. [took := t .. [say := (if (t kind = "as-found") ["Add an observation or a photo.", "Complete this field: {missing 1 label}."])], capturing := "details", details-more := true]
     (
       rec : record-of [s, t, kd]
       m : [text : "{kd label} {t id}: {rec title}", kind : "field-report", project : rec project, thread : s capture-thread, who : s who, at : (s today at-now), photo : t photo, place : text-of (t fix get "text"), capture : rec]
@@ -632,7 +634,7 @@ legacy-draw :
 #camera-first : "The field log is PULSE's default. HAL can open the existing channel view with show=pulse-threads."
 quick-start : [s e |
   if (s capturing != "") [s,
-    (st : s .. [capture-thread := ((e get "id") else (channel s)), capture-project := project-for (s view), took := blank-took, pane := "", panel := "", discard := false, details-more := false],
+    (st : s .. [capture-thread := ((e get "id") else (channel s)), capture-project := project-for (s view), took := blank-took, pane := "", panel := "", discard := false, details-more := (e get "note" = true)],
      picked : chose-kind [st, "as-found"],
      picked .. [capturing := "details"])]
 ]
@@ -643,7 +645,8 @@ quick-kind : [s k |
      loc : text-of (t values get "location"), before : report-kind (t kind), after : report-kind k,
      old-main : (before fields keep [f | f how = "lines"]), new-main : (after fields keep [f | f how = "lines"]),
      main-text : (if (old-main count = 0) ["", text-of (t values get (old-main 1 id))]),
-     vs : (d values with ["location", loc]),
+     empty : blank-report-values after,
+     vs : (empty with ["location", loc]),
      vals : (if (main-text = "" or (new-main count = 0)) [vs, vs with [(new-main 1) id, main-text]]),
      note : (if (main-text = "" or (new-main count > 0)) [t notes, if (t notes = "") [main-text, "{t notes}\n{main-text}"]]),
      made .. [capturing := "details", took := d .. [values := vals, photo := t photo, name := t name, notes := note, level := t level, fix := t fix]])]
@@ -712,7 +715,7 @@ report-details : [s m |
 capture-actions : [id |
   row [ask ["Take photo", "camera", [on : "shot"]] .. [first : [on : "capture", id : id], class : "pulse-new primary"],
        ask ["Choose photo", "photo", [on : "shot"]] .. [first : [on : "capture", id : id], class : "pulse-gallery"],
-       button ["Write a note", [on : "capture", id : id]] .. [class : "pulse-note"]] .. [class : "pulse-capture-actions"]
+       button ["Write a note", [on : "capture", id : id, note : true]] .. [class : "pulse-note"]] .. [class : "pulse-capture-actions"]
 ]
 outbox-bar : [s |
 n : (s outbox count),
@@ -731,20 +734,20 @@ quick-form : [s |
   t : s took,
   kd : report-kind (t kind),
   x : t fix,
-  kind : column [label "Report type", [tag : "pick", hint : "Report type", options : (report-kinds each [k | [k key, k label]]), chosen : t kind, on : [on : "quick-kind"]]] .. [class : "field pulse-kind"],
+  kind : column [label "Report type", row (["as-found", "as-left", "hazard", "deficiency", "progress", "delivery", "near-miss", "rfi", "site-instruction", "inspection"] each [code | k : report-kind code, button [k label, [on : "quick-kind", is : k key]] .. [class : "pulse-type kind-{k key}", active : (t kind = (k key)), hint : k hint]]) .. [class : "pulse-types"]] .. [class : "field pulse-kind"],
   location : (kd fields find [f | f id = "location"]),
   loc : (if (location = none) [asked ["location", "Location", "text"] .. [ph := "Area, gridline or landmark"], location]),
   where : column [label "{loc label}{if (loc need) ["", " (optional)"]}", text-box [text : text-of (t values get "location"), on : [on : "value", part : "location"], hint : (if (loc ph = "") [loc label, loc ph]), live : true]] .. [class : "field"],
   basic : (kd fields keep [f | f need and (f id != "location")]),
-  wanted : (if (t kind = "as-found") [column [label (if (t photo = "") ["Observation", "Observation (optional)"]), text-area [text : text-of (t values get "description"), on : [on : "value", part : "description"], hint : "What did you find?", live : true]] .. [class : "field"], column (basic each [f | asked-view [t, f]])]),
+  wanted : (if (t kind = "as-found") [column [label (if (t photo = "") ["Observation", "Observation (optional)"]), text-area [text : text-of (t values get "description"), on : [on : "value", part : "description"], hint : "What did you find?", live : true]] .. [class : "field"], column (basic each [f | asked-view [t, if (t photo = "") [f, f .. [need := false]]]])]),
   photo : (if (t photo = "") [nothing, row [image [t photo, "Draft field photo"], button ["Remove photo", [on : "remove-shot"]] .. [class : "pulse-remove"]] .. [class : "pulse-draft-photo"]]),
   gps : (if (x count = 0) [nothing, para (fix-text x) .. [class : "quiet"]]),
   extras : (kd fields keep [f | f need = false and (f id != "location")]),
-  optional : (if (s details-more) [column ((extras each [f | asked-view [t, f]]) .. [column [label "Level (optional)", text-box [text : t level, on : [on : "took-level"], hint : "Ground"]] .. [class : "field"], column [label "Notes (optional)", [tag : "write", text : t notes, on : [on : "took-notes"], hint : "Notes", lines : 3, known : t known]] .. [class : "field"]]), nothing]),
+  optional : (if (s details-more) [column ((extras each [f | asked-view [t, if (f how = "choice") [f .. [how := "segments"], f]]]) .. [column [label "Level (optional)", text-box [text : t level, on : [on : "took-level"], hint : "Ground"]] .. [class : "field"], column [label "Notes (optional)", [tag : "write", text : t notes, on : [on : "took-notes"], hint : "Notes", lines : 3, known : t known]] .. [class : "field"]]), nothing]),
   prompt : box [heading "Discard this draft?", para "Your photo and notes won’t be kept.", row [button ["Keep editing", [on : "keep-capture"]] .. [class : "primary"], button ["Discard draft", [on : "discard-capture"]]]],
   body : column [photo, row [ask [if (t photo = "") ["Take photo", "Retake photo"], "camera", [on : "shot"]] .. [class : "pulse-camera"], ask ["Choose photo", "photo", [on : "shot"]] .. [class : "pulse-gallery"], ask [if (x get "latitude" = none) ["Attach GPS", "Update GPS"], "fix", [on : "fix", for : t id]] .. [class : "pulse-gps"]] .. [class : "pulse-capture-actions pulse-photo-tools"], gps,
-     wanted, kind, where, button [if (s details-more) ["Fewer details", "More details"], [on : "details-more"]] .. [class : "pulse-extra"], optional,
-     if (s who = "") [column [label "Your name (optional)", text-box [text : "", on : [on : "name", me : true], hint : "Your name"]] .. [class : "field"], nothing],
+     kind, button [if (s details-more) ["Hide details", "Add details (optional)"], [on : "details-more"]] .. [class : "pulse-extra"],
+     if (s details-more) [column [wanted, where, optional, if (s who = "") [column [label "Your name (optional)", text-box [text : "", on : [on : "name", me : true], hint : "Your name"]] .. [class : "field"], nothing]] .. [class : "pulse-optional-details"], nothing],
      if (t say = "") [nothing, para (t say) .. [class : "fault"]],
      if (s online) [nothing, para "Offline. This report will post when the signal returns." .. [class : "quiet"]],
      thumbs [button [if (s online) ["Post field report", "Save to outbox"], [on : "file"]] .. [class : "primary"]]] .. [class : "pulse-form"],
@@ -796,3 +799,5 @@ tests :
   #field-fast-path : "Group message photos by id, keep orphan reports, preserve first attachment on duplicate messages; a second click after Post is harmless."
   (a : [id : "a-one", project : "harbour-island", at : "2027-04-19T09:00"], b : [id : "b-two", project : "harbour-island", at : "2027-04-19T10:00"], x : [id : "x-three", project : "harbour-island", at : "2027-04-19T11:00"], one : [kind : "field-report", project : "harbour-island", capture : a, photo : "first"], two : one .. [photo := "second"], three : one .. [capture := x, photo := "other"], s : start .. [view := view-for-tests, field-rows := [a, b], messages := [one, two, three]], got : field-entries s, [got each [m | m capture id], got each [m | m photo]]) = [["x-three", "b-two", "a-one"], ["other", "", "first"]]
   (update [start, [on : "file"]]) = start
+
+  (k : report-kind "hazard", v : blank-report-values k, t : blank-took .. [kind := "hazard", photo := "test-photo", values := v], [v get "severity", v get "madeSafe", needed-fields [t, k] count, needed-fields [t .. [photo := ""], k] count]) = ["", "", 0, 1]
