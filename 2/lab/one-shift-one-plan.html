@@ -4,9 +4,20 @@
 <style>
 :root{color-scheme:dark;--bg:#111b25;--panel:#1b2937;--ink:#fff5e6;--dim:#bbc8d5;--line:#94a9bc50;--act:#ffc081;font:16px/1.45 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at right top,#55404c,transparent 47vh),var(--bg);color:var(--ink)}[hidden]{display:none!important}main{width:min(calc(100% - 32px),1440px);margin:auto;padding:22px 0 12px}header{display:flex;justify-content:space-between;gap:14px;align-items:end;flex-wrap:wrap}h1{font:500 clamp(2.3rem,5vw,4rem)/.95 Georgia,serif;letter-spacing:-.052em;margin:4px 0}.label,.mode{display:inline-block;font-weight:750;text-transform:uppercase;letter-spacing:.105em;font-size:.72rem;color:var(--act)}.mode{border:1px solid var(--line);padding:7px 10px;border-radius:6px}.mode[data-mode=hands]{color:#b1efdc}.note,.direction{font-size:.87rem;color:var(--dim);margin:10px 0}nav{display:flex;overflow:auto;gap:6px;margin:12px 0 9px;padding:4px 3px 6px;scrollbar-width:thin}button{min-height:42px;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font:700 .86rem system-ui,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}button:hover{border-color:var(--act)}button:focus-visible,input:focus-visible,iframe:focus-visible{outline:3px solid #b0dbff;outline-offset:3px}button.primary,nav [aria-current=true]{color:#1d1511;background:var(--act);border-color:var(--act)}.transport{display:grid;grid-template-columns:auto minmax(48px,1fr) auto auto;gap:8px;align-items:center;margin:8px 0}input[type=range]{width:100%;accent-color:var(--act);min-height:38px;margin:0}output{font-size:.77rem;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}.cue{min-height:2.8em;background:#182737;padding:10px 13px;border-left:3px solid var(--act);margin:0 0 8px;font-size:.94rem}.cue b{color:var(--act);margin-right:8px}.deck{position:relative;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#131e28}.deck iframe{border:0;display:block;width:100%;height:clamp(420px,66vh,850px);background:#16212b}.deck:not(.hands) iframe{pointer-events:none}.deck.pair{display:grid;grid-template-columns:1.5fr 1fr}.deck.pair iframe{min-width:0}.deck.pair .person{border-left:1px solid var(--line)}.footer{color:var(--dim);font-size:.79rem;margin:11px 0}.footer strong{color:var(--ink)}
 @media(max-width:620px){main{width:calc(100% - 22px);padding-top:14px}.transport{grid-template-columns:auto minmax(40px,1fr) auto}.transport #hands{grid-row:2;grid-column:1/-1;justify-self:start}.deck iframe{height:66svh;min-height:400px}.deck.pair{display:block}.deck.pair .person{border-left:0;border-top:1px solid var(--line)}.cue{min-height:0}nav button{min-height:44px}}
+.utility{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.utility button{min-height:36px;background:#182737}.deck{min-height:0}
+body.theater main{height:100dvh;width:100%;max-width:none;padding:8px clamp(9px,2vw,24px) 9px;display:flex;flex-direction:column;overflow:hidden}
+body.theater header{flex:none;align-items:center}body.theater header h1{display:inline-block;font-size:clamp(1.25rem,2.55vw,1.85rem);margin:0 0 0 10px;letter-spacing:-.035em}
+body.theater header .label{font-size:.68rem}body.theater .utility button{min-height:36px}
+body.theater nav{flex:none;margin:3px 0 2px;padding-bottom:3px}
+body.theater .transport{flex:none;margin:3px 0 4px}
+body.theater .cue{flex:none;min-height:0;padding:6px 9px;margin:0 0 5px}
+body.theater .direction{flex:none;margin:0 1px 6px;font-size:.78rem}
+body.theater .deck{flex:1;min-height:0}body.theater .deck iframe{height:100%;min-height:0}
+body.theater main>.note,body.theater #words,body.theater .footer{display:none}
+@media(max-width:620px){body.theater .utility{column-gap:5px}body.theater header h1{margin-left:2px;display:block}body.theater header .mode{font-size:.62rem;padding:4px 5px}body.theater .utility button{padding:4px 6px;min-height:36px;font-size:.72rem}body.theater .deck.pair{overflow:auto}body.theater .deck.pair iframe{height:100%;min-height:0}body.theater .transport #hands{grid-column:2 / -1;grid-row:2;justify-self:end}body.theater .transport{row-gap:2px}body.theater .direction{display:none}body.theater nav button{min-height:39px}}
 </style></head>
 <body><main>
-<header><div><span class="label">TaskIAP / Stage 1</span><h1>One Shift. One Plan.</h1></div><span class="mode" id="mode" data-mode="guided">Guided view</span></header>
+<header><div><span class="label">TaskIAP / Stage 1</span><h1>One Shift. One Plan.</h1></div><div class="utility"><span class="mode" id="mode" data-mode="guided">Guided view</span><button id="theater" aria-pressed="false" title="Fit the player to this screen">Theater view</button></div></header>
 <p class="note">One fictional shift at Harbour Island. Follow the narration or take control of the working demo.</p>
 <nav id="chapters" aria-label="Chapters"></nav>
 <div class="transport"><button class="primary" id="play">Start guided demo</button><input id="seek" type="range" min="0" max="30" value="0" step=".1" aria-label="Position within chapter"><output id="clock" for="seek">0:00 / 0:30</output><button id="hands" aria-pressed="false">Take control</button></div>
@@ -26,11 +37,11 @@ window.demoStorage={get length(){return roomData.size},key:i=>[...roomData.keys(
 function add(key,src,title){let f=frameNodes[key];if(!f){f=document.createElement('iframe');f.title=title;f.name=key;f.srcdoc=src;f.className=key==='participant'?'person':'';f.hidden=true;frameNodes[key]=f;$('deck').append(f)}return f}
 const frameNodes={};
 let participantOpen=false;
-window.showParticipant=open=>{participantOpen=open;if(open)add('participant',frames[2],'Interactive planning participant');display()};
+window.showParticipant=open=>{participantOpen=open;if(open)add('participant',frames[2],'Interactive planning participant');display();if(open&&matchMedia('(max-width:620px)').matches)$('deck').scrollTop=frameNodes.participant.offsetTop;else $('deck').scrollTop=0};
 function d(key){return frameNodes[key]?.contentDocument}
 function node(key,s){return d(key)?.querySelector(s)}
 function present(key,s){const x=node(key,s);return x&&!x.closest('[hidden]')&&!x.disabled?x:null}
-function see(key,s){const x=present(key,s);if(x){x.scrollIntoView({block:'nearest',behavior:'instant'});return true}return false}
+function see(key,s){const x=present(key,s);if(x){const w=x.ownerDocument.defaultView, y=x.getBoundingClientRect().top+w.scrollY;w.scrollTo(0,Math.max(0,y-18));if(key==='participant'&&matchMedia('(max-width:620px)').matches)$('deck').scrollTop=frameNodes.participant.offsetTop;return true}return false}
 function click(key,s){const x=present(key,s);if(!x)return false;x.click();return true}
 function fill(key,s,value){const x=present(key,s);if(!x)return false;x.value=value;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}));return true}
 function field(n){if(!present(1,'#note'))click(1,'#safe');if(n<2)return true;if(!present(1,'#walk')){const note=present(1,'#note');if(note&&note.value===note.defaultValue){if(node(1,'#attach').getAttribute('aria-pressed')!=='true')click(1,'#attach');d(1).querySelector('#report').requestSubmit()}}return !!present(1,'#walk')}
@@ -53,7 +64,7 @@ const chapters=[
   [10.7,'Check what the marshal can see from the queue.',()=>see(1,'#walk')]]},
  {app:2,name:'IAP',length:26,caption:'At the PCC, the crew recommends what can move while the diversion stays on hold.',beats:[
   [6,'Open the participant panel in this file. No second device is connected.',()=>click(2,'#open-participant')],
-  [10.5,'The field lead recommends alternate landside work, after checking access.',()=>{const x=present('participant','#name');if(!x)return false;if(!x.value){fill('participant','#name','Maya · field lead');click('participant','[name=choice][value=a]');fill('participant','#note','Confirm alternate access with utilities before work starts.');click('participant','#send-input')}return true}],
+  [10.5,'The field lead recommends alternate landside work, after checking access.',()=>{const x=present('participant','#name');if(!x)return false;if(!x.value){see('participant','#name');fill('participant','#name','Maya · field lead');click('participant','[name=choice][value=a]');fill('participant','#note','Confirm alternate access with utilities before work starts.');click('participant','#send-input')}return true}],
   [13.5,'The facilitator records the plan. The utility hold remains.',()=>{if(!present(2,'#plan'))return !!node(2,'#decision-result');window.showParticipant(false);fill(2,'#plan','a');return click(2,'#record-decision')}]]},
  {app:3,name:'FMC',length:22,caption:'Try a change in the forecast. An earlier walkdown can uncover the constraint faster; it cannot authorize a release.',beats:[
   [9.7,'Move the walkdown assumption to compare the distributions.',()=>{const x=present(3,'#lead');if(!x)return false;if(x.value===x.defaultValue)fill(3,'#lead','6');return see(3,'#lead')}],
@@ -84,8 +95,11 @@ function play(){if(hands)leaveHands(false);if(playing)return;sticky='';if(pos()>
  update();raf=requestAnimationFrame(tick)}
 function select(n){stop();at=n;base=0;hands=false;sticky='';usesAudio=!!cfg().src;if(usesAudio){audio.src=cfg().src}else{audio.removeAttribute('src');audio.load()}display()}
 function leaveHands(go=true){hands=false;display();if(go)play()}
-function takeover(){if(hands)return leaveHands();stop();touched.add(chapters[at].app);hands=true;sticky='';display();frameNodes[chapters[at].app]?.focus()}
-$('play').onclick=()=>playing?stop():play();$('hands').onclick=takeover;
+function takeover(){if(hands)return leaveHands();stop();touched.add(chapters[at].app);hands=true;sticky='';display();frameNodes[chapters[at].app]?.focus({preventScroll:true})}
+let theaterChosen=false;
+function theater(on){document.body.classList.toggle('theater',on);$('theater').setAttribute('aria-pressed',String(on));$('theater').textContent=on?'Exit theater':'Theater view';window.scrollTo(0,0)}
+$('theater').onclick=()=>{theaterChosen=true;theater(!document.body.classList.contains('theater'))};
+$('play').onclick=()=>{if(playing)return stop();if(!theaterChosen){theaterChosen=true;theater(true)}play()};$('hands').onclick=takeover;
 $('seek').oninput=e=>{const v=+e.target.value;if(usesAudio&&audio.readyState>0)audio.currentTime=v;else base=v;update()};
 audio.addEventListener('ended',()=>{if(playing)finish()});audio.addEventListener('loadedmetadata',update);
 chapters.forEach((c,i)=>{const b=document.createElement('button');b.textContent=String(i+1).padStart(2,'0')+' '+c.name;b.onclick=()=>{const keep=playing;select(i);if(keep)play()};$('chapters').append(b)});
