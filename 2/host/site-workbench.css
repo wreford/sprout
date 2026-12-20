@@ -38,3 +38,6 @@
   .site-picker > select { width: 100%; }
   .site-inspector > .v-column:nth-child(2) { grid-template-columns: 1fr; }
 }
+
+.site-workbench > .site-views { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(100%,480px);margin-block:0;align-items:stretch }
+.site-workbench > .site-views .v-button { min-width:0;justify-content:center;min-height:44px;padding:4px;font-size:12px;text-align:center;white-space:normal }

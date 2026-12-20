@@ -10,7 +10,7 @@ const LIST = new URL('../apps/index.html', import.meta.url).href;
 // a 2.0 app's icon where its name isn't one of 1.0's
 const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'weather', 'change-orders': 'changes', 'toolbox-talks': 'announce',
   report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code', ide: 'customize', 'start-again': 'time',
-  notes: 'drawing', bootcamp: 'safety', about: 'help', pack:'packages', rounds:'safety', handoff:'reports' };
+  notes: 'drawing', bootcamp: 'safety', about: 'help', pack:'packages', rounds:'safety', handoff:'reports', xtrud:'xtrud', 'site-path':'model', 'site-pulse':'pulse', 'site-pack':'packages', 'pulse-path':'schedule', 'rounds-pack':'safety' };
 // the site beside the apps, in the menu after them: what the front page linked before it opened the project home (the owner, 16DEC2026)
 const BESIDE = [['../../index.html#tools', 'films', 'Tool animations'], ['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
 const iconOf = n => icon(ICON[n] || n);
@@ -29,19 +29,21 @@ const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.ge
 const PRIMARY = [
   ['home', 'Project home'], ['today', 'TODAY'], ['pulse', 'PULSE'], ['rounds', 'ROUNDS'],
   ['site', 'SITE'], ['path', 'PATH'], ['schedule', 'IAP'], ['wbs', 'SCOPE'], ['pack', 'PACK'],
-  ['requirements', 'TRACE'], ['atlas', 'CORE'], ['sops', 'PROCS']
+  ['requirements', 'TRACE'], ['atlas', 'CORE'], ['sops', 'PROCS'], ['xtrud', 'XTRŮD']
 ];
 // Registers belong to CORE; these are specialized project tools, not duplicate register launchers.
 const TOOL_GROUPS = [
-  ['Project tools', ['handoff', 'time', 'calculators', 'waiting', 'portfolio', 'budget', 'metrics', 'report', 'charts3d', 'org-chart', 'library']]
+  ['Combined views', ['site-path','site-pulse','site-pack','pulse-path','rounds-pack']],
+  ['Reporting', ['daily','report','handoff']],
+  ['Project tools', ['time', 'calculators', 'waiting', 'portfolio', 'budget', 'metrics', 'charts3d', 'org-chart', 'library']]
 ];
 function arrangeLauncher(nav) {
-  if (!nav || nav.dataset.launcher === '3') return;
+  if (!nav || nav.dataset.launcher === '4') return;
   const links = [...nav.querySelectorAll('a[href]')];
   if (!links.length) return;
   const groups = links.map(a => ({a, key: nameOf(a.getAttribute('href')), used: false}));
   // Older prerendered shells may not have the new working app routes yet.
-  for (const [key,href,label] of [['pack','pack.html','PACK'],['rounds','../lab/rounds.html','ROUNDS'],['handoff','handoff.html','Shift handoff']]) {
+  for (const [key,href,label] of [['pack','pack.html','PACK'],['rounds','../lab/rounds.html','ROUNDS'],['handoff','handoff.html','Shift handoff'],['xtrud','xtrud.html','XTRŮD'],['site-path','site-path.html','SITE + PATH'],['site-pulse','site-pulse.html','SITE + PULSE'],['site-pack','site-pack.html','SITE + PACK'],['pulse-path','pulse-path.html','PULSE + PATH'],['rounds-pack','../lab/rounds.html?view=checks','ROUNDS + PACK']]) {
     if (groups.some(x => x.key === key)) continue;
     const a = Object.assign(document.createElement('a'), {href:new URL(href, LIST).href});
     a.innerHTML = `<i>${iconOf(key)}</i><span>${esc(label)}</span>`;
@@ -84,7 +86,7 @@ function arrangeLauncher(nav) {
   const other = [];
   for (const item of groups) if (!item.used && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
   add('More tools & resources', other);
-  nav.replaceChildren(section, extra); nav.dataset.launcher = '3';
+  nav.replaceChildren(section, extra); nav.dataset.launcher = '4';
 }
 
 const page = document.querySelector('.page'), top = document.querySelector('.top');
