@@ -6,6 +6,8 @@
 // sqlime by Anton Zhiyanov (MIT, https://github.com/nalgeon/sqlime; THIRD-PARTY.md); the rest is TaskIAP's.
 import * as St from "../host/store.js";
 import { seedRows, past } from "../demo/demo.js";
+import { ownerOf, ownerURL } from "../host/core-directory.js";
+import { csvCell as safeCSVCell } from "../apps/core-workbench-model.js";
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const qi = s => '"' + String(s).replace(/"/g, '""') + '"', lit = s => "'" + String(s).replace(/'/g, "''") + "'";
@@ -23,23 +25,16 @@ export function refused(sql) {
   for (const st of bare.split(";").map(s => s.trim()).filter(Boolean)) {
     const first = st.split(/\s+/)[0].toLowerCase();
     if (!["select", "with", "explain", "values", "pragma"].includes(first) || WRITES.test(st) || first === "pragma" && /=|\(\s*[-+]?\d|\(\s*'?(on|off|true|false|yes|no)\b/i.test(st)) {
-      const k = (sql.match(/kind\s*=\s*'([a-z0-9-]+)'/i) || [])[1], app = k && apps.get(k);
+      const k = (sql.match(/kind\s*=\s*'([a-z0-9-]+)'/i) || [])[1], app = k && ownerOf(k);
       return `This browser only reads. In TaskIAP nothing changes a record except through the loop, so every change is checked and its person named (TRACE). ` +
-        (app ? `To change ${k} records, open <a href="${at(app)}">${esc(app)}</a>.` : `To change a record, open its app: <a href="../apps/">the apps</a>.`);
+        (app ? `To change ${esc(k)} records, open <a href="../apps/${esc(ownerURL(k))}">${esc(app.label)}</a>.` : `To change a record, open its app: <a href="../apps/atlas.html">CORE</a>.`);
     }
   }
   return "";
 }
 
-// ---- each record kind's app: the first 2.0 app whose page reads "kind" records (as the quick switcher does), else PULSE
-// (the apps list's first list, #apps: each runs its own <name>.sp; the registers below it all run register.sp)
-const apps = new Map(); const at = (name, id) => `../apps/${name}.html${id != null ? "?show=" + encodeURIComponent(id) : ""}`;
-const appsKnown = fetch("../apps/index.html").then(r => r.text()).then(async html => {
-  const names = [...(html.match(/<ul id="apps">[\s\S]*?<\/ul>/) || [""])[0].matchAll(/<a href="([a-z][a-z0-9-]*)\.html" data-sprout>/g)].map(m => m[1]);
-  const srcs = await Promise.all(names.map(n => fetch(`../apps/${n}.sp`).then(r => r.ok ? r.text() : "").catch(() => "")));
-  names.forEach((n, i) => { if (/requires[^\n]*apps/.test(srcs[i].slice(0, 400))) return; for (const [, k] of srcs[i].matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!apps.has(k)) apps.set(k, n); });
-}).catch(() => {});
-const recordLink = (kind, id) => at(apps.get(kind) || "pulse", id);
+// Explicit owner map shared with CORE. A consumer of a kind is not necessarily its owner.
+const recordLink = (kind,id) => ownerOf(kind)?.select?("../apps/"+ownerURL(kind,id)):("../apps/atlas.html#rec="+encodeURIComponent(kind)+"/"+encodeURIComponent(id));
 
 // ---- the grid: a result as a table; a kind and id together open the record in its app; at (milliseconds) as a date
 function grid(el, { columns, rows }, sort) {
@@ -158,10 +153,10 @@ function drawPlan({ columns, rows }) {   // id, parent, notused, detail: a tree
 }
 
 // ---- copy, CSV, chart
-const csvCell = v => v == null ? "" : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-$("#copy").onclick = async () => { if (!last) return; await navigator.clipboard.writeText([last.columns, ...last.rows].map(r => r.map(v => v ?? "").join("\t")).join("\n")).catch(() => {}); say(`Copied ${last.rows.length} rows.`, true); };
+const csvCell = v => safeCSVCell(v);
+$("#copy").onclick = async () => { if (!last) return; try { await navigator.clipboard.writeText([last.columns, ...last.rows].map(r => r.map(v => v ?? "").join("\t")).join("\n")); say(`Copied ${last.rows.length} rows.`, true); } catch(e) { say("Clipboard unavailable. Download CSV instead."); } };
 $("#csv").onclick = () => { if (!last) return; const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([[last.columns, ...last.rows].map(r => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" })); a.download = "taskiap-query.csv"; a.click(); };
+  a.href = URL.createObjectURL(new Blob([[last.columns, ...last.rows].map(r => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" })); a.download = "taskiap-query.csv"; const url=a.href; a.click(); setTimeout(()=>URL.revokeObjectURL(url),30000); };
 $("#chartbtn").onclick = () => { const c = $("#chart"); if (!c.hidden) return (c.hidden = true); const svg = chart(last); if (!svg) return say("A chart needs a column of numbers and at least two rows.", true); c.innerHTML = svg; c.hidden = false; };
 // one numeric column against the first other column: a line when that's dates in order, else bars; one series, one axis
 export function chart(r) {
@@ -224,6 +219,8 @@ St.heard(() => tables().then(() => B.table && browse()));   // another tab wrote
   if (!await St.list("meta")) { const rows = seedRows({ "field-reports": await St.list("field-reports") }); await St.write(rows, [], true, past(rows), null); await tables(); }
   $("#ver").textContent = "SQLite " + St.version;
   if (!St.lasting) { $("#banner").hidden = false; $("#banner").textContent = "This browser can't keep records for this page (a private window, or another tab has them open), so this is a copy in memory that lasts until this tab closes."; $("#banner").title = St.why; }
-  await appsKnown; openTable(new URLSearchParams(location.search).get("table") || "records");
+  const fromCore=new URLSearchParams(location.hash.slice(1)).get("sql");
+  if(fromCore!==null&&fromCore.length<=120000){ed.value=fromCore;paint();tab("sql");say('Opened from CORE Workbench. Review the query, then Run. <a href="../apps/atlas.html#workbench">Back to CORE</a>.',true);}
+  else openTable(new URLSearchParams(location.search).get("table") || "records");
   document.body.dataset.ready = "1";
 })();
