@@ -302,7 +302,7 @@ draw :
   column
     row [heading title, label (finish-said p) .. [class : (if (lateness p > 0) ["late", ""])], today-label (s today)] .. [class : "sched-head"]
     headline (figures s)
-    row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], if (gantt-on) [menu [button ["View: {s zoom}{if (s only = "ahead") [", look-ahead", ""]}", [on : "menu"]], s menu, [segments [[["day", "Day"], ["week", "Week"], ["month", "Month"]], s zoom, [on : "zoom"]], segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], button ["Close", [on : "menu"]] .. [key : "Escape"]]], nothing], if (gantt-on) [button ["Key", [on : "key"]] .. [active : s key], nothing], csv-export ["schedule", table s]] .. [class : "sched-bar"]
+    row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], if (gantt-on) [menu [button ["View: {s zoom}{if (s only = "ahead") [", look-ahead", ""]}", [on : "menu"]], s menu, [segments [[["day", "Day"], ["week", "Week"], ["month", "Month"]], s zoom, [on : "zoom"]], segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], button ["Close", [on : "menu"]] .. [key : "Escape"]]], nothing], if (gantt-on) [button ["Key", [on : "key"]] .. [active : s key], nothing], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Controls"]] .. [class : "v-button"], csv-export ["schedule", table s]] .. [class : "sched-bar"]
     if (s key and gantt-on) [para key-line .. [class : "quiet"], nothing]
     if (s area = "" or (gantt-on = false)) [nothing, row [chip (area-name s), button ["All areas", [on : "all-areas"]]] .. [class : "area"]]
     if (s note = "") [nothing, para (s note)]
