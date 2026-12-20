@@ -19,7 +19,8 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : "", nodes : [], area : ""
   zoom : "week", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false
   plan : [rows : [], finish : "", base : ""]
-  wall : [notes : [], trade : "", text : "", days : "5", picked : "", weeks : 8]
+  wall : [notes : [], trade : "", text : "", days : "5", picked : "", weeks : 8, confirm : []]
+  iap : []
 
 #field-or : "a record's field, or d when it hasn't one or it's empty"
 field-or : [a k d | v : (a get k), if (v = none or (v = "")) [d, v]]
@@ -67,7 +68,7 @@ planned :
   (go : [on : "odds", gen : g] later, t)
 
 #first-open : "CORE's activities, the open items holding them, the WBS (its areas), today, who and the project in view"
-opened : [s e | found : "activities" records, ks : (holding-kinds each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, begin := e, view := (e project view-of), acts := found, nodes := "wbs" records, open := open-items [ks, found]])]
+opened : [s e | found : "activities" records, ks : (holding-kinds each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, begin := e, view := (e project view-of), acts := found, nodes := "wbs" records, iap := "iap-proposals" records, open := open-items [ks, found]])]
 
 #an-area : "an id shown (?show=, as Portfolio schedule's bars open it): an area of the project (a WBS node) draws only the activities under it, until All areas; an activity is picked, as a tap picks it"
 under : [nodes id | nodes keep [n | n get "parent" = id] fold [[id], [so-far n | so-far .. (under [nodes, n id])]]]
@@ -137,14 +138,43 @@ add-note :
     s .. [note := "Write the work on the note first (as: Form and pour the pad)."]
     if (n = none or (n < 1) or (n != (n floor))) [s .. [note := "Working days are a whole number, 1 or more: \"{w days}\" isn't one. Example: 5."], s .. [note := "", wall := w .. [text := "", notes := w notes .. [[id : ("note" next-id (w notes each [x | x id])), trade : tr, text : (w text words join " "), week : 1, days : n, constraint : ""]]]]]
 
+#crew-proposals : "IAP proposals are source records, not schedule edits. Only a planner places one into the draft wall; its source stays pending until the confirmed commit saves both."
+proposal-week : [s r | ks : ((s wall weeks times [k | k]) keep [k | (week-start [s, k]) = (r date)]), if (ks count = 0) [0, ks 1]]
+pending-proposals : [s | s iap keep [r | r project = (s view project) and (r status = "pending") and (proposal-week [s, r] > 0)]]
+proposal-notes : [s | s wall notes keep [n | (n get "proposal") != none]]
+accept-proposal :
+  s id |
+  p : (pending-proposals s find [r | r id = id])
+  if (p = none)
+    s .. [note := "Proposal is unavailable for this project and wall. Refresh the room."]
+    if ((proposal-notes s keep [n | n proposal = id] count) > 0)
+      s .. [note := "This proposal is already on the draft wall."]
+      (w : s wall, n : [id : ("note" next-id (w notes each [x | x id])), trade : p trade, text : p text, week : (proposal-week [s, p]), days : p days, constraint : p constraint, proposal : p id, project : p project, proposer : p proposer], s .. [tab := "wall", note := "Proposal added to the draft wall. Review its position and constraints before committing.", wall := w .. [notes := w notes .. [n], confirm := []]])
+room-link : [s | "iap-room.html?project={s view project}&week={week-start [s, 1]}"]
+room-panel :
+  s |
+  rs : pending-proposals s
+  box
+    row [label "Crew room · same browser", link [room-link s, [label "Open / join room"]], button ["Refresh proposals", [on : "refresh-iap"]]]
+    para "Crew suggestions are not schedule changes. Open the room in a new tab to retain this draft wall. Add a proposal, review it, then confirm the schedule commit." .. [class : "quiet"]
+    if (rs count = 0) [para "No pending proposals for these eight weeks." .. [class : "quiet"], column (rs each [p | row [label "{p trade} · {p proposer}", para "{p text} · {p days}d · {p date ddmmmyyyy}{if (p constraint = "") ["", " · {p constraint}"]}", if ((proposal-notes s keep [n | n proposal = (p id)] count) > 0) [chip "On draft wall", button ["Add to wall", [on : "accept-iap", id : p id]]]]])]
+confirm-ready : [s | s wall notes count > 0 and (s wall notes = (s wall confirm))]
+request-commit : [s | if ((project-for (s view)) = "" or (s wall notes count = 0)) [s .. [note := "Pick a project and add at least one note before committing."], s .. [wall := s wall .. [confirm := (s wall notes)], note := "Review: this creates {s wall notes count} activities in the selected project. Confirm to save, or cancel to keep editing."]]]
 #commit : "the notes on the wall committed into activities of the project in view (one turn: each saved, the change log naming who), in week order, each after the one before it in its trade; then the wall is cleared and the Gantt shows them"
 commit :
   s |
+  if (confirm-ready s)
+    if ((proposal-notes s count) = 0) [commit-with [s, []], commit-with [s .. [acts := "activities" records], "iap-proposals" records]]
+    s .. [note := "Review and confirm the current wall before committing."]
+commit-with :
+  s fresh |
   todo : (s wall notes sort [x y | if (x week = (y week)) [x id < (y id), x week < (y week)]])
   p : project-for (s view)
   if (todo count = 0 or (p = ""))
     s .. [note := (if (p = "") ["Pick a project first: committed notes become its activities.", "Nothing on the wall to commit: add a note first."])]
-    (made : notes-as-activities [s, todo, p], saved : (made each [a | "activities" save a]), t : planned (s .. [acts := s acts .. made, tab := "gantt", wall := s wall .. [notes := [], picked := ""]]), t .. [note := "Committed {made count} note{plural (made count)} as activities: {made each [a | a name] join ", "}."])
+    (invalid : (proposal-notes s keep [n | (fresh keep [r | r id = (n proposal) and (r project = p) and (r status = "pending")]) count != 1]), if (invalid count > 0)
+      s .. [note := "A crew proposal changed or was already committed. Remove that note, refresh proposals and review again.", wall := s wall .. [confirm := []]]
+      (made : notes-as-activities [s, todo, p], saved : (made each [a | "activities" save a]), done : (todo count times [i | n : todo i, if ((n get "proposal") = none) [none, (r : (fresh find [q | q id = (n proposal)]), changed : r .. [status := "committed", activity := (made i id), committed-by := s who], "iap-proposals" save changed, changed)]]), t : planned (s .. [iap := (s iap each [r | c : (done find [q | q != none and ((q get "id") = (r id))]), if (c = none) [r, c]]), acts := s acts .. made, tab := "gantt", wall := s wall .. [notes := [], picked := "", confirm := []]]), t .. [note := "Committed {made count} note{plural (made count)} as activities: {made each [a | a name] join ", "}."]))
 
 notes-as-activities :
   s todo p |
@@ -161,7 +191,7 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", planned (state .. [view := state view .. [project := event is], odds := [], ran := false, sel := ""])
+    "project", planned (state .. [view := state view .. [project := event is], odds := [], ran := false, sel := "", wall := state wall .. [notes := (state wall notes keep [n | (n get "proposal") = none]), picked := "", confirm := []]])
     "odds", odds-in [state, event]
     "zoom", state .. [zoom := event is, menu := false]
     "only", state .. [only := event is, menu := false]
@@ -182,7 +212,11 @@ update :
     "pick-note", state .. [wall := state wall .. [picked := (if (state wall picked = (event id)) ["", event id])]]
     "constraint", with-note [state, state wall picked, [n | n .. [constraint := (event text words join " ")]]]
     "remove-note", state .. [wall := state wall .. [notes := (state wall notes keep [n | n id != (state wall picked)]), picked := ""]]
-    "commit", commit state
+    "refresh-iap", state .. [iap := "iap-proposals" records, note := "Crew proposals refreshed."]
+    "accept-iap", accept-proposal [state, event id]
+    "commit", request-commit state
+    "cancel-commit", state .. [wall := state wall .. [confirm := []], note := "Review the draft wall."]
+    "confirm-commit", commit state
     any, state
 
 #shown : "the rows the Gantt draws: all, or the look-ahead (not done, working in the next three weeks), of the area shown or every one, with PATH's P50, P80 and how often critical once the runs are in"
@@ -233,7 +267,8 @@ wall-view :
       button ["Add note", [on : "add-note"]]
     wall [trades : ts, weeks : (w weeks times [k | [k, week-start [s, k]]]), notes : w notes, picked : w picked, on : [on : "place"], tap : [on : "pick-note"]]
     if (picked = none) [nothing, box [label picked text, text-box [text : picked constraint, on : [on : "constraint"], hint : "Constraint: what must clear first (as: RFI 12 answered)"], row [button ["Remove note", [on : "remove-note"]]]]]
-    dock [row [chip "{w notes count} note{plural (w notes count)}", button ["Commit to the schedule", [on : "commit"]]]]
+    if ((project-for (s view)) = "") [para "Select a project to open its crew room.", room-panel s]
+    dock [row [chip "{w notes count} note{plural (w notes count)}", if (confirm-ready s) [row [button ["Confirm: create activities", [on : "confirm-commit"]], button ["Cancel", [on : "cancel-commit"]]], button ["Review schedule commit", [on : "commit"]]]]]
 
 #the-key : "what the Gantt's marks mean, one line behind the Key button"
 key-line : "Red: critical. Thin line after a bar: its float. Grey line under it: the baseline (+3d: late against it). Hatched: PATH's P50 to P80 finish. Dashed: where it would start but for what it waits on."
@@ -281,7 +316,7 @@ tests :
   shown (update [s0, [on : "only", is : "ahead"]]) count = 3
   (t : update [s0 .. [nodes := [[id : "area-a", parent : "harbour-island", name : "Site offices"], [id : "area-a.1", parent : "area-a", name : "The pad"]], acts := (s0 acts each [a | a .. [wbs : (if (a id = "activity-pad") ["area-a.1", ""])]])], [on : "show", id : "area-a"]], [shown t each [r | r id], (draw t) 5 1 text, shown (update [t, [on : "all-areas"]]) count]) = [["activity-pad"], "Site offices", 4]
   [(update [s0, [on : "show", id : "activity-power"]]) sel, (update [s0, [on : "show", id : "nothing-here"]]) sel] = ["activity-power", ""]
-  (t : sent [s0, [[on : "note-text", text : "Trench for power"], [on : "note-days", text : "3"], [on : "note-trade", is : "electrician"], [on : "add-note"], [on : "place", id : "note-001", week : 2, trade : "electrician"], [on : "pick-note", id : "note-001"], [on : "constraint", text : "locates done"], [on : "commit"]]], [t acts count, t acts 5 start, t acts 5 finish, t acts 5 constraint, t tab]) = [5, "2027-04-26", "2027-04-28", "locates done", "gantt"]
+  (t : sent [s0, [[on : "note-text", text : "Trench for power"], [on : "note-days", text : "3"], [on : "note-trade", is : "electrician"], [on : "add-note"], [on : "place", id : "note-001", week : 2, trade : "electrician"], [on : "pick-note", id : "note-001"], [on : "constraint", text : "locates done"], [on : "commit"], [on : "confirm-commit"]]], [t acts count, t acts 5 start, t acts 5 finish, t acts 5 constraint, t tab]) = [5, "2027-04-26", "2027-04-28", "locates done", "gantt"]
   (update [s0, [on : "add-note"]]) note = "Write the work on the note first (as: Form and pour the pad)."
   [(draw s0) 1 1 text, (draw s0) 1 2 text] = ["Schedule", "Finish 23APR2027, 1 working day ahead of the baseline"]
   (t : update [s0, [on : "step", id : "activity-power", part : "move", n : 1]], [t acts 3 start, t acts 3 finish, t plan rows 4 start]) = ["2027-04-22", "2027-04-26", "2027-04-27"]
@@ -291,3 +326,10 @@ tests :
   (c : ((draw s0) 3 last), [c tag, c file, c rows count, c rows 3 cells 9 s]) = ["csv", "schedule.csv", 4, "critical"]
   (c : chart (start .. [acts := (examples each [a | a .. [size : 4]]), view := view-for-tests]), [c 1 count, c 1 1 class, c 1 2 class, c 1 3 class, c 2 1 text, c 2 3 text]) = [12, "b h8", "b h5", "b h0", "19APR2027", "05JUL2027"]
   (chart s0) 2 1 text = "Nothing yet"
+  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], [t wall notes 1 week, t wall notes 1 text, t wall notes 1 days, t acts count]) = [2, "Route temporary power", 3, 4]
+  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "accept-iap", id : "iap-proposal-1"]], [u wall notes count, (update [t, [on : "confirm-commit"]]) acts count]) = [1, 4]
+  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "commit"]], v : commit-with [u, [proposal-example]], [confirm-ready u, v acts count, v acts 5 name, v acts 5 constraint, v iap 1 status, v iap 1 activity]) = [true, 5, "Route temporary power", "Locates done", "committed", "activity-0000001"]
+  (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "commit"]], v : commit-with [u, [proposal-example .. [status := "committed"]]], [v acts count, v wall notes count, confirm-ready v]) = [4, 1, false]
+
+#IAP-regression : "accepted suggestions use the same wall and become activities only after explicit confirmation; a stale proposal never creates an activity."
+proposal-example : [id : "iap-proposal-1", project : "harbour-island", room : "ABCD", status : "pending", date : "2027-04-26", days : 3, trade : "electrician", text : "Route temporary power", constraint : "Locates done", proposer : "Crew lead", activity : "", committed-by : ""]
