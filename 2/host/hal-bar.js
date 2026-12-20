@@ -1,7 +1,7 @@
 // A local, read-only command conversation. No provider, posts or project writes.
 const projectDefault = 'harbour-island'
 const routes = {home:'home', site:'site', pulse:'pulse', core:'atlas', atlas:'atlas', today:'today', path:'path', scope:'wbs', pack:'wbs', wbs:'wbs', trace:'requirements', procs:'sops', 'field reports':'field-reports', 'field-reports':'field-reports', rfi:'rfi'}
-const special = {rounds:'/2/lab/rounds.html', xtrud:'/parametricIDE/'}
+const special = {rounds:'/2/lab/rounds.html'}
 const names = {atlas:'CORE', wbs:'SCOPE / PACK', sops:'PROCS', requirements:'TRACE', parametricIDE:'XTRŮD', iap:'IAP'}
 const css = `
 :host{position:fixed;z-index:39;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:15px/1.4 system-ui;max-width:calc(100% - 24px);color:#edf7fa}
@@ -17,7 +17,7 @@ function mount() {
   const host=document.createElement('taskiap-hal-bar'), ui=host.attachShadow({mode:'open'})
   ui.innerHTML=`<style>${css}</style><button class="launcher" type="button" aria-expanded="false" aria-controls="hal-panel"><span class="eye" aria-hidden="true">●</span>HAL</button><section class="bar" id="hal-panel" aria-label="HAL command panel" hidden><header class="head"><span><i class="eye" aria-hidden="true">●</i> HAL</span><button class="expand" type="button" aria-expanded="false" aria-controls="hal-log">Expand</button><a class="full" href="/2/apps/pulse.html?show=pulse-threads" hidden>Full page</a><button class="channels" type="button" hidden>Channels</button><button class="collapse" type="button" aria-label="Collapse HAL">×</button></header><div class="sub"></div><div class="log" id="hal-log" role="log" aria-live="polite" hidden></div><iframe class="channelsFrame" title="PULSE project, trade and record channels" hidden></iframe><form class="form"><label class="sr" for="hal-command">HAL command</label><input id="hal-command" placeholder="Try /help or /thread" maxlength="350" autocomplete="off"><button type="submit">Ask</button></form></section>`
   document.body.append(host)
-  const space=document.createElement('style');space.textContent='body:not([data-view="wall"]) .mainwrap>.page,body:not(.framed) .page{padding-bottom:calc(78px + env(safe-area-inset-bottom))}body[data-hal-visible] .v-column.box.dock,body[data-hal-visible] .v-column.composer,body[data-hal-visible] .v-frame.timebar{bottom:calc(64px + env(safe-area-inset-bottom))}body:has(.capturing,.keybar) taskiap-hal-bar{display:none}';document.head.append(space)
+  const space=document.createElement('style');space.textContent='html:not([data-view="wall"]) body .mainwrap>.page,body:not(.framed) .page{padding-bottom:calc(78px + env(safe-area-inset-bottom))}body[data-hal-visible] .v-column.box.dock,body[data-hal-visible] .v-column.composer,body[data-hal-visible] .v-frame.timebar{bottom:calc(64px + env(safe-area-inset-bottom))}body:has(.capturing,.keybar) taskiap-hal-bar{display:none}';document.head.append(space)
   const $=sel=>ui.querySelector(sel), launch=$('.launcher'), bar=$('.bar'), expand=$('.expand'), log=$('.log'), field=$('input')
   const app=()=> host.dataset.app || window.appName || (location.pathname.endsWith('/parametricIDE/plan.html') ? 'iap' : location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
   const selected=()=>new URLSearchParams(location.search).get('show') || (location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')
@@ -48,7 +48,7 @@ function mount() {
     if (/^(?:\/?help|what can you do\??)$/i.test(input))return [help]
     if (/^(?:\/?context|where am i\??)$/i.test(input))return ['Current app: '+(names[app()]||app().toUpperCase())+(selected()?' · Record '+selected():'')+' · Project '+scope+'.']
     const open=input.match(/^\/?open\s+(.+)$/i)
-    if(open){const n=open[1].trim().toLowerCase().replaceAll('ů','u'), route=routes[n];return special[n]||route?['App link ready.',special[n]||link(route),'Open '+open[1]]:['No matching app. Try SITE, PULSE, CORE, SCOPE, TRACE, ROUNDS or Xtrud.']}
+    if(open){const n=open[1].trim().toLowerCase().replaceAll('ů','u'), route=routes[n];if(n==='xtrud'||n==='iap')return ['The standalone '+open[1]+' route is not exposed on this site.'];return special[n]||route?['App link ready.',special[n]||link(route),'Open '+open[1]]:['No matching app. Try SITE, PULSE, CORE, SCOPE, TRACE or ROUNDS.']}
     if (/^\/?channels$/i.test(input))return ['Open human project and trade channels.','/2/apps/pulse.html?show=pulse-threads','Open channels']
     if (input.startsWith('?') || /^\/[a-z][a-z-]+\s+\S/i.test(input) && !/^\/(?:thread|report)\s/i.test(input))
       return ['Review this in Channels before sending it. HAL hasn’t run or posted it.',threadUrl('pulse-threads',input),'Open prepared channel draft']
