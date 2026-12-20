@@ -88,3 +88,6 @@ import('./news.js').then(({ NEWS }) => { const KEY = 'taskiap.news-seen', newest
 
 // Shared local command line on every framed application.
 if (location.pathname.includes("/2/apps/")) import("./hal-bar.js").catch(() => {});
+
+// Only explicit introduction links load the opt-in app welcome module.
+if (new URLSearchParams(location.search).has("intro")) import("./app-welcome.js").catch(() => {});

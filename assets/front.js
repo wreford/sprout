@@ -16,6 +16,11 @@ const groups = [
     ['trace','TRACE','Follow the evidence to the decision.']
   ]]
 ];
+const appPaths = {
+  core:'apps/atlas.html', site:'apps/site.html', path:'apps/path.html', scope:'apps/wbs.html',
+  today:'apps/today.html', procs:'apps/sops.html', pulse:'apps/pulse.html', trace:'apps/requirements.html',
+  'path-fmc':'lab/mother-of-all-demos/fmc.html', rounds:'lab/rounds.html', pack:'lab/one-shift-pack.html', xtrud:'lab/one-shift-xtrud.html'
+};
 function node(tag, text, cls) {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
@@ -85,11 +90,12 @@ for (const [title, entries] of groups) {
   section.append(node('h3', title));
   const list = node('ul', null, 'tool-list');
   for (const [slug, label, detail] of entries) {
-    const item = node('li'), button = node('button', null, 'tool');
-    button.type = 'button';
-    button.setAttribute('aria-label', 'Open ' + label + ' animation');
+    const item = node('li'), button = node('a', null, 'tool');
+    const dest = new URL('../2/' + appPaths[slug], import.meta.url);
+    dest.searchParams.set('intro', slug);
+    button.href = dest.href;
+    button.setAttribute('aria-label', 'Open ' + label + ' app with introduction');
     button.append(node('strong',label), node('span',detail),node('span','›','tool-next'));
-    button.onclick = () => play(slug, label);
     item.append(button); list.append(item);
   }
   section.append(list); $('collections').append(section);
