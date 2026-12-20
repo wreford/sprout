@@ -1,0 +1,78 @@
+/* Compact PACK workbench. No new database or second project navigation. */
+.pack-shell{max-width:1240px;margin:0 auto;padding:clamp(12px,2vw,28px);color:var(--fg);min-width:0}
+.pack-shell *{box-sizing:border-box}
+.pack-shell a{color:var(--accent);overflow-wrap:anywhere}
+.pack-shell button,.pack-shell select,.pack-shell input{font:inherit;color:inherit}
+.pack-shell button,.pack-shell a{ -webkit-tap-highlight-color:transparent}
+.pack-shell button:focus-visible,.pack-shell a:focus-visible,.pack-shell input:focus-visible,.pack-shell select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pack-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 18px}
+.pack-head h1{font-family:var(--head);font-size:clamp(2.3rem,5vw,3.4rem);line-height:.92;margin:5px 0 6px;letter-spacing:-.025em}
+.pack-head p{margin:0;color:var(--muted)}
+.pack-kicker{font-size:.68rem;font-weight:750;letter-spacing:.14em;color:var(--accent)}
+.pack-button{min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:650}
+.pack-button:disabled{opacity:.55;cursor:wait}
+.pack-toolbar{display:grid;grid-template-columns:minmax(140px,1fr) minmax(150px,1fr) minmax(200px,1.5fr);gap:8px}
+.pack-toolbar label{display:grid;gap:5px;font-size:.78rem;font-weight:650;min-width:0}
+.pack-toolbar select,.pack-toolbar input{min-height:44px;min-width:0;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px}
+.pack-filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pack-segments{display:flex;gap:4px;flex-wrap:wrap}
+.pack-segments button{border:1px solid var(--line);min-height:38px;border-radius:7px;background:transparent;padding:6px 10px;cursor:pointer;font-size:.82rem;font-weight:650}
+.pack-segments button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent)}
+.pack-count{margin-inline-start:auto;font-size:.8rem;color:var(--muted)}
+.pack-rule{font-size:.77rem;line-height:1.4;color:var(--muted);margin:0 0 12px}
+.pack-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,1.25fr);gap:14px;align-items:start}
+.pack-list,.pack-detail{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.pack-list{padding:4px;max-height:70vh;overflow:auto}
+.pack-list>p,.pack-detail>p{color:var(--muted);margin:15px}
+.pack-row{width:100%;min-height:65px;display:grid;grid-template-columns:1fr auto;text-align:left;gap:6px;align-items:center;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 10px;cursor:pointer;border-radius:8px;color:inherit}
+.pack-row:last-child{border-bottom:0}
+.pack-row[aria-current=true]{background:color-mix(in srgb,var(--accent) 10%,var(--card));box-shadow:inset 3px 0 var(--accent)}
+.pack-row .pack-name{font-size:.94rem;font-weight:680;line-height:1.23;overflow-wrap:anywhere}
+.pack-meta{font-size:.75rem;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.pack-row .pack-state{align-self:start}
+.pack-state{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 7px;line-height:1.1;font-size:.68rem;font-weight:700;white-space:nowrap;background:var(--bg)}
+.pack-state.hold{color:var(--risk);border-color:color-mix(in srgb,var(--risk) 50%,var(--line))}
+.pack-state.complete{color:var(--muted)}
+.pack-state.unmapped{color:var(--muted);border-style:dashed}
+.pack-state.review{color:var(--fg)}
+.pack-detail{padding:18px;scroll-margin-top:calc(var(--barh,56px) + 12px)}
+.pack-detail h2{font-size:clamp(1.2rem,2vw,1.55rem);line-height:1.15;margin:7px 0;overflow-wrap:anywhere}
+.pack-detail h3{font-size:1rem;margin:20px 0 7px}
+.pack-detail p{font-size:.82rem;color:var(--muted)}
+.pack-detail .pack-trail{font-size:.73rem;color:var(--muted);overflow-wrap:anywhere}
+.pack-detail .pack-id{font-size:.75rem;color:var(--muted);word-break:break-all}
+.pack-identity{display:flex;justify-content:space-between;gap:6px;align-items:start}
+.pack-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-block:1px solid var(--line);margin:12px 0;padding:12px 0}
+.pack-facts dt{font-size:.72rem;color:var(--muted);margin:0 0 3px}
+.pack-facts dd{font-weight:650;font-size:.83rem;margin:0;overflow-wrap:anywhere}
+.pack-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pack-actions a{min-height:44px;display:inline-flex;align-items:center;padding:7px 11px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-size:.8rem;font-weight:650}
+.pack-links{list-style:none;margin:0;padding:0}
+.pack-links li{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
+.pack-links a{font-size:.9rem;font-weight:660;text-decoration:none;display:inline-block;min-height:28px}
+.pack-links .pack-source-id{font-size:.71rem;color:var(--muted);overflow-wrap:anywhere}
+.pack-links .pack-meta{display:block}
+.pack-links .pack-kind{color:var(--risk);font-weight:700;margin-inline-end:5px}
+.pack-context{padding:9px 0;margin-top:10px;border-top:1px solid var(--line)}
+.pack-context summary{font-size:.85rem;font-weight:650;cursor:pointer;min-height:36px}
+.pack-back{display:none}
+.pack-foot{font-size:.75rem;color:var(--muted);margin:16px 0 80px}
+@media(max-width:760px){
+ .pack-shell{padding:9px 2px}
+ .pack-head{margin-bottom:12px}
+ .pack-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pack-search{grid-column:1/-1}
+ .pack-grid{grid-template-columns:1fr;gap:8px}
+ .pack-list{max-height:none}
+ .pack-detail{display:none;padding:14px}
+ .pack-grid.inspect .pack-list{display:none}
+ .pack-grid.inspect .pack-detail{display:block}
+ .pack-back{display:inline-flex;align-items:center;margin:0 0 8px}
+ .pack-filter{gap:6px;margin:9px 0}
+ .pack-filter-number{display:none}
+ .pack-segments button{min-height:44px;padding:5px 8px}
+ .pack-count{margin-inline-start:0;font-size:.75rem}
+ .pack-row{padding:9px 7px}
+ .pack-state{white-space:normal;text-align:center;max-width:112px}
+}
+@media(max-width:350px){.pack-state{max-width:100px}.pack-row{gap:4px}.pack-segments button{padding:5px 7px}}
