@@ -12,3 +12,5 @@
 .pp-picture:has(.pp-unavailable){background:linear-gradient(155deg,var(--soft),var(--bg))}.pp-picture .pp-unavailable{font-size:11px;font-weight:500}.pp-advanced summary::-webkit-details-marker{color:var(--act)}.pp .pp-header h1{margin-bottom:0}
 @media(max-width:760px){.pp-advanced-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-intro{font-size:12px;margin:7px 0 10px}.pp-header .pp-eyebrow{font-size:10px}.pp-header nav{gap:9px;font-size:13px}.pp-meta{margin:6px 0}.pp-meta button{min-height:32px}.pp-plan{padding:8px 10px}.pp-film,.pp-timeline{margin-top:12px}.pp-filter-actions{flex-wrap:nowrap}}
 .pp-plan{margin-top:12px}@media(max-width:760px){.pp-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-advanced summary span{float:none;display:block;margin-left:12px}.pp-film{margin-top:8px}.pp-plan{margin-top:10px}}
+
+.pp-pages,.pp-lane-pages{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--mut);font-size:12px;padding:6px 0}.pp-lane-pages button{min-height:36px;min-width:36px}.pp-pages span{flex:1;text-align:center}.pp-date{content-visibility:auto;contain-intrinsic-size:auto 280px}
