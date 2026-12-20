@@ -4,6 +4,7 @@
    then Sprout in colour (colour.css); then the views' own layout, here. */
 @import url("kit.css");
 @import url("look.css");
+@import url("gantt.css");
 @import url("colour.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */
 .page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; }
 body:not(.framed) .top { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 0; background: none; backdrop-filter: none; border: 0; font-size: 14px; color: var(--muted); }
@@ -868,3 +869,12 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 .v-row.today-card-head { align-items: center; gap: 6px; }
 .today-card-head > .today-next { flex-basis: 100%; color: var(--accent); font-weight: 750; }
 .today-card-head > .today-details { margin-inline-start: auto; }
+
+/* The initial, read-only scheduling snapshot must never resize the viewport. */
+.framed .page{min-width:0}
+.mainwrap,#app,.v-gantt,.v-wall{min-width:0;max-width:100%}
+:where(.v-gantt,.v-wall){contain:inline-size}
+
+/* A work-first dashboard card must make every action reachable without resizing. */
+.v-dash:not(.arranging) > .t > .act{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;mask-image:none}
+.v-dash:not(.arranging) > .t > .act > a:first-child{position:sticky;top:0;z-index:1;background:var(--panel);padding-bottom:4px}

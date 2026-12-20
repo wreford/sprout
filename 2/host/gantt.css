@@ -1,0 +1,59 @@
+/* Shared by the initial HTML snapshot and the interactive chart. */
+.v-gantt { position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+.gt-wrap { display: grid; grid-template-columns: var(--lw) minmax(0, 1fr); max-height: 72vh; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+.gt-wrap.solo { grid-template-columns: minmax(0, 1fr); }
+.gt-names { position: sticky; left: 0; z-index: 3; background: var(--card); border-right: 1px solid var(--line); }
+.gt-names div { height: var(--rh); display: flex; align-items: center; padding: 0 8px; font-size: 13px; line-height: 1.15; overflow: hidden; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.gt-names div.head { position: sticky; top: 0; z-index: 4; background: var(--card); height: 44px; font-weight: 600; color: var(--muted); cursor: default; }
+.gt-names div.crit { color: var(--bad); } .gt-names div.sel, .gt-rowsel { background: var(--tint); }
+.gt-canvas { position: relative; }
+.gt-axis { position: sticky; top: 0; z-index: 4; height: 44px; background: var(--card); border-bottom: 1px solid var(--line); }
+.gt-axis span { position: absolute; font-size: 11px; color: var(--muted); white-space: nowrap; padding-left: 3px; border-left: 1px solid var(--line); }
+.gt-axis span.m { top: 2px; font-weight: 600; color: var(--fg); } .gt-axis span.w { top: 22px; }
+.gt-body { position: relative; }
+.gt-body i.vl { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); }
+.gt-body i.we { position: absolute; top: 0; bottom: 0; background: var(--soft); }
+.gt-body i.now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 1; }
+.gt-body i.la { position: absolute; top: 0; bottom: 0; background: var(--tint); }
+.gt-bar { position: absolute; border-radius: 5px; background: var(--accent); color: var(--on); font-size: 11px; line-height: 1; display: flex; align-items: center; overflow: hidden; white-space: nowrap; z-index: 2; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.gt-bar.crit { background: var(--bad); } .gt-bar.done { background: var(--ghost); }
+.gt-bar.sel { outline: 2px solid var(--fg); outline-offset: 1px; } .gt-bar.dragging { opacity: .85; cursor: grabbing; box-shadow: 0 4px 14px rgb(0 0 0 / .25); z-index: 5; }
+.gt-bar b { position: absolute; left: 0; top: 0; bottom: 0; background: rgb(255 255 255 / .28); pointer-events: none; }
+.gt-bar span { position: relative; padding: 0 6px; pointer-events: none; }
+.gt-bar .end { position: absolute; right: 0; top: 0; bottom: 0; width: 14px; cursor: ew-resize; background: linear-gradient(90deg, transparent 40%, rgb(255 255 255 / .55) 40% 55%, transparent 55%); }
+.gt-ms { position: absolute; transform: rotate(45deg); background: var(--fg); z-index: 2; touch-action: none; cursor: grab; }
+.gt-ms.crit { background: var(--bad); } .gt-ms.sel { outline: 2px solid var(--accent); }
+.gt-base { position: absolute; height: 4px; border-radius: 2px; background: var(--muted); opacity: .55; z-index: 1; }
+.gt-float { position: absolute; height: 2px; background: var(--accent); opacity: .6; z-index: 1; }
+.gt-ghost { position: absolute; border: 1.5px dashed var(--bad); border-radius: 5px; z-index: 1; }
+.gt-odds { position: absolute; height: 6px; z-index: 1; background: repeating-linear-gradient(45deg, var(--str) 0 3px, transparent 3px 6px); border-radius: 2px; }
+.gt-var { position: absolute; font-size: 10.5px; color: var(--muted); white-space: nowrap; z-index: 1; }
+.gt-var.late { color: var(--bad); font-weight: 600; }
+.gt-links { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; overflow: visible; }
+.gt-links path { fill: none; stroke: var(--muted); stroke-width: 1.2; opacity: .8; } .gt-links path.crit { stroke: var(--bad); }
+.gt-links path.ss { stroke-dasharray: 3 2; } .gt-links marker path { fill: var(--muted); stroke: none; }
+.gt-names div.grp { font-weight: 700; color: var(--muted); cursor: pointer; }
+.v-gantt.fixed .gt-bar, .v-gantt.fixed .gt-ms { cursor: pointer; }
+.gt-mk { position: absolute; width: 11px; height: 11px; transform: rotate(45deg); background: var(--card); border: 2px solid var(--fg); z-index: 2; pointer-events: auto; }
+.gt-mk.done { background: var(--fg); }
+.gt-lab { position: absolute; font-size: 12px; color: var(--fg); white-space: nowrap; z-index: 1; pointer-events: none; }
+.gt-lab.crit { color: var(--bad); }
+.gt-tools { position: absolute; top: 6px; right: 8px; z-index: 6; display: flex; gap: 6px; }
+.gt-tools button { font: inherit; font-size: 13px; padding: 4px 10px; min-height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+.gt-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 7; display: flex; gap: 10px; align-items: center; background: var(--fg); color: var(--bg); font-size: 14px; padding: 8px 8px 8px 14px; border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .3); max-width: calc(100% - 24px); }
+.gt-hint button { font: inherit; border: 0; background: transparent; color: inherit; font-size: 18px; min-width: 32px; min-height: 32px; cursor: pointer; }
+.sched-head { gap: 4px 12px; align-items: baseline; } .sched-head .v-heading { font-size: 1.15rem; } .sched-head .late { color: var(--bad); }
+.sched-bar { gap: 6px; } .sched-bar .v-button { white-space: nowrap; }
+@media (max-width: 640px) { #app > .v-column > .v-column:first-child > .v-row.sched-head:first-child > .v-heading:first-child { font-size: 22px; } .sched-head { font-size: 14px; } .gt-tools button { font-size: 12px; min-height: 28px; padding: 2px 8px; } .gt-hint { font-size: 13px; } }
+.v-row.steppers .v-button { min-height: 44px; flex: 1 1 0; } .v-row.steppers .v-label { min-width: 92px; }
+.gt-tip { position: absolute; z-index: 6; background: var(--fg); color: var(--bg); font-size: 12px; padding: 3px 7px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+.v-wall { border: 1px solid var(--line); border-radius: 10px; overflow: auto; background: var(--card); max-height: 70vh; }
+.wl-grid { display: grid; min-width: max-content; }
+.wl-grid > div { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); min-height: 92px; padding: 4px; }
+.wl-grid > .wh { min-height: 0; position: sticky; top: 0; z-index: 2; background: var(--card); font-size: 12px; font-weight: 600; color: var(--muted); }
+.wl-grid > .tr { position: sticky; left: 0; z-index: 1; background: var(--card); font-size: 13px; font-weight: 600; }
+.wl-grid > .cell.over { background: var(--tint); }
+.wl-note { display: block; width: 100%; margin: 0 0 4px; padding: 6px 7px; border-radius: 4px; font-size: 12.5px; line-height: 1.25; color: #1d1c1a; box-shadow: 0 1px 3px rgb(0 0 0 / .18); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; text-align: left; border: 0; font-family: inherit; }
+.wl-note small { display: block; opacity: .7; } .wl-note.sel { outline: 2px solid var(--fg); }
+.wl-note .con { display: block; color: #8a1c14; font-weight: 600; }
+.wl-note.lift { position: fixed; z-index: 50; pointer-events: none; width: 140px; transform: rotate(-3deg); box-shadow: 0 8px 22px rgb(0 0 0 / .3); }
