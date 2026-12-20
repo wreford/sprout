@@ -1,5 +1,7 @@
+import {brandImage,brandOf} from '../2/host/brands.js';
+import {PRIMARY,VIEWS,viewURL} from '../2/host/workspace-views.js';
 const $ = id => document.getElementById(id);
-const player = $('player'), body = $('dialog-body'), context = $('context'), more = $('more');
+const player = $('player'), body = $('dialog-body'), context = $('context'), menu = $('site-menu'), launcher=$('site-launcher');
 const directory = new URL('./films/', import.meta.url);
 const groups = [
   ['Plan the work', [
@@ -33,6 +35,7 @@ function show(title, content) {
   if (!player.open) player.showModal();
 }
 function play(slug, title, film = false, autoplay = false) {
+  const active=$('spotlight-media');if(active?.querySelector('iframe')){const mark=brandImage('pulse',76),replay=node('button','Play PULSE introduction','spotlight-play');replay.id='spotlight-play';replay.onclick=playSpotlight;active.replaceChildren(mark,replay)}
   const view = document.createElement(film ? 'video' : 'iframe');
   if (film) {
     view.controls = true;
@@ -46,31 +49,35 @@ function play(slug, title, film = false, autoplay = false) {
   view.src = new URL(slug + (film ? '.mp4' : '.html'), directory).href;
   if (autoplay) view.play().catch(() => {});
 }
-function closeContext() { context.hidden = true; more.setAttribute('aria-expanded', 'false'); }
+function closeContext() { context.hidden = true; }
 function openContext(x, y) {
   context.hidden = false;
   context.style.left = Math.max(6, Math.min(x, innerWidth - context.offsetWidth - 6)) + 'px';
   context.style.top = Math.max(6, Math.min(y, innerHeight - context.offsetHeight - 6)) + 'px';
-  more.setAttribute('aria-expanded', 'true');
   $('sprout-option').focus({ preventScroll: true });
 }
 function openSprout() {
   closeContext(); play('sprout', 'Sprout');
 }
-more.onclick = () => {
-  if (!context.hidden) return closeContext();
-  const rect = more.getBoundingClientRect(); openContext(rect.right - 122, rect.bottom + 6);
-};
+menu.onclick=()=>{if(launcher.open)launcher.close();else{launcher.showModal();menu.setAttribute('aria-expanded','true');$('launcher-close').focus()}};
+$('launcher-close').onclick=()=>launcher.close();
+launcher.addEventListener('close',()=>{menu.setAttribute('aria-expanded','false');menu.focus({preventScroll:true})});
+launcher.addEventListener('click',e=>{if(e.target===launcher||e.target.closest('a'))launcher.close()});
+$('menu-sprout').onclick=()=>{launcher.close();openSprout()};
+for(const key of PRIMARY.filter(k=>k!=='home')){
+ const a=node('a',null,'menu-tile'),mark=brandImage(key,32);const dest=new URL(viewURL(key,{project:'harbour-island'}),location.href),intro=brandOf(key)?.intro;if(intro)dest.searchParams.set('intro',intro);a.href=dest.href;if(mark)a.append(mark);a.append(node('strong',VIEWS[key].label));$('landing-app-grid').append(a)
+}
+const rounds=node('a',null,'menu-tile'),roundsMark=brandImage('rounds',32);rounds.href='/2/lab/rounds.html?intro=rounds';rounds.append(roundsMark,node('strong','ROUNDS'));$('landing-app-grid').append(rounds);
 $('sprout-option').onclick = openSprout;
 document.addEventListener('contextmenu', event => {
   if (player.open || event.target.closest('a, button, input, textarea, video, iframe') || getSelection()?.toString()) return;
   event.preventDefault(); openContext(event.clientX, event.clientY);
 });
 document.addEventListener('pointerdown', event => {
-  if (!context.contains(event.target) && !more.contains(event.target)) closeContext();
+  if (!context.contains(event.target) && !menu.contains(event.target)) closeContext();
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !context.hidden) { closeContext(); more.focus(); }
+  if (event.key === 'Escape' && !context.hidden) { closeContext(); menu.focus(); }
 });
 player.addEventListener('close', () => { body.replaceChildren(); });
 $('watch-hal').addEventListener('click', event => {
@@ -85,6 +92,12 @@ if (viaHome) {
   history.replaceState(null, '', locationOptions);
   play('hal-showcase', 'Meet HAL', true);
 }
+const spotlight=$('spotlight-media'),spotlightPlay=$('spotlight-play');
+function playSpotlight(){if(player.open||spotlight.querySelector('iframe'))return;const iframe=node('iframe');iframe.title='PULSE code-based introduction';iframe.sandbox='allow-scripts';iframe.className='spotlight-frame loading';iframe.addEventListener('load',()=>{if(!iframe.isConnected)return;setTimeout(()=>{if(!iframe.isConnected)return;iframe.classList.remove('loading');for(const child of [...spotlight.children])if(child!==iframe)child.remove()},180)},{once:true});iframe.src=new URL('pulse.html',directory).href;spotlight.append(iframe)}
+spotlightPlay.onclick=playSpotlight;
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){
+ const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>.5)){observer.disconnect();playSpotlight()}},{threshold:.55});observer.observe(spotlight)
+}
 for (const [title, entries] of groups) {
   const section = node('section', null, 'tool-group');
   section.append(node('h3', title));
@@ -95,8 +108,9 @@ for (const [title, entries] of groups) {
     dest.searchParams.set('intro', slug);
     button.href = dest.href;
     button.setAttribute('aria-label', 'Open ' + label + ' app with introduction');
-    button.append(node('strong',label), node('span',detail),node('span','›','tool-next'));
-    item.append(button); list.append(item);
+    const mark=brandImage(slug,51),copy=node('div',null,'tool-copy');copy.append(node('strong',label),node('span',detail));if(mark)button.append(mark);button.append(copy,node('span','›','tool-next'));
+    const preview=node('button',null,'tool-preview');preview.type='button';preview.title='Watch '+label+' introduction';preview.setAttribute('aria-label',preview.title);preview.onclick=()=>play(slug,label);
+    item.append(button,preview); list.append(item);
   }
   section.append(list); $('collections').append(section);
 }

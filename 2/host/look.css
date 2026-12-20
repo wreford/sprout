@@ -52,3 +52,15 @@ html{background:var(--bar)}
   .launcher-shade:not([hidden]){display:block;position:fixed;inset:0;z-index:49;background:#0007;touch-action:none}
 }
 @media(prefers-reduced-motion:reduce){#side{transition:none}}
+
+/* Use recognisable app marks in the launcher, without making the drawer taller
+   than necessary. Desktop can hide the sidebar when the project needs space. */
+#menu{display:inline-grid;place-items:center;flex:none}
+@media(min-width:981px){.shell.launcher-collapsed{grid-template-columns:1fr}.shell.launcher-collapsed>#side{display:none}}
+#nav .launcher-grid a.branded-app{flex-direction:column;min-height:56px;padding:4px 1px;gap:3px;font-size:10.5px}
+#nav .launcher-grid a.branded-app i,#nav .launcher-grid a.branded-app img{width:27px;height:27px;flex:none;border-radius:6px}
+#nav .launcher-group a.branded-app i,#nav .launcher-group a.branded-app img{width:23px;height:23px;flex:none;border-radius:5px}
+#nav .launcher-home.branded-app i,#nav .launcher-home.branded-app img{width:27px;height:27px}
+#nav .launcher-intros{min-height:38px;font-size:12px;color:var(--act);gap:7px;border-top:1px solid var(--line);border-radius:0;margin-top:6px;padding:5px 8px}#nav .launcher-intros span:first-child{flex:none;font-size:12px}#nav .launcher-intros span:last-child{flex:1}
+
+#nav .launcher-intros .launcher-play{display:inline-block;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid currentColor;flex:none}

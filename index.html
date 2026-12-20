@@ -19,19 +19,19 @@
 </head>
 <body>
 <header class="wrap topbar">
-<a class="wordmark" href="./"><img src="icons/taskiap-mark.svg" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
-<nav aria-label="Site"><a href="#tools">Tools</a><a href="2/lab/">Lab</a><button id="more" aria-expanded="false" aria-controls="context" type="button">More <span aria-hidden="true">···</span></button></nav>
+<button id="site-menu" type="button" aria-label="Open apps" aria-controls="site-launcher" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="wordmark" href="./"><img src="icons/taskiap-mark.svg" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
+<nav aria-label="Site"><a href="#tools">Tools</a><a href="2/lab/">Lab</a></nav>
 </header>
 <main class="wrap" id="front">
 <section class="hero" aria-labelledby="page-title">
 <div class="pitch">
 <h1 id="page-title"><span class="hero-lead">Construction-first</span> project management tools.</h1>
 <p>Modular by design. Integrated by default.</p>
-<div class="actions"><a class="primary" id="open-project" href="2/apps/home.html">Open project</a></div>
+<div class="actions"><a class="primary" id="open-project" href="2/apps/home.html">Open project</a><a class="secondary" href="#tools"><span class="play-mark" aria-hidden="true"></span>Tool introductions</a></div>
 <p class="muted local">Explore Harbour Island. Your records stay in this browser.</p>
 </div>
 <section class="hal-feature" id="meet-hal" aria-labelledby="hal-title">
-<div class="eyebrow"><span class="hal-dot" aria-hidden="true"></span> FIELD TO CONTROL ROOM</div>
+<div class="hal-heading"><img src="icons/hal.svg" width="55" height="55" alt=""><div class="eyebrow">FIELD TO CONTROL ROOM</div></div>
 <h2 id="hal-title">Meet HAL</h2>
 <p>Follow the project assistant from a morning call to a decision at the control centre.</p>
 <a class="secondary watch" id="watch-hal" href="assets/films/hal-showcase.mp4"><span aria-hidden="true">▶</span> Watch the film <small>2:55</small></a>
@@ -39,11 +39,13 @@
 </section>
 <section class="film-section" id="tools" aria-labelledby="tool-title">
 <div class="section-head" id="films"><div class="eyebrow">TASKIAP TOOLS</div><h2 id="tool-title">See the tools in action</h2></div>
+<div id="intro-spotlight" class="spotlight"><div class="spotlight-media" id="spotlight-media"><img src="icons/pulse.svg" alt="" width="76" height="76"><button id="spotlight-play" type="button" class="spotlight-play">Play PULSE introduction</button></div><div class="spotlight-copy"><div class="eyebrow">APP INTRODUCTION</div><h3>From field to fact.</h3><p>Field notes and photographs become a shared project record.</p><a id="spotlight-app" href="2/apps/pulse.html?intro=pulse">Open PULSE →</a><small>Tap the animation to pause or replay.</small></div></div>
 <div id="collections"></div>
 <noscript><p>Turn on JavaScript for introductory animations, or <a href="2/apps/">browse the apps directly</a>.</p></noscript>
 </section>
 <section class="resources" aria-label="More TaskIAP"><a href="2/apps/">Apps <span>Browse the tools</span></a><a href="2/lab/">Lab <span>Try the experiments</span></a><a href="pmp-field-drill/">Bootcamp <span>Practise project management</span></a><a href="all.html">Journal <span>Construction and design articles</span></a><a href="about.html">About <span>Source size and performance</span></a></section>
 </main>
+<dialog id="site-launcher" class="site-launcher" aria-labelledby="launcher-title"><header><a href="/" class="wordmark"><img src="icons/taskiap-mark.svg" alt="" width="28" height="28">TaskIAP</a><button id="launcher-close" type="button" aria-label="Close apps">×</button></header><h2 id="launcher-title">Apps</h2><a class="menu-project" href="2/apps/home.html"><img src="icons/taskiap-mark.svg" alt="" width="28" height="28">Project home →</a><div class="menu-grid" id="landing-app-grid"></div><nav class="menu-resources" aria-label="More TaskIAP"><a href="#tools"><span class="play-mark" aria-hidden="true"></span>Tool introductions</a><a href="2/lab/">Lab</a><a href="all.html">Journal</a><a href="about.html">About · performance</a><a href="pmp-field-drill/">Bootcamp</a><button id="menu-sprout" type="button"><img src="icons/sprout.svg" alt="" width="25" height="25">Sprout</button></nav></dialog>
 <div id="context" class="context" hidden><button id="sprout-option" type="button">Sprout</button></div>
 <dialog id="player" aria-labelledby="dialog-title"><form method="dialog"><button aria-label="Close" type="submit">Close</button></form><h2 id="dialog-title"></h2><div id="dialog-body"></div></dialog>
 <footer class="wrap">© 2026 TaskIAP. Released under the MIT licence.</footer>

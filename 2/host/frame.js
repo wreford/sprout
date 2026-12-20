@@ -2,6 +2,7 @@
 // the top with the menu (a phone's), Find, the light-or-dark button. One list of
 // apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the footer,
 // where the demonstration's one line is); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
+import {brandImage} from './brands.js';
 import { icon } from './icons.js';
 import { GLOSSARY } from './glossary.js';
 import { VIEWS, PRIMARY as PRIMARY_KEYS, COMBINED, WORKBENCHES, routeOf, currentContext, viewURL } from './workspace-views.js';
@@ -37,7 +38,7 @@ const TOOL_GROUPS = [
   ['Project tools', ['time', 'calculators', 'waiting', 'portfolio', 'budget', 'metrics', 'charts3d', 'org-chart', 'library']]
 ];
 function arrangeLauncher(nav) {
-  if (!nav || nav.dataset.launcher === '7') return;
+  if (!nav || nav.dataset.launcher === '8') return;
   const links = [...nav.querySelectorAll('a[href]')];
   if (!links.length) return;
   const groups = links.map(a => ({a, key: routeOf(a.href)==='rounds-pack'?'rounds-pack':routeOf(a.href)==='core-workbench'?'core-workbench':nameOf(a.getAttribute('href')), used: false}));
@@ -52,7 +53,7 @@ function arrangeLauncher(nav) {
   const hasCore = groups.some(x => x.key === 'atlas');
   const take = key => {
     const item = groups.find(x => !x.used && x.key === key);
-    if (item) { for (const duplicate of groups.filter(x=>x.key===key)) duplicate.used=true; item.a.dataset.viewKey=key; if(VIEWS[key]){const span=item.a.querySelector('span');if(span)span.textContent=VIEWS[key].label;item.a.title=VIEWS[key].description;}return item.a }
+    if (item) { for (const duplicate of groups.filter(x=>x.key===key)) duplicate.used=true; item.a.dataset.viewKey=key; if(VIEWS[key]){const span=item.a.querySelector('span');if(span)span.textContent=VIEWS[key].label;item.a.title=VIEWS[key].description;}const mark=brandImage(key,30),slot=item.a.querySelector('i');if(mark&&slot){slot.replaceChildren(mark);item.a.classList.add('branded-app')}return item.a }
   };
   const section = document.createElement('div'); section.className = 'launcher';
   const heading = document.createElement('h4'); heading.textContent = 'Apps'; section.append(heading);
@@ -69,7 +70,7 @@ function arrangeLauncher(nav) {
     if (key === 'home') { a.classList.add('launcher-home'); section.append(a) }
     else grid.append(a);
   }
-  section.append(grid);
+  section.append(grid);const intros=document.createElement('a');intros.className='launcher-intros';intros.href='/#tools';intros.innerHTML='<span class="launcher-play" aria-hidden="true"></span><span>Tool introductions</span>';section.append(intros);
   const extra = document.createElement('div'); extra.className = 'launcher-tools';
   const add = (label, items) => {
     if (!items.length) return;
@@ -85,7 +86,7 @@ function arrangeLauncher(nav) {
   const other = [];
   for (const item of groups) if (!item.used && item.key!=='rounds-pack' && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
   add('More tools & resources', other);
-  nav.replaceChildren(section, extra); nav.dataset.launcher = '7';
+  nav.replaceChildren(section, extra); nav.dataset.launcher = '8';
 }
 
 const page = document.querySelector('.page'), top = document.querySelector('.top');
@@ -128,18 +129,19 @@ if (page && top) {
   const refreshViewLinks = () => {const context=currentContext();for(const a of side.querySelectorAll('a[data-view-key]')){const key=a.dataset.viewKey;if(!VIEWS[key])continue;const href=viewURL(key,context);if(href){a.href=href;a.removeAttribute('aria-disabled');a.title=VIEWS[key].description;}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title=VIEWS[key].description+' · Harbour Island only';}const active=key===routeOf(location.href);if(!CORE_REGISTER_ROUTES.has(here)){a.classList.toggle('on',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');if(active)a.closest('details')?.setAttribute('open','');}}};
   const setMenu = (open, restore = false) => {
     if(open)refreshViewLinks();
-    const active = narrow.matches && open;
+    if(!narrow.matches){shell.classList.toggle('launcher-collapsed',!open);side.inert=!open;menu.setAttribute('aria-expanded',String(open));shade.hidden=true;side.classList.remove('open');if(mainwrap)mainwrap.inert=false;return}
+    const active = open;
     side.classList.toggle('open', active); shade.hidden = !active;
     menu.setAttribute('aria-expanded', String(active)); side.inert = narrow.matches && !active; if (mainwrap) mainwrap.inert = active;
     if (active) close.focus({preventScroll:true});
     else if (restore && narrow.matches) menu.focus({preventScroll:true});
   };
-  setMenu(false);
-  menu.onclick = e => { e.stopPropagation(); setMenu(!side.classList.contains('open')) };
+  setMenu(!narrow.matches);
+  menu.onclick = e => { e.stopPropagation(); setMenu(narrow.matches?!side.classList.contains('open'):shell.classList.contains('launcher-collapsed')) };
   close.onclick = () => setMenu(false, true);
   shade.onclick = () => setMenu(false, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) { e.preventDefault(); setMenu(false, true) } });
-  narrow.addEventListener('change', () => setMenu(false));
+  narrow.addEventListener('change', () => {shell.classList.remove('launcher-collapsed');setMenu(!narrow.matches)});
   side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a[href]') && !e.target.closest('a[href="#start-again"]')) setMenu(false) });
   if (made) {arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();}
   addEventListener('hashchange',refreshViewLinks);
