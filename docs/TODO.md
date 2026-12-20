@@ -52,8 +52,10 @@ Wave 2: what every visitor sees
 - [ ] Shared views: timeline and map join the switcher; punch, change orders, minutes and submittals use the shared
   filters; the Type filter shows where a register has types; design packages list names.
 - [x] Site on a phone: the grey box gone, first picture under 3 s (now about 10 s).
-- [x] Field notes: the six shown notes stop linking to hidden ones; the war room note written. The 9 old notes wait
-  for their names.
+- [x] Field notes: the six shown notes stop linking to hidden ones; the war room note written (no line about the
+  home's change: the owner, 20DEC2026). Nine old notes shown again, picked as the owner asked (20DEC2026): stky-cubed,
+  programmable-procedures, one-spine, write-the-story-once, float-is-never-accurate, look-further-than-your-longest-
+  lead-time, photograph-everything-before-its-covered, a-near-miss-is-a-free-lesson, channel-tunnel-met-in-the-middle.
 
 Wave 3: the Lab, one about every 10 to 20 minutes between the others
 - [x] PROCS, ROUNDS, How TaskIAP is built, Bid levelling, Who's away, Tomorrow's JSA, STKY³, The gate.
@@ -72,7 +74,9 @@ Wave 4: bigger; a three-line design to the owner first, then build
 - [ ] 4D: real LOD, the look, posters made at publish.
 
 Last
-- [ ] Windsor, with programs and projects: waits on the move and the owner's call, heliport or airport.
+- [ ] Windsor, with programs and projects: an airport, built to code (the owner, 20DEC2026); waits on the move.
+- [x] The menstrual-products lines are out of the demonstration (the owner, 20DEC2026: yes): the washroom procedure
+  and its SOP, the interaction, the budget line; 1.0's copies are left as they are (frozen).
 
 ## Queued by the owner (17DEC2026), in this order
 - [ ] The component library is Harbour Island's actual components (the owner, 18DEC2026: "Component library should be
