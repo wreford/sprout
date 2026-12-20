@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Full Monte Carlo · Staging Area 5 | TaskIAP Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1218;--surface:#101e27;--hair:#2b404a;--text:#e6f1f1;--muted:#9fb7c0;--warm:#f5b975;--cool:#65ead3;--red:#ff655e;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#123539 0,transparent 50%),var(--bg);color:var(--text)}main{margin:auto;max-width:1120px;padding:clamp(19px,4vw,55px)}header{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:24px}.marker{font-size:.79rem;font-weight:750;letter-spacing:.16em;text-transform:uppercase;color:var(--cool)}.pill{border:1px solid var(--hair);padding:6px 11px;border-radius:99px;color:var(--muted);font-size:.74rem;letter-spacing:.05em}.intro{max-width:850px}h1{font-size:clamp(2.15rem,5vw,4.6rem);letter-spacing:-.055em;line-height:1.04;margin:4px 0 14px}h2{font-size:1.08rem;letter-spacing:-.02em;margin:0 0 12px}p{color:var(--muted);line-height:1.55;margin:0}.decision{color:var(--text);border-left:2px solid var(--cool);padding-left:.9em;margin:22px 0 24px;max-width:800px}.metrics,.layout{display:grid;gap:13px}.metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:13px}.layout{grid-template-columns:minmax(0,2fr) minmax(250px,1fr)}.card,.panel{border:1px solid var(--hair);border-radius:13px;background:linear-gradient(145deg,#172833,var(--surface));padding:19px;min-width:0}.card b{display:block;font-size:clamp(1.55rem,3.3vw,2.65rem);letter-spacing:-.05em;line-height:1.15;margin:6px 0}.card small{font-size:.78rem;color:var(--muted)}.warm{color:var(--warm)}.cool{color:var(--cool)}.plot{width:100%;height:auto;display:block;margin-top:9px}.legend{display:flex;flex-wrap:wrap;gap:13px;color:var(--muted);font-size:.79rem}.legend span{display:inline-flex;align-items:center;gap:6px}.sq{width:9px;height:9px;border-radius:2px;display:inline-block}.goal{display:inline-block;width:12px;border-top:2px dashed var(--red)}.control{display:block;margin:13px 0 17px;font-size:.84rem;font-weight:650}.control output{float:right;color:var(--cool);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--cool);margin:9px 0 2px}.hint{display:block;font-size:.73rem;font-weight:400;color:var(--muted);line-height:1.4}button{background:#153935;border:1px solid #4fa89c;color:var(--text);border-radius:8px;padding:9px 11px;min-height:43px;cursor:pointer;font:inherit;font-size:.81rem}button+button{background:#182630;border-color:var(--hair)}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--cool);outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:8px}.note{margin-top:10px;font-size:.77rem}details{margin-top:14px;padding:14px 16px;border:1px solid var(--hair);border-radius:12px;background:#101a22}summary{cursor:pointer;font-weight:650}details p{font-size:.84rem;margin-top:9px}footer{margin-top:18px;color:var(--muted);font-size:.74rem}svg text{font-family:system-ui,sans-serif} @media(max-width:700px){.layout{grid-template-columns:1fr}.metrics{gap:7px}.card{padding:11px}.panel{padding:14px}.card small{font-size:.73rem}.card b{font-size:1.45rem}.marker{font-size:.69rem}}
+</style>
+<main>
+<header><span class="marker">TASKIAP LAB &nbsp; / &nbsp; PATH → FMC</span><span class="pill">FICTIONAL SCENARIO · STAGING AREA 5</span></header>
+<section class="intro"><h1>Will the access gate hold?</h1><p>The crew needs Stage 5 access by Day 12. A possible utility conflict could leave the diversion and access release waiting for the same review window.</p><p class="decision"><strong>Decision:</strong> Can an earlier walkdown and review request reduce the wait? Test the alternate sequence without assuming that approval or release is guaranteed.</p></section>
+<section class="metrics" aria-label="Simulation results" aria-live="polite">
+<div class="card"><small>Miss Day 12 · current plan</small><b id="base" class="warm">—</b><small id="base80">P80 · —</small></div>
+<div class="card"><small>Miss Day 12 · earlier walkdown</small><b id="alt" class="cool">—</b><small id="alt80">P80 · —</small></div>
+<div class="card"><small>Modeled risk reduction</small><b id="delta">—</b><small>Percentage points</small></div>
+</section>
+<div class="layout">
+<section class="panel" aria-labelledby="chart-title">
+<h2 id="chart-title">When Stage 5 access could be released</h2>
+<div class="legend"><span><i class="sq" style="background:var(--warm)"></i>Current plan</span><span><i class="sq" style="background:var(--cool)"></i>Earlier walkdown</span><span><i class="goal"></i>Day 12 target</span></div>
+<svg id="plot" class="plot" viewBox="0 0 640 300" role="img" aria-label="Monte Carlo distributions of simulated access release days"></svg>
+<p id="takeaway" class="note"></p>
+</section>
+<section class="panel" aria-labelledby="inputs"><h2 id="inputs">Assumptions</h2>
+<label class="control" for="conflict">Utility conflict <output id="conflictv" for="conflict"></output><input id="conflict" type="range" min="0" max="100" step="5" value="45"><span class="hint">Chance the fictional diversion needs additional review.</span></label>
+<label class="control" for="lead">Walkdown advanced by <output id="leadv" for="lead"></output><input id="lead" type="range" min="0" max="8" step="1" value="4"><span class="hint">Moves review discovery earlier, never the authorization gate.</span></label>
+<label class="control" for="window">Shared access queue <output id="windowv" for="window"></output><input id="window" type="range" min="0" max="10" step="1" value="4"><span class="hint">Maximum simulated queue tail after planned release.</span></label>
+<div class="actions"><button type="button" id="reset">Reset assumptions</button><button type="button" id="next">New seed</button></div>
+<p class="note" id="runinfo"></p>
+</section>
+</div>
+<details><summary>How the demonstration works</summary><p>10,000 seeded, paired trials. Both plans use identical draws for utility conflict, approval lead time, scheduled preparation and shared access capacity. Only discovery day changes. The utility conflict flag is Bernoulli; preparation, time to approval and queue duration use triangular distributions.</p><p>Release day = later of preparation complete and approval plus fictional diversion work, then a shared access queue. Preparation is triangular (6, 8.5, 11 days). For an unconflicted utility review, approval takes triangular (0.5, 1, 2.5 days) from discovery and no additional work. A conflict uses triangular (2, 4.5, 8 days) to approval and triangular (1, 2.5, 4 days) of additional work. Review starts Day 5 under the current plan or earlier under the alternate, never before Day 0. The access queue is triangular (0, 0, selected maximum). P80 is the simulated day by which 80% of trials release.</p><p>Earlier discovery is assumed to bring review forward, not to change the review itself. The model does not optimize a schedule, evaluate design, resolve the utility conflict, or authorize work. Changing inputs explores this fictional assumption, not actual site performance.</p></details>
+<footer>Full Monte Carlo · self-contained conceptual demonstration · no live project data or release authority.</footer>
+</main>
+<script>
+"use strict";
+const N=10000, TARGET=12, START=20261219, $=id=>document.getElementById(id);
+let seed=START;
+function rng(n){return()=>{n=(n+0x6D2B79F5)|0;let z=Math.imul(n^(n>>>15),1|n);z^=z+Math.imul(z^(z>>>7),61|z);return ((z^(z>>>14))>>>0)/4294967296}}
+function tri(u,a,b,c){if(a===c)return a;return u<(b-a)/(c-a)?a+Math.sqrt(u*(c-a)*(b-a)):c-Math.sqrt((1-u)*(c-a)*(c-b))}
+function simulate(seed,p,lead,tail){
+ const rand=rng(seed), base=[], alt=[];
+ for(let k=0;k<N;k++){
+  const hit=rand()<p, review=rand(),work=rand();
+  const wait=hit?tri(review,2,4.5,8)+tri(work,1,2.5,4):tri(review,.5,1,2.5);
+  const prep=tri(rand(),6,8.5,11), queue=tri(rand(),0,0,tail);
+  base.push(Math.max(prep,5+wait)+queue);
+  alt.push(Math.max(prep,Math.max(0,5-lead)+wait)+queue);
+ }return [base,alt];
+}
+const rate=a=>100*a.filter(x=>x>TARGET).length/a.length;
+const p80=a=>[...a].sort((x,y)=>x-y)[Math.ceil(.8*a.length)-1];
+const quote=(v,n=1)=>v.toFixed(n);
+function chart(a,b){
+ const first=6,last=28,bins=last-first+1;
+ const count=v=>{const a=Array(bins).fill(0);for(const x of v)a[Math.max(0,Math.min(bins-1,Math.floor(x)-first))]++;return a};
+ const aa=count(a),bb=count(b), max=Math.max(...aa,...bb), L=50,R=618,T=29,B=243,H=B-T, w=(R-L)/bins;
+ let s='<title>Paired release-day histograms, current and earlier-walkdown plans</title><desc>'+quote(rate(a))+' percent versus '+quote(rate(b))+' percent miss the Day 12 target.</desc>';
+ for(let g=0;g<=4;g++){const y=B-g*H/4;s+='<line x1="'+L+'" x2="'+R+'" y1="'+y+'" y2="'+y+'" stroke="#30444e"/><text x="'+(L-6)+'" y="'+(y+4)+'" font-size="13" fill="#9fb7c0" text-anchor="end">'+quote(max*g*100/(N*4),0)+'%</text>'}
+ for(let i=0;i<bins;i++){
+   const x=L+i*w,ha=aa[i]/max*H,hb=bb[i]/max*H;
+   s+='<rect x="'+(x+2)+'" y="'+(B-ha)+'" width="'+(w*.42)+'" height="'+ha+'" rx="1.2" fill="#f5b975"/><rect x="'+(x+w*.48)+'" y="'+(B-hb)+'" width="'+(w*.42)+'" height="'+hb+'" rx="1.2" fill="#65ead3"/>';
+   if(i%2===0)s+='<text x="'+x+'" y="264" fill="#9fb7c0" font-size="13" text-anchor="middle">'+(first+i)+'</text>';
+ }
+ const gx=L+(TARGET-first)*w;
+ s+='<line x1="'+gx+'" x2="'+gx+'" y1="21" y2="'+B+'" stroke="#ff655e" stroke-width="2" stroke-dasharray="4 4"/><text x="'+(gx+6)+'" y="17" fill="#ff968e" font-size="13">Access needed</text><text x="'+((L+R)/2)+'" y="290" text-anchor="middle" fill="#9fb7c0" font-size="14">Fictional schedule day</text>';
+ $("plot").innerHTML=s;
+}
+function update(){
+ const conflict=+$("conflict").value,lead=+$("lead").value,tail=+$("window").value;
+ $("conflictv").value=conflict+"%";$("leadv").value=lead+" days";$("windowv").value=tail+" days";
+ const [a,b]=simulate(seed,conflict/100,lead,tail),x=rate(a),y=rate(b);
+ $("base").textContent=quote(x)+"%";$("alt").textContent=quote(y)+"%";
+ $("delta").textContent=quote(x-y)+" pp";
+ $("base80").textContent="P80 · Day "+quote(p80(a));$("alt80").textContent="P80 · Day "+quote(p80(b));
+ $("runinfo").textContent="10,000 paired trials · seed "+seed;
+ $("takeaway").textContent=lead===0?"With identical discovery dates, the paired plans produce exactly the same result.":"The alternate only changes review discovery timing. Access still depends on approval and the shared queue.";
+ chart(a,b);
+}
+for(const k of ["conflict","lead","window"])$(k).addEventListener("input",update);
+$("next").addEventListener("click",()=>{seed++;update()});
+$("reset").addEventListener("click",()=>{$("conflict").value=45;$("lead").value=4;$("window").value=4;seed=START;update()});
+update();
+</script>
+</html>
