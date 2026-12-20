@@ -23,3 +23,32 @@ html{background:var(--bar)}
 #nav .moreapps>summary{list-style:none;cursor:pointer}#nav .moreapps>summary::-webkit-details-marker{display:none}#nav .moreapps>summary h4::after{content:" ▸"}#nav .moreapps[open]>summary h4::after{content:" ▾"}
 #nav .moreapps h4 small{font-weight:400;opacity:.8}
 .brand .brandic{width:28px;height:28px;border-radius:7px;vertical-align:-5px;margin-right:8px}
+
+/* App launcher: first-class apps stay visible; detailed registers and tools fold by job. */
+#nav .launcher h4{margin:12px 8px 7px;font:700 11px var(--sans);letter-spacing:.12em}
+#nav .launcher-home{min-height:44px;margin-bottom:6px;font-weight:650}
+#nav .launcher-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#nav .launcher-grid a{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;min-height:61px;padding:7px 2px;text-align:center;font:700 11px/1.15 var(--sans);border:1px solid var(--line);border-radius:9px}
+#nav .launcher-grid a span{flex:none;max-width:100%;overflow-wrap:anywhere}
+#nav .launcher-grid a i,#nav .launcher-grid a i .ic{width:21px;height:21px}
+#nav .launcher-grid a.on{border-color:var(--brand-pink);box-shadow:inset 0 -3px 0 var(--brand-pink)}
+#nav .launcher-tools{margin-top:15px;border-top:1px solid var(--line)}
+#nav .launcher-group{border-bottom:1px solid var(--line)}
+#nav .launcher-group summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 8px;gap:6px;font:600 13px var(--sans);cursor:pointer;list-style:none}
+#nav .launcher-group summary::-webkit-details-marker{display:none}
+#nav .launcher-group summary::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--bar-mut);border-bottom:1.5px solid var(--bar-mut);transform:rotate(-45deg);margin-right:3px;flex:none}
+#nav .launcher-group[open] summary::after{transform:rotate(45deg)}
+#nav .launcher-group a{min-height:44px;padding:6px 8px 6px 15px;font-size:14px;gap:8px}
+#nav .launcher-group a i,#nav .launcher-group a i .ic{width:17px;height:17px;flex:none}
+#nav :focus-visible,.launcher-close:focus-visible{outline:2px solid var(--act);outline-offset:-2px}
+.launcher-close,.launcher-shade{display:none}
+@media(max-width:980px){
+  .framed #side{width:min(352px,calc(100vw - 24px));height:100vh;height:100dvh;overscroll-behavior:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .framed #side .brand{padding-right:55px}
+  .framed #side .brand span{font-size:23px}
+  #nav .launcher-grid a{min-height:63px;font-size:12px}
+  #nav .launcher-group summary{font-size:14px}
+  .launcher-close{display:grid;place-items:center;position:absolute;top:calc(7px + env(safe-area-inset-top));right:8px;width:44px;height:44px;padding:0;border:0;border-radius:9px;color:var(--bar-ink);background:transparent;font:400 26px/1 var(--sans);cursor:pointer}
+  .launcher-shade:not([hidden]){display:block;position:fixed;inset:0;z-index:49;background:#0007;touch-action:none}
+}
+@media(prefers-reduced-motion:reduce){#side{transition:none}}
