@@ -1,5 +1,5 @@
 {
- "bytes": 7571707,
+ "bytes": 7589131,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -118,6 +118,8 @@
   "2/host/colour.css",
   "2/host/colour.js",
   "2/host/complete.js",
+  "2/host/dash.js",
+  "2/host/fits.js",
   "2/host/frame.js",
   "2/host/gantt.js",
   "2/host/gis.js",

@@ -20,8 +20,8 @@ if (self.appName === 'home') { const de = document.documentElement, wide = match
     set() { const on = !upright.matches && (wall.forced || wide.matches || wall.phone.matches && wall.chosen());
       if (on) { de.dataset.view = 'wall'; if (!de.dataset.theme) de.dataset.theme = de.dataset.wallDark = 'dark' } else { delete de.dataset.view; if (de.dataset.wallDark) { delete de.dataset.theme; delete de.dataset.wallDark } } } };
   wall.set(); for (const m of [wide, upright, wall.phone]) m.addEventListener('change', wall.set)
-  // the first screen's picture (tab.css, .hero) asked for now, the one for this screen's shape only, so it is there with the page
-  if (!de.dataset.view) for (const [f, m] of [['tall', '(max-aspect-ratio: 1/1)'], ['wide', '(min-aspect-ratio: 1001/1000)']]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `../lab/hero-${f}.webp`, media: m, fetchPriority: 'high' })) }
+  // the loop of how it fits together (the default's first tile, host/fits.js) and the island it draws, asked for now, so the live page has them when it comes
+  for (const f of ['../host/fits.js', '../lab/4d-kept.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: f })) }
 // Site's first picture (tab.css, .v-four-d), the island drawn at publish, asked for now, for this screen's width only
 if (self.appName === 'site') for (const [f, m] of [['tall', '(max-width: 599px)'], ['wide', '(min-width: 600px)']]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `../lab/4d-${f}.webp`, media: m, fetchPriority: 'high' }))
 // the host's worker started first, before this page's modules load: SQLite opens and the library comes while they do (tab.js takes it); before the styles, which would hold it
