@@ -19,6 +19,7 @@ function remember(){
   $('site').href=href('site.html',{show:state.object});
   $('path').href=href('path.html',{show:state.selected});
   $('schedule').href=href('schedule.html',{show:state.selected});
+  $('field-images').href=href('site-pulse.html',{project:data?.project,date:state.date,object:state.object,from:'site'});
   $('back').href=entry==='path'?$('path').href:$('site').href;
 }
 function notice(text,err=false){$('loading').hidden=!text;$('loading').classList.toggle('error',err);$('loading-text').textContent=text}
