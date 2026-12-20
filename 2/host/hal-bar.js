@@ -2,7 +2,7 @@
 const projectDefault = 'harbour-island'
 const routes = {home:'home', site:'site', pulse:'pulse', core:'atlas', atlas:'atlas', today:'today', path:'path', scope:'wbs', pack:'wbs', wbs:'wbs', trace:'requirements', procs:'sops', 'field reports':'field-reports', 'field-reports':'field-reports', rfi:'rfi'}
 const special = {rounds:'/2/lab/rounds.html', xtrud:'/parametricIDE/'}
-const names = {atlas:'CORE', wbs:'SCOPE / PACK', sops:'PROCS', requirements:'TRACE', parametricIDE:'XTRŮD'}
+const names = {atlas:'CORE', wbs:'SCOPE / PACK', sops:'PROCS', requirements:'TRACE', parametricIDE:'XTRŮD', iap:'IAP'}
 const css = `
 :host{position:fixed;z-index:39;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:15px/1.4 system-ui;max-width:calc(100% - 24px);color:#edf7fa}
 *{box-sizing:border-box}[hidden]{display:none!important}button,input{font:inherit}button{cursor:pointer}button,a,input{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #7fe2df}
@@ -19,7 +19,7 @@ function mount() {
   document.body.append(host)
   const space=document.createElement('style');space.textContent='body:not([data-view="wall"]) .mainwrap>.page,body:not(.framed) .page{padding-bottom:calc(78px + env(safe-area-inset-bottom))}body[data-hal-visible] .v-column.box.dock,body[data-hal-visible] .v-column.composer,body[data-hal-visible] .v-frame.timebar{bottom:calc(64px + env(safe-area-inset-bottom))}body:has(.capturing,.keybar) taskiap-hal-bar{display:none}';document.head.append(space)
   const $=sel=>ui.querySelector(sel), launch=$('.launcher'), bar=$('.bar'), expand=$('.expand'), log=$('.log'), field=$('input')
-  const app=()=> host.dataset.app || window.appName || (location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
+  const app=()=> host.dataset.app || window.appName || (location.pathname.endsWith('/parametricIDE/plan.html') ? 'iap' : location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
   const selected=()=>new URLSearchParams(location.search).get('show') || (location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')
   let project=projectDefault, mode=0, rows=[], busy=false, inChannels=false
   const key=()=> 'taskiap.hal.session.'+project
