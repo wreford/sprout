@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121820">
+<title>PACK · The One Shift Demo</title>
+<style>
+:root{color-scheme:dark;--bg:#121820;--surface:#1a242e;--raised:#242f3c;--line:#425366;--ink:#f1f6fa;--mut:#b3c1ce;--green:#c1f28a;--amber:#ffd093;--cyan:#98dfeb;--pad:clamp(15px,4vw,54px);font:16px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg)}main,.bar{max-width:1470px;margin:auto;padding-inline:var(--pad)}button,input,textarea{font:inherit;color:inherit}button:not(:disabled){cursor:pointer}input,textarea{display:block;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px}textarea{resize:vertical;min-height:70px}button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}h1,h2,h3,p,figure{margin:0}button{background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:42px}header{border-bottom:1px solid var(--line);background:#10161d}.bar{height:56px;display:flex;justify-content:space-between;gap:10px;align-items:center}.wordmark{font-weight:900;letter-spacing:.06em}.wordmark span{color:var(--green)}.mono,.eyebrow,.type,.chip,footer{font:700 .75rem/1.4 ui-monospace,monospace;letter-spacing:.05em}.mono,.eyebrow,.type{color:var(--mut)}.hero{display:flex;justify-content:space-between;align-items:end;gap:18px;padding:30px 0 22px}.hero h1{font-size:clamp(2.5rem,6vw,5rem);line-height:.98;letter-spacing:-.07em;margin:5px 0 10px}.hero h1 span{color:var(--green)}.mut,.hero p{color:var(--mut)}.shift{border-left:1px solid var(--line);padding-left:15px;white-space:nowrap}.shift b{display:block;font-size:.93rem}.desk{display:grid;grid-template-columns:minmax(235px,.74fr) minmax(0,1.55fr);gap:15px;align-items:start}.panel{min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:clamp(11px,2vw,21px)}.panel h2{font-size:clamp(1.22rem,2.3vw,1.8rem);line-height:1.12;margin:4px 0 8px}.filters{display:flex;gap:5px;margin:10px 0 11px;flex-wrap:wrap}.filters button{background:transparent;min-height:38px;font-size:.82rem}.filters [aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}.queues{display:grid;gap:7px}.package{display:block;text-align:left;width:100%;padding:10px;background:#141e27}.package[aria-pressed=true]{box-shadow:inset 3px 0 var(--cyan);background:var(--raised)}.package b{display:block;font-size:1.02rem;line-height:1.18;margin:5px 0}.package .mono{font-size:.68rem}.chip{display:inline-flex;align-items:center;max-width:100%;border:1px solid currentColor;border-radius:20px;padding:2px 7px;color:var(--cyan);font-size:.68rem}.chip.held{color:var(--amber)}.chip.ready{color:var(--green)}.hint{font-size:.84rem;color:var(--mut)}.detail-head{display:grid;grid-template-columns:1fr auto;align-items:start;gap:10px}.detail-head h2{overflow-wrap:anywhere}.detail-head .hint{max-width:65ch}.details-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:10px;margin:15px 0 4px}.section{background:#161f29;border:1px solid var(--line);border-radius:7px;padding:11px;min-width:0}.section h3{font-size:.96rem;margin:4px 0 6px}.section p{font-size:.85rem}.section p+p{margin-top:6px}.section ul{margin:0;padding-left:18px}.section li{margin-bottom:6px;font-size:.85rem}.section li:last-child{margin-bottom:0}.evidence-bar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.evidence-bar button{min-height:36px;color:var(--cyan);background:transparent;font:700 .76rem ui-monospace,monospace}.evidence-bar [aria-pressed=true]{background:var(--raised);border-color:var(--cyan)}.source{border-left:2px solid var(--cyan);padding:4px 0 4px 9px;overflow-wrap:anywhere;min-height:2lh}.source h3{font-size:.89rem;margin:0 0 2px}.source p{font-size:.82rem}.editor{margin-top:12px;display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.editor label{font-size:.82rem;font-weight:650;display:block}.editor input,.editor textarea{margin-top:3px}.gate{display:flex;justify-content:space-between;gap:9px;align-items:center;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.gate button{background:var(--green);color:#1c290d;border:0;font-weight:850;white-space:nowrap}.gate button:disabled{background:var(--raised);color:var(--mut)}.gate p{font-size:.78rem;color:var(--mut)}.gate b{color:var(--ink)}.review-state{margin-top:6px;color:var(--green);font-size:.8rem}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}footer{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mut);padding:15px 0 25px}footer button{color:var(--cyan);background:none;border:0;text-decoration:underline}.map{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:5px;background:#141e27}.map svg{display:block;width:100%;height:auto}.map figcaption{font-size:.72rem;color:var(--mut);padding:3px 6px}.map text{fill:#eaf1f6;font:700 11px ui-monospace,monospace}
+@media(max-width:800px){.desk{grid-template-columns:1fr}.map{display:none}.queues{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding-top:20px}}@media(max-width:520px){.hero{display:block}.shift{margin-top:11px}.details-grid,.editor{grid-template-columns:1fr}.detail-head{grid-template-columns:1fr}.detail-head>.chip{justify-self:start}.gate{align-items:flex-start;flex-wrap:wrap}.gate button{width:100%}.queues{gap:5px}.package{padding:8px}.package b{font-size:.91rem}footer{font-size:.65rem}}
+</style>
+</head>
+<body>
+<header><div class="bar"><span class="wordmark">TASK<span>IAP</span> / PACK</span><span class="mono">FICTIONAL PROJECT · DEMO LAB</span></div></header>
+<main>
+  <div class="hero"><div><div class="eyebrow">HARBOUR ISLAND / STAGING AREA 5</div><h1>Ready work<span>.</span></h1><p>Keep the east gate held. Keep the next shift moving.</p></div><div class="shift"><span class="eyebrow">NEXT SHIFT</span><b>20 APR · 06:00</b></div></div>
+  <div class="desk">
+    <section class="panel" aria-labelledby="queue-title"><div class="eyebrow">WORK PACKAGES / WBS SA5</div><h2 id="queue-title">Choose the work</h2>
+      <nav class="filters" aria-label="Filter work packages"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="ready" aria-pressed="false">Ready</button><button type="button" data-filter="held" aria-pressed="false">Held</button></nav><div class="queues" id="queue"></div>
+      <figure class="map"><svg viewBox="0 0 290 125" role="img" aria-label="The landside laydown has separate west access and is outside the held east gate boundary">
+      <defs><pattern id="diag" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 8 0" stroke="#a46939" opacity=".38"/></pattern></defs><path fill="#18242b" stroke="#425366" d="M5 8h280v107H5z"/><path fill="#254033" stroke="#91bd76" d="M16 24h120v57H16z"/><path fill="url(#diag)" stroke="#b87e52" stroke-dasharray="5 4" d="M171 20h102v73H171z"/><path stroke="#91bd76" stroke-width="3" d="M16 98h116m-7-7 7 7-7 7"/><path stroke="#ffd093" stroke-width="3" d="m212 86 13 13m0-13-13 13"/><text x="27" y="49">LANDSIDE</text><text x="27" y="65">LAYDOWN</text><text x="180" y="45">EAST GATE</text><text x="180" y="61">HOLD AREA</text><text x="22" y="113">WEST ACCESS</text>
+      </svg><figcaption>Demo schematic · not a site plan</figcaption></figure>
+    </section>
+    <section id="package-detail" class="panel" aria-label="Selected work package"></section>
+  </div>
+  <footer><span>SAMPLE RECORDS ONLY · NOT AN AUTHORIZATION TO WORK</span><button type="button" data-reset>Reset demo</button></footer>
+  <p class="sr" role="status" id="announcement"></p>
+</main>
+<script type="module">
+const sources={
+ "OBS-005":{title:"Field observation · east-gate access",text:"The planned east access crosses the temporary utility-diversion work area. The field observation supports keeping the gate held while the boundary is checked."},
+ "MIN-014":{title:"PCC minutes · next-shift decision",text:"Keep east access held. Assign a utility walkdown and confirm the boundary. The independent landside staging layout may be considered for next-shift planning; it does not use east access."},
+ "REQ-SA5-012":{title:"TRACE · east access prerequisite",text:"Confirm the utility-diversion boundary by field walkdown, then record the access decision with the responsible authority. Neither sign-off is recorded in this demo."},
+ "REQ-SA5-019":{title:"TRACE · separate landside access",text:"The demo planning check confirms the alternate work area and west access are outside the east-gate hold. Site conditions, permits and pre-task checks remain separate from this screen."}
+};
+const packages=[
+ {id:"IWP-SA5-021",wbs:"SA5 › Access enabling › East gate",title:"East-gate access setup",state:"held",owner:"Ines Okafor · utilities lead",scope:"Access setup within the utility-diversion boundary remains held.",requirement:"Confirm the diversion boundary and get a recorded access decision.",checks:["Field walkdown not confirmed","Access decision not recorded","East-gate work not ready"],links:["OBS-005","MIN-014","REQ-SA5-012"]},
+ {id:"IWP-SA5-034",wbs:"SA5 › Landside logistics › Laydown",title:"Lay out the landside staging area",state:"ready",owner:"Dave Singh · foreperson",scope:"Set out the landside laydown from west access. No entry into the east-gate hold area.",requirement:"Use the independent west approach and stay outside the east-gate boundary.",checks:["Independent access checked in demo planning","Work area separated from east-gate hold","Pre-task checks still required at execution"],links:["MIN-014","REQ-SA5-019","OBS-005"]}
+];
+const $=s=>document.querySelector(s),key="taskiap.one-shift-pack.v1";
+const enc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+function stored(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
+let edits=stored(),filter="all",id=packages[0].id,source="OBS-005";
+const current=()=>packages.find(p=>p.id===id), textStatus=p=>p.state==="held"?"Held":"Ready to plan";
+// Read-only snapshot for the guided film. No writes, publishing or release actions are exposed.
+window.getOneShiftSnapshot=()=>{
+ const p=current(), data=edits[id]||{};
+ return Object.freeze({id:p.id,title:p.title,status:textStatus(p),owner:data.owner??p.owner,note:data.notes??"",evidence:source});
+};
+
+function save(){try{localStorage.setItem(key,JSON.stringify(edits))}catch{}}
+function announce(message){$("#announcement").textContent=message}
+function queue(){
+ const shown=packages.filter(p=>filter==="all"||p.state===filter);
+ $("#queue").innerHTML=shown.map(p=>`<button type="button" data-package="${p.id}" class="package" aria-pressed="${p.id===id}"><span class="mono">${p.id}</span><b>${p.title}</b><span class="chip ${p.state}">${textStatus(p)}</span></button>`).join("");
+ document.querySelectorAll("[data-filter]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filter===filter)));
+}
+function showSource(){
+ const e=sources[source];$("#pack-source").innerHTML=`<h3>${enc(e.title)}</h3><p>${enc(e.text)}</p>`;
+ document.querySelectorAll("[data-evidence]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.evidence===source)));
+}
+function detail(){
+ const p=current(),saved=edits[id]||{};
+ $("#package-detail").innerHTML=`<div class="detail-head"><div><div class="eyebrow">${p.id} · ${p.wbs}</div><h2>${p.title}</h2><p class="hint">${p.scope}</p></div><span class="chip ${p.state}">${textStatus(p)}</span></div>
+ <div class="details-grid"><section class="section"><span class="eyebrow">TRACE / ${p.links.find(x=>x.startsWith("REQ"))}</span><h3>Requirement</h3><p>${p.requirement}</p></section><section class="section"><span class="eyebrow">DECISION GATE</span><h3>${p.state==="held"?"Release prerequisites":"Why this is separate"}</h3><ul>${p.checks.map(c=>`<li>${c}</li>`).join("")}</ul></section></div>
+ <div class="evidence-bar" aria-label="Linked evidence">${p.links.map(ref=>`<button type="button" data-evidence="${ref}">${ref}</button>`).join("")}</div><div id="pack-source" class="source" tabindex="-1" aria-live="polite"></div>
+ <div class="editor"><label>Handoff owner<input id="pack-owner" value="${enc(saved.owner??p.owner)}" maxlength="100" autocomplete="off"></label><label>Handoff note<textarea id="pack-notes" maxlength="350" placeholder="Add a note for next shift">${enc(saved.notes)}</textarea></label></div>
+ <div class="gate"><p><b>Human review</b><br>Local acknowledgment only. Cannot clear a hold, grant permits or authorize work.</p><button type="button" id="pack-review"${saved.reviewed?" disabled":""}>${saved.reviewed?"Handoff reviewed":"Acknowledge handoff"}</button></div>
+ <p class="review-state" id="pack-review-state" role="status">${saved.reviewed?"Acknowledged in this browser. Package status is unchanged.":""}</p>`;
+ showSource();
+}
+function draw(){queue();detail()}
+function choose(next){id=next;source=current().links[0];draw();$("#queue [aria-pressed=true]")?.focus()}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.filter){
+  filter=b.dataset.filter;
+  if(filter!=="all"&&current().state!==filter){id=packages.find(p=>p.state===filter).id;source=current().links[0]}
+  draw();announce("Work packages filtered: "+filter);return;
+ }
+ if(b.dataset.package){choose(b.dataset.package);return}
+ if(b.dataset.evidence){source=b.dataset.evidence;showSource();return}
+ if(b.id==="pack-review"){
+  const a=edits[id]||={};
+  if(!($("#pack-owner").value.trim())){$("#pack-review-state").textContent="Add a handoff owner first.";$("#pack-owner").focus();return}
+  a.reviewed=true;save();detail();$("#pack-source").focus({preventScroll:true});announce("Handoff acknowledged locally. Package status unchanged.");return;
+ }
+ if(b.hasAttribute("data-reset")){edits={};save();filter="all";id=packages[0].id;source="OBS-005";draw();announce("Demo reset.")}
+});
+$("#package-detail").addEventListener("input",e=>{
+ if(!["pack-owner","pack-notes"].includes(e.target.id))return;
+ const a=edits[id]||={};
+ a[e.target.id==="pack-owner"?"owner":"notes"]=e.target.value;
+ if(a.reviewed){a.reviewed=false;$("#pack-review").disabled=false;$("#pack-review").textContent="Acknowledge handoff";$("#pack-review-state").textContent="Handoff changed; review it again."}
+ save();
+});
+draw();
+</script>
+</body>
+</html>

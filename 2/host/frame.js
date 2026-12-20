@@ -85,3 +85,6 @@ import('./news.js').then(({ NEWS }) => { const KEY = 'taskiap.news-seen', newest
   box.innerHTML = `<header><b>What's new</b><button class="shut" aria-label="Close" title="Close">×</button></header>` + fresh.map(n => `<p class="day">${dmy(n.day)}</p><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('');
   box.querySelector('.shut').onclick = () => { keep(); box.remove() }; document.body.append(box);
 }).catch(() => {});
+
+// Shared local command line on every framed application.
+if (location.pathname.includes("/2/apps/")) import("./hal-bar.js").catch(() => {});
