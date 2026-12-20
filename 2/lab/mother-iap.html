@@ -1,15 +1,89 @@
 <!doctype html>
 <html lang="en-CA">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d1923">
-<title>IAP Planning Room · TaskIAP</title>
-<link rel="stylesheet" href="mother-iap.css">
-<script type="module" src="mother-iap.js"></script>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#13242e"><title>IAP · Pull planning at Staging Area 5</title>
+<style>
+:root{color-scheme:dark;--bg:#12232d;--paper:#1c3340;--line:#46606b;--ink:#eff7f5;--dim:#b7cbd0;--a:#9de6d8;--warn:#ffd299;font:16px/1.45 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#23504e 0,transparent 43%),var(--bg);color:var(--ink)}main,header.top{width:min(1240px,calc(100% - 2rem));margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:52px;border-bottom:1px solid var(--line);flex-wrap:wrap}.eye{letter-spacing:.13em;color:var(--a);font-weight:800;font-size:.74rem}.mark{color:var(--warn)}.intro{display:grid;grid-template-columns:1fr minmax(230px,290px);align-items:end;gap:.75rem;margin:1.05rem 0}.intro h1{font-size:clamp(2.05rem,6.2vw,4.9rem);line-height:.95;margin:.1em 0 .18em;letter-spacing:-.064em}.intro p{margin:.4rem 0;color:var(--dim)}.panel,.stat{border:1px solid var(--line);padding:.75rem 1rem;background:var(--paper);border-radius:14px}.code{font:850 1.5rem ui-monospace,monospace;letter-spacing:.22em;color:var(--ink)}.room p{font-size:.78rem}.room .btn{margin-top:.45rem}.btn,input,select{font:inherit;border-radius:8px;min-height:42px;padding:.4rem .58rem;border:1px solid #61818b;background:#102631;color:var(--ink)}.btn{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none}.btn.primary,.btn[aria-pressed=true]{background:var(--a);color:#122630;border-color:var(--a)}:focus-visible{outline:3px solid #f9bf7d;outline-offset:2px}.tabs,.stats,.row{display:flex;gap:.48rem;flex-wrap:wrap;align-items:center}.tabs{margin:.7rem 0}.hold{background:#342c24;color:var(--warn);border:1px solid #705b40;border-radius:8px;padding:.4rem .7rem;margin:.55rem 0;font-size:.83rem}.stats{margin:.45rem 0 .85rem}.stat{min-width:145px;flex:1}.stat b{display:block;font-size:1.15rem;margin:.15em 0}.wall{padding:.8rem;border:1px solid var(--line);border-radius:15px;background-color:#203744;background-image:radial-gradient(#58747b77 1px,transparent 1px);background-size:18px 18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.62rem}.note{position:relative;min-width:0;background:#bee8ed;color:#172830;border:1px solid #2c3c41;border-top:7px solid #81b8ca;padding:.65rem .67rem;border-radius:5px 5px 11px 3px;box-shadow:0 5px 7px #08141e66}.note:nth-child(2){background:#f5e2a0;border-top-color:#d4aa56}.note:nth-child(3){background:#cae8b2;border-top-color:#8ab778}.note:nth-child(4){background:#ead2eb;border-top-color:#b88dbe}.note.critical{outline:2px solid #e78379;outline-offset:-4px}.note h3{font-size:1rem;line-height:1.25;margin:.18em 0 .42em}.note p{font-size:.79rem;margin:.45em 0}.note input{width:4.6rem;color:#18333b;background:#fffc;border-color:#798b82;min-height:36px}.note label{display:flex;gap:.4rem;align-items:center;font-size:.8rem;font-weight:750;flex-wrap:wrap}.note small{font-size:.69rem;font-weight:770;letter-spacing:.06em}.stack{display:grid;gap:.58rem}.stack h2{margin:.15rem 0}.stack p{margin:.32rem 0;color:var(--dim)}.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:.75rem}.side{margin-top:.7rem}.fields{display:grid;gap:.55rem}.fields label{font-size:.87rem;font-weight:750;display:grid;gap:.2em;min-width:0}.fields input,.fields select{width:100%;min-width:0}.results{margin:0;padding-inline-start:1.2rem}.results li{padding:.3rem 0;overflow-wrap:anywhere}.live{color:var(--warn);min-height:1.45rem}.participant{max-width:600px}.participant .intro{display:block}footer{color:var(--dim);font-size:.73rem;padding:.7rem 0}.terminal{font:13px ui-monospace,monospace;color:var(--a)}.none{color:var(--dim)}[hidden]{display:none!important}
+@media(max-width:720px){main,header.top{width:calc(100% - 1.15rem)}.intro,.split{grid-template-columns:1fr}.intro{margin:.65rem 0}.wall{grid-template-columns:repeat(2,minmax(0,1fr));padding:.55rem}.note{padding:.52rem}.stat{min-width:110px;padding:.45rem .55rem}.btn{min-height:44px}}
+</style></head>
 <body>
-<header class="page shell mast"><a href="./" class="brand"><span class="mark">⬡</span> TASK<span>IAP</span></a><span class="pill">STAGE 01 · FICTIONAL DEMO</span></header>
-<main class="page shell" id="app" aria-busy="true"><p>Opening planning room…</p></main>
-<footer class="page shell foot"><span>HARBOUR ISLAND · DEMONSTRATION ONLY</span><span>Not for field use.</span></footer>
-<noscript>The planning room needs JavaScript to sync tabs in this browser.</noscript>
-</body>
-</html>
+<header class="top"><b class="eye">TASKIAP / INTERACTIVE PLANNING</b><span class="eye mark">HARBOUR ISLAND · FICTIONAL DEMO</span></header>
+<main id="app"></main>
+<script>
+(() => {
+  const url=new URL(location.href), app=document.getElementById('app'), choices=['Field','Logistics','Civil','Coordination'];
+  const participant=url.searchParams.get('view')==='join', format=/^[A-Z2-9]{4}$/, prefix='taskiap.iap.pull.';
+  let code=(url.searchParams.get('room')||'').toUpperCase(), phase='pull', memory=null, note='';
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const key=()=>prefix+code, load=()=>{try{return JSON.parse(localStorage.getItem(key()))||memory}catch{return memory}};
+  function save(s){memory=s;try{localStorage.setItem(key(),JSON.stringify(s));return true}catch{return false}}
+  function link(join,r=code){const x=new URL(location.href);x.search='';if(join)x.searchParams.set('view','join');if(r)x.searchParams.set('room',r);return x.pathname+x.search;}
+  const job={
+    walk:{name:'Verify alternate access',trade:'Field',duration:35,needs:[]},
+    materials:{name:'Check materials and brief crew',trade:'Logistics',duration:50,needs:[]},
+    prep:{name:'Prepare alternate laydown',trade:'Civil',duration:75,needs:['walk','materials']},
+    handoff:{name:'Hand over next-shift work',trade:'Coordination',duration:15,needs:['prep']}
+  };
+  const tasks=Object.keys(job), start=360, target=510;
+  const hh=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  function schedule(s){
+    const starts={}, finish={}, critical=new Set();
+    for(const id of tasks){starts[id]=Math.max(start,...job[id].needs.map(d=>finish[d]));finish[id]=starts[id]+s.d[id]}
+    function mark(id){if(critical.has(id))return;critical.add(id);job[id].needs.filter(d=>finish[d]===starts[id]).forEach(mark)}
+    mark('handoff');return {starts,finish,critical,end:finish.handoff};
+  }
+  function initial(){return {d:Object.fromEntries(tasks.map(id=>[id,job[id].duration])),proposal:null,commits:{},revision:1}}
+  function heading(){return `<header class="intro"><div><div class="eye">STAGING AREA 5 · NEXT SHIFT / 20 APR 2027</div><h1>Pull the plan together.</h1><p>Start at the 08:30 handoff and work backwards. What has to happen first?</p></div><aside class="panel room"><div class="eye">ROOM CODE</div><div class="code" id="room-code">${esc(code)}</div><a class="btn primary" id="open-participant" href="${esc(link(true))}" target="_blank" rel="noopener">Open crew view ↗</a><p>Joins work between tabs in this browser only. No phone-network pairing in this demo.</p></aside></header>`;}
+  const hold='<p id="iap-hold" class="hold"><strong>EAST GATE · HOLD.</strong> Nothing on this wall releases the utility diversion or authorizes field work.</p>';
+  const quiz='<p class="none">Durations are illustrative, not an approved shift schedule.</p>';
+  function score(p){const gap=p.end-target;return `<div class="stats" id="finish-summary" aria-live="polite"><div class="stat"><span class="eye">Forecast handoff</span><b id="plan-finish">${hh(p.end)}</b></div><div class="stat"><span class="eye">Target handoff</span><b>${hh(target)}</b></div><div class="stat"><span class="eye">Against target</span><b>${gap===0?'On target':Math.abs(gap)+' min '+(gap>0?'late':'early')}</b></div></div>`;}
+  function wall(s,p,edit){const order=['handoff','prep','walk','materials'];return `<div class="wall" aria-label="Pull-plan sticky notes">${order.map((id,index)=>{const j=job[id];return `<article class="note${p.critical.has(id)?' critical':''}" data-task="${id}"><small>${String(index+1).padStart(2,'0')} / ${j.trade}${p.critical.has(id)?' · CRITICAL':''}</small><h3>${j.name}</h3><p><strong>${hh(p.starts[id])}–${hh(p.finish[id])}</strong></p>${edit?`<label>Minutes <input data-duration="${id}" type="number" min="5" max="180" step="5" value="${s.d[id]}"></label>`:`<p>${s.d[id]} min</p>`}<p>${j.needs.length?'Waits for '+j.needs.map(d=>job[d].name).join(' + '):'No predecessors in this plan'}</p></article>`}).join('')}</div>`;}
+  function comments(s){return `<ul class="results">${choices.map(trade=>{const c=s.commits[trade];return `<li><strong>${trade}:</strong> ${c?(c.choice==='yes'?'Committed':'Can’t commit')+(c.note?' · '+esc(c.note):''):'Waiting'}</li>`}).join('')}</ul>`;}
+  function commitForm(s){return `<form id="commit-form" class="panel fields"><h2>Make a trade commitment</h2><label>Trade<select id="commit-trade" required><option value="">Choose trade</option>${choices.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Commitment<select id="commit-choice" required><option value="">Choose response</option><option value="yes">Commit to this version</option><option value="no">Can’t commit</option></select></label><label>Reason / note<input id="commit-note" maxlength="160" placeholder="Required if you can’t commit"></label><button class="btn primary" id="save-commit">Save commitment</button><div id="commit-notice" class="live" role="status"></div></form>`;}
+  function stage(s){
+    const p=schedule(s);
+    if(phase==='pull')return score(p)+wall(s,p,true)+`<article class="panel side" id="proposal"><b>Crew suggestions</b>${s.proposal?`<p>${esc(s.proposal.trade)} suggests ${s.proposal.duration} min for alternate laydown. ${esc(s.proposal.reason)}</p><button class="btn" type="button" id="apply-proposal">Apply to plan</button>`:'<p class="none">Open crew view to suggest a duration.</p>'}</article>`;
+    if(phase==='plan')return score(p)+`<p class="terminal">CRITICAL PATH · ${[...tasks].filter(id=>p.critical.has(id)).map(id=>job[id].name).join(' / ')}</p>`+wall(s,p,false);
+    if(phase==='commit')return score(p)+`<div class="split">${commitForm(s)}<div class="panel"><h2>Trade responses</h2>${comments(s)}</div></div>`;
+    return score(p)+`<div class="panel"><h2>Plan version ${s.revision} · trade responses</h2>${comments(s)}<p class="none">Results stay in this browser. Nothing is written to the project schedule.</p></div>`;
+  }
+  function board(){const s=load();app.innerHTML=heading()+hold+`<nav class="tabs" aria-label="Planning stages">${['pull','plan','commit','results'].map(x=>`<button class="btn" type="button" data-phase="${x}" aria-pressed="${phase===x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</nav><div id="iap-stage">${stage(s)}</div>`+quiz+`<p id="iap-notice" class="live" role="status">${esc(note)}</p><footer>PULL PLAN DEMO · ONE WORK PACKAGE · NO FIELD AUTHORIZATION</footer>`;}
+  function updateDuration(id,n){
+    const s=load(); if(!tasks.includes(id)||!Number.isInteger(n)||n<5||n>180||s.d[id]===n)return false;
+    if(Object.keys(s.commits).length)note='Plan revised. Trades must recommit to this version.';
+    save({...s,d:{...s.d,[id]:n},revision:s.revision+1,commits:{}});return true;
+  }
+  function crew(){
+    const s=load(), has=format.test(code)&&s;app.className='participant';
+    app.innerHTML=`<div class="intro"><div class="eye">CREW VIEW · SAME BROWSER</div><h1>${has?'Bring your trade’s view.':'Join the planning wall.'}</h1><p>${has?'Room '+esc(code)+' · Suggest a duration. Only the planning wall can apply it.':'Enter the code from the wall in another tab of this browser.'}</p></div>`+hold+
+      (!has?`<form class="panel fields" id="join-form"><label>Room code<input id="join-code" maxlength="4" required></label><button class="btn primary">Join this room</button><p id="join-error" class="live" role="status"></p></form>`:`<form class="panel fields" id="proposal-form"><h2>Alternate laydown</h2><label>Trade<select id="proposal-trade" required><option value="">Choose trade</option>${choices.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Proposed minutes<input id="proposal-duration" type="number" min="5" max="180" step="5" required value="${s.d.prep}"></label><label>Why?<input id="proposal-reason" maxlength="160" required></label><button class="btn primary" id="send-proposal">Send suggestion to wall</button><p id="proposal-notice" role="status" class="live"></p></form>`)+`<p><a class="btn" href="${esc(link(false,has?code:''))}">Open planning wall</a></p>`;
+  }
+  function redraw(preserve){if(participant)return;board();if(preserve)app.querySelector(preserve)?.focus({preventScroll:true});}
+  if(!participant&&(!format.test(code)||!load())){do{code=Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n&31]).join('')}while(load());const shared=save(initial());if(!shared)note='Browser storage is off; the crew tab cannot sync.';history.replaceState(null,'',link(false));}
+  participant?crew():board();
+  app.addEventListener('click',e=>{const tab=e.target.closest('[data-phase]');if(tab){phase=tab.dataset.phase;redraw('[data-phase='+phase+']');return}if(e.target.closest('#apply-proposal')){const s=load();if(s.proposal){updateDuration('prep',s.proposal.duration);save({...load(),proposal:null});if(!note)note='Crew suggestion applied to the wall.';redraw('[data-phase=pull]')}}});
+  app.addEventListener('change',e=>{
+    const id=e.target.dataset.duration;
+    if(!id)return;
+    if(!e.target.checkValidity()){e.target.reportValidity();return}
+    if(!updateDuration(id,+e.target.value))return;
+    const s=load(), plan=schedule(s), fragment=document.createElement('template');
+    fragment.innerHTML=score(plan)+wall(s,plan,true);
+    app.querySelector('#finish-summary').replaceWith(fragment.content.querySelector('#finish-summary'));
+    for(const current of app.querySelectorAll('[data-task]')){
+      const next=fragment.content.querySelector('[data-task='+current.dataset.task+']');
+      current.className=next.className;
+      current.querySelector('small').textContent=next.querySelector('small').textContent;
+      current.querySelector('p strong').textContent=next.querySelector('p strong').textContent;
+    }
+    app.querySelector('#iap-notice').textContent=note;
+  });
+  app.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(e.target.id==='join-form'){code=app.querySelector('#join-code').value.trim().toUpperCase();if(!format.test(code)||!load()){app.querySelector('#join-error').textContent='No matching room in this browser.';return}history.replaceState(null,'',link(true));crew();}
+    if(e.target.id==='proposal-form'){const s=load(), trade=app.querySelector('#proposal-trade').value,duration=+app.querySelector('#proposal-duration').value,reason=app.querySelector('#proposal-reason').value.trim();if(!s||!choices.includes(trade)||!reason||!Number.isInteger(duration)||duration<5||duration>180)return;if(save({...s,proposal:{trade,duration,reason}}))app.querySelector('#proposal-notice').textContent='Suggestion added to the wall. It has not changed the plan.';}
+    if(e.target.id==='commit-form'){const trade=app.querySelector('#commit-trade').value,choice=app.querySelector('#commit-choice').value,why=app.querySelector('#commit-note').value.trim();if(!choices.includes(trade)||!['yes','no'].includes(choice))return;if(choice==='no'&&!why){app.querySelector('#commit-notice').textContent='Say what prevents you from committing.';return;}const s=load();save({...s,commits:{...s.commits,[trade]:{choice,note:why}}});note=trade+' response saved.';redraw('[data-phase=commit]');}
+  });
+  addEventListener('storage',e=>{if(e.key!==key()||participant)return;const proposal=app.querySelector('#proposal');if(proposal){const fresh=document.createElement('div');fresh.innerHTML=stage(load());proposal.replaceWith(fresh.querySelector('#proposal'));}else if(phase!=='commit')redraw();});
+})();
+</script>
+</body></html>
