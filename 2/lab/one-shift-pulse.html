@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:,">
+<title>PULSE · One Shift · TaskIAP</title>
+<meta name="description" content="TaskIAP fictional offline field log and project activity chapter.">
+<style>
+:root{color-scheme:dark;--bg:#09121a;--rail:#101d26;--panel:#13232e;--line:#304755;--ink:#eef7f9;--muted:#a9c2ce;--mint:#77ecd6;--amber:#ffca86;--mono:700 .7rem/1.35 ui-monospace,monospace;font:16px/1.5 Inter,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 55% -35%,#25464e,var(--bg) 74%)}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}[hidden]{display:none!important}.wrap{width:min(1260px,calc(100% - 36px));margin:auto}.top{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}.brand{font-size:18px;font-weight:820;letter-spacing:-.035em}.brand b,.mint{color:var(--mint)}.flag,.micro,.chip{font:var(--mono);letter-spacing:.1em;text-transform:uppercase}.flag{color:var(--muted)}.flag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:100%;background:var(--mint);margin-right:7px}.hero{padding:25px 0 18px}.hero h1{margin:3px 0 5px;font-size:clamp(2.4rem,6vw,5rem);line-height:1;letter-spacing:-.075em}.hero p{margin:8px 0;color:var(--muted);max-width:55ch}.shell{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.36fr);overflow:hidden;border:1px solid var(--line);border-radius:20px;background:#0d1821;box-shadow:0 22px 80px #0006}.visual{align-self:start;min-width:0}.visual svg{display:block;width:100%;aspect-ratio:10/7}.visual-caption{padding:18px;color:var(--muted)}.visual-caption h2{font-size:1.31rem;color:var(--ink);line-height:1.22;margin:4px 0 6px;letter-spacing:-.03em}.visual-caption p{margin:0}.workspace{min-width:0;border-left:1px solid var(--line);background:var(--rail)}.workspace-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.workspace-head b{font-size:1.14rem;letter-spacing:.05em}.controls{display:flex;gap:7px;flex-wrap:wrap}.button{min-height:44px;padding:8px 12px;border:1px solid #446171;border-radius:8px;background:#1a2f3b;color:var(--ink);font-weight:709}.button:hover{border-color:var(--mint)}.button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--mint);border-color:var(--mint);color:#0a2526}.primary:hover{background:#a5f6e7}.switch[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}.stage{padding:16px 18px;min-width:0}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}.tabs button[aria-current=page]{color:var(--mint);border-color:var(--mint);background:#152b31}.count{font:var(--mono);color:var(--amber);margin-inline-start:4px}.card{padding:16px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(120deg,var(--panel),#111e28);min-width:0}.card h2,.card h3{letter-spacing:-.028em;margin:6px 0;line-height:1.18}.card h2{font-size:1.4rem}.card h3{font-size:1.12rem}.card p{color:var(--muted);margin:7px 0}.card .detail{white-space:pre-wrap;overflow-wrap:anywhere}.card .field-meta{color:var(--ink)}.card .quiet{font-size:.83rem}.chip{display:inline-block;padding:4px 8px;border:1px solid #534732;border-radius:99px;color:var(--amber);background:#34281c;line-height:1.25}.chip.good{background:#193034;color:var(--mint);border-color:#356367}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.rule{padding:9px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.89rem}.rule:first-of-type{margin-top:8px}.rule span{color:var(--muted)}.field{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 5px;font-weight:710}.input{width:100%;color:var(--ink);padding:9px 10px;border:1px solid #3c5969;border-radius:8px;background:var(--bg);resize:vertical;min-height:72px}.feed{margin:0;padding:0;list-style:none;display:grid;gap:9px}.feed li{min-width:0}.feed-head{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:11px}.feed-head h2{margin:0;letter-spacing:-.035em}.feed-head label{font-size:.83rem;color:var(--muted)}.feed-head input{accent-color:var(--mint)}.event{box-shadow:inset 3px 0 var(--mint)}.event-head{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}.seed{padding:11px 14px}.seed p{margin:3px 0;font-size:.87rem}.source{font:var(--mono);letter-spacing:.04em;color:var(--muted)}.spot{display:flex;align-items:center;gap:9px;font-size:.86rem;color:var(--muted);padding:8px 0}.spot svg{width:36px;height:36px;flex:none}.proof{display:flex;gap:8px;align-items:center;margin-top:9px;font-size:.83rem;color:var(--muted)}.proof svg{width:66px;height:46px;border:1px solid var(--line);border-radius:5px}.replies{list-style:none;margin:0;padding:0;display:grid;gap:6px}.replies li{border-left:2px solid #456673;padding:6px 10px;background:#0d1a23;border-radius:4px;font-size:.91rem;overflow-wrap:anywhere}.replies p{margin:4px 0;color:var(--ink);white-space:pre-wrap}.foot{padding:12px 0 25px;color:var(--muted);font-size:.83rem;display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}.foot a{color:var(--mint)}.reset{background:transparent;color:var(--muted);border:0;padding:8px 0;font-weight:720;min-height:44px}.status-line{min-height:2.5rem;margin:0;border-top:1px solid var(--line);padding:9px 18px;color:var(--muted);font-size:.83rem}.motion{animation:enter .28s ease-out}@keyframes enter{from{opacity:.48;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}.svg-library{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:790px){.shell{grid-template-columns:1fr}.visual{display:grid;grid-template-columns:1fr 1fr;align-items:center}.visual-caption{padding:12px;font-size:.88rem}.visual-caption h2{font-size:1.02rem}.workspace{border-left:0;border-top:1px solid var(--line)}.hero{padding:18px 0 12px}}
+@media(max-width:410px){.wrap{width:calc(100% - 22px)}.top{min-height:50px}.flag{font-size:.57rem}.stage,.workspace-head{padding:12px}.card{padding:12px}.visual-caption{padding:8px}.visual-caption p{font-size:.75rem;line-height:1.35}.button{padding-inline:9px;font-size:.88rem}.brand{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="field-art" viewBox="0 0 900 630">
+
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#17344e"/><stop offset=".6" stop-color="#557283"/><stop offset="1" stop-color="#d39f83"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#7c8381"/><stop offset="1" stop-color="#182833"/></linearGradient>
+ <linearGradient id="lit" x2=".8" y2="1"><stop stop-color="#ffcd8c"/><stop offset="1" stop-color="#9a5635"/></linearGradient>
+ <radialGradient id="shade"><stop offset=".5" stop-color="#071018" stop-opacity="0"/><stop offset="1" stop-color="#071018" stop-opacity=".55"/></radialGradient>
+ <pattern id="stripes" width="44" height="48" patternUnits="userSpaceOnUse" patternTransform="skewX(-27)"><rect width="44" height="48" fill="#684436"/><rect width="23" height="48" fill="#f1aa63"/></pattern>
+ <pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h17v17" fill="none" stroke="#b5ccc9" stroke-opacity=".23" stroke-width="1"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h900v630H0z"/><ellipse cx="762" cy="208" rx="70" ry="34" fill="#ffc29b" opacity=".35"/><path d="M0 222 106 213 145 226 288 212 420 227 533 219 684 239 900 229V366H0Z" fill="#51636a"/>
+<path fill="url(#ground)" d="M0 273 900 252v378H0z"/><path d="M311 327 523 284 900 351 865 630H123z" fill="#788883" opacity=".22"/><path d="M757 301 891 320 798 630H478z" fill="#9a8373" opacity=".42"/>
+<g fill="none" stroke="#68828b" opacity=".58"><path d="m0 502 450-210 450-12M0 563l463-261 437-2M167 630l372-323 361 5M0 396l900 24M0 460l900 34M0 536l900 53"/></g>
+<g fill="#344b58" stroke="#59717a" stroke-width="3"><path d="M84 159h179v134H84z"/><path d="M247 192h68v87h-68z"/><path d="M77 157l14-12h170l13 12z"/><path d="M98 185h31v26H98zm48 0h30v26h-30zm47 0h30v26h-30z" fill="#182e3d"/></g>
+<g stroke="#162c3a" stroke-width="6" fill="none"><path d="M760 250v-121h-56m85 0h-29M795 136v41M91 270V112h278m-278 21h278m-245 0 28-20 30 20 27-20 27 20 29-20 31 20 32-20 32 20M352 132v75"/><path d="M80 271 96 122l17 149m-23-80h16" stroke-width="4"/></g>
+<g><path d="M673 281 840 306 874 354 711 331z" fill="#222c31"/><path d="M812 302 849 307 874 354 836 349z" fill="#322820"/><g fill="#c48b62"><path d="M730 287l18 3-15 45-19-4z"/><path d="M788 297l17 2-15 45-18-4z"/></g></g>
+<path d="M364 263 862 282v86l-498-20z" fill="url(#grid)" stroke="#8fa3a0" stroke-width="2"/><g fill="#42575d"><path d="m362 255 8 1v106l-8-1zM525 260l8 1v108l-8-1zM691 271l8 1v111l-8-1zM860 277l8 1v117l-8-1z"/></g>
+<path d="M482 293 600 298v47l-118-5z" fill="#332d2b" stroke="#f0ba79" stroke-width="2"/><text x="493" y="316" fill="#ffce88" font-family="sans-serif" font-size="13" font-weight="bold">EAST GATE</text><text x="493" y="332" fill="#ffce88" font-family="sans-serif" font-size="12">NO THROUGH ACCESS</text>
+<path d="m309 444 583-47-45 38-533 71z" fill="#18252d" opacity=".7"/>
+<g><path d="M301 419 310 504 324 502 320 418zm218-20 6 79 15-2-4-78zm223-19 4 73 14-2-3-72zm111-10 3 70 12-2-1-69z" fill="#202e33"/><path d="m298 394 578-29 0 23-578 38z" fill="url(#stripes)" stroke="#ffd09b" stroke-width="2"/><path d="m299 439 570-43 0 18-568 53z" fill="url(#stripes)" stroke="#c79661" stroke-width="2"/></g>
+<ellipse cx="232" cy="563" rx="89" ry="17" fill="#0a141b" opacity=".68"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="m203 476-12 72 18 2 21-65m8 1 13 64 18-3-4-72" stroke="#273a43" stroke-width="18"/><path d="M184 548l27 1m37 2 28-2" stroke="#182128" stroke-width="12"/><path d="M192 369q34-24 62-14 20 17 14 124-37 19-82 1-4-62 6-111z" fill="url(#lit)" stroke="#273740" stroke-width="4"/><path d="m192 372 29 81 28-97m-62 92 78-1m-78 17 77-1" fill="none" stroke="#f9e8b4" stroke-width="5"/><path d="M241 324q14 2 12 16-6 19-21 18-12-4-12-19 2-14 21-15z" fill="#916048"/><path d="M211 331q2-28 29-20 16 4 16 21l8 2-53 2z" fill="#e0e9dd"/><path d="m256 368 18 39 32-10m-110-21-8 34 18 16" fill="none" stroke="#496575" stroke-width="12"/><path d="m299 384 10 1 3 18-10 1z" fill="#181f27" stroke="#afcdcf" stroke-width="2"/></g>
+<path d="M0 0h900v630H0z" fill="url(#shade)"/>
+</symbol>
+<symbol id="site-pin" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="7" fill="#203743" stroke="#496472"/><path d="M5 12h30M5 23h30M13 5v30M28 5v30" stroke="#4a6370"/><path d="M20 30c-2-3-7-8-7-13a7 7 0 0 1 14 0c0 5-5 10-7 13z" fill="#77ecd6"/><circle cx="20" cy="17" r="2.7" fill="#133037"/></symbol></svg>
+<main class="wrap">
+<header class="top"><span class="brand">Task<b>IAP</b> / One Shift</span><span class="flag">Fictional demo · No project writes</span></header>
+<section class="hero"><span class="micro mint">Chapter · PULSE</span><h1>The gate stays closed.</h1><p>Staging Area 5, Harbour Island. An access observation travels from a foreman’s phone to project controls, even when the signal drops.</p></section>
+<section class="shell" aria-label="PULSE chapter">
+<aside class="visual">
+<svg viewBox="0 0 900 630" role="img" aria-label="Illustration of Maya behind the east gate barricade at dawn"><use href="#field-art"/></svg>
+<div class="visual-caption"><span class="micro mint">06:42 · East gate</span><h2>Maya Singh, foreman</h2><p>On the protected side of the barricade. No access changes until the route is checked.</p></div>
+</aside>
+<section class="workspace" aria-label="PULSE field and project controls">
+<div class="workspace-head"><b>PULSE</b><div class="controls"><span class="chip" id="network-state">Offline</span><button class="button switch" type="button" id="toggle-signal" aria-pressed="false">Restore signal</button></div></div>
+<div class="stage">
+<nav class="tabs" aria-label="PULSE workspaces">
+<button type="button" class="button" id="show-field" aria-current="page">Field capture</button>
+<button type="button" class="button" id="show-outbox">Outbox <span class="count" id="outbox-count">0</span></button>
+<button type="button" class="button" id="show-activity">Project activity</button>
+</nav>
+<section data-pane="field" class="motion" aria-label="Field capture">
+<article class="card" id="safe-panel"><span class="chip">Access constrained</span><h2>Stop first. Then report.</h2><p>Stay behind the barricade. For immediate hazards, follow site procedures first. This demo doesn’t authorize a route, change a hold or alert a real crew.</p><div class="toolbar"><button type="button" class="button primary" id="safe-stop">I’m in a safe spot</button></div></article>
+<form class="card" id="capture" hidden>
+<span class="chip good">PULSE · As found</span><h2>Report access constraint</h2>
+<label class="field" for="report-note">What did you find?</label>
+<textarea id="report-note" class="input" rows="3" maxlength="420" required>East gate access is blocked by the utility diversion. Barricade in place. Drivers need a place to queue where the marshal can see them.</textarea>
+<div class="rule"><span>Location</span><strong>Staging Area 5 · East gate</strong></div>
+<div class="rule"><span>Pin</span><strong>Harbour Island demo grid · E 312 / N 146</strong></div>
+<div class="proof" id="proof" hidden><svg viewBox="0 0 900 630" aria-hidden="true"><use href="#field-art"/></svg><span>Illustrated attachment from the safe side</span></div>
+<div class="toolbar"><button class="button" type="button" id="attach-sample" aria-pressed="false">Attach sample photo</button><button class="button primary" type="submit" id="post-report">Save to outbox</button></div>
+</form>
+<article class="card" id="done-panel" hidden><span class="chip good">Observation captured</span><h2>The access hold remains.</h2><p id="saved-message"></p><div class="toolbar"><button class="button" type="button" id="another-report">Start another observation</button></div></article>
+</section>
+<section data-pane="outbox" class="motion" aria-label="Outbox" hidden><article class="card"><span class="chip" id="queue-tone">Waiting for signal</span><h2>Outbox</h2><p id="queue-summary"></p><ol class="feed" id="queue"></ol></article></section>
+<section data-pane="activity" class="motion" aria-label="Project activity" hidden>
+<div class="feed-head"><h2>Harbour Island</h2><label><input type="checkbox" id="reports-only"> Field reports only</label></div>
+<ol class="feed" id="activity-feed"></ol>
+</section>
+</div>
+<p id="status" class="status-line" role="status" aria-live="polite">Simulated offline. The project feed still shows the seeded 06:30 and 06:35 entries.</p>
+</section>
+</section>
+<footer class="foot"><span>Illustrated rehearsal only. No actual GPS, camera, or messaging. <a href="../apps/pulse.html">Open original PULSE</a></span><button type="button" class="reset" id="reset">Restart chapter</button></footer>
+</main>
+<template id="event-template"><li><article class="card event"><div class="event-head"><span class="chip">Access constrained</span><span class="source" data-x="source"></span></div><h3>Staging Area 5 · East gate</h3><p class="detail" data-x="note"></p><div class="spot"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#site-pin"/></svg><span>Harbour Island demo grid · E 312 / N 146</span></div><div class="proof" data-x="photo" hidden><svg viewBox="0 0 900 630" aria-hidden="true"><use href="#field-art"/></svg><span>Illustrated field attachment</span></div><div class="toolbar"><button type="button" class="button" data-x="open" aria-expanded="false">Open thread</button></div><div data-x="thread" hidden><h3>Thread</h3><ol class="replies" data-x="replies"></ol><form data-x="reply-form"><label class="field" data-x="reply-label">Reply as Ellis Chen · PCC</label><textarea class="input" rows="2" maxlength="420" required data-x="reply"></textarea><div class="toolbar"><button class="button primary" type="submit" data-x="send">Send reply</button></div></form></div></article></li></template>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const controls = { field: $("show-field"), outbox: $("show-outbox"), activity: $("show-activity") };
+  const panes = [...document.querySelectorAll("[data-pane]")];
+  const defaultNote = $("report-note").value;
+  const seed = [
+    {id:"DEMO-002",time:"06:35",key:"# Site logistics",note:"East gate hold confirmed. Keep deliveries staged outside the work zone while utilities is diverting."},
+    {id:"DEMO-001",time:"06:30",key:"# Harbour Island",note:"Morning briefing complete. Gate access checks stay on today’s plan."}
+  ];
+  let state;
+  function newState() { return {online:false, safe:false, attached:false, saved:false, reports:[], queue:[], open:null, seq:0, view:"field"}; }
+  function say(t) { $("status").textContent = t; }
+  function show(view) {
+    state.view=view;
+    panes.forEach(p=>p.hidden=p.dataset.pane!==view);
+    for(const [which,button] of Object.entries(controls)){
+      if(which===view)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+    }
+    if(view==="activity")renderFeed();
+  }
+  function fields() {
+    $("safe-panel").hidden=state.safe;
+    $("capture").hidden=!state.safe||state.saved;
+    $("done-panel").hidden=!state.saved;
+    $("proof").hidden=!state.attached;
+    $("attach-sample").textContent=state.attached?"Remove sample photo":"Attach sample photo";
+    $("attach-sample").setAttribute("aria-pressed",String(state.attached));
+    $("post-report").textContent=state.online?"Post field report":"Save to outbox";
+  }
+  function signal() {
+    $("network-state").textContent=state.online?"Online":"Offline";
+    $("network-state").classList.toggle("good",state.online);
+    $("toggle-signal").textContent=state.online?"Simulate signal loss":"Restore signal";
+    $("toggle-signal").setAttribute("aria-pressed",String(state.online));
+    $("outbox-count").textContent=String(state.queue.length);
+    $("queue-tone").textContent=state.online?"Connected":"Waiting for signal";
+    $("queue-tone").classList.toggle("good",state.online);
+    $("queue-summary").textContent=state.queue.length?state.queue.length+" "+(state.queue.length===1?"observation is":"observations are")+" queued on this demo phone. Restore the signal to post.":"Nothing waiting to send.";
+    $("queue").replaceChildren(...state.queue.map(r=>makeSeed({key:r.id+" · "+r.time,time:"Queued",note:r.note})));
+    fields();
+  }
+  function makeSeed(r) {
+    const li=document.createElement("li"), article=document.createElement("article"),
+      top=document.createElement("span"),p=document.createElement("p");
+    article.className="card seed"; top.className="source";top.textContent=r.time+" · "+r.key;
+    p.textContent=r.note;article.append(top,p);li.append(article);return li;
+  }
+  function makeEvent(r) {
+    const li=$("event-template").content.firstElementChild.cloneNode(true);
+    const get=k=>li.querySelector('[data-x="'+k+'"]');
+    if(r===state.reports.at(-1)) { li.firstElementChild.id="observation-card";get("reply").id="reply-text";get("send").id="send-reply"; }
+    else get("reply").id="response-"+r.id.toLowerCase();
+    get("reply-label").htmlFor=get("reply").id;
+    get("source").textContent=r.id+" · Maya Singh · "+r.time;
+    get("note").textContent=r.note;
+    get("photo").hidden=!r.attached;
+    const open=state.open===r.id, button=get("open");
+    button.textContent=open?"Close thread":r.replies.length?"Open thread · "+r.replies.length:"Open thread";
+    button.setAttribute("aria-expanded",String(open));
+    get("thread").hidden=!open;
+    button.addEventListener("click",()=>{state.open=open?null:r.id;renderFeed();const item=[...$("activity-feed").children].find(el=>el.dataset.receipt===r.id);item?.querySelector('[data-x="'+(open?"open":"reply")+'"]')?.focus();});
+    li.dataset.receipt=r.id;
+    const list=get("replies");
+    for(const reply of r.replies){
+      const item=document.createElement("li"),label=document.createElement("span"),p=document.createElement("p");
+      label.className="source";label.textContent="Ellis Chen · PCC · "+reply.time;p.textContent=reply.text;item.append(label,p);list.append(item);
+    }
+    get("reply").value=r.draft||"";
+    get("reply").addEventListener("input",()=>{r.draft=get("reply").value;get("reply").setCustomValidity("");});
+    get("reply-form").addEventListener("submit",e=>{
+      e.preventDefault();
+      const text=get("reply").value.trim();if(!text){get("reply").setCustomValidity("Write a reply.");get("reply").reportValidity();return;}
+      if(!state.online){say("Offline. Restore signal before sending a PCC reply. Your draft stays here.");return;}
+      r.replies.push({text,time:"06:"+String(48+r.replies.length).padStart(2,"0")});r.draft="";
+      renderFeed();say("Reply sent in "+r.id+". The access hold remains.");
+      const item=[...$("activity-feed").children].find(el=>el.dataset.receipt===r.id);
+      item?.querySelector('[data-x="reply"]')?.focus({preventScroll:true});
+    });
+    return li;
+  }
+  function renderFeed() {
+    const list=$("activity-feed"), reports=[...state.reports].reverse().map(makeEvent);
+    list.replaceChildren(...reports,...($("reports-only").checked?[]:seed.map(makeSeed)));
+    if(!list.children.length){const li=document.createElement("li");li.className="card";li.textContent="No field reports posted yet.";list.append(li);}
+  }
+  function restore() {
+    state.online=!state.online;
+    const sent=state.online?state.queue.splice(0):[];
+    if(sent.length) {
+      state.reports.push(...sent);
+      $("saved-message").textContent="Observation posted to Harbour Island when the signal returned.";
+      show("activity");say(sent.length+" "+(sent.length===1?"observation posted":"observations posted")+" to project activity. The access hold remains.");
+    } else {
+      say(state.online?"Signal restored. Outbox is clear.":"Signal lost. Field reports will wait in the outbox. Project activity stays readable.");
+      if(state.view==="activity")renderFeed();
+    }
+    signal();
+  }
+  for(const [view,button] of Object.entries(controls))button.addEventListener("click",()=>show(view));
+  $("reports-only").addEventListener("change",renderFeed);
+  $("toggle-signal").addEventListener("click",restore);
+  $("safe-stop").addEventListener("click",()=>{state.safe=true;fields();say("Safe stop confirmed. Capture the location and what you observed.");$("report-note").focus({preventScroll:true});});
+  $("attach-sample").addEventListener("click",()=>{state.attached=!state.attached;fields();say(state.attached?"Illustrated photo attached.":"Illustrated photo removed.");});
+  $("report-note").addEventListener("input",e=>e.target.setCustomValidity(""));
+  $("capture").addEventListener("submit",e=>{
+    e.preventDefault();
+    if(!state.safe||state.saved)return;
+    const note=$("report-note").value.trim();if(!note){$("report-note").setCustomValidity("Describe what you found.");$("report-note").reportValidity();return;}
+    const seq=++state.seq,r={id:"OBS-"+String(seq+4).padStart(3,"0"),time:"06:"+String(41+seq).padStart(2,"0"),note,attached:state.attached,replies:[],draft:""};
+    state.saved=true;
+    if(state.online){
+      state.reports.push(r);show("activity");$("saved-message").textContent=r.id+" posted to Harbour Island.";
+      say(r.id+" posted to project activity. The access hold remains.");
+    }else{
+      state.queue.push(r);show("outbox");$("saved-message").textContent=r.id+" stays on this demo phone until the signal returns.";
+      say(r.id+" saved to the outbox. Nothing was posted yet.");
+    }
+    signal();
+  });
+  $("another-report").addEventListener("click",()=>{state.saved=false;state.attached=false;$("report-note").value="";fields();$("report-note").focus({preventScroll:true});say("Ready for another observation.");});
+  function reset() {
+    state=newState();$("report-note").value=defaultNote;$("report-note").setCustomValidity("");$("reports-only").checked=false;
+    signal();show("field");renderFeed();say("Simulated offline. Start from the protected side of the barricade.");
+  }
+  $("reset").addEventListener("click",()=>{reset();$("safe-stop").focus({preventScroll:true});});
+  reset();
+  // Idempotent entrance beats for an embedded like-origin chapter player. They use the same actions as the demo UI.
+  window.oneShiftPulse=Object.freeze({
+    go(beat) {
+      if(beat==="field"){show("field");return true;}
+      if(beat==="capture"){show("field");if(!state.safe)$("safe-stop").click();return true;}
+      if(!["outbox","activity","reply"].includes(beat))return false;
+      if(!state.reports.length&&!state.queue.length){
+        if(state.online)$("toggle-signal").click();
+        show("field");if(!state.safe)$("safe-stop").click();
+        if(!state.attached)$("attach-sample").click();
+        if(!$("report-note").value.trim()){$("report-note").value=defaultNote;$("report-note").setCustomValidity("");}
+        $("capture").requestSubmit();
+      }
+      if(beat==="outbox"){show("outbox");return true;}
+      if(!state.online)$("toggle-signal").click();
+      show("activity");
+      if(beat==="reply"){
+        const r=state.reports.at(-1);if(!r)return false;
+        state.open=r.id;renderFeed();
+        if(!r.replies.length){
+          $("reply-text").value="Received. Keep the gate closed. I’ll ask the utilities lead and the marshal to check the approach with Maya.";
+          $("reply-text").closest("form").requestSubmit();
+        }
+      }
+      return true;
+    },
+    reset
+  });
+})();
+
+</script>
+</body>
+</html>
