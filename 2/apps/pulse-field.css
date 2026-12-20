@@ -1,0 +1,69 @@
+/* PULSE field-first workspace. Keep the recurring capture route short and thumb-sized. */
+#app .pulse-field:not(.pulse-capture-open) { border:0 }
+#app .pulse-field > .main { padding-inline:0 }
+#app .pulse-field .pulse-log { width:min(100%,760px); gap:12px }
+#app .pulse-field .pulse-log-head { display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding-block:4px }
+#app .pulse-field .pulse-log-head .v-heading { flex:1 1 auto;font:800 28px/1 var(--head);letter-spacing:1px }
+#app .pulse-field .pulse-log-head .today { font-size:12px;margin-left:auto;white-space:nowrap }
+#app .pulse-field .pulse-log-head .v-button { min-height:44px;min-width:56px;flex:none;font-size:13px }
+#app .pulse-field .pulse-start { padding:12px;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:12px }
+#app .pulse-field .pulse-start .pulse-capture-actions { display:grid;grid-template-columns:1fr 1fr;gap:7px }
+#app .pulse-field .pulse-start .pulse-new { grid-column:1/-1;min-height:64px;font:750 22px/1.2 var(--head);letter-spacing:.4px;border-radius:10px;box-shadow:none }
+#app .pulse-field .pulse-start :is(.pulse-gallery,.pulse-note) { min-height:44px;background:var(--bg);border-color:var(--line);font-size:14px;white-space:nowrap }
+#app .pulse-field .pulse-start .pulse-safety { padding:0;border:0;background:none;text-align:center }
+#app .pulse-field .pulse-start .pulse-safety p { font-size:12px;line-height:1.25;color:var(--muted) }
+#app .pulse-field :is(.pulse-new,.pulse-gallery,.pulse-note,.pulse-camera,.pulse-gps) { display:inline-flex;align-items:center;justify-content:center;gap:8px }
+#app .pulse-field :is(.pulse-new,.pulse-gallery,.pulse-note,.pulse-camera,.pulse-gps)::before { content:"";display:block;width:19px;height:19px;flex:none;background:currentColor;-webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat }
+#app .pulse-field .pulse-new::before { width:26px;height:26px }
+#app .pulse-field :is(.pulse-new,.pulse-camera) { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M3 7h4l2-3h6l2 3h4v13H3z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") }
+#app .pulse-field .pulse-gallery { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='16' cy='8' r='1.5'/%3E%3Cpath d='m3 17 6-6 5 5 3-3 4 4'/%3E%3C/svg%3E") }
+#app .pulse-field .pulse-note { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'/%3E%3C/svg%3E") }
+#app .pulse-field .pulse-gps { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Cpath d='M12 2v5M12 17v5M2 12h5M17 12h5'/%3E%3C/svg%3E") }
+#app .pulse-field .pulse-log-search { gap:8px;margin-top:2px;flex-wrap:nowrap }
+#app .pulse-field .pulse-log-search .v-heading { flex:none;font:750 20px/1 var(--head) }
+#app .pulse-field .pulse-log-search .v-text-box { flex:1 1 180px;min-width:0;max-width:260px;margin-left:auto;min-height:44px;font-size:16px }
+#app .pulse-field .pulse-list { gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card) }
+#app .pulse-field .pulse-report-tile { position:relative;gap:3px;border:0;border-radius:0;background:none;padding:10px 30px 10px 12px;border-bottom:1px solid var(--line);box-shadow:none }
+#app .pulse-field .pulse-report-tile:last-child { border-bottom:0 }
+#app .pulse-field .pulse-report-tile .pulse-report-open { margin:0;padding:4px 0;min-height:30px;align-self:stretch;text-align:left;font:650 16px/1.3 var(--sans);color:var(--fg);border:0;background:none;white-space:normal;overflow-wrap:anywhere }
+#app .pulse-field .pulse-report-tile .pulse-report-open::after { content:"";position:absolute;inset:0 }
+#app .pulse-field .pulse-report-tile::after { content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;transform:rotate(-45deg);border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);pointer-events:none }
+#app .pulse-field .pulse-report-tile:focus-within,#app .pulse-field .pulse-report-tile:hover { background:var(--pulse-soft) }
+#app .pulse-field .pulse-report-meta .v-chip { font-size:12px }
+#app .pulse-field .pulse-report-meta .v-label,#app .pulse-field .pulse-source { font-size:11px }
+#app .pulse-field .pulse-location { font-size:13px;font-weight:500 }
+#app .pulse-field .capturing { max-width:640px;margin:auto;gap:6px }
+#app .pulse-field .capturing .top-line { padding-block:2px;border-bottom:0 }
+#app .pulse-field .capturing .top-line .v-heading { font:750 24px/1.1 var(--head) }
+#app .pulse-field .pulse-destination { margin-bottom:4px;font-size:12px }
+#app .pulse-field .pulse-form { gap:8px }
+#app .pulse-field .pulse-draft-photo { position:relative;display:block;line-height:0;background:var(--soft);border-radius:10px;overflow:hidden }
+#app .pulse-field .pulse-draft-photo .v-image { display:block;width:100%;max-height:clamp(112px,21vh,200px);object-fit:contain;border-radius:0 }
+#app .pulse-field .pulse-remove { position:absolute;right:6px;bottom:6px;min-height:44px;color:var(--fg);background:var(--bg);font-size:12px }
+#app .pulse-field .pulse-photo-tools { display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px }
+#app .pulse-field .pulse-photo-tools .v-ask { min-height:44px;padding:4px 5px;font-size:12px;line-height:1.2;white-space:normal;gap:5px;background:var(--card) }
+#app .pulse-field .pulse-photo-tools .v-ask::before { width:16px;height:16px }
+#app .pulse-field .pulse-form .field { gap:3px }
+#app .pulse-field .pulse-form .field > .v-label { font-size:13px;color:var(--muted) }
+#app .pulse-field .pulse-form :is(.v-text-area,.v-text-box,.v-pick) { font-size:16px }
+#app .pulse-field .pulse-form .pulse-extra { min-height:44px;border:0;background:none;padding-left:0;font-size:14px;color:var(--accent) }
+#app .pulse-field .pulse-form .thumbs { position:sticky;bottom:0;z-index:8;padding:6px 0 max(6px,env(safe-area-inset-bottom));background:var(--bg) }
+#app .pulse-field .pulse-form .thumbs > .primary { width:100%;min-height:50px;font:750 20px/1.15 var(--head);border-radius:9px }
+body:has(#app .pulse-field.pulse-capture-open) taskiap-hal-bar { display:none!important }
+@media(max-width:760px){
+  #app .pulse-field .pulse-log { gap:9px }
+  #app .pulse-field .pulse-log-head .v-heading { font-size:28px }
+  #app .pulse-field .pulse-log-head .today { font-size:11px }
+  #app .pulse-field .pulse-log-search .v-heading { font-size:19px }
+  #app .pulse-field .pulse-log-search .v-text-box { max-width:200px }
+  #app .pulse-field .pulse-start .pulse-new { min-height:60px }
+}
+@media(max-width:360px){
+  #app .pulse-field .pulse-photo-tools .v-ask::before { display:none }
+  #app .pulse-field .pulse-log-head { gap:4px }
+}
+
+/* The host's 12em flex-basis is useful in rows, but makes select/text fields tall in a column. */
+#app .pulse-field .pulse-form .field > :is(.v-pick,.v-text-box) { flex:0 0 auto;width:100%;height:44px;min-height:44px }
+#app .pulse-field .pulse-report-meta .v-chip.kind { border:1px solid color-mix(in srgb,var(--k,var(--accent)) 65%,var(--line));background:color-mix(in srgb,var(--k,var(--accent)) 12%,var(--card));color:var(--fg) }
+#app .pulse-field .pulse-report-meta .v-chip.kind::before { content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--k,var(--accent));vertical-align:1px }
