@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Try real Sprout in your browser. Edit the code, drag the parameters and watch the result change.">
+<title>Sprout Live · TaskIAP Lab</title>
+<link rel="icon" href="/icons/sprout.svg">
+<script src="../host/theme.js"></script>
+<link rel="stylesheet" href="sprout-live.css">
+<script type="module" src="sprout-live.js"></script>
+</head>
+<body>
+<main>
+<header class="top"><a href="./" class="back">‹ Lab</a><div class="identity"><img src="/icons/sprout.svg" alt="" width="34" height="34"><span>SPROUT<span class="dim"> / LIVE</span></span></div><a href="#editor" class="jump">Code ↓</a></header>
+<section class="intro">
+ <div><p class="eyebrow">TASKIAP LAB · ACTUAL SPROUT 2.0</p><h1>Make the code move.</h1><p>Change a number. Change the program. See the answer.</p></div>
+ <p class="local"><i></i> Browser only<br><span>Synthetic examples · no project writes</span></p>
+</section>
+<nav id="examples" aria-label="Choose a coding example"></nav>
+<section class="workbench" aria-label="Live coding workbench">
+ <div id="preview" class="panel preview">
+  <header class="panel-head"><div><p class="eyebrow" id="tag"></p><h2 id="example-name"></h2></div><span id="status" role="status">Starting Sprout…</span></header>
+  <p id="description"></p>
+  <div id="knobs" aria-label="Source parameters"></div>
+  <section id="view" aria-label="Program output"><p class="empty">Loading the Sprout runtime…</p></section>
+  <p id="hint" class="hint"></p>
+ </div>
+ <section class="panel editor" id="editor">
+  <header class="panel-head"><div><p class="eyebrow">SOURCE · EDITABLE</p><h2>Sprout</h2></div><span class="file">example.sp</span></header>
+  <label class="sr" for="source">Sprout source code</label>
+  <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="16000" aria-describedby="editor-note"></textarea>
+  <div id="diagnostic" role="alert" hidden></div>
+  <div class="actions"><label class="auto"><input type="checkbox" id="auto" checked> Auto-run</label><button id="run" class="primary">Run ▶</button><button id="reset">Reset</button><button id="copy">Copy code</button></div>
+  <p id="editor-note">Edits run in an isolated worker. Every result comes from the code above. <span id="storage-note">Drafts stay in this browser.</span></p>
+ </section>
+</section>
+<footer><img src="/icons/sprout.svg" alt="" width="22" height="22"> Sprout 2.0 · TaskIAP Lab · No sign-in or install</footer>
+</main>
+</body>
+</html>

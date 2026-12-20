@@ -3212,19 +3212,33 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         // 59 since where-the-records-live (all about 1.0) was unlisted (the owner, 17DEC2026)
         ok(shown.length >= 59 && out.length >= 50 && !wrong.length && !linked.length && items > 0 && items <= 20 && count === shown.length,
           `the field notes back, the best half: ${shown.length} of ${all.length} shown and listed (${count}), the ${out.length} left out noindex${wrong.length ? " (not: " + wrong.join(", ") + ")" : ""}; the feed lists ${items}; the 2.0 log, the architecture journal and 1.0's pages unlinked from the visible pages${linked.length ? " (linked: " + linked.join(", ") + ")" : ""}`); }
-      { // the lab's ten experiments of 1.0 redone over the BETA's records (decision 127), Harbour Island in 4D (decision 143) and when it finishes (fmc.html): each listed with a verdict; each Sprout one a page as built that opens and draws with no note; each plain one drawn to its end (data-done)
-        const lab = fs.readFileSync(path.join(__dirname, "../2/lab/index.html"), "utf8").match(/<ul class="lab" id="ten">([\s\S]*?)<\/ul>/)?.[1] || "";
-        const ten = [...lab.matchAll(/<li><a href="(?:\.\.\/apps\/([a-z0-9-]+)\.html" data-sprout|([a-z0-9-]+)\.html")>([^<]*)<\/a><p>[^<]*<\/p><p class="verdict">([\s\S]*?)<\/p>/g)].map(m => ({ name: m[1] || m[2], sprout: !!m[1], title: m[3], verdict: m[4].trim() }));
-        const noVerdict = ten.filter(t => !/^<b>[^<]+<\/b> ./.test(t.verdict)).map(t => t.name), bad = [], errors = [], onError = e => errors.push(e.message); ap.on("pageerror", onError);
-        for (const t of ten) { errors.length = 0;
-          if (t.sprout) { await ap.goto(BASE + `../2/apps/${t.name}.html`); await ap.waitForFunction(() => document.body.dataset.views && document.body.dataset.idle === "1", null, { timeout: 30000 }).catch(() => bad.push(`${t.name}: never idle`));
-            const r = await ap.evaluate(() => ({ notes: document.querySelector("#notes")?.innerText.trim() || "", text: document.querySelector("#app")?.innerText.trim().length || 0, snap: !!document.querySelector("#app .snap") }));
-            if (r.notes || r.text < 40 || r.snap) bad.push(`${t.name}: ${r.notes || (r.snap ? "the page as built was never replaced" : "nothing drawn")}`) }
-          else { await ap.goto(BASE + `../2/lab/${t.name}.html`); await ap.waitForFunction(() => document.body.dataset.done === "1", null, { timeout: 60000 }).catch(() => bad.push(`${t.name}: never done`)) }
-          if (errors.length) bad.push(`${t.name}: ${errors[0]}`) }
-        ap.off("pageerror", onError);
-        ok(ten.length === 22 && ten.filter(t => t.sprout).length === 8 && !noVerdict.length && !bad.length,
-          `the lab's twenty-two experiments (decisions 127 and 143, the 4D view, and the finish in the runs): ${ten.length} listed, ${ten.filter(t => t.sprout).length} of them Sprout pages, each with a verdict${noVerdict.length ? " (none: " + noVerdict.join(", ") + ")" : ""}, each opening and drawing clean${bad.length ? " (" + bad.join("; ") + ")" : ""}`) }
+      { // The curated Lab: real screenshot for every visible or archived experiment; all original Sprout routes retained.
+        await ap.goto(BASE + "../2/lab/");
+        await ap.waitForSelector(".lab-preview img");
+        const listing = await ap.evaluate(() => [...document.querySelectorAll(".lab li")].map(li => {
+          const a=li.querySelector("a:first-child"), img=li.querySelector(".lab-preview img");
+          return {href:a?.getAttribute("href"),sprout:a?.hasAttribute("data-sprout"),preview:img?.getAttribute("src"),archived:!!li.closest("#older-labs")};
+        }));
+        const closed = await ap.locator("#older-labs").evaluate(e=>!e.open);
+        await ap.locator("#older-labs summary").first().click();
+        const photos = ap.locator(".lab-preview img"); let decoded=0;
+        for (const img of await photos.all()) {
+          await img.scrollIntoViewIfNeeded(); await img.evaluate(e=>e.decode());
+          if (await img.evaluate(e=>e.naturalWidth===640&&e.naturalHeight===400)) decoded++;
+        }
+        const bad=[],errors=[],onError=e=>errors.push(e.message);ap.on("pageerror",onError);
+        for(const t of listing.filter(t=>t.sprout)){
+          errors.length=0; await ap.goto(BASE + "../2/lab/" + t.href);
+          await ap.waitForFunction(()=>document.body.dataset.views&&document.body.dataset.idle==="1",null,{timeout:30000}).catch(()=>bad.push(t.href+": never idle"));
+          const r=await ap.evaluate(()=>({notes:document.querySelector("#notes")?.innerText.trim()||"",text:document.querySelector("#app")?.innerText.trim().length||0,snap:!!document.querySelector("#app .snap")}));
+          if(r.notes||r.text<40||r.snap||errors.length)bad.push(t.href+": "+(r.notes||errors[0]||"not drawn"));
+        }
+        await ap.goto(BASE + "../2/lab/sprout-live.html");
+        await ap.waitForFunction(()=>document.querySelector("#status")?.textContent.startsWith("Updated"),null,{timeout:30000});
+        const live = await ap.evaluate(()=>document.querySelectorAll("#examples button").length===5&&document.querySelector("#view").textContent.includes("19.67"));
+        ap.off("pageerror",onError);
+        ok(listing.length===26&&listing.every(t=>t.href&&t.preview)&&new Set(listing.map(t=>t.href)).size===26&&decoded===26&&closed&&listing.filter(t=>t.archived).length===13&&listing.filter(t=>t.sprout).length===8&&live&&!bad.length,
+          `Curated Lab: ${decoded}/26 actual screenshots decode; ${listing.filter(t=>t.archived).length} archived; ${listing.filter(t=>t.sprout).length} native Sprout app routes; five live-coding examples${bad.length?" ("+bad.join("; ")+")":""}`); }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("#app input[aria-label=Find]"), top: !!document.querySelector(".top #project"), own: document.querySelectorAll("#app select[aria-label=Project]").length, today: /today 19APR2027/.test(document.body.innerText) }));
@@ -4186,13 +4200,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const tap = await fp.evaluate(() => { const li = document.querySelector("#awp li.iwp:has(.k-chip.late)"), on = document.querySelectorAll("#awp li.on"); return { line: on.length === 1 && on[0] === li ? li.querySelector(".lv + a").textContent : "", piece: document.querySelector("#picked:not([hidden]) h3")?.textContent || "" } });
     ok(px.lit >= 48 && px.model >= 4 && then.built < now.built && now.built < end.built && then.placed < now.placed && now.placed < end.placed && held.air && held.t2 && held.line && held.ground && what.bar && what.freed && what.back && tour && speed && loaded.steps === 7 && loaded.kept && loaded.gone && loaded.picture === "ok" && aw.cwas >= 5 && aw.held >= 1 && aw.planned && aw.locked && tap.line && tap.piece,
       `Harbour Island in 4D: the picture drawn offline ${loaded.picture === "ok" ? "shown" : "not shown"}, ${loaded.steps} of 7 loading steps done${loaded.kept ? " (the facts worked out at publish, no worker)" : " (no facts kept at publish)"}, ${loaded.gone ? "then both gone" : "still showing"}; drawn (${px.lit} of 64 points lit, ${px.model} of them the model's); built ${then.built}, ${now.built}, ${end.built} pieces and $${(then.placed / 1e9).toFixed(2)}B, $${(now.placed / 1e9).toFixed(2)}B, $${(end.placed / 1e9).toFixed(2)}B in place on 01JAN2026, today and 27JUN2031; ${held.line}; what if rfi-hi-02 closed today: ${what.bar || "no answer"}, T2 ${what.freed ? "free" : "still held"}${what.back ? ", then back" : ""}; the tour ${tour ? "opens with PATH's P50 and P80, and closes" : "missing"}, the Air Terminal not among them; the reclaimed island's ${held.ground || "ground not shown"}; AWP, today's, lists ${aw.cwas} CWAs, ${aw.held} held IWPs with what holds them and the ramp planned; a tap on ${tap.line || "no line"} names ${tap.piece || "no piece"}`);
-    // When Harbour Island finishes (2/lab/fmc.html): PATH's runs drawn as they come in, with no page error; the histogram fills and its run count rises; the
+    // Fixed-example FMC visualization (2/lab/fmc-example.html): PATH's runs drawn as they come in, with no page error; the histogram fills and its run count rises; the
     // three P50 to P80 bars, each P80 no sooner than the one before (the critical path alone, every path merged, with the risks); what drives the P80, one at a
     // time: every activity and risk tried, those listed each with a swing of a working day or more (none negative, the largest first), the rest moving it not
     // at all; criticality painted on the model's canvas; the what-if moves the P80; the model at the P50 (past the plan's date): a piece the plan has done
     // named with the share of runs that have it, under 80 in 100, and none once past the P80; each weather year pushes the P80 by most of what T4's fit-out loses
     const mp = await lc.newPage(), mErrors = []; mp.on("pageerror", e => { mErrors.push(e.message); pageErrors.push("2.0 FMC: " + e.message) });
     await mp.goto(BASE + "../2/lab/fmc.html");
+    await mp.waitForURL(/\/2\/apps\/path\.html\?show=fmc/, { timeout: 30000 });
+    await mp.getByText("Full Monte Carlo · Schedule risk", { exact:true }).waitFor({ timeout: 60000 });
+    ok(await mp.getByText("Same PATH project calculation", { exact:true }).count() === 1, "Legacy FMC route opens the current PATH risk lens");
+    await mp.goto(BASE + "../2/lab/fmc-example.html");
     await mp.waitForFunction(() => document.body.dataset.done === "1" && document.body.dataset.complete === "1" && document.body.dataset.years === "30", null, { timeout: 180000 });
     for (const sel of ["#crit", "#ghost"]) { await mp.locator(sel).scrollIntoViewIfNeeded(); await mp.waitForFunction(k => window.fmcScenes?.[k], sel.slice(1), { timeout: 60000 }) }   // each 3D view is made as it comes near the screen
     const fm = await mp.evaluate(() => { const S = window.fmc, d = document.body.dataset, r = document.querySelector("#ghost-date"), q = (xs, f) => Float64Array.from(xs).sort()[Math.min(xs.length - 1, Math.floor(f * xs.length))];

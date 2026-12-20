@@ -1,0 +1,21 @@
+/* Native PATH risk lens uses the same project simulation; responsive without another renderer. */
+.path-mode{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.path-mode .v-button{min-height:44px;white-space:normal}
+.path-mode .v-button.active{border-color:var(--act);box-shadow:inset 0 -3px var(--act)}
+.fmc-section-title{font-weight:750;font-size:clamp(18px,2.6vw,24px)}
+.v-column.fmc-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px}
+.fmc-column{min-width:0}
+.fmc-big{font-size:clamp(23px,4vw,36px);font-weight:800;color:var(--act);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fmc-date{font-size:clamp(16px,2vw,21px);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.v-row.fmc-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.v-column.fmc-tile{border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0;gap:5px}
+.fmc-tile .v-para{margin:0}
+.v-row.spark.fmc-hist{height:clamp(100px,16vh,175px);gap:3px}
+.spark .b.h0{height:0}
+.fmc-risk-source{border-top:1px solid var(--line);padding-top:8px;min-width:0;overflow-wrap:anywhere}
+.fmc-risk-source .v-link{white-space:normal}
+@media(min-width:1100px){.v-column.fmc-grid{grid-template-columns:minmax(0,1.13fr) minmax(0,1fr)}}
+@media(min-width:1500px){.v-row.fmc-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.v-row.spark.fmc-hist{gap:1px}.fmc-tile{padding:8px}.path-mode .v-button{padding:8px 4px}}
+
+@media(min-width:701px){.path-mode{max-width:460px}}

@@ -904,3 +904,6 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
     height:36px;flex-shrink:0;
   }
 }
+
+/* Empty histogram bins must not create phantom probability in PATH or Home. */
+.spark .b.h0{height:0}

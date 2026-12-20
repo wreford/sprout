@@ -1,0 +1,262 @@
+[
+  {
+    "href": "one-shift-one-plan.html",
+    "title": "One Shift. One Plan.",
+    "image": "previews/one-shift-one-plan.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 12614,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "triage.html",
+    "title": "TRIAGE · Continuous review stream",
+    "image": "previews/triage.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 10400,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "fmc-example.html",
+    "title": "FMC visualization study (fixed example)",
+    "image": "previews/fmc.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 26134,
+    "source": "Actual Chromium screenshot of the archived fixed-example visualization after 3000 runs",
+    "http": 200
+  },
+  {
+    "href": "../apps/holdback.html",
+    "title": "Holdback and prompt payment",
+    "image": "previews/holdback.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 17886,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "../apps/milestones-ahead.html",
+    "title": "Working days to each milestone",
+    "image": "previews/milestones-ahead.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 23646,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "../apps/rentals.html",
+    "title": "Rentals against the work",
+    "image": "previews/rentals.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 24726,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "../apps/people-on-site.html",
+    "title": "People on site",
+    "image": "previews/people-on-site.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 22198,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "../apps/lessons-ahead.html",
+    "title": "Lessons for what's next",
+    "image": "previews/lessons-ahead.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 14462,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "../apps/learning-curve.html",
+    "title": "The learning curve",
+    "image": "previews/learning-curve.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 19258,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "../apps/carbon.html",
+    "title": "Carbon by component",
+    "image": "previews/carbon.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 18302,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "../apps/till-receipt.html",
+    "title": "The job as a till receipt",
+    "image": "previews/till-receipt.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 16572,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "constellation.html",
+    "title": "The records as a constellation",
+    "image": "previews/constellation.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 15790,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "weather-years.html",
+    "title": "Thirty years of weather",
+    "image": "previews/weather-years.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 29252,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "4d.html",
+    "title": "Harbour Island in 4D",
+    "image": "previews/4d.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 24206,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "procs.html",
+    "title": "PROCS: a procedure that runs",
+    "image": "previews/procs.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 22580,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "rounds.html",
+    "title": "ROUNDS: today's walkdown",
+    "image": "previews/rounds.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 15976,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "how-it-works.html",
+    "title": "How TaskIAP is built",
+    "image": "previews/how-it-works.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 14170,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "bid-levelling.html",
+    "title": "Bid levelling",
+    "image": "previews/bid-levelling.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 25450,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "whos-away.html",
+    "title": "Who's away",
+    "image": "previews/whos-away.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 12410,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "jsa.html",
+    "title": "Tomorrow's JSA",
+    "image": "previews/jsa.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 22024,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "exposure.html",
+    "title": "STKY³: where today's work can hurt someone",
+    "image": "previews/exposure.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 22408,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "gate.html",
+    "title": "The gate: trucks, cranes and the one road on",
+    "image": "previews/gate.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 12020,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "ghosts.html",
+    "title": "Ghost towers",
+    "image": "previews/ghosts.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 17844,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "constructability.html",
+    "title": "Constructability review",
+    "image": "previews/constructability.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 19144,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "../kit.html",
+    "title": "Design kit",
+    "image": "previews/kit.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 20526,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  },
+  {
+    "href": "sprout-live.html",
+    "title": "Sprout: live coding",
+    "image": "previews/sprout-live.webp",
+    "width": 640,
+    "height": 400,
+    "bytes": 23070,
+    "source": "Actual Chromium browser screenshot",
+    "http": 200
+  }
+]

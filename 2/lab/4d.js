@@ -257,7 +257,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
       + `<li><b>Committed:</b> <span class="k-num">${money(committed)}</span>; invoiced to today <span class="k-num">${money(invoiced)}</span></li>`
       + `<li>${crit}</li>`
       + `<li>${page.open ? `<b>Held today:</b> ${heldNow.length} pieces, by ${new Set(heldNow.flatMap(p => heldBy(p).map(i => i.id))).size} open items` : 'Working out what holds the work…'}</li>`
-      + `<li>${f ? `<b>Finish:</b> P50 ${dmy(f.p50)}, P80 ${dmy(f.p80)} <span class="st">(PATH's runs: ${f.runs.toLocaleString('en-CA')}${f.settled ? '' : ', more coming'})</span> <a href="fmc.html">When it finishes, and why</a>` : 'Working out the forecast…'}</li>`;
+      + `<li>${f ? `<b>Finish:</b> P50 ${dmy(f.p50)}, P80 ${dmy(f.p80)} <span class="st">(PATH's runs: ${f.runs.toLocaleString('en-CA')}${f.settled ? '' : ', more coming'})</span> <a href="fmc-example.html">Fixed-example risk study</a> · <a href="../apps/path.html?show=fmc">Current PATH risk</a>` : 'Working out the forecast…'}</li>`;
     $('#placed').dataset.value = Math.round(placed);
   }
   function legend() {

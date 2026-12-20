@@ -4,7 +4,7 @@ kind : "app"
 
 requires : ["save", "later"]
 
-about : "PATH, the schedule (decision 65; the name, decision 149: Predicting All The Holdups), revision 3: the activities of the project in view, CORE's own in the one store (decision 80), worked out by ring 3's schedule core (decision 81) as 1.0's engine works them: each one's dates, its float and whether it is critical, and the finish. Hedge, as 1.0's FMC: the runs take in the project's risks (chance, days and cost, on the activity each bears on) and the open items holding work (each clears on its expected day; nothing it holds starts before), and give the P10 to P90 finish and cost; each activity's P50 to P80 finish and how often it is critical show on its bar, and what waiting on each open item costs (ring 3's cost of waiting: free until its float is used up, then what a day of delay costs; an item is found through a component it names, too). The first 500 runs answer a change at once; more follow in the background, a slice a turn, until the P80 is known to a working day (10,000 at most). Changing an activity's working days keeps its new finish and works it all out again. Try a what-if (decision 88): a fork of the project in this page's state, its changes (working days, a start, a crew, a risk, an open item held longer) worked out beside the real schedule; nothing on it reaches the store until a person applies it, with a why. Dates read DDMMMYYYY; critical is red, never green. The projects, activities, risks and open items are CORE's demonstration: made up."
+about : "PATH combines the schedule and Full Monte Carlo (FMC), using one project network and one forecast: the activities of the project in view, CORE's own in the one store (decision 80), worked out by ring 3's schedule core (decision 81) as 1.0's engine works them: each one's dates, its float and whether it is critical, and the finish. Full Monte Carlo: the runs take in the project's risks (chance, days and cost, on the activity each bears on) and the open items holding work (each clears on its expected day; nothing it holds starts before), and give the P10 to P90 finish and cost; each activity's P50 to P80 finish and how often it is critical show on its bar, and what waiting on each open item costs (ring 3's cost of waiting: free until its float is used up, then what a day of delay costs; an item is found through a component it names, too). The first 500 runs answer a change at once; more follow in the background, a slice a turn, until the P80 is known to a working day (10,000 at most). Changing an activity's working days keeps its new finish and works it all out again. Try a what-if (decision 88): a fork of the project in this page's state, its changes (working days, a start, a crew, a risk, an open item held longer) worked out beside the real schedule; nothing on it reaches the store until a person applies it, with a why. Dates read DDMMMYYYY; critical is red, never green. The projects, activities, risks and open items are CORE's demonstration: made up."
 
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""]], portfolios : []]
 
@@ -18,10 +18,10 @@ item-examples : [rfis : [[id : "rfi-006", project : "harbour-island", status : "
 project-examples : [[id : "harbour-island", budget : 486000, forecast : 512520, start : "2027-03-15", finish : "2028-11-30", host : "elsewhere", indirect : 650, delay : ""]]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], risks : [], open : [], projects : [], sel : "", note : "", critical-only : false, forecast-detail : false, completed-open : false
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], risks : [], open : [], projects : [], sel : "", note : "", critical-only : false, forecast-detail : false, completed-open : false, risk-mode : false, risk-target : "", risk-list-open : false
   first : 500, slice : 500, target : 10000, gen : 0, who : "", kinds : [], decisions : []
   forks : [], at : "", form : "Working days", draft : [act : "", n : "", date : "", p : "3", cost : "", crew : "", item : ""], why : "", fork-runs : 2000
-  plan : [finish : "", rows : [], items : [], said : [runs : 0], settled : false, drivers : [], driven : false, cost : false, waits : [runs : 0, rows : [], items : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : ""]]
+  plan : [finish : "", rows : [], items : [], risks : [], said : [runs : 0], settled : false, drivers : [], driven : false, cost : false, waits : [runs : 0, rows : [], items : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : ""]]
 
 #working-days : "an activity's working days, as 1.0's engine counts them: from its start to its finish on the weekdays calendar, 1 at least; 0 for a milestone (one day, no crew)"
 days-of : [a | if (a start = (a finish) and (a crew = "")) [0, weekdays index (a finish) - (weekdays index (a start)) + 1 max 1]]
@@ -49,7 +49,7 @@ hedged :
   p : (s projects keep [x | x id = (s view project)])
   basis : (if (p count = 1) [cost-basis [p 1, mine], [base : 0, per-day : 0, planned : s today, day : [0, 0, 0]]])
   rs : risks-in [in-view [s risks, s view], mine]
-  [acts : mine, items : items, cost : (p count = 1), day : basis day, net : hedge [network-of [mine, s today, moved], rs, basis], free : hedge [network-of [mine, s today, []], rs, basis]]
+  [acts : mine, items : items, risks : rs, cost : (p count = 1), day : basis day, net : hedge [network-of [mine, s today, moved], rs, basis], free : hedge [network-of [mine, s today, []], rs, basis]]
 
 #the-plan : "the activities in view worked out again: the critical path's dates, float and critical ones, the first runs' P10 to P90 finish and cost (500 runs, seeded: the same each time), and what waiting on the open items costs by the same runs; then more in the background (refine)"
 planned :
@@ -58,7 +58,7 @@ planned :
   g : (s gen + 1)
   if (h acts count = 0)
     s .. [gen := g, plan := start plan]
-    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, t : s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, bars : finish-bars [fc finishes, fc], drivers : [], driven : false, counts : [], slices : 1, settled : false, free : h free, day : h day, waits : cost-of-waiting [h free, h items, h day, s first, draws 7], rows : rows-of [h acts, sc, [], span-of sc]]], t .. [forks := (t forks each [f | f .. [seen := compared [t, f changes, none]]])])
+    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, t : s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, risks : h risks, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, bars : finish-bars [fc finishes, fc], drivers : [], driven : false, counts : [], slices : 1, settled : false, free : h free, day : h day, waits : cost-of-waiting [h free, h items, h day, s first, draws 7], rows : rows-of [h acts, sc, [], span-of sc]]], t .. [forks := (t forks each [f | f .. [seen := compared [t, f changes, none]]])])
 
 #more-runs : "the next slice in the background, a turn each (EVENT-LOOP.md rules 16 and 17): one more slice of runs (its own draws) with each activity's odds counted, until the P80 finish is known to a working day and its cost to half a per cent (2,000 runs at least, as 1.0's FMC) or the target is reached. While the first runs can't tell the P50 of today's cost of waiting from its P80, each slice's runs are added to it too (wait-runs, the slice's draws). An event from an older plan is let go."
 refine : [s e | p : s plan, if (e gen != (s gen) or (p said runs = 0) or (p settled)) [s, more s]]
@@ -69,7 +69,8 @@ more :
   d : draws (6 + k)
   fc : forecast [p net, s slice, d]
   h : activity-odds [p net acts, p net risks, s slice, d]
-  all : (if (p counts count = 0) [h, h count times [i | p counts i + (h i)]])
+  prior : (if (p counts count = 0) [activity-odds [p net acts, p net risks, s first, draws 7], p counts])
+  all : (h count times [i | prior i + (h i)])
   fs2 : p fs .. (fc finishes)
   cs2 : p cs .. (fc costs)
   f : forecast-said [p net calendar, fs2, cs2]
@@ -79,7 +80,7 @@ more :
   w2 : (if (same) [wait-said [p free, p items, w rows .. (wait-runs [p free acts, p free risks, held-places [p free, p items], p day, s slice, d])], w])
   s .. [plan := p .. [waits := w2, fs := fs2, cs := cs2, said := f, bars := finish-bars [fs2, f], counts := all, slices := k, settled := done, rows := rows-of [p acts, p sch, odds-of [all, p net acts, p net calendar], span-of (p sch)]]]
 
-#finish-bars : "where the runs land, as the project home draws it: 24 bars across the runs' finishes, each a height 1 to 8 and whether it is before the P50, from the P50 to the P80 (lit) or past it; worked out once a slice, not on every draw"
+#finish-bars : "where the runs land, as the project home draws it: 24 bars across the runs' finishes, each a height 0 to 8 (zero for empty bins) and whether it is before the P50, from the P50 to the P80 (lit) or past it; worked out once a slice, not on every draw"
 finish-bars :
   finishes said |
   earliest : (if (finishes count = 0) [0, finishes fold [finishes 1, [m f | m min f]]])
@@ -89,7 +90,7 @@ finish-bars :
   top : (counts fold [1, [m c | m max c]])
   i50 : (weekdays index (said p50))
   i80 : (weekdays index (said p80))
-  if (finishes count = 0) [[], 24 times [k | middle : (k - 0.5 * width + earliest), [h : (counts k * 7 / top + 0.5 floor + 1), part : (if (middle < i50) ["early", if (middle <= (i80 + 1)) ["likely", "late"]])]]]
+  if (finishes count = 0) [[], 24 times [k | middle : (k - 0.5 * width + earliest), [h : (if (counts k = 0) [0, counts k * 7 / top + 0.5 floor + 1]), part : (if (middle < i50) ["early", if (middle <= (i80 + 1)) ["likely", "late"]])]]]
 
 #what-drives-the-p80 : "what drives the P80, as the lab's finish page works it out (2/lab/fmc-facts.js): once the runs have settled, on the first runs' own draws (the first forecast's and the first slice's), one at a time, each activity ahead at its slowest and at its fastest (the most often critical first; its fastest not run when its slowest moves no run and it is never critical, as the lab's page skips it) and each risk with days never and always firing, the rest as drawn; each one's P80 against the P80 of the same runs as drawn, in working days. Six a turn in the background (EVENT-LOOP.md rules 16 and 17) until all are in"
 pin : [acts place days | acts count times [k | a : (acts k), if (k = place) [a .. [low := days, likely := days, high := days, shape := []], a]]]
@@ -109,8 +110,8 @@ swing :
   b80 : p80-of base
   shift : [runs | p80-of runs - b80]
   if (x kind = "activity")
-    (a : (acts (x place)), id : (p net ids (x place)), slow : same-runs [s, pin [acts, x place, a high], risks], still : (slow = base and (p counts (x place - 1 * 65 + 1) = 0)), [id : id, name : ((p acts keep [y | y id = id]) 1 name), fast : (if (still) [0, shift (same-runs [s, pin [acts, x place, a low], risks])]), slow : shift slow])
-    (r : (named (x place)), [id : r id, name : (((s risks keep [y | y id = (r id)]) 1 get "title") else (r id)), fast : shift (same-runs [s, acts, pin-risk [risks, x place, 0]]), slow : shift (same-runs [s, acts, pin-risk [risks, x place, 1]])])
+    (a : (acts (x place)), id : (p net ids (x place)), slow : same-runs [s, pin [acts, x place, a high], risks], still : (slow = base and (p counts (x place - 1 * 65 + 1) = 0)), [id : id, kind : "activity", name : ((p acts keep [y | y id = id]) 1 name), fast : (if (still) [0, shift (same-runs [s, pin [acts, x place, a low], risks])]), slow : shift slow])
+    (r : (named (x place)), [id : r id, kind : "risk", name : (((s risks keep [y | y id = (r id)]) 1 get "title") else (r id)), fast : shift (same-runs [s, acts, pin-risk [risks, x place, 0]]), slow : shift (same-runs [s, acts, pin-risk [risks, x place, 1]])])
 drive : [s e | if (e gen != (s gen) or (s plan settled = false)) [s, drive-some [s, e from]]]
 drive-some :
   s from |
@@ -200,7 +201,8 @@ compared :
   f : forked [s, changes]
   h : hedged [f, []]
   fs : schedule (h net)
-  fr : runs-of [f, h net]
+  -- The alternative is compared on the real plan's base cost, daily delay rate and planned finish. Moving a stored planned finish inside the fork must not erase its own delay.
+  fr : runs-of [f, h net .. [cost := (s plan net cost)]]
   rr : (if (was != none and (was gen = (s gen))) [was real, runs-of [s, s plan net]])
   rs : (s plan sch)
   span : [(span-of rs) 1 min ((span-of fs) 1), rs end max (fs end)]
@@ -302,7 +304,7 @@ what-if-view :
       if (p cost) [both ["Cost P80", short-money (w real cost p80), short-money (w fork cost p80)], nothing]
       if (w on count = 0) [nothing, row ([label "Now critical"] .. (w on each [x | chip x .. [class : "critical"]]))]
       if (w off count = 0) [nothing, row ([label "No longer critical"] .. (w off each [x | chip x]))]
-      para "{w fork runs grouped} Monte Carlo runs each way, the same dice for both. Nothing on a what-if reaches the project until Apply, which saves it in one go with your name and why." .. [class : "quiet"]
+      para "{w fork runs grouped} Monte Carlo runs each way, the same dice for both. Both comparison costs use the real plan’s base cost, daily delay rate and stored finish reference. Nothing changes until Apply; after applying, the stored plan becomes the new cost reference." .. [class : "quiet"]
     box ([label "Changes on {f name}"] .. (if (f changes count = 0) [[para "None yet." .. [class : "quiet"]], f changes count times [k | row [para (change-words [s, f changes k]), button ["Take back", [on : "take-back", k : k]]]]]))
     change-form s
     para "Each activity not done: the real schedule's bar, and the what-if's under it (edged)." .. [class : "quiet"]
@@ -315,7 +317,10 @@ update :
     "begin", opened [state, event]
     "project", planned (state .. [view := state view .. [project := event is]])
     "pick", state .. [sel := (if (state sel = (event is)) ["", event is]), note := ""]
-    "show", state .. [sel := event id, note := "", critical-only := false, completed-open := true]
+    "show", if (event id = "fmc") [state .. [risk-mode := true, note := ""], state .. [risk-mode := false, sel := event id, note := "", critical-only := false, completed-open := true]]
+    "risk-view", state .. [risk-mode := (event is = "fmc"), note := ""]
+    "risk-target", target-date [state, event text]
+    "risk-list", state .. [risk-list-open := (state risk-list-open = false)]
     "critical-only", state .. [critical-only := (state critical-only = false)]
     "forecast-detail", state .. [forecast-detail := (state forecast-detail = false)]
     "completed-open", state .. [completed-open := (state completed-open = false)]
@@ -342,15 +347,69 @@ odds :
   box
     row [label "P80 finish {f p80 ddmmmyyyy}" .. [class : "path-p80"], chip "P50 {f p50 ddmmmyyyy}", chip "Critical path {p finish ddmmmyyyy}"] .. [class : "path-forecast-lead"]
     row (p bars each [b | label "" .. [class : "b h{b h} {b part}"]]) .. [class : "spark tall"]
-    row [label (f p10 ddmmmyyyy) .. [class : "quiet"], label "P50 to P80" .. [class : "quiet"], label (f p90 ddmmmyyyy) .. [class : "quiet"]] .. [class : "ends"]
-    para "P80 ±{f band} working days" .. [class : "quiet"]
+    row [label (range-start p ddmmmyyyy) .. [class : "quiet"], label "P50 to P80 highlighted" .. [class : "quiet"], label (range-finish p ddmmmyyyy) .. [class : "quiet"]] .. [class : "ends"]
+    para "{completion-percent [p, p finish]}% of {f runs grouped} runs meet the plan date · P80 sampling precision ±{f band} working days" .. [class : "quiet"]
+    button ["Full Monte Carlo risk view", [on : "risk-view", is : "fmc"]]
     button [(if (s forecast-detail) ["Hide forecast details", "Forecast details"]), [on : "forecast-detail"]] .. [active : (s forecast-detail), class : "quiet"]
     if (s forecast-detail)
       column
         if (p cost) [row [label "Cost", chip "P50 {short-money (f cost p50)}", chip "P80 {short-money (f cost p80)}"], nothing]
         if (p cost) [para "P10 {short-money (f cost p10)} to P90 {short-money (f cost p90)}" .. [class : "quiet"], nothing]
-        para "{f runs grouped} Monte Carlo runs{if (p settled) ["", ", refining"]}: each activity's working days drawn between its fastest and slowest, {p net risks count / 4} risks that may fire, {p items count} open items holding work, each clearing on its day. Weather isn't in the runs yet." .. [class : "quiet"]
+        para "{f runs grouped} Monte Carlo runs{if (p settled) ["", ", refining"]}: each activity's working days drawn between its fastest and slowest, {p net risks count / 4} risks that may fire, {p items count} open items holding work, each clearing on its day. Undated holds cannot time-gate the schedule. Weather is not in this forecast." .. [class : "quiet"]
       nothing
+
+#fmc-risk : "The schedule and its risk lens share the same p plan (p fs, p cs, p said, p drivers). A target date only counts existing finishes; it never runs another forecast or changes a record."
+range-start : [p | p net calendar date-at (p fs fold [p fs 1, [m f | m min f]])]
+range-finish : [p | p net calendar date-at (p fs fold [p fs 1, [m f | m max f]])]
+by-date : [p d | cutoff : (p net calendar index (d day-number + 1 date) - 1), p fs keep [f | f <= cutoff] count]
+completion-percent : [p d | if (p fs count = 0) [0, by-date [p, d] * 1000 / (p fs count) + 0.5 floor / 10]]
+target-date : [s d | valid : (if (d = "") [true, if (d count = 10 and (d split "-" count = 3)) [(d day-number date) = d, false]]), if (valid) [s .. [risk-target := d, note := ""], s .. [note := "Enter a real target date, for example 30JUN2031."]]]
+target-box :
+  s |
+  p : s plan, f : p said, d : (if (s risk-target = "") [p finish, s risk-target])
+  box
+    label "Finish confidence"
+    row [label "Target date", text-box [text : d, on : [on : "risk-target"], hint : "Target finish date", kind : "date"]]
+    row [button ["Use plan finish", [on : "risk-target", text : ""]], button ["Use P80", [on : "risk-target", text : f p80]]]
+    label "{completion-percent [p, d]}% finish by {d ddmmmyyyy}" .. [class : "fmc-big"]
+    para "{by-date [p, d] grouped} of {f runs grouped} current runs finish by that date. A weekend target includes the last working day before it." .. [class : "quiet"]
+    para "Critical-path finish: {p finish ddmmmyyyy}. Changing the target only queries the current runs; it does not change the plan." .. [class : "quiet"]
+quantiles-box :
+  s |
+  p : s plan, f : p said
+  tile : [name date meaning | column [label name .. [class : "quiet"], label (date ddmmmyyyy) .. [class : "fmc-date"], para meaning .. [class : "quiet"]] .. [class : "fmc-tile"]]
+  box
+    row [label "Finish distribution", chip "{completion-percent [p, p finish]}% meet plan", chip "{f runs grouped} runs", chip (if (p settled) [if (f runs >= (s target)) ["Sample cap reached", "Precision goal met"], "Refining"])]
+    row (p bars each [b | label "" .. [class : "b h{b h} {b part}"]]) .. [class : "spark tall fmc-hist"]
+    row [label (range-start p ddmmmyyyy) .. [class : "quiet"], label "P50–P80" .. [class : "quiet"], label (range-finish p ddmmmyyyy) .. [class : "quiet"]] .. [class : "ends"]
+    row [tile ["P10", f p10, "1 in 10 by"], tile ["P50", f p50, "1 in 2 by"], tile ["P80", f p80, "4 in 5 by"], tile ["P90", f p90, "9 in 10 by"]] .. [class : "fmc-tiles"]
+    para "P80 sampling precision: ±{f band} working days. This estimates stability of the quantile, not the possible range of the project." .. [class : "quiet"]
+cost-quantiles :
+  s |
+  p : s plan, f : p said
+  if (p cost)
+    box
+      label "Cost exposure"
+      row (([["P10", f cost p10], ["P50", f cost p50], ["P80", f cost p80], ["P90", f cost p90]]) each [x | column [label (x 1) .. [class : "quiet"], label (short-money (x 2)) .. [class : "fmc-date"]] .. [class : "fmc-tile"]]) .. [class : "fmc-tiles"]
+      para "Costs combine the stored project forecast (or budget), risk costs and delay costs. Cost and date percentiles describe their own simulated distributions." .. [class : "quiet"]
+    nothing
+risk-source-box :
+  s |
+  p : s plan, rs : p risks, unknown : (p items keep [i | i date = ""]), shown : (if (s risk-list-open) [rs, rs take 6])
+  name : [id | found : (s risks find [r | r id = id]), if (found = none) [id, found get "title" else id]]
+  activity : [id | found : (p acts find [a | a id = id]), if (found = none) [id, found name]]
+  box
+    row [label "Inputs behind these runs", chip "{rs count} risks", chip "{p items count} open holds"]
+    para "Activity duration ranges, risk probability, days and cost, dependencies and the current weekday calendar. Weather is not modelled in the actual project forecast. No resource levelling or correlated risks are implied." .. [class : "quiet"]
+    if (unknown count > 0) [para "{unknown count} mapped hold{if (unknown count = 1) [" has", "s have"]} no clearance date. Undated holds appear in the holds list but cannot time-gate the network. Resolve those dates before relying on a finish commitment.", nothing]
+    if (rs count = 0) [para "No open risks with days or cost in the current project inputs." .. [class : "quiet"], column (shown each [r | column [link ["risks.html?show={r id}", [label (name (r id))]], row [chip "{r chance * 100 + 0.5 floor}% chance", chip "{r days} workdays", chip (short-money (r cost))], para (if (r on = "") ["Applied to project finish (no linked unfinished activity)", "Applied to {activity (r on)}"]) .. [class : "quiet"]] .. [class : "fmc-risk-source"]])]
+    if (rs count > 6) [button [(if (s risk-list-open) ["Show fewer risk inputs", "Show all {rs count} risk inputs"]), [on : "risk-list"]], nothing]
+risk-view :
+  s |
+  p : s plan
+  column
+    row [label "Full Monte Carlo · Schedule risk" .. [class : "fmc-section-title"], chip "Same PATH project calculation"]
+    column [column [quantiles-box s, target-box s, cost-quantiles s] .. [class : "fmc-column"], column [what-ifs s, if (p settled) [drivers-view s, box [label "Sensitivity", para "Sensitivity calculations follow forecast sampling; each driver uses the same first draws."]], risk-source-box s, waiting s, delay-box s] .. [class : "fmc-column"]] .. [class : "fmc-grid"]
 
 #waiting : "the open items holding work: today's figure (what a day of waiting costs on everything past its float, a day counted once), then each item: what it holds and through what, the day it clears, and what waiting on it costs (free until a day, then so much a day; ring 3's words, the same the home and TODAY print)"
 waiting :
@@ -414,10 +473,11 @@ draw :
     what-if-view s
     column
       row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical and (r pct < 100)] count} critical", today-label (s today)]
+      row [button ["Schedule", [on : "risk-view", is : "schedule"]] .. [active : (s risk-mode = false)], button ["FMC risk", [on : "risk-view", is : "fmc"]] .. [active : s risk-mode]] .. [class : "path-mode"]
       row [link ["site-path.html?project={s view project}&date={s today}&activity={s sel}&from=path", [label "SITE + PATH"]] .. [class : "v-button"], link ["pulse-path.html?project={s view project}&activity={s sel}&to={s today}", [label "PULSE + PATH"]] .. [class : "v-button"], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Schedule controls"]] .. [class : "v-button"]]
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
-      if (p rows count = 0) [para "No activities with this project in view.", beside s]
+      if (p rows count = 0) [para "No activities with this project in view.", if (s risk-mode) [risk-view s, beside s]]
 
 #drivers-view : "what drives the P80, once the runs have settled: the six with the widest swing, each as a meter from its fastest (sooner, left) to its slowest (later, right) about the P80 as drawn, with the working days each way; while it is worked out, a line saying so"
 drivers-view :
@@ -429,11 +489,11 @@ drivers-view :
   cells : [days | if (days <= 0) [0, days * 10 / widest + 0.5 floor max 1]]
   sooner : [d | 10 times [k | label "" .. [class : (if (11 - k <= (cells (0 - (d fast)))) ["seg fast", "seg"])]]]
   later : [d | 10 times [k | label "" .. [class : (if (k <= (cells (d slow))) ["seg slow", "seg"])]]]
-  line : [d | column [label (d name) .. [class : "name"], row [row (sooner d .. (later d)) .. [class : "swing"], label "{0 - (d fast)} days sooner, {d slow} later" .. [class : "days"]] .. [class : "swing-line"]] .. [class : "driver"]]
-  rest : ((if (movers count > 6) ["{movers count - 6} more, moving it less. ", ""]) .. (if (p driven) ["{p drivers count} checked, {movers count} moving it on their own.", ""]))
+  line : [d | column [row [label (d name) .. [class : "name"], chip (d get "kind" else "driver")], row [row (sooner d .. (later d)) .. [class : "swing"], label "{0 - (d fast)} days sooner, {d slow} later" .. [class : "days"]] .. [class : "swing-line"]] .. [class : "driver"]]
+  rest : ((if (movers count > 6) ["{movers count - 6} more, moving it less. ", ""]) .. (if (p driven) ["{p drivers count} checked, {movers count} moving it on their own.", "{p drivers count} checked, more coming."]))
   if (p settled = false or (p rows count = 0) or (p driven and (p drivers count = 0)))
     nothing
-    box ([label "What drives the P80"] .. (if (shown count = 0) [[para (if (p driven) ["Nothing ahead moves the P80 on its own: {p drivers count} checked.", "Working it out…"]) .. [class : "quiet"]], (shown each line) .. [para "Each at its fastest (left) and slowest (right), one at a time, the rest as drawn. {rest}" .. [class : "quiet"]]]))
+    box ([label "What drives the P80"] .. (if (shown count = 0) [[para (if (p driven) ["Nothing ahead moves the P80 on its own: {p drivers count} checked.", "Working it out…"]) .. [class : "quiet"]], (shown each line) .. [para "One at a time on the first {s first + (s slice)} draws: activity fastest/slowest; risk never/always fires. Rest unchanged. {rest}" .. [class : "quiet"]]]))
 
 #beside : "the schedule with its finish beside it (side by side on a wide screen, the finish kept in view): what the runs say and the what-ifs; what waits, the activities ahead, then those done"
 beside :
@@ -486,3 +546,8 @@ tests :
   (change-days [start .. [acts := examples], "activity-pad", "12"]) note = "Completed activities and milestones cannot have their duration changed."
   (change-days [start .. [acts := examples], "missing", "12"]) note = "Activity is no longer available."
   (with-days [examples 3 .. [start := "2027-04-26"], 0]) finish = "2027-04-26"
+
+  (p : [net : [calendar : weekdays], fs : (["2027-04-22", "2027-04-23", "2027-04-26"] each [d | weekdays index d])], [by-date [p, "2027-04-23"], by-date [p, "2027-04-24"], by-date [p, "2027-04-25"], completion-percent [p, "2027-04-24"], completion-percent [p, "2027-04-26"]]) = [2, 2, 2, 66.7, 100]
+  (s : planned (start .. [acts := examples, risks := risk-examples, view := view-for-tests, first := 20]), t : update [s, [on : "show", id : "fmc"]], u : target-date [t, "2027-04-22"], v : update [u, [on : "risk-view", is : "schedule"]], [t risk-mode, t plan = (s plan), u risk-target, u plan = (t plan), v risk-mode, (risk-view t) 1 1 text, t plan risks count]) = [true, true, "2027-04-22", true, false, "Full Monte Carlo · Schedule risk", 1]
+  (s : planned (start .. [acts := examples, view := view-for-tests, first := 20, slice := 20, target := 40]), t : refine [s, [gen : 1]], a : activity-odds [s plan net acts, s plan net risks, 20, draws 7], b : activity-odds [s plan net acts, s plan net risks, 20, draws 8], [t plan counts = (a count times [k | a k + (b k)]), (target-date [s, "2027-02-31"]) risk-target, (target-date [s, "bad"]) risk-target]) = [true, "", ""]
+  (f : forked [w0, [[what : "days", act : "activity-power", n : 8]]], h : hedged [f, []], c : compared [w0, [[what : "days", act : "activity-power", n : 8]], none], expected : runs-of [f, h net .. [cost := (w0 plan net cost)]], [h net cost planned > (w0 plan net cost planned), c fork cost p80 = (expected cost p80), c fork p80 > (c real p80), c fork cost p80 > (c real cost p80)]) = [true, true, true, true]
