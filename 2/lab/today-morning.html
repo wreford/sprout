@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="An interactive TODAY demo. A quiet start, a real field decision and a handoff to HAL. Fictional project data.">
+<title>TODAY · Before the site wakes</title>
+<link rel="icon" href="/icons/home-180.png">
+<style>
+:root{color-scheme:dark;--ink:#fcf6e8;--dim:#bec2c6;--amber:#ffbb77;--night:#151d27;--line:#ffffff30;--panel:#202d39;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--night);color:var(--ink)}[hidden]{display:none!important}a{color:inherit}
+.shell{max-width:1200px;margin:auto;padding:clamp(16px,4vw,54px)}header,footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:4px 0 21px;font-size:.85rem;color:var(--dim)}header a{text-decoration:none;color:var(--ink);font-weight:760;letter-spacing:.11em}header small{font-size:.78rem}
+.frame{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:#1c2633;min-height:650px;display:grid;align-items:center;padding:clamp(24px,6vw,90px)}.terrain{position:absolute;inset:0;width:100%;height:100%;z-index:-2;margin:0}.terrain svg{width:100%;height:100%;display:block}.shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#14212dea 2%,#15222ccd 35%,#18253128 82%),linear-gradient(0deg,#121d27 3%,transparent 36%);pointer-events:none}.copy{max-width:630px}.eyebrow{font-size:.78rem;font-weight:750;text-transform:uppercase;letter-spacing:.18em;color:#f9c79b;margin:0 0 12px}.frame h1{font:500 clamp(3.2rem,8vw,7rem)/.96 Georgia,serif;letter-spacing:-.07em;text-wrap:balance;margin:0}.opening{max-width:27ch;font-size:clamp(1.05rem,2vw,1.3rem);color:#e4e1db;margin:24px 0 28px}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6em;min-height:46px;padding:9px 17px;border:1px solid var(--line);border-radius:8px;background:#1b2935;color:var(--ink);font:700 .9rem/1.3 system-ui,sans-serif;cursor:pointer;text-decoration:none;text-align:center}.primary{border-color:#ffd4a2;background:var(--amber);color:#24190e}.primary:hover{background:#ffd3a6}button:hover,.btn:hover{border-color:#ffd4a2}.ghost{border:0;background:transparent;color:var(--dim);text-decoration:underline;text-underline-offset:.2em}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #aadeff;outline-offset:4px}
+.breath{display:flex;gap:12px;align-items:center;color:#e2e5e7;margin:16px 0 0;font-size:.9rem}.orb{width:14px;height:14px;border-radius:50%;background:#ffd1a3;box-shadow:0 0 18px #ffc48d;animation:breathe 6s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.35);opacity:.65}}@media(prefers-reduced-motion:reduce){.orb{animation:none}}
+.plan{border:1px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,64px);background:radial-gradient(ellipse at 98% 8%,#63483d30,transparent 53%),#18242f}.plan h1{font:500 clamp(2.6rem,6vw,5.1rem)/.98 Georgia,serif;letter-spacing:-.06em;margin:0 0 18px;max-width:14ch}.lead{color:#d4dbe0;max-width:56ch;font-size:1.075rem;margin:0 0 22px}.grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;align-items:start}.card{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:clamp(15px,3vw,28px);min-width:0}.card h2,.draft h2{font-size:clamp(1.15rem,2vw,1.5rem);line-height:1.2;margin:.4em 0}.card p{margin:.6em 0}.card .detail{color:#d1d8dd;font-size:.94rem}.hold{border-top:3px solid var(--amber)}.mark{display:inline-flex;color:var(--amber);font-size:.77rem;font-weight:800;letter-spacing:.1em}.owner{border-top:1px solid var(--line);font-size:.87rem;color:var(--dim);padding-top:12px}.draft{margin-top:14px;background:#192631}textarea{display:block;width:100%;min-height:200px;resize:vertical;background:#111a23;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0;font:inherit}.status{font-size:.86rem;color:#c1e1f4}.hal{display:inline-block;width:12px;height:12px;flex:none;border:1px solid #ffd2b7;background:#bb371c;box-shadow:0 0 14px #f56b4599;border-radius:50%}.timing{color:var(--amber);font-variant-numeric:tabular-nums;font-weight:750}.step{color:var(--dim);font-size:.84rem;margin:16px 0 10px}.step b{color:var(--ink)}footer{padding:16px 2px 0}.fallback{margin-top:18px}
+@media(max-width:650px){header{padding-bottom:14px;font-size:.75rem}.frame{min-height:min(700px,84svh);align-items:end}.shade{background:linear-gradient(0deg,#121d27 10%,#141f2ad9 46%,#15212b20 85%)}.grid{grid-template-columns:1fr}.controls>*{max-width:100%}.eyebrow{font-size:.72rem}.opening{margin:16px 0 20px}.plan h1{font-size:clamp(2.5rem,10vw,4rem)}}
+</style>
+</head>
+<body><div class="shell">
+<header><a href="../apps/today.html">TaskIAP / TODAY</a><small>LAB DEMO · FICTIONAL PROJECT DATA</small></header>
+<main>
+<section id="morning" class="frame" aria-labelledby="dawn-title">
+<figure class="terrain" aria-hidden="true">
+<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#323d5f"/><stop offset=".72" stop-color="#bd8678"/><stop offset="1" stop-color="#dea181"/></linearGradient><radialGradient id="halo"><stop stop-color="#ffe5ad" stop-opacity=".8"/><stop offset="1" stop-color="#ffac7d" stop-opacity="0"/></radialGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#6e6175"/><stop offset="1" stop-color="#243347"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h1200v470H0z"/><circle cx="850" cy="365" r="250" fill="url(#halo)"/><circle cx="850" cy="368" r="101" fill="#ffca93"/><path fill="#6d6175" d="M0 453 160 413 283 446 483 401 630 443 754 419 889 427 1037 409 1200 433v43H0z"/><path fill="url(#water)" d="M0 449h1200v251H0z"/>
+<g fill="none" stroke="#ffd2a8" opacity=".34"><path d="M751 472h229m-304 16h355m-291 20h195m-260 26h360m-403 25h217m17 8h114m-262 21h191m-129 24h292"/></g>
+<path fill="#334350" d="M491 600 694 506l157-20 199-46 150 27v233H491z"/><path fill="none" stroke="#aa8f7e" opacity=".8" d="m535 614 208-95 270-52 187 7m-653 157 223-89 284-52 146 10"/>
+<g stroke="#253541" fill="none" stroke-width="5"><path d="M903 470V323h174m-167 2 90-21 53 20m-114 4 31 18-31 15h86m51-39v55"/><path stroke-width="2" d="M911 344l-7 15 7 16-7 14 7 15-7 16 7 16-7 14"/></g>
+<path fill="#273946" d="M1004 455v-65h51v65zm63-9v-91h31v81zm-106 22v-47h31v39z"/><path fill="#e7c1a2" d="M1020 406h5v8h-5zm23 0h5v8h-5zm33-35h7v8h-7zm0 17h7v8h-7z" opacity=".72"/>
+<g fill="#8d8f89"><circle cx="607" cy="602" r="3"/><circle cx="649" cy="581" r="3"/><circle cx="694" cy="561" r="3"/><circle cx="735" cy="544" r="3"/></g>
+</svg></figure><div class="shade"></div>
+<div class="copy"><p class="eyebrow">Harbour Island · Day shift · 05:52</p>
+<h1 id="dawn-title" tabindex="-1">Before the site wakes.</h1>
+<p class="opening">Take one slow breath. You only need to know the next thing.</p>
+<div class="controls" hidden><button class="primary" type="button" id="start">Start the day <span aria-hidden="true">→</span></button></div>
+<p class="breath"><span class="orb" aria-hidden="true"></span>No alerts. No scorecard. Just a moment.</p>
+<noscript><p>Enable JavaScript to try the scene, or <a href="../apps/today.html">open TODAY</a>.</p></noscript>
+</div></section>
+<section class="plan" id="action" hidden aria-labelledby="action-title">
+<p class="eyebrow">Today · Harbour Island · 06:10</p><h1 id="action-title" tabindex="-1">Make the morning count.</h1>
+<p class="lead">One decision for the project control centre. One check in the field.</p>
+<div class="grid">
+<article class="card hold"><span class="mark">HELD · STAGING AREA 5</span><h2>Keep deliveries off the west gate.</h2><p class="detail">The utility-diversion crew still needs the west approach. Access for the first delivery isn’t confirmed. Bring the conflict to the PCC and ask Logistics to hold dispatch until the approved route is confirmed.</p><p class="owner"><strong>Owner:</strong> Dave, construction coordinator · <strong>Decide at:</strong> 06:40 PCC</p></article>
+<article class="card"><span class="timing">07:15</span><h2>Walk the boundary.</h2><p class="detail">Meet the foreman at the designated safe viewing point. Verify what’s changed from outside the barricade, then note the route and blockers for Logistics.</p><p class="owner"><strong>Decision stays with:</strong> the authorized site team</p></article>
+</div>
+<p class="step"><b>Next:</b> take a short handoff to the PCC. Review before sharing.</p>
+<div class="controls"><button class="primary" type="button" id="ask" aria-expanded="false" aria-controls="draft"><span class="hal" aria-hidden="true"></span> Draft with HAL</button><button class="ghost" type="button" id="back">Back to dawn</button></div>
+<div class="card draft" id="draft" hidden><h2><label for="brief">PCC handoff draft</label></h2><p class="detail" id="draft-note">Demo draft assembled from the two cards. Edit it before sharing. Nothing is sent and the hold remains in place.</p>
+<textarea id="brief" aria-describedby="draft-note"></textarea>
+<div class="controls"><button type="button" id="copy">Copy draft</button><span class="status" id="status" role="status"></span></div></div>
+</section>
+</main>
+<footer><span>TaskIAP Lab · No operational records change.</span><a href="./">Explore the lab</a></footer>
+</div>
+<script type="module">
+const id=k=>document.getElementById(k), text='06:40 PCC • Staging Area 5\n\nKeep first delivery on hold. The utility-diversion crew still needs the west approach; the approved delivery route has not been confirmed.\n\n07:15 • Dave and the foreman walk the boundary from the safe viewing point. Note changes and send route details to Logistics for review. Only the authorized site team can release the hold.';
+function stage(action,focus=true){id('morning').hidden=action;id('action').hidden=!action;if(focus){id(action?'action-title':'dawn-title').focus();window.scrollTo(0,0)}}
+function draft({focus=true}={}){id('draft').hidden=false;id('ask').setAttribute('aria-expanded','true');if(!id('brief').dataset.ready){id('brief').value=text;id('brief').dataset.ready='1'}if(focus)id('brief').focus()}
+id('start').parentElement.hidden=false;
+id('start').onclick=()=>stage(true);
+id('back').onclick=()=>stage(false);
+id('ask').onclick=()=>draft();
+id('copy').onclick=async()=>{try{await navigator.clipboard.writeText(id('brief').value);id('status').textContent='Draft copied. Nothing was sent.'}catch{ id('brief').focus();id('brief').select();id('status').textContent='Draft selected. Use your device’s Copy command.'}};
+const scene=new URLSearchParams(location.search).get('scene');
+if(scene==='plan'||scene==='handoff')stage(true,false);
+if(scene==='handoff')draft({focus:false});
+</script>
+</body>
+</html>
