@@ -74,7 +74,7 @@ function price(kind, p) {
   add("Services", `Heating: ${wm} winter months`, `$2.40 a m² a winter month × ${Math.round(m2).toLocaleString("en-CA")} m² × propane correction ${pr}${kind === "site-built" ? " × 0.6 (a building holds heat)" : ""}`, m2 * 2.4 * wm * pr * (kind === "site-built" ? 0.6 : 1));
   if (p.sewer) add("Services", "Sewer connection", "a main within reach", 45000);
   else { const tanks = Math.ceil(toilets / 5); add("Services", `${tanks} holding tank${tanks === 1 ? "" : "s"} and pump-outs`, `$14,000 a tank (a Class 5 sewage system) + twice a week × $395 × ${p.months} months`, tanks * 14000 + tanks * 2 * 52 / 12 * p.months * 395); }
-  add("Running it", "Cleaning, consumables, menstrual products", `$220 a toilet a month × ${toilets} × ${p.months} months (the servicing standing offer)`, toilets * 220 * p.months);
+  add("Running it", "Cleaning and consumables", `$220 a toilet a month × ${toilets} × ${p.months} months (the servicing standing offer)`, toilets * 220 * p.months);
   const std = p.standard && kind !== "site-built";
   add("Design", std ? "The standard compound, adapted to this site" : "A new design", std ? "reusing the standard design: $12,000 instead of $85,000" : kind === "site-built" ? "a building of its own: $85,000 + 4% of its construction" : "$85,000", std ? 12000 : 85000 + (kind === "site-built" ? L[0].amount * 0.04 : 0));
   const sub = L.reduce((t, l) => t + l.amount, 0), yrs = Math.max(0, (day(p.start) - day("2027-01-01")) / 365), esc$ = Math.pow(F("factor-escalation"), yrs), cont = F(p.stage === "concept" ? "factor-contingency-concept" : "factor-contingency-design");

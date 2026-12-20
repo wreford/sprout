@@ -435,7 +435,7 @@ export const SOP_DOCS = {
       ["Health and safety manager (Grace Mensah)", "Checks the hygiene, first aid, fire and propane provisions and signs the pre-occupancy check."],
     ],
     steps: [
-      { title: "Size it from the host job's peak", text: "Take the host job's peak crew on a shift from its resource plan and record it as an assumption with a date to verify it. From it: toilets, one for each 15 workers or fewer (check the table that applies to the type of toilet provided); a women-only facility where five or more toilets are required; a clean-up facility with each single-toilet facility; menstrual products where 20 or more workers are regularly employed and the work will last three months or more; an AED on the same trigger; office space for the host's site staff.", record: "Sizing sheet; assumption record" },
+      { title: "Size it from the host job's peak", text: "Take the host job's peak crew on a shift from its resource plan and record it as an assumption with a date to verify it. From it: toilets, one for each 15 workers or fewer (check the table that applies to the type of toilet provided); a women-only facility where five or more toilets are required; a clean-up facility with each single-toilet facility; an AED where 20 or more workers are regularly employed and the work will last three months or more; office space for the host's site staff.", record: "Sizing sheet; assumption record" },
       { title: "Start from the current standard", text: "Copy the standard compound at its current revision into the project's model, and copy the company's standard requirements into the project's requirements with the project's values. Rev 3 is known to fail the toilet count, the stair, the guard and the ramp; until rev 4 is issued, use the rev 4 stair kit (180 mm risers, 280 mm treads, 1070 mm guard) and a ramp at 1 in 15.", record: "Project requirements, traced to the standard" },
       { title: "Lay it out and check the path", text: "Place the compound in the model on the site: 3 m between trailers not joined by a fire separation, propane 3 m from any trailer, hoarding 1.8 m, and the crane's position and its limit of approach to any overhead line (procedure-04). Check the delivery path with the truck's turning circle before the call-up. Run the requirement checks (procedure-05) and settle every flag before ordering.", record: "Layout issued for permit; flag list clear or decided" },
       { title: "Get the permits and notices", text: "Temporary building permit for the trailers, and for stacked units the engineer's drawings; hoarding or road occupancy permit where the compound is on or next to the public way; the electrical permit and inspection for temporary power; locates through Ontario One Call; and the Notice of Project to the Ministry of Labour where the host job needs one. No trailer is set before its building permit is issued.", record: "Permits in the permits register" },
@@ -458,7 +458,6 @@ export const SOP_DOCS = {
     ],
     references: [
       ["O. Reg. 213/91 s.29.1, as amended by O. Reg. 61/23", "Number of toilets by workers on the project, separate facilities, and a women-only facility where five or more toilets are required."],
-      ["O. Reg. 213/91 s.28.1, added by O. Reg. 190/24", "Menstrual products where 20 or more workers are regularly employed, not for projects expected to last under three months."],
       ["O. Reg. 213/91, as amended by O. Reg. 157/25 (defibrillators)", "An AED on projects of 20 or more workers expected to last three months or more, from 2026-01-01; check the section in force."],
       ["R.R.O. 1990, Reg. 1101 (First Aid Requirements)", "First aid station, kit contents by number of workers, and a trained worker in charge."],
       ["Building Code Act, 1992, s.8, and OBC Division C, Part 1", "A permit before construction, including temporary buildings, and inspections."],
@@ -470,7 +469,7 @@ export const SOP_DOCS = {
       { rev: "1", date: "2024-03-01", by: "Farah Siddiqui", what: "First issue: the standard compound, rev 1, and its set-up steps." },
       { rev: "2", date: "2025-04-07", by: "Farah Siddiqui", what: "Requirements library added (twelve standard requirements); layout checked in the model before ordering." },
       { rev: "3", date: "2026-03-02", by: "Farah Siddiqui", what: "The first winter's lessons: propane set-out and chains on the set-up checklist; standard compound rev 3." },
-      { rev: "4", date: "2027-04-16", by: "Farah Siddiqui", what: "The 2023 washroom amendments (women-only facility, clean-up facilities) and the menstrual products and AED requirements added; toilets sized to the host's peak; rev 4 stair, guard and ramp values used until the standard is reissued; tie-downs added as a standard requirement; delivery path check." },
+      { rev: "4", date: "2027-04-16", by: "Farah Siddiqui", what: "The 2023 washroom amendments (women-only facility, clean-up facilities) and the AED requirement added; toilets sized to the host's peak; rev 4 stair, guard and ramp values used until the standard is reissued; tie-downs added as a standard requirement; delivery path check." },
     ],
   },
 
@@ -558,7 +557,7 @@ export const SOP_DOCS = {
   },
 
   "procedure-14": {
-    purpose: "Keep every washroom on our compounds clean, stocked, serviced and recorded, with a women-only facility where the regulation requires it and menstrual products where it requires them.",
+    purpose: "Keep every washroom on our compounds clean, stocked, serviced and recorded, with a women-only facility where the regulation requires it.",
     scope: "Every portable toilet, hand-wash station and washroom trailer on our compounds, serviced under the standing offer with Clearwater Sanitation, and holding tanks where there is no sewer. It does not cover the number of toilets, which is set at set-up (procedure-11), or permanent washrooms in finished buildings.",
     roles: [
       ["Health and safety manager (Grace Mensah)", "Owns the procedure, audits the records monthly and manages the standing offer's service level."],
@@ -571,8 +570,7 @@ export const SOP_DOCS = {
       { title: "Clean and sanitize as often as needed", text: "Toilets and clean-up facilities are cleaned and sanitized as often as necessary to keep them clean and sanitary, and at every service. Each facility has lighting, a door that locks from inside, toilet paper, and, for clean-up facilities, running water where practical, soap and paper towels. Heated units or another arrangement in winter so the water does not freeze.", },
       { title: "Check daily", text: "The superintendent or a designate checks every washroom at the start of each shift: clean, stocked, tank level, lights, locks, the barrier-free stall clear of storage. Anything wrong is fixed that shift or Clearwater is called; Clearwater's target is service within 24 hours of a call.", record: "Daily check on the cleaning record" },
       { title: "Post and keep the cleaning record", text: "Post a cleaning record at each facility showing the date and time of at least the two most recent cleanings. Keep the record of every cleaning and service at the project for the last six months, or for the whole project if shorter. Clearwater's service tickets are filed weekly.", record: "Posted cleaning record; service tickets" },
-      { title: "Designate the women-only facility", text: "Wherever five or more toilets are required, at least one facility is designated for women only, with its own lock and a sign. Female facilities have a covered disposal receptacle for menstrual products, emptied at each service.", record: "Photo of the sign and lock on the set-up checklist" },
-      { title: "Stock menstrual products", text: "Where 20 or more workers are regularly employed and the work will last three months or more, menstrual products, tampons and pads, are kept stocked in a clean and sanitary place in or next to the washrooms. Clearwater restocks at each service under the standing offer; the daily check tops up between services.", },
+      { title: "Designate the women-only facility", text: "Wherever five or more toilets are required, at least one facility is designated for women only, with its own lock and a sign.", record: "Photo of the sign and lock on the set-up checklist" },
       { title: "Handle complaints", text: "Any worker complaint about a washroom is logged and fixed within one working day. Repeated complaints go to the joint health and safety committee and to the next monthly project review.", record: "Complaint log" },
       { title: "Audit monthly", text: "The health and safety manager checks each compound's records monthly against the schedule: missed services, gaps in the posted record, stock-outs. Clearwater's performance is reviewed at the standing offer's quarterly meeting.", record: "Monthly audit note" },
     ],
@@ -580,7 +578,6 @@ export const SOP_DOCS = {
       "Is a cleaning record posted at every facility, with the two most recent cleanings?",
       "Are cleaning and service records kept on site for the last six months?",
       "Is there a signed, lockable women-only facility where five or more toilets are required?",
-      "Are menstrual products stocked where 20 or more workers are employed for three months or more?",
       "Does every single-toilet facility have its own clean-up facility, stocked?",
       "Is the barrier-free stall clear of storage?",
     ],
@@ -591,12 +588,11 @@ export const SOP_DOCS = {
     references: [
       ["O. Reg. 213/91 s.29.1, as amended by O. Reg. 61/23", "Toilet facilities: number, separate and women-only facilities, privacy, lighting, and a disposal receptacle in female facilities."],
       ["O. Reg. 213/91 s.29.2", "A clean-up facility with each toilet facility."],
-      ["O. Reg. 213/91 s.28.1, added by O. Reg. 190/24", "Menstrual products where 20 or more workers are regularly employed, unless the project is expected to last under three months; in force 2025-01-01."],
       ["O. Reg. 480/24 (Washroom Facilities: Records of Cleaning) and O. Reg. 482/24", "From 2026-01-01: cleaning records posted with the two most recent cleanings, and records of cleaning kept at the project for six months or the project's duration if shorter."],
       ["Ontario Building Code, Part 8", "Class 5 sewage systems (holding tanks) and their permit, where there is no sewer."],
     ],
     changes: [
-      { rev: "1", date: "2027-04-16", by: "Grace Mensah", what: "First issue: brings the 2023 washroom amendments, the menstrual products requirement and the 2026 cleaning record requirements into one servicing procedure under the Clearwater standing offer." },
+      { rev: "1", date: "2027-04-16", by: "Grace Mensah", what: "First issue: brings the 2023 washroom amendments and the 2026 cleaning record requirements into one servicing procedure under the Clearwater standing offer." },
     ],
   },
 
