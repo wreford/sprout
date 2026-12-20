@@ -46,7 +46,7 @@ window.showParticipant=open=>{participantOpen=open;if(open)add('participant',fra
 function d(key){return frameNodes[key]?.contentDocument}
 window.readShiftContext=()=>{
  const snapshot=(key)=>{try{const w=frameNodes[key]?.contentWindow,x=w?.getOneShiftSnapshot?.();return x==null?null:JSON.parse(JSON.stringify(x))}catch{return null}};
- const model=()=>{const doc=d(7);if(!doc?.getElementById('length'))return null;const text=id=>String(doc.getElementById(id)?.textContent||'').trim(),value=id=>String(doc.getElementById(id)?.value||'');return {length:value('length'),width:value('width'),offset:value('offset'),area:text('area-readout'),overlap:text('overlap-readout'),constraint:text('constraint-status')}};
+ const model=()=>{const doc=d(7);if(!doc?.getElementById('length'))return null;const text=id=>String(doc.getElementById(id)?.textContent||'').trim(),value=id=>String(doc.getElementById(id)?.value||'');const box=doc.getElementById('constraint-status'), raw=text('constraint-status'), head=box?.querySelector('b')?.textContent?.trim()||'', detail=raw.startsWith(head)?raw.slice(head.length).trim():'';return {length:value('length'),width:value('width'),offset:value('offset'),area:text('area-readout'),overlap:text('overlap-readout'),constraint:head&&detail?head+': '+detail:raw}};
  const pulse=()=>{try{const x=frameNodes[5]?.contentWindow?.oneShiftPulse?.snapshot?.();return x?JSON.parse(JSON.stringify(x)):null}catch{return null}};
  return {pulse:pulse(),model:model(),pack:snapshot(8)}
 };
