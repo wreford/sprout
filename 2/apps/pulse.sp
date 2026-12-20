@@ -16,7 +16,7 @@ orgs-for-tests : [[id : "organization-05", name : "Keel Shoring"], [id : "organi
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", legacy : false, focus-report : "", comment : "", field-rows : [], field-known : [ids : [], people : [], today : ""], details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
+  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", legacy : false, focus-report : "", field-rows : [], field-known : [ids : [], people : [], today : ""], details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
 
 #the-assistant : "who answers a ? with no model connected: plain rules over the records, said plainly"
 assistant : "Assistant"
@@ -403,7 +403,7 @@ update :
   event on match
     "begin", opened [state, event]
     "apps", listed-apps state
-    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := "", comment := ""], open-thread [s .. [field-known := known-for s], channel s])
+    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := ""], open-thread [s .. [field-known := known-for s], channel s])
     "draft", typing [state .. [legacy := true], event text]
     "complete", typing [state .. [panel := ""], event text]
     "photo", state .. [photo := event text, panel := ""]
@@ -411,7 +411,7 @@ update :
     "unphoto", state .. [photo := "", place := ""]
     "send", send state
     "thread", open-thread [state, event id]
-    "show", if (event id = "pulse-threads") [state .. [legacy := true], (s : open-thread [state, event id], s .. [focus-report := event id, comment := ""])]
+    "show", if (event id = "pulse-threads") [state .. [legacy := true], (s : open-thread [state, event id], s .. [focus-report := event id])]
     "threads", state .. [list := (state list = false), panel := ""]
     "plus", state .. [panel := (if (state panel = "plus" or (state panel = "apps")) ["", "plus"])]
     "more", state .. [panel := (if (state panel = "menu") ["", "menu"])]
@@ -434,10 +434,8 @@ update :
     "details-more", state .. [details-more := (state details-more = false)]
     "remove-shot", state .. [took := state took .. [photo := "", name := ""]]
     "close-capture", if (capture-dirty (state took)) [state .. [discard := true], state .. [capturing := "", took := blank-took]]
-    "report-open", state .. [focus-report := event id, comment := ""]
-    "report-close", state .. [focus-report := "", comment := ""]
-    "report-comment", state .. [comment := event text]
-    "save-comment", save-comment state
+    "report-open", state .. [focus-report := event id]
+    "report-close", state .. [focus-report := ""]
     "keep-capture", state .. [discard := false]
     "discard-capture", state .. [capturing := "", took := blank-took, discard := false]
     "kind", chose-kind [state, event is]
@@ -683,12 +681,6 @@ report-tile : [m |
     button ["Open report", [on : "report-open", id : r id]] .. [hint : "Open {r id}: {report-title r}"]] .. [class := "box pulse-report-tile"]
 ]
 report-comments : [s id | in-view [s messages, s view] keep [m | m thread = id and (m kind = "talk" or (m kind = "reply") or (m kind = "field-comment"))]]
-save-comment : [s |
-  id : s focus-report,
-  item : (field-entries s find [m | m capture id = id]),
-  if (item = none or (s comment words count = 0) or (s who = "")) [s,
-    (saved : post [s, [thread : id, project : text-of (item capture get "project"), kind : "talk", text : s comment]], saved .. [comment := ""])]
-]
 report-details : [s m |
   r : m capture,
   raw-fix : (r get "fix"),
@@ -707,11 +699,12 @@ report-details : [s m |
   body : ([chip (report-kind-name r) .. [class : "kind kind-{text-of (r get "type")}"], heading (report-title r),
     label "{r id} · {report-by [r, m]} · {report-date r} {report-time r}" .. [class : "quiet pulse-source"],
     if (place = "") [nothing, label place .. [class : "pulse-location"]], photo, gps] .. extra .. [if (note = "") [nothing, para note]]),
+  history : (if (comments count = 0) [para "No comments on this report yet." .. [class : "quiet"], column (comments each [c | column [label "{shown-name (c who)} · {c at}" .. [class : "quiet"], para (c text)] .. [class : "pulse-comment"]])]),
+
   column [
     row [button ["‹ Field log", [on : "report-close"]], ([tag : "link", go : "?hal=thread&show={r id}"] .. [label "Ask HAL about this report"])] .. [class : "top-line pulse-record-header"],
     box body .. [class := "box capture pulse-detail"],
-    box ([heading "Report comments"] .. (if (comments count = 0) [[para "No comments on this report yet." .. [class : "quiet"]], comments each [c | column [label "{shown-name (c who)} · {c at}" .. [class : "quiet"], para (c text)] .. [class : "pulse-comment"]]]) ..
-      (if (s who = "") [[para "Add your name to leave a comment." .. [class : "quiet"], text-box [text : "", on : [on : "name", me : true], hint : "Your name"]], [text-area [text : s comment, on : [on : "report-comment"], hint : "Comment on this report", live : true], button ["Add comment", [on : "save-comment"]] .. [class : "primary"]]]))
+    box [heading "Report history", history]
   ] .. [class : "pulse-record"]
 ]
 capture-actions : [id |
