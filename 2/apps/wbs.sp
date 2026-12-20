@@ -111,7 +111,7 @@ one :
   r : rolled [ns, n]
   ed : [l f kind | field-edit [l, n get f, [on : "set", id : n id, part : f], kind]]
   column
-    row [button ["← Back to scope", [on : "back"]]] .. [class : "scope-back"]
+    row [button ["← Back to scope", [on : "back"]], link ["scope-path.html?project={n project}&wbs={n id}", [label "Estimate against PATH"]]] .. [class : "scope-back"]
     column [para ((path-of [ns, n]) join " › ") .. [class : "scope-kicker"], heading (n name), row [chip (n type) .. [hint : level-note (n type)], label (n id) .. [class : "scope-code"], chip (n get "status" else "")]] .. [class : "scope-header"]
     row [money-heading ["Assigned budget", n get "budget"], money-heading ["WBS budget roll-up", budget-shown [ns, n]]] .. [class : "scope-stats"]
     heading "Package details" .. [class : "scope-section"]
@@ -150,7 +150,7 @@ draw :
       held-up : (i keep [n | n status = "Constrained"] count)
       f : found s
       column [
-        column [label "WORK BREAKDOWN STRUCTURE" .. [class : "scope-kicker"], heading title, para "Follow the budget from project to work package." .. [class : "quiet"]] .. [class : "scope-header"]
+        column [label "WORK BREAKDOWN STRUCTURE" .. [class : "scope-kicker"], heading title, para "Follow the budget from project to work package." .. [class : "quiet"], link ["scope-path.html?project={s view project}", [label "SCOPE + PATH · Estimate"]]] .. [class : "scope-header"]
         budget-summary [s, m]
         para "CAD. WBS roll-ups use child budgets where available; they are not actual spend." .. [class : "scope-basis quiet"]
         row [heading "Work packages" .. [class : "scope-section"], label "{m count} nodes" .. [class : "quiet"], if (held-up = 0) [nothing, chip "{held-up} IWP constrained" .. [class : "scope-status"]]] .. [class : "scope-list-head"]
