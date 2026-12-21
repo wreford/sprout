@@ -1,6 +1,6 @@
+import {startupRecovery} from './startup-recovery.js';
 import {readVisibility} from './workspace-visibility.js';
-import {WORK_NAV_KEYS,NAV_LABELS} from './workspace-navigation.js';
-import {VIEWS,viewURL} from './workspace-views.js';
+import {visibleToolRows} from './workspace-navigation.js';
 import {activeWorkspace,workerURL,storeName,MINING,TRAIL,miningNative,miningHome,trailHome} from './project-workspace.js';
 import {canonicalHref} from "./canonical-routes.js";
 const canonicalNavigation=typeof window!=="undefined"&&window.parent===window&&!new URLSearchParams(location.search).has("embed");
@@ -10,6 +10,7 @@ import "./ui-standard.js";
 // here. Code is typed into a native text area (the phone's own keyboard, selection and undo), over its colouring.
 import { me, setMe } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
 import { sheet, dmy, iso, saveCsv } from './sheet.js';   // the grid and the board; dates as DDMMMYYYY, and typed back; a sheet saved as CSV
+import {storageNotice} from './storage-notice.js';
 import { month } from './month.js';   // a month's calendar of an app's dated records
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
 import { dash } from './dash.js';   // the project home's tiles, moved and resized while arranging
@@ -110,10 +111,12 @@ function ask(what, n) {
   return Promise.resolve('');
 }
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
-let worker, waiting = false, held = [], root, last = null, resting = 0, warnUntil = 0, warned = false, stale = false;   // resting: typing paused, its rest event not sent yet; warnUntil: the no-files banner shows until then
+let startupStopped=false, worker, waiting = false, held = [], root, last = null, resting = 0, stale = false;   // resting: typing paused, its rest event not sent yet
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
+let finderQuery='';
 export function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
-  if (event?.switch) return worker.postMessage({ find: event.text ?? '' });   // the quick switcher's box: found by the worker, apart from the page's turns
+  if (startupStopped||!worker)return;
+  if (event?.switch) {finderQuery=String(event.text??'');return worker.postMessage({find:finderQuery})}   // the quick switcher's box: found by the worker, apart from the page's turns
   if (event?.host === 'time' && event.event?.on === 'open') return openPicker(document.activeElement);   // PULSE's Look back in time (its menu): the calendar, as the date at the top opens it
   if (event?.me === true && String(event.text ?? '').trim()) worker.postMessage({ who: setMe(event.text) });   // a page's box for the person's name (PULSE's first send): kept as CORE keeps it, and the worker told
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
@@ -623,7 +626,7 @@ function idsIn(p) {
 }
 const boxed = q => q && q !== root && root.contains(q) && (q.matches(RECORD_BOX) || !!q.parentElement?.closest('.v-column.box, .v-column.swipe'));   // the walk goes up through a record's own box, never past a page's plain column
 function targetOf(el,e) {
-  if (!root || isWall() || document.body.dataset.mode === 'edit' || !+document.body.dataset.views || root.querySelector(':scope > .snap, :scope > .opening')) return null;   // off in the wall view, in Edit, and until the first live view
+  if (startupStopped || !root || isWall() || document.body.dataset.mode === 'edit' || !+document.body.dataset.views || root.querySelector(':scope > .snap, :scope > .opening')) return null;   // off in the wall view, in Edit, and until the first live view
   const inFinder = finder && !finder.hidden && finder.contains(el), inPage = !!el.closest('.page') && !el.closest('.top, #side, footer, nav');
   if (!root.contains(el) && !inFinder && !inPage) return null;   // the bar, the side menu, the footer: the browser's own
   if(el._siteXrayTarget) return {el,xray:el._siteXrayTarget(e)};
@@ -706,18 +709,38 @@ function menuAnswered(r) {   // the worker answers twice: the record (its title,
 
 // ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's
 // typed and the view word switcher draws it here, over the page; Enter opens the first found, arrow keys move, Escape closes
-let finder = null;
+let finder = null, finderBody = null, finderReturn = null, finderNeedsFocus = false;
+const findTools=(workspace=activeWorkspace(),visible=readVisibility(workspace))=>visibleToolRows(workspace,visible);
 function switcher(open) {
-  if (!finder) { finder = Object.assign(document.createElement('div'), { className: 'finder', hidden: true }); finder.setAttribute('role', 'dialog'); finder.setAttribute('aria-label', 'Find'); document.body.appendChild(finder);
-    finder.addEventListener('click', e => { if (e.target === finder) switcher(false);const a=e.target.closest('a[href]');if(a&&new URL(a.href,location.href).hash==='#project-commands'){e.preventDefault();const text=finder.querySelector('input')?.value||'';switcher(false);import('./hal-bar.js').then(()=>dispatchEvent(new CustomEvent('taskiap:command-draft',{detail:{text}})))}});
-    finder.addEventListener('keydown', e => { const ls = [...finder.querySelectorAll('a')], k = ls.indexOf(document.activeElement);
-      if (e.key === 'Escape') { e.preventDefault(); switcher(false) }
-      else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.isComposing) { e.preventDefault(); ls[0]?.click() }
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const to = e.key === 'ArrowDown' ? k + 1 : k - 1; (to < 0 ? finder.querySelector('input') : ls[Math.min(to, ls.length - 1)])?.focus() } }) }
-  finder.hidden = !open; document.body.dataset.finding = open ? '1' : '';   // (drawn hidden after the page's first view, so its box takes a phone's keyboard at the tap)
-  if (open) { const box = finder.querySelector('input'); if (box) { box.value = ''; box.focus() } worker.postMessage({ find: '' }) }
+  if(startupStopped&&open)return;
+  if (!finder) {
+    finder = Object.assign(document.createElement('dialog'), { className: 'finder', hidden: true });
+    finder.setAttribute('aria-labelledby','taskiap-find-title');
+    const panel = Object.assign(document.createElement('section'), { className:'finder-panel' });
+    const head = Object.assign(document.createElement('header'), { className:'finder-head' });
+    const heading = Object.assign(document.createElement('h2'), { id:'taskiap-find-title', textContent:'Find' });
+    const close = Object.assign(document.createElement('button'), { type:'button', className:'finder-close', textContent:'Close' });
+    finderBody = Object.assign(document.createElement('div'), { className:'finder-body' });
+    const status = Object.assign(document.createElement('p'),{ className:'finder-wait',textContent:'Opening project search…' });status.setAttribute('role','status');finderBody.append(status);
+    close.onclick=()=>switcher(false);head.append(heading,close);panel.append(head,finderBody);finder.append(panel);document.body.append(finder);
+    finder.addEventListener('cancel',e=>{e.preventDefault();switcher(false)});
+    finder.addEventListener('click', e => { if (e.target === finder) switcher(false);const a=e.target.closest('a[href]');if(a&&new URL(a.href,location.href).hash==='#project-commands'){e.preventDefault();const text=finder.querySelector('input')?.value||'';switcher(false);import('./hal-bar.js').then(()=>dispatchEvent(new CustomEvent('taskiap:command-draft',{detail:{text}})))}} );
+    finder.addEventListener('keydown', e => { const ls = [...finder.querySelectorAll('a[href]')], k = ls.indexOf(document.activeElement);
+      if (e.isComposing)return;
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); ls[0]?.click() }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const box=finder.querySelector('input');if(!ls.length){box?.focus();return}const to = e.key === 'ArrowDown' ? k + 1 : k - 1; (to < 0 ? box : ls[Math.min(to, ls.length - 1)])?.focus() } });
+  }
+  const button=document.querySelector('#find');
+  if (!open) {
+    if (finder.open){finder.close();const restore=finderReturn;finderReturn=null;if(restore?.isConnected&&restore.getClientRects().length)restore.focus({preventScroll:true});else button?.focus({preventScroll:true})}
+    finder.hidden=true;finderNeedsFocus=false;document.body.dataset.finding='';button?.setAttribute('aria-expanded','false');return;
+  }
+  if(finder.open)return;
+  finderReturn=document.activeElement;finder.hidden=false;finder.showModal();document.body.dataset.finding='1';button?.setAttribute('aria-expanded','true');
+  const box=finderBody.querySelector('input');finderNeedsFocus=!box;if(box){box.value='';box.focus()}else finder.querySelector('.finder-close').focus();
+  finderQuery='';worker?.postMessage({find:'',workingTools:findTools()});
 }
-function found(v) { if (!v) return; const el = patch(finder.firstElementChild, v); if (!el.parentNode) finder.appendChild(el); pageActs(el) }
+function found(v,status,query) { if (!v||query!==undefined&&query!==finderQuery) return; if(!finder)switcher(false);finderBody.querySelector('.finder-wait')?.remove();const el=patch(finderBody.firstElementChild,v);if(!el.parentNode)finderBody.appendChild(el);pageActs(el);el.querySelector('.finder-result-info')?.remove();if(status){const info=document.createElement('div');info.className='finder-result-info';const count=document.createElement('span');count.setAttribute('role','status');count.textContent=status;const clear=document.createElement('button');clear.className='v-button';clear.type='button';clear.textContent='Clear';clear.hidden=!finderQuery;clear.onclick=()=>{const input=el.querySelector('input');if(input){input.value='';input.focus()}send({switch:'find',text:''})};info.append(count,clear);el.querySelector('input')?.after(info)}if(finder.open&&finderNeedsFocus){const box=finderBody.querySelector('input');if(box){finderNeedsFocus=false;box.focus()}} }
 function pageActs(box) {   // under what's found, this page's own actions as they match what's typed: the right-click menu's page items (New, As of…, Back to today) and light or dark
   box.querySelector('.page-acts')?.remove();
   const q = (box.querySelector('input')?.value || '').trim().toLowerCase(), theme = document.querySelector('#theme'); if (/^[/?]/.test(q)) return;
@@ -761,9 +784,9 @@ function wallView() {
 }
 
 // Edit (an app's shell): the editor over the app, its page in place; Done back to the app, as saved (the worker keeps the rest as a draft)
-export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
+export function mode(m) { if(startupStopped||!worker)return; document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
-  root = place; const workspace=activeWorkspace();const visibleScreens=readVisibility(workspace);const workingTools=WORK_NAV_KEYS.filter(key=>visibleScreens.has(key)).map(key=>({name:key,title:NAV_LABELS[key]||VIEWS[key].label,aliases:VIEWS[key].label+' '+VIEWS[key].description,go:viewURL(key,{project:workspace})})).filter(row=>row.go);
+  root = place; const workspace=activeWorkspace();const visibleScreens=readVisibility(workspace);const workingTools=findTools(workspace,visibleScreens);
   if(workspace===TRAIL){self.earlyWorker?.terminate();self.earlyWorker=null;root.querySelector(':scope > .snap')?.remove();location.replace(trailHome);return;}
   if(workspace===MINING){
     if(self.earlyWorker&&self.earlyWorkerWorkspace!==MINING){self.earlyWorker.terminate();self.earlyWorker=null}
@@ -804,72 +827,58 @@ export function start(boot, place = document.querySelector('#app')) {
   addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.shiftKey) { e.preventDefault(); switcher(!!finder?.hidden || !finder) } });
   addEventListener('keydown', e => { const k = !e.defaultPrevented && !e.isComposing && keyOf(e), b = k && [...root.querySelectorAll('[data-key]')].find(b => b.dataset.key === k && b.getClientRects().length);   // a button's key, if it's on screen
     if (b) { e.preventDefault(); b.click() } });
-  const top = document.querySelector('.top'); if (top) top.insertBefore(Object.assign(document.createElement('button'), { id: 'find', className: 'v-button', textContent: 'Find', title: 'Find an app, a record or a person (Ctrl-K or ⌘-K)', onclick: () => switcher(true) }), top.querySelector('#edit'));
+  const top = document.querySelector('.top'); if (top) { const findButton=Object.assign(document.createElement('button'), { id: 'find', className: 'v-button', type:'button', textContent: 'Find', title: 'Find an app, a record or a person (Ctrl-K or ⌘-K)', onclick: () => switcher(true) });findButton.setAttribute('aria-haspopup','dialog');findButton.setAttribute('aria-expanded','false');findButton.setAttribute('aria-keyshortcuts','Control+K Meta+K');top.insertBefore(findButton, top.querySelector('#edit')) }
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
-  worker = self.earlyWorker ?? new Worker(workerURL('./worker.js', import.meta.url,workspace), { type: 'module' }); self.earlyWorker = null;   // the app's shell starts it first (app.html), so SQLite opens while this page's modules load
-  addEventListener('taskiap:hal-thread', ({ detail }) => worker.postMessage({ halThread: detail }));
-  // The shell starts its worker early. A fetch error may happen before this
-  // handler is installed, so also give an inert snapshot a bounded wait.
-  let opening = true, startupNotice = null, startupViewSeen = false;
-  function clearStartupNotice(){
-    if(!opening)return;opening=false;clearTimeout(slowStart);clearTimeout(failedStart);
-    startupNotice?.remove();startupNotice=null;
-  }
-  function showStartupNotice(message){
-    if(!opening)return;
-    if(!startupNotice){
-      startupNotice=document.createElement('div');startupNotice.className='startup-notice';startupNotice.style.cssText='position:relative;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);pointer-events:auto';
-      startupNotice.setAttribute('role','status');
-      root.before(startupNotice);
-    }
-    startupNotice.textContent=message+' ';
-    const reload=document.createElement('button');reload.type='button';reload.className='v-button';reload.textContent='Reload page';reload.onclick=()=>location.reload();startupNotice.append(reload);
-  }
-  const slowStart=setTimeout(()=>showStartupNotice('Still opening your project. The demonstration preview is not connected yet.'),20000);
-  const failedStart=setTimeout(()=>showStartupNotice('The project did not finish opening. Reload to retry. No records have been reset.'),120000);
-  worker.addEventListener('error',()=>showStartupNotice('The project worker could not load. Reload to retry. No records have been reset.'));
-  worker.addEventListener('messageerror',()=>showStartupNotice('The project worker could not respond. Reload to retry. No records have been reset.'));
+  let dismissedDemo=null,storageState={};
+  const recovery=startupRecovery({place,body:document.body,workspace,reload:()=>location.reload(),dispose:el=>{if(boot.app==='site')disposeSiteTree(el)},stop:()=>{
+    startupStopped=true; waiting=false;held=[];worker?.terminate();worker=null;
+    if(finder)switcher(false);Menu.gone();
+    for(const key of ['find','edit']){const b=document.getElementById(key);if(b)b.disabled=true;}
+  }});
+  try { worker = self.earlyWorker ?? new Worker(workerURL('./worker.js', import.meta.url,workspace), { type: 'module' }); self.earlyWorker = null; }
+  catch(e){recovery.fail('The project worker could not load.');return;}
+  addEventListener('taskiap:hal-thread', ({ detail }) => {if(!startupStopped)worker.postMessage({ halThread: detail });});
+  worker.addEventListener('error',()=>{if(recovery.opening)recovery.fail('The project worker could not load.');});
+  worker.addEventListener('messageerror',()=>{if(recovery.opening)recovery.fail('The project worker could not respond.');});
   worker.onmessage = ({ data }) => {
+    if(!recovery.receive(data))return;
     if (data.halThread) return void dispatchEvent(new CustomEvent('taskiap:hal-thread-result', { detail:data.halThread }));
     if (data.broken) console.error(data.broken);
-    if ('found' in data) return found(data.found);
+    if ('found' in data) return found(data.found,data.foundStatus,data.findQuery);
     if (data.menu) return menuAnswered(data.menu);
-    if (data.projects) { stale = data.stale || false; return void dispatchEvent(new CustomEvent('projects', { detail: data })) }   // for the frame's project picker (frame.js); stale: records kept over an older demonstration
-    if(data.failed){
-      clearStartupNotice();
-      const b=document.querySelector('#banner'),snapshot=!!root.querySelector(':scope > .snap'),dest=b&&snapshot?b:root;
-      if(b&&snapshot)b.hidden=false;
-      dest.textContent='This page could not start: '+data.failed+(data.failedPhase?' (Stage: '+data.failedPhase+(data.failedCode!==undefined&&data.failedCode!==null?', SQLite code '+data.failedCode:'')+').':'');
-      if(snapshot)dest.append(document.createTextNode(' Below is the built demonstration snapshot; the controls are not connected to your project.'));
-      if(data.failedCode!==undefined&&data.failedCode!==null||/storage|sqlite|private-file|database|project.*records/i.test((data.failedPhase||'')+' '+data.failed)){
-        const recovery=document.createElement('a');recovery.href='/2/recovery/';recovery.textContent='Check local storage and verified backup';recovery.className='v-button';
-        dest.append(document.createTextNode(' '),recovery);
-      }const reload=document.createElement('button');reload.type='button';reload.className='v-button';reload.textContent='Reload page';reload.onclick=()=>location.reload();dest.append(document.createTextNode(' '),reload);return;
-    }
+    if (data.projects) { stale = data.stale || false; return void dispatchEvent(new CustomEvent('projects', { detail: data })) }
     if ('asOf' in data) asOf = data.asOf;   // the calendar's ends and the day looked back to
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }
     if (data.view && root.querySelector(':scope > .opening, :scope > .snap') && !hydrateSnapshot(data.view)) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
-    if (data.view) startupViewSeen=true;
     if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); asofLine(); Menu.gone(); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
-    const banner = document.querySelector('#banner'); if (data.where === 'memory' && (data.saved || !warned)) { warned = true; warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b && !stale) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds
-    if (banner) banner.classList.toggle('plain', stale);   // new data is a plain notice; the warnings keep the red
-    const seen = () => { try { return localStorage.getItem('taskiap.new-demo-seen') === String(stale) } catch { return false } };   // closed once for this version of the demonstration: not shown again
-    if (banner && data.migrationWarning) { banner.hidden=false; banner.textContent=data.migrationWarning; banner.title=data.migrationWarning; }
-    else if (banner && stale && !seen()) { banner.hidden = false; banner.title = ''; if (!banner.querySelector('.again')) { banner.innerHTML = 'New demonstration data is out. <button type="button" class="again">Start again</button> to see it (your changes in this browser go). <button type="button" class="shut" aria-label="Close">×</button>';
-      banner.querySelector('.again').onclick = () => document.querySelector('a[href="#start-again"]')?.click(); banner.querySelector('.shut').onclick = () => { try { localStorage.setItem('taskiap.new-demo-seen', String(stale)) } catch { } banner.hidden = true } } }   // the person's records kept over an older demonstration (worker.js seedDemo)
-    else if (banner && stale) banner.hidden = true
-    else if (banner) { banner.hidden = !(data.where === 'memory' && Date.now() < warnUntil); banner.title = data.why || '' }
+    const banner=document.querySelector('#banner');
+    if(banner){
+      const seen=()=>{if(dismissedDemo===String(stale))return true;try{return localStorage.getItem('taskiap.new-demo-seen')===String(stale)}catch{return false}};
+      for(const key of ['where','why','migrationWarning'])if(key in data)storageState[key]=data[key];
+      const notice=storageNotice(storageState,stale,seen());
+      banner.hidden=notice.kind==='none';banner.classList.toggle('plain',notice.kind==='update');banner.title=notice.title;
+      if(notice.kind!=='none'&&(banner.dataset.notice!==notice.kind||banner.dataset.noticeText!==notice.text)){
+        banner.dataset.notice=notice.kind;banner.dataset.noticeText=notice.text;banner.textContent=notice.text;
+        banner.setAttribute('role','status');
+        if(notice.kind==='update'){
+          const dismiss=Object.assign(document.createElement('button'),{type:'button',className:'shut',textContent:'Dismiss'});
+          dismiss.setAttribute('aria-label','Dismiss new example data notice');
+          dismiss.onclick=()=>{dismissedDemo=String(stale);try{localStorage.setItem('taskiap.new-demo-seen',dismissedDemo)}catch{}banner.hidden=true};
+          banner.append(document.createTextNode(' '),dismiss);
+        }
+      }
+    }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    if (data.busy) return;   // a turn paused part way (the page's opening too): its end is still to come, so what's sent meanwhile isn't answered by this view
-    if(data.view||startupViewSeen)clearStartupNotice();
+    recovery.complete(data);
+    if (data.busy||recovery.opening) return;   // a turn paused part way (the page's opening too): its end is still to come, so what's sent meanwhile isn't answered by this view
     if (then) { const f = then; then = null; requestAnimationFrame(f) }   // what the menu asked to focus, now it's drawn (an Answer box, a New form)
     waiting = false; if (held.length) send(held.shift()); else if (!resting) { document.body.dataset.idle = '1'; document.body.dataset.working = '' }
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
-  for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => (ev === 'pagehide' || document.visibilityState === 'hidden') && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
+  for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => !startupStopped && worker && (ev === 'pagehide' || document.visibilityState === 'hidden') && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
   const clearKey=storeName(workspace)+'.store.clear';const again = !!kept(clearKey); try { localStorage.removeItem(clearKey) } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
-  waiting = true; worker.postMessage({ boot: { ...boot, visibleScreens:visibleScreens?[...visibleScreens]:null, workingTools, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + (workspace===MINING?workspace+'.':'') + boot.app)) || [] } catch (e) { return [] } })(), as: String(kept(asKey = SHOWN_AS + (workspace===MINING?workspace+'.':'') + boot.app) || ''), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
+  waiting = true; try {worker.postMessage({ boot: { ...boot, visibleScreens:visibleScreens?[...visibleScreens]:null, workingTools, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + (workspace===MINING?workspace+'.':'') + boot.app)) || [] } catch (e) { return [] } })(), as: String(kept(asKey = SHOWN_AS + (workspace===MINING?workspace+'.':'') + boot.app) || ''), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });}catch(e){recovery.fail('The project worker could not start.');}
 }

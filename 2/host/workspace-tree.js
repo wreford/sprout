@@ -6,17 +6,18 @@ import {VIEWS,routeOf,currentContext} from './workspace-views.js';
 import {brandImage} from './brands.js';
 import {icon} from './icons.js';
 import {appLaunchURL,introsEnabled} from './app-launch.js';
-import {NAV_GROUPS,WORK_NAV_KEYS,QUICK_WORK_KEYS,NAV_LABELS,GROUP_MARKS} from './workspace-navigation.js';
+import {NAV_GROUPS,WORK_NAV_KEYS,QUICK_WORK_KEYS,NAV_LABELS,GROUP_MARKS,toolSearchText} from './workspace-navigation.js';
 const names=NAV_LABELS;
 const flatten=items=>items.flatMap(x=>typeof x==='string'?[x]:flatten(x[1]));
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
-const plain=s=>String(s||'').toLocaleLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
+import {words,searchable,matches} from './search-index.js';
 export function treeStyle(){if(!document.querySelector('link[data-workspace-tree]')){const css=el('link');css.rel='stylesheet';css.href=new URL('./workspace-tree.css',import.meta.url).href;css.dataset.workspaceTree='1';document.head.append(css)}}
 export function mountTree(container,{allowReset=false,onNavigate=()=>{}}={}){
  treeStyle();const nav=el('div','workspace-tree'), search=el('input','tree-search');search.type='search';search.placeholder='Find a tool…';search.setAttribute('aria-label','Find a screen');search.autocomplete='off';
+ const searchRow=el('div','tree-search-row'),clear=el('button','tree-clear','Clear');clear.type='button';clear.hidden=true;clear.setAttribute('aria-label','Clear screen search');searchRow.append(search,clear);const count=el('p','tree-count');count.setAttribute('role','status');
  const options=el('div','tree-branches'),empty=el('p','tree-empty','No matching screens. Try a different word.');empty.hidden=true;
- const settings=el('a','tree-leaf','Screen settings');settings.href=settingsURL();const chooser=el('a','tree-leaf','Choose portfolio');chooser.href='/';nav.append(search,options,empty,settings,chooser);const entries=[],groups=[];
- function leaf(key,ancestor){const v=VIEWS[key];if(!v)return null;const a=el('a','tree-leaf');a.dataset.viewKey=key;a.append(el('span','tree-leaf-name',names[key]||v.label));a.title=v.description;entries.push({a,key,words:plain([key,names[key],v.label,v.description,...ancestor].join(' '))});return a}
+ const settings=el('a','tree-leaf','Screen settings');settings.href=settingsURL();const chooser=el('a','tree-leaf','Choose portfolio');chooser.href='/';nav.append(searchRow,count,options,empty,settings,chooser);const entries=[],groups=[];
+ function leaf(key,ancestor){const v=VIEWS[key];if(!v)return null;const a=el('a','tree-leaf');a.dataset.viewKey=key;a.append(el('span','tree-leaf-name',names[key]||v.label));a.title=v.description;entries.push({a,key,words:searchable(toolSearchText(key),...ancestor)});return a}
  function branch(label,items,parents=[]){
   const group=el('details','tree-branch'),summary=el('summary','tree-summary');if(!parents.length){const mark=brandImage(GROUP_MARKS[label],24),slot=el('i','tree-mark');if(mark)slot.append(mark);else slot.innerHTML=icon('tools');summary.append(slot)}
   const name=el('span','tree-summary-name',label);summary.append(name);group.append(summary);groups.push({group,keys:flatten(items)});
@@ -44,13 +45,13 @@ export function mountTree(container,{allowReset=false,onNavigate=()=>{}}={}){
   filter();
 
  }
- function filter(){const q=plain(search.value).trim(),words=q.split(/\s+/).filter(Boolean);if(q&&!wasOpen)wasOpen=new Map(groups.map(({group})=>[group,group.open]));
+ function filter(){const tokens=words(search.value),q=tokens.length>0;if(q&&!wasOpen)wasOpen=new Map(groups.map(({group})=>[group,group.open]));
   const inMono=workspace===MINING&&currentRoute==='home';
-  for(const item of entries)item.a.hidden=(item.key?((inMono&&['today','pulse','site','schedule','pack'].includes(item.key))||((!visible.has(item.key)&&item.key!==currentRoute)||!item.a.hasAttribute('href'))):(item.a.getAttribute('href')!=='#start-again'||workspace===MINING))||!!q&&!words.every(w=>item.words.includes(w));
+  let total=0,shown=0;for(const item of entries){const unavailable=(item.key?((inMono&&['today','pulse','site','schedule','pack'].includes(item.key))||((!visible.has(item.key)&&item.key!==currentRoute)||!item.a.hasAttribute('href'))):(item.a.getAttribute('href')!=='#start-again'||workspace===MINING));item.a.hidden=unavailable||!matches(item.words,tokens);if(!unavailable)total++;if(!item.a.hidden)shown++}
   for(const {group} of [...groups].reverse()){const any=[...group.querySelectorAll('a.tree-leaf')].some(a=>!a.hidden);group.hidden=!any;if(q&&any)group.open=true;else if(!q&&wasOpen)group.open=wasOpen.get(group)??group.open}
-  if(!q)wasOpen=null;empty.hidden=entries.some(({a})=>!a.hidden);
+  if(!q)wasOpen=null;empty.hidden=shown>0;count.textContent=q?shown+' of '+total+' screens':total+' screens available';clear.hidden=!search.value;
  }
- search.addEventListener('input',filter);search.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=entries.find(({a})=>!a.hidden&&a.href)?.a;if(a){e.preventDefault();a.click()}}});
+ clear.onclick=()=>{search.value='';filter();search.focus()};search.addEventListener('input',filter);search.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=entries.find(({a})=>!a.hidden&&a.href)?.a;if(a){e.preventDefault();a.click()}}});
  nav.addEventListener('click',e=>{const a=e.target.closest('.tree-leaf[href]');if(a&&a.getAttribute('href')!=='#start-again')onNavigate()});
  for(const ev of ['focusin','contextmenu','click'])nav.addEventListener(ev,e=>{if(e.target.closest('[data-view-key]'))refresh()},true);
  container.replaceChildren(nav);refresh();return {refresh,search,nav};

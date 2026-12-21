@@ -15,7 +15,9 @@ for(const [make,history,count] of [[seedRows,past,28684],[campSeedRows,campPast,
  assert.deepEqual(payload.put,rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]));
  assert.equal(digest(payload.past),digest(history(rows)));
  if(make===seedRows){
-  assert.equal(digest(rows.concat(payload.past)),'7728b83dec318cec79c611346107627bad35de9f4e4904cd3a53c1a167d7f6dc');
+  // Approved three-project model linkage release added canonical IDs to Harbour field references.
+  // This digest matches that exact published seed (verified before this audit).
+  assert.equal(digest(rows.concat(payload.past)),'8c0668899eb465eaa8658222883b85600ee969897f68f1cf13539bcd9a37ccad');
   const rfi=payload.past.find(([,k,id])=>k==='rfis'&&payload.past.filter(([,kind,key])=>kind===k&&key===id).length>1);
   assert(rfi);assert.equal(JSON.parse(rfi[3]).status,'Open');
  }

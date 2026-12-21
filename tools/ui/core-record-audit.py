@@ -6,7 +6,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=a.chrome,args=['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'])
  c=b.new_context(viewport={'width':390,'height':844},has_touch=True);page=c.new_page()
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- url=a.base+'/2/apps/core-record.html?kind=risks&id=risk-hi-01'
+ url=a.base+'/2/apps/core-record.html?kind=risks&id=risk-hi-01&workspace=harbour-island'
  def wait_text(page,selector,text,seconds=120):
   until=time.monotonic()+seconds
   while time.monotonic()<until:
@@ -28,6 +28,14 @@ with sync_playwright() as pw:
  assert page.locator('.cr-field').count()>=1
  page.locator('#find-field').fill('')
  add_field(page,'audit-field','A custom editable field')
+ page.locator('.cr-note summary').click();page.locator('#raw').click()
+ import json
+ raw=json.loads(page.locator('#raw-value').input_value());raw[' exact key ']='original'
+ page.locator('#raw-value').fill(json.dumps(raw));page.locator('#raw-apply').click()
+ exact=page.locator('.cr-field').filter(has=page.locator('dt',has_text='exact key'))
+ exact.get_by_role('button',name='Edit').click();page.locator('#value').fill('retained exact key')
+ page.locator('#field-apply').click()
+ assert 'retained exact key' in exact.inner_text()
  page.locator('#link-input').fill('https://example.test/reference');page.locator('#link-form button').click()
  wait_text(page,'#links','https://example.test/reference')
  page.locator('#link-input').fill('requirement-hi-203');page.locator('#link-form button').click()
@@ -58,7 +66,8 @@ with sync_playwright() as pw:
  # Atlas entry point opens exact record and generic full-field editor.
  page.goto(a.base+'/2/apps/atlas.html?project=harbour-island#rec=risks/risk-hi-01',wait_until='domcontentloaded')
  page.get_by_role('link',name='Edit all fields').wait_for(timeout=120000)
- assert page.get_by_role('link',name='Edit all fields').get_attribute('href').endswith('kind=risks&id=risk-hi-01')
+ href=page.get_by_role('link',name='Edit all fields').get_attribute('href')
+ assert 'kind=risks&id=risk-hi-01&workspace=harbour-island' in href
  print('CORE inspector entry point linked to exact editable record',flush=True)
  # Explicit CORE changes remain in the owning risk workspace with the same id.
  page.goto(a.base+'/2/apps/risk-workspace.html?project=harbour-island&show=risk-hi-01',wait_until='domcontentloaded')

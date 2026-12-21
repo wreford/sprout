@@ -1,3 +1,5 @@
+import {activeWorkspace,HARBOUR} from '../host/project-workspace.js';
+import {MAP_KINDS,PULSE_KINDS,readPulseKinds,pulseChanges} from './site-pulse-snapshot.js';
 import {mapGroups,pageSlice} from '../host/field-viewport.js';
 import {fieldMessages,photoReader} from '../host/field-events.js';
 import * as S from '../host/store.js';
@@ -7,9 +9,9 @@ const svg=(tag,attrs={},text)=>{const el=document.createElementNS(SVG,tag);for(c
 const colors={hazard:'#ff9c68',deficiency:'#fa8197','near-miss':'#f8d477',progress:'#76e6ca',delivery:'#78b8ff','message-photo':'#b5a7f7','as-found':'#7ce9d8'};
 const typeName=r=>types[r.type]||r.type.replaceAll('-',' ');
 const state={project:q.get('project'),date:q.get('date')||'',from:q.get('after')||'',to:q.get('before')||'',type:q.get('type')||'',trade:q.get('trade')||'',location:q.get('location')||'',scope:['located','unlocated'].includes(q.get('scope'))?q.get('scope'):'all',photos:q.get('photos')==='1',selected:q.get('report')||q.get('photo')||''};
-let data={},anchor,rows=[],shown=[],view={x:-500,y:-350,w:1000,h:700},natural,selection=0,generation=0,timer,drag=new Map(),moved=false,fitQueued=false,pinFrame=0,listStart=0,groupKeys=null;
-const map=$('map');
-function url(file,params){const u=new URL(file,location.href);for(const [k,v] of Object.entries(params))if(v)u.searchParams.set(k,v);return u.pathname+u.search}
+let data={},anchor,rows=[],shown=[],view={x:-500,y:-350,w:1000,h:700},natural,selection=0,timer,drag=new Map(),moved=false,fitQueued=false,pinFrame=0,listStart=0,groupKeys=null;
+const map=$('map'),workspace=activeWorkspace(),changes=pulseChanges();let initialized=false,sourceLabel='Shared project store';
+function url(file,params){const u=new URL(file,location.href);if(state.project)u.searchParams.set('project',state.project);for(const [k,v] of Object.entries(params))if(v)u.searchParams.set(k,v);return u.pathname+u.search}
 function remember(){
  const u=new URL(location.href);
  for(const [k,v] of Object.entries({project:state.project,date:state.date,after:state.from,before:state.to,type:state.type,trade:state.trade,location:state.location,scope:state.scope==='all'?'':state.scope,photos:state.photos?'1':'',report:state.selected}))v?u.searchParams.set(k,v):u.searchParams.delete(k);
@@ -77,7 +79,7 @@ function node(tag,text,cls=''){const e=document.createElement(tag);e.textContent
 
 const imageReader=photoReader(S),localImage=imageReader.read;
 
-const thumbs=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){const b=e.target;thumbs.unobserve(b);localImage(b.dataset.message,state.project).then(src=>{if(src&&b.isConnected){const img=document.createElement('img');img.alt='';img.src=src;img.className='thumbnail';b.classList.add('with-photo');b.prepend(img)}}).catch(()=>{})}},{root:$('list')});
+const thumbs=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){const b=e.target;thumbs.unobserve(b);localImage(b.dataset.message,b.dataset.project).then(src=>{if(src&&b.isConnected){const img=document.createElement('img');img.alt='';img.src=src;img.className='thumbnail';b.classList.add('with-photo');b.prepend(img)}}).catch(()=>{})}},{root:$('list')});
 async function detail(r){
  const n=++selection,p=$('detail');p.replaceChildren();p.hidden=false;
  const close=node('button','Close','close');close.onclick=()=>choose(null);p.append(close,node('h2',r.title),node('p',typeName(r)+' · '+(r.at||'Date not recorded')));
@@ -95,7 +97,7 @@ async function detail(r){
  if(gps){const b=node('button','Centre recorded position');b.onclick=()=>choose(r,true);p.append(b)}
  const a=node('a',r.type==='message-photo'?'Open PULSE conversation ↗':'Open in PULSE ↗');a.href=url('pulse.html',{show:r.type==='message-photo'?'pulse-threads':r.id});p.append(a);
 }
-function refresh(){
+function refresh(preserve=false){
  shown=filter(rows,state);
  if(state.selected&&!shown.some(r=>r.key===state.selected)){state.selected='';$('detail').hidden=true;selection++}
  const located=shown.filter(r=>r.gps).length;
@@ -103,7 +105,7 @@ function refresh(){
  $('filter-count').textContent=[state.from,state.to,state.type,state.trade,state.location].filter(Boolean).length||'';
  $('photos').setAttribute('aria-pressed',String(state.photos));
  for(const b of document.querySelectorAll('[data-scope]'))b.setAttribute('aria-pressed',String(b.dataset.scope===state.scope));
- groupKeys=null;listStart=0;renderList();
+ if(preserve!==true){groupKeys=null;listStart=0}else if(groupKeys&&!shown.some(r=>groupKeys.has(r.key)))groupKeys=null;renderList();
  $('status').textContent=!anchor?'No published site anchor for this project. Observations are listed without pins.':!shown.length?'No matching observations.':!located?'Nothing is plotted: no GPS in these results.':'';
  queuePins();remember();
 }
@@ -111,7 +113,7 @@ function renderList(){
  const list=$('list'),matching=groupKeys?shown.filter(r=>groupKeys.has(r.key)):shown,page=pageSlice(matching,listStart,40);listStart=page.offset;
  const old=list.scrollLeft;thumbs.disconnect();list.replaceChildren();
  if(page.prev){const b=node('button','‹ Newer','page-turn');b.onclick=()=>{listStart-=40;renderList();list.scrollLeft=0};list.append(b)}
- for(const r of page.rows){const b=node('button','','record'+(state.selected===r.key?' selected':''));b.title=r.title;b.append(node('strong',r.title),node('span',(r.gps?'● GPS':'○ No GPS')+' · '+typeName(r)+' · '+(day(r.at)||'Date unknown')+(r.hasPhoto?' · image':r.photoName?' · photo listed':'')));b.onclick=()=>choose(r,!!r.gps);list.append(b);if(r.hasPhoto){b.dataset.message=r.messageId;thumbs.observe(b)}}
+ for(const r of page.rows){const b=node('button','','record'+(state.selected===r.key?' selected':''));b.title=r.title;b.append(node('strong',r.title),node('span',(r.gps?'● GPS':'○ No GPS')+' · '+typeName(r)+' · '+(day(r.at)||'Date unknown')+(r.hasPhoto?' · image':r.photoName?' · photo listed':'')));b.onclick=()=>choose(r,!!r.gps);list.append(b);if(r.hasPhoto){b.dataset.message=r.messageId;b.dataset.project=r.project;thumbs.observe(b)}}
  if(page.next){const b=node('button','Older ›','page-turn');b.onclick=()=>{listStart+=40;renderList();list.scrollLeft=0};list.append(b)}
  if(!matching.length)list.append(node('p','No observations match these filters.','empty'));list.scrollLeft=old;
  $('group-reset').hidden=!groupKeys;$('group-reset').textContent=groupKeys?'All '+shown.length:'All results';
@@ -120,26 +122,32 @@ function renderList(){
 $('group-reset').onclick=()=>{groupKeys=null;listStart=0;renderList()};
 function options(id,values,label,value){const el=$(id);el.replaceChildren(new Option(label,''),...values.map(([k,t])=>new Option(t,k)));if(!values.some(([k])=>k===value))state[id]='';el.value=state[id]||''}
 async function read(){
- const n=++generation;
- const main=await S.query("select kind,data from records where kind in ('projects','portfolios','model-sites','model-elements','field-reports','orgs') order by pos");
- const db={};for(const r of main)(db[r.kind]||=[]).push(JSON.parse(r.data));
- let source='Shared project store';
- if(!main.length){const {fresh}=await import('../demo/demo.js');Object.assign(db,fresh());source='Demonstration · no local project records'}
- const project=state.project&&state.project!=='ALL'?state.project:db['model-sites']?.[0]?.project;
- // Metadata only, not image bytes; the selected image is fetched on demand.
- const msg=await fieldMessages(S,project);
- if(n!==generation)return;
- db.messages=msg;data=db;state.project=project||'';
+ const run=changes.start(),{kinds}=run;if(!kinds.length)return;
+ try{
+ const next=await readPulseKinds(S,kinds);if(!changes.current(run))return;
+ const db={...data,...next};let source=sourceLabel;
+ // No Harbour data is substituted for another isolated project. A genuine
+ // empty Harbour browser may still inspect the explicitly labelled example.
+ if(!initialized&&!Object.values(next).some(r=>r.length)&&workspace===HARBOUR){const {fresh}=await import('../demo/demo.js');Object.assign(db,fresh());source='Demonstration · no local project records'}
+ const project=state.project&&state.project!=='ALL'?state.project:workspace;
+ if(kinds.includes('messages'))db.messages=await fieldMessages(S,project);
+ if(!changes.commit(run))return;
+ const previousAnchor=anchor,first=!initialized,mapChanged=first||kinds.some(k=>MAP_KINDS.includes(k));
+ data=db;state.project=project;initialized=true;sourceLabel=source;
  const portfolio=(db.projects||[]).find(p=>p.id===project)?.portfolio;
  anchor=(db['model-sites']||[]).find(s=>s.project===project)||(db['model-sites']||[]).find(s=>portfolio&&s.project===portfolio);
  const title=(db.projects||[]).find(p=>p.id===project);$('project').textContent=title?.title||title?.name||anchor?.title||project||'Field images';
- imageReader.clear();rows=reports(db,project,anchor);
- const exact=rows.find(r=>r.key===state.selected)||rows.find(r=>r.id===state.selected&&r.key.startsWith('report:'))||rows.find(r=>r.id===state.selected);if(exact)state.selected=exact.key;geometry();
+ if(kinds.includes('messages'))imageReader.clear();rows=reports(db,project,anchor);
+ const exact=rows.find(r=>r.key===state.selected)||rows.find(r=>r.id===state.selected&&r.key.startsWith('report:'))||rows.find(r=>r.id===state.selected);if(exact)state.selected=exact.key;
+ if(mapChanged)geometry();
+ if(first&&exact)listStart=Math.max(0,Math.floor(filter(rows,state).findIndex(r=>r.key===exact.key)/40)*40);
  options('type',[...new Set(rows.map(r=>r.type))].map(t=>[t,types[t]||t]),'All types',state.type);
  const trades=[...new Set(rows.map(r=>r.trade).filter(Boolean))].sort().map(x=>[x,x]);if(rows.some(r=>!r.trade))trades.push(['unknown','Not recorded']);options('trade',trades,'All trades',state.trade);
  $('source').textContent=source+' · Published plan (not as-built) · Coordinates as recorded; no guessed positions or remote images.';
- refresh();fit(innerHeight<500&&innerWidth>innerHeight);const chosen=shown.find(r=>r.key===state.selected||r.id===state.selected);if(chosen)choose(chosen);
+ refresh(true);if(first||JSON.stringify([previousAnchor?.model,previousAnchor?.latitude,previousAnchor?.longitude,previousAnchor?.turn])!==JSON.stringify([anchor?.model,anchor?.latitude,anchor?.longitude,anchor?.turn]))fit(innerHeight<500&&innerWidth>innerHeight);
+ const chosen=shown.find(r=>r.key===state.selected||r.id===state.selected);if(chosen)detail(chosen);
  document.body.dataset.ready='1';
+ }catch(e){if(changes.current(run))$('status').textContent='Could not read project: '+e.message}
 }
 let filterFrame=0;for(const id of ['from','to','type','trade','location']){$(id).value=state[id];$(id).addEventListener(id==='location'?'input':'change',()=>{state[id]=$(id).value;if(id==='location'){cancelAnimationFrame(filterFrame);filterFrame=requestAnimationFrame(refresh)}else refresh()})}
 $('filters').onclick=()=>{const on=$('filter-panel').hidden;$('filter-panel').hidden=!on;$('filters').setAttribute('aria-expanded',String(on))};
@@ -157,5 +165,5 @@ for(const name of ['pointerup','pointercancel','lostpointercapture'])map.addEven
 map.addEventListener('keydown',e=>{if(e.target!==map)return;if(e.key==='+'||e.key==='=')zoom(.8);else if(e.key==='-')zoom(1.25);else if(e.key==='Home')fit();else return;e.preventDefault()});
 new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock',document.querySelector('.dock').offsetHeight+'px');if(!fitQueued){fitQueued=true;requestAnimationFrame(()=>{fitQueued=false;if(!document.body.dataset.ready)return;applyView()})}}).observe(document.querySelector('.dock'));
 addEventListener('resize',()=>fit(innerHeight<500&&innerWidth>innerHeight));
-S.heard(k=>{if(k.some(x=>['messages','field-reports','model-sites','model-elements','projects','orgs'].includes(x))){clearTimeout(timer);timer=setTimeout(()=>read().catch(e=>$('status').textContent='Could not refresh: '+e.message),200)}});
-read().catch(e=>$('status').textContent='Could not read project: '+e.message);
+S.heard(k=>{if(changes.invalidate(k)){clearTimeout(timer);timer=setTimeout(read,200)}});
+read();

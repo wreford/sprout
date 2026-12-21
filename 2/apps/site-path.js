@@ -1,17 +1,18 @@
+import {activeWorkspace,HARBOUR} from '../host/project-workspace.js';
 import {scene} from '../host/scene.js';
 import * as S from '../host/store.js';
 import {TODAY} from '../demo/data.js';
 import {day,iso,MS,baseline,forecast,siteData,KINDS,calculate,finishDelta} from './site-path-engine.js';
 
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search);
-const requested=q.get('project'), entry=q.get('from')==='path'?'path':'site';
+const workspace=activeWorkspace(),requested=q.get('project')&&q.get('project')!=='ALL'?q.get('project'):workspace, entry=q.get('from')==='path'?'path':'site';
 const format=d=>Number.isFinite(day(d))?new Intl.DateTimeFormat('en-CA',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day(d))):'Not captured';
 const fmtRange=(a,b)=>a&&b?format(a)+' – '+format(b):'Not captured';
 const KIND={'Reclaimed Island<1>':'fill','Airfield Fill<1>':'fill','Seawall<1>':'stone','Breakwater<1>':'stone','Runway<1>':'runway','Helipad<1>':'helipad','Solar Field<1>':'solar','Outfall<1>':'pipe','Gas Main<1>':'pipe','Marine Terminal Building<1>':'building','Air Terminal<1>':'building'};
 const AXIS={'Shore Tunnel<1>':'-y','Gas Main<1>':'-y','Outfall<1>':'-x','Runway<1>':'+x','Airfield Fill<1>':'+x','Solar Field<1>':'+y','Ferry Piers<1>':'+x','Breakwater<1>':'+y'};
 let db,data,view,plan,byId=new Map(),parts=[],oldSignature='',gen=0,worker,timer,playTimer,playing=false,updateId;
 const state={date:Number.isFinite(day(q.get('date')))?q.get('date'):TODAY,mode:['forecast','baseline','compare'].includes(q.get('mode'))?q.get('mode'):'forecast',selected:q.get('activity')||'',object:q.get('object')||'',critical:q.get('critical')==='1',detail:false,first:0,last:1,origin:'',today:TODAY};
-function href(file,params={}){const u=new URL(file,location.href);for(const [k,v] of Object.entries(params))if(v)u.searchParams.set(k,v);return u.pathname+u.search}
+function href(file,params={}){const u=new URL(file,location.href);u.searchParams.set('project',data?.project||requested);for(const [k,v] of Object.entries(params))if(v)u.searchParams.set(k,v);return u.pathname+u.search}
 function remember(){
   const u=new URL(location.href);
   for(const [k,v] of Object.entries({project:data?.project,date:state.date,activity:state.selected,object:state.object,mode:state.mode,critical:state.critical?'1':''}))v?u.searchParams.set(k,v):u.searchParams.delete(k);
@@ -31,7 +32,7 @@ function fit(full=false){
   const tall=innerWidth<600,short=innerHeight<500&&innerWidth>innerHeight; const target=full?box:[-720,720,-460,430,0,330]; view.fit(target,{bearing:162,tilt:short?10:15,closer:full?.82:short?.36:tall?.66:.50,lift:short?35:tall?-30:0});
 }
 function createModel(){
-  if(view)view.dispose();$('canvas').replaceChildren();parts=[];
+  if(view)view.dispose();view=null;$('canvas').replaceChildren();parts=[];
   if(data.site.model!=='harbour-island'){notice('This 4D canvas currently supports Harbour Island. Open SITE for the selected model.',true);return false}
   view=scene($('canvas'),{sun:[250,20],held:'#fa7772',picked:'#43dbca',onPick:id=>{
     if(!id){choose('','',false);return}
@@ -128,14 +129,14 @@ function setPlan(p){
   document.body.dataset.ready='1';
 }
 async function read(){
-  const n=++gen;const records=await S.query('select kind,data from records where kind in (select value from json_each(?)) order by pos',[JSON.stringify(KINDS)]);
-  let source=records.length?'Shared project store':'Demonstration · no local project records';
+  const n=++gen;try{const records=await S.query('select kind,data from records where kind in (select value from json_each(?)) order by pos',[JSON.stringify(KINDS)]);
+  let source=records.length?'Shared project store':workspace===HARBOUR?'Demonstration · no local project records':'No saved records in this project';
   const next={};for(const row of records)(next[row.kind]||=[]).push(JSON.parse(row.data));
-  if(!records.length){const {fresh}=await import('../demo/demo.js');Object.assign(next,fresh())}
+  if(!records.length&&workspace===HARBOUR){const {fresh}=await import('../demo/demo.js');Object.assign(next,fresh())}
   if(n!==gen)return;
   db=next;data=siteData(db,requested);state.origin=source;
   $('source').textContent=source+' · CPM forecast; geometry is interpolated, not observed.';
-  if(!data.site){notice('No published model for this project. Open SITE to switch projects.',true);inputs(false);return}
+  if(!data.site){view?.dispose();view=null;parts=[];oldSignature='';$('canvas').replaceChildren();notice('No published model for this project. Open SITE to switch projects.',true);inputs(false);return}
   $('project-label').textContent=data.projectTitle;
   const signature=JSON.stringify(data.elements.map(e=>[e.id,e.shapes,e.comp?.activity,e.colour]));
   if(signature!==oldSignature){oldSignature=signature;createModel()}
@@ -144,9 +145,10 @@ async function read(){
   worker?.terminate();worker=null;
   try {worker=new Worker(new URL('./site-path-engine.js',import.meta.url),{type:'module'});
     worker.onmessage=({data:m})=>{if(n!==gen)return;worker?.terminate();worker=null;if(m.error){notice('Schedule unavailable: '+m.error,true);return}setPlan(m.plan)};
-    worker.onerror=()=>{if(n!==gen)return;worker?.terminate();worker=null;calculate(db,data.project,state.today).then(p=>n===gen&&setPlan(p)).catch(e=>notice('Schedule unavailable: '+e.message,true))};
+    worker.onerror=()=>{if(n!==gen)return;worker?.terminate();worker=null;calculate(db,data.project,state.today).then(p=>n===gen&&setPlan(p)).catch(e=>{if(n===gen)notice('Schedule unavailable: '+e.message,true)})};
     worker.postMessage({db,project:data.project,today:state.today});
   }catch(e){const p=await calculate(db,data.project,state.today);if(n===gen)setPlan(p)}
+ }catch(e){if(n===gen){notice('Could not read project: '+e.message,true);inputs(false)}}
 }
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{state.mode=b.dataset.mode;for(const x of document.querySelectorAll('[data-mode]'))x.setAttribute('aria-pressed',String(x===b));legend();queue()};
 $('critical').onclick=()=>{state.critical=!state.critical;$('critical').setAttribute('aria-pressed',String(state.critical));legend();queue()};
@@ -158,6 +160,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)togglePlay(
 const cameraClass=()=>innerHeight<500&&innerWidth>innerHeight?'short':innerWidth<600?'tall':'wide';let lastCameraClass=cameraClass();
 addEventListener('resize',()=>{const n=cameraClass();if(n!==lastCameraClass){lastCameraClass=n;requestAnimationFrame(()=>fit())}});
 $('play').textContent='▷';
-S.heard(kinds=>{if(kinds.some(k=>KINDS.includes(k))){clearTimeout(timer);timer=setTimeout(()=>read().catch(e=>notice('Could not refresh project: '+e.message,true)),200)}});
+S.heard(kinds=>{if(!kinds.length||kinds.some(k=>KINDS.includes(k))){gen++;worker?.terminate();worker=null;clearTimeout(timer);timer=setTimeout(read,200)}});
 new ResizeObserver(()=>document.documentElement.style.setProperty('--dock-h',document.querySelector('.dock').offsetHeight+'px')).observe(document.querySelector('.dock'));
-inputs(false);read().catch(e=>notice('Could not read project: '+e.message,true));
+inputs(false);read();

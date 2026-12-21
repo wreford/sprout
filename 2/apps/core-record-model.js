@@ -1,4 +1,5 @@
 // Exact record editing; no second schema or persistence layer.
+import {activeWorkspace} from "../host/project-workspace.js";
 export const protectedFields=new Set(['id','log']);
 const unsafe=new Set(['__proto__','prototype','constructor']);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -63,4 +64,15 @@ export function removeLink(record,id){
  const links=Array.isArray(record.links)?record.links.filter(v=>typeof v!=='string'||v.trim()!==id):splitLinks(record.links).filter(x=>x!==id).join(', ');
  return editField(record,'links',links);
 }
-export const recordHref=(kind,id)=>'core-record.html?'+new URLSearchParams({kind,id});
+// Explicit context survives opening a new tab, including shared records.
+export const recordHref=(kind,id,workspace=activeWorkspace())=>'core-record.html?'+new URLSearchParams({kind,id,workspace});
+// Bound parameter batches avoid SQLite limits without truncating real links.
+export async function resolveLinkTargets(query,links){
+ const ids=[...new Set(links.filter(x=>!externalURL(x)))],map=new Map();
+ for(let i=0;i<ids.length;i+=250){
+  const batch=ids.slice(i,i+250);
+  const result=await query("select kind,id,coalesce(json_extract(data,'$.title'),json_extract(data,'$.name'),json_extract(data,'$.summary'),id) title from records where kind<>'meta' and id in ("+batch.map(()=>'?').join(',')+")",batch);
+  for(const r of result){if(map.has(r.id))map.set(r.id,null);else map.set(r.id,r)}
+ }
+ return map;
+}

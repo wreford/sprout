@@ -45,3 +45,8 @@ body.framed .screen-nav-links,body.framed .snap .v-row:has(a[href^="site-path.ht
 .workspace-tree .tree-more>.tree-summary{font-size:13px}
 .workspace-tree .tree-more>.tree-branch{margin-inline-start:3px}
 .workspace-tree .tree-more .tree-mark{opacity:.8}
+
+.workspace-tree .tree-search-row{display:flex;align-items:center;gap:4px;min-width:0}
+.workspace-tree .tree-search-row .tree-search{flex:1;min-width:0;min-height:44px}
+.workspace-tree .tree-clear{flex:none;min-height:44px;padding:5px 8px;font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#526873);border-radius:6px;cursor:pointer}
+.workspace-tree .tree-count{font-size:11px;margin:0 6px;color:var(--mut,#a4abb6);font-variant-numeric:tabular-nums}
