@@ -251,8 +251,6 @@ workbench :
         column [heading (site title)] .. [class : "site-title"]
         row [
           pick ["SITE view", [["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["model", "3D geometry"], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
-          [tag : "site-xr", project : site project, model : site model, title : site title, detail : s detail, chosen : s chosen, isolate : s isolated]
-          if (site model = "harbour-island") [link ["site-placement.html?project={site project}&model={site model}&object={selected-macro s}", [label "Move towers"]] .. [class : "v-button"], nothing]
           button [(if (s tools) ["Hide tools", "Tools"]), [on : "tools"]]
         ] .. [class : "site-primary"]
       row [
@@ -268,6 +266,10 @@ workbench :
         column [
           row [
             if (s chosen = "") [nothing, button [(if (s isolated) ["Return to group", "Isolate"]), [on : "isolate"]]]
+          ] .. [class : "site-detail-controls"]
+          row [
+          [tag : "site-xr", project : site project, model : site model, title : site title, detail : s detail, chosen : s chosen, isolate : s isolated]
+          if (site model = "harbour-island") [link ["site-placement.html?project={site project}&model={site model}&object={selected-macro s}", [label "Move towers"]] .. [class : "v-button"], nothing]
           ] .. [class : "site-detail-controls"]
           row [
             link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]

@@ -8,7 +8,7 @@ read=lambda p:(ROOT/p).read_text()
 landing=read('index.html')
 assert 'Exploring what is possible.' in landing and 'no AI required' in landing
 assert len(re.findall(r'class="project-choice ',landing))==3
-assert 'menu-technical' in landing and '/about.html#limits' in landing
+assert 'Lab · optional experiments' in landing and '/about.html#limits' in landing
 assert "getItem(INTRO_KEY)==='on'" in read('2/host/app-launch.js')
 about=read('about.html')
 for s in ('Not an enterprise deployment','AI is optional','Human decisions','Before a real project could use it'):

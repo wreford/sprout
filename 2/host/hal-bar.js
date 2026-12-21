@@ -3,7 +3,7 @@ import {sourcePath} from "./canonical-routes.js";
 // A local, read-only command conversation. No provider, posts or project writes.
 import {VIEWS,viewKey,viewURL,currentContext,routeOf,PROJECT} from './workspace-views.js';
 import {mountViews} from './workspace-switcher.js';
-import {recordURL} from './core-directory.js';
+import {destinationFor} from './record-destination.js';
 const projectDefault=activeWorkspace();
 const names=Object.fromEntries(Object.entries(VIEWS).map(([k,v])=>[k,v.label]));
 const css = `
@@ -31,12 +31,12 @@ function mount() {
   const existing=[...document.querySelectorAll('.hal-toolbar')];
   const topButton=anchor?(anchor.parentElement.querySelector('.hal-toolbar')||existing[0]||Object.assign(document.createElement('button'),{type:'button',className:'hal-toolbar',textContent:''})):null
   for(const button of existing)if(button!==topButton)button.remove();
-  if(topButton){topButton.setAttribute('aria-label','Open project commands (HAL)');topButton.setAttribute('title','Project commands · local only');anchor.before(topButton);mountViews()}
+  if(topButton){topButton.setAttribute('aria-label','Open project commands');topButton.setAttribute('title','Project commands · local only');anchor.before(topButton);mountViews()}
   // Standalone screens retain a small launcher; immersive views can anchor it in their navigation.
 
   const space=document.createElement('style');space.textContent=`
 .hal-toolbar{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:inherit;font:var(--ui-control-weight,400) 12px/1 var(--ui-font,system-ui);cursor:pointer;white-space:nowrap}
-.hal-toolbar::before{content:'';width:38px;height:26px;background:url(/icons/hal.svg) center/contain no-repeat;border-radius:4px}
+.hal-toolbar::before{content:'>_';font:500 19px/1 ui-monospace,monospace;width:32px;height:24px;display:grid;place-items:center;border:1px solid currentColor;border-radius:4px}
 .hal-toolbar:focus-visible{outline:2px solid currentColor;outline-offset:1px}.hal-toolbar[aria-expanded=true]{background:#779aac30}
 body[data-hal-visible] .mainwrap>.page{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 body[data-hal-visible] .v-column.box.dock,body[data-hal-visible] .v-column.composer,body[data-hal-visible] .v-frame.timebar{bottom:calc(64px + env(safe-area-inset-bottom))}
@@ -54,7 +54,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
   const key=()=> 'taskiap.hal.session.'+project
   function load(){try {const parsed=JSON.parse(sessionStorage.getItem(key())); rows=Array.isArray(parsed)?parsed:[]} catch {rows=[]}}
   const write=()=> {try{sessionStorage.setItem(key(),JSON.stringify(rows.slice(-36)))}catch{}}
-  const fieldSource=(scope,id)=>'/2/apps/'+recordURL('field-reports',id,{capture:true,project:scope});
+  const fieldSource=(scope,id)=>destinationFor('field-reports',id,scope);
   const fieldLog=scope=>scope===PROJECT?['/2/apps/pulse.html','Open PULSE field log']:['/2/apps/atlas.html?project='+encodeURIComponent(scope)+'#kind=field-reports','Inspect project field reports in CORE'];
   // HAL and the visible Views switcher use exactly the same route and context rules.
   const openLink=(route,scope)=>viewURL(route,{...currentContext(),project:scope==='ALL'||scope==='@shared'?'':scope});
@@ -111,7 +111,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
         const {r,ms}=window.appName&&scope===PROJECT ? await readFrame() : await fromStore()
         if(!r&&!ms.length)return ['No matching report thread in this project.',...fieldLog(scope)]
         const summary=r?[r.id+' · '+r.title,[r.location,r.by,r.at].filter(Boolean).join(' · ')]:[id]
-        return [summary.filter(Boolean).concat(ms.map(m=>String(m.who||'PULSE')+': '+String(m.text||'').slice(0,280))).join('\n'),...(r?[fieldSource(scope,r.id),scope===PROJECT?'Open source':'Inspect source in CORE']:fieldLog(scope))]
+        return [summary.filter(Boolean).concat(ms.map(m=>String(m.who||'PULSE')+': '+String(m.text||'').slice(0,280))).join('\n'),...(r?[fieldSource(scope,r.id),'Open source']:fieldLog(scope))]
       }catch{return ['The local report store is unavailable.',...fieldLog(scope)]}
     }
     return ['No local command matches that. '+help]
@@ -125,6 +125,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
     try {const response=await answer(input,scope);if(scope===project){add('Local command',...response);write();draw()}}
     finally{busy=false;$('.form button').disabled=false}
   }
+  addEventListener('taskiap:command-draft',e=>{inChannels=false;view(1,true);field.value=String(e.detail?.text||'').slice(0,350);field.focus()});
   launch.onclick=()=>view(1,true)
   if(topButton)topButton.onclick=()=>view(mode?0:1,true)
   expand.onclick=()=>view(mode===2?1:2)

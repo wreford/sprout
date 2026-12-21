@@ -1,4 +1,6 @@
 import {readVisibility} from './workspace-visibility.js';
+import {WORK_NAV_KEYS,NAV_LABELS} from './workspace-navigation.js';
+import {VIEWS,viewURL} from './workspace-views.js';
 import {activeWorkspace,workerURL,storeName,MINING,TRAIL,miningNative,miningHome,trailHome} from './project-workspace.js';
 import {canonicalHref} from "./canonical-routes.js";
 const canonicalNavigation=typeof window!=="undefined"&&window.parent===window&&!new URLSearchParams(location.search).has("embed");
@@ -666,7 +668,7 @@ function itemsFor(t, fill) {
   if(t.xray){
     const x=t.xray, element=x.type==='element'&&x.id, enc=encodeURIComponent;
     return {head:{id:'SITE',title:x.label||'Map selection'},groups:[[
-      {text:'X-ray',focus:false,act:()=>openXray(x,t.el)},
+      {text:'Linked project information',focus:false,act:()=>openXray(x,t.el)},
       element&&x.model==='harbour-island'&&{text:'Model coordination',href:`/2/apps/model-federation.html?project=${enc(x.project||'harbour-island')}&object=${enc(x.id)}`},
       element&&x.model==='harbour-island'&&{text:'System turnover',href:`/2/apps/turnover-systems.html?project=${enc(x.project||'harbour-island')}&object=${enc(x.id)}`},
       element&&x.model==='harbour-island'&&{text:'Design impact',href:`/2/apps/design-impact.html?project=${enc(x.project||'harbour-island')}&model=${enc(x.model)}&object=${enc(x.id)}`},
@@ -684,8 +686,8 @@ function itemsFor(t, fill) {
   const groups = r => { const go = r?.go || t.link || '', open = r?.show ? { text: 'Open', act: () => send(eventFor(t.el, { on: 'show', id })) } : go ? { text: 'Open', href: go } : !r && { text: 'Open', off: true };
     const steps = past ? [{ note: 'Looking back: nothing changes here' }] : !r?.steps ? [{ note: 'Finding what you can do…', wait: true }] : stepItems(r, n);
     return [[open, Menu.deskOnly() && go && { text: 'Open in a new tab', href: go, tab: true }], steps,
-      [r?.kind==='activities' && r?.project==='harbour-island' && { text:'Quantity progress',href:`/2/apps/quantity-progress.html?project=${encodeURIComponent(r.project)}&activity=${encodeURIComponent(id)}` }, r?.kind==='activities' && r?.project==='harbour-island' && { text:'Crew capacity',href:`/2/apps/crew-capacity.html?project=${encodeURIComponent(r.project)}&activity=${encodeURIComponent(id)}` }, r?.kind==='wbs' && r?.project==='harbour-island' && {text:'System turnover',href:`/2/apps/turnover-systems.html?project=${encodeURIComponent(r.project)}&package=${encodeURIComponent(id)}`}, r?.fourDGo && { text: 'Show in 4D', href: r.fourDGo }, r?.history?.length && { text: 'History', kids: [...r.history.map(h => ({ note: h })), r.historyGo && go && { text: `All of it in ${r.app}`, href: go }] }],
-      [!past && r?.kind && Menu.coreEditorItem({id,kind:r.kind}), !past && r?.kind && r?.project && Menu.sproutItem({id,kind:r.kind,project:r.project,native:true}), ...(!past?nativeSproutRows(t,r):[]), !past && r?.kind && r?.project && Menu.creatorLink(id,r.kind,r.project) && { text: 'Build view with blocks', href: Menu.creatorLink(id,r.kind,r.project) }], [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
+      [Menu.relatedItems(r?{kind:r.kind,id,project:r.project,type:r.type}:{}),Menu.groupItems('Linked model elements',r?.modelLinks||[]), r?.history?.length && { text: 'History', kids: [...r.history.map(h => ({ note: h })), r.historyGo && go && { text: 'Open history', href: go }] }],
+      [!past && r?.kind && Menu.coreEditorItem({id,kind:r.kind,project:r.project}),!past && r?.kind && r?.project && Menu.advancedItems([Menu.sproutItem({id,kind:r.kind,project:r.project,native:true}),...nativeSproutRows(t,r),r?.fourDGo&&{text:'Earlier 4D relationship study',href:r.fourDGo},Menu.creatorLink(id,r.kind,r.project)&&{text:'Build view with blocks',href:Menu.creatorLink(id,r.kind,r.project)}])], [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
   menuAt = { n, id, fill, groups, t }; worker.postMessage({ menu: { n, id } });
   return { head: { id, title: t.title && t.title !== id ? t.title : '' }, groups: groups(null), ready: false };
 }
@@ -707,7 +709,7 @@ function menuAnswered(r) {   // the worker answers twice: the record (its title,
 let finder = null;
 function switcher(open) {
   if (!finder) { finder = Object.assign(document.createElement('div'), { className: 'finder', hidden: true }); finder.setAttribute('role', 'dialog'); finder.setAttribute('aria-label', 'Find'); document.body.appendChild(finder);
-    finder.addEventListener('click', e => { if (e.target === finder) switcher(false) });
+    finder.addEventListener('click', e => { if (e.target === finder) switcher(false);const a=e.target.closest('a[href]');if(a&&new URL(a.href,location.href).hash==='#project-commands'){e.preventDefault();const text=finder.querySelector('input')?.value||'';switcher(false);import('./hal-bar.js').then(()=>dispatchEvent(new CustomEvent('taskiap:command-draft',{detail:{text}})))}});
     finder.addEventListener('keydown', e => { const ls = [...finder.querySelectorAll('a')], k = ls.indexOf(document.activeElement);
       if (e.key === 'Escape') { e.preventDefault(); switcher(false) }
       else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.isComposing) { e.preventDefault(); ls[0]?.click() }
@@ -761,7 +763,7 @@ function wallView() {
 // Edit (an app's shell): the editor over the app, its page in place; Done back to the app, as saved (the worker keeps the rest as a draft)
 export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
-  root = place; const workspace=activeWorkspace();const visibleScreens=readVisibility(workspace);
+  root = place; const workspace=activeWorkspace();const visibleScreens=readVisibility(workspace);const workingTools=WORK_NAV_KEYS.filter(key=>visibleScreens.has(key)).map(key=>({name:key,title:NAV_LABELS[key]||VIEWS[key].label,aliases:VIEWS[key].label+' '+VIEWS[key].description,go:viewURL(key,{project:workspace})})).filter(row=>row.go);
   if(workspace===TRAIL){self.earlyWorker?.terminate();self.earlyWorker=null;root.querySelector(':scope > .snap')?.remove();location.replace(trailHome);return;}
   if(workspace===MINING){
     if(self.earlyWorker&&self.earlyWorkerWorkspace!==MINING){self.earlyWorker.terminate();self.earlyWorker=null}
@@ -869,5 +871,5 @@ export function start(boot, place = document.querySelector('#app')) {
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
   const clearKey=storeName(workspace)+'.store.clear';const again = !!kept(clearKey); try { localStorage.removeItem(clearKey) } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
-  waiting = true; worker.postMessage({ boot: { ...boot, visibleScreens:visibleScreens?[...visibleScreens]:null, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + (workspace===MINING?workspace+'.':'') + boot.app)) || [] } catch (e) { return [] } })(), as: String(kept(asKey = SHOWN_AS + (workspace===MINING?workspace+'.':'') + boot.app) || ''), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
+  waiting = true; worker.postMessage({ boot: { ...boot, visibleScreens:visibleScreens?[...visibleScreens]:null, workingTools, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + (workspace===MINING?workspace+'.':'') + boot.app)) || [] } catch (e) { return [] } })(), as: String(kept(asKey = SHOWN_AS + (workspace===MINING?workspace+'.':'') + boot.app) || ''), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
 }

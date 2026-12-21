@@ -1,4 +1,4 @@
-import {activeWorkspace,MINING,TRAIL,miningHome,harbourHome,trailHome,portfolioHome} from './project-workspace.js';
+import {activeWorkspace,portfolioHome} from './project-workspace.js';
 // 2.0's frame, 1.0's look (workspace/look.css): the dark side menu with every app and its icon (1.0's icons), the bar along
 // the top with the menu (a phone's), Find, the light-or-dark button. One list of
 // apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the footer,
@@ -6,20 +6,12 @@ import {activeWorkspace,MINING,TRAIL,miningHome,harbourHome,trailHome,portfolioH
 import {installBrandChrome} from './brands.js';
 import {sourcePath,canonicalHref} from './canonical-routes.js';
 import { icon } from './icons.js';
-import { GLOSSARY } from './glossary.js';
-import { VIEWS, routeOf } from './workspace-views.js';
+import {mountTree} from './workspace-tree.js';
+import { routeOf } from './workspace-views.js';
 
 import { CORE_REGISTER_ROUTES, REGISTER_BY_ROUTE, coreKindURL } from './core-directory.js';
 const THEME = 'taskiap.workspace.theme';   // CORE's key: the same look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
-// a 2.0 app's icon where its name isn't one of 1.0's
-const ICON = { today: 'calendar', minutes: 'meetings', site: 'model', daily: 'weather', 'change-orders': 'changes', 'toolbox-talks': 'announce',
-  report: 'reports', path: 'forecast', 'org-chart': 'crew', waiting: 'proposals', calculators: 'tools', parametricIDE: 'xtrud', sqlite: 'sql', editor: 'code', ide: 'customize', 'start-again': 'time',
-  notes: 'drawing', bootcamp: 'safety', about: 'help', pack:'packages', rounds:'safety', handoff:'reports', xtrud:'xtrud', 'site-path':'model', 'site-pulse':'pulse', 'site-pack':'packages', 'pulse-path':'schedule', 'rounds-pack':'safety', 'scope-path':'budget' };
-// the site beside the apps, in the menu after them: what the front page linked before it opened the project home (the owner, 16DEC2026)
-const BESIDE = [['../../index.html#tools', 'films', 'Tool animations'], ['../lab/', 'lab', 'Lab'], ['../../all.html', 'notes', 'Notes'], ['../../pmp-field-drill/', 'bootcamp', 'Bootcamp'], ['../../about.html', 'about', 'About']];
-const iconOf = n => icon(ICON[n] || n);
-const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const de = document.documentElement, dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
 try { const t = localStorage.getItem(THEME); if (t) de.dataset.theme = t } catch (e) {}
 
@@ -27,13 +19,12 @@ try { const t = localStorage.getItem(THEME); if (t) de.dataset.theme = t } catch
 const here = (() => { const u = new URL(location.href), f = sourcePath(u.pathname).split('/').filter(Boolean);
   if (f.at(-1) === 'app.html') return u.searchParams.get('name') || ''; if (f.at(-2) === 'sqlite' || f.at(-1) === 'sqlite') return 'sqlite';
   const last = (f.at(-1) || '').replace(/\.html$/, ''); return last === 'index' || last === 'apps' ? 'apps' : last })();
-const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.get('name') || (u.pathname.includes('/parametricIDE/') ? 'parametricIDE' : (u.pathname.split('/').filter(Boolean).at(-1)||'').replace(/\.html$/, '')) };
-
-// Single hierarchical navigation for both generated and live shells.
+// Generated and standalone frames mount exactly the same navigation, without
+// fetching or briefly rebuilding the old app directory.
 function arrangeLauncher(nav) {
-  if(!nav||nav._tree)return;
-  const links=[...nav.querySelectorAll('a[href]')].map(a=>({a,key:VIEWS[routeOf(a.href)]?routeOf(a.href):nameOf(a.getAttribute('href'))}));
-  if(nav._treeLoading)return;nav._treeLoading=true;import('./workspace-tree.js?rev=three-chooser').then(({mountTree})=>{nav._tree=mountTree(nav,{extra:links,allowReset:true,onNavigate:()=>{if(matchMedia('(max-width:980px)').matches)document.querySelector('.launcher-close')?.click()}});nav.dataset.launcher='tree'}).catch(()=>{}).finally(()=>{nav._treeLoading=false});
+ if(!nav||nav._tree)return;
+ nav._tree=mountTree(nav,{allowReset:true,onNavigate:()=>{if(matchMedia('(max-width:980px)').matches)document.querySelector('.launcher-close')?.click()}});
+ nav.dataset.launcher='tree';
 }
 const page = document.querySelector('.page'), top = document.querySelector('.top');
 const made = document.querySelector('.shell');   // the page as built (tools/prerender): the frame is there already, only wired here
@@ -64,13 +55,11 @@ if (page && top) {
   new ResizeObserver(() => de.style.setProperty('--barh', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
   const workspace=activeWorkspace();const brand=side.querySelector('.brand');brand.href=portfolioHome(workspace);
-  const switcher=document.createElement('label');switcher.className='portfolio-switch';switcher.style.cssText='display:block;margin:10px 12px;font-size:12px;color:var(--muted,currentColor)';switcher.textContent='Portfolio';const select=document.createElement('select');select.setAttribute('aria-label','Select portfolio');select.style.cssText='display:block;width:100%;margin-top:4px;padding:8px;border:1px solid currentColor;border-radius:7px;background:var(--panel,Canvas);color:inherit';
-  select.add(new Option('Boreal Ridge',miningHome));select.add(new Option('Harbour Island',harbourHome));select.add(new Option('Cedar Creek Footbridge',trailHome));select.value=portfolioHome(workspace);select.onchange=()=>location.assign(select.value);switcher.append(select);brand.after(switcher);
   side.setAttribute('aria-label','Tools');menu.setAttribute('aria-label','Open tools');menu.title='Tools';
   const narrow = matchMedia('(max-width: 980px)'), mainwrap = shell.querySelector('.mainwrap');
-  const close = Object.assign(document.createElement('button'), { className: 'launcher-close', type: 'button', textContent: '×' });
-  close.setAttribute('aria-label', 'Close tools'); side.querySelector('.brand').after(close);
-  const shade = Object.assign(document.createElement('div'), { className: 'launcher-shade' }); shade.hidden = true; shell.prepend(shade);
+  const close = side.querySelector('.launcher-close')||Object.assign(document.createElement('button'), { className: 'launcher-close', type: 'button', textContent: '×' });
+  close.setAttribute('aria-label', 'Close tools'); if(!close.isConnected)side.querySelector('.brand').after(close);side.querySelector('.portfolio-switch')?.remove();
+  const shade = shell.querySelector(':scope > .launcher-shade')||Object.assign(document.createElement('div'), { className: 'launcher-shade' }); shade.hidden = true; if(!shade.isConnected)shell.prepend(shade);
   installBrandChrome(top,routeOf(location.href),menu);
   menu.setAttribute('aria-controls', 'side'); menu.setAttribute('aria-expanded', 'false');
   const refreshViewLinks = () => shell.querySelector('#nav')?._tree?.refresh();
@@ -111,22 +100,11 @@ if (page && top) {
   });
   narrow.addEventListener('change', () => {shell.classList.remove('launcher-collapsed');setMenu(!narrow.matches)});
   side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a[href]') && !e.target.closest('a[href="#start-again"]')) setMenu(false) });
-  if (made) {arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();}
+  arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();
   addEventListener('hashchange',refreshViewLinks);
   const scopeStyle=document.createElement('style');scopeStyle.textContent='#nav a[aria-disabled=true]{opacity:.45;cursor:not-allowed}';document.head.append(scopeStyle);
   const label = () => { const t = dark() ? 'Switch to light' : 'Switch to dark'; theme.title = t; theme.setAttribute('aria-label', t) }; label();
   theme.onclick = () => { de.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem(THEME, de.dataset.theme) } catch (e) {} label() };
-  // the menu: the list of apps, the site beside them, then the registers folded (open when one of them is in view), then the tools
-  const link = (href, name, text) => `<a href="${esc(href)}"${GLOSSARY[text] && GLOSSARY[text] !== text ? ` title="${esc(GLOSSARY[text])}"` : ''}${name === here ? ' class="on" aria-current="page"' : ''}><i>${iconOf(name)}</i><span>${esc(text)}</span></a>`;
-  if (!made) fetch(LIST).then(r => r.text()).then(html => {
-    const d = new DOMParser().parseFromString(html, 'text/html'), items = sel => [...d.querySelectorAll(`${sel} > li > a:first-child`)].map(a => [new URL(a.getAttribute('href'), LIST).href, nameOf(a.getAttribute('href')), a.textContent]);
-    const apps = items('#apps'), regs = items('#registers'), inRegs = regs.some(([, n]) => n === here);
-    shell.querySelector('#nav').innerHTML = `<div class="ng"><h4>Tools</h4>${apps.map(a => link(...a)).join('')}</div>`
-      + `<div class="ng"><h4>Resources</h4>${BESIDE.map(([p, n, t]) => link(new URL(p, LIST).href, n, t)).join('')}</div>`
-      + `<details class="ng moreapps"${inRegs ? ' open' : ''}><summary><h4>Registers <small>(${regs.length})</small></h4></summary>${regs.map(a => link(...a)).join('')}</details>`
-      + `<div class="ng"><h4>Data tools</h4>${link(new URL('../sqlite/', LIST).href, 'sqlite', 'SQLite')}${link('#start-again', 'start-again', 'Start again')}</div>`;
-    arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();
-  }).catch(() => {});
   // Start again: every record in this browser cleared and the demonstration written again, as the host's worker starts
   // (tab.js); a page the host doesn't run opens the project home to do it
   side.addEventListener('click', async e => { if (!e.target.closest('a[href="#start-again"]')) return; e.preventDefault();
@@ -137,19 +115,6 @@ if (page && top) {
 // the right-click menu on a plain page (decision 144): a link's own (Open, Open in a new tab, Copy link, a record's id); an
 // app's page (tab.js) puts its own over it
 if (page) import('./menu.js').then(M => M.attachPageMenu()).catch(() => {});
-
-// what's new in TaskIAP since this browser was last here (news.js): once, a small popup with a close button; a first visit
-// has no last time, so it only notes the newest day
-import('./news.js').then(({ NEWS }) => { const KEY = 'taskiap.news-seen', newest = NEWS[0]?.day; let seen = null;
-  try { seen = localStorage.getItem(KEY) } catch (e) { return }
-  const keep = () => { try { localStorage.setItem(KEY, newest) } catch (e) {} };
-  if (!newest || seen === newest || de.dataset.view === 'wall') return; if (!seen) return keep();
-  const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], dmy = d => d.slice(8) + M[+d.slice(5, 7) - 1] + d.slice(0, 4);
-  const fresh = NEWS.filter(n => n.day > seen), box = Object.assign(document.createElement('aside'), { className: 'news' });
-  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', "What's new");
-  box.innerHTML = `<header><b>What's new</b><button class="shut" aria-label="Close" title="Close">×</button></header>` + fresh.map(n => `<p class="day">${dmy(n.day)}</p><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('');
-  box.querySelector('.shut').onclick = () => { keep(); box.remove() }; document.body.append(box);
-}).catch(() => {});
 
 // Shared local command line on every framed application.
 if (sourcePath(location.pathname).includes("/2/apps/")) import("./hal-bar.js").catch(() => {});

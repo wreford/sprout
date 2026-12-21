@@ -65,8 +65,6 @@ menu.onclick=()=>{if(launcher.open)launcher.close();else{launcher.showModal();me
 $('launcher-close').onclick=()=>launcher.close();
 launcher.addEventListener('close',()=>{menu.setAttribute('aria-expanded','false');menu.focus({preventScroll:true})});
 launcher.addEventListener('click',e=>{if(e.target===launcher||e.target.closest('a'))launcher.close()});
-$('menu-sprout').onclick=()=>{launcher.close();openSprout()};
-import('../2/host/workspace-tree.js?rev=three-chooser').then(({mountTree})=>mountTree($('landing-app-grid'),{onNavigate:()=>launcher.close()})).catch(()=>{/* Keep the explicit menu links usable. */});
 $('sprout-option').onclick = openSprout;
 $('source-option').onclick=()=>{closeContext();location.href='/2/editor/site.html?file=index.html'};
 document.addEventListener('contextmenu', event => {
@@ -85,7 +83,7 @@ $('watch-hal')?.addEventListener('click', event => {
   event.preventDefault(); play('hal-showcase', 'Meet HAL', true, true);
 });
 const locationOptions = new URL(location.href);
-const catalog=$('tool-catalog');function revealCatalog(){if(catalog&&!catalog.open&&['#tools','#films'].includes(location.hash))catalog.showModal()}revealCatalog();addEventListener('hashchange',revealCatalog);$('menu-show-tools').onclick=()=>{launcher.close();if(!catalog.open)catalog.showModal()};
+const catalog=$('tool-catalog');function revealCatalog(){if(catalog&&!catalog.open&&['#tools','#films'].includes(location.hash))catalog.showModal()}revealCatalog();addEventListener('hashchange',revealCatalog);
 const viaHome = locationOptions.searchParams.get('watch') === 'hal';
 const welcome=$('welcome'),welcomeScene=$('welcome-scene'),welcomeSkip=$('welcome-skip');
 const introKey='taskiap.welcome-seen.v1',motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -104,7 +102,7 @@ async function welcomeIntro(){
 }
 welcomeSkip.onclick=()=>welcome.close();
 welcome.addEventListener('close',()=>{++welcomeRun;disposeWelcome?.();disposeWelcome=null;welcomeScene.replaceChildren()});
-$('replay-intro').onclick=()=>{launcher.close();welcomeIntro()};
+if(locationOptions.searchParams.get('intro')==='1')welcomeIntro();
 // The chooser must appear immediately. The code-based introduction is available from the menu.
 
 locationOptions.searchParams.delete('watch');
