@@ -6,7 +6,12 @@
 let hasScopeFormula = false;
 if (/^\/2\/ide\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#living-formula')
   try { hasScopeFormula = !!sessionStorage.getItem('taskiap.ide.living-formula') } catch {}
+// The project snapshot is also a one-time, same-tab local handoff; the
+// address contains no cells. more.js consumes and validates its age/shape.
+let hasProjectSnapshot=false;
+if (/^\/2\/ide\/(?:index\.html)?$/.test(location.pathname) && location.hash==='#project-snapshot')
+  try { hasProjectSnapshot=!!sessionStorage.getItem('taskiap.ide.project-snapshot.v1') } catch {}
 let explicitIDE=false;
 if (/^\/2\/ide\/(?:index\.html)?$/.test(location.pathname))
   try { const entry=sessionStorage.getItem('taskiap.ide.entry'); explicitIDE=!!entry&&entry===location.hash&&(entry==='#source-workbench'||/^#page=[cp]\.[A-Za-z0-9_-]+$/.test(entry)); if(explicitIDE)sessionStorage.removeItem('taskiap.ide.entry') } catch {}
-if (!window.taskiapKept && !hasScopeFormula && !explicitIDE) { document.documentElement.style.display = "none"; location.replace("/2/apps/home.html") }
+if (!window.taskiapKept && !hasScopeFormula && !hasProjectSnapshot && !explicitIDE) { document.documentElement.style.display = "none"; location.replace("/2/apps/home.html") }

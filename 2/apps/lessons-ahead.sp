@@ -48,7 +48,7 @@ update :
   event on match
     "begin", opened [state, event]
     "project", (t : state .. [view := state view .. [project := event is], expanded := ""], t .. [ahead-cache := ahead t])
-    "expand", state .. [expanded := (if (state expanded = event id) ["", event id])]
+    "expand", state .. [expanded := (if (state expanded = (event id)) ["", event id])]
     any, state
 
 #one-piece-of-work : "a piece of work as a box: its start, name, share done and the weather that stops it; under it each lesson that reads like it with the words they share, or a quiet line saying none does"
@@ -56,9 +56,9 @@ line :
   s a |
   weather : (a get "weather" else "")
   top : row [label (a start ddmmmyyyy) .. [class : "quiet"], label (a name), chip "{a done}% done", if (weather = "") [nothing, label "stopped by {weather}" .. [class : "quiet"]]]
-  shown : (if (s expanded = a id) [a matches, a matches take 4])
+  shown : (if (s expanded = (a id)) [a matches, a matches take 4])
   found : (if (a matches count = 0) [[para "No lesson shares a word with it." .. [class : "quiet"]], shown each [m | row [link ["lessons.html?show={m id}", [label (m title)]], chip (m shared join ", ")]]])
-  more : (if (a matches count > 4) [[button [(if (s expanded = a id) ["Show fewer", "Show all {a matches count} matching lessons"]), [on : "expand", id : a id]]], []])
+  more : (if (a matches count > 4) [[button [(if (s expanded = (a id)) ["Show fewer", "Show all {a matches count} matching lessons"]), [on : "expand", id : a id]]], []])
   box ([top] .. found .. more)
 
 draw :

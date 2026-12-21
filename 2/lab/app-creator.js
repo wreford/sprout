@@ -2,6 +2,7 @@ import * as Store from '../host/store.js';
 import {seedRows,past,PROJECT} from '../demo/demo.js';
 import {recordURL} from '../host/core-directory.js';
 import {make as ideLink} from '../ide/link.js';
+import {openCreator,MAX_ROWS} from '../host/sprout-context.js';
 import {DATASETS,EXAMPLES,MAX_RECORDS,MAX_CODE,MAX_OUTPUT,program,projectRows,localCommand,promptFor} from './app-creator-model.js';
 const $=s=>document.querySelector(s), el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e};
 const params=new URL(location.href).searchParams;
@@ -12,7 +13,7 @@ function note(text){$('#block-note').textContent=text}
 function scope(text){$('#scope').textContent=text}
 function fmt(n){return typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('en-CA',{maximumFractionDigits:2}):String(n??'Not measured')}
 function restore(ask=true){if(ask&&dirty&&!confirm('Replace manual code edits with the current block recipe?'))return false;source.value=program(recipe);dirty=false;note('Blocks and code are synchronized.');updateIDE();return true}
-function updateIDE(){$('#ide').disabled=dirty;$('#code-note').textContent=dirty?'Manual code can be downloaded. Full IDE handoff is restricted to generated code.':'The IDE receives the generated function only, without project records.'}
+function updateIDE(){$('#ide').disabled=dirty;$('#ide-cells').disabled=dirty||!records.length||records.length>MAX_ROWS;$('#code-note').textContent=dirty?'Manual code can be downloaded. Full IDE handoff is restricted to generated code.':'Open code only, or include up to 100 selected local project cells. Code + cells snapshots cannot be shared as a page link.'}
 function setLevel(next){level=next;for(const b of document.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',String(b.dataset.level===level));$('#blocks').hidden=level!=='blocks';$('#code-panel').hidden=level==='blocks';$('#hal-panel').hidden=level!=='hal'}
 function inputs(){
  const d=DATASETS[recipe.dataset];$('#dataset').value=recipe.dataset;
@@ -38,7 +39,7 @@ async function loadCells(){
  if(rows.length>MAX_RECORDS)throw Error('Dataset exceeds '+MAX_RECORDS.toLocaleString()+' cells. Open a smaller record selection; no partial result shown.');
  if(ids.length&&rows.length!==ids.length)throw Error('One or more selected records do not exist in this project/dataset. Choose the entire dataset explicitly.');
  const projected=projectRows(rows.map(r=>JSON.parse(r.data)),kind);if(project!==target||recipe.dataset!==kind||JSON.stringify(ids)!==JSON.stringify(selected))throw Error('Dataset changed; run again.');
- records=projected;loaded=key;scope((ids.length?'Selected ':'')+fmt(records.length)+' project cells · '+d.label+' · local snapshot');$('#all-records').hidden=!ids.length;values();saveURL();return projected;
+ records=projected;loaded=key;updateIDE();scope((ids.length?'Selected ':'')+fmt(records.length)+' project cells · '+d.label+' · local snapshot');$('#all-records').hidden=!ids.length;values();saveURL();return projected;
 }
 function showResult(r,ms) {
  if(!r||typeof r.title!=='string'||!['bars','table'].includes(r.display)||!Number.isFinite(r.count)||!Number.isFinite(r['measured-count'])||!Array.isArray(r.rows)||!Array.isArray(r.groups))throw Error('Returned cell needs title, display, count, measured-count, metric, groups and rows.');
@@ -102,6 +103,7 @@ source.oninput=()=>{dirty=source.value!==program(recipe);note(dirty?'Manual code
 $('#restore').onclick=()=>{if(restore())run()};$('#run-code').onclick=run;
 $('#download').onclick=()=>{const u=URL.createObjectURL(new Blob([source.value],{type:'text/plain'})),a=el('a');a.href=u;a.download='taskiap-'+recipe.dataset+'-app.sp';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)};
 $('#ide').onclick=async()=>{if(dirty)return;const got=await ideLink('app-'+recipe.dataset,source.value+'\n-- Supply your own input cells; project data stays in the Lab.\napp []\n',new URL('../ide/index.html',location.href).href);if(got.address){try{sessionStorage.setItem('taskiap.ide.entry',new URL(got.address).hash);location.href=got.address}catch(e){$('#code-note').textContent='Cannot open IDE: browser storage unavailable.'}}else $('#code-note').textContent='Program too long for IDE handoff. Download .sp instead.'};
+$('#ide-cells').onclick=async()=>{if(dirty)return;try{const data=await loadCells();if(data.length>MAX_ROWS)throw Error('Select up to 100 input cells using the preview checkboxes.');openCreator({records:data,kind:recipe.dataset,project,generated:source.value,recipe});}catch(e){$('#code-note').textContent=e.message}};
 function proposal(text,config=null){proposalRecipe=config;$('#proposal').value=text;$('#hal-proposal').hidden=false;$('#hal-note').textContent='Review the proposal. Apply only if it is what you want.'}
 function local(){try{if(dirty)throw Error('Local commands modify block-generated code only. For manual code, prepare an LLM prompt or edit Sprout directly.');const next=localCommand(recipe,$('#hal-request').value);proposal(program(next),next)}catch(e){$('#hal-note').textContent=e.message}}
 $('#hal-local').onclick=local;for(const b of document.querySelectorAll('[data-command]'))b.onclick=()=>{$('#hal-request').value=b.dataset.command;local()};

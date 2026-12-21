@@ -16,7 +16,8 @@ export function formulaSource(wbs, inputs, { record='', value }) {
   const selected = inputs.find(r=>r.id===record);
   const data=inputs.map(r=>`  [id : ${quote(r.id)}, parent : ${quote(r.parent||'')}, budget : ${number(r.budget)}, seq : ${number(r.seq)}]`).join(',\n');
   const logic=[definition(wbs,'seq-of','#path'),definition(wbs,'budget-indexed','is-detail :'),definition(wbs,'project-rollup','budget-summary-indexed :')].join('\n\n');
-  const src=`#notice : "SCOPE calculation snapshot. Nothing in this IDE preview writes to project records."
+  const src=`#taskiap-local-snapshot : true
+#notice : "SCOPE calculation snapshot. Nothing in this IDE preview writes to project records."
 #try : "Change one input budget or the shared roll-up rule. Watch the selected amount, parent and project respond."
 #source : "Deployed SCOPE · /2/apps/wbs.sp · amounts in CAD"
 title : "WBS budget roll-up"

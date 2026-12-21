@@ -623,6 +623,26 @@ const focusOn = el => { if (el) { el.scrollIntoView({ block: 'center' }); el.foc
 const addButton = () => [...root.querySelectorAll('button')].find(b => b._on?.on === 'open' && (b._on.is === 'add' || (b._on.is === '' && b.classList.contains('on') && b.textContent === 'Add')) && b.getClientRects().length);
 const formAfter = b => b?.closest('.v-row')?.nextElementSibling?.querySelector('input, textarea');
 function showFormulaError(el){const notice=document.querySelector('#notes');if(notice)notice.textContent='Could not open the formula preview. Try again from the calculated number.';if(el?.isConnected)el.focus()}
+function nativeSproutRows(t,r){
+  if(!r?.project||!r.kind||!root?.contains(t.el))return [];
+  const tr=t.el.closest('tr[data-id]'),table=tr?.closest('table');
+  if(table){
+    const all=[...table.querySelectorAll('tbody tr[data-id]')],selected=all.filter(x=>x.querySelector('td.in,td.sel'));
+    const ids=xs=>[...new Set(xs.map(x=>x.dataset.id).filter(Boolean))];
+    const result=[];
+    if(selected.length>1)result.push(Menu.sproutTableItem({kind:r.kind,project:r.project,ids:ids(selected),label:'Selected rows'}));
+    if(all.length>1)result.push(Menu.sproutTableItem({kind:r.kind,project:r.project,ids:ids(all),label:'Displayed table'}));
+    return result;
+  }
+  // Native register list, field log and board: exact IDs from visible record
+  // row controls, never unrelated IDs from nested document or edit fields.
+  const box=t.el.closest('.v-row.calm,.trace-row,.pulse-report-tile,.b-card');
+  if(!box)return [];
+  const rows=[...box.parentElement.children].filter(x=>x.matches('.v-row.calm,.trace-row,.pulse-report-tile,.b-card'));
+  const ids=rows.map(x=>[...idsIn(x)]).filter(xs=>xs.length===1).map(xs=>xs[0]);
+  if(ids.length!==rows.length||ids.length<2)return [];
+  return [Menu.sproutTableItem({kind:r.kind,project:r.project,ids:[...new Set(ids)],label:'Displayed records'})];
+}
 function itemsFor(t, fill) {
   if(t.formula) return {head:{id:'SCOPE',title:'WBS budget roll-up'},groups:[[{text:'Edit formula in Sprout IDE',focus:false,
     act:()=>import('./living-formula.js').then(m=>m.openFormula(t.formula,t.el)).catch(()=>showFormulaError(t.el))}]]};
@@ -644,7 +664,7 @@ function itemsFor(t, fill) {
     const steps = past ? [{ note: 'Looking back: nothing changes here' }] : !r?.steps ? [{ note: 'Finding what you can do…', wait: true }] : stepItems(r, n);
     return [[open, Menu.deskOnly() && go && { text: 'Open in a new tab', href: go, tab: true }], steps,
       [r?.fourDGo && { text: 'Show in 4D', href: r.fourDGo }, r?.history?.length && { text: 'History', kids: [...r.history.map(h => ({ note: h })), r.historyGo && go && { text: `All of it in ${r.app}`, href: go }] }],
-      [!past && r?.kind && r?.project && Menu.creatorLink(id,r.kind,r.project) && { text: 'Create app from record', href: Menu.creatorLink(id,r.kind,r.project) }], [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
+      [!past && r?.kind && r?.project && Menu.sproutItem({id,kind:r.kind,project:r.project,native:true}), ...(!past?nativeSproutRows(t,r):[]), !past && r?.kind && r?.project && Menu.creatorLink(id,r.kind,r.project) && { text: 'Create app from record', href: Menu.creatorLink(id,r.kind,r.project) }], [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
   menuAt = { n, id, fill, groups, t }; worker.postMessage({ menu: { n, id } });
   return { head: { id, title: t.title && t.title !== id ? t.title : '' }, groups: groups(null), ready: false };
 }

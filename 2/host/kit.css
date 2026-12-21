@@ -126,7 +126,7 @@ a.k-card:hover, button.k-card:hover, a.k-card:focus-visible, button.k-card:focus
 .k-inset { background: var(--soft); border-radius: var(--r-m); padding: var(--sp-3); }
 
 /* ---- chip: a word, always; the status colour on its tint; an optional dot */
-.k-chip { display: inline-flex; align-items: center; gap: var(--sp-1); font: 700 var(--fs-1)/1 var(--sans); padding: 5px 10px; border-radius: var(--r-pill); white-space: nowrap; color: var(--closed); background: var(--closed-tint); }
+.k-chip { display: inline-flex; align-items: center; gap: var(--sp-1); font: 500 var(--fs-1)/1.2 var(--sans); padding: 5px 10px; border-radius: var(--r-pill); white-space: nowrap; color: var(--closed); background: var(--closed-tint); }
 .k-chip.dot::before { content: ""; width: 6px; height: 6px; border-radius: var(--r-pill); background: currentColor; }
 .k-chip.late { color: var(--late); background: var(--late-tint); } .k-chip.risk { color: var(--risk); background: var(--risk-tint); }
 .k-chip.met { color: var(--met); background: var(--met-tint); } .k-chip.critical { color: var(--critical); background: var(--critical-tint); }
@@ -182,7 +182,7 @@ textarea.k-input { min-height: calc(5 * 1.5em); resize: vertical; line-height: 1
 
 /* ---- number tile: a label, the value, one line of context; a forecast is a range */
 .k-tile { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
-.k-tile > .value { font: 800 var(--fs-6)/1 var(--head); font-variant-numeric: tabular-nums; }
+.k-tile > .value { font: 600 var(--fs-6)/1.12 var(--head); font-variant-numeric: tabular-nums; }
 .k-tile > .context { font-size: var(--fs-2); color: var(--mut); }
 
 /* ---- range bar: every FMC date. A slate line P10 to P90, a band P50 to P80, an ink tick at P50, a dashed line at the

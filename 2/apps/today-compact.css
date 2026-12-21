@@ -1,7 +1,36 @@
-/* TODAY's feed remains one action at a time; remove redundant header rows. */
-.v-column.today-flow{max-width:74rem;gap:7px}.today-flow>.v-row:first-child{gap:5px;align-items:center}.today-flow>.v-row:first-child>.v-heading{font-size:clamp(1.5rem,3vw,2.05rem);margin:0}.today-flow>.today-status{margin:0;padding:2px 0}.v-row.today-card-head{gap:4px;align-items:center}.today-card-head>.today-next{flex-basis:auto;font-size:.82rem}.today-card-head>.today-details{min-height:44px;padding:5px 8px}.today-flow .v-box{gap:7px;padding:10px}.today-flow .v-row.thumbs{gap:6px}.today-flow .thumbs .v-button{min-height:44px}.today-flow .v-row.chips.kinds{gap:4px}.today-flow .v-row.chips.kinds .v-button{min-height:44px;padding:6px 9px}
-@media(max-width:600px){.v-column.today-flow{gap:5px}.today-flow .v-box{padding:8px;gap:6px}.today-card-head>.today-next{font-size:.75rem}.today-card-head .v-chip{font-size:.75rem}.today-card-head>.today-details{font-size:.8rem}.today-flow .v-row.thumbs{gap:4px}.today-flow .thumbs .v-button{padding:6px 8px}}
-@media(min-width:1450px){.v-column.today-flow{max-width:82rem}.today-flow .v-box{padding:12px}}
-
-/* Personal link is a route only; no personal task details enter TODAY. */
-.today-flow .personal-shortcut{font-size:12px;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;white-space:nowrap;color:var(--accent)}
+/* A quiet daily agenda: one priority, actual context on demand, and a private route.
+   Keep risk facts available without filling the day's page with counters and alarms. */
+#app .today-flow { max-width: 56rem; margin-inline:auto; gap:10px; font-family:system-ui,-apple-system,sans-serif; }
+#app .today-flow :is(.v-heading,.v-label,.v-para,.v-chip,.v-button){font-family:system-ui,-apple-system,sans-serif;letter-spacing:normal;font-weight:400;line-height:1.35}
+#app .today-flow .v-heading{font-weight:500}
+#app .today-header{align-items:center;gap:6px 12px;flex-wrap:wrap}
+#app .today-header>.v-heading{font-size:1.35rem;margin:0;line-height:1.3;font-weight:600}
+#app .today-header>.today{font-size:.86rem;color:var(--muted);text-decoration:none}
+#app .today-flow .personal-shortcut{margin-left:auto;min-height:44px;padding:5px 10px;font-size:.82rem;border:1px solid var(--line);border-radius:8px;color:var(--ink);white-space:nowrap;background:transparent}
+#app .today-flow>.today-status{order:3;gap:4px;margin:0}
+#app .today-context-row{gap:4px}
+#app .today-context-trigger{font-size:.82rem;min-height:44px;color:var(--muted);border-color:transparent;background:transparent;text-align:left}
+#app .today-risk-panel{padding:10px 14px;background:var(--soft);border:1px solid var(--line);border-radius:8px;gap:10px}
+#app .today-risk-panel .v-button{align-self:flex-start}
+#app .today-flow>.segments{gap:5px;align-self:flex-start}
+#app .today-flow :is(.v-button,.v-link.v-button){min-height:44px;padding:6px 12px;font-size:.84rem;font-weight:500;border-radius:8px}
+#app .today-priority{gap:12px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0}
+#app .today-card-head{gap:10px;align-items:center}
+#app .today-card-head>.today-next{flex-basis:auto;font-size:.8rem;color:var(--accent);font-weight:500;text-transform:none}
+#app .today-category{font-size:.8rem;color:var(--muted);margin-left:auto}
+#app .today-priority-title{font-size:clamp(1.12rem,2.4vw,1.55rem);font-weight:500;overflow-wrap:anywhere;text-wrap:pretty}
+#app .today-reason{color:var(--muted);font-size:.94rem;overflow-wrap:anywhere;line-height:1.5}
+#app .today-primary-actions,#app .today-secondary-actions{gap:6px;align-items:center}
+#app .today-secondary-actions{border-top:1px solid var(--line);padding-top:10px}
+#app .today-secondary-actions .v-button{background:transparent;border-color:transparent;color:var(--muted)}
+#app .today-primary-actions .today-source{background:var(--accent);color:var(--bg);border-color:transparent}
+#app .today-primary-actions .today-source .v-label{color:inherit;font-weight:500}
+#app .today-expanded{gap:10px;border-top:1px solid var(--line);padding-top:12px}
+#app .today-expanded .v-heading{font-size:.98rem}
+#app .today-expanded .v-chip{white-space:normal;background:transparent;border-color:var(--line)}
+#app .today-risk-text{font-size:.88rem;color:var(--muted)}
+#app .today-flow .v-box{gap:8px;padding:12px}
+#app .today-end-summary{gap:4px;font-size:.83rem;color:var(--muted)}
+#app .today-flow .v-row.chips.kinds{gap:4px}
+@media(max-width:600px){#app .today-flow{gap:7px}#app .today-header{gap:5px 8px}#app .today-header>.today{font-size:.76rem}#app .today-header>.v-heading{font-size:1.12rem}#app .today-flow .personal-shortcut{font-size:.73rem;padding:5px 7px}#app .today-priority{padding:13px;gap:9px}#app .today-flow :is(.v-button,.v-link.v-button){padding:5px 9px}}
+@media(max-height:500px) and (orientation:landscape){#app .today-flow{gap:5px}#app .today-priority{padding:10px;gap:5px}#app .today-secondary-actions{padding-top:4px}}

@@ -1,3 +1,4 @@
+import {supportsKind,openRecords,reportError} from "../host/sprout-context.js";
 import {BASE_COLUMNS,DEFAULT_COLUMNS,GROUPS,value,columnsFor,normalizeState,filtered,ordered,groups,pivot,csv,sqlFor} from "./core-workbench-model.js";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const enc=encodeURIComponent, number=n=>n.toLocaleString("en-CA"), str=v=>v==null?"":typeof v==="object"?JSON.stringify(v):String(v);
@@ -43,7 +44,8 @@ export function createWorkbench(root,options) {
       (state.mode==="board"?'<label class="cw-inline">Group by<select id="cw-group">'+GROUPS.map(g=>option(g,labels.get(g),state.group)).join("")+'</select></label>':'')+
       '<span class="cw-spacer"></span>'+
       '<a class="v-button cw-link" href="../sqlite/#sql='+enc(sqlFor(state))+'">SQL <span aria-hidden="true">↗</span></a>'+
-      '<button class="v-button" data-cw-csv type="button" '+(rows.length?'':'disabled')+'>CSV</button></div>'+
+      '<button class="v-button" data-cw-csv type="button" '+(rows.length?'':'disabled')+'>CSV</button>'+
+      '<button class="v-button" data-cw-sprout type="button" title="Select one project and exposed construction record type. Open current filtered source cells, not arbitrary values." '+(rows.length&&state.project&&state.project!=="@shared"&&supportsKind(state.kind)?'':'disabled')+'>Sprout '+(state.mode==="sheet"?'page':'cells')+'</button></div>'+
       '<div class="cw-secondary"><span class="cw-count" aria-live="polite">'+number(rows.length)+' matching records</span>'+
       '<details class="cw-column-menu"><summary>Columns ('+state.columns.length+')</summary><div class="cw-checks">'+cols.map(c=>'<label><input type="checkbox" data-cw-column="'+esc(c.id)+'" '+(state.columns.includes(c.id)?'checked ':'')+(c.id==="id"?'disabled':'')+'>'+esc(c.label)+'</label>').join("")+'</div><button type="button" class="v-button" data-cw-default>Default columns</button></details>'+
       '<details class="cw-saved-menu"><summary>Saved views</summary><div class="cw-saved"><label class="cw-inline">Views<select id="cw-load">'+option("","Saved views","")+stored.map((v,i)=>option(String(i),v.name,"")).join("")+'</select></label><button class="v-button" data-cw-save type="button">Save view</button>'+
@@ -132,7 +134,12 @@ export function createWorkbench(root,options) {
     else if("cwMore" in d){showCards+=CARDS;redraw()}
     else if("cwDefault" in d){state.columns=DEFAULT_COLUMNS.slice();redraw(e=>e.matches("[data-cw-default]"),true)}
     else if(d.cwPivotKind){state.kind=d.cwPivotKind;state.status=d.cwPivotStatus;state.mode="sheet";changed();redraw(e=>e.dataset.cwMode==="sheet")}
-    else if("cwCsv" in d){
+    else if("cwSprout" in d){
+      if(!state.project||state.project==="@shared"||!supportsKind(state.kind))return;
+      const rows=ordered(filtered(all,state),state),part=state.mode==="sheet"?rows.slice(page*PAGE,(page+1)*PAGE):rows.slice(0,100);
+      const snapshotState={project:state.project,kind:state.kind,status:state.status,owner:state.owner,q:state.q,field:state.field,contains:state.contains,sort:state.sort,desc:state.desc,mode:state.mode,page:state.mode==="sheet"?page+1:1};
+      b.disabled=true;openRecords({kind:state.kind,project:state.project,ids:part.map(x=>x.id),total:rows.length,note:"CORE Workbench "+JSON.stringify(snapshotState)}).catch(e=>{message=e.message;root.querySelector(".cw-status").textContent="Sprout: "+message;reportError(e)}).finally(()=>{b.disabled=false});
+    }else if("cwCsv" in d){
       const rows=ordered(filtered(all,state),state), blob=new Blob(["\uFEFF"+csv(rows,state.columns,labels)],{type:"text/csv;charset=utf-8"});
       const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="taskiap-core-workbench.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
       message="Exported "+number(rows.length)+" matching records, using selected columns.";root.querySelector(".cw-status").textContent=message;

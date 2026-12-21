@@ -7,6 +7,7 @@
 import * as St from "../host/store.js";
 import { seedRows, past } from "../demo/demo.js";
 import { ownerOf, ownerURL, recordURL } from "../host/core-directory.js";
+import {openSQLRows,supportsKind} from "../host/sprout-context.js";
 import { csvCell as safeCSVCell } from "../apps/core-workbench-model.js";
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -64,9 +65,10 @@ function drawTables() {
 }
 
 // ---- browse: a table's rows, paged, sorted, filtered; records with their JSON's fields as columns
+let browseLast=null;
 const B = { table: "", kind: "", page: 0, sort: null, filter: "", cols: [] };
 async function browse() {
-  if (!B.table) return; $("#btitle").textContent = B.table; drawTables();
+  if (!B.table) return; browseLast=null;$("#bsprout").disabled=true; $("#btitle").textContent = B.table; drawTables();
   const t = schema.find(x => x.name === B.table) || { cols: [] }, isRec = B.table === "records";
   $("#kind").hidden = !isRec;
   let from = qi(B.table), cols = t.cols.map(qi), names = t.cols, where = [];
@@ -80,7 +82,7 @@ async function browse() {
   const W = where.length ? " where " + where.join(" and ") : "", si = B.sort ? names.indexOf(B.sort.col) : -1;
   const n = (await q(`select count(*) from ${from}${W}`)).rows[0][0];
   const r = await q(`select ${cols.map((c, i) => `${c} as ${qi(names[i])}`).join(", ")} from ${from}${W}${si >= 0 ? ` order by ${cols[si]}${B.sort.desc ? " desc" : ""}` : ""} limit ${PAGE} offset ${B.page * PAGE}`);
-  grid($("#bgrid"), r, B.sort); B.cols = names;
+  grid($("#bgrid"), r, B.sort); B.cols = names;browseLast=isRec&&supportsKind(B.kind)?r:null;$("#bsprout").disabled=!browseLast?.rows.length;
   $("#bcount").textContent = `${n.toLocaleString("en-CA")} rows · ${r.ms.toFixed(1)} ms`; $("#page").textContent = `${B.page + 1} of ${Math.max(1, Math.ceil(n / PAGE))}`;
   $("#prev").disabled = B.page === 0; $("#next").disabled = (B.page + 1) * PAGE >= n;
 }
@@ -135,17 +137,17 @@ ed.addEventListener("keydown", e => {
 comp.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { e.preventDefault(); accept(+li.dataset.i); } });
 
 // ---- running a query: the selection, or all of it
-let last = null;
+let last = null,lastSQL="";
 const say = (html, ok) => { const m = $("#msg"); m.hidden = !html; m.innerHTML = html || ""; m.classList.toggle("ok", !!ok); };
 export async function run(plan = false) {
-  const sel = ed.value.slice(ed.selectionStart, ed.selectionEnd).trim(), sql = (sel || ed.value).trim(); if (!sql) return;
+  const sel = ed.value.slice(ed.selectionStart, ed.selectionEnd).trim(), sql = (sel || ed.value).trim(); if (!sql) return;last=null;lastSQL="";$("#qsprout").disabled=true;
   $("#chart").hidden = true; $("#out").innerHTML = ""; const no = refused(sql); if (no) { last = null; $("#took").textContent = ""; return say(no); }
   try {
     const r = await q(plan ? "explain query plan " + sql.replace(/^\s*explain\s+(query\s+plan\s+)?/i, "") : sql); say("");
     const h = keep("history").filter(x => x !== sql); h.unshift(sql); keep("history", h.slice(0, 30)); drawLists();
     $("#took").textContent = `${r.rows.length.toLocaleString("en-CA")} rows · ${r.ms.toFixed(1)} ms`;
     if (plan || /^explain\s+query\s+plan/i.test(sql)) { last = r; return drawPlan(r); }
-    last = r; grid($("#out"), r, null);
+    last = r;lastSQL=sql;$("#qsprout").disabled=!r.rows.length; grid($("#out"), r, null);
   } catch (e) { last = null; $("#took").textContent = ""; say(esc(String(e.message || e).replace(/^Error: /, ""))); }
 }
 function drawPlan({ columns, rows }) {   // id, parent, notused, detail: a tree
@@ -212,6 +214,8 @@ $("#bgrid").addEventListener("click", e => { const th = e.target.closest("th"); 
 $("#out").addEventListener("click", e => { const th = e.target.closest("th"); if (!th || !last) return; const i = +th.dataset.c, d = last.desc === i ? 1 : -1;
   last.rows.sort((a, b) => (a[i] > b[i] ? 1 : a[i] < b[i] ? -1 : 0) * -d); last.desc = d === 1 ? -1 : i; grid($("#out"), last, null); });
 $("#run").onclick = () => run(); $("#plan").onclick = () => run(true);
+$("#bsprout").onclick=()=>{if(!browseLast)return;const b=$("#bsprout");b.disabled=true;openSQLRows(browseLast).catch(e=>{alert("Sprout: "+e.message)}).finally(()=>{b.disabled=false})};
+$("#qsprout").onclick=()=>{if(!last)return;const b=$("#qsprout");b.disabled=true;openSQLRows(last,lastSQL).catch(e=>say(esc("Sprout: "+e.message))).finally(()=>{b.disabled=false})};
 St.heard(() => tables().then(() => B.table && browse()));   // another tab wrote: the counts and rows again
 
 (async () => {

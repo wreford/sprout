@@ -18,6 +18,7 @@ const build=C.exec(C.load('state-of : [as ls ps | start .. [activities := as, le
 const state=C.call(C.get(build,'state-of',sc),C.list([rows('activities'),rows('lessons'),rows('projects')]),sc);
 start=performance.now();const res=C.toJS(C.call(fn('ahead'),state,sc));const turnMs=performance.now()-start;
 assert.equal(res.length,10);
+const drawn=C.toJS(C.call(fn('draw'),state,sc));assert.ok(drawn);
 // Compare the whole matching result and order, not only tokenization. The
 // original matcher keeps the activity term order and preserves lesson order.
 const priorWords=t=>C.toJS(C.call(old,t,sc));

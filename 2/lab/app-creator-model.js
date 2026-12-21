@@ -1,25 +1,6 @@
 // Every block recipe compiles into a real Sprout function. No data is embedded in the source.
-const spec=(label,text,number='',group='')=>({label,fields:['id',...text.split(' ').filter(Boolean),...number.split(' ').filter(Boolean)],numeric:number.split(' ').filter(Boolean),groups:group.split(' ').filter(Boolean)});
-export const DATASETS={
- rfis:spec('RFIs','title discipline to due status court','days','status discipline court'),
- requirements:spec('Requirements','title source verify need have status owner','', 'status verify owner'),
- risks:spec('Risks','title owner cause effect response status trend','p i cost days','status trend owner'),
- activities:spec('Schedule activities','name wbs start finish crew owner critical','pct size float','crew owner critical'),
- wbs:spec('Work breakdown','name type discipline owner status','', 'type discipline status owner'),
- actions:spec('Action log','title owner due status','', 'status owner'),
- 'field-reports':spec('PULSE observations','title type at level location','', 'type level'),
- permits:spec('Permits','title status applied issued expires','', 'status'),
- commitments:spec('Commitments','title kind vendor status wbs awarded','budget value invoiced','kind status'),
- inventory:spec('Materials inventory','title unit status need location','ordered received issued','status unit'),
- components:spec('Model components','name ifc part wbs activity end','cost carbon','ifc end'),
- assumptions:spec('Assumptions','title owner status made verify','', 'status owner'),
- decisions:spec('Decisions','title on by','', 'by'),
- punch:spec('Punch list','title location trade status','', 'trade status'),
- submittals:spec('Submittals','title from due status spec','', 'status spec'),
- 'round-plans':spec('Recurring rounds','title category cadence owner active','', 'category cadence active'),
- deliverables:spec('Contract deliverables','title section owner due status code','', 'section status owner'),
- lessons:spec('Lessons learned','title category applied','', 'category')
-};
+import {DATASETS} from '../host/project-cell-schema.js';
+export {DATASETS};
 const recipe=(dataset,group,metric='count',field='',filter='',op='eq',value='',display='bars')=>({dataset,group,metric,field,filter,op,value,display,limit:100});
 export const EXAMPLES=[
  {name:'RFI workload',summary:'Count RFIs by status.',recipe:recipe('rfis','status')},

@@ -271,7 +271,7 @@ link-opened :
   kept : drafting [ide, "leaving"]
   free : free-name [kept, event name]
   next : opened [kept, [name : free, source : event text, version : 0, at : ""]]
-  next note := (if (event get "formula" = true) ["Editable calculation snapshot. Running or saving this IDE page never changes the project baseline.", "a page from a link, running here and not saved: Save keeps it as {free}"])
+  next note := (if (event get "snapshot" = true) ["Local project cells captured. Edit this isolated preview; project records stay unchanged. Page-link sharing is disabled for this snapshot.", if (event get "formula" = true) ["Editable calculation snapshot. Running or saving this IDE page never changes the project baseline.", "a page from a link, running here and not saved: Save keeps it as {free}"]])
   next sheet := false
   next zone := (if (next preview = false) ["code", "live"])
   next
@@ -399,7 +399,7 @@ send-sheet :
   sending : ide sending
   column [
     label "Send this page" .. [class : "sheet-head"]
-    para "The link holds the whole page, its name and its text, after the # of the address, where no server sees it. Whoever opens it gets a copy of their own, running, and not saved until they save it." .. [class : "quiet"]
+    if (ide source includes "#taskiap-local-snapshot : true") [para "This page contains captured local project inputs. Page-link sharing is disabled; use App Creator to export code without project cells." .. [class : "quiet"], para "The link holds the whole page, its name and its text, after the # of the address, where no server sees it. Whoever opens it gets a copy of their own, running, and not saved until they save it." .. [class : "quiet"]]
     label (ide source) .. [class : "send-text", hint : ide name]
     if (sending link = "") [nothing, label (sending link) .. [class : "send-link"]]
     para (sending said) .. [class : "send-said"]
