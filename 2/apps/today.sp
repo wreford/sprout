@@ -212,7 +212,7 @@ draw :
   s |
   w : waiting s
   (column
-    row [heading "TODAY", today-label (s today)]
+    row [heading "TODAY", today-label (s today), link ["personal-todo.html", [label "My tasks · private"]] .. [class : "v-button personal-shortcut"]]
     project-pick (s view)
     if (s large) [row [label "Large project · edit at the owning app" .. [class : "quiet"], link ["path.html", [label "Open PATH forecast ↗"]] .. [class : "v-button"]], (t : wait-today (s path waits), if (t = "") [nothing, para "Waiting costs {t}.{if (s path waits next = "") ["", " The next float runs out after {s path waits next ddmmmyyyy}."]}" .. [class : "quiet today-status"]])]
     segments [[["feed", "Needs you"], ["calendar", "Calendar"]], s as, [on : "as"]]
