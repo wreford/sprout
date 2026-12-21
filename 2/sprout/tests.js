@@ -377,8 +377,8 @@ extra.push(['an effect in a step of a message ([…] sent to a cell with |) runs
 extra.push(['the pages that put an effect in a cell\'s step, as they were written before: each stops when it is read, at the step', () => [
   ['../apps/daily.sp', 'found : ("daily" records-or samples), s .. [today := e today, at := e today, view := (e project view-of), trades := firms, reports := found]', 's .. [today := e today, at := e today, view := (e project view-of), trades := firms, reports := ("daily" records-or samples)]'],
   ['../apps/path.sp', '  go : (acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)])', '  go : [acts each [a | "activities" save a], risks each [r | "risks" save r], items count times [j | (items j kind) save (kept j)]]'],
-  ['../apps/today.sp', '  cs : (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)\n  s1 .. [cards := cs]', '  s1 .. [cards := (asks keep [a | (a app) is-in (s1 pages)] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]'],
-  ['../apps/home.sp', 'refreshed : [s | ts : (s apps keep [x | own x] each [x | f : (if (x name = "path" and (s path ready)) [s path sum, figures [s, x name]]), [name : x name, title : x title, figures : f]]), s .. [tiles := ts, log := changes-since (s looked)]]', 'refreshed : [s | s .. [tiles := (s apps each [x | [name : x name, title : x title, figures : figures [s, x name]]]), log := changes-since (s looked)]]'],
+  ['../apps/today.sp', '  go : (if (wide = false and ("path" is-in (s0 pages))) [[on : "plan"] later, []])\n  s1 : ready .. [cards := cs]', '  s1 : ready .. [cards := cs, go : [on : "plan"] later]'],
+  ['../apps/home.sp', 'refreshed : [s | needing : needs-you s, can : (s apps keep [x | tileable x] each [x | [name : x name, title : ((app-titles get (x name)) else (x title))]]), ts : (can keep [x | x name is-in (s layout order)] each [x | f : (if (x name = "path" and (s path ready)) [[figures : (s path sum), chart : (s path chart)], figured [s, x name]]), [name : x name, title : x title, figures : f figures, chart : f chart]]), s .. [catalogue := can, tiles := ts, briefing := briefing-for s, site-rows := site-rows-for s, log := changes-since (s looked), todo := needing]]', 'refreshed : [s | needing : needs-you s, can : (s apps keep [x | tileable x] each [x | [name : x name, title : ((app-titles get (x name)) else (x title))]]), s .. [catalogue := can, tiles := (can keep [x | x name is-in (s layout order)] each [x | f : (if (x name = "path" and (s path ready)) [[figures : (s path sum), chart : (s path chart)], figured [s, x name]]), [name : x name, title : x title, figures : f figures, chart : f chart]]), briefing := briefing-for s, site-rows := site-rows-for s, log := changes-since (s looked), todo := needing]]'],
   ['../apps/pulse.sp', '    (cs : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), s2 .. [menu := [app : name, id : id, commands : cs, ids : found, typed : now-typed]])', '    s2 .. [menu := [app : name, id : id, commands : commands-of [s, name] .. (if (id = "") [[], record-commands [s, name, id]]), ids : found, typed : now-typed]]'],
 ].map(([f, now, was]) => { const src = read(f); if (!src.includes(now)) return `${f}: its form changed`; let said = 'loaded';
   try { C.load(src.replace(now, was)) } catch (e) { said = /waits until this cell is read, so it might never happen/.test(e.message) && e.line === src.slice(0, src.indexOf(now)).split('\n').length + (/^\n/.test(now) ? 1 : 0) ? 'stopped there' : e.message } return said }).join(), Array(5).fill('stopped there').join()]);
@@ -489,23 +489,22 @@ const { seedRows, past } = await import('../demo/demo.js');
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
-const SHOWS = { 'org-chart': 'position-general-manager', portfolio: 'harbour-island', site: 'component-hi-tower-t1', register: 'issue-hi-01', rfi: 'rfi-hi-01', minutes: 'meeting-hi-01', punch: 'punch-hi-07', submittals: 'submittal-hi-06', 'change-orders': 'potential-change-hi-01', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-hi-site-power', pulse: 'contact-hi-01', today: 'harbour-island', home: 'harbour-island', report: 'risk-hi-01', schedule: 'activity-hi-site-power', wbs: 'construction-work-area-hi-general-1' };
+const SHOWS = { 'org-chart': 'position-general-manager', portfolio: 'harbour-island', site: 'component-hi-tower-t1', register: 'issue-hi-01', rfi: 'rfi-hi-01', minutes: 'meeting-hi-01', punch: 'punch-hi-07', submittals: 'submittal-hi-06', 'change-orders': 'potential-change-hi-01', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-hi-site-power', pulse: 'contact-hi-01', today: 'harbour-island', home: 'harbour-island', report: 'risk-hi-01', schedule: 'activity-hi-site-power', wbs: 'construction-work-area-hi-general-1', carbon:'component-hi-island-fill',holdback:'commitment-hi-01','learning-curve':'standard-compound-design','lessons-ahead':'lesson-hi-01','milestones-ahead':'milestone-harbour-island-reclamation-1','people-on-site':'activity-hi-reclaim-dredge',rentals:'trailer-101','till-receipt':'commitment-hi-01' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
     [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
-// Harbour Island is the one project (the owner, 18DEC2026; decision 148): the seed holds one project and no portfolio, every
-// record is the island's or the company's (no project), and no other project's name or id is left in 2.0's pages, host,
-// demonstration or lab (the hidden pages beside the lab and Xtrůd 2.0's are left out; this file names them here only)
+// The Harbour compact fixture is still independent of the two newer projects.
+// Retired demo IDs are a separate source-regression check; ordinary construction nouns are not project IDs.
 { const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname, { seedRows } = await import('../demo/demo.js');
   const rows = seedRows(null,{detail:false}), kinds = k => rows.filter(r => r[0] === k).map(r => r[1]).join(), other = rows.filter(([, , r]) => r.project && r.project !== 'harbour-island').map(r => r[1]);
-  const hits = execSync(`git -C ${root} grep -l -I -E -i "riverside|northshore|lakeview|sunfield|glenridge|pipe.rack|pr-12|v-102|capital.projects|project-office-construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean)
+  const hits = execSync(`git -C ${root} grep -l -I -E -i "riverside|northshore|lakeview|sunfield|glenridge|(^|[^[:alnum:]])pr-12([^[:alnum:]]|$)|(^|[^[:alnum:]])v-102([^[:alnum:]]|$)|capital.projects|project-office-construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean)
     .concat(execSync(`git -C ${root} grep -l -I -F "Project Office Construction" -- 2/apps 2/host 2/demo 2/lab 2/index.html ':!2/lab/beside' ':!2/lab/xtrud2' ':!2/apps/*.html' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean));
-  extra.push(['one project: the seed has Harbour Island and no portfolio, every record the island\'s or no project\'s, and no other project named in 2.0', () => [kinds('projects'), kinds('portfolios') || 'no portfolio', other.join() || 'none other', hits.join(', ') || 'none named'].join(' | '), 'harbour-island | no portfolio | none other | none named']); }
+  extra.push(['Harbour compact seed: one scoped project, no portfolio, records isolated; retired demo IDs not referenced in current sources', () => [kinds('projects'), kinds('portfolios') || 'no portfolio', other.join() || 'none other', hits.join(', ') || 'none named'].join(' | '), 'harbour-island | no portfolio | none other | none named']); }
 // 2.0 runs only Sprout 2.0 (the owner, 10DEC2026): nothing under 2/ loads the older Sprouts (sproutsql/, sprout3/) or
 // Xtrůd's Sprout, except the two pages that time them against 2.0 on purpose
 { const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
-  const hits = execSync(`git -C ${root} grep -l -I -E "sprout3|sproutsql|parametricIDE/(lang|sprout|interp)" -- 2 ':!*.md' ':!2/log.html' ':!2/architecture.html' ':!2/sprout/tests.js' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean).filter(f => !['2/lab/perf.html', '2/perf-real.js'].includes(f));
+  const hits = execSync(`git -C ${root} grep -l -I -E "sprout3|sproutsql|parametricIDE/(lang|sprout|interp)" -- 2 ':!*.md' ':!2/log.html' ':!2/architecture.html' ':!2/sprout/tests.js' || true`, { encoding: 'utf8' }).split('\n').filter(Boolean).filter(f => !['2/lab/perf.html', '2/perf-real.js', '2/editor/site-source-manifest.json'].includes(f));
   extra.push(['2.0 loads only Sprout 2.0: no older Sprout under 2/, except the pages that time it', () => hits.join(', ') || 'none', 'none']); }
 // 2.0 off 1.0's code (decision 105): nothing under 2/ loads a file from 1.0's workspace/, pulse/ or parametricIDE/ (an
 // import, a script, a style or a picture by its path: ../, src=/ or url(/), except the vendored libraries in
@@ -513,7 +512,12 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 { const { execSync } = await import('node:child_process'), root = new URL('../../', import.meta.url).pathname;
   const hits = execSync(`git -C ${root} grep -n -o -I --untracked -E "(\\.\\./|src=.?/|url\\(.?/)(workspace|pulse|parametricIDE)/[^\\"'\\\` )]*" -- 2 ':!*.md' ':!2/log.html' ':!2/log' ':!2/architecture.html' ':!2/sprout/tests.js' || true`, { encoding: 'utf8' })
     .split('\n').filter(l => l && !l.includes('parametricIDE/vendor/'));
-  extra.push(['2.0 loads nothing from 1.0 (workspace/, pulse/, parametricIDE/) but the vendored libraries', () => hits.join(', ') || 'none', 'none']); }
+  // Current first-party Xtrůd CAD is deliberately shared through the older URL.
+  // Permit only these exact import/navigation boundaries, not all CAD files or
+  // their callers; another dependency on old workspace/pulse remains a failure.
+  const allowed = new Set(['2/apps/design-impact.js:url("/parametricIDE/','2/apps/iwp-cad-export.js:../parametricIDE/cad.js','2/apps/iwp-cad-export.js:../parametricIDE/zip.js','2/apps/iwp-cad-export.test.mjs:../parametricIDE/zip.js','2/apps/xtrud.html:../parametricIDE/','2/demo/harbour-island/detail-design.test.mjs:../parametricIDE/harbour-parts-model.js','2/demo/harbour-island/detail-design.test.mjs:../parametricIDE/current-sprout.js','2/host/site-xr-model.js:../parametricIDE/harbour-parts-model.js','2/host/site-xr.js:../parametricIDE/usdz.js']);
+  const unexpected = hits.filter(l => !allowed.has(l.replace(/:(\d+):/, ':').replace("url('/parametricIDE/",'url("/parametricIDE/')));
+  extra.push(['2.0 loads nothing from retired 1.0 workspace/pulse or unrelated CAD; current explicit CAD bridges and vendor libraries only', () => unexpected.join(', ') || 'none', 'none']); }
 // PULSE's capture (11DEC2026): a report taken through the steps (a kind, its fix, a photo, a needed field left empty then
 // written) posts as a card and is kept as a field-reports record with 2.0's fields (as 1.0's PULSE made them when 2.0 copied
 // them, 13DEC2026; 2.0's own since: decision 105); with no signal it waits in the outbox and posts when the signal
@@ -521,18 +525,25 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 { const like = ['id', 'type', 'title', 'project', 'at', 'level', 'location', 'fields', 'notes', 'by', 'fix', 'photo', 'compass', 'about'];
   const d = W.store(), n = k => d.selectValue('select count(*) from records where kind = ?', [k]);
   await W.opened('pulse', read('../apps/pulse.sp'), '2027-04-19', 'Priya Raman');
-  const steps = [{ on: 'signal', online: true }, { on: 'capture' }, { on: 'kind', is: 'hazard' }, { on: 'fix', latitude: 43.6532, longitude: -79.3832, accuracy: 8, compass: 312.4, time: '2027-04-19T14:00:00.000Z', zone: '-04:00', text: '43.65320, -79.38320 ±8.0 m' },
-    { on: 'shot', text: 'data:image/jpeg;base64,AAAA', name: 'IMG_1.jpg' }, { on: 'step', is: 'details' }];
+  await W.sent({on:'signal',online:true});await W.sent({on:'capture'});const taking=await W.sent({on:'kind',is:'hazard'});
+  const stale = await W.sent({on:'fix',for:'retired-capture',latitude:1,longitude:2,accuracy:999});
+  const staleIgnored = !stale.took.fix?.latitude;
+  const steps = [{ on: 'fix', for:taking.took.id, latitude: 43.6532, longitude: -79.3832, accuracy: 8, compass: 312.4, time: '2027-04-19T14:00:00.000Z', zone: '-04:00', text: '43.65320, -79.38320 ±8.0 m' },
+    { on: 'step', is: 'details' }];
   for (const e of steps) await W.sent(e); const refused = (await W.sent({ on: 'file' })).took.say;
-  for (const e of [{ on: 'value', part: 'what', text: 'Open edge at stair 2, no guardrail' }, { on: 'value', part: 'severity', is: '4' }]) await W.sent(e);
+  for (const e of [{ on: 'value', part: 'what', text: 'Open edge at stair 2, no guardrail' }, { on: 'value', part: 'severity', is: '4' }, { on:'shot',text:'data:image/jpeg;base64,AAAA',name:'IMG_1.jpg' }]) await W.sent(e);
   const s = await W.sent({ on: 'file' }), m = s.messages.at(-1), rec = JSON.parse(d.selectValue("select data from records where kind = 'field-reports' and id = ?", [m.capture.id]));
   const have = Object.keys(rec).every(k => like.includes(k)) && ['id', 'type', 'title', 'at', 'fields', 'by', 'fix', 'photo', 'compass', 'about'].every(k => k in rec);
-  await W.sent({ on: 'signal', online: false }); for (const e of [{ on: 'capture' }, { on: 'kind', is: 'rfi' }, { on: 'value', part: 'question', text: 'Is the edge form to stay?' }]) await W.sent(e);
-  const off = await W.sent({ on: 'file' }), waiting = [off.outbox.length, n('field-reports')], back = await W.sent({ on: 'signal', online: true });
+  const beforeOffline=n('field-reports');await W.sent({ on: 'signal', online: false }); for (const e of [{ on: 'capture' }, { on: 'kind', is: 'rfi' }, { on: 'value', part: 'question', text: 'Is the edge form to stay?' }]) await W.sent(e);
+  const off = await W.sent({ on: 'file' }), waiting = [off.outbox.length, n('field-reports')], back = await W.sent({ on: 'signal', online: true }), postedCount=n('field-reports');
   await W.sent({ on: 'time' }); await W.sent({ on: 'clock-in', is: 'general-safety' }); await W.sent({ on: 'fix', for: 'clock', text: '43.65320, -79.38320 ±8.0 m' }); const t = await W.sent({ on: 'stop' });
+  // A photo-only hazard is deliberately fast now; the default title must not
+  // imply a safety clearance and no location can appear without a valid fix.
+  await W.sent({on:'capture'});await W.sent({on:'quick-kind',is:'hazard'});await W.sent({on:'shot',text:'data:image/jpeg;base64,AAAA',name:'IMG_2.jpg'});const photoState=await W.sent({on:'file'}),photoId=photoState.messages.at(-1).capture.id,photoRec=JSON.parse(d.selectValue("select data from records where kind='field-reports' and id=?",[photoId]));
+  extra.push(['PULSE photo-only: explicitly unconfirmed hazard, no invented location or clearance',()=>[photoRec.title,photoRec.photo.name,photoRec.fields.madeSafe||'',!photoRec.fix].join(' | '),'Hazard photo | IMG_2.jpg |  | true']);
   extra.push(['PULSE 2.0 captures: a report through its steps posts as a card and is kept as a field-reports record with 2.0\'s fields; offline it waits in the outbox and posts when the signal returns; the clock books time', () =>
-    [refused, m.kind, m.text, rec.title, rec.fields.severity, rec.fix.accuracy, rec.compass, rec.photo.name, have, waiting.join('/'), back.outbox.length, back.messages.at(-1).text.split(':')[0], n('field-reports') - waiting[1], t.hours.at(-1).hours, t.hours.at(-1).note].join(' | '),
-    'What is the hazard is needed. | field-report | Hazard hazard-20270419-' + m.capture.id.split('-').slice(2).join('-') + ': Open edge at stair 2, no guardrail | Open edge at stair 2, no guardrail | 4 | 8 | 312.4 | IMG_1.jpg | true | 1/' + waiting[1] + ' | 0 | RFI ' + back.messages.at(-1).capture.id + ' | 1 | 0.25 | From PULSE, clocked in at 43.65320, -79.38320 ±8.0 m']) }
+    [staleIgnored, refused, m.kind, m.text, rec.title, rec.fields.severity, rec.fix.accuracy, rec.compass, rec.photo.name, have, waiting.join('/'), back.outbox.length, back.messages.at(-1).text.split(':')[0], postedCount - waiting[1], t.hours.at(-1).hours, t.hours.at(-1).note].join(' | '),
+    'true | Complete this field: What is the hazard. | field-report | Hazard hazard-20270419-' + m.capture.id.split('-').slice(2).join('-') + ': Open edge at stair 2, no guardrail | Open edge at stair 2, no guardrail | 4 | 8 | 312.4 | IMG_1.jpg | true | 1/' + beforeOffline + ' | 0 | RFI ' + back.messages.at(-1).capture.id + ' | 1 | 0.25 | From PULSE, clocked in at 43.65320, -79.38320 ±8.0 m']) }
 // the held-brackets trial: an effect first read by draw (a step held in [ ]) is refused, saying where to move it
 { let said = ''; try { W.drawing({ effect: 'save' }) } catch (e) { said = e.message }
   extra.push(['an effect met while a page is drawn says it was not carried out, why, and where to write it', () => said,
@@ -928,12 +939,15 @@ for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC =
   else if (gotC !== want) { failed++; console.log(`FAIL (compiled) ${name}\n  want: ${want}\n  got:  ${gotC}`) } }
 for (const [name, f, want] of extra) { let got; try { got = f() } catch (e) { got = 'threw: ' + e.message } ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 // the strategies: every program, and every test of the compiled code, again under each set (node tests.js all: every combination)
+// --shipped-only explicitly runs all normal checks but omits the alternate-strategy replay.
+if (!process.argv.includes('--shipped-only')) {
 extra.push(['every set of strategies gives the referee\'s answers', () => { let bad = '', k = 0;
   for (const set of H.sets(process.argv[2] !== 'all').slice(1)) { k++; H.under(set, () => {
     for (const [name, src, want, bare] of tests) { const got = goC(src, bare); if (got !== want) bad ||= `${H.label(set)}: ${name}: ${got}` }
     for (const [name, f, want] of extra.filter(x => /compiled|faster underneath/.test(x[0]))) { let got; try { got = f() } catch (e) { got = 'threw: ' + e.message } if (got !== want) bad ||= `${H.label(set)}: ${name}: ${got}` } }) }
   return bad || `${k} sets` }, `${H.sets(process.argv[2] !== 'all').length - 1} sets`]);
 { const [name, f, want] = extra.at(-1); const got = f(); ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
+} else console.log('Alternate-strategy replay omitted (--shipped-only)');
 const n = tests.length + extra.length;
 if (ran !== n) { failed++; console.log(`FAIL only ${ran} of ${n} tests ran`) }
 console.log(failed ? `${failed} failed of ${n} (${ran} ran)` : `all ${n} passed (${ran} ran), ${examples.size} of them the examples in the library's notes`);

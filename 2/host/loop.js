@@ -137,6 +137,8 @@ export function makeLoop(db, o) {
       // The register detail view only needs explicitly named rows and possible backlinks.
       // Read the same per-kind revision and preserve historical views; filter candidate JSON in
       // SQLite, then the existing Sprout link-ids function verifies exact links before display.
+      // Unlike unary records, related receives a filter after the kind.
+      // Do not mark it now: that would execute without arg and discard the query.
       related: S.word('related', (kind, arg) => {
         const r=current;if(r&&!r.reads.has(kind))r.reads.set(kind,counter(kind));
         const q=S.toJS(arg),id=typeof q?.id==='string'?q.id:'',ids=Array.isArray(q?.ids)?q.ids.map(String):[];
@@ -145,16 +147,21 @@ export function makeLoop(db, o) {
         // that cite a source in explicit link/package/activity fields. It avoids
         // one substring SQL query per component and preserves historical cuts.
         const refs=new Set(Array.isArray(q?.references)?q.references.filter(v=>typeof v==='string'&&v):[]);
+        const constrainedWbs=kind==='wbs'&&q?.holding===true;
         const direct=new Set(ids),normal=v=>String(v??'').trim().replace(/\s+/g,' ');
         const references=x=>{if(!refs.size)return false;if(refs.has(x.id))return true;
           let a;try{a=JSON.parse(x.data)}catch{return false}
           for(const k of ['wbs','cwp','pwp','activity'])if(refs.has(normal(a?.[k])))return true;
           for(const k of ['from','links'])for(const item of Array.isArray(a?.[k])?a[k]:String(a?.[k]??'').split(','))if(refs.has(normal(item)))return true;
           return false};
-        const match=x=>direct.has(x.id)||(id&&x.data.includes(id))||references(x);
-        const rows=L.cut===null?(refs.size?db.selectObjects("select id,data from records where kind=? order by pos",[kind]).filter(match):db.selectObjects("select id,data from records where kind=? and (id in (select value from json_each(?)) or (?<>'' and instr(data,?)>0)) order by pos",[kind,JSON.stringify(ids),id,id])):db.selectObjects(AS_OF,[kind,L.cut]).filter(match);
+        // Native holds-work admits only constrained IWPs as WBS holds. Apply
+        // this exact, opt-in candidate predicate before materializing cells;
+        // normal related lookups (including historical cuts) stay unchanged.
+        const isHoldingWbs=x=>{if(!constrainedWbs)return true;try{const a=JSON.parse(x.data);return a.type==='IWP'&&a.status==='Constrained'}catch{return false}};
+        const match=x=>isHoldingWbs(x)&&(direct.has(x.id)||(id&&x.data.includes(id))||references(x));
+        const rows=L.cut===null?(refs.size?db.selectObjects("select id,data from records where kind=?"+(constrainedWbs?" and json_extract(data,'$.type')='IWP' and json_extract(data,'$.status')='Constrained'":"")+" order by pos",[kind]).filter(match):db.selectObjects("select id,data from records where kind=? and (id in (select value from json_each(?)) or (?<>'' and instr(data,?)>0)) order by pos",[kind,JSON.stringify(ids),id,id]).filter(isHoldingWbs)):db.selectObjects(AS_OF,[kind,L.cut]).filter(match);
         return S.list(rows.map(x=>{if(r)r.was[kind+'/'+x.id]??=x.data;return fromRecord(x.data,o.fields?.(kind))}));
-      }, { now: true }),
+      }),
       was: S.word('was', (kind, rec) => { const t = current?.was[kind + '/' + S.get(rec, 'id', o.up)]; return t ? fromRecord(t, o.fields?.(kind)) : rec }),
       // "submittals" history: every version of a kind's records in the log, oldest first (a record's earlier revisions), each
       // with when it was logged (logged: 2027-04-19 14:05, this device's time) and who (logged-by: "" for CORE's seed), for ring 3's history-of

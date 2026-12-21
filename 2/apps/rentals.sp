@@ -67,7 +67,7 @@ scope-for : [ids |
   gather [ids unique, [], 0]
 ]
 #first-open : "CORE's fleet, activities, their exact ancestor scope and projects, today and project in view."
-opened : [s e | fs : "fleet" records, acts : "activities" records, scope : (scope-for [(acts each [a | a get "wbs" else ""] keep [x | x != ""]) .. (fs each [f | f at])]), s .. [today := e today, view := (e project view-of), fleet := fs, activities := acts, projects := "projects" records, wbs := scope]]
+opened : [s e | fs : "fleet" records, acts : "activities" records, scope : (scope-for ((acts each [a | a get "wbs" else ""] keep [x | x != ""]) .. (fs each [f | f at]))), s .. [today := e today, view := (e project view-of), fleet := fs, activities := acts, projects := "projects" records, wbs := scope]]
 
 update :
   state event |

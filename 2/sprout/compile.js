@@ -646,10 +646,13 @@ export function show(v, inner, canon, quiet) {   // a value as Sprout text; cano
   if (v.fn || v.m) return (v.fn || v.m).text;
   if (v.host) return v.host.name || v.name || '[a word of the host]';
   if (v.t) return '[held]';
-  const n = count(v.f), keys = [...v.f.keys()].filter(k => !(typeof k === 'number' && k >= 1 && k <= n));
+  const {n, m} = v.f, keys = m ? [...m.keys()].filter(k => !(typeof k === 'number' && k >= 1 && k <= n)) : [];
   if (canon) keys.sort((a, b) => String(a) < String(b) ? -1 : 1);
   const val = f => quiet && f instanceof Hold && !f.memo && !early(f) ? f.it.text : show(f.v, 1, canon, quiet), one = (k, f) => f.lazy ? `~${k} : ${f.lazy.text}` : `${k} : ${val(f)}`;
-  return `[${[...Array.from({ length: n }, (_, i) => v.f.get(i + 1).lazy ? v.f.get(i + 1).lazy.text : val(v.f.get(i + 1))), ...keys.map(k => one(k, v.f.get(k)))].join(', ')}]`;
+  const out = new Array(n + keys.length);
+  for (let i = 0; i < n; i++) { const f = v.f.a[i]; out[i] = f.lazy ? f.lazy.text : val(f) }
+  for (let i = 0; i < keys.length; i++) { const k = keys[i]; out[n + i] = one(k, v.f.get(k)) }
+  return `[${out.join(', ')}]`;
 }
 const brief = v => { const s = show(v, 1, 0, 1); return s.length > 60 ? s.slice(0, 59) + '…' : s };
 const nofield = (v, w, sc) => noField(brief(v), v, w, [...(isCell(v) ? v.f.keys() : []), ...kindCell(v, sc).f.keys()], kindIn(sc, LIT.number).f.has(w));
@@ -661,9 +664,14 @@ export function same(a, b) {   // identity is content: numbers to 15 digits, cel
   if (a.fn || a.m || b.fn || b.m) return (a.fn || a.m)?.text === (b.fn || b.m)?.text && !!(a.fn || a.m) && !!(b.fn || b.m);
   if (a.host || b.host) return show(a) === show(b);
   if (!isCell(a) || !isCell(b) || a.f.size !== b.f.size) return false;
-  for (const [k, f] of a.f) { const g = b.f.get(k); if (!g || !!f.lazy !== !!g.lazy || (f.lazy ? f.lazy.text !== g.lazy.text : !same(f.v, g.v))) return false }
+  const af = a.f, bf = b.f;
+  // Keep the previous read order, including any held value before a missing
+  // numbered field. The second cell may share the array but have its own bounds.
+  for (let i = 0; i < af.n; i++) if (!sameField(af.a[i], i < bf.n ? bf.a[i] : bf.m?.get(i + 1))) return false;
+  if (af.m) for (const [k, f] of af.m) if (!sameField(f, bf.get(k))) return false;
   return true;
 }
+function sameField(f, g) { return !!g && !!f.lazy === !!g.lazy && (f.lazy ? f.lazy.text === g.lazy.text : same(f.v, g.v)) }
 export const word = (name, fn, o = {}) => ({ host: fn, name, ...o });
 const num = (m, t, w) => typeof m === 'number' ? m : fail(notNumber(w, brief(m), m), t);
 const txt = (m, t, w) => typeof m === 'string' ? m : fail(`${w} takes a text, not ${brief(m)}`, t);
