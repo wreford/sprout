@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -172.5 635 635">
+<style>/* Quiet identity detail; static for reduced motion. */@media(prefers-reduced-motion:no-preference){.brand-breathe{transform-box:fill-box;transform-origin:center;animation:brand-breathe 10.2s -3.4s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86;transform:scale(1.07)}}}</style>
 <!-- Mark from assets/films/hal-intro.html final frame. -->
 <rect x="0" y="-172.5" width="635" height="635" rx="95.25" fill="#202429"/>
 <g stroke-linecap="round" stroke-linejoin="round">
@@ -11,7 +12,7 @@
 <circle cx="320" cy="169" r="26" fill="#fa404b" opacity=".12"/>
 <circle cx="320" cy="169" r="19" fill="none" stroke="#fd5d60" stroke-width="2.1"/>
 <circle cx="320" cy="169" r="12.5" fill="#ff454e"/>
-<circle cx="320" cy="169" r="4.4" fill="#ffe2ce"/>
+<circle class="brand-breathe" cx="320" cy="169" r="4.4" fill="#ffe2ce"/>
 </g>
 </g>
 </svg>

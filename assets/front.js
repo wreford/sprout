@@ -84,6 +84,26 @@ $('watch-hal').addEventListener('click', event => {
 });
 const locationOptions = new URL(location.href);
 const viaHome = locationOptions.searchParams.get('watch') === 'hal';
+const welcome=$('welcome'),welcomeScene=$('welcome-scene'),welcomeSkip=$('welcome-skip');
+const introKey='taskiap.welcome-seen.v1',motion=matchMedia('(prefers-reduced-motion: reduce)');
+let seenInSession=false,disposeWelcome=null,welcomeRun=0;
+function hasSeen(){try{return seenInSession||localStorage.getItem(introKey)==='1'}catch{return seenInSession}}
+function markSeen(){seenInSession=true;try{localStorage.setItem(introKey,'1')}catch{}}
+async function welcomeIntro(){
+ if(welcome.open||player.open)return;
+ const run=++welcomeRun;welcomeScene.replaceChildren();welcome.showModal();welcomeSkip.focus({preventScroll:true});
+ markSeen();
+ try{
+  const {intro}=await import('../2/host/intro.js');
+  if(!welcome.open||run!==welcomeRun)return;
+  disposeWelcome=intro(welcomeScene,{independent:true,onFinish:()=>{if(welcome.open&&run===welcomeRun)welcome.close()}});
+ }catch{if(welcome.open&&run===welcomeRun)welcome.close()}
+}
+welcomeSkip.onclick=()=>welcome.close();
+welcome.addEventListener('close',()=>{++welcomeRun;disposeWelcome?.();disposeWelcome=null;welcomeScene.replaceChildren()});
+$('replay-intro').onclick=()=>{launcher.close();welcomeIntro()};
+if(!viaHome&&!locationOptions.hash&&!locationOptions.searchParams.has('watch')&&!hasSeen()&&!motion.matches)welcomeIntro();
+
 locationOptions.searchParams.delete('watch');
 $('open-project').href += locationOptions.search + (['#films','#tools','#meet-hal'].includes(locationOptions.hash) ? '' : locationOptions.hash);
 if (viaHome) {
@@ -91,7 +111,7 @@ if (viaHome) {
   play('hal-showcase', 'Meet HAL', true);
 }
 const spotlight=$('spotlight-media'),spotlightPlay=$('spotlight-play');
-function playSpotlight(){if(player.open||spotlight.querySelector('iframe'))return;const iframe=node('iframe');iframe.title='PULSE code-based introduction';iframe.sandbox='allow-scripts';iframe.className='spotlight-frame loading';iframe.addEventListener('load',()=>{if(!iframe.isConnected)return;setTimeout(()=>{if(!iframe.isConnected)return;iframe.classList.remove('loading');for(const child of [...spotlight.children])if(child!==iframe)child.remove()},180)},{once:true});iframe.src=new URL('pulse.html',directory).href;spotlight.append(iframe)}
+function playSpotlight(){if(player.open||welcome.open||spotlight.querySelector('iframe'))return;const iframe=node('iframe');iframe.title='PULSE code-based introduction';iframe.sandbox='allow-scripts';iframe.className='spotlight-frame loading';iframe.addEventListener('load',()=>{if(!iframe.isConnected)return;setTimeout(()=>{if(!iframe.isConnected)return;iframe.classList.remove('loading');for(const child of [...spotlight.children])if(child!==iframe)child.remove()},180)},{once:true});iframe.src=new URL('pulse.html',directory).href;spotlight.append(iframe)}
 spotlightPlay.onclick=playSpotlight;
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){
  const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>.5)){observer.disconnect();playSpotlight()}},{threshold:.55});observer.observe(spotlight)

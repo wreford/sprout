@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+<style>/* Quiet identity detail; static for reduced motion. */@media(prefers-reduced-motion:no-preference){.brand-breathe{transform-box:fill-box;transform-origin:center;animation:brand-breathe 9.1s -9.0s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86;transform:scale(1.07)}}}</style>
 <!-- Mark from assets/films/sprout.html final frame. -->
 <rect x="-100" y="-100" width="200" height="200" rx="30" fill="#202429"/>
 <g stroke-linecap="round" stroke-linejoin="round">
-<polyline points="-58,-67 -76,-67 -76,76 -58,76" fill="none" stroke="#09e1e5" stroke-width="8" /><polyline points="58,-67 76,-67 76,76 58,76" fill="none" stroke="#09e1e5" stroke-width="8" /><polyline points="0,54 0,-46" fill="none" stroke="#b6ef96" stroke-width="7" /><circle cx="0" cy="54" r="8" fill="#fa68a9" stroke="none" stroke-width="1" /><path d="M0 -9 C-48 -11 -49 -58 -16 -54 C8 -48 12 -20 0 -9" fill="#b6ef96"/><path d="M0 -29 C3 -61 35 -72 51 -60 C48 -29 18 -20 0 -29" fill="#09e1e5"/>
+<polyline points="-58,-67 -76,-67 -76,76 -58,76" fill="none" stroke="#09e1e5" stroke-width="8" /><polyline points="58,-67 76,-67 76,76 58,76" fill="none" stroke="#09e1e5" stroke-width="8" /><polyline points="0,54 0,-46" fill="none" stroke="#b6ef96" stroke-width="7" /><circle class="brand-breathe" cx="0" cy="54" r="8" fill="#fa68a9" stroke="none" stroke-width="1" /><path d="M0 -9 C-48 -11 -49 -58 -16 -54 C8 -48 12 -20 0 -9" fill="#b6ef96"/><path d="M0 -29 C3 -61 35 -72 51 -60 C48 -29 18 -20 0 -29" fill="#09e1e5"/>
 </g>
 </svg>
