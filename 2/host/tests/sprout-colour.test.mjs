@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {colour,opens,numbers,matching} from '../colour.js';
+const line='count : 42 -- ignore "quote 9 [';
+assert.match(colour(line),/class="num">42/);
+assert.match(colour(line),/class="note">-- ignore/);
+assert.deepEqual(numbers(line),[[8,'42']]);
+assert.deepEqual(opens([line,'next : 2']),['','']);
+assert.equal(matching('a : [] -- [',10),null);
+assert.match(colour('x : "-- okay"'),/class="text"/);
+console.log('Sprout semantic syntax colouring preserves strings and skips comments.');

@@ -1,0 +1,12 @@
+@import url('./colour.css');
+.sprout-highlight{position:relative;min-width:0;min-height:0;display:grid;isolation:isolate}
+.sprout-highlight>textarea{grid-area:1/1;position:relative;z-index:1;margin:0}
+.sprout-highlight-mirror{display:none;position:absolute;inset:0;box-sizing:border-box;border-style:solid;border-color:transparent;margin:0;overflow:hidden;pointer-events:none;background:transparent;z-index:2}
+.sprout-highlight.highlighting .sprout-highlight-mirror{display:block}
+.sprout-highlight.highlighting>textarea{color:transparent!important;-webkit-text-fill-color:transparent;caret-color:var(--fg,var(--ink,currentColor))}
+.sprout-highlight.highlighting>textarea::selection{background:color-mix(in srgb,var(--accent,#1595ab) 28%,transparent)}
+.editor-pane>.sprout-highlight{flex:1;min-height:0}
+.editor-pane>.sprout-highlight>textarea{height:100%}
+
+.sprout-highlight[data-code-theme=dark]{--str:#d8bd87;--word:#a9c5e4;--num:#b0cbbd;--pastline:#d7b982;--code-bind:#c2d0e0}
+.sprout-highlight[data-code-theme=light]{--str:#78613d;--word:#526b8c;--num:#526f64;--pastline:#91652e;--code-bind:#41556a}

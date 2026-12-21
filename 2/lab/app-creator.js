@@ -1,3 +1,4 @@
+import {highlightSprout} from '../host/sprout-highlight.js';
 import * as Store from '../host/store.js';
 import {seedRows,past,PROJECT} from '../demo/demo.js';
 import {recordURL} from '../host/core-directory.js';
@@ -7,14 +8,14 @@ import {DATASETS,EXAMPLES,MAX_RECORDS,MAX_CODE,MAX_OUTPUT,program,projectRows,lo
 const $=s=>document.querySelector(s), el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e};
 const params=new URL(location.href).searchParams;
 let project=params.get('project')||PROJECT, recipe={...EXAMPLES[0].recipe},selected=params.getAll('id').filter(s=>s&&s.length<=240).slice(0,100),selectedExample=0,records=[],loaded='',job=0,worker=null,timer=null,level='blocks',proposalRecipe=null,dirty=false;
-const source=$('#source'),state=$('#state');
+const source=$('#source'),syntax=highlightSprout(source),state=$('#state');
 function opt(sel,values,value,empty){sel.replaceChildren();if(empty!==undefined)sel.append(new Option(empty,''));for(const x of values){const [id,label]=Array.isArray(x)?x:[x,x];sel.append(new Option(label,id))}sel.value=value||''}
 function note(text){$('#block-note').textContent=text}
 function scope(text){$('#scope').textContent=text}
 function fmt(n){return typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('en-CA',{maximumFractionDigits:2}):String(n??'Not measured')}
-function restore(ask=true){if(ask&&dirty&&!confirm('Replace manual code edits with the current block recipe?'))return false;source.value=program(recipe);dirty=false;note('Blocks and code are synchronized.');updateIDE();return true}
+function restore(ask=true){if(ask&&dirty&&!confirm('Replace manual code edits with the current block recipe?'))return false;source.value=program(recipe);syntax.refresh();dirty=false;note('Blocks and code are synchronized.');updateIDE();return true}
 function updateIDE(){$('#ide').disabled=dirty;$('#ide-cells').disabled=dirty||!records.length||records.length>MAX_ROWS;$('#code-note').textContent=dirty?'Download your edited program. Opening with project cells is restricted to block-generated programs.':'Open the generated program with up to 100 selected local cells. This snapshot cannot be shared as a page link. Code-only handoff is in export options.'}
-function setLevel(next){level=next;for(const b of document.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',String(b.dataset.level===level));$('#blocks').hidden=level!=='blocks';$('#code-panel').hidden=level==='blocks';$('#hal-panel').hidden=level!=='hal'}
+function setLevel(next){level=next;for(const b of document.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',String(b.dataset.level===level));$('#blocks').hidden=level!=='blocks';$('#code-panel').hidden=level==='blocks';syntax.refresh();$('#hal-panel').hidden=level!=='hal'}
 function inputs(){
  const d=DATASETS[recipe.dataset];$('#dataset').value=recipe.dataset;
  opt($('#filter-field'),d.fields,recipe.filter,'No filter');$('#filter-op').value=recipe.op;$('#filter-value').value=recipe.value;
@@ -111,7 +112,7 @@ $('#hal-prompt').onclick=()=>{$('#prompt').value=promptFor({source:source.value,
 $('#copy-prompt').onclick=async()=>{try{await navigator.clipboard.writeText($('#prompt').value);$('#hal-note').textContent='Prompt copied. Paste into your chosen model.'}catch{ $('#prompt').select();$('#hal-note').textContent='Select and copy the prompt.'}};
 $('#review').onclick=()=>{const code=$('#llm-response').value.trim();if(code.length&&code.length<=MAX_CODE)proposal(code);else $('#hal-note').textContent='Paste a program up to 20,000 characters.'};
 $('#proposal').oninput=()=>{if(proposalRecipe&&$('#proposal').value!==program(proposalRecipe))proposalRecipe=null};
-$('#apply').onclick=()=>{if(proposalRecipe){recipe=proposalRecipe;inputs()}source.value=$('#proposal').value;dirty=source.value!==program(recipe);updateIDE();$('#hal-proposal').hidden=true;$('#hal-note').textContent='Code applied to the local preview only.';run()};
+$('#apply').onclick=()=>{if(proposalRecipe){recipe=proposalRecipe;inputs()}source.value=$('#proposal').value;syntax.refresh();dirty=source.value!==program(recipe);updateIDE();$('#hal-proposal').hidden=true;$('#hal-note').textContent='Code applied to the local preview only.';run()};
 async function start(){
  try{
   await Store.idle();if(!(await Store.query('select 1 from records limit 1')).length){scope('Opening the standard fictional demonstration…');const rows=seedRows({});await Store.seed(rows,past(rows));await Store.idle()}

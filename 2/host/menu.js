@@ -15,7 +15,8 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 // held: a long press just opened the menu, so its release isn't a tap (TODAY's swipe asks)
 export const held = () => performance.now() < heldUntil;
 // the page's menu: what is under the pointer and what the menu holds; a fallback (frame.js's links) never replaces a page's own
-export function attach(c, fallback = false) { if (fallback && config) return; config = c; if (!wired) wire() }
+function ensureStyle(){if(!document.querySelector('link[data-context-menu-style],link[href$="tab.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./context-menu.css',import.meta.url).href;css.dataset.contextMenuStyle='1';document.head.append(css)}}
+export function attach(c, fallback = false) { ensureStyle();if (fallback && config) return; config = c; if (!wired) wire() }
 export const isOpen = () => !!open;
 
 function plain(el, e) {   // the browser's own menu: a text field, the code, Ctrl or ⌘ held, or a right-click on selected text (to copy it)
@@ -29,14 +30,14 @@ function wire() {
   addEventListener('contextmenu', e => {
     if (open?.m.contains(e.target)) return e.preventDefault();
     if ((open?.keyed && performance.now() - keyedAt < 600) || press?.opened) { keyedAt = 0; return e.preventDefault() }   // the menu key's own (once, while its menu is open), or a long press the menu already took (Android's)
-    if (!config || config.off?.() || plain(e.target, e)) return;
+    if (!config || config.off?.(e.target,e) || plain(e.target, e)) return;
     const t = config.targetOf(e.target, e) || {el:document.body,items:()=>({groups:[]})};
     e.preventDefault(); const touch = e.pointerType === 'touch' || !!press;
     if (press) { clearTimeout(press.timer); press.opened = true; heldUntil = Infinity }   // a phone's own long press: one opener per press
     show(t, { x: e.clientX, y: e.clientY, sheet: touch, from: focusable(t.el) });
   }, true);
   addEventListener('keydown', e => {
-    if (!(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) || open || !config || config.off?.()) return;
+    if (!(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) || open || !config || config.off?.(e.target,e)) return;
     const el = document.activeElement; if (!el || el === document.body || plain(el, e)) return;
     const t = config.targetOf(el, e) || {el:document.body,items:()=>({groups:[]})};
     e.preventDefault(); keyedAt = performance.now(); const r = (t.el ?? el).getBoundingClientRect(); show(t, { x: r.left + 8, y: Math.min(r.bottom, r.top + 40), from: el, keyed: true });
@@ -46,7 +47,7 @@ function wire() {
     if (heldUntil !== Infinity) heldUntil = 0;   // a new press: the click it makes is its own
     if (open && !open.m.contains(e.target) && !open.scrim?.contains(e.target)) close(false);
     if (e.pointerType !== 'touch' || !e.isPrimary) { if (press) { clearTimeout(press.timer); press = null } return }
-    if (!config || config.off?.() || (e.target.closest?.(OWN_HOLD) && !e.target._siteXrayTarget) || plain(e.target)) return;
+    if (!config || config.off?.(e.target,e) || (e.target.closest?.(OWN_HOLD) && !e.target._siteXrayTarget) || plain(e.target)) return;
     const p = press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: e.target, opened: false };
     p.timer = setTimeout(() => { if (press !== p) return; const t = config.targetOf(p.el, e) || {el:document.body,items:()=>({groups:[]})};
       p.opened = true; heldUntil = Infinity; navigator.vibrate?.(10); show(t, { x: p.x, y: p.y, sheet: true, from: focusable(t.el) }) }, 500);
@@ -64,7 +65,7 @@ function wire() {
 // (opened as a link), copy (a text put on the clipboard), kids (items opened in place under it), note (a quiet line),
 // off (shown, not to press), wait (a quiet line while more is found) }
 export function show(target, { x = 0, y = 0, sheet = false, from = document.activeElement, keyed = false } = {}) {   // keyed: opened from the keyboard, so the first item takes focus (from a pointer, the menu itself: arrows go on from there)
-  close(false); if (!config && !target.items) return;
+  ensureStyle();close(false); if (!config && !target.items) return;
   sheet ||= matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
   const m = document.createElement('div'); m.className = `ctx${sheet ? ' sheet' : ''}`; m.setAttribute('role', 'menu'); m.tabIndex = -1;
   const scrim = sheet ? Object.assign(document.createElement('div'), { className: 'k-scrim open ctx-scrim' }) : null;
@@ -188,4 +189,19 @@ export function linkItems(t) {
   const u=t.link?new URL(t.link,location.href):null, creator=t.id&&u?.origin===location.origin&&u.pathname.startsWith('/2/')&&creatorLink(t.id,'',u.searchParams.get('project')||'');
   return { head: t.id ? { id: t.id, title: t.title !== t.id ? t.title : '' } : null,
     groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [sproutItem(t), creator && { text: 'Build view with blocks', href: creator }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
+}
+
+// Standard fallback for standalone workbenches, without stealing CAD/4D or
+// data editors' custom gestures. An actual unambiguous record link is reused.
+export function attachPageMenu(){
+ attach({off:el=>!!el?.closest?.('canvas:not([data-context-menu]),[data-node],.theater,.taskiap-app-welcome,.sprout-highlight'),
+   targetOf(el){
+     const link=linkTarget(el);if(link)return link;
+     const card=el.closest?.('[data-id],.card,.trace-row,.record,.b-card');
+     if(card){const a=[...card.querySelectorAll('a[href]')].map(linkTarget).filter(t=>t?.id);
+       if(a.length&&new Set(a.map(t=>t.kind+' '+t.id)).size===1)return {...a[0],el:card}}
+     return {el:document.body,page:true};
+   },
+   itemsFor(t){return t.page?{groups:[[{text:'Copy page link',copy:location.href}]]}:linkItems(t)}
+ },true);
 }

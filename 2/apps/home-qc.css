@@ -3,3 +3,8 @@
 @media(max-width:760px){:root:not([data-view=wall]) .home>.head>.v-heading{font-size:clamp(22px,6.35vw,28px);flex:1 1 auto;white-space:nowrap;margin-right:0}:root:not([data-view=wall]) .home>.head>.v-label{font-size:11px}:root:not([data-view=wall]) .home>.head>.v-button{min-height:40px;padding:4px 10px;font-size:13px}:root:not([data-view=wall]) .home .v-dash{grid-auto-rows:85px;gap:6px}:root:not([data-view=wall]) .home .v-dash>.t{padding:7px 10px}:root:not([data-view=wall]) .home .v-dash>.t>.v-column{gap:3px}:root:not([data-view=wall]) .home .v-dash>.t .figs{font-size:13px}}
 
 @media(max-width:340px){:root:not([data-view=wall]) .home>.head>.v-heading{flex:1 0 100%;white-space:normal}}
+/* Presets and the compact daily KPI row are actual saved layout options. */
+.home .dashboard-preset{min-height:44px;width:min(100%,300px);margin-top:8px}
+.home .adding .spare{max-height:min(38dvh,300px);overflow:auto;overscroll-behavior:contain;gap:6px}
+.home .adding .spare .v-button{min-height:40px;font-weight:400}
+@media(max-width:760px){:root:not([data-view=wall]) .home .v-dash>.t.h1 .fig .words{font-size:11px;line-height:1.11}:root:not([data-view=wall]) .home .v-dash>.t.h1 .fig>.v-label:first-child{font-size:11px;letter-spacing:.01em;line-height:1.12}:root:not([data-view=wall]) .home .v-dash>.t.h1 .big{font-size:22px;line-height:1.15}}

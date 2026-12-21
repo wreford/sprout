@@ -6,6 +6,7 @@
 @import url("look.css");
 @import url("gantt.css");
 @import url("colour.css");
+@import url("context-menu.css");
 @import url("density-qc.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */
 @import url("register-compact.css");
 .page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; }
@@ -116,34 +117,6 @@ body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); bo
 .said-by { gap: 8px; align-items: baseline; }
 .said-by .v-label { font-size: 15px; } .said-by .v-label.quiet { font-size: 12.5px; }
 .v-label.quiet { color: var(--muted); font-weight: 400; }
-/* the right-click menu (decision 144; menu.js): at the pointer at a desk, a sheet at the thumb on a phone. The kit's float,
-   line, corners and raise; a row a target; the record's id and title on top; groups between thin lines */
-.ctx { position: fixed; z-index: 45; min-width: 232px; max-width: min(340px, calc(100vw - 16px)); overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-1);
-  background: var(--float); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); font: var(--fs-2)/1.35 var(--sans); }
-.ctx:focus { outline: none; }
-.ctx > header { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-3) var(--sp-2); border-bottom: 1px solid var(--line); margin: 0 calc(-1 * var(--sp-1)) var(--sp-1); }
-.ctx > header b { font: 600 var(--fs-1)/1.3 var(--mono); color: var(--mut); letter-spacing: .02em; }
-.ctx > header span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.ctx [role=menuitem] { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 34px; margin: 0; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-s);
-  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.ctx [role=menuitem]:focus { outline: none; } .ctx [role=menuitem]:focus-visible { background: var(--act-tint); }   /* the item a key moved to; a tap or a click opened it on none */
-@media (hover: hover) { .ctx [role=menuitem]:hover { background: var(--act-tint); } }
-.ctx [role=menuitem][aria-disabled=true] { color: var(--mut); cursor: default; } .ctx [role=menuitem][aria-disabled=true]:hover { background: none; }
-.ctx [role=menuitem] kbd, .ctx .ctx-more { margin-left: auto; color: var(--mut); }
-.ctx [aria-expanded=true] .ctx-more { transform: rotate(90deg); }
-.ctx kbd { border: 0; background: none; padding: 0; }
-.ctx hr { margin: var(--sp-1) var(--sp-2); border: 0; border-top: 1px solid var(--line); }
-.ctx-note { margin: 0; padding: var(--sp-2) var(--sp-3); color: var(--mut); }
-.ctx-kids { max-height: 15em; overflow-y: auto; margin: 0 0 var(--sp-1) var(--sp-3); padding-left: var(--sp-1); border-left: 1px solid var(--line); }   /* a long list (Send to's people) scrolls in place */
-.ctx-kids .ctx-note { padding: var(--sp-1) var(--sp-2); font-size: var(--fs-1); }
-.ctx-copy { width: 100%; min-height: 34px; padding: 0 var(--sp-3); border: 1px solid var(--act); border-radius: var(--r-s); background: var(--bg); color: var(--ink); font: var(--fs-2) var(--mono); }
-.ctx.sheet { left: 0; right: 0; top: auto; bottom: 0; min-width: 0; max-width: none; max-height: 72dvh; padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom));
-  border-width: 1px 0 0; border-radius: var(--r-m) var(--r-m) 0 0; font-size: var(--fs-3); }
-.ctx.sheet::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto var(--sp-2); border-radius: var(--r-pill); background: var(--line); }
-.ctx.sheet [role=menuitem], .ctx.sheet .ctx-copy { min-height: var(--target); }
-.ctx.sheet > header { padding: var(--sp-1) var(--sp-3) var(--sp-3); margin: 0 calc(-1 * var(--sp-2)) var(--sp-1); }
-.ctx-scrim { z-index: 44; }
-@media (pointer: coarse) { .ctx [role=menuitem] { min-height: var(--target); } }
 #app a, #app button, .b-card, .gt-bar, .m-item { -webkit-touch-callout: none; }   /* a long press is the menu's, not iOS's own preview */
 .date-pick { position: fixed; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }   /* the calendar's anchor: never seen itself */
 .date-pick.shown { z-index: 46; width: 11em; height: auto; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); opacity: 1; pointer-events: auto; background: var(--float); box-shadow: var(--raise); }   /* no calendar to open: the box, to type a day into */
@@ -909,3 +882,7 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 
 /* Empty histogram bins must not create phantom probability in PATH or Home. */
 .spark .b.h0{height:0}
+
+/* All bounded operational lists use the same accessible top/bottom pager. */
+#app .register-pages{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;margin-block:3px;color:var(--mut);font-size:13px}
+#app .register-pages>.v-button{min-height:44px;padding:5px 10px;font-weight:400}

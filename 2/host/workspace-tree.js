@@ -3,9 +3,11 @@ import "./ui-standard.js";
 import {TREE,VIEWS,routeOf,currentContext,viewURL} from './workspace-views.js';
 import {brandImage,brandOf} from './brands.js';
 import {icon} from './icons.js';
+import {appLaunchURL,introsEnabled,setIntrosEnabled} from './app-launch.js';
 const branchKey={Project:'home',TODAY:'today',PULSE:'pulse',ROUNDS:'rounds',SITE:'site',PATH:'path',IAP:'iap-room',SCOPE:'wbs',PACK:'pack',TRACE:'requirements',CORE:'atlas',PROCS:'sops','XTRŮD':'xtrud',Resources:'lab'};
 const flatten=items=>items.flatMap(x=>typeof x==='string'?[x]:flatten(x[1]));
 const names={home:'Project home',today:'Day plan',pulse:'Field log',rounds:'Walkdown planner',site:'Model & map',path:'Forecast', 'iap-room':'Crew planning room',wbs:'Work breakdown',pack:'Packages',requirements:'Requirements',atlas:'Data browser',sops:'Procedures',xtrud:'CAD workspace',lab:'Lab home'};
+const isReplayRoute=k=>(k!=='sprout'||location.pathname==='/2/lab/sprout.html')&&['today','pulse','rounds','site','path','iap-room','wbs','pack','pack-jar','pack-unlock','requirements','atlas','core-workbench','sops','xtrud','xtrud-study','lab','sprout'].includes(k);
 const leaves=new Set(TREE.flatMap(([,items])=>flatten(items)));
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const plain=s=>String(s||'').toLocaleLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
@@ -28,13 +30,16 @@ export function mountTree(container,{extra=[],allowReset=false,onNavigate=()=>{}
  if(allowReset){const a=el('a','tree-leaf','Reset demonstration data');a.href='#start-again';extraGroup.append(a);entries.push({a,key:null,words:'reset demonstration data start again'})}
  if(extraGroup.children.length>1)options.append(extraGroup);else groups.pop();
  const intro=el('button','tree-intro');intro.type='button';intro.hidden=true;nav.append(intro);
+ const preference=el('button','tree-intro');preference.type='button';preference.setAttribute('role','switch');nav.append(preference);
+ preference.onclick=()=>{setIntrosEnabled(!introsEnabled());refresh()};
  let lastRoute='',wasOpen=null;
  function refresh(){
-  const c=currentContext(),active=routeOf(location.href);for(const {a,key} of entries){if(!key)continue;const href=viewURL(key,c);if(href){a.href=href;a.removeAttribute('aria-disabled');a.title=VIEWS[key].description}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title=VIEWS[key].description+' · Harbour Island only'}
+  const c=currentContext(),active=routeOf(location.href);for(const {a,key} of entries){if(!key)continue;const href=appLaunchURL(key,c);if(href){a.href=href;a.removeAttribute('aria-disabled');a.title=VIEWS[key].description}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title=VIEWS[key].description+' · Harbour Island only'}
    if(key===active){a.classList.add('on');a.setAttribute('aria-current','page')}else{a.classList.remove('on');a.removeAttribute('aria-current')}
   }
   if(lastRoute!==active){for(const {group,keys} of groups){const on=keys.includes(active);group.classList.toggle('tree-current-branch',on);if(on)group.open=true}lastRoute=active}
-  const b=brandOf(c.route);intro.hidden=!b?.intro;if(b?.intro){intro.textContent='Play '+b.label+' introduction';intro.onclick=()=>{onNavigate();import('./app-welcome.js').then(m=>m.showIntro(b.intro,b.label))}}
+  const enabled=introsEnabled();preference.textContent='App introductions: '+(enabled?'On':'Off');preference.setAttribute('aria-checked',String(enabled));
+  const b=brandOf(c.route);intro.hidden=!b?.intro||!isReplayRoute(c.route);if(!intro.hidden){intro.textContent='Play '+b.label+' introduction';intro.onclick=()=>{onNavigate();import('./app-welcome.js').then(m=>m.showIntro(b.intro,b.label))}}
  }
  function filter(){const q=plain(search.value).trim(),words=q.split(/\s+/).filter(Boolean);if(q&&!wasOpen)wasOpen=new Map(groups.map(({group})=>[group,group.open]));
   for(const item of entries)item.a.hidden=!!q&&!words.every(w=>item.words.includes(w));

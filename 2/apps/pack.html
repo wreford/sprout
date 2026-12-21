@@ -14,7 +14,7 @@
 <body>
 <div class="page"><div class="top"><a href="home.html">TaskIAP</a></div>
 <main class="pack-shell" id="app">
- <header class="pack-head"><div><div class="pack-kicker">AWP / EXECUTION</div><h1>PACK</h1><p>Work package triage</p></div><button id="refresh" class="pack-button" type="button">Refresh</button></header>
+ <header class="pack-head"><div><div class="pack-kicker">AWP / EXECUTION</div><h1>PACK</h1><p>Work package triage</p></div><div><button id="pack-new" class="pack-button" type="button" disabled>New IWP</button> <button id="refresh" class="pack-button" type="button">Refresh</button></div></header>
  <nav class="pack-view-tabs" aria-label="PACK views"><button data-pack-view="packages" aria-pressed="true" type="button">Packages</button><button data-pack-view="unlock" aria-pressed="false" type="button">Find unlocks</button><button data-pack-view="jar" aria-pressed="false" type="button">FLEX job jar</button></nav>
  <div class="pack-toolbar" role="search" aria-label="Package filters">
   <label>Project<select id="project" disabled><option>Opening project…</option></select></label>
@@ -29,7 +29,7 @@
  </div>
  <section id="pack-unlock" hidden aria-label="Constraint unlock opportunities"></section>
  <section id="pack-job-jar" hidden aria-label="FLEX job jar"></section>
- <footer class="pack-foot">Read-only review of this browser’s shared project data. <a href="wbs.html">Open SCOPE</a> · <a href="path.html">Open PATH</a> · <a href="requirements.html">Open TRACE</a></footer>
+ <dialog id="pack-create-dialog"></dialog><footer class="pack-foot">Shared project data. Creation does not authorize execution. <a href="wbs.html">Open SCOPE</a> · <a href="path.html">Open PATH</a> · <a href="requirements.html">Open TRACE</a></footer>
 </main>
 </div>
 <script type="module" src="../host/frame.js"></script>

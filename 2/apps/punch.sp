@@ -12,7 +12,7 @@ examples :
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], items : [], trades : [], draft : [title : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all", open : "", as : "list", record : "", others : [], link : "", hidden : []
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], items : [], trades : [], draft : [title : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all", open : "", as : "list", record : "", others : [], link : "", hidden : [], page : 1
 
 #who-does-it : "the trades to pick from: those on the list already, then CORE's subcontractors"
 trades : [items orgs | ((items each [i | i trade]) .. (orgs keep [o | o type = "Subcontractor"] each [o | o name])) keep [t | t != ""] unique]
@@ -55,16 +55,17 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", (state view project := event is)
+    "project", state .. [view := state view .. [project := event is], page := 1]
     "draft", (state draft := (state draft with [event part, event text]))
     "pick", (state draft := (state draft with [event part, event is]))
     "add", add-item state
     "set", set-field [state, event id, event part, said event]
-    "trade", (state trade := event is)
-    "level", (state level := event is)
-    "area", (state area := event is)
+    "trade", state .. [trade := event is, page := 1]
+    "level", state .. [level := event is, page := 1]
+    "area", state .. [area := event is, page := 1]
     "open", (state open := event is)
-    "as", (state as := event is)
+    "as", state .. [as := event is, page := 1]
+    "page", state .. [page := event is]
     "show", show [state, event id]
     "back", state .. [record := "", others := [], link := "", open := "", note := ""]
     "link-text", (state link := event text)
@@ -125,6 +126,9 @@ draw :
   s |
   mine : in-view [s items, s view]
   seen : shown s
+  ordered : in-order seen
+  page : page-list [ordered, s page, 24]
+  pager : page-nav page
   open : (mine keep [i | i ball != ""])
   late : (mine keep [i | is-late [i, s today]])
   one : (s items keep [i | i id = (s record)])
@@ -137,7 +141,7 @@ draw :
       folds [s open, new-item s, filters-set [s, start, ["trade", "level", "area"]], filters s]
       if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
       row [view-as [s as, ["list", "grid", "board"]], if (s as = "list") [nothing, column-menu [columns s, s hidden, s open = "columns"]]]
-      shown-as [s as, column ((in-order seen) each [i | item-box [s, i]]), [records : in-order seen, columns : columns-shown [columns s, s hidden], field : "status", what : ["punch item", "punch items"], on : [on : "set"]]]
+      shown-as [s as, column (pager .. (page rows each [i | item-box [s, i]]) .. pager), [records : ordered, columns : columns-shown [columns s, s hidden], field : "status", what : ["punch item", "punch items"], on : [on : "set"]]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's items: add, done, checked, reopened, filtered, the project in view, and a late one marked"
 tests :
