@@ -1,0 +1,84 @@
+/* Working UI standard. Late-loaded by the shared shell: old app-local font
+   shorthands must not bring back heavy typography. Use color and placement,
+   not blanket emphasis, for status and hierarchy. No changes to semantics,
+   buttons' actions, data, code coloring, logos or intentional print styles. */
+@media screen {
+ :root[data-ui-standard=readable] {
+   --ui-text-weight:400;
+   --ui-heading-weight:500;
+   --ui-control-weight:400;
+   --ui-line:1.45;
+   --ui-card-gap:6px;
+   --ui-card-padding:10px;
+   --ui-target:44px;
+   --ui-font:system-ui,-apple-system,"Segoe UI",sans-serif;
+   --ui-muted:color-mix(in srgb,var(--ink,var(--fg,var(--text,#1c1f24))) 76%,var(--bg,#fff));
+ }
+ /* Standard content elements across native views and standalone workbenches.
+    The scoped importance is purposeful: many existing views hardcode bold
+    font shorthands and hover underlines. The shared contract owns these. */
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) :is(h1,h2,h3,h4,.v-heading,.cardtitle,.trace-name,.tree-summary) {
+   font-family:var(--ui-font) !important;
+   font-weight:var(--ui-heading-weight) !important;
+   line-height:1.3;
+   letter-spacing:normal !important;
+ }
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) :is(p,li,label,.v-label,.v-chip,.cardmeta,.source,.meta,.hint,.fact,.fact strong,.badge,.tree-leaf,.tree-leaf-name,.tree-summary-name,td,th,strong,b):not(.brand,.wordmark,.logo,.brand-mark) {
+   font-weight:var(--ui-text-weight) !important;
+ }
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) :is(button,select,input:not([type=range]),summary,.v-button,.k-btn,.cardtitle,.source-link,.sprout-action,.workspace-views-button):not(.logo,.wordmark,.brand) {
+   font-family:var(--ui-font) !important;
+   font-weight:var(--ui-control-weight) !important;
+   letter-spacing:normal !important;
+ }
+ /* Older card and KPI styles use arbitrary classes on div/span. Catch those
+    with one semantic text policy rather than adding app-by-app exceptions.
+    Preserve SVG/brand identity and code/editor token styling. */
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater):not([data-mode=edit]) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) :is(div,span,small,dt,dd,a,em):not(:is(.brand,.brand *,.wordmark,.wordmark *,.logo,.logo *,.brand-mark,.brand-mark *,svg *,pre *,code *,.editor-pane *,.code-editor *,.v-code-edit *,.v-code-view *,.v-heading,.tree-summary,.tree-summary-name,.cardtitle,.trace-name,.sprout-action)) {
+   font-weight:var(--ui-text-weight) !important;
+ }
+ /* Keep numeric/code tokens monospaced only when explicitly marked code.
+    Text links in the work area use the meaning-bearing accent and focus,
+    not long underlined blocks. Keep actual code, hash and prose text intact. */
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) a,
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) a:hover,
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) a:active {
+   text-decoration-line:none !important;
+ }
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) .workspace-tree :is(.tree-summary,.tree-leaf) {
+   font-weight:var(--ui-control-weight) !important;
+ }
+ /* Menus and command surfaces are mounted outside the page in overlays.
+    They still share the working typography and retain keyboard affordances. */
+ :root[data-ui-standard=readable] body:not(.theater) :is(.ctx,.workspace-views-panel,.finder) :is(button,a,summary,[role=menuitem],b,strong,.ctx-note,header span) {
+   font-weight:var(--ui-control-weight) !important;
+   text-decoration:none !important;
+ }
+ /* Metadata remains readable in light and dark. Keep semantic risk colors
+    on explicitly flagged text rather than replacing them with grey. */
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell) :is(.muted,.quiet,.sub,.meta,.cardmeta,.reference-id,.v-label.quiet):not(:is(.late,.risk,.bad,.warning,.critical,.good,.flag,.overdue)) {
+   color:var(--ui-muted) !important;
+ }
+ /* The common card/list contract prevents long identifiers or titles pushing
+    the whole page sideways. A chart/sheet's own deliberate scrollport stays. */
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(.k-card,.v-column.box,.v-row.calm,.register-workspace,.board,.lane,.b-card,.cardmeta,.trace-row,.trace-identity,.cardrefs,.t-card,.sprout-ways article) {
+   min-inline-size:0;
+   max-inline-size:100%;
+ }
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(.v-row.calm,.b-card,.trace-row,.cardmeta,.cardrefs,.cardtitle,.source-link,.trace-name,.v-chip,.tree-leaf,.v-label) {
+   overflow-wrap:anywhere;
+ }
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(.board .card,.lane .card,.register-workspace .trace-row,.register-workspace .v-row.calm) {
+   gap:var(--ui-card-gap);
+   padding:var(--ui-card-padding);
+ }
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) :is(a,button,summary,select,input):focus-visible {
+   outline:2px solid var(--act,#16899b);
+   outline-offset:2px;
+ }
+ @media(max-width:640px) and (pointer:coarse) {
+   :root[data-ui-standard=readable] body:not(.theater) :is(.tree-summary,.tree-leaf,.k-btn,.cardtitle,.source-link,.sprout-action,.register-pages button,.lane-pages button) {min-block-size:var(--ui-target)}
+   :root[data-ui-standard=readable] body:not(.theater) :is(.cardmeta,.cardrefs,.v-row.calm,.trace-row) {flex-wrap:wrap}
+   :root[data-ui-standard=readable] body:not(.theater) :is(.v-row.calm,.trace-row,.cardmeta,.cardrefs) > :is(.v-label,.v-chip,a,button,code,span) {min-inline-size:0;max-inline-size:100%}
+ }
+}

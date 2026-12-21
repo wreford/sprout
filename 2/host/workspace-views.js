@@ -40,8 +40,7 @@ export const VIEWS=Object.freeze({
  'trace-legal':route('Ontario legislation','Legal reference library','view',true),
  triage:route('Triage','Project review stream','view',true,[],'/2/lab/triage.html'),
  'contract-blackout':route('Contract deliverables','Contract obligations','view',true,[],'/2/lab/contract-blackout.html'),
- 'source-editor':route('Source Workbench','Inspect and edit site source','view',false,[],'/2/editor/site.html'),
- 'app-creator':route('App Creator','Create apps from project context','view',false,[],'/2/lab/app-creator.html'),
+ 'sprout':route('Sprout','Build project views, edit programs and learn Sprout','view',false,[],'/2/lab/sprout.html'),
  ...Object.fromEntries(REGISTERS.filter(r=>!['requirements','field-reports','daily','rfi','../lab/contract-blackout'].includes(r.route)).map(r=>[r.route,route(r.label.replace(/^TRACE · /,''),'Project register') ])),
  ...Object.fromEntries([['time','Time'],['calculators','Field calculators'],['waiting','Changes waiting'],['portfolio','Portfolio schedule'],['metrics','Metrics'],['charts3d','3D charts'],['org-chart','Org chart'],['library','Component library'],['carbon','Carbon'],['holdback','Holdback'],['learning-curve','Learning curve'],['lessons-ahead','Lessons ahead'],['milestones-ahead','Milestones ahead'],['people-on-site','People on site'],['rentals','Rentals'],['till-receipt','Till receipt']].map(([k,v])=>[k,route(v,'Project tool')])),
  lab:route('Lab','Prototypes and demos','resource',false,[],'/2/lab/'),
@@ -106,7 +105,7 @@ export const TREE=[
  ['CORE',['atlas','core-workbench','triage',['Design & decisions',['rfi','submittals','assumptions','decisions','issues','risks']],['Actions & changes',['minutes','actions','punch','change-orders','waiting','till-receipt']],['People & knowledge',['orgs','contacts','pipeline','interactions','lessons','lessons-ahead','fleet','modules','standards']]]],
  ['PROCS',['sops','toolbox-talks']],
  ['XTRŮD',['xtrud','xtrud-study','library','calculators']],
- ['Resources',['lab','introductions','source-editor','app-creator','sqlite','notes','bootcamp','about']]
+ ['Resources',['lab','introductions','sprout','sqlite','notes','bootcamp','about']]
 ];
 const nested=items=>items.flatMap(x=>typeof x==='string'?[x]:nested(x[1]));
 export const FAMILIES=TREE.map(([label,items])=>[label,nested(items)]);
@@ -117,7 +116,7 @@ const id=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9_.-]{0,119}$/i.test(v)?v:'';
 const date=v=>validDate(v)?v:'';
 export function routeOf(address){
  const u=new URL(address,'https://taskiap.com'), name=u.pathname.split('/').filter(Boolean).at(-1)?.replace(/\.html$/,'');
- if(/\/2\/editor\/site\.html$/.test(u.pathname))return 'source-editor';
+ if(/\/2\/editor\/site\.html$/.test(u.pathname)||/\/2\/ide\/(?:index\.html)?$/.test(u.pathname)||/\/2\/lab\/(?:app-creator|sprout-live)\.html$/.test(u.pathname))return 'sprout';
  if(name==='index'&&/\/2\/lab\/(?:index\.html)?$/.test(u.pathname))return 'lab';
  if(/\/2\/sqlite\/(?:index\.html)?$/.test(u.pathname))return 'sqlite';
  if(name==='pack'&&u.searchParams.get('view')==='unlock')return 'pack-unlock';
@@ -159,7 +158,7 @@ export function viewURL(key,c={}){
  if(v.group==='personal')return v.path;   // navigation only; no personal task data enters project context
  // Original Sprout apps are explicitly Harbour Island only. Never pass another
  // project's selected record to a fixed-project app, or silently switch projects.
- if(!v.project&&c.project&&c.project!==PROJECT&&!['xtrud','source-editor','app-creator'].includes(key)&&v.group!=='resource')return null;
+ if(!v.project&&c.project&&c.project!==PROJECT&&!['xtrud','sprout'].includes(key)&&v.group!=='resource')return null;
  const u=new URL(v.path||('/2/apps/'+key+'.html'),'https://taskiap.com');
  if(v.project&&c.project)u.searchParams.set('project',c.project);
  if(v.project&&!c.project&&['atlas','core-workbench','handoff'].includes(key))u.searchParams.set('project',c.shared&&key!=='handoff'?'@shared':'ALL');

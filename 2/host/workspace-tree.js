@@ -1,4 +1,5 @@
 // One tree, used by the normal shell and standalone workbenches.
+import "./ui-standard.js";
 import {TREE,VIEWS,routeOf,currentContext,viewURL} from './workspace-views.js';
 import {brandImage,brandOf} from './brands.js';
 import {icon} from './icons.js';
