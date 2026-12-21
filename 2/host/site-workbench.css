@@ -44,3 +44,48 @@
 
 .site-workbench > .site-views{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,620px)}
 @media(max-width:599px){.site-workbench > .site-views{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Screening GIS lives on SITE's existing map. Leave map gestures available outside the panel. */
+.site-tools:has(.gis-layer-rows) { bottom: 28px; max-width: min(380px, 100%); }
+.site-tools .site-layer-list:has(.gis-layer-rows):not([hidden]) { width: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: .6rem .7rem; box-shadow: 0 4px 18px #0003; border:1px solid var(--line); }
+.site-layer-list h3 { font-size: .96rem; margin: .45rem 0 0; }
+.site-tools .gis-note { margin: .3rem 0; font-size: .77rem; line-height: 1.35; color: var(--mut); overflow-wrap: anywhere; }
+.gis-layer-rows { display:grid;gap:.2rem; }
+.gis-row { border-bottom: 1px solid var(--line); padding-bottom: .35rem; }
+.site-layer-list .gis-row > label { min-height: 36px; }
+.gis-row input[type=checkbox] { flex:none; }
+.gis-swatch { inline-size:.84rem; block-size:.84rem; border:1px solid #0005; border-radius:.18rem; flex:none; }
+.gis-opacity { display:flex;align-items:center;gap:.6rem; padding:0 .2rem 0 1.2rem; }
+.gis-opacity input { flex:1;min-width:0;min-height:24px }
+.gis-opacity output { min-width:3em; text-align:right; font-variant-numeric:tabular-nums; color:var(--mut); }
+.gis-provenance { display:block; font-size:.69rem;color:var(--mut);line-height:1.25;overflow-wrap:anywhere; }
+.gis-actions, .gis-import-body {display:flex;flex-wrap:wrap;gap:.35rem}
+.gis-import { margin:.45rem 0 .15rem; }
+.gis-import summary {cursor:pointer;font-weight:650;min-height:36px;align-content:center}
+.gis-import-body label { display:grid; width:100%; min-width:0; }
+.gis-import-body input { max-width:100%; min-width:0; }
+.gis-import-body .v-button {width:auto;white-space:normal;text-align:left;min-height:36px}
+.gis-inspect { background:var(--card);color:var(--ink); border:1px solid var(--line);border-radius:var(--r-s);padding:.48rem .65rem; max-width:100%; width:min(330px,100%); max-height:41%; overflow:auto; box-shadow:0 4px 14px #0003; }
+.gis-inspect > * { display:block; margin:.1rem 0; }
+.gis-inspect select { max-width:100%; }
+@media (max-width:560px) {
+  /* Keep a second portion of the map tappable when the library is open. */
+  .site-tools .site-layer-list:has(.gis-layer-rows):not([hidden]) { max-height: 67%; }
+  .site-tools .gis-inspect { max-height: 37%; }
+}
+@media (max-width: 599px) {
+  .site-workbench .v-row.segments { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; min-width:0; }
+  .site-workbench .v-row.segments .v-button { min-width:0; white-space:normal; }
+  .site-workbench .site-picker select { min-height:44px; block-size:44px; flex:0 0 auto; }
+}
+.site-layer-list .gis-opacity label { min-height:28px; font-size:.73rem; color:var(--mut); }
+.site-layer-list .gis-opacity[hidden], .gis-row:not(.gis-on) .gis-provenance { display:none; }
+.gis-native summary { min-height:34px; align-content:center; font-size:.8rem; font-weight:650; cursor:pointer; }
+.gis-actions > .v-button { min-height:36px; padding-block:3px; }
+
+@media(max-width:560px){
+ .site-tools .site-layer-list:has(.gis-layer-rows):not([hidden]){max-height:calc(100% - 46px)}
+ .gis-layer-rows{grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem .45rem}
+ .site-layer-list .gis-row>label{min-height:32px;font-size:.76rem;line-height:1.2;overflow-wrap:anywhere}
+ .gis-opacity{padding-inline:0;gap:.25rem}.gis-opacity output{min-width:2.6em;font-size:.7rem}
+}

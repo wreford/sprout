@@ -4,7 +4,7 @@ import {APPS} from '../demo/apps.js';
 import {validDate,datePart,shiftDate,DAY_MS,dateMS} from '../../engine/time.js';
 import {parseIds} from '../host/schedule-logic.js';
 import {recordURL} from '../host/core-directory.js';
-const labels={rfis:'RFI',submittals:'Submittal',actions:'Action',issues:'Issue',risks:'Risk',requirements:'Requirement',assumptions:'Assumption',permits:'Permit',inventory:'Materials',packages:'Design package',wbs:'Work package',commitments:'Commitment',changes:'Change',punch:'Deficiency',safety:'Safety', 'field-reports':'Field observation'};
+const labels={rfis:'RFI',submittals:'Submittal',actions:'Action',issues:'Issue',risks:'Risk',requirements:'Requirement',assumptions:'Assumption',permits:'Permit',inventory:'Materials',packages:'Design package',wbs:'Work package',commitments:'Commitment',deliverables:'Contract deliverable',changes:'Change',punch:'Deficiency',safety:'Safety', 'field-reports':'Field observation'};
 export const KINDS=Object.keys(labels);
 const apps=new Map(APPS.filter(a=>a.data).map(a=>[a.data,a]));
 const key=(kind,id)=>kind+'\u0000'+id;
@@ -15,6 +15,7 @@ const str=x=>typeof x==='string'?x.trim():'';
 const status=(r,kind)=>str(r.status)||(kind==='field-reports'?str(r.type)||'Observation':'Status not set');
 const active=(kind,r,today)=>{
  if(kind==='field-reports')return true;
+ if(kind==='deliverables')return ['Submitted','Blocked'].includes(r.status)||(r.status!=='Accepted'&&validDate(r.due)&&r.due<=today);
  if(kind==='wbs')return ['Constrained','On hold'].includes(r.status);
  if(kind==='punch')return ['Open','Done'].includes(r.status);
  if(kind==='permits'&&r.status==='Issued')return validDate(r.expires)&&r.expires<=shiftDate(today,30);
@@ -28,6 +29,7 @@ const detailOf=(kind,r)=>{
  if(kind==='risks')return [str(r.cause),str(r.effect),str(r.response)].filter(Boolean).join(' · ');
  if(kind==='requirements')return [str(r.need)&&'Needs: '+r.need,str(r.have)&&'Design: '+r.have].filter(Boolean).join(' · ');
  if(kind==='assumptions')return [str(r.basis),str(r.ifwrong)].filter(Boolean).join(' · ');
+ if(kind==='deliverables')return [str(r.acceptance),str(r.reviewNote)].filter(Boolean).join(' · ');
  return [r.notes,r.description,r.reason,r.scope,r.location,r.level].map(str).filter(Boolean).join(' · ');
 };
 const ownerOf=r=>str(r.owner)||str(r.to)||str(r.reviewer)||(!validDate(r.raised)?str(r.raised):'')||str(r.by)||str(r.trade)||str(r.firm)||str(r.vendor);

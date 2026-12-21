@@ -12,6 +12,7 @@ import {expandField} from "./harbour-island/detail-field.js";
 import {expandFieldNext} from "./harbour-island/detail-field-next.js";
 import {expandCommercial} from "./harbour-island/detail-commercial.js";
 import {expandSupport} from "./harbour-island/detail-support.js";
+import {deliverableRows} from "./harbour-island/deliverables.js";
 import {expandModelNext} from "./harbour-island/detail-model-next.js";
 import {expandPlanningNext} from "./harbour-island/detail-planning-next.js";
 import {expandAssuranceNext} from "./harbour-island/detail-assurance-next.js";
@@ -25,9 +26,10 @@ export const PROJECT = "harbour-island";   // the headline: Harbour Island, one 
 // the read marks and what pages keep for themselves as they open); else its records are kept and its pages say so,
 // with Start again under the apps (worker.js seedDemo, tab.js, frame.js)
 export const COMPACT_DEMO_VERSION = 7;
-export const DEMO_VERSION = 8;
+export const DEPTH_DEMO_VERSION = 8;
+export const DEMO_VERSION = 9;
 export const BY_A_PERSON = "select 1 from changes where n > (select min(n) from changes where kind = 'meta') and kind not in ('seen', 'meta', 'layouts', 'announcements', 'model-sites', 'model-elements', 'surfaces', 'laydown', 'daily', 'toolbox-talks') limit 1";
-export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model", "model-sites": "site", "model-elements": "site", surfaces: "site", laydown: "site", "round-plans": "rounds" };
+export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model", "model-sites": "site", "model-elements": "site", surfaces: "site", laydown: "site", "round-plans": "rounds" , deliverables: "contract-blackout" };
 // A compact snapshot remains useful for old fixed-data Lab experiments and
 // stable unit fixtures; the actual demo project always starts enriched.
 export const freshCompact = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone((k === "field-reports" ? D.fieldReports : MODEL[k] || D[k]) || [])]));
@@ -48,6 +50,8 @@ export function detailRecords(){
     const wave1={...base};for(const [kind,records] of Object.entries(extra))wave1[kind]=[...(base[kind]||[]),...records];
     cachedWave1=wave1;
     for(const expand of [expandModelNext,expandPlanningNext,expandAssuranceNext,expandCommercialNext,expandFieldNext])append(expand,wave1);
+    const full={...base};for(const [kind,records] of Object.entries(extra))full[kind]=[...(base[kind]||[]),...records];
+    append(db=>({deliverables:deliverableRows(Object.entries(db).flatMap(([k,rs])=>rs.map((r,i)=>[k,r.id,r,i]))).map(x=>x[2])}),full);
     cachedDetails=extra;
   }
   return structuredClone(cachedDetails);
@@ -55,10 +59,10 @@ export function detailRecords(){
 export const fresh = ({detail=true}={}) => {
   const base=freshCompact();if(detail)for(const [kind,rows] of Object.entries(detailRecords()))(base[kind]??=[]).push(...rows);return base;
 };
-// Version 7 -> 8 is strictly additive even for a browser that has edited the
+// Version 7 -> 9 (and 8 -> 9) is strictly additive even for a browser that has edited the
 // demonstration. Do not resurrect a deleted row or overwrite a person's data.
 // Skip new rows whose required canonical relationship is no longer present.
-export function depthUpgradeRows(have, history=[]){
+export function depthUpgradeRows(have, history=[], {onlyKinds=null}={}){
   const compact=freshCompact(),extra=detailRecords(),key=(k,id)=>k+"\0"+id;
   const existing=new Set(have.map(([k,id])=>key(k,id))), ever=new Set([...have,...history].map(([k,id])=>key(k,id)));
   if(!existing.has(key("projects",PROJECT)))return [];
@@ -66,13 +70,13 @@ export function depthUpgradeRows(have, history=[]){
   for(const [kind,rs] of Object.entries(compact))if(Array.isArray(rs))for(const r of rs){const a=allIds.get(r.id)||[];a.push(key(kind,r.id));allIds.set(r.id,a)}
   for(const [kind,rs] of Object.entries(extra))for(const r of rs){const a=allIds.get(r.id)||[];a.push(key(kind,r.id));allIds.set(r.id,a)}
   const additions=[];
-  for(const [kind,rs] of Object.entries(extra))rs.forEach((r,i)=>{if(!ever.has(key(kind,r.id)))additions.push([kind,r.id,r,(compact[kind]?.length||0)+i])});
+  for(const [kind,rs] of Object.entries(extra))if(!onlyKinds||onlyKinds.includes(kind))rs.forEach((r,i)=>{if(!ever.has(key(kind,r.id)))additions.push([kind,r.id,r,(compact[kind]?.length||0)+i])});
   // Only explicit and known IDs are relational. Human-readable notes and
   // named owners are not treated as IDs. Resolve typed IDs where possible.
   const dependencies=(kind,r)=>{
     const required=[];
     const add=(field,k)=>{if(typeof r[field]==="string"&&r[field]&&allIds.has(r[field]))required.push(k?[key(k,r[field])]:allIds.get(r[field]))};
-    add("parent","wbs");add("wbs","wbs");add("activity","activities");add("control","activities");add("cwp","wbs");add("pwp","wbs");
+    add("parent","wbs");add("wbs","wbs");add("activity","activities");if(kind==="deliverables"){add("contract","commitments");add("milestone","milestones");add("obligation","requirements");}add("control","activities");add("cwp","wbs");add("pwp","wbs");
     if(kind==="model-elements")add("detailOf","model-elements");
     else if(kind==="components")add("detailOf","components");
     add("component","components");add("modelElement","model-elements");add("org","orgs");add("contact","contacts");add("standard","standards");add("set","activities");add("firm","orgs");add("factory","orgs");add("scope",null);add("at",null);add("owner",null);add("from",null);

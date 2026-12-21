@@ -25,7 +25,7 @@ assert.deepEqual(JSON.parse(db.selectValue("select data from records where kind=
 assert.equal(db.selectValue("select count(*) from records where kind='actions' and id='action-hi-01'"),0);
 assert.equal(db.selectValue("select count(*) from changes where n<=?",[revision]),history);
 assert.deepEqual(db.selectArrays("select n,data,who from changes where n<=? order by n",[revision]),priorLog);
-assert.equal(db.selectValue("select data->>'version' from records where kind='meta'"),8);
+assert.equal(db.selectValue("select data->>'version' from records where kind='meta'"),D.DEMO_VERSION);
 assert.equal(db.selectValue("select count(*) from records where kind='round-plans'"),8);
 assert.equal(E.applyDepthUpgrade(db,D),null);
 assert.equal(db.selectValue("select count(*) from search where id='rfi-hi-02'"),1);
