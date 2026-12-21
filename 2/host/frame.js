@@ -5,7 +5,8 @@
 import {brandImage} from './brands.js';
 import { icon } from './icons.js';
 import { GLOSSARY } from './glossary.js';
-import { VIEWS, PRIMARY as PRIMARY_KEYS, COMBINED, WORKBENCHES, routeOf, currentContext, viewURL } from './workspace-views.js';
+import { VIEWS, routeOf } from './workspace-views.js';
+import {mountTree} from './workspace-tree.js';
 import { CORE_REGISTER_ROUTES, REGISTER_BY_ROUTE, coreKindURL } from './core-directory.js';
 const THEME = 'taskiap.workspace.theme';   // CORE's key: the same look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
@@ -26,71 +27,13 @@ const here = (() => { const u = new URL(location.href), f = u.pathname.split('/'
   const last = (f.at(-1) || '').replace(/\.html$/, ''); return last === 'index' || last === 'apps' ? 'apps' : last })();
 const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.get('name') || (u.pathname.includes('/parametricIDE/') ? 'parametricIDE' : u.pathname.split('/').filter(Boolean).at(-1).replace(/\.html$/, '')) };
 
-// One compact launcher for both prerendered pages and shells assembled on demand.
-// The source catalogue still owns which links exist; grouping only changes navigation.
-const PRIMARY = PRIMARY_KEYS.map(key=>[key,VIEWS[key].label]);
-// Project registers belong in CORE; the workbenches and integrated views
-// are lenses on those same records, not another collection of apps.
-const TOOL_GROUPS = [
-  ['Combined views', COMBINED],
-  ['Detailed views', WORKBENCHES],
-  ['Reporting', ['daily','report','handoff']],
-  ['Project tools', ['time', 'calculators', 'waiting', 'portfolio', 'budget', 'metrics', 'charts3d', 'org-chart', 'library']]
-];
+// Single hierarchical navigation for both generated and live shells.
 function arrangeLauncher(nav) {
-  if (!nav || nav.dataset.launcher === '8') return;
-  const links = [...nav.querySelectorAll('a[href]')];
-  if (!links.length) return;
-  const groups = links.map(a => ({a, key: routeOf(a.href)==='rounds-pack'?'rounds-pack':routeOf(a.href)==='core-workbench'?'core-workbench':routeOf(a.href)==='xtrud-study'?'xtrud-study':nameOf(a.getAttribute('href')), used: false}));
-  // Older prerendered shells may not have the new working app routes yet.
-  for (const key of [...PRIMARY_KEYS,...COMBINED,...WORKBENCHES]) {
-    if (groups.some(x => x.key === key)) continue;
-    const a = Object.assign(document.createElement('a'), {href:new URL(VIEWS[key].path||key+'.html', LIST).href});
-    a.innerHTML = `<i>${iconOf(key==='iap-room'?'schedule':key==='core-workbench'?'atlas':['path-controls','schedule-studio'].includes(key)?'path':key==='site-inspect'?'site':key)}</i><span>${esc(VIEWS[key].label)}</span>`;
-    if (key === routeOf(location.href)) { a.className='on'; a.setAttribute('aria-current','page') }
-    groups.push({a,key,used:false});
-  }
-  const hasCore = groups.some(x => x.key === 'atlas');
-  const take = key => {
-    const item = groups.find(x => !x.used && x.key === key);
-    if (item) { for (const duplicate of groups.filter(x=>x.key===key)) duplicate.used=true; item.a.dataset.viewKey=key; if(VIEWS[key]){const span=item.a.querySelector('span');if(span)span.textContent=VIEWS[key].label;item.a.title=VIEWS[key].description;}const mark=brandImage(key,30),slot=item.a.querySelector('i');if(mark&&slot){slot.replaceChildren(mark);item.a.classList.add('branded-app')}return item.a }
-  };
-  const section = document.createElement('div'); section.className = 'launcher';
-  const heading = document.createElement('h4'); heading.textContent = 'Tools'; section.append(heading);
-  const grid = document.createElement('div'); grid.className = 'launcher-grid';
-  for (const [key, label] of PRIMARY) {
-    const a = take(key); if (!a) continue;
-    const title = a.querySelector('span'); if (title) {
-      const old = title.textContent;
-      if (!a.title && old !== label) a.title = old;
-      title.textContent = label;
-    }
-    if (key === 'atlas' && CORE_REGISTER_ROUTES.has(here)) { a.classList.add('on'); a.setAttribute('aria-current','location'); }
-    if (key === 'iap-room') a.title = 'Interactive planning crew room';
-    if (key === 'home') { a.classList.add('launcher-home'); section.append(a) }
-    else grid.append(a);
-  }
-  const lab=take('lab')||Object.assign(document.createElement('a'),{href:'/2/lab/'});
-  lab.href='/2/lab/';lab.dataset.viewKey='lab';lab.classList.add('branded-app');lab.replaceChildren(Object.assign(document.createElement('i'),{}),Object.assign(document.createElement('span'),{textContent:'Lab'}));lab.querySelector('i').append(brandImage('lab',30));grid.append(lab);
-  section.append(grid);const intros=document.createElement('a');intros.className='launcher-intros';intros.href='/#tools';intros.innerHTML='<span class="launcher-play" aria-hidden="true"></span><span>Tool introductions</span>';section.append(intros);
-  const extra = document.createElement('div'); extra.className = 'launcher-tools';
-  const add = (label, items) => {
-    if (!items.length) return;
-    const group = document.createElement('details'); group.className = 'launcher-group';
-    const summary = document.createElement('summary'); summary.textContent = label;
-    group.append(summary, ...items);
-    if (items.some(a => a.matches('.on,[aria-current="page"]'))) group.open = true;
-    extra.append(group);
-  };
-  for (const [label, keys] of TOOL_GROUPS) add(label, keys.map(take).filter(Boolean));
-  // The CORE directory exposes every consolidated register, even when it has no records.
-  // Unknown links stay visible until explicitly classified; do not silently hide new tools.
-  const other = [];
-  for (const item of groups) if (!item.used && !['rounds-pack','apps','index','lab'].includes(item.key) && !(hasCore && CORE_REGISTER_ROUTES.has(item.key))) other.push(item.a);
-  add('More tools & resources', other);
-  nav.replaceChildren(section, extra); nav.dataset.launcher = '8';
+  if(!nav||nav._tree)return;
+  const links=[...nav.querySelectorAll('a[href]')].map(a=>({a,key:VIEWS[routeOf(a.href)]?routeOf(a.href):nameOf(a.getAttribute('href'))}));
+  nav._tree=mountTree(nav,{extra:links,allowReset:true,onNavigate:()=>{if(matchMedia('(max-width:980px)').matches)document.querySelector('.launcher-close')?.click()}});
+  nav.dataset.launcher='tree';
 }
-
 const page = document.querySelector('.page'), top = document.querySelector('.top');
 const made = document.querySelector('.shell');   // the page as built (tools/prerender): the frame is there already, only wired here
 if (page && top) {
@@ -129,7 +72,7 @@ if (page && top) {
   close.setAttribute('aria-label', 'Close tools'); side.querySelector('.brand').after(close);
   const shade = Object.assign(document.createElement('div'), { className: 'launcher-shade' }); shade.hidden = true; shell.prepend(shade);
   menu.setAttribute('aria-controls', 'side'); menu.setAttribute('aria-expanded', 'false');
-  const refreshViewLinks = () => {const context=currentContext();for(const a of side.querySelectorAll('a[data-view-key]')){const key=a.dataset.viewKey;if(!VIEWS[key])continue;const href=viewURL(key,context);if(href){const dest=new URL(href,location.href);a.href=dest.href;a.removeAttribute('aria-disabled');a.title=VIEWS[key].description;}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title=VIEWS[key].description+' · Harbour Island only';}const active=key===routeOf(location.href);if(!CORE_REGISTER_ROUTES.has(here)){a.classList.toggle('on',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');if(active)a.closest('details')?.setAttribute('open','');}}};
+  const refreshViewLinks = () => shell.querySelector('#nav')?._tree?.refresh();
   const setMenu = (open, restore = false) => {
     if(open)refreshViewLinks();
     if(!narrow.matches){side.removeAttribute('role');side.removeAttribute('aria-modal');shell.classList.toggle('launcher-collapsed',!open);side.inert=!open;menu.setAttribute('aria-expanded',String(open));shade.hidden=true;side.classList.remove('open');if(mainwrap)mainwrap.inert=false;return}
@@ -170,7 +113,6 @@ if (page && top) {
   if (made) {arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();}
   addEventListener('hashchange',refreshViewLinks);
   const scopeStyle=document.createElement('style');scopeStyle.textContent='#nav a[aria-disabled=true]{opacity:.45;cursor:not-allowed}';document.head.append(scopeStyle);
-  for(const ev of ['pointerover','focusin','contextmenu','click'])side.addEventListener(ev, e=>{if(e.target.closest('a[data-view-key]'))refreshViewLinks()},true);
   const label = () => { const t = dark() ? 'Switch to light' : 'Switch to dark'; theme.title = t; theme.setAttribute('aria-label', t) }; label();
   theme.onclick = () => { de.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem(THEME, de.dataset.theme) } catch (e) {} label() };
   // the menu: the list of apps, the site beside them, then the registers folded (open when one of them is in view), then the tools
