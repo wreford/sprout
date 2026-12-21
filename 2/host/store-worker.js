@@ -40,7 +40,7 @@ import { SQL_FUNCTIONS, GIS_SQL } from "../../engine/geo.js";
 // the engine's calculations, for SQL as for Sprout (geo.js: site coordinates from latitude and longitude and back), and
 // the spatial tables kept in step with the records (decisions 49 and 52)
 const withGis = db => { for (const [name, f] of Object.entries(SQL_FUNCTIONS)) db.createFunction({ name, xFunc: (cx, ...a) => f(...a), arity: -1, deterministic: true, innocuous: true }); db.exec(GIS_SQL); };
-export let S, why = "";   // why: what kept SQLite from using the file system (shown on the user's own screen, never sent anywhere)
+export let S, why = "", migrationWarning = "";   // why: what kept SQLite from using the file system (shown on the user's own screen, never sent anywhere)
 let pool, mem = null, saving = 0, turns = null;
 const P = new WeakMap();   // each open database's prepared statements
 // the in-memory database's bytes in IndexedDB: saved only by a tab that wrote since (a tab that only read never overwrites them)
@@ -54,12 +54,13 @@ export async function open(opfs, bootstrap) {
   // Edge's Enhanced Security Mode (and some locked-down browsers) turn WebAssembly off, which SQLite runs on: one plain sentence, not the loader's
   try { if (typeof WebAssembly === "undefined") throw new Error("no WebAssembly"); S = await (await import("../../engine/vendor/sqlite/sqlite3.js")).default({ print: () => {}, printErr: () => {} }); }
   catch (e) { throw new Error(/WebAssembly|Wasm/i.test(e.message || e) ? BLOCKED : `SQLite could not load: ${e.message || e}`); }
-  let persistent = false;
+  let persistent = false, existingPool = false;
+  if(opfs)try{await (await navigator.storage.getDirectory()).getDirectoryHandle("."+NAME);existingPool=true}catch{}
   try { if (!opfs) throw new Error("this browser has no private file system (OPFS)"); if (!navigator.locks) throw new Error("this browser has no Web Locks");
     // a tab opening asks whoever holds the store to let go, as a turn does, and keeps asking while it waits: a busy tab
     // (CORE refining its forecast) otherwise keeps it past the wait, and this tab would start on an empty copy in memory
     const ask = new BroadcastChannel(NAME + ".store.turn"), nag = setInterval(() => ask.postMessage(0), 500); ask.postMessage(0);
-    pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true });
+    pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(30000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true });
       // Only a brand-new pool: build the same transactional seed in SQLite WASM
       // memory, then write the finished file sequentially once under this lock.
       // Never import into an existing pool (including old or unseeded stores).
@@ -72,17 +73,43 @@ export async function open(opfs, bootstrap) {
         finally { initial?.close() }
       }
       p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
-    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; persistent = true; } catch (e) { why = e.name === "TimeoutError" ? "another tab kept the records for 10 seconds, so this one works on a copy in memory" : `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
+    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; persistent = true; } catch (e) { if(existingPool)throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e}); why = e.name === "TimeoutError" ? "another tab kept the records for 30 seconds, so this one works on a copy in memory" : `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
   if (persistent) { await upgradeDepthWhenNeeded(); return; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
-  if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); } catch (e) {}
+  if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); }
+  catch(e){mem.close();mem=null;throw new Error("Existing local database copy could not be read: "+(e.message||e)+". No records were reset.",{cause:e});}
   ready(mem); await upgradeDepthWhenNeeded();
 }
 // once a database is open: its schema, functions and index, and the writes' statements prepared (finalized as it closes)
 const HOT = { put: "insert or replace into records values(?,?,?,?)", log: "insert into changes(at,kind,id,data,who,turn) values(?,?,?,?,?,?)", del: "delete from records where kind=? and id=?",
   unfind: `delete from search where search match ? and ${KEYS}`, unkey: `delete from search where ${KEYS}`, find: INDEX(KEYS) };
 export const ready = db => { if (db.selectValue("select 1 from sqlite_master where name = 'changes'")) LOGGED(db); db.exec(SCHEMA); withGis(db); if(!db.selectValue("select 1 from search limit 1"))db.exec(INDEX("1")); const p = {}; for (const k in HOT) p[k] = db.prepare(HOT[k]); P.set(db, p); };
-const step = (db, k, ...a) => { const st = P.get(db)[k]; try { st.bind(a).step(); } finally { st.reset(); } };
+const step = (db, k, ...a) => {
+ const st = P.get(db)[k];
+ try { st.bind(a).step(); } catch(e) { try{st.reset()}catch{} throw e; }
+ st.reset();
+};
+// SQLite may automatically roll back an entire transaction (e.g. RAISE(ROLLBACK),
+// I/O errors, or storage limits). The OO1 convenience helper blindly rolls back
+// again and replaces the real error with "no transaction is active". Keep the
+// first error and never restore/seed over an existing file because a write failed.
+export function atomic(db,fn){
+ db.exec("begin immediate");
+ try{const result=fn(db);db.exec("commit");return result}
+ catch(error){
+  try{
+   if(!S?.capi?.sqlite3_get_autocommit||!S.capi.sqlite3_get_autocommit(db.pointer))db.exec("rollback");
+  }catch(cleanup){
+   if(!/no transaction is active/i.test(cleanup?.message||"")){
+    // The original error is still the one reported. A failed rollback must
+    // not be treated as a safe migration failure.
+    if(error&&typeof error==="object")error.rollbackFailed=cleanup;
+    console.warn("SQLite cleanup also failed:",cleanup?.message||cleanup);
+   }
+  }
+  throw error;
+ }
+}
 // Seed only a truly empty project store in bounded SQLite batches. History
 // order, R-tree triggers, complete FTS and the single seeded event are unchanged.
 function seedEmpty(db, put, past, who) {
@@ -103,10 +130,20 @@ function seedEmpty(db, put, past, who) {
 // database; it stays open for the next ones. This tab lets go (closes, puts the pool to sleep, frees the lock) a quarter
 // second after its last operation, or as soon as none is in hand (busy) once another tab has asked.
 let held = null, now = null, idle = 0, asked = false, busy = 0;
-const letGo = () => { const s = now; if (busy || !s) return; now = held = null; asked = false; clearTimeout(idle); s.db.close(); pool.pauseVfs(); s.done(); };
-const take = () => held || (turns.postMessage(0), held = new Promise((ok, no) => navigator.locks.request(NAME + ".store", () => new Promise(async done => { let db = null;
-  try { await pool.unpauseVfs(); db = new pool.OpfsSAHPoolDb("/" + FILE); ready(db); ok(now = { db, done }); }
-  catch (e) { held = null; try { if (db) db.close(); pool.pauseVfs(); } catch (x) {} done(); no(e); } }))));
+const letGo = () => {
+ const s=now;if(busy||!s)return;now=held=null;asked=false;clearTimeout(idle);
+ // Never strand the inter-tab lock if close/pause reports an I/O problem.
+ try{s.db.close()}catch(e){console.warn("Closing project SQLite:",e.message)}
+ try{pool.pauseVfs()}catch(e){console.warn("Pausing project SQLite:",e.message)}
+ finally{s.done()}
+};
+const take = () => held || (turns.postMessage(0), held = new Promise((ok,no)=>{
+ navigator.locks.request(NAME+".store",{signal:AbortSignal.timeout(30000)},()=>new Promise(async done=>{
+  let db=null;
+  try{await pool.unpauseVfs();db=new pool.OpfsSAHPoolDb("/"+FILE);ready(db);ok(now={db,done})}
+  catch(e){held=null;try{db?.close()}catch{}try{pool.pauseVfs()}catch{}done();no(e)}
+ })).catch(e=>{held=null;no(new Error("Could not acquire the existing project store: "+(e.message||e)+". Close other tabs and reload.",{cause:e}))});
+}));
 export const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : (busy++, take()).then(({ db }) => fn(db))
   .finally(() => { busy--; clearTimeout(idle); if (asked) letGo(); else idle = setTimeout(letGo, 250); });
 // records written and logged, and the index kept in step: inside a transaction already open (a write here, or a 2.0 turn's)
@@ -132,7 +169,7 @@ export function keep(db, put = [], del = [], who = null, turn = null, logged = n
 // seeded event, not thousands of changed turns. Used by both native/Sprout and
 // standalone app stores before any reads. A different project's store is left alone.
 export function applyDepthUpgrade(db, demo) {
- return db.transaction(()=>{
+ return atomic(db,()=>{
   const row=db.selectValue("select data from records where kind='meta' and id='kinds'");
   if(!row)return null;const meta=JSON.parse(row);
   if(![demo.COMPACT_DEMO_VERSION,demo.DEPTH_DEMO_VERSION].includes(meta.version)||!db.selectValue("select 1 from records where kind='projects' and id=?", [demo.PROJECT]))return null;
@@ -141,17 +178,40 @@ export function applyDepthUpgrade(db, demo) {
   const list=[...new Set([...(meta.list||[]),...extra.map(([k])=>k)])];
   const upgraded={...meta,list,version:demo.DEMO_VERSION,...(from===demo.COMPACT_DEMO_VERSION?{detailSeed:{added:extra.length,from}}:{deliverableSeed:{added:extra.length,from}})};
   db.exec("insert into now values(null,-1)");
-  try{
-   keep(db,[...extra.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),["meta","kinds",JSON.stringify(upgraded),0]],[],null,null,null,"add");
-  }finally{db.exec("delete from now where event is null and depth=-1")}
+  keep(db,[...extra.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),["meta","kinds",JSON.stringify(upgraded),0]],[],null,null,null,"add");
+  db.exec("delete from now where event is null and depth=-1");
   db.exec({sql:"insert into events(kind,data) values ('seeded',json_object('records',?,'upgrade',1))",bind:[extra.length]});
   return {added:extra.length,kinds:[...new Set(extra.map(([k])=>k))]};
  });
 }
+// Optional additive upgrades (including old app/page versions and org
+// examples) must not suspend an intact established store. We only continue
+// after checking the actual database, not after merely swallowing an error.
+export function deferStartupUpgrade(db,error,label){
+ if(error?.rollbackFailed)throw error;
+ try{
+  if(S?.capi?.sqlite3_get_autocommit&&!S.capi.sqlite3_get_autocommit(db.pointer))throw error;
+  if(db.selectValue("pragma quick_check(1)")!=="ok"||!db.selectValue("select 1 from records limit 1"))throw error;
+ }catch{throw error}
+ const warning=label+" could not be added: "+(error?.message||String(error))+". Your existing project records have been kept. Reload to retry.";
+ migrationWarning=migrationWarning?migrationWarning+" "+warning:warning;
+ console.warn(warning);
+}
 async function upgradeDepthWhenNeeded(){
  const needs=await withDb(db=>db.selectValue("select 1 from records where kind='meta' and id='kinds' and cast(data->>'version' as integer) in (7,8)"));
  if(!needs)return;
- const demo=await import("../demo/demo.js"), result=await withDb(db=>applyDepthUpgrade(db,demo));
+ const demo=await import("../demo/demo.js");
+ let result;
+ try{result=await withDb(db=>applyDepthUpgrade(db,demo))}
+ catch(error){
+  // An additive demonstration update is not required to open an older store.
+  // Recheck the existing database after rollback; an unreadable store or an
+  // uncertain rollback remains a hard error, with its original diagnostic.
+  if(error?.rollbackFailed)throw error;
+  try{await withDb(db=>deferStartupUpgrade(db,error,"New demonstration details"))}
+  catch{throw error}
+  return;
+ }
  if(result){wrote();if(typeof BroadcastChannel==="function"){const c=new BroadcastChannel(NAME+".store");c.postMessage({changed:[...result.kinds,"meta"]});c.close()}}
 }
 export const write = (db, arg) => OPS.write(db, arg), search = (db, arg) => OPS.search(db, arg), clear = db => OPS.clear(db);   // for 2.0's host, holding the database already
@@ -203,16 +263,16 @@ const OPS = {
   // its versions, [at, kind, id, json, who], logged first in their order, the last of each the record: demo.js)
   // (the events a write queues are done at once when no 2.0 page listens for changes, so CORE's own writes don't pile up;
   // an open 2.0 page hears the write on the store's channel instead)
-  write: (db, { put = [], del = [], who = null, seed = false, past = [], expectedRevision = null }) => db.transaction(() => { if (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision !== Number(db.selectValue("select coalesce(max(n), 0) from changes")))) throw new Error("Project records changed since preview."); if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
+  write: (db, { put = [], del = [], who = null, seed = false, past = [], expectedRevision = null }) => atomic(db,() => { if (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision !== Number(db.selectValue("select coalesce(max(n), 0) from changes")))) throw new Error("Project records changed since preview."); if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
       if (!db.selectValue("select 1 from sqlite_master where name = 'listeners'") || !db.selectValue("select 1 from listeners where kind = 'changed'")) db.exec({ sql: "update events set state = 'done' where id > ? and kind = 'changed' and state = 'waiting'", bind: [from] });
       return n; }
-    if (db.selectValue("select 1 from records where kind = 'meta'")) return 0;   // another tab wrote it first
-    const empty=!db.selectValue("select 1 from records limit 1")&&!db.selectValue("select 1 from search limit 1");
-    db.exec("insert into now values (null, -1)"); try {
-      if(empty&&!del.length)seedEmpty(db,put,past,who);
-      else { for (const [at,k,id,d,by] of past) step(db,"log",at,k,id,d,by,null);
-        keep(db,put,del,who,null,new Set(past.map(([,k,id])=>k+" "+id)),empty?"fresh":"normal"); }
-    } finally { db.exec("delete from now"); }
+    if (db.selectValue("select 1 from records limit 1")) return 0; // any existing records belong to the browser, not the seed
+    const empty=!db.selectValue("select 1 from search limit 1");
+    db.exec("insert into now values (null, -1)");
+    if(empty&&!del.length)seedEmpty(db,put,past,who);
+    else { for (const [at,k,id,d,by] of past) step(db,"log",at,k,id,d,by,null);
+      keep(db,put,del,who,null,new Set(past.map(([,k,id])=>k+" "+id)),empty?"fresh":"normal"); }
+    db.exec("delete from now where event is null and depth=-1");
     db.exec({ sql: "insert into events(kind, data) values ('seeded', json_object('records', ?))", bind: [put.length] }); return put.length; }),
   clear: db => db.exec("delete from records; delete from changes; delete from search;"),
   // what a person typed (q), ranked (the id and title count ten times the rest), each with a snippet whose matched words sit between
@@ -245,4 +305,4 @@ export const run = async (op, arg) => { if (op === "save") { asked = true; letGo
 export const wrote = () => { if (mem) { clearTimeout(saving); saving = setTimeout(save, 1000); } };
 // (only as a worker of its own: 2.0's worker imports this module and answers its own messages)
 if (typeof WorkerGlobalScope === "function" && self instanceof WorkerGlobalScope && self.location.href === import.meta.url)
-  onmessage = async ({ data: { id, op, arg } }) => { try { postMessage({ id, r: op === "open" ? (await open(arg), [S.version.libVersion, why]) : await run(op, arg) }); } catch (e) { postMessage({ id, error: `${e && e.name && e.name !== "Error" ? e.name + ": " : ""}${(e && e.message) || e}` }); } };
+  onmessage = async ({ data: { id, op, arg } }) => { try { postMessage({ id, r: op === "open" ? (await open(arg), [S.version.libVersion, why, migrationWarning]) : await run(op, arg) }); } catch (e) { postMessage({ id, error: `${e && e.name && e.name !== "Error" ? e.name + ": " : ""}${(e && e.message) || e}` }); } };

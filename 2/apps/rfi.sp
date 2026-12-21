@@ -14,13 +14,13 @@ log-for-tests : [(examples 1) .. [status := "Draft", to := "", court := "Contrac
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", waits : none, view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", filter : (no-filter .. [status := "any"]), open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : [], page : 1
+  today : "2027-04-19", who : "", waits : none, path-event : none, view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", filter : (no-filter .. [status := "any"]), open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : [], page : 1
 
 #who-answers : "who an RFI can go to: the people RFIs have gone to, and the contacts at the consultants (CORE's organizations and contacts)"
 answerers : [rfis orgs contacts | firms : (orgs keep [o | o type = "Consultant"] each [o | o id]), ((rfis each [r | r to]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
 
 #first-open : "CORE's RFIs, the project in view, who is using it, and who RFIs can go to"
-opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], ws : ([e] keep [x | (x get "by" else "") = ""] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), as := kept-as [s, e], today := e today, who := e who, view := (e project view-of), rfis := found, answerers := them, hidden := (e get "columns" else [])]]
+opened : [s e | found : "rfis" records, them : answerers [found, "orgs" records, "contacts" records], forecast : (if ((e get "by" else "") = "") [[today : e today, project : e project, who : (e get "who" else "")], none]), ws : (if ((forecast != none) and (s record != "")) [path-waits forecast, none]), s .. [path-event := forecast, waits := ws, as := kept-as [s, e], today := e today, who := e who, view := (e project view-of), rfis := found, answerers := them, hidden := (e get "columns" else [])]]
 
 days-said : [n | if (n = 1) ["1 day open", "{n} days open"]]
 
@@ -60,13 +60,13 @@ set-field :
       (s note := "The schedule impact is a whole number of days (0 for none).")
       change [s, id, [r | r with [part, if (part = "days") [days, v]]]]
 
-#what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out as this page opens as itself (a few hundredths of a second; not when another page opens it, as TODAY does), the same for every record it shows; none when PATH isn't there"
+#what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out when a record detail is opened (not for the list, and not when another page opens it, as TODAY does); cached within the current page context, refreshed with the begin event; none when PATH isn't there"
 path-waits : [e | p : ("path" begun-with [on : "begin", today : e today, who : (e get "who" else ""), project : e project]), plan : (p get "plan" else none), if (plan = none) [none, plan waits]]
 #open-one : "an RFI open on its own: every other kind's records (for its links both ways; its own kind is s rfis), its versions from the change log, and the schedule's activities and what work is held through (components, requirements), read as it opens"
 show :
   s id |
   kin : (record-kinds keep [k | k != "rfis"] each [k | k records] fold [[], [a x | a .. x]])
-  s .. [record := id, others := kin, log := ("rfis" history keep [v | v id = id]), link := "", note := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]
+  ws : (if ((s waits = none) and (s path-event != none)) [path-waits (s path-event), s waits]), s .. [record := id, waits := ws, others := kin, log := ("rfis" history keep [v | v id = id]), link := "", note := "", activities := "activities" records, held-through := [components : "components" records, requirements : "requirements" records]]
 
 #link-one : "an id typed links it (CORE's Link to…): it must be a record CORE has, not this one, and not linked already (ring 3's link-refusal)"
 add-link :

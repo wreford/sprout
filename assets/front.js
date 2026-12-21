@@ -7,17 +7,17 @@ const player = $('player'), body = $('dialog-body'), context = $('context'), men
 const directory = new URL('./films/', import.meta.url);
 const groups = [
   ['Plan the work', [
-    ['iap','IAP','Try the crew planning wall and room codes. Same-browser sessions.'], ['core','CORE','Connect the project records.'], ['site','SITE','See work in its location.'],
+    ['iap','IAP','Crew planning wall and room codes (same browser).'], ['core','CORE','Project records, registers and data analysis.'], ['site','SITE','Project model, maps and spatial records.'],
     ['path','PATH','Schedule, forecast and risk.'],
-    ['scope','SCOPE','See the cost of the work.'], ['xtrud','Xtrůd','Change the model and see what moves.']
+    ['scope','SCOPE','Work breakdown, quantities and cost.'], ['xtrud','Xtrůd','Parametric CAD and geometry.']
   ]],
   ['Run the work', [
-    ['today','TODAY','Focus on the next move.'], ['pack','PACK','Review work-package constraints.'],
+    ['today','TODAY','Priorities, tasks and calendar.'], ['pack','PACK','Review work-package constraints.'],
     ['procs','PROCS','Follow controlled steps.'], ['rounds','ROUNDS','Plan recurring checks and walkdowns.']
   ]],
-  ['See and verify', [
+  ['Capture and verify', [
     ['pulse','PULSE','Capture field notes, photos and observations.'],
-    ['trace','TRACE','Follow the evidence to the decision.'], ['lab','Lab','Explore interactive simulations, prototypes and experiments.']
+    ['trace','TRACE','Requirements, traceability and accountability.'], ['lab','Lab','Interactive simulations and prototypes.']
   ]]
 ];
 const appPaths = {

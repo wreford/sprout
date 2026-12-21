@@ -16,14 +16,29 @@ import { me } from "../../engine/trust.js";
 const CLEAR = "taskiap2.store.clear";
 const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel("taskiap2.store") : null;
 let run = null, n = 0, last = Promise.resolve(); const waiting = new Map(), hears = new Set();
-export let version = "", why = "", lasting = true;   // why: what kept SQLite from using the file system (on this screen only)
+export let version = "", why = "", migrationWarning = "", lasting = true;   // why: what kept SQLite from using the file system (on this screen only)
 const opened = (async () => {
-  try { const w = new Worker(new URL("./store-worker.js", import.meta.url), { type: "module" });
-    run = (op, arg) => new Promise((ok, no) => { const id = ++n; waiting.set(id, { ok, no }); w.postMessage({ id, op, arg }); });
-    w.onmessage = ({ data }) => { const p = waiting.get(data.id); if (!p) return; waiting.delete(data.id); data.error ? p.no(new Error(data.error)) : p.ok(data.r); };
-    [version, why] = await new Promise((ok, no) => { setTimeout(() => no(new Error("SQLite didn't start within 20 seconds")), 20000); w.onerror = e => no(new Error(e.message || "the worker failed to load"));
-      run("open", !!(navigator.storage && navigator.storage.getDirectory)).then(ok, no); });   // (the file system, where this page has one)
-  } catch (e) { const E = await import(new URL("./store-worker.js", import.meta.url).href); await E.open(false); version = E.S.version.libVersion; why = `SQLite runs on this page: a worker couldn't start (${e.message || e})`; run = E.run; }
+  let w, answered=false, timedOut=false, knownStore=false;
+  const opfs=!!(navigator.storage && navigator.storage.getDirectory);
+  if(opfs)try{await (await navigator.storage.getDirectory()).getDirectoryHandle(".taskiap2");knownStore=true}catch{}
+  try {
+    w=new Worker(new URL("./store-worker.js",import.meta.url),{type:"module"});
+    run=(op,arg)=>new Promise((ok,no)=>{const id=++n;waiting.set(id,{ok,no});w.postMessage({id,op,arg})});
+    w.onmessage=({data})=>{const p=waiting.get(data.id);if(!p)return;waiting.delete(data.id);data.error?p.no(new Error(data.error)):p.ok(data.r)};
+    [version,why,migrationWarning]=await new Promise((ok,no)=>{
+      // A legacy project's additive upgrade can take longer than cold startup.
+      // Do not silently open a fresh, disconnected copy when its real worker is busy.
+      const timer=setTimeout(()=>{timedOut=true;no(new Error("SQLite is still opening the project store. No records were reset; reload after it finishes."))},120000);
+      w.onerror=e=>{clearTimeout(timer);no(new Error(e.message||"the worker failed to load"))};
+      run("open",opfs).then(r=>{answered=true;clearTimeout(timer);ok(r)},e=>{answered=true;clearTimeout(timer);no(e)});
+    });
+  }catch(e){
+    // A real database error or an existing/possibly still-opening OPFS store is
+    // not a reason to seed a separate memory store and hide the failure.
+    if(knownStore||answered||timedOut){if(!timedOut)w?.terminate();throw e}
+    w?.terminate();
+    const E=await import(new URL("./store-worker.js",import.meta.url).href);await E.open(false);version=E.S.version.libVersion;why=`SQLite runs on this page: a worker couldn't start (${e.message||e})`;migrationWarning=E.migrationWarning;run=E.run;
+  }
   lasting = !why;   // as the page is hidden or closed: in memory, kept; on OPFS, the database let go for other tabs
   for (const ev of ["pagehide", "visibilitychange"]) addEventListener(ev, () => document.visibilityState === "hidden" && run("save"));
 })();

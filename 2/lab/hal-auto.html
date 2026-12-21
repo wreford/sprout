@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HAL Auto · TaskIAP Lab</title>
+<meta name="description" content="A fictional concept film about transforming supplied emails and Teams messages into typed, human-reviewed project updates with source lineage.">
+<link rel="icon" href="/icons/hal.svg"><script src="../host/theme.js"></script>
+<link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="lab-chrome.css">
+<style>
+.hal-auto-page{max-width:1240px;padding:10px clamp(12px,2vw,28px) 20px;margin:auto}
+.hal-auto-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:13px 0 10px}
+.hal-auto-identity{display:flex;align-items:center;gap:10px;min-width:0}.hal-auto-identity img{width:48px;height:48px;border-radius:8px}
+.hal-auto-head h1{font-size:clamp(27px,4vw,38px);font-weight:550;line-height:1.1;margin:0;color:var(--ink)}
+.hal-auto-head p{font-size:13px;color:var(--mut);margin:4px 0 0}.hal-auto-head .tag{font-size:12px;color:var(--act);white-space:nowrap}
+.hal-auto-player{margin:0;background:#10191f;aspect-ratio:16/9;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.hal-auto-player video{width:100%;height:100%;display:block;background:#10191f;object-fit:contain}
+.hal-auto-caption{display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:13px;line-height:1.4;margin:8px 0 14px}.hal-auto-caption a{white-space:nowrap}
+.hal-auto-note{font-size:14px;line-height:1.5;color:var(--mut);max-width:85ch;margin:0 0 12px}
+.hal-auto-transcript{border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;color:var(--mut);padding:8px 0}
+.hal-auto-transcript summary{min-height:36px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:var(--act)}.hal-auto-transcript summary:before{content:"+";margin-right:6px}.hal-auto-transcript[open] summary:before{content:"−"}
+.hal-auto-transcript ol{margin:4px 0 8px;padding-left:22px}.hal-auto-transcript li{margin:7px 0;line-height:1.5}
+@media(max-width:600px){.hal-auto-page{padding:8px 10px 16px}.hal-auto-head{align-items:start;flex-direction:column;gap:6px;margin:10px 0 8px}.hal-auto-identity img{width:40px;height:40px}.hal-auto-head .tag{font-size:11px}.hal-auto-caption{font-size:12px;gap:8px}}
+@media(orientation:landscape) and (max-height:500px){.hal-auto-page{max-width:min(100%,calc((100dvh - 100px)*16/9 + 20px));padding:4px 10px 12px}.hal-auto-head{margin:4px 0;gap:6px}.hal-auto-head h1{font-size:21px}.hal-auto-identity img{width:28px;height:28px}.hal-auto-head p{display:none}.hal-auto-caption{font-size:11px;margin:4px 0 6px}}
+</style>
+</head>
+<body><main class="page hal-auto-page">
+<div class="top"><a href="../apps/home.html">TaskIAP</a><a href="./">Lab</a></div>
+<header class="hal-auto-head"><div class="hal-auto-identity"><img src="/icons/hal.svg" alt=""><div><h1>HAL Auto</h1><p>Update from emails</p></div></div><span class="tag">Concept film · fictional project</span></header>
+<figure class="hal-auto-player"><video controls playsinline preload="none" poster="hal-auto/poster.webp" aria-label="HAL Auto concept film, 76 seconds"><source src="hal-auto/hal-auto.mp4" type="video/mp4">Your browser cannot play this video. <a href="hal-auto/hal-auto.mp4">Download the film.</a></video></figure>
+<div class="hal-auto-caption"><span>1:16 · Original rendered film · on-screen captions and restrained ambience</span><a href="hal-auto/hal-auto.mp4" download>Download MP4</a></div>
+<p class="hal-auto-note">A concept for extracting proposed, typed project updates from supplied messages. HAL preserves the source and timestamp, asks a person to review and edit, and never assumes a message authorizes work. The example is entirely fictional. There is no connected inbox, Teams integration or project write.</p>
+<details class="hal-auto-transcript"><summary>Film transcript and sequence</summary><ol>
+<li><time>0:00</time> HAL Auto. Update from emails. Fictional Harbour Island concept, no inbox connected.</li>
+<li><time>0:06</time> Dave’s example email (MAIL-DEMO-074, 07:05): “RFI 8 response received. Technical disposition still pending. Please update the tracker, not close it.” Maya’s example Teams message (TEAMS-DEMO-021, 07:14): “T2 sleeve clearance check still underway. No drawing or authorization issued.”</li>
+<li><time>0:18</time> HAL prepares two draft suggestions, preserving source IDs and timestamps: RFI-008 status to Response received, and an IWP-018 note. No changes applied.</li>
+<li><time>0:28</time> Dave reviews the first draft and edits the narrative: Response received 07:05; technical disposition pending.</li>
+<li><time>0:43</time> Dave confirms one simulated update to the RFI. No closure or work release is implied.</li>
+<li><time>0:52</time> The second draft is deferred because evidence is missing. IWP-018 stays held; no fields change.</li>
+<li><time>1:02</time> TRACE shows the message, draft, review and simulated approval with timestamps.</li>
+<li><time>1:11</time> Messages in. Decisions stay yours. All inputs, approvals and updates are fictional.</li>
+</ol></details>
+</main><script type="module" src="lab-chrome.js"></script></body></html>
