@@ -1,3 +1,4 @@
+import {activeWorkspace} from '../host/project-workspace.js';
 import {highlightSprout} from '../host/sprout-highlight.js';
 import * as Store from '../host/store.js';
 import {seedRows,past,PROJECT} from '../demo/demo.js';
@@ -7,7 +8,7 @@ import {openCreator,MAX_ROWS} from '../host/sprout-context.js';
 import {DATASETS,EXAMPLES,MAX_RECORDS,MAX_CODE,MAX_OUTPUT,program,projectRows,localCommand,promptFor} from './app-creator-model.js';
 const $=s=>document.querySelector(s), el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e};
 const params=new URL(location.href).searchParams;
-let project=params.get('project')||PROJECT, recipe={...EXAMPLES[0].recipe},selected=params.getAll('id').filter(s=>s&&s.length<=240).slice(0,100),selectedExample=0,records=[],loaded='',job=0,worker=null,timer=null,level='blocks',proposalRecipe=null,dirty=false;
+let project=params.get('project')||activeWorkspace(), recipe={...EXAMPLES[0].recipe},selected=params.getAll('id').filter(s=>s&&s.length<=240).slice(0,100),selectedExample=0,records=[],loaded='',job=0,worker=null,timer=null,level='blocks',proposalRecipe=null,dirty=false;
 const source=$('#source'),syntax=highlightSprout(source),state=$('#state');
 function opt(sel,values,value,empty){sel.replaceChildren();if(empty!==undefined)sel.append(new Option(empty,''));for(const x of values){const [id,label]=Array.isArray(x)?x:[x,x];sel.append(new Option(label,id))}sel.value=value||''}
 function note(text){$('#block-note').textContent=text}
