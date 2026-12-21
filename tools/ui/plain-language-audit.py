@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 base=sys.argv[1].rstrip('/')
 chrome=sys.argv[2]
 routes=[
- ('/','Construction-first project management tools.'),
+ ('/','Exploring what is possible.'),
  ('/about.html','About'),
  ('/feature-comparison.html','Feature comparison'),
  ('/app/lab/','Lab'),
@@ -43,7 +43,8 @@ with sync_playwright() as p:
   if route=='/':
    page.wait_for_selector('#collections .tool')
    assert page.locator('a[href="/feature-comparison.html"]').count()>=1
-   assert 'local commands' in page.locator('#meet-hal').inner_text()
+   assert page.locator('.choice-points').count()==3
+   assert 'No AI connection required' in page.locator('.chooser-foot').inner_text()
    page.screenshot(path='/tmp/taskiap-plain-front.png')
   if route=='/app/lab/':
    assert page.locator('.lab-notes').count()==0 and page.get_by_text('Missing records',exact=True).count()>0

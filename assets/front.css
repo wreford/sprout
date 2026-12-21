@@ -100,3 +100,8 @@ footer{padding:25px 0;color:var(--muted);font-size:.9rem}.context{position:fixed
 .chooser-foot a{text-underline-offset:3px}
 
 .menu-technical summary{padding:10px 0;cursor:pointer;color:var(--muted)}.menu-technical[open] a,.menu-technical[open] button{margin-left:10px}
+
+/* Compact actual lists instead of introductory sales copy. */
+.chooser-blurb{margin-bottom:5px}
+.choice-points{margin:0;padding-left:16px;line-height:1.38;display:grid;gap:2px}
+@media(max-width:800px){.choice-points{gap:1px}}

@@ -22,7 +22,7 @@
    if(logo.complete&&logo.naturalWidth)ctx.drawImage(logo,510,127,420,420);
    text(iap?'IAP':'LAB',720,605,112,paper,true,'center');
    text(iap?'Interactive planning':'The TaskIAP lab',720,688,42,teal,true,'center');
-   text(iap?'One wall. A plan we make together.':'Try it. Change it. See what happens.',720,760,33,paper,false,'center');
+   text(iap?'Shared plan · linked commitments':'Optional prototypes and simulations',720,760,33,paper,false,'center');
   });
  }
  function planning(t){
@@ -39,7 +39,7 @@
   group(c,()=>{text('Commitments stay linked to the plan.',112,697,34,paper,true);text('A change to a duration recalculates the chain; a hold stays a hold.',112,749,27,muted)});
  }
  function lab(t){
-  text('A place to try the idea.',70,150,65,paper,true);
+  text('Experiments and simulations',70,150,65,paper,true);
   const cards=[{x:70,y:236,title:'4D · SITE + PATH',caption:'Build the model by date'},{x:745,y:236,title:'FMC',caption:'Compare distributions'},{x:70,y:523,title:'TRIAGE',caption:'Review the field record'},{x:745,y:523,title:'SPROUT LIVE',caption:'Change a parameter'}];
   cards.forEach((c,i)=>group(ease(t,.35+i*.65,1.25+i*.65),()=>{
    box(c.x,c.y,625,247,15,'#181b20',line,3);text(c.title,c.x+25,c.y+35,27,teal,true);text(c.caption,c.x+25,c.y+208,27,paper,true);
@@ -48,7 +48,7 @@
    if(i===2){box(c.x+29,c.y+63,561,118,8,'#23262d',line);text('OBS-005 · Access route',c.x+48,c.y+94,26,paper,true);path([[c.x+48,c.y+121],[c.x+424,c.y+121]],muted,4);box(c.x+48,c.y+142,179,26,5,teal);text('Reviewed',c.x+137,c.y+155,18,'#10232b',true,'center')}
    if(i===3){text('width : '+Math.round(mix(4200,5900,ease(t,4.2,6.7))),c.x+30,c.y+94,31,paper,true);text('area : width * length',c.x+30,c.y+136,26,muted);const f=ease(t,4.2,6.7),w=mix(87,137,f);box(c.x+440-w/2,c.y+75,w,101,5,'#0e3a42',teal,4);box(c.x+423,c.y+111,34,29,2,ink,pink,3)}
   }));
-  group(ease(t,6.2,7.7),()=>{path([[370,795],[370,827],[1070,827]],teal,4);circle(1070,827,8,pink);text('Try working prototypes before they grow into project tools.',720,858,26,muted,false,'center')});
+  group(ease(t,6.2,7.7),()=>{path([[370,795],[370,827],[1070,827]],teal,4);circle(1070,827,8,pink);text('Fictional examples · not approved project procedures',720,858,26,muted,false,'center')});
  }
  function draw(t){ctx.save();ctx.scale(canvas.width/W,canvas.height/H);stage(clamp(t/T)*T);ctx.restore()}
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
