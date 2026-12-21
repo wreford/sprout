@@ -26,7 +26,7 @@ function outline(T,matrices) {
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(data,3));return g;
 }
 export function disposeDense(group,dense){
-  if(!dense)return;for(const m of [...dense.meshes,...dense.outlines]){group.remove(m);m.geometry.dispose()}
+  if(!dense)return;for(const m of [...dense.meshes,...dense.outlines,...(dense.baseOutline?[dense.baseOutline]:[])]){group.remove(m);m.geometry.dispose()}
 }
 export function denseScene(T,group,rows,mat,previous) {
   // Group solid geometry by opacity. Faint planned solids remain transparent
@@ -38,7 +38,7 @@ export function denseScene(T,group,rows,mat,previous) {
   let d=previous;
   if(!d||d.key!==key){
     disposeDense(group,d);
-    d={key,meshes:[],outlines:[],records:new Map(),outlineKey:null,shapes:0,fresh:true};
+    d={key,meshes:[],outlines:[],records:new Map(),outlineKey:null,shapes:0,baseOutline:null,fresh:true};
     const batches=new Map();
     for(const it of rows){
       const f=opacity(it), matrices=[];
@@ -59,6 +59,9 @@ export function denseScene(T,group,rows,mat,previous) {
       mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
       mesh.computeBoundingSphere();mesh.matrixAutoUpdate=false;mesh.updateMatrix();group.add(mesh);d.meshes.push(mesh);
     }
+    // One depth-tested outlined batch for all visible non-context solid parts.
+    const base=rows.filter(it=>pickable(it)).flatMap(it=>d.records.get(it.id)||[]);
+    if(base.length){const m=new T.LineSegments(outline(T,base),mat(0x425854,.36,true));m.matrixAutoUpdate=false;m.updateMatrix();group.add(m);d.baseOutline=m}
   } else d.fresh=false;
   const outlined=rows.filter(it=>!it.context&&(it.chosen||it.state==='going-in')), outlineKey=JSON.stringify(outlined.map(it=>[it.id,!!it.chosen]));
   if(d.outlineKey!==outlineKey){

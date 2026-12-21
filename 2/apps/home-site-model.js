@@ -1,0 +1,27 @@
+// The dashboard projects the same stored macro shapes as SITE, not a separate model.
+const validBox=b=>Array.isArray(b)&&b.length===6&&b.every(Number.isFinite)&&b[0]<=b[1]&&b[2]<=b[3]&&b[4]<=b[5];
+const validPoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+const validBeam=b=>b&&validPoint(b.from)&&validPoint(b.to)&&Number.isFinite(b.size)&&b.size>0;
+export function modelRows(rows){return (Array.isArray(rows)?rows:[]).filter(r=>r?.model==='harbour-island'&&!r.detailOf&&validBox(r.box)&&typeof r.id==='string').map(r=>({id:r.id,name:String(r.element||r.name||r.id).replace(/<\d+>$/,''),colour:/^#[0-9a-f]{6}$/i.test(r.colour)?r.colour:'#899ea8',box:r.box,shapes:(r.shapes||[]).filter(s=>validBox(s)||validBeam(s))})).filter(r=>r.shapes.length)}
+export function envelope(rows){if(!rows.length)return null;return Array.from({length:6},(_,i)=>(i%2?Math.max:Math.min)(...rows.map(r=>r.box[i])))}
+export function focusRows(rows,all=false){return rows.filter(r=>!['hi-harbour','hi-shoreline'].includes(r.id)&&(all||!['hi-outfall','hi-gas-main','hi-tunnel-tube'].includes(r.id)))}
+export function siteHref(id=''){const q=new URLSearchParams({project:'harbour-island'});if(id)q.set('show',id);return '/2/apps/site.html?'+q.toString()}
+const colour=(hex,scale)=>'#'+hex.slice(1).match(/../g).map(x=>Math.min(255,Math.round(parseInt(x,16)*scale)).toString(16).padStart(2,'0')).join('');
+function corners(b){return [[b[0],b[2],b[4]],[b[1],b[2],b[4]],[b[1],b[3],b[4]],[b[0],b[3],b[4]],[b[0],b[2],b[5]],[b[1],b[2],b[5]],[b[1],b[3],b[5]],[b[0],b[3],b[5]]]}
+export function projectedScene(rows,{turn=0,all=false,plan=false}={}){
+ const angle=Math.PI/4+(turn%4)*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle),faces=[];
+ const project=p=>{const x=p[0]*c-p[1]*s,y=p[0]*s+p[1]*c;return plan?[x,-y, p[2]]:[x,y*.5-p[2]*.86,y+p[2]*.5]};
+ const included=rows.filter(r=>!['hi-harbour','hi-shoreline'].includes(r.id));
+ const fit=envelope(focusRows(rows,all))||envelope(included);
+ const push=(r,pts,shade,beam=false,width=1)=>{const points=pts.map(project);faces.push({id:r.id,name:r.name,colour:colour(r.colour,shade),points:points.map(p=>p.slice(0,2)),depth:points.reduce((n,p)=>n+p[2],0)/points.length,beam,width})};
+ for(const r of included)for(const b of r.shapes){if(validBeam(b)){push(r,[b.from,b.to],.82,true,b.size);continue}const v=corners(b);
+  if(!plan){ const ids=[[[0,1,5,4],-.0,-1,.84],[[1,2,6,5],1,0,.71],[[2,3,7,6],0,1,.84],[[3,0,4,7],-1,0,.71]];
+   for(const [f,nx,ny,shade] of ids)if(nx*s+ny*c>0)push(r,f.map(i=>v[i]),shade);
+  }
+  push(r,[4,5,6,7].map(i=>v[i]),1)
+ }
+ faces.sort((a,b)=>a.depth-b.depth);
+ let view=[0,0,100,100];
+ if(fit){const p=corners(fit).map(project),xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys),w=Math.max(1,r-l),h=Math.max(1,b-t),pad=Math.max(w,h)*.07;view=[l-pad,t-pad,w+2*pad,h+2*pad]}
+ return {faces,view};
+}

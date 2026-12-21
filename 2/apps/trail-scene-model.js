@@ -29,6 +29,6 @@ export function trailScene(db,{stage='design',selected='',showPhotos=true}={}){
   const act=acts.get(cs.get(e.component)?.activity),pct=Number(act?.pct)||0,state=stage==='design'||pct===100?'solid':pct>0?'scheduled':'ghost';
   for(const box of e.shapes||[e.box])rects.push({id:e.id,source:e.id,box,colour:e.colour,state,area:cs.get(e.component)?.wbs||''});
  }
- const reportPins=showPhotos?(db['field-reports']||[]).map(r=>{const e=els.get(r.about?.[0]?.element);return e?{id:r.id,point:[(e.box[0]+e.box[1])/2,(e.box[2]+e.box[3])/2],elevation:e.box[5]+.5}:null}).filter(Boolean):[];
+ const reportPins=showPhotos?(db['field-reports']||[]).map(r=>{const e=els.get(r.about?.[0]?.element);return e?{id:r.id,title:r.title||r.summary||r.id,point:[(e.box[0]+e.box[1])/2,(e.box[2]+e.box[3])/2],elevation:e.box[5]+.5}:null}).filter(Boolean):[];
  return {rects,selectedBox:els.get(selected)?.box||null,rootCount:new Set(rects.map(x=>x.id)).size,reportPins};
 }

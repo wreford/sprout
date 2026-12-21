@@ -19,6 +19,7 @@
 import * as THREE from '../../parametricIDE/vendor/three.min.js';
 import { OrbitControls } from '../../engine/vendor/three/OrbitControls.js';
 import { Water } from '../../engine/vendor/three/Water.js';
+import {modelMarkers} from './model-markers.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);   // site metres to three's (x east, y up, z south), as Xtrůd's viewport
 const RAD = Math.PI / 180;
@@ -201,7 +202,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const canvasEl = document.createElement('canvas'); canvasEl.className = 'scene-gl';
   const gl = canvasEl.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
   if (!gl) { host.textContent = 'This browser can\'t draw 3D (it has no WebGL 2).'; return null }
-  host.appendChild(canvasEl);
+  host.appendChild(canvasEl); const markers=modelMarkers(host,{kind:'hold',onSelect:onPick});
   const r = new THREE.WebGLRenderer({ canvas: canvasEl, context: gl, antialias: true });
   const phone = !detail && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;   // a phone: half the shadow map's and the reflection's pixels
   const initial = renderQuality('auto',phone,devicePixelRatio,detail);
@@ -290,9 +291,9 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   // a piece: its solids drawn as one per look in their finished look (below the skin's cut), the bare frame between the
   // skin and the structure's cut (a tower), the plan above the cut as a ghost, an outline when picked, a deck where a
   // rising box is cut, its rotors (a beam's blades that share a hub, one draw each) and its crane and pin
-  function add(id, shapes, { kind = 'concrete', kinds, colour, axis = 'up', frame = false, spin = false } = {}) {
+  function add(id, shapes, { kind = 'concrete', kinds, colour, label, axis = 'up', frame = false, spin = false } = {}) {
     const group = new THREE.Group(), below = new THREE.Plane(), above = new THREE.Plane(), skinBelow = new THREE.Plane(), skinAbove = new THREE.Plane();
-    const p = { id, kind, group, below, above, skinBelow, skinAbove, axis, frame, solids: [], parts: [], show: 'built', fraction: 1, crane: null, mats: {} };
+    const p = { id, label:label||id, kind, group, below, above, skinBelow, skinAbove, axis, frame, solids: [], parts: [], show: 'built', fraction: 1, crane: null, mats: {} };
     const matOf = k => p.mats[k] ??= surface({ kind: k, colour, clippingPlanes: cuts(k, skinBelow) }, () => material(k, colour, cuts(k, skinBelow)));
     p.fmat = frame ? surface({ color: 0x9aa4ae, frame: true, drawn: ['floors', [24, 3.6]], clippingPlanes: [below, skinAbove] }, () => new THREE.MeshStandardMaterial({ map: sized(tex('frame'), [24, 28.8]), roughness: 0.9, clippingPlanes: [below, skinAbove] })) : null;
     p.pmat = plain({ color: 0xffffff, roughness: 0.7, metalness: 0, clippingPlanes: [below, NONE] });
@@ -353,14 +354,12 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     if(shadowChanged)shadows(); draw();
   }
 
-  // a pin over a held piece with how many open items hold it, always in view, the page's held colour (not in the water)
+  // Hold badges are projected HTML buttons, not raycast-inert sprites.
   function pin(p, n) {
     if (!n) { if (p.pin) p.pin.visible = false; return }
-    if (!p.pin || p.pin.userData.n !== n) { if (p.pin) { sc.remove(p.pin); p.pin.material.map.dispose(); p.pin.material.dispose() }
-      const t = new THREE.CanvasTexture(canvas(128, 160, g => { g.fillStyle = heldColour; g.beginPath(); g.arc(64, 60, 52, 0, 7); g.fill(); g.beginPath(); g.moveTo(30, 96); g.lineTo(98, 96); g.lineTo(64, 154); g.fill();
-        g.strokeStyle = 'rgb(255 255 255 / 0.9)'; g.lineWidth = 6; g.beginPath(); g.arc(64, 60, 49, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.font = '800 64px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 63) }));
-      t.colorSpace = THREE.SRGBColorSpace; p.pin = new THREE.Sprite(pinMaterial(t)); p.pin.center.set(0.5, 0); p.pin.scale.set(0.034, 0.0425, 1); p.pin.renderOrder = 20; p.pin.userData.n = n; p.pin.layers.set(MAIN); sc.add(p.pin) }
-    p.pin.position.set((p.lo.x + p.hi.x) / 2, Math.max(p.hi.y, 2) + 12, (p.lo.z + p.hi.z) / 2); p.pin.visible = true;
+    p.pin ??= {position:new THREE.Vector3(),userData:{}};
+    p.pin.userData.n=n;
+    p.pin.position.set((p.lo.x+p.hi.x)/2,Math.max(p.hi.y,2)+12,(p.lo.z+p.hi.z)/2);p.pin.visible=true;
   }
 
   // a tower crane on a rising tower: its mast in the core, its jib turning slowly, a red light on top (five draws: its parts by colour)
@@ -520,21 +519,19 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
       for (const x of rotors) if (pieces.get(x.piece)?.spinning) x.g.rotateOnAxis(x.axis, dt * 1.2); for (const t of movers) if (t.group.visible) placeTraffic(t, dt); if (++ticks % 45 === 0) shadows() }
     if (pieces.size && style === 'detailed') environment();
     if (dirty) { const since = now - lastShadow; if (since >= 140) { r.shadowMap.needsUpdate = true; dirty = false; lastShadow = now } else { clearTimeout(timer); timer = later(draw, 140 - since) } }
-    spread(); const t0 = performance.now(); r.render(sc, cam); ms = performance.now() - t0; frames++; host.dataset.ms = ms.toFixed(1);
+    const t0 = performance.now(); r.render(sc, cam); spread(); ms = performance.now() - t0; frames++; host.dataset.ms = ms.toFixed(1);
     drawnAt = t0; timing = true;
     if (frames === 1 && !pieces.size) later(warmUp);
     if (pieces.size) for (const f of waiting.splice(0)) f();
     clearTimeout(rest); rest = later(() => { paced.length = 0; still = true; if (ratio !== most) draw() }, Math.min(1500, Math.max(300, 3 * typical())));   // still (no frame for three frames' time): the full pixels
     raf = requestAnimationFrame(frame);   // the next frame: drawn if anything still moves, else only this one's time taken
   }
-  // pins that would cover each other on screen sit side by side: nearest first, the next one step right, then left
-  const at = new THREE.Vector3();
-  function spread() {
-    const pins = [...pieces.values()].filter(p => p.pin?.visible).map(p => { at.copy(p.pin.position).project(cam); return { s: p.pin, x: at.x, y: at.y, z: at.z } }).sort((a, b) => a.z - b.z), placed = [];
-    const w = cam.projectionMatrix.elements[0] * 0.034, h = cam.projectionMatrix.elements[5] * 0.0425;
-    for (const p of pins) { let k = 0;
-      for (const step of [0, 1, -1, 2, -2]) { k = step; const x = p.x + step * w * 1.08; if (!placed.some(q => Math.abs(q.x - x) < w && Math.abs(q.y - p.y) < h)) break }
-      p.s.center.x = 0.5 - k * 1.08; placed.push({ x: p.x + k * w * 1.08, y: p.y }) }
+  // Project after rendering, when the camera matrices have been updated.
+  const at=new THREE.Vector3();
+  function spread(){
+    markers.update([...pieces.values()].filter(p=>p.pin?.visible).map(p=>{
+      at.copy(p.pin.position).project(cam);return {id:p.id,title:p.label+' · '+p.pin.userData.n+' open holds',count:p.pin.userData.n,x:(at.x+1)*w0/2,y:(1-at.y)*h0/2,visible:at.z>=-1&&at.z<=1}
+    }),w0,h0)
   }
   // before the model comes (while the page's facts are worked out): the sky's light, the shaders the island draws with
   // (three's own for the same materials, for the view and for the water's reflection; a plain white map stands in for
@@ -588,6 +585,6 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
       let lit = 0, model = 0; for (let i = 0; i < 64; i++) { const j = 4 * i; if (a[j] + a[j + 1] + a[j + 2] > 30) lit++; if (Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]) > 24) model++ }
       return { lit, model };
     },
-    dispose() { disposed = true; cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(rest); ro.disconnect(); io.disconnect(); ctl.dispose(); sc.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose() }) }); for (const t of Object.values(textures)) t.dispose(); pm?.dispose(); lakeNormals?.dispose();flatNormal.dispose(); mirror.dispose(); r.dispose(); canvasEl.remove() },
+    dispose() { disposed = true; cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(rest); ro.disconnect(); io.disconnect(); ctl.dispose(); markers.dispose(); sc.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose() }) }); for (const t of Object.values(textures)) t.dispose(); pm?.dispose(); lakeNormals?.dispose();flatNormal.dispose(); mirror.dispose(); r.dispose(); canvasEl.remove() },
   };
 }
