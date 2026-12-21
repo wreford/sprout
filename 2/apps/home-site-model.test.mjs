@@ -3,11 +3,11 @@ import {readFileSync} from 'node:fs';
 import * as C from '../sprout/compile.js';
 import {library} from '../sprout/rings.js';
 import {fresh} from '../demo/demo.js';
-import {modelRows,envelope,focusRows,projectedScene,siteHref} from './home-site-model.js';
+import {modelRows,envelope,focusRows,projectedScene,siteHref,workLinks} from './home-site-model.js';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'), L=library(C,p=>read('../sprout/'+p)),up=L.up;
 const view=C.scope(C.exec(C.load(read('../host/view.sp'),'view'),up).cell,up), made=C.exec(C.load(read('./made-up.sp'),'made-up'),up).cell;
 const save=C.word('save',(k,c)=>C.effect({effect:'save',cell:c,kind:k})),later=C.word('later',c=>C.effect({effect:'later',cell:c}),{now:true});
-const records=fresh()['model-elements'];const rec=C.word('records',kind=>C.fromJS(kind==='model-elements'?records:[]),{now:true});
+const db=fresh(),records=db['model-elements'];const rec=C.word('records',kind=>C.fromJS(db[kind]||[]),{now:true});
 const scope=C.scope(C.fields({'made-up':made,'literal-text':C.join.host(L.kind('literal-text'),C.fields({save,records:rec})),'literal-cell':C.join.host(L.kind('literal-cell'),C.fields({later}))}),view);
 C.hooks.effect=()=>true;
 const home=C.exec(C.load(read('./home.sp'),'home'),scope).cell, sc=C.scope(home,scope),tests=C.toJS(C.get(home,'tests',sc));console.log('Native tests',tests.length,tests.map((t,i)=>t===true?0:i+1).filter(Boolean));assert.ok(tests.every(Boolean));
@@ -19,6 +19,14 @@ assert.notDeepEqual(projectedScene(moved).faces.filter(f=>f.id===tower.id),a.fac
 console.log('Real seeded',rows.length,'macros /',a.faces.length,'projected faces, rotation plan fit and exact source route.');
 const nativeRows=C.toJS(C.call(C.get(home,'site-rows-for',sc),C.get(home,'start',sc),sc));
 assert.equal(nativeRows.length,23,'native SITE tile extracts only real macro rows');
+const start=C.toJS(C.get(home,'start',sc));
+const facts=C.toJS(C.call(C.get(home,'site-context-for',sc),C.fromJS({...start,'site-rows':nativeRows,activities:db.activities,path:{ready:true,has:true,holding:[{id:'test',holds:['activity-hi-t2-structure']}]}}),sc));
+assert.equal(facts.length,23);const t2=facts.find(f=>f.element==='hi-tower-t2');
+assert.equal(t2.component.id,'component-hi-tower-t2');assert.equal(t2.activity.id,'activity-hi-t2-structure');assert.equal(t2.activity.pct,55);assert.equal(t2.package.id,'installation-work-package-hi-towers-2.1.02');assert.equal(t2.holds,1);
+assert.match(workLinks(t2).find(x=>x.name==='PACK').href,/show=installation-work-package-hi-towers-2.1.02/);
+assert.equal(workLinks(facts.find(f=>f.element==='hi-harbour')).length,0);
+console.log('Native model context: exact component, activity, reported progress, package and canonical holds verified.');
+
 class Node {
  constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this._text='';this.isConnected=true;this.hidden=false;}
  set textContent(v){this._text=String(v);this.children=[]}get textContent(){return this._text||this.children.map(n=>n.textContent).join('')}
@@ -31,10 +39,13 @@ globalThis.document={documentElement:new Node('document'),createElement:t=>new N
 globalThis.Option=class extends Node{constructor(text,value){super('option');this.textContent=text;this.value=value}};
 const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)};
 const {mountHomeSite}=await import('../host/home-site.js');
-const tile=new Node('div');tile._n={items:records};mountHomeSite(tile);
+const tile=new Node('div');tile._n={items:records,context:facts};mountHomeSite(tile);
 const [header,stage,foot]=tile.children;assert.equal(stage.children[0].tagName,'svg');
 const face=stage.children[0].children.find(f=>f.children[0].textContent==='Tower T2');assert.ok(face);face.onclick();assert.match(header.children[1].href,/show=hi-tower-t2/);
 assert.equal(foot.children[0].value,'hi-tower-t2');
+assert.match(tile.children[3].textContent,/55% reported/);
+assert.match(tile.children[3].children[1].children.find(x=>x.textContent==='Schedule').href,/show=activity-hi-t2-structure/);
+
 const original=stage.children[0].attrs.viewBox;foot.children[1].onclick();assert.notEqual(stage.children[0].attrs.viewBox,original);
 foot.children[2].onclick();assert.equal(foot.children[2].textContent,'Fit island');
 foot.children[3].onclick();assert.equal(stage.children[0].attrs['aria-label'],'Published project plan');

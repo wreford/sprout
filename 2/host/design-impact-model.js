@@ -46,7 +46,7 @@ export function buildImpact(rows,project=MODEL,model=MODEL){
   if(!x.all.has(r.id))continue;
   const extra=[];
   for(const v of Array.isArray(r.sources)?r.sources:[])if(v&&typeof v.id==='string'&&v.kind===x.all.get(v.id)?.kind)extra.push({id:v.id,field:'sources',how:'typed source'});
-  for(const v of Array.isArray(r.about)?r.about:[])if(v?.model===model&&x.modelRows.has(v.element))extra.push({id:v.element,field:'about',how:'reported model reference'});
+  for(const v of Array.isArray(r.about)?r.about:[]){const linked=x.references.resolve(v);if(linked&&x.all.has(linked.id))extra.push({id:linked.id,field:'about',how:'reported model reference'})}
   for(const e of extra){if(e.id===r.id)continue;if(!x.out.has(r.id))x.out.set(r.id,[]);if(!x.incoming.has(e.id))x.incoming.set(e.id,[]);x.out.get(r.id).push(e);x.incoming.get(e.id).push({...e,id:r.id})}
  }
  const activities=source.filter(r=>r.kind==='activities'&&r.project===project&&x.all.has(r.id)),successors=new Map(),predecessors=new Map();

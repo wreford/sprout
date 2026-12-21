@@ -1,6 +1,7 @@
 // X-ray follows stored record references. A shared title, nearby geometry, or
 // membership in the same project is never treated as a link.
 import { modelLinks, hierarchy } from './project-graph.js';
+import { elementReferences } from './model-references.js';
 export const define = {
   activities:['Schedule','Activity'], wbs:['Scope','Work package'], requirements:['Requirements','Requirement'],
   risks:['Risks','Risk'], commitments:['Commercial','Commitment'], changes:['Commercial','Change'],
@@ -36,19 +37,22 @@ export function indexXray(rows, model, confirmed=[]) {
   const components=rows.filter(r=>r.kind==='components'&&!r.detailOf);
   const models=rows.filter(r=>r.kind==='model-elements'&&r.model===model);
   const legacy=modelLinks(components,models), modelRows=new Map(models.map(r=>[r.id,r]));
-  const out=new Map(), incoming=new Map();
+  const out=new Map(), incoming=new Map(), references=elementReferences(models,model);
   const put=(m,k,v)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(v)};
   for(const [id,r] of all) for(const [field,desc] of Object.entries(fields)) for(const to of ids(r[field])){
     const record=all.get(to); if(id===to||!record||!edgeFits(r,field,record))continue;
     put(out,id,{id:to,how:desc,field});put(incoming,to,{id,how:desc,field});
   }
   for(const link of confirmed){
-    const element=modelRows.has(link.element)?link.element:models.filter(m=>m.element===link.element).length===1?models.find(m=>m.element===link.element).id:null;
-    if(!element||all.get(link.report)?.kind!=='field-reports')continue;
-    put(incoming,element,{id:link.report,how:'confirmed field attachment',field:'confirmed'});
+    const report=all.get(link.report);
+    if(report?.kind!=='field-reports')continue;
+    const recorded=(Array.isArray(report.about)?report.about:[]).find(a=>a?.model===model&&a.element===link.element);
+    const element=references.resolve(recorded||link.element);
+    if(!element||!all.has(element.id))continue;
+    put(incoming,element.id,{id:link.report,how:'confirmed field attachment',field:'confirmed'});
   }
   const wbs = hierarchy(rows.filter(r=>r.kind==='wbs'&&all.has(r.id)));
-  return {all,duplicate,modelRows,legacy,out,incoming,wbs};
+  return {all,duplicate,modelRows,legacy,out,incoming,wbs,references};
 }
 
 export function reveal(index,target) {

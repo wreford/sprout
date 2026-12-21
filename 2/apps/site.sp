@@ -96,7 +96,12 @@ site-of :
 got : [r f | v : (r get f), if (v = none) ["", v]]
 
 #a-component-of : "the component an element is (CORE's component names the element, as Xtrůd's Gravel Pad<1>), its activity, and its fleet record (a trailer's tag)"
-comp-of : [s el | direct : (s compIndex get (got [el, "component"])), if (direct != none) [direct, (c : (s comps keep [x | x name = (el element)]), if (c count = 0) [none, c 1])]]
+comp-of : [s el |
+  explicit : (got [el, "component"])
+  project : (got [el, "project"])
+  direct : (s compIndex get explicit)
+  if (explicit != "") [if (direct = none or (project != "" and (got [direct, "project"] != project))) [none, direct], (cs : (s comps keep [c | c name = (el element) and (project = "" or (got [c, "project"] = project))]), if (cs count = 1) [cs 1, none])]
+]
 act-of : [s c | direct : (s actIndex get (got [c, "activity"])), if (direct != none) [direct, (a : (s acts keep [x | x id = (c get "activity")]), if (a count = 0) [none, a 1])]]
 trailer-of : [s c | t : (s fleet keep [x | x id = (got [c, "tag"])]), if (t count = 0) [none, t 1]]
 
@@ -174,17 +179,28 @@ picked :
   c : (if (el count = 0) [none, comp-of [s, el 1]])
   if (el count = 0)
     nothing
-    if (c = none) [nothing, record-box [s, el 1, c]]
+    if (c = none) [geometry-box [s, el 1], record-box [s, el 1, c]]
+geometry-box : [s el | box [row [heading (el element), button ["Clear selection", [on : "select", is : ""]]], para "Geometry only · no unambiguous component record linked.", link ["site-inspect.html?project={el model}&model={el model}&object={el id}", [label "Inspect geometry"]]] .. [class := "site-inspector site-selected-facts"]]
 record-box :
   s el c |
   a : act-of [s, c]
   t : trailer-of [s, c]
+  w : (s wbsIndex get (if (got [c, "wbs"] != "") [c wbs, if (a = none) ["", got [a, "wbs"]]]))
+  package : (if (w = none) [false, (w get "type") is-in ["IWP", "CWP", "EWP", "PWP"]])
+  project : ((el get "project") else (el model))
   panel : box
-    row [heading (got [c, "part"]), chip (state-on [s, el, s day] match ["built", "Built", "going-in", "In progress", "later", "Not started", "gone", "Removed", any, "On site"]), button ["Clear selection", [on : "select", is : ""]]] .. [class : "site-inspector-head"]
+    row [heading (got [c, "part"]), chip (state-on [s, el, s day] match ["built", "Plan: due complete", "going-in", "Plan: active window", "later", "Plan: not started", "gone", "Plan: removed", any, "Geometry"]), button ["Clear selection", [on : "select", is : ""]]] .. [class : "site-inspector-head"]
     column
       column [label "Component", para "{ifc-words (got [c, "ifc"])} · {c id}{if (got [c, "tag"] = "") ["", " · " .. (got [c, "tag"])]}."]
       column [label "Scheduled work", para (if (a = none) ["No scheduled activity.", "{a name} · {a start ddmmmyyyy} to {a finish ddmmmyyyy} · {got [a, "pct"]}% reported complete."])]
+      if (w = none) [nothing, column [label (if (package) ["Work package", "Scope"]), para (w name), if (got [w, "status"] = "") [nothing, label (w status)]]]
       column [label "Cost", para (if (got [c, "detailOf"] != "") ["Included in parent component; no separate cost allocation.", if (got [c, "cost"] = "" or (c cost = 0)) ["No cost assigned.", c cost dollars]])]
+    row [
+      link ["site-inspect.html?project={project}&model={el model}&object={el id}", [label "Inspect geometry"]] .. [class : "v-button"]
+      if (a = none) [nothing, link ["schedule.html?project={project}&show={a id}", [label "Schedule"]] .. [class : "v-button"]]
+      if (a = none) [nothing, link ["path.html?project={project}&show={a id}", [label "PATH"]] .. [class : "v-button"]]
+      if (w = none) [nothing, if (package) [link ["pack.html?project={project}&type={w type}&show={w id}", [label "PACK"]] .. [class : "v-button"], link ["wbs.html?project={project}&show={w id}", [label "SCOPE"]] .. [class : "v-button"]]]
+    ] .. [class : "site-tool-links"]
     if (got [c, "level"] = "" and (got [c, "zone"] = "")) [nothing, para "Level {got [c, "level"]} · zone {got [c, "zone"]}"]
     if (t = none) [nothing, para "Fleet: {t id}, {t title}, {t status}{if (got [t, "rate"] = "") ["", ", " .. (t rate dollars) .. " a month"]}."]
   panel .. [class := "site-inspector site-selected-facts"]

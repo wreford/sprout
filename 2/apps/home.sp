@@ -26,7 +26,7 @@ presets : [overview : default-layout order, field : ["field-captures", "work-pac
 preset-layout : [name | new-order : (presets get name), if (new-order = none) [default-layout, default-layout .. [order := new-order]]]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], catalogue : [], tiles : [], briefing : [], site-rows : [], looked : 0, log : [last : 0, more : 0, kinds : [], changes : []], unfolded : false, todo : [], path : [ready : false], areas : [], arranging : false, adding : false, picked : "", layout : default-layout, activities : [], line : "", notice : [text : "", who : "", at : ""]
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], catalogue : [], tiles : [], briefing : [], site-rows : [], site-context : [], looked : 0, log : [last : 0, more : 0, kinds : [], changes : []], unfolded : false, todo : [], path : [ready : false], areas : [], arranging : false, adding : false, picked : "", layout : default-layout, activities : [], line : "", notice : [text : "", who : "", at : ""]
 
 #a-tools-figures : "an app's few figures now and, when its page has a word chart, its chart, both from the same state (its own page once begun with the project in view, its summary and chart); none for a page with neither, and no figures for one with a chart alone"
 figured : [s name | a : name app, summed : (a get "summary" != none), if (summed or (a get "chart" != none)) [(st : (name begun-with (s begin with ["project", s view project])), [figures : (if (summed) [a summary st, []]), chart : charted [a, st]]), [figures : [], chart : nothing]]]
@@ -47,7 +47,7 @@ opened :
   go : [on : "knows"] later
   t : s .. [today := e today, who := e who, view := (e project view-of), begin := e, apps := (if (e get "apps" = none) [[], e apps]), looked := (if (mark count = 0) [0, mark 1 n]), layout := (if (arrangement count = 0) [default-layout, migrated-layout (arrangement 1)]), activities := "activities" records, notice := announced (e project)]
   needing : needs-you t
-  t .. [log := changes-since (t looked), todo := needing, briefing := briefing-for t, site-rows := site-rows-for t]
+  t .. [log := changes-since (t looked), todo := needing, briefing := briefing-for t, site-rows := site-rows-for t, site-context := []]
 #tiles-of-apps : "what needs the person read again with the apps' figures (so a change of project or a record written elsewhere shows there too); the apps that can be a tile (catalogue: a page of its own, or a register the shared page keeps, that gives a summary or a chart), and the figures of only those on the page (the rest are worked out when added: all of them in one turn took the home past its time)"
 tileable : [x | a : (x name app), (a get "summary" != none or (a get "chart" != none)) and (a get "title" != "Register" or (((a get "registers") else []) has-any [r | r name = (x name)]))]
 refreshed : [s | needing : needs-you s, can : (s apps keep [x | tileable x] each [x | [name : x name, title : ((app-titles get (x name)) else (x title))]]), ts : (can keep [x | x name is-in (s layout order)] each [x | f : (if (x name = "path" and (s path ready)) [[figures : (s path sum), chart : (s path chart)], figured [s, x name]]), [name : x name, title : x title, figures : f figures, chart : f chart]]), s .. [catalogue := can, tiles := ts, briefing := briefing-for s, site-rows := site-rows-for s, log := changes-since (s looked), todo := needing]]
@@ -117,8 +117,9 @@ update :
     "begin", opened [state, event]
     "knows", (go : [on : "figures"] later, knows state)
     "figures", (go : [on : "areas"] later, refreshed state)
-    "areas", (found : areas-now state, state .. [areas := found])
-    "project", (go : [on : "knows"] later, state .. [view := state view .. [project := event is], path := start path, site-rows := [], notice := announced (event is)])
+    "areas", (found : areas-now state, go : [on : "site-context"] later, state .. [areas := found])
+    "site-context", (if ("site-model" is-in (state layout order)) [state .. [site-context := site-context-for state], state .. [site-context := []]])
+    "project", (go : [on : "knows"] later, state .. [view := state view .. [project := event is], path := start path, site-rows := [], site-context := [], notice := announced (event is)])
     "since", state .. [unfolded := (state unfolded = false)]
     "seen", seen state
     "arrange", state .. [arranging := true]
@@ -244,7 +245,32 @@ brief-links : [field-captures : "pulse.html", work-packages : "pack.html", walkd
 brief-view : [s name | t : (s briefing find [x | x name = name]), if (t = none) [fig [brief-links get name, title-of [s, name], "…", "Counting project records", false], (v : t data, fig [v 1, title-of [s, name], "{v 2}", v 3, v 4])]]
 harbour-macros : [rows | rows keep [el | (el get "model") = "harbour-island" and ((el get "detailOf") else "") = ""]]
 site-rows-for : [s | if ("site-model" is-in (s layout order)) [in-view [harbour-macros ("model-elements" records), s view], []]]
-site-model-view : [s | [tag : "home-site", items : s site-rows]]
+-- The dashboard shows only stored exact links. No fuzzy match or schedule
+-- inference: a macro may have no component or an ambiguous legacy name.
+site-component : [el cs |
+  explicit : ((el get "component") else "")
+  same : (if (explicit != "") [cs keep [c | c id = explicit], cs keep [c | c name = (el element)]])
+  if (same count = 1) [same 1, none]
+]
+site-context-for : [s |
+  rows : s site-rows
+  cs : (in-view [("components" records keep [c | ((c get "detailOf") else "") = ""]), s view])
+  matched : (rows each [el | [element : el id, component : site-component [el, cs]]])
+  aids : (matched keep [m | m component != none] each [m | (m component get "activity") else ""] keep [id | id != ""] unique)
+  acts : (in-view [s activities keep [a | a id is-in aids], s view])
+  ws : (((matched keep [m | m component != none] each [m | (m component get "wbs") else ""]) .. (acts each [a | (a get "wbs") else ""])) keep [id | id != ""] unique)
+  wb : (if (ws count = 0) [[], (near : (try ["wbs" related [ids : ws]]), if ((near get "ok") = none) [("wbs" records keep [w | w id is-in ws]), near ok])])
+  owners : (in-view [wb, s view])
+  holding : ((s path get "holding") else [])
+  matched each [m |
+    c : m component
+    a : (if (c = none) [none, acts find [x | x id = (c get "activity")]])
+    w : (if (c = none) [none, owners find [x | x id = (if (((c get "wbs") else "") != "") [c wbs, if (a = none) ["", (a get "wbs") else ""]])]])
+    count : (if (a = none) [0, holding keep [h | a id is-in (h holds)] count])
+    [element : m element, component : (if (c = none) [[], [id : c id, title : ((c get "part") else (c name))]]), activity : (if (a = none) [[], [id : a id, name : a name, start : a start, finish : a finish, pct : (a get "pct"), owner : ((a get "owner") else "")]]), package : (if (w = none) [[], [id : w id, name : w name, type : w type, status : ((w get "status") else "")]]), holds : count, forecast : (s path ready and ((s path get "has") else false))]
+  ]
+]
+site-model-view : [s | [tag : "home-site", items : s site-rows, context : s site-context]]
 body-of : [s name | name match ["site-model", site-model-view s,"field-captures", brief-view [s, name], "work-packages", brief-view [s, name], "walkdowns", brief-view [s, name], "requirements-gap", brief-view [s, name], "deliverables", brief-view [s, name], "fits", fits-view s, "finish", finish-view s, "needs", act-view s, "cost", cost-view s, "done", done-view s, "waiting", waiting-view s, "critical", critical-view s, "ahead", ahead-view s, "notice", notice-view s, any, app-view [s, name]]]
 #a-tile : "one tile: its body, sized by the layout (classes w and h: columns of 12 and rows; on a phone 4 columns or more is the whole width), its name, width and height for the host's dragging (dash.js); picked, marked. While arranging, a cross that takes it off and a corner to drag that resizes it"
 tile-of :

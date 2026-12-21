@@ -26,3 +26,15 @@ export function projectedScene(rows,{turn=0,all=false,plan=false}={}){
  if(fit){const p=corners(fit).map(project),xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys),w=Math.max(1,r-l),h=Math.max(1,b-t),pad=Math.max(w,h)*.07;view=[l-pad,t-pad,w+2*pad,h+2*pad]}
  return {faces,view};
 }
+
+// Context from the same native snapshot, never inferred from a model color.
+export function workLinks(fact){
+ const act=fact?.activity,work=fact?.package,links=[];
+ const url=(app,params)=>'/2/apps/'+app+'.html?'+new URLSearchParams({project:'harbour-island',...params});
+ if(act?.id){links.push({screen:'schedule',name:'Schedule',href:url('schedule',{show:act.id})},{screen:'path',name:'PATH',href:url('path',{show:act.id})})}
+ if(work?.id){
+  const pack=['CWP','IWP','EWP','PWP'].includes(work.type);
+  links.push({screen:pack?'pack':'wbs',name:pack?'PACK':'SCOPE',href:url(pack?'pack':'wbs',{...(pack?{type:work.type}:{}),show:work.id})});
+ }
+ return links;
+}

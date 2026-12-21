@@ -2,6 +2,7 @@ import {fieldEntries,reportFix} from '../host/field-events.js';
 // Local model bounds and stored WGS84 anchor only. No surveyed geometry or guessed links.
 import {geoOf,localOf} from '../../engine/geo.js';
 import {modelLinks} from '../host/project-graph.js';
+import {elementReferences} from '../host/model-references.js';
 import {csvRows} from '../host/csv.js';
 export const validBox=b=>Array.isArray(b)&&b.length===6&&b.every(Number.isFinite)&&b[0]<=b[1]&&b[2]<=b[3]&&b[4]<=b[5];
 export const validAnchor=s=>Number.isFinite(s?.latitude)&&Number.isFinite(s?.longitude)&&Math.abs(s.latitude)<89.9&&Math.abs(s.longitude)<=180&&(!('turn' in s)||Number.isFinite(s.turn));
@@ -15,9 +16,12 @@ export function measure(a,b){const p=center(a),q=center(b),delta=q.map((v,i)=>v-
 export function modelReports(db,s){return fieldEntries(db,s.project).observations.map(entry=>{const {r}=entry,p=reportFix(entry);return {...r,point:p?asLocal(s,+p.latitude,+p.longitude):null,accuracy:p&&p.accuracy!=null&&Number.isFinite(+p.accuracy)&&+p.accuracy>=0?+p.accuracy:null,position:p?(p===r.photo?'Photo position':'GPS fix'):null}});}
 export function modelData(db,s){
  const comps=(db.components||[]).filter(c=>c.project===s.project),activities=new Map((db.activities||[]).filter(a=>a.project===s.project).map(a=>[a.id,a]));
- const raw=(db['model-elements']||[]).filter(e=>e.model===s.model),links=modelLinks(comps,raw),rows=raw.filter(e=>validBox(e.box)).map(e=>{const {component:c,ambiguous}=links.lookup(e.element);return {...e,comp:c,ambiguous,activity:c?activities.get(c.activity):null,cls:c?.ifc||e.ifc||'Unclassified',title:c?.part||e.element||e.id}});
-
- const reports=modelReports(db,s);
+ const raw=(db['model-elements']||[]).filter(e=>e.model===s.model&&(!e.project||e.project===s.project)),links=modelLinks(comps,raw),references=elementReferences(raw,s.model);
+ const byComponent=new Map(),ambiguousComponents=new Set();for(const c of comps){if(byComponent.has(c.id))ambiguousComponents.add(c.id);else byComponent.set(c.id,c)}
+ const rows=raw.filter(e=>validBox(e.box)).map(e=>{const {component:c,ambiguous}=e.component?{component:ambiguousComponents.has(e.component)?null:byComponent.get(e.component)||null,ambiguous:ambiguousComponents.has(e.component)}:links.lookup(e.element);return {...e,comp:c,ambiguous,activity:c?activities.get(c.activity):null,cls:c?.ifc||e.ifc||'Unclassified',title:c?.part||e.element||e.id}});
+ // Normalize at read time, preserving the stored report unchanged. This
+ // makes existing legacy captures filter and drill down by ID without a migration.
+ const reports=modelReports(db,s).map(r=>({...r,about:(Array.isArray(r.about)?r.about:[]).map(a=>{const e=references.resolve(a);return e?{...a,element:e.id}:a})}));
  const laydown=(db.laydown||[]).filter(l=>l.project===s.project&&Array.isArray(l.box)&&l.box.length>=4&&l.box.slice(0,4).every(Number.isFinite)&&l.box[0]<=l.box[1]&&l.box[2]<=l.box[3]);
  const lot=(s.lot||[]).map(p=>Array.isArray(p)?asLocal(s,p[0],p[1]):null);
  return {rows,invalid:raw.length-rows.length,reports,laydown,lot:lot.length>=3&&lot.every(Boolean)?lot:[]};

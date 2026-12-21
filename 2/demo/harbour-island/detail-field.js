@@ -327,7 +327,7 @@ export function expandField(db){
    const related=[...context,meeting,lessonId];
    const r={id:rid,type,title,project:P,at,level,location,by:lead,
      fix:{latitude:+lat.toFixed(7),longitude:+lon.toFixed(7),accuracy:5+((i+n)%9+9)%9,altitude:null,heading:null,time:at,source:"synthetic-model-coordinate"},
-     photo:null,about:[{model:anchor.model,element:model.element,how:'fictional model-anchored observation'}],
+     photo:null,about:[{model:anchor.model,element:model.element,elementId:model.id,how:'fictional model-anchored observation'}],
      fields:reportFields(type,title,location,trade),notes:'Fictional example; position derived from the model anchor, not a measured GPS fix. No attached photo or independent acceptance record.'+(element==='tunnel-tube'?' Position is a synthetic surface reference above the immersed tube, not an underground GPS reading.':''),links:join(related)};
    results['field-reports'].push(r);
    results.lessons.push({id:lessonId,project:P,title:lesson,happened:title+' at '+place+'.',learned:lesson,category:category(type),applied:'Proposed for '+act.name+'; implementation not yet verified',links:join([rid,...context,meeting])});

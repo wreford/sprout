@@ -8,6 +8,22 @@ export function elevation(x,y){
  const dx=x-creekX(y),bank=2.55-3.05*Math.exp(-((dx/4.7)**2)),rolling=.30*Math.sin(y/11)*Math.cos(x/15)+.15*Math.sin(x/7+y/18);
  return bank+rolling-.006*y;
 }
+// Detail only the fictional published envelope. No structural design or
+// code-compliant clearance is implied by this visual decomposition.
+export function refineTrailShapes(element,shapes){
+ const key=String(element).replace('cedar-trail-el-','');
+ if(/^rail-(south|north)$/.test(key)&&shapes.length===11){
+  const [x0,x1,y0,y1,z0,z1]=shapes[0],base=shapes[1][4],top=shapes[0][4],w=y1-y0;
+  return [...shapes,B(x0,x1,y0+.01,y1-.01,base+.10,base+.18),B(x0,x1,y0+.015,y1-.015,base+.56,base+.61),...Array.from({length:71},(_,i)=>B(x0+(i+1)*.25-.018,x0+(i+1)*.25+.018,y0+w*.25,y1-w*.25,base+.18,top))];
+ }
+ if(key==='bridge-beams'&&shapes.length===12){const q=[...shapes];q.push(B(-9,9,-.055,.055,2.39,2.59));return q}
+ if(/^approach-(west|east)$/.test(key)&&shapes.length===1){
+  const [x0,x1,y0,y1,z0,z1]=shapes[0],west=key.endsWith('west');
+  // Small illustrative landings, then an approach rising to the deck.
+  return Array.from({length:19},(_,i)=>{const x=x0+i*(x1-x0)/19,xx=x0+(i+1)*(x1-x0)/19,t=west?(i+1)/19:(19-i)/19,h=2.56+.26*t;return B(x,xx,y0,y1,h-.11,h)});
+ }
+ return shapes;
+}
 function surface(){
  const origin=[-40,-32],step=1,nx=81,ny=65,z=[];
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)z.push(Math.round(elevation(origin[0]+i*step,origin[1]+j*step)*10));
@@ -67,10 +83,11 @@ export function trailData(){
   ['approach-east','East restored trail','bridge','approaches','IfcRoad',[B(9,28,-1.2,1.2,2.60,2.72)],C.trail,45.6,'m²']
  ];
  const bounds=sh=>[0,1,2,3,4,5].map(i=>(i%2?Math.max:Math.min)(...sh.map(b=>b[i])));
- for(const [k,title,pack,act,ifc,shapes,colour,quantity,unit] of elems){
+ for(const [k,title,pack,act,ifc,sourceShapes,colour,quantity,unit] of elems){
+  const shapes=refineTrailShapes(k,sourceShapes);
   const e=id('el',k),c=id('component',k),w=id('iwp',pack),a=id('act',act);
-  add('model-elements',e,{model:P,element:title,ifc,shapes,box:bounds(shapes),colour,component:c,temporary:['west-mats','east-mats','protection'].includes(k),modelBasis:'Illustrative envelope only; no engineered dimensions or capacity claim'});
-  add('components',c,{name:title,part:title,ifc,wbs:w,activity:a,modelElement:e,quantity,unit,links:join([w,a,e])});
+  add('model-elements',e,{model:P,element:title,ifc,shapes,box:bounds(shapes),colour,component:c,temporary:['west-mats','east-mats','protection'].includes(k),modelBasis:'Illustrative local-metre geometry only; no engineered dimensions, capacity or code-compliance claim',material:k.startsWith('rail')?'Generic steel':k==='bridge-beams'?'Generic steel':k==='deck'?'Timber finish':k.includes('support')?'Conceptual precast concrete':'Illustrative siteworks'});
+  add('components',c,{name:title,part:title,ifc,wbs:w,activity:a,modelElement:e,quantity,unit,quantityBasis:'Illustrative planning quantity, not takeoff or payment certification',links:join([w,a,e])});
   const wr=db.wbs.find(x=>x.id===w);(wr.modelElementIds??=[]).push(e);(wr.componentIds??=[]).push(c);
  }
  const reqs=[
@@ -81,12 +98,12 @@ export function trailData(){
   ['handover','Reinstatement and handover review','bridge','handover','Complete final inspection records and restore the approach trail before handover.','Open']
  ];
  for(const [k,title,pack,act,need,status] of reqs){
-  add('requirements',id('req',k),{title,source:'Illustrative small contract scope',need,have:status==='Reviewed'?'Fictional document review recorded; not approval':'Review outstanding',verify:'Review',status,owner,links:join([id('iwp',pack),id('act',act)])});
+  add('requirements',id('req',k),{title,source:'Illustrative small contract scope',need,have:status==='Reviewed'?'Fictional document review recorded; not approval':'Review outstanding',verify:'Review',status,owner,...(status==='Reviewed'?{reviewed:k==='access'?'2027-05-04':'2027-05-12'}:{}),links:join([id('iwp',pack),id('act',act)])});
  }
- add('inventory',id('mat','supports'),{title:'Two supplied support units',unit:'unit',ordered:2,received:2,issued:1,status:'Partly issued',location:'West approach laydown',po:id('contract'),wbs:id('iwp','supports'),need:'2027-05-10'});
+ add('inventory',id('mat','supports'),{title:'Two supplied support units',unit:'unit',ordered:2,received:2,issued:1,status:'Partly issued',receivedOn:'2027-05-10',issuedOn:'2027-05-12',location:'West approach laydown',po:id('contract'),wbs:id('iwp','supports'),need:'2027-05-10'});
  add('inventory',id('mat','bridge'),{title:'Modular bridge assembly',unit:'assembly',ordered:1,received:0,issued:0,status:'Ordered',location:'Supplier yard',po:id('contract'),wbs:id('iwp','bridge'),need:'2027-05-18'});
  add('actions',id('action','east-review'),{title:'Review east base checklist before next planned task',owner,status:'Open',due:'2027-05-14',links:join([id('req','east'),id('act','east-place')])});
- add('actions',id('action','delivery'),{title:'Confirm delivery slot with crew',owner,status:'Open',due:'2027-05-17',links:join([id('mat','bridge'),id('act','delivery')])});
+ add('actions',id('action','delivery'),{title:'Confirm delivery slot with crew',notes:'Coordinate supplier arrival and laydown; record actual receipt separately.',owner,status:'Open',due:'2027-05-17',links:join([id('mat','bridge'),id('act','delivery')])});
  for(const [key,title,day,pack,object,note] of [
  ['before','Before work · crossing overview','2027-05-03','prep','protection','Illustrative existing valley and crossing work limits.'],
  ['access','Temporary west approach laid','2027-05-06','prep','west-mats','Temporary access matting recorded in the fictional progress example.'],
