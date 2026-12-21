@@ -1,0 +1,10 @@
+IFC 4.3.2.0 informative Annex E examples
+Copyright © 1996–2022 buildingSMART International Limited.
+Some rights reserved. Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0).
+https://creativecommons.org/licenses/by-nd/4.0/
+Official specification and examples:
+https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/annex-e.html
+
+Unmodified source IFC-SPF files from the IFC4.x specification models collection.
+No affiliation or endorsement by buildingSMART International is implied.
+The Lab calculates a transient, non-normative geometry preview; the original sample files remain byte-for-byte unmodified.
