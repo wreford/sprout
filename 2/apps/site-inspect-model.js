@@ -12,11 +12,12 @@ export const dimensions=b=>[b[1]-b[0],b[3]-b[2],b[5]-b[4]];
 export const center=b=>[(b[0]+b[1])/2,(b[2]+b[3])/2,(b[4]+b[5])/2];
 export function envelope(rows){const bs=rows.map(r=>r.box).filter(validBox);return bs.length?[Math.min(...bs.map(b=>b[0])),Math.max(...bs.map(b=>b[1])),Math.min(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3])),Math.min(...bs.map(b=>b[4])),Math.max(...bs.map(b=>b[5]))]:null}
 export function measure(a,b){const p=center(a),q=center(b),delta=q.map((v,i)=>v-p[i]),gap=[0,2,4].map(i=>Math.max(a[i]-b[i+1],b[i]-a[i+1],0));return {delta,plan:Math.hypot(...delta.slice(0,2)),spatial:Math.hypot(...delta),clearance:Math.hypot(...gap),planClearance:Math.hypot(...gap.slice(0,2))}}
+export function modelReports(db,s){return fieldEntries(db,s.project).observations.map(entry=>{const {r}=entry,p=reportFix(entry);return {...r,point:p?asLocal(s,+p.latitude,+p.longitude):null,accuracy:p&&p.accuracy!=null&&Number.isFinite(+p.accuracy)&&+p.accuracy>=0?+p.accuracy:null,position:p?(p===r.photo?'Photo position':'GPS fix'):null}});}
 export function modelData(db,s){
  const comps=(db.components||[]).filter(c=>c.project===s.project),activities=new Map((db.activities||[]).filter(a=>a.project===s.project).map(a=>[a.id,a]));
  const raw=(db['model-elements']||[]).filter(e=>e.model===s.model),links=modelLinks(comps,raw),rows=raw.filter(e=>validBox(e.box)).map(e=>{const {component:c,ambiguous}=links.lookup(e.element);return {...e,comp:c,ambiguous,activity:c?activities.get(c.activity):null,cls:c?.ifc||e.ifc||'Unclassified',title:c?.part||e.element||e.id}});
 
- const reports=fieldEntries(db,s.project).observations.map(entry=>{const {r}=entry,p=reportFix(entry);return {...r,point:p?asLocal(s,+p.latitude,+p.longitude):null,accuracy:p&&p.accuracy!=null&&Number.isFinite(+p.accuracy)&&+p.accuracy>=0?+p.accuracy:null,position:p?(p===r.photo?'Photo position':'GPS fix'):null}});
+ const reports=modelReports(db,s);
  const laydown=(db.laydown||[]).filter(l=>l.project===s.project&&Array.isArray(l.box)&&l.box.length>=4&&l.box.slice(0,4).every(Number.isFinite)&&l.box[0]<=l.box[1]&&l.box[2]<=l.box[3]);
  const lot=(s.lot||[]).map(p=>Array.isArray(p)?asLocal(s,p[0],p[1]):null);
  return {rows,invalid:raw.length-rows.length,reports,laydown,lot:lot.length>=3&&lot.every(Boolean)?lot:[]};

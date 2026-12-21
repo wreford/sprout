@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import {campData,CAMP} from '../demo/longlac-camp/data.js';
 import {fieldEntries,imageSource} from '../host/field-events.js';
 import {modelData,overviewRows,detailRows,envelope} from './site-inspect-model.js';
-import {campScene,areaFor,REPORT_DATE} from './camp-scene-model.js';
+import {campScene,createCampProjection,areaFor,REPORT_DATE} from './camp-scene-model.js';
+import {GEOMETRY_KINDS,updateCampModel} from './camp-refresh-model.js';
 class El {
  constructor(tag='div',text=''){this.tagName=tag;this.textContent=text;this.children=[];this.attributes={};this.style={};this.hidden=false;this.isConnected=true;this.className='';this.dataset={}}
  append(...a){this.children.push(...a)} prepend(...a){this.children.unshift(...a)} replaceChildren(...a){this.children=[...a]}
@@ -17,10 +18,10 @@ const html=fs.readFileSync(new URL('./camp-home.html',import.meta.url),'utf8'),e
 for(const id of ['preview-state','focus-strip','model-pane','view-pane','model-selection'])els.get(id).hidden=true;
 const document={querySelector:s=>els.get(s.slice(1)),createElement:t=>new El(t),createElementNS:(_,t)=>new El(t),createTextNode:t=>String(t)};
 const db=campData(),location={origin:'https://taskiap.com',href:'https://taskiap.com/2/apps/camp-home.html?project='+CAMP},history={replaceState:(_,__,u)=>location.href=String(u)};
-let onSelect,onReport,sceneData,sceneFits=0,writes=0,heard,failRead=false;
+let onSelect,onReport,sceneData,sceneFits=0,writes=0,heard,failRead=false;const reads=[];
 const source=fs.readFileSync(new URL('./camp-home.js',import.meta.url),'utf8').replace(/^import .*;\s*$/gm,'').replace("await import('./camp-scene.js?rev=software3d')","await loadSceneModule()").replace("await import('../demo/longlac-camp/data.js')","await loadExample()").replaceAll('import.meta.url',JSON.stringify(import.meta.url));
-const S={query:async(sql,bind=[])=>{if(failRead)throw Error('OPFS quota test');return sql.includes('select kind,data')?bind.flatMap(k=>(db[k]||[]).map(r=>({kind:k,data:JSON.stringify(r)}))):[{n:0}]},heard:f=>{heard=f},guardedWrite:async(batch,rev,who)=>{writes++;assert.equal(who,'Test reporter');assert.equal(batch.length,2);await new Promise(r=>setTimeout(r,20));for(const [kind,id,r] of batch){assert.equal(r.project,CAMP);db[kind].push(r)}}};
-const deps={S,MINING:CAMP,activeWorkspace:()=>CAMP,miningHome:'/2/apps/camp-home.html?project='+CAMP,screenVisible:()=>true,settingsURL:()=>'/2/apps/workspace-settings.html',brandImage:()=>new El('img'),fieldMessages:async()=>db.messages,fieldEntries,photoReader:()=>({read:async(id)=>imageSource(db.messages.find(m=>m.id===id)?.photo)}),capturePhoto:async()=>({name:'test.jpg',text:'data:image/jpeg;base64,AAAA'}),whoOrAsk:()=> 'Test reporter',modelData,overviewRows,detailRows,envelope,campScene,areaFor,REPORT_DATE,document,location,history,loadExample:async()=>({campData}),loadSceneModule:async()=>({createCampScene:(_,s,r)=>{onSelect=s;onReport=r;return {set:x=>sceneData=x,fit:()=>sceneFits++,render(){}}}}),Worker:class{postMessage({db}){setTimeout(()=>this.onmessage({data:{plan:{finish:'2028-09-17',rows:db.activities}}}),0)}terminate(){}}};
+const S={query:async(sql,bind=[])=>{if(failRead)throw Error('OPFS quota test');if(sql.includes('select kind,data'))reads.push([...bind]);return sql.includes('select kind,data')?bind.flatMap(k=>(db[k]||[]).map(r=>({kind:k,data:JSON.stringify(r)}))):[{n:0}]},heard:f=>{heard=f},guardedWrite:async(batch,rev,who)=>{writes++;assert.equal(who,'Test reporter');assert.equal(batch.length,2);await new Promise(r=>setTimeout(r,20));for(const [kind,id,r] of batch){assert.equal(r.project,CAMP);db[kind].push(r)}}};
+const deps={S,MINING:CAMP,activeWorkspace:()=>CAMP,miningHome:'/2/apps/camp-home.html?project='+CAMP,screenVisible:()=>true,settingsURL:()=>'/2/apps/workspace-settings.html',brandImage:()=>new El('img'),fieldMessages:async()=>db.messages,fieldEntries,photoReader:()=>({read:async(id)=>imageSource(db.messages.find(m=>m.id===id)?.photo)}),capturePhoto:async()=>({name:'test.jpg',text:'data:image/jpeg;base64,AAAA'}),whoOrAsk:()=> 'Test reporter',modelData,overviewRows,detailRows,envelope,campScene,createCampProjection,GEOMETRY_KINDS,updateCampModel,areaFor,REPORT_DATE,document,location,history,loadExample:async()=>({campData}),loadSceneModule:async()=>({createCampScene:(_,s,r)=>{onSelect=s;onReport=r;return {set:x=>sceneData=x,fit:()=>sceneFits++,render(){}}}}),Worker:class{postMessage({db}){setTimeout(()=>this.onmessage({data:{plan:{finish:'2028-09-17',rows:db.activities}}}),0)}terminate(){}}};
 const app=new Function(...Object.keys(deps),source+';return {open,clear,previewExample,get:()=>({ready,view,focus,area,picked,report,plan,horizon,activeActivity}),saveReport}')( ...Object.values(deps));
 const wait=async f=>{for(let i=0;i<100;i++){if(f())return;await new Promise(r=>setTimeout(r,10))}throw Error('Timed out')};
 await wait(()=>app.get().ready&&sceneData);
@@ -50,7 +51,7 @@ app.open('model');await wait(()=>onSelect);onSelect('lc-el-housing-A-01','lc-el-
 await wait(()=>app.get().focus==='lc-iwp-housing-A-01');
 app.open('field');await button(els.get('view-pane'),'Take photo').onclick();const note=descendants(els.get('view-pane')).find(x=>x.tagName==='textarea');note.value='Test private fixture observation';note.oninput();
 app.open('pack');app.open('field');assert.equal(descendants(els.get('view-pane')).find(x=>x.tagName==='textarea').value,note.value);
-await Promise.all([app.saveReport(note.value),app.saveReport(note.value)]);assert.equal(writes,1);
+const beforeCapture=reads.length;await Promise.all([app.saveReport(note.value),app.saveReport(note.value)]);assert.equal(writes,1);assert.deepEqual(reads.slice(beforeCapture),[["field-reports"]]);
 const saved=db['field-reports'].find(r=>r.title===note.value);assert.equal(saved.links,'lc-iwp-housing-A-01');assert.equal(saved.about[0].element,'lc-el-housing-A-01--level-01');
 assert.equal(fieldEntries(db,CAMP).observations.filter(q=>q.r.id===saved.id).length,1);
 assert.match(els.get('view-pane').text,/Test private fixture observation/);

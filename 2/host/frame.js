@@ -7,6 +7,7 @@ import {installBrandChrome} from './brands.js';
 import {sourcePath,canonicalHref} from './canonical-routes.js';
 import { icon } from './icons.js';
 import {mountTree} from './workspace-tree.js';
+import {mountActionOverflow} from './action-overflow.js';
 import { routeOf } from './workspace-views.js';
 
 import { CORE_REGISTER_ROUTES, REGISTER_BY_ROUTE, coreKindURL } from './core-directory.js';
@@ -100,7 +101,7 @@ if (page && top) {
   });
   narrow.addEventListener('change', () => {shell.classList.remove('launcher-collapsed');setMenu(!narrow.matches)});
   side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a[href]') && !e.target.closest('a[href="#start-again"]')) setMenu(false) });
-  arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();
+  arrangeLauncher(shell.querySelector('#nav'));refreshViewLinks();mountActionOverflow(top);
   addEventListener('hashchange',refreshViewLinks);
   const scopeStyle=document.createElement('style');scopeStyle.textContent='#nav a[aria-disabled=true]{opacity:.45;cursor:not-allowed}';document.head.append(scopeStyle);
   const label = () => { const t = dark() ? 'Switch to light' : 'Switch to dark'; theme.title = t; theme.setAttribute('aria-label', t) }; label();

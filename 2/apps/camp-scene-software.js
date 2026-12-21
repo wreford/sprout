@@ -16,7 +16,7 @@ const boundsOf=rows=>rows.length?[0,1,2,3,4,5].map(i=>(i%2?Math.max:Math.min)(..
 const corners=b=>[[b[0],b[2],b[4]],[b[1],b[2],b[4]],[b[1],b[3],b[4]],[b[0],b[3],b[4]],[b[0],b[2],b[5]],[b[1],b[2],b[5]],[b[1],b[3],b[5]],[b[0],b[3],b[5]]];
 const sides=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]];
 const edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-const shades=[.83,.68,.78,.95,1.12];
+const shades=[.78,.58,.72,.92,1.15];
 const cssColour=(hex,f)=>{const m=/^#([a-f\d]{6})$/i.exec(hex||'');if(!m)return '#91a6ac';const x=parseInt(m[1],16);return 'rgb('+[x>>16,(x>>8)&255,x&255].map(v=>clamp(Math.round(v*f),0,255)).join(',')+')'};
 export function project3D(p,center,yaw,pitch,scale,width,height){const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2],c=Math.cos(yaw),s=Math.sin(yaw),depth=x*s+y*c;return [width/2+(x*c-y*s)*scale,height/2+(depth*Math.sin(pitch)-z*Math.cos(pitch))*scale,depth*Math.cos(pitch)+z*Math.sin(pitch)]}
 const within=(p,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit};
@@ -26,7 +26,7 @@ export function createSoftwareCampScene(host,onSelect=()=>{},onReport=()=>{},{pi
  let data,rows=[],surface=null,surfaceFaces=[],boundary=null,pins=[],selected=null,center=[0,0,0],yaw=-.64,pitch=.66,scale=1,fitted=false,frame=0,alive=true,W=1,H=1,pickedFaces=[],key='',lastSize='';
  const buildSurface=s=>{if(s===surface)return;surface=s;surfaceFaces=[];if(!s)return;
   for(const [kind,m] of [['terrain',s.terrain],['water',s.water]]){if(!m?.indices)continue;const pos=m.positions,colors=m.colors;for(let i=0;i<m.indices.length;i+=3){const ids=m.indices.slice(i,i+3),ps=ids.map(j=>[pos[j*3],-pos[j*3+2],pos[j*3+1]]);
-   const colour=kind==='water'?'#a1adb1':colors?'rgb('+[0,1,2].map(c=>Math.round(ids.reduce((sum,j)=>sum+colors[j*3+c],0)/3*255)).join(',')+')':'#b1b4b2';surfaceFaces.push({ps,colour,water:kind==='water'})}}
+   const colour=kind==='water'?'#769aab':colors?'rgb('+[0,1,2].map(c=>Math.round(ids.reduce((sum,j)=>sum+colors[j*3+c],0)/3*255)).join(',')+')':'#b1b4b2';surfaceFaces.push({ps,colour,water:kind==='water'})}}
  };
  const projected=p=>project3D(p,center,yaw,pitch,scale,W,H);
  function fit(box,keepAngle=true){if(!box)return;center=[(box[0]+box[1])/2,(box[2]+box[3])/2,(box[4]+box[5])/2];if(!keepAngle){yaw=-.64;pitch=.66}W=Math.max(1,host.clientWidth);H=Math.max(1,host.clientHeight);const projectedCorners=corners(box).map(p=>project3D(p,center,yaw,pitch,1,0,0));const dx=Math.max(1,...projectedCorners.map(p=>Math.abs(p[0])))*2,dy=Math.max(1,...projectedCorners.map(p=>Math.abs(p[1])))*2;scale=Math.min(W*.86/dx,H*.85/dy);fitted=true;render()}
@@ -38,7 +38,7 @@ export function createSoftwareCampScene(host,onSelect=()=>{},onReport=()=>{},{pi
   for(const f of surfaceFaces)add(f.ps,f.colour,'solid',null,f.water?1:0);
   for(const r of rows){const ps=corners(r.box);for(let i=0;i<sides.length;i++)add(sides[i].map(j=>ps[j]),cssColour(r.state==='scheduled'?'#a88f62':neutralHex(r.colour),shades[i]),r.state,r,2)}
   faces.sort((a,b)=>a.layer===-2?-1:b.layer===-2?1:a.z-b.z||a.layer-b.layer);pickedFaces=[];
-  for(const f of faces){ctx.globalAlpha=f.state==='ghost'?.16:f.state==='scheduled'?.55:1;ctx.fillStyle=f.colour;ctx.beginPath();ctx.moveTo(f.p[0][0],f.p[0][1]);for(const p of f.p.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();if(!f.r&&f.layer>=0){ctx.strokeStyle=f.colour;ctx.lineWidth=.55;ctx.stroke()}if(f.r){pickedFaces.push(f);if(f.state!=='ghost'){ctx.strokeStyle='#34373999';ctx.lineWidth=.85;ctx.stroke()}}}
+  for(const f of faces){ctx.globalAlpha=f.state==='ghost'?.16:f.state==='scheduled'?.55:1;ctx.fillStyle=f.colour;ctx.beginPath();ctx.moveTo(f.p[0][0],f.p[0][1]);for(const p of f.p.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();if(!f.r&&f.layer>=0){ctx.strokeStyle=f.colour;ctx.lineWidth=.55;ctx.stroke()}if(f.r){pickedFaces.push(f);if(f.state!=='ghost'){ctx.strokeStyle='#293035dd';ctx.lineWidth=1;ctx.stroke()}}}
   ctx.globalAlpha=1;if(selected){const p=corners(selected).map(projected);ctx.strokeStyle='#f5c553';ctx.lineWidth=2;ctx.beginPath();for(const [i,j] of edges){ctx.moveTo(p[i][0],p[i][1]);ctx.lineTo(p[j][0],p[j][1])}ctx.stroke()}
   markers.update(pins.filter(p=>p.point&&p.id).map(p=>{const q=projected([p.point[0],p.point[1],Number.isFinite(p.elevation)?p.elevation:pinHeight]);return {...p,x:q[0],y:q[1]}}),W,H);
   host.dataset.renderer='canvas3d';host.dataset.rendered='true';host.dataset.instances=String(rows.length);host.dataset.drawCalls=String(faces.length);host.dataset.pins=String(pins.filter(p=>p.point).length)

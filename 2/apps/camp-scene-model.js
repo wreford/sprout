@@ -34,3 +34,19 @@ export function campScene(rows,visible,{stage='design',date=REPORT_DATE,selected
  }
  return {rects,selectedBox:selectedRows.get(selected)||null,visibleCount:visible.length,rootCount:new Set(rects.map(r=>r.id)).size};
 }
+
+// The GPU already retains immutable instance geometry by build key. Avoid
+// rebuilding the same CPU projection as well when only selection changes.
+export function createCampProjection(){
+ let oldRows,oldWbs,oldKey,oldStage,oldDate,oldVisible,projection,boxes;
+ return function project(rows,visible,{key,stage='design',date=REPORT_DATE,selected='',wbs=[]}={}){
+  // A caller must provide the exact geometry revision and LOD key. Without
+  // it, compare the visible IDs; no hidden state changes projection semantics.
+  const signature=key??visible.map(r=>r.id).join('|');
+  if(rows!==oldRows||wbs!==oldWbs||signature!==oldKey||stage!==oldStage||date!==oldDate||!projection){
+   oldRows=rows;oldWbs=wbs;oldKey=signature;oldStage=stage;oldDate=date;oldVisible=visible;
+   projection=campScene(rows,visible,{stage,date,wbs});boxes=new Map(oldVisible.map(r=>[r.id,r.box]));
+  }
+  return {...projection,selectedBox:boxes.get(selected)||null};
+ }
+}

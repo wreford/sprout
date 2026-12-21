@@ -1,3 +1,4 @@
+import {compareCanadianNumber} from './collation.js';
 // (2.0's copy of 1.0's workspace/complete.js, made 13DEC2026, for capture's notes: decision 105)
 // What a line of text names, and what could come next: one engine for the meeting minutes and the command line.
 //   spans(text, k)            [{ from, to, type, id? }]: record ids (or id-shaped words that name none), people, dates,
@@ -79,7 +80,7 @@ function check(f, v, quoted, k) {
 }
 
 // ---------------------------------------------------------------- completions at the cursor
-const opensFirst = (k, ids) => ids.map(id => [id, k.rec(id)]).sort((a, b) => (b[1].open - a[1].open) || a[0].localeCompare(b[0], "en-CA", { numeric: true }));
+const opensFirst = (k, ids) => ids.map(id => [id, k.rec(id)]).sort((a, b) => (b[1].open - a[1].open) || compareCanadianNumber(a[0],b[0]));
 export function complete(text, at, k) {
   const before = text.slice(0, at), line = before.slice(before.lastIndexOf("\n") + 1), word = (/[@\w.-]*$/.exec(before) || [""])[0], from = at - word.length;
   const after = (/^[\w.-]*/.exec(text.slice(at)) || [""])[0], to = at + after.length, lc = word.toLowerCase();

@@ -1,3 +1,4 @@
+import {compareLocalNumber} from '../host/collation.js';
 import * as S from '../host/store.js';
 import {me} from '../../engine/trust.js';
 import {recordURL} from '../host/core-directory.js';
@@ -44,7 +45,7 @@ function changeKind(kind){if(state.kind===kind||!allowDiscard())return;clearEdit
 function filters(){return {project:state.project,asOf:state.asOf,status:$('comm-status-filter').value,party:$('comm-party').value,group:$('comm-group').value,references:$('comm-reference').value,focus:$('comm-focus').value,query:$('comm-search').value}}
 function currentRows(){return projectRows().filter(r=>matches(state.kind,r,filters(),label)).sort((a,b)=>{
  const val=r=>state.sort==='party'?label(r[partyKey()]):state.sort==='date'?dueOf(state.kind,r)||'9999-99-99':state.sort==='balance'?balance(r):state.sort==='headroom'?headroom(r):state.sort==='rev'?(state.kind==='deliverables'?r.code:r.rev):state.sort==='priority'?(isReference(r)?5:late(state.kind,r,state.asOf)?0:state.kind==='commitments'?(headroom(r)<0||balance(r)<0?1:released(state.kind,r)?3:2):released(state.kind,r)||inactive(state.kind,r)?4:2):r[state.sort];
- const av=val(a),bv=val(b),c=typeof av==='number'&&typeof bv==='number'?av-bv:String(av??'').localeCompare(String(bv??''),undefined,{numeric:true});
+ const av=val(a),bv=val(b),c=typeof av==='number'&&typeof bv==='number'?av-bv:compareLocalNumber(String(av??''),String(bv??''));
  return (state.reverse?-c:c)||text(a.title).localeCompare(text(b.title))
 })}
 function stat(label,value,small,focus,active){const b=btn('',focus?()=>setFocus(focus):()=>setFocus(''),'comm-kpi');b.setAttribute('aria-pressed',String(active===focus));b.append(el('span',label),el('strong',value),el('span',small));return b}

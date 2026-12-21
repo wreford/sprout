@@ -38,7 +38,7 @@
   .stage { position: relative; height: clamp(360px, 62vh, 760px); border-radius: var(--r-m); overflow: hidden; background: var(--soft); }
   .gl { position: absolute; inset: 0; }
   .gl canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }   /* a finger up or down scrolls the page; across turns the island */
-  .hud { position: absolute; z-index: 1; margin: 0; background: color-mix(in srgb, var(--float) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: var(--r-m); padding: var(--sp-2) var(--sp-3); }
+  .hud { position: absolute; z-index: 1; margin: 0; background: color-mix(in srgb, var(--float) 96%, transparent); border-radius: var(--r-m); padding: var(--sp-2) var(--sp-3); }
   .when { top: var(--sp-3); left: var(--sp-3); display: flex; flex-direction: column; gap: 2px; }
   .when b { font: 800 var(--fs-6)/1 var(--head); font-variant-numeric: tabular-nums; }
   .when span:last-child { font-size: var(--fs-1); color: var(--mut); }
@@ -85,7 +85,7 @@
   #awp li:hover { background: var(--soft); } #awp li.on { background: var(--act-tint); }
   #awp li.cwp, #awp li.ewp, #awp li.piece { margin-left: var(--sp-3); } #awp li.iwp { margin-left: var(--sp-6); }
   #awp li .by { display: block; color: var(--mut); margin-top: 2px; }
-  .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; filter: var(--site-preview-filter,grayscale(.86)); transition: opacity .18s; }   /* the island drawn offline, shown at once; it fades when the live 3D is drawn */
+  .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; filter: var(--site-preview-filter,grayscale(.58)); transition: opacity .18s; }   /* the island drawn offline, shown at once; it fades when the live 3D is drawn */
   .poster.gone img { opacity: 0; } :root[data-look=blueprint] .poster, :root[data-look=detailed] .poster { display: none; }
   .steps { right: var(--sp-3); bottom: var(--sp-3); list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-1); transition: opacity .5s; }
   .steps li { display: flex; align-items: center; gap: var(--sp-2); color: var(--mut); }

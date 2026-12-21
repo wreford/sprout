@@ -11,13 +11,13 @@ const target=b=>V((b[0]+b[1])/2,(b[2]+b[3])/2,(b[4]+b[5])/2);
 const extent=rs=>rs.length?[0,1,2,3,4,5].map(i=>(i%2?Math.max:Math.min)(...rs.map(r=>r.box[i]))):null;
 const style={solid:{opacity:1},ghost:{opacity:.10,transparent:true,depthWrite:false},scheduled:{opacity:.55,transparent:true,depthWrite:false},staged:{opacity:.95}};
 export function createCampScene(host,onSelect,onReport,{pinRadius=4,pinHeight=16}={}){
- let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false})}catch{return createSoftwareCampScene(host,onSelect,onReport,{pinRadius,pinHeight})}r.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.25:1.8));r.outputColorSpace=T.SRGBColorSpace;
+ let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false})}catch{return createSoftwareCampScene(host,onSelect,onReport,{pinRadius,pinHeight})}r.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2));r.outputColorSpace=T.SRGBColorSpace;
  const canvas=r.domElement;canvas.setAttribute('aria-label','Interactive Boreal Ridge 3D model');canvas.tabIndex=0;host.replaceChildren(canvas);const markers=modelMarkers(host,{onSelect:onReport});
  const scene=new T.Scene();scene.background=new T.Color('#e2e3e3');const cam=new T.PerspectiveCamera(40,1,.1,20000),ctl=new OrbitControls(cam,canvas);ctl.enableDamping=false;ctl.maxPolarAngle=Math.PI/2-.04;ctl.minDistance=1.8;ctl.maxDistance=12000;ctl.zoomSpeed=1.15;ctl.panSpeed=.7;ctl.screenSpacePanning=false;
- scene.add(new T.HemisphereLight(0xf9f9f9,0x929292,2));const sun=new T.DirectionalLight(0xffffff,1.7);sun.position.set(-500,850,240);scene.add(sun);
+ scene.add(new T.HemisphereLight(0xf9f9f9,0x8d938f,1.3));const sun=new T.DirectionalLight(0xffffff,1.7);sun.position.set(-500,850,240);scene.add(sun);
  const group=new T.Group(),backdrop=new T.Group();scene.add(group,backdrop);
- const bands=new T.DataTexture(new Uint8Array([135,166,194,222,255]),5,1,T.RedFormat);bands.minFilter=bands.magFilter=T.NearestFilter;bands.needsUpdate=true;const boxGeo=new T.BoxGeometry(1,1,1),dummy=new T.Object3D(),colour=new T.Color(),mats=Object.fromEntries(Object.entries(style).map(([k,s])=>[k,new T.MeshToonMaterial({color:0xffffff,gradientMap:bands,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...s})]));
- const edgeMaterial=new T.LineBasicMaterial({color:0x333536,transparent:true,opacity:.52,depthWrite:false});let edges=null;
+ const bands=new T.DataTexture(new Uint8Array([86,145,205,255]),4,1,T.RedFormat);bands.minFilter=bands.magFilter=T.NearestFilter;bands.needsUpdate=true;const boxGeo=new T.BoxGeometry(1,1,1),dummy=new T.Object3D(),colour=new T.Color(),mats=Object.fromEntries(Object.entries(style).map(([k,s])=>[k,new T.MeshToonMaterial({color:0xffffff,gradientMap:bands,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...s})]));
+ const edgeMaterial=new T.LineBasicMaterial({color:0x333536,transparent:true,opacity:.84,depthWrite:false});let edges=null;
  let mesh=[],pins=[],outline=null,frame=0,model=null,alive=true,key='',fitted=false,down=null,dragged=false;
  const render=()=>{if(frame||!alive)return;frame=requestAnimationFrame(()=>{frame=0;if(!alive||!host.clientWidth||!host.clientHeight)return;
   const w=host.clientWidth,h=host.clientHeight,ratio=r.getPixelRatio();if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -31,9 +31,9 @@ export function createCampScene(host,onSelect,onReport,{pinRadius=4,pinHeight=16
  };
  const terrain=(box,surface)=>{if(backdrop.children.length||!box)return;
   if(surface?.terrain?.positions?.length){const m=surface.terrain,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(m.colors,3));g.setIndex(m.indices);g.computeVertexNormals();backdrop.add(new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
-   if(surface.water?.positions?.length){const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(surface.water.positions,3));wg.setIndex(surface.water.indices);wg.computeVertexNormals();backdrop.add(new T.Mesh(wg,new T.MeshLambertMaterial({color:0x9aa5a9,transparent:true,opacity:.85,side:T.DoubleSide})));}return;}
+   if(surface.water?.positions?.length){const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(surface.water.positions,3));wg.setIndex(surface.water.indices);wg.computeVertexNormals();backdrop.add(new T.Mesh(wg,new T.MeshLambertMaterial({color:0x7299ad,transparent:true,opacity:.85,side:T.DoubleSide})));}return;}
 const dx=box[1]-box[0],dy=box[3]-box[2],s=Math.max(dx,dy,100)*1.32,center=target([box[0],box[1],box[2],box[3],0,0]);
-  const plane=new T.Mesh(new T.PlaneGeometry(s,s),new T.MeshLambertMaterial({color:'#c7c9c8'}));plane.rotation.x=-Math.PI/2;plane.position.copy(center);plane.position.y=-.14;backdrop.add(plane);
+  const plane=new T.Mesh(new T.PlaneGeometry(s,s),new T.MeshLambertMaterial({color:'#bfc6b8'}));plane.rotation.x=-Math.PI/2;plane.position.copy(center);plane.position.y=-.14;backdrop.add(plane);
   const grid=new T.GridHelper(s,Math.min(72,Math.max(10,Math.round(s/30))),0xa0a4a4,0xb8baba);grid.position.copy(center);grid.position.y=-.08;backdrop.add(grid);
  };
  const fit=(box,keepAngle=true)=>{if(!box)return;const c=target(box),dx=box[1]-box[0],dy=box[3]-box[2],dz=box[5]-box[4],radius=Math.max(2,Math.hypot(dx,dy,dz)/2),aspect=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),fov=T.MathUtils.degToRad(cam.fov/2),angle=Math.min(fov,Math.atan(Math.tan(fov)*aspect)),dist=radius/Math.sin(angle)*1.13;

@@ -651,7 +651,7 @@ i { font-style: normal; }
 .v-four-d { position: relative; }
 /* Same physical-material desaturation as the interactive architectural renderer.
    Only loading posters are filtered: the working canvas, overlays and status colours are not. */
-:root { --site-preview-filter: grayscale(.86); }
+:root { --site-preview-filter: grayscale(.58); }
 .v-four-d::before { content: ""; display: block; height: clamp(360px, 62svh, 760px); border-radius: var(--r-m); background: var(--soft) url(../lab/4d-wide.webp) center / cover; filter: var(--site-preview-filter); }
 @media (max-width: 599px) { .v-four-d::before { background-image: url(../lab/4d-tall.webp); } }
 :root:is([data-look=blueprint], [data-look=detailed]) .v-four-d::before { background-image: none; }   /* the picture is in the stylized look (decision 151): another look shows none */
@@ -891,3 +891,6 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 #app .register-pages>.v-button{min-height:44px;padding:5px 10px;font-weight:400}
 
 .mainwrap>.top .demo-context{font-size:11px;font-weight:400;text-decoration:none;color:var(--mut);padding:3px 6px;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}.mainwrap>.top .demo-context:hover{color:var(--act);text-decoration:underline}@media(max-width:359px){.mainwrap>.top .demo-context{font-size:10px;padding:2px 3px}}@media print{.demo-context{display:none!important}}
+
+/* Disabled first-paint export controls do not belong in the task toolbar. */
+.snap .v-csv,.snap .secondary-prepare-csv{display:none!important}
