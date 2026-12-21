@@ -10,6 +10,7 @@
 // the record, stemmed and without accents, so cranes finds crane and xtrud finds Xtrůd), kept in step by every write.
 import {HARBOUR,MINING,TRAIL,storeName,workspaceOfURL,workspaceWriteGuard} from './project-workspace.js';
 import {seedPayload} from './seed-payload.js';
+import {withOriginPoolLease,askForPoolRelease,retryPoolAcquisition,transientSAH,ORIGIN_POOL_CHANNEL} from './pool-lease.js';
 const workspace=workspaceOfURL(globalThis.location?.href)||workspaceOfURL(import.meta.url)||HARBOUR;
 const NAME=storeName(workspace), FILE="store.db";
 export const storeWorkspace=workspace;
@@ -58,7 +59,7 @@ export function storageError(error,phase,db){
  }
  return e;
 }
-let pool, mem = null, saving = 0, turns = null;
+let pool, mem = null, saving = 0, turns = null, originTurns = null;
 const P = new WeakMap();   // each open database's prepared statements
 // the in-memory database's bytes in IndexedDB: saved only by a tab that wrote since (a tab that only read never overwrites them)
 const snap = (fn, mode = "readonly") => new Promise((ok, no) => { const o = indexedDB.open(NAME + ".store", 1); o.onupgradeneeded = () => o.result.createObjectStore("snap"); o.onerror = () => no(o.error);
@@ -77,14 +78,20 @@ export async function open(opfs, bootstrap) {
     // a tab opening asks whoever holds the store to let go, as a turn does, and keeps asking while it waits: a busy tab
     // (CORE refining its forecast) otherwise keeps it past the wait, and this tab would start on an empty copy in memory
     const ask = new BroadcastChannel(NAME + ".store.turn"), nag = setInterval(() => ask.postMessage(0), 500); ask.postMessage(0);
-    pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(30000) }, async () => {
+    pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(30000) }, () => withOriginPoolLease(navigator.locks, async () => {
       // Vendor SAH initialization may truncate malformed metadata. Check only
       // existing header sectors before installing the VFS; the write lock
       // is already held. No database payload is read and nothing is created.
       let entries;
-      try{entries=await readPoolEntries(navigator.storage,{allowMissing:true,poolName:NAME});if(entries!==null)existingPool=true;guardPoolMetadata(entries)}
-      catch(e){if(!storageUnavailable(e))existingPool=true;throw storageError(e,"validating existing private-file metadata")}
-      const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true });
+      const p = await retryPoolAcquisition(async attempt=>{
+        try{entries=await readPoolEntries(navigator.storage,{allowMissing:true,poolName:NAME});if(entries!==null)existingPool=true;guardPoolMetadata(entries)}
+        catch(e){if(!storageUnavailable(e))existingPool=true;throw storageError(e,"validating existing private-file metadata")}
+        // A rejected vendor init is cached. Its preserve option releases partial
+        // handles without deleting files; only a bounded transient retry may
+        // reinitialise that rejected VFS. Bootstrap runs once, below.
+        try{return await S.installOpfsSAHPoolVfs({name:NAME,initialCapacity:4,preserveOnInitFailure:true,forceReinitIfPreviouslyFailed:attempt>0})}
+        catch(e){throw storageError(e,"acquiring private-file handles")}
+      });
       // Dedicated portfolios may contain a large seed. Build in memory and
       // import under this lock rather than performing thousands of OPFS VFS
       // writes during one transaction. Repair an interrupted first launch only
@@ -101,12 +108,12 @@ export async function open(opfs, bootstrap) {
         } catch(e) { console.warn('Initial project import unavailable; using ordinary initialization.',e.message) }
         finally { initial?.close() }
       }
-      p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
-    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; persistent = true; } catch (e) {
+      p.pauseVfs(); return p; })).finally(() => { clearInterval(nag); ask.close(); });
+    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; originTurns=new BroadcastChannel(ORIGIN_POOL_CHANNEL);originTurns.onmessage=()=>{asked=true;letGo()}; persistent = true; } catch (e) {
     // A timed-out opener cannot determine whether the other tab created the
     // persistent pool after the initial probe. Never fall back on lock failure.
     if(e.name==="TimeoutError"||e.name==="AbortError")throw new Error("The local project store is busy in another tab. No records were reset. Close other project tabs and reload.",{cause:e});
-    if(existingPool)throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e});
+    if(existingPool||transientSAH(e))throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e});
     why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`;
   }
   if (persistent) { try{if(workspace===TRAIL)await seedTrailIfEmpty(true);else if(workspace===MINING)await seedMiningIfEmpty(true);else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
@@ -263,20 +270,19 @@ const letGo = () => {
  try{pool.pauseVfs()}catch(e){console.warn("Pausing project SQLite:",e.message)}
  finally{s.done()}
 };
-const take = () => held || (turns.postMessage(0), held = new Promise((ok,no)=>{
- navigator.locks.request(NAME+".store",{signal:AbortSignal.timeout(30000)},()=>new Promise(async done=>{
+const take = () => held || (turns.postMessage(0), askForPoolRelease(), held = new Promise((ok,no)=>{
+ navigator.locks.request(NAME+".store",{signal:AbortSignal.timeout(30000)},()=>withOriginPoolLease(navigator.locks,()=>new Promise(async done=>{
   let db=null,phase="validating existing private-file metadata";
   try{
    // unpauseVfs reacquires the same SAH pool and has the same malformed-
    // header cleanup behaviour as initial installation. Recheck only on an
    // actual lock reacquisition, never while a database handle is held.
-   guardPoolMetadata(await readPoolEntries(navigator.storage,{poolName:NAME}));
-   phase="acquiring existing private-file handles";await pool.unpauseVfs();
+   await retryPoolAcquisition(async()=>{phase="validating existing private-file metadata";guardPoolMetadata(await readPoolEntries(navigator.storage,{poolName:NAME}));phase="acquiring existing private-file handles";await pool.unpauseVfs()});
    phase="opening SQLite project file";db=new pool.OpfsSAHPoolDb("/"+FILE);
    phase="checking project schema and search index";ready(db);ok(now={db,done})
   }
   catch(e){const failure=storageError(e,phase,db);held=null;try{db?.close()}catch{}try{pool.pauseVfs()}catch{}done();no(failure)}
- })).catch(e=>{held=null;no(new Error("Could not acquire the existing project store: "+(e.message||e)+". Close other tabs and reload.",{cause:e}))});
+ }))).catch(e=>{held=null;no(new Error("Could not acquire the existing project store: "+(e.message||e)+". Close other tabs and reload.",{cause:e}))});
 }));
 export const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : (busy++, take()).then(({ db }) => fn(db))
   .finally(() => { busy--; clearTimeout(idle); if (asked) letGo(); else idle = setTimeout(letGo, 250); });

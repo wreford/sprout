@@ -35,3 +35,11 @@ export function trailScene(db,{stage='design',selected='',showPhotos=true}={}){
  const target=rects.filter(r=>r.id===selected).map(r=>r.box),selectedBox=target.length?[0,1,2,3,4,5].map(i=>(i%2?Math.max:Math.min)(...target.map(b=>b[i]))):null;
  return {rects,selectedBox,rootCount:new Set(rects.map(x=>x.id)).size,reportPins};
 }
+
+// A crossing is read in its creek context, not a narrow work-area strip.
+// Use the existing CWA with bounded terrain padding; no model data changes.
+export function trailOverview(db,terrain){const b=db?.wbs?.find(x=>x.type==='CWA')?.box;if(!b)return terrain;if(!terrain)return b;return [Math.max(terrain[0],b[0]-5),Math.min(terrain[1],b[1]+5),Math.max(terrain[2],b[2]-9),Math.min(terrain[3],b[3]+9),Math.min(b[4],terrain[4]),Math.max(b[5],terrain[5])]}
+// In reported progress, future parts are faint context only. A selected
+// unbuilt part should not dominate the camera with an empty yellow envelope.
+export function trailSelectionBox(scene,id,stage){if(!id)return null;if(stage==='reported'&&!scene.rects.some(x=>x.id===id&&x.state!=='ghost'))return null;return scene.selectedBox||null}
+export function selectionSummary(db,e,stage){const c=db?.components?.find(x=>x.id===e?.component),a=db?.activities?.find(x=>x.id===c?.activity);if(!e)return '';let status='';if(stage==='reported'&&Number(a?.pct||0)===0)status=' · not started';else if(stage==='design'&&e.temporary)status=' · temporary work (Progress view)';return e.element+status}

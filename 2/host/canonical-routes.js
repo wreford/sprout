@@ -5,7 +5,7 @@ export const APP_ROUTES=Object.freeze({
  home:['home','/2/apps/home.html'], today:['today','/2/apps/today.html'],
  pulse:['pulse','/2/apps/pulse.html'], rounds:['rounds','/2/lab/rounds.html'],
  site:['site','/2/apps/site.html'], path:['path','/2/apps/path.html'],
- 'iap-room':['iap','/2/apps/iap-room.html'], wbs:['scope','/2/apps/wbs.html'],
+ 'iap-room':['iap','/2/apps/iap-room.html'], 'iap-lab':['iap-lab','/2/lab/iap-lab.html'], wbs:['scope','/2/apps/wbs.html'],
  pack:['pack','/2/apps/pack.html'], stock:['stock','/2/apps/stock.html'], requirements:['trace','/2/apps/requirements-workspace.html'],
  atlas:['core','/2/apps/atlas.html'], sops:['procs','/2/apps/sops.html'],
  xtrud:['xtrud','/parametricIDE/index.html'], 'xtrud-study':['xtrud-study','/2/apps/xtrud.html'], 'drawing-viewer':['drawings','/2/apps/drawing-viewer.html'], lab:['lab','/2/lab/index.html'],

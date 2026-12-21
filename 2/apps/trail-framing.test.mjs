@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {trailData} from '../demo/cedar-creek-trail/data.js';
+import {terrainMesh,trailScene,trailOverview,trailSelectionBox,selectionSummary} from './trail-scene-model.js';
+import {project3D} from './camp-scene-software.js';
+const d=trailData(),surface=terrainMesh(d['surface-models'][0]),whole=trailOverview(d,surface.bounds),cwa=d.wbs.find(r=>r.type==='CWA').box;
+assert(whole[0]<cwa[0]&&whole[1]>cwa[1]);assert(whole[2]<cwa[2]&&whole[3]>cwa[3]);assert(whole[0]>=surface.bounds[0]&&whole[1]<=surface.bounds[1]);
+const id='cedar-trail-el-bridge-beams',e=d['model-elements'].find(e=>e.id===id),planned=trailScene(d,{stage:'reported',selected:id});assert(planned.selectedBox);assert.equal(trailSelectionBox(planned,id,'reported'),null,'no empty selected wireframe for unfinished bridge');assert.match(selectionSummary(d,e,'reported'),/not started/);assert(trailSelectionBox(trailScene(d,{stage:'design',selected:id}),id,'design'));
+const center=[(whole[0]+whole[1])/2,(whole[2]+whole[3])/2,(whole[4]+whole[5])/2],corners=whole.slice(0,1).flatMap(()=>[whole[0],whole[1]].flatMap(x=>[whole[2],whole[3]].flatMap(y=>[whole[4],whole[5]].map(z=>[x,y,z]))));
+for(const [w,h] of [[300,232],[350,260],[380,315],[700,220],[1000,500]]){const q=corners.map(p=>project3D(p,center,-.64,.66,1,0,0)),dx=Math.max(1,...q.map(p=>Math.abs(p[0])))*2,dy=Math.max(1,...q.map(p=>Math.abs(p[1])))*2,scale=Math.min(w*.86/dx,h*.85/dy);assert(corners.every(p=>{const [x,y]=project3D(p,center,-.64,.66,scale,w,h);return x>=w*.06&&x<=w*.94&&y>=h*.06&&y<=h*.94}),`overview fits at ${w}x${h}`)}
+const html=readFileSync(new URL('./trail-home.html',import.meta.url),'utf8'),css=readFileSync(new URL('./trail-home.css',import.meta.url),'utf8');assert.match(html,/<\/div><div class="model-tools"><div class="scene-tools">/);assert.match(css,/\.trail \.model-markers>span\{display:none!important\}/);assert.match(css,/\.model-tools \.scene-note\{position:static/);console.log('Cedar overview retains the creek context across five mobile/landscape/desktop aspect ratios; unbuilt part no empty wireframe; explicit design focus; controls and caption outside viewport.');
