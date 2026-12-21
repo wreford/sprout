@@ -1,6 +1,6 @@
 import {recordHref} from './core-record-model.js';
 import {supportsKind,openRecords,reportError} from "../host/sprout-context.js";
-import {BASE_COLUMNS,DEFAULT_COLUMNS,GROUPS,value,columnsFor,normalizeState,filtered,ordered,groups,pivot,csv,sqlFor} from "./core-workbench-model.js";
+import {BASE_COLUMNS,DEFAULT_COLUMNS,GROUPS,value,columnsFor,normalizeState,createRecordQuery,groups,pivot,csv,sqlFor} from "./core-workbench-model.js";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const enc=encodeURIComponent, number=n=>n.toLocaleString("en-CA"), str=v=>v==null?"":typeof v==="object"?JSON.stringify(v):String(v);
 const blank=v=>v===""?"Not set":v;
@@ -9,7 +9,7 @@ function saved(){try{const v=JSON.parse(localStorage.getItem(savedKey));return A
 function keep(v){try{localStorage.setItem(savedKey,JSON.stringify(v));return true}catch{return false}}
 const PAGE=50, CARDS=24;
 export function createWorkbench(root,options) {
-  let state=normalizeState(), all=[], labels=new Map(), cols=BASE_COLUMNS, page=0, showCards=CARDS, active=false, message="";
+  let state=normalizeState(), all=[], query=createRecordQuery(all), labels=new Map(), cols=BASE_COLUMNS, page=0, showCards=CARDS, active=false, message="";
   const {nameOf,projectName,ownerURL,ownerOf,projectSelected}=options;
   const link=x=>"?project="+enc(value(x,"project")||"@shared")+"#rec="+enc(x.kind)+"/"+enc(x.id);
   const owner=x=>ownerURL(x.kind,x.id,value(x,"project")||"@shared");
@@ -26,7 +26,7 @@ export function createWorkbench(root,options) {
     if(selected && !vs.some(([v])=>selected===(v===""?"@unset":"v:"+v)))vs.push([selected==="@unset"?"":selected.slice(2),0]);
     return '<label>'+esc(label)+'<select name="'+col+'">'+option("","All",selected)+vs.map(([v,n])=>option(v===""?"@unset":"v:"+v,blank(v)+" ("+number(n)+")",selected)).join("")+'</select></label>';
   }
-  function selectedBase(){return filtered(all,{...state,status:"",owner:"",q:"",field:"",contains:""})}
+  function selectedBase(){return query.base(state)}
   function filters(){
     const base=selectedBase(), ps=all.filter(x=>x.kind==="projects"), kinds=[...new Set([...all.map(x=>x.kind),state.kind].filter(Boolean))].sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
     return '<form id="cw-filter" class="cw-filters"><label>Project<select name="project">'+option("","All projects",state.project)+
@@ -49,10 +49,10 @@ export function createWorkbench(root,options) {
       '<a class="v-button cw-link" href="../sqlite/#sql='+enc(sqlFor(state))+'">SQL <span aria-hidden="true">↗</span></a>'+
       '<button class="v-button" data-cw-csv type="button" '+(rows.length?'':'disabled')+'>CSV</button>'+
       '<button class="v-button" data-cw-sprout type="button" title="Select one project and exposed construction record type. Open current filtered source cells, not arbitrary values." '+(rows.length&&state.project&&state.project!=="@shared"&&supportsKind(state.kind)?'':'disabled')+'>Sprout '+(state.mode==="sheet"?'page':'cells')+'</button></div>'+
-      '<div class="cw-secondary"><span class="cw-count" aria-live="polite">'+number(rows.length)+' matching records</span>'+
+      '<div class="cw-secondary"><span class="cw-count" aria-live="polite">'+number(rows.length)+' matching records</span><details class="cw-view-options"><summary>View settings</summary><div class="cw-view-settings">'+
       '<details class="cw-column-menu"><summary>Columns ('+state.columns.length+')</summary><div class="cw-checks">'+cols.map(c=>'<label><input type="checkbox" data-cw-column="'+esc(c.id)+'" '+(state.columns.includes(c.id)?'checked ':'')+(c.id==="id"?'disabled':'')+'>'+esc(c.label)+'</label>').join("")+'</div><button type="button" class="v-button" data-cw-default>Default columns</button></details>'+
       '<details class="cw-saved-menu"><summary>Saved views</summary><div class="cw-saved"><label class="cw-inline">Views<select id="cw-load">'+option("","Saved views","")+stored.map((v,i)=>option(String(i),v.name,"")).join("")+'</select></label><button class="v-button" data-cw-save type="button">Save view</button>'+
-      (stored.length?'<button type="button" class="v-button" data-cw-forget title="Remove a saved view">Forget…</button>':'')+'</div></details></div>';
+      (stored.length?'<button type="button" class="v-button" data-cw-forget title="Remove a saved view">Forget…</button>':'')+'</div></details></div></details></div>';
   }
   function display(x,c){
     const v=value(x,c), s=str(v);
@@ -88,21 +88,21 @@ export function createWorkbench(root,options) {
       '</tbody><tfoot><tr><th scope="row">Total</th>'+total.map(n=>'<td>'+number(n)+'</td>').join("")+'<td>'+number(rows.length)+'</td></tr></tfoot></table></div>';
   }
   function render(records) {
-    if(all!==records){all=records;cols=columnsFor(all);labels=new Map(cols.map(c=>[c.id,c.label]));}
+    if(all!==records){all=records;query=createRecordQuery(all);cols=columnsFor(all);labels=new Map(cols.map(c=>[c.id,c.label]));}
     state=normalizeState(state,cols.map(c=>c.id));
     if(state.project && state.project!=="@shared" && !all.some(x=>x.kind==="projects"&&x.id===state.project))state.project="";
     projectSelected?.(state.project);
-    const rows=ordered(filtered(all,state),state);
+    const rows=query.rows(state);
     root.innerHTML='<nav class="a-trail" aria-label="Where you are"><a href="#">All records</a> › Workbench</nav>'+
-      '<div class="core-head"><div><p class="core-kicker">CROSS-REGISTER WORKSPACE</p><h1>CORE Workbench</h1><p class="a-small">One set of project records. Filter once, explore as a sheet, board or pivot. Open the specialist workspace for its workflow, or Fields to edit the underlying record.</p></div></div>'+
+      '<div class="core-head"><div><p class="core-kicker">CROSS-REGISTER WORKSPACE</p><h1>CORE Workbench</h1><p class="a-small">Filter shared project records, or open their owning workspace.</p></div></div>'+
       filters()+toolbar(rows)+'<p class="cw-status" role="status">'+esc(message)+'</p>'+
       '<section class="cw-content">'+(!rows.length?'<div class="cw-no"><strong>No matching records</strong><p>Change filters or clear them to see the store.</p></div>':state.mode==="sheet"?sheet(rows):state.mode==="board"?board(rows):counts(rows))+'</section>';
     return rows;
   }
   function redraw(control,keepOpen=false){
     render(all);
-    if(keepOpen){const d=root.querySelector(".cw-column-menu");if(d)d.open=true}
-    if(control){for(const e of root.querySelectorAll("button,select,input"))if(control(e)){e.focus({preventScroll:true});break}}
+    if(keepOpen){const outer=root.querySelector('.cw-view-options');if(outer)outer.open=true;const d=root.querySelector('.cw-column-menu');if(d)d.open=true}
+    if(control){for(const e of root.querySelectorAll("button,select,input"))if(control(e)){for(let p=e.parentElement;p&&p!==root;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;e.focus({preventScroll:true});break}}
   }
   function changed(){page=0;showCards=CARDS;message=""}
   function submit(e){
@@ -139,11 +139,11 @@ export function createWorkbench(root,options) {
     else if(d.cwPivotKind){state.kind=d.cwPivotKind;state.status=d.cwPivotStatus;state.mode="sheet";changed();redraw(e=>e.dataset.cwMode==="sheet")}
     else if("cwSprout" in d){
       if(!state.project||state.project==="@shared"||!supportsKind(state.kind))return;
-      const rows=ordered(filtered(all,state),state),part=state.mode==="sheet"?rows.slice(page*PAGE,(page+1)*PAGE):rows.slice(0,100);
+      const rows=query.rows(state),part=state.mode==="sheet"?rows.slice(page*PAGE,(page+1)*PAGE):rows.slice(0,100);
       const snapshotState={project:state.project,kind:state.kind,status:state.status,owner:state.owner,q:state.q,field:state.field,contains:state.contains,sort:state.sort,desc:state.desc,mode:state.mode,page:state.mode==="sheet"?page+1:1};
       b.disabled=true;openRecords({kind:state.kind,project:state.project,ids:part.map(x=>x.id),total:rows.length,note:"CORE Workbench "+JSON.stringify(snapshotState)}).catch(e=>{message=e.message;root.querySelector(".cw-status").textContent="Sprout: "+message;reportError(e)}).finally(()=>{b.disabled=false});
     }else if("cwCsv" in d){
-      const rows=ordered(filtered(all,state),state), blob=new Blob(["\uFEFF"+csv(rows,state.columns,labels)],{type:"text/csv;charset=utf-8"});
+      const rows=query.rows(state), blob=new Blob(["\uFEFF"+csv(rows,state.columns,labels)],{type:"text/csv;charset=utf-8"});
       const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="taskiap-core-workbench.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
       message="Exported "+number(rows.length)+" matching records, using selected columns.";root.querySelector(".cw-status").textContent=message;
     } else if("cwSave" in d){

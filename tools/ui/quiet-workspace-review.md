@@ -23,3 +23,28 @@ workspace navigation and relationship tests. The model routes are selected from
 actual records, with project boundaries tested. Full visual validation requires
 an attached browser; source validation and native engine unit tests are not a
 claim of rendering every route on every device.
+
+## Action-frequency pass
+CSV, GeoJSON, selected export helpers, SQL/Sprout and redundant manual refresh
+are now routed through one More actions surface where applicable. The original
+owning controls are invoked; inactive panels and disabled actions are excluded.
+The shared screen header only gains overflow on screens with registered
+secondary actions. Capture, create, save, approval, print and work-readiness
+controls remain direct. CORE groups columns and saved views under View settings.
+
+## Model presentation
+The architectural palette retains 42% of source chroma rather than near-grey
+materials. Stronger four-band lighting and outlines improve shape recognition;
+water and terrain use distinct muted colours. Both loading posters use the same
+material desaturation, while the live canvas is not filtered. The built-in
+Harbour snapshot uses the same projection and material formula as its live tile.
+
+## Interaction performance
+Measured medians, exact source/demo-data parity: Harbour title sorting
+1,389.3 → 52.2 ms (28,651 records); Boreal 442.2 → 19.4 ms (18,097 records).
+Record query memoization reuses results for paging/columns/layout, invalidating
+on filter/sort or a new immutable record-array snapshot. Boreal model-field
+refresh 6.717 → 0.134 ms for CPU model construction, and avoids approximately
+5.8 MiB of unchanged model transfer per field-only update. Selection-only
+projection reuses tested geometry (11.788 ms → under 0.01 ms locally).
+These are isolated hot-path measurements, not a whole-site load claim.

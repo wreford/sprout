@@ -1,36 +1,36 @@
 {
-  "generatedAt": "2026-12-21T03:30:03.396Z",
+  "generatedAt": "2026-12-21T18:08:47.340Z",
   "scope": "TaskIAP 2.0 applications, restored Xtrůd CAD and its Sprout3 runtime, shared engine, Sprout IDE/source tooling, Lab, website, SVG marks and code-based introductions; authored nonblank physical lines, including comments. Vendor, generated native app snapshots, canonical route copies, binaries, articles and unrelated legacy prototypes excluded.",
-  "files": 680,
+  "files": 865,
   "ignoredGenerated": 47,
-  "total": 78825,
+  "total": 91273,
   "languages": {
-    "JavaScript": 53645,
-    "HTML": 10184,
-    "Sprout": 8956,
-    "CSS": 4804,
-    "SVG": 270,
-    "Python": 955,
+    "JavaScript": 62339,
+    "HTML": 10786,
+    "CSS": 5643,
+    "Sprout": 9095,
+    "Python": 3120,
+    "SVG": 279,
     "C": 11
   },
   "groups": {
-    "CORE, TRACE & registers": 4664,
+    "CORE, TRACE & registers": 9680,
     "SCOPE & PACK (work and cost)": 1646,
-    "TODAY & reporting": 1682,
-    "PATH & IAP (planning)": 2293,
-    "Tests & measurement": 7469,
-    "PULSE & ROUNDS (field)": 2398,
-    "SITE & XTRŮD (spatial)": 3167,
-    "Example project data": 4441,
-    "Sprout IDE & source tooling": 3773,
-    "HAL & shared interface": 4714,
-    "Persistence & event loop": 1680,
-    "Lab & interactive demos": 12385,
+    "Tests & measurement": 10909,
+    "TODAY & reporting": 1805,
+    "PATH & IAP (planning)": 3130,
+    "PULSE & ROUNDS (field)": 2428,
+    "SITE & XTRŮD (spatial)": 3770,
+    "Example project data": 5266,
+    "Sprout IDE & source tooling": 3823,
+    "HAL & shared interface": 5689,
+    "Persistence & event loop": 1843,
+    "Lab & interactive demos": 12506,
     "TRIAGE (Lab review)": 350,
-    "Sprout language & runtime": 4897,
-    "Website & introductions": 4307,
-    "Shared engine (geometry, time, risk)": 776,
-    "XTRŮD full CAD": 18183
+    "Sprout language & runtime": 4920,
+    "Website & introductions": 4403,
+    "Shared engine (geometry, time, risk)": 778,
+    "XTRŮD full CAD": 18327
   },
   "performance": {
     "beforeMs": 2675,
@@ -96,27 +96,58 @@
       ],
       "measurement": "Warm headless browser first-idle sample; full PATH waiting forecast deferred until actual detail view. Exact 30-item forecast and full rendered view parity on three fixture records."
     },
+    "quietHotPaths": {
+      "measuredAt": "2026-12-21",
+      "environment": "Node 24 cloud test computer; real fictional-project seed data",
+      "sort": [
+        {
+          "project": "Harbour Island",
+          "records": 28651,
+          "beforeMs": 1389.3,
+          "afterMs": 52.2
+        },
+        {
+          "project": "Boreal Ridge",
+          "records": 18097,
+          "beforeMs": 442.2,
+          "afterMs": 19.4
+        }
+      ],
+      "fieldRefresh": {
+        "project": "Boreal Ridge",
+        "beforeMs": 6.717,
+        "afterMs": 0.134,
+        "avoidedKiB": 5932
+      },
+      "selectionProjection": {
+        "project": "Boreal Ridge",
+        "beforeMs": 11.788,
+        "afterMs": 0.001,
+        "geometryRows": 4586
+      },
+      "measurement": "Median isolated CPU operations in exact parity tests. No end-to-end startup or GPU-frame speed claim."
+    },
     "reportCount": 10000,
     "activityCount": 1500,
     "reps": 5,
-    "joinMs": 38.5,
-    "filterMs": 3.1,
-    "mapMs": 3.1,
+    "joinMs": 59.5,
+    "filterMs": 1.4,
+    "mapMs": 3.9,
     "mapGroups": 62,
     "mapRows": 10000,
     "firstPage": 40,
     "joined": 10000,
-    "projectRecords": 27424,
-    "seedMs": 2485,
+    "projectRecords": 28684,
+    "seedMs": 2642,
     "deliverables": 55,
     "legalInstruments": 51,
     "legalProvisions": 2085,
     "legalCompressedBytes": 1100311,
-    "modelElements": 2626,
+    "modelElements": 3256,
     "workDetails": 4533,
-    "cpmMs": 567.3,
+    "cpmMs": 588.7,
     "cpmActivities": 70,
     "environment": "Node 24.24.0 · cloud test computer",
-    "measuredAt": "2026-12-21T03:30:03.397Z"
+    "measuredAt": "2026-12-21T18:08:47.341Z"
   }
 }

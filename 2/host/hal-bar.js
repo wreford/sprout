@@ -3,6 +3,7 @@ import {sourcePath} from "./canonical-routes.js";
 // A local, read-only command conversation. No provider, posts or project writes.
 import {VIEWS,viewKey,viewURL,currentContext,routeOf,PROJECT} from './workspace-views.js';
 import {mountViews} from './workspace-switcher.js';
+import {mountActionOverflow} from './action-overflow.js';
 import {destinationFor} from './record-destination.js';
 const projectDefault=activeWorkspace();
 const names=Object.fromEntries(Object.entries(VIEWS).map(([k,v])=>[k,v.label]));
@@ -31,7 +32,7 @@ function mount() {
   const existing=[...document.querySelectorAll('.hal-toolbar')];
   const topButton=anchor?(anchor.parentElement.querySelector('.hal-toolbar')||existing[0]||Object.assign(document.createElement('button'),{type:'button',className:'hal-toolbar',textContent:''})):null
   for(const button of existing)if(button!==topButton)button.remove();
-  if(topButton){topButton.setAttribute('aria-label','Open project commands');topButton.setAttribute('title','Project commands · local only');anchor.before(topButton);mountViews()}
+  if(topButton){topButton.setAttribute('aria-label','Open project commands');topButton.setAttribute('title','Project commands · local only');anchor.before(topButton);mountViews();mountActionOverflow(anchor.parentElement)}
   // Standalone screens retain a small launcher; immersive views can anchor it in their navigation.
 
   const space=document.createElement('style');space.textContent=`

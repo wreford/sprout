@@ -95,7 +95,7 @@ footer{padding:25px 0;color:var(--muted);font-size:.9rem}.context{position:fixed
 :root{--bg:#141617;--card:#202223;--edge:#62676a;--ink:#f4f4f3;--muted:#c0c4c6;--accent:#d0d9dc}
 .project-choice,.project-choice.simple,.project-choice.complex,.project-choice.very-simple{background:var(--card);border:1px solid var(--edge);box-shadow:none;border-radius:7px}
 .project-choice:hover,.project-choice:focus-visible{background:#2b2e30;border-color:#d0d9dc}
-.choice-render{filter:grayscale(.82);border:1px solid #85898b}
+.choice-render{filter:grayscale(.45);border:1px solid #85898b}
 .site-launcher,.context,.spotlight-media{background:#222526}.site-launcher header{border-color:#70777b}
 .chooser-foot a{text-underline-offset:3px}
 

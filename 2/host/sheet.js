@@ -1,3 +1,4 @@
+import {compareCanadianNumber} from './collation.js';
 // The grid and the board (view.sp's grid and board): records as a spreadsheet, and as cards in columns by a field. Both
 // are drawn from one sheet (columns and rows, worked out in Sprout); what's done here is only looking (sort, choose,
 // flip a card) until a change is made, which goes back as the app's own event (its rules apply; it's saved and
@@ -10,7 +11,7 @@ export const iso = t => { const s = String(t).trim(), w = s.toLowerCase().match(
   return !s || /^\d{4}-\d\d-\d\d$/.test(s) ? s : w.length !== 3 || k < 0 || !y || !d || date.getUTCDate() !== +d ? null : `${y}-${two(k + 1)}-${two(d)}` };
 export const dmy = t => String(t).replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, (d, y, m, n) => M[+m - 1] ? n + M[+m - 1] + y : d);   // dates, as they're shown (DDMMMYYYY)
 const coarse = () => matchMedia('(pointer: coarse)').matches;
-const cmp = (a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'en-CA', { numeric: true });
+const cmp = (a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : compareCanadianNumber(String(a),String(b));
 
 export function sheet(el, n, tag, emit) {
   const st = el._s ||= { sort: null, at: [0, 0], to: null, plan: null, menu: -1, flip: new Set(), wait: new Map() };

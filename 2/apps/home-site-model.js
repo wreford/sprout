@@ -16,7 +16,7 @@ export function projectedScene(rows,{turn=0,all=false,plan=false}={}){
  const fit=envelope(focusRows(rows,all))||envelope(included);
  const push=(r,pts,shade,beam=false,width=1)=>{const points=pts.map(project);faces.push({id:r.id,name:r.name,colour:colour(neutralHex(r.colour),shade),points:points.map(p=>p.slice(0,2)),depth:points.reduce((n,p)=>n+p[2],0)/points.length,beam,width})};
  for(const r of included)for(const b of r.shapes){if(validBeam(b)){push(r,[b.from,b.to],.82,true,b.size);continue}const v=corners(b);
-  if(!plan){ const ids=[[[0,1,5,4],-.0,-1,.84],[[1,2,6,5],1,0,.71],[[2,3,7,6],0,1,.84],[[3,0,4,7],-1,0,.71]];
+  if(!plan){ const ids=[[[0,1,5,4],-.0,-1,.78],[[1,2,6,5],1,0,.59],[[2,3,7,6],0,1,.78],[[3,0,4,7],-1,0,.59]];
    for(const [f,nx,ny,shade] of ids)if(nx*s+ny*c>0)push(r,f.map(i=>v[i]),shade);
   }
   push(r,[4,5,6,7].map(i=>v[i]),1)

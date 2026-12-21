@@ -1,3 +1,4 @@
+import {compareCanadianNumber} from '../host/collation.js';
 import {csvCell} from '../host/csv.js';
 export {csvCell};
 // CORE cross-register workbench: real records, not a second editable store.
@@ -53,19 +54,31 @@ export function filtered(records,s) {
   );
 }
 export function ordered(rows,s) {
-  const cmp=(a,b)=>{
-    let av=value(a,s.sort),bv=value(b,s.sort);
-    if(av==null||av==="")return bv==null||bv===""?0:1;
-    if(bv==null||bv==="")return -1;
-    const n=typeof av==="number"&&typeof bv==="number"?av-bv:asciiLower(string(av)).localeCompare(asciiLower(string(bv)),"en-CA",{numeric:true});
-    return s.desc?-n:n;
-  };
-  return [...rows].sort((a,b)=>cmp(a,b)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
+  // A sort evaluates one normalized key per row. Repeating value extraction
+  // and constructing numeric locale options in every comparison was O(n log n).
+  const indexed=rows.map(x=>{const raw=value(x,s.sort),empty=raw==null||raw==="";return {x,raw,empty,key:empty?"":asciiLower(string(raw))}});
+  indexed.sort((a,b)=>{
+    if(a.empty!==b.empty)return a.empty?1:-1;
+    const n=a.empty?0:typeof a.raw==="number"&&typeof b.raw==="number"?a.raw-b.raw:compareCanadianNumber(a.key,b.key);
+    return (s.desc?-n:n)||a.x.kind.localeCompare(b.x.kind)||a.x.id.localeCompare(b.x.id);
+  });
+  return indexed.map(k=>k.x);
+}
+// The workbench receives a new immutable record-array snapshot on every
+// database revision. Paging, view mode and column choices do not change the
+// result set or ordering. Memoize that exact query, never mutate source records.
+const queryKey=s=>JSON.stringify([s.project,s.kind,s.status,s.owner,s.q,s.field,s.contains,s.sort,s.desc]);
+export function createRecordQuery(records){
+ let key=null,result=[],baseKey=null,base=[];
+ return {
+  rows(s){const k=queryKey(s);if(k!==key){result=ordered(filtered(records,s),s);key=k}return result},
+  base(s){const k=JSON.stringify([s.project,s.kind]);if(k!==baseKey){base=filtered(records,{...s,status:"",owner:"",q:"",field:"",contains:""});baseKey=k}return base}
+ };
 }
 export function groups(rows,field) {
   const m=new Map();
   for(const x of rows){const k=string(value(x,field));if(!m.has(k))m.set(k,[]);m.get(k).push(x)}
-  return [...m].sort(([a],[b])=>a===""?1:b===""?-1:a.localeCompare(b,"en-CA",{numeric:true}));
+  return [...m].sort(([a],[b])=>a===""?1:b===""?-1:compareCanadianNumber(a,b));
 }
 export function pivot(rows) {
   const states=groups(rows,"status").map(([k])=>k), kinds=groups(rows,"kind");

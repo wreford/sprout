@@ -1,3 +1,4 @@
+import {compareLocalNumberBase} from '../host/collation.js';
 // PATH controls: read-only view of Schedule's canonical planned rows and actual activity records.
 // No local schedule model, no inferred baseline, no synthetic links.
 import {dateMS as day,shiftDate as plusDays,wdOf,dayOf} from '../../engine/time.js';
@@ -55,7 +56,7 @@ export function matches(a,f={}){
  return true;
 }
 export function sortRows(rows,key='start',dir=1){
- const compare=(x,y)=>typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});
+ const compare=(x,y)=>typeof x==='number'&&typeof y==='number'?x-y:compareLocalNumberBase(String(x),String(y));
  return [...rows].sort((a,b)=>{const x=a[key],y=b[key],empty=v=>v===null||v===undefined||v==='';return empty(x)!==empty(y)?(empty(x)?1:-1):(!empty(x)?dir*compare(x,y):0)||a.id.localeCompare(b.id)})
 }
 export function trace(model,id,direction,max=10000){
