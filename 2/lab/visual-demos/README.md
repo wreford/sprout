@@ -11,3 +11,7 @@ Original image references were inspected before generation: `2/lab/4d-wide.webp`
 | Planning | Diverse trade leads collaboratively reviewing the four-colour actual Lab IAP pull-plan demonstration on a large monitor in a modest site office; tablet, drawings and site window. The room demo supports same-browser communication, not cross-device network pairing. |
 
 The original source captures were recaptured after an executor restart. The 4D render and screenshot are the original committed reference files. The PULSE and IAP captures are recaptures of the corresponding actual TaskIAP interface. The original AI-generated photographs were recovered directly from their retained image output, not regenerated; the restored delivery assets are resized/compressed copies.
+
+## Around the site
+
+Six additional AI-generated concept photographs depict the fictional Harbour Island job: TODAY crew board in a break room, PULSE site feed at a designated outdoor break area, pre-job TODAY/PACK briefing, ROUNDS walkdown planning, SITE illustrative habitat/species sensitivity screening, and a stationary crane cab read-only planning concept. Generated JPEGs have no embedded identifying or location metadata. No original private screenshots or source materials have been added to this group. The crane display is a concept, not a crane control, actual worker tracking or authorization system.
