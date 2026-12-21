@@ -35,34 +35,35 @@ export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.da
 // A compact snapshot remains useful for old fixed-data Lab experiments and
 // stable unit fixtures; the actual demo project always starts enriched.
 export const freshCompact = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone((k === "field-reports" ? D.fieldReports : MODEL[k] || D[k]) || [])]));
-let cachedDetails,cachedWave1;
-export function freshWave1(){if(!cachedWave1)detailRecords();return structuredClone(cachedWave1);}
-export function detailRecords(){
-  if(!cachedDetails){
-    const base=freshCompact(), extra={}, ids=new Map(Object.entries(base).filter(([,v])=>Array.isArray(v)).map(([k,v])=>[k,new Set(v.map(r=>r.id))]));
-    const append=(expand,context)=>{
-      const rows=expand(context);
-      for(const [kind,records] of Object.entries(rows)){
-        if(!Array.isArray(records))throw Error("Invalid detail records: "+kind);
-        if(!ids.has(kind))ids.set(kind,new Set());
-        for(const r of records){if(!r.id||ids.get(kind).has(r.id))throw Error("Duplicate demonstration detail: "+kind+" / "+r.id);ids.get(kind).add(r.id);(extra[kind]??=[]).push(r);}
-      }
+// Generate owned snapshots, not process-wide copies of the entire project.
+// A browser seeds once; caching every generated record retains a second copy
+// of the model, commercial and field datasets for the lifetime of its worker.
+// The caller owns the returned records, so there is no additional deep clone.
+function buildDetails(base,{wave1Only=false}={}){
+  const extra={}, ids=new Map(Object.entries(base).filter(([,v])=>Array.isArray(v)).map(([k,v])=>[k,new Set(v.map(r=>r.id))]));
+  const append=(expand,context)=>{
+    const rows=expand(context);
+    for(const [kind,records] of Object.entries(rows)){
+      if(!Array.isArray(records))throw Error("Invalid detail records: "+kind);
+      if(!ids.has(kind))ids.set(kind,new Set());
+      for(const r of records){if(!r.id||ids.get(kind).has(r.id))throw Error("Duplicate demonstration detail: "+kind+" / "+r.id);ids.get(kind).add(r.id);(extra[kind]??=[]).push(r);}
     }
-    for(const expand of [expandPlanning,expandModel,expandAssurance,expandCommercial,expandField,expandSupport])append(expand,base);
-    const wave1={...base};for(const [kind,records] of Object.entries(extra))wave1[kind]=[...(base[kind]||[]),...records];
-    cachedWave1=wave1;
-    for(const expand of [expandModelNext,expandPlanningNext,expandAssuranceNext,expandCommercialNext,expandFieldNext])append(expand,wave1);
-    const full={...base};for(const [kind,records] of Object.entries(extra))full[kind]=[...(base[kind]||[]),...records];
-    append(db=>({deliverables:deliverableRows(Object.entries(db).flatMap(([k,rs])=>rs.map((r,i)=>[k,r.id,r,i]))).map(x=>x[2])}),full);
-    // Model design studies are appended last, so existing planning/assurance/contract
-    // generation sees exactly its previous data and cannot multiply its output.
-    append(expandDesign,full);
-    cachedDetails=extra;
-  }
-  return structuredClone(cachedDetails);
+  };
+  for(const expand of [expandPlanning,expandModel,expandAssurance,expandCommercial,expandField,expandSupport])append(expand,base);
+  const wave1={...base};for(const [kind,records] of Object.entries(extra))wave1[kind]=[...(base[kind]||[]),...records];
+  if(wave1Only)return wave1;
+  for(const expand of [expandModelNext,expandPlanningNext,expandAssuranceNext,expandCommercialNext,expandFieldNext])append(expand,wave1);
+  const full={...base};for(const [kind,records] of Object.entries(extra))full[kind]=[...(base[kind]||[]),...records];
+  append(db=>({deliverables:deliverableRows(Object.entries(db).flatMap(([k,rs])=>rs.map((r,i)=>[k,r.id,r,i]))).map(x=>x[2])}),full);
+  // Model design studies are appended last, so existing planning/assurance/contract
+  // generation sees exactly its previous data and cannot multiply its output.
+  append(expandDesign,full);
+  return extra;
 }
+export function freshWave1(){return buildDetails(freshCompact(),{wave1Only:true});}
+export function detailRecords(){return buildDetails(freshCompact());}
 export const fresh = ({detail=true}={}) => {
-  const base=freshCompact();if(detail)for(const [kind,rows] of Object.entries(detailRecords()))(base[kind]??=[]).push(...rows);return base;
+  const base=freshCompact();if(detail)for(const [kind,rows] of Object.entries(buildDetails(base)))(base[kind]??=[]).push(...rows);return base;
 };
 // Version 7 -> 9 (and 8 -> 9) is strictly additive even for a browser that has edited the
 // demonstration. Do not resurrect a deleted row or overwrite a person's data.
@@ -148,8 +149,8 @@ export const orgMissing = have => have.some(([k]) => k === "positions") ? [] : o
 // gravel pad slipped two working days on 08APR2027; a punch item closed was open until 15APR2027. Who made a version:
 // the person who raised it or owns it, else its project's manager (raised can be a date, never a who). Made up. Meta,
 // CORE's list of kinds, comes last, so a change after it is an edit.
-export function past(rows) {
-  const FIRST = "2027-01-04", PLAN = "2027-02-15", at = d => { const [y, m, n] = d.split("-").map(Number); return new Date(y, m - 1, n, 9).getTime(); };
+export function past(rows,serialize=JSON.stringify) {
+  const FIRST = "2027-01-04", PLAN = "2027-02-15", timestamps=new Map(), at = d => { if(!timestamps.has(d)){const [y, m, n] = d.split("-").map(Number);timestamps.set(d,new Date(y, m - 1, n, 9).getTime());} return timestamps.get(d); };
   const within = d => d < FIRST ? FIRST : d > D.TODAY ? D.TODAY : d, after = (d, n) => new Date(Date.UTC(...d.split("-").map((x, i) => +x - (i === 1))) + n * 864e5).toISOString().slice(0, 10);
   const out = [], pm = Object.fromEntries(rows.filter(([k]) => k === "projects").map(([, id, r]) => [id, r.pm])), person = v => typeof v === "string" && !/^\d{4}-\d\d-\d\d$/.test(v) ? v : null;
   for (const [k, id, r] of rows) {
@@ -165,7 +166,8 @@ export function past(rows) {
     if (k === "punch" && r.status === "Closed") vs = [[born, { ...r, status: "Open" }, null], ["2027-04-15", r, null]];
     if (k === "positions") { const was = D.positionsPast.filter(p => p[0] === id);   // who held it before, then its holder now, on the day they took it
       vs = [...was.map(([, c, from, to, by]) => [within(from), { ...r, "held-by": c, "held-from": from, "held-to": to }, by]), [within(r["held-from"] || FIRST), r, was.length ? was.at(-1)[4] : null]]; }
-    for (const [d, v, who] of vs) out.push([at(d), k, id, JSON.stringify(v), who || null]);
+    for (const [d, v, who] of vs) out.push([at(d), k, id, serialize(v), who || null]);
   }
-  return out.map((x, i) => [x, i]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(([x]) => x);
+  // Array.sort is stable, preserving original history order for equal timestamps.
+  return out.sort((a,b)=>a[0]-b[0]);
 }

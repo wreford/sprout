@@ -34,14 +34,31 @@ export async function fieldMessages(store,project) {
   const rows=await store.query("select json_remove(data,'$.photo') data, (json_type(data,'$.photo')='text' and length(json_extract(data,'$.photo'))>0) hasPhoto from records where kind='messages' and (?='ALL' or json_extract(data,'$.project')=?) and (json_type(data,'$.capture')='object' or (json_type(data,'$.photo')='text' and length(json_extract(data,'$.photo'))>0)) and coalesce(json_extract(data,'$.kind'),'')!='reaction' order by pos,id",[project,project]);
   return rows.map(r=>({...JSON.parse(r.data),hasPhoto:!!r.hasPhoto}));
 }
-export function photoReader(store,max=24) {
-  const cache=new Map();
+export function photoReader(store,max=24,maxBytes=8*1024*1024) {
+  // Count both entries and payload bytes. A cache of 24 large phone photos
+  // otherwise retains tens of MiB in addition to the browser's decoded images.
+  // Two bytes per code unit is a conservative bound; local image URLs are ASCII.
+  const cache=new Map(),pending=new Map();let bytes=0;
+  const evict=key=>{const old=cache.get(key);if(old){bytes-=old.bytes;cache.delete(key)}};
   async function read(id,project){
     const key=JSON.stringify([project,id]);
-    if(cache.has(key))return cache.get(key);
-    const pending=store.query("select json_extract(data,'$.photo') photo from records where kind='messages' and id=? and json_extract(data,'$.project')=?",[id,project]).then(r=>imageSource(r[0]?.photo));
-    if(cache.size>=max)cache.delete(cache.keys().next().value);
-    cache.set(key,pending);try{return await pending}catch(e){if(cache.get(key)===pending)cache.delete(key);throw e}
+    if(cache.has(key)){const old=cache.get(key);cache.delete(key);cache.set(key,old);return old.value}
+    if(pending.has(key))return pending.get(key);
+    const task=store.query("select json_extract(data,'$.photo') photo from records where kind='messages' and id=? and json_extract(data,'$.project')=?",[id,project]).then(r=>imageSource(r[0]?.photo));
+    pending.set(key,task);
+    try{
+      const value=await task;
+      // A refresh may invalidate an in-flight request. Its result can still
+      // serve the original caller, but must not refill the cleared cache.
+      if(pending.get(key)===task&&value){
+        const size=value.length*2;
+        if(max>0&&size<=maxBytes){
+          while(cache.size&&(cache.size>=max||bytes+size>maxBytes))evict(cache.keys().next().value);
+          cache.set(key,{value,bytes:size});bytes+=size;
+        }
+      }
+      return value;
+    }finally{if(pending.get(key)===task)pending.delete(key)}
   }
-  return {read,clear:()=>cache.clear()};
+  return {read,clear:()=>{cache.clear();pending.clear();bytes=0}};
 }

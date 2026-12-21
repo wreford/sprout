@@ -100,4 +100,4 @@ export function trailData(){
  return db;
 }
 export function trailSeedRows(){const d=trailData();return [...Object.entries(d).flatMap(([k,rs])=>rs.map((v,i)=>[k,v.id,v,i])),['meta','kinds',{id:'kinds',workspace:P,list:Object.keys(d),version:TRAIL_VERSION},0]]}
-export function trailPast(rows){const at=Date.parse(TRAIL_DATE+'T12:00:00Z');return rows.map(([k,id,r])=>[at,k,id,JSON.stringify(r),null])}
+export function trailPast(rows,serialize=JSON.stringify){const at=Date.parse(TRAIL_DATE+'T12:00:00Z');return rows.map(([k,id,r])=>[at,k,id,serialize(r),null])}

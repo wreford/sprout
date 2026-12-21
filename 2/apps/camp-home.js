@@ -98,7 +98,7 @@ async function refreshRevision(kinds){
  const read=changed.filter(k=>baseKinds.includes(k)||(model&&GEOMETRY_KINDS.includes(k)));
  const wbsBefore=db.wbs,actsBefore=db.activities;
  if(read.length)Object.assign(db,await readKind(read));
- if(changed.includes('messages'))db.messages=previewData?previewData.messages:await fieldMessages(S,MINING);
+ if(changed.includes('messages')){db.messages=previewData?previewData.messages:await fieldMessages(S,MINING);reader.clear()}
  project=db.projects?.find(p=>p.id===MINING);if(!project)throw Error('Boreal Ridge project unavailable');
  if(wbsBefore!==db.wbs)byWbs=new Map(db.wbs.map(r=>[r.id,r]));
  if(actsBefore!==db.activities)acts=new Map(db.activities.map(r=>[r.id,r]));

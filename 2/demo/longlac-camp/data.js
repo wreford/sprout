@@ -130,9 +130,9 @@ export function campSeedRows(){
  const db=campData(),lists=Object.keys(db);
  return [...lists.flatMap(k=>db[k].map((r,i)=>[k,r.id,r,i])),['meta','kinds',{id:'kinds',workspace:CAMP,list:lists,version:CAMP_RICH_VERSION},0]];
 }
-export function campPast(rows){
+export function campPast(rows,serialize=JSON.stringify){
  const at=Date.parse(CAMP_DATE+'T12:00:00Z');
- return rows.map(([k,id,r])=>[at,k,id,JSON.stringify(r),null]);
+ return rows.map(([k,id,r])=>[at,k,id,serialize(r),null]);
 }
 
 // An upgrade is a deterministic plan against the exact v10 seed, not a reset.
