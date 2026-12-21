@@ -111,8 +111,8 @@ export function verifyRecoveredPages(recovered,main,sidecar,info){
 // with its copied journal/WAL file. The original path, OPFS installer and
 // project store APIs are never passed to SQLite. The worker is terminated
 // after reporting, so all disposable filesystem files go away with WASM.
-import {verifySQLite,verifyOpenDatabase,registerRecoveryFunctions} from './storage-core.js';
-export function recoverOnCopy(S,main,sidecar,kind,functions={}){
+import {verifySQLite,verifyOpenDatabase,registerRecoveryFunctions} from './storage-core.js?rev=cedar1';
+export function recoverOnCopy(S,main,sidecar,kind,functions={},options={}){
  const info=kind==="journal"?validateRollback(main,sidecar):kind==="wal"?validateWAL(main,sidecar):fail("No supported SQLite sidecar was selected.");
  if(!S.capi.sqlite3_js_posix_create_file||!S.capi.sqlite3_js_vfs_list().includes("unix")||S.capi.sqlite3_wasmfs_opfs_dir?.())fail("A disposable non-persistent WASM filesystem cannot be verified.");
  const basename="/taskiap-disposable-"+(globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2))+".db";
@@ -124,7 +124,7 @@ export function recoverOnCopy(S,main,sidecar,kind,functions={}){
   if(!S.capi.sqlite3_js_db_uses_vfs(db.pointer,"unix"))fail("SQLite did not use the disposable filesystem.");
   registerRecoveryFunctions(db,functions);
   // A normal first read invokes hot-journal or WAL recovery in SQLite.
-  const report=verifyOpenDatabase(db,{strict:true}), recovered=S.capi.sqlite3_js_db_export(db.pointer);
+  const report=verifyOpenDatabase(db,{...options,strict:true}), recovered=S.capi.sqlite3_js_db_export(db.pointer);
   verifyRecoveredPages(recovered,main,sidecar,info);
   let bytes=recovered;
   if(kind==="wal"){
@@ -135,7 +135,7 @@ export function recoverOnCopy(S,main,sidecar,kind,functions={}){
    if(db.selectValue("pragma journal_mode=DELETE")!=="delete")fail("SQLite did not make a standalone disposable database.");
    bytes=S.capi.sqlite3_js_db_export(db.pointer);
   }
-  const standalone=verifySQLite(S,bytes,functions,{strict:true});
+  const standalone=verifySQLite(S,bytes,functions,{...options,strict:true});
   if(standalone.records!==report.records||standalone.projects!==report.projects)fail("The standalone copy differs from the recovered project.");
   return {bytes,report:{...standalone,recovery:info.kind,validatedPages:info.synced.length,ignoredTail:info.tail.length}};
  }finally{db?.close()}

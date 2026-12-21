@@ -47,3 +47,21 @@ assert.equal(tagged.storageCode,S.capi.SQLITE_IOERR_READ);
 assert.equal(tagged.storagePhase,'opening SQLite project file');
 assert.match(tagged.message,/IOERR/);
 console.log('Read-only pool metadata, exact copy, SQLite integrity, no-create, journal refusal, unsupported storage, I/O error preservation: pass');
+
+const {trailData,TRAIL_PROJECT}=await import('../demo/cedar-creek-trail/data.js');
+const {storeName}=await import('../host/project-workspace.js');
+const Cedar=await import('../host/store-worker.js?workspace=cedar-creek-trail');const cedar=new S.oo1.DB(':memory:');Cedar.ready(cedar);
+const seed=trailData();seed.activities[0].pct=88;
+Cedar.write(cedar,{put:Object.entries(seed).flatMap(([kind,rows])=>Array.isArray(rows)?rows.map((r,pos)=>[kind,r.id,JSON.stringify(r),pos]):[]),who:'QA'});
+const cedarBytes=S.capi.sqlite3_js_db_export(cedar);cedar.close();
+const cedarFile=wrap('/store.db',cedarBytes);
+const cedarCalls=[];
+const cedarStorage={async getDirectory(){return {async getDirectoryHandle(name,...opts){
+ cedarCalls.push([name,opts]);return {async getDirectoryHandle(name,...opts){cedarCalls.push([name,opts]);return {async *values(){yield {kind:'file',async getFile(){return cedarFile}}}}}};
+}}}};
+const saved=await readPoolSnapshot(cedarStorage,{poolName:storeName(TRAIL_PROJECT)});
+assert.deepEqual(saved.bytes,cedarBytes);
+assert.deepEqual(cedarCalls,[['.taskiap2-cedar-creek-trail',[]],['.opaque',[]]]);
+assert.ok(verifySQLite(S,saved.bytes,SQL_FUNCTIONS,{expectedProject:TRAIL_PROJECT,strict:true}).records>2);
+assert.throws(()=>verifySQLite(S,bytes,SQL_FUNCTIONS,{expectedProject:TRAIL_PROJECT,strict:true}),/does not belong/);
+console.log('Cedar saved edits copied byte-for-byte; zero writes or cross-portfolio backups.');

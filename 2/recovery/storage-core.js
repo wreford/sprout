@@ -72,8 +72,8 @@ export function guardPoolMetadata(entries){
  const main=entries.filter(x=>x.path==="/store.db");
  if(main.length>1||main.some(x=>!(x.flags&0x100)||x.payload<=0)||(!main.length&&entries.some(x=>x.payload>0)))throw Error("The existing private-file pool has no unambiguous main database. Automatic opening refused to preserve recoverable bytes. Use local storage diagnostics.");
 }
-export async function readPoolSnapshot(storage,{inspectOnly=false}={}){
- const entries=await readPoolEntries(storage);
+export async function readPoolSnapshot(storage,{inspectOnly=false,poolName="taskiap2"}={}){
+ const entries=await readPoolEntries(storage,{poolName});
  const {main,sidecar,kind}=selectRecoveryFiles(entries);
  if(inspectOnly&&sidecar)return {pending:true,kind,source:"Existing private-file project database",files:entries.length,mainBytes:main.payload,auxiliaryBytes:sidecar.payload,auxiliaryName:sidecar.path.slice(1)};
  const bytes=new Uint8Array(await main.file.slice(HEADER).arrayBuffer());
@@ -115,12 +115,16 @@ export function identityDiagnostics(db,table){
 function failIdentities(message,diagnostics){
  const error=Error(message);error.identityDiagnostics=diagnostics;throw error;
 }
-export function verifyOpenDatabase(db,{strict=false}={}){
+export function verifyOpenDatabase(db,{strict=false,expectedProject}={}){
  const integrity=db.selectValues("pragma integrity_check(1)");
  if(integrity.length!==1||integrity[0]!=="ok")throw Error("SQLite integrity check did not pass. No backup is offered.");
  const cols=db.selectValues("select name from pragma_table_info('records')");
  if(!['kind','id','pos','data'].every(k=>cols.includes(k)))throw Error("The validated SQLite file is not recognized as a TaskIAP project database.");
  const records=db.selectValue("select count(*) from records"),projects=db.selectValue("select count(*) from records where kind='projects'");
+ if(expectedProject){
+  const ids=db.selectValues("select id from records where kind='projects'");
+  if(ids.length!==1||ids[0]!==expectedProject)throw Error("The copy does not belong to the selected project. No backup is offered.");
+ }
  if(strict){
   const recordIssues=identityDiagnostics(db,"records");
   const history=db.selectValues("select name from pragma_table_info('changes')");
