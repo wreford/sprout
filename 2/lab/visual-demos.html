@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Visual Demos · TaskIAP Lab</title>
+<meta name="description" content="Cinematic AI-generated concept imagery showing people using TaskIAP interfaces and fictional Harbour Island project model.">
+<link rel="icon" href="/icons/lab-mark.svg">
+<script src="../host/theme.js"></script>
+<link rel="stylesheet" href="../host/tab.css">
+<link rel="stylesheet" href="visual-demos.css">
+<link rel="stylesheet" href="lab-chrome.css">
+</head>
+<body>
+<main class="page visual-page">
+<header class="top"><a href="../apps/home.html"><img src="/icons/taskiap-mark.svg" alt="" width="28" height="28">TaskIAP</a><a href="./">Lab</a></header>
+<div class="visual-title">
+<div><p class="eyebrow">Harbour Island · Lab</p><h1>Visual Demos</h1><p>TaskIAP in the hands of the people who build.</p></div>
+<p class="notice">AI-generated concept imagery inspired by the actual interfaces and fictional project model. Not photographs of an operational site.</p>
+</div>
+<section class="scenes" aria-label="Visual demo scenes">
+<article class="scene primary">
+<a class="scene-image" href="visual-demos/pcc.jpg" data-full data-title="Project Control Centre"><img src="visual-demos/pcc.jpg" width="1400" height="788" alt="A project control team at a table with project software on wall-mounted displays and the Harbour Island construction site in the window beyond." decoding="async" fetchpriority="high"><span>Expand image</span></a>
+<div class="scene-info"><p class="scene-number">01 / Project controls</p><h2>One room, one project</h2><p>The PCC connects the work outside to the plan inside. Teams can open the same model, schedule and reporting surfaces without building parallel dashboards.</p><div class="links"><a href="../apps/site.html?project=harbour-island">Open SITE</a><a href="../apps/schedule.html?project=harbour-island">Open schedule</a></div></div>
+</article>
+<article class="scene">
+<a class="scene-image" href="visual-demos/field.jpg" data-full data-title="Field capture"><img src="visual-demos/field.jpg" width="1400" height="933" alt="A foreman in high-visibility PPE, safely stopped behind a barricade, using a phone at the Harbour Island site." loading="lazy" decoding="async"><span>Expand image</span></a>
+<div class="scene-info"><p class="scene-number">02 / Field capture</p><h2>Back from the barricade</h2><p>A field lead stops in a protected pedestrian area to capture an observation. PULSE carries context back to the rest of the team.</p><div class="links"><a href="../apps/pulse.html?project=harbour-island">Open PULSE</a><a href="rounds.html?project=harbour-island">Open ROUNDS</a></div></div>
+</article>
+<article class="scene">
+<a class="scene-image" href="visual-demos/planning.jpg" data-full data-title="Interactive planning"><img src="visual-demos/planning.jpg" width="1400" height="788" alt="A small team of construction planners and trade leads collaborating around an interactive planning screen in a site office." loading="lazy" decoding="async"><span>Expand image</span></a>
+<div class="scene-info"><p class="scene-number">03 / Collaborative planning</p><h2>The plan belongs to the crew</h2><p>Trade leads discuss dependencies and commitments around a shared planning board, connecting field constraints to the programme.</p><div class="links"><a href="../apps/iap-room.html?project=harbour-island">Open IAP</a><a href="mother-iap.html">Planning demo</a><a href="../apps/path.html?project=harbour-island">Open PATH</a></div></div>
+</article>
+</section>
+<details class="source">
+<summary>Actual TaskIAP visual references <span>View model and UI</span></summary>
+<p>These are actual project model renders and screen captures, compressed for delivery, not AI replicas. The generated scenes used the model, 4D screen, PULSE phone capture and pull-planning demo as image references. PULSE and IAP are recaptures of the original interfaces. Depicted monitors are illustrative interpretations, not pixel-exact screenshots.</p>
+<div class="reference-grid">
+<a href="4d-wide.webp" data-full data-title="Actual rendered Harbour Island model"><img src="4d-wide.webp" width="1900" height="1250" alt="Rendered Harbour Island geometry from TaskIAP" loading="lazy" decoding="async"><span>Harbour Island model</span></a>
+<a href="previews/4d.webp" data-full data-title="Original 4D interface capture"><img src="previews/4d.webp" width="640" height="400" alt="Actual Harbour Island in 4D screenshot" loading="lazy" decoding="async"><span>Original 4D screen</span></a>
+<a href="visual-demos/pulse-reference.webp" data-full data-title="Actual PULSE phone screen"><img src="visual-demos/pulse-reference.webp" width="390" height="844" alt="Actual PULSE phone screen" loading="lazy" decoding="async"><span>PULSE phone screen</span></a>
+<a href="visual-demos/iap-reference.webp" data-full data-title="Actual IAP pull-planning demo"><img src="visual-demos/iap-reference.webp" width="1440" height="900" alt="Actual TaskIAP interactive pull-planning demo" loading="lazy" decoding="async"><span>IAP pull-planning demo</span></a>
+</div>
+</details>
+<p class="visual-foot">The people and scenes are fictional. The linked working tools use the demonstration project data. No site observation, authorization or engineering approval is inferred from these images.</p>
+</main>
+<dialog class="viewer" aria-labelledby="viewer-title">
+<div class="viewer-bar"><h2 id="viewer-title"></h2><button type="button" id="viewer-close" aria-label="Close expanded image">Close</button></div>
+<img id="viewer-image" alt="">
+</dialog>
+<script type="module" src="visual-demos.js"></script>
+<script type="module" src="lab-chrome.js"></script>
+</body>
+</html>
