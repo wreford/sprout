@@ -26,6 +26,14 @@ export const VIEWS=Object.freeze({
  'drawing-viewer':route('Drawings','Orthographic model drawing viewer','workbench',false,['object'],'/2/apps/drawing-viewer.html'),
  'xtrud-study':route('XTRŮD Site study','Concept solid and footprint against shared geometry','workbench',true,['model'],'/2/apps/xtrud.html?view=study'),
  'schedule-studio':route('Schedule Studio','Draft logic, preview CPM and commit','workbench',true,['activity','date']),
+ 'quantity-progress':route('Quantity progress','Measured quantities, credit steps and reviewed actuals','workbench',true,['package','activity','object','measure','date']),
+ 'estimate-control':route('Estimate & cost control','Production estimates, quotes and forecast scenarios','workbench',true,['wbs','package','activity','date']),
+ 'commercial-controls':route('Commercial controls','Procurement, invoices and change lifecycle','workbench',true,['contract','date']),
+ 'transmittal-workspace':route('Transmittals','Controlled local issue and receipt review','workbench',true,['document']),
+ 'model-federation':route('Model coordination','External source revisions and envelope clashes','workbench',true,['object','model','source']),
+ 'feature-comparison':route('Feature comparison','Capability and enterprise readiness comparison','resource',false,[],'/feature-comparison.html'),
+ 'crew-capacity':route('Crew capacity','Explore labour allocation, utilization and schedule consequences','workbench',true,['activity','package','crew','date']),
+ 'turnover-systems':route('System turnover','Review completion and handover readiness','workbench',true,['system','object','package']),
  'path-controls':route('PATH Controls','Activity logic, float and variance','workbench',true,['activity','date']),
  'site-placement':route('Tower placement','Move a complete linked tower assembly','workbench',true,['object','model']),
  'design-impact':route('Design impact','Review model and project consequences','workbench',true,['object','model']),
@@ -52,6 +60,7 @@ export const VIEWS=Object.freeze({
  assumptions:route('Assumptions','Validate planning assumptions and impact','workbench',true,[],'/2/apps/knowledge-workspace.html?view=assumptions'),
  lessons:route('Lessons learned','Find and apply project lessons','workbench',true,[],'/2/apps/knowledge-workspace.html?view=lessons'),
  commitments:route('Commitments','Commercial commitment and invoicing ledger','workbench',true,[],'/2/apps/commitment-workspace.html'),
+ 'change-orders':route('Change orders','Priced, reviewed and reconciled contract changes','workbench',true,['contract','date'],'/2/apps/commercial-controls.html?mode=changes'),
  'document-workspace':route('Document control','Packages, submittals and contract deliverables','workbench',true,[],'/2/apps/document-workspace.html'),
  lab:route('Lab','Prototypes and demos','resource',false,[],'/2/lab/'),
  introductions:route('Tool introductions','Product animations','resource',false,[],'/#tools'),
@@ -72,25 +81,32 @@ export const WORKBENCHES=Object.keys(VIEWS).filter(k=>VIEWS[k].group==='workbenc
 const RELATED={
  home:['today','pulse','iap-room','atlas','handoff'],
  today:['pulse','rounds','pack','handoff','iap-room'],
- pulse:['rounds','site-pulse','pulse-path','handoff'],
+ pulse:['quantity-progress','rounds','site-pulse','pulse-path','handoff'],
  'field-reports':['pulse','site-pulse','pulse-path','rounds'],
  rounds:['pulse','pack','site-pulse','pulse-path','handoff'],
- site:['site-placement','design-impact','site-inspect','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
+ site:['model-federation','site-placement','design-impact','site-inspect','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
  'site-placement':['site','design-impact','site-inspect','site-path','site-pack'],
  'design-impact':['site-placement','site-inspect','path','wbs','requirements','pack','change-orders','xtrud-study'],
- 'site-inspect':['site','design-impact','site-placement','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
- path:['schedule-studio','path-controls','schedule','iap-room','site-path','pulse-path','scope-path'],
- 'path-controls':['schedule-studio','path','schedule','iap-room','site-path','pulse-path','scope-path'],
- schedule:['schedule-studio','iap-room','path','path-controls','site-path','scope-path'],
+ 'site-inspect':['model-federation','site','design-impact','site-placement','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
+ 'quantity-progress':['pack','pulse','path','path-controls','wbs','estimate-control','turnover-systems'],
+ 'estimate-control':['wbs','scope-path','budget','commitments','commercial-controls','quantity-progress','crew-capacity'],
+ 'commercial-controls':['commitments','estimate-control','wbs','document-workspace','transmittal-workspace','change-orders'],
+ 'transmittal-workspace':['document-workspace','requirements','turnover-systems','commercial-controls'],
+ 'model-federation':['site','site-inspect','design-impact','site-pack','xtrud-study','turnover-systems'],
+ 'crew-capacity':['path','path-controls','schedule-studio','pack','site-pack','site','turnover-systems'],
+ 'turnover-systems':['pack','requirements','document-workspace','site-inspect','path','actions','crew-capacity'],
+ path:['quantity-progress','crew-capacity','schedule-studio','path-controls','schedule','iap-room','site-path','pulse-path','scope-path'],
+ 'path-controls':['crew-capacity','schedule-studio','path','schedule','iap-room','site-path','pulse-path','scope-path'],
+ schedule:['crew-capacity','schedule-studio','iap-room','path','path-controls','site-path','scope-path'],
  'schedule-studio':['schedule','path','path-controls','site-path','scope-path','iap-room'],
  'iap-room':['schedule','schedule-studio','path','path-controls','today','pack'],
- wbs:['scope-path','budget','path-controls','core-workbench','pack'],
- pack:['stock','site-pack','rounds','scope-path','path-controls'],
+ wbs:['estimate-control','quantity-progress','commercial-controls','scope-path','budget','path-controls','core-workbench','pack'],
+ pack:['quantity-progress','turnover-systems','crew-capacity','stock','site-pack','rounds','scope-path','path-controls'],
  stock:['pack','site','wbs','atlas','commitments'],
- requirements:['document-workspace','atlas','core-workbench','pack','sops'],
+ requirements:['turnover-systems','document-workspace','atlas','core-workbench','pack','sops'],
  risks:['path','path-controls','assumptions','schedule-studio'],
  assumptions:['path','risks','requirements','wbs'],
- 'document-workspace':['requirements','drawing-viewer','pack','commitments'],
+ 'document-workspace':['transmittal-workspace','turnover-systems','requirements','drawing-viewer','pack','commitments'],
  atlas:['core-workbench','requirements','wbs','handoff'],
  'core-workbench':['atlas','requirements','wbs','handoff'],
  sops:['requirements','pack','atlas'],
@@ -112,17 +128,17 @@ export const TREE=[
  ['TODAY',['today','personal-todo','handoff','daily','report']],
  ['PULSE',['pulse','field-reports','pulse-path','time']],
  ['ROUNDS',['rounds']],
- ['SITE',['site','site-placement','design-impact','site-path','site-pulse','site-pack','site-inspect']],
- ['PATH',['path','schedule','schedule-studio','path-controls','path-multiverse','path-hail-mary','risks','assumptions','portfolio','milestones-ahead']],
+ ['SITE',['site','model-federation','site-placement','design-impact','site-path','site-pulse','site-pack','site-inspect']],
+ ['PATH',['path','schedule','schedule-studio','path-controls','crew-capacity','path-multiverse','path-hail-mary','risks','assumptions','portfolio','milestones-ahead']],
  ['IAP',['iap-room']],
- ['SCOPE',['wbs','scope-detail','scope-path','budget','commitments','factors','carbon','holdback','learning-curve']],
- ['PACK',['pack','pack-unlock','pack-jar','rounds-pack','rentals']],
+ ['SCOPE',['wbs','estimate-control','commercial-controls','scope-detail','scope-path','budget','commitments','factors','carbon','holdback','learning-curve']],
+ ['PACK',['pack','quantity-progress','turnover-systems','pack-unlock','pack-jar','rounds-pack','rentals']],
  ['STOCK',['stock']],
- ['TRACE',['requirements','document-workspace','trace-legal','permits','safety','contract-blackout']],
+ ['TRACE',['requirements','document-workspace','transmittal-workspace','trace-legal','permits','safety','contract-blackout']],
  ['CORE',['atlas','core-workbench','triage',['Design & decisions',['rfi','decisions','issues']],['Actions & changes',['minutes','actions','punch','change-orders','waiting','till-receipt']],['People & knowledge',['orgs','contacts','pipeline','interactions','lessons','lessons-ahead','fleet','modules','standards']]]],
  ['PROCS',['sops','toolbox-talks']],
  ['XTRŮD',['xtrud','drawing-viewer','xtrud-study','library','calculators']],
- ['Resources',['lab','introductions','sprout','sqlite','notes','bootcamp','about']]
+ ['Resources',['lab','introductions','sprout','sqlite','notes','bootcamp','feature-comparison','about']]
 ];
 const nested=items=>items.flatMap(x=>typeof x==='string'?[x]:nested(x[1]));
 export const FAMILIES=TREE.map(([label,items])=>[label,nested(items)]);
@@ -131,6 +147,7 @@ export const relatedViews=key=>[...new Set([...(familyOf(key)?.[1]||[]),...(RELA
 export function relatedGroups(key){const related=relatedViews(key);return FAMILIES.map(([label,keys])=>[label,related.filter(k=>keys.includes(k))]).filter(([,keys])=>keys.length)}
 const id=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9_.-]{0,119}$/i.test(v)?v:'';
 const date=v=>validDate(v)?v:'';
+const crew=v=>typeof v==='string'&&v.length<=100&&/^[\p{L}\p{N}][\p{L}\p{N} ._&/()-]*$/u.test(v)?v:'';
 export function routeOf(address){
  const u=new URL(address,'https://taskiap.com');
  const canonical=canonicalEntry(u.pathname);
@@ -150,6 +167,7 @@ export function routeOf(address){
  if(name==='requirements-workspace')return 'requirements';
  if(name==='risk-workspace')return 'risks';
  if(name==='commitment-workspace')return 'commitments';
+ if(name==='commercial-controls'&&u.searchParams.get('mode')==='changes')return 'change-orders';
  if(name==='knowledge-workspace')return u.searchParams.get('view')==='lessons'?'lessons':'assumptions';
  if(name==='document-workspace'||name==='packages'||name==='submittals')return 'document-workspace';
  if(name==='atlas'&&/^#workbench(?:=|$)/.test(u.hash))return 'core-workbench';
@@ -161,7 +179,7 @@ export function contextOf(address,override={}){
  const contextual=key==='xtrud'||v?.group==='personal'?'':v?.project?(override.project??q.get('project')):PROJECT;
  if(v?.group==='personal')return {route:key,project:'',shared:false};
  const c={route:key,project:id(contextual)&&contextual!=='ALL'?contextual:contextual==='ALL'||contextual==='@shared'||contextual===''?'':PROJECT,shared:contextual==='@shared'};
- for(const k of ['activity','report','package','wbs','object','model','material'])c[k]=id(q.get(k));
+ for(const k of ['activity','report','package','wbs','object','model','material','system','crew','measure','source','contract','document'])c[k]=k==='crew'?crew(q.get(k)):id(q.get(k));
  c.date=date(q.get('date')||q.get('day'));
  if(['site-pulse','pulse-path'].includes(key)){
   c.fieldFilter={after:date(q.get('after')??(key==='pulse-path'?q.get('from'):'')),before:date(q.get('before')??(key==='pulse-path'?q.get('to'):'')),type:id(q.get('type')),photos:q.get('photos')==='1'};
@@ -169,6 +187,9 @@ export function contextOf(address,override={}){
  const kind={'drawing-viewer':'object',path:'activity',schedule:'activity',pulse:'report','field-reports':'report','pulse-path':'report',pack:'package',stock:'material','pack-unlock':'package','pack-jar':'package','site-pack':'package',wbs:'wbs','scope-path':'wbs',site:'object'}[key];
  const selected=id(q.get('show'));
  if(kind&&selected&&selected!=='pulse-threads')c[kind]||=selected;
+ if(key==='model-federation')c.source||=selected;
+ if(key==='document-workspace'&&['documents','packages','submittals'].includes(q.get('kind'))){c.document||=selected;c.documentKind=q.get('kind')}
+ if(key==='commitments')c.contract||=selected;
  // ROUNDS rows can also be requirements or actions; use only typed observation links.
  if(key==='rounds'&&q.get('view')==='observations')c.report||=selected;
  if((key==='rounds'||key==='rounds-pack')&&q.get('kind')==='package')c.package||=selected;
@@ -194,10 +215,11 @@ export function viewURL(key,c={}){
  if(v.project&&c.project)u.searchParams.set('project',c.project);
  if(v.project&&!c.project&&['atlas','core-workbench','handoff'].includes(key))u.searchParams.set('project',c.shared&&key!=='handoff'?'@shared':'ALL');
  for(const p of v.params){
-  const value=p==='date'?date(c[p]):id(c[p]);if(!value||!c.project)continue;
+  const value=p==='date'?date(c[p]):p==='crew'?crew(c[p]):id(c[p]);if(!value||!c.project)continue;
   const param=p==='date'&&key==='handoff'?'day':p==='report'&&['pulse','field-reports','pulse-path','rounds'].includes(key)?'show':p==='package'&&['pack','site-pack','rounds','rounds-pack'].includes(key)?'show':p==='material'&&key==='stock'?'show':!v.project?'show':p;
   if(!u.searchParams.has(param))u.searchParams.set(param,value);
  }
+ if(key==='transmittal-workspace'&&c.document&&['documents','packages','submittals'].includes(c.documentKind))u.searchParams.set('kind',c.documentKind);
  if(key==='rounds'&&c.report&&c.project){u.searchParams.set('view','observations');u.searchParams.set('show',c.report)}else if(key==='rounds'&&c.package&&c.project){u.searchParams.set('view','checks');u.searchParams.set('show',c.package);u.searchParams.set('kind','package')}
  if(key==='rounds-pack'&&c.package&&c.project){u.searchParams.set('show',c.package);u.searchParams.set('kind','package')}
  if(c.fieldFilter&&['site-pulse','pulse-path'].includes(key)){
@@ -207,7 +229,7 @@ export function viewURL(key,c={}){
  }
  return canonicalHref(u.pathname+u.search+u.hash);
 }
-const aliases={'packages':'document-workspace','design packages':'document-workspace','submittals':'document-workspace','documents':'document-workspace','inventory':'stock','materials':'stock','core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds-pack','site + path':'site-path','site + pulse':'site-pulse','site + pack':'site-pack','pulse + path':'pulse-path','scope + path':'scope-path','site inspector':'site-inspect','spatial photos':'site-pulse','workface clashes':'site-pack','project development':'site-path','timeline images':'pulse-path'};
+const aliases={'feature matrix':'feature-comparison','comparison':'feature-comparison','rules of credit':'quantity-progress','estimate':'estimate-control','procurement':'commercial-controls','transmittals':'transmittal-workspace','federation':'model-federation','turnover':'turnover-systems','system handover':'turnover-systems','crew allocation':'crew-capacity','workforce capacity':'crew-capacity','packages':'document-workspace','design packages':'document-workspace','submittals':'document-workspace','documents':'document-workspace','inventory':'stock','materials':'stock','core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'estimate-control','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds-pack','site + path':'site-path','site + pulse':'site-pulse','site + pack':'site-pack','pulse + path':'pulse-path','scope + path':'scope-path','site inspector':'site-inspect','spatial photos':'site-pulse','workface clashes':'site-pack','project development':'site-path','timeline images':'pulse-path'};
 export function viewKey(s){
  const n=String(s).trim().toLowerCase().replaceAll('ů','u').replace(/\s*\+\s*/g,' + ').replace(/\s+/g,' ');
  return aliases[n]||Object.keys(VIEWS).find(k=>k===n||VIEWS[k].label.toLowerCase().replaceAll('ů','u')===n)||null;

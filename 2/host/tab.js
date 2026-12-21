@@ -664,6 +664,8 @@ function itemsFor(t, fill) {
     const x=t.xray, element=x.type==='element'&&x.id, enc=encodeURIComponent;
     return {head:{id:'SITE',title:x.label||'Map selection'},groups:[[
       {text:'X-ray',focus:false,act:()=>openXray(x,t.el)},
+      element&&x.model==='harbour-island'&&{text:'Model coordination',href:`/2/apps/model-federation.html?project=${enc(x.project||'harbour-island')}&object=${enc(x.id)}`},
+      element&&x.model==='harbour-island'&&{text:'System turnover',href:`/2/apps/turnover-systems.html?project=${enc(x.project||'harbour-island')}&object=${enc(x.id)}`},
       element&&x.model==='harbour-island'&&{text:'Design impact',href:`/2/apps/design-impact.html?project=${enc(x.project||'harbour-island')}&model=${enc(x.model)}&object=${enc(x.id)}`},
       element&&x.model==='harbour-island'&&/^hi-tower-t[1-5](?:$|-)/.test(x.id)&&{text:'Move tower',href:`/2/apps/site-placement.html?project=${enc(x.project||'harbour-island')}&model=${enc(x.model)}&object=${enc(x.id)}`},
       element&&x.model&&{text:'Inspect & measure',href:`/2/apps/site-inspect.html?project=${enc(x.project||'')}&model=${enc(x.model)}&object=${enc(x.id)}`},
@@ -679,7 +681,7 @@ function itemsFor(t, fill) {
   const groups = r => { const go = r?.go || t.link || '', open = r?.show ? { text: 'Open', act: () => send(eventFor(t.el, { on: 'show', id })) } : go ? { text: 'Open', href: go } : !r && { text: 'Open', off: true };
     const steps = past ? [{ note: 'Looking back: nothing changes here' }] : !r?.steps ? [{ note: 'Finding what you can do…', wait: true }] : stepItems(r, n);
     return [[open, Menu.deskOnly() && go && { text: 'Open in a new tab', href: go, tab: true }], steps,
-      [r?.fourDGo && { text: 'Show in 4D', href: r.fourDGo }, r?.history?.length && { text: 'History', kids: [...r.history.map(h => ({ note: h })), r.historyGo && go && { text: `All of it in ${r.app}`, href: go }] }],
+      [r?.kind==='activities' && r?.project==='harbour-island' && { text:'Quantity progress',href:`/2/apps/quantity-progress.html?project=${encodeURIComponent(r.project)}&activity=${encodeURIComponent(id)}` }, r?.kind==='activities' && r?.project==='harbour-island' && { text:'Crew capacity',href:`/2/apps/crew-capacity.html?project=${encodeURIComponent(r.project)}&activity=${encodeURIComponent(id)}` }, r?.kind==='wbs' && r?.project==='harbour-island' && {text:'System turnover',href:`/2/apps/turnover-systems.html?project=${encodeURIComponent(r.project)}&package=${encodeURIComponent(id)}`}, r?.fourDGo && { text: 'Show in 4D', href: r.fourDGo }, r?.history?.length && { text: 'History', kids: [...r.history.map(h => ({ note: h })), r.historyGo && go && { text: `All of it in ${r.app}`, href: go }] }],
       [!past && r?.kind && Menu.coreEditorItem({id,kind:r.kind}), !past && r?.kind && r?.project && Menu.sproutItem({id,kind:r.kind,project:r.project,native:true}), ...(!past?nativeSproutRows(t,r):[]), !past && r?.kind && r?.project && Menu.creatorLink(id,r.kind,r.project) && { text: 'Build view with blocks', href: Menu.creatorLink(id,r.kind,r.project) }], [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
   menuAt = { n, id, fill, groups, t }; worker.postMessage({ menu: { n, id } });
   return { head: { id, title: t.title && t.title !== id ? t.title : '' }, groups: groups(null), ready: false };

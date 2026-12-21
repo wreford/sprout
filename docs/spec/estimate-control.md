@@ -1,0 +1,29 @@
+# Estimate & cost control
+
+SCOPE owns the specialist view at `2/apps/estimate-control.html?project=harbour-island&wbs=harbour-island-tunnel.1`. Its selection may also be addressed by an exact activity ID or PACK's WBS ID. Scope, activities, records, standards and assumptions are loaded from the shared SQLite project. This is not a second cost ledger.
+
+## Design and source boundaries
+
+- The existing SCOPE child-budget rollup supplies recorded budget. Commitments use the commercial workspace's non-reference/ non-framework filters. Value and invoiced amounts remain distinct. Approved/pending linked changes are shown separately: approval does not prove inclusion or exclusion in a budget baseline. Existing project forecast appears only at project scope.
+- The production estimate gives crew-hours = measured output / output per crew-hour; labour-hours = crew-hours × workers × labour-hour factor; equipment-hours = crew-hours × equipment units. Labour/equipment hours multiply their explicit rates. Material = measured output × material consumption per output × rate; other direct = output × direct unit rate. Crew sizes and equipment counts are whole numbers. Hour factors apply to labour only. Existing `priceLine` validates and rounds the monetary components. Direct cost, indirect, markup, and contingency are separate; no hidden multipliers.
+- The standard rate library exposes actual stored first-unit estimates and their basis (often illustrative first-unit allowances, not market quotes). A selected standard yields a unit-rate draft item and explicit source link. No learning curve is invented from a built count, and no unit quantity is inferred from a model.
+- Supplier quote comparison is manual, supports explicit additions and scope deductions, requires the same measured unit, and normalizes a different quantity only after an explicit linear-scale assertion. Quote results compare against the selected direct estimate line, not against the total including overhead. No supplier is contacted, no procurement action occurs, and a low price does not constitute acceptance.
+- Time entries are grouped by stored status and exact scope/ activity links up to data date. No actual equipment-hour ledger or WBS actual-cost ledger exists in the fixture. Invoices/submitted labour hours are never used as actual cost. EAC = entered actual cost + entered ETC or an explicitly confirmed all-remaining-work assembly. Actual/ETC source and coverage are required.
+- Proposed budget movement and contingency reserve draw are independent scenario fields. Revised budget cannot be negative; reserve draw cannot exceed explicitly entered current reserve. Existing project/WBS budget, schedule, commitments and approvals remain unchanged.
+- Review and revision saves create one existing CORE action record (`kind: estimate-control`, status Open). The action links exact WBS/activity/standard/factor references and prior review ID, and retains a versioned `estimateControl` snapshot with source budget and ledger references, assumptions, assembly, quote comparisons and optional forecast/contingency proposal. Revision is new action, not overwrite. SQLite guardedWrite checks the shared revision inside the transaction; readback verifies the save. Concurrent changes require refresh. No separate custom register, approved estimate or financial authorization is asserted.
+
+## Tests
+
+`node --test 2/apps/estimate-control-model.test.mjs`
+
+Three model tests exercise price build-up, normalized quote comparability, reference exclusion, actual/ETC and reserve controls, and revised snapshots. `tools/ui/estimate-control-audit.py` runs a real disposable browser at the direct entry, supplies explicit illustrative amounts, saves and reloads a review, verifies unchanged source project/WBS/commitment/change/activity/time rows and checks all four workbench panels at 390×844, 844×390, 1440×900, and 1920×1080.
+
+No ERP integration or supplier quote feeds are implemented. A future actual-cost feed must preserve approved period and cost code, financial provenance and reconciliation before replacing manually sourced actuals.
+
+## Measured progress integration
+
+Read the same `progress-measures` and `progress-claims` as PACK's quantity workspace; no duplicate record is created. The exact selected WBS branch determines eligible measures. Claims must match measure, project, exact work package/activity/component and work date, and each accepted field review must have occurred on or before the data date. Each measure independently displays weighted accepted output, approved labour and equipment hours, rate-based labour and direct-cost estimates, allocated earned value and exact claim links. No cross-measure totals are calculated: units and scope can overlap, and timesheet records may overlap labour claims.
+
+For measures with a representative paired accepted quantity/labour sample, a user may explicitly copy the **remaining labour-only estimate** to the estimate builder. This imports quantity (person-hours), entered labour rate, source measure, accepted paired claim IDs and as-of date. It is not a transfer of incurred cost into the actual-cost field. Duplicate imports of the same measure are prohibited, and existing estimates of potentially overlapping work require explicit acknowledgment. The source snapshot is checked at review save; if the sample has changed or the measure left the scope, remove and reimport. The approved financial actual-cost basis remains independent. Revised entered quantity/rate are an estimating assumption, while the source sample remains traceable.
+
+The fourth model test exercises scope mismatch, future decision exclusion, distinct estimates/actuals, duplicate source protection and stale sample checks. The browser audit creates and reviews a real progress measure and claim via the quantity workspace, then opens SCOPE and checks exact claim links, measured output/effort, import and unchanged actual cost.

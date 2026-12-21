@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PATH · Crew capacity</title>
+<meta name="description" content="Review the project's planned crews, workfaces and capacity. Test a reviewed staffing transfer against the shared schedule.">
+<link rel="icon" href="/icons/path.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="crew-capacity.css">
+</head><body><div class="top"><a href="/app/path/">PATH</a></div>
+<main class="page cc">
+<header class="cc-head"><div><p class="cc-kicker">PATH / RESOURCE PLANNING</p><h1>Crew capacity</h1><p>Compare planned staffing between workfaces before changing activity records.</p></div><nav id="cc-nav"></nav></header>
+<section class="cc-setup" aria-label="Planning context">
+<label>Project<select id="cc-project" disabled></select></label><label>Data date<input type="date" id="cc-date" required></label><label>Crew category<select id="cc-crew" disabled></select></label><label>Look-ahead (weeks)<select id="cc-horizon"><option>6</option><option selected>12</option><option>26</option><option>52</option><option>104</option></select></label><label>Available people<input type="number" id="cc-capacity" min="0" step="1" placeholder="Not entered"></label>
+<button type="button" id="cc-load">Reload / calculate</button>
+</section>
+<p id="cc-status" role="status" aria-live="polite">Opening the shared project store…</p>
+<div id="cc-work" hidden>
+<div id="cc-kpis" class="cc-kpis" aria-label="Selected trade forecast"></div>
+<p class="cc-note">Saved crew sizes are planning inputs, not verified people or availability. Enter capacity for this comparison. No crew roster, skills approval, attendance or work release is implied.</p>
+<section class="cc-grid">
+<article class="cc-panel cc-map-panel">
+<div class="cc-panel-head"><h2>Workface map</h2><a id="cc-site">Open SITE</a></div>
+<div id="cc-map-wrap"><svg id="cc-map" role="group" aria-label="Linked workfaces in the project model" viewBox="0 0 960 640"></svg><p class="cc-note" id="cc-map-note"></p></div>
+<div id="cc-legend"><span><i class="cc-key from"></i>Source</span><span><i class="cc-key to"></i>Destination</span><span><i class="cc-key"></i>Other linked workfaces</span><button type="button" id="cc-map-fit">Fit all workfaces</button><button type="button" id="cc-map-reset" hidden>Clear map filter</button></div>
+</article>
+<article class="cc-panel cc-plan-panel">
+<div class="cc-panel-head"><h2>Transfer planned people</h2><span class="cc-chip">What-if</span></div>
+<p class="cc-note">Select or drag between activities in the same crew category. Reallocation changes planned staffing for the remaining work, not an actual crew dispatch.</p>
+<label>From activity<select id="cc-source"></select></label><label>To activity<select id="cc-target"></select></label>
+<div class="cc-two"><label>People to move<input type="number" id="cc-people" min="1" step="1" placeholder="Whole people"></label><label>Paid hours / workday<input id="cc-hours" type="number" min="0.1" max="24" step="0.1" placeholder="Optional cost basis"></label></div>
+<fieldset><legend>Duration assumption</legend><label class="cc-radio"><input type="radio" name="cc-mode" value="staff" checked><span>Keep forecast durations</span></label><label class="cc-radio"><input type="radio" name="cc-mode" value="linear"><span>Illustrative equal remaining work (size × days)</span></label></fieldset>
+<p id="cc-brief" class="cc-note"></p>
+<button type="button" class="cc-primary" id="cc-preview" disabled>Compare with schedule</button>
+<button type="button" id="cc-clear">Clear proposal</button>
+</article>
+</section>
+<section id="cc-results" class="cc-panel" hidden aria-label="Comparison results"></section>
+<section class="cc-panel cc-load-panel"><div class="cc-panel-head"><h2>Trade loading</h2><span id="cc-loading-label"></span></div><div id="cc-loading"></div><p class="cc-note">Shared native forecast dates, Monday–Friday calendar. Numbers are forecast people needed, not attendance. A capacity input is assumed constant across this window; this does not solve crew levelling.</p></section>
+<section class="cc-panel cc-board-panel">
+<div class="cc-panel-head"><h2>Work by area</h2><span id="cc-count"></span></div>
+<div class="cc-filters"><label>Find<input type="search" id="cc-search" placeholder="Activity, area or package"></label><label id="cc-package-label" hidden><span>Package scope</span><button id="cc-clear-package" type="button">Clear package filter</button></label></div>
+<p class="cc-note">Drag an eligible activity onto another in the same category, or use the From / To buttons. Foreman and package links open the existing project records. Activities without a model association remain in this board.</p>
+<div id="cc-board"></div></section>
+<details class="cc-panel cc-method"><summary>Calculation basis and boundaries</summary>
+<p>Exact work-package hierarchy and component/model associations; no textual inference of crew qualifications or model links. The transfer uses an integer headcount from the source activity, leaving at least one planned person on it. The receiving activity must have the same recorded crew category.</p>
+<p>Keeping durations assumes staffing changes without a productivity forecast. The proportional mode uses the native remaining working days × existing size ÷ revised size, rounded up; it assumes linear scaling and excludes fixed-duration work. It is a sensitivity only: no allowance for workface space, material availability, learning, overtime, mobilisation, minimum gangs, equipment, safety restrictions or skill validation. The shared scheduler recalculates the whole network with holds and logic.</p>
+<p>Direct labour estimate uses the stored project hourly rate, entered paid hours per workday, and each affected activity's remaining person-days. It is not a commitment, activity actual or total forecast; no estimate is produced for missing rate/hours. Separate indicative time-related exposure uses the stored project indirect daily rate and the change in weekday project finish. Do not automatically add these measures.</p>
+<p>A reviewed draft can be saved without changing activities; explicit application writes both planning allocations together with the draft and reviewer in one revision-guarded transaction. No work release, training or actual records are created.</p></details>
+</div>
+<footer>TaskIAP · Shared project records · Planning comparison, not work release</footer>
+</main>
+<dialog id="cc-review"><form method="dialog"><h2>Review crew transfer</h2><div id="cc-review-summary"></div><label>Reviewer<input id="cc-reviewer" required placeholder="Planner / reviewer"></label><label>Reason<textarea id="cc-reason" required rows="3" placeholder="Why this proposal, what assumptions need checking?"></textarea></label><p id="cc-review-error" role="status"></p><div class="cc-review-actions"><button value="cancel" type="submit" formnovalidate>Cancel</button><button id="cc-save-draft" type="button">Save draft only</button><button id="cc-apply" type="button" class="cc-primary">Apply reviewed plan</button></div></form></dialog>
+<script type="module" src="../host/frame.js"></script><script type="module" src="crew-capacity.js"></script></body></html>

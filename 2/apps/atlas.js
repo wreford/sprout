@@ -20,7 +20,7 @@ const L = v => Array.isArray(v) ? v.map(String) : typeof v === "string" && v ? v
 const REF = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner", "standard", "set", "factory", "control", "detailOf", "modelElement", "component", "scope"];
 const ID_RE = /\b[a-z]+(?:-[a-z0-9.]+)*-\d[\w.]*\b/g;
 const app1 = new Map(APPS.filter(a => a.data).map(a => [a.data, a]));   // 1.0's app for a kind
-const nameOf = k => REGISTER_BY_KIND.get(k)?.label || (app1.get(k) || {}).name || k;
+const nameOf = k => REGISTER_BY_KIND.get(k)?.label || ownerOf(k)?.label || (app1.get(k) || {}).name || k;
 
 // Owning routes are explicit, shared with the compact launcher; no app source scan.
 // ---- the records, and the links between them
