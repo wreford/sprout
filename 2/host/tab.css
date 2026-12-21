@@ -5,7 +5,8 @@
 @import url("kit.css");
 @import url("look.css");
 @import url("gantt.css");
-@import url("colour.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */
+@import url("colour.css");
+@import url("density-qc.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */
 .page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; }
 body:not(.framed) .top { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 0; background: none; backdrop-filter: none; border: 0; font-size: 14px; color: var(--muted); }
 body:not(.framed) .top a { color: var(--accent); }
