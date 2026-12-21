@@ -644,12 +644,15 @@ i { font-style: normal; }
   .ide > .dock { display: none; }
 }
 /* the Site app's map and scene (site.js): a tall frame, the tiles' credit in its corner */
-.v-map, .v-scene { position: relative; height: min(62vh, 560px); border-radius: 8px; overflow: hidden; touch-action: none; background: #e8e4d8 }
+.v-map, .v-scene { position: relative; height: min(62vh, 560px); border-radius: 8px; overflow: hidden; touch-action: none; background: #dedddb }
 .v-map canvas, .site-gl, .site-gl canvas { display: block; width: 100%; height: 100% }
 /* Site's 4D (tab.js, fourD): the island drawn at publish (2/lab/4d-*.webp, the 4D page's own) in the stage's place at once; the 4D page's frame,
    unseen over it while it loads, takes its place when its own copy of that picture is up (data-up), then its live 3D replaces that */
 .v-four-d { position: relative; }
-.v-four-d::before { content: ""; display: block; height: clamp(360px, 62svh, 760px); border-radius: var(--r-m); background: var(--soft) url(../lab/4d-wide.webp) center / cover; }
+/* Same physical-material desaturation as the interactive architectural renderer.
+   Only loading posters are filtered: the working canvas, overlays and status colours are not. */
+:root { --site-preview-filter: grayscale(.86); }
+.v-four-d::before { content: ""; display: block; height: clamp(360px, 62svh, 760px); border-radius: var(--r-m); background: var(--soft) url(../lab/4d-wide.webp) center / cover; filter: var(--site-preview-filter); }
 @media (max-width: 599px) { .v-four-d::before { background-image: url(../lab/4d-tall.webp); } }
 :root:is([data-look=blueprint], [data-look=detailed]) .v-four-d::before { background-image: none; }   /* the picture is in the stylized look (decision 151): another look shows none */
 .v-four-d iframe { position: absolute; top: 0; left: 0; display: block; width: 100%; min-height: 360px; border: 0; opacity: 0; }
