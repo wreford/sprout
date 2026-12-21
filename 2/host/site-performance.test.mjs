@@ -100,3 +100,17 @@ test('full-model date update reuses exact transforms and unaffected buffers; pla
  assert.notDeepEqual(d.records.get(a[0].id)[0].elements,prev[0].elements);
  disposeDense(group,d);assert.equal(group.children.length,0);
 });
+
+test('geometry snapshots detect in-place box and beam edits without rebuilding for metadata',()=>{
+ const group=new T.Group(),mat=(c,a,line)=>line?new T.LineBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c});
+ const box=[0,1,0,1,0,1],beam={from:[0,0,0],to:[0,0,4],size:.5};
+ const rows=[{id:'box',colour:'#aaa',state:'there',shapes:[box]},{id:'beam',colour:'#aaa',state:'there',shapes:[beam]}];
+ let d=denseScene(T,group,rows,mat,null);
+ const original=d,boxMatrices=d.records.get('box'),beamMatrices=d.records.get('beam');
+ beam.label='metadata only';d=denseScene(T,group,rows,mat,d);assert.equal(d,original);
+ box[1]=4;beam.to[2]=8;d=denseScene(T,group,rows,mat,d);
+ assert.notEqual(d.records.get('box'),boxMatrices);assert.notEqual(d.records.get('beam'),beamMatrices);
+ assert.deepEqual(d.records.get('box')[0].elements,solidMatrix(T,box).elements);
+ assert.deepEqual(d.records.get('beam')[0].elements,solidMatrix(T,beam).elements);
+ disposeDense(group,d);
+});
