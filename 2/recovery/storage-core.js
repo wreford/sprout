@@ -85,6 +85,36 @@ export async function readPoolSnapshot(storage,{inspectOnly=false}={}){
 export function registerRecoveryFunctions(db,functions){
  for(const [name,fn] of Object.entries(functions))db.createFunction({name,xFunc:(_cx,...a)=>fn(...a),arity:-1,deterministic:true,innocuous:true});
 }
+// Only fixed, public kind names may appear in this diagnostic. Unknown or
+// user-defined names are grouped without exposing their content or IDs.
+const RECOVERY_KINDS = new Set("wbs forecasts activities fleet modules standards factors requirements assumptions decisions packages rfis submittals time actions meetings issues inventory permits field-reports commitments changes risks safety punch lessons sops orgs contacts opportunities interactions library portfolios projects milestones components model-sites model-elements surfaces laydown round-plans deliverables positions grants meta seen layouts announcements messages daily toolbox-talks flex jobs procedures".split(" "));
+export function identityDiagnostics(db,table){
+ if(table!=="records"&&table!=="changes")throw Error("Unsupported diagnostic table");
+ const isRecords=table==="records";
+ // CASE short circuits before JSON access when malformed. A legitimate
+ // null history payload is a deletion, never a record with missing data.
+ const category=`case
+ when typeof(kind)<>'text' or kind='' then 'Invalid record kind'
+ when typeof(id)<>'text' or id='' then 'Invalid storage identity'
+ ${isRecords?"when typeof(pos)<>'integer' then 'Noninteger position'":"when typeof(n)<>'integer' then 'Noninteger history sequence'"}
+ ${isRecords?"when data is null then 'Missing payload'":"when data is null then null"}
+ when not json_valid(data) then 'Malformed JSON'
+ when json_type(data)<>'object' then 'Payload is not an object'
+ when json_type(data,'$.id') is null then 'Missing payload identity'
+ when json_type(data,'$.id')='null' then 'Null payload identity'
+ when json_type(data,'$.id')<>'text' then 'Nontext payload identity'
+ when json_extract(data,'$.id') is not id then 'Mismatched payload identity'
+ else null end`;
+ const counts=new Map();
+ for(const [kind,issue,count] of db.selectArrays(`select kind,issue,count(*) from (select kind,${category} issue from ${table}) where issue is not null group by kind,issue`)){
+  const known=RECOVERY_KINDS.has(kind)?kind:"Other or unnamed kind", key=known+"\0"+issue;
+  counts.set(key,(counts.get(key)||0)+count);
+ }
+ return [...counts].map(([key,count])=>{const [kind,category]=key.split("\0");return {table,kind,category,count}}).sort((a,b)=>a.kind.localeCompare(b.kind)||a.category.localeCompare(b.category));
+}
+function failIdentities(message,diagnostics){
+ const error=Error(message);error.identityDiagnostics=diagnostics;throw error;
+}
 export function verifyOpenDatabase(db,{strict=false}={}){
  const integrity=db.selectValues("pragma integrity_check(1)");
  if(integrity.length!==1||integrity[0]!=="ok")throw Error("SQLite integrity check did not pass. No backup is offered.");
@@ -92,11 +122,13 @@ export function verifyOpenDatabase(db,{strict=false}={}){
  if(!['kind','id','pos','data'].every(k=>cols.includes(k)))throw Error("The validated SQLite file is not recognized as a TaskIAP project database.");
  const records=db.selectValue("select count(*) from records"),projects=db.selectValue("select count(*) from records where kind='projects'");
  if(strict){
-  if(!records||db.selectValue("select count(*) from records where typeof(kind)<>'text' or kind='' or typeof(id)<>'text' or id='' or typeof(pos)<>'integer' or not json_valid(data) or json_type(data)<>'object' or json_extract(data,'$.id') is not id"))throw Error("Recovered project records failed JSON or record-identity validation.");
+  const recordIssues=identityDiagnostics(db,"records");
   const history=db.selectValues("select name from pragma_table_info('changes')");
   if(!['n','kind','id','data'].every(k=>history.includes(k)))throw Error("The recovered copy lacks the required TaskIAP change log.");
   if(db.selectValue("select count(*) from (select kind,id from records group by kind,id having count(*)>1)"))throw Error("Recovered records have duplicate identities.");
-  if(db.selectValue("select count(*) from changes where typeof(n)<>'integer' or typeof(kind)<>'text' or kind='' or typeof(id)<>'text' or id='' or (data is not null and (not json_valid(data) or json_type(data)<>'object' or json_extract(data,'$.id') is not id))"))throw Error("Recovered history contains incompatible record entries.");
+  const historyIssues=identityDiagnostics(db,"changes");
+  if(!records||recordIssues.length)failIdentities("Recovered project records failed JSON or record-identity validation.",[...recordIssues,...historyIssues]);
+  if(historyIssues.length)failIdentities("Recovered history contains incompatible record entries.",historyIssues);
   // Latest recorded change and current presence must agree. Check actual log
   // entries, including user deletions, instead of expecting a demo row count.
   if(db.selectValue("with last as (select kind,id,max(n) n from changes group by kind,id), latest as (select c.kind,c.id,c.data from changes c join last l on l.n=c.n) select count(*) from latest l left join records r using(kind,id) where (l.data is null and r.id is not null) or (l.data is not null and (r.id is null or l.data<>r.data))")||db.selectValue("select count(*) from records r where not exists(select 1 from changes c where c.kind=r.kind and c.id=r.id)"))throw Error("Recovered current records do not agree with their append-only history. No backup is offered.");
@@ -118,5 +150,5 @@ export function verifySQLite(S,bytes,functions={},options={}){
 export const storageUnavailable=error=>["NotAllowedError","SecurityError","NotSupportedError"].includes(error?.name);
 export function describeFailure(error,phase){
  const e=error instanceof Error?error:new Error(String(error));
- return {phase,code:typeof e.resultCode==="number"?e.resultCode:null,name:e.name||"Error",message:e.message||String(e)};
+ return {phase,code:typeof e.resultCode==="number"?e.resultCode:null,name:e.name||"Error",message:e.message||String(e),...(Array.isArray(e.identityDiagnostics)?{identityDiagnostics:e.identityDiagnostics}:{})};
 }

@@ -783,6 +783,27 @@ export function start(boot, place = document.querySelector('#app')) {
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
   worker = self.earlyWorker ?? new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); self.earlyWorker = null;   // the app's shell starts it first (app.html), so SQLite opens while this page's modules load
   addEventListener('taskiap:hal-thread', ({ detail }) => worker.postMessage({ halThread: detail }));
+  // The shell starts its worker early. A fetch error may happen before this
+  // handler is installed, so also give an inert snapshot a bounded wait.
+  let opening = true, startupNotice = null, startupViewSeen = false;
+  function clearStartupNotice(){
+    if(!opening)return;opening=false;clearTimeout(slowStart);clearTimeout(failedStart);
+    startupNotice?.remove();startupNotice=null;
+  }
+  function showStartupNotice(message){
+    if(!opening)return;
+    if(!startupNotice){
+      startupNotice=document.createElement('div');startupNotice.className='startup-notice';startupNotice.style.cssText='position:relative;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);pointer-events:auto';
+      startupNotice.setAttribute('role','status');
+      root.before(startupNotice);
+    }
+    startupNotice.textContent=message+' ';
+    const reload=document.createElement('button');reload.type='button';reload.className='v-button';reload.textContent='Reload page';reload.onclick=()=>location.reload();startupNotice.append(reload);
+  }
+  const slowStart=setTimeout(()=>showStartupNotice('Still opening your project. The demonstration preview is not connected yet.'),20000);
+  const failedStart=setTimeout(()=>showStartupNotice('The project did not finish opening. Reload to retry. No records have been reset.'),120000);
+  worker.addEventListener('error',()=>showStartupNotice('The project worker could not load. Reload to retry. No records have been reset.'));
+  worker.addEventListener('messageerror',()=>showStartupNotice('The project worker could not respond. Reload to retry. No records have been reset.'));
   worker.onmessage = ({ data }) => {
     if (data.halThread) return void dispatchEvent(new CustomEvent('taskiap:hal-thread-result', { detail:data.halThread }));
     if (data.broken) console.error(data.broken);
@@ -790,6 +811,7 @@ export function start(boot, place = document.querySelector('#app')) {
     if (data.menu) return menuAnswered(data.menu);
     if (data.projects) { stale = data.stale || false; return void dispatchEvent(new CustomEvent('projects', { detail: data })) }   // for the frame's project picker (frame.js); stale: records kept over an older demonstration
     if(data.failed){
+      clearStartupNotice();
       const b=document.querySelector('#banner'),snapshot=!!root.querySelector(':scope > .snap'),dest=b&&snapshot?b:root;
       if(b&&snapshot)b.hidden=false;
       dest.textContent='This page could not start: '+data.failed+(data.failedPhase?' (Stage: '+data.failedPhase+(data.failedCode!==undefined&&data.failedCode!==null?', SQLite code '+data.failedCode:'')+').':'');
@@ -797,12 +819,13 @@ export function start(boot, place = document.querySelector('#app')) {
       if(data.failedCode!==undefined&&data.failedCode!==null||/storage|sqlite|private-file|database|project.*records/i.test((data.failedPhase||'')+' '+data.failed)){
         const recovery=document.createElement('a');recovery.href='/2/recovery/';recovery.textContent='Check local storage and verified backup';recovery.className='v-button';
         dest.append(document.createTextNode(' '),recovery);
-      }return;
+      }const reload=document.createElement('button');reload.type='button';reload.className='v-button';reload.textContent='Reload page';reload.onclick=()=>location.reload();dest.append(document.createTextNode(' '),reload);return;
     }
     if ('asOf' in data) asOf = data.asOf;   // the calendar's ends and the day looked back to
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }
     if (data.view && root.querySelector(':scope > .opening, :scope > .snap') && !hydrateSnapshot(data.view)) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
+    if (data.view) startupViewSeen=true;
     if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); asofLine(); Menu.gone(); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
     const banner = document.querySelector('#banner'); if (data.where === 'memory' && (data.saved || !warned)) { warned = true; warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b && !stale) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds
@@ -816,6 +839,7 @@ export function start(boot, place = document.querySelector('#app')) {
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
     if (data.busy) return;   // a turn paused part way (the page's opening too): its end is still to come, so what's sent meanwhile isn't answered by this view
+    if(data.view||startupViewSeen)clearStartupNotice();
     if (then) { const f = then; then = null; requestAnimationFrame(f) }   // what the menu asked to focus, now it's drawn (an Answer box, a New form)
     waiting = false; if (held.length) send(held.shift()); else if (!resting) { document.body.dataset.idle = '1'; document.body.dataset.working = '' }
   };

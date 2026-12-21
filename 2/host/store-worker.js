@@ -93,7 +93,13 @@ export async function open(opfs, bootstrap) {
         finally { initial?.close() }
       }
       p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
-    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; persistent = true; } catch (e) { if(existingPool)throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e}); why = e.name === "TimeoutError" ? "another tab kept the records for 30 seconds, so this one works on a copy in memory" : `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
+    turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; persistent = true; } catch (e) {
+    // A timed-out opener cannot determine whether the other tab created the
+    // persistent pool after the initial probe. Never fall back on lock failure.
+    if(e.name==="TimeoutError"||e.name==="AbortError")throw new Error("The local project store is busy in another tab. No records were reset. Close other project tabs and reload.",{cause:e});
+    if(existingPool)throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e});
+    why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`;
+  }
   if (persistent) { try{await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); }

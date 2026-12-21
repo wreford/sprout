@@ -17,6 +17,7 @@ export const VIEWS=Object.freeze({
  'iap-room':route('IAP','Interactive crew planning room','app',true),
  wbs:route('SCOPE','Work breakdown','app',false,['wbs']),
  pack:route('PACK','Work package readiness','app',true,['package']),
+ stock:route('STOCK','Material receipt, custody, inspections and kits','app',true,['material','package']),
  requirements:route('TRACE','Requirements and accountability'),
  atlas:route('CORE','Project data and registers','app',true),
  'core-workbench':route('CORE Workbench','Sheet, board and pivot','workbench',true,[],'/2/apps/atlas.html#workbench'),
@@ -43,7 +44,7 @@ export const VIEWS=Object.freeze({
  triage:route('Triage','Project review stream','view',true,[],'/2/lab/triage.html'),
  'contract-blackout':route('Contract deliverables','Contract obligations','view',true,[],'/2/lab/contract-blackout.html'),
  'sprout':route('Sprout','Build project views, edit programs and learn Sprout','view',false,[],'/2/lab/sprout.html'),
- ...Object.fromEntries(REGISTERS.filter(r=>!['requirements','field-reports','daily','rfi','../lab/contract-blackout'].includes(r.route)).map(r=>[r.route,route(r.label.replace(/^TRACE · /,''),'Project register') ])),
+ ...Object.fromEntries(REGISTERS.filter(r=>!['requirements','field-reports','daily','rfi','stock','../lab/contract-blackout'].includes(r.route)).map(r=>[r.route,route(r.label.replace(/^TRACE · /,''),'Project register') ])),
  ...Object.fromEntries([['time','Time'],['calculators','Field calculators'],['waiting','Changes waiting'],['portfolio','Portfolio schedule'],['metrics','Metrics'],['charts3d','3D charts'],['org-chart','Org chart'],['library','Component library'],['carbon','Carbon'],['holdback','Holdback'],['learning-curve','Learning curve'],['lessons-ahead','Lessons ahead'],['milestones-ahead','Milestones ahead'],['people-on-site','People on site'],['rentals','Rentals'],['till-receipt','Till receipt']].map(([k,v])=>[k,route(v,'Project tool')])),
  lab:route('Lab','Prototypes and demos','resource',false,[],'/2/lab/'),
  introductions:route('Tool introductions','Product animations','resource',false,[],'/#tools'),
@@ -57,7 +58,7 @@ export const VIEWS=Object.freeze({
  'field-reports':route('Field reports','Field report register','app',false,['report']),
  rfi:route('RFIs','Request for information register')
 });
-export const PRIMARY=['home','today','pulse','site','path','iap-room','wbs','pack','requirements','atlas','sops','xtrud'];
+export const PRIMARY=['home','today','pulse','site','path','iap-room','wbs','pack','stock','requirements','atlas','sops','xtrud'];
 // Compatibility export for older consumers, not a navigation group.
 export const COMBINED=['site-path','site-pulse','site-pack','pulse-path','scope-path'];
 export const WORKBENCHES=Object.keys(VIEWS).filter(k=>VIEWS[k].group==='workbench');
@@ -75,7 +76,8 @@ const RELATED={
  'schedule-studio':['schedule','path','path-controls','site-path','scope-path','iap-room'],
  'iap-room':['schedule','schedule-studio','path','path-controls','today','pack'],
  wbs:['scope-path','budget','path-controls','core-workbench','pack'],
- pack:['site-pack','rounds','scope-path','path-controls'],
+ pack:['stock','site-pack','rounds','scope-path','path-controls'],
+ stock:['pack','site','wbs','atlas','commitments'],
  requirements:['atlas','core-workbench','pack','sops'],
  atlas:['core-workbench','requirements','wbs','handoff'],
  'core-workbench':['atlas','requirements','wbs','handoff'],
@@ -102,7 +104,8 @@ export const TREE=[
  ['PATH',['path','schedule','schedule-studio','path-controls','path-multiverse','path-hail-mary','portfolio','milestones-ahead']],
  ['IAP',['iap-room']],
  ['SCOPE',['wbs','scope-detail','scope-path','budget','factors','carbon','holdback','learning-curve']],
- ['PACK',['pack','pack-unlock','pack-jar','rounds-pack','packages','inventory','commitments','rentals']],
+ ['PACK',['pack','pack-unlock','pack-jar','rounds-pack','packages','commitments','rentals']],
+ ['STOCK',['stock']],
  ['TRACE',['requirements','trace-legal','permits','safety','contract-blackout']],
  ['CORE',['atlas','core-workbench','triage',['Design & decisions',['rfi','submittals','assumptions','decisions','issues','risks']],['Actions & changes',['minutes','actions','punch','change-orders','waiting','till-receipt']],['People & knowledge',['orgs','contacts','pipeline','interactions','lessons','lessons-ahead','fleet','modules','standards']]]],
  ['PROCS',['sops','toolbox-talks']],
@@ -140,12 +143,12 @@ export function contextOf(address,override={}){
  const contextual=key==='xtrud'||v?.group==='personal'?'':v?.project?(override.project??q.get('project')):PROJECT;
  if(v?.group==='personal')return {route:key,project:'',shared:false};
  const c={route:key,project:id(contextual)&&contextual!=='ALL'?contextual:contextual==='ALL'||contextual==='@shared'||contextual===''?'':PROJECT,shared:contextual==='@shared'};
- for(const k of ['activity','report','package','wbs','object','model'])c[k]=id(q.get(k));
+ for(const k of ['activity','report','package','wbs','object','model','material'])c[k]=id(q.get(k));
  c.date=date(q.get('date')||q.get('day'));
  if(['site-pulse','pulse-path'].includes(key)){
   c.fieldFilter={after:date(q.get('after')??(key==='pulse-path'?q.get('from'):'')),before:date(q.get('before')??(key==='pulse-path'?q.get('to'):'')),type:id(q.get('type')),photos:q.get('photos')==='1'};
  }
- const kind={'drawing-viewer':'object',path:'activity',schedule:'activity',pulse:'report','field-reports':'report','pulse-path':'report',pack:'package','pack-unlock':'package','pack-jar':'package','site-pack':'package',wbs:'wbs','scope-path':'wbs',site:'object'}[key];
+ const kind={'drawing-viewer':'object',path:'activity',schedule:'activity',pulse:'report','field-reports':'report','pulse-path':'report',pack:'package',stock:'material','pack-unlock':'package','pack-jar':'package','site-pack':'package',wbs:'wbs','scope-path':'wbs',site:'object'}[key];
  const selected=id(q.get('show'));
  if(kind&&selected&&selected!=='pulse-threads')c[kind]||=selected;
  // ROUNDS rows can also be requirements or actions; use only typed observation links.
@@ -154,7 +157,7 @@ export function contextOf(address,override={}){
  if(key==='site-pulse'){const value=q.get('report')||q.get('photo')||'';if(value.startsWith('report:'))c.report=id(value.slice(7));else if(value.startsWith('message:'))c.report='';}
  if(key==='atlas'){
   const m=/^#rec=([^/]+)\/([^/]+)$/.exec(u.hash);
-  if(m){try{const k={'activities':'activity','field-reports':'report','wbs':'wbs','model-elements':'object'}[decodeURIComponent(m[1])];if(k)c[k]||=id(decodeURIComponent(m[2]))}catch{}}
+  if(m){try{const k={'activities':'activity','field-reports':'report','wbs':'wbs','model-elements':'object','inventory':'material'}[decodeURIComponent(m[1])];if(k)c[k]||=id(decodeURIComponent(m[2]))}catch{}}
  }
  if(c.activity==='delay')c.activity='';
  return c;
@@ -170,7 +173,7 @@ export function viewURL(key,c={}){
  if(v.project&&!c.project&&['atlas','core-workbench','handoff'].includes(key))u.searchParams.set('project',c.shared&&key!=='handoff'?'@shared':'ALL');
  for(const p of v.params){
   const value=p==='date'?date(c[p]):id(c[p]);if(!value||!c.project)continue;
-  const param=p==='date'&&key==='handoff'?'day':p==='report'&&['pulse','field-reports','pulse-path','rounds'].includes(key)?'show':p==='package'&&['pack','site-pack','rounds','rounds-pack'].includes(key)?'show':!v.project?'show':p;
+  const param=p==='date'&&key==='handoff'?'day':p==='report'&&['pulse','field-reports','pulse-path','rounds'].includes(key)?'show':p==='package'&&['pack','site-pack','rounds','rounds-pack'].includes(key)?'show':p==='material'&&key==='stock'?'show':!v.project?'show':p;
   if(!u.searchParams.has(param))u.searchParams.set(param,value);
  }
  if(key==='rounds'&&c.report&&c.project){u.searchParams.set('view','observations');u.searchParams.set('show',c.report)}else if(key==='rounds'&&c.package&&c.project){u.searchParams.set('view','checks');u.searchParams.set('show',c.package);u.searchParams.set('kind','package')}
@@ -182,7 +185,7 @@ export function viewURL(key,c={}){
  }
  return canonicalHref(u.pathname+u.search+u.hash);
 }
-const aliases={'core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds-pack','site + path':'site-path','site + pulse':'site-pulse','site + pack':'site-pack','pulse + path':'pulse-path','scope + path':'scope-path','site inspector':'site-inspect','spatial photos':'site-pulse','workface clashes':'site-pack','project development':'site-path','timeline images':'pulse-path'};
+const aliases={'inventory':'stock','materials':'stock','core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds-pack','site + path':'site-path','site + pulse':'site-pulse','site + pack':'site-pack','pulse + path':'pulse-path','scope + path':'scope-path','site inspector':'site-inspect','spatial photos':'site-pulse','workface clashes':'site-pack','project development':'site-path','timeline images':'pulse-path'};
 export function viewKey(s){
  const n=String(s).trim().toLowerCase().replaceAll('ů','u').replace(/\s*\+\s*/g,' + ').replace(/\s+/g,' ');
  return aliases[n]||Object.keys(VIEWS).find(k=>k===n||VIEWS[k].label.toLowerCase().replaceAll('ů','u')===n)||null;
