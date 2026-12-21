@@ -6,12 +6,13 @@ import re
 ROOT=Path(__file__).resolve().parents[2]
 read=lambda p:(ROOT/p).read_text()
 landing=read('index.html')
-assert 'Exploring what is possible.' in landing and 'no AI required' in landing
+assert 'Exploring what is possible.' in landing and 'No AI connection required' in landing
+assert landing.count('<ul class="choice-points">')==3
 assert len(re.findall(r'class="project-choice ',landing))==3
-assert 'Lab · optional experiments' in landing and '/about.html#limits' in landing
+assert 'Lab · Experiments' in landing and '/about.html#limits' in landing
 assert "getItem(INTRO_KEY)==='on'" in read('2/host/app-launch.js')
 about=read('about.html')
-for s in ('Not an enterprise deployment','AI is optional','Human decisions','Before a real project could use it'):
+for s in ('Not implemented','No AI model connected','Simulated records','Before a real project could use it','Not a product rollout or replacement'):
  assert s in about
 lab=read('2/lab/index.html')
 more=lab.index('id="older-labs"')

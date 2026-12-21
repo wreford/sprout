@@ -47,6 +47,7 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .about a{color:var(--hv)}.what{margin:0;border-top:1px solid var(--line)}.what dt{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:0;padding-top:12px}.what dt a{text-decoration:none}.what dt a:hover{text-decoration:underline}.what dd{margin:2px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:16.5px}
 /* About is a readable overview, not a narrow mobile column at desktop widths. */
 body{max-width:1120px}main{padding:16px clamp(12px,3vw,28px) 24px}.about h1{font-size:36px;margin:0 0 8px}.about h2{font-size:23px;margin:16px 0 5px}.about p{font-size:16px;line-height:1.48;margin:0 0 8px;max-width:76ch}.what dt{font-size:20px;padding-top:8px}.what dd{font-size:15px;padding-bottom:8px}.metric-detail{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:0 10px 8px}.metric-detail summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--hv);font-weight:700;font-size:14px}.metric-detail summary::before{content:'›';margin-right:7px}.metric-detail[open] summary::before{content:'⌄'}@media(min-width:760px){.what{display:grid;grid-template-columns:155px minmax(0,1fr)}.what dt,.what dd{border-bottom:1px solid var(--line);margin:0;padding:8px 4px}.about .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.plain-list{margin:4px 0 8px;padding-left:22px;line-height:1.5}.plain-list li{padding:1px 0}.what dd .plain-list{margin:0}
 </style>
 <link rel="stylesheet" href="/assets/about-metrics.css">
 <script type="module" src="/assets/about-metrics.js"></script>
@@ -55,17 +56,17 @@ body{max-width:1120px}main{padding:16px clamp(12px,3vw,28px) 24px}.about h1{font
 <header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/home.html">Project</a><a href="/2/lab/">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html" aria-current="page">About</a></nav></header>
 <main class="about">
 <h1>About</h1>
-<p>TaskIAP is a construction-first digital strategy wishlist. The question is whether better-connected project information can reduce duplicate entry, clarify accountability and help teams prepare work. This is an exploration, not a product rollout or a claim that existing enterprise systems should be replaced.</p>
+<p>TaskIAP is a construction digital strategy wishlist, with working browser prototypes.</p><ul class="plain-list"><li>Reduce duplicate data entry.</li><li>Link planning, field updates and project controls.</li><li>Test workflows with fictional projects.</li></ul><p>Not a product rollout or replacement for approved enterprise systems.</p>
 <section id="limits" aria-labelledby="limits-title">
-<h2 id="limits-title">What works today</h2>
+<h2 id="limits-title">Capabilities and limitations</h2>
 <dl class="what">
-<dt>Browser prototypes</dt><dd>Explore fictional schedules, work packages, field observations, requirements, costs and models. Related views use shared records within each project. You can change demonstration records and inspect their history.</dd>
-<dt>Human decisions</dt><dd>Example holds, approvals, signatures, forecasts and checks are simulated project records. No software output is an authorization to work, a design acceptance or an approved schedule.</dd>
-<dt>AI is optional</dt><dd>The current HAL panel runs local commands, not a connected AI model. AI and inbox integration in the Lab are concept films. The core workflows work without an AI provider.</dd>
-<dt>Not an enterprise deployment</dt><dd>This is browser-local demonstration software. It does not provide production identity and access management, authoritative multi-user records, controlled document issuance, enterprise integrations or validated backup and recovery.</dd>
+<dt>Working tools</dt><dd><ul class="plain-list"><li>Schedules, work packages, field observations, requirements, costs and models.</li><li>Shared records within each fictional project.</li><li>Edit demo records and inspect their history.</li></ul></dd>
+<dt>Simulated records</dt><dd><ul class="plain-list"><li>Holds, approvals, signatures, forecasts and checks are examples.</li><li>No work authorization, design acceptance or approved schedule.</li></ul></dd>
+<dt>AI</dt><dd><ul class="plain-list"><li>HAL runs local commands. No AI model connected.</li><li>AI and inbox integration are concept films.</li><li>Core workflows do not require an AI provider.</li></ul></dd>
+<dt>Not implemented</dt><dd><ul class="plain-list"><li>Production identity and access management.</li><li>Authoritative multi-user records and controlled document issuance.</li><li>Enterprise integration and validated backup/recovery.</li></ul></dd>
 </dl>
 <h2>Before a real project could use it</h2>
-<p>Start with one low-risk use case using non-sensitive information. Compare it against the existing process and measure duplicate entry, time to find records, missed handoffs and the error rate. Keep approved systems as the sources of authority. Any wider use would require formal cybersecurity, data governance, access control, accessibility, engineering, quality and operational acceptance.</p>
+<ul class="plain-list"><li>Start with one low-risk use case and non-sensitive data.</li><li>Compare duplicate entry, search time, missed handoffs and errors with the existing process.</li><li>Keep approved systems as the sources of authority.</li><li>Obtain formal cybersecurity, data governance, access control, accessibility, engineering, quality and operational acceptance before wider use.</li></ul>
 <p>Do not enter confidential, personal, controlled, safety-critical or real project information into this public demonstration.</p>
 </section>
 <h2>Contents</h2>
@@ -77,7 +78,7 @@ body{max-width:1120px}main{padding:16px clamp(12px,3vw,28px) 24px}.about h1{font
 <dt><a href="/pmp-field-drill/">Bootcamp</a></dt><dd>Free PMP exam practice, set on a fictional island build in Lake Ontario.</dd>
 </dl>
 <section id="technical-metrics" aria-labelledby="technical-title">
-<h2 id="technical-title">Technical measurements (optional)</h2><p>Code size and synthetic benchmarks are engineering diagnostics, not benefits proven on a real construction project.</p>
+<h2 id="technical-title">Technical measurements (optional)</h2><p>Code size and synthetic benchmarks. Not measured construction outcomes.</p>
 <p id="metric-loading" role="status">Reading the source measurements…</p>
 <div id="metric-body" hidden><div class="metric-hero"><strong id="metric-total"></strong><span>lines of source</span></div><p id="metric-files"></p><p id="metric-scope"></p>
 <details class="metric-detail"><summary>Source breakdown by language and feature group</summary><h3>By language</h3><ul id="metric-languages" class="metric-list"></ul>
@@ -87,9 +88,9 @@ body{max-width:1120px}main{padding:16px clamp(12px,3vw,28px) 24px}.about h1{font
 </section>
 
 <h2>Your data</h2>
-<p>No TaskIAP account is required. Demo project records, Bootcamp progress and settings are stored in this browser. They can be lost when browser storage is cleared or unavailable. Map tiles and externally linked resources may be requested from their providers; this is not an approved data environment.</p>
+<ul class="plain-list"><li>No TaskIAP account required.</li><li>Demo records, Bootcamp progress and settings are stored in this browser.</li><li>Clearing browser storage or unavailable storage can cause data loss.</li><li>Map tiles and external resources may be requested from their providers.</li><li>Not an approved data environment.</li></ul>
 <h2>Not advice</h2>
-<p>This site is a demonstration, not professional, legal or safety advice. Use the applicable approved documents, qualified personnel and site procedures for actual work.</p>
+<p>Demonstration only. Use approved documents, qualified personnel and site procedures for actual work. Not professional, legal or safety advice.</p>
 </main>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/about.html">About</a></footer>
 <script type="module" src="/2/lab/lab-chrome.js"></script></body>
