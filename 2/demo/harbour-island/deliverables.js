@@ -43,7 +43,7 @@ export function deliverableRows(rows) {
   const activity=find('activities',s.activity), milestone=find('milestones',s.milestone);
   if(!activity||activity.project!==PROJECT||!milestone||milestone.project!==PROJECT||!find('wbs',activity.wbs)||!find('wbs',contract.wbs)|| (s.obligation&&!find('requirements',s.obligation))||s.other.some(x=>!find(x.kind,x.id)))continue;
   const id='deliverable-hi-tube-'+s.code.toLowerCase(), status=s.status;
-  const sources=[ref('commitments',CONTRACT),ref('wbs',activity.wbs),ref('activities',s.activity),ref('milestones',s.milestone),...(s.obligation?[ref('requirements',s.obligation)]:[]),...s.other];
+  const sources=[ref('commitments',CONTRACT),ref('wbs',activity.wbs),ref('activities',s.activity),ref('milestones',s.milestone),...(s.obligation?[ref('requirements',s.obligation)]:[]),...s.other.map(x=>({...x}))];
   out.push(['deliverables',id,{id,project:PROJECT,contract:CONTRACT,wbs:activity.wbs,activity:s.activity,milestone:s.milestone,obligation:s.obligation,section:SECTIONS[s.section],sectionOrder:s.section,code:s.code,title:s.title,owner:activity.owner||'Tomas Lindqvist',vendor:contract.vendor,due:milestone.date,status,acceptance:s.acceptance,sources,links:sources.map(x=>x.id).join(', '),
     reviewedBy:status==='Accepted'?'Illustrative contract review':'',reviewReference:status==='Accepted'?'Example review disposition · '+s.code:'',reviewNote:status==='Blocked'?'Source disposition or prerequisite outstanding.':status==='Submitted'?'Example package submitted for review.':'',updated:AS_OF,illustrative:true},out.length]);
  }

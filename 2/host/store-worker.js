@@ -9,6 +9,7 @@
 // (2/host/loop.js; decision 80); search, a full-text index of the records (FTS5: a title and every string in
 // the record, stemmed and without accents, so cranes finds crane and xtrud finds Xtrůd), kept in step by every write.
 import {HARBOUR,MINING,TRAIL,storeName,workspaceOfURL,workspaceWriteGuard} from './project-workspace.js';
+import {seedPayload} from './seed-payload.js';
 const workspace=workspaceOfURL(globalThis.location?.href)||workspaceOfURL(import.meta.url)||HARBOUR;
 const NAME=storeName(workspace), FILE="store.db";
 export const storeWorkspace=workspace;
@@ -146,7 +147,7 @@ export async function bootstrapDedicatedPool(p,sqlite=S,kind=workspace,entries=n
   }
   const trail=kind===TRAIL, demo=trail?await import('../demo/cedar-creek-trail/data.js'):await import('../demo/longlac-camp/data.js');
   const rows=trail?demo.trailSeedRows():demo.campSeedRows();
-  OPS.write(initial,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:trail?demo.trailPast(rows):demo.campPast(rows)});
+  OPS.write(initial,seedPayload(rows,trail?demo.trailPast:demo.campPast));
   if(initial.selectValue('select count(*) from records')!==rows.length||initial.selectValue("select id from records where kind='projects'")!==kind||initial.selectValue('pragma quick_check(1)')!=='ok')throw Error("Prepared project seed failed validation.");
   const bytes=sqlite.capi.sqlite3_js_db_export(initial);
   if(p.importDb('/'+FILE,bytes)!==bytes.byteLength)throw Error("Project seed was not completely imported.");
@@ -163,7 +164,7 @@ async function seedTrailIfEmpty(expectSeeded=false){
    return 0;
   }
   if(expectSeeded||db.selectValue("select 1 from changes limit 1"))throw Error("Trail store is empty but first initialization could not be verified; automatic seed refused.");
-  const rows=demo.trailSeedRows();return OPS.write(db,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:demo.trailPast(rows)});
+  const rows=demo.trailSeedRows();return OPS.write(db,seedPayload(rows,demo.trailPast));
  });
  if(result)wrote();
 }
@@ -179,7 +180,7 @@ async function seedMiningIfEmpty(expectSeeded=false){
  }
  if(expectSeeded||db.selectValue("select 1 from changes limit 1"))throw Error("Project store is empty but first initialization could not be verified; automatic seed refused.");
  const rows=demo.campSeedRows();
- return OPS.write(db,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:demo.campPast(rows)});
+ return OPS.write(db,seedPayload(rows,demo.campPast));
  })}catch(error){
   if(error?.rollbackFailed||String(error?.message||'').includes('identity mismatch'))throw error;
   // Do not turn an optional data enrichment into a failed project startup.
@@ -241,12 +242,12 @@ function seedEmpty(db, put, past, who) {
  // The four secondary B-trees are built in sorted bulk passes on this empty
  // database, not maintained row by row. Transaction rollback restores them on failure.
  db.exec("drop index if exists records_by_position; drop index if exists records_by_id; drop index if exists records_by_project; drop index if exists changes_by_record");
- const batch=(rows,sql)=>{for(let i=0;i<rows.length;i+=512)db.exec({sql,bind:[JSON.stringify(rows.slice(i,i+512))]})};
+ const batch=(rows,sql,project=x=>x)=>{let group=[];for(const row of rows){const value=project(row);if(value===null)continue;group.push(value);if(group.length===512){db.exec({sql,bind:[JSON.stringify(group)]});group=[]}}if(group.length)db.exec({sql,bind:[JSON.stringify(group)]})};
  const log="insert into changes(at,kind,id,data,who,turn) select value->>0,value->>1,value->>2,value->>3,value->>4,null from json_each(?) order by cast(key as integer)";
  batch(past,log);
  const logged=new Set(past.map(([,k,id])=>k+" "+id)),at=Date.now();
- batch(put.map(([k,id,data,pos])=>[k,id,pos||0,data]),"insert or replace into records select value->>0,value->>1,value->>2,value->>3 from json_each(?) order by cast(key as integer)");
- batch(put.filter(([k,id])=>!logged.has(k+" "+id)).map(([k,id,data])=>[at,k,id,data,who]),log);
+ batch(put,"insert or replace into records select value->>0,value->>1,value->>2,value->>3 from json_each(?) order by cast(key as integer)",([k,id,data,pos])=>[k,id,pos||0,data]);
+ batch(put,log,([k,id,data])=>logged.has(k+" "+id)?null:[at,k,id,data,who]);
  db.exec("create index records_by_position on records(kind,pos); create index records_by_id on records(id); create index records_by_project on records(kind,json_extract(data,'$.project'),pos); create index changes_by_record on changes(kind,id,n)");
  db.exec(INDEX("1"));
 }

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {photoReader} from '../field-events.js';
+const header='data:image/jpeg;base64,',image=c=>header+c.repeat(64),images={a:image('A'),b:image('B'),c:image('C'),d:image('D')};let calls=[];
+const store={query:async(_q,[id,project])=>{calls.push([id,project]);return [{photo:images[id]}]}};
+const limit=2*image('A').length*2, cache=photoReader(store,24,limit);
+assert.equal(await cache.read('a','p'),images.a);await cache.read('b','p');await cache.read('a','p');await cache.read('c','p');
+await cache.read('a','p');await cache.read('b','p');
+assert.deepEqual(calls.map(x=>x[0]),['a','b','c','b'],'LRU survives recent hits and byte eviction');
+await cache.read('a','other');assert.deepEqual(calls.at(-1),['a','other'],'portfolio separation');
+images.d=header+'D'.repeat(limit);await cache.read('d','p');await cache.read('d','p');assert.deepEqual(calls.slice(-2).map(x=>x[0]),['d','d'],'oversized photos are served but not retained');
+cache.clear();await cache.read('a','p');assert.deepEqual(calls.at(-1),['a','p']);
+let resolve,queries=0;const pending=photoReader({query:()=>{queries++;return new Promise(ok=>resolve=ok)}});
+const a=pending.read('a','p'),b=pending.read('a','p');assert.equal(queries,1);const old=resolve;pending.clear();const c=pending.read('a','p');old([{photo:images.a}]);resolve([{photo:images.b}]);assert.equal(await a,images.a);assert.equal(await b,images.a);assert.equal(await c,images.b);assert.equal(await pending.read('a','p'),images.b);assert.equal(queries,2);
+let misses=0;const absent=photoReader({query:async()=>[{photo:++misses===1?null:images.a}]});assert.equal(await absent.read('a','p'),null);assert.equal(await absent.read('a','p'),images.a);
+console.log('Byte ceiling, recency, in-flight deduplication, refreshed values, missing/oversized rows and project scoping pass.');

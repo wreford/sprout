@@ -9,6 +9,7 @@ import {appSourceURL} from './app-sources.js';
 import {destinationFor} from './record-destination.js';
 import * as S from '../sprout/compile.js';
 import * as E from './store-worker.js';
+import {seedPayload} from './seed-payload.js';
 import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
@@ -43,8 +44,8 @@ create trigger if not exists version_added after insert on versions begin
 end;`;
 async function open() { await E.open(!!self.navigator?.storage?.getDirectory, initial => {
   // The store checks that the entire OPFS pool is new before invoking this.
-  const rows=seedRows(null); mark('seed-rows'); const put=rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),history=past(rows); mark('seed-history');
-  E.write(initial,{put,seed:true,past:history});mark('seed-sqlite');
+  const rows=seedRows(null); mark('seed-rows'); const payload=seedPayload(rows,past); mark('seed-history');
+  E.write(initial,payload);mark('seed-sqlite');
 }); if (E.why) { where = 'memory'; why = E.why } }
 // fn(db) with the store held: the store opens it again after another tab has had it (a new handle each time: its 2.0 tables
 // made if they aren't there, an older version's set aside, not lost, loop.js); given: a database of the tests' own
@@ -75,7 +76,7 @@ const seedDemo = again => {
     return;
   }
   if (again && hasRecords) E.clear(db);
-  const rows = seedRows(null); mark('seed-rows'); const put=rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]), history=past(rows); mark('seed-history'); E.write(db,{put,seed:true,past:history}); mark('seed-sqlite'); E.wrote()
+  const rows = seedRows(null); mark('seed-rows'); const payload=seedPayload(rows,past); mark('seed-history'); E.write(db,payload); mark('seed-sqlite'); E.wrote()
 };
 // The pages 2.0 kept in its own database before 05DEC2026 (pool taskiap-2, /pages.db): their versions copied in, once,
 // when this store has none; the old file is left where it is, never deleted, and its made-up records stay in it
