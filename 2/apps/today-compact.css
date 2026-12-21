@@ -34,3 +34,15 @@
 #app .today-flow .v-row.chips.kinds{gap:4px}
 @media(max-width:600px){#app .today-flow{gap:7px}#app .today-header{gap:5px 8px}#app .today-header>.today{font-size:.76rem}#app .today-header>.v-heading{font-size:1.12rem}#app .today-flow .personal-shortcut{font-size:.73rem;padding:5px 7px}#app .today-priority{padding:13px;gap:9px}#app .today-flow :is(.v-button,.v-link.v-button){padding:5px 9px}}
 @media(max-height:500px) and (orientation:landscape){#app .today-flow{gap:5px}#app .today-priority{padding:10px;gap:5px}#app .today-secondary-actions{padding-top:4px}}
+
+/* Calm, stable focus: details expand below the actions rather than pushing them away. */
+#app .today-flow .today-priority{border-top:2px solid color-mix(in srgb,var(--act) 48%,var(--line));gap:10px}
+#app .today-flow .today-next{font-size:.78rem;letter-spacing:.015em}
+#app .today-priority .today-reason{line-height:1.42;margin:0}
+#app .today-secondary-actions{padding-top:6px}
+#app .today-flow .today-expanded{padding-top:9px}
+#app .today-flow .today-context-trigger{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+#app .today-context-trigger::after{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-top:-3px}
+#app .today-context-trigger.on::after{transform:rotate(225deg);margin-top:3px}
+#app .today-flow :is(.today-context-trigger,.today-secondary-actions .v-button):hover{color:var(--act);background:var(--act-tint)}
+@media(max-width:600px){#app .today-priority{padding:12px;gap:8px}#app .today-header{display:grid;grid-template-columns:1fr auto;column-gap:6px;row-gap:3px}#app .today-header>.v-heading{grid-column:1;grid-row:1;font-size:1.35rem}#app .today-header>.today{grid-column:1;grid-row:2;margin:0;justify-self:start}#app .today-header>.personal-shortcut{grid-column:2;grid-row:1/3;align-self:center;min-height:44px}}

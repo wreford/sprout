@@ -15,7 +15,7 @@
 <body>
 <div class="page"><div class="top"><a href="home.html">TaskIAP</a></div>
 <main class="pack-shell" id="app">
- <header class="pack-head"><div><div class="pack-kicker">AWP / EXECUTION</div><h1>PACK</h1><p>Work package triage</p></div><div><button id="pack-new" class="pack-button" type="button" disabled>New IWP</button> <button id="refresh" class="pack-button" type="button">Refresh</button></div></header>
+ <header class="pack-head operational-title"><div><div class="pack-kicker">AWP / EXECUTION</div><h1>PACK</h1><p>Work packages</p></div><div class="operational-actions"><button id="pack-new" class="pack-button" type="button" disabled>New IWP</button> <button id="refresh" class="pack-button" type="button">Refresh</button></div></header>
  <nav class="pack-view-tabs" aria-label="PACK views"><button data-pack-view="packages" aria-pressed="true" type="button">Packages</button><button data-pack-view="unlock" aria-pressed="false" type="button">Find unlocks</button><button data-pack-view="jar" aria-pressed="false" type="button">FLEX job jar</button></nav>
  <div class="pack-toolbar" role="search" aria-label="Package filters">
   <label>Project<select id="project" disabled><option>Opening project…</option></select></label>
@@ -23,7 +23,7 @@
   <label class="pack-search pack-only">Find<input id="find" type="search" placeholder="Package, owner, constraint"></label>
  </div>
  <div class="pack-filter pack-only"><div id="filters" class="pack-segments" aria-label="Package state"></div><div id="count" class="pack-count" role="status">Opening shared records…</div></div>
- <p class="pack-rule pack-only">Known holds come from PATH’s constraint rules. A package with no mapped open holds is <strong>not</strong> automatically execution-ready or authorized.</p>
+ <p class="pack-rule pack-only">PATH lists known holds. Zero mapped holds is not release approval.</p>
  <div class="pack-grid pack-only" id="workspace">
   <section class="pack-list" aria-label="Work packages" id="list"><p role="status">Loading project packages and constraints…</p></section>
   <section class="pack-detail" aria-label="Selected package" id="detail"><p>Select a package to inspect its links.</p></section>

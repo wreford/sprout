@@ -132,7 +132,8 @@ for(const b of document.querySelectorAll('[data-round-mode]'))b.addEventListener
 projectPick.addEventListener('change',()=>{project=projectPick.value;selected=null;followup='';recDirty=false;if(mode==='observations'){mode='checks';for(const b of document.querySelectorAll('[data-round-mode]'))b.setAttribute('aria-pressed',String(b.dataset.roundMode===mode));$('#round-check-controls').hidden=false}read()});
 for(const f of [date,unit,horizon])f.addEventListener('change',()=>{selected=null;if(day(date.value))drawList()});
 filter.addEventListener('input',drawList);
-$('#round-list').addEventListener('click',ev=>{let b=ev.target.closest('[data-key]');if(!b)return;selected=rows().find(x=>rowKey(x)===b.dataset.key)||null;drawList();if(matchMedia('(max-width:760px)').matches)$('#round-detail').scrollIntoView({block:'start',behavior:'instant'})});
+$('#round-list').addEventListener('click',ev=>{let b=ev.target.closest('[data-key]');if(!b)return;const key=b.dataset.key;selected=rows().find(x=>rowKey(x)===key)||null;drawList();if(matchMedia('(max-width:760px)').matches){const target=$('#round-detail');target.tabIndex=-1;target.focus({preventScroll:true});$('.rd-spatial').scrollIntoView({block:'start'})}else $('#round-list .rd-row.on')?.focus({preventScroll:true});});
+$('#round-back-targets').onclick=()=>{const target=$('#round-list .rd-row.on')||$('#round-filter');target.focus({preventScroll:true});$('.rd-list-pane').scrollIntoView({block:'start'})};
 form.addEventListener('submit',async ev=>{
   ev.preventDefault();if(!selected||updating)return;updating=true;const button=$('#round-save');button.disabled=true;
   try{

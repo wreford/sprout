@@ -3,3 +3,21 @@
 body .iap{width:min(1440px,100%);padding:clamp(10px,2vw,24px)}.iap header{gap:8px}.iap h1{font-size:clamp(1.75rem,4vw,2.65rem);margin:.1em 0}.iap h2{font-size:1.15rem;margin:0 0 6px}.iap .kicker{margin:3px 0;font-size:.66rem}.iap .notice{margin:6px 0;padding:7px 10px;font-size:.83rem;line-height:1.4}.iap #status{margin:4px 0;min-height:20px;font-size:.82rem}.iap .grid{gap:8px;margin-bottom:10px}.iap article{padding:10px}.iap form{gap:7px}.iap label{gap:3px}.iap input,.iap textarea,.iap select,.iap button{padding:8px;min-height:44px}.iap .roomhead{gap:7px;margin:6px 0 10px;padding-bottom:7px}.iap .roomhead p{margin:3px 0}.iap .roomcode{padding:7px 10px;gap:3px}.iap .roomcode strong{font-size:clamp(1.55rem,5vw,2.4rem)}.iap #proposal{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}.iap #proposal .row,.iap #proposal>label:nth-last-of-type(1),.iap #proposal>label:nth-last-of-type(2),.iap #proposal #submit{grid-column:1/-1}.iap #proposal textarea{min-height:55px;resize:vertical}.iap #proposal .row{gap:6px}.iap .proposal{padding:8px;margin:5px 0}.iap .proposal p{margin:2px 0}.iap .footer{padding:8px 0;gap:7px}.iap .boardhead{gap:7px}.iap .boardhead h2{margin:0}
 @media(max-width:680px){.iap .iap-brand img{width:32px;height:32px}.iap .roomcode{width:100%;grid-template-columns:auto minmax(0,1fr) auto}.iap .roomcode button{min-height:44px;font-size:.72rem}.iap article{padding:9px}.iap form label{font-size:.75rem}.iap #proposal label input{min-width:0}.iap .roomhead{align-items:center}}
 @media(orientation:landscape) and (max-height:500px) and (min-width:681px){.iap .sessiongrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.iap .notice{padding:5px 8px}.iap h1{font-size:1.75rem}.iap .roomhead{margin:4px 0}.iap .roomcode strong{font-size:1.6rem}}
+
+/* The room actions are the first working surface, not the app mast. */
+.iap .iap-top{display:flex;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:nowrap;min-height:44px;margin-bottom:5px;border-bottom:1px solid var(--room-line)}
+.iap .iap-top>a{font-size:.84rem;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:3px 5px}
+.iap .iap-top .hal-toolbar{margin-left:auto}
+.iap .iap-mast{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 6px}
+.iap .iap-mast h1{font-size:clamp(1.3rem,3vw,1.9rem);font-weight:500;line-height:1.2;letter-spacing:normal}
+.iap .iap-mast .iap-brand img{width:30px;height:30px}
+.iap .notice{font-size:.78rem;line-height:1.35;margin:5px 0;padding:6px 8px}
+.iap #status:empty{display:none}
+.iap #status:not(.error){font-size:.78rem}
+.iap #join{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px}
+.iap #join button{min-width:84px;min-height:44px}
+.iap #code{letter-spacing:.08em;text-transform:uppercase;font-size:16px}
+.iap .iap-join-help{font-size:.8rem;color:var(--room-muted);margin:6px 0 0}
+.iap .iap-start-card,.iap .iap-join-card{min-width:0;padding:12px}
+.iap .iap-start-card h2,.iap .iap-join-card h2{font-size:1.14rem;font-weight:500;margin-bottom:7px}
+@media(max-width:680px){.iap .iap-mast{margin:4px 0;gap:5px}.iap .iap-mast h1{font-size:1.23rem}.iap .iap-mast .pill{font-size:.68rem;padding:4px 6px}.iap #lobby .iap-join-card{order:-1}.iap .iap-join-help{font-size:.75rem}.iap .iap-top{min-height:44px}.iap .iap-start-card,.iap .iap-join-card{padding:9px}.iap .notice{font-size:.76rem}}

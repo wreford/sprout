@@ -51,7 +51,7 @@ if (page && top) {
   // Set the shared mark on both generated and live app shells.
   const mark = shell.querySelector('.brandic');
   if (mark?.getAttribute('src') !== '/icons/taskiap-mark.svg') mark?.setAttribute('src', '/icons/taskiap-mark.svg');
-  if (here === 'home') {
+  if (here === 'home' && !top.querySelector('.meet-hal')) {
     const meet = Object.assign(document.createElement('a'), {
       className: 'chip meet-hal', href: new URL('../../index.html?watch=hal#meet-hal', LIST).href,
       textContent: 'Meet HAL'

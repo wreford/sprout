@@ -2,13 +2,13 @@
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>App Creator · TaskIAP Lab</title><meta name="description" content="Build a project view in visual blocks, Sprout or with HAL-assisted code."><link rel="icon" href="/icons/lab-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="app-creator.css"><link rel="stylesheet" href="lab-chrome.css">
 </head>
 <body><div class="page"><div class="top"><a href="sprout.html">Sprout workspace</a></div><main class="creator">
-<header class="ac-head"><div><p class="ac-kicker">Sprout / Project views</p><h1>App Creator</h1><p>Build a view from project cells. Start with blocks or edit the code.</p></div><span class="ac-tag">Read-only workspace</span></header>
-<section class="ac-examples" aria-label="Example apps"><h2>Start with an example</h2><div id="examples"></div><p id="example-detail" class="ac-example-detail" role="status"></p></section>
+<header class="ac-head"><div><p class="ac-kicker">Sprout / Project views</p><h1>App Creator</h1><p>Build a read-only view from project cells.</p></div><span class="ac-tag">Read-only workspace</span></header>
+<details class="ac-examples" aria-label="Example apps" open><summary>Start with an example <span id="example-choice"></span></summary><div id="examples"></div><p id="example-detail" class="ac-example-detail" role="status"></p></details>
 <div class="ac-context"><label>Project<select id="project"><option>Opening project…</option></select></label><label>Dataset<select id="dataset"></select></label><p id="scope" role="status">Opening local project records…</p><button id="all-records" type="button" hidden>Use entire dataset</button></div>
 <nav class="ac-levels" aria-label="Creator level"><button type="button" data-level="blocks" aria-pressed="true">Blocks</button><button type="button" data-level="sprout" aria-pressed="false">Code</button><button type="button" data-level="hal" aria-pressed="false">HAL assistance</button></nav>
 <nav class="ac-mobile-view" aria-label="Mobile workbench view"><button type="button" data-ac-view="edit" aria-pressed="true">Edit</button><button type="button" data-ac-view="preview" aria-pressed="false">Preview</button></nav><div class="ac-workbench" data-ac-view="edit">
 <section class="ac-editor" aria-label="App editor"><div id="blocks">
- <h2>Build your pipeline</h2><p class="ac-muted">The blocks write the same Sprout program that produces the preview.</p>
+ <h2>Build the view</h2><p class="ac-muted">Blocks generate the Sprout code for the preview.</p>
  <div class="ac-block ac-data"><span>01 · INPUT</span><strong id="data-label">Project cells</strong><small id="data-fields"></small></div>
  <div class="ac-block"><span>02 · FILTER</span><label>Keep records where<select id="filter-field"></select></label><div class="ac-pair"><label>Comparison<select id="filter-op"><option value="eq">Equals</option><option value="neq">Does not equal</option><option value="gt">Greater than</option><option value="lt">Less than</option></select></label><label>Value<input id="filter-value" list="values" placeholder="Value"><datalist id="values"></datalist></label></div></div>
  <div class="ac-block"><span>03 · GROUP</span><label>Group by<select id="group"></select></label></div>

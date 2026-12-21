@@ -88,6 +88,19 @@
 #round-demo-toggle{min-height:44px!important}
 @media(max-width:760px){#round-list{max-height:clamp(220px,38dvh,350px)}.rd-head{margin:4px 0}.rd-map{height:200px}.rd-list-pane,.rd-spatial{padding:6px}}
 @media(max-height:500px) and (orientation:landscape){#round-list{max-height:55dvh}}
+
+/* Keep target search and schedule tools together; unfold forms without clipping. */
+.rd-setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;margin:4px 0 8px}
+.rd-setup:has(details[open]){grid-template-columns:1fr}
+.rd-setup .rd-filters,.rd-setup .rd-recurring{margin:0;padding:0 8px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.rd-setup .rd-filters summary{justify-content:flex-start;align-items:center;gap:5px}
+.rd-setup #round-filter-summary{margin-left:auto;text-align:right;white-space:normal;font-size:.7rem}
+.rd-setup .rd-recurring summary{font-weight:500;min-height:44px;justify-content:center}
+.rd-back-targets{display:none}
+#round-view .rd-detail-title h2{line-height:1.25;font-weight:500}
+#round-list .rd-row-main b{font-weight:500;font-size:14px;line-height:1.35}
+#round-list .rd-kicker{font-weight:500;letter-spacing:.01em}
+@media(max-width:760px){.rd-setup .rd-filters summary{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}.rd-setup #round-filter-summary{margin-left:0;text-align:left}.rd-setup .rd-recurring summary{font-size:.82rem}.rd-back-targets{display:inline-flex;align-items:center;min-height:44px!important;color:var(--act)!important;border:0!important;padding:3px 5px!important;margin-bottom:4px}.rd-grid .rd-spatial{scroll-margin-top:56px}.rd-list-pane #round-list{max-height:clamp(250px,42dvh,370px)}}
 </style>
 <link rel="stylesheet" href="lab-chrome.css">
 </head>
@@ -99,7 +112,7 @@
 <div id="round-work" hidden>
 <div class="rd-tabs" aria-label="Walkdown sources"><button data-round-mode="checks" type="button">Checks</button><button data-round-mode="observations" hidden type="button">Selected observation</button><button data-round-mode="saved" type="button">Planned actions</button></div>
 <div class="rd-toolbar"><input type="search" id="round-filter" aria-label="Search checks or actions" placeholder="Search checks, areas or owners"><a id="round-pulse" href="../apps/pulse.html">‹ PULSE log</a></div>
-<details class="rd-filters" id="round-filters"><summary>Schedule filters <span id="round-filter-summary"></span></summary>
+<div class="rd-setup"><details class="rd-filters" id="round-filters"><summary>Schedule filters <span id="round-filter-summary"></span></summary>
 <div class="rd-filter"><label>Project<select id="round-project"></select></label><label>Review date<input type="date" id="round-date"></label></div>
 <div class="rd-filter rd-offsets" id="round-check-controls"><label>Package offsets<select id="round-unit"><option value="days">T−3 / T−1 calendar days</option><option value="weeks">T−3 / T−1 calendar weeks</option></select></label><label>Show targets<select id="round-horizon"><option value="60">7 days back / 60 ahead</option><option value="21">7 days back / 21 ahead</option><option value="all">All package dates / recurring 90 days</option></select></label></div></details>
 <details id="round-recurring" class="rd-recurring"><summary>+ Recurring check</summary>
@@ -109,8 +122,8 @@
 <label>Check name<input id="rec-name" required placeholder="e.g. Monthly JHSC site tour"></label>
 <div class="rd-plan-fields"><label>Area or asset<input id="rec-location" required placeholder="Area or asset"></label><label>Accountable owner<input id="rec-owner" required></label><label>First due<input id="rec-first" type="date" required></label><label>End date (optional)<input id="rec-until" type="date"></label></div>
 <label>Instructions<textarea id="rec-instructions" required rows="2" placeholder="What to inspect or verify"></textarea></label><label class="rd-enabled"><input id="rec-active" type="checkbox" checked> Active schedule</label>
-<button id="rec-save" type="submit">Save schedule</button><p class="rd-muted" id="rec-message" role="status"></p></form></details>
-<div class="rd-grid"><div class="rd-spatial"><div id="round-detail"></div><form id="round-plan" hidden><h2>Plan check or walkdown</h2><p class="rd-muted">Creates an open action with the source links. No status or authorization changes to the source.</p><label>Instruction<textarea id="round-description" required rows="2"></textarea></label><div class="rd-plan-fields"><label>Owner<input id="round-owner" required placeholder="Person accountable"></label><label>Due<input type="date" id="round-due" required></label></div><button id="round-save" type="submit">Save action</button></form><p id="round-message" aria-live="polite"></p><details id="round-map-panel" class="rd-map-panel"><summary>Linked model area</summary><div class="rd-map-head"><strong>Linked model area</strong><span>Planning schematic</span></div><svg id="round-map" class="rd-map" role="img" aria-label="Model geometry and selected source location" preserveAspectRatio="xMidYMid meet"></svg><p id="round-map-empty" hidden class="rd-muted">No mapped geometry yet.</p><p class="rd-muted" id="round-map-note">Select a check or report.</p>
+<button id="rec-save" type="submit">Save schedule</button><p class="rd-muted" id="rec-message" role="status"></p></form></details></div>
+<div class="rd-grid"><div class="rd-spatial"><button type="button" id="round-back-targets" class="rd-back-targets">‹ Check targets</button><div id="round-detail"></div><form id="round-plan" hidden><h2>Plan check or walkdown</h2><p class="rd-muted">Creates an open action with the source links. No status or authorization changes to the source.</p><label>Instruction<textarea id="round-description" required rows="2"></textarea></label><div class="rd-plan-fields"><label>Owner<input id="round-owner" required placeholder="Person accountable"></label><label>Due<input type="date" id="round-due" required></label></div><button id="round-save" type="submit">Save action</button></form><p id="round-message" aria-live="polite"></p><details id="round-map-panel" class="rd-map-panel"><summary>Linked model area</summary><div class="rd-map-head"><strong>Linked model area</strong><span>Planning schematic</span></div><svg id="round-map" class="rd-map" role="img" aria-label="Model geometry and selected source location" preserveAspectRatio="xMidYMid meet"></svg><p id="round-map-empty" hidden class="rd-muted">No mapped geometry yet.</p><p class="rd-muted" id="round-map-note">Select a check or report.</p>
 </details></div>
 <div class="rd-list-pane"><h2 id="round-count">Targets</h2><div id="round-list"></div></div></div></div></section>
 <section id="round-demo" hidden aria-label="Illustrative route">

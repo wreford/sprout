@@ -190,7 +190,7 @@ body.sliding, body.sliding * { cursor: ew-resize !important; user-select: none; 
   .bench > .dock .segments .v-button.on { background: none; color: var(--dim); }
   body[data-zone=code] .bench > .dock .segments .v-button:nth-child(1), body[data-zone=live] .bench > .dock .segments .v-button:nth-child(2), body[data-zone=library] .bench > .dock .segments .v-button:nth-child(3) { color: #fff; box-shadow: inset 0 -3px 0 var(--lit); border-radius: 10px 10px 0 0; }
   .bench > .dock .run { flex: none; min-width: 104px; min-height: 48px; padding: 0 22px; border-radius: 999px; font: 800 21px/1 var(--head); letter-spacing: .06em; text-transform: uppercase; }
-  .bench > .dock .run::before { content: "▶"; margin-right: 8px; font-size: 13px; vertical-align: 2px; }
+  .bench > .dock .run::before { content: "▶︎"; margin-right: 8px; font-size: 13px; vertical-align: 2px; }
   /* told: over the foot of the zone, off the bar; nothing is held open for it */
   .bench .told { position: fixed; z-index: 9; left: 8px; right: 8px; bottom: calc(70px + env(safe-area-inset-bottom)); margin: 0; padding: 5px 6px 5px 14px; min-height: 40px; border-radius: 999px; background: color-mix(in srgb, var(--frame) 92%, transparent); box-shadow: 0 6px 20px rgb(0 0 0 / .25); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .bench .told:not(:has(> :not(.v-nothing))) { display: none; }
@@ -241,3 +241,20 @@ body.typing .bench > .puzzle { display: none; }
 /* One clearly named route back to the Sprout workspace. */
 .bench > .top-bar .workspace-home{display:inline-flex;align-items:center;min-height:36px;padding:0 8px;font-weight:500;text-decoration:none;color:var(--lit);white-space:nowrap}
 @media(max-width:600px){.bench > .top-bar .workspace-home{padding-inline:5px;font-size:12px}}
+
+/* A real loading state, rather than an empty screen while the local IDE opens. */
+#ide-starting{display:flex;align-items:flex-start;gap:10px;padding:20px 14px;color:var(--fg);max-width:610px}
+#ide-starting h1{font-size:20px;font-weight:500;margin:0 0 4px}#ide-starting p{font-size:14px;color:var(--muted);margin:0}
+#ide-starting a{color:var(--accent)}body:has(#app > .bench) #ide-starting{display:none}
+body.ide-page .page>.top{padding:4px 8px;gap:10px}
+body.ide-page .page>.top>a{display:inline-flex;align-items:center;text-decoration:none;gap:6px;min-height:44px}
+.bench .code {--str:#c1a77b;--word:#a7c2d9;--num:#9fc6b5}
+:root[data-theme=light] .bench .code{--str:#775f3a;--word:#496b8b;--num:#426f60}
+/* Quiet, legible controls. Use a drawn triangle rather than an emoji glyph. */
+.bench > .top-bar .run,.bench > .dock .run{background:#54c9d5;color:#122934;font-family:var(--sans);font-weight:500;letter-spacing:0;text-transform:none;border-radius:8px}
+@media(max-width:899px){
+.bench > .dock .run{font-size:16px;min-width:88px;padding:0 12px;border-radius:9px}
+.bench > .dock .run::before{content:"";display:inline-block;width:0;height:0;border-block:5px solid transparent;border-left:8px solid currentColor;vertical-align:0;margin-right:6px}
+.bench > .dock .segments .v-button{font-family:var(--sans);font-size:14px;font-weight:500}
+.bench > .top-bar > .name{font-size:17px}
+}

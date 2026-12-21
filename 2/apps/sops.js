@@ -53,10 +53,10 @@ function draw() {
   const trig = (d.steps || []).filter(s => s.run && s.run.kind !== "hook" && s.run.when);
   const readNow = acks.filter(a => a.rev === r.rev), props = proposals.filter(k => k.by && k.by.sop === r.id).reverse();
   const overdue = r.review && r.review < TODAY;
-  $("#app").innerHTML = `<header class="p-mast"><div><span class="p-kicker">CONTROLLED PROCEDURES</span><h1>PROCS</h1><p class="p-lede">The current revision, who does each step, and what needs human approval.</p></div><a class="v-button" href="waiting.html">Changes waiting</a></header>
+  $("#app").innerHTML = `<header class="p-mast"><div><h1>PROCS</h1><p class="p-lede">Controlled procedures</p></div><a class="v-button" href="waiting.html">Changes waiting</a></header>
     ${missing ? `<p role="alert" class="p-bad">Procedure ${esc(missing)} was not found; showing the first available procedure.</p>` : ""}
-    <p class="p-mode"><b>Read-only here.</b> Run procedures and manage authorizations in <a href="/workspace/#/sops">Workspace</a>. A person still applies any proposed change.</p>
-    <label class="p-pick"><span>Procedure</span><select id="pick" class="v-pick">${list.map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.id)}: ${esc(x.title)}</option>`).join("")}</select></label>
+    <p class="p-mode"><span class="p-read-only">Read-only</span> Run and authorize in <a href="/workspace/#/sops">Workspace</a>. Proposed changes require a person.</p>
+    <label class="p-pick"><span>Procedure</span><select id="pick" class="v-pick">${list.map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.title)}</option>`).join("")}</select></label>
     <div class="p-lib"><nav class="p-nav" aria-label="Procedures">${list.map(x => `<button data-pick="${esc(x.id)}"${x.id === sel ? ` class="on" aria-current="true"` : ""}><span>${esc(x.title)}</span><small>${x.review && x.review < TODAY ? `<span class="p-bad">review overdue</span>` : `rev ${esc(x.rev)}`}</small></button>`).join("")}</nav>
     <div class="p-main">
       <article class="p-card">
@@ -66,7 +66,7 @@ function draw() {
           <dl class="p-identity"><div><dt>Owner</dt><dd>${esc(r.owner || "Not assigned")}</dd></div><div><dt>In effect</dt><dd>${fd(r.effective) || "Not set"}</dd></div><div><dt>${overdue ? "Review overdue since" : "Next review"}</dt><dd class="${overdue ? "p-bad" : ""}">${fd(r.review) || "Not set"}</dd></div><div><dt>Phase</dt><dd>${esc(r.phase || "Not set")}</dd></div></dl>
         </header>
         <section class="p-approve"><h3>Automation authorization</h3><p>${!trig.length ? "No automatic triggers are configured for this revision." : approved(r) ? `<b>Current revision authorized.</b> Approved by ${esc(r.approved.by)} on ${fd(r.approved.on)}${r.approved.demo ? " (demo approval)" : ""}.` : `<b>Current revision not authorized.</b> ${trig.length} triggered step${trig.length === 1 ? "" : "s"} cannot run automatically until the procedure owner approves.`}</p><p>External requests and proposed changes still need a person in <a href="waiting.html">Changes waiting</a>.</p></section>
-        <nav class="p-jumps" aria-label="In this procedure">${(d.steps || []).length ? `<button type="button" data-jump="proc-steps">Steps (${d.steps.length})</button>` : ""}${(d.checks || []).length ? `<button type="button" data-jump="proc-checks">Checks</button>` : ""}<button type="button" data-jump="proc-proposals">Proposals (${props.length})</button><button type="button" data-jump="proc-history">Run history (${runs.length})</button></nav>
+        <nav class="p-jumps" aria-label="In this procedure">${(d.steps || []).length ? `<button type="button" data-jump="proc-steps">Steps (${d.steps.length})</button>` : ""}${(d.checks || []).length ? `<button type="button" data-jump="proc-checks">Checks</button>` : ""}<button type="button" data-jump="proc-proposals">Proposals (${props.length})</button><button type="button" data-jump="proc-history">History (${runs.length})</button></nav>
         ${SECTIONS.map(([k]) => sectionHtml(k, d[k], r)).join("")}
       </article>
       <section class="p-card" id="proc-proposals"><h3>What it proposed${props.length ? ` (${props.length})` : ""}</h3>

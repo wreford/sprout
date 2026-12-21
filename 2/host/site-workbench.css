@@ -226,3 +226,13 @@
 .site-workbench .site-cwa-caption{align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
 .site-workbench .site-cwa-caption p{font-size:12px;color:var(--mut);margin:0;flex:1 1 180px}
 .site-workbench .site-cwa-caption .v-button{min-height:44px;width:auto;font-size:12px;font-weight:500}
+
+/* Maximize the model without removing CWA, LOD or find controls. */
+.site-workbench .site-tools-drawer .v-button{min-height:44px}
+@media(max-width:599px){
+ .site-workbench .site-area-lod{align-items:center;gap:5px}
+ .site-workbench .site-area-lod .site-picker{position:relative}
+ .site-workbench .site-area-lod .site-picker .v-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .site-workbench .site-title .v-heading{font-size:15px}
+ .site-workbench .site-find-row .v-pick,.site-workbench .site-area-lod .v-pick{font-size:13px}
+}
