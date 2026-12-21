@@ -9,11 +9,9 @@ export const batchable=it=>opacity(it)>0;
 export const pickable=it=>it.state!=='later'&&opacity(it)>0&&!it.context;
 export const hitId=hit=>hit?.object.userData.ids?.[hit.instanceId]??hit?.object.userData.id??'';
 export function solidMatrix(T,s) {
+  if(Array.isArray(s))return new T.Matrix4().makeScale(Math.max(.02,s[1]-s[0]),Math.max(.02,s[5]-s[4]),Math.max(.02,s[3]-s[2])).setPosition((s[0]+s[1])/2,(s[4]+s[5])/2,-(s[2]+s[3])/2);
   const o=new T.Object3D();
-  if(Array.isArray(s)){
-    o.position.copy(V(T,(s[0]+s[1])/2,(s[2]+s[3])/2,(s[4]+s[5])/2));
-    o.scale.set(Math.max(.02,s[1]-s[0]),Math.max(.02,s[5]-s[4]),Math.max(.02,s[3]-s[2]));
-  } else {
+  {
     const p=V(T,...s.from),q=V(T,...s.to),len=p.distanceTo(q);
     o.position.copy(p.clone().add(q).multiplyScalar(.5));o.lookAt(q);o.scale.set(s.size,s.size,len);
   }
@@ -27,7 +25,7 @@ function outline(T,matrices) {
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(data,3));return g;
 }
 export function disposeDense(group,dense){
-  if(!dense)return;for(const m of [...dense.meshes,...dense.outlines,...(dense.baseOutline?[dense.baseOutline]:[])]){group.remove(m);m.geometry.dispose()}
+  if(!dense)return;for(const m of [...dense.meshes,...dense.outlines,...(dense.baseOutline?[dense.baseOutline]:[])]){group.remove(m);m.dispose?.();m.geometry.dispose()}
 }
 export function denseScene(T,group,rows,mat,previous) {
   // Group solid geometry by opacity. Faint planned solids remain transparent
@@ -35,38 +33,66 @@ export function denseScene(T,group,rows,mat,previous) {
   // local 200m cell preserves their local colour and coarse spatial sorting.
   // Transparent overlap is still a rendered approximation, never a change to
   // model geometry, state, opacity or the selection target.
-  const key=JSON.stringify(rows.map(r=>[r.id,r.colour,r.state,r.context,r.shapes]));
+  // Reuse per-record transforms and unchanged instance buffers across 4D
+  // date changes. Comparison is by value (native messages may recreate arrays),
+  // not only by object identity. LOD/placement edits therefore still rebuild
+  // exactly the changed geometry. Only the currently visible rows are cached.
+  const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+  const records=new Map(),rowKeys=new Array(rows.length);
+  for(let i=0;i<rows.length;i++){
+    const it=rows[i],shapes=it.shapes||[],prev=previous?.cache?.get(it.id);
+    const signature=JSON.stringify(shapes),same=prev?.signature===signature;
+    const matrices=same?prev.matrices:shapes.map(s=>solidMatrix(T,s));
+    const flags=[it.colour,it.state,it.context];
+    const entry={signature,matrices,flags};
+    records.set(it.id,entry);rowKeys[i]=same&&equal(prev.flags,flags)?prev.key:{};
+    entry.key=rowKeys[i];
+  }
   let d=previous;
-  if(!d||d.key!==key){
-    disposeDense(group,d);
-    d={key,meshes:[],outlines:[],records:new Map(),outlineKey:null,shapes:0,baseOutline:null,fresh:true};
+  if(!d||!equal(rowKeys,d.rowKeys)){
+    d={cache:records,rowKeys,meshes:[],outlines:previous?.outlines||[],records:new Map(),outlineKey:null,shapes:0,baseOutline:null,fresh:true,built:0,batches:new Map()};
     const batches=new Map();
     for(const it of rows){
-      const f=opacity(it), matrices=[];
+      const f=opacity(it),matrices=records.get(it.id).matrices;
       d.records.set(it.id,matrices);
-      for(const s of it.shapes||[]){
-        const matrix=solidMatrix(T,s);matrices.push(matrix);
+      for(const matrix of matrices){
         const pos=matrix.elements,key=f<.5?[f,it.colour,Math.floor(pos[12]/200),Math.floor(pos[14]/200)].join('/'):String(f);
         const batch=batches.get(key)||{f,items:[]};if(!batches.has(key))batches.set(key,batch);
         batch.items.push({id:pickable(it)?it.id:'',colour:it.colour,matrix});d.shapes++;
       }
     }
-    for(const {f,items:batch} of batches.values())for(let start=0;start<batch.length;start+=512){
-      const part=batch.slice(start,start+512);if(!part.length)continue;
-      const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat(0xffffff,f),part.length);
-      mesh.userData.ids=part.map(p=>p.id);mesh.userData.pickable=mesh.userData.ids.some(Boolean);
-      const colour=new T.Color();
-      part.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,colour.set(neutralHex(p.colour)))});
-      mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
-      mesh.computeBoundingSphere();mesh.matrixAutoUpdate=false;mesh.updateMatrix();group.add(mesh);d.meshes.push(mesh);
+    const retained=new Set();
+    for(const [key,{f,items:batch}] of batches)for(let start=0;start<batch.length;start+=512){
+      const part=batch.slice(start,start+512),batchKey=key+'/'+start;
+      if(!part.length)continue;
+      const prior=previous?.batches?.get(batchKey);
+      let mesh=prior?.mesh;
+      if(prior&&prior.items.length===part.length&&prior.items.every((p,i)=>p.matrix===part[i].matrix&&p.id===part[i].id&&p.colour===part[i].colour)){
+        retained.add(mesh);
+      } else {
+        mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat(0xffffff,f),part.length);
+        mesh.userData.ids=part.map(p=>p.id);mesh.userData.pickable=mesh.userData.ids.some(Boolean);
+        const colour=new T.Color();
+        part.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,colour.set(neutralHex(p.colour)))});
+        mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
+        mesh.computeBoundingSphere();mesh.matrixAutoUpdate=false;mesh.updateMatrix();group.add(mesh);d.built++;
+      }
+      d.batches.set(batchKey,{mesh,items:part});d.meshes.push(mesh);
     }
-    // One depth-tested outlined batch for all visible non-context solid parts.
+    for(const mesh of previous?.meshes||[])if(!retained.has(mesh)){group.remove(mesh);mesh.dispose?.();mesh.geometry.dispose()}
+    // Keep outline buffers when only colour or stage changes but geometry
+    // and pickability do not. No change to line order, material or alpha.
     const base=rows.filter(it=>pickable(it)).flatMap(it=>d.records.get(it.id)||[]);
-    if(base.length){const m=new T.LineSegments(outline(T,base),mat(0x454747,.55,true));m.matrixAutoUpdate=false;m.updateMatrix();group.add(m);d.baseOutline=m}
-  } else d.fresh=false;
+    d.baseMatrices=base;
+    if(previous?.baseOutline&&equal(base,previous.baseMatrices||[]))d.baseOutline=previous.baseOutline;
+    else {
+      if(previous?.baseOutline){group.remove(previous.baseOutline);previous.baseOutline.geometry.dispose()}
+      if(base.length){const m=new T.LineSegments(outline(T,base),mat(0x454747,.55,true));m.matrixAutoUpdate=false;m.updateMatrix();group.add(m);d.baseOutline=m}
+    }
+  } else {d.fresh=false;d.built=0;d.cache=records}
   const outlined=rows.filter(it=>!it.context&&(it.chosen||it.state==='going-in')), outlineKey=JSON.stringify(outlined.map(it=>[it.id,!!it.chosen]));
   if(d.outlineKey!==outlineKey){
-    for(const m of d.outlines){group.remove(m);m.geometry.dispose()}d.outlines=[];d.outlineKey=outlineKey;
+    for(const m of d.outlines){group.remove(m);m.dispose?.();m.geometry.dispose()}d.outlines=[];d.outlineKey=outlineKey;
     for(const chosen of [false,true]){
       const matrices=outlined.filter(it=>!!it.chosen===chosen).flatMap(it=>d.records.get(it.id)||[]);
       if(!matrices.length)continue;

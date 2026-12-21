@@ -448,13 +448,19 @@ const note = m => { notes = [...notes, m].slice(-5) };
 // draw again in its state) goes as { same: 1 }, and the tab keeps its elements
 let drawnAt = new Map();
 function viewOf(v, at, was, now) {
-  if (!S.isCell(v) || !v.f.has('tag')) return S.toJS(v);
-  const keep = (v, at) => { now.set(at, v); for (let k = 1; k <= S.count(v.f); k++) if (S.isCell(v.f.get(k).v)) keep(v.f.get(k).v, at + '/' + k) };
-  if (was.get(at) === v) { keep(v, at); return { same: 1 } }
-  now.set(at, v); const o = {}, n = S.count(v.f);
-  for (const [k, f] of v.f) if (!(typeof k === 'number' && k <= n) && 'v' in f) o[k] = S.unsure(f.v) ? S.get(f.v, 'shown', up) ?? S.toJS(f.v) : S.toJS(f.v);   // an uncertain number in a view: its range, never one figure (the owner, 12DEC2026)
-  if (n) o.$ = Array.from({ length: n }, (_, i) => viewOf(v.f.get(i + 1).v, at + '/' + (i + 1), was, now));
-  return o;
+  // Keep the positional identity tree, not a flat path map. An unchanged
+  // subtree carries its existing node forward without walking its children.
+  const visit = (cell, prev) => {
+    if (!S.isCell(cell) || !cell.f.has('tag')) return [S.toJS(cell), null];
+    if (prev?.v === cell) return [{ same: 1 }, prev];
+    const o = {}, n = S.count(cell.f), children = n ? new Array(n) : null;
+    for (const [k, f] of cell.f.m || []) if (!(typeof k === 'number' && k <= n) && 'v' in f) o[k] = S.unsure(f.v) ? S.get(f.v, 'shown', up) ?? S.toJS(f.v) : S.toJS(f.v);
+    if (n) o.$ = Array.from({ length: n }, (_, i) => {
+      const [part, node] = visit(cell.f.get(i + 1).v, prev?.children?.[i]); children[i] = node; return part;
+    });
+    return [o, { v: cell, children }];
+  };
+  const [view, node] = visit(v, was.get(at)); if(node) now.set(at, node); return view;
 }
 // an effect met while drawing: a step held in [ ] that sends one ran when draw first read it, outside its turn
 const drawing = e => S.fail(`${e.effect} was sent while the page was drawn, so it was not carried out: a step written in [ ] runs when it is first read, and draw read this one. Make it a step of the update's own run, where it runs in its turn, as in found : "daily" records-or samples, then reports := found`);
@@ -634,7 +640,7 @@ const SKIP = new Set(['delete', 'set', 'take-off', 'link', 'show', 'back', 'open
 let offered = null, stepsKept = null;   // the steps last offered: { id, steps }; the steps last found, kept while the view drawn and the log stay as they were
 function stepsFor(id) {
   if (time.back || parked || !app || ['editor', 'ide'].includes(app.name)) return [];
-  const V = w => field(views, w), drawn = drawnAt.get(''), logAt = db.selectValue('select max(n) from changes'), was = S.hooks.effect;
+  const V = w => field(views, w), drawn = drawnAt.get('')?.v, logAt = db.selectValue('select max(n) from changes'), was = S.hooks.effect;
   if (stepsKept?.id === id && stepsKept.drawn === drawn && stepsKept.logAt === logAt && stepsKept.app === app) return stepsKept.steps;   // (opening the record as a person would is most of a second: once per change)
   S.hooks.effect = drawing;
   try {
