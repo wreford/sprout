@@ -527,7 +527,7 @@ inspector :
   ]]
 
 #the-zones : "the result: the map when it's shown (a box tapped goes to its cell), the page running, its events, the cell under the caret. And the library under Sprout's name, in the side's dark: the rings, a ring's words, a word's card, drawn by the host from Sprout's own files (a word's uses go to their line; Insert puts it at the caret, then shows the code on a phone; finding : a new number puts the keys in its search); the copyright line at its foot on a phone"
-library-view : [ide | column [link ["../", [label "Sprout"]] .. [class : "brand"], [tag : "library", on : [on : "goto"], done : [on : "zone", is : "code"], find : ide finding], para "Pages and their versions stay in this browser. © 2026 TaskIAP. Released under the MIT licence." .. [class : "fine"]]]
+library-view : [ide | column [link ["../lab/sprout.html", [label "Sprout workspace"]] .. [class : "brand"], [tag : "library", on : [on : "goto"], done : [on : "zone", is : "code"], find : ide finding], para "Pages and their versions stay in this browser. © 2026 TaskIAP. Released under the MIT licence." .. [class : "fine"]]]
 map-view : [ide | if (ide map) [[label "Map" .. [class : "zone-head"], [tag : "page-map", text : ide source, line : ide line, on : [on : "goto"]]], []]]
 live-view : [ide | column (map-view ide .. [puzzle-said ide, preview-view ide, tutorial-said ide, events-view ide, label "Cell" .. [class : "zone-head"], inspector ide])]
 
@@ -548,10 +548,11 @@ bar :
   ide problems |
   changed : (ide source != (ide saved))
   top-bar [
+    link ["../lab/sprout.html", [label "Sprout"]] .. [class : "workspace-home", hint : "Sprout workspace"]
     button [if (ide name = "") ["Pages", ide name], [on : "palette", is : "anything"]] .. [key : "Mod-p", class : "name", hint : "{if (ide version = 0) ["not saved yet", "version {ide version}"]}{if (changed and (ide version > 0)) [", changed", ""]}: go to a cell, a page or a command"]
     told ide
     if (problems = 0) [nothing, button ["{problems} problem{if (problems = 1) ["", "s"]}", [on : "palette", is : "problems"]] .. [key : "Mod-Shift-m", class : "problems"]]
-    button ["Random change", [on : "surprise"]] .. [class : "wide surprise", hint : "Change one number at random"]
+    if (ide fresh) [button ["Random change", [on : "surprise"]] .. [class : "wide surprise", hint : "Change one number at random"], nothing]
     button ["Run", [on : "run"]] .. [key : "Mod-Enter", class : "wide run"]
     if (ide fresh) [button ["Copy", [on : "remix"]] .. [key : "Mod-s", class : "remix", hint : "Keep this example as your own page"], button ["Save", [on : "save"]] .. [active : changed, key : "Mod-s", class : "save", hint : (if (changed) ["Not saved yet: {(ide saved changes-to (ide source)) take 4 join "; "}", "Saved"])]]
     button ["Commands", [on : "palette", is : "commands"]] .. [key : "Mod-Shift-p", class : "commands", hint : "Commands"]

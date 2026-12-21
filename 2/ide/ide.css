@@ -237,3 +237,7 @@ body.sliding, body.sliding * { cursor: ew-resize !important; user-select: none; 
 .bench > .puzzle { flex: none; min-width: 0; overflow: hidden; margin: 0; padding: 4px 10px; border-left: 0; } .bench > .puzzle .puzzle-head { min-width: 0; } .bench > .puzzle .v-button { min-width: 0; } .bench > .puzzle .v-button { min-height: 30px; }
 .bench .live > .v-column > .puzzle-said { margin: 14px 0 0; } .bench .live .puzzle-said .v-para p { font-size: 16px; }
 body.typing .bench > .puzzle { display: none; }
+
+/* One clearly named route back to the Sprout workspace. */
+.bench > .top-bar .workspace-home{display:inline-flex;align-items:center;min-height:36px;padding:0 8px;font-weight:500;text-decoration:none;color:var(--lit);white-space:nowrap}
+@media(max-width:600px){.bench > .top-bar .workspace-home{padding-inline:5px;font-size:12px}}
