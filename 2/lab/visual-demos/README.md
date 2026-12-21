@@ -15,3 +15,14 @@ The original source captures were recaptured after an executor restart. The 4D r
 ## Around the site
 
 Six additional AI-generated concept photographs depict the fictional Harbour Island job: TODAY crew board in a break room, PULSE site feed at a designated outdoor break area, pre-job TODAY/PACK briefing, ROUNDS walkdown planning, SITE illustrative habitat/species sensitivity screening, and a stationary crane cab read-only planning concept. Generated JPEGs have no embedded identifying or location metadata. No original private screenshots or source materials have been added to this group. The crane display is a concept, not a crane control, actual worker tracking or authorization system.
+
+
+## Shift coordination and documents
+
+Five additional original AI-generated documentary-style concepts use fictional Harbour Island workers and project data: night-shift PULSE/TODAY handover, a pull-plan workshop with a proposed phone commit view and printed drawings, steel detailing with Xtrůd/PACK context, contract deliverables review with paper, and the collection of a printed IWP review copy. These are illustrative concept images; they do not assert a networked phone pairing, an automatic fabrication or work-release workflow, or actual site observations.
+
+PULSE and IAP reused the existing inspected real interface references; PACK and the Xtrůd site study were captured in a clean browser from the released demonstration and compressed to WebP. The existing contract blackout preview supplied the commercial UI. Screens are interpreted by the image model; the reference section shows the actual screens separately. No actual contract documents or personal information was used. All new JPEGs are compressed from the original image generation outputs and contain no identifying metadata.
+
+## When the plan changes
+
+Three further fictional concepts show a weather-held lift with FLEX alternatives (training, housekeeping and laydown inspections), a Friday handover around the SITE model and a late-shift estimate review with SCOPE/PATH. The images are sourced from screenshot-informed original AI artwork; they illustrate planning, not lift authorization, actual site observations, or automatic estimate approval.

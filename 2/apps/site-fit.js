@@ -10,7 +10,7 @@ function size(){
   // Document position, not current scroll: poking the model must not resize it.
   const y=stage.getBoundingClientRect().top+scrollY;
   const landscape=innerHeight<500&&innerWidth>innerHeight;
-  const fit=Math.round(Math.max(180,Math.min(755,innerHeight-y-(landscape?18:144))));
+  const fit=Math.round(Math.max(180,Math.min(755,innerHeight-y-(landscape?18:116))));
   if(fit!==last){stage.style.setProperty('--site-fit-stage',fit+'px');last=fit}
   for(const iframe of stage.querySelectorAll('iframe')){
     const root=iframe.contentDocument?.documentElement;

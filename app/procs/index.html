@@ -75,6 +75,21 @@ a.v-button { display: inline-flex; align-items: center; min-height: 44px; text-d
 .p-nav{max-height:calc(100dvh - 80px)}.p-nav button{padding:6px 8px}
 .p-steps li{margin-bottom:4px;padding:5px 0 6px 4px}
 @media(max-width:490px){.p-mast .p-lede{font-size:.77rem}.p-mast .v-button{font-size:.79rem;min-height:44px}.p-card{padding:7px 8px}}
+
+/* Compact readable mast and visible revision/approval state. */
+.p-mast{border-left:0;padding:2px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px}
+.p-mast>div{min-width:0}.p-mast h1{font-size:clamp(1.38rem,2.5vw,2rem);font-weight:500;letter-spacing:normal}
+.p-mast .p-lede{margin:2px 0;color:var(--mut);font-size:.78rem}
+.p-mast>a{white-space:nowrap;min-height:44px}
+.p-mode{font-size:.78rem;line-height:1.4;display:block;margin:5px 0 7px}
+.p-read-only{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:2px 5px;color:var(--ink);margin-right:4px}
+.p-doc h2{font-weight:500;font-size:clamp(1.17rem,2.4vw,1.55rem)}
+.p-approve h3{font-size:.95rem;font-weight:500;margin:0 0 4px}
+.p-approve p{margin:3px 0}
+.p-jumps{padding:4px 0;margin:7px 0;gap:5px;display:flex;flex-wrap:wrap}
+.p-jumps button{min-height:44px;font-size:.84rem;padding:5px 8px;white-space:nowrap}
+.p-jumps button:hover,.p-jumps button:focus-visible{border-color:var(--act);color:var(--act)}
+@media(max-width:490px){.p-mast h1{font-size:1.42rem}.p-mast .p-lede{font-size:.75rem}.p-mast>a{flex:none}.p-mode{margin:3px 0 6px}.p-jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.p-jumps button{font-size:.73rem;padding:3px 2px;min-width:0;white-space:normal}.p-doc h2{margin:3px 0 5px}.p-card{padding:7px 8px}}
 </style>
 </head>
 <body>

@@ -125,3 +125,12 @@ async function start(){
  }catch(e){scope(e.message);error(e.message);$('#all-records').hidden=!selected.length;inputs();restore(false)}
 }
 start();
+
+const chooser=document.querySelector('.ac-examples');
+if(matchMedia('(max-width:850px)').matches)chooser.open=false;
+document.querySelector('#examples').addEventListener('click',e=>{
+ const button=e.target.closest('[data-example]');if(!button)return;
+ const item=EXAMPLES[Number(button.dataset.example)];
+ if(item)document.querySelector('#example-choice').textContent=' · '+item.name;
+ if(matchMedia('(max-width:850px)').matches)chooser.open=false;
+});

@@ -191,10 +191,10 @@ card-view :
     row [label "Next priority" .. [class : "today-next"], label (c title) .. [class : "today-category"]] .. [class : "today-card-head"]
     heading (c r get "title" else (c r get "name" else (c id))) .. [class : "today-priority-title"]
     para (c get "plain-why" else (c why)) .. [class : "today-reason"]
-    if (all) [column [label (c id) .. [class : "quiet"], para (c why) .. [class : "today-risk-text"], record-view [c r, c labels, s today, true], if (s log count > 0) [history-view (history-of [s log, c labels]), nothing]] .. [class : "today-expanded"], nothing]
-    column (boxes each [b | text-box [text : typed-in [s, c id, b text], on : [on : "type", id : c id, hint : b text], hint : b text, kind : b box]])
+    if (boxes count = 0) [nothing, column (boxes each [b | text-box [text : typed-in [s, c id, b text], on : [on : "type", id : c id, hint : b text], hint : b text, kind : b box]])]
     row ([link [source-route c, [label (if (c kind = "actions") ["Open action", if (c app = "punch") ["Open to check", "Open source"]])]] .. [class : "v-button today-source"]] .. own .. menus) .. [class : "today-primary-actions"]
     row [button [(if (all) ["Hide details", "Details"]), [on : "open", id : c id]] .. [active : all, class : "today-details"], button ["Later", [on : "later", id : c id]] .. [class : "quiet"], button ["Skip", [on : "skip", id : c id]] .. [class : "quiet"]] .. [class : "today-secondary-actions"]
+    if (all) [column [label (c id) .. [class : "quiet"], para (c why) .. [class : "today-risk-text"], record-view [c r, c labels, s today, true], if (s log count > 0) [history-view (history-of [s log, c labels]), nothing]] .. [class : "today-expanded"], nothing]
   ] .. [class : "today-priority"]
 #the-end : "the feed ends: nothing more loads; what came up today, app by app: done (it no longer needs you), put away until later, skipped. Before the page has opened (its begin event not worked out, or stopped), it claims nothing: what needs you isn't worked out yet"
 the-end :

@@ -90,3 +90,57 @@
    :root[data-ui-standard=readable] body:not(.theater) :is(.v-row.calm,.trace-row,.cardmeta,.cardrefs) > :is(.v-label,.v-chip,a,button,code,span) {min-inline-size:0;max-inline-size:100%}
  }
 }
+
+/* Compact operational workbenches: retain real 44px actions, tighten the
+   metadata rhythm, and keep title/primary action together on narrow screens. */
+@media screen {
+ :root[data-ui-standard=readable]:not([data-view=wall]) .operational-title {
+   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;margin-block:0 6px
+ }
+ .operational-title > :first-child {min-width:0}
+ .operational-actions {display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+ .operational-title .operational-actions {flex-wrap:nowrap;justify-content:flex-end}
+ .operational-title .operational-actions button {white-space:nowrap}
+ .operational-title .cw-home-link {white-space:nowrap;align-self:start;width:auto}
+ .pack-shell{padding:4px 0}
+ .pack-head h1{font-size:clamp(1.45rem,3vw,2rem);margin:3px 0}
+ .pack-head p{font-size:.83rem;line-height:1.3}
+ #pack-new:not(:disabled){background:var(--act);color:var(--on-act)!important;border-color:var(--act)}
+ .pack-view-tabs{margin-bottom:6px}
+ .pack-filter{margin:6px 0;gap:4px}
+ .pack-rule{margin:2px 0 6px;padding:0}
+ .pack-segments{gap:3px}
+ .pack-segments button{padding-inline:6px}
+ .pack-row{min-height:58px;padding-block:6px}
+ .register-workspace{--ui-card-padding:6px 9px;--ui-card-gap:4px}
+ #app .register-workspace .register-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+ #app .register-workspace .register-actions > .v-column:has(.box){flex-basis:100%}
+ #app .register-workspace .register-actions > .v-row.quiet {flex:1;justify-content:flex-end;gap:4px}
+ #app .register-workspace .trace-mast{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;padding:2px 0 2px 8px}
+ #app .register-workspace .trace-mast>.v-row{gap:4px 7px}
+ #app .register-workspace .trace-mast .v-heading{font-size:clamp(1.4rem,3vw,1.8rem)}
+ #app .register-workspace .trace-law-link{white-space:nowrap;padding:5px 8px;max-width:none;min-width:max-content;width:auto}
+ #app .register-workspace .trace-row{position:relative;padding:6px 9px;gap:4px 12px}
+ #app .register-workspace .trace-row .trace-name::after{content:"";position:absolute;inset:0;cursor:pointer}
+ .scope-app .scope-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))}
+ .scope-app .scope-stat > :last-child{font-variant-numeric:tabular-nums;overflow-wrap:normal;word-break:normal;white-space:nowrap}
+ .scope-app .scope-stat:only-child{padding:9px 10px}
+ .scope-app .scope-stat:only-child>:last-child{font-size:clamp(1.05rem,2.3vw,1.4rem)}
+ .path-mode.operational-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));max-width:600px;gap:5px;align-items:stretch}
+ .path-mode.operational-actions:has(>.v-nothing){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .path-mode.operational-actions > :is(.v-link,.v-button){flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap;min-height:44px}
+ #path-work-ahead{scroll-margin-top:calc(var(--barh,56px) + 8px)}
+ @media(max-width:760px){
+  .operational-title .operational-actions button{padding-inline:8px;font-size:.85rem}
+  .operational-title .cw-home-link{font-size:.9rem}
+  .pack-head .pack-kicker{font-size:.63rem;letter-spacing:.06em}
+  .pack-segments{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+  .pack-segments button{padding-inline:2px;font-size:clamp(.72rem,3.05vw,.83rem);white-space:normal;overflow-wrap:normal}
+  .pack-row .pack-state{max-width:95px}
+  #app .register-workspace .register-actions > .v-row.quiet{justify-content:flex-start;flex:0 1 auto;font-size:.85rem}
+  #app .register-workspace .register-actions > .v-row.quiet>.v-button{padding-inline:7px}
+  #app .register-workspace .trace-mast .today{font-size:.82rem}
+  #app .path-mode.operational-actions > :is(.v-link,.v-button){font-size:14px;padding-inline:4px;white-space:normal;line-height:1.2;align-items:center}
+ }
+ @media(max-width:350px){.pack-segments{grid-template-columns:repeat(3,minmax(0,1fr))}}
+}

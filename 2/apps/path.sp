@@ -18,7 +18,7 @@ item-examples : [rfis : [[id : "rfi-006", project : "harbour-island", status : "
 project-examples : [[id : "harbour-island", budget : 486000, forecast : 512520, start : "2027-03-15", finish : "2028-11-30", host : "elsewhere", indirect : 650, delay : ""]]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], risks : [], open : [], projects : [], sel : "", note : "", critical-only : false, forecast-detail : false, completed-open : false, risk-mode : false, risk-target : "", risk-list-open : false
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], risks : [], open : [], projects : [], sel : "", note : "", critical-only : false, forecast-detail : false, completed-open : false, holds-open : false, risk-mode : false, risk-target : "", risk-list-open : false
   first : 500, slice : 500, target : 10000, gen : 0, who : "", kinds : [], decisions : []
   forks : [], at : "", form : "Working days", draft : [act : "", n : "", date : "", p : "3", cost : "", crew : "", item : ""], why : "", fork-runs : 2000
   plan : [finish : "", rows : [], items : [], risks : [], said : [runs : 0], settled : false, drivers : [], driven : false, cost : false, waits : [runs : 0, rows : [], items : [], day : [p50 : 0, p80 : 0], today : [p50 : 0, p80 : 0], next : ""]]
@@ -323,6 +323,7 @@ update :
     "risk-view", state .. [risk-mode := (event is = "fmc"), note := ""]
     "risk-target", target-date [state, event text]
     "risk-list", state .. [risk-list-open := (state risk-list-open = false)]
+    "holds-list", state .. [holds-open := (state holds-open = false)]
     "critical-only", state .. [critical-only := (state critical-only = false)]
     "forecast-detail", state .. [forecast-detail := (state forecast-detail = false)]
     "completed-open", state .. [completed-open := (state completed-open = false)]
@@ -418,7 +419,8 @@ waiting :
   s |
   p : s plan
   w : p waits, t : wait-today w
-  if (p items count = 0) [nothing, box ([label "Open items holding work"] .. (if (t = "") [[], [para "Waiting costs {t}.{if (w next = "") ["", " The next float runs out after {w next ddmmmyyyy}."]}"]]) .. (w items each [i | para "{i id} {holds-said [i, p acts]}{if (i date = "") [", no date to clear by", ", clears {i date ddmmmyyyy}"]}: {wait-line [i, w]}."]))]
+  shown : (if (s holds-open) [w items, w items take 3])
+  if (p items count = 0) [nothing, box ([label "Open items holding work · {w items count}"] .. (if (t = "") [[], [para "Waiting costs {t}.{if (w next = "") ["", " The next float runs out after {w next ddmmmyyyy}."]}"]]) .. (shown each [i | para "{i id} {holds-said [i, p acts]}{if (i date = "") [", no date to clear by", ", clears {i date ddmmmyyyy}"]}: {wait-line [i, w]}."]) .. (if (w items count > 3) [[button [(if (s holds-open) ["Show first 3 holds", "Show all {w items count} holds"]), [on : "holds-list"]] .. [active : s holds-open]], []]))]
 
 #a-day-of-delay : "what a working day of delay costs the project in view: the one figure the runs and what waiting costs use (ring 3's cost-basis), in parts, each a range with its basis: time-related costs (always counted), liquidated damages and lost revenue (each counted when switched on). A button with the day's range opens them; each change is saved to the project through the loop, with your name, and the plan worked out again"
 delay-parts : [["time", "Time-related costs"], ["ld", "Liquidated damages"], ["revenue", "Lost revenue"]]
@@ -475,7 +477,7 @@ draw :
     what-if-view s
     column
       row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical and (r pct < 100)] count} critical", today-label (s today)]
-      row [button ["Schedule", [on : "risk-view", is : "schedule"]] .. [active : (s risk-mode = false)], button ["FMC risk", [on : "risk-view", is : "fmc"]] .. [active : s risk-mode]] .. [class : "path-mode"]
+      row [button ["Overview", [on : "risk-view", is : "schedule"]] .. [active : (s risk-mode = false)], link ["schedule.html?project={s view project}", [label "Gantt"]] .. [class : "v-button"], button ["FMC risk", [on : "risk-view", is : "fmc"]] .. [active : s risk-mode], if (s risk-mode) [nothing, button ["Work ahead", []] .. [jump : "path-work-ahead", hint : "Jump to unfinished schedule activities"]]] .. [class : "path-mode operational-actions"]
       row [link ["site-path.html?project={s view project}&date={s today}&activity={s sel}&from=path", [label "Project development"]] .. [class : "v-button"], link ["pulse-path.html?project={s view project}&activity={s sel}&to={s today}", [label "Observation timeline"]] .. [class : "v-button"], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Schedule controls"]] .. [class : "v-button"]] .. [class : "screen-nav-links"]
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
@@ -509,7 +511,7 @@ beside :
   main : (column [
     waiting s
     delay-box s
-    row [label "Work ahead", button [(if (s critical-only) ["Show all {ahead count}", "Show critical only ({critical count})"]), [on : "critical-only"]] .. [active : (s critical-only)]] .. [class : "path-work-heading"]
+    row [label "Work ahead", button [(if (s critical-only) ["Show all {ahead count}", "Show critical only ({critical count})"]), [on : "critical-only"]] .. [active : (s critical-only)]] .. [class : "path-work-heading", anchor : "path-work-ahead"]
     if (showing count = 0) [para "No unfinished critical activities in this view.", column (showing each [r | act-box [s, r]])]
     if (done count = 0) [nothing, column ([button [(if (s completed-open) ["Hide completed work", "Completed work ({done count})"]), [on : "completed-open"]] .. [active : (s completed-open), class : "quiet"]] .. (if (s completed-open) [done each [r | act-box [s, r]], []]))]
   ] .. [class : "schedule"])

@@ -16,7 +16,7 @@ orgs-for-tests : [[id : "organization-05", name : "Keel Shoring"], [id : "organi
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", feed : "all", legacy : false, focus-report : "", round-source : "", field-rows : [], field-known : [ids : [], people : [], today : ""], details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
+  today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", id : "", commands : [], ids : [], typed : ""], chan : "", trades : [], find : "", field-limit : 12, feed : "all", legacy : false, focus-report : "", round-source : "", field-rows : [], field-known : [ids : [], people : [], today : ""], details-more : false, discard : false, back : 0, thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : "", capturing : "", capture-thread : "", capture-project : "", took : [kind : "", id : "", photo : "", name : "", values : [], notes : "", level : "", fix : [], say : "", known : [ids : [], people : [], today : ""]], online : true, outbox : [], pane : "", scopes : [], clock : [], hours : [], tfind : "", panel : "", asking : false, anon : false, proposals : []
 
 #the-assistant : "who answers a ? with no model connected: plain rules over the records, said plainly"
 assistant : "Assistant"
@@ -406,7 +406,7 @@ update :
   event on match
     "begin", opened [state, event]
     "apps", listed-apps state
-    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := "", round-source := "", find := ""], ready : s .. [field-known := known-for s], if (ready legacy) [open-thread [ready, channel ready], ready .. [thread := channel ready]])
+    "project", (s : state .. [view := state view .. [project := event is], chan := "", focus-report := "", round-source := "", find := "", field-limit := 12], ready : s .. [field-known := known-for s], if (ready legacy) [open-thread [ready, channel ready], ready .. [thread := channel ready]])
     "draft", typing [enter-channels state, event text]
     "complete", typing [state .. [panel := ""], event text]
     "photo", state .. [photo := event text, panel := ""]
@@ -422,7 +422,8 @@ update :
     "name", gave-name [state, event text]
     "anon", send (state .. [anon := true, asking := false])
     "react", react [state, event id, if (event get "say" = none) ["Read", event say]]
-    "find", state .. [find := event text]
+    "find", state .. [find := event text, field-limit := 12]
+    "field-more", state .. [field-limit := (state field-limit + 12)]
     "feed", state .. [feed := event is]
     "take-back", take-back [state, event id]
     "up", recall [state, event back]
@@ -688,7 +689,7 @@ report-tile : [m |
   box [row [chip (report-kind-name r) .. [class : "kind kind-{text-of (r get "type")}"], label (report-date r) .. [class : "quiet"]] .. [class : "pulse-report-meta"],
     button [report-title r, [on : "report-open", id : r id]] .. [class : "pulse-report-open", hint : "Open {r id}: {report-title r}"],
     if (place = "") [nothing, label place .. [class : "pulse-location"]],
-    label "{r id} · {report-by [r, m]} {report-time r}" .. [class : "quiet pulse-source"]] .. [class := "box pulse-report-tile"]
+    label "{report-by [r, m]} {report-time r}" .. [class : "quiet pulse-source"]] .. [class := "box pulse-report-tile"]
 ]
 report-comments : [s id | in-view [s messages, s view] keep [m | m thread = id and (m kind = "talk" or (m kind = "reply") or (m kind = "field-comment"))]]
 report-details : [s m |
@@ -733,9 +734,9 @@ field-log : [s entries |
   column [row [heading "PULSE", today-label (s today), button [if (ticking s) ["On the clock", "Time"], [on : "time"]]] .. [class : "top-line pulse-log-head"],
     box [if (s round-source = "") [nothing, row [column [label "PLANNED CHECK" .. [class : "quiet"], para (if (planned = none) ["Walkdown", planned title])] .. [class : "pulse-check-name"], link ["pulse.html", [label "Clear"]]] .. [class : "pulse-check-context"]], capture-actions (channel s), para "Capture from a safe position. Urgent hazards: follow site procedures first." .. [class : "pulse-safety"]] .. [class := "box pulse-start"],
     outbox-bar s,
-    row [link ["../lab/rounds.html", [label "Plan checks & walkdowns →"]]] .. [class : "pulse-view-links"],
-    row [heading "Field log", text-box [text : s find, on : [on : "find"], hint : "Search field reports", kind : "search", live : true]] .. [class : "pulse-log-search"],
-    if (shown count = 0) [para (if (s find = "") ["No reports in this project yet.", "No field reports match your search."]) .. [class : "pulse-empty quiet"], column ((shown take 40 each report-tile) .. [if (shown count > 40) [para "Showing the latest 40. Search to narrow the list." .. [class : "quiet"], nothing]]) .. [class : "pulse-list"]]
+    row [heading "Field log", link ["../lab/rounds.html", [label "Plan walkdown"]] .. [class : "pulse-walkdown-link"], text-box [text : s find, on : [on : "find"], hint : "Search field reports", kind : "search", live : true]] .. [class : "pulse-log-search"],
+    if (shown count = 0) [para (if (s find = "") ["No reports in this project yet.", "No field reports match your search."]) .. [class : "pulse-empty quiet"], column (shown take (s field-limit) each report-tile) .. [class : "pulse-list"]],
+    if (shown count > (s field-limit)) [row [label "{s field-limit} of {shown count} matching reports" .. [class : "quiet"], button ["Show 12 more", [on : "field-more"]]] .. [class : "pulse-more"], nothing]
   ] .. [class : "pulse-log"]
 ]
 quick-form : [s |

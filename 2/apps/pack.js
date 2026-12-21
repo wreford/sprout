@@ -12,7 +12,7 @@ let view=valid(path.searchParams.get('view'),['packages','unlock','jar'],'packag
 let pick=path.searchParams.get('show')||'', inspecting=!!pick, all=[], db={}, loading=false, queued=false, request=0, worker=null, serial=0, analysisId=0;
 let createPending=path.searchParams.has('create');
 const KINDS=['projects','activities','components','orgs',...Object.keys(LABELS)];
-const filters=[['all','All'],['hold','Holds'],['review','Review'],['unmapped','Unmapped'],['complete','Complete'],['detail','Detail plan']];
+const filters=[['all','All'],['hold','Holds'],['review','Review'],['unmapped','Unmapped'],['complete','Complete'],['detail','Detail']];
 const el={project:$('#project'),type:$('#type'),find:$('#find'),refresh:$('#refresh'),filters:$('#filters'),count:$('#count'),workspace:$('#workspace'),list:$('#list'),detail:$('#detail')};
 el.type.value=type;el.find.value=q;
 const fmt=d=>!d?'Not dated':/^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):String(d);
