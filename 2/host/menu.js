@@ -187,5 +187,5 @@ function displaySproutError(e){import('./sprout-context.js').then(m=>m.reportErr
 export function linkItems(t) {
   const u=t.link?new URL(t.link,location.href):null, creator=t.id&&u?.origin===location.origin&&u.pathname.startsWith('/2/')&&creatorLink(t.id,'',u.searchParams.get('project')||'');
   return { head: t.id ? { id: t.id, title: t.title !== t.id ? t.title : '' } : null,
-    groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [sproutItem(t), creator && { text: 'Create app from record', href: creator }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
+    groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [sproutItem(t), creator && { text: 'Build view with blocks', href: creator }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
 }

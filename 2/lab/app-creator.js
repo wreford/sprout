@@ -13,7 +13,7 @@ function note(text){$('#block-note').textContent=text}
 function scope(text){$('#scope').textContent=text}
 function fmt(n){return typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('en-CA',{maximumFractionDigits:2}):String(n??'Not measured')}
 function restore(ask=true){if(ask&&dirty&&!confirm('Replace manual code edits with the current block recipe?'))return false;source.value=program(recipe);dirty=false;note('Blocks and code are synchronized.');updateIDE();return true}
-function updateIDE(){$('#ide').disabled=dirty;$('#ide-cells').disabled=dirty||!records.length||records.length>MAX_ROWS;$('#code-note').textContent=dirty?'Manual code can be downloaded. Full IDE handoff is restricted to generated code.':'Open code only, or include up to 100 selected local project cells. Code + cells snapshots cannot be shared as a page link.'}
+function updateIDE(){$('#ide').disabled=dirty;$('#ide-cells').disabled=dirty||!records.length||records.length>MAX_ROWS;$('#code-note').textContent=dirty?'Download your edited program. Opening with project cells is restricted to block-generated programs.':'Open the generated program with up to 100 selected local cells. This snapshot cannot be shared as a page link. Code-only handoff is in export options.'}
 function setLevel(next){level=next;for(const b of document.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',String(b.dataset.level===level));$('#blocks').hidden=level!=='blocks';$('#code-panel').hidden=level==='blocks';$('#hal-panel').hidden=level!=='hal'}
 function inputs(){
  const d=DATASETS[recipe.dataset];$('#dataset').value=recipe.dataset;

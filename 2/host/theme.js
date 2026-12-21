@@ -2,6 +2,9 @@
 // the page's top bar. The apps' frame (frame.js) makes its own; both keep the same key, so the look is one across the site.
 // A plain script in the head, not a module: a module runs after the first paint, so the page would show in the wrong look first.
 (() => {
+  // Standalone tools use this shared theme even when they have their own navigation.
+  const standard = new URL('./ui-standard.js', document.currentScript?.src || location.origin + '/2/host/theme.js');
+  import(standard.href).catch(e => console.warn('Working UI style unavailable', e));
   const KEY = 'taskiap.workspace.theme', de = document.documentElement;
   try { const t = localStorage.getItem(KEY); if (t) de.dataset.theme = t } catch (e) {}
   const dark = () => de.dataset.theme === 'dark' || (!de.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
