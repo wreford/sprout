@@ -789,7 +789,16 @@ export function start(boot, place = document.querySelector('#app')) {
     if ('found' in data) return found(data.found);
     if (data.menu) return menuAnswered(data.menu);
     if (data.projects) { stale = data.stale || false; return void dispatchEvent(new CustomEvent('projects', { detail: data })) }   // for the frame's project picker (frame.js); stale: records kept over an older demonstration
-    if (data.failed) { const b = document.querySelector('#banner'); if (b && root.querySelector(':scope > .snap')) { b.hidden = false; b.textContent = 'This page could not start: ' + data.failed + ' Below is the page as built, from the demonstration\'s records; nothing on it responds.' } else root.textContent = 'This page could not start: ' + data.failed; return }
+    if(data.failed){
+      const b=document.querySelector('#banner'),snapshot=!!root.querySelector(':scope > .snap'),dest=b&&snapshot?b:root;
+      if(b&&snapshot)b.hidden=false;
+      dest.textContent='This page could not start: '+data.failed+(data.failedPhase?' (Stage: '+data.failedPhase+(data.failedCode!==undefined&&data.failedCode!==null?', SQLite code '+data.failedCode:'')+').':'');
+      if(snapshot)dest.append(document.createTextNode(' Below is the built demonstration snapshot; the controls are not connected to your project.'));
+      if(data.failedCode!==undefined&&data.failedCode!==null||/storage|sqlite|private-file|database|project.*records/i.test((data.failedPhase||'')+' '+data.failed)){
+        const recovery=document.createElement('a');recovery.href='/2/recovery/';recovery.textContent='Check local storage and verified backup';recovery.className='v-button';
+        dest.append(document.createTextNode(' '),recovery);
+      }return;
+    }
     if ('asOf' in data) asOf = data.asOf;   // the calendar's ends and the day looked back to
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }

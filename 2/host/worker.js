@@ -704,11 +704,12 @@ onmessage = async ({ data }) => {
   const b = boot = data.boot;
   t0 = performance.now(); for (const k in marks) marks[k] -= Math.round(t0); marks.origin = performance.timeOrigin + t0;   // marks made before the boot (the early start) come out below 0
   for (const u of Object.values(b.pages)) text(u).catch(() => {});   // fetched while SQLite opens
+  let startupStage="opening project storage";
   try {
-    await (early?.open ?? open()); lap('sqlite'); mark('sqlite');
+    await (early?.open ?? open()); lap('sqlite'); mark('sqlite'); startupStage="loading the Sprout runtime";
     await (early?.prepare ?? prepare(text)); lap('sprout');
-    await movePages();
-    const [shipped, list] = await Promise.all([Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])).then(Object.fromEntries), text(LIST)]);
+    startupStage="checking saved app versions"; await movePages();
+    startupStage="loading shipped app sources"; const [shipped, list] = await Promise.all([Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])).then(Object.fromEntries), text(LIST)]);
     catalogue = listed(list); pages = plainPages(list);
     if (requiresOf(shipped[b.app] ?? '').includes('apps')) {   // a page that drives the apps (PULSE, the project home): every app in the list, kept too
       const more = catalogue.map(a => a.name).filter(n => !(n in shipped));
@@ -718,12 +719,12 @@ onmessage = async ({ data }) => {
       Object.assign(shipped, Object.fromEntries(await Promise.all(named.map(async n => [n, await text(new URL(`${n}.sp`, LIST))])))) }
     // the demonstration if nothing is kept yet; shipped pages: a newer one is added unless edited, all in one turn;
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
-    const tries = await use(() => { seedDemo(b.again); const seeds = [];
+    startupStage="checking local project and app records"; const tries = await use(() => { seedDemo(b.again); const seeds = [];
       for (const [name, src] of Object.entries(shipped)) { const l = latest(name); if (!l || (l.origin === 'shipped' && l.source !== src)) seeds.push({ name, source: src, origin: 'shipped' }) }
       if (seeds.length) loop.push('seed', { pages: seeds }, { retries: 0 });
       boot.pages = [...new Set([...names(), ...seeds.map(p => p.name)])].sort();
       return b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]) });
-    say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos").filter(r => r.id === PROJECT)), project: PROJECT, stale: stale && DEMO_VERSION });   // the frame's project picker (and the tab's line when the demonstration is newer than the records kept)
-    mark('pages'); openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
-  } catch (e) { say({ failed: e.message || String(e) }) }
+    startupStage="reading available projects"; say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos").filter(r => r.id === PROJECT)), project: PROJECT, stale: stale && DEMO_VERSION });   // the frame's project picker (and the tab's line when the demonstration is newer than the records kept)
+    startupStage="opening the working app"; mark('pages'); openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
+  } catch (e) { const f=E.storageError(e,startupStage,db);say({failed:f.message||String(f),failedPhase:f.storagePhase,failedCode:f.storageCode}) }
 };

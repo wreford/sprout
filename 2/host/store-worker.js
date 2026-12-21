@@ -37,10 +37,23 @@ const INDEX = when => `insert into search select kind, id, data->>'project', coa
   (select group_concat(value, ' ') from json_tree(data) where type = 'text' and lower(substr(value,1,11)) <> 'data:image/') from records where kind <> 'meta' and kind not like 'model-%' and ${when}`;
 const KEYS = "(kind, id) in (select value->>0, value->>1 from json_each(?))";
 import { SQL_FUNCTIONS, GIS_SQL } from "../../engine/geo.js";
+import {readPoolEntries,guardPoolMetadata,storageUnavailable} from "../recovery/storage-core.js";
 // the engine's calculations, for SQL as for Sprout (geo.js: site coordinates from latitude and longitude and back), and
 // the spatial tables kept in step with the records (decisions 49 and 52)
 const withGis = db => { for (const [name, f] of Object.entries(SQL_FUNCTIONS)) db.createFunction({ name, xFunc: (cx, ...a) => f(...a), arity: -1, deterministic: true, innocuous: true }); db.exec(GIS_SQL); };
-export let S, why = "", migrationWarning = "";   // why: what kept SQLite from using the file system (shown on the user's own screen, never sent anywhere)
+export let S, why = "", migrationWarning = ""; // local diagnostics only; never sent to another service
+// Tag SQLite failures at the failing operation, before close/rollback resets
+// the extended code. Only stage/result code are exposed, never SQL/records.
+export function storageError(error,phase,db){
+ const e=error&&typeof error==="object"?error:new Error(String(error));
+ if(!e.storagePhase)e.storagePhase=e.cause?.storagePhase||phase;
+ if(e.storageCode===undefined){
+  let code=Number.isInteger(e.resultCode)?e.resultCode:Number.isInteger(e.cause?.storageCode)?e.cause.storageCode:Number.isInteger(e.cause?.resultCode)?e.cause.resultCode:null;
+  try{if(code!==null&&db?.pointer&&S?.capi?.sqlite3_extended_errcode){const extended=S.capi.sqlite3_extended_errcode(db.pointer);if(extended&&(extended&255)===(code&255))code=extended}}catch{}
+  if(code!==null)e.storageCode=code;
+ }
+ return e;
+}
 let pool, mem = null, saving = 0, turns = null;
 const P = new WeakMap();   // each open database's prepared statements
 // the in-memory database's bytes in IndexedDB: saved only by a tab that wrote since (a tab that only read never overwrites them)
@@ -60,7 +73,14 @@ export async function open(opfs, bootstrap) {
     // a tab opening asks whoever holds the store to let go, as a turn does, and keeps asking while it waits: a busy tab
     // (CORE refining its forecast) otherwise keeps it past the wait, and this tab would start on an empty copy in memory
     const ask = new BroadcastChannel(NAME + ".store.turn"), nag = setInterval(() => ask.postMessage(0), 500); ask.postMessage(0);
-    pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(30000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true });
+    pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(30000) }, async () => {
+      // Vendor SAH initialization may truncate malformed metadata. Check only
+      // existing header sectors before installing the VFS; the write lock
+      // is already held. No database payload is read and nothing is created.
+      let entries;
+      try{entries=await readPoolEntries(navigator.storage,{allowMissing:true});if(entries!==null)existingPool=true;guardPoolMetadata(entries)}
+      catch(e){if(!storageUnavailable(e))existingPool=true;throw storageError(e,"validating existing private-file metadata")}
+      const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true });
       // Only a brand-new pool: build the same transactional seed in SQLite WASM
       // memory, then write the finished file sequentially once under this lock.
       // Never import into an existing pool (including old or unseeded stores).
@@ -74,11 +94,11 @@ export async function open(opfs, bootstrap) {
       }
       p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
     turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; persistent = true; } catch (e) { if(existingPool)throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e}); why = e.name === "TimeoutError" ? "another tab kept the records for 30 seconds, so this one works on a copy in memory" : `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
-  if (persistent) { await upgradeDepthWhenNeeded(); return; }
+  if (persistent) { try{await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); }
   catch(e){mem.close();mem=null;throw new Error("Existing local database copy could not be read: "+(e.message||e)+". No records were reset.",{cause:e});}
-  ready(mem); await upgradeDepthWhenNeeded();
+  try{ready(mem);await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking the saved memory database",mem)}
 }
 // once a database is open: its schema, functions and index, and the writes' statements prepared (finalized as it closes)
 const HOT = { put: "insert or replace into records values(?,?,?,?)", log: "insert into changes(at,kind,id,data,who,turn) values(?,?,?,?,?,?)", del: "delete from records where kind=? and id=?",
@@ -86,7 +106,7 @@ const HOT = { put: "insert or replace into records values(?,?,?,?)", log: "inser
 export const ready = db => { if (db.selectValue("select 1 from sqlite_master where name = 'changes'")) LOGGED(db); db.exec(SCHEMA); withGis(db); if(!db.selectValue("select 1 from search limit 1"))db.exec(INDEX("1")); const p = {}; for (const k in HOT) p[k] = db.prepare(HOT[k]); P.set(db, p); };
 const step = (db, k, ...a) => {
  const st = P.get(db)[k];
- try { st.bind(a).step(); } catch(e) { try{st.reset()}catch{} throw e; }
+ try { st.bind(a).step(); } catch(e) { const failure=storageError(e,"SQLite record or index write",db);try{st.reset()}catch{} throw failure; }
  st.reset();
 };
 // SQLite may automatically roll back an entire transaction (e.g. RAISE(ROLLBACK),
@@ -97,6 +117,7 @@ export function atomic(db,fn){
  db.exec("begin immediate");
  try{const result=fn(db);db.exec("commit");return result}
  catch(error){
+  error=storageError(error,"SQLite transaction",db);
   try{
    if(!S?.capi?.sqlite3_get_autocommit||!S.capi.sqlite3_get_autocommit(db.pointer))db.exec("rollback");
   }catch(cleanup){
@@ -139,9 +160,17 @@ const letGo = () => {
 };
 const take = () => held || (turns.postMessage(0), held = new Promise((ok,no)=>{
  navigator.locks.request(NAME+".store",{signal:AbortSignal.timeout(30000)},()=>new Promise(async done=>{
-  let db=null;
-  try{await pool.unpauseVfs();db=new pool.OpfsSAHPoolDb("/"+FILE);ready(db);ok(now={db,done})}
-  catch(e){held=null;try{db?.close()}catch{}try{pool.pauseVfs()}catch{}done();no(e)}
+  let db=null,phase="validating existing private-file metadata";
+  try{
+   // unpauseVfs reacquires the same SAH pool and has the same malformed-
+   // header cleanup behaviour as initial installation. Recheck only on an
+   // actual lock reacquisition, never while a database handle is held.
+   guardPoolMetadata(await readPoolEntries(navigator.storage));
+   phase="acquiring existing private-file handles";await pool.unpauseVfs();
+   phase="opening SQLite project file";db=new pool.OpfsSAHPoolDb("/"+FILE);
+   phase="checking project schema and search index";ready(db);ok(now={db,done})
+  }
+  catch(e){const failure=storageError(e,phase,db);held=null;try{db?.close()}catch{}try{pool.pauseVfs()}catch{}done();no(failure)}
  })).catch(e=>{held=null;no(new Error("Could not acquire the existing project store: "+(e.message||e)+". Close other tabs and reload.",{cause:e}))});
 }));
 export const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : (busy++, take()).then(({ db }) => fn(db))
