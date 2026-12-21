@@ -236,3 +236,11 @@
  .site-workbench .site-title .v-heading{font-size:15px}
  .site-workbench .site-find-row .v-pick,.site-workbench .site-area-lod .v-pick{font-size:13px}
 }
+
+/* Detail date and quick-return stay together on a 390px phone. */
+.site-workbench .site-depth-controls{align-items:center;justify-content:flex-start}
+.site-workbench .site-depth-controls>.v-row{display:flex;flex:1 1 212px;flex-wrap:nowrap;gap:4px;align-items:center}
+.site-workbench .site-depth-controls input[type=date]{width:auto;flex:1 1 120px;min-width:0}
+.site-workbench .site-depth-controls .v-button{white-space:nowrap}
+
+.site-scene-tools{display:flex;gap:5px;align-items:center}.site-scene-tools .site-fit-extent{min-height:40px;padding-inline:10px}

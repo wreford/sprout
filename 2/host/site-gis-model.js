@@ -32,6 +32,36 @@ export const screenings = [
     polygon('North logistics review area',[[92,174],[252,180],[243,252],[93,246]])]),
 ];
 
+// Optional display footprints of the SAME BIM elements in the selected LOD/date.
+// These are bounding envelopes on the model's local plan, not survey polygons.
+const MODEL_LAYERS = [
+  ['model-structure','Model structure extents','#52678e'],
+  ['model-civil','Model civil / coastal extents','#9c7753'],
+  ['model-services','Model services & plant extents','#287c81'],
+  ['model-rooms','Model space allowances','#916aab'],
+];
+const modelClass = item => {
+  const c=item.ifc||'', id=String(item.id||'');
+  if(c==='IfcSpace')return 'model-rooms';
+  if(/Pipe|Cable|Solar|LightFixture|BuildingElementProxy/.test(c)||/solar|main|outfall|power|energy/.test(id))return 'model-services';
+  if(/Civil|Geographic|Pile/.test(c)||/seawall|breakwater|runway|island-fill|airfield|ferry-piers|helipad/.test(id))return 'model-civil';
+  return 'model-structure';
+};
+export function modelEnvelopeLayers(items, date='') {
+  const layers=MODEL_LAYERS.map(([id,name,colour])=>({id,name,colour,source:'Published fictional Harbour BIM geometry',date,dateLabel:'view date',derived:true,description:'Plan bounding envelope of an existing model item. Select its exact parent record for work and dates. Not surveyed limits, a quantity takeoff or an authorization.',features:[]}));
+  const byId=new Map(layers.map(l=>[l.id,l]));
+  const seen=new Set();
+  for(const it of items||[]){
+    const b=it.box;
+    if(!it.id||seen.has(it.id)||it.state==='gone'||/hi-(?:harbour|shoreline)$/.test(it.id)||!Array.isArray(b)||b.length!==6||!b.every(Number.isFinite)||b[1]<=b[0]||b[3]<=b[2])continue;
+    seen.add(it.id);
+    const f=polygon(it.label||it.id,[[b[0],b[2]],[b[1],b[2]],[b[1],b[3]],[b[0],b[3]]]);
+    Object.assign(f,{modelElement:it.id,modelState:it.state||'there'});
+    byId.get(modelClass(it)).features.push(f);
+  }
+  return layers.filter(l=>l.features.length);
+}
+
 const isObject = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const clean = (s, n) => typeof s === 'string' ? s.trim().slice(0,n) : '';
 const numeric = a => typeof a === 'number' && Number.isFinite(a);
@@ -74,7 +104,7 @@ export function parseGeoJSON(obj, anchor) {
 export function exportGeoJSON(layers, anchor) {
   return {type:'FeatureCollection',features:layers.flatMap(l=>l.features.map(f=>({
     type:'Feature',
-    properties:{name:f.name, layer:l.name, source:l.source, date:l.date, origin:l.imported?'user import (unverified)':'synthetic screening example'},
+    properties:{name:f.name, layer:l.name, source:l.source, date:l.date, origin:l.imported?'user import (unverified)':l.derived?'derived fictional BIM bounding envelope':'synthetic screening example',...(l.derived?{modelElement:f.modelElement,modelState:f.modelState}: {})},
     geometry:l.imported?f.geometry:convert(f.geometry,p=>lonLatFromMetres(anchor,p)),
   })))};
 }

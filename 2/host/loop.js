@@ -140,8 +140,19 @@ export function makeLoop(db, o) {
       related: S.word('related', (kind, arg) => {
         const r=current;if(r&&!r.reads.has(kind))r.reads.set(kind,counter(kind));
         const q=S.toJS(arg),id=typeof q?.id==='string'?q.id:'',ids=Array.isArray(q?.ids)?q.ids.map(String):[];
-        const match=x=>ids.includes(x.id)||(id&&x.data.includes(id));
-        const rows=L.cut===null?db.selectObjects("select id,data from records where kind=? and (id in (select value from json_each(?)) or (?<>'' and instr(data,?)>0)) order by pos",[kind,JSON.stringify(ids),id,id]):db.selectObjects(AS_OF,[kind,L.cut]).filter(match);
+        // An exact-set relation query is used by the schedule detail: index the
+        // input IDs once, scan each JSON record once, and return only candidates
+        // that cite a source in explicit link/package/activity fields. It avoids
+        // one substring SQL query per component and preserves historical cuts.
+        const refs=new Set(Array.isArray(q?.references)?q.references.filter(v=>typeof v==='string'&&v):[]);
+        const direct=new Set(ids),normal=v=>String(v??'').trim().replace(/\s+/g,' ');
+        const references=x=>{if(!refs.size)return false;if(refs.has(x.id))return true;
+          let a;try{a=JSON.parse(x.data)}catch{return false}
+          for(const k of ['wbs','cwp','pwp','activity'])if(refs.has(normal(a?.[k])))return true;
+          for(const k of ['from','links'])for(const item of Array.isArray(a?.[k])?a[k]:String(a?.[k]??'').split(','))if(refs.has(normal(item)))return true;
+          return false};
+        const match=x=>direct.has(x.id)||(id&&x.data.includes(id))||references(x);
+        const rows=L.cut===null?(refs.size?db.selectObjects("select id,data from records where kind=? order by pos",[kind]).filter(match):db.selectObjects("select id,data from records where kind=? and (id in (select value from json_each(?)) or (?<>'' and instr(data,?)>0)) order by pos",[kind,JSON.stringify(ids),id,id])):db.selectObjects(AS_OF,[kind,L.cut]).filter(match);
         return S.list(rows.map(x=>{if(r)r.was[kind+'/'+x.id]??=x.data;return fromRecord(x.data,o.fields?.(kind))}));
       }, { now: true }),
       was: S.word('was', (kind, rec) => { const t = current?.was[kind + '/' + S.get(rec, 'id', o.up)]; return t ? fromRecord(t, o.fields?.(kind)) : rec }),
