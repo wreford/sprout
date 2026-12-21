@@ -14,10 +14,11 @@ export { LIMIT };
 // when nothing has added past that end yet, so the older cell, which reads only its own n, never sees it. Changing a
 // numbered field a copy shares copies the array first. Answers, = and the canonical text are the same as with one Map.
 export class Fields {
-  constructor(a = [], n = a.length, m = null) { this.a = a; this.n = n; this.m = m }
+  constructor(a = [], n = a.length, m = null) { this.a = a; this.n = n; this.m = m; this.lazyScan = undefined }
   get(k) { return typeof k === 'number' && k >= 1 && k <= this.n && k % 1 === 0 ? this.a[k - 1] : this.m?.get(k) }
   has(k) { return this.get(k) !== undefined }
   set(k, x) {
+    this.lazyScan = undefined; // an actual changed field invalidates only this immutable version
     if (typeof k === 'number' && k % 1 === 0 && k >= 1 && k <= this.n + 1) {
       if (k <= this.n || this.a.length !== this.n) this.a = this.a.slice(0, this.n);   // shared: copied before it changes
       this.a[k - 1] = x; if (k > this.n) { this.n++; this.m?.delete(k); for (let j; this.m?.has(j = this.n + 1);) { this.a.push(this.m.get(j)); this.m.delete(j); this.n++ } } return this }
@@ -532,7 +533,28 @@ function termOf(d, is, i) {   // the term at place i of the first chain in d tha
 }
 const word0 = w => ts => ts[0]?.w === w, at1 = (c, i, s) => read(c.f.get(i), { names: c.f, depth: s.depth });
 const yes = (r, d, s, env) => typeof r === 'boolean' ? r : send(r, { t: d.pick ??= termOf(d, ts => ts[0]?.w === 'if' && ts[2]?.c, 2), env: { names: env ?? NONE, up: s, depth: s.depth, through: true } }, d.pick, s);   // what if makes of anything but true or false
-const lazyIn = c => { const f = c.f; for (let i = 0; i < f.n; i++) if (f.a[i].lazy) return true; if (f.m) for (const x of f.m.values()) if (x.lazy) return true; return false };   // no generator: has and get ask it of big cells
+const lazyIn = c => { const f = c.f; if (f.lazyScan !== undefined) return f.lazyScan; for (let i = 0; i < f.n; i++) if (f.a[i].lazy) return f.lazyScan = true; if (f.m) for (const x of f.m.values()) if (x.lazy) return f.lazyScan = true; return f.lazyScan = false }; // on-demand per Fields version; has/get no longer rescan a plain index for every key
+// The standard unique reducer otherwise searches every preceding element.
+// Fuse only the library's own reducer over dense, already-known primitives.
+// Held/effectful/structural values, custom folds, debugger and arbitrary user
+// reducers retain the ordinary Sprout evaluation and = semantics.
+const UNIQUE_REDUCER = '[seen x | if (seen keep [s | s = x] #count > 0) [seen, seen .. [x]]]';
+function primitiveUnique(c, f, start, n, t) {
+  if (n < 32 || hooks.step || hooks.watch || !f.fn?.u?.lib || f.fn.u.name !== 'lib' || f.fn.text !== UNIQUE_REDUCER || !isCell(start) || start.f.size || c.f.size !== n) return SLOW;
+  const seen = new Set(), out = [];
+  for (let i = 1; i <= n; i++) {
+    if ((i & 1023) === 0 && performance.now() > until) late(t); // retain the turn time budget
+    const field = c.f.get(i);
+    if (!field || !Object.prototype.hasOwnProperty.call(field, 'v') || field.lazy || field.h) return SLOW; // never force a held input speculatively
+    const v = field.v, type = typeof v;
+    if (type !== 'string' && type !== 'boolean' && (type !== 'number' || !Number.isFinite(v))) return SLOW;
+    // Sprout same() compares finite numbers by their 15-digit canonical text,
+    // not JS number identity. Type prefix keeps text/numbers/booleans distinct.
+    const key = type === 'number' ? 'n' + show(v) : type === 'string' ? 's' + v : 'b' + v;
+    if (!seen.has(key)) { seen.add(key); out.push(v) }
+  }
+  return list(out);
+}
 const FAST = {
   '[f | spread [1, cell #count, [i | v : f (cell i), [v]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
     if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, at1(c, i, s), T, s)); return list(out) },
@@ -541,7 +563,7 @@ const FAST = {
     const n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1); if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) { const v = at1(c, i, s); if (yes(send(f, v, T, s), d, s, new Fields().set('v', { v }))) out.push(v) } return list(out) },
   '[start f | go : [acc a b | mid : ((a + b) / 2 floor), if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]'(s, d) {
     const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1); let acc = s.names.get('start').v;
-    if (!ok(f)) return SLOW; for (let i = 1; i <= n; i++) acc = send(f, list([acc, at1(c, i, s)]), T, s); return acc },
+    if (!ok(f)) return SLOW; const unique = primitiveUnique(c, f, acc, n, T); if (unique !== SLOW) return unique; for (let i = 1; i <= n; i++) acc = send(f, list([acc, at1(c, i, s)]), T, s); return acc },
   '[n | spread [1, n min (cell #count), [i | [cell i]]]]'(s, d) { const n = s.names.get('n').v, c = s.whole[1], q = asked(c, 'take', () => Number.isInteger(n) && n >= 0 && { n }); if (q) return q;
     const T = d.T ??= termOf(d, ts => ts[0]?.w === 'cell' && ts[1]?.w === 'i', 1);
     if (!Number.isInteger(n)) return SLOW; const out = [], m = Math.min(n, count(c.f)); for (let i = 1; i <= m; i++) out.push(send(c, i, T, s)); return list(out) },
