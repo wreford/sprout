@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {seedRows} from '../demo/demo.js';
+import {prepareContext} from './path-multiverse-engine.js';
+import {change,changes,decodePlay,newBranch,branchName,readBranches,writeBranches,scopeKey,delta,movedRows} from './path-multiverse-model.js';
+const db={};for(const [k,id,r] of seedRows(null))(db[k]??=[]).push(r);
+const project='harbour-island',date='2027-04-19',before=JSON.stringify(db),act='activity-hi-t4-finish';
+const play=[{what:'days',act,n:600},{what:'start',act,date:'2028-09-11'}];
+assert.deepEqual(decodePlay('#play='+encodeURIComponent(JSON.stringify(play)),db.activities,project),play);
+assert.throws(()=>decodePlay('#play=bad',db.activities,project));assert.throws(()=>changes([{what:'days',act:'missing',n:3}],db.activities,project));assert.throws(()=>change({what:'days',act,n:0},db.activities,project));
+assert.throws(()=>change({what:'days',act:'activity-hi-t4-complete',n:3},db.activities,project));assert.throws(()=>change({what:'start',act:'activity-hi-tunnel-tube',date:'2028-09-11'},db.activities,project));assert.equal(change({what:'start',act,date:'2028-09-09'},db.activities,project).date,'2028-09-11');
+const kv=new Map(),local={getItem:k=>kv.get(k)||null,setItem:(k,v)=>kv.set(k,v)},branch=newBranch('Scenario A',[],'a',play);
+writeBranches(local,project,date,[branch]);assert.deepEqual(readBranches(local,project,date),[branch]);assert.deepEqual(readBranches(local,project,'2027-04-20'),[]);assert.throws(()=>branchName('scenario a',[branch]));
+const ctx=await prepareContext(db,project,date,500),baseline=ctx.baseline,alt=ctx.compare(play),same=ctx.compare([]);
+assert.equal(baseline.runs,500);assert.equal(alt.runs,500);assert.equal(baseline.finish,'2031-06-30');assert.deepEqual(same,baseline);assert.notEqual(alt.finish,baseline.finish);assert.notEqual(alt.p80,baseline.p80);assert.equal(JSON.stringify(db),before);assert.ok(movedRows(alt,baseline).some(r=>r.id===act));
+console.log('Native baseline',baseline.finish,baseline.p50,baseline.p80,'Alternative',alt.finish,alt.p50,alt.p80,delta(alt,baseline));console.log('MULTIVERSE native PATH, local scenario persistence, import validation and baseline immutability passed.');
