@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eaf0e7"><meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:"><title>Cedar Creek Footbridge · TaskIAP</title><link rel="icon" href="/icons/taskiap-mark.svg"><link rel="stylesheet" href="trail-home.css"></head>
+<body><main class="trail" id="app">
+<header><a href="/" class="brand" data-project-switch aria-label="Choose a project"><img src="/icons/taskiap-mark.svg" alt="">TaskIAP</a><span class="subtle">Tiny project · fictional</span><a href="/" class="projects" data-project-switch>All projects</a></header>
+<section class="intro"><div><div class="kicker">CEDAR CREEK GREENWAY</div><h1>Cedar Creek Footbridge</h1><p>18 m trail crossing · one crew · three work packages</p></div><div class="summary" aria-live="polite"><strong id="progress">—</strong><span>tasks complete</span></div></section>
+<div class="projectline"><span><i class="green"></i> <strong id="status">Opening records…</strong></span><span>Contract <b id="budget">$148k</b></span><span>Finish <b id="finish">May 28</b></span></div>
+<section class="board">
+ <div class="site"><div class="section-head"><div><h2>Bridge and creek</h2><p>Interactive topography · select any part</p></div><div class="toggle" role="group" aria-label="Model stage"><button type="button" data-stage="reported">Progress</button><button type="button" data-stage="design" aria-pressed="true">Design</button></div></div>
+ <div id="trail-scene" class="scene" aria-label="Interactive 3D terrain and footbridge"><span>Opening 3D…</span></div>
+ <div class="scene-tools"><span>Drag · pinch · tap a model part</span><button id="fit" type="button">Fit</button><button id="zoom-out" aria-label="Zoom out" type="button">−</button><button id="zoom-in" aria-label="Zoom in" type="button">+</button></div>
+ <div id="context" class="context" aria-live="polite"><strong>Explore the crossing</strong><p>Choose a structure, photo, task or check to see linked records here.</p></div>
+ <section class="evidence"><div class="section-head"><div><h2>Field notes</h2><p>Model illustrations and your own captures</p></div><button id="new-photo" type="button" class="primary">+ Photo / note</button></div><div id="photos" class="photos"></div></section>
+ </div>
+ <aside class="work"><div class="section-head"><div><h2>Crew plan</h2><p>4 people · 1 crew · one contract</p></div><span class="pill" id="today">14 May</span></div>
+ <div id="next" class="next"></div><div id="packages" class="packages"></div>
+ <details id="task-details"><summary>All tasks <span id="task-count"></span></summary><div id="tasks" class="tasks"></div></details>
+ <section class="checks"><div class="section-head"><div><h2>Checks</h2><p>Review records, not work authorization</p></div><span id="check-count" class="pill"></span></div><div id="checks"></div></section>
+ <div class="crew" id="crew"></div>
+ </aside>
+</section>
+<p class="fine" id="feedback" role="status">Fictional construction example. Model heights and geometry are illustrative, not surveyed, engineered or approved.</p>
+<dialog id="capture"><form id="capture-form"><div class="section-head"><h2>Add field observation</h2><button type="button" id="capture-close" aria-label="Close">×</button></div><label>Photo <input type="file" accept="image/*" capture="environment" id="photo-file"></label><img id="photo-preview" alt="Chosen photograph" hidden><label>Note <textarea id="photo-note" required maxlength="500" rows="3" placeholder="What did you see?"></textarea></label><label>Model part <select id="photo-part"><option value="">General crossing</option></select></label><button type="submit" class="primary">Save observation</button><p id="capture-status" role="status"></p></form></dialog>
+</main><script type="module" src="trail-home.js"></script></body></html>

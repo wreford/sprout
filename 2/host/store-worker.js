@@ -8,7 +8,7 @@
 // the log a later sync, an audit or an undo reads; records is its current state); events and now, the one loop's queue
 // (2/host/loop.js; decision 80); search, a full-text index of the records (FTS5: a title and every string in
 // the record, stemmed and without accents, so cranes finds crane and xtrud finds Xtrůd), kept in step by every write.
-import {HARBOUR,MINING,storeName,workspaceOfURL,harbourWriteGuard,miningWriteGuard} from './project-workspace.js';
+import {HARBOUR,MINING,TRAIL,storeName,workspaceOfURL,workspaceWriteGuard} from './project-workspace.js';
 const workspace=workspaceOfURL(globalThis.location?.href)||workspaceOfURL(import.meta.url)||HARBOUR;
 const NAME=storeName(workspace), FILE="store.db";
 export const storeWorkspace=workspace;
@@ -103,22 +103,60 @@ export async function open(opfs, bootstrap) {
     if(existingPool)throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e});
     why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`;
   }
-  if (persistent) { try{if(workspace===MINING)await seedMiningIfEmpty();else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
+  if (persistent) { try{if(workspace===TRAIL)await seedTrailIfEmpty();else if(workspace===MINING)await seedMiningIfEmpty();else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); }
   catch(e){mem.close();mem=null;throw new Error("Existing local database copy could not be read: "+(e.message||e)+". No records were reset.",{cause:e});}
-  try{ready(mem);if(workspace===MINING)await seedMiningIfEmpty();else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking the saved memory database",mem)}
+  try{ready(mem);if(workspace===TRAIL)await seedTrailIfEmpty();else if(workspace===MINING)await seedMiningIfEmpty();else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking the saved memory database",mem)}
 }
 // once a database is open: its schema, functions and index, and the writes' statements prepared (finalized as it closes)
+async function seedTrailIfEmpty(){
+ const demo=await import('../demo/cedar-creek-trail/data.js');
+ const result=await withDb(db=>{
+  if(db.selectValue("select 1 from records limit 1")){
+   const projects=db.selectValues("select id from records where kind='projects'");
+   if(projects.length!==1||projects[0]!==TRAIL)throw Error("Trail storage identity mismatch; no data was reset.");
+   return 0;
+  }
+  const rows=demo.trailSeedRows();return OPS.write(db,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:demo.trailPast(rows)});
+ });
+ if(result)wrote();
+}
 async function seedMiningIfEmpty(){
  const demo=await import('../demo/longlac-camp/data.js');
- return withDb(db=>{const exists=db.selectValue("select 1 from records limit 1");if(exists){
+ let result;
+ try{result=await withDb(db=>{const exists=db.selectValue("select 1 from records limit 1");if(exists){
   const project=db.selectValue("select id from records where kind='projects' limit 1");
   if(project!==MINING)throw Error("Project storage identity mismatch; no data was reset.");
+  const version=db.selectValue("select data->>'version' from records where kind='meta' and id='kinds'");
+  if(version===10)return applyCampDetailUpgrade(db,demo);
   return 0;
  }
  const rows=demo.campSeedRows();
  return OPS.write(db,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:demo.campPast(rows)});
+ })}catch(error){
+  if(error?.rollbackFailed||String(error?.message||'').includes('identity mismatch'))throw error;
+  // Do not turn an optional data enrichment into a failed project startup.
+  // A fresh store still fails if no canonical records were seeded.
+  await withDb(db=>deferStartupUpgrade(db,error,'Boreal Ridge model detail'));
+  return;
+ }
+ if(result){wrote();if(typeof BroadcastChannel==='function'){const c=new BroadcastChannel(NAME+'.store');c.postMessage({changed:['meta','model-elements','components','activities','field-reports','messages']});c.close()}}
+}
+export function applyCampDetailUpgrade(db,demo){
+ return atomic(db,()=>{
+  const raw=db.selectValue("select data from records where kind='meta' and id='kinds'");
+  if(!raw)return null;const meta=JSON.parse(raw);
+  if(meta.version!==10||meta.workspace!==MINING||!db.selectValue("select 1 from records where kind='projects' and id=?",[MINING]))return null;
+  const current=db.selectArrays("select kind,id,data,pos from records"),history=db.selectArrays("select distinct kind,id from changes");
+  const {added,updated,blocked,version}=demo.campUpgradePlan(current,history);
+  const list=[...new Set([...(meta.list||[]),...added.map(([k])=>k)])],rows=xs=>xs.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]);
+  db.exec("insert into now values(null,-1)");
+  keep(db,rows(added),[],null,null,null,"add");
+  keep(db,[...rows(updated),["meta","kinds",JSON.stringify({...meta,list,version,borealDetail:{added:added.length,updated:updated.length,withheldWorkfaces:blocked.length}}),0]],[],null,null,null,"normal");
+  db.exec("delete from now where event is null and depth=-1");
+  db.exec({sql:"insert into events(kind,data) values ('seeded',json_object('records',?,'upgrade',1))",bind:[added.length+updated.length]});
+  return {added:added.length,updated:updated.length,withheldWorkfaces:blocked.length};
  });
 }
 const HOT = { put: "insert or replace into records values(?,?,?,?)", log: "insert into changes(at,kind,id,data,who,turn) values(?,?,?,?,?,?)", del: "delete from records where kind=? and id=?",
@@ -196,7 +234,7 @@ const take = () => held || (turns.postMessage(0), held = new Promise((ok,no)=>{
 export const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : (busy++, take()).then(({ db }) => fn(db))
   .finally(() => { busy--; clearTimeout(idle); if (asked) letGo(); else idle = setTimeout(letGo, 250); });
 // records written and logged, and the index kept in step: inside a transaction already open (a write here, or a 2.0 turn's)
-export function keep(db, put = [], del = [], who = null, turn = null, logged = null, indexMode = "normal") { if(workspace===MINING)miningWriteGuard(put);else harbourWriteGuard(put); const at = Date.now();   // logged: the kinds and ids whose versions are in the log already (the demonstration's past)
+export function keep(db, put = [], del = [], who = null, turn = null, logged = null, indexMode = "normal") { workspaceWriteGuard(workspace,put,del); const at = Date.now();   // logged: the kinds and ids whose versions are in the log already (the demonstration's past)
   for (const [k, id, d, pos] of put) { step(db, "put", k, id, pos || 0, d); if (!logged?.has(k + " " + id)) step(db, "log", at, k, id, d, who, turn); }
   for (const [k, id] of del) { step(db, "del", k, id); step(db, "log", at, k, id, null, who, turn); }
   // the index in step: these records' rows found through the index by their ids' words (unless an id has none), then made again
@@ -315,7 +353,7 @@ const OPS = {
   // its versions, [at, kind, id, json, who], logged first in their order, the last of each the record: demo.js)
   // (the events a write queues are done at once when no 2.0 page listens for changes, so CORE's own writes don't pile up;
   // an open 2.0 page hears the write on the store's channel instead)
-  write: (db, { put = [], del = [], who = null, seed = false, past = [], expectedRevision = null }) => atomic(db,() => { if(workspace===MINING)miningWriteGuard(put);else harbourWriteGuard(put); if (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision !== Number(db.selectValue("select coalesce(max(n), 0) from changes")))) throw new Error("Project records changed since preview."); if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
+  write: (db, { put = [], del = [], who = null, seed = false, past = [], expectedRevision = null }) => atomic(db,() => { workspaceWriteGuard(workspace,put,del); if (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision !== Number(db.selectValue("select coalesce(max(n), 0) from changes")))) throw new Error("Project records changed since preview."); if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
       if (!db.selectValue("select 1 from sqlite_master where name = 'listeners'") || !db.selectValue("select 1 from listeners where kind = 'changed'")) db.exec({ sql: "update events set state = 'done' where id > ? and kind = 'changed' and state = 'waiting'", bind: [from] });
       return n; }
     if (db.selectValue("select 1 from records limit 1")) return 0; // any existing records belong to the browser, not the seed

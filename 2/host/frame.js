@@ -1,4 +1,4 @@
-import {activeWorkspace,MINING,miningHome,harbourHome} from './project-workspace.js';
+import {activeWorkspace,MINING,TRAIL,miningHome,harbourHome,trailHome,portfolioHome} from './project-workspace.js';
 // 2.0's frame, 1.0's look (workspace/look.css): the dark side menu with every app and its icon (1.0's icons), the bar along
 // the top with the menu (a phone's), Find, the light-or-dark button. One list of
 // apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the footer,
@@ -52,13 +52,7 @@ if (page && top) {
   // Set the shared mark on both generated and live app shells.
   const mark = shell.querySelector('.brandic');
   if (mark?.getAttribute('src') !== '/icons/taskiap-mark.svg') mark?.setAttribute('src', '/icons/taskiap-mark.svg');
-  if (here === 'home' && !top.querySelector('.meet-hal')) {
-    const meet = Object.assign(document.createElement('a'), {
-      className: 'chip meet-hal', href: new URL('../../index.html?watch=hal#meet-hal', LIST).href,
-      textContent: 'Meet HAL'
-    });
-    top.querySelector('#theme')?.before(meet);
-  }
+  top.querySelector('.meet-hal')?.remove();
   // A direct old register URL still lands on its working page, with a short return to the CORE type.
   if (CORE_REGISTER_ROUTES.has(here) && !top.querySelector('.core-register-back')) {
     const register = REGISTER_BY_ROUTE.get(here);
@@ -68,9 +62,9 @@ if (page && top) {
   }
   new ResizeObserver(() => de.style.setProperty('--barh', top.offsetHeight + 'px')).observe(top);   // the bar's height: an app's own bars stick beneath it (tab.css)
   const side = shell.querySelector('#side'), menu = top.querySelector('#menu'), theme = top.querySelector('#theme');
-  const workspace=activeWorkspace();const brand=side.querySelector('.brand');brand.href=workspace===MINING?miningHome:harbourHome;
+  const workspace=activeWorkspace();const brand=side.querySelector('.brand');brand.href=portfolioHome(workspace);
   const switcher=document.createElement('label');switcher.className='portfolio-switch';switcher.style.cssText='display:block;margin:10px 12px;font-size:12px;color:var(--muted,currentColor)';switcher.textContent='Portfolio';const select=document.createElement('select');select.setAttribute('aria-label','Select portfolio');select.style.cssText='display:block;width:100%;margin-top:4px;padding:8px;border:1px solid currentColor;border-radius:7px;background:var(--panel,Canvas);color:inherit';
-  select.add(new Option('Boreal Ridge',miningHome));select.add(new Option('Harbour Island',harbourHome));select.value=workspace===MINING?miningHome:harbourHome;select.onchange=()=>location.assign(select.value);switcher.append(select);brand.after(switcher);
+  select.add(new Option('Boreal Ridge',miningHome));select.add(new Option('Harbour Island',harbourHome));select.add(new Option('Cedar Creek Footbridge',trailHome));select.value=portfolioHome(workspace);select.onchange=()=>location.assign(select.value);switcher.append(select);brand.after(switcher);
   side.setAttribute('aria-label','Tools');menu.setAttribute('aria-label','Open tools');menu.title='Tools';
   const narrow = matchMedia('(max-width: 980px)'), mainwrap = shell.querySelector('.mainwrap');
   const close = Object.assign(document.createElement('button'), { className: 'launcher-close', type: 'button', textContent: '×' });

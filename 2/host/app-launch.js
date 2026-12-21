@@ -1,4 +1,4 @@
-import {MINING} from './project-workspace.js';
+import {MINING,TRAIL} from './project-workspace.js';
 // Canonical app launches are distinct from contextual links. The intro preference
 // is browser-local, not a project record; no script or film loads when disabled.
 import {BRANDS} from './brands.js';
@@ -8,7 +8,7 @@ export const isBaseApp=key=>PRIMARY.includes(key)||['rounds','lab','sprout'].inc
 export function introsEnabled(storage){try{return (storage??globalThis.localStorage)?.getItem(INTRO_KEY)!=='off'}catch{return true}}
 export function setIntrosEnabled(enabled,storage){try{(storage??globalThis.localStorage)?.setItem(INTRO_KEY,enabled?'on':'off')}catch{}}
 export function appLaunchURL(key,context={},enabled=introsEnabled()){
- if(context.project===MINING)return viewURL(key,context);
+ if(context.project===MINING||context.project===TRAIL)return viewURL(key,context);
  const base=isBaseApp(key),raw=viewURL(key,base?{project:context.project,shared:context.shared}:context);
  if(!raw||!base||!enabled||!BRANDS[key]?.intro)return raw;
  const url=new URL(raw,'https://taskiap.com');url.searchParams.set('intro',BRANDS[key].intro);

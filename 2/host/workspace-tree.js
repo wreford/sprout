@@ -46,7 +46,8 @@ export function mountTree(container,{extra=[],allowReset=false,onNavigate=()=>{}
   const b=brandOf(c.route);intro.hidden=activeWorkspace()===MINING||!b?.intro||!isReplayRoute(c.route);if(!intro.hidden){intro.textContent='Play '+b.label+' introduction';intro.onclick=()=>{onNavigate();import('./app-welcome.js').then(m=>m.showIntro(b.intro,b.label))}}
  }
  function filter(){const q=plain(search.value).trim(),words=q.split(/\s+/).filter(Boolean);if(q&&!wasOpen)wasOpen=new Map(groups.map(({group})=>[group,group.open]));
-  for(const item of entries)item.a.hidden=(item.key?(!screenVisible(item.key)||!item.a.hasAttribute('href')):(item.a.getAttribute('href')!=='#start-again'||activeWorkspace()===MINING))||!!q&&!words.every(w=>item.words.includes(w));
+  const inMono=activeWorkspace()===MINING&&routeOf(location.href)==='home';
+  for(const item of entries)item.a.hidden=(item.key?((inMono&&['today','pulse','site','schedule','pack'].includes(item.key))||(!screenVisible(item.key)||!item.a.hasAttribute('href'))):(item.a.getAttribute('href')!=='#start-again'||activeWorkspace()===MINING))||!!q&&!words.every(w=>item.words.includes(w));
   for(const {group} of [...groups].reverse()){const any=[...group.querySelectorAll('a.tree-leaf')].some(a=>!a.hidden);group.hidden=!any;if(q&&any)group.open=true;else if(!q&&wasOpen)group.open=wasOpen.get(group)??group.open}
   if(!q)wasOpen=null;empty.hidden=entries.some(({a})=>!a.hidden);
  }

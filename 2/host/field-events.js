@@ -1,7 +1,11 @@
 // One observation, one ID. The field register wins over a captured message.
 // Captures lacking a register row appear once, in their own project only.
 // The map may include standalone conversation photos; observations never do.
-export const imageSource=value=>typeof value==='string'&&/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)?value:null;
+// Only allow the six same-origin, model-grounded Boreal demo photos in
+// addition to local user-supplied image bytes. No external or arbitrary URLs.
+const trailPhoto=/^\/2\/demo\/cedar-creek-trail\/images\/trail-(?:before|access|west|east|delivery)\.webp$/;
+const borealPhoto=/^\/2\/demo\/longlac-camp\/photos\/boreal-(?:access-thaw|power-skids|water-receiving|dining-slab|utility-crossing|a01-modules)\.webp$/;
+export const imageSource=value=>typeof value==='string'&&(/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)||borealPhoto.test(value)||trailPhoto.test(value))?value:null;
 export const numeric=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(+v)?+v:null;
 export const validFix=f=>!!f&&numeric(f.latitude)!==null&&numeric(f.longitude)!==null&&Math.abs(+f.latitude)<=90&&Math.abs(+f.longitude)<=180;
 export function reportFix(entry){const {r,message,attachment}=entry;return [r.fix,r.photo,attachment?.capture?.fix,message?.capture?.fix].find(validFix)||null}

@@ -1,5 +1,5 @@
 import {readVisibility} from './workspace-visibility.js';
-import {activeWorkspace,workerURL,storeName,MINING,miningNative,miningHome} from './project-workspace.js';
+import {activeWorkspace,workerURL,storeName,MINING,TRAIL,miningNative,miningHome,trailHome} from './project-workspace.js';
 import {canonicalHref} from "./canonical-routes.js";
 const canonicalNavigation=typeof window!=="undefined"&&window.parent===window&&!new URLSearchParams(location.search).has("embed");
 import "./ui-standard.js";
@@ -761,6 +761,7 @@ function wallView() {
 export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
   root = place; const workspace=activeWorkspace();const visibleScreens=readVisibility(workspace);
+  if(workspace===TRAIL){self.earlyWorker?.terminate();self.earlyWorker=null;root.querySelector(':scope > .snap')?.remove();location.replace(trailHome);return;}
   if(workspace===MINING){
     if(self.earlyWorker&&self.earlyWorkerWorkspace!==MINING){self.earlyWorker.terminate();self.earlyWorker=null}
     root.querySelector(':scope > .snap')?.remove();

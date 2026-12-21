@@ -1,4 +1,4 @@
-import {activeWorkspace,workspaceOfURL,MINING,HARBOUR,miningNative,miningPlain,miningHome} from './project-workspace.js';
+import {activeWorkspace,workspaceOfURL,MINING,HARBOUR,TRAIL,miningNative,miningPlain,miningHome,trailHome} from './project-workspace.js';
 import {canonicalEntry,canonicalHref,sourcePath} from "./canonical-routes.js";
 import {validDate} from '../../engine/time.js';
 import {REGISTERS} from './core-directory.js';
@@ -163,7 +163,7 @@ export function routeOf(address){
  if(name==='rounds'&&u.searchParams.get('view')==='checks')return 'rounds-pack';
  if(/\/parametricIDE\/(?:index\.html)?$/.test(u.pathname))return 'xtrud';
  if(name==='xtrud'&&(u.searchParams.get('view')==='study'||u.searchParams.has('model')))return 'xtrud-study';
- if(name==='camp-home')return 'home';
+ if(name==='camp-home'||name==='trail-home')return 'home';
  if(name==='app')return u.searchParams.get('name')||'';
  if(name==='core-record')return 'atlas';
  if(name==='requirements-workspace')return 'requirements';
@@ -182,9 +182,10 @@ export function contextOf(address,override={}){
  if(v?.group==='personal')return {route:key,project:'',shared:false};
  const workspaceSelection=workspaceOfURL(u.href);
  const c={route:key,project:id(contextual)&&contextual!=='ALL'?contextual:contextual==='ALL'||contextual==='@shared'||contextual===''?'':PROJECT,shared:contextual==='@shared'};
- if(workspaceSelection===MINING)c.project=MINING;
+ if(workspaceSelection===MINING||workspaceSelection===TRAIL)c.project=workspaceSelection;
  for(const k of ['activity','report','package','wbs','object','model','material','system','crew','measure','source','contract','document'])c[k]=k==='crew'?crew(q.get(k)):id(q.get(k));
  c.date=date(q.get('date')||q.get('day'));
+ if(workspaceSelection===MINING&&u.pathname.endsWith('/camp-home.html')){c.package=id(q.get('focus')||q.get('package'));c.object=id(q.get('object'));c.report=id(q.get('report'));}
  if(['site-pulse','pulse-path'].includes(key)){
   c.fieldFilter={after:date(q.get('after')??(key==='pulse-path'?q.get('from'):'')),before:date(q.get('before')??(key==='pulse-path'?q.get('to'):'')),type:id(q.get('type')),photos:q.get('photos')==='1'};
  }
@@ -211,9 +212,11 @@ export function viewURL(key,c={}){
   const u=new URL(address,'https://taskiap.com');u.searchParams.set('kind',key);return u.pathname+u.search+u.hash;
  }
  const v=VIEWS[key];if(!v)return null;
+ if(c.project===TRAIL){if(key==='home'||key==='site'||key==='today'||key==='pulse'||key==='requirements'||key==='pack'||key==='schedule'){const u=new URL(trailHome,'https://taskiap.com');const select=c.object||c.report||c.activity||c.package;if(select)u.searchParams.set('show',select);return u.pathname+u.search}return null;}
  if(c.project===MINING){
   if(key==='home')return miningHome;
-  if(key==='site'){const u=new URL('/2/apps/site-inspect.html','https://taskiap.com');u.searchParams.set('project',MINING);u.searchParams.set('model',MINING);if(c.object)u.searchParams.set('object',c.object);return u.pathname+u.search;}
+  const mono={today:'today',pulse:'field',site:'model',schedule:'schedule',pack:'pack'}[key];
+  if(mono){const u=new URL(miningHome,'https://taskiap.com');u.searchParams.set('view',mono);for(const [param,value] of Object.entries({focus:c.package,object:c.object||c.modelElement,report:c.report,activity:c.activity}))if(value)u.searchParams.set(param,value);return u.pathname+u.search;}
   if(miningNative.has(key)&&!miningPlain.has(key)){const u=new URL('/2/apps/app.html','https://taskiap.com');u.searchParams.set('name',key);u.searchParams.set('project',MINING);const show=c.activity||c.report||c.wbs||c.object;if(show)u.searchParams.set('show',show);return u.pathname+u.search;}
   if(!miningPlain.has(key)&&v.group!=='personal')return null;
  }
@@ -253,7 +256,7 @@ export function currentContext(){
  }
  if(key==='iap-room'){const pick=document.querySelector('#lobby:not([hidden]) #project');if(pick?.value)override.project=pick.value}
  const c=contextOf(address,override);
- if(activeWorkspace()===MINING){c.project=MINING;c.shared=false;}else if(!c.project&&VIEWS[key]?.group!=='personal'){c.project=HARBOUR;c.shared=false;}
+ if(activeWorkspace()===MINING||activeWorkspace()===TRAIL){c.project=activeWorkspace();c.shared=false;}else if(!c.project&&VIEWS[key]?.group!=='personal'){c.project=HARBOUR;c.shared=false;}
  // Native Sprout pages already render their exact source-linked cross-view
  // URLs from the app's state. Read those rather than guessing from stale ?show
  // after the user has selected or cleared a record in the running app.
