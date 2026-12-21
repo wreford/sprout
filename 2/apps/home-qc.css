@@ -30,3 +30,13 @@
 @media(pointer:coarse){.home-site-open,.home-site-controls button,.home-site-controls select{min-height:42px}}
 :root[data-view=wall] .home-site-controls{display:none}
 .home-site-snapshot-label{position:absolute;bottom:5px;left:6px;padding:3px 6px;border-radius:4px;background:#f5f7f4e8;color:#353737;font-size:11px;pointer-events:none}
+
+/* Only expose selected-model context; do not add a static dashboard of badges. */
+.home-site-context{flex:none;display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0}
+.home-site-context[hidden]{display:none!important}
+.home-site-info,.home-site-drill{display:flex;gap:5px 8px;min-width:0;align-items:center;flex-wrap:wrap;font-size:11px}
+.home-site-info{flex:1;line-height:1.15}.home-site-progress{font-weight:550;color:var(--fg)}.home-site-package{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-site-holds{color:#a25728}
+.home-site-drill{justify-content:flex-end;flex:none}.home-site-drill a{padding:5px 7px;border:1px solid var(--line);border-radius:5px;text-decoration:none;color:var(--act);white-space:nowrap}
+@container(max-width:550px){.home-site-context{display:block}.home-site-info{gap:3px 6px}.home-site-drill{justify-content:flex-start;margin-top:3px}.home-site-drill a{padding:4px 7px}}
+@media(pointer:coarse){.home-site-drill a{min-height:33px;display:inline-flex;align-items:center}}
+:root[data-view=wall] .home-site-context{display:none}

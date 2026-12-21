@@ -8,3 +8,12 @@
 .scene>img{filter:grayscale(.58)}
 
 .trail h1,.trail h2,.trail h3,.trail button,.trail b,.trail strong{font-weight:500}.trail .brand{font-weight:600}
+
+/* The selected work date is local demo context, not a claim of today's site status. */
+.date-inline{display:inline-flex;align-items:center;gap:4px;color:var(--mut);white-space:nowrap}
+.date-inline input{font-size:16px;min-height:32px;max-width:134px;min-width:0;border:1px solid var(--line);border-radius:5px;background:var(--panel);padding:2px 5px;color:var(--ink)}
+#coord-details{margin:8px 0}#coord-details summary{display:flex;justify-content:space-between;gap:6px;align-items:center;min-height:42px}#coord-details summary small{font-size:.72rem;color:var(--mut);font-weight:400}#coordination{display:grid;gap:3px;padding:4px 0}
+.coord-row{width:100%;min-height:44px;display:grid;text-align:left;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;padding:6px 8px;background:var(--panel);font-size:.8rem}.coord-row small{font-size:.7rem;color:var(--mut);text-align:right;max-width:110px}
+.scene-tools{z-index:4}.model-markers{z-index:2!important}
+@media(max-width:799px){.projectline span:first-child{width:auto}.projectline .as-of{display:inline}.date-inline{flex:1 1 auto;justify-content:flex-start}.date-inline input{min-height:36px}.panel-heading{align-items:center}.context .context-row button,.task button,.check>button{min-height:44px}.work .tabs button{font-size:.88rem}.scene-note{max-width:67%;font-size:.67rem}.model-footer button{min-height:44px}}
+@media(max-width:390px){.projectline span:first-child{width:100%}.model-footer{gap:4px}.model-footer button{padding:5px 6px}.coord-row small{max-width:88px}.date-inline input{min-height:40px}}

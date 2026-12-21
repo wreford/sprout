@@ -34,7 +34,14 @@ export const BY_A_PERSON = "select 1 from changes where n > (select min(n) from 
 export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model", "model-sites": "site", "model-elements": "site", surfaces: "site", laydown: "site", "round-plans": "rounds" , deliverables: "contract-blackout" };
 // A compact snapshot remains useful for old fixed-data Lab experiments and
 // stable unit fixtures; the actual demo project always starts enriched.
-export const freshCompact = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone((k === "field-reports" ? D.fieldReports : MODEL[k] || D[k]) || [])]));
+export const freshCompact = () => {
+ const data=Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone((k === "field-reports" ? D.fieldReports : MODEL[k] || D[k]) || [])]));
+ const ids=new Map(data["model-elements"].map(e=>[e.id,e]));
+ for(const r of data["field-reports"])for(const a of r.about||[]){
+  const e=a.model===PROJECT&&ids.get("hi-"+a.element);if(e){a.element=e.element;a.elementId=e.id}
+ }
+ return data;
+};
 // Generate owned snapshots, not process-wide copies of the entire project.
 // A browser seeds once; caching every generated record retains a second copy
 // of the model, commercial and field datasets for the lifetime of its worker.

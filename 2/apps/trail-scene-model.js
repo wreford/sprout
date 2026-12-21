@@ -1,3 +1,4 @@
+import {refineTrailShapes} from '../demo/cedar-creek-trail/data.js';
 // Triangulated canonical heightfield. Surface vertices use local east,
 // north and elevation metres; display transform is Three.js X/up/-north.
 // Water triangles are clipped against the same interpolated ground surface
@@ -27,8 +28,9 @@ export function trailScene(db,{stage='design',selected='',showPhotos=true}={}){
  const acts=new Map((db.activities||[]).map(a=>[a.id,a])),cs=new Map((db.components||[]).map(c=>[c.id,c])),els=new Map((db['model-elements']||[]).map(e=>[e.id,e]));
  const rects=[],reinstated=acts.get('cedar-trail-act-reinstatement')?.pct===100;for(const e of els.values()){if(e.temporary&&(stage==='design'||reinstated))continue;
   const act=acts.get(cs.get(e.component)?.activity),pct=Number(act?.pct)||0,state=stage==='design'||pct===100?'solid':pct>0?'scheduled':'ghost';
-  for(const box of e.shapes||[e.box])rects.push({id:e.id,source:e.id,box,colour:e.colour,state,area:cs.get(e.component)?.wbs||''});
+  for(const box of refineTrailShapes(e.id,e.shapes||[e.box]))rects.push({id:e.id,source:e.id,box,colour:e.colour,state,area:cs.get(e.component)?.wbs||''});
  }
  const reportPins=showPhotos?(db['field-reports']||[]).map(r=>{const e=els.get(r.about?.[0]?.element);return e?{id:r.id,title:r.title||r.summary||r.id,point:[(e.box[0]+e.box[1])/2,(e.box[2]+e.box[3])/2],elevation:e.box[5]+.5}:null}).filter(Boolean):[];
- return {rects,selectedBox:els.get(selected)?.box||null,rootCount:new Set(rects.map(x=>x.id)).size,reportPins};
+ const target=rects.filter(r=>r.id===selected).map(r=>r.box),selectedBox=target.length?[0,1,2,3,4,5].map(i=>(i%2?Math.max:Math.min)(...target.map(b=>b[i]))):null;
+ return {rects,selectedBox,rootCount:new Set(rects.map(x=>x.id)).size,reportPins};
 }
