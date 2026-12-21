@@ -664,6 +664,7 @@ function itemsFor(t, fill) {
     const x=t.xray, element=x.type==='element'&&x.id, enc=encodeURIComponent;
     return {head:{id:'SITE',title:x.label||'Map selection'},groups:[[
       {text:'X-ray',focus:false,act:()=>openXray(x,t.el)},
+      element&&x.model==='harbour-island'&&{text:'Design impact',href:`/2/apps/design-impact.html?project=${enc(x.project||'harbour-island')}&model=${enc(x.model)}&object=${enc(x.id)}`},
       element&&x.model==='harbour-island'&&/^hi-tower-t[1-5](?:$|-)/.test(x.id)&&{text:'Move tower',href:`/2/apps/site-placement.html?project=${enc(x.project||'harbour-island')}&model=${enc(x.model)}&object=${enc(x.id)}`},
       element&&x.model&&{text:'Inspect & measure',href:`/2/apps/site-inspect.html?project=${enc(x.project||'')}&model=${enc(x.model)}&object=${enc(x.id)}`},
       element&&{text:'Copy element link',copy:new URL(canonicalHref(`/2/apps/site.html?show=${enc(x.id)}`),location.origin).href}

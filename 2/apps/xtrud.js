@@ -61,13 +61,16 @@ function draw(a){
   const seg=step*scale;nodes.push(line(16,H-20,16+seg,H-20,{stroke:'#c5d8e0','stroke-width':2}),tx(16+seg/2,H-27,fmt(step)+' m'));
   map.replaceChildren(...nodes);
 }
-function row(o){const li=document.createElement('li'),name=element('span',label(o.record)),meta=element('small',o.type==='laydown'?[o.record.from,o.record.until].filter(Boolean).join(' → '):'Solid/beam plan envelopes');name.append(meta);li.append(name,element('b',fmt(o.area)+' m²'));return li}
+function row(o,concept){const li=document.createElement('li'),name=element('span',label(o.record)),meta=element('small',o.type==='laydown'?[o.record.from,o.record.until].filter(Boolean).join(' → '):'Solid/beam plan envelopes');name.append(meta);li.append(name,element('b',fmt(o.area)+' m²'));
+ if(concept&&Array.isArray(concept.box)&&o.type==='model'&&site.model==='harbour-island'&&!contextElement(o.record)){
+ const a=element('a','Impact');a.href='design-impact.html?'+new URLSearchParams({project:site.project,model:site.model,object:o.record.macroOf||o.record.detailOf||o.record.id})+'#'+new URLSearchParams({concept:JSON.stringify({box:concept.box,area:concept.area})});name.append(document.createTextNode(' '),a)}
+ return li}
 function render(){if(!site||!p)return;
   const a=analyze(site,pads,models,base,p);$('area').textContent=fmt(a.area)+' m²';$('perimeter').textContent=fmt(a.perimeter)+' m';
   $('fit').textContent=a.fit?(a.fit.within?'Inside lot':'Outside lot'):'Unavailable';$('fit').style.color=a.fit&&!a.fit.within?'#ffb778':'';
   $('outside').textContent=a.fit&&!a.fit.within?fmt(a.fit.outside)+' m² outside':a.fit?'Lot polygon checked':'No valid lot polygon';
   $('overlap-title').textContent=a.overlaps.length+' plan overlap'+(a.overlaps.length===1?'':'s');
-  $('overlap-list').replaceChildren(...(a.overlaps.length?a.overlaps.map(row):[element('li','No positive area overlaps in these envelopes')]));
+  $('overlap-list').replaceChildren(...(a.overlaps.length?a.overlaps.map(o=>row(o,a)):[element('li','No positive area overlaps in these envelopes')]));
   $('context-title').textContent=a.context.length+' context envelope'+(a.context.length===1?'':'s')+' · ground/water';$('context-list').replaceChildren(...a.context.map(row));$('contexts').hidden=!a.context.length;draw(a);studio.refresh(a)
 }
 $('site-select').addEventListener('change',e=>chooseSite(e.target.value));$('base-select').addEventListener('change',e=>chooseBase(e.target.value));

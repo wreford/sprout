@@ -47,7 +47,7 @@ check(routeOf(path+'pack.html?view=jar'),'pack-jar');
 check(routeOf(path+'pack.html?view=unlock'),'pack-unlock');
 check(viewKey('SITE + PULSE'),'site-pulse');
 check(viewKey('PULSE + PATH'),'pulse-path');
-check(TREE.find(([home])=>home==='SITE')[1],['site','site-placement','site-path','site-pulse','site-pack','site-inspect']);
+check(TREE.find(([home])=>home==='SITE')[1],['site','site-placement','design-impact','site-path','site-pulse','site-pack','site-inspect']);
 check(viewURL('personal-todo',{project:'another-project',activity:'private-test',date:'2027-04-19'}),'/app/my-tasks/');
 check(routeOf('/2/apps/personal-todo.html'),'personal-todo');
 check(routeOf('/app/trace/'),'requirements');
@@ -64,4 +64,5 @@ check(recordURL('requirements','requirement-hi-203',{project:'test-other'}),'req
 check(viewURL('submittals',{project:'test-other'}),path+'document-workspace.html?project=test-other&kind=submittals');
 check(routeOf(path+'site-placement.html?project=harbour-island&object=hi-tower-t2'),'site-placement');
 check(viewURL('site-placement',contextOf(path+'site-inspect.html?project=harbour-island&object=hi-tower-t2&model=harbour-island')),path+'site-placement.html?project=harbour-island&object=hi-tower-t2&model=harbour-island');
+check(viewURL('design-impact',contextOf(path+'site-inspect.html?project=harbour-island&object=hi-tower-t2&model=harbour-island')),path+'design-impact.html?project=harbour-island&object=hi-tower-t2&model=harbour-island');
 console.log(n+' route and context checks passed');
