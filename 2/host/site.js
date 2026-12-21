@@ -58,7 +58,7 @@ export function disposeSiteTree(el) {
   const views=el.matches?.('.v-map,.v-scene')?[el]:el.querySelectorAll?.('.v-map,.v-scene')||[];
   for(const view of views){const u=view._ui;if(!u||u.disposed)continue;u.disposed=true;cancelAnimationFrame(u.frame);u.resize?.disconnect();u.gis?.unwatch?.();
     for(const img of tiles.values())img.listeners?.delete(u.repaint);
-    if(u.r){u.ctl.dispose();u.group.traverse(m=>m.geometry?.dispose());for(const m of u.mats.values())m.dispose();u.toonBands?.dispose();if(u.ground){u.ground.geometry.dispose();u.ground.material.map?.dispose();u.ground.material.dispose()}u.r.dispose();u.r.forceContextLoss()}
+    if(u.r){u.ctl.dispose();u.group.traverse(m=>{m.dispose?.();m.geometry?.dispose()});for(const m of u.mats.values())m.dispose();u.toonBands?.dispose();if(u.ground){u.ground.geometry.dispose();u.ground.material.map?.dispose();u.ground.material.dispose()}u.r.dispose();u.r.forceContextLoss()}
     view._ui=null;
   }
 }
@@ -370,7 +370,7 @@ function fill(el) {
   const items=renderRows(n),seen=new Set();
   u.byId=new Map((n.items||[]).map(it=>[it.id,it]));
   const eligible=items.filter(batchable),size=eligible.reduce((s,it)=>s+(it.shapes?.length||0),0),batched=size>=DENSE_LIMIT;
-  if(batched){u.dense=denseScene(T,group,eligible,mat,u.dense);if(u.dense.fresh)u.geometryBuilds+=u.dense.meshes.length}
+  if(batched){u.dense=denseScene(T,group,eligible,mat,u.dense);if(u.dense.fresh)u.geometryBuilds+=u.dense.built}
   else if(u.dense){disposeDense(group,u.dense);u.dense=null}
   el.dataset.contextShapes=String(items.filter(it=>it.context).reduce((s,it)=>s+(it.shapes?.length||0),0));
   el.dataset.totalShapes=String(items.filter(it=>!it.context).reduce((s,it)=>s+(it.shapes?.length||0),0));el.dataset.batchedShapes=String(u.dense?.shapes||0);

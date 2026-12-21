@@ -74,3 +74,29 @@ test('instanced hit resolves canonical record ID, selected outlines and geometry
  disposeDense(group,gd);assert.equal(group.children.length,0);
 
 });
+
+test('full-model date update reuses exact transforms and unaffected buffers; placement/LOD still rebuild',()=>{
+ const group=new T.Group(),mat=(colour,f,line)=>line?new T.LineBasicMaterial({color:colour}):new T.MeshLambertMaterial({color:colour,transparent:f<1,opacity:f,depthWrite:f>=.5});
+ const a=rows.map((r,i)=>({...r,state:i<1400?'built':'there'}));
+ let d=denseScene(T,group,a,mat,null);
+ const original=d,oldMeshes=new Set(d.meshes),outline=d.baseOutline,record=d.records.get(a[0].id);
+ const selected=structuredClone(a);selected[0].chosen=true;
+ d=denseScene(T,group,selected,mat,d);
+ assert.equal(d,original);assert.equal(d.built,0);
+ const stage=structuredClone(selected);stage[1401].state='built';
+ d=denseScene(T,group,stage,mat,d);
+ assert.ok(d.meshes.some(m=>oldMeshes.has(m)),'at least one unchanged batch remains');
+ assert.ok(d.built<d.meshes.length,'only changed batches allocate new geometry');
+ assert.equal(d.baseOutline,outline,'unchanged visible geometry keeps its outline buffer');
+ assert.equal(d.records.get(a[0].id),record,'transforms survive value-equivalent native data');
+ const visible=structuredClone(stage);visible[0].state='later';
+ d=denseScene(T,group,visible,mat,d);
+ assert.notEqual(d.baseOutline,outline);
+ assert.ok(d.meshes.every(m=>!m.userData.ids.includes(a[0].id)),'future geometry cannot be selected');
+ const shifted=structuredClone(visible);const s=shifted[0].shapes[0];if(Array.isArray(s)){s[0]+=1;s[1]+=1;}else{s.from[0]+=1;s.to[0]+=1}
+ const prev=d.records.get(a[0].id);
+ d=denseScene(T,group,shifted,mat,d);
+ assert.notEqual(d.records.get(a[0].id),prev,'changed placement rebuilds its transform');
+ assert.notDeepEqual(d.records.get(a[0].id)[0].elements,prev[0].elements);
+ disposeDense(group,d);assert.equal(group.children.length,0);
+});
