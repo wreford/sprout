@@ -8,7 +8,7 @@ import {sourcePath,canonicalHref} from './canonical-routes.js';
 import { icon } from './icons.js';
 import { GLOSSARY } from './glossary.js';
 import { VIEWS, routeOf } from './workspace-views.js';
-import {mountTree} from './workspace-tree.js';
+
 import { CORE_REGISTER_ROUTES, REGISTER_BY_ROUTE, coreKindURL } from './core-directory.js';
 const THEME = 'taskiap.workspace.theme';   // CORE's key: the same look in both
 const LIST = new URL('../apps/index.html', import.meta.url).href;
@@ -33,8 +33,7 @@ const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.ge
 function arrangeLauncher(nav) {
   if(!nav||nav._tree)return;
   const links=[...nav.querySelectorAll('a[href]')].map(a=>({a,key:VIEWS[routeOf(a.href)]?routeOf(a.href):nameOf(a.getAttribute('href'))}));
-  nav._tree=mountTree(nav,{extra:links,allowReset:true,onNavigate:()=>{if(matchMedia('(max-width:980px)').matches)document.querySelector('.launcher-close')?.click()}});
-  nav.dataset.launcher='tree';
+  if(nav._treeLoading)return;nav._treeLoading=true;import('./workspace-tree.js?rev=three-chooser').then(({mountTree})=>{nav._tree=mountTree(nav,{extra:links,allowReset:true,onNavigate:()=>{if(matchMedia('(max-width:980px)').matches)document.querySelector('.launcher-close')?.click()}});nav.dataset.launcher='tree'}).catch(()=>{}).finally(()=>{nav._treeLoading=false});
 }
 const page = document.querySelector('.page'), top = document.querySelector('.top');
 const made = document.querySelector('.shell');   // the page as built (tools/prerender): the frame is there already, only wired here
@@ -130,7 +129,7 @@ if (page && top) {
   // (tab.js); a page the host doesn't run opens the project home to do it
   side.addEventListener('click', async e => { if (!e.target.closest('a[href="#start-again"]')) return; e.preventDefault();
     if (!confirm('This clears every record in this browser. Start again?')) return;
-    (await import('./store.js')).clearSoon(); self.appName ? location.reload() : location.assign(new URL('app.html?name=home', LIST)) });
+    (await import('./store.js?boot=2')).clearSoon(); self.appName ? location.reload() : location.assign(new URL('app.html?name=home', LIST)) });
 }
 
 // the right-click menu on a plain page (decision 144): a link's own (Open, Open in a new tab, Copy link, a record's id); an

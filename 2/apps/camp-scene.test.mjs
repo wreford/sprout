@@ -22,3 +22,6 @@ const planned=campScene(rows,roots,{...options,stage:'planned',date:'2027-04-19'
 assert.equal(planned.rootCount,65);assert(planned.rects.every(x=>x.state==='scheduled'||x.state==='ghost'));
 const complete=campScene(rows,roots,{...options,stage:'planned',date:'2028-09-29'});assert.equal(complete.rects.length,design.rects.length);assert(complete.rects.every(r=>r.state==='solid'));
 console.log('Boreal 3D: all 4,621 canonical leaf shapes, exact visible/source IDs, CWA/assembly picking, 50 parts per floor, reported stage/staging, scheduled envelope and completion pass.');
+
+const {softwareLOD,project3D}=await import('./camp-scene-software.js');
+const example=Array.from({length:701},(_,i)=>({id:'B1',state:'solid',source:'B1-'+i,box:[i,i+1,0,1,0,2],colour:'#778899'}));const lod=softwareLOD(example);assert.equal(lod.length,1);assert.deepEqual(lod[0].box,[0,701,0,1,0,2]);assert.equal(lod[0].source,'B1');assert.deepEqual(project3D([0,0,0],[0,0,0],0,.6,3,400,300),[200,150,0]);assert.notDeepEqual(project3D([1,0,0],[0,0,0],0,.6,3,400,300),project3D([1,0,0],[0,0,0],.6,.6,3,400,300));console.log('Software 3D overview retains visible IDs; camera projection and zoom verified.');

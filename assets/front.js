@@ -1,6 +1,6 @@
 import {canonicalHref} from "../2/host/canonical-routes.js";
 import {brandImage,brandOf} from '../2/host/brands.js';
-import {mountTree} from '../2/host/workspace-tree.js';
+
 import {introsEnabled} from '../2/host/app-launch.js';
 const $ = id => document.getElementById(id);
 const player = $('player'), body = $('dialog-body'), context = $('context'), menu = $('site-menu'), launcher=$('site-launcher');
@@ -66,7 +66,7 @@ $('launcher-close').onclick=()=>launcher.close();
 launcher.addEventListener('close',()=>{menu.setAttribute('aria-expanded','false');menu.focus({preventScroll:true})});
 launcher.addEventListener('click',e=>{if(e.target===launcher||e.target.closest('a'))launcher.close()});
 $('menu-sprout').onclick=()=>{launcher.close();openSprout()};
-mountTree($('landing-app-grid'),{onNavigate:()=>launcher.close()});
+import('../2/host/workspace-tree.js?rev=three-chooser').then(({mountTree})=>mountTree($('landing-app-grid'),{onNavigate:()=>launcher.close()})).catch(()=>{/* Keep the explicit menu links usable. */});
 $('sprout-option').onclick = openSprout;
 $('source-option').onclick=()=>{closeContext();location.href='/2/editor/site.html?file=index.html'};
 document.addEventListener('contextmenu', event => {
@@ -105,7 +105,7 @@ async function welcomeIntro(){
 welcomeSkip.onclick=()=>welcome.close();
 welcome.addEventListener('close',()=>{++welcomeRun;disposeWelcome?.();disposeWelcome=null;welcomeScene.replaceChildren()});
 $('replay-intro').onclick=()=>{launcher.close();welcomeIntro()};
-if(!viaHome&&!locationOptions.hash&&!locationOptions.searchParams.has('watch')&&!hasSeen()&&!motion.matches)welcomeIntro();
+// The chooser must appear immediately. The code-based introduction is available from the menu.
 
 locationOptions.searchParams.delete('watch');
 // Portfolio choices always retain their own explicit project; marketing query parameters never override them.

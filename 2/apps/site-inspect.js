@@ -1,7 +1,7 @@
 import {campScene,areaFor,CAMP_MODEL} from './camp-scene-model.js';
 import {activeWorkspace,MINING} from '../host/project-workspace.js';
 import {fieldMessages} from '../host/field-events.js';
-import * as S from '../host/store.js';
+import * as S from '../host/store.js?boot=2';
 import {seedRows,past} from '../demo/demo.js';
 import {validAnchor,asGeo,asLocal,dimensions,center,envelope,measure,modelData,overviewRows,detailRows,matches,section,featureCollection,csv} from './site-inspect-model.js';
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search), SVG='http://www.w3.org/2000/svg', K=['model-sites','model-elements','components','activities','laydown','field-reports',...(activeWorkspace()===MINING?['wbs']:[])];
@@ -40,7 +40,7 @@ function drawCamp(rows){
  const panel=$('camp-3d');if(!scene){
    if(scenePending)return;
    panel.textContent='Loading interactive 3D model…';
-   scenePending=import('./camp-scene.js').then(({createCampScene})=>{scene=createCampScene(panel,(id,source)=>choose(id,source),report=>location.assign(link('app.html',{name:'pulse',project:site.project,show:report})));scenePending=null;if(mode==='3d')draw()}).catch(e=>{scenePending=null;console.warn('Boreal WebGL view unavailable',e);mode='plan';modeUI();fit(false,true);draw();$('status').textContent='3D unavailable on this device · Plan and Section remain available.'});
+   scenePending=import('./camp-scene.js?rev=software3d').then(({createCampScene})=>{scene=createCampScene(panel,(id,source)=>choose(id,source),report=>location.assign(link('app.html',{name:'pulse',project:site.project,show:report})));scenePending=null;if(mode==='3d')draw()}).catch(e=>{scenePending=null;console.warn('Boreal WebGL view unavailable',e);mode='plan';modeUI();fit(false,true);draw();$('status').textContent='3D unavailable on this device · Plan and Section remain available.'});
    return;
  }
  const stage=$('stage').value,date=$('stage-date').value||'2027-04-19',key=JSON.stringify([modelVersion,detail,area,isolated?selected:'',$('search').value,$('class').value,stage,date,$('els').checked,$('obs').checked,$('lay').checked]);
