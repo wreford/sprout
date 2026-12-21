@@ -4,7 +4,7 @@ import {prepareContext} from './path-multiverse-engine.js';
 import {change,changes,decodePlay,newBranch,branchName,readBranches,writeBranches,scopeKey,delta,movedRows} from './path-multiverse-model.js';
 const db={};for(const [k,id,r] of seedRows(null))(db[k]??=[]).push(r);
 const project='harbour-island',date='2027-04-19',before=JSON.stringify(db),act='activity-hi-t4-finish';
-const play=[{what:'days',act,n:600},{what:'start',act,date:'2028-09-11'}];
+const play=[{what:'days',act,n:900},{what:'start',act,date:'2029-01-01'}];
 assert.deepEqual(decodePlay('#play='+encodeURIComponent(JSON.stringify(play)),db.activities,project),play);
 assert.throws(()=>decodePlay('#play=bad',db.activities,project));assert.throws(()=>changes([{what:'days',act:'missing',n:3}],db.activities,project));assert.throws(()=>change({what:'days',act,n:0},db.activities,project));
 assert.throws(()=>change({what:'days',act:'activity-hi-t4-complete',n:3},db.activities,project));assert.throws(()=>change({what:'start',act:'activity-hi-tunnel-tube',date:'2028-09-11'},db.activities,project));assert.equal(change({what:'start',act,date:'2028-09-09'},db.activities,project).date,'2028-09-11');
