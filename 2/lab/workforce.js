@@ -1,11 +1,18 @@
 import * as Store from '../host/store.js';
-import {seedRows,past,PROJECT} from '../demo/demo.js';
+import {seedRows,PROJECT} from '../demo/demo.js';
 import {recordURL} from '../host/core-directory.js';
-import {project,SNAPSHOT_SQL,KINDS,inWindow,demand,weeks,weeklyPeak} from './workforce-model.js';
+import {project,SNAPSHOT_SQL,KINDS,inWindow,demand,weeks,weeklyPeak,fixtureRows,initialSource,hasLocalResources} from './workforce-model.js';
 const $=s=>document.querySelector(s),el=(t,v,c)=>{const e=document.createElement(t);if(v!==undefined)e.textContent=v;if(c)e.className=c;return e},fmt=n=>n.toLocaleString('en-CA');
-let snapshot=null,view='resources',resource='labour',queryMs=0,selectedWeek=null,limit=30,seq=0,queued=false;
+let snapshot=null,localSnapshot=null,bundledSnapshot=null,mode=null,chosenMode=null,localError='',fixtureMs=0,view='resources',resource='labour',queryMs=0,selectedWeek=null,limit=30,seq=0,queued=false;
 const match=(q,...vals)=>vals.some(v=>String(v??'').toLowerCase().includes(q));
-function a(kind,r,label){const link=el('a',label||r.title||r.name||r.id);link.href='../apps/'+recordURL(kind,r.id,{project:PROJECT});return link}
+function a(kind,r,label){
+ const link=el('a',label||r.title||r.name||r.id);
+ if(mode==='fixture'){
+  link.href='#fixture-record';link.onclick=e=>{e.preventDefault();const dialog=$('#fixture-record');$('#fixture-title').textContent=label||r.title||r.name||r.id;const fields=$('#fixture-fields');fields.replaceChildren();
+   for(const [k,v] of Object.entries({kind,...r})){if(v==null||v===''||k==='crewKey')continue;fields.append(el('dt',k),el('dd',typeof v==='object'?JSON.stringify(v):String(v)))}
+   dialog.showModal();};
+ }else link.href='../apps/'+recordURL(kind,r.id,{project:PROJECT});return link
+}
 function btn(label,fn,active){const b=el('button',label);b.type='button';b.onclick=fn;if(active!==undefined)b.setAttribute('aria-pressed',String(active));return b}
 function panel(title,hint,wide=false){const p=el('section',undefined,'panel'+(wide?' wide':''));const h=el('header'),t=el('div');t.append(el('h2',title),el('p',hint));h.append(t);p.append(h);return p}
 function kpis(...vs){const k=el('div',undefined,'kpis');for(const [v,t] of vs){const x=el('div',undefined,'kpi');x.append(el('span',typeof v==='number'?fmt(v):v),el('small',t));k.append(x)}return k}
@@ -13,10 +20,10 @@ function row(link,description,value,max){const r=el('div',undefined,'row'),left=
 function list(p,rows){const wrap=el('div',undefined,'rows');wrap.append(...rows.slice(0,limit));if(!rows.length)wrap.append(el('p','No matching entries.','empty'));p.append(wrap);if(rows.length>limit)p.append(btn('Show '+Math.min(30,rows.length-limit)+' more · '+limit+' of '+rows.length,()=>{limit+=30;render()}))}
 function resources(out,day,trade,q){
  const active=snapshot.activities.filter(r=>inWindow(r,day)&&(!trade||r.crewKey===trade)&&match(q,r.name,r.crew,r.owner,r.area));
- const d=demand(active,day),fleet=snapshot.fleet.filter(r=>match(q,r.title,r.organization,r.status)&&(!trade||r.links?.split(/,\s*/).some(id=>active.some(a=>a.id===id))));
+ const d=demand(active,day),fleet=snapshot.fleet.filter(r=>match(q,r.title,r.organization,r.status)&&(!trade||(Array.isArray(r.links)?r.links:String(r.links||'').split(/,\s*/)).some(id=>active.some(a=>a.id===id))));
  const inventory=snapshot.inventory.filter(r=>!trade&&match(q,r.title,r.location,r.status)),roles=snapshot.roles.filter(r=>!trade&&match(q,r.title,r.person,r.organization));
  out.append(kpis([d.people,'Planned crew demand'],[fleet.length,'Fleet entries'],[inventory.length,'Inventory entries']));
- const board=el('div',undefined,'board'),p=panel('Allocation by resource','Selected date · planned activities'),l=panel('Resource register','Browse original sources');
+ const board=el('div',undefined,'board'),p=panel('Allocation by resource','Selected date · planned activities'),l=panel('Resource register',mode==='fixture'?'Open bundled example details':'Browse original sources');
  const totals=snapshot.trades.filter(t=>!trade||t.key===trade).map(t=>({t,...demand(active.filter(a=>a.crewKey===t.key),day)})).filter(t=>t.count).sort((a,b)=>b.people-a.people),max=Math.max(1,...totals.map(t=>t.people));
  for(const t of totals)p.append(row(btn(t.t.label,()=>{$('#trade').value=t.t.key;view='trades';render()}),t.count+' activities',String(t.people),max));
  if(!totals.length)p.append(el('p','No crew demand matches those filters.','empty'));if(d.unknown)p.append(el('p',d.unknown+' activities have incomplete crew or size data.','note'));
@@ -44,7 +51,24 @@ function training(out,day,trade,q){
  wrap.append(table);p.append(wrap);out.append(p);
  const l=panel('Training topic list','Review candidates and source procedure references.');l.classList.add('training');for(const t of topics){const r=el('div',undefined,'row');r.id='topic-'+t.id;const d=el('div');d.append(el('span',t.title),el('small',t.tradeKeys.filter(k=>!trade||k===trade).join(' · ')));for(const s of t.sources)d.append(a('sops',s,'Related procedure: '+s.title));d.append(el('small','Completion / expiry: not recorded'));r.append(d,el('span','Not verified','tag'));l.append(r)}if(!topics.length)l.append(el('p','No matching topics.','empty'));out.append(l);
 }
-function render(){if(!snapshot)return;const t=performance.now(),day=$('#date').value||'2027-04-19',trade=$('#trade').value,q=$('#search').value.trim().toLowerCase();const out=el('div');$('#date').closest('label').hidden=view==='training';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));({resources,trades,training})[view](out,day,trade,q);$('#output').replaceChildren(out);$('#metrics').textContent='SQLite read + transfer '+queryMs.toFixed(1)+' ms · last DOM build '+(performance.now()-t).toFixed(1)+' ms · '+snapshot.activities.length+' master activities · '+snapshot.trades.length+' distinct crew labels';}
+function render(){if(!snapshot)return;const t=performance.now(),day=$('#date').value||'2027-04-19',trade=$('#trade').value,q=$('#search').value.trim().toLowerCase();const out=el('div');$('#date').closest('label').hidden=view==='training';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));({resources,trades,training})[view](out,day,trade,q);$('#output').replaceChildren(out);$('#metrics').textContent=(mode==='fixture'?'Bundled fixture projection '+fixtureMs.toFixed(1)+' ms':'SQLite read + transfer '+queryMs.toFixed(1)+' ms')+' · last DOM build '+(performance.now()-t).toFixed(1)+' ms · '+snapshot.activities.length+' master activities · '+snapshot.trades.length+' distinct crew labels';}
 function queue(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}
-async function load(){const own=++seq;$('#status').textContent='Reading local project sources…';try{await Store.idle();if(!(await Store.query('select 1 from records limit 1')).length){const rs=seedRows({});await Store.seed(rs,past(rs));await Store.idle()}const start=performance.now(),rows=await Store.query(SNAPSHOT_SQL,[PROJECT,PROJECT]);queryMs=performance.now()-start;if(own!==seq)return;snapshot=project(rows);const selected=$('#trade').value;$('#trade').replaceChildren(new Option('All trades',''),...snapshot.trades.map(t=>new Option(t.label,t.key)));$('#trade').value=snapshot.trades.some(t=>t.key===selected)?selected:'';$('#status').textContent=snapshot.activities.length?'':'No Harbour Island planning activities in this store.';render()}catch(e){if(own===seq)$('#status').textContent='Project sources unavailable: '+e.message}}
+function setSource(next){
+ mode=next;
+ if(next==='fixture'&&!bundledSnapshot){const start=performance.now();bundledSnapshot=project(fixtureRows(seedRows({}),PROJECT));fixtureMs=performance.now()-start}
+ snapshot=next==='fixture'?bundledSnapshot:localSnapshot;
+ const selected=$('#trade').value;$('#trade').replaceChildren(new Option('All trades',''),...(snapshot?.trades||[]).map(t=>new Option(t.label,t.key)));$('#trade').value=snapshot?.trades.some(t=>t.key===selected)?selected:'';
+ $('#source-mode').hidden=false;
+ $('#source-label').textContent=next==='fixture'?'Bundled Harbour Island example · read-only':'Local Harbour Island project · read-only view';
+ $('#source-note').textContent=next==='fixture'?(localError?'Local source unavailable. ':hasLocalResources(localSnapshot)?'This example is separate from your local edits. ':'No Harbour Island resource rows in this browser. ')+'No local records are changed. Example details are not links to your project.'
+ :localError?'The local store could not be read.':!snapshot?.activities.length?'No locally stored Harbour Island schedule activities. Other resource records remain visible.':'Reads the browser’s stored Harbour Island records; not the bundled example.';
+ $('#source-toggle').textContent=next==='fixture'?'Show local records':'View bundled example';
+ $('#status').textContent=next==='local'&&localError?'Local project sources unavailable: '+localError:'';
+ if(snapshot)render();else $('#output').replaceChildren();
+}
+async function load(){const own=++seq;$('#status').textContent='Reading local project sources…';try{
+ await Store.idle();const start=performance.now(),rows=await Store.query(SNAPSHOT_SQL,[PROJECT,PROJECT]);queryMs=performance.now()-start;if(own!==seq)return;localSnapshot=project(rows);localError='';setSource(chosenMode||initialSource(localSnapshot));
+ }catch(e){if(own!==seq)return;localSnapshot=project([]);localError=e.message;setSource(chosenMode||'fixture')}
+}
+$('#source-toggle').onclick=()=>{chosenMode=mode==='fixture'?'local':'fixture';selectedWeek=null;limit=30;setSource(chosenMode)};
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{view=b.dataset.view;limit=30;selectedWeek=null;render()};for(const id of ['date','trade','search'])$('#'+id).oninput=()=>{limit=30;selectedWeek=null;queue()};$('#reload').onclick=load;Store.heard(kinds=>{if(kinds.some(k=>KINDS.includes(k)||k==='wbs'))load()});load();
