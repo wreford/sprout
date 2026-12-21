@@ -206,7 +206,7 @@ function volumes(u, shape) {
 }
 function xrayCanvas(canvas,u,toolbar,hit) {
   const selected=()=>u.n?.items?.find(x=>x.chosen);
-  const target=(item, type='element')=>({model:u.n?.model,id:item?.id,label:item?.label,type});
+  const target=(item, type='element')=>({model:u.n?.model,project:u.n?.project,date:u.n?.date,id:item?.id,label:item?.label,type});
   canvas.tabIndex=0;canvas.setAttribute('aria-label','SITE view. Use the context menu for X-ray, or select a component and press the X-ray button.');
   canvas._siteXrayTarget=e=>{
     const at=e && 'clientX' in e && (e.clientX||e.clientY) ? hit(e) : null;
