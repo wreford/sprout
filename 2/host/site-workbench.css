@@ -122,3 +122,79 @@
  .xr-hint{margin:.5rem 12px}.xr-body{padding:4px 12px 12px}
  .site-workbench .v-map .site-btns > button{padding-inline:8px}
 }
+
+.v-site-xr {display:inline-flex;align-items:center;align-self:center}
+.v-site-xr .v-button {width:auto;min-height:36px;white-space:nowrap}
+.sx-status,.sx-explain {font-size:.84rem;color:var(--mut,#4e606b)}
+.site-xr {background:var(--card,#fff);color:var(--ink,#1d2d38);max-width:min(620px,calc(100vw - 28px));width:620px;max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line,#c1cdd2);border-radius:14px;padding:16px 20px;box-sizing:border-box}
+.site-xr::backdrop {background:#10202ab8}
+.site-xr header {display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.site-xr h2 {margin:0}
+.sx-kicker {font-size:.72rem;letter-spacing:.09em;font-weight:bold;margin:0 0 4px;color:var(--act,#006773)}
+.sx-options,.sx-actions {display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.sx-options label {display:flex;flex-direction:column;gap:3px;font-size:.85rem;flex:1;min-width:min(100%,145px)}
+.sx-options select {min-height:41px;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#c0ced4);border-radius:6px;padding:0 7px}
+.site-xr .v-button {min-height:42px;width:auto;text-decoration:none}
+.site-xr .v-button[hidden] {display:none!important}
+.sx-overlay:empty,.sx-overlay:not(:has(button:not([hidden]))) {display:none}
+.sx-overlay {padding:max(8px,env(safe-area-inset-top)) 8px;pointer-events:none}
+.sx-overlay button,.sx-guidance {pointer-events:auto}
+.sx-guidance:not(:empty) {background:#10202aee;color:white;padding:8px;border-radius:6px;margin:6px;display:inline-block;font-size:.84rem}
+.site-xr a[rel=ar] img{width:1px;height:1px}
+
+/* Object first. This is deliberately scoped to SITE rather than the shared app shell. */
+.site-workbench{gap:6px}
+.site-workbench > .v-row:first-child{align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.site-workbench .site-title .v-heading{font-size:clamp(1rem,2.2vw,1.6rem);text-wrap:balance;line-height:1.1}
+.site-primary,.site-find-row{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap}
+.site-workbench .site-primary{justify-content:end}
+.site-workbench .site-primary .v-pick{min-width:0;flex:0 1 auto;max-width:12rem}
+.site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick,.site-workbench .site-find-row .v-button,.site-find-row .v-pick{width:auto;min-height:36px;height:auto;padding:3px 8px;font-size:.83rem;line-height:1.2}
+.site-workbench .site-primary .v-button,.site-workbench .site-find-row>.v-button{white-space:nowrap}
+.site-workbench .site-find-row{justify-content:flex-start}
+.site-workbench .site-find-row .site-picker{display:flex;flex:0 1 auto;flex-direction:row;gap:5px;align-items:center;border:0;padding:0;min-width:0}
+.site-workbench .site-find-row .site-picker>.v-label{white-space:nowrap;font-size:.8rem}
+.site-workbench .site-find-row .v-pick{max-width:min(54vw,29rem);flex:1 1 auto;min-width:0}
+.site-tools-drawer{padding:7px;background:var(--card);border:1px solid var(--line);border-radius:8px;gap:6px}
+.site-tools-drawer .site-picker{border:0;padding:0;gap:5px;min-width:0}
+.site-detail-controls,.site-tool-links{display:flex;gap:5px;flex-wrap:wrap}
+.site-tool-links .v-button,.site-detail-controls select{width:auto;min-height:36px;height:auto;padding:3px 8px;font-size:.82rem}
+.site-workbench .v-four-d::before,.site-workbench .v-map,.site-workbench .v-scene{height:var(--site-fit-stage,clamp(230px,61svh,740px))}
+.site-workbench .site-both .v-four-d::before,.site-workbench .site-both .v-map,.site-workbench .site-both .v-scene{height:var(--site-fit-stage,clamp(230px,61svh,740px))}
+@media(min-width:720px) and (max-width:1000px){.site-workbench .site-both{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:599px){
+ .site-workbench .site-primary{gap:4px}
+ .site-workbench .site-primary .v-pick{max-width:min(30vw,7rem)}
+ .site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick{padding-inline:6px;font-size:.78rem}
+ .site-workbench .site-find-row .site-picker>.v-label{display:none}
+ .site-workbench .site-find-row .site-picker{width:100%}
+ .site-workbench .site-find-row .v-pick{max-width:none;width:100%;flex-grow:1}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .site-workbench{gap:4px}
+ .site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick,.site-workbench .site-find-row .v-button,.site-find-row .v-pick{min-height:32px}
+}
+/* A wide layout does not need a second control row. */
+@media(min-width:720px){
+ .site-workbench:not(.site-empty){display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,22%);align-items:center}
+ .site-workbench:not(.site-empty)>*{grid-column:1/-1;min-width:0}
+ .site-workbench:not(.site-empty)>.v-row:first-child{grid-column:1;grid-row:1}
+ .site-workbench:not(.site-empty)>.site-find-row{grid-column:2;grid-row:1}
+ .site-workbench .site-find-row .site-picker>.v-label{display:none}
+ .site-workbench .site-find-row .site-picker{flex:1}
+ .site-workbench .site-find-row .v-pick{width:100%;max-width:100%}
+}
+
+/* One selected-object action, in the existing compact finder row. */
+.v-site-related{flex:0 0 auto}
+.site-workbench .site-find-row .v-site-related .v-button{white-space:nowrap;min-height:36px;padding-inline:7px}
+.site-selected-facts .site-inspector-head .v-button{width:auto}
+.site-xray .xr-head{position:sticky;top:0;z-index:1;background:var(--card,#fff);padding-bottom:8px;border-bottom:1px solid var(--line,#d4e0e6)}
+.xr-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:5px;margin:0 0 12px}
+.xr-shortcut{display:grid;gap:1px;padding:6px 8px;min-width:0;border:1px solid var(--line,#c3d2d9);border-radius:6px;background:var(--card,#fff);text-decoration:none;color:inherit;line-height:1.22}
+.xr-shortcut:hover,.xr-shortcut:focus-visible{outline:2px solid var(--act,#00747c);outline-offset:-2px}
+.xr-shortcut strong{font-size:.82rem;color:var(--act,#007078)}
+.xr-shortcut small{font-size:.73rem;color:var(--mut,#4e636d);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.xr-section .xr-card{margin-block:2px;padding-block:4px}
+.xr-summary{padding:.45rem .65rem}
+@media(max-height:480px) and (orientation:landscape){.site-workbench .site-find-row .v-site-related .v-button{min-height:32px}.site-xray .xr-head{padding-top:8px}}

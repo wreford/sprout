@@ -21,8 +21,7 @@ start :
 #projects-in-view : "the ids of the projects the view shows: each project stood in for by a record whose project is itself, through in-view (a project record has no project field, so in-view alone would keep them all)"
 projects-shown : [s | in-view [s projects each [p | [id : p id, project : p id]], s view] each [p | p id]]
 
-#under : "a WBS node's id and the ids of every node under it"
-under : [nodes id | nodes keep [n | n get "parent" = id] fold [[id], [so-far n | so-far .. (under [nodes, n id])]]]
+
 
 #one-trailer : "a trailer with where it stands (its project's title, or the area's name when it stands at a WBS node), the last day of work there (ends: the latest finish of the project's activities, grouped in by, or of the activities under the area; else the project's finish), the gap in calendar days from its off-hire date to that day (more than 0: the work runs past the hire) and the rent the gap costs at its monthly rate over 30 days (0 for an owned one, which has no rate)"
 trailer-line :
@@ -30,7 +29,7 @@ trailer-line :
   here : (s projects find [x | x id = (t at)])
   area : (if (here = none) [s wbs find [x | x id = (t at)], none])
   p : (if (here = none) [s projects find [x | x id = (area project)], here])
-  inside : (if (here = none) [under [s wbs, t at], []])
+  inside : (if (here = none) [wbs-subtree-ids [s wbs, t at], []])
   acts : (if (here = none) [s activities keep [a | a get "wbs" else "" is-in inside], by get (t at) else []])
   ends : (if (acts count = 0) [p finish, acts sort-by [a | a finish] last finish])
   gap : (t until days-to ends)
@@ -39,7 +38,15 @@ trailer-line :
   t .. [where : (if (here = none) [area name, p title]), ends : ends, gap : gap, rent : (if (rate = "") [0, days * rate / 30])]
 
 #the-lines : "every trailer at a project in view, or at a WBS node of one, with an off-hire date, the biggest gap first"
-lines-of : [s | shown : projects-shown s, places : shown .. (s wbs keep [n | n get "project" else "" is-in shown] each [n | n id]), by : (s activities group [a | a project]), s fleet keep [t | t at is-in places and (t get "until" else "" != "")] each [t | trailer-line [s, by, t]] sort-by [r | r gap] reversed]
+lines-of : [s |
+  shown : projects-shown s
+  hired : (s fleet keep [t | t get "until" else "" != ""])
+  relevant : (wbs-ancestor-closure [s wbs, (s activities each [a | a get "wbs" else ""] .. (hired each [t | t at]))])
+  places : shown .. (relevant keep [n | n get "project" else "" is-in shown] each [n | n id])
+  by : (s activities group [a | a project])
+  t : s .. [wbs := relevant]
+  hired keep [r | r at is-in places] each [r | trailer-line [t, by, r]] sort-by [r | r gap] reversed
+]
 
 #first-open : "CORE's fleet, activities, WBS and projects, today and the project in view"
 opened : [s e | s .. [today := e today, view := (e project view-of), fleet := "fleet" records, activities := "activities" records, projects := "projects" records, wbs := "wbs" records]]
@@ -88,6 +95,6 @@ tests :
   (draw s0) 1 2 text = "3 trailers"
   (draw s0) 3 1 text = "$1,200.00 more rent if they stay to the end of the work"
   summary s0 = [[1, "trailers off hire before the work ends"], ["$1,200.00", "more rent if they stay"]]
-  under [samples wbs, "pad"] = ["pad", "pad.1", "pad.2"]
+  wbs-subtree-ids [samples wbs, "pad"] = ["pad", "pad.1", "pad.2"]
   (r : (lines-of (s0 .. [fleet := [[id : "trailer-5", title : "Office trailer", at : "pad.1", until : "2028-10-01", rate : 1200]]]) 1), [r where, r ends, r gap, r rent]) = ["Offices", "2028-10-31", 30, 1200]
   (lines-of (s0 .. [fleet := [[id : "trailer-6", title : "Office trailer, owned", at : "pad.1", until : "2028-10-01", rate : ""], [id : "trailer-7", title : "Washroom trailer", at : "pad.1", until : "", rate : 900]]]) each [r | [r id, r rent]]) = [["trailer-6", 0]]

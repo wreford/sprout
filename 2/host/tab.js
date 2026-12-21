@@ -68,7 +68,7 @@ function fourD(el) {
   f.addEventListener('taskiap-site-xray', e => {
     if (appName!=='site')return;
     const {id,label}=e.detail||{};
-    if(typeof id==='string' && id.length<=200)openXray({model:'harbour-island',id,label,type:'element'},f)
+    if(typeof id==='string' && id.length<=200)openXray({model:el._n.model||'harbour-island',project:el._n.project,date:el._n.day,id,label,type:'element'},f)
   });
   f.addEventListener('taskiap-site-ready', () => sync(true));
   el._syncFourD = sync;
@@ -113,7 +113,7 @@ const TILES = 'https://tile.openstreetmap.org';   // the one other host pictures
 export const allowed = (address, picture) => { let u, here; try { here = new URL(document.baseURI); u = new URL(String(address ?? ''), here) } catch (e) { return false }
   return u.protocol === here.protocol && u.host === here.host || (picture ? u.protocol === 'data:' || u.protocol === 'blob:' || u.origin === TILES : ['http:', 'https:', 'mailto:', 'tel:'].includes(u.protocol)) };
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { intro: 'div', 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', dash: 'div', fits: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
+const TAGS = { 'site-xr': 'div', 'site-related': 'div', intro: 'div', 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', dash: 'div', fits: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -138,6 +138,8 @@ function patch(el, n) {
   if (tag === 'gantt' || tag === 'wall') (tag === 'gantt' ? gantt : wall)(el, n, on => send(eventFor(el, on)));
   if (tag === 'blocks') redraw(el);
   if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
+  if (tag === 'site-xr' && !el._xr) el._xr = import('./site-xr.js').then(m => m.mountXR(el));
+  if(tag==='site-related'&&!el._related){const b=Object.assign(document.createElement('button'),{className:'v-button',type:'button',textContent:'Related',title:'Open the selected component’s project connections'});b.setAttribute('aria-haspopup','dialog');b.onclick=()=>openXray({...el._n,type:'element'},b);el._related=1;el.append(b)}
   if (tag === 'four-d') { if (!el._syncFourD) fourD(el); else { el._syncFourD(); el._sizeFourD() } }
   if (tag === 'intro' && !el._intro) el._intro = import('./intro.js').then(m => m.intro(el));   // the owner's animation, the home's first tile, made once
   if (tag === 'fits') (el._fits ||= import('./fits.js')).then(m => m.fits(el));   // the home's loop of how it fits together, loaded with its first tile, drawn afresh when PATH's figures on it change
@@ -621,10 +623,37 @@ const focusOn = el => { if (el) { el.scrollIntoView({ block: 'center' }); el.foc
 const addButton = () => [...root.querySelectorAll('button')].find(b => b._on?.on === 'open' && (b._on.is === 'add' || (b._on.is === '' && b.classList.contains('on') && b.textContent === 'Add')) && b.getClientRects().length);
 const formAfter = b => b?.closest('.v-row')?.nextElementSibling?.querySelector('input, textarea');
 function showFormulaError(el){const notice=document.querySelector('#notes');if(notice)notice.textContent='Could not open the formula preview. Try again from the calculated number.';if(el?.isConnected)el.focus()}
+function nativeSproutRows(t,r){
+  if(!r?.project||!r.kind||!root?.contains(t.el))return [];
+  const tr=t.el.closest('tr[data-id]'),table=tr?.closest('table');
+  if(table){
+    const all=[...table.querySelectorAll('tbody tr[data-id]')],selected=all.filter(x=>x.querySelector('td.in,td.sel'));
+    const ids=xs=>[...new Set(xs.map(x=>x.dataset.id).filter(Boolean))];
+    const result=[];
+    if(selected.length>1)result.push(Menu.sproutTableItem({kind:r.kind,project:r.project,ids:ids(selected),label:'Selected rows'}));
+    if(all.length>1)result.push(Menu.sproutTableItem({kind:r.kind,project:r.project,ids:ids(all),label:'Displayed table'}));
+    return result;
+  }
+  // Native register list, field log and board: exact IDs from visible record
+  // row controls, never unrelated IDs from nested document or edit fields.
+  const box=t.el.closest('.v-row.calm,.trace-row,.pulse-report-tile,.b-card');
+  if(!box)return [];
+  const rows=[...box.parentElement.children].filter(x=>x.matches('.v-row.calm,.trace-row,.pulse-report-tile,.b-card'));
+  const ids=rows.map(x=>[...idsIn(x)]).filter(xs=>xs.length===1).map(xs=>xs[0]);
+  if(ids.length!==rows.length||ids.length<2)return [];
+  return [Menu.sproutTableItem({kind:r.kind,project:r.project,ids:[...new Set(ids)],label:'Displayed records'})];
+}
 function itemsFor(t, fill) {
   if(t.formula) return {head:{id:'SCOPE',title:'WBS budget roll-up'},groups:[[{text:'Edit formula in Sprout IDE',focus:false,
     act:()=>import('./living-formula.js').then(m=>m.openFormula(t.formula,t.el)).catch(()=>showFormulaError(t.el))}]]};
-  if(t.xray)return {head:{id:'SITE',title:t.xray.label||'Map selection'},groups:[[{text:'X-ray',focus:false,act:()=>openXray(t.xray,t.el)}]]};
+  if(t.xray){
+    const x=t.xray, element=x.type==='element'&&x.id, enc=encodeURIComponent;
+    return {head:{id:'SITE',title:x.label||'Map selection'},groups:[[
+      {text:'X-ray',focus:false,act:()=>openXray(x,t.el)},
+      element&&x.model&&{text:'Inspect & measure',href:`/2/apps/site-inspect.html?project=${enc(x.project||'')}&model=${enc(x.model)}&object=${enc(x.id)}`},
+      element&&{text:'Copy element link',copy:new URL(`/2/apps/site.html?show=${enc(x.id)}`,location.origin).href}
+    ]]};
+  }
   const past = !!asOf?.back, asOfItem = { text: 'As of…', act: from => openPicker(from), focus: false }, now = past && { text: 'Back to today', act: () => send({ host: 'time', event: { on: 'now' } }) };
   if (t.empty) { const add = addButton();
     return { groups: [[{ text: 'Find', key: MAC ? '⌘K' : 'Ctrl K', act: () => switcher(true), focus: false }, add && { text: 'New', focus: false, act: () => { const b = addButton(); if (b?.classList.contains('on')) return focusOn(formAfter(b)); then = () => focusOn(formAfter(addButton())); b?.click() } }],
@@ -635,7 +664,7 @@ function itemsFor(t, fill) {
     const steps = past ? [{ note: 'Looking back: nothing changes here' }] : !r?.steps ? [{ note: 'Finding what you can do…', wait: true }] : stepItems(r, n);
     return [[open, Menu.deskOnly() && go && { text: 'Open in a new tab', href: go, tab: true }], steps,
       [r?.fourDGo && { text: 'Show in 4D', href: r.fourDGo }, r?.history?.length && { text: 'History', kids: [...r.history.map(h => ({ note: h })), r.historyGo && go && { text: `All of it in ${r.app}`, href: go }] }],
-      [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
+      [!past && r?.kind && r?.project && Menu.sproutItem({id,kind:r.kind,project:r.project,native:true}), ...(!past?nativeSproutRows(t,r):[]), !past && r?.kind && r?.project && Menu.creatorLink(id,r.kind,r.project) && { text: 'Create app from record', href: Menu.creatorLink(id,r.kind,r.project) }], [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
   menuAt = { n, id, fill, groups, t }; worker.postMessage({ menu: { n, id } });
   return { head: { id, title: t.title && t.title !== id ? t.title : '' }, groups: groups(null), ready: false };
 }

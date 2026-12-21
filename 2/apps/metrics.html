@@ -81,6 +81,9 @@ a.m-bar[href] span { color: var(--accent); }
 .m-table .tot td { font-weight: 700; border-top: 2px solid var(--line); }
 .m-table a { color: var(--accent); }
 @media (max-width: 560px) { .m-tiles { grid-template-columns: 1fr 1fr; } .m-num { font-size: 1.35rem; } .m-tile { padding: 8px 10px; } }
+
+/* Dashboard overview, scoped to Metrics. Keep each tile's full source drill-down. */
+.m-tiles{gap:6px;grid-template-columns:repeat(auto-fill,minmax(10.2rem,1fr))}.m-tile{padding:7px 8px;border-radius:8px;gap:1px}.m-head{margin:4px 0;gap:4px 8px}.m-lede{font-size:13px;margin:0 0 7px}.m-cols{gap:8px;margin-top:10px}.m-panel{padding:7px 8px}.m-behind{margin-top:7px;padding:7px 8px}.m-spark{height:20px;margin-top:2px}@media(max-width:620px){body:not(.m-wall) .m-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.m-num{font-size:1.43rem}.m-lab{font-size:12px}.m-sub{font-size:11px;line-height:1.3}.m-tile{border-left-width:3px;min-height:84px}.m-head .v-button{min-height:42px}.m-asof{font-size:12px}.m-cols{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body class="framed">

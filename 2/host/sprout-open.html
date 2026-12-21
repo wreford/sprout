@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Opening project cells · Sprout</title><script src="theme.js"></script><link rel="stylesheet" href="tab.css"></head>
+<body><main class="page" style="max-width:500px;margin:10vh auto;padding:20px"><h1>Opening in Sprout</h1><p id="opening" role="status">Reading the selected local project cells after the owning app closes its store.</p><p>One read-only snapshot. Project records remain unchanged.</p><button type="button" class="v-button" id="back">Return to source</button></main>
+<script type="module">import {consumeSnapshotRequest} from './sprout-context.js';document.querySelector('#back').onclick=()=>history.back();consumeSnapshotRequest().catch(e=>{document.querySelector('#opening').textContent=e.message||'The local selection could not be opened.'});</script>
+</body></html>

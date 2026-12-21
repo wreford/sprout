@@ -44,10 +44,13 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .about h1{font-size:44px;margin:4px 0 12px}.about h2{font-size:26px;margin:30px 0 8px}.about p{font-size:18px;line-height:1.6;margin:0 0 12px;max-width:62ch}
-.about a{color:var(--hv)}.what{margin:0;border-top:1px solid var(--line)}.what dt{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:0;padding-top:12px}.what dt a{text-decoration:none}.what dt a:hover{text-decoration:underline}.what dd{margin:2px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:16.5px}</style>
+.about a{color:var(--hv)}.what{margin:0;border-top:1px solid var(--line)}.what dt{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:0;padding-top:12px}.what dt a{text-decoration:none}.what dt a:hover{text-decoration:underline}.what dd{margin:2px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:16.5px}
+/* About is a readable overview, not a narrow mobile column at desktop widths. */
+body{max-width:1120px}main{padding:16px clamp(12px,3vw,28px) 24px}.about h1{font-size:36px;margin:0 0 8px}.about h2{font-size:23px;margin:16px 0 5px}.about p{font-size:16px;line-height:1.48;margin:0 0 8px;max-width:76ch}.what dt{font-size:20px;padding-top:8px}.what dd{font-size:15px;padding-bottom:8px}.metric-detail{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:0 10px 8px}.metric-detail summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--hv);font-weight:700;font-size:14px}.metric-detail summary::before{content:'›';margin-right:7px}.metric-detail[open] summary::before{content:'⌄'}@media(min-width:760px){.what{display:grid;grid-template-columns:155px minmax(0,1fr)}.what dt,.what dd{border-bottom:1px solid var(--line);margin:0;padding:8px 4px}.about .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
 <link rel="stylesheet" href="/assets/about-metrics.css">
 <script type="module" src="/assets/about-metrics.js"></script>
-</head>
+<link rel="stylesheet" href="/2/lab/lab-chrome.css"></head>
 <body>
 <header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/home.html">Project</a><a href="/2/lab/?intro=lab">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html" aria-current="page">About</a></nav></header>
 <main class="about">
@@ -64,8 +67,8 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <h2 id="technical-title">Under the hood</h2>
 <p id="metric-loading" role="status">Reading the source measurements…</p>
 <div id="metric-body" hidden><div class="metric-hero"><strong id="metric-total"></strong><span>lines of source</span></div><p id="metric-files"></p><p id="metric-scope"></p>
-<h3>By language</h3><ul id="metric-languages" class="metric-list"></ul>
-<h3>By feature group</h3><ul id="metric-groups" class="metric-list"></ul>
+<details class="metric-detail"><summary>Source breakdown by language and feature group</summary><h3>By language</h3><ul id="metric-languages" class="metric-list"></ul>
+<h3>By feature group</h3><ul id="metric-groups" class="metric-list"></ul></details>
 <h3>Measured performance</h3><div id="metric-bench" class="bench-grid"></div><p id="metric-before" hidden></p><p id="metric-date"></p>
 <div class="metric-actions"><button id="metric-run" type="button">Run on this device</button><a href="https://github.com/wreford/sprout/blob/main/tools/about/metrics.mjs">Measurement source ↗</a></div><p id="metric-local" aria-live="polite">Local benchmark, synthetic data only. Nothing is uploaded.</p></div>
 </section>
@@ -77,5 +80,5 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <p>This is practice and opinion. Nothing here is professional, legal or safety advice. Check anything that matters against your contract, your codes and the people responsible for them.</p>
 </main>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/about.html">About</a></footer>
-</body>
+<script type="module" src="/2/lab/lab-chrome.js"></script></body>
 </html>

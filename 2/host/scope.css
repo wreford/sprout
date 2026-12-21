@@ -49,3 +49,8 @@
   .scope-work { grid-template-columns: 26px minmax(0,1fr); }
   .scope-toggle, .scope-toggle.v-button { width: 26px; min-height: 40px; }
 }
+
+/* SCOPE ledger: keep the roll-up and a usable work list together on one screen. */
+.scope-app{max-width:none;gap:8px}.scope-header{padding:2px 0 4px 10px;gap:3px}.scope-header .v-heading{font-size:clamp(1.45rem,3vw,2.2rem)}.scope-stat{padding:8px 10px;gap:2px}.scope-stat>:last-child{font-size:clamp(1rem,2vw,1.35rem)}.scope-basis{margin-top:-4px}.scope-columns,.scope-item{padding:7px 10px;gap:8px}.scope-columns{padding-block:8px}.scope-work{gap:3px}.scope-tools{gap:4px}.scope-tools :is(button,.v-csv),.scope-tools .v-text-box{min-height:44px}
+@media(max-width:740px){.scope-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.scope-stat{padding:6px 5px}.scope-stat>:first-child{font-size:.68rem}.scope-stat>:last-child{font-size:clamp(.82rem,3.5vw,1.03rem)}.scope-stat+.scope-stat{border-left:1px solid var(--line)}.scope-item{padding:5px 7px;gap:3px 6px}.scope-work{grid-template-columns:38px minmax(0,1fr)}.scope-toggle,.scope-toggle.v-button{width:38px;min-height:44px}.scope-work .scope-name{min-height:44px;font-size:.91rem}.scope-item>.scope-money{padding-top:5px}.scope-detail .scope-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1500px){.scope-app{--scope-indent:14px}.scope-columns,.scope-item{grid-template-columns:minmax(0,3fr) minmax(0,1.15fr) minmax(10rem,1fr) minmax(0,1fr)}}

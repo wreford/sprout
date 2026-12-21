@@ -1,0 +1,29 @@
+/* Native editor time-travel pane; the host's own kit and output inspector. */
+.bench .events.trace{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);gap:9px}
+.bench .trace .trace-head{align-items:center;justify-content:space-between;gap:6px}.bench .trace .trace-head .v-heading{font-size:20px;margin:0;line-height:1.15}
+.bench .trace .trace-chip{font-size:11px}
+.bench .trace .trace-help p{margin:0;font-size:12px;line-height:1.35}
+.bench .trace .trace-transport{display:grid;grid-template-columns:auto auto minmax(35px,1fr) auto auto;align-items:center;gap:5px}
+.bench .trace .trace-transport .v-button{padding:4px 6px;font-size:12px;min-height:42px}
+.bench .trace .trace-transport .step{min-width:40px;border-radius:8px;font-size:22px;line-height:1}
+.bench .trace .trace-transport .v-slider{width:100%;min-width:0;min-height:42px}
+.bench .trace .trace-readout{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bench .trace .trace-position{font:750 13px var(--mono);color:var(--accent)}
+.bench .trace .trace-name{font-weight:650;overflow-wrap:anywhere;max-width:100%}
+.bench .trace .trace-warning{padding:8px;background:var(--soft);border-left:3px solid var(--risk);border-radius:5px;color:var(--ink)}
+.bench .trace .trace-warning p{margin:0;font-size:12px;line-height:1.42}
+.bench .trace .trace-list{gap:3px;max-height:224px;overflow:auto;overscroll-behavior:contain}
+.bench .trace .trace-event{min-height:34px;text-align:left;border:1px solid transparent;border-radius:7px;padding:6px 8px;background:var(--bg);font:600 12px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bench .trace .trace-event.on{background:var(--act-tint);border-color:var(--accent);color:var(--accent)}
+.bench .trace .trace-detail-head{align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.bench .trace .trace-detail-head .zone-head{margin:0}
+.bench .trace .trace-replay{font-size:12px;padding:6px 8px;min-height:36px}
+.bench .trace .v-output{min-width:0;max-height:220px;overflow:auto;padding:5px 8px;background:var(--bg);border-radius:7px}
+.bench .trace .trace-state,.bench .trace .trace-payload{font-size:13px}
+.bench .trace .trace-changes{gap:8px}
+.bench .trace .trace-field{font:700 13px var(--mono);overflow-wrap:anywhere}
+.bench .trace .trace-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:start}
+.bench .trace .trace-pair>.v-column{min-width:0;gap:4px}
+.bench .trace .trace-effects{border-top:1px solid var(--line);padding-top:5px}
+.bench .trace .trace-effects p{margin:0}
+@media(max-width:760px){.bench .events.trace{padding:9px}.bench .trace .trace-transport{gap:3px}.bench .trace .trace-transport .v-button{min-height:44px;padding:4px 5px}.bench .trace .trace-transport .step{min-width:44px}.bench .trace .trace-event{min-height:44px}.bench .trace .trace-replay{min-height:44px}.bench .trace .trace-list{max-height:176px}}

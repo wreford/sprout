@@ -62,7 +62,7 @@ e.project.addEventListener('change',()=>{project=e.project.value;model=pick='';e
 for(const x of [e.from,e.to])x.addEventListener('change',render);
 e.fit.addEventListener('click',()=>{packageDates();render()});e.refresh.addEventListener('click',()=>read());e.zoom.addEventListener('click',()=>{overview=!overview;e.zoom.textContent=overview?'Focus package':'Site overview';e.zoom.setAttribute('aria-pressed',overview);draw()});new ResizeObserver(draw).observe(e.map);let debounce;St.heard(kinds=>{if(!kinds.length||kinds.some(k=>K.includes(k))){clearTimeout(debounce);debounce=setTimeout(read,180)}});const compact=matchMedia('(max-width:730px), (max-height:500px) and (orientation:landscape)'), immersive=matchMedia('(max-height:500px) and (orientation:landscape)');
 function filterView(shown){e.controls.hidden=!shown;e.filtersToggle.setAttribute('aria-expanded',String(shown));e.filtersToggle.textContent=shown?'Hide filters':'Filters'}
-function alignMode(){filterView(!compact.matches);document.body.classList.toggle('sp-immersive',immersive.matches);e.showHal.setAttribute('aria-pressed','false');e.showHal.textContent='Exit focus'}
+function alignMode(){filterView(false);document.body.classList.toggle('sp-immersive',immersive.matches);e.showHal.setAttribute('aria-pressed','false');e.showHal.textContent='Exit focus'}
 e.filtersToggle.addEventListener('click',()=>filterView(e.controls.hidden));
 e.showHal.addEventListener('click',()=>{const hidden=document.body.classList.toggle('sp-immersive');e.showHal.setAttribute('aria-pressed',String(!hidden));e.showHal.textContent=hidden?'Exit focus':'Focus map'});
 compact.addEventListener('change',alignMode);immersive.addEventListener('change',alignMode);alignMode();read(true);

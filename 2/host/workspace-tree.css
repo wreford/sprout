@@ -1,0 +1,29 @@
+/* Compact discoverable tree; no separate combined-app menu. */
+.workspace-tree{display:grid;gap:6px;padding:3px 4px;min-width:0}
+.workspace-tree [hidden]{display:none!important}
+.workspace-tree .tree-search{width:100%;min-width:0;min-height:42px;padding:7px 10px;border:1px solid var(--line,#526873);border-radius:8px;color:inherit;background:var(--card,#18252f);font:16px/1.2 var(--sans,system-ui)}
+.workspace-tree .tree-search::placeholder{color:var(--mut,#a4abb6);font-size:14px}
+.workspace-tree .tree-branches{display:grid;gap:1px}
+.workspace-tree .tree-branch{margin:0;border-bottom:1px solid var(--line,#343944);min-width:0}
+.workspace-tree .tree-branch .tree-branch{margin-inline-start:13px;border-bottom:0}
+.workspace-tree .tree-summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:5px 8px;cursor:pointer;list-style:none;font:600 13px/1.2 var(--sans,system-ui);color:inherit}
+.workspace-tree .tree-summary::-webkit-details-marker{display:none}
+.workspace-tree .tree-summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);margin-inline-start:auto;opacity:.7;flex:none}
+.workspace-tree .tree-branch[open]>.tree-summary::after{transform:rotate(45deg)}
+.workspace-tree .tree-current-branch>.tree-summary{color:var(--act,#3ad7ea)}
+.workspace-tree .tree-summary-name{min-width:0;overflow-wrap:anywhere}
+.workspace-tree .tree-mark,.workspace-tree .tree-mark img,.workspace-tree .tree-mark .ic{width:24px;height:24px;flex:none;display:block;border-radius:6px}
+.workspace-tree details .tree-leaf,#nav .workspace-tree details .tree-leaf{display:flex;align-items:center;margin:0 3px 1px 25px;min-height:39px;min-width:0;padding:5px 9px;border:0;border-radius:7px;font:500 13px/1.28 var(--sans,system-ui);text-decoration:none;color:inherit;white-space:normal;overflow-wrap:anywhere}
+.workspace-tree .tree-leaf>span{flex:1}
+.workspace-tree .tree-leaf.on{background:var(--bar-on,#ffffff1f);box-shadow:inset 3px 0 var(--brand-pink,#ff4fa8);color:var(--act,#3ad7ea);font-weight:600}
+.workspace-tree .tree-leaf[aria-disabled=true]{opacity:.47;cursor:not-allowed}
+.workspace-tree .tree-leaf[href]:hover,.workspace-tree .tree-summary:hover{background:var(--bar-wash,#ffffff1a)}
+.workspace-tree :focus-visible{outline:2px solid var(--act,#3ad7ea);outline-offset:-2px}
+.workspace-tree .tree-intro{min-height:42px;padding:7px;border:1px solid var(--line,#526873);border-radius:8px;text-align:left;color:var(--act,#3ad7ea);background:var(--card,#18252f);font:650 12px/1.2 var(--sans,system-ui);cursor:pointer}
+.workspace-tree .tree-empty{margin:7px;font-size:13px;color:var(--mut,#a4abb6)}
+@media(max-width:980px){.workspace-tree .tree-summary,.workspace-tree details .tree-leaf,#nav .workspace-tree details .tree-leaf{min-height:44px}.workspace-tree .tree-mark,.workspace-tree .tree-mark img{width:25px;height:25px}}
+body.framed .site-nav-links,body:has(.workspace-views-button) .site-nav-links{display:none!important}
+
+/* Navigation links in older standalone screens are replaced by the shared tree. */
+header nav:has(.workspace-views-button)>a,.lens-head nav:has(.workspace-views-button)>a,body.framed .pp-header nav,body.framed .est-head .est-actions>a{display:none!important}
+body.framed .screen-nav-links,body.framed .snap .v-row:has(a[href^="site-path.html"]):has(a[href^="pulse-path.html"]){display:none!important}

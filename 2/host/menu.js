@@ -4,6 +4,8 @@
 // pointer (targetOf) and what the menu holds (itemsFor, which may fill in more later); this draws it, in the kit's look:
 // at the pointer at a desk, a sheet at the thumb on a phone. The browser's own menu stays on text fields, on selected text
 // and with Ctrl or ⌘ held, so people can still copy and inspect. Plain JavaScript, no Sprout.
+import {DATASETS,SNAPSHOT_DATASETS} from './project-cell-schema.js';
+import {REGISTER_BY_ROUTE} from './core-directory.js';
 let config = null, open = null, wired = false, press = null, heldUntil = 0, keyedAt = 0;
 const PLAIN = 'input, textarea, select, [contenteditable=""], [contenteditable=true], .v-code-edit, .v-code-view, .v-blocks';
 const OWN_HOLD = '.b-card, .gt-bar, .gt-ms, .wl-note, .m-item, .bk-grip, .bk-tree, canvas, .arranging > .t';   // their own hold gesture (a board's lift, a Gantt's drag, a wall's note, a month's item, blocks, the 3D, the home's tiles while arranging): right-click and the menu key still work there
@@ -28,7 +30,7 @@ function wire() {
     if (open?.m.contains(e.target)) return e.preventDefault();
     if ((open?.keyed && performance.now() - keyedAt < 600) || press?.opened) { keyedAt = 0; return e.preventDefault() }   // the menu key's own (once, while its menu is open), or a long press the menu already took (Android's)
     if (!config || config.off?.() || plain(e.target, e)) return;
-    const t = config.targetOf(e.target, e); if (!t) return;
+    const t = config.targetOf(e.target, e) || {el:document.body,items:()=>({groups:[]})};
     e.preventDefault(); const touch = e.pointerType === 'touch' || !!press;
     if (press) { clearTimeout(press.timer); press.opened = true; heldUntil = Infinity }   // a phone's own long press: one opener per press
     show(t, { x: e.clientX, y: e.clientY, sheet: touch, from: focusable(t.el) });
@@ -36,7 +38,7 @@ function wire() {
   addEventListener('keydown', e => {
     if (!(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) || open || !config || config.off?.()) return;
     const el = document.activeElement; if (!el || el === document.body || plain(el, e)) return;
-    const t = config.targetOf(el, e); if (!t) return;
+    const t = config.targetOf(el, e) || {el:document.body,items:()=>({groups:[]})};
     e.preventDefault(); keyedAt = performance.now(); const r = (t.el ?? el).getBoundingClientRect(); show(t, { x: r.left + 8, y: Math.min(r.bottom, r.top + 40), from: el, keyed: true });
   }, true);
   // a long press: half a second with less than 10 px of movement, one finger on a touch screen
@@ -46,7 +48,7 @@ function wire() {
     if (e.pointerType !== 'touch' || !e.isPrimary) { if (press) { clearTimeout(press.timer); press = null } return }
     if (!config || config.off?.() || (e.target.closest?.(OWN_HOLD) && !e.target._siteXrayTarget) || plain(e.target)) return;
     const p = press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: e.target, opened: false };
-    p.timer = setTimeout(() => { if (press !== p) return; const t = config.targetOf(p.el, e); if (!t) return;
+    p.timer = setTimeout(() => { if (press !== p) return; const t = config.targetOf(p.el, e) || {el:document.body,items:()=>({groups:[]})};
       p.opened = true; heldUntil = Infinity; navigator.vibrate?.(10); show(t, { x: p.x, y: p.y, sheet: true, from: focusable(t.el) }) }, 500);
   }, true);
   addEventListener('pointermove', e => { if (press && e.pointerId === press.id && !press.opened && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 10) { clearTimeout(press.timer); press = null } }, true);
@@ -69,7 +71,7 @@ export function show(target, { x = 0, y = 0, sheet = false, from = document.acti
   if (scrim) { scrim.addEventListener('click', () => close()); document.body.append(scrim) }
   document.body.append(m);
   open = { m, scrim, target, sheet, x, y, from, keyed, opened: new Set(), done: false };
-  const fill = got => { if (open?.m !== m) return; open.got = got; draw(); m.dataset.ready = got.ready === false ? '' : '1' };
+  const fill = got => { if (open?.m !== m) return; const path=(location.pathname.replace(/^\//,'').replace(/\/$/,'/index.html')||'index.html'); const sourceLink='/2/editor/site.html?file='+encodeURIComponent(path); open.got = {...got,groups:[...(got.groups||[]),[{text:'Edit site source',href:sourceLink}]]}; draw(); m.dataset.ready = got.ready === false ? '' : '1' };
   fill((target.items ?? config.itemsFor)(target, fill));
   m.addEventListener('keydown', key); m.addEventListener('click', clicked);
   requestAnimationFrame(() => { if (open?.m === m) ((keyed && items()[0]) || m).focus({ preventScroll: true }) });
@@ -152,10 +154,38 @@ export function askDate(anchor, { min = '', max = '', value = '' }, pick) {
 // record, any other is the page it opens; Open, Open in a new tab (at a desk), Copy link, and a record's id
 export function linkTarget(el) {
   const a = el.closest?.('a[href]'); if (!a || a.closest('.top, #side, footer, nav') || !/^https?:/.test(a.href)) return null;
-  const id = new URL(a.href).searchParams.get('show'); return { el: a, link: a.href, id: id || undefined, title: a.textContent.trim() };
+  const u=new URL(a.href), route=u.pathname.split('/').at(-1)?.replace(/\.html$/,'');
+  let id=u.searchParams.get('show'),kind=REGISTER_BY_ROUTE.get(route)?.kind||({pulse:'field-reports',schedule:'activities',path:'activities',wbs:'wbs',pack:'wbs',rounds:'round-plans'})[route]||'';
+  if(route==='rounds'&&u.searchParams.get('kind')){const k=u.searchParams.get('kind');kind=k==='package'?'wbs':Object.hasOwn(SNAPSHOT_DATASETS,k)?k:kind;}
+  if(route==='atlas'){const m=/^#rec=([^/]+)\/(.+)$/.exec(u.hash);if(m)try{kind=decodeURIComponent(m[1]);id=decodeURIComponent(m[2])}catch{}}
+  return { el:a,link:a.href,id:id||undefined,kind,project:u.searchParams.get('project')||'',title:a.textContent.trim() };
 }
 export const deskOnly = () => !matchMedia('(pointer: coarse)').matches;
+// App Creator receives record identifiers only. It resolves the exact project cells in its own read-only store query.
+export function creatorLink(id,kind='',project=''){
+  if(kind&&!Object.hasOwn(DATASETS,kind))return '';
+  if(typeof id!=='string'||!id||id.length>240)return '';
+  const u=new URL('../lab/app-creator.html',import.meta.url);
+  u.searchParams.set('id',id);if(kind)u.searchParams.set('kind',kind);
+  if(project&&project!=='ALL'&&project!=='@shared')u.searchParams.set('project',project);
+  return u.href;
+}
+// Reused by native and standalone menus. A click authorizes exactly one
+// local read-only handoff, not record mutation, network, or a model call.
+export function sproutItem(t){
+  if(!t?.id||(t.kind&&!Object.hasOwn(SNAPSHOT_DATASETS,t.kind)))return null;
+  if(t.link){const u=new URL(t.link,location.href);if(u.origin!==location.origin||!u.pathname.startsWith('/2/'))return null}
+  return {text:'Open in Sprout',focus:false,act:()=>import('./sprout-context.js').then(m=>t.native?m.queueSnapshot({mode:'record',id:t.id,kind:t.kind,project:t.project}):m.openRecord({id:t.id,kind:t.kind,project:t.project})).catch(e=>displaySproutError(e))};
+}
+export function sproutTableItem({kind,project,ids,total=ids.length,label='Displayed records'}){
+  if(!Object.hasOwn(SNAPSHOT_DATASETS,kind)||!project||project==='ALL'||project==='@shared'||!ids.length)return null;
+  const bounded=ids.slice(0,100);
+  return {text:label+' in Sprout ('+bounded.length+(total>bounded.length?' of '+total:'')+')',focus:false,act:()=>import('./sprout-context.js').then(m=>m.queueSnapshot({mode:'records',kind,project,ids:bounded,total,note:label})).catch(e=>displaySproutError(e))};
+}
+function displaySproutError(e){import('./sprout-context.js').then(m=>m.reportError(e))}
+
 export function linkItems(t) {
+  const u=t.link?new URL(t.link,location.href):null, creator=t.id&&u?.origin===location.origin&&u.pathname.startsWith('/2/')&&creatorLink(t.id,'',u.searchParams.get('project')||'');
   return { head: t.id ? { id: t.id, title: t.title !== t.id ? t.title : '' } : null,
-    groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
+    groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [sproutItem(t), creator && { text: 'Create app from record', href: creator }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
 }

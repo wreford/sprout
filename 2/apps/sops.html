@@ -61,6 +61,17 @@ a.v-button { display: inline-flex; align-items: center; min-height: 44px; text-d
 .p-pick .v-pick { min-width:0; max-width:100%; width:100%; }
 @media(max-width:945px) { .p-pick { display:grid; } .p-lib { display:block; } .p-nav { display:none; } }
 @media(max-width:490px) { .p-identity { grid-template-columns:repeat(2,minmax(0,1fr)); } .p-card { padding:10px; } }
+/* Procedure identity and approvals remain visible; get to the actual steps sooner. */
+.p-mast{padding:2px 0 2px 10px;gap:6px}.p-mast h1{font-size:clamp(1.55rem,3vw,2.2rem)}
+.p-mast .p-lede{margin:3px 0;font-size:.85rem;line-height:1.35}
+.p-mode{margin:6px 0 8px;font-size:.78rem;line-height:1.35}
+.p-pick{margin:5px 0;gap:3px}.p-lib{gap:9px}
+.p-doc{margin:3px 0 7px}.p-doc h2{font-size:clamp(1.18rem,2.4vw,1.65rem);margin:4px 0 7px}
+.p-identity{gap:5px 10px}.p-identity dt{font-size:.72rem}.p-identity dd{font-size:.84rem;line-height:1.25}
+.p-card{padding:8px 10px;margin-bottom:8px}.p-approve{padding:6px 9px}.p-approve p{font-size:.83rem;line-height:1.35;margin:3px 0}
+.p-nav{max-height:calc(100dvh - 80px)}.p-nav button{padding:6px 8px}
+.p-steps li{margin-bottom:4px;padding:5px 0 6px 4px}
+@media(max-width:490px){.p-mast .p-lede{font-size:.77rem}.p-mast .v-button{font-size:.79rem;min-height:44px}.p-card{padding:7px 8px}}
 </style>
 </head>
 <body>

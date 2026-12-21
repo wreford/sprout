@@ -12,16 +12,18 @@
 <meta name="apple-mobile-web-app-title" content="Xtrůd">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="pide.css">
+<link rel="stylesheet" href="harbour-parts.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
 <!-- the CAD kernel compiles while the rest of the page loads, not after it; and the big modules are fetched in parallel -->
 <script>window.__kernelWasm = (WebAssembly.compileStreaming ? WebAssembly.compileStreaming(fetch("vendor/manifold.wasm")) : fetch("vendor/manifold.wasm").then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b))).catch(() => null);</script>
 <link rel="modulepreload" href="vendor/three.min.js"><link rel="modulepreload" href="vendor/manifold.js"><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="view.js"><link rel="modulepreload" href="cad.js"><link rel="modulepreload" href="sprout-model.js"><link rel="modulepreload" href="models.js">
-</head><body>
-<header id="top">
+<link rel="stylesheet" href="../2/lab/lab-chrome.css"></head><body>
+<header id="top"><span data-hal-anchor hidden></span>
   <a class="logo" href="./" title="Xtrůd">
     <img class="cad-brand" src="/icons/xtrud-mark.svg" alt="" width="34" height="34"><b>Xtrůd</b>
   </a>
   <select id="doc" aria-label="Model"></select>
+  <button id="hp-open" type="button" hidden>Harbour parts</button><span id="harbourScope" role="status"></span>
   <div class="tools">
     <button id="bNew" title="A new project from a few answers: what, how big, where and when (QuickStart)">New</button>
     <button id="bPlan" title="Open the schedule in TaskIAP Interactive Planning: put it on a big screen, and the team joins from their phones">TaskIAP Interactive Planning</button>
@@ -259,4 +261,4 @@
 <script type="module" src="app.js"></script>
 <script type="module" src="../2/host/hal-bar.js"></script>
 <script type="module">if(new URLSearchParams(location.search).has("intro"))import("../2/host/app-welcome.js")</script>
-</body></html>
+<script type="module" src="../2/lab/lab-chrome.js"></script></body></html>

@@ -48,6 +48,7 @@
   @media (min-width: 900px) { .wrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; grid-template-areas: 'view list' 'view card'; column-gap: var(--sp-5); align-items: start; }
     .view { grid-area: view; } .list { grid-area: list; } .card { grid-area: card; } .key { margin-top: 0; } .stage { height: min(62vh, 600px); } }
 </style>
+<link rel="stylesheet" href="lab-chrome.css">
 </head>
 <body>
 <div class="page">
@@ -74,5 +75,6 @@
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
 <script type="module">import { show } from './ghosts.js'; show();</script>
+<script type="module" src="lab-chrome.js"></script>
 </body>
 </html>

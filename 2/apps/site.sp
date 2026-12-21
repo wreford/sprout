@@ -29,13 +29,12 @@ other-examples : [[id : "rfi-hi-02", title : "T2 outrigger wall thickness at lev
 fleet-examples : [[id : "fleet-hi-02", title : "Tower crane TC-4, luffing, 64 tonne-metres", rate : 86000, status : "On site"]]
 
 start :
-  today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", detail : "", isolated : false, view : [project : "ALL", projects : [], portfolios : []]
-  sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], others : [], detailParents : [], elementIndex : [], compIndex : [], actIndex : []
+  today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", detail : "", isolated : false, tools : false, view : [project : "ALL", projects : [], portfolios : []]
+  sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], detailParents : [], elementIndex : [], compIndex : [], actIndex : []
 
 #first-open : "the site (its anchor), Xtrůd's elements, the laydown, and CORE's components, activities, fleet and every record that can link to a component"
 opened :
   s e |
-  kin : (record-kinds keep [k | k != "components" and (k != "model-elements") and (k != "surfaces")] each [k | k records] fold [[], [a x | a .. x]])
   here : ("model-sites" records-or anchored)
   els : ("model-elements" records-or published)
   lay : ("laydown" records-or laid)
@@ -48,7 +47,7 @@ opened :
   ei : (els each [el | [el id, el]] from-pairs)
   ci : (cs each [c | [c id, c]] from-pairs)
   ai : (ac each [a | [a id, a]] from-pairs)
-  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := (cs keep [c | got [c, "detailOf"] = ""]), acts := ac, fleet := "fleet" records, others := kin, detailParents := parents, elementIndex := ei, compIndex := ci, actIndex := ai]
+  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := (cs keep [c | got [c, "detailOf"] = ""]), acts := ac, fleet := "fleet" records, detailParents := parents, elementIndex := ei, compIndex := ci, actIndex := ai]
 
 #the-site-in-view : "the site of the project in view: its own (Harbour Island shows the island), else its portfolio's; with everything in view, the first one"
 site-of :
@@ -98,19 +97,19 @@ narrowed : [s site |
 model-view :
   s site v |
   if (site model = "harbour-island" and (s detail = "") and (s isolated = false))
-    [tag : "four-d", day : s day, chosen : s chosen, compact : (s show = "both")]
+    [tag : "four-d", day : s day, project : site project, model : site model, chosen : s chosen, compact : (s show = "both")]
     [tag : "scene", ground : false] .. v
 view-of-site :
   s site |
   here : narrowed [s, site]
-  v : [anchor : [site latitude, site longitude, site turn], model : site model, focus : (if (s isolated) [s chosen, s detail]), lot : (if (s detail = "" and (s isolated = false)) [site lot, []]), items : drawn here, areas : (if (s detail = "" and (s isolated = false)) [areas here, []]), rings : (if (s detail = "" and (s isolated = false)) [rings here, []]), on : [on : "pick"]]
+  v : [anchor : [site latitude, site longitude, site turn], model : site model, project : site project, date : s day, focus : (if (s isolated) [s chosen, s detail]), lot : (if (s detail = "" and (s isolated = false)) [site lot, []]), items : drawn here, areas : (if (s detail = "" and (s isolated = false)) [areas here, []]), rings : (if (s detail = "" and (s isolated = false)) [rings here, []]), on : [on : "pick"]]
   model : model-view [s, site, v]
   s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, "4d", model, any, column [[tag : "map"] .. v, model] .. [class : "site-both"]]
 
 component-picker :
   s |
   items : drawn s
-  pick ["Find a component", [["", "Select on the map or from this list"]] .. ((items keep [el | el box count >= 4]) each [el | [el id, el label]]), s chosen, [on : "select"]] .. [class : "site-picker"]
+  pick ["Find a component", [["", "Find a component"]] .. ((items keep [el | el box count >= 4]) each [el | [el id, el label]]), s chosen, [on : "select"]] .. [class : "site-picker site-component-picker"]
 
 picked :
   s |
@@ -118,12 +117,11 @@ picked :
   c : (if (el count = 0) [none, comp-of [s, el 1]])
   if (el count = 0)
     nothing
-    if (c = none) [box [heading (el 1 element), para "This geometry has no linked CORE component.", button ["Clear selection", [on : "select", is : ""]]] .. [class := "site-inspector"], record-box [s, el 1, c]]
+    if (c = none) [nothing, record-box [s, el 1, c]]
 record-box :
   s el c |
   a : act-of [s, c]
   t : trailer-of [s, c]
-  links : linked-from [s others, c id]
   panel : box
     row [heading (got [c, "part"]), chip (state-on [s, el, s day] match ["built", "Built", "going-in", "In progress", "later", "Not started", "gone", "Removed", any, "On site"]), button ["Clear selection", [on : "select", is : ""]]] .. [class : "site-inspector-head"]
     column
@@ -132,9 +130,7 @@ record-box :
       column [label "Cost", para (if (got [c, "detailOf"] != "") ["Included in parent component; no separate cost allocation.", if (got [c, "cost"] = "" or (c cost = 0)) ["No cost assigned.", c cost dollars]])]
     if (got [c, "level"] = "" and (got [c, "zone"] = "")) [nothing, para "Level {got [c, "level"]} · zone {got [c, "zone"]}"]
     if (t = none) [nothing, para "Fleet: {t id}, {t title}, {t status}{if (got [t, "rate"] = "") ["", ", " .. (t rate dollars) .. " a month"]}."]
-    label "Linked records"
-    column (if (links count = 0) [[para "No records link to this component yet." .. [class : "quiet"]], links each [x | record-line [x, nothing]]])
-  panel .. [class := "site-inspector"]
+  panel .. [class := "site-inspector site-selected-facts"]
 
 #ifc-words : "what kind of thing a component is, in words (IFC's class names are for software), as 1.0's model view says it"
 ifc-words : [t | t match ["IfcSlab", "a slab", "IfcFooting", "a footing", "IfcStair", "a stair", "IfcRailing", "a railing", "IfcDoor", "a door", "IfcTank", "a tank", "IfcSanitaryTerminal", "toilet fixtures", any, "a building element"]]
@@ -153,6 +149,7 @@ update :
     "detail", state .. [detail := event is, show := (if (event is = "") ["4d", "model"]), chosen := "", isolated := false]
     "pick", state .. [chosen := (if (event is = (state chosen)) ["", event is]), isolated := false]
     "select", state .. [chosen := event is, isolated := false]
+    "tools", (state tools := (state tools = false))
     "isolate", state .. [isolated := (state isolated = false), show := "model"]
     "day", (state day := event text)
     "today", (state day := state today)
@@ -186,14 +183,33 @@ workbench :
   sub : (s elements keep [el | root != "" and (got [el, "detailOf"] = root) and (s detailParents get (el id) = true)])
   content : column
       row
-        column [label "SITE / PROJECT MODEL", heading (site title)] .. [class : "site-title"]
-        segments [[["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["model", "3D geometry"], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
-      row [link ["site-path.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "SITE + PATH"]] .. [class : "v-button"], link ["site-pulse.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "SITE + PULSE"]] .. [class : "v-button"], link ["site-pack.html?project={site project}&model={site model}&show={selected-package s}", [label "SITE + PACK"]] .. [class : "v-button"], link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]] .. [class : "site-views"]
-      pick ["Model detail", [["", "LOD 0 · Project overview (4D)"]] .. ((s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "") and (s detailParents get (el id) = true)]) each [el | [el id, el element]]), root, [on : "detail"]] .. [class : "site-picker"]
-      if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "LOD 1 · Assembly overview"]] .. (sub each [el | [el id, el element]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
-      row [label (if (s isolated) ["LOD 3 · Individual component", if (s detail = "") ["LOD 0 · Project overview", if (s detail = root) ["LOD 1 · Assembly", "LOD 2 · Subassembly / floor band"]]]), if (s chosen = "") [nothing, button [(if (s isolated) ["Return to group", "LOD 3 · Isolate selected"]), [on : "isolate"]]]] .. [class : "site-views"]
-      if (s detail = "" and (s isolated = false)) [nothing, para "Focused illustrative geometry; not a dated 4D view. Choose LOD 0 for context. Costs remain on parent components." .. [class : "site-view-caption"]]
+        column [heading (site title)] .. [class : "site-title"]
+        row [
+          pick ["SITE view", [["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["model", "3D geometry"], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
+          [tag : "site-xr", project : site project, model : site model, title : site title, detail : s detail, chosen : s chosen, isolate : s isolated]
+          button [(if (s tools) ["Hide tools", "Tools"]), [on : "tools"]]
+        ] .. [class : "site-primary"]
+      row [
+        component-picker here
+        if (s chosen = "") [nothing, [tag : "site-related", project : site project, model : site model, id : s chosen, date : s day]]
+      ] .. [class : "site-find-row"]
+      if (s tools)
+        column [
+          row [
+            if (s chosen = "") [nothing, button [(if (s isolated) ["Return to group", "Isolate"]), [on : "isolate"]]]
+            pick ["Model detail", [["", "Project overview"]] .. ((s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "") and (s detailParents get (el id) = true)]) each [el | [el id, el element]]), root, [on : "detail"]] .. [class : "site-picker"]
+            if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "Assembly overview"]] .. (sub each [el | [el id, el element]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
+          ] .. [class : "site-detail-controls"]
+          row [
+            link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]
+            link ["site-path.html?project={site project}&date={s day}&object={selected-macro s}&from=site", [label "Schedule"]] .. [class : "v-button"]
+            link ["site-pulse.html?project={site project}", [label "Photos & reports"]] .. [class : "v-button"]
+            link ["site-pack.html?project={site project}&model={site model}", [label "Work packages"]] .. [class : "v-button"]
+          ] .. [class : "site-tool-links"]
+        ] .. [class : "site-tools-drawer"]
+        nothing
       view-of-site [here, site]
+      if (s detail = "" and (s isolated = false)) [nothing, para "Focused illustrative geometry, not a dated 4D view. Costs remain on parent components." .. [class : "site-view-caption"]]
       if (s show = "4d" and (site model = "harbour-island"))
         para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]
         row
@@ -201,7 +217,6 @@ workbench :
             label (if (s show = "both" and (site model = "harbour-island")) ["Map follows model week · {s day ddmmmyyyy}", "Map date"])
             if (s show = "both" and (site model = "harbour-island")) [nothing, row [[tag : "text-box", kind : "date", text : s day, hint : "Map date", on : [on : "day"]], button ["Today", [on : "today"]]]]
           label "Solid: built · Amber outline: in progress · Faint: planned"
-      component-picker here
       picked here
   content .. [class : "site-workbench"]
 
@@ -214,7 +229,7 @@ tests :
   areas (start .. [laydown := laid, day := "2027-06-15"]) each [a | a id] = ["laydown-hi-01", "laydown-hi-02"]
   (update [start, [on : "pick", is : "hi-tower-t2"]]) chosen = "hi-tower-t2"
   (update [start .. [chosen := "hi-tower-t2"], [on : "pick", is : "hi-tower-t2"]]) chosen = ""
-  (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, fleet := fleet-examples, others := other-examples, chosen := "hi-tower-t2"], (draw s) tag) = "column"
+  (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, fleet := fleet-examples, chosen := "hi-tower-t2"], (draw s) tag) = "column"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, show := "map"], view-of-site [s, anchored 1] tag) = "map"
   (s : start .. [sites := anchored, elements := published, comps := examples, acts := act-examples, show := "both"], v : view-of-site [s, anchored 1], [v tag, v 1 tag, v 2 tag, view-of-site [s .. [show := "4d"], anchored 1] tag]) = ["column", "map", "four-d", "four-d"]
   (s : start .. [sites := anchored .. [[id : "yard", model : "yard", project : "a-portfolio"]]], [site-of s, site-of (s .. [view := [project : "harbour-island", projects : [[id : "harbour-island"]], portfolios : []]]), site-of (s .. [view := [project : "elsewhere", projects : [[id : "elsewhere", portfolio : "a-portfolio"]], portfolios : []]]), site-of (s .. [view := [project : "nowhere", projects : [], portfolios : []]])] each [x | if (x = none) ["none", x id]]) = ["harbour-island", "harbour-island", "yard", "none"]

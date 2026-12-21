@@ -88,12 +88,18 @@ function price(kind, p) {
 const sel = (v, on) => v === on ? " selected" : "";
 const num = (k, label, min = 1) => `<label><span>${label}</span><input class="v-text-box" type="number" inputmode="numeric" min="${min}" step="1" name="${k}" value="${state[k] || 0}"></label>`;
 function draw() {
+  const expanded = new Set([...document.querySelectorAll("details.b-breakdown[open]")].map(d=>d.dataset.option));
   const p = state, opts = Object.fromEntries(Object.keys(NAMES).map(k => [k, price(k, { ...p })])), base = opts.trailers, pr = recs.get(p.project) || {};
   const fx = [["Weather at the start", `factor-weather-${weatherAt(p.start)}`], ["Crew", `factor-crew-${p.crew}`], ["Location", `factor-location-${p.place}`], ["Learning curve", "factor-learning-curve"], ["Labour correction", "factor-estimator-labour"], ["Propane correction", "factor-estimator-propane"], ["Site works correction", "factor-estimator-site-works"], ["Modules correction", "factor-estimator-modules"]];
   const cats = [...new Set(Object.values(opts).flatMap(o => o.lines.map(l => l.cat)))];
   const ready = o => { const late = day(o.ready) > day(p.need), d = Math.abs(day(o.ready) - day(p.need)); return `ready ${fdate(o.ready)} <span class="${late ? "b-late" : "b-ok"}">(${late ? `${d} days after it's needed` : `${d} days to spare`})</span>`; };
   $("#app").innerHTML = `<h1>Budget builder</h1>
     <p class="b-lede">A site-office budget built from its design: change a choice and every line follows, each with how it was worked out. Trailers are what the budget carries; the office building we want is priced beside them with what it adds. Nothing here is saved: the rates come from the portfolio's estimating factors and standard items.</p>
+    <div class="b-compare">${["trailers", p.want].map(k => { const o = opts[k], inB = k === "trailers", d = o.total - base.total;
+      return `<section class="b-card" data-opt="${k}"><p class="b-mut b-small">${inB ? "What the budget carries" : "What we want"}</p><h2>${esc(NAMES[k])}</h2><p class="b-big">${money(o.total)}</p>
+        <p>${inB ? (pr.budget ? (o.total <= pr.budget ? `Within the approved ${short$(pr.budget)}.` : `<b class="b-late">Over the approved ${short$(pr.budget)} by ${short$(o.total - pr.budget)}.</b>`) : "The funded option.")
+          : `<b class="b-adds">${d > 0 ? "+" : "−"}${money(Math.abs(d))}</b> against trailers (${d > 0 ? "+" : ""}${(d / base.total * 100).toFixed(0)}%): ${d > 0 ? "a change to approve, or savings to find" : "cheaper than trailers over this stay"}.`}</p>
+        <p class="b-small">${money(o.perPersonMonth)} a person a month · ${ready(o)}</p></section>`; }).join("")}</div>
     <form class="b-form" aria-label="The design">
       <label class="b-wide"><span>Site offices for</span><select class="v-pick" name="project">${Object.keys(PRESET).map(id => `<option value="${id}"${sel(id, p.project)}>${esc((recs.get(id) || {}).title || (recs.get(id) || {}).name || id)}</option>`).join("")}<option value=""${sel("", p.project)}>A new site (start from these numbers)</option></select></label>
       <fieldset><legend>The job</legend>${num("staff", "People in the offices")}${num("seats", "Lunchroom seats", 0)}${num("workers", "People on site at the peak")}${num("months", "Months on site")}${num("parking", "Parking spaces", 0)}
@@ -107,17 +113,12 @@ function draw() {
       <details class="b-fx"><summary>The factors (${fx.length}) <span class="b-mut">from the company's library</span></summary>${fx.map(([l, id]) => `<div class="b-frow"><a href="factors.html?show=${id}">${esc(l)}</a><b>× ${F(id)}</b></div>`).join("")}<p class="b-small b-mut">Change a factor in Estimating factors and every estimate here follows.</p></details>
     </form>
     ${said ? `<p class="b-said" role="status">${esc(said)}</p>` : ""}
-    <div class="b-compare">${["trailers", p.want].map(k => { const o = opts[k], inB = k === "trailers", d = o.total - base.total;
-      return `<section class="b-card" data-opt="${k}"><p class="b-mut b-small">${inB ? "What the budget carries" : "What we want"}</p><h2>${esc(NAMES[k])}</h2><p class="b-big">${money(o.total)}</p>
-        <p>${inB ? (pr.budget ? (o.total <= pr.budget ? `Within the approved ${short$(pr.budget)}.` : `<b class="b-late">Over the approved ${short$(pr.budget)} by ${short$(o.total - pr.budget)}.</b>`) : "The funded option.")
-          : `<b class="b-adds">${d > 0 ? "+" : "−"}${money(Math.abs(d))}</b> against trailers (${d > 0 ? "+" : ""}${(d / base.total * 100).toFixed(0)}%): ${d > 0 ? "a change to approve, or savings to find" : "cheaper than trailers over this stay"}.`}</p>
-        <p class="b-small">${money(o.perPersonMonth)} a person a month · ${ready(o)}</p></section>`; }).join("")}</div>
     <h2>All three, side by side</h2>
     <div class="b-wrap"><table class="b-table b-three"><thead><tr><th></th>${Object.keys(opts).map(k => `<th class="n">${esc(NAMES[k])}${k === "trailers" ? ` <span class="b-mut">(in the budget)</span>` : ""}</th>`).join("")}</tr></thead><tbody>
       ${cats.map(cat => `<tr><td>${esc(cat)}</td>${Object.values(opts).map(o => `<td class="n">${money(o.lines.filter(l => l.cat === cat).reduce((t, l) => t + l.amount, 0))}</td>`).join("")}</tr>`).join("")}
       <tr class="tot"><td>Total</td>${Object.values(opts).map(o => `<td class="n">${money(o.total)}</td>`).join("")}</tr><tr><td>Ready</td>${Object.values(opts).map(o => `<td class="n${day(o.ready) > day(p.need) ? " b-late" : ""}">${fdate(o.ready)}</td>`).join("")}</tr></tbody></table></div>
-    ${["trailers", p.want].map(k => `<h2>${esc(NAMES[k])}: how it's worked out</h2>
-      <table class="b-table b-lines" data-lines="${k}"><thead><tr><th>What</th><th>Basis</th><th class="n">Amount</th></tr></thead><tbody>${opts[k].lines.map(l => `<tr><td><span class="b-mut b-small">${esc(l.cat)}</span><br>${esc(l.what)}</td><td class="b-small">${esc(l.how)}</td><td class="n">${money(l.amount)}</td></tr>`).join("")}<tr class="tot"><td colspan="2">Total</td><td class="n">${money(opts[k].total)}</td></tr></tbody></table>`).join("")}
+    ${["trailers", p.want].map(k => `<details class="b-breakdown" data-option="${k}"${expanded.has(k)?" open":""}><summary>${esc(NAMES[k])}: how it\'s worked out</summary>
+      <table class="b-table b-lines" data-lines="${k}"><thead><tr><th>What</th><th>Basis</th><th class="n">Amount</th></tr></thead><tbody>${opts[k].lines.map(l => `<tr><td><span class="b-mut b-small">${esc(l.cat)}</span><br>${esc(l.what)}</td><td class="b-small">${esc(l.how)}</td><td class="n">${money(l.amount)}</td></tr>`).join("")}<tr class="tot"><td colspan="2">Total</td><td class="n">${money(opts[k].total)}</td></tr></tbody></table></details>`).join("")}
     <div class="b-acts"><button class="v-button" data-b="csv">Download as CSV</button><button class="v-button" data-b="print">Print or save as PDF</button></div>
     <p class="b-small b-mut">Rates are the demo's, set as a site-office estimator would; the toilet count is O. Reg. 213/91 s.29.1 (one for each 15), office space 9.3 m² a person (the Building Code's occupant load for offices, used here as a sizing rule). The schedule is the plan: each option's ready date comes from its set-up days, adjusted for the weather at the start and the crew.</p>`;
   $("#app").dataset.total = String(opts[p.want].total);
@@ -145,3 +146,5 @@ async function read() {
 }
 St.heard(kinds => { if (kinds.some(k => k === "factors" || k === "standards" || k === "projects" || k === "wbs")) read().then(draw); });   // a factor changed in another tab
 read().then(draw, e => { $("#app").innerHTML = `<h1>Budget builder</h1><p class="b-late">The store didn't open: ${esc(e.message || e)}</p>`; });
+
+let printOpen=[];addEventListener("beforeprint",()=>{printOpen=[...document.querySelectorAll("details.b-breakdown:not([open])")];printOpen.forEach(d=>d.open=true)});addEventListener("afterprint",()=>{printOpen.forEach(d=>d.open=false);printOpen=[]});

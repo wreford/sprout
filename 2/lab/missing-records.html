@@ -1,6 +1,7 @@
 <!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SHAPE · Missing Records Lab</title><meta name="description" content="Inspect the shape of a construction project's stored records, exact missing references, and unusually thin workface detail.">
 <link rel="icon" href="/icons/taskiap-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/kit.css"><link rel="stylesheet" href="missing-records.css">
+<link rel="stylesheet" href="lab-chrome.css">
 </head><body><main class="shape-shell">
 <header class="shape-head"><a class="back" href="./">‹ Lab</a><img src="/icons/taskiap-mark.svg" alt="" width="30" height="30"><div class="name"><h1>SHAPE<span> / Missing records</span></h1><p>Project coverage explorer</p></div><label class="project-label"><span class="sr">Project</span><select id="project" aria-label="Project"></select></label><span data-hal-anchor hidden></span><button id="reload" type="button" title="Refresh from the project">↻ <span>Refresh</span></button></header>
 <div id="status" class="status-bar" role="status" aria-live="polite"><span>Opening project records…</span></div>
@@ -12,4 +13,5 @@
 </div>
 <footer><div class="legend"><span><i class="present"></i> Linked count</span><span><i class="thin"></i> Low vs siblings</span><span><i class="broken"></i> Stored data issue</span><span><i class="unassessed"></i> Not assessed</span><span><i class="na"></i> Not applicable to this view</span></div><details id="method"><summary>Method · read only</summary><div><b>Not a completeness or compliance score.</b> Counts are distinct records mapped by explicit IDs, exact unique model names and typed references, rolled up across the shown branch. A record linked only through a different register can remain unmapped. Linked records may recur in sibling branches; parent totals deduplicate. A low count is less than half the median of at least two other sibling controls or workfaces of the same type and discipline. It is a prompt, not a required threshold. Red means a stored reference cannot be resolved or a structural / owner field is blank. Geometry depth is the stored hierarchy, not certified BIM LOD. Milestones and observations do not establish accepted work or release.</div></details></footer>
 <div id="ctx" class="context" hidden role="menu" aria-label="Record actions"></div>
-</main><script type="module" src="missing-records.js"></script><script type="module" src="../host/hal-bar.js"></script></body></html>
+</main><script type="module" src="missing-records.js"></script><script type="module" src="../host/hal-bar.js"></script><script type="module" src="lab-chrome.js"></script>
+</body></html>

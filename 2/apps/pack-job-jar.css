@@ -58,3 +58,8 @@
 @keyframes jar-drop{0%{opacity:0;transform:translate(40px,-20px) rotate(26deg) scale(.5)}100%{opacity:1}}
 @media(max-width:760px){.jar-intro{display:grid;grid-template-columns:1fr auto;gap:.55rem}.jar-motion{width:240px;grid-column:1/-1;margin:auto}.jar-intro strong{font-size:.85rem}.jar-intro p{font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){.jar-playing .jar-motion img,.jar-playing .jar-pop{animation:none}}
+
+/* FLEX keeps the demonstration motion while playing, then collapses to a compact prompt. */
+.jar-head{margin:6px 0;gap:8px}.jar-head h2{font-size:clamp(1.4rem,3vw,2rem);margin:2px 0}.jar-head p{margin:2px 0}.jar-filters{gap:7px;margin:6px 0}.jar-filters label,.jar-filters legend,#jar-form label{gap:3px}.jar-filters select,.jar-chips button,#jar-form input:not([type=checkbox]),#jar-form textarea,#jar-form select{padding:6px 9px;min-height:44px}.jar-states{margin:4px 0 7px}.jar-safety{padding:6px 9px;line-height:1.35;font-size:.8rem}.jar-list{gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.jar-card{padding:10px}.jar-card h3{font-size:1rem;margin:5px 0 3px}.jar-card p{margin:3px 0;line-height:1.35}.jar-card-actions{padding-top:6px;gap:4px}.jar-intro{margin:5px 0;padding:6px;gap:6px}.jar-intro:not(.jar-playing) .jar-motion{display:none}.jar-intro:not(.jar-playing){grid-template-columns:minmax(0,1fr) auto}.jar-intro p{margin:2px 0}
+@media(max-width:760px){.jar-head h2{font-size:1.4rem}.jar-filters{gap:5px}.jar-chips button{padding:6px 8px}.jar-intro strong{font-size:.8rem}.jar-card-actions .pack-button{min-height:44px}.jar-card{padding:9px}}
+@media(min-width:1500px){.jar-list{grid-template-columns:repeat(auto-fit,minmax(225px,1fr))}}

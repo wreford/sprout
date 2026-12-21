@@ -14,16 +14,32 @@ summarize : [b | sc : b sch, h : b h, f : b forecast, [finish : sc finish, p10 :
   `,'multiverse'),scope).cell;
   return {C,up,fromRecord,FIELDS,fn:n=>C.get(helper,n,scope)};
 })()}
-export async function prepareContext(db,project,date,runs=500){
+// Only the pure numeric forecast/schedule turn opts into the existing Sprout
+// compiler's WASM strategy. Input preparation and unrelated UI words stay in
+// JS; the compiler declines unsupported numeric shapes itself. The strategy
+// is restored synchronously, including when the run raises a Sprout error.
+let wasmModule;
+async function numbersModule(){if(typeof WebAssembly==='undefined')return null;return wasmModule??=(import('../sprout/wasm.js').catch(()=>null))}
+function withNumbers(C,mode,fn){const was=C.use.numbers;try{C.choose({numbers:mode});return fn()}finally{C.choose({numbers:was})}}
+function wasmFailure(e){const W=globalThis.WebAssembly;return !!W&&(e instanceof W.CompileError||e instanceof W.LinkError||e instanceof W.RuntimeError||e instanceof RangeError)||e instanceof EvalError}
+export async function prepareContext(db,project,date,runs=500,{numbers='auto'}={}){
+  if(!['auto','wasm','js'].includes(numbers))throw Error('Unknown numbers strategy: '+numbers);
   const {C,up,fromRecord,FIELDS,fn}=await native();
+  const W=numbers==='js'?null:await numbersModule();let mode=W?'wasm':'js',fallbacks=numbers!=='js'&&!W?1:0;
+  const measured={ran:0,compiled:0,compileMs:0,declined:0,trapped:0};
+  const numeric=work=>{
+    const was=W?{...W.stats}:null;
+    try{try{return withNumbers(C,mode,work)}catch(e){if(mode!=='wasm'||!wasmFailure(e))throw e;mode='js';fallbacks++;return withNumbers(C,'js',work)}}
+    finally{if(was)for(const k of Object.keys(measured))measured[k]+=W.stats[k]-was[k]}
+  };
   const rows=k=>C.list((db[k]||[]).filter(r=>!r.project||r.project===project).map(r=>fromRecord(JSON.stringify(r),FIELDS[k])));
   const kinds=C.fields(Object.fromEntries(KINDS.filter(k=>!['projects','activities','risks'].includes(k)).map(k=>[k,rows(k)])));
   const acts=rows('activities');
   if(!(db.activities||[]).some(a=>a.project===project))throw Error('No activities for this project.');
-  const s=C.call(fn('state-of'),C.list([acts,rows('risks'),rows('projects'),kinds,project,date,runs]),up);
-  const base=C.call(fn('run-baseline'),s,up),summary=x=>C.toJS(C.call(fn('summarize'),x,up));
-  const result=summary(base);
-  return {baseline:result,compare:changes=>summary(C.call(fn('run-branch'),C.list([s,base,C.fromJS(changes)]),up))};
+  const s=withNumbers(C,'js',()=>C.call(fn('state-of'),C.list([acts,rows('risks'),rows('projects'),kinds,project,date,runs]),up));
+  const summary=x=>C.toJS(C.call(fn('summarize'),x,up));
+  const built=numeric(()=>{const base=C.call(fn('run-baseline'),s,up);return {base,result:summary(base)}});
+  return {baseline:built.result,compare:changes=>numeric(()=>summary(C.call(fn('run-branch'),C.list([s,built.base,C.fromJS(changes)]),up))),diagnostics:()=>({strategy:mode,fallbacks,...measured})};
 }
 let cache;
 async function job({db,project,date,runs=500,branches=[]}){

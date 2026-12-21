@@ -9,6 +9,7 @@ import { seedRows, past } from "../demo/demo.js";
 import { APPS } from "../demo/apps.js";
 import { REGISTER_SECTIONS, REGISTER_BY_KIND, ownerOf, ownerURL } from "../host/core-directory.js";
 import { createWorkbench } from "./core-workbench.js";
+import { supportsKind,openRecord,openRecords,reportError } from "../host/sprout-context.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -110,6 +111,7 @@ function kind(k) {
     <p class="a-small">${register ? `<a class="a-open" href="${esc(register)}">Open ${esc(owner.label)} register</a>` : owner ? "The owning register opens in Harbour Island context; inspect these records here." : "No dedicated register yet."} <a class="a-open" href="#workbench=${enc(k)}">Workbench: ${esc(nameOf(k))}</a></p>
     ${controls(k)}
     <h2>Records <span class="a-mut">${num(rs.length)}</span></h2>
+    ${project&&project!=="@shared"&&supportsKind(k)&&rs.length?`<button class="v-button" type="button" data-sprout-list="${esc(k)}">Open displayed cells in Sprout (${Math.min(100,shown,rs.length)} of ${num(rs.length)})</button>`:""}
     <ul class="a-rows">${rs.slice(0, shown).map(recRow).join("")}</ul>
     ${rs.length > shown ? `<p><button class="v-button a-more" data-more>The next ${Math.min(100, rs.length - shown)} of ${num(rs.length - shown)}</button></p>` : rs.length ? "" : `<p class="a-mut">None match.</p>`}
     <details class="core-map"><summary>Explore this record type on the map</summary><div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>${map(k)}</details>`;
@@ -131,7 +133,7 @@ function record(k, id) {
   const fields = Object.entries(x.r).filter(([f]) => f !== "id" && f !== "log"), lg = Array.isArray(x.r.log) ? x.r.log.length : 0;
   return `${trail(`<a href="#kind=${enc(k)}">${esc(nameOf(k))}</a>`, esc(id))}<h1>${esc(titleOf(x.r))}</h1>
     <p class="a-small">${esc(id)} · ${esc(nameOf(k))} · ${esc(projectName(x))}${x.r.status ? ` · ${esc(x.r.status)}` : ""}${lg ? ` · ${lg} entr${lg === 1 ? "y" : "ies"} in its history` : ""}</p>
-    <p>${openLink(x)}</p>
+    <p>${openLink(x)} ${projectOf(x)&&supportsKind(x.kind)?`<button class="v-button" type="button" data-sprout-record="${esc(x.id)}" data-sprout-kind="${esc(x.kind)}" data-sprout-project="${esc(projectOf(x))}">Open in Sprout</button>`:""}</p>
     <div class="a-cols"><section><h2>Links to <span class="a-mut">${(out.get(x) || []).length}</span></h2>${grouped(out.get(x) || [],"out")}</section>
     <section><h2>Linked from <span class="a-mut">${(back.get(x) || []).length}</span></h2>${grouped(back.get(x) || [],"back")}</section></div>
     <h2>Fields</h2><table class="a-fields"><tbody>${fields.map(([f, v]) => `<tr><th>${esc(f)}</th><td>${show(v)}</td></tr>`).join("")}</tbody></table>`;
@@ -161,7 +163,12 @@ $("#app").addEventListener("change", e => {
   if (wb.isActive()) return wb.change(e);
   if (e.target.matches("#find select")) e.target.form.requestSubmit();
 });
-$("#app").addEventListener("click", e => { if (wb.isActive()) return wb.click(e); if (e.target.closest("[data-more]")) { shown += 100; draw(); } else {const b=e.target.closest("[data-link-more]");if(b){const k=b.dataset.linkMore;linkShown.set(k,(linkShown.get(k)||50)+50);draw();const next=[...$("#app").querySelectorAll("[data-link-more]")].find(x=>x.dataset.linkMore===k);next?.focus({preventScroll:true});}} });
+$("#app").addEventListener("click", e => { if (wb.isActive()) return wb.click(e);
+ const spr=e.target.closest("[data-sprout-record],[data-sprout-list]");
+ if(spr){spr.disabled=true;const k=spr.dataset.sproutList,rows=k?recs.filter(x=>x.kind===k&&scoped(x)&&match(x)):null;
+ const go=rows?openRecords({kind:k,project,ids:rows.slice(0,Math.min(100,shown)).map(x=>x.id),total:rows.length,note:"CORE filtered directory · "+find}):openRecord({id:spr.dataset.sproutRecord,kind:spr.dataset.sproutKind,project:spr.dataset.sproutProject});
+ go.catch(reportError).finally(()=>{spr.disabled=false});return;}
+ if (e.target.closest("[data-more]")) { shown += 100; draw(); } else {const b=e.target.closest("[data-link-more]");if(b){const k=b.dataset.linkMore;linkShown.set(k,(linkShown.get(k)||50)+50);draw();const next=[...$("#app").querySelectorAll("[data-link-more]")].find(x=>x.dataset.linkMore===k);next?.focus({preventScroll:true});}} });
 let readBusy=false,readAgain=false,readTimer;
 async function refresh(){
  if(readBusy){readAgain=true;return}readBusy=true;

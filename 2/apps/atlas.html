@@ -66,6 +66,15 @@
 @media(max-width:980px) { .core-filters { grid-template-columns:1fr 1fr; } }
 @media(max-width:759px) { .core-families { grid-template-columns:1fr; gap:7px; }.core-head h1 { font-size:2rem; } }
 @media(max-width:440px) { .core-filters { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:12px 0; } .core-filters label { grid-column:span 2; }.core-filters .core-query { grid-column:span 3; }.core-filters button { grid-column:span 1; font-size:.85rem; padding-inline:5px; }.core-head h1 { margin:0; }.core-family { padding-inline:10px; } .core-family .a-rows li { gap:6px; } }
+/* CORE is a working directory, not a splash screen. */
+.core-head{gap:5px}.core-kicker{margin:4px 0 0;font-size:.68rem}
+.core-head h1{font-size:clamp(1.75rem,3vw,2.5rem);margin:3px 0}
+.core-head p{margin:3px 0;font-size:.83rem;line-height:1.35}
+.core-filters{margin:7px 0;gap:6px}.core-count{margin:3px 0;font-size:.8rem}
+.core-families{gap:5px}.core-family{padding:0 8px 2px}
+.core-family summary{min-height:44px;padding:9px 0;font-size:.92rem}
+.core-map{margin:8px 0;padding:5px 8px}.core-map summary{min-height:44px}
+@media(max-width:540px){.core-head .cw-home-link{width:auto;min-height:44px;padding:6px 9px}.core-head h1{font-size:1.7rem}.core-filters{margin:5px 0;gap:5px}.core-head p{font-size:.78rem}}
 </style>
 </head>
 <body class="framed">

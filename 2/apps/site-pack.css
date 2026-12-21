@@ -23,3 +23,9 @@
  body.sp-immersive .sp canvas{height:max(195px,calc(100dvh - 125px))}
  body.sp-immersive .sp-details{max-height:max(195px,calc(100dvh - 95px))}
 }
+
+/* Keep the map ahead of advanced query fields on every screen. */
+.sp #filtersToggle{display:inline-flex;align-items:center}
+.sp-selection{display:block;margin:3px 0;font-size:.82rem;color:var(--sp-muted);overflow-wrap:anywhere}
+.sp-head h1{font-size:clamp(1.15rem,2.2vw,1.85rem)}
+@media(max-width:730px){.sp-head-actions button{min-height:34px}.sp-map-box>header{padding-block:0}.sp-head .sp-kicker{display:none}}

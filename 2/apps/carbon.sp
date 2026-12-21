@@ -12,13 +12,15 @@ samples : [[id : "component-pad", project : "pad", name : "Gravel Pad<1>", part 
 view-for-tests : [project : "pad", projects : [[id : "pad", title : "The pad", portfolio : "offices"]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], components : []
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], components : [], page : 1
 
 #end-kind : "what becomes of a component at the end, in one word from its end field: reused, returned, recycled, landfill, or other"
 end-kind : [t | said : (t small), if (said includes "reuse") ["reused", if (said includes "return") ["returned", if (said includes "recycl") ["recycled", if (said includes "landfill") ["landfill", "other"]]]]]
 
+carbon-of : [c | v : (c get "carbon"), if (v = none or (v = "")) [0, v]]
+
 #carrying : "the components in view that carry a carbon figure, largest first"
-carrying : [s | in-view [s components, s view] keep [c | c carbon > 0] sort-by [c | c carbon] reversed]
+carrying : [s | in-view [s components, s view] keep [c | carbon-of c > 0] sort-by carbon-of reversed]
 
 #total-kg : "the kg of CO2e the components carry together"
 total-kg : [cs | cs total-of [c | c carbon]]
@@ -36,25 +38,28 @@ by-end : [cs | total : (total-kg cs), groups : (cs group [c | end-kind (c end)])
 one-row : [c total | row [label (c part), label "{c carbon grouped} kg" .. [class : "quiet"], chip "{share [c carbon, total]}%", label (c cost dollars) .. [class : "quiet"], label (if (c end = "") ["no end recorded", c end])]]
 
 #first-open : "the components, today and the project in view"
-opened : [s e | found : ("components" records-or samples), s .. [today := e today, view := (e project view-of), components := found]]
+opened : [s e | found : "components" records, s .. [today := e today, view := (e project view-of), components := found]]
 
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view := state view .. [project := event is]]
+    "project", state .. [view := state view .. [project := event is], page := 1]
+    "page", state .. [page := event is]
     any, state
 
 draw :
   s |
   cs : carrying s
   total : (total-kg cs)
-  left-out : (in-view [s components, s view] keep [c | c carbon <= 0] count)
+  page : (s page min ((cs count + 39) / 40 floor max 1) max 1)
+  visible : (cs drop ((page - 1) * 40) take 40)
+  left-out : (in-view [s components, s view] count - (cs count))
   column
     row [heading title, chip "{cs count} component{if (cs count = 1) ["", "s"]}", today-label (s today)]
     project-pick (s view)
-    if (cs count = 0) [para "No components with a carbon figure in view.", column [headline [["{if (tonnes total < 1000) [tonnes total, tonnes total grouped]} t", "of embodied carbon (CO2e) in {cs count} components"], ["{share [cs 1 carbon, total]}%", "in the {cs 1 part small}, {cs 1 end small}"]], row (by-end cs each [e | chip "{e 1} {e 3}%"]), column (cs each [c | one-row [c, total]])]]
-    para "Carbon is the kg of CO2e each component's record carries (its carbon field); the total is in tonnes. Each line is a component's part, its kg, its share of the total, its cost and what its record says becomes of it at the end. The chips are the shares by end, worked out from the end field's words.{if (left-out > 0) [" {left-out} component{if (left-out = 1) [" has", "s have"]} no carbon figure and {if (left-out = 1) ["is", "are"]} left out.", ""]} As the records stand on {s today ddmmmyyyy}." .. [class : "quiet"]
+    if (cs count = 0) [para "No components with a positive carbon allowance in view.", column [headline [["{if (tonnes total < 1000) [tonnes total, tonnes total grouped]} t", "of embodied carbon (CO2e) in {cs count} components"], ["{share [cs 1 carbon, total]}%", "in the {cs 1 part small}, {cs 1 end small}"]], row (by-end cs each [e | chip "{e 1} {e 3}%"]), column ((visible each [c | one-row [c, total]]) .. (if (cs count > 40) [[row [if (page > 1) [button ["Previous", [on : "page", is : (page - 1)]], nothing], label "{(page - 1) * 40 + 1}–{page * 40 min (cs count)} of {cs count}", if (page * 40 < (cs count)) [button ["Next", [on : "page", is : (page + 1)]], nothing]]], []]))]]
+    para "Positive recorded CO2e allowances, in kg and tonnes. Totals and end shares include all matching components, not just this page.{if (left-out > 0) [" {left-out} component{if (left-out = 1) [" has", "s have"]} no positive carbon allowance and {if (left-out = 1) ["is", "are"]} left out.", ""]} As the records stand on {s today ddmmmyyyy}." .. [class : "quiet"]
 
 summary : [s | cs : carrying s, [[tonnes (total-kg cs), "t CO2e"], [cs count, "components"]]]
 
@@ -69,3 +74,4 @@ tests :
   [end-kind "Landfill", end-kind "Serviced and kept", end-kind "Panels reused"] = ["landfill", "other", "reused"]
   summary s0 = [[10, "t CO2e"], [3, "components"]]
   (draw s0) 3 1 1 text = "10 t of embodied carbon (CO2e) in 3 components"
+  (summary (s0 .. [components := samples .. [[id : "unpriced-detail", project : "pad"], [id : "missing-allowance", project : "pad", carbon : ""]]])) = [[10, "t CO2e"], [3, "components"]]

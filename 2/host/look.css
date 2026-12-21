@@ -8,7 +8,7 @@ html{background:var(--bar)}
 .shell{display:grid;grid-template-columns:224px 1fr;min-height:100vh;background:var(--bg)}
 #side{background:var(--bar);color:var(--bar-ink);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;padding:0 10px 30px;scrollbar-width:thin}
 .brand{display:flex;align-items:center;height:59px;margin:0 -10px 8px;padding:0 18px;text-decoration:none;border-bottom:3px solid transparent;border-image:var(--grad) 1}   /* the bar's height: its line runs on under the bar's */
-.brand b{color:var(--bar-brand);font:inherit}.brand span{font:800 24px var(--head);letter-spacing:.5px}.brand small{display:none}
+.brand b{color:var(--bar-brand);font:inherit}.brand span{font:800 24px var(--brand-head);letter-spacing:.5px}.brand small{display:none}
 .ng h4{margin:16px 8px 4px;font:700 14px var(--head);letter-spacing:1.5px;text-transform:uppercase;color:var(--bar-mut)}
 #nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;color:var(--bar-ink);font-size:15px}#nav a:hover{background:var(--bar-wash)}#nav a.on{background:var(--bar-on);box-shadow:inset 3px 0 0 var(--brand-pink)}
 .ic{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}

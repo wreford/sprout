@@ -16,7 +16,7 @@ examples :
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], changes : [], rfis : [], draft : [title : "", cause : "", rfi : ""], price : [id : "", value : "", days : "", basis : ""], note : "", status : "all", open : "", asked : "", as : "list"
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], changes : [], rfis : [], draft : [title : "", cause : "", rfi : ""], price : [id : "", value : "", days : "", basis : ""], note : "", status : "all", open : "", asked : "", as : "list", page : 1
 
 #first-open : "CORE's changes, the project in view, and its RFIs' numbers, for linking"
 opened : [s e | seen : (e project view-of), ids : (in-view ["rfis" records, seen] each [r | r id]), s .. [as := kept-as [s, e], today := e today, view := seen, changes := "changes" records, rfis := ids]]
@@ -60,7 +60,7 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view := state view .. [project := event is]]
+    "project", state .. [view := state view .. [project := event is], page := 1]
     "draft", state .. [draft := (state draft with [event part, event text])]
     "pick", state .. [draft := (state draft with [event part, event is])]
     "raise", raise state
@@ -68,10 +68,11 @@ update :
     "price", price state
     "submit", change [state, event id, [c | c .. [status := "Pending", submitted := state today]]]
     "decide", decide [state, event id, event result]
-    "status", state .. [status := event is]
+    "status", state .. [status := event is, page := 1]
     "open", state .. [open := event is, asked := (event get "id" else "")]
     "delete", delete-change [state, event id]
-    "as", state .. [as := event is]
+    "as", state .. [as := event is, page := 1]
+    "page", state .. [page := event is]
     "set", change [state, event id, [c | c with [event part, said event]]]
     any, state
 
@@ -127,6 +128,10 @@ summary : [s | mine : in-view [s changes, s view], [[short-money (total (mine ke
 draw :
   s |
   mine : in-view [s changes, s view]
+  ordered : in-order (shown s)
+  page : (s page min ((ordered count + 39) / 40 floor max 1))
+  visible : (ordered drop ((page - 1) * 40) take 40)
+  paging : (if (ordered count > 40) [[row [if (page > 1) [button ["Previous", [on : "page", is : (page - 1)]], nothing], label "{(page - 1) * 40 + 1}–{page * 40 min (ordered count)} of {ordered count}", if (page * 40 < (ordered count)) [button ["Next", [on : "page", is : (page + 1)]], nothing]] .. [class : "register-pages"]], []])
   column
     totals s
     project-pick (s view)
@@ -134,7 +139,7 @@ draw :
     folds [s open, new-change s, filters-set [s, start, ["status"]], filters s]
     (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
     row [view-as [s as, ["list", "calendar"]], csv-export ["changes", table s]]
-    shown-as [s as, column ((in-order (shown s)) each [c | change-box [s, c]]), table s]
+    shown-as [s as, column (paging .. (visible each [c | change-box [s, c]]) .. paging), table s]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's changes: raise, price, send, approve as a change order, reject, the project in view, and the totals"
 tests :

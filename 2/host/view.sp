@@ -223,3 +223,16 @@ pill : [t to | [tag : "button", class : "pill", text : t, jump : to]]
 gantt : [c | [tag : "gantt"] .. c]
 #wall-fields : "wall [trades, weeks, notes, picked, on, tap]: a pull-planning wall, drawn by the host: a row per trade, a column per week (each [k, its Monday]), each note (id, trade, week, text, days, constraint) a sticky; one dragged to another cell sends on with id, week and trade, a tap sends tap with id. Example: wall [notes : []] tag gives \"wall\""
 wall : [c | [tag : "wall"] .. c]
+
+
+#wbs-subtree-ids : "a WBS node and its descendants in the provided subset, once each, in hierarchy order"
+wbs-subtree-ids : [nodes id | walk : [at seen | if (at is-in seen) [seen, nodes keep [n | n get "parent" = at] fold [seen .. [at], [so-far n | walk [n id, so-far]]]]], walk [id, []]]
+
+#wbs-ancestor-closure : "retain only the WBS nodes addressed by scheduled work or hired equipment, and the ancestors of those nodes; match exact IDs, not name prefixes. No scan of unrelated descendants."
+wbs-ancestor-closure : [nodes ids |
+  gather : [wanted kept depth |
+    if (wanted count = 0 or (depth >= (nodes count))) [kept,
+      (key : "|{wanted join "|"}|", selected : (nodes keep [n | key includes "|{n id}|"]), seen : (kept .. selected each [n | n id]), parents : (selected each [n | n get "parent" else ""] keep [p | p != "" and (p is-in seen = false)] unique), gather [parents, kept .. selected, depth + 1])]
+  ]
+  gather [ids unique, [], 0]
+]

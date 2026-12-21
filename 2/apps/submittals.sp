@@ -13,7 +13,7 @@ orgs-for-tests : [[id : "organization-06", name : "Arcbridge Rentals", type : "S
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", waits : none, view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : "", record : "", others : [], link : "", as : "list", activities : [], held-through : []
+  today : "2027-04-19", waits : none, view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : "", record : "", others : [], link : "", as : "list", activities : [], held-through : [], page : 1
 
 #revisions-count : "CORE's demonstration gives no revision: it's rev 0"
 rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
@@ -82,7 +82,7 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view := state view .. [project := event is]]
+    "project", state .. [view := state view .. [project := event is], page := 1]
     "draft", state .. [draft := (state draft with [event part, event text])]
     "pick", state .. [draft := (state draft with [event part, event is])]
     "submit", submit state
@@ -90,8 +90,8 @@ update :
     "send-in", send-in [state, event id]
     "due", state .. [dues := (state dues with [event id, event text])]
     "resubmit", resubmit [state, event id]
-    "status", state .. [status := event is]
-    "held", state .. [held := event is]
+    "status", state .. [status := event is, page := 1]
+    "held", state .. [held := event is, page := 1]
     "open", state .. [open := event is]
     "show", show [state, event id]
     "back", state .. [record := "", others := [], link := "", open := "", note := ""]
@@ -99,7 +99,8 @@ update :
     "link", add-link [state, event id]
     "take-off", take-off [state, event id, event link]
     "delete", delete-sub [state, event id]
-    "as", state .. [as := event is]
+    "as", state .. [as := event is, page := 1]
+    "page", state .. [page := event is]
     "set", keep-sub [state, (state subs find [x | x id = (event id)]) with [event part, said event]]
     any, state
 
@@ -165,6 +166,10 @@ draw :
   waiting : (mine keep [r | ball [s, r] != ""])
   late : (mine keep [r | is-late [r, s today]])
   one : (s subs keep [r | r id = (s record)])
+  ordered : in-order (shown s)
+  page : (s page min ((ordered count + 59) / 60 floor max 1))
+  visible : (ordered drop ((page - 1) * 60) take 60)
+  paging : (if (ordered count > 60) [[row [if (page > 1) [button ["Previous", [on : "page", is : (page - 1)]], nothing], label "{(page - 1) * 60 + 1}–{page * 60 min (ordered count)} of {ordered count}", if (page * 60 < (ordered count)) [button ["Next", [on : "page", is : (page + 1)]], nothing]] .. [class : "register-pages"]], []])
   if (one count > 0)
     sub-view [s, one 1]
     column
@@ -174,7 +179,7 @@ draw :
       folds [s open, new-sub s, filters-set [s, start, ["status", "held"]], filters s]
       (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
       row [view-as [s as, ["list", "grid", "board", "calendar"]], csv-export ["submittals", table s]]
-      shown-as [s as, column ((in-order (shown s)) each [r | sub-box [s, r]]), table s]
+      shown-as [s as, column (paging .. (visible each [r | record-row [r, s today, [on : "show", id : r id], [chip "rev {r rev}", ball-chip (ball [s, r])], []]]) .. paging), table s]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's submittals: submit, review, resubmit as the next revision with the one before in the log, the project in view, and a late one marked"
 tests :

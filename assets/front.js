@@ -1,5 +1,5 @@
 import {brandImage,brandOf} from '../2/host/brands.js';
-import {PRIMARY,VIEWS,viewURL} from '../2/host/workspace-views.js';
+import {mountTree} from '../2/host/workspace-tree.js';
 const $ = id => document.getElementById(id);
 const player = $('player'), body = $('dialog-body'), context = $('context'), menu = $('site-menu'), launcher=$('site-launcher');
 const directory = new URL('./films/', import.meta.url);
@@ -64,12 +64,9 @@ $('launcher-close').onclick=()=>launcher.close();
 launcher.addEventListener('close',()=>{menu.setAttribute('aria-expanded','false');menu.focus({preventScroll:true})});
 launcher.addEventListener('click',e=>{if(e.target===launcher||e.target.closest('a'))launcher.close()});
 $('menu-sprout').onclick=()=>{launcher.close();openSprout()};
-for(const key of PRIMARY.filter(k=>k!=='home')){
- const a=node('a',null,'menu-tile'),mark=brandImage(key,32);const dest=new URL(viewURL(key,{project:'harbour-island'}),location.href),intro=brandOf(key)?.intro;if(intro)dest.searchParams.set('intro',intro);a.href=dest.href;if(mark)a.append(mark);a.append(node('strong',VIEWS[key].label));$('landing-app-grid').append(a)
-}
-const rounds=node('a',null,'menu-tile'),roundsMark=brandImage('rounds',32);rounds.href='/2/lab/rounds.html?intro=rounds';rounds.append(roundsMark,node('strong','ROUNDS'));$('landing-app-grid').append(rounds);
-const lab=node('a',null,'menu-tile'),labMark=brandImage('lab',32);lab.href='/2/lab/?intro=lab';lab.append(labMark,node('strong','Lab'));$('landing-app-grid').append(lab);
+mountTree($('landing-app-grid'),{onNavigate:()=>launcher.close()});
 $('sprout-option').onclick = openSprout;
+$('source-option').onclick=()=>{closeContext();location.href='/2/editor/site.html?file=index.html'};
 document.addEventListener('contextmenu', event => {
   if (player.open || event.target.closest('a, button, input, textarea, video, iframe') || getSelection()?.toString()) return;
   event.preventDefault(); openContext(event.clientX, event.clientY);

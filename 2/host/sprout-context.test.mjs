@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as C from '../sprout/compile.js';
+import {library} from '../sprout/rings.js';
+import {fresh} from '../demo/demo.js';
+import {EXAMPLES,program,projectRows} from '../lab/app-creator-model.js';
+import {projectSnapshotSource,kindCountSource,supportsKind,takeSnapshot,HANDOFF,MARK,MAX_ROWS} from './sprout-context.js';
+const d=fresh(),p='harbour-island',r=d.rfis[0],{up}=library(C,f=>readFileSync(new URL('../sprout/'+f,import.meta.url),'utf8'));
+const v=C.exec(C.load(readFileSync(new URL('../host/view.sp',import.meta.url),'utf8'),'view'),up).cell,scope=C.scope(v,up);
+function read(src){const c=C.exec(C.load(src,'snapshot'),scope).cell;const val=key=>C.toJS(C.get(c,key,scope));assert.equal(C.toJS(C.call(C.get(c,'draw',scope),C.list([]),scope)).tag,'column');return {val,c}}
+const rows=d.rfis.slice(0,3),src=projectSnapshotSource(rows,{kind:'rfis',project:p,note:'Exact filtered selection'});
+assert(src.startsWith(MARK));const x=read(src);assert.deepEqual(x.val('input-records').map(r=>r.id),rows.map(r=>r.id));assert.equal(x.val('record-count'),3);assert.equal(x.val('source-project'),p);assert.equal(x.val('input-records')[0].question,r.question);
+const hostile='Quoted " text {unknown-word} including\nnewline \\ and unicode ♥';const withExtra={...r,title:hostile,photo:'data:image/jpeg;base64,secret',personalTodo:'private'};
+const y=read(projectSnapshotSource([withExtra],{kind:'rfis',project:p}));assert.equal(y.val('input-records')[0].title,hostile);assert(!('photo' in y.val('input-records')[0]));assert(!('personalTodo' in y.val('input-records')[0]));
+assert.throws(()=>projectSnapshotSource([{...r,title:'data:image/jpeg;base64,secret'}],{kind:'rfis',project:p}));
+assert.throws(()=>projectSnapshotSource([r],{kind:'personal-todos',project:p}));assert(!supportsKind('personal-todos'));assert(!supportsKind('contacts'));assert(!supportsKind('meta'));assert(!supportsKind('messages'));
+assert.throws(()=>projectSnapshotSource([r],{kind:'rfis',project:'other'}));assert.throws(()=>projectSnapshotSource([r,r],{kind:'rfis',project:p}));assert.throws(()=>projectSnapshotSource(Array.from({length:MAX_ROWS+1},(_,i)=>({...r,id:'x'+i})),{kind:'rfis',project:p}));
+const recipe=EXAMPLES[0].recipe,loaded=projectRows(rows,'rfis'),generated=program(recipe),handoff=read(projectSnapshotSource(loaded.map(r=>({...r,project:p})),{kind:'rfis',project:p,appCode:generated}));
+const page=C.exec(C.load(generated,'creator'),scope).cell,expected=C.toJS(C.call(C.get(page,'app',scope),C.fromJS(loaded),scope));assert.deepEqual(handoff.val('result'),expected);
+const counts=read(kindCountSource([{kind:'rfis',records:406},{kind:'requirements',records:448}]));assert.equal(counts.val('total'),854);assert.throws(()=>kindCountSource([{kind:'personal-todos',records:8}]));
+const map=new Map(),old=globalThis.sessionStorage;globalThis.sessionStorage={getItem:k=>map.get(k),removeItem:k=>map.delete(k)};
+map.set(HANDOFF,JSON.stringify({name:'project-snapshot-rfis',text:src,at:Date.now()}));assert.equal(takeSnapshot().text,src);assert.equal(takeSnapshot(),null);
+map.set(HANDOFF,JSON.stringify({name:'project-snapshot-rfis',text:src,at:Date.now()-301000}));assert.equal(takeSnapshot(),null);
+map.set(HANDOFF,JSON.stringify({name:'project-snapshot-rfis',text:'save evil',at:Date.now()}));assert.equal(takeSnapshot(),null);globalThis.sessionStorage=old;
+console.log('Sprout context: exact identity and source fields, safe literal parsing, app parity, private-kind rejection, counts and one-time expiry passed.');

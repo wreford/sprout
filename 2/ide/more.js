@@ -17,7 +17,13 @@ export const shipped = async () => { const names = await fetch(new URL('puzzles/
 
 export function more(app = document.querySelector('#app')) {
   if (done().length) send({ on: 'solved', names: done() });
-  const linked = async () => { if (location.hash==='#living-formula') {
+  const linked = async () => { if(location.hash==='#project-snapshot'){
+    const {takeSnapshot}=await import('../host/sprout-context.js'),page=takeSnapshot();
+    history.replaceState(history.state,'',location.pathname+location.search);
+    if(page)send({on:'link',...page,snapshot:true});else send({on:'link',problem:'That local project snapshot expired. Open it again from the source app.'});
+    return;
+  }
+  if (location.hash==='#living-formula') {
     const { takeFormula }=await import('../host/living-formula.js'), page=takeFormula();
     history.replaceState(history.state,'',location.pathname+location.search);
     if(page)send({on:'link',...page,formula:true}); else send({on:'link',problem:'That calculation snapshot has expired. Open it again from SCOPE.'});
@@ -31,6 +37,9 @@ export function more(app = document.querySelector('#app')) {
     const met = app.querySelector('.puzzle.met[id]'); if (met) keep(met.id.replace(/^puzzle-/, ''));
     const page = app.querySelector('.send-sheet .send-text'); if (!page) { made = null; link = ''; return }
     const key = page.title + '\n' + page.textContent; if (made === key) return; made = key; link = '';
+    if(page.title.startsWith('project-snapshot-')||/^#taskiap-local-snapshot\s*:\s*true/m.test(page.textContent)){
+      say('Local project snapshot: sharing a page with embedded project cells is disabled. Use App Creator to export code without the input snapshot.');return;
+    }
     make(page.title, page.textContent, location.href).then(got => { if (made !== key) return; link = got.address || '';
       say(link ? `The link is ready: ${link.length.toLocaleString("en-CA")} characters.` : `This page is too long for a link: its address would be ${got.long.toLocaleString('en-CA')} characters, and a link holds ${LIMIT.toLocaleString('en-CA')} at most.`, got.long || 0) });
   }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
