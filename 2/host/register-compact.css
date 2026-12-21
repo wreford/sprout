@@ -63,3 +63,5 @@ body[data-running^="submittals "] #app .v-row.calm>.v-chip{flex:0 1 auto}
  body[data-running^="submittals "] #app .v-row.calm>.v-label{order:-1;flex:1 0 100%;white-space:normal;font-weight:650;line-height:1.25}
  body[data-running^="submittals "] #app .v-row.calm>.v-button{max-width:100%;font-size:.75rem}
 }
+
+@media(max-width:640px){body[data-running^="rentals "] #app :is(.v-label,.v-chip,.v-button){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}body[data-running^="rentals "] #app .v-grid{max-width:100%;overflow-x:auto}}

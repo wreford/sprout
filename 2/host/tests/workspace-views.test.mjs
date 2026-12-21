@@ -46,4 +46,6 @@ check(routeOf(path+'pack.html?view=unlock'),'pack-unlock');
 check(viewKey('SITE + PULSE'),'site-pulse');
 check(viewKey('PULSE + PATH'),'pulse-path');
 check(TREE.find(([home])=>home==='SITE')[1],['site','site-path','site-pulse','site-pack','site-inspect']);
+check(viewURL('personal-todo',{project:'another-project',activity:'private-test',date:'2027-04-19'}),'/2/apps/personal-todo.html');
+check(routeOf('/2/apps/personal-todo.html'),'personal-todo');
 console.log(n+' route and context checks passed');

@@ -7,6 +7,7 @@ const route=(label,description,group='app',project=false,params=[],path=null)=>(
 export const VIEWS=Object.freeze({
  home:route('Project home','Project priorities'),
  today:route('TODAY','Shift plan'),
+ 'personal-todo':route('My tasks','Private browser-only board and calendar','personal',false,[],'/2/apps/personal-todo.html'),
  pulse:route('PULSE','Field capture','app',false,['report']),
  rounds:route('ROUNDS','Plan walkdowns and follow-up','workbench',true,['report','package','date'],'/2/lab/rounds.html'),
  site:route('SITE','Project model','app',false,['object']),
@@ -93,7 +94,7 @@ const RELATED={
 // One home for every screen. Historical combined route URLs still work.
 export const TREE=[
  ['Project',['home','metrics','charts3d','people-on-site','org-chart']],
- ['TODAY',['today','handoff','daily','report']],
+ ['TODAY',['today','personal-todo','handoff','daily','report']],
  ['PULSE',['pulse','field-reports','pulse-path','time']],
  ['ROUNDS',['rounds']],
  ['SITE',['site','site-path','site-pulse','site-pack','site-inspect']],
@@ -131,7 +132,8 @@ export function routeOf(address){
 }
 export function contextOf(address,override={}){
  const u=new URL(address,'https://taskiap.com'), key=routeOf(u), v=VIEWS[key], q=u.searchParams;
- const contextual=key==='xtrud'?'':v?.project?(override.project??q.get('project')):PROJECT;
+ const contextual=key==='xtrud'||v?.group==='personal'?'':v?.project?(override.project??q.get('project')):PROJECT;
+ if(v?.group==='personal')return {route:key,project:'',shared:false};
  const c={route:key,project:id(contextual)&&contextual!=='ALL'?contextual:contextual==='ALL'||contextual==='@shared'||contextual===''?'':PROJECT,shared:contextual==='@shared'};
  for(const k of ['activity','report','package','wbs','object','model'])c[k]=id(q.get(k));
  c.date=date(q.get('date')||q.get('day'));
@@ -154,6 +156,7 @@ export function contextOf(address,override={}){
 }
 export function viewURL(key,c={}){
  const v=VIEWS[key];if(!v)return null;
+ if(v.group==='personal')return v.path;   // navigation only; no personal task data enters project context
  // Original Sprout apps are explicitly Harbour Island only. Never pass another
  // project's selected record to a fixed-project app, or silently switch projects.
  if(!v.project&&c.project&&c.project!==PROJECT&&!['xtrud','source-editor','app-creator'].includes(key)&&v.group!=='resource')return null;

@@ -58,3 +58,6 @@
  body.framed .mainwrap > .page :is(.v-label,.v-chip,.v-para) { letter-spacing:normal; }
  body.framed .mainwrap > .top :is(.views-toggle, .v-button, .hal-toolbar) { font-weight:500; }
 }
+@media screen and (max-width:640px) {
+  body.framed .mainwrap > .page #app .v-row > .v-chip { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+}

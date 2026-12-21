@@ -165,7 +165,8 @@ body.theater.cinema .cue b{color:var(--act)}.deck.beat{animation:none}
 }
 @media(max-width:410px){body.theater.cinema header h1{max-width:99px;font-size:.9rem}}
 
-</style></head>
+</style><link rel="stylesheet" href="lab-chrome.css">
+</head>
 <body><dialog id="screen-help" aria-label="Full screen"><form method="dialog">
 <p>In iPhone Safari, tap the page menu beside the address, then <b>More → Hide Toolbar</b>.</p>
 <p>For a full-screen shortcut, use <b>Share → Add to Home Screen</b> and turn on <b>Open as Web App</b>.</p>
@@ -561,4 +562,5 @@ audio.addEventListener('playing',()=>{if(playing&&guidedFit()&&!document.body.cl
 function chooseChapter(i){const keep=playing,manual=hands;select(i);if(manual){touched.add(chapters[at].app);hands=true;modelManual=false;display()}else if(keep)play()}$('chapter-select').onchange=e=>chooseChapter(Number(e.target.value));
 chapters.forEach((c,i)=>{if(i===7){const divider=document.createElement('span');divider.className='act-divider';divider.textContent='Inside the tools';divider.setAttribute('aria-hidden','true');$('chapters').append(divider)}const b=document.createElement('button');b.textContent=String(i+1).padStart(2,'0')+' '+c.name;if(i>=7)b.dataset.part='deep';b.onclick=()=>chooseChapter(i);$('chapters').append(b);const option=document.createElement('option');option.textContent=b.textContent;option.value=i;$('chapter-select').append(option)});
 const seekTo=Math.max(0,Math.min(chapters.length-1,Number(new URLSearchParams(location.search).get('chapter')||1)-1));select(Number.isInteger(seekTo)?seekTo:0);theater(true);(window.requestIdleCallback||((fn)=>setTimeout(fn,1200)))(()=>modelFrame(),{timeout:1200});
-</script></body></html>
+</script><script type="module" src="lab-chrome.js"></script>
+</body></html>

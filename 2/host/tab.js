@@ -68,7 +68,7 @@ function fourD(el) {
   f.addEventListener('taskiap-site-xray', e => {
     if (appName!=='site')return;
     const {id,label}=e.detail||{};
-    if(typeof id==='string' && id.length<=200)openXray({model:'harbour-island',id,label,type:'element'},f)
+    if(typeof id==='string' && id.length<=200)openXray({model:el._n.model||'harbour-island',project:el._n.project,date:el._n.day,id,label,type:'element'},f)
   });
   f.addEventListener('taskiap-site-ready', () => sync(true));
   el._syncFourD = sync;
@@ -113,7 +113,7 @@ const TILES = 'https://tile.openstreetmap.org';   // the one other host pictures
 export const allowed = (address, picture) => { let u, here; try { here = new URL(document.baseURI); u = new URL(String(address ?? ''), here) } catch (e) { return false }
   return u.protocol === here.protocol && u.host === here.host || (picture ? u.protocol === 'data:' || u.protocol === 'blob:' || u.origin === TILES : ['http:', 'https:', 'mailto:', 'tel:'].includes(u.protocol)) };
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { 'site-xr': 'div', intro: 'div', 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', dash: 'div', fits: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
+const TAGS = { 'site-xr': 'div', 'site-related': 'div', intro: 'div', 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', dash: 'div', fits: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -139,6 +139,7 @@ function patch(el, n) {
   if (tag === 'blocks') redraw(el);
   if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
   if (tag === 'site-xr' && !el._xr) el._xr = import('./site-xr.js').then(m => m.mountXR(el));
+  if(tag==='site-related'&&!el._related){const b=Object.assign(document.createElement('button'),{className:'v-button',type:'button',textContent:'Related',title:'Open the selected component’s project connections'});b.setAttribute('aria-haspopup','dialog');b.onclick=()=>openXray({...el._n,type:'element'},b);el._related=1;el.append(b)}
   if (tag === 'four-d') { if (!el._syncFourD) fourD(el); else { el._syncFourD(); el._sizeFourD() } }
   if (tag === 'intro' && !el._intro) el._intro = import('./intro.js').then(m => m.intro(el));   // the owner's animation, the home's first tile, made once
   if (tag === 'fits') (el._fits ||= import('./fits.js')).then(m => m.fits(el));   // the home's loop of how it fits together, loaded with its first tile, drawn afresh when PATH's figures on it change
@@ -625,7 +626,14 @@ function showFormulaError(el){const notice=document.querySelector('#notes');if(n
 function itemsFor(t, fill) {
   if(t.formula) return {head:{id:'SCOPE',title:'WBS budget roll-up'},groups:[[{text:'Edit formula in Sprout IDE',focus:false,
     act:()=>import('./living-formula.js').then(m=>m.openFormula(t.formula,t.el)).catch(()=>showFormulaError(t.el))}]]};
-  if(t.xray)return {head:{id:'SITE',title:t.xray.label||'Map selection'},groups:[[{text:'X-ray',focus:false,act:()=>openXray(t.xray,t.el)}]]};
+  if(t.xray){
+    const x=t.xray, element=x.type==='element'&&x.id, enc=encodeURIComponent;
+    return {head:{id:'SITE',title:x.label||'Map selection'},groups:[[
+      {text:'X-ray',focus:false,act:()=>openXray(x,t.el)},
+      element&&x.model&&{text:'Inspect & measure',href:`/2/apps/site-inspect.html?project=${enc(x.project||'')}&model=${enc(x.model)}&object=${enc(x.id)}`},
+      element&&{text:'Copy element link',copy:new URL(`/2/apps/site.html?show=${enc(x.id)}`,location.origin).href}
+    ]]};
+  }
   const past = !!asOf?.back, asOfItem = { text: 'As of…', act: from => openPicker(from), focus: false }, now = past && { text: 'Back to today', act: () => send({ host: 'time', event: { on: 'now' } }) };
   if (t.empty) { const add = addButton();
     return { groups: [[{ text: 'Find', key: MAC ? '⌘K' : 'Ctrl K', act: () => switcher(true), focus: false }, add && { text: 'New', focus: false, act: () => { const b = addButton(); if (b?.classList.contains('on')) return focusOn(formAfter(b)); then = () => focusOn(formAfter(addButton())); b?.click() } }],

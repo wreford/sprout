@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>App Creator · TaskIAP Lab</title><meta name="description" content="Build a project view in visual blocks, Sprout or with HAL-assisted code."><link rel="icon" href="/icons/lab-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="app-creator.css"></head>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>App Creator · TaskIAP Lab</title><meta name="description" content="Build a project view in visual blocks, Sprout or with HAL-assisted code."><link rel="icon" href="/icons/lab-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="app-creator.css"><link rel="stylesheet" href="lab-chrome.css">
+</head>
 <body><div class="page"><div class="top"><a href="index.html">TaskIAP Lab</a></div><main class="creator">
 <header class="ac-head"><div><p class="ac-kicker">TASKIAP LAB / SPROUT</p><h1>Make your own app.</h1><p>Start with project cells. Build a view, see the code, then make it yours.</p></div><span class="ac-tag">Read-only workspace</span></header>
 <section class="ac-examples" aria-label="Example apps"><h2>Start with an example</h2><div id="examples"></div><p id="example-detail" class="ac-example-detail" role="status"></p></section>
@@ -19,4 +20,5 @@
 </section>
 <section class="ac-preview" aria-label="Running app preview"><header><div><p class="ac-kicker">APP PREVIEW</p><h2 id="view-title">RFI workload</h2></div><span id="state" role="status">Waiting</span></header><div id="result" aria-live="polite"><p>Load cells and run the app.</p></div></section></div>
 <footer class="ac-muted">Local project data only · No production writes · Exported programs contain no automatic project data snapshot. A generated view is not approval, certification, a schedule forecast or a cost roll-up.</footer>
-</main></div><script type="module" src="../host/frame.js"></script><script type="module" src="app-creator.js"></script></body></html>
+</main></div><script type="module" src="../host/frame.js"></script><script type="module" src="app-creator.js"></script><script type="module" src="lab-chrome.js"></script>
+</body></html>
