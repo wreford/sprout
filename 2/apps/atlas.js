@@ -1,3 +1,4 @@
+import {activeWorkspace,MINING} from '../host/project-workspace.js';
 // The atlas, in 2.0 (1.0's workspace/#/atlas): every kind of record in the store, how many, and how the kinds link to
 // each other, as a map; a kind's records; a record's fields, what it links to and what links to it. Each record opens in
 // its 2.0 app where one reads its kind (as the quick switcher finds it), else in 1.0. What links to what is 1.0's rule
@@ -32,7 +33,7 @@ async function read(full = false) {
   const rows = await St.query(full ? fullSql : directorySql);
   recs = rows.map(x => { let r; try { r = JSON.parse(x.data); } catch (e) { r = {}; } return { kind: x.kind, id: x.id, r: r && typeof r === "object" ? r : {} }; });
   byId = new Map(); for (const x of recs) if (!byId.has(x.id) || x.kind === "projects") byId.set(x.id, x);
-  if (project && project !== "@shared" && !recs.some(x=>x.kind==="projects" && x.id===project)) { project=""; try { sessionStorage.removeItem("taskiap.core.project"); } catch {} }
+  if (project && project !== "@shared" && !recs.some(x=>x.kind==="projects" && x.id===project)) { project=""; try { sessionStorage.removeItem(("taskiap.core.project."+activeWorkspace())); } catch {} }
   out = new Map(); back = new Map(); pairs = new Map();
   if (full) {
   const idsIn = t => (String(t).match(ID_RE) || []).map(s => s.replace(/\.+$/, ""));
@@ -71,21 +72,21 @@ const openLink = x => { const owner=ownerOf(x.kind), url=ownerURL(x.kind,x.id,pr
 const recRow = x => `<li><a class="go" href="?project=${enc(projectOf(x)||"@shared")}#rec=${enc(x.kind)}/${enc(x.id)}">${esc(titleOf(x.r))}</a><span class="n">${esc(x.id)}${x.r.status ? ` · ${esc(x.r.status)}` : ""}</span><span class="why">${esc(projectName(x))}</span></li>`;
 
 let shown = 100, find = "", project = "";
-try { project = sessionStorage.getItem("taskiap.core.project") || ""; } catch {}
+try { project = sessionStorage.getItem(("taskiap.core.project."+activeWorkspace())) || ""; } catch {}
 const requestedProject = new URLSearchParams(location.search).get("project"); if (requestedProject !== null) project = requestedProject === "ALL" ? "" : requestedProject;
 const projects = () => recs.filter(x => x.kind === "projects");
 const projectOf = x => x.kind === "projects" ? x.id : x.r.project || "";
 const scoped = x => !project || (project === "@shared" ? !projectOf(x) : projectOf(x) === project);
 const projectName = x => titleOf(byId.get(projectOf(x))?.r || { id: projectOf(x) }) || "Shared";
 const match = x => !find || find.toLowerCase().split(/\s+/).every(w => [x.id, titleOf(x.r), x.r.status, x.r.owner, x.r.discipline, nameOf(x.kind), projectName(x)].join(" ").toLowerCase().includes(w));
-const setProject=p=>{project=p;const u=new URL(location.href);u.searchParams.set("project",project||"ALL");if(u.href!==location.href)history.replaceState(null,"",u);try{sessionStorage.setItem("taskiap.core.project",project)}catch{}};
+const setProject=p=>{project=p;const u=new URL(location.href);u.searchParams.set("project",project||"ALL");if(u.href!==location.href)history.replaceState(null,"",u);try{sessionStorage.setItem(("taskiap.core.project."+activeWorkspace()),project)}catch{}};
 const wb = createWorkbench($("#app"), { nameOf, projectName, ownerOf, ownerURL, projectSelected:setProject });
 let wbHash = "";
 function controls(k = "") {
   const wanted = k;
   const recordTypes = [...new Set([...REGISTER_BY_KIND.keys(), ...kinds.map(x=>x.k)])].sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
   return `<form class="a-find core-filters" id="find">
-    <label>Project<select name="project"><option value="">All projects</option>${projects().map(x => `<option value="${esc(x.id)}"${project === x.id ? " selected" : ""}>${esc(titleOf(x.r))}</option>`).join("")}<option value="@shared"${project === "@shared" ? " selected" : ""}>Shared records</option></select></label>
+    <label>Project<select name="project"><option value="">All portfolio records</option>${projects().map(x => `<option value="${esc(x.id)}"${project === x.id ? " selected" : ""}>${esc(titleOf(x.r))}</option>`).join("")}<option value="@shared"${project === "@shared" ? " selected" : ""}>Portfolio-level records</option></select></label>
     <label>Record type<select name="family"><option value="">All record types</option>${recordTypes.map(k => `<option value="${esc(k)}"${wanted === k ? " selected" : ""}>${esc(nameOf(k))}</option>`).join("")}</select></label>
     <label class="core-query">Search<input class="v-text-box" name="q" type="search" value="${esc(find)}" placeholder="Title, ID, status or owner"></label>
     <button class="v-button">Find</button>

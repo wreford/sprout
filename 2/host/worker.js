@@ -13,9 +13,13 @@ import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
 import { made } from './colour.js';   // every name a page makes: the editor marks a name nothing makes
 import { blocks, edit as blockEdit } from '../sprout/blocks.js';
-import { seedRows, past, orgMissing, PROJECT, DEMO_VERSION } from '../demo/demo.js';
+import { seedRows as hiRows, past as hiPast, orgMissing as hiOrgMissing, PROJECT as HI_PROJECT, DEMO_VERSION as HI_VERSION } from '../demo/demo.js';
+import {campSeedRows,campPast,CAMP_DATE,CAMP_PORTFOLIO} from '../demo/longlac-camp/data.js';
+import {MINING,storeName,miningNative} from './project-workspace.js';
 import { APPS } from '../demo/apps.js';
-import { TODAY } from '../demo/data.js';
+import { TODAY as HI_TODAY } from '../demo/data.js';
+const CAMP_WORKER=E.storeWorkspace===MINING, PROJECT=CAMP_WORKER?MINING:HI_PROJECT, TODAY=CAMP_WORKER?CAMP_DATE:HI_TODAY, DEMO_VERSION=CAMP_WORKER?10:HI_VERSION;
+const seedRows=CAMP_WORKER?campSeedRows:hiRows,past=CAMP_WORKER?campPast:hiPast,orgMissing=CAMP_WORKER?()=>[]:hiOrgMissing;
 const { RUNAWAY } = S;   // 5 s: a check, a draw or a turn past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
 let views, db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], loop, live = null, timer = 0, inbox = [], boot = {};
 const say = m => postMessage(m);
@@ -73,7 +77,7 @@ const seedDemo = again => {
 // The pages 2.0 kept in its own database before 05DEC2026 (pool taskiap-2, /pages.db): their versions copied in, once,
 // when this store has none; the old file is left where it is, never deleted, and its made-up records stay in it
 async function movePages() {
-  if (given || where !== 'file' || await use(d => d.selectValue('select 1 from versions limit 1'))) return;
+  if (CAMP_WORKER || given || where !== 'file' || await use(d => d.selectValue('select 1 from versions limit 1'))) return;
   let rows = [], codes = [];
   try { await (await navigator.storage.getDirectory()).getDirectoryHandle('.taskiap-2') } catch (e) { return }   // never kept here (its pool's folder isn't there): nothing to move, and no pool made to find that out
   try { const pool = await Promise.race([E.S.installOpfsSAHPoolVfs({ name: 'taskiap-2', preserveOnInitFailure: true }), new Promise((_, no) => setTimeout(() => no(new Error('no answer')), 2000))]);
@@ -296,7 +300,7 @@ const host = { 'changes-since': since,
 // "daily" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given
 // back (only for what CORE's demonstration lacks)
 const recordsOr = S.word('records-or', (kind, made) => {
-  const kept=loop.words.records.host(kind);if(S.count(kept.f))return kept;
+  const kept=loop.words.records.host(kind);if(CAMP_WORKER||S.count(kept.f))return kept;
   // These examples belong to an actual, seeded Harbour Island demonstration.
   // Absence in an unrelated database or a historical view is real absence, and
   // a kind intentionally deleted by the person must not reappear on app open.
@@ -381,7 +385,7 @@ const seed = S.word('seed', (l, m) => { const ps = S.get(m, 'pages', up); for (l
 // the store's channel: CORE's tabs hear which kinds a turn wrote, as from its own store.js; and this app hears what CORE
 // (or another tab) wrote: when it's a kind the app has read, the app gets its begin event again (with the project it has
 // in view), so it reads them anew; a burst is one event, a tenth of a second after its last message
-const heard = typeof BroadcastChannel === 'function' ? new BroadcastChannel('taskiap2.store') : null; heard?.unref?.();
+const heard = typeof BroadcastChannel === 'function' ? new BroadcastChannel(storeName(PROJECT)+'.store') : null; heard?.unref?.();
 let news = new Set(), newsAt = 0;
 if (heard) heard.onmessage = ({ data }) => { for (const k of data?.changed || []) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again, 100) };
 function again() {
@@ -582,18 +586,18 @@ let shows = null;
 const showsOf = () => shows ??= (() => { const m = new Map();
   for (const a of catalogue) { const src = latest(a.name)?.source ?? '', opened = src.match(/^opened :.*(\n[ \t].*)*/m)?.[0] ?? ''; if (!requiresOf(src).includes('apps')) for (const [, k] of opened.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!m.has(k)) m.set(k, a.name) }
   return m })();
-const at = (name, id) => new URL(`../apps/${name}.html${id ? '?show=' + encodeURIComponent(id) : ''}`, import.meta.url).href;   // each listed app's page as built (tools/prerender)
+const at = (name,id) => {const u=new URL('../apps/'+name+'.html',import.meta.url);u.searchParams.set('project',PROJECT);if(id)u.searchParams.set('show',id);return u.href;};
 function find(q) {
   // a / command or a ? question goes to PULSE's box, unsent (1.0's command line; decision 67: one box for talking, commands and the assistant)
-  const line = q.trim(), toPulse = /^[/?]\S/.test(line) ? [{ what: 'PULSE', id: line, title: 'Opens PULSE with this in its box', go: at('pulse') + '?say=' + encodeURIComponent(line) }] : [];
-  const w = line.toLowerCase(), apps = toPulse.length ? toPulse : catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) })).concat(pages.filter(a => w && (a.name.includes(w) || a.title.toLowerCase().includes(w))).map(a => ({ what: 'app', id: a.name, title: a.title, go: a.go })));
+  const line = q.trim(), toPulse = /^[/?]\S/.test(line) ? [{ what: 'PULSE', id: line, title: 'Opens PULSE with this in its box', go: at('pulse') + '&say=' + encodeURIComponent(line) }] : [];
+  const w = line.toLowerCase(), apps = toPulse.length ? toPulse : catalogue.filter(a => (!boot.visibleScreens||boot.visibleScreens.includes(a.name))&&(!CAMP_WORKER||miningNative.has(a.name))&&(!w || a.name.includes(w) || a.title.toLowerCase().includes(w))).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) })).concat(pages.filter(a => !CAMP_WORKER && (!boot.visibleScreens||boot.visibleScreens.includes(a.name)) && w && (a.name.includes(w) || a.title.toLowerCase().includes(w))).map(a => ({ what: 'app', id: a.name, title: a.title, go: a.go })));
   const records = !w || toPulse.length ? [] : use(d => { const shows = showsOf();
     // the project in view first (a portfolio's projects with it), then the rest of what the apps show, then anything else
     const v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '', kinds = JSON.stringify([...shows.keys()]);
     const here = typeof p === 'string' && p ? d.selectValues("select id from records where kind = 'projects' and (id = ?1 or data->>'portfolio' = ?1)", [p]) : [];
     const only = JSON.stringify([PROJECT]);   // Harbour Island's records and those of no project
     const seen = new Set(), fresh = rs => rs.filter(r => !seen.has(r.kind + '/' + r.id) && seen.add(r.kind + '/' + r.id));
-    return [...fresh(here.length ? E.search(d, { q, kinds, project: JSON.stringify(here), limit: 12 }) : []), ...fresh(E.search(d, { q, kinds, project: only, limit: 12 })), ...fresh(E.search(d, { q, project: only, limit: 24 }))].filter(r => !['projects', 'portfolios'].includes(r.kind) || r.id === PROJECT).sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
+    return [...fresh(here.length ? E.search(d, { q, kinds, project: JSON.stringify(here), limit: 12 }) : []), ...fresh(E.search(d, { q, kinds, project: only, limit: 12 })), ...fresh(E.search(d, { q, project: only, limit: 24 }))].filter(r => !['projects', 'portfolios'].includes(r.kind) || r.id === PROJECT || (CAMP_WORKER&&r.id===CAMP_PORTFOLIO)).sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
       .map(r => ({ what: r.kind === 'contacts' ? 'person' : r.kind, id: r.id, title: r.title === r.id ? '' : r.title, go: at(shows.get(r.kind) ?? 'pulse', r.id) })) });   // those an app shows first, each as ranked
   return Promise.resolve(records).then(rs => { const [v, errs] = quietly(() => viewOf(S.call(field(views, 'switcher'), S.list([q, cellJS([...apps.slice(0, w ? 5 : 20), ...rs])]), up), '', new Map(), new Map()));
     say({ found: errs.length ? null : v }) });
@@ -724,7 +728,7 @@ onmessage = async ({ data }) => {
       if (seeds.length) loop.push('seed', { pages: seeds }, { retries: 0 });
       boot.pages = [...new Set([...names(), ...seeds.map(p => p.name)])].sort();
       return b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]) });
-    startupStage="reading available projects"; say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos").filter(r => r.id === PROJECT)), project: PROJECT, stale: stale && DEMO_VERSION });   // the frame's project picker (and the tab's line when the demonstration is newer than the records kept)
+    startupStage="reading available projects"; say({ projects: await use(() => db.selectObjects("select kind, id, coalesce(json_extract(data, '$.title'), id) title from records where kind in ('portfolios', 'projects') order by kind, pos").filter(r => r.id === PROJECT || (CAMP_WORKER&&r.id===CAMP_PORTFOLIO))), project: PROJECT, stale: stale && DEMO_VERSION });   // the frame's project picker (and the tab's line when the demonstration is newer than the records kept)
     startupStage="opening the working app"; mark('pages'); openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
   } catch (e) { const f=E.storageError(e,startupStage,db);say({failed:f.message||String(f),failedPhase:f.storagePhase,failedCode:f.storageCode}) }
 };

@@ -1,3 +1,5 @@
+import {activeWorkspace,MINING,miningHome,harbourHome} from './project-workspace.js';
+import {screenVisible,settingsURL} from './workspace-visibility.js';
 // One tree, used by the normal shell and standalone workbenches.
 import "./ui-standard.js";
 import {TREE,VIEWS,routeOf,currentContext,viewURL} from './workspace-views.js';
@@ -16,14 +18,14 @@ export function treeStyle(){if(!document.querySelector('link[data-workspace-tree
 export function mountTree(container,{extra=[],allowReset=false,onNavigate=()=>{}}={}){
  treeStyle();const nav=el('div','workspace-tree'), search=el('input','tree-search');search.type='search';search.placeholder='Find a screen…';search.setAttribute('aria-label','Find a screen');search.autocomplete='off';
  const options=el('div','tree-branches'),empty=el('p','tree-empty','No matching screens. Try a different word.');empty.hidden=true;
- nav.append(search,options,empty);const entries=[],groups=[];
- function leaf(key,ancestor){const v=VIEWS[key];if(!v)return null;const a=el('a','tree-leaf');a.dataset.viewKey=key;a.append(el('span','tree-leaf-name',names[key]||v.label));a.title=v.description;entries.push({a,key,words:plain([key,names[key],v.label,v.description,...ancestor].join(' '))});return a}
+ const settings=el('a','tree-leaf','Screen settings');settings.href=settingsURL();const chooser=el('a','tree-leaf','Choose portfolio');chooser.href='/';nav.append(search,options,empty,settings,chooser);const entries=[],groups=[];
+ function leaf(key,ancestor){const v=VIEWS[key];if(!v)return null;const a=el('a','tree-leaf');a.dataset.viewKey=key;a.append(el('span','tree-leaf-name',activeWorkspace()===MINING?(v.label==='Work breakdown'?'SCOPE':v.label):names[key]||v.label));a.title=v.description;entries.push({a,key,words:plain([key,names[key],v.label,v.description,...ancestor].join(' '))});return a}
  function branch(label,items,parents=[]){
   const group=el('details','tree-branch'),summary=el('summary','tree-summary');if(!parents.length){const mark=brandImage(branchKey[label],24),slot=el('i','tree-mark');if(mark)slot.append(mark);else slot.innerHTML=icon('tools');summary.append(slot)}
   summary.append(el('span','tree-summary-name',label));group.append(summary);groups.push({group,keys:flatten(items)});
   for(const x of items){const node=typeof x==='string'?leaf(x,[...parents,label]):branch(x[0],x[1],[...parents,label]);if(node)group.append(node)}return group
  }
- for(const [label,items] of TREE)options.append(branch(label,items));
+ if(activeWorkspace()===MINING){for(const key of [...new Set(TREE.flatMap(([,items])=>flatten(items)))]){const a=leaf(key,[]);if(a){const mark=brandImage(key,22);if(mark)a.prepend(mark);options.append(a)}}}else for(const [label,items] of TREE)options.append(branch(label,items));
  const leftovers=extra.filter(x=>x.key&&!leaves.has(x.key)&&!['apps','index','start-again','films','lab'].includes(x.key));
  const extraGroup=el('details','tree-branch');extraGroup.append(el('summary','tree-summary','Other resources'));groups.push({group:extraGroup,keys:[]});
  const seen=new Set();
@@ -39,11 +41,12 @@ export function mountTree(container,{extra=[],allowReset=false,onNavigate=()=>{}
    if(key===active){a.classList.add('on');a.setAttribute('aria-current','page')}else{a.classList.remove('on');a.removeAttribute('aria-current')}
   }
   if(lastRoute!==active){for(const {group,keys} of groups){const on=keys.includes(active);group.classList.toggle('tree-current-branch',on);if(on)group.open=true}lastRoute=active}
-  const enabled=introsEnabled();preference.textContent='App introductions: '+(enabled?'On':'Off');preference.setAttribute('aria-checked',String(enabled));
-  const b=brandOf(c.route);intro.hidden=!b?.intro||!isReplayRoute(c.route);if(!intro.hidden){intro.textContent='Play '+b.label+' introduction';intro.onclick=()=>{onNavigate();import('./app-welcome.js').then(m=>m.showIntro(b.intro,b.label))}}
+  filter();
+  const enabled=introsEnabled();preference.hidden=activeWorkspace()===MINING;preference.textContent='App introductions: '+(enabled?'On':'Off');preference.setAttribute('aria-checked',String(enabled));
+  const b=brandOf(c.route);intro.hidden=activeWorkspace()===MINING||!b?.intro||!isReplayRoute(c.route);if(!intro.hidden){intro.textContent='Play '+b.label+' introduction';intro.onclick=()=>{onNavigate();import('./app-welcome.js').then(m=>m.showIntro(b.intro,b.label))}}
  }
  function filter(){const q=plain(search.value).trim(),words=q.split(/\s+/).filter(Boolean);if(q&&!wasOpen)wasOpen=new Map(groups.map(({group})=>[group,group.open]));
-  for(const item of entries)item.a.hidden=!!q&&!words.every(w=>item.words.includes(w));
+  for(const item of entries)item.a.hidden=(item.key?(!screenVisible(item.key)||!item.a.hasAttribute('href')):(item.a.getAttribute('href')!=='#start-again'||activeWorkspace()===MINING))||!!q&&!words.every(w=>item.words.includes(w));
   for(const {group} of [...groups].reverse()){const any=[...group.querySelectorAll('a.tree-leaf')].some(a=>!a.hidden);group.hidden=!any;if(q&&any)group.open=true;else if(!q&&wasOpen)group.open=wasOpen.get(group)??group.open}
   if(!q)wasOpen=null;empty.hidden=entries.some(({a})=>!a.hidden);
  }

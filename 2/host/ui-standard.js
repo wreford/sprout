@@ -1,3 +1,4 @@
+import {activeWorkspace,MINING,miningHome,harbourHome} from './project-workspace.js';
 import {canonicalEntry,canonicalHref,sourcePath} from "./canonical-routes.js";
 // One working-interface contract. Shared frame, workbench navigation and Labs
 // all reach this module through the canonical tree. No screen-specific rules.
@@ -14,7 +15,13 @@ export function installUIStandard(){
   document.documentElement.dataset.uiRouteLinks='1';
   const linkFor=e=>{const a=e.target.closest?.('a[href]');if(!a||a.hasAttribute('download'))return;
    const raw=a.getAttribute('href');if(!raw||raw.startsWith('#'))return;
-   const next=canonicalHref(raw,document.baseURI);if(next!==raw)a.setAttribute('href',next);
+   let next=canonicalHref(raw,document.baseURI);
+   if(!a.hasAttribute('data-project-switch')){try{const target=new URL(next,location.href),source=sourcePath(target.pathname);
+     if(target.origin===location.origin&&/^\/(?:2\/(?:apps|lab|sqlite|editor|ide)|app\/)/.test(source)){
+      const workspace=activeWorkspace();if(workspace===MINING||target.searchParams.has('project'))target.searchParams.set('project',workspace);
+      if(workspace===MINING)target.searchParams.delete('intro');next=target.pathname+target.search+target.hash;
+     }}catch{}}
+   if(next!==raw)a.setAttribute('href',next);
   };
   // No full-DOM observer on large registers: normalize on link interaction,
   // including keyboard navigation and opening a new tab from the context menu.

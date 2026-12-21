@@ -1,3 +1,4 @@
+import {activeWorkspace,workspaceOfURL,MINING,HARBOUR,miningNative,miningPlain,miningHome} from './project-workspace.js';
 import {canonicalEntry,canonicalHref,sourcePath} from "./canonical-routes.js";
 import {validDate} from '../../engine/time.js';
 import {REGISTERS} from './core-directory.js';
@@ -162,6 +163,7 @@ export function routeOf(address){
  if(name==='rounds'&&u.searchParams.get('view')==='checks')return 'rounds-pack';
  if(/\/parametricIDE\/(?:index\.html)?$/.test(u.pathname))return 'xtrud';
  if(name==='xtrud'&&(u.searchParams.get('view')==='study'||u.searchParams.has('model')))return 'xtrud-study';
+ if(name==='camp-home')return 'home';
  if(name==='app')return u.searchParams.get('name')||'';
  if(name==='core-record')return 'atlas';
  if(name==='requirements-workspace')return 'requirements';
@@ -178,7 +180,9 @@ export function contextOf(address,override={}){
  const u=new URL(address,'https://taskiap.com'), key=routeOf(u), v=VIEWS[key], q=u.searchParams;
  const contextual=key==='xtrud'||v?.group==='personal'?'':v?.project?(override.project??q.get('project')):PROJECT;
  if(v?.group==='personal')return {route:key,project:'',shared:false};
+ const workspaceSelection=workspaceOfURL(u.href);
  const c={route:key,project:id(contextual)&&contextual!=='ALL'?contextual:contextual==='ALL'||contextual==='@shared'||contextual===''?'':PROJECT,shared:contextual==='@shared'};
+ if(workspaceSelection===MINING)c.project=MINING;
  for(const k of ['activity','report','package','wbs','object','model','material','system','crew','measure','source','contract','document'])c[k]=k==='crew'?crew(q.get(k)):id(q.get(k));
  c.date=date(q.get('date')||q.get('day'));
  if(['site-pulse','pulse-path'].includes(key)){
@@ -207,12 +211,18 @@ export function viewURL(key,c={}){
   const u=new URL(address,'https://taskiap.com');u.searchParams.set('kind',key);return u.pathname+u.search+u.hash;
  }
  const v=VIEWS[key];if(!v)return null;
- if(v.group==='personal')return canonicalHref(v.path);   // navigation only; no personal task data enters project context
+ if(c.project===MINING){
+  if(key==='home')return miningHome;
+  if(key==='site'){const u=new URL('/2/apps/site-inspect.html','https://taskiap.com');u.searchParams.set('project',MINING);u.searchParams.set('model',MINING);if(c.object)u.searchParams.set('object',c.object);return u.pathname+u.search;}
+  if(miningNative.has(key)&&!miningPlain.has(key)){const u=new URL('/2/apps/app.html','https://taskiap.com');u.searchParams.set('name',key);u.searchParams.set('project',MINING);const show=c.activity||c.report||c.wbs||c.object;if(show)u.searchParams.set('show',show);return u.pathname+u.search;}
+  if(!miningPlain.has(key)&&v.group!=='personal')return null;
+ }
+ if(v.group==='personal')return canonicalHref(v.path+(c.project===MINING?'?project='+MINING:''));   // navigation only; no personal task data enters project context
  // Original Sprout apps are explicitly Harbour Island only. Never pass another
  // project's selected record to a fixed-project app, or silently switch projects.
- if(!v.project&&c.project&&c.project!==PROJECT&&!['xtrud','sprout'].includes(key)&&v.group!=='resource')return null;
+ if(c.project!==MINING&&!v.project&&c.project&&c.project!==PROJECT&&!['xtrud','sprout'].includes(key)&&v.group!=='resource')return null;
  const u=new URL(v.path||('/2/apps/'+key+'.html'),'https://taskiap.com');
- if(v.project&&c.project)u.searchParams.set('project',c.project);
+ if((v.project||c.project===MINING)&&c.project)u.searchParams.set('project',c.project);
  if(v.project&&!c.project&&['atlas','core-workbench','handoff'].includes(key))u.searchParams.set('project',c.shared&&key!=='handoff'?'@shared':'ALL');
  for(const p of v.params){
   const value=p==='date'?date(c[p]):p==='crew'?crew(c[p]):id(c[p]);if(!value||!c.project)continue;
@@ -239,10 +249,11 @@ export function currentContext(){
  // CORE filters can change without navigation; the visible select is authoritative.
  if(key==='atlas'||key==='core-workbench'){
   const pick=document.querySelector('#cw-filter select[name="project"],#find select[name="project"]');
-  if(pick)override.project=pick.value;else if(!new URL(address).searchParams.has('project')){try{override.project=sessionStorage.getItem('taskiap.core.project')??''}catch{override.project=''}}
+  if(pick)override.project=pick.value;else if(!new URL(address).searchParams.has('project')){try{override.project=sessionStorage.getItem('taskiap.core.project.'+activeWorkspace())??''}catch{override.project=''}}
  }
  if(key==='iap-room'){const pick=document.querySelector('#lobby:not([hidden]) #project');if(pick?.value)override.project=pick.value}
  const c=contextOf(address,override);
+ if(activeWorkspace()===MINING){c.project=MINING;c.shared=false;}else if(!c.project&&VIEWS[key]?.group!=='personal'){c.project=HARBOUR;c.shared=false;}
  // Native Sprout pages already render their exact source-linked cross-view
  // URLs from the app's state. Read those rather than guessing from stale ?show
  // after the user has selected or cleared a record in the running app.

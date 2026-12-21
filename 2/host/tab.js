@@ -1,3 +1,5 @@
+import {readVisibility} from './workspace-visibility.js';
+import {activeWorkspace,workerURL,storeName,MINING,miningNative,miningHome} from './project-workspace.js';
 import {canonicalHref} from "./canonical-routes.js";
 const canonicalNavigation=typeof window!=="undefined"&&window.parent===window&&!new URLSearchParams(location.search).has("embed");
 import "./ui-standard.js";
@@ -758,7 +760,14 @@ function wallView() {
 // Edit (an app's shell): the editor over the app, its page in place; Done back to the app, as saved (the worker keeps the rest as a draft)
 export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
-  root = place; if (boot.app === 'home') wallView();
+  root = place; const workspace=activeWorkspace();const visibleScreens=readVisibility(workspace);
+  if(workspace===MINING){
+    if(self.earlyWorker&&self.earlyWorkerWorkspace!==MINING){self.earlyWorker.terminate();self.earlyWorker=null}
+    root.querySelector(':scope > .snap')?.remove();
+    if(!miningNative.has(boot.app)){if(boot.app==='home'){location.replace(miningHome);return}if(boot.app==='site'){location.replace('/2/apps/site-inspect.html?project='+MINING+'&model='+MINING);return}
+      root.textContent='This demonstration is not available in the Boreal Ridge portfolio.';const a=document.createElement('a');a.href=miningHome;a.textContent='Return to project';root.append(' ',a);return}
+  }
+  if (boot.app === 'home') wallView();
   // A published SITE snapshot already contains the demonstration model. Warm its
   // isolated renderer in parallel with SQLite, not after the first project turn.
   // It's visibly a demonstration preview. Project links and messages wait for model confirmation.
@@ -793,7 +802,7 @@ export function start(boot, place = document.querySelector('#app')) {
     if (b) { e.preventDefault(); b.click() } });
   const top = document.querySelector('.top'); if (top) top.insertBefore(Object.assign(document.createElement('button'), { id: 'find', className: 'v-button', textContent: 'Find', title: 'Find an app, a record or a person (Ctrl-K or ⌘-K)', onclick: () => switcher(true) }), top.querySelector('#edit'));
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
-  worker = self.earlyWorker ?? new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); self.earlyWorker = null;   // the app's shell starts it first (app.html), so SQLite opens while this page's modules load
+  worker = self.earlyWorker ?? new Worker(workerURL('./worker.js', import.meta.url,workspace), { type: 'module' }); self.earlyWorker = null;   // the app's shell starts it first (app.html), so SQLite opens while this page's modules load
   addEventListener('taskiap:hal-thread', ({ detail }) => worker.postMessage({ halThread: detail }));
   // The shell starts its worker early. A fetch error may happen before this
   // handler is installed, so also give an inert snapshot a bounded wait.
@@ -857,6 +866,6 @@ export function start(boot, place = document.querySelector('#app')) {
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
-  const again = !!kept('taskiap2.store.clear'); try { localStorage.removeItem('taskiap2.store.clear') } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
-  waiting = true; worker.postMessage({ boot: { ...boot, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + boot.app)) || [] } catch (e) { return [] } })(), as: String(kept(asKey = SHOWN_AS + boot.app) || ''), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
+  const clearKey=storeName(workspace)+'.store.clear';const again = !!kept(clearKey); try { localStorage.removeItem(clearKey) } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
+  waiting = true; worker.postMessage({ boot: { ...boot, visibleScreens:visibleScreens?[...visibleScreens]:null, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + (workspace===MINING?workspace+'.':'') + boot.app)) || [] } catch (e) { return [] } })(), as: String(kept(asKey = SHOWN_AS + (workspace===MINING?workspace+'.':'') + boot.app) || ''), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
 }

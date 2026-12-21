@@ -46,12 +46,12 @@ export function selectRecoveryFiles(entries){
  if(main.payload+sidecar.payload>MAX_COPY)throw Error("The database and auxiliary file together exceed the recovery memory limit.");
  return {main,sidecar,kind};
 }
-export async function readPoolEntries(storage,{allowMissing=false}={}){
+export async function readPoolEntries(storage,{allowMissing=false,poolName="taskiap2"}={}){
  if(!storage?.getDirectory)throw Error("This browser does not expose its private file system.");
  const root=await storage.getDirectory();
  // Deliberately omit {create:true} everywhere.
  let pool;
- try{pool=await root.getDirectoryHandle(".taskiap2")}
+ try{pool=await root.getDirectoryHandle("."+poolName)}
  catch(e){if(allowMissing&&e.name==="NotFoundError")return null;throw e}
  const opaque=await pool.getDirectoryHandle(".opaque");
  const entries=[];
