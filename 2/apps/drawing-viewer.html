@@ -1,0 +1,14 @@
+<!doctype html><html lang="en-CA"><head>
+<link rel="canonical" href="https://taskiap.com/app/drawings/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Drawings · TaskIAP</title><link rel="icon" href="/icons/xtrud-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="drawing-viewer.css"><link rel="stylesheet" href="../lab/lab-chrome.css"></head>
+<body><main class="shell">
+<header class="top"><a href="/app/xtrud/" class="brand">Xtrůd</a><span>Drawings</span></header>
+<div class="heading"><h1>Drawing viewer</h1><p id="source-state" role="status">Opening project drawings…</p></div>
+<div class="workspace"><section class="panel viewer">
+<div class="toolbar" role="group" aria-label="Drawing controls"><button data-view="plan" aria-pressed="true">Plan</button><button data-view="front" aria-pressed="false">Front</button><button data-view="side" aria-pressed="false">Side</button><span class="spacer"></span><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="detail" aria-pressed="false" disabled>Detail</button></div>
+<div class="viewport"><canvas id="drawing" tabindex="0" aria-label="Conceptual geometric drawing; drag to pan, pinch or scroll to zoom, use arrow keys to pan."></canvas><span id="axis" class="axis">East / North · m</span><span id="scale" class="scale"></span></div>
+<div class="draw-foot"><span id="projection">Plan projection</span><span id="bounds">—</span><span>Conceptual geometry · not an approved drawing</span></div>
+</section><aside class="panel catalog"><div class="catalog-head"><h2>Harbour Island</h2><label>Find model item<input type="search" id="search" placeholder="Name or ID…" disabled></label><div class="nav"><button id="up" disabled>Parent</button><span id="count">Loading…</span><button id="prev" disabled aria-label="Previous drawing results">‹</button><button id="next" disabled aria-label="Next drawing results">›</button></div></div>
+<div id="records" class="records" aria-label="Drawing index"></div>
+<div class="metadata"><h2 id="part-title">Drawing source</h2><p id="part-id"></p><p id="part-meta"></p><div id="links" class="links"></div><div id="layers" class="layers" aria-label="Drawing layers"></div></div></aside></div>
+<p class="disclaimer">Orthographic projections of stored model shapes, in local metres. Not surveyed or design-certified; no measured clearance or execution authorization. Xtrůd opens stored CAD source where available or the SITE reference mesh; edits are not made here.</p>
+</main><script type="module" src="drawing-viewer.js"></script><script type="module" src="../lab/lab-chrome.js"></script></body></html>

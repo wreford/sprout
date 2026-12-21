@@ -201,11 +201,14 @@ export function applyDepthUpgrade(db, demo) {
  return atomic(db,()=>{
   const row=db.selectValue("select data from records where kind='meta' and id='kinds'");
   if(!row)return null;const meta=JSON.parse(row);
-  if(![demo.COMPACT_DEMO_VERSION,demo.DEPTH_DEMO_VERSION].includes(meta.version)||!db.selectValue("select 1 from records where kind='projects' and id=?", [demo.PROJECT]))return null;
-  const have=db.selectArrays("select kind,id from records"),history=db.selectArrays("select distinct kind,id from changes");
-  const from=meta.version;const extra=demo.depthUpgradeRows(have,history,from===demo.DEPTH_DEMO_VERSION?{onlyKinds:["deliverables"]}:{});
+  if(![demo.COMPACT_DEMO_VERSION,demo.DEPTH_DEMO_VERSION,demo.DELIVERABLE_DEMO_VERSION].includes(meta.version)||!db.selectValue("select 1 from records where kind='projects' and id=?", [demo.PROJECT]))return null;
+  const have=db.selectArrays("select kind,id,case when kind in ('model-sites','model-elements','components','activities','wbs') then data else null end from records"),history=db.selectArrays("select distinct kind,id from changes");
+  const from=meta.version;
+  const prior=from===demo.DELIVERABLE_DEMO_VERSION?[]:demo.depthUpgradeRows(have,history,from===demo.DEPTH_DEMO_VERSION?{onlyKinds:["deliverables"]}:{});
+  const design=demo.designUpgradeRows([...have,...prior],history);
+  const extra=[...prior,...design];
   const list=[...new Set([...(meta.list||[]),...extra.map(([k])=>k)])];
-  const upgraded={...meta,list,version:demo.DEMO_VERSION,...(from===demo.COMPACT_DEMO_VERSION?{detailSeed:{added:extra.length,from}}:{deliverableSeed:{added:extra.length,from}})};
+  const upgraded={...meta,list,version:demo.DEMO_VERSION,...(from===demo.COMPACT_DEMO_VERSION?{detailSeed:{added:prior.length,from}}:from===demo.DEPTH_DEMO_VERSION?{deliverableSeed:{added:prior.length,from}}:{}),designSeed:{added:design.length,from}};
   db.exec("insert into now values(null,-1)");
   keep(db,[...extra.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),["meta","kinds",JSON.stringify(upgraded),0]],[],null,null,null,"add");
   db.exec("delete from now where event is null and depth=-1");
@@ -227,7 +230,7 @@ export function deferStartupUpgrade(db,error,label){
  console.warn(warning);
 }
 async function upgradeDepthWhenNeeded(){
- const needs=await withDb(db=>db.selectValue("select 1 from records where kind='meta' and id='kinds' and cast(data->>'version' as integer) in (7,8)"));
+ const needs=await withDb(db=>db.selectValue("select 1 from records where kind='meta' and id='kinds' and cast(data->>'version' as integer) in (7,8,9)"));
  if(!needs)return;
  const demo=await import("../demo/demo.js");
  let result;

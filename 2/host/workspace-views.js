@@ -22,6 +22,7 @@ export const VIEWS=Object.freeze({
  'core-workbench':route('CORE Workbench','Sheet, board and pivot','workbench',true,[],'/2/apps/atlas.html#workbench'),
  sops:route('PROCS','Controlled procedures'),
  xtrud:route('XTRŮD','Full parametric CAD workspace','app',false,[],'/parametricIDE/'),
+ 'drawing-viewer':route('Drawings','Orthographic model drawing viewer','workbench',false,['object'],'/2/apps/drawing-viewer.html'),
  'xtrud-study':route('XTRŮD Site study','Concept solid and footprint against shared geometry','workbench',true,['model'],'/2/apps/xtrud.html?view=study'),
  'schedule-studio':route('Schedule Studio','Draft logic, preview CPM and commit','workbench',true,['activity','date']),
  'path-controls':route('PATH Controls','Activity logic, float and variance','workbench',true,['activity','date']),
@@ -79,7 +80,7 @@ const RELATED={
  atlas:['core-workbench','requirements','wbs','handoff'],
  'core-workbench':['atlas','requirements','wbs','handoff'],
  sops:['requirements','pack','atlas'],
- xtrud:['xtrud-study','site','site-inspect','site-path','site-pack'],
+ xtrud:['drawing-viewer','xtrud-study','site','site-inspect','site-path','site-pack'],
  'xtrud-study':['xtrud','site','site-inspect','site-path','site-pack'],
  'site-path':['site','path','schedule-studio','path-controls','schedule','site-inspect','site-pulse','site-pack','scope-path'],
  'site-pulse':['site','pulse','pulse-path','site-path','site-inspect','rounds'],
@@ -105,7 +106,7 @@ export const TREE=[
  ['TRACE',['requirements','trace-legal','permits','safety','contract-blackout']],
  ['CORE',['atlas','core-workbench','triage',['Design & decisions',['rfi','submittals','assumptions','decisions','issues','risks']],['Actions & changes',['minutes','actions','punch','change-orders','waiting','till-receipt']],['People & knowledge',['orgs','contacts','pipeline','interactions','lessons','lessons-ahead','fleet','modules','standards']]]],
  ['PROCS',['sops','toolbox-talks']],
- ['XTRŮD',['xtrud','xtrud-study','library','calculators']],
+ ['XTRŮD',['xtrud','drawing-viewer','xtrud-study','library','calculators']],
  ['Resources',['lab','introductions','sprout','sqlite','notes','bootcamp','about']]
 ];
 const nested=items=>items.flatMap(x=>typeof x==='string'?[x]:nested(x[1]));
@@ -144,7 +145,7 @@ export function contextOf(address,override={}){
  if(['site-pulse','pulse-path'].includes(key)){
   c.fieldFilter={after:date(q.get('after')??(key==='pulse-path'?q.get('from'):'')),before:date(q.get('before')??(key==='pulse-path'?q.get('to'):'')),type:id(q.get('type')),photos:q.get('photos')==='1'};
  }
- const kind={path:'activity',schedule:'activity',pulse:'report','field-reports':'report','pulse-path':'report',pack:'package','pack-unlock':'package','pack-jar':'package','site-pack':'package',wbs:'wbs','scope-path':'wbs',site:'object'}[key];
+ const kind={'drawing-viewer':'object',path:'activity',schedule:'activity',pulse:'report','field-reports':'report','pulse-path':'report',pack:'package','pack-unlock':'package','pack-jar':'package','site-pack':'package',wbs:'wbs','scope-path':'wbs',site:'object'}[key];
  const selected=id(q.get('show'));
  if(kind&&selected&&selected!=='pulse-threads')c[kind]||=selected;
  // ROUNDS rows can also be requirements or actions; use only typed observation links.

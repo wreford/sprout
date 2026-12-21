@@ -1,3 +1,4 @@
+import { currentSource, evaluateCurrent, inspectCurrent } from "./current-sprout.js";
 import { RATE_LIBRARY } from "./rates.js";
 import { setHolidays, earlyDates } from "./schedule.js";
 // Models in Sprout. A model is a Sprout program: numbers at the top, then parts and an assembly. A part is a cell
@@ -514,6 +515,7 @@ function brief(v, depth = 3, budget = { left: 4000 }) {
 // value as Sprout prints it, and its fields when it has any, each printed, for an inspector to show and open further.
 let evalImage = null;
 export function evalSprout(src, expr) {
+  if(currentSource(src)) return inspectCurrent(src,expr);
   const Sprout = S();
   if (!vocabulary) vocabulary = Sprout.load(VOCABULARY + RATE_LIBRARY, { host: { part: new Sprout.Native("part", n => partNow(n)) } });
   const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
@@ -542,10 +544,10 @@ let LINE_NOW = 0;
 let partNow = null;   // the build in hand's way of making a part, for vocabulary words that make one (bolt, nut, washer)
 export function buildSprout(src, api0) {
   const api = { ...api0, setLine: n => { if (n !== null) LINE_NOW = n; api0.setLine(n); } };
-  const Sprout = S(), names = topNames(src), linesOf = lineIndex(src);
-  if (!vocabulary) vocabulary = Sprout.load(VOCABULARY + RATE_LIBRARY, {   // the default rates come after the words they use
+  const Sprout = S(), names = topNames(src), linesOf = lineIndex(src), native = currentSource(src);
+  if (!native && !vocabulary) vocabulary = Sprout.load(VOCABULARY + RATE_LIBRARY, {   // the default rates come after the words they use
     host: { part: new Sprout.Native("part", nameValue => partNow(nameValue)) } });
-  const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
+  const words = native ? {} : Object.fromEntries(Sprout.fieldsOf(vocabulary));
   let partLine = 0, asmRisks = [], asmDrivers = [];
   const lineOfTop = name => (names.find(n => n.name === name) || {}).line || 0;
   const pendingParts = [], made = new Map(), usedShapes = new Set();   // Sprout part value -> engine Part; shapes features used
@@ -600,6 +602,21 @@ export function buildSprout(src, api0) {
   Sprout.setLog(t => { logged.push(String(t)); if (logged.length > 50) logged.shift(); });
   let file, fileFields;
   try {
+    if(native){
+      // Canonical code already evaluated; the legacy ValueCell here is only the
+      // data type the full CAD feature walker understands (no legacy parser).
+      if(outside.cells.length)throw Error('Current Sprout CAD folders are not migrated yet; open the source as a single file.');
+      const wrapped=new Map(),wrap=v=>{if(!v||typeof v!=='object')return v;if(wrapped.has(v))return wrapped.get(v);const out=Array.isArray(v)?Sprout.valueCellOf(v.map(wrap),new Map()):Sprout.valueCellOf([],new Map(Object.entries(v).map(([k,x])=>[k,wrap(x)])));wrapped.set(v,out);return out;};
+      fileFields=new Map();
+      for(const [k,v] of evaluateCurrent(src)){
+        const value=wrap(v);fileFields.set(k,value);
+        if(v&&typeof v==='object'&&!Array.isArray(v)){
+          if(v.assembly!==undefined)throw Error('Current Sprout CAD assembly input is not migrated yet. Open legacy assembly source unchanged.');
+          if(typeof v.reference==='string')pendingParts.push({name:v.reference.replace(/\.[a-z0-9]+$/i,''),cell:wrap({}),value,line:lineOfTop(k),lines:new Map(),reference:v.reference});
+          else if(typeof v.part==='string'&&v.features&&typeof v.features==='object'&&!Array.isArray(v.features))pendingParts.push({name:v.part,cell:wrap(v.features),value,line:lineOfTop(k),lines:new Map(Object.keys(v.features).map(key=>[key,lineFinder(src)(key,lineOfTop(k)-1)||lineOfTop(k)]))});
+        }
+      }
+    }else{
     let fromFiles = {};
     if (outside.cells.length) {
       // two things with one name, a file and a cell: loud, naming both
@@ -609,6 +626,7 @@ export function buildSprout(src, api0) {
     }
     file = Sprout.load(src, { host: { ...words, ...fromFiles, part, assembly, add, reference } });
     fileFields = Sprout.fieldsOf(file);   // works every top-level field out, in order
+    }
     const cal = [...fileFields].map(([, v]) => v).find(v => field(v, "calendar") === "work");
     const hol = cal && field(cal, "holidays");
     setHolidays(cal ? (isList(hol) ? parts(hol) : hol ? [hol] : []).map(d => { if (d && typeof d.days === "number") return d.days; throw new Error(`a holiday should be a date, like 2027-07-01, not ${describe(d)}`); }) : [], cal ? (w => { if (![5, 6, 7].includes(w)) throw new Error("a working week is 5 (Monday to Friday), 6 (to Saturday) or 7 days"); return w; })(field(cal, "week")) : 5);
