@@ -2,6 +2,7 @@
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TRIAGE · TaskIAP Lab</title><meta name="description" content="A continuous project review stream; review, defer, or create a source-linked action.">
 <link rel="icon" href="/icons/taskiap-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/kit.css"><link rel="stylesheet" href="triage.css">
+<link rel="stylesheet" href="lab-chrome.css">
 </head><body><main class="triage-shell">
 <header class="head"><a href="./" class="lab-back">‹ Lab</a><div class="heading"><img class="brand-mark" src="/icons/taskiap-mark.svg" alt=""><h1>TRIAGE</h1></div><span data-hal-anchor hidden></span><button id="filter-toggle" type="button" aria-expanded="false" aria-controls="filters">Filters</button></header>
 <section class="queue-bar"><div class="modes" aria-label="Review queue"><button data-mode="queue" aria-pressed="true">Queue <b id="count-queue">–</b></button><button data-mode="later" aria-pressed="false">Later <b id="count-later">–</b></button><button data-mode="reviewed" aria-pressed="false">Reviewed <b id="count-reviewed">–</b></button></div><p id="summary" role="status">Opening project store…</p></section>
@@ -13,4 +14,5 @@
 <div class="toast" id="toast" hidden role="status"><span id="toast-text"></span><button id="undo" hidden type="button">Undo</button><button id="toast-close" aria-label="Dismiss" type="button">×</button></div>
 </main>
 <dialog id="decision-dialog" aria-labelledby="decision-title"><form id="decision-form"><header><h2 id="decision-title"></h2><button type="button" id="decision-cancel" aria-label="Cancel">×</button></header><p id="decision-source"></p><div id="later-fields" hidden><label>Review again on<input type="date" id="until"></label></div><div id="action-fields" hidden><label>Action<textarea id="instruction" rows="3"></textarea></label><label>Owner<input id="owner" autocomplete="off"></label><label>Due date<input type="date" id="due"></label></div><p id="dialog-note"></p><p id="decision-error" role="alert"></p><button type="submit" class="primary" id="decision-save">Save</button></form></dialog>
-<script type="module" src="triage.js"></script><script type="module" src="../host/hal-bar.js"></script></body></html>
+<script type="module" src="triage.js"></script><script type="module" src="../host/hal-bar.js"></script><script type="module" src="lab-chrome.js"></script>
+</body></html>

@@ -9,6 +9,7 @@
 <script src="../host/theme.js"></script>
 <link rel="stylesheet" href="sprout-live.css">
 <script type="module" src="sprout-live.js"></script>
+<link rel="stylesheet" href="lab-chrome.css">
 </head>
 <body>
 <main>
@@ -37,5 +38,6 @@
 </section>
 <footer><img src="/icons/sprout.svg" alt="" width="22" height="22"> Sprout 2.0 · TaskIAP Lab · No sign-in or install</footer>
 </main><script type="module">const work=document.querySelector('.workbench'),tabs=[...document.querySelectorAll('button[data-live-pane]')],mobile=matchMedia('(max-width:720px)');function pane(name){work.dataset.livePane=name;tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.livePane===name)))}tabs.forEach(b=>b.onclick=()=>pane(b.dataset.livePane));document.querySelector('.jump').addEventListener('click',e=>{if(mobile.matches){e.preventDefault();pane('editor');document.querySelector('.live-mobile-tabs').scrollIntoView({block:'nearest'})}});if(location.hash==='#editor'&&mobile.matches)pane('editor');</script>
+<script type="module" src="lab-chrome.js"></script>
 </body>
 </html>

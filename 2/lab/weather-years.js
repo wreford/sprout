@@ -46,7 +46,8 @@ export function draw(canvas, acts, years = weatherYears()) {
   const size = Math.max(240, Math.min(canvas.parentElement.clientWidth - 16 || 640, 640)), dpr = devicePixelRatio || 1;
   canvas.width = Math.round(size * dpr); canvas.height = Math.round(size * dpr); canvas.style.width = canvas.style.height = size + 'px';
   const g = canvas.getContext('2d'); g.scale(dpr, dpr); g.translate(size / 2, size / 2);
-  const R = size / 2 - 2, bw = size < 480 ? 6 : 9, outer = R - 18 - acts.length * (bw + 2) - (acts.length ? 6 : 0), inner = outer * 0.28, ring = (outer - inner) / years.length;
+  // Reserve a positive weather ring even when dozens of activities occupy a tiny viewport.
+  const R = size / 2 - 2, gap = acts.length ? Math.min(size < 480 ? 8 : 11, Math.max(.6, (R - 18 - 40 - 6) / acts.length)) : 0, bw = Math.max(.35, gap * .72), outer = Math.max(24, R - 18 - acts.length * gap - (acts.length ? 6 : 0)), inner = outer * .28, ring = (outer - inner) / Math.max(1, years.length);
   const ang = doy => doy / 366 * 2 * Math.PI - Math.PI / 2, colour = Object.fromEntries(KINDS.map(([k, , v]) => [k, css(v)]));
   g.clearRect(-size / 2, -size / 2, size, size);
   g.lineWidth = ring * 0.8;
@@ -59,9 +60,9 @@ export function draw(canvas, acts, years = weatherYears()) {
   MONTH_STARTS.forEach((d, m) => { const a = ang(d); g.beginPath(); g.moveTo(inner * Math.cos(a), inner * Math.sin(a)); g.lineTo(outer * Math.cos(a), outer * Math.sin(a)); g.stroke();
     const t = ang(d + 15); g.fillText(MON[m], (R - 7) * Math.cos(t), (R - 7) * Math.sin(t)) });
   // the activities' spans: a band each, outside the rings, in the colour of what stops it, numbered at its start
-  acts.forEach((a, i) => { const r = outer + 6 + i * (bw + 2) + bw / 2, s = ang(a.from), e = a.calendar >= 366 ? s + 2 * Math.PI : ang(a.to + 1);
+  acts.forEach((a, i) => { const r = outer + 6 + i * gap + bw / 2, s = ang(a.from), e = a.calendar >= 366 ? s + 2 * Math.PI : ang(a.to + 1);
     g.lineWidth = bw; g.strokeStyle = colour[a.kind]; g.beginPath(); g.arc(0, 0, r, s, e); g.stroke();
-    const t = s - 9 / r; g.fillStyle = css('--fg'); g.font = `700 ${size < 480 ? 9 : 11}px ${css('--sans') || 'system-ui'}`; g.fillText(String(i + 1), r * Math.cos(t), r * Math.sin(t)) });
+    if (gap < 4 && i % Math.ceil(4 / gap) !== 0) return; const t = s - 9 / r; g.fillStyle = css('--fg'); g.font = `700 ${size < 480 ? 9 : 11}px ${css('--sans') || 'system-ui'}`; g.fillText(String(i + 1), r * Math.cos(t), r * Math.sin(t)) });
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
 

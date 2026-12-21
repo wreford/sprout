@@ -52,6 +52,7 @@
   @media (max-width: 640px) { .grid, .grid.score { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid [role=rowheader] { grid-column: 1 / -1; padding-bottom: 0; }
     .grid [role=row]:not(:first-child) > .c { border-top: 0; } .grid .h > :first-child { display: none; } .grid .tot > .c { border-top: 0; } }
 </style>
+<link rel="stylesheet" href="lab-chrome.css">
 </head>
 <body>
 <div class="page">
@@ -78,5 +79,6 @@
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
 <script type="module">import { show } from './bid-levelling.js'; show();</script>
+<script type="module" src="lab-chrome.js"></script>
 </body>
 </html>

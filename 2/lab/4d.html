@@ -125,6 +125,7 @@
   .speedpop { position: absolute; bottom: calc(100% + var(--sp-2)); left: 0; z-index: 6; display: grid; gap: var(--sp-2); padding: var(--sp-3); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); }
   .speedpop[hidden] { display: none; } .speedpop .k-row { justify-content: space-between; gap: var(--sp-3); } .speedpop .k-seg > button { font-weight: 500; padding: 0 var(--sp-3); } .speedpop .k-seg > button:disabled { opacity: .45; cursor: default; background: none; color: var(--ink); }   /* the blueprint has no shadows */
 </style>
+<link rel="stylesheet" href="lab-chrome.css">
 </head>
 <body>
 <div class="page">
@@ -187,5 +188,6 @@
 <script type="module">
   const [{ show }, kept] = await Promise.all([import('./4d.js'), fourDFacts.kept]); show(fourDFacts.worker, fourDFacts.early, kept);
 </script>
+<script type="module" src="lab-chrome.js"></script>
 </body>
 </html>
