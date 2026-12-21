@@ -1,17 +1,18 @@
 <!doctype html>
-<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Boreal Ridge · TaskIAP</title><link rel="icon" href="/icons/taskiap-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="./camp-home.css"></head>
-<body><div class="page"><div class="top"><a href="/">TaskIAP</a></div><main id="app" class="camp">
-<header class="camp-header"><div><p class="camp-path" id="hierarchy">Boreal Ridge infrastructure / Northern mine establishment</p><h1>Boreal Ridge Mining Camp</h1><p class="camp-sub">North of Longlac, Ontario · Fictional project</p></div><a class="v-button" href="/app/home/?project=harbour-island" data-project-switch>Switch portfolio</a></header>
-<section id="metrics" aria-label="Project summary" class="camp-metrics"><p role="status">Opening project records…</p></section>
-<nav class="camp-tools" aria-label="Project workspaces" id="tools"></nav>
-<div class="camp-grid">
-<section class="camp-panel"><header><h2>Site plan</h2><label>Display <select id="stage"><option value="all">Complete design</option><option value="2027-04-19">Current plan</option><option value="2027-12-31">December 2027</option><option value="2028-09-29">September 2028</option></select></label></header>
-<svg id="site-plan" viewBox="-765 -390 1600 810" aria-label="Interactive plan of camp work areas"></svg><p class="camp-caption">Illustrative geometry on a local grid. Planned dates, not surveyed or authorized work.</p>
-<div id="area-detail" aria-live="polite"></div></section>
-<section class="camp-panel"><header><h2>Work breakdown</h2><button class="v-button" id="collapse" type="button">Collapse all</button></header><input type="search" id="scope-filter" placeholder="Filter areas or packages" aria-label="Filter work breakdown"><div id="scope-tree" class="camp-tree"></div></section>
-</div>
-<section class="camp-panel roster"><header><h2>Camp accommodation</h2><label>Precinct <select id="precinct"><option value="">All precincts</option></select></label></header><div id="beds"></div><div id="roster" class="camp-roster"></div></section>
-<p class="camp-caption">Demonstration data. 4,000 planned resident allocations, not an active worker roster. No real mine, site, supplier or worker is represented.</p>
-</main><footer>TaskIAP · Construction-first project planning</footer></div>
+<body><div class="page"><div class="top"><a href="/">TaskIAP</a></div><main id="app" class="camp mono">
+<header class="mono-head"><div><h1>Boreal Ridge</h1><p>Mining camp · 19 Apr 2027</p></div><div id="metrics" class="mono-summary" aria-live="polite">Opening project…</div></header>
+<nav id="mono-tabs" class="mono-tabs" aria-label="Project workspace"></nav>
+<div id="focus-strip" class="mono-focus" hidden></div>
+<section id="model-pane" class="mono-pane" aria-label="Project model" hidden>
+<div class="mono-model-toolbar"><div class="mono-toggle" aria-label="Model stage"><button id="model-design" type="button" aria-pressed="true">Design</button><button id="model-reported" type="button" aria-pressed="false">Today</button></div><div class="mono-model-controls"><button id="model-fit" type="button" title="Fit model">Fit</button><a id="model-detail" href="/2/apps/site-inspect.html?project=longlac-camp&model=longlac-camp" title="Detailed inspection">Inspect</a></div></div>
+<div id="camp-scene" class="mono-scene" aria-busy="true"><p>Opening 3D model…</p></div>
+<div class="mono-model-footer"><span id="model-caption">Complete design · Drag to rotate</span><span id="model-stats"></span></div>
+<div id="model-selection" class="mono-selection" hidden></div>
+</section>
+<section id="view-pane" class="mono-pane" aria-live="polite" hidden></section>
+<details id="project-details" class="mono-detail"><summary>Project details</summary><div id="project-info"></div></details>
+<p class="mono-disclaimer">Fictional project · Illustrative model and observations</p>
+</main></div>
 <script type="module" src="../host/frame.js"></script><script type="module" src="./camp-home.js"></script><script type="module" src="../lab/lab-chrome.js"></script></body></html>

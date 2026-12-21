@@ -1,4 +1,4 @@
-import {activeWorkspace,MINING} from '../2/host/project-workspace.js';
+import {activeWorkspace,MINING,TRAIL} from '../2/host/project-workspace.js';
 // What CORE keeps for itself, whatever the procedures and the assistants do: who is using it, what each person may do,
 // and TRACE, the signed record of every change that someone other than the person typing proposed (an assistant or a
 // procedure) and every procedure approval.
@@ -9,7 +9,7 @@ import {activeWorkspace,MINING} from '../2/host/project-workspace.js';
 // removing one breaks every one after it. Each is signed with a key made in this browser and kept in it (the private
 // half can't be read out). Honest limit, the same as Xtrůd's: the signature names this browser, not a person; the name
 // typed is a label. Kept in this browser (localStorage for the log, IndexedDB for the key).
-const suffix=activeWorkspace()===MINING?".camp":"";
+const ws=activeWorkspace(),suffix=ws===MINING?".camp":ws===TRAIL?".trail":"";
 const LKEY = "taskiap.trace.v1"+suffix, PKEY = "taskiap.workspace.prefs"+suffix;
 
 // ---------------------------------------------------------------- who is using CORE

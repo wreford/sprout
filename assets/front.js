@@ -80,11 +80,12 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !context.hidden) { closeContext(); menu.focus(); }
 });
 player.addEventListener('close', () => { body.replaceChildren(); });
-$('watch-hal').addEventListener('click', event => {
+$('watch-hal')?.addEventListener('click', event => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
   event.preventDefault(); play('hal-showcase', 'Meet HAL', true, true);
 });
 const locationOptions = new URL(location.href);
+const catalog=$('tool-catalog');function revealCatalog(){if(catalog&&!catalog.open&&['#tools','#films'].includes(location.hash))catalog.showModal()}revealCatalog();addEventListener('hashchange',revealCatalog);$('menu-show-tools').onclick=()=>{launcher.close();if(!catalog.open)catalog.showModal()};
 const viaHome = locationOptions.searchParams.get('watch') === 'hal';
 const welcome=$('welcome'),welcomeScene=$('welcome-scene'),welcomeSkip=$('welcome-skip');
 const introKey='taskiap.welcome-seen.v1',motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -110,7 +111,7 @@ locationOptions.searchParams.delete('watch');
 // Portfolio choices always retain their own explicit project; marketing query parameters never override them.
 if (viaHome) {
   history.replaceState(null, '', locationOptions);
-  play('hal-showcase', 'Meet HAL', true);
+  location.replace('/2/lab/hal-showcase.html');
 }
 const spotlight=$('spotlight-media'),spotlightPlay=$('spotlight-play');
 function playSpotlight(){if(player.open||welcome.open||spotlight.querySelector('iframe'))return;const iframe=node('iframe');iframe.title='PULSE code-based introduction';iframe.sandbox='allow-scripts';iframe.className='spotlight-frame loading';iframe.addEventListener('load',()=>{if(!iframe.isConnected)return;setTimeout(()=>{if(!iframe.isConnected)return;iframe.classList.remove('loading');for(const child of [...spotlight.children])if(child!==iframe)child.remove()},180)},{once:true});iframe.src=new URL('pulse.html',directory).href;spotlight.append(iframe)}

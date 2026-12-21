@@ -1,0 +1,34 @@
+// Triangulated canonical heightfield. Surface vertices use local east,
+// north and elevation metres; display transform is Three.js X/up/-north.
+// Water triangles are clipped against the same interpolated ground surface
+// at the illustrative water level, not a separate unrelated stock plane.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const height=(s,i,j)=>s.z[j*s.nx+i]*(s.unit==='dm'?.1:1);
+const vertex=(s,i,j)=>[s.origin[0]+i*s.step,s.origin[1]+j*s.step,height(s,i,j)];
+const xyz=p=>[p[0],p[2],-p[1]];
+const colour=h=>{const c=clamp((h-.45)/2.5,0,1);return [.32+.12*c,.44+.15*c,.28+.08*c]};
+function clippedWater(tri,level){
+ const out=[];for(let i=0;i<3;i++){const a=tri[i],b=tri[(i+1)%3],inA=a[2]<=level,inB=b[2]<=level;
+  if(inA)out.push([a[0],a[1],level+.008]);
+  if(inA!==inB){const f=(level-a[2])/(b[2]-a[2]);out.push([a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1]),level+.008]);}
+ }return out;
+}
+export function terrainMesh(s){
+ if(!s||s.nx<2||s.ny<2||s.z.length!==s.nx*s.ny)throw Error('Invalid trail terrain grid');
+ const positions=[],colors=[],indices=[],water=[],waterIndices=[];let min=Infinity,max=-Infinity;
+ for(let j=0;j<s.ny;j++)for(let i=0;i<s.nx;i++){const p=vertex(s,i,j);positions.push(...xyz(p));colors.push(...colour(p[2]));min=Math.min(min,p[2]);max=Math.max(max,p[2]);}
+ for(let j=0;j<s.ny-1;j++)for(let i=0;i<s.nx-1;i++){
+  const a=j*s.nx+i,b=a+1,c=a+s.nx,d=c+1;
+  for(const tri of [[a,b,d],[a,d,c]]){indices.push(...tri);const wet=clippedWater(tri.map(k=>vertex(s,k%s.nx,Math.floor(k/s.nx))),s.waterLevel);for(let q=1;q+1<wet.length;q++){const n=water.length/3;water.push(...xyz(wet[0]),...xyz(wet[q]),...xyz(wet[q+1]));waterIndices.push(n,n+1,n+2)}}
+ }
+ return {terrain:{positions,indices,colors},water:{positions:water,indices:waterIndices},bounds:[s.origin[0],s.origin[0]+s.step*(s.nx-1),s.origin[1],s.origin[1]+s.step*(s.ny-1),min,max]};
+}
+export function trailScene(db,{stage='design',selected='',showPhotos=true}={}){
+ const acts=new Map((db.activities||[]).map(a=>[a.id,a])),cs=new Map((db.components||[]).map(c=>[c.id,c])),els=new Map((db['model-elements']||[]).map(e=>[e.id,e]));
+ const rects=[],reinstated=acts.get('cedar-trail-act-reinstatement')?.pct===100;for(const e of els.values()){if(e.temporary&&(stage==='design'||reinstated))continue;
+  const act=acts.get(cs.get(e.component)?.activity),pct=Number(act?.pct)||0,state=stage==='design'||pct===100?'solid':pct>0?'scheduled':'ghost';
+  for(const box of e.shapes||[e.box])rects.push({id:e.id,source:e.id,box,colour:e.colour,state,area:cs.get(e.component)?.wbs||''});
+ }
+ const reportPins=showPhotos?(db['field-reports']||[]).map(r=>{const e=els.get(r.about?.[0]?.element);return e?{id:r.id,point:[(e.box[0]+e.box[1])/2,(e.box[2]+e.box[3])/2],elevation:e.box[5]+.5}:null}).filter(Boolean):[];
+ return {rects,selectedBox:els.get(selected)?.box||null,rootCount:new Set(rects.map(x=>x.id)).size,reportPins};
+}

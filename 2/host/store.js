@@ -13,7 +13,7 @@
 //   search(q, options)    ranked records matching what a person typed, each { kind, id, title, snip }
 //   clear()               forget everything kept (resetting the demo)
 import { me } from "../../engine/trust.js";
-import {activeWorkspace,storeName,workerURL,MINING} from "./project-workspace.js";
+import {activeWorkspace,storeName,workerURL,MINING,TRAIL} from "./project-workspace.js";
 const workspace=activeWorkspace(),NAME=storeName(workspace);
 const CLEAR = NAME+".store.clear";
 const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel(NAME+".store") : null;
@@ -47,7 +47,7 @@ const opened = (async () => {
 opened.catch(() => {});   // (no WebAssembly: CORE says so; the other apps read nothing)
 export async function load() {
   await opened;
-  if (localStorage.getItem(CLEAR)) { await clear(); localStorage.removeItem(CLEAR); if(workspace===MINING){await seed([],[]);await idle();} }
+  if (localStorage.getItem(CLEAR)) { await clear(); localStorage.removeItem(CLEAR); if(workspace===MINING||workspace===TRAIL){await seed([],[]);await idle();} }
   const rows = await run("all"); if (!rows.length) return null;
   const db = {}; for (const [k, d] of rows) (db[k] = db[k] || []).push(JSON.parse(d)); return db;
 }
@@ -65,7 +65,7 @@ export function guardedWrite(put, expectedRevision, who) {
 }
 export const idle = () => last;
 // the demonstration (2/demo/demo.js), written in one transaction and heard as one event, when nothing is kept yet, with its past
-export const seed = (put, past) => {if(workspace===MINING){last=last.then(()=>opened).then(async()=>{const d=await import('../demo/longlac-camp/data.js');const rows=d.campSeedRows();return run('write',{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:d.campPast(rows),who:null})}).then(()=>chan?.postMessage({changed:['meta','projects']}));return last}return write(put, [], true, past)};
+export const seed = (put, past) => {if(workspace===MINING||workspace===TRAIL){last=last.then(()=>opened).then(async()=>{const d=workspace===TRAIL?await import('../demo/cedar-creek-trail/data.js'):await import('../demo/longlac-camp/data.js');const rows=workspace===TRAIL?d.trailSeedRows():d.campSeedRows();return run('write',{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:workspace===TRAIL?d.trailPast(rows):d.campPast(rows),who:null})}).then(()=>chan?.postMessage({changed:['meta','projects']}));return last}return write(put, [], true, past)};
 // one kind's records as kept once the writes now pending are done (what a check reads back)
 export async function kept(k) { await new Promise(r => setTimeout(r)); await last; return list(k); }
 // one kind's records as kept (null when none are), without loading the rest

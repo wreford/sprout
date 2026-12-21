@@ -1,3 +1,4 @@
+import {enrichCamp,CAMP_RICH_VERSION} from "./rich.js";
 // Fictional remote northern Ontario camp. Independent project, program,
 // portfolio, contractors, workers and record IDs. No Harbour Island input.
 // The location is a deliberately illustrative map anchor, not land tenure,
@@ -21,7 +22,7 @@ const firms=[
  ['water','Clear Springs Process Systems (fictional)','Process supplier'],['camp','Pine Hearth Camp Services (fictional)','Camp operator'],
  ['quality','Shield Field Testing (fictional)','Testing contractor'],['engineering','Marten Engineering (fictional)','Designer']
 ];
-export function campData(){
+export function baseCampData(){
  const db=Object.fromEntries(['portfolios','programs','projects','wbs','model-sites','model-elements','components','activities','milestones','requirements','assumptions','risks','rfis','actions','issues','decisions','commitments','packages','submittals','documents','deliverables','inventory','field-reports','punch','meetings','daily','round-plans','contacts','orgs','positions','grants','time','sops','changes','lessons','laydown','camp-workers','camp-beds','progress-measures','progress-claims','model-federation-sources','quotes','invoices','transmittals','permits','safety','toolbox-talks','fleet','standards','factors','modules','surface-models','site-gis-layers','flex-jobs','monthly-reports','proposals','opportunities','interactions'].map(k=>[k,[]]));
  const add=(k,id,r)=>{const x=own(id,r);db[k].push(x);return x};
  const owner=k=>roles.find(x=>x[0]===k)?.[1]||roles[0][1], roleID=k=>code('person',k), orgID=k=>code('org',k);
@@ -124,11 +125,61 @@ export function campData(){
  // Scale and traceability are validated by tests, not visual placeholders.
  return db;
 }
+export function campData(){return enrichCamp(baseCampData())}
 export function campSeedRows(){
  const db=campData(),lists=Object.keys(db);
- return [...lists.flatMap(k=>db[k].map((r,i)=>[k,r.id,r,i])),['meta','kinds',{id:'kinds',workspace:CAMP,list:lists,version:10},0]];
+ return [...lists.flatMap(k=>db[k].map((r,i)=>[k,r.id,r,i])),['meta','kinds',{id:'kinds',workspace:CAMP,list:lists,version:CAMP_RICH_VERSION},0]];
 }
 export function campPast(rows){
  const at=Date.parse(CAMP_DATE+'T12:00:00Z');
  return rows.map(([k,id,r])=>[at,k,id,JSON.stringify(r),null]);
 }
+
+// An upgrade is a deterministic plan against the exact v10 seed, not a reset.
+// Rows that differ from that original (including deletions) are preserved.
+// If a principal workface/element/activity was changed or deleted, its
+// related new model components and illustrative evidence are withheld too.
+const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
+const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+const tuple=(k,id)=>k+'\0'+id;
+export function campUpgradePlan(live,history){
+ const original=baseCampData(),revised=campData(),old=new Map(Object.entries(original).flatMap(([k,rs])=>rs.map(r=>[tuple(k,r.id),r]))),current=new Map(live.map(([k,id,data,pos])=>[tuple(k,id),{r:typeof data==='string'?JSON.parse(data):data,pos}])),pastIds=new Set(history.map(([k,id])=>tuple(k,id)));
+ const touched=(k,id)=>{const base=old.get(tuple(k,id)),now=current.get(tuple(k,id));return !!base&&(!now||!equal(base,now.r))};
+ const blocked=new Set(),scopes=new Map();
+ for(const e of original['model-elements']){
+  const match=e.id.match(/^lc-el-(.+)-(\d\d)$/);if(!match)continue;const [,key,tag]=match;
+  const component=e.component,work=idFor('iwp',key,tag),activity=idFor('act',key,'install',tag),check=idFor('act',key,'check',tag);
+  const critical=[['model-elements',e.id],['components',component],['wbs',work],['activities',activity],['activities',check],['inventory',idFor('mat',key,tag)],['requirements',idFor('req',key,tag)],['documents',idFor('doc',key,tag)],['submittals',idFor('sub',key,tag)]];
+  if(critical.some(([k,id])=>touched(k,id)))blocked.add(e.id);
+  for(const [,id] of critical)scopes.set(id,e.id);
+  for(const name of ['measure','claim'])scopes.set(idFor(name,key,tag),e.id);
+  if(tag==='01'){for(const name of ['rfi','action','risk','field-rich','message-rich','delivery-note','time-rich','round-rich'])scopes.set(idFor(name,key),e.id);scopes.set(idFor('act',key,'early-release'),e.id)}
+ }
+ const related=r=>{
+  if(r.macroOf&&blocked.has(r.macroOf))return true;
+  const candidates=[r.id,r.wbs,r.package,r.activity,r.component,r.modelElement,r.detailOf,r.control,r.capture?.id,r.report,...String(r.links||'').split(',').map(s=>s.trim())];
+  if(r.id?.includes('--'))candidates.push(r.id.split('--')[0]);
+  for(const x of candidates.filter(Boolean))if(blocked.has(scopes.get(x)||x))return true;
+  return false;
+ };
+ // A historical deletion can never become a new seeded row or a dangling
+ // reference added to a record by the importer.
+ const deleted=new Set([...pastIds].filter(x=>!current.has(x)).map(x=>x.split('\0')[1]));
+ const references=r=>[r.detailOf,r.macroOf,r.wbs,r.package,r.activity,r.modelElement,r.component,r.control,r.report,r.capture?.id,...String(r.links||'').split(',').map(s=>s.trim())].filter(Boolean);
+ const nextPos=new Map();for(const [k,, ,pos] of live)nextPos.set(k,Math.max(nextPos.get(k)||0,(Number(pos)||0)+1));
+ const added=[],updated=[];
+ for(const [kind,rs] of Object.entries(revised))for(const row of rs){
+  const key=tuple(kind,row.id),base=old.get(key),now=current.get(key);
+  if(related(row)||references(row).some(x=>deleted.has(x)))continue;
+  if(!base){if(!now&&!pastIds.has(key)){const pos=nextPos.get(kind)||0;nextPos.set(kind,pos+1);added.push([kind,row.id,row,pos])}}
+  else if(now&&equal(base,now.r)&&!equal(base,row))updated.push([kind,row.id,row,now.pos]);
+ }
+ // Remove new rows whose linked new deterministic row was withheld.
+ // Existing foreign/user-defined references are not treated as new rows.
+ const revisedIds=new Set(Object.values(revised).flat().map(r=>r.id)),liveIds=new Set(live.map(([,id])=>id));
+ let dropped=true;
+ while(dropped){dropped=false;const proposed=new Set([...liveIds,...added.map(([,id])=>id)]);for(let i=added.length-1;i>=0;i--)if(references(added[i][2]).some(x=>revisedIds.has(x)&&!proposed.has(x))){added.splice(i,1);dropped=true}}
+ const proposed=new Set([...liveIds,...added.map(([,id])=>id)]);
+ return {added,updated:updated.filter(([,id,r])=>!references(r).some(x=>revisedIds.has(x)&&!proposed.has(x))),blocked:[...blocked],version:CAMP_RICH_VERSION};
+}
+function idFor(...parts){return ['lc',...parts].join('-')}

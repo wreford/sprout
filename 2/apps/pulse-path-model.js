@@ -29,7 +29,7 @@ export function projectTimeline(data,project){
 }
 export function lens(model,{activity='',from='',to='',type='',photos=false}={}){
   const chosen=model.activities.find(a=>a.id===activity);
-  const reports=model.reports.filter(x=>(!type||x.r.type===type)&&(!photos||x.hasPhoto||x.r.photo?.name)&&(!x.day?!from&&!to:dateRange(x.day,from,to)));
+  const reports=model.reports.filter(x=>(!type||x.r.type===type)&&(!photos||x.hasPhoto)&&(!x.day?!from&&!to:dateRange(x.day,from,to)));
   const linked=[],context=[],unlinked=[];
   for(const x of reports){
     if(chosen){if(x.direct.some(a=>a.id===chosen.id))linked.push(x);else if(x.context.some(a=>a.id===chosen.id))context.push(x);}
