@@ -17,7 +17,7 @@ examples :
 
 start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : "", nodes : [], components : [], requirements : [], area : ""
-  zoom : "week", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false
+  zoom : "week", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false, trace-more : false
   plan : [rows : [], finish : "", base : ""]
   wall : [notes : [], trade : "", text : "", days : "5", picked : "", weeks : 8, confirm : []]
   iap : []
@@ -72,7 +72,7 @@ opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["componen
 
 #an-area : "an id shown (?show=, as Portfolio schedule's bars open it): an area of the project (a WBS node) draws only the activities under it, until All areas; an activity is picked, as a tap picks it"
 under : [nodes id | nodes keep [n | n get "parent" = id] fold [[id], [so-far n | so-far .. (under [nodes, n id])]]]
-show-of : [s id | if (s nodes keep [n | n id = id] count > 0) [s .. [area := id, sel := "", menu := false], if (act-of [s, id] = none) [s, s .. [sel := id, note := ""]]]]
+show-of : [s id | if (s nodes keep [n | n id = id] count > 0) [s .. [area := id, sel := "", menu := false, trace-more := false], if (act-of [s, id] = none) [s, s .. [sel := id, note := "", trace-more := false]]]]
 area-name : [s | found : (s nodes keep [n | n id = (s area)]), if (found count = 0) ["", found 1 get "name" else (s area)]]
 
 #odds-from-path : "each activity's P50 and P80 finish and how often it was critical, from PATH's own page as it opens (begun-with, as TODAY and the project home read it): its network, its risks and the open items holding work, 500 runs with PATH's first dice. An asking from an older plan is let go"
@@ -200,7 +200,8 @@ update :
     "show", show-of [state, event id]
     "all-areas", state .. [area := ""]
     "tab", state .. [tab := event is, note := ""]
-    "pick", state .. [sel := (if (state sel = (event id)) ["", event id]), note := ""]
+    "pick", state .. [sel := (if (state sel = (event id)) ["", event id]), note := "", trace-more := false]
+    "trace-more", state .. [trace-more := (state trace-more = false)]
     "drag", dragged [state, event]
     "days", change-days [state, event id, event text]
     "step", stepped [state, event]
@@ -231,19 +232,28 @@ shown : [s |
   rs each [r | o : (if (s ran) [s odds get (r id), none]), if (o = none or (r pct >= 100)) [r, r .. [p50 := o p50, p80 := o p80, chance := o critical]]]
 ]
 
+#package-lineage : "Follow only the selected activity's WBS parent chain, with a cycle and depth guard. The former inverse subtree scan was quadratic with thousands of work-detail records and exceeded the five-second UI budget."
+package-lineage : [nodes p id seen |
+  if (id = "" or (id is-in seen) or (seen count >= 64)) [[], (
+    n : (nodes find [q | (q id) = id and ((q get "project") = p)])
+    if (n = none) [[], (rest : package-lineage [nodes, p, field-or [n, "parent", ""], seen .. [id]], rest .. (if ((n get "type") is-in ["IWP", "CWP"]) [[n], []]))]
+  )]
+]
+
 #activity-context : "Native source links only: geometry by component activity, package by WBS ancestry, requirements by the same explicit relation rules as PATH. PULSE timeline opens filtered by actual activity; no claim of an observation."
 activity-context : [s r |
   a : act-of [s, r id]
   p : a project
   w : field-or [a, "wbs", ""]
   mapped : (s components keep [c | (c get "project") = p and ((c get "activity") = (a id))])
-  packages : (s nodes keep [n | (n get "project") = p and ((n get "type") is-in ["IWP", "CWP"]) and (w is-in (under [s nodes, n id]))])
+  packages : package-lineage [s nodes, p, w, []]
   qs : (s requirements keep [q | (q get "project") = p and (holds-through [q, [a], [components : mapped]] count > 0)])
+  trace-links : (qs each [q | link [(if (p = "harbour-island") ["requirements.html?show={q id}", "atlas.html?project={p}#rec=requirements/{q id}"]), [label "TRACE · {q id}"]] .. [class : "v-button"]])
   row ([
     if (mapped count = 0) [nothing, link ["site-path.html?project={p}&date={s today}&activity={a id}&from=path", [label "SITE · geometry"]] .. [class : "v-button"]]
-  ] .. (packages each [n | link ["pack.html?project={p}&type={n type}&show={n id}", [label "PACK · {n name}"]] .. [class : "v-button"]]) .. (qs each [q | link [(if (p = "harbour-island") ["requirements.html?show={q id}", "atlas.html?project={p}#rec=requirements/{q id}"]), [label "TRACE · {q id}"]] .. [class : "v-button"]]) .. [
+  ] .. (packages each [n | link ["pack.html?project={p}&type={n type}&show={n id}", [label "PACK · {n name}"]] .. [class : "v-button"]]) .. (if (qs count <= 1) [trace-links, [button [(if (s trace-more) ["TRACE · close", "TRACE · {qs count}"]), [on : "trace-more"]]]]) .. [
     link ["pulse-path.html?project={p}&activity={a id}", [label "PULSE · timeline"]] .. [class : "v-button"]
-  ]) .. [class : "sched-context"]
+  ] .. (if (qs count > 1 and (s trace-more)) [trace-links, []])) .. [class : "sched-context"]
 ]
 
 #one-activity : "the activity tapped, as a sheet at the bottom: its dates against the baseline, float or critical, what pushed it, what it waits on and what waits on it, PATH's P50 and P80, its constraint, and big steppers to move it or change its days (dragging the bar does the same)"
@@ -345,6 +355,7 @@ tests :
   (t : update [s0, [on : "step", id : "activity-power", part : "move", n : 1]], [t acts 3 start, t acts 3 finish, t plan rows 4 start]) = ["2027-04-22", "2027-04-26", "2027-04-27"]
   (t : update [s0, [on : "step", id : "activity-power", part : "end", n : -1]], [t acts 3 finish, (update [t, [on : "step", id : "activity-wash", part : "move", n : 1]]) note starts-with "Washroom"]) = ["2027-04-22", true]
   (d : detail [s0, s0 plan rows 3], [d 3 text, d 4 go, d count]) = ["Waits on Gravel pad, Washroom trailer and portable toilets. Waited on by Inspection, site offices.", "schedule-studio.html?project=harbour-island&date=2027-04-19&activity=activity-power", 7]
+  (package-lineage [[[id : "a", project : "harbour-island", type : "IWP", parent : "b"], [id : "b", project : "harbour-island", type : "CWP", parent : "a"]], "harbour-island", "a", []] each [n | n id]) = ["b", "a"]
   (u : s0 .. [acts := (s0 acts each [a | if (a id = "activity-power") [a .. [wbs : "iwp-test"], a]]), nodes := [[id : "iwp-test", project : "harbour-island", name : "Test workface", type : "IWP"]], components := [[id : "comp-test", project : "harbour-island", activity : "activity-power"]], requirements := [[id : "req-test", project : "harbour-island", links : "comp-test"]]], c : activity-context [u, u plan rows 3], [c 1 go, c 2 go, c 3 go, c 4 go]) = ["site-path.html?project=harbour-island&date=2027-04-19&activity=activity-power&from=path", "pack.html?project=harbour-island&type=IWP&show=iwp-test", "requirements.html?show=req-test", "pulse-path.html?project=harbour-island&activity=activity-power"]
   ((draw s0) 2 each [l | l text]) = ["4 activities", "3 critical", "1 in progress", "3 start in the next two weeks"]
   (c : ((draw s0) 3 last), [c tag, c file, c rows count, c rows 3 cells 9 s]) = ["csv", "schedule.csv", 4, "critical"]
