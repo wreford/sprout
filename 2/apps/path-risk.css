@@ -24,3 +24,13 @@
 a.v-link.hail-mary-link { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; min-height:44px; border:1px solid var(--line); background:var(--panel); color:var(--accent); font-weight:750; text-decoration:none; gap:6px; }
 a.v-link.hail-mary-link:hover { border-color:var(--accent); }
 a.v-link.hail-mary-link .quiet { font-size:.78rem; font-weight:500; }
+
+/* Compact PATH work modes and scenario entry; the source URLs remain intact. */
+.path-mode{gap:5px}.path-mode .v-button{padding:6px 10px;min-height:44px}
+.path-context-links{gap:5px;display:flex;flex-wrap:wrap}.path-context-links .v-button{flex:0 1 auto;min-height:44px;padding:7px 10px;font-size:.8rem;white-space:normal;text-align:center}
+.path-scenario-links{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.path-scenario-links>a.v-link.hail-mary-link{min-height:44px;padding:7px 8px;align-items:flex-start;justify-content:center;flex-direction:column;gap:2px;min-width:0;font-size:.82rem}
+.path-scenario-links>a .quiet{font-size:.7rem;white-space:normal}
+.v-column.fmc-grid{gap:9px}.v-row.fmc-tiles{gap:5px}.v-column.fmc-tile{padding:7px;gap:3px}.fmc-risk-source{padding-top:5px}
+@media(max-width:700px){.path-context-links .v-button{flex:1 1 min(30%,7rem);padding:6px 5px}.fmc-section-title{font-size:19px}.v-row.spark.fmc-hist{height:clamp(92px,13vh,140px)}}
+@media(min-width:1500px){.v-column.fmc-grid{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}.path-scenario-links>a.v-link.hail-mary-link{flex-direction:row;align-items:center;justify-content:space-between}}

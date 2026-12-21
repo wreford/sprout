@@ -57,3 +57,23 @@
 .wl-note small { display: block; opacity: .7; } .wl-note.sel { outline: 2px solid var(--fg); }
 .wl-note .con { display: block; color: #8a1c14; font-weight: 600; }
 .wl-note.lift { position: fixed; z-index: 50; pointer-events: none; width: 140px; transform: rotate(-3deg); box-shadow: 0 8px 22px rgb(0 0 0 / .3); }
+
+/* Gantt and pull-wall only: full-sized touch controls and compact lane chrome. */
+.sched-head{gap:3px 8px}.sched-bar{gap:4px}.sched-bar .v-button,.sched-room-head .v-button,.sched-room-head .v-link{min-height:44px;padding:6px 8px}.sched-room-head{gap:5px;align-items:center}.sched-room-head .v-label{font-size:.83rem;font-weight:700}.sched-room-head .v-link{display:inline-flex;align-items:center}.gt-wrap{max-height:66dvh}.v-wall{max-height:64dvh}.wl-grid>div{min-height:68px}.wl-grid>.wh{min-height:0}.wl-note{min-height:44px}
+@media(max-width:640px){.sched-head{font-size:12px;gap:3px 6px}.sched-bar .v-button,.sched-room-head .v-button,.sched-room-head .v-link{font-size:.77rem;min-height:44px;padding:6px 7px}.gt-tools button{min-height:40px}.gt-wrap{max-height:59dvh}.v-wall{max-height:52dvh}.wl-grid>div{min-height:62px}.wl-grid>.wh{min-height:0}.v-row.steppers .v-label{min-width:60px}}
+@media(orientation:landscape) and (max-height:500px){.gt-wrap,.v-wall{max-height:calc(100dvh - 146px)}.wl-grid>div{min-height:52px}.wl-grid>.wh{min-height:0}}
+@media(min-width:1500px){.gt-wrap{max-height:75dvh}.v-wall{max-height:70dvh}}
+
+/* An explicit full-width chart grid, contained by ONE two-axis scrollport.
+   Sticky names and dates are bounded by the chart, not the phone viewport. */
+.gt-interactive .gt-wrap{display:block;max-height:none;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-gutter:auto}
+.gt-interactive .gt-grid{display:flex;align-items:flex-start;width:max-content;min-width:100%}
+.gt-interactive .gt-names{flex:none;width:var(--lw);height:auto;align-self:stretch;position:sticky;left:0;z-index:5}
+.gt-interactive .gt-names .head{z-index:7}.gt-interactive .gt-canvas{flex:none}.gt-interactive .gt-axis{z-index:4}
+.gt-interactive .gt-tools{position:static;display:flex;justify-content:flex-end;align-items:center;gap:3px;padding:3px 4px;border-bottom:1px solid var(--line);background:var(--card);overflow-x:auto}
+.gt-interactive .gt-tools button{min-width:40px;min-height:40px;padding:4px 6px;border-radius:5px;font-size:.8rem;flex:none}
+.gt-interactive .gt-hint{bottom:5px;font-size:.77rem;padding:4px 5px;gap:4px}.gt-interactive .gt-hint button{min-width:34px;min-height:34px}
+.sched-head+.headline{gap:5px 10px;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}.sched-head+.headline>.v-label{white-space:nowrap;font-size:.73rem}
+.sched-head .v-heading{font-size:1.14rem!important;margin:0}.sched-bar{flex-wrap:nowrap;gap:4px}.sched-bar .v-row.segments{gap:3px}.sched-bar .v-button{padding:6px 8px;min-height:40px}.sched-bar .v-csv{white-space:nowrap}
+@media(max-width:640px){.gt-interactive .gt-tools{justify-content:flex-start}.gt-interactive .gt-tools button{min-width:38px;min-height:38px}.gt-interactive .gt-names div{font-size:11px;line-height:1.15;padding-inline:4px}.sched-bar .v-button{padding:5px 6px;font-size:.74rem;min-height:44px}.sched-head{gap:2px 5px}.sched-head .v-label{font-size:.72rem}.sched-head .v-heading{font-size:1rem!important}.sched-head+.headline>.v-label{font-size:.68rem}}
+@media(orientation:landscape) and (max-height:500px){.gt-interactive .gt-tools button{min-height:34px;min-width:34px}.gt-interactive .gt-tools{padding:2px}.sched-bar .v-button{min-height:36px}.sched-head+.headline>.v-label{font-size:.7rem}}
