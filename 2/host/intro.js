@@ -55,9 +55,9 @@ function createScene(ctx){
       });
       // the tagline (the owner, 20DEC2026), under the name once it is in
       group(say,()=>{
-        const y=cy+205+16*(1-say);ctx.font=`700 64px ${HEAD}`;ctx.textAlign='center';
-        ctx.fillStyle=ink;ctx.fillText('Everything is connected.',cx+296,y);
-        ctx.fillStyle='#007e87';ctx.fillText('Now you can see how.',cx+296,y+76);
+        const y=cy+205+16*(1-say);ctx.font=`500 43px system-ui, sans-serif`;ctx.textAlign='center';
+        ctx.fillStyle=ink;ctx.fillText('Construction-first project management tools.',cx+296,y);
+        ctx.fillStyle='#007e87';ctx.fillText('Modular by design. Integrated by default.',cx+296,y+62);
       });
     }
     // Orthographic view. At the isometric angle the six outer corners form a regular hexagon.
@@ -271,16 +271,17 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 // one run for the page: the page as built starts it (app.html) and the live tile carries on from the same moment
 const shared={elapsed:reduce.matches?duration:0,run:0,playing:!reduce.matches};
 let made=0;
-export function intro(el){
+export function intro(el,{onFinish,independent=false}={}){
   const id='intro-said-'+(++made);
-  el.innerHTML=`<button type="button" aria-label="Pause animation" aria-describedby="${id}"><canvas aria-hidden="true"></canvas></button><span hidden id="${id}">TaskIAP. Six examples of project records share one concept, the constraint. Their connections form a cube. A building rises from that geometry, with the central point linked to Column C4 on Level 12. Everything is connected. Now you can see how. Activate to pause, resume or replay.</span>`;
+  el.innerHTML=`<button type="button" aria-label="Pause animation" aria-describedby="${id}"><canvas aria-hidden="true"></canvas></button><span hidden id="${id}">TaskIAP. Six examples of project records share one concept, the constraint. Their connections form a cube. A building rises from that geometry, with the central point linked to Column C4 on Level 12. Construction-first project management tools. Modular by design. Integrated by default. Activate to pause, resume or replay.</span>`;
   const control=el.firstChild,canvas=control.firstChild,paint=createScene(canvas.getContext('2d',{alpha:false}));
-  const now=shared;let raf=0,then=0,visible=true,fit=[1,0,0];
+  const now=independent?{elapsed:reduce.matches?duration:0,run:0,playing:!reduce.matches}:shared;let raf=0,then=0,visible=true,fit=[1,0,0],disposed=false;
   const render=()=>{paint(now.elapsed,now.run,...fit);control.setAttribute('aria-label',now.elapsed>=duration?'Replay TaskIAP animation':now.playing?'Pause animation':'Resume animation')};
   const resize=()=>{const r=window.devicePixelRatio||1,w=Math.max(8,Math.round(Math.min(canvas.clientWidth*r,3072))),h=Math.max(8,Math.round(Math.min(canvas.clientHeight*r,3072)));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}const k=Math.min(w/1440,h/900);fit=[k,(w/k-1440)/2,(h/k-900)/2];render()};
-  const gone=()=>{if(canvas.isConnected)return false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',update);io?.disconnect();ro?.disconnect();reduce.removeEventListener?.('change',calm);return true};
-  function tick(at){if(gone())return;if(then)now.elapsed=Math.min(duration,now.elapsed+(at-then)*.001);then=at;if(now.elapsed===duration)now.playing=false;render();if(now.playing)raf=requestAnimationFrame(tick)}
+  const dispose=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',update);io?.disconnect();ro?.disconnect();reduce.removeEventListener?.('change',calm)};
+  const gone=()=>{if(canvas.isConnected&&!disposed)return false;dispose();return true};
+  function tick(at){if(gone())return;if(then)now.elapsed=Math.min(duration,now.elapsed+(at-then)*.001);then=at;if(now.elapsed===duration)now.playing=false;render();if(now.playing)raf=requestAnimationFrame(tick);else if(now.elapsed===duration)onFinish?.()}
   function update(){if(gone())return;cancelAnimationFrame(raf);then=0;render();if(now.playing&&visible&&!document.hidden)raf=requestAnimationFrame(tick)}
   function calm(){if(reduce.matches){now.playing=false;now.elapsed=duration;update()}}
   control.addEventListener('click',()=>{if(now.elapsed>=duration){now.elapsed=0;now.run++;now.playing=true}else now.playing=!now.playing;update()});
@@ -289,5 +290,6 @@ export function intro(el){
   const ro='ResizeObserver' in window?new ResizeObserver(resize):null;ro?.observe(control);
   reduce.addEventListener?.('change',calm);
   resize();update();
-  document.fonts?.load(`700 64px ${HEAD}`).then(render,()=>{});   // the tagline's face, once it has come
+  document.fonts?.ready.then(()=>{if(!disposed)render()},()=>{});   // the tagline's face, once it has come
+  return dispose;
 }

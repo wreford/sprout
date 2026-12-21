@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 -85 170 170">
+<style>/* Quiet identity detail; static for reduced motion. */@media(prefers-reduced-motion:no-preference){.brand-breathe{transform-box:fill-box;transform-origin:center;animation:brand-breathe 8.0s -0.0s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86;transform:scale(1.07)}}}</style>
 <!-- Mark from assets/films/core.html final frame. -->
 <rect x="-85" y="-85" width="170" height="170" rx="25.5" fill="#202429"/>
 <g stroke-linecap="round" stroke-linejoin="round">
-<polyline points="-64.713,29.768 0,61.477 64.713,29.768" fill="none" stroke="#09e1e5" stroke-width="4.8" /><polyline points="-64.713,0 0,31.709 64.713,0" fill="none" stroke="#09e1e5" stroke-width="4.8" /><polygon points="-64.713,-29.768 0,-61.477 64.713,-29.768 0,1.9414 -64.713,-29.768" fill="#202429" stroke="#09e1e5" stroke-width="4.8" /><circle cx="0" cy="0" r="9.45" fill="#202429" stroke="none" stroke-width="1" /><circle cx="0" cy="0" r="8.16" fill="#fa68a9" stroke="none" stroke-width="1" />
+<polyline points="-64.713,29.768 0,61.477 64.713,29.768" fill="none" stroke="#09e1e5" stroke-width="4.8" /><polyline points="-64.713,0 0,31.709 64.713,0" fill="none" stroke="#09e1e5" stroke-width="4.8" /><polygon points="-64.713,-29.768 0,-61.477 64.713,-29.768 0,1.9414 -64.713,-29.768" fill="#202429" stroke="#09e1e5" stroke-width="4.8" /><circle cx="0" cy="0" r="9.45" fill="#202429" stroke="none" stroke-width="1" /><circle class="brand-breathe" cx="0" cy="0" r="8.16" fill="#fa68a9" stroke="none" stroke-width="1" />
 </g>
 </svg>

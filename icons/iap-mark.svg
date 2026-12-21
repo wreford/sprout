@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+<style>/* Quiet identity detail; static for reduced motion. */@media(prefers-reduced-motion:no-preference){.brand-breathe{transform-box:fill-box;transform-origin:center;animation:brand-breathe 11.3s -5.1s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86;transform:scale(1.07)}}}</style>
 <title>IAP</title><rect x="-100" y="-100" width="200" height="200" rx="30" fill="#202429"/>
 <g stroke-linecap="round" stroke-linejoin="round" stroke-width="7">
 <path d="M-55 -31H-20L1 0H25M-55 38H-20L1 0M25 0H49" fill="none" stroke="#09e1e5"/>
@@ -8,6 +9,6 @@
 <path d="M-65 29h20M-65 44h14" stroke="#09e1e5" stroke-width="4"/>
 <rect x="-2" y="-25" width="43" height="50" rx="5" fill="#202429" stroke="#09e1e5"/>
 <path d="M9 -9h20M9 6h14" stroke="#09e1e5" stroke-width="4"/>
-<circle cx="65" cy="0" r="16" fill="#fa68a9" stroke="#202429" stroke-width="5"/>
+<circle class="brand-breathe" cx="65" cy="0" r="16" fill="#fa68a9" stroke="#202429" stroke-width="5"/>
 <path d="M58 0l5 5 9-10" fill="none" stroke="#202429" stroke-width="4"/>
 </g></svg>

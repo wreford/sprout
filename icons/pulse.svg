@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<style>/* Quiet identity detail; static for reduced motion. */@media(prefers-reduced-motion:no-preference){.brand-breathe{transform-box:fill-box;transform-origin:center;animation:brand-breathe 10.2s -0.0s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86;transform:scale(1.07)}}}</style>
   <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#19c6dc"/><stop offset="1" stop-color="#ff4fa8"/></linearGradient></defs>
   <rect width="512" height="512" fill="#2b2f36"/>
   <path d="M0 0h512v512H0z" fill="none"/>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path d="M118 182h58l26-38h108l26 38h58a20 20 0 0 1 20 20v150a20 20 0 0 1-20 20H118a20 20 0 0 1-20-20V202a20 20 0 0 1 20-20z" stroke="#19c6dc" stroke-width="22"/>
-    <circle cx="256" cy="272" r="66" stroke="#ff4fa8" stroke-width="20"/>
+    <circle class="brand-breathe" cx="256" cy="272" r="66" stroke="#ff4fa8" stroke-width="20"/>
     <path d="M256 228v24M256 292v24M212 272h24M276 272h24" stroke="#ffffff" stroke-width="10"/>
     <circle cx="368" cy="222" r="9" fill="#ffffff" stroke="none"/>
   </g>

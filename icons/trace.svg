@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-112 -101 202 202">
+<style>/* Quiet identity detail; static for reduced motion. */@media(prefers-reduced-motion:no-preference){.brand-breathe{transform-box:fill-box;transform-origin:center;animation:brand-breathe 12.4s -7.5s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86;transform:scale(1.07)}}}</style>
 <!-- Mark from assets/films/trace.html final frame. -->
 <rect x="-112" y="-101" width="202" height="202" rx="30.3" fill="#202429"/>
 <g stroke-linecap="round" stroke-linejoin="round">
-<path d="M-67.777820 -12.929311 A69 69 0 1 1 -67.338257 15.051884" fill="none" stroke="#09e1e5" stroke-width="8"/><polygon points="-61,-23 -67,20 -94,-7" fill="#09e1e5" stroke="none" stroke-width="1" /><polyline points="0,-37 0,0 32,21" fill="none" stroke="#09e1e5" stroke-width="8" /><circle cx="0" cy="0" r="4" fill="#09e1e5" stroke="none" stroke-width="1" />
+<path d="M-67.777820 -12.929311 A69 69 0 1 1 -67.338257 15.051884" fill="none" stroke="#09e1e5" stroke-width="8"/><polygon points="-61,-23 -67,20 -94,-7" fill="#09e1e5" stroke="none" stroke-width="1" /><polyline points="0,-37 0,0 32,21" fill="none" stroke="#09e1e5" stroke-width="8" /><circle class="brand-breathe" cx="0" cy="0" r="4" fill="#09e1e5" stroke="none" stroke-width="1" />
 </g>
 </svg>

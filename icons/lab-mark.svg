@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+<style>/* Quiet identity detail; static for reduced motion. */@media(prefers-reduced-motion:no-preference){.brand-breathe{transform-box:fill-box;transform-origin:center;animation:brand-breathe 12.4s -6.8s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86;transform:scale(1.07)}}}</style>
 <title>Lab</title><rect x="-100" y="-100" width="200" height="200" rx="30" fill="#202429"/>
 <g fill="none" stroke="#09e1e5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
 <path d="M-30 -68H30M-22 -68v51L-70 57Q-77 70 -61 76H61Q77 70 70 57L22 -17V-68"/>
 <path d="M-49 25Q-25 14 0 25T49 25" stroke="#fa68a9"/>
 <path d="M-27 40v14m-9-7h18M22 40h17"/>
 <path d="M-17 -37l17-18 17 18"/>
-</g><circle cx="0" cy="-8" r="6" fill="#fa68a9"/><circle cx="31" cy="57" r="5" fill="#09e1e5"/>
+</g><circle class="brand-breathe" cx="0" cy="-8" r="6" fill="#fa68a9"/><circle cx="31" cy="57" r="5" fill="#09e1e5"/>
 </svg>
