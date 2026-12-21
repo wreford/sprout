@@ -24,7 +24,16 @@ earliest : [ds | ds sort [x y | x < y] 1]
 latest : [ds | ds sort [x y | x > y] 1]
 
 #under : "a WBS node's id and the ids of every node under it"
-under : [nodes id | nodes keep [n | n get "parent" = id] fold [[id], [so-far n | so-far .. (under [nodes, n id])]]]
+under : [nodes id | walk : [at seen | if (at is-in seen) [seen, nodes keep [n | n get "parent" = at] fold [seen .. [at], [so-far n | walk [n id, so-far]]]]], walk [id, []]]
+
+#relevant-nodes : "retain only the WBS nodes addressed by scheduled work, and the ancestors of those nodes; match exact IDs, not name prefixes. No scan of unrelated descendants."
+relevant-nodes : [nodes ids |
+  gather : [wanted kept depth |
+    if (wanted count = 0 or (depth >= (nodes count))) [kept,
+      (key : "|{wanted join "|"}|", selected : (nodes keep [n | key includes "|{n id}|"]), seen : (kept .. selected each [n | n id]), parents : (selected each [n | n get "parent" else ""] keep [p | p != "" and (p is-in seen = false)] unique), gather [parents, kept .. selected, depth + 1])]
+  ]
+  gather [ids unique, [], 0]
+]
 
 #the-areas : "the areas of the project in view: the nodes at the top of its WBS, in the WBS's order"
 areas-of : [s | s nodes keep [n | n get "parent" = (s view project)] sort-by [n | field-or [n, "seq", 0]]]
@@ -55,7 +64,10 @@ bar-of :
 rows-of :
   s |
   here : (s projects keep [p | p id = (s view project)])
-  bars : (areas-of s each [a | bar-of [s, a]] keep [r | r != none])
+  mine : (in-view [s acts, s view])
+  relevant : relevant-nodes [s nodes, (mine each [a | a get "wbs" else ""])]
+  t : s .. [nodes := relevant, acts := mine]
+  bars : (areas-of t each [a | bar-of [t, a]] keep [r | r != none])
   if (here count = 0) [[], [[id : (here 1 id), name : (here 1 title), group : true]] .. bars]
 
 #first-open : "CORE's project, its WBS, milestones and activities, today and the project in view"
@@ -101,3 +113,4 @@ tests :
   [(draw s0) 1 1 text, (draw s0) 1 2 text] = ["Portfolio schedule", "2 areas"]
   (c : chart s0, [c 1 count, c 1 1 class, c 1 2 class, c 2 2 text]) = [2, "b h6", "b h1", "05JUL2027"]
   (chart start) 2 1 text = "Nothing yet"
+  (relevant-nodes [examples wbs, ["harbour-island-terminal.1"]] each [n | n id]) = ["harbour-island-terminal.1", "harbour-island-terminal"]
