@@ -87,9 +87,8 @@ draw :
   late : (bars keep [r | r variance > 0] count)
   column
     row [heading title, chip "{bars count} area{if (bars count = 1) ["", "s"]}", if (late > 0) [chip "{late} past the baseline" .. [class : "late"], nothing], today-label (s today)]
-    segments [[["quarter", "Quarter"], ["month", "Month"]], s zoom, [on : "zoom"]]
     if (bars count = 0) [para "No areas with work on the schedule.", gantt [rows : rs, zoom : s zoom, today : s today, sel : "", fixed : true, head : "Area", zooms : ["quarter", "month"], pinch : [on : "zoom"]]]
-    para "Each bar runs from an area's first activity to its forecast finish; the line under it is the baseline, and the days after it how far the finish is from the baseline (red: past it). Diamonds are milestones, filled when done. The line is today. Tap an area to open Schedule on it. Pinch or use Quarter and Month to zoom." .. [class : "quiet"]
+    para "Each bar runs from an area's first activity to its forecast finish; the line under it is the baseline, and the days after it how far the finish is from the baseline (red: past it). Diamonds are milestones, filled when done. The line is today. Tap an area to open Schedule on it. Change scale or pinch to zoom." .. [class : "quiet"]
 
 #tests-run-the-update : "from the island's records above: the rows (the project, then its areas with work, in the WBS's order), an area's forecast against its baseline, the share done, its milestones, the zoom, the home's chart"
 s0 : start .. [projects := examples projects, nodes := examples wbs, milestones := examples milestones, acts := examples activities]

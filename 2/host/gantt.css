@@ -84,3 +84,31 @@
 /* Expand the working chart without losing its scroll position or navigation. */
 .gt-interactive.gt-focus{position:fixed;inset:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));z-index:110;box-shadow:0 0 0 100vmax var(--bg);border-radius:6px}.gt-focus .gt-wrap{max-height:calc(100dvh - 58px)}
 @media(orientation:landscape) and (max-height:500px) and (min-width:680px){#app .v-column:has(>.sched-head){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}#app .v-column:has(>.sched-head)>*{grid-column:1/-1}#app .v-column:has(>.sched-head)>.sched-head{grid-column:1;grid-row:1}#app .v-column:has(>.sched-head)>.sched-bar{grid-column:2;grid-row:1}#app .v-column:has(>.sched-head)>.headline{grid-row:2}}
+
+/* The same scroll grid serves the editable schedule and read-only portfolio rollup. */
+.v-gantt.fixed:has(.gt-grid) .gt-wrap{display:block}
+.v-gantt.fixed .gt-grid{display:flex;align-items:flex-start;width:max-content;min-width:100%}
+.v-gantt.fixed .gt-names{flex:none;width:var(--lw);align-self:stretch;z-index:5}
+.v-gantt.fixed .gt-canvas{flex:none}
+.v-gantt.fixed .gt-tools{position:static;justify-content:flex-end;padding:4px;border-bottom:1px solid var(--line)}
+.gt-axis,.gt-names div.head{background:var(--card);box-shadow:0 2px 0 var(--line)}
+.gt-names{box-shadow:3px 0 8px rgb(0 0 0 / .12)}
+.gt-names div:not(.head){display:flex;align-items:center;gap:4px;justify-content:space-between}
+.gt-rowname{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.15}
+.gt-rowstat{font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);flex:none}
+.gt-names .crit .gt-rowstat{color:var(--bad)}
+.gt-names div[role=button]:hover,.gt-names div[role=button]:focus-visible{background:var(--tint);outline:2px solid var(--accent);outline-offset:-2px}
+.gt-body{background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rh) - 1px),var(--rule) calc(var(--rh) - 1px) var(--rh))}
+.gt-bar{box-shadow:inset 0 1px 0 rgb(255 255 255 / .16);border-radius:4px}
+.gt-zoom{display:flex;align-items:center;gap:5px;flex:none;padding-inline:3px;color:var(--muted);font-size:12px}
+.gt-zoom select{appearance:auto;background:var(--card);color:var(--fg);font:inherit;font-weight:600;border:1px solid var(--line);border-radius:5px;min-height:44px;padding:4px 3px}
+.gt-tools{scrollbar-width:thin}
+.gt-interactive .gt-tools button:focus-visible,.gt-zoom select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#app .v-column.box.dock:has(>.sched-context){position:fixed;bottom:max(6px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));left:auto;width:min(510px,calc(100% - 16px));max-height:min(57dvh,510px);overflow:auto;z-index:112;padding:10px;gap:7px;box-shadow:0 9px 40px rgb(0 0 0 / .45);border:1px solid var(--line)}
+#app .v-column.box.dock:has(>.sched-context)>.v-row:first-child{position:sticky;top:-10px;z-index:2;background:var(--card);padding:4px 0;gap:4px}
+#app .v-column.box.dock:has(>.sched-context)>.v-row:first-child>.v-label{font-weight:700;flex:1 1 120px}
+#app .v-column.box.dock:has(>.sched-context) p{margin:0;font-size:12px}
+.sched-context{display:flex;gap:4px;flex-wrap:wrap}
+.sched-context>a{font-size:12px;min-height:44px;display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:640px){.gt-rowstat,.gt-zoom>span{display:none}.gt-zoom select{min-width:66px;font-size:12px}.gt-interactive .gt-tools{gap:2px}.gt-names div[role=button]{padding-inline:5px}.gt-interactive .gt-tools button{padding:3px}.gt-interactive .gt-tools button[data-t=names]{min-width:76px}}
+@media(max-height:500px) and (orientation:landscape){#app .v-column.box.dock:has(>.sched-context){max-height:73dvh;width:min(400px,48vw)}}
