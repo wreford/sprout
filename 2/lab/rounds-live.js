@@ -16,7 +16,7 @@ const rowKey=x=>x.kind+'/'+x.r.id+'/'+(x.offset||'')+'/'+(x.next?.id||'')+'/'+(x
 const chip=(k,r)=>'<a class="rd-link" href="'+e(sourceLink(k,r.id))+'">'+e(title(r))+'</a>';
 const status=r=>r.status?'<span class="rd-tag">'+e(r.status)+'</span>':'';
 const shapeBox=s=>Array.isArray(s)?s.slice(0,4):[Math.min(s.from[0],s.to[0])-s.size/2,Math.max(s.from[0],s.to[0])+s.size/2,Math.min(s.from[1],s.to[1])-s.size/2,Math.max(s.from[1],s.to[1])+s.size/2];
-function updateURL(){let q=new URLSearchParams(location.search);q.set('project',project);q.set('date',date.value);q.set('unit',unit.value);q.set('view',mode);if(selected){q.set('show',selected.r.id);q.set('kind',selected.kind==='wbs'&&['CWP','IWP'].includes(selected.r.type)?'package':selected.kind);if(selected.kind==='round-plans')q.set('occurrence',selected.due);else q.delete('occurrence')}else{q.delete('show');q.delete('kind');q.delete('occurrence')};history.replaceState(null,'','?'+q+location.hash)}
+function updateURL(){let q=new URLSearchParams(location.search);q.set('project',project);q.set('date',date.value);q.set('unit',unit.value);q.set('view',mode);if(selected){q.set('show',selected.r.id);q.set('kind',selected.kind==='wbs'&&['CWP','IWP'].includes(selected.r.type)?'package':selected.kind);if(selected.kind==='round-plans')q.set('occurrence',selected.due);else q.delete('occurrence')}else{q.delete('show');q.delete('kind');q.delete('occurrence')};history.replaceState(null,'',location.pathname+'?'+q+location.hash)}
 function locationOf(x){
   if(!model.site||x.kind!=='field-reports'||!x.fix)return null;
   try{let [xx,zz]=localOf(model.site,+x.fix.latitude,+x.fix.longitude),q=[xx/1000,-zz/1000];return q.every(Number.isFinite)?q:null}catch{return null}

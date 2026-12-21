@@ -1,13 +1,14 @@
 // One tree, used by the normal shell and standalone workbenches.
 import "./ui-standard.js";
 import {TREE,VIEWS,routeOf,currentContext,viewURL} from './workspace-views.js';
+import {sourcePath} from './canonical-routes.js';
 import {brandImage,brandOf} from './brands.js';
 import {icon} from './icons.js';
 import {appLaunchURL,introsEnabled,setIntrosEnabled} from './app-launch.js';
 const branchKey={Project:'home',TODAY:'today',PULSE:'pulse',ROUNDS:'rounds',SITE:'site',PATH:'path',IAP:'iap-room',SCOPE:'wbs',PACK:'pack',TRACE:'requirements',CORE:'atlas',PROCS:'sops','XTRŮD':'xtrud',Resources:'lab'};
 const flatten=items=>items.flatMap(x=>typeof x==='string'?[x]:flatten(x[1]));
 const names={home:'Project home',today:'Day plan',pulse:'Field log',rounds:'Walkdown planner',site:'Model & map',path:'Forecast', 'iap-room':'Crew planning room',wbs:'Work breakdown',pack:'Packages',requirements:'Requirements',atlas:'Data browser',sops:'Procedures',xtrud:'CAD workspace',lab:'Lab home'};
-const isReplayRoute=k=>(k!=='sprout'||location.pathname==='/2/lab/sprout.html')&&['today','pulse','rounds','site','path','iap-room','wbs','pack','pack-jar','pack-unlock','requirements','atlas','core-workbench','sops','xtrud','xtrud-study','lab','sprout'].includes(k);
+const isReplayRoute=k=>(k!=='sprout'||sourcePath(location.pathname)==='/2/lab/sprout.html')&&['today','pulse','rounds','site','path','iap-room','wbs','pack','pack-jar','pack-unlock','requirements','atlas','core-workbench','sops','xtrud','xtrud-study','lab','sprout'].includes(k);
 const leaves=new Set(TREE.flatMap(([,items])=>flatten(items)));
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const plain=s=>String(s||'').toLocaleLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');

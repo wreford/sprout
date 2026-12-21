@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="en-CA">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<head>
+<link rel="canonical" href="https://taskiap.com/app/xtrud-study/"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xtrůd · TaskIAP</title>
 <script>
   // SITE links carry a shared-model id. The general app opens the real CAD workbench.
   const route = new URL(location.href);
-  if (route.searchParams.get('view') !== 'study' && !route.searchParams.has('model')) {
-    const cad = new URL('../../parametricIDE/', route);
-    if (route.searchParams.get('intro') === 'xtrud') cad.searchParams.set('intro', 'xtrud');
-    cad.hash = route.hash;
+  if (!route.pathname.startsWith('/app/xtrud-study/') && route.searchParams.get('view') !== 'study' && !route.searchParams.has('model')) {
+    const cad = new URL('/app/xtrud/', route);
+    cad.search=route.search; cad.hash=route.hash;
     location.replace(cad.href);
   }
 </script><meta name="description" content="Derive a parametric concept solid and footprint from the project's shared site geometry.">
-<link rel="icon" href="/icons/taskiap-mark.svg"><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="xtrud.css"></head>
+<link rel="icon" href="/icons/xtrud-mark.svg"><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="xtrud.css"></head>
 <body><div class="page"><div class="top"><a href="home.html">TaskIAP</a></div><main id="app" class="xd">
 <header class="xd-head"><div><div class="xd-kicker">XTRŮD / SHARED SITE STUDY</div><h1>Derive, don’t draw.</h1><p id="source" role="status">Opening shared project geometry…</p></div><div><a href="../../parametricIDE/">Open full CAD →</a><br><a href="site.html">SITE</a></div></header>
 <div id="work" hidden class="xd-work">

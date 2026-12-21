@@ -23,14 +23,17 @@ const nameOf = k => REGISTER_BY_KIND.get(k)?.label || (app1.get(k) || {}).name |
 
 // Owning routes are explicit, shared with the compact launcher; no app source scan.
 // ---- the records, and the links between them
-let recs = [], byId = new Map(), out = new Map(), back = new Map(), kinds = [], pairs = new Map();
-async function read() {
+let recs = [], byId = new Map(), out = new Map(), back = new Map(), kinds = [], pairs = new Map(), fullReady = false, mapWanted = false;
+const directorySql = "select kind,id,json_object('id',json_extract(data,'$.id'),'title',json_extract(data,'$.title'),'name',json_extract(data,'$.name'),'summary',json_extract(data,'$.summary'),'status',json_extract(data,'$.status'),'owner',json_extract(data,'$.owner'),'discipline',json_extract(data,'$.discipline'),'project',json_extract(data,'$.project')) data from records where kind <> 'meta' order by kind,pos";
+const fullSql = "select kind,id,case when json_type(data,'$.photo')='text' then json_set(json_remove(data,'$.photo'),'$.hasPhoto',json('true')) else data end data from records where kind <> 'meta' order by kind,pos";
+async function read(full = false) {
   if (!(await St.query("select 1 from records where kind = 'meta' limit 1")).length) { const rows = seedRows({}); St.seed(rows, past(rows)); await St.idle(); }
-  const rows = await St.query("select kind, id, case when json_type(data,'$.photo')='text' then json_set(json_remove(data,'$.photo'),'$.hasPhoto',json('true')) else data end data from records where kind <> 'meta' order by kind, pos");
+  const rows = await St.query(full ? fullSql : directorySql);
   recs = rows.map(x => { let r; try { r = JSON.parse(x.data); } catch (e) { r = {}; } return { kind: x.kind, id: x.id, r: r && typeof r === "object" ? r : {} }; });
   byId = new Map(); for (const x of recs) if (!byId.has(x.id) || x.kind === "projects") byId.set(x.id, x);
   if (project && project !== "@shared" && !recs.some(x=>x.kind==="projects" && x.id===project)) { project=""; try { sessionStorage.removeItem("taskiap.core.project"); } catch {} }
   out = new Map(); back = new Map(); pairs = new Map();
+  if (full) {
   const idsIn = t => (String(t).match(ID_RE) || []).map(s => s.replace(/\.+$/, ""));
   for (const x of recs) { const r = x.r, to = new Set([...L(r.links), ...L(r.after), ...L(r.with)]);
     for (const f of REF) if (typeof r[f] === "string") to.add(r[f]);
@@ -38,6 +41,8 @@ async function read() {
     for (const t of [r.notes, r.text, ...(r.fields && typeof r.fields === "object" ? Object.values(r.fields) : [])]) if (typeof t === "string") for (const id of idsIn(t)) to.add(id);
     const ok = [...to].filter(id => id !== x.id && byId.has(id)).map(id => byId.get(id)); out.set(x, ok);
     for (const y of ok) { if (!back.has(y)) back.set(y, []); back.get(y).push(x); const p = x.kind + "\n" + y.kind; pairs.set(p, (pairs.get(p) || 0) + 1); } }
+  }
+  fullReady = full;
   const count = {}; for (const x of recs) count[x.kind] = (count[x.kind] || 0) + 1;
   const order = APPS.map(a => a.data).filter(Boolean);   // 1.0's order, so related kinds sit together on the map
   kinds = Object.keys(count).sort((a, b) => ((order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999)) || a.localeCompare(b)).map(k => ({ k, n: count[k] }));
@@ -102,11 +107,11 @@ function home() {
     ${controls()}
     ${find ? `<h2>Results <span class="a-mut">${num(rs.length)}</span></h2>${rs.length ? `<ul class="a-rows core-results">${rs.slice(0, shown).map(recRow).join("")}</ul>` : '<p class="a-mut">No matching records. Try a broader search or change the project.</p>'}${rs.length > shown ? '<p><button class="v-button a-more" data-more>Show more</button></p>' : ''}` :
       `<div class="core-count">${num(all.length)} stored records · ${counts.size} types in view</div><div class="core-families">${folders}</div>${other}`}
-    <details class="core-map"><summary>Explore the relationship map</summary><p class="a-small">The full store. Bigger dots have more records; thicker lines have more links.</p>${map("")}</details><p class="core-db"><a href="../sqlite/">Open SQLite</a></p>`;
+    <details class="core-map" data-relationship-map ${mapWanted?"open":""}><summary>Explore the relationship map</summary><p class="a-small">The full store. Bigger dots have more records; thicker lines have more links.</p>${mapWanted&&fullReady?map(""):"<p class=\"a-small\">Open to calculate relationships.</p>"}</details><p class="core-db"><a href="../sqlite/">Open SQLite</a></p>`;
 }
 function kind(k) {
   const all = recs.filter(x => x.kind === k && scoped(x)), rs = all.filter(match);
-  const o = linksOfKind(k, "out"), i = linksOfKind(k, "in"), owner = ownerOf(k), register=ownerURL(k,"",project);
+  const o = mapWanted&&fullReady?linksOfKind(k, "out"):[], i = mapWanted&&fullReady?linksOfKind(k, "in"):[], owner = ownerOf(k), register=ownerURL(k,"",project);
   return `${trail(esc(nameOf(k)))}<h1>${esc(nameOf(k))} <span class="a-mut">${num(all.length)}</span></h1>
     <p class="a-small">${register ? `<a class="a-open" href="${esc(register)}">Open ${esc(owner.label)} register</a>` : owner ? "The owning register opens in Harbour Island context; inspect these records here." : "No dedicated register yet."} <a class="a-open" href="#workbench=${enc(k)}">Workbench: ${esc(nameOf(k))}</a></p>
     ${controls(k)}
@@ -114,7 +119,7 @@ function kind(k) {
     ${project&&project!=="@shared"&&supportsKind(k)&&rs.length?`<button class="v-button" type="button" data-sprout-list="${esc(k)}">Open displayed cells in Sprout (${Math.min(100,shown,rs.length)} of ${num(rs.length)})</button>`:""}
     <ul class="a-rows">${rs.slice(0, shown).map(recRow).join("")}</ul>
     ${rs.length > shown ? `<p><button class="v-button a-more" data-more>The next ${Math.min(100, rs.length - shown)} of ${num(rs.length - shown)}</button></p>` : rs.length ? "" : `<p class="a-mut">None match.</p>`}
-    <details class="core-map"><summary>Explore this record type on the map</summary><div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>${map(k)}</details>`;
+    <details class="core-map" data-relationship-map ${mapWanted?"open":""}><summary>Explore this record type on the map</summary>${mapWanted&&fullReady?`<div class="a-cols"><section><h2>Links to</h2><p class="a-small">${o.length ? kindList(o) : "Nothing."}</p></section><section><h2>Linked from</h2><p class="a-small">${i.length ? kindList(i) : "Nothing."}</p></section></div>${map(k)}`:"<p class=\"a-small\">Open to calculate relationships.</p>"}</details>`;
 }
 const show = v => v == null || v === "" ? `<span class="a-mut">empty</span>` : typeof v === "object" ? esc(JSON.stringify(v).slice(0, 300)) : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : typeof v === "number" ? num(v) : esc(String(v).slice(0, 600));
 // High-fanout WBS/action records may link to thousands of timesheet and
@@ -138,8 +143,11 @@ function record(k, id) {
     <section><h2>Linked from <span class="a-mut">${(back.get(x) || []).length}</span></h2>${grouped(back.get(x) || [],"back")}</section></div>
     <h2>Fields</h2><table class="a-fields"><tbody>${fields.map(([f, v]) => `<tr><th>${esc(f)}</th><td>${show(v)}</td></tr>`).join("")}</tbody></table>`;
 }
+function route() { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } }
+const needsFull = () => mapWanted || /^(rec=|workbench(?:=|$))/.test(route());
 function draw() {
-  let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch {}
+  if (needsFull() && !fullReady) { document.body.dataset.idle = ""; refresh(); return; }
+  const h = route();
   const wh = /^workbench(?:=(.+))?$/.exec(h);
   if (wh) { if (!wb.isActive() || wbHash !== h) {wb.enter(wh[1] || "",project,wbHash===h); wbHash=h;} wb.render(recs); document.title="CORE Workbench · TaskIAP BETA"; document.body.dataset.idle="1"; return; }
   wb.leave();
@@ -148,7 +156,15 @@ function draw() {
   document.title = `${m ? (m[1] === "rec" ? m[3] : nameOf(m[2])) + " · " : ""}CORE · TaskIAP BETA`;
   document.body.dataset.idle = "1";
 }
-addEventListener("hashchange", () => { shown = 100; linkShown.clear(); draw(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { shown = 100; linkShown.clear(); mapWanted=false; draw(); scrollTo(0, 0); });
+// Closed relationship maps do not load and allocate all 27k record relationships.
+$("#app").addEventListener("toggle", e => {
+  const d=e.target;
+  if(!d.isConnected||!d.matches("details[data-relationship-map]"))return;
+  if(d.open===mapWanted)return;
+  mapWanted=d.open;
+  if(mapWanted)draw();
+},true);
 $("#app").addEventListener("submit", e => {
   if (wb.isActive()) return wb.submit(e);
   if (e.target.id !== "find") return;
@@ -171,8 +187,8 @@ $("#app").addEventListener("click", e => { if (wb.isActive()) return wb.click(e)
  if (e.target.closest("[data-more]")) { shown += 100; draw(); } else {const b=e.target.closest("[data-link-more]");if(b){const k=b.dataset.linkMore;linkShown.set(k,(linkShown.get(k)||50)+50);draw();const next=[...$("#app").querySelectorAll("[data-link-more]")].find(x=>x.dataset.linkMore===k);next?.focus({preventScroll:true});}} });
 let readBusy=false,readAgain=false,readTimer;
 async function refresh(){
- if(readBusy){readAgain=true;return}readBusy=true;
- try{await read();draw()}catch(e){$("#app").innerHTML=`<h1>CORE</h1><p class="a-mut">The store didn't open: ${esc(e.message||e)}</p>`}
+ if(readBusy){readAgain=true;return}readBusy=true;document.body.dataset.idle="";
+ try{await read(needsFull());if(needsFull()&&!fullReady)await read(true);draw()}catch(e){$("#app").innerHTML=`<h1>CORE</h1><p class="a-mut">The store didn't open: ${esc(e.message||e)}</p>`}
  finally{readBusy=false;if(readAgain){readAgain=false;refresh()}}
 }
 St.heard(()=>{clearTimeout(readTimer);readTimer=setTimeout(refresh,120)});refresh();

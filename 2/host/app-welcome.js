@@ -1,6 +1,8 @@
 // Explicit app launches opt in; direct data and subview links never download animation assets.
 import {introsEnabled,setIntrosEnabled} from "./app-launch.js";
+import {sourcePath} from "./canonical-routes.js";
 const page = new URL(location.href);
+const source=sourcePath(page.pathname);
 const allowed = {
   '/2/lab/sprout.html': ['sprout','Sprout'], '/2/apps/iap-room.html': ['iap','IAP'], '/2/lab/': ['lab','Lab'], '/2/lab/index.html': ['lab','Lab'],
   '/2/apps/atlas.html': ['core','CORE'], '/2/apps/site.html': ['site','SITE'], '/2/apps/path.html': ['path','PATH'],
@@ -9,7 +11,7 @@ const allowed = {
   '/2/lab/rounds.html': ['rounds','ROUNDS'], '/2/apps/pack.html': ['pack','PACK'], '/2/lab/one-shift-pack.html': ['pack','PACK'],
   '/parametricIDE/': ['xtrud','Xtrůd'], '/parametricIDE/index.html': ['xtrud','Xtrůd'], '/2/apps/xtrud.html': ['xtrud','Xtrůd'], '/2/lab/one-shift-xtrud.html': ['xtrud','Xtrůd'], '/2/lab/mother-of-all-demos/fmc.html': ['path-fmc','Full Monte Carlo']
 };
-const route = Object.keys(allowed).find(path => page.pathname===path);
+const route = Object.keys(allowed).find(path => source===path);
 const entry = route === '/2/apps/path.html' && page.searchParams.get('intro') === 'path-fmc' ? ['path-fmc','Full Monte Carlo'] : allowed[route];
 export function showIntro(slug=entry?.[0],label=entry?.[1]) {
   if(!entry||!label||(slug!==allowed[route]?.[0]&&!(slug==='path-fmc'&&route==='/2/apps/path.html'))||typeof HTMLDialogElement==='undefined'||document.querySelector('.taskiap-app-welcome'))return;
