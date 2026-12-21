@@ -16,3 +16,24 @@
 #top .tools button[hidden], #hp-open[hidden] {display:none!important}
 .hp-reference #cmd {display:none}
 @media(max-width:650px){#harbourScope{display:none}}
+/* Catalogue is a tool pane, not a second landing page. */
+#library.hp{width:min(365px,calc(100% - 14px));padding:4px 8px 8px;top:44px;max-height:calc(100% - 58px);overscroll-behavior:contain}
+#library.hp > p{display:none}
+#library.hp .lkhead{margin:1px 0;font-size:10px}
+#library.hp #libFind{height:34px;margin-block:2px 5px!important}
+.hp-kinds{gap:4px}
+.hp-kinds button,.hp-pages button{min-height:32px;font-size:.77rem;padding-inline:5px}
+.hp-pages{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:4px;font-size:.76rem;color:#405765}
+.hp-pages span{margin-right:auto;font-variant-numeric:tabular-nums}
+.hp-list{gap:2px;margin:4px 0}
+.hp-list li{gap:3px}
+.hp-list button{min-height:36px;padding:3px 5px}
+.hp-part small{font-size:.67rem}
+.hp-selected{margin-block:5px;padding:6px}
+@media(max-width:740px){#library.hp{top:38px;width:min(345px,calc(100% - 14px))}}
+@media(max-height:480px) and (orientation:landscape){
+ #top:has(#hp-open:not([hidden])){padding-block:4px;gap:6px}
+ #top:has(#hp-open:not([hidden])) .cad-brand{height:26px;width:26px}
+ #library.hp{top:35px;max-height:calc(100% - 40px)}
+ .hp-list button{min-height:32px}
+}
