@@ -27,7 +27,7 @@ export function createSoftwareCampScene(host,onSelect=()=>{},onReport=()=>{},{pi
    const colour=kind==='water'?'#519db3':colors?'rgb('+[0,1,2].map(c=>Math.round(ids.reduce((sum,j)=>sum+colors[j*3+c],0)/3*255)).join(',')+')':'#8ba67c';surfaceFaces.push({ps,colour,water:kind==='water'})}}
  };
  const projected=p=>project3D(p,center,yaw,pitch,scale,W,H);
- function fit(box,keepAngle=true){if(!box)return;center=[(box[0]+box[1])/2,(box[2]+box[3])/2,(box[4]+box[5])/2];const range=Math.max(1,Math.hypot(box[1]-box[0],box[3]-box[2],box[5]-box[4]));W=Math.max(1,host.clientWidth);H=Math.max(1,host.clientHeight);scale=Math.min(W,H)*.82/range;fitted=true;if(!keepAngle){yaw=-.64;pitch=.66}render()}
+ function fit(box,keepAngle=true){if(!box)return;center=[(box[0]+box[1])/2,(box[2]+box[3])/2,(box[4]+box[5])/2];if(!keepAngle){yaw=-.64;pitch=.66}W=Math.max(1,host.clientWidth);H=Math.max(1,host.clientHeight);const projectedCorners=corners(box).map(p=>project3D(p,center,yaw,pitch,1,0,0));const dx=Math.max(1,...projectedCorners.map(p=>Math.abs(p[0])))*2,dy=Math.max(1,...projectedCorners.map(p=>Math.abs(p[1])))*2;scale=Math.min(W*.86/dx,H*.85/dy);fitted=true;render()}
  function zoom(f){scale=clamp(scale/f,.005,1200);render()}
  function draw(){frame=0;if(!alive||!host.clientWidth||!host.clientHeight)return;W=host.clientWidth;H=host.clientHeight;const ratio=Math.min(devicePixelRatio||1,1.5),size=[W,H,ratio].join(':');if(size!==lastSize){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);lastSize=size}
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#b7c8cc';ctx.fillRect(0,0,W,H);const faces=[];
