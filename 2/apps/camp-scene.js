@@ -1,5 +1,6 @@
 import {neutralHex} from '../host/model-palette.js';
 import {modelMarkers} from '../host/model-markers.js';
+import {campContext} from './model-context.js';
 import {createSoftwareCampScene} from './camp-scene-software.js';
 // Real interactive WebGL view over canonical Boreal model parts. All geometry
 // is batched by display state, every instance maps to its exact visible
@@ -13,10 +14,10 @@ const style={solid:{opacity:1},ghost:{opacity:.10,transparent:true,depthWrite:fa
 export function createCampScene(host,onSelect,onReport,{pinRadius=4,pinHeight=16}={}){
  let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false})}catch{return createSoftwareCampScene(host,onSelect,onReport,{pinRadius,pinHeight})}r.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2));r.outputColorSpace=T.SRGBColorSpace;
  const canvas=r.domElement;canvas.setAttribute('aria-label','Interactive Boreal Ridge 3D model');canvas.tabIndex=0;host.replaceChildren(canvas);const markers=modelMarkers(host,{onSelect:onReport});
- const scene=new T.Scene();scene.background=new T.Color('#e2e3e3');const cam=new T.PerspectiveCamera(40,1,.1,20000),ctl=new OrbitControls(cam,canvas);ctl.enableDamping=false;ctl.maxPolarAngle=Math.PI/2-.04;ctl.minDistance=1.8;ctl.maxDistance=12000;ctl.zoomSpeed=1.15;ctl.panSpeed=.7;ctl.screenSpacePanning=false;
- scene.add(new T.HemisphereLight(0xf9f9f9,0x8d938f,1.3));const sun=new T.DirectionalLight(0xffffff,1.7);sun.position.set(-500,850,240);scene.add(sun);
+ const scene=new T.Scene();scene.background=new T.Color('#e7eae8');const cam=new T.PerspectiveCamera(40,1,.1,20000),ctl=new OrbitControls(cam,canvas);ctl.enableDamping=false;ctl.maxPolarAngle=Math.PI/2-.04;ctl.minDistance=1.8;ctl.maxDistance=12000;ctl.zoomSpeed=1.15;ctl.panSpeed=.7;ctl.screenSpacePanning=false;
+ scene.add(new T.HemisphereLight(0xf6f8fa,0x8b9287,.95));const sun=new T.DirectionalLight(0xfff7ec,1.55);sun.position.set(-500,850,240);scene.add(sun);
  const group=new T.Group(),backdrop=new T.Group();scene.add(group,backdrop);
- const bands=new T.DataTexture(new Uint8Array([86,145,205,255]),4,1,T.RedFormat);bands.minFilter=bands.magFilter=T.NearestFilter;bands.needsUpdate=true;const boxGeo=new T.BoxGeometry(1,1,1),dummy=new T.Object3D(),colour=new T.Color(),mats=Object.fromEntries(Object.entries(style).map(([k,s])=>[k,new T.MeshToonMaterial({color:0xffffff,gradientMap:bands,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...s})]));
+ const bands=new T.DataTexture(new Uint8Array([98,149,191,224,255]),5,1,T.RedFormat);bands.minFilter=bands.magFilter=T.NearestFilter;bands.needsUpdate=true;const boxGeo=new T.BoxGeometry(1,1,1),dummy=new T.Object3D(),colour=new T.Color(),mats=Object.fromEntries(Object.entries(style).map(([k,s])=>[k,new T.MeshToonMaterial({color:0xffffff,gradientMap:bands,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...s})]));
  const edgeMaterial=new T.LineBasicMaterial({color:0x333536,transparent:true,opacity:.84,depthWrite:false});let edges=null;
  let mesh=[],pins=[],outline=null,frame=0,model=null,alive=true,key='',fitted=false,down=null,dragged=false;
  const render=()=>{if(frame||!alive)return;frame=requestAnimationFrame(()=>{frame=0;if(!alive||!host.clientWidth||!host.clientHeight)return;
@@ -29,15 +30,18 @@ export function createCampScene(host,onSelect,onReport,{pinRadius=4,pinHeight=16
  let outlineKey='';const setOutline=b=>{const next=b?b.join(','):'';if(next===outlineKey)return;outlineKey=next;if(outline)remove(group,outline);outline=null;if(!b)return;
   const g=new T.BoxGeometry(Math.max(.04,b[1]-b[0]),Math.max(.04,b[5]-b[4]),Math.max(.04,b[3]-b[2])),edge=new T.EdgesGeometry(g);g.dispose();outline=new T.LineSegments(edge,new T.LineBasicMaterial({color:0xffd56b,depthTest:false,transparent:true,opacity:.95}));outline.userData.disposeMaterial=true;outline.position.copy(target(b));outline.renderOrder=9;group.add(outline);
  };
+ const contextMesh=m=>{if(!m?.positions?.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(m.colors,3));g.setIndex(m.indices);g.computeVertexNormals();const mesh=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));mesh.userData.context=true;backdrop.add(mesh);host.dataset.contextTrees=String(m.trees?.length||0)};
  const terrain=(box,surface)=>{if(backdrop.children.length||!box)return;
   if(surface?.terrain?.positions?.length){const m=surface.terrain,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(m.colors,3));g.setIndex(m.indices);g.computeVertexNormals();backdrop.add(new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
-   if(surface.water?.positions?.length){const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(surface.water.positions,3));wg.setIndex(surface.water.indices);wg.computeVertexNormals();backdrop.add(new T.Mesh(wg,new T.MeshLambertMaterial({color:0x7299ad,transparent:true,opacity:.85,side:T.DoubleSide})));}return;}
+   if(surface.water?.positions?.length){const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(surface.water.positions,3));wg.setIndex(surface.water.indices);wg.computeVertexNormals();backdrop.add(new T.Mesh(wg,new T.MeshLambertMaterial({color:0x668b9b,side:T.DoubleSide})));}contextMesh(surface.context);return;}
 const dx=box[1]-box[0],dy=box[3]-box[2],s=Math.max(dx,dy,100)*1.32,center=target([box[0],box[1],box[2],box[3],0,0]);
-  const plane=new T.Mesh(new T.PlaneGeometry(s,s),new T.MeshLambertMaterial({color:'#bfc6b8'}));plane.rotation.x=-Math.PI/2;plane.position.copy(center);plane.position.y=-.14;backdrop.add(plane);
-  const grid=new T.GridHelper(s,Math.min(72,Math.max(10,Math.round(s/30))),0xa0a4a4,0xb8baba);grid.position.copy(center);grid.position.y=-.08;backdrop.add(grid);
+  const plane=new T.Mesh(new T.PlaneGeometry(s,s),new T.MeshLambertMaterial({color:'#aeb9a8'}));plane.rotation.x=-Math.PI/2;plane.position.copy(center);plane.position.y=-.14;backdrop.add(plane);
+  const pad=new T.Mesh(new T.PlaneGeometry(Math.max(dx+16,10),Math.max(dy+16,10)),new T.MeshLambertMaterial({color:'#c2bbae'}));pad.rotation.x=-Math.PI/2;pad.position.copy(center);pad.position.y=-.10;pad.userData.context=true;backdrop.add(pad);
+  contextMesh(campContext(box));
  };
- const fit=(box,keepAngle=true)=>{if(!box)return;const c=target(box),dx=box[1]-box[0],dy=box[3]-box[2],dz=box[5]-box[4],radius=Math.max(2,Math.hypot(dx,dy,dz)/2),aspect=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),fov=T.MathUtils.degToRad(cam.fov/2),angle=Math.min(fov,Math.atan(Math.tan(fov)*aspect)),dist=radius/Math.sin(angle)*1.13;
-  const angleVec=keepAngle&&fitted?cam.position.clone().sub(ctl.target).normalize():new T.Vector3(.77,.86,1.08).normalize();
+ const fit=(box,keepAngle=true)=>{if(!box)return;const c=target(box),aspect=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),tanV=Math.tan(T.MathUtils.degToRad(cam.fov)/2),tanH=tanV*aspect;
+  const angleVec=keepAngle&&fitted?cam.position.clone().sub(ctl.target).normalize():new T.Vector3(.77,.86,1.08).normalize(),right=new T.Vector3(0,1,0).cross(angleVec).normalize(),up=angleVec.clone().cross(right).normalize();let dist=1.8;
+  for(const x of [box[0],box[1]])for(const y of [box[2],box[3]])for(const z of [box[4],box[5]]){const v=V(x,y,z).sub(c);dist=Math.max(dist,v.dot(angleVec)+1.12*Math.max(Math.abs(v.dot(right))/tanH,Math.abs(v.dot(up))/tanV))}
   ctl.target.copy(c);cam.position.copy(c.clone().addScaledVector(angleVec,dist));cam.near=Math.max(.03,dist/15000);cam.far=Math.max(20000,dist*6);cam.updateProjectionMatrix();ctl.update();fitted=true;render();
  };
  const orthoFit=()=>fit(model&&extent(model.rects));
@@ -51,7 +55,7 @@ const dx=box[1]-box[0],dy=box[3]-box[2],s=Math.max(dx,dy,100)*1.32,center=target
    }
    // Single depth-tested outline batch preserves LOD and draw-call budgets.
    const edgeSource=new T.EdgesGeometry(boxGeo),vertices=edgeSource.attributes.position.array;
-   const solids=data.rects.filter(q=>q.state!=='ghost'),lineData=new Float32Array(solids.length*vertices.length);let vi=0;
+   const solids=data.rects.filter(q=>q.state!=='ghost'&&(data.rects.length<=900||!/(--room-\d+|--window-\d+)$/.test(q.source||''))),lineData=new Float32Array(solids.length*vertices.length);let vi=0;
    for(const q of solids){const b=q.box,c=target(b),dx=b[1]-b[0],dy=b[5]-b[4],dz=b[3]-b[2];for(let j=0;j<vertices.length;j+=3){lineData[vi++]=c.x+vertices[j]*dx;lineData[vi++]=c.y+vertices[j+1]*dy;lineData[vi++]=c.z+vertices[j+2]*dz}}
    edgeSource.dispose();if(lineData.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(lineData,3));edges=new T.LineSegments(g,edgeMaterial);group.add(edges)}
    pins=reportPins.filter(p=>p.point&&p.id);

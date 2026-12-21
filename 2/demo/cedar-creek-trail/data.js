@@ -65,7 +65,29 @@ export function trailData(){
   ['bridge','reinstatement','Remove temporary works and reinstate banks','2027-05-27','2027-05-27',0,4],
   ['bridge','handover','Complete inspection records and handover review','2027-05-28','2027-05-28',0,4]
  ];
- schedule.forEach(([k,key,name,start,finish,pct,size],i)=>{const row={name,wbs:id('iwp',k),crew,size,owner,start,finish,bstart:start,bfinish:finish,pct,status:pct===100?'Done':pct?'In progress':'Not started',after:i?id('act',schedule[i-1][1]):''};if(pct)row['actual-start']=start;if(pct===100)row['actual-finish']=finish;add('activities',id('act',key),row)});
+ // A single fictional crew working across the two banks. These task notes
+ // describe record scope; observed progress remains in actual dates and pct.
+ const taskNotes={
+  brief:'Morgan Bell briefs the four-person crew on the crossing replacement, temporary access and the planned May 28 handover review. Work limits and controlled public access are recorded separately.',
+  boundary:'Record the crossing boundary and access review before temporary approaches are prepared. Keep the review associated with the access check.',
+  setout:'Capture the crossing set-out record for review. This example does not contain a surveyed layout or engineering acceptance.',
+  'west-access':'Prepare the west-side approach first so the crew can reach the west support area. The May 6 diary entry records this stage.',
+  'east-access':'Prepare the east-side approach next. Both temporary approaches are included in the preparation package.',
+  'west-excavate':'Prepare the west support workface. Record the task separately from the base preparation and subsequent placement.',
+  'west-base':'Complete the west preparation record before the west support placement review.',
+  'west-place':'Place the first supplied unit in the west workface. Retain the associated review and the material issue record; neither constitutes engineering acceptance.',
+  'east-excavate':'Prepare the east workface after the west support is placed. Keep this task separate from the review of the prepared base.',
+  'east-base':'The May 14 diary records work partway through. The east review must reconcile the checklist with the preparation observation before the planner records completion.',
+  'east-place':'Do not record this task complete until the east-base predecessor and linked review are resolved. The second supplied unit is already received; its issue is separate.',
+  delivery:'Supplier delivery is planned for May 18. Coordinate the slot, verify actual receipt in Materials, then record completion of this delivery task; a scheduled date is not a receipt.',
+  install:'Position the supplied assembly only after prior planned tasks and receipt have been recorded. Material issue and installation completion are separate from engineering approval.',
+  deck:'The planned deck work follows assembly positioning. Keep supplier information and the installation observation together for the linked document review.',
+  rails:'Record the planned edge protection work after deck completion. Review requirements and actual inspection records separately.',
+  approaches:'Restore the short trail connections to the two banks after bridge work. Do not infer public opening from a task status.',
+  reinstatement:'Record temporary works removal and bank reinstatement separately from the final handover review.',
+  handover:'The contractual target is May 28. Complete the inspection-record review before recording this task; a local planner completion does not reopen the trail.'
+ };
+ schedule.forEach(([k,key,name,start,finish,pct,size],i)=>{const row={name,notes:taskNotes[key],wbs:id('iwp',k),crew,size,owner,start,finish,bstart:start,bfinish:finish,pct,status:pct===100?'Done':pct?'In progress':'Not started',after:i?id('act',schedule[i-1][1]):''};if(pct)row['actual-start']=start;if(pct===100)row['actual-finish']=finish;add('activities',id('act',key),row)});
  groups.forEach(([k])=>{const w=db.wbs.find(x=>x.id===id('iwp',k)),acts=db.activities.filter(a=>a.wbs===w.id);w.control=acts[0].id;w.activityIds=acts.map(x=>x.id);});
  const C={trail:'#b5a389',mat:'#a59473',concrete:'#afb3b0',steel:'#73848b',wood:'#b49769',rail:'#888f8e',orange:'#dd9145',stone:'#8c9690'};
  const elems=[
@@ -93,25 +115,26 @@ export function trailData(){
  const reqs=[
   ['access','Access and boundary review','prep','boundary','Mark the approved work limits and keep public access controlled.','Reviewed'],
   ['west','West support location review','supports','west-place','Retain location and supplied support evidence; reviewer confirms the next step.','Reviewed'],
-  ['east','East support preparation review','supports','east-base','Resolve the current site preparation checklist before placing the support.','Open'],
+  ['east','East support preparation review','supports','east-base','Reconcile the east preparation checklist with the May 14 observation, including the missing reference between the two records. Record the document review before closing the preparation task; no engineering acceptance is implied.','Open'],
   ['deck','Supplied bridge and pedestrian finish dossier','bridge','deck','Link supplier information, installation observations and edge protection inspection.','Open'],
   ['handover','Reinstatement and handover review','bridge','handover','Complete final inspection records and restore the approach trail before handover.','Open']
  ];
  for(const [k,title,pack,act,need,status] of reqs){
-  add('requirements',id('req',k),{title,source:'Illustrative small contract scope',need,have:status==='Reviewed'?'Fictional document review recorded; not approval':'Review outstanding',verify:'Review',status,owner,...(status==='Reviewed'?{reviewed:k==='access'?'2027-05-04':'2027-05-12'}:{}),links:join([id('iwp',pack),id('act',act)])});
+  add('requirements',id('req',k),{title,source:'Illustrative small contract scope',need,have:status==='Reviewed'?'Fictional document review recorded; not approval':k==='east'?'May 14: preparation is reported at 50%. The diary entry exists, but the checklist reference has not been reconciled. The reviewer has not recorded completion.':'Review outstanding',verify:'Review',status,owner,...(status==='Reviewed'?{reviewed:k==='access'?'2027-05-04':'2027-05-12'}:{}),links:join([id('iwp',pack),id('act',act)])});
  }
- add('inventory',id('mat','supports'),{title:'Two supplied support units',unit:'unit',ordered:2,received:2,issued:1,status:'Partly issued',receivedOn:'2027-05-10',issuedOn:'2027-05-12',location:'West approach laydown',po:id('contract'),wbs:id('iwp','supports'),need:'2027-05-10'});
- add('inventory',id('mat','bridge'),{title:'Modular bridge assembly',unit:'assembly',ordered:1,received:0,issued:0,status:'Ordered',location:'Supplier yard',po:id('contract'),wbs:id('iwp','bridge'),need:'2027-05-18'});
- add('actions',id('action','east-review'),{title:'Review east base checklist before next planned task',owner,status:'Open',due:'2027-05-14',links:join([id('req','east'),id('act','east-place')])});
- add('actions',id('action','delivery'),{title:'Confirm delivery slot with crew',notes:'Coordinate supplier arrival and laydown; record actual receipt separately.',owner,status:'Open',due:'2027-05-17',links:join([id('mat','bridge'),id('act','delivery')])});
+ add('inventory',id('mat','supports'),{title:'Two supplied support units',notes:'May 10 receipt: both units arrived. One was issued on May 12 for the west support. The remaining unit is available in laydown; availability does not resolve the east review.',unit:'unit',ordered:2,received:2,issued:1,status:'Partly issued',receivedOn:'2027-05-10',issuedOn:'2027-05-12',location:'West approach laydown',po:id('contract'),wbs:id('iwp','supports'),need:'2027-05-10'});
+ add('inventory',id('mat','bridge'),{title:'Modular bridge assembly',notes:'May 14 supplier coordination: planned May 18 delivery. The assembly is at the supplier yard in this example; no receipt or issue has been recorded. The crew lead must confirm the delivery slot before recording receipt.',unit:'assembly',ordered:1,received:0,issued:0,status:'Ordered',location:'Supplier yard',po:id('contract'),wbs:id('iwp','bridge'),need:'2027-05-18'});
+ add('actions',id('action','east-review'),{title:'Review east base checklist before next planned task',notes:'Morgan to reconcile the May 14 preparation observation with the checklist reference. Do not close the action just because the second support unit is in laydown; the review record is outstanding.',owner,status:'Open',due:'2027-05-14',links:join([id('req','east'),id('act','east-place')])});
+ add('actions',id('action','delivery'),{title:'Confirm delivery slot with crew',notes:'Morgan to confirm the May 18 supplier slot and crew laydown arrangements on May 17. Availability of the west support and the second supplied unit does not establish readiness for bridge delivery. Record actual receipt separately.',owner,status:'Open',due:'2027-05-17',links:join([id('mat','bridge'),id('act','delivery')])});
+ const diaryLinks={before:[id('act','brief'),id('req','access')],access:[id('act','west-access'),id('act','east-access')],west:[id('act','west-place'),id('req','west'),id('mat','supports')],east:[id('act','east-base'),id('req','east'),id('action','east-review'),id('mat','supports')],delivery:[id('act','delivery'),id('act','install'),id('mat','bridge'),id('action','delivery')]};
  for(const [key,title,day,pack,object,note] of [
- ['before','Before work · crossing overview','2027-05-03','prep','protection','Illustrative existing valley and crossing work limits.'],
- ['access','Temporary west approach laid','2027-05-06','prep','west-mats','Temporary access matting recorded in the fictional progress example.'],
- ['west','West support placed','2027-05-12','supports','west-support','Support unit placed; source model view only, not a site photograph or sign-off.'],
- ['east','East base preparation underway','2027-05-14','supports','east-base','Preparation recorded at 50%; checklist remains open for review.'],
- ['delivery','Bridge delivery planning note','2027-05-14','bridge','bridge-beams','Supplier delivery scheduled for May 18. No received assembly or completed bridge claimed.']
- ]){const report=id('field',key),el=id('el',object),r=add('field-reports',report,{type:'observation',title,at:day+'T15:00:00Z',by:owner,location:'Fictional creek crossing',notes:note,about:[{model:P,element:el,how:'selected'}],links:join([id('iwp',pack),el]),demoImage:{asset:'trail-'+key+'.webp',synthetic:true,modelElement:el},photo:{name:'trail-'+key+'.webp',synthetic:true,source:'Illustrative model view only'}});
-  add('messages',id('message',key),{kind:'field-report',capture:r,photo:'/2/demo/cedar-creek-trail/images/trail-'+key+'.webp',thread:report,who:owner,at:day+' 11:00',text:title+' · synthetic model image',place:'Fictional creek crossing',cites:[report,el],apply:'',report,base:'','reply-to':'',undo:false});
+ ['before','Before work · crossing overview','2027-05-03','prep','protection','Morgan briefs the crew at the crossing. The brief is logged today; boundary and set-out reviews follow on May 4 and 5. The bridge is still planned, not built. AI-generated illustration, not a site photograph.'],
+ ['access','Temporary west approach laid','2027-05-06','prep','west-mats','Sam and Jamie lay the temporary west approach in the fictional schedule. East approach is next on May 7, then the crew moves to the west support. AI-generated illustration.'],
+ ['west','West support placed','2027-05-12','supports','west-support','One of the two support units received May 10 is now issued to the west task. Morgan logs the west document review. The crew moves to the east preparation on May 13; one unit remains in laydown. AI-generated illustration, not sign-off.'],
+ ['east','East base preparation underway','2027-05-14','supports','east-base','At May 14, Morgan records east base preparation at 50%. The checklist reference has not been reconciled with this observation; the linked review and action remain open. The second support unit is already received, so material availability is not the outstanding item. AI-generated illustration.'],
+ ['delivery','Bridge delivery planning note','2027-05-14','bridge','bridge-beams','Morgan has a planned May 18 supplier delivery. Confirm the slot on May 17, after the east review and planned support work are addressed. The assembly remains unreceived; the May 19 positioning task is still planned. AI-generated supplier-yard illustration.']
+ ]){const report=id('field',key),el=id('el',object),r=add('field-reports',report,{type:'observation',title,at:day+'T15:00:00Z',by:owner,location:'Fictional creek crossing',notes:note,about:[{model:P,element:el,how:'selected'}],links:join([id('iwp',pack),el,...diaryLinks[key]]),demoImage:{asset:'trail-'+key+'.webp',synthetic:true,modelElement:el},photo:{name:'trail-'+key+'.webp',synthetic:true,source:'AI-generated fictional illustration based on the model'}});
+  add('messages',id('message',key),{kind:'field-report',capture:r,photo:'/2/demo/cedar-creek-trail/images/trail-'+key+'.webp',thread:report,who:owner,at:day+' 11:00',text:title+' · AI-generated fictional illustration',place:'Fictional creek crossing',cites:[report,el,...diaryLinks[key]],apply:'',report,base:'','reply-to':'',undo:false});
  }
  add('milestones',id('milestone','finish'),{title:'Contract handover review',wbs:P,activity:id('act','handover'),date:'2027-05-28',done:false});
  return db;

@@ -41,7 +41,8 @@ export function mountHomeSite(el){
   controls();stage.replaceChildren();
   if(!rows.length){stage.append(elem('p','No published model geometry available.'));foot.hidden=true;return}foot.hidden=false;
   const data=projectedScene(rows,{turn,all,plan:mode==='plan'}),svg=svgEl('svg',{viewBox:data.view.join(' '),role:'img','aria-label':mode==='plan'?'Published project plan':'Published design model, isometric view',preserveAspectRatio:'xMidYMid meet'});
-  for(const f of data.faces){const active=f.id===selected,q=svgEl(f.beam?'polyline':'polygon',{points:f.points.map(p=>p.join(',')).join(' '),fill:f.beam?'none':f.colour,stroke:active?'#ffdf73':f.beam?f.colour:'#444749','stroke-width':f.beam?Math.max(f.width,1):active?3:1,'vector-effect':f.beam?'none':'non-scaling-stroke',class:'home-site-face'});const tip=svgEl('title');tip.textContent=f.name;q.append(tip);q.onclick=()=>choose(f.id);svg.append(q)}
+  for(const f of data.contextFaces){const q=svgEl('polygon',{points:f.points.map(p=>p.join(',')).join(' '),fill:f.colour,'pointer-events':'none'});const tip=svgEl('title');tip.textContent=f.name;q.append(tip);svg.append(q)}
+  for(const f of data.faces){const active=f.id===selected,q=svgEl(f.beam?'polyline':'polygon',{points:f.points.map(p=>p.join(',')).join(' '),fill:f.beam?'none':f.colour,stroke:active?'#ffdf73':f.beam?f.colour:'#444749','stroke-width':f.beam?Math.max(f.width,1):active?3:1,'vector-effect':f.beam?'none':'non-scaling-stroke',class:'home-site-face'});const tip=svgEl('title');tip.textContent=f.name;q.append(tip);q.onclick=()=>choose(f.id);svg.append(q);if(f.bands.length){const band=svgEl('path',{d:f.bands.map(p=>'M'+p[0].join(',')+' L'+p[1].join(',')).join(' '),fill:'none',stroke:'#354b53','stroke-opacity':.65,'stroke-width':.65,'vector-effect':'non-scaling-stroke','pointer-events':'none'});const tip=svgEl('title');tip.textContent='Representative slab levels from model';band.append(tip);svg.append(band)}}
   stage.append(svg);
  }
  async function startScene(){
@@ -49,7 +50,7 @@ export function mountHomeSite(el){
   try{const {scene:make}=await import('./scene.js');if(disposed||g!==generation||!el.isConnected)return;stage.replaceChildren();scene=make(stage,{onPick:id=>choose(id)});
    if(!scene)throw Error('WebGL unavailable');
    for(const row of rows){if(row.id==='hi-harbour'||row.id==='hi-shoreline')continue;const kind=/^hi-tower-t[1-5]$/.test(row.id)?'glass':lookup[row.id]||'concrete';scene.add(row.id,row.shapes,{kind,kinds:kind==='glass'?row.shapes.map((_,i)=>i===0?'podium':'glass'):null,colour:row.colour});scene.set(row.id,{picked:row.id===selected,show:'built'})}
-   scene.speed({detail:'low',shadows:false});fitScene();scene.draw();
+   scene.speed({detail:'auto',shadows:false});fitScene();scene.draw();
   }catch{if(g!==generation)return;stopScene();mode='axon';draw();orbit.textContent='3D unavailable';orbit.disabled=true;orbit.title='Interactive isometric and plan remain available'}
  }
  function sync(node){
