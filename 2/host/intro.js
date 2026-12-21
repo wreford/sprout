@@ -1,7 +1,6 @@
 // The owner's animation (20DEC2026), the home's first tile (home.sp's intro): six project records of different kinds
 // share one concept, the constraint, and join into a cube; a building rises from that geometry, the cube's corner the
-// same point as Column C4 on Level 12; it ends on the name, TaskIAP, and the tagline: Everything is connected. Now you
-// can see how. Drawn on a canvas from one timeline on a 1440 by 900 artboard, every shape and letter in the page (the
+// same point as Column C4 on Level 12; it ends on the name, TaskIAP, and a short description of the shared project records. Drawn on a canvas from one timeline on a 1440 by 900 artboard, every shape and letter in the page (the
 // words as outlines, the tagline in the kit's heading face). The artboard is drawn whole and centred in the tile, its
 // white and its card carried to the tile's edges. A tap pauses, resumes or replays; it plays once and holds its last
 // frame; it runs only on screen with the tab in view; with reduced motion, its last frame.
@@ -57,7 +56,7 @@ function createScene(ctx){
       group(say,()=>{
         const y=cy+205+16*(1-say);ctx.font=`500 43px system-ui, sans-serif`;ctx.textAlign='center';
         ctx.fillStyle=ink;ctx.fillText('Construction-first project management tools.',cx+296,y);
-        ctx.fillStyle='#007e87';ctx.fillText('Modular by design. Integrated by default.',cx+296,y+62);
+        ctx.fillStyle='#007e87';ctx.fillText('Modular tools. Shared project records.',cx+296,y+62);
       });
     }
     // Orthographic view. At the isometric angle the six outer corners form a regular hexagon.
@@ -273,7 +272,7 @@ const shared={elapsed:reduce.matches?duration:0,run:0,playing:!reduce.matches};
 let made=0;
 export function intro(el,{onFinish,independent=false}={}){
   const id='intro-said-'+(++made);
-  el.innerHTML=`<button type="button" aria-label="Pause animation" aria-describedby="${id}"><canvas aria-hidden="true"></canvas></button><span hidden id="${id}">TaskIAP. Six examples of project records share one concept, the constraint. Their connections form a cube. A building rises from that geometry, with the central point linked to Column C4 on Level 12. Construction-first project management tools. Modular by design. Integrated by default. Activate to pause, resume or replay.</span>`;
+  el.innerHTML=`<button type="button" aria-label="Pause animation" aria-describedby="${id}"><canvas aria-hidden="true"></canvas></button><span hidden id="${id}">TaskIAP. Six examples of project records share one concept, the constraint. Their connections form a cube. A building rises from that geometry, with the central point linked to Column C4 on Level 12. Construction-first project management tools. Modular tools. Shared project records. Activate to pause, resume or replay.</span>`;
   const control=el.firstChild,canvas=control.firstChild,paint=createScene(canvas.getContext('2d',{alpha:false}));
   const now=independent?{elapsed:reduce.matches?duration:0,run:0,playing:!reduce.matches}:shared;let raf=0,then=0,visible=true,fit=[1,0,0],disposed=false;
   const render=()=>{paint(now.elapsed,now.run,...fit);control.setAttribute('aria-label',now.elapsed>=duration?'Replay TaskIAP animation':now.playing?'Pause animation':'Resume animation')};

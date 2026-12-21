@@ -21,3 +21,10 @@ footer{display:flex;justify-content:space-between;gap:7px;align-items:center;fon
 @media(max-width:600px){.hm-head{min-height:48px}.setup input,.setup select,.setup .primary{min-height:44px}.setup .compress{min-height:44px}.field{height:150px;min-height:150px}.scoreboard{gap:4px}.score{padding:5px}.score strong{font-size:1.55rem}.hm-stage,.hm-plays{padding:7px}.play{min-height:54px}.play .letter{width:30px;height:30px}.play strong{font-size:15px}.play small{font-size:10px}}
 @media(orientation:landscape) and (max-height:500px){.hm-head{min-height:38px}.setup{padding:3px 0;gap:4px}.setup input,.setup select,.setup .primary{min-height:36px}.field{min-height:112px;height:112px}.score strong{font-size:1.4rem}}
 @media(min-width:1600px){.scoreboard{grid-template-columns:repeat(4,minmax(0,1fr))}.field{height:clamp(235px,34vh,400px)}}
+
+/* The football animation is deliberate; the work surface uses the normal
+   navigation and neutral operational labels. */
+.hm-head .brand h1,.field-head h2,.hm-plays h2{font-weight:550;letter-spacing:normal}
+.hm-head .eyebrow,.hm-stage .eyebrow,.hm-plays .eyebrow{font-weight:400;letter-spacing:normal;color:var(--hm-muted)}
+.score strong{font-weight:550;letter-spacing:normal}
+.play .line b,.edit a{font-weight:500}

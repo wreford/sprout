@@ -95,7 +95,7 @@ function draw(t){
   });
   group(cardIn*(1-lift),()=>{
     label('DAY SHIFT',720,100,29,teal,true,'center');
-    label('What needs your attention?',720,157,50,white,true,'center');
+    label('Current priorities',720,157,50,white,true,'center');
     const p1=S(t,5.1,5.62),p2=S(t,6.40,6.91),p3=S(t,7.7,8.18);
     const out1=S(t,5.47,5.9),out2=S(t,6.71,7.17);
     recordCard(0,720-720*out1,438,1-out1,p1,t);
@@ -113,7 +113,7 @@ function draw(t){
  });
  group(end,()=>{
   todayIcon(362,411,.94,teal);group(S(t,11.85,12.55),()=>label('TODAY',509,410,157,ink,true));
-  group(S(t,12.5,13.25),()=>{label('The One Daily Agenda, Yours',720,603,54,ink,true,'center');label('Know what needs doing.',720,680,58,'#007e87',true,'center')});
+  group(S(t,12.5,13.25),()=>{label('The One Daily Agenda, Yours',720,603,54,ink,true,'center');label('Priorities for the shift.',720,680,58,'#007e87',true,'center')});
  });
 }
 let start=0,paused=false,elapsed=0,raf=0;

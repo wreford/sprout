@@ -61,3 +61,25 @@
 @media screen and (max-width:640px) {
   body.framed .mainwrap > .page #app .v-row > .v-chip { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 }
+
+/* App headers already identify the active tool in the shared menu. Avoid
+   duplicate badge-like headings, but preserve labels inside inspectors. */
+@media screen {
+  body.framed .mainwrap > .page > header :is(.cc-kicker,.to-kicker,.ec-kicker,.qp-kicker,.comm-kicker,.di-kicker,.pc-kicker,.tw-kicker,.rw-kicker,.kw-kicker,.cr-kicker,.st-kicker,.cmp-eyebrow) {
+    font:400 12px/1.3 var(--sans);letter-spacing:normal;text-transform:none;color:var(--mut);margin:0 0 3px;
+  }
+  body.framed .mainwrap > .page > header :is(h1,h2) {
+    font-weight:550;letter-spacing:normal;margin-block:0 4px;
+  }
+  body.framed .mainwrap > .page > header p:not([class*="kicker"]):not([class*="eyebrow"]) {
+    font-size:14px;line-height:1.42;color:var(--mut);
+  }
+  body.framed .mainwrap > .page :is(table th,summary,label) { font-weight:500; }
+  body.framed .mainwrap > .page :is(button,select,input,textarea):not(.brand,.logo,.capture,.camera,.play) {
+    font-family:var(--sans);
+  }
+}
+@media screen and (max-width:640px) {
+  body.framed .mainwrap > .page > header :is(.cc-kicker,.to-kicker,.ec-kicker,.qp-kicker,.comm-kicker,.di-kicker,.pc-kicker,.tw-kicker,.rw-kicker,.kw-kicker,.cr-kicker,.st-kicker) {display:none}
+  body.framed .mainwrap > .page > header h1{font-size:24px}
+}
