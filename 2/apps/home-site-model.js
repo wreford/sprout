@@ -1,3 +1,4 @@
+import {neutralHex} from "../host/model-palette.js";
 // The dashboard projects the same stored macro shapes as SITE, not a separate model.
 const validBox=b=>Array.isArray(b)&&b.length===6&&b.every(Number.isFinite)&&b[0]<=b[1]&&b[2]<=b[3]&&b[4]<=b[5];
 const validPoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
@@ -13,7 +14,7 @@ export function projectedScene(rows,{turn=0,all=false,plan=false}={}){
  const project=p=>{const x=p[0]*c-p[1]*s,y=p[0]*s+p[1]*c;return plan?[x,-y, p[2]]:[x,y*.5-p[2]*.86,y+p[2]*.5]};
  const included=rows.filter(r=>!['hi-harbour','hi-shoreline'].includes(r.id));
  const fit=envelope(focusRows(rows,all))||envelope(included);
- const push=(r,pts,shade,beam=false,width=1)=>{const points=pts.map(project);faces.push({id:r.id,name:r.name,colour:colour(r.colour,shade),points:points.map(p=>p.slice(0,2)),depth:points.reduce((n,p)=>n+p[2],0)/points.length,beam,width})};
+ const push=(r,pts,shade,beam=false,width=1)=>{const points=pts.map(project);faces.push({id:r.id,name:r.name,colour:colour(neutralHex(r.colour),shade),points:points.map(p=>p.slice(0,2)),depth:points.reduce((n,p)=>n+p[2],0)/points.length,beam,width})};
  for(const r of included)for(const b of r.shapes){if(validBeam(b)){push(r,[b.from,b.to],.82,true,b.size);continue}const v=corners(b);
   if(!plan){ const ids=[[[0,1,5,4],-.0,-1,.84],[[1,2,6,5],1,0,.71],[[2,3,7,6],0,1,.84],[[3,0,4,7],-1,0,.71]];
    for(const [f,nx,ny,shade] of ids)if(nx*s+ny*c>0)push(r,f.map(i=>v[i]),shade);

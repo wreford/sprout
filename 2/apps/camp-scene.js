@@ -1,3 +1,4 @@
+import {neutralHex} from '../host/model-palette.js';
 import {modelMarkers} from '../host/model-markers.js';
 import {createSoftwareCampScene} from './camp-scene-software.js';
 // Real interactive WebGL view over canonical Boreal model parts. All geometry
@@ -12,11 +13,11 @@ const style={solid:{opacity:1},ghost:{opacity:.10,transparent:true,depthWrite:fa
 export function createCampScene(host,onSelect,onReport,{pinRadius=4,pinHeight=16}={}){
  let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false})}catch{return createSoftwareCampScene(host,onSelect,onReport,{pinRadius,pinHeight})}r.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.25:1.8));r.outputColorSpace=T.SRGBColorSpace;
  const canvas=r.domElement;canvas.setAttribute('aria-label','Interactive Boreal Ridge 3D model');canvas.tabIndex=0;host.replaceChildren(canvas);const markers=modelMarkers(host,{onSelect:onReport});
- const scene=new T.Scene();scene.background=new T.Color('#b7c8cc');const cam=new T.PerspectiveCamera(40,1,.1,20000),ctl=new OrbitControls(cam,canvas);ctl.enableDamping=false;ctl.maxPolarAngle=Math.PI/2-.04;ctl.minDistance=1.8;ctl.maxDistance=12000;ctl.zoomSpeed=1.15;ctl.panSpeed=.7;ctl.screenSpacePanning=false;
- scene.add(new T.HemisphereLight(0xf7fcff,0x82846e,2));const sun=new T.DirectionalLight(0xfff4dd,1.7);sun.position.set(-500,850,240);scene.add(sun);
+ const scene=new T.Scene();scene.background=new T.Color('#e2e3e3');const cam=new T.PerspectiveCamera(40,1,.1,20000),ctl=new OrbitControls(cam,canvas);ctl.enableDamping=false;ctl.maxPolarAngle=Math.PI/2-.04;ctl.minDistance=1.8;ctl.maxDistance=12000;ctl.zoomSpeed=1.15;ctl.panSpeed=.7;ctl.screenSpacePanning=false;
+ scene.add(new T.HemisphereLight(0xf9f9f9,0x929292,2));const sun=new T.DirectionalLight(0xffffff,1.7);sun.position.set(-500,850,240);scene.add(sun);
  const group=new T.Group(),backdrop=new T.Group();scene.add(group,backdrop);
- const bands=new T.DataTexture(new Uint8Array([105,185,255]),3,1,T.RedFormat);bands.minFilter=bands.magFilter=T.NearestFilter;bands.needsUpdate=true;const boxGeo=new T.BoxGeometry(1,1,1),dummy=new T.Object3D(),colour=new T.Color(),mats=Object.fromEntries(Object.entries(style).map(([k,s])=>[k,new T.MeshToonMaterial({color:0xffffff,gradientMap:bands,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...s})]));
- const edgeMaterial=new T.LineBasicMaterial({color:0x243b3a,transparent:true,opacity:.29,depthWrite:false});let edges=null;
+ const bands=new T.DataTexture(new Uint8Array([135,166,194,222,255]),5,1,T.RedFormat);bands.minFilter=bands.magFilter=T.NearestFilter;bands.needsUpdate=true;const boxGeo=new T.BoxGeometry(1,1,1),dummy=new T.Object3D(),colour=new T.Color(),mats=Object.fromEntries(Object.entries(style).map(([k,s])=>[k,new T.MeshToonMaterial({color:0xffffff,gradientMap:bands,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...s})]));
+ const edgeMaterial=new T.LineBasicMaterial({color:0x333536,transparent:true,opacity:.52,depthWrite:false});let edges=null;
  let mesh=[],pins=[],outline=null,frame=0,model=null,alive=true,key='',fitted=false,down=null,dragged=false;
  const render=()=>{if(frame||!alive)return;frame=requestAnimationFrame(()=>{frame=0;if(!alive||!host.clientWidth||!host.clientHeight)return;
   const w=host.clientWidth,h=host.clientHeight,ratio=r.getPixelRatio();if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -30,10 +31,10 @@ export function createCampScene(host,onSelect,onReport,{pinRadius=4,pinHeight=16
  };
  const terrain=(box,surface)=>{if(backdrop.children.length||!box)return;
   if(surface?.terrain?.positions?.length){const m=surface.terrain,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(m.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(m.colors,3));g.setIndex(m.indices);g.computeVertexNormals();backdrop.add(new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
-   if(surface.water?.positions?.length){const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(surface.water.positions,3));wg.setIndex(surface.water.indices);wg.computeVertexNormals();backdrop.add(new T.Mesh(wg,new T.MeshLambertMaterial({color:0x4089af,transparent:true,opacity:.85,side:T.DoubleSide})));}return;}
+   if(surface.water?.positions?.length){const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(surface.water.positions,3));wg.setIndex(surface.water.indices);wg.computeVertexNormals();backdrop.add(new T.Mesh(wg,new T.MeshLambertMaterial({color:0x9aa5a9,transparent:true,opacity:.85,side:T.DoubleSide})));}return;}
 const dx=box[1]-box[0],dy=box[3]-box[2],s=Math.max(dx,dy,100)*1.32,center=target([box[0],box[1],box[2],box[3],0,0]);
-  const plane=new T.Mesh(new T.PlaneGeometry(s,s),new T.MeshLambertMaterial({color:'#a8b7a2'}));plane.rotation.x=-Math.PI/2;plane.position.copy(center);plane.position.y=-.14;backdrop.add(plane);
-  const grid=new T.GridHelper(s,Math.min(72,Math.max(10,Math.round(s/30))),0x738e84,0xa4b1a3);grid.position.copy(center);grid.position.y=-.08;backdrop.add(grid);
+  const plane=new T.Mesh(new T.PlaneGeometry(s,s),new T.MeshLambertMaterial({color:'#c7c9c8'}));plane.rotation.x=-Math.PI/2;plane.position.copy(center);plane.position.y=-.14;backdrop.add(plane);
+  const grid=new T.GridHelper(s,Math.min(72,Math.max(10,Math.round(s/30))),0xa0a4a4,0xb8baba);grid.position.copy(center);grid.position.y=-.08;backdrop.add(grid);
  };
  const fit=(box,keepAngle=true)=>{if(!box)return;const c=target(box),dx=box[1]-box[0],dy=box[3]-box[2],dz=box[5]-box[4],radius=Math.max(2,Math.hypot(dx,dy,dz)/2),aspect=Math.max(.25,host.clientWidth/Math.max(1,host.clientHeight)),fov=T.MathUtils.degToRad(cam.fov/2),angle=Math.min(fov,Math.atan(Math.tan(fov)*aspect)),dist=radius/Math.sin(angle)*1.13;
   const angleVec=keepAngle&&fitted?cam.position.clone().sub(ctl.target).normalize():new T.Vector3(.77,.86,1.08).normalize();
@@ -46,7 +47,7 @@ const dx=box[1]-box[0],dy=box[3]-box[2],s=Math.max(dx,dy,100)*1.32,center=target
   const nextKey=buildKey??data.rects;if(key!==nextKey){key=nextKey;clearMeshes();for(const [state,material] of Object.entries(mats)){
     const rows=data.rects.filter(q=>q.state===state);if(!rows.length)continue;
     const bat=new T.InstancedMesh(boxGeo,material,rows.length);bat.userData.rows=rows;bat.renderOrder=state==='ghost'?1:state==='staged'?2:0;
-    rows.forEach((q,i)=>{const b=q.box;dummy.position.copy(target(b));dummy.scale.set(Math.max(.02,b[1]-b[0]),Math.max(.02,b[5]-b[4]),Math.max(.02,b[3]-b[2]));dummy.updateMatrix();bat.setMatrixAt(i,dummy.matrix);colour.set(q.colour||'#a4b8b9');bat.setColorAt(i,colour)});bat.instanceMatrix.needsUpdate=true;if(bat.instanceColor)bat.instanceColor.needsUpdate=true;bat.computeBoundingSphere();group.add(bat);mesh.push(bat);
+    rows.forEach((q,i)=>{const b=q.box;dummy.position.copy(target(b));dummy.scale.set(Math.max(.02,b[1]-b[0]),Math.max(.02,b[5]-b[4]),Math.max(.02,b[3]-b[2]));dummy.updateMatrix();bat.setMatrixAt(i,dummy.matrix);colour.set(q.state==='scheduled'?'#a88f62':neutralHex(q.colour||'#adb3b6'));bat.setColorAt(i,colour)});bat.instanceMatrix.needsUpdate=true;if(bat.instanceColor)bat.instanceColor.needsUpdate=true;bat.computeBoundingSphere();group.add(bat);mesh.push(bat);
    }
    // Single depth-tested outline batch preserves LOD and draw-call budgets.
    const edgeSource=new T.EdgesGeometry(boxGeo),vertices=edgeSource.attributes.position.array;

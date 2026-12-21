@@ -6,23 +6,23 @@
 
 :root { color-scheme: light dark;
   /* colour: one meaning each */
-  --act: #007a8f; --act-tint: #e8f8fb; --on-act: #ffffff;          /* something to press, a link, the selected item, focus */
-  --now: #d1007a; --now-tint: #fff0f7;                              /* today, new, unread counts, the today line */
+  --act: #465c65; --act-tint: #edf0f1; --on-act: #ffffff;          /* something to press, a link, the selected item, focus */
+  --now: #676a6d; --now-tint: #f0f1f2;                              /* today, new, unread counts, the today line */
   --late: #c62828; --late-tint: #fde8e7;                            /* past its date and still open */
   --risk: #9a6200; --risk-tint: #fbf0d9;                            /* at risk: P80 past the need date, or waiting on someone late */
   --met: #1f7a4d; --met-tint: #e3f3e8;                              /* a constraint that is satisfied */
   --critical: #6f42c1; --critical-tint: #f1ebfb;                    /* on the critical path, or critical in most FMC runs */
   --closed: #5a6270; --closed-tint: #e8eaee;                        /* done, closed, void */
   /* neutrals */
-  --bg: #ffffff; --panel: #ffffff; --soft: #f3f4f6; --line: #dde1e6; --ink: #1c1f24; --mut: #505867;
+  --bg: #ffffff; --panel: #ffffff; --soft: #f3f4f6; --line: #bfc2c5; --ink: #1c1f24; --mut: #505867;
   --float: #ffffff;                                                 /* what floats over the page: command bar, sheets, menus */
   --scrim: rgb(0 0 0 / .35);                                        /* behind a sheet */
   /* the bar and the side menu: light in light, dark in dark (the owner, 17DEC2026: "Light mode should be all light"); its text,
      a wash for hover, the place you are, the brand's teal on it, and the brand line under it (the only gradient) */
   --bar: var(--bg); --bar-ink: var(--ink); --bar-mut: var(--mut); --bar-wash: rgb(0 0 0 / .05); --bar-on: rgb(0 0 0 / .07); --bar-brand: var(--act);
-  --brand-teal: #19c6dc; --brand-pink: #ff4fa8; --grad: linear-gradient(90deg, var(--brand-teal), var(--brand-pink));
+  --brand-teal: #9ba8ad; --brand-pink: #b5b7ba; --grad: linear-gradient(90deg, var(--brand-teal), var(--brand-pink));
   /* chart and map categories (trades, areas): never a status */
-  --slate-1: #e6eaf0; --slate-2: #c9d2de; --slate-3: #a3b1c4; --slate-4: #7a8ca5; --slate-5: #52647e;
+  --slate-1: #e6e7e7; --slate-2: #c9cbcc; --slate-3: #a9adaf; --slate-4: #83888a; --slate-5: #5c6265;
   /* type: seven sizes */
   --fs-1: 12px; --fs-2: 14px; --fs-3: 17px; --fs-4: 20px; --fs-5: 26px; --fs-6: 34px; --fs-7: 44px;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -47,9 +47,9 @@
   --bad: #c62828; --badbg: #fde8e7;          /* red for five things today (late, critical, a bad entry, a code error, a failure) */
   --warn: #9a6200; --warnbg: #fbf0d9;        /* amber for a what-if fork, not at risk */
   --good: #1f7a4d; --goodbg: #e3f3e8;        /* green for "good" (the lab, the IDE's puzzles), not a met constraint */
-  --open: #007a8f; --openbg: #e8f8fb;        /* teal for "open", the same as press-this */
+  --open: #465c65; --openbg: #edf0f1;        /* teal for "open", the same as press-this */
   --mutbg: #e8eaee; --code: var(--mutbg);    /* a quiet chip's grey, code's background */
-  --s1: #007a8f; --s2: #6f42c1; --s3: #d1007a;   /* chart series (the lab) */
+  --s1: #465c65; --s2: #6f42c1; --s3: #676a6d;   /* chart series (the lab) */
   --shadow: 0 1px 2px rgb(0 0 0 / .06);      /* a card's small shadow (cards sit flat in the kit) */
   --past: #fbf0d9;                           /* the time machine's old paper */
   --num: #1f5fa8; --gutter: #9aa1ac; --ghost: #8a919c;   /* code: numbers, line numbers, ghost text */
@@ -57,22 +57,22 @@
   --was-soft: var(--soft);                   /* the apps' button, calendar item and grid head fill: soft in light, the panel in dark, as before */
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
-  --act: #3ad7ea; --act-tint: #0e3a42; --on-act: #0b1d21; --now: #ff4fa8; --now-tint: #4a1430; --late: #ff6b66; --late-tint: #3d1514;
+  --act: #b0c4cb; --act-tint: #303b40; --on-act: #171b1d; --now: #b5b7ba; --now-tint: #383a3d; --late: #ff6b66; --late-tint: #3d1514;
   --risk: #f0b429; --risk-tint: #3a2b0d; --met: #3ecf7a; --met-tint: #13301d; --critical: #b48cff; --critical-tint: #2a1d45; --closed: #a4abb6; --closed-tint: #2a2e36;
-  --bg: #16181d; --panel: #1f2228; --soft: #23262d; --line: #343944; --ink: #eef0f3; --mut: #b7bdc7; --float: #262a31; --scrim: rgb(0 0 0 / .55); --bar: #101216;
+  --bg: #1a1b1c; --panel: #222324; --soft: #28292a; --line: #505155; --ink: #eef0f3; --mut: #b7bdc7; --float: #262a31; --scrim: rgb(0 0 0 / .55); --bar: #161718;
   --bar-ink: #eef0f3; --bar-mut: #b7bdc7; --bar-wash: #ffffff1a; --bar-on: #ffffff1f; --bar-brand: var(--brand-teal);
-  --slate-1: #52647e; --slate-2: #7a8ca5; --slate-3: #a3b1c4; --slate-4: #c9d2de; --slate-5: #e6eaf0; --raise: none;
-  --bad: #ff6b66; --badbg: #3d1514; --warn: #f0b429; --warnbg: #3a2b0d; --good: #3ecf7a; --goodbg: #13301d; --open: #3ad7ea; --openbg: #0e3a42; --mutbg: #2a2e36;
-  --s1: #3ad7ea; --s2: #b48cff; --s3: #ff4fa8; --shadow: none; --past: #3a2b0d; --num: #8fc1ff; --gutter: #5d646f; --ghost: #7d8591;
+  --slate-1: #5c6265; --slate-2: #83888a; --slate-3: #a9adaf; --slate-4: #c9cbcc; --slate-5: #e6e7e7; --raise: none;
+  --bad: #ff6b66; --badbg: #3d1514; --warn: #f0b429; --warnbg: #3a2b0d; --good: #3ecf7a; --goodbg: #13301d; --open: #b0c4cb; --openbg: #303b40; --mutbg: #2a2e36;
+  --s1: #b0c4cb; --s2: #b48cff; --s3: #b5b7ba; --shadow: none; --past: #3a2b0d; --num: #8fc1ff; --gutter: #5d646f; --ghost: #7d8591;
   --tint: color-mix(in srgb, var(--act) 16%, transparent); --was-soft: var(--panel); } }
 :root[data-theme=dark] { color-scheme: dark;
-  --act: #3ad7ea; --act-tint: #0e3a42; --on-act: #0b1d21; --now: #ff4fa8; --now-tint: #4a1430; --late: #ff6b66; --late-tint: #3d1514;
+  --act: #b0c4cb; --act-tint: #303b40; --on-act: #171b1d; --now: #b5b7ba; --now-tint: #383a3d; --late: #ff6b66; --late-tint: #3d1514;
   --risk: #f0b429; --risk-tint: #3a2b0d; --met: #3ecf7a; --met-tint: #13301d; --critical: #b48cff; --critical-tint: #2a1d45; --closed: #a4abb6; --closed-tint: #2a2e36;
-  --bg: #16181d; --panel: #1f2228; --soft: #23262d; --line: #343944; --ink: #eef0f3; --mut: #b7bdc7; --float: #262a31; --scrim: rgb(0 0 0 / .55); --bar: #101216;
+  --bg: #1a1b1c; --panel: #222324; --soft: #28292a; --line: #505155; --ink: #eef0f3; --mut: #b7bdc7; --float: #262a31; --scrim: rgb(0 0 0 / .55); --bar: #161718;
   --bar-ink: #eef0f3; --bar-mut: #b7bdc7; --bar-wash: #ffffff1a; --bar-on: #ffffff1f; --bar-brand: var(--brand-teal);
-  --slate-1: #52647e; --slate-2: #7a8ca5; --slate-3: #a3b1c4; --slate-4: #c9d2de; --slate-5: #e6eaf0; --raise: none;
-  --bad: #ff6b66; --badbg: #3d1514; --warn: #f0b429; --warnbg: #3a2b0d; --good: #3ecf7a; --goodbg: #13301d; --open: #3ad7ea; --openbg: #0e3a42; --mutbg: #2a2e36;
-  --s1: #3ad7ea; --s2: #b48cff; --s3: #ff4fa8; --shadow: none; --past: #3a2b0d; --num: #8fc1ff; --gutter: #5d646f; --ghost: #7d8591;
+  --slate-1: #5c6265; --slate-2: #83888a; --slate-3: #a9adaf; --slate-4: #c9cbcc; --slate-5: #e6e7e7; --raise: none;
+  --bad: #ff6b66; --badbg: #3d1514; --warn: #f0b429; --warnbg: #3a2b0d; --good: #3ecf7a; --goodbg: #13301d; --open: #b0c4cb; --openbg: #303b40; --mutbg: #2a2e36;
+  --s1: #b0c4cb; --s2: #b48cff; --s3: #b5b7ba; --shadow: none; --past: #3a2b0d; --num: #8fc1ff; --gutter: #5d646f; --ghost: #7d8591;
   --tint: color-mix(in srgb, var(--act) 16%, transparent); --was-soft: var(--panel); }
 :root[data-theme=light] { color-scheme: light; }
 

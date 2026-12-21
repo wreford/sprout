@@ -5,7 +5,7 @@ import {BRANDS} from './brands.js';
 import {PRIMARY,viewURL} from './workspace-views.js';
 export const INTRO_KEY='taskiap.app-introductions';
 export const isBaseApp=key=>PRIMARY.includes(key)||['rounds','lab','sprout'].includes(key);
-export function introsEnabled(storage){try{return (storage??globalThis.localStorage)?.getItem(INTRO_KEY)!=='off'}catch{return true}}
+export function introsEnabled(storage){try{return (storage??globalThis.localStorage)?.getItem(INTRO_KEY)==='on'}catch{return false}}
 export function setIntrosEnabled(enabled,storage){try{(storage??globalThis.localStorage)?.setItem(INTRO_KEY,enabled?'on':'off')}catch{}}
 export function appLaunchURL(key,context={},enabled=introsEnabled()){
  if(context.project===MINING||context.project===TRAIL)return viewURL(key,context);

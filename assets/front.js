@@ -116,9 +116,7 @@ if (viaHome) {
 const spotlight=$('spotlight-media'),spotlightPlay=$('spotlight-play');
 function playSpotlight(){if(player.open||welcome.open||spotlight.querySelector('iframe'))return;const iframe=node('iframe');iframe.title='PULSE code-based introduction';iframe.sandbox='allow-scripts';iframe.className='spotlight-frame loading';iframe.addEventListener('load',()=>{if(!iframe.isConnected)return;setTimeout(()=>{if(!iframe.isConnected)return;iframe.classList.remove('loading');for(const child of [...spotlight.children])if(child!==iframe)child.remove()},180)},{once:true});iframe.src=new URL('pulse.html',directory).href;spotlight.append(iframe)}
 spotlightPlay.onclick=playSpotlight;
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){
- const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>.5)){observer.disconnect();playSpotlight()}},{threshold:.55});observer.observe(spotlight)
-}
+// The catalogue is a reference, not a show. Animation plays only on request.
 for (const [title, entries] of groups) {
   const section = node('section', null, 'tool-group');
   section.append(node('h3', title));
@@ -131,7 +129,7 @@ for (const [title, entries] of groups) {
     if(slug==='iap')dest.searchParams.set('project','harbour-island');
     button.href = canonicalHref(dest.href,location.href);
     button.addEventListener('click',()=>{const u=new URL(button.href);if(hasIntro&&introsEnabled())u.searchParams.set('intro',slug);else u.searchParams.delete('intro');button.href=u.href},{capture:true});
-    button.setAttribute('aria-label', 'Open ' + label + (slug==='lab'?'':' app') + (hasIntro?' with introduction':''));
+    button.setAttribute('aria-label', 'Open ' + label + (slug==='lab'?'':' app') + (hasIntro&&introsEnabled()?' with introduction':''));
 
     const mark=brandImage(slug,51),copy=node('div',null,'tool-copy');copy.append(node('strong',label),node('span',detail));if(mark)button.append(mark);button.append(copy,node('span','›','tool-next'));
     item.append(button);

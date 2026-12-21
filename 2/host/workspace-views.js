@@ -63,8 +63,8 @@ export const VIEWS=Object.freeze({
  commitments:route('Commitments','Commercial commitment and invoicing ledger','workbench',true,[],'/2/apps/commitment-workspace.html'),
  'change-orders':route('Change orders','Priced, reviewed and reconciled contract changes','workbench',true,['contract','date'],'/2/apps/commercial-controls.html?mode=changes'),
  'document-workspace':route('Document control','Packages, submittals and contract deliverables','workbench',true,[],'/2/apps/document-workspace.html'),
- lab:route('Lab','Prototypes and demos','resource',false,[],'/2/lab/'),
- introductions:route('Tool introductions','Product animations','resource',false,[],'/#tools'),
+ lab:route('Lab','Optional workflow experiments and concept demonstrations','resource',false,[],'/2/lab/'),
+ introductions:route('Tool introductions','Optional demonstrations of project tools','resource',false,[],'/#tools'),
  notes:route('Notes','Design notes','resource',false,[],'/all.html'),
  bootcamp:route('Bootcamp','Field exercises','resource',false,[],'/pmp-field-drill/'),
  about:route('About','Project information','resource',false,[],'/about.html'),
@@ -139,7 +139,7 @@ export const TREE=[
  ['CORE',['atlas','core-workbench','triage',['Design & decisions',['rfi','decisions','issues']],['Actions & changes',['minutes','actions','punch','change-orders','waiting','till-receipt']],['People & knowledge',['orgs','contacts','pipeline','interactions','lessons','lessons-ahead','fleet','modules','standards']]]],
  ['PROCS',['sops','toolbox-talks']],
  ['XTRŮD',['xtrud','drawing-viewer','xtrud-study','library','calculators']],
- ['Resources',['lab','introductions','sprout','sqlite','notes','bootcamp','feature-comparison','about']]
+ ['Resources',['about','feature-comparison','notes','bootcamp','lab','introductions',['Technical tools',['sprout','sqlite']]]]
 ];
 const nested=items=>items.flatMap(x=>typeof x==='string'?[x]:nested(x[1]));
 export const FAMILIES=TREE.map(([label,items])=>[label,nested(items)]);

@@ -10,6 +10,7 @@ import { contours, range, heightAt, cutFill } from '../../engine/terrain.js';
 import { installGis, loadGis, paintGis, inspectGis } from './site-gis.js';
 import { held } from './menu.js';
 import { footprintIndex, contourChunks, overlaps } from './site-spatial.js';
+import {neutralHex} from './model-palette.js';
 import { DENSE_LIMIT,batchable,denseScene,disposeDense,hitId,pickable } from './site-dense.js';
 
 const TILE = 256, MAXZ = 19, RAD = Math.PI / 180;
@@ -168,7 +169,7 @@ function paintNow(el) {
     }
     if(!pick)continue;
     const q=entry.q.map(w=>[w[0]*scale-x0,w[1]*scale-y0]);
-    poly(q,it.colour,it.chosen?'#1d1d1d':!it.context&&it.state==='going-in'?'#d2691e':'rgba(0,0,0,0.45)',it.state==='later'?[3,3]:null);
+    poly(q,neutralHex(it.colour),it.chosen?'#1d1d1d':!it.context&&it.state==='going-in'?'#d2691e':'rgba(0,0,0,0.45)',it.state==='later'?[3,3]:null);
     if(pickable(it))pick.push(q);if(!it.context)painted++;
   }
   g.globalAlpha=1;
@@ -322,12 +323,12 @@ function scene(el, n) {
 function build(el, T) {
   const u = el._ui, box = el.querySelector('.site-gl'), r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(matchMedia("(pointer: coarse)").matches?1.25:2, devicePixelRatio || 1)); box.appendChild(r.domElement);
-  const sc = new T.Scene(); sc.background = new T.Color(0xdfe7ee);
+  const sc = new T.Scene(); sc.background = new T.Color(0xe3e5e5);
   const cam = new T.PerspectiveCamera(40, 1, 0.5, 2000);   // placed by fill, to fit what is drawn
   const ctl = new T.OrbitControls(cam, r.domElement); ctl.maxPolarAngle = Math.PI / 2.05; ctl.enableDamping = false;
-  sc.add(new T.HemisphereLight(0xffffff, 0x8a8270, 1.6)); const sun = new T.DirectionalLight(0xffffff, 1.8); sun.position.set(-30, 60, 20); sc.add(sun);
+  sc.add(new T.HemisphereLight(0xffffff, 0x959595, 1.6)); const sun = new T.DirectionalLight(0xffffff, 1.8); sun.position.set(-30, 60, 20); sc.add(sun);
   const group = new T.Group(); sc.add(group);
-  const toonBands=new T.DataTexture(new Uint8Array([105,185,255]),3,1,T.RedFormat);toonBands.minFilter=toonBands.magFilter=T.NearestFilter;toonBands.needsUpdate=true;
+  const toonBands=new T.DataTexture(new Uint8Array([135,166,194,222,255]),5,1,T.RedFormat);toonBands.minFilter=toonBands.magFilter=T.NearestFilter;toonBands.needsUpdate=true;
   Object.assign(u, { T, r, sc, cam, ctl, group, toonBands, ready: true, items:new Map(), mats:new Map(), extras:[], frame:0, geometryBuilds:0 });
   const draw = () => { if(u.frame||u.disposed)return; u.frame=requestAnimationFrame(()=>{
     u.frame=0;if(u.disposed||!el.isConnected)return;const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
@@ -383,13 +384,13 @@ function fill(el) {
     if(!row){row={signature,shapes:[]};u.items.set(it.id,row);
       for(const s of it.shapes||[]){
         let m;
-        if(Array.isArray(s)){m=new T.Mesh(new T.BoxGeometry(Math.max(.02,s[1]-s[0]),Math.max(.02,s[5]-s[4]),Math.max(.02,s[3]-s[2])),mat(it.colour,f));m.position.copy(V(T,(s[0]+s[1])/2,(s[2]+s[3])/2,(s[4]+s[5])/2))}
-        else {const p=V(T,...s.from),q=V(T,...s.to),len=p.distanceTo(q);m=new T.Mesh(new T.BoxGeometry(s.size,s.size,len),mat(it.colour,f));m.position.copy(p.clone().add(q).multiplyScalar(.5));m.lookAt(q)}
+        if(Array.isArray(s)){m=new T.Mesh(new T.BoxGeometry(Math.max(.02,s[1]-s[0]),Math.max(.02,s[5]-s[4]),Math.max(.02,s[3]-s[2])),mat(neutralHex(it.colour),f));m.position.copy(V(T,(s[0]+s[1])/2,(s[2]+s[3])/2,(s[4]+s[5])/2))}
+        else {const p=V(T,...s.from),q=V(T,...s.to),len=p.distanceTo(q);m=new T.Mesh(new T.BoxGeometry(s.size,s.size,len),mat(neutralHex(it.colour),f));m.position.copy(p.clone().add(q).multiplyScalar(.5));m.lookAt(q)}
         m.matrixAutoUpdate=false;m.updateMatrix();group.add(m);row.shapes.push({m,edge:null});u.geometryBuilds++;
       }
     }
-    for(const shape of row.shapes){const {m}=shape;m.visible=!!f;m.material=mat(it.colour,f);m.userData.id=pickable(it)?it.id:'';
-      const outlined=!!f&&!it.context&&it.state!=='later',edgeColour=it.chosen?0x111111:it.state==='going-in'?0xd2691e:0x425854,edgeAlpha=it.chosen||it.state==='going-in'?1:.36;
+    for(const shape of row.shapes){const {m}=shape;m.visible=!!f;m.material=mat(neutralHex(it.colour),f);m.userData.id=pickable(it)?it.id:'';
+      const outlined=!!f&&!it.context&&it.state!=='later',edgeColour=it.chosen?0x111111:it.state==='going-in'?0xd2691e:0x454747,edgeAlpha=it.chosen||it.state==='going-in'?1:.55;
       if(outlined&&!shape.edge){const edge=shape.edge=new T.LineSegments(new T.EdgesGeometry(m.geometry),mat(edgeColour,edgeAlpha,true));edge.position.copy(m.position);edge.quaternion.copy(m.quaternion);edge.matrixAutoUpdate=false;edge.updateMatrix();group.add(edge)}
       if(shape.edge){shape.edge.visible=outlined;if(outlined)shape.edge.material=mat(edgeColour,edgeAlpha,true)}
     }
@@ -454,7 +455,7 @@ async function ground(el, n, a) {
   if (u.ground) { u.sc.remove(u.ground); u.ground.material.map?.dispose(); u.ground.material.dispose(); u.ground.geometry.dispose(); u.ground = null }
   const credit = el.querySelector('.site-credit'); credit.innerHTML = '';
   if(n.focus)return;
-  if (!n.ground) { const g = new T.Mesh(new T.CircleGeometry(120, 64), new T.MeshLambertMaterial({ color: 0xcfd6cc })); g.rotation.x = -Math.PI / 2; g.position.y = -0.32; u.sc.add(u.ground = g); u.draw?.(); return }
+  if (!n.ground) { const g = new T.Mesh(new T.CircleGeometry(120, 64), new T.MeshLambertMaterial({ color: 0xcbd0ce })); g.rotation.x = -Math.PI / 2; g.position.y = -0.32; u.sc.add(u.ground = g); u.draw?.(); return }
   const { mapAround } = await import('./gis.js'), metres = 240, m = await mapAround(a, metres, 1024);
   if (u.disposed || u.groundKey !== want) return;
   const tex = new T.CanvasTexture(m.canvas); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;

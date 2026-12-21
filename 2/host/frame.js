@@ -52,6 +52,8 @@ if (page && top) {
   const mark = shell.querySelector('.brandic');
   if (mark?.getAttribute('src') !== '/icons/taskiap-mark.svg') mark?.setAttribute('src', '/icons/taskiap-mark.svg');
   top.querySelector('.meet-hal')?.remove();
+  // A context link, not a banner: every core work screen remains a fictional demonstration.
+  if(!top.querySelector('.demo-context')){const a=document.createElement('a');a.className='demo-context';a.href='/about.html#limits';a.textContent='Demo';a.title='Fictional project · purpose and limitations';a.setAttribute('aria-label','Fictional demo: purpose and limits');top.querySelector('#theme')?.before(a)}
   // A direct old register URL still lands on its working page, with a short return to the CORE type.
   if (CORE_REGISTER_ROUTES.has(here) && !top.querySelector('.core-register-back')) {
     const register = REGISTER_BY_ROUTE.get(here);

@@ -1,3 +1,4 @@
+import {neutralHex} from '../host/model-palette.js';
 import {campScene,areaFor,CAMP_MODEL} from './camp-scene-model.js';
 import {activeWorkspace,MINING} from '../host/project-workspace.js';
 import {screenVisible} from '../host/workspace-visibility.js';
@@ -14,7 +15,7 @@ function link(file,params={}){const u=new URL(file,location.href);for(const [k,v
 function levelRows(){const rows=detailRows(data?.rows||[],detail);if(!area||site?.model!==CAMP_MODEL)return rows;const hier=new Map((db.wbs||[]).map(r=>[r.id,r]));return rows.filter(r=>areaFor(r,hier)===area)}
 function visible(){return levelRows().filter(r=>(!isolated||r.id===selected)&&matches(r,$('search').value,$('class').value))}
 function rectangle(b,attrs={}){return elem('rect',{x:b[0],y:-b[3],width:Math.max(.001,b[1]-b[0]),height:Math.max(.001,b[3]-b[2]),'vector-effect':'non-scaling-stroke',...attrs})}
-function boxAttrs(r){return {fill:r.colour&&/^#[0-9a-f]{6}$/i.test(r.colour)?r.colour:'#587c8a','fill-opacity':r.id===selected ? .95 : .52,stroke:r.id===selected?'#ffffff':'#96aeb7','stroke-width':r.id===selected?2.3:.8,class:'element'+(r.id===selected?' selected':''),role:'button',tabindex:0,'aria-label':r.title}}
+function boxAttrs(r){return {fill:r.colour&&/^#[0-9a-f]{6}$/i.test(r.colour)?neutralHex(r.colour):'#92999b','fill-opacity':r.id===selected ? .95 : .52,stroke:r.id===selected?'#ffffff':'#96aeb7','stroke-width':r.id===selected?2.3:.8,class:'element'+(r.id===selected?' selected':''),role:'button',tabindex:0,'aria-label':r.title}}
 function shape(r,b){const rect=rectangle(b,boxAttrs(r));rect.append(elem('title',{},r.title+' · '+r.cls));rect.addEventListener('click',()=>choose(r.id));rect.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(r.id)}});return rect}
 function applyView(){map.setAttribute('viewBox',view.join(' '));$('scale').textContent='View width '+fmt(view[2],0)+' m'}
 function fit(focus=false,siteExtent=false){let r=visible();if(focus&&selected){const x=r.find(x=>x.id===selected);if(x)r=[x]}

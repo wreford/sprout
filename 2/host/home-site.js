@@ -27,7 +27,7 @@ export function mountHomeSite(el){
   controls();stage.replaceChildren();
   if(!rows.length){stage.append(elem('p','No published model geometry available.'));foot.hidden=true;return}foot.hidden=false;
   const data=projectedScene(rows,{turn,all,plan:mode==='plan'}),svg=svgEl('svg',{viewBox:data.view.join(' '),role:'img','aria-label':mode==='plan'?'Published project plan':'Published design model, isometric view',preserveAspectRatio:'xMidYMid meet'});
-  for(const f of data.faces){const active=f.id===selected,q=svgEl(f.beam?'polyline':'polygon',{points:f.points.map(p=>p.join(',')).join(' '),fill:f.beam?'none':f.colour,stroke:active?'#ffdf73':f.beam?f.colour:'#354f59','stroke-width':f.beam?Math.max(f.width,1):active?3:1,'vector-effect':f.beam?'none':'non-scaling-stroke',class:'home-site-face'});const tip=svgEl('title');tip.textContent=f.name;q.append(tip);q.onclick=()=>choose(f.id);svg.append(q)}
+  for(const f of data.faces){const active=f.id===selected,q=svgEl(f.beam?'polyline':'polygon',{points:f.points.map(p=>p.join(',')).join(' '),fill:f.beam?'none':f.colour,stroke:active?'#ffdf73':f.beam?f.colour:'#444749','stroke-width':f.beam?Math.max(f.width,1):active?3:1,'vector-effect':f.beam?'none':'non-scaling-stroke',class:'home-site-face'});const tip=svgEl('title');tip.textContent=f.name;q.append(tip);q.onclick=()=>choose(f.id);svg.append(q)}
   stage.append(svg);
  }
  async function startScene(){

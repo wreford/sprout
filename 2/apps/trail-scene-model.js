@@ -6,7 +6,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const height=(s,i,j)=>s.z[j*s.nx+i]*(s.unit==='dm'?.1:1);
 const vertex=(s,i,j)=>[s.origin[0]+i*s.step,s.origin[1]+j*s.step,height(s,i,j)];
 const xyz=p=>[p[0],p[2],-p[1]];
-const colour=h=>{const c=clamp((h-.45)/2.5,0,1);return [.32+.12*c,.44+.15*c,.28+.08*c]};
+const colour=h=>{const c=clamp((h-.45)/2.5,0,1);return [.56+.22*c,.57+.22*c,.56+.22*c]};
 function clippedWater(tri,level){
  const out=[];for(let i=0;i<3;i++){const a=tri[i],b=tri[(i+1)%3],inA=a[2]<=level,inB=b[2]<=level;
   if(inA)out.push([a[0],a[1],level+.008]);
