@@ -113,7 +113,7 @@ const TILES = 'https://tile.openstreetmap.org';   // the one other host pictures
 export const allowed = (address, picture) => { let u, here; try { here = new URL(document.baseURI); u = new URL(String(address ?? ''), here) } catch (e) { return false }
   return u.protocol === here.protocol && u.host === here.host || (picture ? u.protocol === 'data:' || u.protocol === 'blob:' || u.origin === TILES : ['http:', 'https:', 'mailto:', 'tel:'].includes(u.protocol)) };
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { intro: 'div', 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', dash: 'div', fits: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
+const TAGS = { 'site-xr': 'div', intro: 'div', 'four-d': 'div', pin: 'a', write: 'div', signal: 'span', 'home-hint': 'aside', slider: 'input', link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', output: 'div', column: 'div', row: 'div', split: 'div', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div', map: 'div', scene: 'div', gantt: 'div', wall: 'div', dash: 'div', fits: 'div', month: 'div', csv: 'button', library: 'div', 'page-map': 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -138,6 +138,7 @@ function patch(el, n) {
   if (tag === 'gantt' || tag === 'wall') (tag === 'gantt' ? gantt : wall)(el, n, on => send(eventFor(el, on)));
   if (tag === 'blocks') redraw(el);
   if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
+  if (tag === 'site-xr' && !el._xr) el._xr = import('./site-xr.js').then(m => m.mountXR(el));
   if (tag === 'four-d') { if (!el._syncFourD) fourD(el); else { el._syncFourD(); el._sizeFourD() } }
   if (tag === 'intro' && !el._intro) el._intro = import('./intro.js').then(m => m.intro(el));   // the owner's animation, the home's first tile, made once
   if (tag === 'fits') (el._fits ||= import('./fits.js')).then(m => m.fits(el));   // the home's loop of how it fits together, loaded with its first tile, drawn afresh when PATH's figures on it change

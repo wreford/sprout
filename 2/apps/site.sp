@@ -187,7 +187,10 @@ workbench :
   content : column
       row
         column [label "SITE / PROJECT MODEL", heading (site title)] .. [class : "site-title"]
-        segments [[["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["model", "3D geometry"], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
+        row [
+          pick ["SITE view", [["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["model", "3D geometry"], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
+          [tag : "site-xr", project : site project, model : site model, title : site title, detail : s detail, chosen : s chosen, isolate : s isolated]
+        ]
       row [link ["site-path.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "SITE + PATH"]] .. [class : "v-button"], link ["site-pulse.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "SITE + PULSE"]] .. [class : "v-button"], link ["site-pack.html?project={site project}&model={site model}&show={selected-package s}", [label "SITE + PACK"]] .. [class : "v-button"], link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]] .. [class : "site-views"]
       pick ["Model detail", [["", "LOD 0 · Project overview (4D)"]] .. ((s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "") and (s detailParents get (el id) = true)]) each [el | [el id, el element]]), root, [on : "detail"]] .. [class : "site-picker"]
       if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "LOD 1 · Assembly overview"]] .. (sub each [el | [el id, el element]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
