@@ -103,7 +103,7 @@ function home() {
   }).join("");
   const rest = kinds.filter(({k})=>!REGISTER_BY_KIND.has(k) && counts.has(k));
   const other = rest.length ? `<details class="core-map"><summary>Other stored record types <span class="a-mut">(${rest.length})</span></summary><p class="a-small">Specialized app data and system records. Browse them without changing the source.</p><ul class="a-rows">${rest.map(({k})=>`<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k)||0)}</span></li>`).join("")}</ul></details>` : "";
-  return `<div class="core-head"><div><p class="core-kicker">SHARED PROJECT RECORDS</p><h1>CORE</h1><p class="a-small">Find records, explore their connections or open a register.</p></div><a class="cw-home-link" href="#workbench">Open workbench ↗</a></div>
+  return `<div class="core-head"><div><p class="core-kicker">Project records</p><h1>CORE</h1><p class="a-small">Find records, explore their connections or open a register.</p></div><a class="cw-home-link" href="#workbench">Open workbench ↗</a></div>
     ${controls()}
     ${find ? `<h2>Results <span class="a-mut">${num(rs.length)}</span></h2>${rs.length ? `<ul class="a-rows core-results">${rs.slice(0, shown).map(recRow).join("")}</ul>` : '<p class="a-mut">No matching records. Try a broader search or change the project.</p>'}${rs.length > shown ? '<p><button class="v-button a-more" data-more>Show more</button></p>' : ''}` :
       `<div class="core-count">${num(all.length)} stored records · ${counts.size} types in view</div><div class="core-families">${folders}</div>${other}`}

@@ -6,7 +6,7 @@ about : "Any plain register (issues, risks, decisions, permits, assumptions, saf
 which : [name | registers find [x | x name = name] else (registers find [x | x name = "issues"])]
 
 start :
-  today : "2027-04-19", waits : none, c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], filter : no-filter, open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : [], page : 1
+  today : "2027-04-19", waits : none, path-event : none, c : registers 1, view : [project : "ALL", projects : [], portfolios : []], items : [], filter : no-filter, open : "", as : "list", record : "", log : [], draft : "", due : "", note : "", others : [], link : "", hidden : [], activities : [], held-through : [], page : 1
 
 #labels : "the register's field labels as a cell (field : label), for the record's view and its history in sentences"
 labels : [c | c fields fold [[], [a f | a with [f 1, f 2]]]]
@@ -21,7 +21,7 @@ is-late-in : [c r today | c due != "" and (r has (c due)) and (r with ["status",
 said-of : [r f | "{r get f else ""}"]
 name-of : [r | ["title", "name", "summary"] each [f | said-of [r, f]] find [t | t != ""] else ""]
 
-opened : [s e | reg : which (e self), found : (reg kind records), ws : ([e] keep [x | (x get "by" else "") = "" and (reg kind is-in holding-kinds)] each path-waits), s .. [waits := (if (ws count = 0) [none, ws 1]), as := kept-as [s, e], today := e today, c := reg, view := (e project view-of), items := found, hidden := (e get "columns" else [])]]
+opened : [s e | reg : which (e self), found : (reg kind records), forecast : (if ((e get "by" else "") = "" and (reg kind is-in holding-kinds)) [[today : e today, project : e project, who : (e get "who" else "")], none]), ws : (if ((forecast != none) and (s record != "")) [path-waits forecast, none]), s .. [path-event := forecast, waits := ws, as := kept-as [s, e], today := e today, c := reg, view := (e project view-of), items := found, hidden := (e get "columns" else [])]]
 
 #as-listed : "a record as the shared list reads it: its status from the register's own field (stage for some), its due date from the date that can be late (due-field; a register without one leaves it out)"
 as-listed : [c r | (r with ["status", status-of [c, r]]) .. (if (c due = "") [[], [due-field : c due]])]
@@ -103,9 +103,9 @@ set-field :
       keep-one [s, r with [part, v]])
 
 #open-one : "a record open on its own: every other kind's records (for its links both ways), its versions from the change log, and, for a kind that can hold work, the schedule's activities and what work is held through (components, requirements), read as it opens"
-#what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out as this page opens as itself (a few hundredths of a second; not when another page opens it, as TODAY does), the same for every record it shows; none when PATH isn't there"
+#what-waiting-costs : "what waiting on an open record costs, from PATH's own run as PATH works it out when it opens (decision 85; read, not driven: none of PATH's events are sent): worked out when a record detail is opened (not for the list, and not when another page opens it, as TODAY does); cached within the current page context, refreshed with the begin event; none when PATH isn't there"
 path-waits : [e | p : ("path" begun-with [on : "begin", today : e today, who : (e get "who" else ""), project : e project]), plan : (p get "plan" else none), if (plan = none) [none, plan waits]]
-show : [s id | selected : (s items find [x | x id = id]), named : (link-ids selected), kin : (record-kinds keep [k | k != (s c kind)] each [k | got : (try [k related [id : id, ids : named]]), if (got get "ok" = none) [k records, got ok]] fold [[], [a x | a .. x]]), holds : (s c kind is-in holding-kinds), s .. [record := id, others := kin, log := (s c kind history keep [h | h id = id]), note := "", link := "", open := "", activities := (if (holds) ["activities" records, []]), held-through := (if (holds) [[components : "components" records, requirements : "requirements" records], []])]]
+show : [s id | selected : (s items find [x | x id = id]), named : (link-ids selected), kin : (record-kinds keep [k | k != (s c kind)] each [k | got : (try [k related [id : id, ids : named]]), if (got get "ok" = none) [k records, got ok]] fold [[], [a x | a .. x]]), holds : (s c kind is-in holding-kinds), ws : (if ((s waits = none) and (s path-event != none)) [path-waits (s path-event), s waits]), s .. [record := id, waits := ws, others := kin, log := (s c kind history keep [h | h id = id]), note := "", link := "", open := "", activities := (if (holds) ["activities" records, []]), held-through := (if (holds) [[components : "components" records, requirements : "requirements" records], []])]]
 
 #link-one : "the id typed linked from the record (ring 3's link-refusal says why not)"
 add-link : [s id | r : (s items find [x | x id = id]), other : (s link words join " "), candidate : (if ((s others .. (s items)) has-any [x | x id = other]) [[], (record-kinds keep [k | k != (s c kind)] each [k | got : (try [k related [id : "", ids : [other]]]), got get "ok" else []] fold [[], [a x | a .. x]])]), why : link-refusal [s others .. candidate .. (s items), r, other], if (why = "") [(keep-one [s .. [others := (s others .. (candidate keep [x | (s others find [y | y id = (x id)]) = none]))], link-added [r, other]]) .. [link := ""], s .. [note := why]]]

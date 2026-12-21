@@ -201,7 +201,7 @@ draw :
       visible : (if (s find != "") [f each [n | [node : n, depth : 0]], idx roots fold [[], [x n | x .. (tree-nodes [s, idx, n, 0])]]])
       shown : (visible take (s visible-limit))
       column [
-        column [label "WORK BREAKDOWN STRUCTURE" .. [class : "scope-kicker"], heading title, para "Follow the budget from project to work package." .. [class : "quiet"], link ["scope-path.html?project={s view project}", [label "Time-phased estimate · Estimate"]]] .. [class : "scope-header"]
+        column [label "WORK BREAKDOWN STRUCTURE" .. [class : "scope-kicker"], heading title, para "Project and work package budgets." .. [class : "quiet"], link ["scope-path.html?project={s view project}", [label "Time-phased estimate · Estimate"]]] .. [class : "scope-header"]
         if ((s detail-count > 0) and ((s view project) is-in ["ALL", "harbour-island"])) [link ["scope-detail.html?project={s view project}", [label "Detailed work planning · {s detail-count} records"]] .. [class : "v-button"], nothing]
         budget-summary-indexed [s, m, idx]
         para "CAD. WBS roll-ups use child budgets where available; they are not actual spend. Right-click or hold a calculated amount to try its formula in Sprout." .. [class : "scope-basis quiet"]

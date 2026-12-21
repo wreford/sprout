@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-21T03:18:45.301Z",
+  "generatedAt": "2026-12-21T03:30:03.396Z",
   "scope": "TaskIAP 2.0 applications, restored Xtrůd CAD and its Sprout3 runtime, shared engine, Sprout IDE/source tooling, Lab, website, SVG marks and code-based introductions; authored nonblank physical lines, including comments. Vendor, generated native app snapshots, canonical route copies, binaries, articles and unrelated legacy prototypes excluded.",
-  "files": 675,
+  "files": 680,
   "ignoredGenerated": 47,
-  "total": 78529,
+  "total": 78825,
   "languages": {
-    "JavaScript": 53467,
-    "HTML": 10141,
+    "JavaScript": 53645,
+    "HTML": 10184,
     "Sprout": 8956,
     "CSS": 4804,
     "SVG": 270,
-    "Python": 880,
+    "Python": 955,
     "C": 11
   },
   "groups": {
@@ -18,17 +18,17 @@
     "SCOPE & PACK (work and cost)": 1646,
     "TODAY & reporting": 1682,
     "PATH & IAP (planning)": 2293,
-    "Tests & measurement": 7313,
+    "Tests & measurement": 7469,
     "PULSE & ROUNDS (field)": 2398,
     "SITE & XTRŮD (spatial)": 3167,
     "Example project data": 4441,
     "Sprout IDE & source tooling": 3773,
-    "HAL & shared interface": 4713,
-    "Persistence & event loop": 1585,
-    "Lab & interactive demos": 12342,
+    "HAL & shared interface": 4714,
+    "Persistence & event loop": 1680,
+    "Lab & interactive demos": 12385,
     "TRIAGE (Lab review)": 350,
     "Sprout language & runtime": 4897,
-    "Website & introductions": 4306,
+    "Website & introductions": 4307,
     "Shared engine (geometry, time, risk)": 776,
     "XTRŮD full CAD": 18183
   },
@@ -76,27 +76,47 @@
       ],
       "measurement": "Node SQLite seed fixture; exact field/adjacency parity. Browser warm startup showed no material improvement."
     },
+    "registerStartup": {
+      "samples": [
+        [
+          "Requirements",
+          4760,
+          3215
+        ],
+        [
+          "RFIs",
+          5436,
+          3795
+        ],
+        [
+          "Submittals",
+          5661,
+          3269
+        ]
+      ],
+      "measurement": "Warm headless browser first-idle sample; full PATH waiting forecast deferred until actual detail view. Exact 30-item forecast and full rendered view parity on three fixture records."
+    },
     "reportCount": 10000,
     "activityCount": 1500,
     "reps": 5,
-    "joinMs": 68.4,
-    "filterMs": 4.1,
-    "mapMs": 4.1,
+    "joinMs": 38.5,
+    "filterMs": 3.1,
+    "mapMs": 3.1,
     "mapGroups": 62,
     "mapRows": 10000,
     "firstPage": 40,
     "joined": 10000,
     "projectRecords": 27424,
-    "seedMs": 2833,
+    "seedMs": 2485,
     "deliverables": 55,
     "legalInstruments": 51,
     "legalProvisions": 2085,
     "legalCompressedBytes": 1100311,
     "modelElements": 2626,
     "workDetails": 4533,
-    "cpmMs": 691.1,
+    "cpmMs": 567.3,
     "cpmActivities": 70,
     "environment": "Node 24.24.0 · cloud test computer",
-    "measuredAt": "2026-12-21T03:18:45.302Z"
+    "measuredAt": "2026-12-21T03:30:03.397Z"
   }
 }

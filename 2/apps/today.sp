@@ -205,7 +205,7 @@ the-end :
   apps : ((gone each [x | x app]) .. (s cards each [c | c title])) unique
   box
     heading "Review complete"
-    para (if (s cards count + (gone count) = 0) ["Nothing needs you in this project.", "{gone count} done, {away count} for later, {skipped count} skipped."])
+    para (if (s cards count + (gone count) = 0) ["No pending actions in this project.", "{gone count} done, {away count} for later, {skipped count} skipped."])
     column (apps each [t | n : [xs | xs keep [x | (x get "app" = t) or (x get "title" = t)] count], row [label t, label "{n gone} done", label "{n away} later", label "{n skipped} skipped"]]) .. [class : "today-end-summary"]
     if (skipped count = 0) [nothing, row [button ["Go through the skipped ones", [on : "again"]]]]
 

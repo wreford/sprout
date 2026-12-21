@@ -13,7 +13,7 @@ import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
 import { made } from './colour.js';   // every name a page makes: the editor marks a name nothing makes
 import { blocks, edit as blockEdit } from '../sprout/blocks.js';
-import { seedRows, past, orgMissing, PROJECT, DEMO_VERSION, BY_A_PERSON } from '../demo/demo.js';
+import { seedRows, past, orgMissing, PROJECT, DEMO_VERSION } from '../demo/demo.js';
 import { APPS } from '../demo/apps.js';
 import { TODAY } from '../demo/data.js';
 const { RUNAWAY } = S;   // 5 s: a check, a draw or a turn past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
@@ -48,17 +48,28 @@ Object.assign(FIELDS, { positions: ['id', 'project', 'title', 'reports-to', 'hel
 // the demonstration, written once when nothing is kept yet (2/demo/demo.js), as one event
 // (a store written before the org chart gets its positions, grants and the company's own people once, as plain additions
 // by nobody: nothing it holds is touched; demo.js orgMissing)
-const seedOrg = () => { const rows = orgMissing(db.selectArrays("select kind, id from records where kind in ('positions', 'grants', 'contacts')")); if (rows.length) { E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]) }); E.wrote() } };
-// A store an older version of the demonstration wrote (its meta's version, 1 when it has none) is cleared and written
-// again, unless a person changed something in it: then it is kept, and stale tells the tab to say so (demo.js
-// DEMO_VERSION); again: Start again (frame.js), every record cleared and the demonstration written again
+const seedOrg = () => {
+  const rows=orgMissing(db.selectArrays("select kind,id from records where kind in ('positions','grants','contacts') union select kind,id from changes where kind in ('positions','grants','contacts')"));
+  if(rows.length)try{E.write(db,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos])});E.wrote()}
+  catch(error){E.deferStartupUpgrade(db,error,"Organization details")}
+};
+// An existing store is kept over a newer demonstration. Additive migration
+// is handled in store-worker, and only explicit Start again clears records.
 let stale = false;
-const seedDemo = again => { const v = db.selectValue("select coalesce(data->>'version', 1) from records where kind = 'meta'");
-  stale = !again && v !== undefined && v !== DEMO_VERSION && !!db.selectValue(BY_A_PERSON);
-  if (v !== undefined && !again && (v === DEMO_VERSION || stale)) return seedOrg();
-  if (v !== undefined) E.clear(db);
-  const had = db.selectValues("select data from records where kind = 'field-reports'").map(t => JSON.parse(t));
-  const rows = seedRows({ 'field-reports': had }); mark('seed-rows'); const put=rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]), history=past(rows); mark('seed-history'); E.write(db,{put,seed:true,past:history}); mark('seed-sqlite'); E.wrote() };
+const seedDemo = again => {
+  const v = db.selectValue("select coalesce(data->>'version', 1) from records where kind = 'meta' and id='kinds'");
+  const hasRecords = !!db.selectValue("select 1 from records limit 1");
+  stale = !again && hasRecords && v !== undefined && v !== DEMO_VERSION && !!db.selectValue("select 1 from records where kind='projects' and id=?",[PROJECT]);
+  // No implicit reset, even if the browser's records have no person edits,
+  // no meta row, or a failed/unsupported migration. "Start again" remains an
+  // explicit user action; a failed migration never authorizes it.
+  if (hasRecords && !again) {
+    if(!E.migrationWarning&&db.selectValue("select 1 from records where kind='projects' and id=?",[PROJECT]))return seedOrg();
+    return;
+  }
+  if (again && hasRecords) E.clear(db);
+  const rows = seedRows(null); mark('seed-rows'); const put=rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]), history=past(rows); mark('seed-history'); E.write(db,{put,seed:true,past:history}); mark('seed-sqlite'); E.wrote()
+};
 // The pages 2.0 kept in its own database before 05DEC2026 (pool taskiap-2, /pages.db): their versions copied in, once,
 // when this store has none; the old file is left where it is, never deleted, and its made-up records stay in it
 async function movePages() {
@@ -71,8 +82,10 @@ async function movePages() {
       try { rows = m.selectArrays('select name, n, at, origin, source from versions order by name, n'); codes = m.selectArrays('select hash, source from code') } finally { m.close() } }
     finally { pool.pauseVfs() } }
   catch (e) { return }   // no old file (or it couldn't be read): nothing to move
-  if (rows.length) await use(d => d.transaction(() => { for (const v of rows) d.exec({ sql: 'insert or ignore into versions values (?, ?, ?, ?, ?)', bind: v });
-    for (const c of codes) d.exec({ sql: 'insert or ignore into code values (?, ?)', bind: c }) }));
+  if(rows.length)try{await use(d=>E.atomic(d,()=>{for(const v of rows)d.exec({sql:'insert or ignore into versions values (?, ?, ?, ?, ?)',bind:v});
+    for(const c of codes)d.exec({sql:'insert or ignore into code values (?, ?)',bind:c})}))}
+  catch(error){await use(d=>E.deferStartupUpgrade(d,error,"Older saved page versions"));}
+
 }
 const M = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '), two = n => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${two(d.getDate())}${M[d.getMonth()]}${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
@@ -282,8 +295,16 @@ const host = { 'changes-since': since,
 };
 // "daily" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given
 // back (only for what CORE's demonstration lacks)
-const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words.records.host(kind); if (S.count(kept.f)) return kept; if (loop.cut !== null) return made;   // looking back: shown, not kept
-  for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v, kind }); return made });
+const recordsOr = S.word('records-or', (kind, made) => {
+  const kept=loop.words.records.host(kind);if(S.count(kept.f))return kept;
+  // These examples belong to an actual, seeded Harbour Island demonstration.
+  // Absence in an unrelated database or a historical view is real absence, and
+  // a kind intentionally deleted by the person must not reappear on app open.
+  if(loop.cut!==null||E.migrationWarning||!db.selectValue("select 1 from records where kind='meta' and id='kinds'")||
+     !db.selectValue("select 1 from records where kind='projects' and id=?",[PROJECT])||
+     db.selectValue("select 1 from changes where kind=? limit 1",[kind]))return kept;
+  for(let k=1;k<=S.count(made.f);k++)S.effect({effect:'save',cell:made.f.get(k).v,kind});return made;
+});
 // "harbour-island" view-of: what a page needs to show the records CORE shows with that project in view (ring 3's in-view):
 // the project, and the projects and portfolios; Harbour Island is the one project, always in view (decision 148), so there
 // is nothing else to pick (everything: false, until project-pick goes)
@@ -425,7 +446,7 @@ function draw(t0) {
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), { ...stages, marks }); stages = null;
-  app.good = app.code; drawnAt = now; say({ view: v, asOf: { first: time.first, back: time.back, today: TODAY }, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live, saved: savedNow });   // busy: a turn is paused part way, more is coming notes = []; savedNow = false;
+  app.good = app.code; drawnAt = now; say({ view: v, asOf: { first: time.first, back: time.back, today: TODAY }, stages: first, notes, where, why, migrationWarning:E.migrationWarning, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live, saved: savedNow });   // busy: a turn is paused part way, more is coming notes = []; savedNow = false;
 }
 
 // ---- The time machine (decision 94), for every app at once, from the change log: the app as it was on a date (the loop
