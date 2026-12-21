@@ -2,6 +2,18 @@
 // schedule categories, not invented people, trade certifications or actual crew availability.
 export const KINDS=['activities','fleet','inventory','positions','contacts','orgs','sops'];
 export const SNAPSHOT_SQL="select kind,id,data from records where kind in ('activities','fleet','inventory','positions') and json_extract(data,'$.project')=? union all select kind,id,data from records where kind in ('orgs','contacts','sops') and json_extract(data,'$.project') is null union all select w.kind,w.id,w.data from records w where w.kind='wbs' and w.id in (select json_extract(data,'$.wbs') from records where kind='activities' and json_extract(data,'$.project')=?)";
+// Do not infer that unscoped legacy records belong to Harbour Island. A local
+// snapshot with any explicit resource rows stays local; absent project data can
+// be explored in a separately labelled fixture without modifying the database.
+export function fixtureRows(seed,projectId){
+ const scoped=new Set(['activities','fleet','inventory','positions']);
+ const wbs=new Set(seed.filter(([k,,r])=>k==='activities'&&r.project===projectId).map(([, ,r])=>r.wbs));
+ return seed.filter(([k,id,r])=>scoped.has(k)&&r.project===projectId||['contacts','orgs','sops'].includes(k)&&r.project==null||k==='wbs'&&wbs.has(id)).map(([kind,id,data])=>({kind,id,data}));
+}
+export function hasLocalResources(snapshot){
+ return !!(snapshot.activities.length||snapshot.fleet.length||snapshot.inventory.length||snapshot.roles.length);
+}
+export function initialSource(snapshot){return hasLocalResources(snapshot)?'local':'fixture'}
 export const groups = [
  ['Site orientation & emergency arrangements',()=>true,[]],
  ['Working at heights / fall protection',c=>/concrete|glaziers|finishing|building|riggers|solar/.test(c),[]],
@@ -20,7 +32,7 @@ export function project(rows){
  const crews=new Map();
  const activities=all('activities').map(a=>{
   const key=lower(a.crew),w=read('wbs').get(a.wbs),row=Object.freeze({...a,crewKey:key,area:w?.name||a.wbs||'Unassigned',size:num(a.size)});
-  if(key){const old=crews.get(key)||{key,label:a.crew,activities:[]};old.activities.push(row);crews.set(key,old)}return row
+  if(key){const old=crews.get(key)||{key,label:String(a.crew),activities:[]};old.activities.push(row);crews.set(key,old)}return row
  });
  const trades=[...crews.values()].sort((a,b)=>a.label.localeCompare(b.label)).map(x=>Object.freeze({...x,activities:Object.freeze(x.activities)}));
  const fleet=all('fleet').map(r=>Object.freeze({...r,organization:read('orgs').get(r.owner)?.name||r.owner||'Unassigned'}));
