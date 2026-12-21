@@ -8,3 +8,11 @@ https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/annex-e.html
 Unmodified source IFC-SPF files from the IFC4.x specification models collection.
 No affiliation or endorsement by buildingSMART International is implied.
 The Lab calculates a transient, non-normative geometry preview; the original sample files remain byte-for-byte unmodified.
+
+FZK House, AC20-FZK-Haus.ifc (bundled as fzk-house.ifc.gz; decompressed bytes identical)
+Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT).
+Provided by the authors for unrestricted use, with source attribution requested for publications.
+https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples
+https://www.ifcwiki.org/images/e/e3/AC20-FZK-Haus.ifc
+Original unmodified file. SHA-256 of the decompressed IFC:
+70cc8ff245fc0894201d96496c031005a5cbd7a96b22d8a1b87c5a883fb77994
