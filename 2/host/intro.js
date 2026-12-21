@@ -55,7 +55,7 @@ function createScene(ctx){
       // the tagline (the owner, 20DEC2026), under the name once it is in
       group(say,()=>{
         const y=cy+205+16*(1-say);ctx.font=`500 43px system-ui, sans-serif`;ctx.textAlign='center';
-        ctx.fillStyle=ink;ctx.fillText('Construction-first project management tools.',cx+296,y);
+        ctx.fillStyle=ink;ctx.fillText('Construction project management prototype.',cx+296,y);
         ctx.fillStyle='#007e87';ctx.fillText('Modular tools. Shared project records.',cx+296,y+62);
       });
     }
@@ -272,7 +272,7 @@ const shared={elapsed:reduce.matches?duration:0,run:0,playing:!reduce.matches};
 let made=0;
 export function intro(el,{onFinish,independent=false}={}){
   const id='intro-said-'+(++made);
-  el.innerHTML=`<button type="button" aria-label="Pause animation" aria-describedby="${id}"><canvas aria-hidden="true"></canvas></button><span hidden id="${id}">TaskIAP. Six examples of project records share one concept, the constraint. Their connections form a cube. A building rises from that geometry, with the central point linked to Column C4 on Level 12. Construction-first project management tools. Modular tools. Shared project records. Activate to pause, resume or replay.</span>`;
+  el.innerHTML=`<button type="button" aria-label="Pause animation" aria-describedby="${id}"><canvas aria-hidden="true"></canvas></button><span hidden id="${id}">TaskIAP. Six examples of project records share one concept, the constraint. Their connections form a cube. A building rises from that geometry, with the central point linked to Column C4 on Level 12. Construction project management prototype. Modular tools. Shared project records. Activate to pause, resume or replay.</span>`;
   const control=el.firstChild,canvas=control.firstChild,paint=createScene(canvas.getContext('2d',{alpha:false}));
   const now=independent?{elapsed:reduce.matches?duration:0,run:0,playing:!reduce.matches}:shared;let raf=0,then=0,visible=true,fit=[1,0,0],disposed=false;
   const render=()=>{paint(now.elapsed,now.run,...fit);control.setAttribute('aria-label',now.elapsed>=duration?'Replay TaskIAP animation':now.playing?'Pause animation':'Resume animation')};

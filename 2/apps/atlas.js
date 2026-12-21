@@ -104,12 +104,12 @@ function home() {
       `<li><a class="go" href="#kind=${enc(k)}">${esc(label)} <span class="core-type-count">${num(counts.get(k)||0)}</span></a>${registerLink(k,label)}</li>`).join("")}</ul></details>`;
   }).join("");
   const rest = kinds.filter(({k})=>!REGISTER_BY_KIND.has(k) && counts.has(k));
-  const other = rest.length ? `<details class="core-map"><summary>Other stored record types <span class="a-mut">(${rest.length})</span></summary><p class="a-small">Specialized app data and system records. Inspect every stored field; use the reviewed editor for changes.</p><ul class="a-rows">${rest.map(({k})=>`<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k)||0)}</span></li>`).join("")}</ul></details>` : "";
-  return `<div class="core-head operational-title"><div><p class="core-kicker">Project records</p><h1>CORE</h1><p class="a-small">Find records, explore their connections or open a register.</p></div><a class="cw-home-link" href="#workbench">Workbench</a></div>
+  const other = rest.length ? `<details class="core-map"><summary>Other stored record types <span class="a-mut">(${rest.length})</span></summary><p class="a-small">Specialist app and system records. Use the reviewed editor for changes.</p><ul class="a-rows">${rest.map(({k})=>`<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k)||0)}</span></li>`).join("")}</ul></details>` : "";
+  return `<div class="core-head operational-title"><div><p class="core-kicker">Project records</p><h1>CORE</h1><p class="a-small">Find project records, links and registers.</p></div><a class="cw-home-link" href="#workbench">Workbench</a></div>
     ${controls()}
     ${find ? `<h2>Results <span class="a-mut">${num(rs.length)}</span></h2>${rs.length ? `<ul class="a-rows core-results">${rs.slice(0, shown).map(recRow).join("")}</ul>` : '<p class="a-mut">No matching records. Try a broader search or change the project.</p>'}${rs.length > shown ? '<p><button class="v-button a-more" data-more>Show more</button></p>' : ''}` :
       `<div class="core-count">${num(all.length)} stored records · ${counts.size} types in view</div><div class="core-families">${folders}</div>${other}`}
-    <details class="core-map" data-relationship-map ${mapWanted?"open":""}><summary>Explore the relationship map</summary><p class="a-small">The full store. Bigger dots have more records; thicker lines have more links.</p>${mapWanted&&fullReady?map(""):"<p class=\"a-small\">Open to calculate relationships.</p>"}</details><p class="core-db"><a href="../sqlite/">Open SQLite</a></p>`;
+    <details class="core-map" data-relationship-map ${mapWanted?"open":""}><summary>Record relationships</summary><p class="a-small">Larger dots contain more records. Thicker lines show more links.</p>${mapWanted&&fullReady?map(""):"<p class=\"a-small\">Open to calculate relationships.</p>"}</details><p class="core-db"><a href="../sqlite/">Open SQLite</a></p>`;
 }
 function kind(k) {
   const all = recs.filter(x => x.kind === k && scoped(x)), rs = all.filter(match);
