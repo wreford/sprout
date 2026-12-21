@@ -198,3 +198,22 @@
 .xr-section .xr-card{margin-block:2px;padding-block:4px}
 .xr-summary{padding:.45rem .65rem}
 @media(max-height:480px) and (orientation:landscape){.site-workbench .site-find-row .v-site-related .v-button{min-height:32px}.site-xray .xr-head{padding-top:8px}}
+
+/* SITE's model is the working surface. Display context and navigation in one compact rail. */
+.site-early-root {display:contents}
+.site-workbench .site-primary .v-label {display:none}
+.site-workbench .site-title .v-heading {font-weight:500;letter-spacing:normal}
+.site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick,.site-workbench .site-find-row .v-pick {font-weight:400;font-family:system-ui,sans-serif;min-height:44px}
+.site-workbench .site-view-caption {margin:0;font-size:11px;line-height:1.3}
+.site-workbench .v-four-d iframe {display:block;border:0}
+@media(max-width:599px){
+ .site-workbench > .v-row:first-child{flex-wrap:wrap;gap:4px}
+ .site-workbench .site-title{flex:1;min-width:0}
+ .site-workbench .site-title .v-heading{font-size:14px;white-space:normal;overflow-wrap:normal}
+ .site-workbench .site-primary{flex:0 0 auto;gap:3px}
+ .site-workbench .site-primary .v-pick{max-width:95px}
+ .site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick{padding:3px 6px;font-size:12px}
+ .site-workbench .site-find-row{margin:0;gap:3px}
+ .site-workbench .site-find-row .v-pick{font-size:13px;min-height:44px}
+ .site-workbench .v-site-xr .v-button{font-size:12px;white-space:nowrap}
+}

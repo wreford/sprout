@@ -57,28 +57,31 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
 // Site's main model (the owner, 18DEC2026: 4D folded into Site): the one 4D page in a frame, without its own head and notes, as tall as
 // what it draws (the same address, so its height is read). Until the frame's own picture of the island is up, the one drawn at publish holds
 // its place (tab.css, .v-four-d::before; in the page as built too): no grey box, no jump; the frame's stage as tall as that picture
-function fourD(el) {
-  const f = Object.assign(document.createElement('iframe'), { title: 'Harbour Island in 4D' });
+function fourD(el, preview = false) {
+  const f = Object.assign(document.createElement('iframe'), { title: preview ? 'Harbour Island demonstration preview' : 'Harbour Island in 4D' });
+  let bound = !preview, ready = false;
+  el._activateFourD = () => { if (bound) return; bound = true; f.title = 'Harbour Island in 4D'; f.contentWindow?.dispatchEvent(new Event('taskiap-site-active')); if (ready) sync(true) };
   const up = () => { const d = f.contentDocument; if (!d?.body || 'up' in f.dataset) return; const fit = () => { f.style.height = Math.ceil(d.body.getBoundingClientRect().height) + 'px' }; new ResizeObserver(fit).observe(d.body); fit(); f.dataset.up = '' };
-  const sync = (initial = false) => f.contentWindow?.dispatchEvent(new CustomEvent('taskiap-site-sync', { detail: { day: initial ? el._n.day : undefined, chosen: el._n.chosen } }));
+  const sync = (initial = false) => bound && f.contentWindow?.dispatchEvent(new CustomEvent('taskiap-site-sync', { detail: { day: initial ? el._n.day : undefined, chosen: el._n.chosen } }));
   const changed = e => {
+    if (!bound) return;
     if (e.detail.day !== undefined && e.detail.day !== el._n.day) send(eventFor(el, { on: 'day', text: e.detail.day }));
     if (e.detail.chosen !== undefined && e.detail.chosen !== el._n.chosen) send(eventFor(el, { on: 'select', is: e.detail.chosen }));
   };
   f.addEventListener('taskiap-site-change', changed);
   f.addEventListener('taskiap-site-xray', e => {
-    if (appName!=='site')return;
+    if (!bound || appName!=='site')return;
     const {id,label}=e.detail||{};
     if(typeof id==='string' && id.length<=200)openXray({model:el._n.model||'harbour-island',project:el._n.project,date:el._n.day,id,label,type:'element'},f)
   });
-  f.addEventListener('taskiap-site-ready', () => sync(true));
+  f.addEventListener('taskiap-site-ready', () => { ready = true; if(bound&&preview)f.contentWindow?.dispatchEvent(new Event('taskiap-site-active')); sync(true) });
   el._syncFourD = sync;
   el._sizeFourD = () => f.contentDocument?.documentElement?.style.setProperty('--stage-h', Math.round(innerWidth <= 599 ? 330 : el._n.compact ? 390 : Math.min(680, Math.max(420, innerHeight * .57))) + 'px');
   f.addEventListener('load', el._sizeFourD);
   const size = new ResizeObserver(el._sizeFourD);
   size.observe(el);
   f.addEventListener('picture', up); f.addEventListener('load', up);   // picture: the 4D page's own copy is ready to show (4d.html)
-  queueMicrotask(() => { f.src = `../lab/4d.html?embed&h=${Math.round(el.getBoundingClientRect().height || Math.min(760, Math.max(360, innerHeight * .62)))}`; el.append(f) });   // once in the page, so its height is known
+  queueMicrotask(() => { f.src = `../lab/4d.html?embed${preview ? "&preview" : ""}&h=${Math.round(el.getBoundingClientRect().height || Math.min(760, Math.max(360, innerHeight * .62)))}`; el.append(f) });   // once in the page, so its height is known
 }
 
 // ---- what an ask button asks the phone for: a photo (a picture, or with camera the phone's camera; made at most 1024 px,
@@ -141,7 +144,7 @@ function patch(el, n) {
   if (tag === 'map' || tag === 'scene') site(el, n, tag, on => send(eventFor(el, on)));
   if (tag === 'site-xr' && !el._xr) el._xr = import('./site-xr.js').then(m => m.mountXR(el));
   if(tag==='site-related'&&!el._related){const b=Object.assign(document.createElement('button'),{className:'v-button',type:'button',textContent:'Related',title:'Open the selected component’s project connections'});b.setAttribute('aria-haspopup','dialog');b.onclick=()=>openXray({...el._n,type:'element'},b);el._related=1;el.append(b)}
-  if (tag === 'four-d') { if (!el._syncFourD) fourD(el); else { el._syncFourD(); el._sizeFourD() } }
+  if (tag === 'four-d') { if (!el._syncFourD) fourD(el); else { el._activateFourD?.(); el._syncFourD(); el._sizeFourD() } }
   if (tag === 'intro' && !el._intro) el._intro = import('./intro.js').then(m => m.intro(el));   // the owner's animation, the home's first tile, made once
   if (tag === 'fits') (el._fits ||= import('./fits.js')).then(m => m.fits(el));   // the home's loop of how it fits together, loaded with its first tile, drawn afresh when PATH's figures on it change
   if (tag === 'pin') F.pin(el, n);
@@ -742,6 +745,34 @@ function wallView() {
 export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
   root = place; if (boot.app === 'home') wallView();
+  // A published SITE snapshot already contains the demonstration model. Warm its
+  // isolated renderer in parallel with SQLite, not after the first project turn.
+  // It's visibly a demonstration preview. Project links and messages wait for model confirmation.
+  const snapshot = boot.app === 'site' && !boot.show && !new URLSearchParams(location.search).has('project') && root.querySelector(':scope > .snap');
+  const earlyStage = snapshot && snapshot.querySelector('.v-four-d');
+  if (earlyStage) {
+    earlyStage._n = { model:'harbour-island',project:'harbour-island',day:'2027-04-19',chosen:'' };
+    snapshot.querySelector('.snapnote').textContent = 'Demonstration preview · opening project';
+    fourD(earlyStage, true);
+  }
+  function hydrateSnapshot(n) {
+    if (!earlyStage || !snapshot?.isConnected) return false;
+    const model = v => v?.tag === 'four-d' ? v : (v?.$ || []).map(model).find(Boolean);
+    if (model(n)?.model !== 'harbour-island') return false;
+    // Keep the iframe in the same document position (moving it reloads WebGL).
+    // Hydrate only renderer-owned view nodes, not their internal HTML.
+    const hydrate = el => {
+      const tag = [...el.classList].find(c => c.startsWith('v-') && TAGS[c.slice(2)])?.slice(2);
+      if (!tag) return;
+      el._tag = tag; el.removeAttribute('disabled'); make(el,tag);
+      if (tag === 'site-xr') el.replaceChildren(); // replace the disabled prerender stub, not the actual XR mount
+      if (['column','row','split','frame','link','dash'].includes(tag)) [...el.children].forEach(hydrate);
+    };
+    hydrate(snapshot.firstElementChild);
+    snapshot.querySelector('.snapnote')?.remove();
+    snapshot.className = 'site-early-root'; root = snapshot;
+    return true;
+  }
   Menu.attach({ targetOf, itemsFor, off: () => ['editor', 'ide'].includes(boot.app) || document.body.dataset.mode === 'edit' || isWall() });
   addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.shiftKey) { e.preventDefault(); switcher(!!finder?.hidden || !finder) } });
   addEventListener('keydown', e => { const k = !e.defaultPrevented && !e.isComposing && keyOf(e), b = k && [...root.querySelectorAll('[data-key]')].find(b => b.dataset.key === k && b.getClientRects().length);   // a button's key, if it's on screen
@@ -760,7 +791,7 @@ export function start(boot, place = document.querySelector('#app')) {
     if ('asOf' in data) asOf = data.asOf;   // the calendar's ends and the day looked back to
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }
-    if (data.view && root.querySelector(':scope > .opening, :scope > .snap')) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
+    if (data.view && root.querySelector(':scope > .opening, :scope > .snap') && !hydrateSnapshot(data.view)) root.textContent = '';   // the bars shown while it started (app.html), or the page as built (tools/prerender), kept until this first live view
     if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); asofLine(); Menu.gone(); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
     const banner = document.querySelector('#banner'); if (data.where === 'memory' && (data.saved || !warned)) { warned = true; warnUntil = Date.now() + 8000; setTimeout(() => { const b = document.querySelector('#banner'); if (b && !stale) b.hidden = true }, 8000) }   // a save wrote something: the no-files warning shows for a few seconds

@@ -166,10 +166,17 @@ const MAIN = 1;   // the layer of what the view draws but the water doesn't refl
 const REFLECT = 0.5;   // the water's reflection, at this share of the drawn size each way (it was 1024 by 1024 whatever the size)
 
 export const LOOKS = ['stylized', 'blueprint', 'detailed'];
+// Auto is a bounded pixel budget on touch devices, not a reduction in project geometry.
+export function renderQuality(mode, phone, dpr, poster = false) {
+  const max = Math.min(poster ? 3 : phone ? 1.25 : 2, dpr || 1);
+  return mode === 'low' ? { pixels: 1, reflection: phone ? .15 : .25, shadow: 1024 }
+    : mode === 'high' ? { pixels: Math.min(3,dpr || 1), reflection: poster ? 1 : .5, shadow: phone ? 2048 : 4096 }
+    : { pixels: max, reflection: poster ? 1 : phone ? .3 : .5, shadow: poster ? 4096 : phone ? 1024 : 2048 };
+}
 // the stylized look: three bands of sunlight; its colours by kind (the rest the model's own); the textures it keeps, those
 // that draw a thing's parts (a band at each floor, a storefront, a runway's marks, solar panels), with little grain
 const BANDS = new THREE.DataTexture(new Uint8Array([70, 165, 255]), 3, 1, THREE.RedFormat); BANDS.minFilter = BANDS.magFilter = THREE.NearestFilter; BANDS.needsUpdate = true;
-const STYLE = { building: 0xe3ecf2, podium: 0xf3ede2, concrete: 0xded8cc, fill: 0xf1dca4, stone: 0xaca69c, asphalt: 0x5a616a, runway: 0xffffff, helipad: 0xffffff, solar: 0x2e5a9a, white: 0xf8f8f4 };
+const STYLE = { building: 0xe3ecf2, podium: 0xf3ede2, concrete: 0xded8cc, fill: 0xe4d5b3, stone: 0xaca69c, asphalt: 0x5a616a, runway: 0xffffff, helipad: 0xffffff, solar: 0x2e5a9a, white: 0xf8f8f4 };
 const KEEP = new Set(['podium', 'runway', 'helipad', 'solar', 'floors']);
 const BLUE = { sky: 0x0b2d57, low: 0x1a4f8a, ground: 0x103d70, fill: 0x17497f, line: 0xe6f4ff };   // the blueprint's ground, its fills a little lighter, its lines
 const GROUND = new THREE.Color(BLUE.ground);
@@ -197,7 +204,8 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   host.appendChild(canvasEl);
   const r = new THREE.WebGLRenderer({ canvas: canvasEl, context: gl, antialias: true });
   const phone = !detail && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;   // a phone: half the shadow map's and the reflection's pixels
-  let most = Math.min(detail ? 3 : 2, devicePixelRatio || 1), reflect = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT, ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
+  const initial = renderQuality('auto',phone,devicePixelRatio,detail);
+  let most = initial.pixels, reflect = initial.reflection, ratio = most, motion = most;   // pixels per point drawn: the screen's own (two at most) for a still view; while it keeps changing, as many as keep frames quick (half of those at the least)
   r.setPixelRatio(ratio); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = hero ? 0.95 : 0.96;
   r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.localClippingEnabled = true;
   const info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
@@ -223,7 +231,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   let pm = null, envReady = false;
   const environment = () => { if (envReady) return; pm = new THREE.PMREMGenerator(r); const only = new THREE.Scene(); only.add(new THREE.Mesh(sky.geometry, skyMat)); sc.environment = pm.fromScene(only, 0, 1, 60000).texture; sc.environmentIntensity = hero ? 0.75 : 0.9; envReady = true };
   sc.fog = new THREE.FogExp2(0x9db7cf, hero ? 0.00011 : 0.00009); if (hero) sc.fog.color.setRGB(0.63, 0.6, 0.71, THREE.LinearSRGBColorSpace);   // the sky's own haze at the horizon away from the sun, so the far shore fades into it
-  const light = new THREE.DirectionalLight(hero ? 0xffb060 : 0xffd8a8, hero ? 4.6 : 4.3); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); light.shadow.camera.layers.enableAll();
+  const light = new THREE.DirectionalLight(hero ? 0xffb060 : 0xffd8a8, hero ? 4.6 : 4.3); light.position.copy(sunDir).multiplyScalar(2600); light.castShadow = true; light.shadow.mapSize.set(initial.shadow, initial.shadow); light.shadow.camera.layers.enableAll();
   Object.assign(light.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 100, far: 6000 }); light.shadow.camera.updateProjectionMatrix(); light.shadow.bias = -0.00025; light.shadow.normalBias = 0.6; light.shadow.radius = 4;
   const ambient = hero ? new THREE.HemisphereLight(0x9fb4dc, 0x6b4a30, 0.3) : new THREE.HemisphereLight(0xbcd4ee, 0x5a4a38, 0.5); sc.add(light, light.target, ambient);
   const kept = { fog: [sc.fog.color.clone(), sc.fog.density], sun: [light.color.clone(), light.intensity], sky: [ambient.color.clone(), ambient.groundColor.clone(), ambient.intensity] };   // the detailed look's, to go back to
@@ -238,7 +246,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000), surface({ color: 0x223630, roughness: 1 })); bed.rotation.x = -Math.PI / 2; bed.position.y = -30; bed.layers.set(MAIN); bed.userData.under = true; sc.add(bed);
   // the stylized look's calm water (a flat colour the shallows show through), and the blueprint's deep blue ground (what
   // is under it showing faintly) with a fine grid over it, a line every 25 m and a stronger one every 100 m
-  const calm = new THREE.Mesh(water.geometry, new THREE.MeshToonMaterial({ color: 0x5ab6de, map: WHITE, gradientMap: BANDS, transparent: true, opacity: 0.88 })), paper = new THREE.Mesh(water.geometry, new THREE.MeshBasicMaterial({ color: BLUE.ground, transparent: true, opacity: 0.88, depthWrite: false }));
+  const calm = new THREE.Mesh(water.geometry, new THREE.MeshToonMaterial({ color: 0x79aebc, map: WHITE, gradientMap: BANDS, transparent: true, opacity: 0.88 })), paper = new THREE.Mesh(water.geometry, new THREE.MeshBasicMaterial({ color: BLUE.ground, transparent: true, opacity: 0.88, depthWrite: false }));
   const grid = new THREE.Group(); for (const [n, a] of [[160, 0.06], [40, 0.2]]) { const g = new THREE.GridHelper(4000, n, BLUE.line, BLUE.line); Object.assign(g.material, { transparent: true, opacity: a, depthWrite: false }); g.layers.set(MAIN); grid.add(g) }
   for (const o of [calm, paper]) { o.rotation.x = -Math.PI / 2; o.position.y = -0.3; o.layers.set(MAIN); sc.add(o) } calm.receiveShadow = true; grid.position.y = 2.1; sc.add(grid);
   const pieces = new Map(), meshes = [], cranes = [], rotors = [], movers = [], sceneries = new Map();
@@ -322,8 +330,8 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   // under the frame (a tower's glass; the fraction when not given); held, how many open items hold it (its plan tinted,
   // a pin over it); picked outlines it; paint (a colour, or null) colours it in place of its look, a status the page
   // chose; crane, a tower crane while it rises
-  function set(id, st) {
-    const p = pieces.get(id); if (!p) return; Object.assign(p, st);
+  function set(id, st, force = false) {
+    const p = pieces.get(id); if (!p) return; if (!force && p.applied && Object.entries(st).every(([k,v]) => p[k] === v)) return; Object.assign(p, st); p.applied = true;
     const f = p.show === 'built' ? 1 : p.show === 'rising' ? Math.max(0, Math.min(1, p.fraction ?? 0)) : 0, n = new THREE.Vector3(...dirOf(p.axis));
     const skin = p.paint || !p.frame || p.skin == null ? f : Math.max(0, Math.min(f, p.skin));
     const corners = []; for (const x of [p.lo.x, p.hi.x]) for (const y of [p.lo.y, p.hi.y]) for (const z of [p.lo.z, p.hi.z]) corners.push(n.dot(new THREE.Vector3(x, y, z)));
@@ -428,7 +436,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   }
   const showScenery = (name, on) => { const s = sceneries.get(name); if (!s) return; if (on && !s.built) { build(s); s.built = true; world() } if (s.group.visible !== !!on) { s.group.visible = !!on; shadows(); draw() } };
   // clay: every piece in the page's paint (the page hides its scenery), so the colours are what speaks
-  const look = on => { clay = !!on; draw() };
+  const look = on => { if (clay === !!on) return; clay = !!on; draw() };
   // the look on the world: its sky, water, light, shadows, fog and tone
   function world() {
     const rich = style === 'detailed', blue = style === 'blueprint';
@@ -448,7 +456,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     for (const p of pieces.values()) { p.pmat = again(p.pmat); p.fmat = again(p.fmat); p.deck = again(p.deck); for (const k of p.parts) for (const m of k.looks) m.userData.look = again(m.userData.look); for (const k in p.mats) p.mats[k] = again(p.mats[k]) }
     yellow = again(yellow); dark = again(dark); red = again(red);
     for (const m of made.keys()) m.dispose();
-    world(); for (const id of pieces.keys()) set(id, {});
+    world(); for (const id of pieces.keys()) set(id, {}, true);
   }
 
   // the camera: from a bearing and a height above the horizon, far enough to hold the box
@@ -509,7 +517,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     if (dirty) { const since = now - lastShadow; if (since >= 140) { r.shadowMap.needsUpdate = true; dirty = false; lastShadow = now } else { clearTimeout(timer); timer = later(draw, 140 - since) } }
     spread(); const t0 = performance.now(); r.render(sc, cam); ms = performance.now() - t0; frames++; host.dataset.ms = ms.toFixed(1);
     drawnAt = t0; timing = true;
-    if (frames === 1) later(warmUp);
+    if (frames === 1 && !pieces.size) later(warmUp);
     if (pieces.size) for (const f of waiting.splice(0)) f();
     clearTimeout(rest); rest = later(() => { paced.length = 0; still = true; if (ratio !== most) draw() }, Math.min(1500, Math.max(300, 3 * typical())));   // still (no frame for three frames' time): the full pixels
     raf = requestAnimationFrame(frame);   // the next frame: drawn if anything still moves, else only this one's time taken
@@ -552,16 +560,17 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     spin(id, on) { const p = pieces.get(id); if (p) p.spinning = !!on },
     // when the next frame with the model in it is drawn
     drawn: () => new Promise(f => { waiting.push(f); draw() }),
-    get info() { return { gpu, ratio, motion, most, ms, frame: recent.length ? typical() : null, frames, look: style } },
+    get info() { return { gpu, ratio, motion, most, ms, frame: recent.length ? typical() : null, frames, look: style, shadow: light.shadow.mapSize.x } },
     // the reader's speed settings (4D's Speed; the owner, 18DEC2026: "settings for speed boosts. Like wire frame, LOD details
     // toggles"): detail low draws one pixel a point and half the reflection, high the screen's every pixel; shadows off skips
     // the shadow map; wire draws every lit surface as its lines; look, stylized, blueprint or detailed, kept in this browser
     // for every page (none given: the one in use). Moving still draws coarser, and still sharpens (frame)
     speed({ detail: d = 'auto', shadows: on = true, wire = false, look: l } = {}) {
-      const top = Math.min(detail ? 3 : 2, devicePixelRatio || 1), base = detail ? 1 : phone ? REFLECT * 0.6 : REFLECT;
-      most = d === 'low' ? 1 : d === 'high' ? Math.min(3, devicePixelRatio || 1) : top; reflect = d === 'low' ? base / 2 : base; motion = Math.min(motion, most);
+      const quality = renderQuality(d,phone,devicePixelRatio,detail);
+      most = quality.pixels; reflect = quality.reflection; motion = Math.min(motion, most);
+      if (light.shadow.mapSize.x !== quality.shadow) { light.shadow.map?.dispose(); light.shadow.map = null; light.shadow.mapSize.set(quality.shadow,quality.shadow) }
       shade = !!on; wired = !!wire; if (LOOKS.includes(l) && l !== style) { style = l; try { localStorage.setItem('taskiap.look', l) } catch (e) {} restyle() } else world();
-      sc.traverse(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (!m.isShaderMaterial && o !== calm && o !== paper) { if (m.wireframe !== !!wire) m.wireframe = !!wire; m.needsUpdate = true } });
+      sc.traverse(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (!m.isShaderMaterial && o !== calm && o !== paper) { if (m.wireframe !== !!wire) { m.wireframe = !!wire; m.needsUpdate = true } } });
       w0 = 0; resized = true; still = true; shadows(); draw();
     },
     // the test's look at the drawing: 64 points over the canvas, how many are lit, and how many change when the model's
