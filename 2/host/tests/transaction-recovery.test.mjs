@@ -38,3 +38,27 @@ assert.deepEqual(unrelated.selectArrays("select * from changes order by n"),log)
 assert.equal(E.applyDepthUpgrade(unrelated,D),null);
 unrelated.close();
 console.log('Original SQLite auto-rollback reason preserved; full records/history/queue retained; retry succeeds; no-meta unrelated store never auto-seeded.');
+
+// v9 migration uses stored geometry and the historical deletion log, not just
+// canonical IDs. A locally modified parent or deleted study must never be replaced.
+const older=new S.oo1.DB(':memory:');E.ready(older);
+const v9=D.seedRows(null).filter(([k,id,r])=>!r.designFamily).map(([k,id,r,pos])=>[k,id,k==='meta'&&id==='kinds'?{...r,version:9}:r,pos]);
+E.write(older,{put:v9.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:D.past(v9)});
+const all=D.designUpgradeRows(v9,[]),[kind,id,study,pos]=all[0];
+E.write(older,{put:[[kind,id,JSON.stringify(study),pos]],who:'QA'});
+E.write(older,{del:[[kind,id]],who:'QA'});
+const parent=older.selectValue("select data from records where kind='model-elements' and id=?",[study.detailOf]);
+const changed={...JSON.parse(parent),box:[0,0,0,1,1,1]};
+E.write(older,{put:[['model-elements',changed.id,JSON.stringify(changed),0]],who:'QA'});
+const expected=D.designUpgradeRows(older.selectArrays("select kind,id,data from records"),older.selectArrays("select distinct kind,id from changes"));
+const oldRows=older.selectArrays("select kind,id,pos,data from records where kind!='meta' order by kind,id");
+const oldN=older.selectValue("select max(n) from changes");
+assert(expected.length>0&&expected.length<1260);
+assert.equal(E.applyDepthUpgrade(older,D).added,expected.length);
+assert.equal(older.selectValue("select count(*) from records where kind=? and id=?",[kind,id]),0);
+for(const [k,i,p,data] of oldRows){assert.equal(older.selectValue("select data from records where kind=? and id=?",[k,i]),data)}
+assert.equal(older.selectValue("select data->>'version' from records where kind='meta'"),10);
+assert.equal(older.selectValue("pragma quick_check(1)"),'ok');
+assert.equal(E.applyDepthUpgrade(older,D),null);
+assert.equal(older.selectValue("select count(*) from changes where n<=?",[oldN]),oldN);
+older.close();

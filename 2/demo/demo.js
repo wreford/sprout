@@ -14,6 +14,7 @@ import {expandCommercial} from "./harbour-island/detail-commercial.js";
 import {expandSupport} from "./harbour-island/detail-support.js";
 import {deliverableRows} from "./harbour-island/deliverables.js";
 import {expandModelNext} from "./harbour-island/detail-model-next.js";
+import {expandDesign} from "./harbour-island/detail-design.js";
 import {expandPlanningNext} from "./harbour-island/detail-planning-next.js";
 import {expandAssuranceNext} from "./harbour-island/detail-assurance-next.js";
 import {expandCommercialNext} from "./harbour-island/detail-commercial-next.js";
@@ -27,7 +28,8 @@ export const PROJECT = "harbour-island";   // the headline: Harbour Island, one 
 // with Start again under the apps (worker.js seedDemo, tab.js, frame.js)
 export const COMPACT_DEMO_VERSION = 7;
 export const DEPTH_DEMO_VERSION = 8;
-export const DEMO_VERSION = 9;
+export const DELIVERABLE_DEMO_VERSION = 9;
+export const DEMO_VERSION = 10;
 export const BY_A_PERSON = "select 1 from changes where n > (select min(n) from changes where kind = 'meta') and kind not in ('seen', 'meta', 'layouts', 'announcements', 'model-sites', 'model-elements', 'surfaces', 'laydown', 'daily', 'toolbox-talks') limit 1";
 export const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model", "model-sites": "site", "model-elements": "site", surfaces: "site", laydown: "site", "round-plans": "rounds" , deliverables: "contract-blackout" };
 // A compact snapshot remains useful for old fixed-data Lab experiments and
@@ -52,6 +54,9 @@ export function detailRecords(){
     for(const expand of [expandModelNext,expandPlanningNext,expandAssuranceNext,expandCommercialNext,expandFieldNext])append(expand,wave1);
     const full={...base};for(const [kind,records] of Object.entries(extra))full[kind]=[...(base[kind]||[]),...records];
     append(db=>({deliverables:deliverableRows(Object.entries(db).flatMap(([k,rs])=>rs.map((r,i)=>[k,r.id,r,i]))).map(x=>x[2])}),full);
+    // Model design studies are appended last, so existing planning/assurance/contract
+    // generation sees exactly its previous data and cannot multiply its output.
+    append(expandDesign,full);
     cachedDetails=extra;
   }
   return structuredClone(cachedDetails);
@@ -64,6 +69,8 @@ export const fresh = ({detail=true}={}) => {
 // Skip new rows whose required canonical relationship is no longer present.
 export function depthUpgradeRows(have, history=[], {onlyKinds=null}={}){
   const compact=freshCompact(),extra=detailRecords(),key=(k,id)=>k+"\0"+id;
+  // Earlier waves must not bypass the stricter paired-design migration.
+  for(const k of ["components","model-elements"])extra[k]=extra[k].filter(r=>!r.designFamily);
   const existing=new Set(have.map(([k,id])=>key(k,id))), ever=new Set([...have,...history].map(([k,id])=>key(k,id)));
   if(!existing.has(key("projects",PROJECT)))return [];
   const allIds=new Map();
@@ -77,8 +84,8 @@ export function depthUpgradeRows(have, history=[], {onlyKinds=null}={}){
     const required=[];
     const add=(field,k)=>{if(typeof r[field]==="string"&&r[field]&&allIds.has(r[field]))required.push(k?[key(k,r[field])]:allIds.get(r[field]))};
     add("parent","wbs");add("wbs","wbs");add("activity","activities");if(kind==="deliverables"){add("contract","commitments");add("milestone","milestones");add("obligation","requirements");}add("control","activities");add("cwp","wbs");add("pwp","wbs");
-    if(kind==="model-elements")add("detailOf","model-elements");
-    else if(kind==="components")add("detailOf","components");
+    if(kind==="model-elements"){add("detailOf","model-elements");add("macroOf","model-elements");}
+    else if(kind==="components"){add("detailOf","components");add("macroOf","components");}
     add("component","components");add("modelElement","model-elements");add("org","orgs");add("contact","contacts");add("standard","standards");add("set","activities");add("firm","orgs");add("factory","orgs");add("scope",null);add("at",null);add("owner",null);add("from",null);
     for(const field of ["links","after","with","predecessors"]){const refs=Array.isArray(r[field])?r[field]:String(r[field]||"").split(/[,;]/);for(const ref of refs){const id=String(ref).trim();if(allIds.has(id))required.push(allIds.get(id))}}
     return required;
@@ -86,6 +93,38 @@ export function depthUpgradeRows(have, history=[], {onlyKinds=null}={}){
   let remaining=additions;
   for(;;){const available=new Set([...existing,...remaining.map(([k,id])=>key(k,id))]);const next=remaining.filter(([kind,,r])=>dependencies(kind,r).every(choices=>choices.some(x=>available.has(x))));if(next.length===remaining.length)break;remaining=next}
   return remaining;
+}
+// Version 9 -> 10 additive design migration. The caller must already have a
+// verified v9 Harbour Island store. If any parent, macro, activity, WBS or model
+// was removed, skip its study. If either paired row has ever existed, do not
+// recreate either (including a deleted member of a former pair).
+export function designUpgradeRows(have, history=[]){
+ const key=(k,id)=>k+"\0"+id,present=new Set(have.map(([k,id])=>key(k,id))),ever=new Set([...have,...history].map(([k,id])=>key(k,id)));
+ if(!present.has(key("projects",PROJECT))||!present.has(key("model-sites",PROJECT)))return [];
+ const full=fresh(),els=full["model-elements"],comps=full.components;
+ const paired=new Map(comps.map((r,pos)=>[r.id,{r,pos}]));
+ const payloads=new Map(have.filter(x=>x.length>=3).map(([k,id,r])=>[key(k,id),typeof r==="string"?JSON.parse(r):r]));
+ if(payloads.get(key("model-sites",PROJECT))?.project!==PROJECT)return [];
+ const elementById=new Map(els.map(r=>[r.id,r])),componentById=new Map(comps.map(r=>[r.id,r]));
+ const matches=(k,id,reference,fields)=>{
+  const actual=payloads.get(key(k,id));
+  return !!actual&&!!reference&&fields.every(f=>JSON.stringify(actual[f])===JSON.stringify(reference[f]));
+ };
+ const out=[];
+ els.forEach((r,pos)=>{
+  if(!r.designFamily)return;
+  const mate=paired.get(r.component);if(!mate)return;const c=mate.r;
+  if(ever.has(key("model-elements",r.id))||ever.has(key("components",c.id)))return;
+  if(![["model-elements",r.detailOf],["model-elements",r.macroOf],["components",c.detailOf],["components",c.macroOf],["activities",c.activity],["wbs",c.wbs]].every(([k,id])=>present.has(key(k,id))))return;
+  // Require actual stored source payloads, not just IDs, before adding geometry.
+  // A changed parent geometry/link is a different design, even if the ID survived.
+  if(!matches("model-elements",r.detailOf,elementById.get(r.detailOf),["project","model","box","shapes","component","detailOf"])||
+     !matches("model-elements",r.macroOf,elementById.get(r.macroOf),["project","model","box","shapes"])||
+     !matches("components",c.detailOf,componentById.get(c.detailOf),["project","part","activity","wbs","modelElement","detailOf"]))return;
+  if(payloads.get(key("activities",c.activity))?.project!==PROJECT||payloads.get(key("wbs",c.wbs))?.project!==PROJECT)return;
+  out.push(["model-elements",r.id,r,pos],["components",c.id,c,mate.pos]);
+ });
+ return out;
 }
 // what's written the first time: every list, then meta (CORE's list of kinds, and the version) last, so a change after it is an edit;
 // field reports PULSE kept before are kept, after the demonstration's

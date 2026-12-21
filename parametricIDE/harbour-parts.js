@@ -1,8 +1,7 @@
-import {project,kinds,scope,inventory,title,referenceMesh,editableSource} from './harbour-parts-model.js';
+import {project,kinds,scope,inventory,title,referenceMesh,editableSource,projectLinks} from './harbour-parts-model.js';
 const PAGE=20;
 const node=(tag,text,classes)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(classes)n.className=classes;return n};
 const button=(text,fn)=>{const n=node('button',text,'btn2');n.type='button';n.onclick=fn;return n};
-const url=(kind,id)=>new URL(kind==='components'?'../2/apps/atlas.html':'../2/apps/site.html',import.meta.url).pathname+(kind==='components'?'?project=harbour-island#rec=components/':'?show=')+encodeURIComponent(id);
 
 export function harbourLibrary(host,find,{open,describe}){
   let St,index,loading,kind=kinds[0],parent='',flat=false,offset=0,generation=0,selected=null;
@@ -51,7 +50,7 @@ export function harbourLibrary(host,find,{open,describe}){
   };
   const panel=r=>{
     const p=node('section',undefined,'hp-selected');p.append(node('h4',title(r)),node('p',r.id,'hp-note'));
-    const link=node('a',r.kind==='components'?'Open CORE record':'Open in SITE');link.href=url(r.kind,r.id);
+
     const actions=node('div',undefined,'hp-links'),load=async(study=false)=>{
       b.disabled=copy.disabled=true;out.textContent='Reading selected record…';
       const mine=++generation;
@@ -74,8 +73,8 @@ export function harbourLibrary(host,find,{open,describe}){
     b.dataset.openCad='1';
     const pair=index.pairs.get(r);
     const out=node('p',r.source||pair?.source?'Stored Sprout source · local draft':r.geometry||pair?.geometry?'Stored SITE geometry · CAD reference':'Source record only · no connected geometry','hp-note');
-    out.setAttribute('role','status');actions.append(b,copy,link);
-    if(pair){const cross=node('a',pair.kind==='components'?'Linked CORE record':'Linked SITE element');cross.href=url(pair.kind,pair.id);actions.append(cross)}
+    out.setAttribute('role','status');actions.append(b,copy);
+    for(const link of projectLinks(r,pair)){const a=node('a',link.label);a.href=link.href;actions.append(a)}
     if(!(r.geometry||r.source||pair?.geometry||pair?.source))b.hidden=true;
     copy.hidden=!!(r.source||pair?.source)||!(r.geometry||pair?.geometry);
     p.append(out,actions);
@@ -92,6 +91,7 @@ export function harbourLibrary(host,find,{open,describe}){
       const rows=await St.query(`select kind,id,data->>'part' part,data->>'element' element,
         data->>'name' name,data->>'detailOf' detailOf,data->>'detailGroup' detailGroup,data->>'ifc' ifc,
         data->>'model' model,data->>'component' component,data->>'modelElement' modelElement,
+        data->>'activity' activity,data->>'wbs' wbs,(select w.data->>'type' from records w where w.kind='wbs' and w.id=records.data->>'wbs' and w.data->>'project'=?1) wbsType,
         length(data->>'cadSource') > 0 source, json_array_length(data,'$.shapes') > 0 geometry
         from records where ${scope} order by kind,pos,id`,[project]);
       index=inventory(rows);describe(index.stats);draw();

@@ -7,7 +7,7 @@ export const APP_ROUTES=Object.freeze({
  'iap-room':['iap','/2/apps/iap-room.html'], wbs:['scope','/2/apps/wbs.html'],
  pack:['pack','/2/apps/pack.html'], requirements:['trace','/2/apps/requirements.html'],
  atlas:['core','/2/apps/atlas.html'], sops:['procs','/2/apps/sops.html'],
- xtrud:['xtrud','/parametricIDE/index.html'], 'xtrud-study':['xtrud-study','/2/apps/xtrud.html'], lab:['lab','/2/lab/index.html'],
+ xtrud:['xtrud','/parametricIDE/index.html'], 'xtrud-study':['xtrud-study','/2/apps/xtrud.html'], 'drawing-viewer':['drawings','/2/apps/drawing-viewer.html'], lab:['lab','/2/lab/index.html'],
  sprout:['sprout','/2/lab/sprout.html'], 'personal-todo':['my-tasks','/2/apps/personal-todo.html']
 });
 const publicPath=slug=>'/app/'+slug+'/';

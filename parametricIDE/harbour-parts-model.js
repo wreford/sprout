@@ -61,3 +61,17 @@ export function referenceMesh(row){
   }
   return {positions,triangles};
 }
+
+// Link only to records explicitly present on the paired component/element.
+// The destination owns edits; Xtrůd never manufactures a parallel WBS/CPM link.
+export function projectLinks(row,pair){
+ const c=row.kind==='components'?row:pair?.kind==='components'?pair:null;
+ const e=row.kind==='model-elements'?row:pair?.kind==='model-elements'?pair:null;
+ const query=(path,params)=>'../2/apps/'+path+'?'+new URLSearchParams(params);
+ const links=[];
+ if(e){links.push({label:'Inspect in SITE',href:query('site-inspect.html',{project,model:e.model||project,object:e.id,...(e.detailOf?{detail:e.detailOf}:{})})});links.push({label:'2D drawing',href:query('drawing-viewer.html',{object:e.id})});}
+ if(c)links.push({label:'CORE component',href:query('atlas.html',{project})+'#rec=components/'+encodeURIComponent(c.id)});
+ if(c?.wbs){links.push({label:'SCOPE · WBS',href:query('wbs.html',{show:c.wbs})});if(['IWP','CWP'].includes(c.wbsType))links.push({label:'PACK · work package',href:query('pack.html',{project,type:c.wbsType,show:c.wbs})});}
+ if(c?.activity)links.push({label:'PATH · activity',href:query('schedule.html',{show:c.activity})});
+ return links;
+}

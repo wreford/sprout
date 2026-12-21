@@ -3,6 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { fdate, fmonth, fmonthOnly, ftime, dayOf, isoOf, todayNum } from "../engine/time.js";
 import * as Store from "../engine/store.js";
+import { loadCurrent, referenceSource, currentSource } from "./current-sprout.js";
 import { setOutside, evalSprout } from "./sprout-model.js";
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, overlaps, references } from "./cad.js";
 import { zip } from "./zip.js";
@@ -50,8 +51,8 @@ function openHarbourPart({r,source,mesh,geometryId,study=false}){
   if(harbourReference)references.delete(harbourReference);
   const id='harbour-'+(study?'study-':'')+r.kind+'-'+r.id;
   if(mesh){harbourReference=safeRefName(r);references.set(harbourReference,mesh)}else harbourReference=null;
-  const text=source||('-- Recorded SITE geometry reference. No parametric design intent.\n'+
-    'recorded-shapes : reference '+JSON.stringify(harbourReference)+'\n');
+  const text=source||(study?('-- Recorded SITE geometry reference. No parametric design intent.\n'+
+    'recorded-shapes : reference '+JSON.stringify(harbourReference)+'\n'):referenceSource(harbourReference));
   harbourDoc={id,title:(r.part||r.element||r.name||r.id)+(study?" · Local study":""),code:text,reference:!source&&!study,r,geometryId};
   openDoc(id);toggleLibrary(false);setScreen("work");
   toast(study?"Local CAD study · the original SITE geometry is not changed":source?"Harbour part source · edits are a local draft only":"Harbour reference · shared SITE and CORE records unchanged");
@@ -112,7 +113,8 @@ function rebuild(fresh = false) {
   try { next = run(editor.code, { rollback, fresh: fresh === true }); }
   catch (e) { try { localStorage.removeItem("pide.building"); } catch (e2) {} fail(e); rested(); return false; }
   try { localStorage.removeItem("pide.building"); } catch (e) {}
-  const first = !model; model = next;
+  const first = !model; model = next; model.sproutRuntime=currentSource(editor.code)?"Sprout 2.0 compiler":"Legacy Sprout3 compatibility";
+  $("#statusText").dataset.runtime=model.sproutRuntime;
   fail(null);
   // a joint the code now sets differently forgets where it was dragged to
   const defaults = {};
@@ -4476,7 +4478,8 @@ loadTaskiap();   // TaskIAP's schedule, ready for the first model that is a Task
 const hungLastTime = (() => { const id = store.get("pide.building", null); if (!id) return null; try { localStorage.removeItem("pide.building"); } catch (e) {}
   const draft = store.get("pide.code." + id, null); if (draft != null) { store.set("pide.unbuilt." + id, draft); try { localStorage.removeItem("pide.code." + id); } catch (e) {} } return id; })();
 if (hungLastTime) setTimeout(() => toast(`The last version of ${hungLastTime} never finished building, so I opened the original. Your version is kept aside.`), 1500);
-loadKernel().then(() => {
+const currentReady=loadCurrent().catch(e=>{console.warn("Current Sprout CAD initialization failed",e);return null});
+Promise.all([loadKernel(),currentReady]).then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");
   const id = location.hash.slice(1), perf = /[?&]perf=(big|small)\b/.exec(location.search);   // the performance page's big model test (perf-big.js)
