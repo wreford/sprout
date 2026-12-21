@@ -12,7 +12,7 @@ const groups = [
     ['scope','SCOPE','Work breakdown, quantities and cost.'], ['xtrud','Xtrůd','Parametric CAD and geometry.']
   ]],
   ['Run the work', [
-    ['today','TODAY','Priorities, tasks and calendar.'], ['pack','PACK','Review work-package constraints.'],
+    ['today','TODAY','Priorities, tasks and calendar.'], ['pack','PACK','Review work-package constraints.'], ['stock','STOCK','Materials, custody and kit readiness.'],
     ['procs','PROCS','Follow controlled steps.'], ['rounds','ROUNDS','Plan recurring checks and walkdowns.']
   ]],
   ['Capture and verify', [
@@ -23,7 +23,7 @@ const groups = [
 const appPaths = {
   iap:'apps/iap-room.html', lab:'lab/', core:'apps/atlas.html', site:'apps/site.html', path:'apps/path.html', scope:'apps/wbs.html',
   today:'apps/today.html', procs:'apps/sops.html', pulse:'apps/pulse.html', trace:'apps/requirements.html',
-  'path-fmc':'apps/path.html', rounds:'lab/rounds.html', pack:'apps/pack.html', xtrud:'apps/xtrud.html'
+  'path-fmc':'apps/path.html', rounds:'lab/rounds.html', pack:'apps/pack.html', stock:'apps/stock.html', xtrud:'apps/xtrud.html'
 };
 function node(tag, text, cls) {
   const el = document.createElement(tag);

@@ -20,7 +20,7 @@ export const REGISTER_SECTIONS = [
     ["safety","safety","Safety",true],
     ["daily","daily","Daily site reports",false],
     ["toolbox-talks","toolbox-talks","Toolbox talks",false],
-    ["inventory","inventory","Inventory",true]
+    ["inventory","stock","STOCK · Materials",true]
   ]],
   ["Commercial & resources", [
     ["changes","change-orders","Change orders",false],
@@ -70,13 +70,13 @@ export const ownerOf = kind => OWNER_BY_KIND.get(kind);
 // Do not silently route a different project's records into those pages.
 const DEMO_PROJECT='harbour-island';
 export const ownerSupportsProject=(kind,project)=>
-  !project||project==='ALL'||project==='@shared'||project===DEMO_PROJECT||['round-plans','sops','flex-jobs'].includes(kind);
+  !project||project==='ALL'||project==='@shared'||project===DEMO_PROJECT||['round-plans','sops','flex-jobs','inventory'].includes(kind);
 export function ownerURL(kind,id="",project="") {
   const owner=ownerOf(kind);
   if (!owner||!ownerSupportsProject(kind,project)) return "";
   const params=new URLSearchParams();
   if(id&&owner.select)params.set('show',id);
-  if(['round-plans','flex-jobs'].includes(kind)&&project&&project!=='ALL'&&project!=='@shared')params.set('project',project);
+  if(['round-plans','flex-jobs','inventory'].includes(kind)&&project&&project!=='ALL'&&project!=='@shared')params.set('project',project);
   if(kind==='flex-jobs')params.set('view','jar');
   return owner.route+".html"+(params.size?'?'+params:'');
 }

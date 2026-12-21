@@ -8,7 +8,7 @@ const allowed = {
   '/2/apps/atlas.html': ['core','CORE'], '/2/apps/site.html': ['site','SITE'], '/2/apps/path.html': ['path','PATH'],
   '/2/apps/wbs.html': ['scope','SCOPE'], '/2/apps/today.html': ['today','TODAY'], '/2/apps/sops.html': ['procs','PROCS'],
   '/2/apps/pulse.html': ['pulse','PULSE'], '/2/apps/requirements.html': ['trace','TRACE'],
-  '/2/lab/rounds.html': ['rounds','ROUNDS'], '/2/apps/pack.html': ['pack','PACK'], '/2/lab/one-shift-pack.html': ['pack','PACK'],
+  '/2/lab/rounds.html': ['rounds','ROUNDS'], '/2/apps/pack.html': ['pack','PACK'], '/2/apps/stock.html': ['stock','STOCK'], '/2/lab/one-shift-pack.html': ['pack','PACK'],
   '/parametricIDE/': ['xtrud','Xtrůd'], '/parametricIDE/index.html': ['xtrud','Xtrůd'], '/2/apps/xtrud.html': ['xtrud','Xtrůd'], '/2/lab/one-shift-xtrud.html': ['xtrud','Xtrůd'], '/2/lab/mother-of-all-demos/fmc.html': ['path-fmc','Full Monte Carlo']
 };
 const route = Object.keys(allowed).find(path => source===path);
