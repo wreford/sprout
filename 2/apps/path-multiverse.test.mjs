@@ -13,3 +13,13 @@ writeBranches(local,project,date,[branch]);assert.deepEqual(readBranches(local,p
 const ctx=await prepareContext(db,project,date,500),baseline=ctx.baseline,alt=ctx.compare(play),same=ctx.compare([]);
 assert.equal(baseline.runs,500);assert.equal(alt.runs,500);assert.equal(baseline.finish,'2031-06-30');assert.deepEqual(same,baseline);assert.notEqual(alt.finish,baseline.finish);assert.notEqual(alt.p80,baseline.p80);assert.equal(JSON.stringify(db),before);assert.ok(movedRows(alt,baseline).some(r=>r.id===act));
 console.log('Native baseline',baseline.finish,baseline.p50,baseline.p80,'Alternative',alt.finish,alt.p50,alt.p80,delta(alt,baseline));console.log('MULTIVERSE native PATH, local scenario persistence, import validation and baseline immutability passed.');
+
+const paired=await prepareContext(db,project,date,1000),b2=paired.baseline,activity=db.activities.find(a=>a.id===act),hold=b2.holding.find(h=>h.id==='commitment-hi-04');
+assert.ok(hold);const risk={what:'risk',act,risk:{id:'risk-whatif-test',project,title:'Equipment outage',cause:'Assume no immediate spare equipment.',p:3,days:30,cost:100000,links:act}};
+const validation={holds:b2.holding,risks:db.risks};
+const crew={what:'crews',crew:activity.crew,n:2},delay={what:'hold',item:hold.id,n:10};
+for(const raw of [{...crew,n:1},{...crew,crew:'missing crew'},{...delay,item:'not-in-project'},{...delay,n:0},{...risk,risk:{...risk.risk,p:6}},{...risk,risk:{...risk.risk,cause:''}},{...risk,risk:{...risk.risk,links:'wrong'}}])assert.throws(()=>change(raw,db.activities,project,validation));
+assert.throws(()=>changes([risk,risk],db.activities,project,validation));assert.throws(()=>decodePlay('#play='+encodeURIComponent(JSON.stringify([crew])),db.activities,project));
+const all=paired.compare(changes([...play,crew,risk,delay],db.activities,project,validation));
+assert.equal(all.runs,1000);assert.notEqual(all.p80,b2.p80);assert.equal(all.holding.find(h=>h.id===hold.id).date,'2027-06-11');assert.equal(JSON.stringify(db),before);
+console.log('Five native PATH types at 1000 draws passed:',b2.finish,b2.p80,'→',all.finish,all.p80);
