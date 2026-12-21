@@ -1,3 +1,4 @@
+import {relationshipOffset} from "../host/schedule-logic.js";
 // HAIL MARY runs PATH's original Sprout words over a snapshot of the browser
 // project. The optimizer never writes records, edits dependencies, clears a hold
 // or invents resources; it only explores bounded input hypotheses.
@@ -8,7 +9,7 @@ export const HOLDING=['rfis','submittals','permits','inventory','packages','requ
 export const KINDS=['projects','activities','risks',...HOLDING];
 const wd=d=>wdOf(dayOf(d)), date=n=>isoOf(dayOfWd(n)), finite=v=>v!==undefined&&v!==null&&v!==''&&Number.isFinite(Number(v)), arr=v=>Array.isArray(v)?v:[];
 const pct=a=>finite(a.pct)?Number(a.pct):null;
-const fixed=a=>Boolean(a.fixed)||Boolean(a.constraint)||Boolean(a.lag)||Boolean(a.calendar)||Boolean(a.mustStart)||Boolean(a.mustFinish);
+const fixed=a=>Boolean(a.fixed)||Boolean(a.constraint)||Boolean(a["not-before"])||Boolean(a["finish-by"])||Boolean(a.calendar)||Boolean(a.mustStart)||Boolean(a.mustFinish);
 const milestone=a=>a.start===a.finish&&!a.crew;
 const normalized=a=>JSON.stringify(a);
 const quant=(xs,q)=>{const s=Float64Array.from(xs).sort();return s[Math.min(s.length-1,Math.floor(q*s.length))]};
@@ -30,7 +31,7 @@ export function preflight(activities){
   const rel=edges(a);if(new Set(rel.map(e=>e.id)).size!==rel.length)errors.push((a.name||a.id)+': duplicated predecessor.');
   for(const e of rel)if(e.id===a.id||!by.has(e.id))errors.push((a.name||a.id)+': unresolved '+e.type+' predecessor '+e.id+'.');
   // The native PATH reader's relationship values are comma-delimited text.
-  if(Array.isArray(a.after)||Array.isArray(a.with))errors.push((a.name||a.id)+': relationship format needs review in Schedule.');
+  if([a.after,a.with,a["finish-after"],a["finish-with"]].some(Array.isArray))errors.push((a.name||a.id)+': relationship format needs review in Schedule.');
  }
  const degree=new Map(),next=new Map();
  for(const a of activities){const parents=edges(a).filter(e=>by.has(e.id));degree.set(a.id,parents.length);for(const e of parents)(next.get(e.id)||next.set(e.id,[]).get(e.id)).push(a.id)}
@@ -97,7 +98,7 @@ export async function prepare(db,project,today){
    if(undated.has(id)&&(r.start<b.start||r.finish<b.finish))return 'Undated holding item leaves earlier work unassessed: '+id;
    if(r.at<actual.start)return 'Native earliest-start check failed: '+id;
    for(let j=0;j<arr(actual.pred).length;j++){
-    const from=p.rows[Number(actual.pred[j])-1];if(!from||r.at<from.at+from.days*Number(actual['pred-fs'][j])+Number(actual['pred-lag'][j]||0))return 'Native FS/SS check failed: '+id
+    const from=p.rows[Number(actual.pred[j])-1];if(!from||r.at<from.at+relationshipOffset(from.days,r.days,['SS','FS','SF','FF'][Number(actual['pred-fs'][j])],Number(actual['pred-lag'][j]||0)))return 'Native relationship check failed: '+id
    }
   }
   return ''
@@ -126,7 +127,7 @@ export function optionsFor(ctx,{pull=30,compress=true}={}){
   }
   if(pull>0&&wd(a.start)>wd(ctx.today)&&r.start<=a.start){
    const target=Math.max(wd(ctx.today),wd(a.start)-pull);
-   if(target<wd(a.start))cands.push({id:a.id+'|start',type:'start',act:a.id,date:date(target),before:a.start,effort:wd(a.start)-target,why:'Earlier planned release hypothesis; actual FS/SS and dated holds must still gate the work.'})
+   if(target<wd(a.start))cands.push({id:a.id+'|start',type:'start',act:a.id,date:date(target),before:a.start,effort:wd(a.start)-target,why:'Earlier planned release hypothesis; actual dependency logic and dated holds must still gate the work.'})
   }
  }
  const sort=(a,b)=>{const x=ctx.baseRows.get(a.act),y=ctx.baseRows.get(b.act);return Number(y.critical)-Number(x.critical)||(x.float??0)-(y.float??0)||b.effort-a.effort||a.id.localeCompare(b.id)};
@@ -173,7 +174,7 @@ export function bestPlay(ctx,{target,pull=30,compress=true,maxMoves=2,onProgress
   const final=summary(ctx.run(native,4),targetWd,native.end);
   p.plan=native;
   const moved=p.plan.rows.flatMap(r=>{const b=ctx.baseRows.get(r.id);return r.start!==b.start||r.finish!==b.finish?[{id:r.id,title:ctx.by.get(r.id)?.name||r.id,startBefore:b.start,startAfter:r.start,finishBefore:b.finish,finishAfter:r.finish,finishGain:wd(b.finish)-wd(r.finish)}]:[]}).sort((a,b)=>b.finishGain-a.finishGain||a.id.localeCompare(b.id));
-  return {ops:p.ops.map(o=>({...o,title:ctx.by.get(o.act)?.name||o.act})),summary:final,moved,checks:['All master IDs returned','Modeled FS/SS and dated hold inputs retained','Risk inputs unchanged','Started, fixed and undated-held work not advanced'],draws:'Native PATH draws 7–10 / 250 each'}
+  return {ops:p.ops.map(o=>({...o,title:ctx.by.get(o.act)?.name||o.act})),summary:final,moved,checks:['All master IDs returned','Modeled relationships, lags and dated holds retained','Risk inputs unchanged','Started, fixed and undated-held work not advanced'],draws:'Native PATH draws 7–10 / 250 each'}
  });
  const outcomes=new Set();
  const result=best.sort((a,b)=>b.summary.hits-a.summary.hits||a.summary.p80wd-b.summary.p80wd||a.summary.end-b.summary.end||a.ops.length-b.ops.length||ids(a.ops).localeCompare(ids(b.ops))).filter(p=>{const v=p.summary,k=[v.hits,v.p50,v.p80,v.p90,v.end].join('|');if(outcomes.has(k)||v.hits<base.hits||v.hits===base.hits&&v.p80wd>=base.p80wd&&v.end>=base.end)return false;outcomes.add(k);return true}).slice(0,3);

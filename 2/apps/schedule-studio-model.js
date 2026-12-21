@@ -1,24 +1,38 @@
 // Edits the existing activity records. Forecasts always come from the common
 // Schedule/PATH engine, never an independent CPM implementation.
 import {dateMS as day,DAY_MS as MS} from '../../engine/time.js';
-import {parseIds,edges} from '../host/schedule-logic.js';
-export {parseIds,edges};
-export const editable=a=>({start:a.start||'',finish:a.finish||'',after:parseIds(a.after),with:parseIds(a.with)});
+import {parseIds,edges,relationFields} from '../host/schedule-logic.js';
+export {parseIds,edges,relationFields};
+export const editable=a=>({name:a.name||a.id,start:a.start||'',finish:a.finish||'',...Object.fromEntries(Object.values(relationFields).map(k=>[k,parseIds(a[k])])),lag:{...(a.lag||{})},pct:Number(a.pct||0),crew:a.crew||'',size:a.size??'',owner:a.owner||'',wbs:a.wbs||'',actualStart:a['actual-start']||'',actualFinish:a['actual-finish']||'',budgetCost:a['budget-cost']??'',actualCost:a['actual-cost']??'',notBefore:a['not-before']||'',finishBy:a['finish-by']||''});
 const workingDay=d=>Number.isFinite(day(d))&&![0,6].includes(new Date(day(d)).getUTCDay());
 const equalIds=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x))&&b.every(x=>a.includes(x));
-export function changed(a,d){const b=editable(a);return b.start!==d.start||b.finish!==d.finish||!equalIds(b.after,d.after)||!equalIds(b.with,d.with)}
-export function patched(base,draft){return {...base,start:draft.start,finish:draft.finish,after:draft.after.join(', '),with:draft.with.join(', ')}}
-export function validate(records,drafts){
+export function changed(a,d){const b=editable(a);return b.name!==d.name||b.start!==d.start||b.finish!==d.finish||['pct','crew','size','owner','wbs','actualStart','actualFinish','budgetCost','actualCost','notBefore','finishBy'].some(k=>b[k]!==d[k])||Object.values(relationFields).some(k=>!equalIds(b[k],d[k]||[]))||edges(b).some(e=>Number(b.lag[e.id]||0)!==Number(d.lag?.[e.id]||0))||edges(d).some(e=>Number(b.lag[e.id]||0)!==Number(d.lag?.[e.id]||0))}
+export function patched(base,draft){return {...base,name:draft.name,start:draft.start,finish:draft.finish,pct:draft.pct,crew:draft.crew,size:draft.size,owner:draft.owner,wbs:draft.wbs,'actual-start':draft.actualStart,'actual-finish':draft.actualFinish,'budget-cost':draft.budgetCost,'actual-cost':draft.actualCost,'not-before':draft.notBefore,'finish-by':draft.finishBy,...Object.fromEntries(Object.values(relationFields).map(k=>[k,(draft[k]||[]).join(', ')])),lag:Object.fromEntries(edges(draft).filter(e=>e.lag).map(e=>[e.id,e.lag]))}}
+export function validate(records,drafts,dataDate=''){
  const by=new Map(records.map(a=>[a.id,a])), proposed=new Map(by), errors=[];
  for(const [key,d] of drafts){
   const a=by.get(key);if(!a){errors.push('Activity no longer exists: '+key);continue}
   if(!changed(a,d))continue;
-  if(Number(a.pct)>=100){errors.push(a.name+': completed activities cannot be changed.');continue}
-  if(Number(a.pct)>0&&(d.start!==a.start||!equalIds(d.after,parseIds(a.after))||!equalIds(d.with,parseIds(a.with))))errors.push(a.name+': started work retains its start and predecessors.');
+  if(Number(a.pct)>=100&&changed(a,{...d,owner:a.owner||'',wbs:a.wbs||'',budgetCost:a['budget-cost']??'',actualCost:a['actual-cost']??''})){errors.push(a.name+': completed activities cannot be rescheduled.');continue}
+  if(Number(a.pct)>0&&(d.start!==a.start||Object.values(relationFields).some(k=>!equalIds(d[k]||[],parseIds(a[k])))||edges(d).some(e=>Number(a.lag?.[e.id]||0)!==Number(e.lag||0))))errors.push(a.name+': started work retains its start and predecessors.');
   if(!Number.isFinite(day(d.start)+day(d.finish))||day(d.finish)<day(d.start))errors.push(a.name+': enter valid dates with finish on or after start.');
   else if(d.start!==a.start&&!workingDay(d.start)||d.finish!==a.finish&&!workingDay(d.finish))errors.push(a.name+': changed planned dates must be Monday–Friday on the current working calendar.');
   if(!a.crew&&a.start===a.finish&&d.start!==d.finish)errors.push(a.name+': a milestone must keep one date.');
-  const all=[...d.after,...d.with];if(new Set(all).size!==all.length)errors.push(a.name+': a predecessor can have only one relationship.');
+  if(!String(d.name||'').trim())errors.push(a.id+': activity name is required.');
+  if(!Number.isFinite(Number(d.pct))||Number(d.pct)<0||Number(d.pct)>100)errors.push(a.name+': progress must be 0–100%.');
+  if(d.size!==''&&(!Number.isInteger(Number(d.size))||Number(d.size)<0))errors.push(a.name+': crew size must be a nonnegative whole number.');
+  for(const key of ['budgetCost','actualCost'])if(d[key]!==''&&(!Number.isFinite(Number(d[key]))||Number(d[key])<0))errors.push(a.name+': costs must be nonnegative finite numbers.');
+  for(const key of ['notBefore','finishBy'])if(d[key]&&!workingDay(d[key]))errors.push(a.name+': constraints require a valid working date.');
+  const actualChanged=Number(d.pct)!==Number(a.pct||0)||d.actualStart!==(a['actual-start']||'')||d.actualFinish!==(a['actual-finish']||'');
+  if(actualChanged){
+   if(Number(d.pct)===0&&(d.actualStart||d.actualFinish))errors.push(a.name+': not-started work cannot have actual dates.');
+   if(Number(d.pct)>0&&!workingDay(d.actualStart))errors.push(a.name+': started work needs a valid weekday actual start.');
+   if(Number(d.pct)>=100&&(!workingDay(d.actualFinish)||d.actualFinish<d.actualStart))errors.push(a.name+': completed work needs a valid actual finish on or after actual start.');
+   if(Number(d.pct)<100&&d.actualFinish)errors.push(a.name+': actual finish requires 100% progress.');
+   if(dataDate&&(d.actualStart>dataDate||d.actualFinish>dataDate))errors.push(a.name+': actual dates cannot be after the data date.');
+  }
+  const all=edges(d).map(e=>e.id);
+  for(const e of edges(d))if(!Number.isInteger(Number(d.lag?.[e.id]||0))||Math.abs(Number(d.lag?.[e.id]||0))>3650)errors.push(a.name+': relationship lag must be a whole working day between -3650 and 3650.');if(new Set(all).size!==all.length)errors.push(a.name+': a predecessor can have only one relationship.');
   for(const id of all)if(id===key)errors.push(a.name+': an activity cannot depend on itself.');else if(!by.has(id))errors.push(a.name+': predecessor '+id+' is not in this project.');
   proposed.set(key,patched(a,d));
  }
@@ -43,6 +57,6 @@ export function compare(before,after){
  return {impact,finish0,finish1,delta:deltaDays(finish1,finish0),critical0:[...b.values()].filter(r=>r.critical).length,critical1:[...a.values()].filter(r=>r.critical).length,moved:impact.filter(r=>r.start||r.finish).length,criticalChanges:impact.filter(r=>r.critical).length};
 }
 export function following(records,id){
- const out=[];for(const a of records)for(const e of edges(a))if(e.id===id)out.push({id:a.id,type:e.type});return out;
+ const out=[];for(const a of records)for(const e of edges(a))if(e.id===id)out.push({id:a.id,type:e.type,...(e.lag?{lag:e.lag}:{})});return out;
 }
 export const labelDelta=n=>n===null?'—':n===0?'0 d':(n>0?'+':'')+n+' d';

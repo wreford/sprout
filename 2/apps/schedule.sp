@@ -39,7 +39,7 @@ network-of : [acts today items |
   ids : (acts each [activity | [activity id, true]] from-pairs)
   range : [a | if (field-or [a, "fastest", ""] != "" and (field-or [a, "slowest", ""] != "")) [[low : a fastest, high : a slowest], []]]
   held : [a | items keep [i | i date != "" and (i holds keep [h | h = (a id)] count > 0)] fold ["", [m i | if (i date > m) [i date, m]]]]
-  network [acts each [a | [id : a id, start : a start, days : a length, done : field-or [a, "pct", 0], after : links-of [a, "after", ids], with : links-of [a, "with", ids], held-until : held a] .. (range a)], weekdays, today]
+  network [acts each [a | [id : a id, start : (actual-start-of a), days : (actual-days-of a), done : field-or [a, "pct", 0], after : links-of [a, "after", ids], with : links-of [a, "with", ids], finish-after : links-of [a, "finish-after", ids], finish-with : links-of [a, "finish-with", ids], lag : (a get "lag" else []), not-before : (a get "not-before" else ""), finish-by : (a get "finish-by" else ""), held-until : held a] .. (range a)], weekdays, today]
 ]
 
 #the-plan : "the activities in view worked out: each one's dates by the forward pass (no sooner than its own start, nor than what it waits for), its float and whether it's critical by the backward pass, its baseline and the variance (working days its finish is past the baseline's), the working days its logic pushed it past its own start (pushed), and its links to those in view; earliest first"
@@ -54,7 +54,7 @@ plan-of :
     r : (sch activities k), a : (by get (r id) 1)
     bs : field-or [a, "bstart", a start], bf : field-or [a, "bfinish", a finish]
     was : (weekdays date-at (net acts k start))
-    [id : r id, name : a name, project : a project, crew : field-or [a, "crew", ""], wbs : field-or [a, "wbs", ""], start : r start, finish : r finish, was : was, bstart : bs, bfinish : bf, late-finish : r late-finish, days : r days, float : r float, critical : (r critical and (field-or [a, "pct", 0] < 100)), milestone : (r days = 0), pct : field-or [a, "pct", 0], pushed : (r at - (net acts k start) max 0), variance : (wd (r finish) - (wd bf)), after : (links-of [a, "after", ids] each [x | [x, "fs"]]) .. (links-of [a, "with", ids] each [x | [x, "ss"]]), constraint : field-or [a, "constraint", ""], p50 : "", p80 : "", chance : 0]
+    [id : r id, name : a name, project : a project, crew : field-or [a, "crew", ""], wbs : field-or [a, "wbs", ""], start : r start, finish : r finish, was : was, bstart : bs, bfinish : bf, late-start : r late-start, late-finish : r late-finish, days : r days, float : r float, critical : (r critical and (field-or [a, "pct", 0] < 100)), milestone : (r days = 0), pct : field-or [a, "pct", 0], pushed : (r at - (net acts k start) max 0), variance : (wd (r finish) - (wd bf)), after : (links-of [a, "after", ids] each [x | [x, "fs"]]) .. (links-of [a, "with", ids] each [x | [x, "ss"]]) .. (links-of [a, "finish-after", ids] each [x | [x, "ff"]]) .. (links-of [a, "finish-with", ids] each [x | [x, "sf"]]), constraint : field-or [a, "constraint", ""], p50 : "", p80 : "", chance : 0]
   ])
   base : (rows fold ["", [m r | if (r bfinish > m) [r bfinish, m]]])
   [rows : (rows sort [x y | if (x start = (y start)) [x finish < (y finish), x start < (y start)]]), finish : sch finish, base : base]
