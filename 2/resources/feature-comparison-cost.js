@@ -19,7 +19,7 @@ export function costs(n,input=defaults){
  const result=(key,title,low,high,basis,confidence)=>({key,title,low,high,basis,confidence});
  return [
  result('task','TaskIAP browser demo',0,0,'No current public per-user licence fee. Each person has separate browser storage; not a team production system.','Current demo'),
- result('task','TaskIAP hypothetical production run-rate',n===100?p.ops100Low:p.ops1000Low,n===100?p.ops100High:p.ops1000High,'Editable recurring staffing/hosting allowance after implementation; excludes building the missing enterprise platform.','Planning assumption'),
+ result('task','TaskIAP hypothetical operating budget',n===100?p.ops100Low:p.ops1000Low,n===100?p.ops100High:p.ops1000High,'Editable recurring staffing/hosting allowance after implementation; excludes building the missing enterprise platform.','Planning assumption'),
  result('oracle','Oracle Primavera + Unifier + Aconex',n*58*12+specialists*(120+180)*12,n*(58+120+180)*12,'Historical US list: Aconex $58/month for everyone; Schedule $120 + Unifier $180/month for specialists (low) or all users (high). Excludes other modules.','Historical list scenario'),
  result('ibm','IBM Maximo (maintenance benchmark)',Math.ceil(n/25)*40000,Math.ceil(n/25)*40000,'Uses rounded $40k entry maintenance package benchmark for each 25 users. Linear extrapolation, NOT a quote; actual AppPoints, hosting and DOORS cost differ.','Published entry benchmark'),
  result('ineight','InEight (negotiated)',n*p.seatLow,n*p.seatHigh,'Generic editable annual per-person budget allowance; actual quote depends on products, users and contract structure.','Budget allowance; no list rate'),
@@ -43,5 +43,5 @@ export const llmModels=[
 export function llmCosts(n,{days=220,requests=10,input=2000,output=500,active=100}={}){
  if(![n,days,requests,input,output,active].every(x=>Number.isFinite(x)&&x>=0)||days>366||active>100||input>100000||output>100000)return [];
  const calls=n*days*requests*active/100, price=(a,b)=>calls*(input*a+output*b)/1e6;
- return [...llmModels.map(([name,a,b,source,note])=>({name,a,b,source,note,calls,cost:price(a,b)})),{name:'HAL routing example',a:null,b:null,source:null,note:'70% local, 25% Luna, 4% Sol, 1% Astra; illustrative routing, not operational',calls,cost:.25*price(.1,.5)+.04*price(2,10)+.01*price(8,40)}]
+ return [...llmModels.map(([name,a,b,source,note])=>({name,a,b,source,note,calls,cost:price(a,b)})),{name:'Mixed local and hosted model example',a:null,b:null,source:null,note:'70% local, 25% Luna, 4% Sol, 1% Astra; illustrative routing, not operational',calls,cost:.25*price(.1,.5)+.04*price(2,10)+.01*price(8,40)}]
 }

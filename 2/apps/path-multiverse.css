@@ -15,3 +15,7 @@
 
 .mv-header.lab-chrome-bar{justify-content:flex-start}.mv-header .brand{margin-right:auto}.mv-header.lab-chrome-bar .brand a:first-child{font-family:system-ui;font-weight:600;font-size:16px;letter-spacing:0}.mv-header.lab-chrome-bar .brand a:nth-of-type(2),.mv-header.lab-chrome-bar .divider{display:none}.mv-header .quiet-link{font-weight:500}.mv h1,.mv h2,.mv h3{font-weight:600}.mv button,.mv .context label,.mv form label,.mv .eyebrow,.mv .card .lead,.mv .card .label,.mv .card .delta,.mv .small-grid strong{font-weight:500}.mv .hero h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.02em}
 @media(max-width:620px){.mv-header.lab-chrome-bar{gap:4px}.mv-header.lab-chrome-bar .brand a:first-child img{width:22px;height:22px}.mv-header.lab-chrome-bar .brand a:first-child{font-size:14px}.mv-header.lab-chrome-bar .quiet-link{font-size:11px}.mv-header.lab-chrome-bar .brand{gap:2px}}
+
+/* Scenario names are plain-language operational titles. */
+.mv h1,.mv h2,.mv h3{font-weight:550;letter-spacing:normal}
+.mv .eyebrow{font-weight:400;letter-spacing:normal;text-transform:none}

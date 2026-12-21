@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="STOCK">
-<style>@media(prefers-reduced-motion:no-preference){.scan{animation:breathe 8.5s ease-in-out infinite}@keyframes breathe{0%,70%,100%{opacity:1}85%{opacity:.65}}}</style>
+<style>@media(prefers-reduced-motion:no-preference){.brand-breathe{animation:brand-breathe 9.1s -0.8s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86}}}</style>
 <rect width="200" height="200" rx="30" fill="#202429"/>
 <g fill="none" stroke="#09e1e5" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
 <path d="M29 42h142M29 99h142M29 156h142M34 35v135M166 35v135"/>
 <path d="M48 60h44v39H48zM108 60h44v39h-44zM48 116h61v40H48zM119 116h33v40h-33z"/>
-<path class="scan" stroke="#fa68a9" d="M57 78h26m31 0h31M59 136h40m26 0h19"/>
+<path class="brand-breathe" stroke="#fa68a9" d="M57 78h26m31 0h31M59 136h40m26 0h19"/>
 </g>
 </svg>

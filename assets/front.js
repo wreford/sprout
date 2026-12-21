@@ -6,18 +6,18 @@ const $ = id => document.getElementById(id);
 const player = $('player'), body = $('dialog-body'), context = $('context'), menu = $('site-menu'), launcher=$('site-launcher');
 const directory = new URL('./films/', import.meta.url);
 const groups = [
-  ['Plan the work', [
-    ['iap','IAP','Crew planning wall and room codes (same browser).'], ['core','CORE','Project records, registers and data analysis.'], ['site','SITE','Project model, maps and spatial records.'],
+  ['Planning and engineering', [
+    ['iap','IAP','Pull planning and crew room codes (same browser).'], ['core','CORE','Project records, registers and data analysis.'], ['site','SITE','Project model, maps and spatial records.'],
     ['path','PATH','Schedule, forecast and risk.'],
     ['scope','SCOPE','Work breakdown, quantities and cost.'], ['xtrud','Xtrůd','Parametric CAD and geometry.']
   ]],
-  ['Run the work', [
-    ['today','TODAY','Priorities, tasks and calendar.'], ['pack','PACK','Review work-package constraints.'], ['stock','STOCK','Materials, custody and kit readiness.'],
-    ['procs','PROCS','Follow controlled steps.'], ['rounds','ROUNDS','Plan recurring checks and walkdowns.']
+  ['Field execution', [
+    ['today','TODAY','Priorities, tasks and calendar.'], ['pack','PACK','Work packages, turnover and quantity progress.'], ['stock','STOCK','Materials, custody and kit readiness.'],
+    ['procs','PROCS','Procedure demonstrations and hold points.'], ['rounds','ROUNDS','Plan recurring checks and walkdowns.']
   ]],
-  ['Capture and verify', [
+  ['Field updates and assurance', [
     ['pulse','PULSE','Capture field notes, photos and observations.'],
-    ['trace','TRACE','Requirements, traceability and accountability.'], ['lab','Lab','Interactive simulations and prototypes.']
+    ['trace','TRACE','Requirements, traceability and accountability.'], ['lab','Lab','Simulations and experimental tools.']
   ]]
 ];
 const appPaths = {

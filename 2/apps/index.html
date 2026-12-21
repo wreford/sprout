@@ -6,7 +6,7 @@
 <noscript><meta http-equiv="refresh" content="0;url=home.html"></noscript>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Apps · TaskIAP BETA</title>
+<title>Project tools · TaskIAP</title>
 <meta name="description" content="TaskIAP's apps, their records kept in SQLite in this browser.">
 <link rel="icon" href="/icons/home-180.png">
 <script src="../host/theme.js"></script>
@@ -14,14 +14,14 @@
 </head>
 <body>
 <div class="page">
-<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><span>Apps</span></div>
-<h1>Apps</h1>
-<p>What you enter stays in this browser. Nothing is ever overwritten: each change is added beside what was there, so you can look back or undo.</p>
+<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><span>Project tools</span></div>
+<h1>Project tools</h1>
+<p>Project changes are stored in this browser. Supported record history can be inspected in CORE.</p>
 <!-- a Sprout app's link is marked data-sprout: the host lists it, and tools/prerender/build.mjs builds its page (<name>.html) -->
 <ul id="apps">
 <li><a href="home.html" data-sprout>Project home</a>: the project on one page, as tiles. How it fits together, the finish, the cost, the share done, what needs you today, what waiting costs, the critical path and the next three weeks; each app's figures and chart as a tile of its own; what changed since you last looked. Arrange moves, resizes, adds and takes off tiles; your layout is kept for you. A line for the wall. On a big screen, or a phone held landscape, it fills one screen. Find (Ctrl-K or ⌘-K) on every page finds any app, record or person as you type.</li>
 <li><a href="today.html" data-sprout>TODAY</a>: what needs you today, one thing at a time, for a phone: RFIs with you or late, submittals waiting on review, punch items to check, changes to decide, PATH's forecast when it moves, actions due; each with its app's own actions as big buttons, Later and Skip; and then it ends.</li>
-<li><a href="pulse.html" data-sprout>PULSE</a>: Capture a photo or field observation in two app taps. Add location and report details, search earlier reports, and queue reports offline. Project conversations and commands are in HAL. <a href="../lab/rounds.html">ROUNDS</a> plans preventative maintenance, JHSC and operations checks, and work-package walkdowns.</li>
+<li><a href="pulse.html" data-sprout>PULSE</a>: Capture a photo or field observation. Add location and report details, search earlier reports, and queue reports offline. Project conversations and commands are in HAL. <a href="../lab/rounds.html">ROUNDS</a> plans preventative maintenance, JHSC and operations checks, and work-package walkdowns.</li>
 <li><a href="rfi.html" data-sprout>RFIs</a>: raise one, send it to a consultant, record the answer, close it.</li>
 <li><a href="xtrud.html">Xtrůd</a>: Open the full parametric CAD workbench: edit models, build solids and assemblies, and export. The <a href="xtrud.html?view=study">shared site study</a> is a separate concept tool.</li>
 <li><a href="pack.html">PACK</a>: Review actual work packages and the constraints linked to their activities and sources. Does not authorize work.</li>
@@ -42,7 +42,7 @@
 <li><a href="org-chart.html" data-sprout>Org chart</a>: who holds what and who reports to whom, as a tree for the company and one for each project, a position its own record and a vacancy shown plainly; tap a position for its holder, who it reports to, who reports to it and who has held it; assign a holder, vacate, add or move a position (a loop in the chain is refused), each change kept with who made it; find a person or a title. Time's approvals follow it.</li>
 <li><a href="portfolio.html" data-sprout>Portfolio schedule</a>: Harbour Island's areas on one timeline: each area a bar from its first activity to its forecast finish against the baseline, its milestones as diamonds, today the line; zoom by quarter or month, and tap an area to open Schedule on it.</li>
 <li><a href="waiting.html">Changes waiting</a>: the queue of changes assistants and procedures propose, each before and after with who or what proposed it and why, filtered by kind and source; a person applies one or turns it down, the change written with their name and recorded in TRACE, the receipt after. Nothing applies without a person's tap.</li>
-<li><a href="sops.html">PROCS: Procedures</a>: the company's procedures, each with its purpose, roles, steps and checks; who approved the current revision to run on its own, who has read it, its runs and what each step said, and what it proposed (applied by a person in Changes waiting). Read-only.</li>
+<li><a href="sops.html">PROCS: Procedures</a>: procedure examples with purpose, roles, steps and checks; recorded review status, who has read it, its runs and what each step said, and what it proposed (applied by a person in Changes waiting). Read-only.</li>
 <li><a href="metrics.html">Metrics</a>: how the work is going on the project: CPI and SPI with their trends, PPC, open RFIs, late actions, requirements met, IWPs ready, risk exposure, the next milestone, people on site, commitments and safety, each a tap from the records behind it; earned value, PPC week by week and headcount by month. Big screen is the control centre's wall: dark, full screen, refreshed every minute. Read-only.</li>
 <li><a href="budget.html">Budget builder</a>: a site-office budget built from its design (people, months, where, when, the crew, which office); change a choice and every line follows. Trailers as the budget carries them, the office building we want priced beside them with what it adds, all three side by side, and each line with its basis, from the company's estimating factors and standard items. CSV or print.</li>
 <li><a href="atlas.html">CORE</a>: search project records, browse their relationships and open them in the owning app.</li>
