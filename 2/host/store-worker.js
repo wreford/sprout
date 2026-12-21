@@ -84,10 +84,15 @@ export async function open(opfs, bootstrap) {
       try{entries=await readPoolEntries(navigator.storage,{allowMissing:true,poolName:NAME});if(entries!==null)existingPool=true;guardPoolMetadata(entries)}
       catch(e){if(!storageUnavailable(e))existingPool=true;throw storageError(e,"validating existing private-file metadata")}
       const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true });
-      // Only a brand-new pool: build the same transactional seed in SQLite WASM
-      // memory, then write the finished file sequentially once under this lock.
-      // Never import into an existing pool (including old or unseeded stores).
-      if(bootstrap && !p.getFileNames().length) {
+      // Dedicated portfolios may contain a large seed. Build in memory and
+      // import under this lock rather than performing thousands of OPFS VFS
+      // writes during one transaction. Repair an interrupted first launch only
+      // if the readable file is positively proven empty of records/history.
+      if(workspace===MINING||workspace===TRAIL){
+        existingPool=true;  // installation created/attached the actual store
+        try { await bootstrapDedicatedPool(p,S,workspace,entries); }
+        catch(e){try{p.pauseVfs()}catch{}throw storageError(e,"initializing the isolated project database")}
+      } else if(bootstrap && !p.getFileNames().length) {
         let initial;
         try { initial=new S.oo1.DB(':memory:'); ready(initial); bootstrap(initial);
           const bytes=S.capi.sqlite3_js_db_export(initial);
@@ -103,14 +108,53 @@ export async function open(opfs, bootstrap) {
     if(existingPool)throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e});
     why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`;
   }
-  if (persistent) { try{if(workspace===TRAIL)await seedTrailIfEmpty();else if(workspace===MINING)await seedMiningIfEmpty();else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
+  if (persistent) { try{if(workspace===TRAIL)await seedTrailIfEmpty(true);else if(workspace===MINING)await seedMiningIfEmpty(true);else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); }
   catch(e){mem.close();mem=null;throw new Error("Existing local database copy could not be read: "+(e.message||e)+". No records were reset.",{cause:e});}
   try{ready(mem);if(workspace===TRAIL)await seedTrailIfEmpty();else if(workspace===MINING)await seedMiningIfEmpty();else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking the saved memory database",mem)}
 }
+// Only admit a readable, intact schema-only file with absolutely no
+// record/history/event rows, unknown objects, or residual search data. This
+// deliberately refuses user/native app tables, even if they appear empty.
+export function isEmptyProjectFile(db,reference){
+ if(db.selectValue("pragma quick_check(1)")!=="ok")return false;
+ const expected=new Map(reference.selectArrays("select name,sql from sqlite_schema where name not like 'sqlite_%' order by name"));
+ const actual=db.selectArrays("select name,sql from sqlite_schema where name not like 'sqlite_%' order by name");
+ if(actual.some(([name,sql])=>!expected.has(name)||expected.get(name)!==sql))return false;
+ const names=new Set(actual.map(([name])=>name));
+ for(const table of ['records','changes','events','now','search'])if(names.has(table)&&db.selectValue(`select 1 from "${table}" limit 1`))return false;
+ return true;
+}
+export async function bootstrapDedicatedPool(p,sqlite=S,kind=workspace,entries=null){
+ const files=p.getFileNames();
+ if(files.length&&!(files.length===1&&files[0]==='/'+FILE))return false;
+ // An untouched initialized schema is far smaller than 1 MiB. Do not copy
+ // a substantial existing project database merely to rule out reseeding.
+ if(entries?.some(e=>e.path==='/'+FILE&&e.payload>1024*1024))return false;
+ let initial,prior;
+ try{
+  initial=new sqlite.oo1.DB(':memory:');ready(initial);
+  if(files.length){
+   // No writes to existing file until a read-only RAM copy has passed the
+   // check. Any unknown metadata, unreadability or history is left intact.
+   const bytes=p.exportFile('/'+FILE);
+   prior=new sqlite.oo1.DB(':memory:');
+   prior.checkRc(sqlite.capi.sqlite3_deserialize(prior.pointer,'main',sqlite.wasm.allocFromTypedArray(bytes),bytes.length,bytes.length,sqlite.capi.SQLITE_DESERIALIZE_FREEONCLOSE|sqlite.capi.SQLITE_DESERIALIZE_READONLY));
+   for(const [name,f] of Object.entries(SQL_FUNCTIONS))prior.createFunction({name,xFunc:(_cx,...args)=>f(...args),arity:-1,deterministic:true,innocuous:true});
+   if(!isEmptyProjectFile(prior,initial))return false;
+  }
+  const trail=kind===TRAIL, demo=trail?await import('../demo/cedar-creek-trail/data.js'):await import('../demo/longlac-camp/data.js');
+  const rows=trail?demo.trailSeedRows():demo.campSeedRows();
+  OPS.write(initial,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:trail?demo.trailPast(rows):demo.campPast(rows)});
+  if(initial.selectValue('select count(*) from records')!==rows.length||initial.selectValue("select id from records where kind='projects'")!==kind||initial.selectValue('pragma quick_check(1)')!=='ok')throw Error("Prepared project seed failed validation.");
+  const bytes=sqlite.capi.sqlite3_js_db_export(initial);
+  if(p.importDb('/'+FILE,bytes)!==bytes.byteLength)throw Error("Project seed was not completely imported.");
+  return true;
+ }finally{prior?.close();initial?.close()}
+}
 // once a database is open: its schema, functions and index, and the writes' statements prepared (finalized as it closes)
-async function seedTrailIfEmpty(){
+async function seedTrailIfEmpty(expectSeeded=false){
  const demo=await import('../demo/cedar-creek-trail/data.js');
  const result=await withDb(db=>{
   if(db.selectValue("select 1 from records limit 1")){
@@ -118,11 +162,12 @@ async function seedTrailIfEmpty(){
    if(projects.length!==1||projects[0]!==TRAIL)throw Error("Trail storage identity mismatch; no data was reset.");
    return 0;
   }
+  if(expectSeeded||db.selectValue("select 1 from changes limit 1"))throw Error("Trail store is empty but first initialization could not be verified; automatic seed refused.");
   const rows=demo.trailSeedRows();return OPS.write(db,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:demo.trailPast(rows)});
  });
  if(result)wrote();
 }
-async function seedMiningIfEmpty(){
+async function seedMiningIfEmpty(expectSeeded=false){
  const demo=await import('../demo/longlac-camp/data.js');
  let result;
  try{result=await withDb(db=>{const exists=db.selectValue("select 1 from records limit 1");if(exists){
@@ -132,6 +177,7 @@ async function seedMiningIfEmpty(){
   if(version===10)return applyCampDetailUpgrade(db,demo);
   return 0;
  }
+ if(expectSeeded||db.selectValue("select 1 from changes limit 1"))throw Error("Project store is empty but first initialization could not be verified; automatic seed refused.");
  const rows=demo.campSeedRows();
  return OPS.write(db,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:demo.campPast(rows)});
  })}catch(error){
@@ -357,6 +403,7 @@ const OPS = {
       if (!db.selectValue("select 1 from sqlite_master where name = 'listeners'") || !db.selectValue("select 1 from listeners where kind = 'changed'")) db.exec({ sql: "update events set state = 'done' where id > ? and kind = 'changed' and state = 'waiting'", bind: [from] });
       return n; }
     if (db.selectValue("select 1 from records limit 1")) return 0; // any existing records belong to the browser, not the seed
+    if((workspace===MINING||workspace===TRAIL)&&db.selectValue("select 1 from changes limit 1"))throw Error("Existing change history; automatic seed refused.");
     const empty=!db.selectValue("select 1 from search limit 1");
     db.exec("insert into now values (null, -1)");
     if(empty&&!del.length)seedEmpty(db,put,past,who);

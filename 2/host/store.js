@@ -24,7 +24,7 @@ const opened = (async () => {
   const opfs=!!(navigator.storage && navigator.storage.getDirectory);
   if(opfs)try{await (await navigator.storage.getDirectory()).getDirectoryHandle("."+NAME);knownStore=true}catch{}
   try {
-    w=new Worker(workerURL("./store-worker.js",import.meta.url,workspace),{type:"module"});
+    w=new Worker(workerURL("./store-worker.js?boot=2",import.meta.url,workspace),{type:"module"});
     run=(op,arg)=>new Promise((ok,no)=>{const id=++n;waiting.set(id,{ok,no});w.postMessage({id,op,arg})});
     w.onmessage=({data})=>{const p=waiting.get(data.id);if(!p)return;waiting.delete(data.id);data.error?p.no(new Error(data.error)):p.ok(data.r)};
     [version,why,migrationWarning]=await new Promise((ok,no)=>{
@@ -39,7 +39,7 @@ const opened = (async () => {
     // not a reason to seed a separate memory store and hide the failure.
     if(knownStore||answered||timedOut){if(!timedOut)w?.terminate();throw e}
     w?.terminate();
-    const E=await import(workerURL("./store-worker.js",import.meta.url,workspace).href);await E.open(false);version=E.S.version.libVersion;why=`SQLite runs on this page: a worker couldn't start (${e.message||e})`;migrationWarning=E.migrationWarning;run=E.run;
+    const E=await import(workerURL("./store-worker.js?boot=2",import.meta.url,workspace).href);await E.open(false);version=E.S.version.libVersion;why=`SQLite runs on this page: a worker couldn't start (${e.message||e})`;migrationWarning=E.migrationWarning;run=E.run;
   }
   lasting = !why;   // as the page is hidden or closed: in memory, kept; on OPFS, the database let go for other tabs
   for (const ev of ["pagehide", "visibilitychange"]) addEventListener(ev, () => document.visibilityState === "hidden" && run("save"));

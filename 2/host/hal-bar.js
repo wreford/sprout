@@ -98,7 +98,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
           dispatchEvent(new CustomEvent('taskiap:hal-thread',{detail:{id,token}}))
         })
         const fromStore=async()=>{
-          const st=await import('./store.js'), [reports,messages]=await Promise.all([st.list('field-reports'),st.list('messages')])
+          const st=await import('./store.js?boot=2'), [reports,messages]=await Promise.all([st.list('field-reports'),st.list('messages')])
           const r=reports?.find(r=>String(r.id).toLowerCase()===id&&r.project===scope)
           const ms=(messages||[]).filter(m=>m.project===scope&&(String(m.thread).toLowerCase()===id||String(m.capture?.id).toLowerCase()===id)).slice(-6)
           return {r,ms}

@@ -1,3 +1,4 @@
+import {createSoftwareCampScene} from './camp-scene-software.js';
 // Real interactive WebGL view over canonical Boreal model parts. All geometry
 // is batched by display state, every instance maps to its exact visible
 // selection and leaf source IDs. Render on demand, no endless animation loop.
@@ -8,7 +9,7 @@ const target=b=>V((b[0]+b[1])/2,(b[2]+b[3])/2,(b[4]+b[5])/2);
 const extent=rs=>rs.length?[0,1,2,3,4,5].map(i=>(i%2?Math.max:Math.min)(...rs.map(r=>r.box[i]))):null;
 const style={solid:{opacity:1},ghost:{opacity:.10,transparent:true,depthWrite:false},scheduled:{opacity:.55,transparent:true,depthWrite:false},staged:{opacity:.95}};
 export function createCampScene(host,onSelect,onReport,{pinRadius=4,pinHeight=16}={}){
- const r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});r.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.25:1.8));r.outputColorSpace=T.SRGBColorSpace;
+ let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false})}catch{return createSoftwareCampScene(host,onSelect,onReport,{pinRadius,pinHeight})}r.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.25:1.8));r.outputColorSpace=T.SRGBColorSpace;
  const canvas=r.domElement;canvas.setAttribute('aria-label','Interactive Boreal Ridge 3D model');canvas.tabIndex=0;host.replaceChildren(canvas);
  const scene=new T.Scene();scene.background=new T.Color('#b7c8cc');const cam=new T.PerspectiveCamera(40,1,.1,20000),ctl=new OrbitControls(cam,canvas);ctl.enableDamping=false;ctl.maxPolarAngle=Math.PI/2-.04;ctl.minDistance=1.8;ctl.maxDistance=12000;ctl.zoomSpeed=1.15;ctl.panSpeed=.7;ctl.screenSpacePanning=false;
  scene.add(new T.HemisphereLight(0xf7fcff,0x82846e,2));const sun=new T.DirectionalLight(0xfff4dd,1.7);sun.position.set(-500,850,240);scene.add(sun);
