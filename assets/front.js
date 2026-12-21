@@ -107,7 +107,7 @@ $('replay-intro').onclick=()=>{launcher.close();welcomeIntro()};
 if(!viaHome&&!locationOptions.hash&&!locationOptions.searchParams.has('watch')&&!hasSeen()&&!motion.matches)welcomeIntro();
 
 locationOptions.searchParams.delete('watch');
-$('open-project').href += locationOptions.search + (['#films','#tools','#meet-hal'].includes(locationOptions.hash) ? '' : locationOptions.hash);
+// Portfolio choices always retain their own explicit project; marketing query parameters never override them.
 if (viaHome) {
   history.replaceState(null, '', locationOptions);
   play('hal-showcase', 'Meet HAL', true);

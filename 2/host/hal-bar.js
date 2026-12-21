@@ -1,9 +1,10 @@
+import {activeWorkspace} from './project-workspace.js';
 import {sourcePath} from "./canonical-routes.js";
 // A local, read-only command conversation. No provider, posts or project writes.
 import {VIEWS,viewKey,viewURL,currentContext,routeOf,PROJECT} from './workspace-views.js';
 import {mountViews} from './workspace-switcher.js';
 import {recordURL} from './core-directory.js';
-const projectDefault=PROJECT;
+const projectDefault=activeWorkspace();
 const names=Object.fromEntries(Object.entries(VIEWS).map(([k,v])=>[k,v.label]));
 const css = `
 :host{position:fixed;z-index:39;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:var(--ui-text-weight,400) 15px/1.4 var(--ui-font,system-ui);max-width:calc(100% - 24px);color:#edf7fa}
@@ -47,8 +48,8 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
   const $=sel=>ui.querySelector(sel), launch=$('.launcher'), bar=$('.bar'), expand=$('.expand'), log=$('.log'), field=$('input')
   const app=()=> host.dataset.app || (VIEWS[routeOf(location.href)]?routeOf(location.href):'') || window.appName || (location.pathname.endsWith('/parametricIDE/plan.html') ? 'iap' : location.pathname.includes('/parametricIDE/') ? 'parametricIDE' : '') || location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'') || 'home'
   const selected=()=>{const c=currentContext(),q=new URLSearchParams(location.search);if(c.route==='sops')return document.querySelector('#pick')?.value||'';if(c.route==='requirements'&&document.body.dataset.idle==='1')return document.querySelector('.trace-detail .trace-kicker')?.textContent.trim()||'';const typed=c.report||c.activity||c.package||c.wbs||c.object;if(typed||['path','site','pulse','wbs'].includes(c.route))return typed||'';return q.get('show')||(location.hash.startsWith('#rec=') ? location.hash.split('/').at(-1) : '')}
-  const scopeOf=c=>c.shared?'@shared':c.project||'ALL';
-  const urlProject=()=>{const q=new URLSearchParams(location.search).get('project');return q&&/^[a-z0-9_-]{1,80}$/i.test(q)?q:null}
+  const scopeOf=c=>activeWorkspace();
+  const urlProject=()=>activeWorkspace()
   let project=VIEWS[currentContext().route]?scopeOf(currentContext()):urlProject()||projectDefault, mode=0, rows=[], busy=false, inChannels=false
   const key=()=> 'taskiap.hal.session.'+project
   function load(){try {const parsed=JSON.parse(sessionStorage.getItem(key())); rows=Array.isArray(parsed)?parsed:[]} catch {rows=[]}}
@@ -137,7 +138,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
   ui.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode){e.stopPropagation();view(mode===2?1:0,true)}})
   $('.shortcuts').addEventListener('click',e=>{const b=e.target.closest('[data-command]');if(b&&!busy)ask(b.dataset.command)});
   $('.form').onsubmit=e=>{e.preventDefault();const value=field.value.trim();if(value&&!busy){field.value='';field.focus();ask(value)}}
-  addEventListener('projects',e=>{const next=e.detail?.project;if(typeof next==='string'&&/^[a-z0-9_-]{1,80}$/i.test(next)&&next!==project){project=next;load();draw()}})
+  addEventListener('projects',e=>{const next=e.detail?.project;if(next===activeWorkspace()&&next!==project){project=next;load();draw()}})
   load();
   // Navigation starts with the actual work space unobstructed. History still persists.
   view(0)

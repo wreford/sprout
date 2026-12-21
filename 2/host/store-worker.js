@@ -8,7 +8,10 @@
 // the log a later sync, an audit or an undo reads; records is its current state); events and now, the one loop's queue
 // (2/host/loop.js; decision 80); search, a full-text index of the records (FTS5: a title and every string in
 // the record, stemmed and without accents, so cranes finds crane and xtrud finds Xtrůd), kept in step by every write.
-const NAME = "taskiap2", FILE = "store.db";
+import {HARBOUR,MINING,storeName,workspaceOfURL,harbourWriteGuard,miningWriteGuard} from './project-workspace.js';
+const workspace=workspaceOfURL(globalThis.location?.href)||workspaceOfURL(import.meta.url)||HARBOUR;
+const NAME=storeName(workspace), FILE="store.db";
+export const storeWorkspace=workspace;
 const SCHEMA = `create table if not exists records(kind text not null, id text not null, pos integer not null, data text not null, primary key(kind, id)) without rowid;
 -- Fast per-kind ordering, cross-register drill-through and project slices.
 create index if not exists records_by_position on records(kind,pos);
@@ -78,7 +81,7 @@ export async function open(opfs, bootstrap) {
       // existing header sectors before installing the VFS; the write lock
       // is already held. No database payload is read and nothing is created.
       let entries;
-      try{entries=await readPoolEntries(navigator.storage,{allowMissing:true});if(entries!==null)existingPool=true;guardPoolMetadata(entries)}
+      try{entries=await readPoolEntries(navigator.storage,{allowMissing:true,poolName:NAME});if(entries!==null)existingPool=true;guardPoolMetadata(entries)}
       catch(e){if(!storageUnavailable(e))existingPool=true;throw storageError(e,"validating existing private-file metadata")}
       const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true });
       // Only a brand-new pool: build the same transactional seed in SQLite WASM
@@ -100,13 +103,24 @@ export async function open(opfs, bootstrap) {
     if(existingPool)throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e});
     why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`;
   }
-  if (persistent) { try{await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
+  if (persistent) { try{if(workspace===MINING)await seedMiningIfEmpty();else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking or upgrading existing project data")} return; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); }
   catch(e){mem.close();mem=null;throw new Error("Existing local database copy could not be read: "+(e.message||e)+". No records were reset.",{cause:e});}
-  try{ready(mem);await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking the saved memory database",mem)}
+  try{ready(mem);if(workspace===MINING)await seedMiningIfEmpty();else await upgradeDepthWhenNeeded()}catch(e){throw storageError(e,"checking the saved memory database",mem)}
 }
 // once a database is open: its schema, functions and index, and the writes' statements prepared (finalized as it closes)
+async function seedMiningIfEmpty(){
+ const demo=await import('../demo/longlac-camp/data.js');
+ return withDb(db=>{const exists=db.selectValue("select 1 from records limit 1");if(exists){
+  const project=db.selectValue("select id from records where kind='projects' limit 1");
+  if(project!==MINING)throw Error("Project storage identity mismatch; no data was reset.");
+  return 0;
+ }
+ const rows=demo.campSeedRows();
+ return OPS.write(db,{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:demo.campPast(rows)});
+ });
+}
 const HOT = { put: "insert or replace into records values(?,?,?,?)", log: "insert into changes(at,kind,id,data,who,turn) values(?,?,?,?,?,?)", del: "delete from records where kind=? and id=?",
   unfind: `delete from search where search match ? and ${KEYS}`, unkey: `delete from search where ${KEYS}`, find: INDEX(KEYS) };
 export const ready = db => { if (db.selectValue("select 1 from sqlite_master where name = 'changes'")) LOGGED(db); db.exec(SCHEMA); withGis(db); if(!db.selectValue("select 1 from search limit 1"))db.exec(INDEX("1")); const p = {}; for (const k in HOT) p[k] = db.prepare(HOT[k]); P.set(db, p); };
@@ -171,7 +185,7 @@ const take = () => held || (turns.postMessage(0), held = new Promise((ok,no)=>{
    // unpauseVfs reacquires the same SAH pool and has the same malformed-
    // header cleanup behaviour as initial installation. Recheck only on an
    // actual lock reacquisition, never while a database handle is held.
-   guardPoolMetadata(await readPoolEntries(navigator.storage));
+   guardPoolMetadata(await readPoolEntries(navigator.storage,{poolName:NAME}));
    phase="acquiring existing private-file handles";await pool.unpauseVfs();
    phase="opening SQLite project file";db=new pool.OpfsSAHPoolDb("/"+FILE);
    phase="checking project schema and search index";ready(db);ok(now={db,done})
@@ -182,7 +196,7 @@ const take = () => held || (turns.postMessage(0), held = new Promise((ok,no)=>{
 export const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : (busy++, take()).then(({ db }) => fn(db))
   .finally(() => { busy--; clearTimeout(idle); if (asked) letGo(); else idle = setTimeout(letGo, 250); });
 // records written and logged, and the index kept in step: inside a transaction already open (a write here, or a 2.0 turn's)
-export function keep(db, put = [], del = [], who = null, turn = null, logged = null, indexMode = "normal") { const at = Date.now();   // logged: the kinds and ids whose versions are in the log already (the demonstration's past)
+export function keep(db, put = [], del = [], who = null, turn = null, logged = null, indexMode = "normal") { if(workspace===MINING)miningWriteGuard(put);else harbourWriteGuard(put); const at = Date.now();   // logged: the kinds and ids whose versions are in the log already (the demonstration's past)
   for (const [k, id, d, pos] of put) { step(db, "put", k, id, pos || 0, d); if (!logged?.has(k + " " + id)) step(db, "log", at, k, id, d, who, turn); }
   for (const [k, id] of del) { step(db, "del", k, id); step(db, "log", at, k, id, null, who, turn); }
   // the index in step: these records' rows found through the index by their ids' words (unless an id has none), then made again
@@ -301,7 +315,7 @@ const OPS = {
   // its versions, [at, kind, id, json, who], logged first in their order, the last of each the record: demo.js)
   // (the events a write queues are done at once when no 2.0 page listens for changes, so CORE's own writes don't pile up;
   // an open 2.0 page hears the write on the store's channel instead)
-  write: (db, { put = [], del = [], who = null, seed = false, past = [], expectedRevision = null }) => atomic(db,() => { if (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision !== Number(db.selectValue("select coalesce(max(n), 0) from changes")))) throw new Error("Project records changed since preview."); if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
+  write: (db, { put = [], del = [], who = null, seed = false, past = [], expectedRevision = null }) => atomic(db,() => { if(workspace===MINING)miningWriteGuard(put);else harbourWriteGuard(put); if (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision !== Number(db.selectValue("select coalesce(max(n), 0) from changes")))) throw new Error("Project records changed since preview."); if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
       if (!db.selectValue("select 1 from sqlite_master where name = 'listeners'") || !db.selectValue("select 1 from listeners where kind = 'changed'")) db.exec({ sql: "update events set state = 'done' where id > ? and kind = 'changed' and state = 'waiting'", bind: [from] });
       return n; }
     if (db.selectValue("select 1 from records limit 1")) return 0; // any existing records belong to the browser, not the seed

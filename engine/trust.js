@@ -1,3 +1,4 @@
+import {activeWorkspace,MINING} from '../2/host/project-workspace.js';
 // What CORE keeps for itself, whatever the procedures and the assistants do: who is using it, what each person may do,
 // and TRACE, the signed record of every change that someone other than the person typing proposed (an assistant or a
 // procedure) and every procedure approval.
@@ -8,7 +9,8 @@
 // removing one breaks every one after it. Each is signed with a key made in this browser and kept in it (the private
 // half can't be read out). Honest limit, the same as Xtrůd's: the signature names this browser, not a person; the name
 // typed is a label. Kept in this browser (localStorage for the log, IndexedDB for the key).
-const LKEY = "taskiap.trace.v1", PKEY = "taskiap.workspace.prefs";
+const suffix=activeWorkspace()===MINING?".camp":"";
+const LKEY = "taskiap.trace.v1"+suffix, PKEY = "taskiap.workspace.prefs"+suffix;
 
 // ---------------------------------------------------------------- who is using CORE
 const prefs = () => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (e) { return {}; } };
@@ -37,7 +39,7 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")
 const subtle = () => (typeof crypto !== "undefined" && crypto.subtle) || null;
 const sha = async t => hex(await subtle().digest("SHA-256", new TextEncoder().encode(t)));
 let idb = null;
-const kv = () => idb || (idb = new Promise((ok, no) => { const r = indexedDB.open("taskiap-trace", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+const kv = () => idb || (idb = new Promise((ok, no) => { const r = indexedDB.open("taskiap-trace"+suffix, 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
 const kget = async k => { const t = (await kv()).transaction("kv", "readonly").objectStore("kv").get(k); return new Promise((ok, no) => { t.onsuccess = () => ok(t.result); t.onerror = () => no(t.error); }); };
 const kput = async (k, v) => { const t = (await kv()).transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); return new Promise((ok, no) => { t.oncomplete = ok; t.onerror = () => no(t.error); }); };
 let keyP = null;

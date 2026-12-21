@@ -13,16 +13,18 @@
 //   search(q, options)    ranked records matching what a person typed, each { kind, id, title, snip }
 //   clear()               forget everything kept (resetting the demo)
 import { me } from "../../engine/trust.js";
-const CLEAR = "taskiap2.store.clear";
-const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel("taskiap2.store") : null;
+import {activeWorkspace,storeName,workerURL,MINING} from "./project-workspace.js";
+const workspace=activeWorkspace(),NAME=storeName(workspace);
+const CLEAR = NAME+".store.clear";
+const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel(NAME+".store") : null;
 let run = null, n = 0, last = Promise.resolve(); const waiting = new Map(), hears = new Set();
 export let version = "", why = "", migrationWarning = "", lasting = true;   // why: what kept SQLite from using the file system (on this screen only)
 const opened = (async () => {
   let w, answered=false, timedOut=false, knownStore=false;
   const opfs=!!(navigator.storage && navigator.storage.getDirectory);
-  if(opfs)try{await (await navigator.storage.getDirectory()).getDirectoryHandle(".taskiap2");knownStore=true}catch{}
+  if(opfs)try{await (await navigator.storage.getDirectory()).getDirectoryHandle("."+NAME);knownStore=true}catch{}
   try {
-    w=new Worker(new URL("./store-worker.js",import.meta.url),{type:"module"});
+    w=new Worker(workerURL("./store-worker.js",import.meta.url,workspace),{type:"module"});
     run=(op,arg)=>new Promise((ok,no)=>{const id=++n;waiting.set(id,{ok,no});w.postMessage({id,op,arg})});
     w.onmessage=({data})=>{const p=waiting.get(data.id);if(!p)return;waiting.delete(data.id);data.error?p.no(new Error(data.error)):p.ok(data.r)};
     [version,why,migrationWarning]=await new Promise((ok,no)=>{
@@ -37,7 +39,7 @@ const opened = (async () => {
     // not a reason to seed a separate memory store and hide the failure.
     if(knownStore||answered||timedOut){if(!timedOut)w?.terminate();throw e}
     w?.terminate();
-    const E=await import(new URL("./store-worker.js",import.meta.url).href);await E.open(false);version=E.S.version.libVersion;why=`SQLite runs on this page: a worker couldn't start (${e.message||e})`;migrationWarning=E.migrationWarning;run=E.run;
+    const E=await import(workerURL("./store-worker.js",import.meta.url,workspace).href);await E.open(false);version=E.S.version.libVersion;why=`SQLite runs on this page: a worker couldn't start (${e.message||e})`;migrationWarning=E.migrationWarning;run=E.run;
   }
   lasting = !why;   // as the page is hidden or closed: in memory, kept; on OPFS, the database let go for other tabs
   for (const ev of ["pagehide", "visibilitychange"]) addEventListener(ev, () => document.visibilityState === "hidden" && run("save"));
@@ -45,7 +47,7 @@ const opened = (async () => {
 opened.catch(() => {});   // (no WebAssembly: CORE says so; the other apps read nothing)
 export async function load() {
   await opened;
-  if (localStorage.getItem(CLEAR)) { await clear(); localStorage.removeItem(CLEAR); }
+  if (localStorage.getItem(CLEAR)) { await clear(); localStorage.removeItem(CLEAR); if(workspace===MINING){await seed([],[]);await idle();} }
   const rows = await run("all"); if (!rows.length) return null;
   const db = {}; for (const [k, d] of rows) (db[k] = db[k] || []).push(JSON.parse(d)); return db;
 }
@@ -63,7 +65,7 @@ export function guardedWrite(put, expectedRevision, who) {
 }
 export const idle = () => last;
 // the demonstration (2/demo/demo.js), written in one transaction and heard as one event, when nothing is kept yet, with its past
-export const seed = (put, past) => write(put, [], true, past);
+export const seed = (put, past) => {if(workspace===MINING){last=last.then(()=>opened).then(async()=>{const d=await import('../demo/longlac-camp/data.js');const rows=d.campSeedRows();return run('write',{put:rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),seed:true,past:d.campPast(rows),who:null})}).then(()=>chan?.postMessage({changed:['meta','projects']}));return last}return write(put, [], true, past)};
 // one kind's records as kept once the writes now pending are done (what a check reads back)
 export async function kept(k) { await new Promise(r => setTimeout(r)); await last; return list(k); }
 // one kind's records as kept (null when none are), without loading the rest
