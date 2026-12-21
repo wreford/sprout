@@ -2,7 +2,7 @@
   "parts": [
     { "part": "Start", "sections": [{ "id": "getting-started", "title": "Getting started" }] },
     { "part": "PULSE", "sections": [{ "id": "pulse", "title": "PULSE: the field app", "open": "/pulse/" }] },
-    { "part": "CORE", "sections": [{ "id": "core", "title": "CORE: finding your way round", "open": "/workspace/" }], "apps": true },
+    { "part": "CORE and earlier reference sections", "sections": [{ "id": "core", "title": "CORE: project records", "open": "/app/core/?project=harbour-island" }], "apps": true },
     { "part": "Xtrůd", "sections": [{ "id": "xtrud", "title": "Xtrůd: the model", "open": "/parametricIDE/" }] },
     { "part": "TaskIAP Interactive Planning", "sections": [{ "id": "planning", "title": "TaskIAP Interactive Planning", "open": "/parametricIDE/plan.html" }] },
     { "part": "Bootcamp", "sections": [{ "id": "bootcamp", "title": "Construction Project Management Bootcamp", "open": "/pmp-field-drill/", "blurb": "Free PMP exam practice, every question set on one fictional island build in Lake Ontario: 375 questions, a full mock exam, a readiness score. No account; your progress stays on your device." }] }

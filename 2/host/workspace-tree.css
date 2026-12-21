@@ -27,3 +27,6 @@ body.framed .site-nav-links,body:has(.workspace-views-button) .site-nav-links{di
 /* Navigation links in older standalone screens are replaced by the shared tree. */
 header nav:has(.workspace-views-button)>a,.lens-head nav:has(.workspace-views-button)>a,body.framed .pp-header nav,body.framed .est-head .est-actions>a{display:none!important}
 body.framed .screen-nav-links,body.framed .snap .v-row:has(a[href^="site-path.html"]):has(a[href^="pulse-path.html"]){display:none!important}
+
+/* Plain-language purpose next to the app name; avoid a second row. */
+.tree-purpose{font-size:.72em;font-weight:400;line-height:1.2;color:var(--mut,#8b9399);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto;max-width:50%}.tree-summary-name{flex:0 1 auto;white-space:nowrap}

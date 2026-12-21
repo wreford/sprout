@@ -144,3 +144,6 @@
  }
  @media(max-width:350px){.pack-segments{grid-template-columns:repeat(3,minmax(0,1fr))}}
 }
+
+/* Neutral marks in the working chrome. Keep status icons and their labels in colour. */
+@media screen{:root[data-ui-standard=readable] .app-brand-mark,:root[data-ui-standard=readable] .brandic{filter:saturate(.4)}}

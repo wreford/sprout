@@ -14,7 +14,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const check = process.argv.includes("--check");
-const pinned = "journal-driven-development"; // empty to unpin
+const pinned = "measure-time-to-tools"; // empty to unpin
 const perPage = 10;
 const site = "https://taskiap.com";
 const bar = `<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/">Apps</a><a href="/2/lab/">Lab</a><a href="/all.html" aria-current="page">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html">About</a></nav></header>`;
@@ -148,7 +148,7 @@ for (const c of unique([...shown.map((p) => p.category), ...files("category", /^
 }
 for (const t of unique([...topicsShown, ...files("tag", /^[^-]*(-[a-z]+)*\.html$/).map((f) => f.slice(0, -5))])) {
   const name = topicName[t] || titleCase(t);
-  paginate(`tag/${t}`, series.filter((p) => p.topics.some((u) => u.slug === t)), {
+  paginate(`tag/${t}`, newest.filter((p) => p.topics.some((u) => u.slug === t)), {
     title: `Topic: ${name}`, description: `Posts about ${name.toLowerCase()} in TaskIAP field notes.`, heading: `Topic: ${name}`, current: false, pinned: null,
     lede: count(topicCount[t] || 0, ` about ${name.toLowerCase()}`), crumbs: `<p class="crumbs"><a href="/all.html">Field notes</a> › Topic</p>`,
   });

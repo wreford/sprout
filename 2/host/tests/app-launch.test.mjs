@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {appLaunchURL,introsEnabled,setIntrosEnabled,INTRO_KEY} from '../app-launch.js';
 const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
-assert(introsEnabled(storage));
+assert(!introsEnabled(storage));
 setIntrosEnabled(false,storage);assert.equal(map.get(INTRO_KEY),'off');assert(!introsEnabled(storage));
 setIntrosEnabled(true,storage);assert(introsEnabled(storage));
 const c={project:'harbour-island',object:'hi-tower-t2',activity:'activity-hi-t2-structure',report:'hazard-hi-1',package:'iwp-hi-01'};

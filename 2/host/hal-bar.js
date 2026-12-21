@@ -24,14 +24,14 @@ button{border:1px solid #597480;background:#203542;color:inherit;border-radius:7
 function mount() {
   if (document.querySelector('taskiap-hal-bar')) return
   const host=document.createElement('taskiap-hal-bar'), ui=host.attachShadow({mode:'open'})
-  ui.innerHTML=`<style>${css}</style><button class="launcher" type="button" aria-expanded="false" aria-controls="hal-panel"><span class="eye" aria-hidden="true"></span><span class="sr">HAL</span></button><section class="bar" id="hal-panel" aria-label="HAL command panel" hidden><header class="head"><span><i class="eye" aria-hidden="true"></i><span class="sr">HAL</span></span><button class="expand" type="button" aria-label="Expand HAL command history" aria-expanded="false" aria-controls="hal-log">Expand</button><a class="full" href="/2/apps/pulse.html?show=pulse-threads" hidden>Full page</a><button class="channels" type="button" hidden>Channels</button><button class="collapse" type="button" aria-label="Collapse HAL">×</button></header><div class="sub"></div><div class="shortcuts" aria-label="Local command shortcuts" hidden><button type="button" data-command="/context">Context</button><button type="button" data-command="/help">Help</button><button type="button" data-command="/open SITE">Open SITE</button></div><div class="log" id="hal-log" role="log" aria-live="polite" hidden></div><iframe class="channelsFrame" title="PULSE project, trade and record channels" hidden></iframe><form class="form"><label class="sr" for="hal-command">HAL command</label><input id="hal-command" placeholder="Command, e.g. /context" maxlength="350" autocomplete="off"><button type="submit">Run</button></form></section>`
+  ui.innerHTML=`<style>${css}</style><button class="launcher" type="button" aria-expanded="false" aria-controls="hal-panel"><span class="eye" aria-hidden="true"></span><span class="sr">HAL</span></button><section class="bar" id="hal-panel" aria-label="Project commands (HAL, local only)" hidden><header class="head"><span><i class="eye" aria-hidden="true"></i> Project commands</span><button class="expand" type="button" aria-label="Expand HAL command history" aria-expanded="false" aria-controls="hal-log">Expand</button><a class="full" href="/2/apps/pulse.html?show=pulse-threads" hidden>Full page</a><button class="channels" type="button" hidden>Channels</button><button class="collapse" type="button" aria-label="Collapse HAL">×</button></header><div class="sub"></div><div class="shortcuts" aria-label="Local command shortcuts" hidden><button type="button" data-command="/context">Context</button><button type="button" data-command="/help">Help</button><button type="button" data-command="/open SITE">Open SITE</button></div><div class="log" id="hal-log" role="log" aria-live="polite" hidden></div><iframe class="channelsFrame" title="PULSE project, trade and record channels" hidden></iframe><form class="form"><label class="sr" for="hal-command">HAL command</label><input id="hal-command" placeholder="Command, e.g. /context" maxlength="350" autocomplete="off"><button type="submit">Run</button></form></section>`
   document.body.append(host)
   // A collapsed command button belongs in the app toolbar, not over the work.
   const anchor=document.querySelector('.mainwrap > .top #theme, [data-hal-anchor]')
   const existing=[...document.querySelectorAll('.hal-toolbar')];
   const topButton=anchor?(anchor.parentElement.querySelector('.hal-toolbar')||existing[0]||Object.assign(document.createElement('button'),{type:'button',className:'hal-toolbar',textContent:''})):null
   for(const button of existing)if(button!==topButton)button.remove();
-  if(topButton){topButton.setAttribute('aria-label','Open HAL command panel');topButton.setAttribute('title','HAL commands');anchor.before(topButton);mountViews()}
+  if(topButton){topButton.setAttribute('aria-label','Open project commands (HAL)');topButton.setAttribute('title','Project commands · local only');anchor.before(topButton);mountViews()}
   // Standalone screens retain a small launcher; immersive views can anchor it in their navigation.
 
   const space=document.createElement('style');space.textContent=`
@@ -60,7 +60,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
   const openLink=(route,scope)=>viewURL(route,{...currentContext(),project:scope==='ALL'||scope==='@shared'?'':scope});
   const add=(who,text,href,label)=>rows.push({who,text,href,label})
   function draw(){
-    $('.sub').textContent=(names[app()] || app().toUpperCase())+' · '+project+' · Local commands · no AI provider'
+    $('.sub').textContent=(names[app()] || app().toUpperCase())+' · '+project+' · Local commands only · no AI connected'
     log.replaceChildren()
     for(const m of rows){const item=document.createElement('div');item.className='msg';const by=document.createElement('b');by.textContent=m.who+' ';item.append(by,document.createTextNode(m.text));if (typeof m.href==='string' && /^\/(?:app\/|2\/|parametricIDE\/)/.test(m.href)){const a=document.createElement('a');a.href=m.href;a.textContent=m.label||'Open';item.append(document.createElement('br'),a)}log.append(item)}
     log.scrollTop=log.scrollHeight
@@ -122,7 +122,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
     const c=currentContext();const requested=VIEWS[c.route]?scopeOf(c):urlProject();if(requested&&requested!==project){project=requested;load()}
     const scope=project
     add('You',input);write();view(2)
-    try {const response=await answer(input,scope);if(scope===project){add('HAL',...response);write();draw()}}
+    try {const response=await answer(input,scope);if(scope===project){add('Local command',...response);write();draw()}}
     finally{busy=false;$('.form button').disabled=false}
   }
   launch.onclick=()=>view(1,true)

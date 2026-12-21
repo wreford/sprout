@@ -886,3 +886,5 @@ body[data-mode="edit"].framed .top #edit { background: var(--act); color: var(--
 /* All bounded operational lists use the same accessible top/bottom pager. */
 #app .register-pages{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;margin-block:3px;color:var(--mut);font-size:13px}
 #app .register-pages>.v-button{min-height:44px;padding:5px 10px;font-weight:400}
+
+.mainwrap>.top .demo-context{font-size:11px;font-weight:400;text-decoration:none;color:var(--mut);padding:3px 6px;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}.mainwrap>.top .demo-context:hover{color:var(--act);text-decoration:underline}@media(max-width:359px){.mainwrap>.top .demo-context{font-size:10px;padding:2px 3px}}@media print{.demo-context{display:none!important}}

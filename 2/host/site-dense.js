@@ -1,3 +1,4 @@
+import {neutralHex} from './model-palette.js';
 // GPU instance batches for SITE's high-detail geometry. Every instance retains
 // its original record ID and exactly the BoxGeometry/beam transform of the
 // original mesh. No geometry, coordinates, status or quantity is approximated.
@@ -55,13 +56,13 @@ export function denseScene(T,group,rows,mat,previous) {
       const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat(0xffffff,f),part.length);
       mesh.userData.ids=part.map(p=>p.id);mesh.userData.pickable=mesh.userData.ids.some(Boolean);
       const colour=new T.Color();
-      part.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,colour.set(p.colour))});
+      part.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,colour.set(neutralHex(p.colour)))});
       mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
       mesh.computeBoundingSphere();mesh.matrixAutoUpdate=false;mesh.updateMatrix();group.add(mesh);d.meshes.push(mesh);
     }
     // One depth-tested outlined batch for all visible non-context solid parts.
     const base=rows.filter(it=>pickable(it)).flatMap(it=>d.records.get(it.id)||[]);
-    if(base.length){const m=new T.LineSegments(outline(T,base),mat(0x425854,.36,true));m.matrixAutoUpdate=false;m.updateMatrix();group.add(m);d.baseOutline=m}
+    if(base.length){const m=new T.LineSegments(outline(T,base),mat(0x454747,.55,true));m.matrixAutoUpdate=false;m.updateMatrix();group.add(m);d.baseOutline=m}
   } else d.fresh=false;
   const outlined=rows.filter(it=>!it.context&&(it.chosen||it.state==='going-in')), outlineKey=JSON.stringify(outlined.map(it=>[it.id,!!it.chosen]));
   if(d.outlineKey!==outlineKey){

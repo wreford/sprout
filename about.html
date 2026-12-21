@@ -16,9 +16,9 @@
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
-:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#465c65;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#676a6d;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#aaaeb0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#b0c4cb;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#aaaeb0;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#b0c4cb;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#aaaeb0;--onpk:#16181d;--mark:#4a1430}
 *{box-sizing:border-box}
 html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
 body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
@@ -30,7 +30,7 @@ a{color:inherit}
 .bar .beta{font:600 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:2px;color:#ffffff99;vertical-align:middle;margin-left:2px}
 @media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
 .bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
-.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #aaaeb0}.bar :focus-visible{outline-color:#b0c4cb}
 main{padding:22px 16px 40px}
 .brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
 .sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
@@ -39,7 +39,7 @@ button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);b
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
 .btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
 :focus-visible{outline:3px solid var(--hv);outline-offset:2px}
-svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
+svg [fill="#676a6d"]{fill:var(--pk)}svg [stroke="#676a6d"]{stroke:var(--pk)}svg [fill="#676a6d"]+text[fill="#fff"]{fill:var(--onpk)}
 footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -52,20 +52,32 @@ body{max-width:1120px}main{padding:16px clamp(12px,3vw,28px) 24px}.about h1{font
 <script type="module" src="/assets/about-metrics.js"></script>
 <link rel="stylesheet" href="/2/lab/lab-chrome.css"></head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/home.html">Project</a><a href="/2/lab/?intro=lab">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html" aria-current="page">About</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b> <small class="beta">BETA</small></span></a><nav aria-label="Site"><a href="/2/apps/home.html">Project</a><a href="/2/lab/">Lab</a><a href="/all.html">Notes</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/about.html" aria-current="page">About</a></nav></header>
 <main class="about">
 <h1>About</h1>
-<p>TaskIAP is a construction-first digital strategy wishlist. It explores how planning, field execution, engineering and project controls could use shared data.</p>
+<p>TaskIAP is a construction-first digital strategy wishlist. The question is whether better-connected project information can reduce duplicate entry, clarify accountability and help teams prepare work. This is an exploration, not a product rollout or a claim that existing enterprise systems should be replaced.</p>
+<section id="limits" aria-labelledby="limits-title">
+<h2 id="limits-title">What works today</h2>
+<dl class="what">
+<dt>Browser prototypes</dt><dd>Explore fictional schedules, work packages, field observations, requirements, costs and models. Related views use shared records within each project. You can change demonstration records and inspect their history.</dd>
+<dt>Human decisions</dt><dd>Example holds, approvals, signatures, forecasts and checks are simulated project records. No software output is an authorization to work, a design acceptance or an approved schedule.</dd>
+<dt>AI is optional</dt><dd>The current HAL panel runs local commands, not a connected AI model. AI and inbox integration in the Lab are concept films. The core workflows work without an AI provider.</dd>
+<dt>Not an enterprise deployment</dt><dd>This is browser-local demonstration software. It does not provide production identity and access management, authoritative multi-user records, controlled document issuance, enterprise integrations or validated backup and recovery.</dd>
+</dl>
+<h2>Before a real project could use it</h2>
+<p>Start with one low-risk use case using non-sensitive information. Compare it against the existing process and measure duplicate entry, time to find records, missed handoffs and the error rate. Keep approved systems as the sources of authority. Any wider use would require formal cybersecurity, data governance, access control, accessibility, engineering, quality and operational acceptance.</p>
+<p>Do not enter confidential, personal, controlled, safety-critical or real project information into this public demonstration.</p>
+</section>
 <h2>Contents</h2>
 <p><a href="/feature-comparison.html">Feature and enterprise readiness comparison</a> · TaskIAP and eight established vendor toolsets.</p>
 <dl class="what">
-<dt><a href="/2/apps/home.html">The project</a></dt><dd>Schedule, site and model, RFIs, submittals, changes, budget, the field app. One store of records in your browser. A change in one app shows in the others.</dd>
+<dt><a href="/">Three projects</a></dt><dd>Compare a one-screen footbridge, an integrated mining camp and a modular waterfront development. Each has separate fictional records and settings.</dd>
 <dt><a href="/2/lab/">The lab</a></dt><dd>Experiments, simulations and concept demonstrations. Some are not integrated into the working tools.</dd>
 <dt><a href="/all.html">Journal</a></dt><dd>Notes on construction delivery, design decisions and software development.</dd>
 <dt><a href="/pmp-field-drill/">Bootcamp</a></dt><dd>Free PMP exam practice, set on a fictional island build in Lake Ontario.</dd>
 </dl>
 <section id="technical-metrics" aria-labelledby="technical-title">
-<h2 id="technical-title">Technical measurements</h2>
+<h2 id="technical-title">Technical measurements (optional)</h2><p>Code size and synthetic benchmarks are engineering diagnostics, not benefits proven on a real construction project.</p>
 <p id="metric-loading" role="status">Reading the source measurements…</p>
 <div id="metric-body" hidden><div class="metric-hero"><strong id="metric-total"></strong><span>lines of source</span></div><p id="metric-files"></p><p id="metric-scope"></p>
 <details class="metric-detail"><summary>Source breakdown by language and feature group</summary><h3>By language</h3><ul id="metric-languages" class="metric-list"></ul>
@@ -73,10 +85,9 @@ body{max-width:1120px}main{padding:16px clamp(12px,3vw,28px) 24px}.about h1{font
 <h3>Measured performance</h3><div id="metric-bench" class="bench-grid"></div><p id="metric-before" hidden></p><p id="metric-date"></p>
 <div class="metric-actions"><button id="metric-run" type="button">Run on this device</button><a href="/tools/about/metrics.mjs">Measurement source ↗</a></div><p id="metric-local" aria-live="polite">Local benchmark, synthetic data only. Nothing is uploaded.</p></div>
 </section>
-<h2>Beta</h2>
-<p>Working prototypes use fictional project data. They are not validated for production or regulated use.</p>
+
 <h2>Your data</h2>
-<p>No TaskIAP account is required. Project records, Bootcamp progress and settings are stored in this browser. Map tiles and externally linked resources may be requested from their providers.</p>
+<p>No TaskIAP account is required. Demo project records, Bootcamp progress and settings are stored in this browser. They can be lost when browser storage is cleared or unavailable. Map tiles and externally linked resources may be requested from their providers; this is not an approved data environment.</p>
 <h2>Not advice</h2>
 <p>This site is a demonstration, not professional, legal or safety advice. Use the applicable approved documents, qualified personnel and site procedures for actual work.</p>
 </main>

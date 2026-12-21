@@ -8,6 +8,7 @@ import {brandImage,brandOf} from './brands.js';
 import {icon} from './icons.js';
 import {appLaunchURL,introsEnabled,setIntrosEnabled} from './app-launch.js';
 const branchKey={Project:'home',TODAY:'today',PULSE:'pulse',ROUNDS:'rounds',SITE:'site',PATH:'path',IAP:'iap-room',SCOPE:'wbs',PACK:'pack',STOCK:'stock',TRACE:'requirements',CORE:'atlas',PROCS:'sops','XTRŮD':'xtrud',Resources:'lab'};
+const branchPurpose={TODAY:'Day plan',PULSE:'Field log',ROUNDS:'Walkdowns',SITE:'Model & map',PATH:'Schedule & risk',IAP:'Crew planning',SCOPE:'Cost & quantities',PACK:'Work packages',STOCK:'Materials',TRACE:'Requirements',CORE:'Records',PROCS:'Procedures',XTRŮD:'CAD'};
 const flatten=items=>items.flatMap(x=>typeof x==='string'?[x]:flatten(x[1]));
 const names={home:'Project home',today:'Day plan',pulse:'Field log',rounds:'Walkdown planner',site:'Model & map',path:'Forecast', 'iap-room':'Crew planning room',wbs:'Work breakdown',pack:'Packages',stock:'Materials & kits',requirements:'Requirements',atlas:'Data browser',sops:'Procedures',xtrud:'CAD workspace',lab:'Lab home'};
 const isReplayRoute=k=>(k!=='sprout'||sourcePath(location.pathname)==='/2/lab/sprout.html')&&['today','pulse','rounds','site','path','iap-room','wbs','pack','pack-jar','pack-unlock','stock','requirements','atlas','core-workbench','sops','xtrud','xtrud-study','lab','sprout'].includes(k);
@@ -22,7 +23,7 @@ export function mountTree(container,{extra=[],allowReset=false,onNavigate=()=>{}
  function leaf(key,ancestor){const v=VIEWS[key];if(!v)return null;const a=el('a','tree-leaf');a.dataset.viewKey=key;a.append(el('span','tree-leaf-name',activeWorkspace()===MINING?(v.label==='Work breakdown'?'SCOPE':v.label):names[key]||v.label));a.title=v.description;entries.push({a,key,words:plain([key,names[key],v.label,v.description,...ancestor].join(' '))});return a}
  function branch(label,items,parents=[]){
   const group=el('details','tree-branch'),summary=el('summary','tree-summary');if(!parents.length){const mark=brandImage(branchKey[label],24),slot=el('i','tree-mark');if(mark)slot.append(mark);else slot.innerHTML=icon('tools');summary.append(slot)}
-  summary.append(el('span','tree-summary-name',label));group.append(summary);groups.push({group,keys:flatten(items)});
+  const name=el('span','tree-summary-name',label);summary.append(name);if(!parents.length&&branchPurpose[label])summary.append(el('span','tree-purpose',branchPurpose[label]));group.append(summary);groups.push({group,keys:flatten(items)});
   for(const x of items){const node=typeof x==='string'?leaf(x,[...parents,label]):branch(x[0],x[1],[...parents,label]);if(node)group.append(node)}return group
  }
  if(activeWorkspace()===MINING){for(const key of [...new Set(TREE.flatMap(([,items])=>flatten(items)))]){const a=leaf(key,[]);if(a){const mark=brandImage(key,22);if(mark)a.prepend(mark);options.append(a)}}}else for(const [label,items] of TREE)options.append(branch(label,items));
@@ -42,7 +43,7 @@ export function mountTree(container,{extra=[],allowReset=false,onNavigate=()=>{}
   }
   if(lastRoute!==active){for(const {group,keys} of groups){const on=keys.includes(active);group.classList.toggle('tree-current-branch',on);if(on)group.open=true}lastRoute=active}
   filter();
-  const enabled=introsEnabled();preference.hidden=activeWorkspace()===MINING;preference.textContent='App introductions: '+(enabled?'On':'Off');preference.setAttribute('aria-checked',String(enabled));
+  const enabled=introsEnabled();preference.hidden=activeWorkspace()===MINING;preference.textContent='Optional introductions: '+(enabled?'On':'Off');preference.setAttribute('aria-checked',String(enabled));
   const b=brandOf(c.route);intro.hidden=activeWorkspace()===MINING||!b?.intro||!isReplayRoute(c.route);if(!intro.hidden){intro.textContent='Play '+b.label+' introduction';intro.onclick=()=>{onNavigate();import('./app-welcome.js').then(m=>m.showIntro(b.intro,b.label))}}
  }
  function filter(){const q=plain(search.value).trim(),words=q.split(/\s+/).filter(Boolean);if(q&&!wasOpen)wasOpen=new Map(groups.map(({group})=>[group,group.open]));

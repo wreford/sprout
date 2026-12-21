@@ -119,7 +119,7 @@ function surface(color, finish) {
   const f = FINISHES[finish] || FINISHES.cad, common = { color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide };
   if (finish === "cad" || !FINISHES[finish]) return new THREE.MeshPhongMaterial({ ...common, specular: 0x2a2f36, shininess: 48 });
   if (finish === "xray") return new THREE.MeshPhongMaterial({ ...common, transparent: true, opacity: 0.2, depthWrite: false, specular: 0x222222, shininess: 30 });
-  if (finish === "clay") { const m = new THREE.MeshStandardMaterial({ ...common, color: 0xd9cfc1, roughness: 0.86, metalness: 0 }); m.userData.fixed = 0xd9cfc1; return m; }
+  if (finish === "clay") { const m = new THREE.MeshStandardMaterial({ ...common, color: 0xd5d5d5, roughness: 0.86, metalness: 0 }); m.userData.fixed = 0xd5d5d5; return m; }
   if (finish === "blueprint") { const m = new THREE.MeshBasicMaterial({ ...common, color: PRINT.face }); m.userData.fixed = PRINT.face; return m; }
   const { label, ...p } = f; return new THREE.MeshPhysicalMaterial({ ...common, ...p });
 }
@@ -155,7 +155,7 @@ const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 export class Viewport {
   constructor(el, opts) {
     this.el = el; this.opts = opts; this.style = 0; this.bodies = []; this.dimEls = []; this.envs = {};
-    this.look = { finish: "cad", light: "studio", backdrop: "studio", shadow: false, grid: true };
+    this.look = { finish: "clay", light: "studio", backdrop: "studio", shadow: false, grid: true };
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.autoClear = false; el.appendChild(r.domElement);
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.localClippingEnabled = true;

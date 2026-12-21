@@ -34,7 +34,7 @@ footer{color:var(--mut);font-size:13.5px;padding:20px 32px;border-top:1px solid 
 <div class="wrap">
 <nav class="toc" aria-label="Contents"><input type="search" id="find" placeholder="Find in the manual" aria-label="Find in the manual"><div id="toc"></div></nav>
 <main>
-<div class="lead"><h1>User manual</h1><p>How to use TaskIAP, tool by tool. Each section is its own help file, collected here; a section that doesn't have one yet says what the app is for and that more is coming.</p><p class="note">A demonstration on fictional projects, not production software.</p></div>
+<div class="lead"><h1>User manual</h1><p>How to use TaskIAP, tool by tool. Each section is its own help file, collected here; a section that doesn't have one yet says what the app is for and that more is coming.</p><p class="note">A demonstration on fictional projects, not production software. Some reference sections describe earlier prototypes; links to those are marked Earlier demo.</p></div>
 <div id="manual"><p>Loading the manual…</p></div>
 </main></div>
 <footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/source/">Source code</a> · <a href="/about.html">About</a></footer>
@@ -44,11 +44,11 @@ const conf = await (await fetch("sections.json")).json(), written = new Set(conf
 let APPS = [], GROUPS = [];
 try { ({ APPS, GROUPS } = await import("../workspace/apps.js")); } catch (e) {}
 // every part's sections; CORE's apps each get one, in the menu's order
-const parts = conf.parts.map(p => ({ ...p, sections: [...p.sections, ...(p.apps ? GROUPS.flatMap(g => APPS.filter(a => a.group === g && a.id !== "home").map(a => ({ id: "core-" + a.id, title: a.name, open: `/workspace/#/${a.id}`, blurb: a.blurb, group: g }))) : [])] }));
+const parts = conf.parts.map(p => ({ ...p, sections: [...p.sections, ...(p.apps ? GROUPS.flatMap(g => APPS.filter(a => a.group === g && a.id !== "home").map(a => ({ id: "core-" + a.id, title: a.id === "claude" ? "Earlier assistant experiment" : a.name, open: a.id === "claude" ? null : `/workspace/#/${a.id}`, legacy: true, blurb: a.blurb, group: g }))) : [])] }));
 const body = async s => written.has(s.id) ? await (await fetch(s.id + ".html")).text() : `<h2>${esc(s.title)}</h2><p class="blurb">${esc(s.blurb || "")}</p><p class="coming">Fuller help for this section is coming.</p>`;
 const html = [];
 for (const p of parts) { html.push(`<div class="part"><h2 class="pt">${esc(p.part)}</h2>`);
-  for (const s of p.sections) html.push(`<section class="sec${written.has(s.id) ? "" : " stub"}" id="${s.id}" data-title="${esc(s.title)}">${s.open ? `<a class="open" href="${s.open}">Open ${esc(s.title.split(":")[0])} →</a>` : ""}${await body(s)}</section>`);
+  for (const s of p.sections) html.push(`<section class="sec${written.has(s.id) ? "" : " stub"}" id="${s.id}" data-title="${esc(s.title)}">${s.open ? `<a class="open" href="${s.open}">${s.legacy?"Earlier demo: ":"Open "}${esc(s.title.split(":")[0])} →</a>` : ""}${await body(s)}</section>`);
   html.push(`</div>`); }
 document.getElementById("manual").innerHTML = html.join("");
 document.getElementById("toc").innerHTML = parts.map(p => `<h4>${esc(p.part)}</h4>${p.sections.map(s => `<a href="#${s.id}" class="${written.has(s.id) ? "" : "stub"}" data-id="${s.id}">${esc(s.title)}</a>`).join("")}`).join("");

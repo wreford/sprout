@@ -3762,7 +3762,7 @@ function massSoon() { if (massT || $("#inspect").hidden) return; massT = setTime
 $("#expAt").oninput = () => { spread = +$("#expAt").value / 100; $("#expAtv").textContent = Math.round(spread * 100) + "%"; explode(); };
 $("#lookClose").onclick = () => toggleLook(false);
 // the house style is the default look: a summer sky, a high sun and flat poster colour, with a little film grain
-view.setLook(store.get("pide.look", SUMMER));
+view.setLook(store.get("pide.look", {finish:"clay",light:"studio",backdrop:"studio",shadow:false,grid:true,grain:false}));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
 function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate"), $("#reqs"), ...(harbour ? [$("#library")] : [])].find(p => !p.hidden);
