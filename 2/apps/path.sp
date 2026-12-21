@@ -87,7 +87,9 @@ finish-bars :
   earliest : (if (finishes count = 0) [0, finishes fold [finishes 1, [m f | m min f]]])
   latest : (if (finishes count = 0) [0, finishes fold [finishes 1, [m f | m max f]]])
   width : (latest - earliest + 1 / 24)
-  counts : (24 times [k | finishes keep [f | f - earliest / width floor + 1 = k] count])
+  -- Bucket each run once; the shared group word retains the same bin boundaries.
+  bins : (finishes group [f | f - earliest / width floor + 1])
+  counts : (24 times [k | (bins get k else []) count])
   top : (counts fold [1, [m c | m max c]])
   i50 : (weekdays index (said p50))
   i80 : (weekdays index (said p80))
@@ -142,8 +144,16 @@ rows-of :
     r .. shown .. [odds : o, p50 : (if (o = none) [0, mark (o p50)]), p80 : (if (o = none) [0, mark (o p80)])]
   ]
 
+-- Use the same exact reference graph as Schedule; a host without related falls back to full records.
+near-records : [kind refs | if (refs count = 0) [[], (got : (try [kind related [references : refs, holding : (kind = "wbs")]]), if ((got get "ok") = none) [kind records, got ok])]]
 #first-open : "CORE's activities, risks and projects, the open items holding its activities, the components read too so an item is found through one it names (worked out once here, not at each change), today, and the project in view"
-opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["components"]) each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, view := (e project view-of), acts := found, risks := "risks" records, projects := "projects" records, open := open-items [ks, found], kinds := ks, decisions := ("decisions" records each [d | d id])])]
+opened : [s e |
+  found : "activities" records
+  ks : hold-candidate-sources [found, near-records]
+  items : open-items [ks, found]
+  t : s .. [today := e today, who := e who, view := (e project view-of), acts := found, risks := "risks" records, projects := "projects" records, open := items, kinds := ks, decisions := ("decisions" records each [d | d id])]
+  planned t
+]
 
 #a-new-length : "an activity's working days changed: its finish moves to match (its start kept), it is saved, and the schedule is worked out again; a number of 1 or more, or nothing changes"
 change-days :
@@ -238,7 +248,7 @@ add-change :
 take-back : [s k | f : fork-of s, cs : (f changes count times [i | i] keep [i | i != k] each [i | f changes i]), s .. [forks := (s forks each [x | if (x name = (f name)) [x .. [changes := cs, seen := compared [s, cs, x seen]], x]])]]
 
 #a-new-what-if : "a new what-if, named What-if 1, 2 … (the first number free), nothing changed yet, in view"
-try : [s | names : (s forks each [x | x name]), k : (s forks count + 1 times [i | i] keep [i | "What-if {i}" is-in names = false]) 1, n : "What-if {k}", s .. [forks := s forks .. [[name : n, changes : [], seen : compared [s, [], none]]], at := n, note := "", why := ""]]
+new-fork : [s | names : (s forks each [x | x name]), k : (s forks count + 1 times [i | i] keep [i | "What-if {i}" is-in names = false]) 1, n : "What-if {k}", s .. [forks := s forks .. [[name : n, changes : [], seen : compared [s, [], none]]], at := n, note := "", why := ""]]
 
 #renamed : "the what-if in view under a new name: not empty, and not another's"
 renamed : [s t | n : (t words join " "), if (n = "" or (s forks keep [x | x name = n and (n != (s at))] count > 0)) [s .. [note := "A what-if needs a name of its own: \"{t}\" is empty or taken. Example: Second crane."], s .. [forks := (s forks each [x | if (x name = (s at)) [x .. [name := n], x]]), at := n, note := ""]]]
@@ -330,7 +340,7 @@ update :
     "delay", set-delay [state, event]
     "refine", refine [state, event]
     "drive", drive [state, event]
-    "try", try state
+    "try", new-fork state
     "fork", state .. [at := event is, note := "", why := ""]
     "name", renamed [state, event text]
     "form", state .. [form := event is, note := ""]

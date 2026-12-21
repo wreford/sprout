@@ -240,3 +240,17 @@ wbs-ancestor-closure : [nodes ids |
 #bounded-lists : "One shared bounded operational list: full sheet/board data stays intact. The list renders only the current page and gives an explicit extent at both ends."
 page-list : [items requested limit | number : (requested max 1 min (((items count + limit - 1) / limit floor) max 1)), offset : ((number - 1) * limit), [rows : (items drop offset take limit), number : number, limit : limit, offset : offset, total : items count]]
 page-nav : [p | if (p total <= (p limit)) [[], [row [if (p number > 1) [button ["Previous", [on : "page", is : (p number - 1)]], nothing], label "{p offset + 1}–{p offset + (p rows count)} of {p total}", if (p offset + (p rows count) < (p total)) [button ["Next", [on : "page", is : (p number + 1)]], nothing]] .. [class : "register-pages"]]]]
+
+#hold-scope-refs : "Candidate reference IDs for exact host reads. Includes all activity IDs and their directly named WBS nodes; not their unrelated descendants."
+hold-scope-refs : [acts | (acts each [a | a id]) .. (acts each [a | a get "wbs" else ""] keep [w | w != ""] unique)]
+hold-extend-refs : [refs rows | refs .. (rows each [r | r id])]
+#hold-candidate-sources : "Read only candidates for native open-items: unfinished activity/package IDs, components that build them, requirements citing them, then all holding kinds citing those IDs. Keep original kind/record order; open-items verifies exact links. near receives [kind, refs], so a host without a related query can return full records instead."
+hold-candidate-sources : [acts near |
+  active : (acts keep [a | a pct = "" or (a pct < 100)])
+  refs : hold-scope-refs active
+  cs : near ["components", refs]
+  c-refs : hold-extend-refs [refs, cs]
+  qs : near ["requirements", c-refs]
+  all-refs : hold-extend-refs [c-refs, qs]
+  ((holding-kinds each [k | [k, near [k, all-refs]]]) .. [["components", cs]]) from-pairs
+]

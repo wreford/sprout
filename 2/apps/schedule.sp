@@ -83,21 +83,21 @@ opened : [s e | found : "activities" records, g : (s gen + 1), go : [on : "load-
 -- verifies links. The host already deduplicates reference IDs with a Set; do not
 -- run Sprout unique (quadratic) over all component/requirement IDs first.
 -- One read per event keeps startup out of the 5s turn limit.
-near-records : [kind refs | if (refs count = 0) [[], (got : (try [kind related [references : refs]]), if ((got get "ok") = none) [kind records, got ok])]]
+near-records : [kind refs | if (refs count = 0) [[], (got : (try [kind related [references : refs, holding : (kind = "wbs")]]), if ((got get "ok") = none) [kind records, got ok])]]
 load-scope : [s e |
   if (e gen != (s gen)) [s, (
-    ws : (s acts each [a | a get "wbs" else ""] keep [w | w != ""] unique), refs : ((s acts each [a | a id]) .. ws)
+    ws : (s acts each [a | a get "wbs" else ""] keep [w | w != ""] unique), refs : hold-scope-refs (s acts)
     scope : scope-lookup [[], ws]
     cs : near-records ["components", refs]
     go : [on : "load-requirements", gen : s gen] later
-    s .. [nodes := scope, scope-nodes := scope, components := cs, load-refs := (refs .. (cs each [c | c id]))]
+    s .. [nodes := scope, scope-nodes := scope, components := cs, load-refs := (hold-extend-refs [refs, cs])]
   )]
 ]
 load-requirements : [s e |
   if (e gen != (s gen)) [s, (
     qs : near-records ["requirements", s load-refs]
     go : [on : "load-hold-kind", gen : s gen] later
-    s .. [requirements := qs, load-refs := (s load-refs .. (qs each [q | q id])), load-ks := [components : s components, requirements : qs], load-step := 1]
+    s .. [requirements := qs, load-refs := (hold-extend-refs [s load-refs, qs]), load-ks := [components : s components, requirements : qs], load-step := 1]
   )]
 ]
 load-hold-kind : [s e |
@@ -113,7 +113,7 @@ load-hold-kind : [s e |
 
 #an-area : "an id shown (?show=, as Portfolio schedule's bars open it): an area of the project (a WBS node) draws only the activities under it, until All areas; an activity is picked, as a tap picks it"
 
-show-of : [s id | got : (try ["wbs" related [ids : [id]]]), ns : (if ((got get "ok") = none) [s nodes keep [n | n id = id], got ok]), if (ns count > 0) [s .. [area := id, sel := "", selected-context := [], menu := false, trace-more := false], if (act-of [s, id] = none) [s, selected [s, id]]]]
+show-of : [s id | local : (s nodes keep [n | n id = id]), ns : (if (local count > 0) [local, (try ["wbs" related [ids : [id]]] get "ok" else [])]), if (ns count > 0) [s .. [area := id, sel := "", selected-context := [], menu := false, trace-more := false], if (act-of [s, id] = none) [s, selected [s, id]]]]
 area-name : [s | found : (s nodes keep [n | n id = (s area)]), if (found count = 0) ["", found 1 get "name" else (s area)]]
 
 #odds-from-path : "Each activity’s P50/P80 and criticality from the same native schedule network, risk placement, hold inputs and PATH’s first dice (500 runs); no second full PATH page opening. An asking from an older plan is let go."

@@ -75,6 +75,9 @@ knows :
   if (a get "update" = none)
     s .. [path := [ready : true, has : false, sum : [], chart : nothing]]
     (t : (a update [a start, s begin with ["project", s view project]]), p : t plan, pic : (charted [a, t]), s .. [path := (if (p said runs = 0) [[ready : true, has : false, sum : (a summary t), chart : pic], (known [t, p]) .. [sum : (a summary t), chart : pic]])])
+-- PATH was begun in this same native turn. Its candidate source records are
+-- the exact snapshot used to calculate these holds; do not re-read each register.
+hold-record : [t x | ks : (t get "kinds"), rs : (if (ks = none) [none, ks get (x kind)]), if (rs = none) [(x kind records keep [r | r id = (x id)]), rs keep [r | r id = (x id)]]]
 known :
   t p |
   i50 : (weekdays index (p said p50))
@@ -82,7 +85,7 @@ known :
   bars : (p bars)
   base : (in-view [t acts, t view] fold ["", [m x | if (x get "bfinish" != none and (x bfinish > m)) [x bfinish, m]]])
   ws : p waits
-  waits : (ws items keep [x | x under-way = false] sort-by [x | x free] each [x | r : (x kind records keep [z | z id = (x id)]), [id : x id, title : (if (r count = 0) ["", rec-name (r 1)]), who : (if (r count = 0) ["", r 1 ball]), holds : holds-said [x, p acts], line : wait-line [x, ws]]])
+  waits : (ws items keep [x | x under-way = false] sort-by [x | x free] each [x | r : hold-record [t, x], [id : x id, title : (if (r count = 0) ["", rec-name (r 1)]), who : (if (r count = 0) ["", r 1 ball]), holds : holds-said [x, p acts], line : wait-line [x, ws]]])
   [ready : true, has : true, finish : p finish, p10 : (p said p10), p50 : (p said p50), p80 : (p said p80), p90 : (p said p90), runs : (p said runs), bars : bars, base : base, slip : (if (base = "") [0, weekdays index (p finish) - (weekdays index base)]), slip50 : (if (base = "") [0, i50 - (weekdays index base)]), slip80 : (if (base = "") [0, i80 - (weekdays index base)]), priced : p cost, held : (ws items count), costing : (ws items keep [x | x costing] count), figure : wait-today ws, day : money-range [ws day p50, ws day p80], next : ws next, rows : (waits take 3), more : (waits count - 3 max 0), cost80 : (if (p cost) [p said cost p80, 0]), budget : (bud : (t projects keep [x | x id = (t view project)]), if (bud count = 0) [0, (bud 1 get "budget") else 0]), wait80 : (ws today p80), on-path : (p rows keep [x | x critical and (x pct < 100)] each [x | x id]), holding : (p items each [item | [id : item id, holds : item holds]]), at-risk : (ws items keep [item | item under-way = false and (item free <= (t today day-number + 7 date))] each [item | item id])]
 
 #the-areas-now : "the project's areas as Portfolio's bars (its own page, begun with the project in view): each area's share done and how far its finish is from the baseline"
