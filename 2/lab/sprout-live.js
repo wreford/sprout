@@ -1,3 +1,4 @@
+import {highlightSprout} from '../host/sprout-highlight.js';
 import {EXAMPLES} from './sprout-live-examples.js';
 const $=id=>document.getElementById(id), make=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el};
 const draw=(tag,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el};
@@ -72,7 +73,7 @@ function render(v){
  try{root.append(f?f(v):make('pre',JSON.stringify(v,null,2)))}catch{root.append(make('pre',JSON.stringify(v,null,2)))}
  if(list(v?.metrics)){const grid=make('div',undefined,'metric-grid');for(const pair of v.metrics.slice(0,9)){if(!list(pair)||pair.length<2)continue;const item=make('div',undefined,'metric');let value=display(pair[1]);if(pair[0]==='CAD estimate'&&isnum(pair[1]))value=pair[1].toLocaleString('en-CA',{style:'currency',currency:'CAD',maximumFractionDigits:0});item.append(make('strong',value),make('span',pair[0]));grid.append(item)}root.append(grid)}
 }
-const textarea=$('source'),K='taskiap.lab.sprout-live.';
+const textarea=$('source'),syntax=highlightSprout(textarea),K='taskiap.lab.sprout-live.';
 let active=EXAMPLES[0],revision=0,submitted=0,worker=null,debounce=0,watch=0,busy=false,warm=false,hasResult=false;
 const saved=id=>{try{return localStorage.getItem(K+id)}catch{return null}};
 function save(){try{localStorage.setItem(K+active.id,textarea.value)}catch{$('storage-note').textContent='Draft storage is unavailable.'}}
@@ -107,9 +108,9 @@ function run(){
  busy=true;submitted=revision;$('run').disabled=true;status(warm?'Running…':'Loading Sprout…');$('diagnostic').hidden=true;stale(true);worker.postMessage({revision:submitted,source:textarea.value});
  watch=setTimeout(()=>{terminate();$('run').disabled=false;if(submitted===revision)error('The program took too long. Simplify it and try Run again.');else if($('auto').checked)run()},warm?3000:15000);
 }
-function edited(delay=240){revision++;save();syncKnobs();stale(true);clearTimeout(debounce);if($('auto').checked){status('Editing…');debounce=setTimeout(run,delay)}else status('Changes not run')}
+function edited(delay=240){syntax.refresh();revision++;save();syncKnobs();stale(true);clearTimeout(debounce);if($('auto').checked){status('Editing…');debounce=setTimeout(run,delay)}else status('Changes not run')}
 function choose(e){
- terminate();clearTimeout(debounce);active=e;revision++;hasResult=false;$('run').disabled=false;textarea.value=saved(e.id)??e.source;$('example-name').textContent=e.title;$('tag').textContent=e.tag;$('description').textContent=e.detail;$('hint').textContent=e.hints;$('diagnostic').hidden=true;$('view').replaceChildren(make('p','Running the example…','empty'));
+ terminate();clearTimeout(debounce);active=e;revision++;hasResult=false;$('run').disabled=false;textarea.value=saved(e.id)??e.source;syntax.refresh();$('example-name').textContent=e.title;$('tag').textContent=e.tag;$('description').textContent=e.detail;$('hint').textContent=e.hints;$('diagnostic').hidden=true;$('view').replaceChildren(make('p','Running the example…','empty'));
  for(const b of $('examples').children)b.setAttribute('aria-current',String(b.dataset.id===e.id));
  const u=new URL(location.href);u.searchParams.set('example',e.id);history.replaceState(null,'',u);knobs();run();
 }

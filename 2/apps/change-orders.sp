@@ -129,9 +129,9 @@ draw :
   s |
   mine : in-view [s changes, s view]
   ordered : in-order (shown s)
-  page : (s page min ((ordered count + 39) / 40 floor max 1))
-  visible : (ordered drop ((page - 1) * 40) take 40)
-  paging : (if (ordered count > 40) [[row [if (page > 1) [button ["Previous", [on : "page", is : (page - 1)]], nothing], label "{(page - 1) * 40 + 1}–{page * 40 min (ordered count)} of {ordered count}", if (page * 40 < (ordered count)) [button ["Next", [on : "page", is : (page + 1)]], nothing]] .. [class : "register-pages"]], []])
+  page : page-list [ordered, s page, 24]
+  visible : page rows
+  paging : page-nav page
   column
     totals s
     project-pick (s view)

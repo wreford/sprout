@@ -24,24 +24,24 @@ export function packageRows(db, project, analysis) {
  const allOpen=array(analysis?.review);
  return wbs.filter(r=>(r.type==='IWP'||r.type==='CWP')&&r.project===project).map(r=>{
   const descendants=graph.branch(r.id),branch=new Set(descendants.map(x=>x.id)),workDetails=descendants.filter(x=>x.id!==r.id&&x.planningDetail),childDetails=(graph.children.get(r.id)||[]).filter(x=>x.planningDetail||graph.branch(x.id).some(y=>y.planningDetail)),controlRecord=r.planningDetail?actBy.get(r.control)||null:null, packageActs=acts.filter(a=>branch.has(a.wbs)), activityIds=new Set(packageActs.map(a=>a.id)), unfinishedActs=packageActs.filter(unfinished);
-  const holds=[],masterHolds=[];
+  const holds=[],masterHolds=[],componentIds=new Set(array(r.componentIds)),masterIds=new Set([...array(r.activityIds),...(controlRecord?[controlRecord.id]:[])]);
   for(const item of allOpen){
    const key=item.kind+'|'+item.id, linked=touches.get(key), hit=array(linked?.holds).filter(a=>activityIds.has(a));
    // Direct package references remain visible even with no activity assignment.
    // A reference to an activity already complete is not an open-work mapping.
-   const direct=item.kind==='wbs'&&branch.has(item.id)||array(item.refs).some(id=>branch.has(id));
-   const masterHit=controlRecord&&array(linked?.holds).includes(controlRecord.id);if(!hit.length&&!direct&&!masterHit)continue;
+   const direct=item.kind==='wbs'&&branch.has(item.id)||array(item.refs).some(id=>branch.has(id)||componentIds.has(id))||array(r.constraintRefs).includes(key);
+   const masterHit=array(linked?.holds).filter(id=>masterIds.has(id));if(!hit.length&&!direct&&!masterHit.length)continue;
    const record=lookup.get(key)||{};
    const paths=hit.map(id=>({id,via:array(linked.by?.[linked.holds.indexOf(id)])}));
    const mapped={...item,title:titleOf(record)||item.id,status:record.status||'Not stated',
     owner:record.owner||record.to||record.raised||record.from||record.firm||record.vendor||'',
-    activity:paths,direct,href:project==='harbour-island'?sourceURL(item.kind,item.id,{project}):'atlas.html?project='+encodeURIComponent(project)+'#rec='+encodeURIComponent(item.kind)+'/'+encodeURIComponent(item.id)};if(hit.length||direct)holds.push(mapped);else if(masterHit)masterHolds.push({...mapped,activity:[{id:controlRecord.id,via:array(linked.by?.[linked.holds.indexOf(controlRecord.id)])}]});
+    activity:paths,direct,href:project==='harbour-island'?sourceURL(item.kind,item.id,{project}):'atlas.html?project='+encodeURIComponent(project)+'#rec='+encodeURIComponent(item.kind)+'/'+encodeURIComponent(item.id)};if(hit.length||direct)holds.push(mapped);else if(masterHit.length)masterHolds.push({...mapped,activity:masterHit.map(id=>({id,via:array(linked.by?.[linked.holds.indexOf(id)])}))});
   }
   holds.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id));
   const stored=String(r.status||'Not stated'), complete=/^complete[d]?$/i.test(stored), ownHold=/^constrained$|^on hold$|^held$/i.test(stored);
   const known=holds.length>0||ownHold;
-  const state=known?'hold':r.planningDetail&&!packageActs.length?'detail':complete?'complete':!packageActs.length?'unmapped':'review';
-  return {...r,stored,complete,state,holds,masterHolds,controlRecord,planningStart:r.planningDetail?r.start:'',planningFinish:r.planningDetail?r.finish:'',workDetailCount:workDetails.length,childDetails,parentCwp:graph.ancestors(r.id).slice(1).find(id=>graph.byId.get(id)?.type==='CWP')||'',packageActs,unfinishedActs,start:min(packageActs.map(a=>a.start)),finish:max(packageActs.map(a=>a.finish)),ancestry:ancestry(r.id)};
+  const state=known?'hold':r.modelElementIds?.length&&complete?'complete':(r.planningDetail||r.modelElementIds?.length)&&!packageActs.length?'detail':complete?'complete':!packageActs.length?'unmapped':'review';
+  return {...r,stored,complete,state,holds,masterHolds,controlRecord,contextActivities:[...masterIds].map(id=>actBy.get(id)).filter(Boolean),planningStart:r.planningDetail?r.start:'',planningFinish:r.planningDetail?r.finish:'',workDetailCount:workDetails.length,childDetails,parentCwp:graph.ancestors(r.id).slice(1).find(id=>graph.byId.get(id)?.type==='CWP')||'',packageActs,unfinishedActs,start:min(packageActs.map(a=>a.start)),finish:max(packageActs.map(a=>a.finish)),ancestry:ancestry(r.id)};
  }).sort((a,b)=>Number(b.state==='hold')-Number(a.state==='hold')||(a.start||'9999').localeCompare(b.start||'9999')||String(a.name||a.id).localeCompare(String(b.name||b.id)));
 }
 export function filterRows(rows,{type='IWP',filter='all',q=''}={}) {
@@ -49,5 +49,5 @@ export function filterRows(rows,{type='IWP',filter='all',q=''}={}) {
  return rows.filter(r=>(type==='all'||r.type===type)&&(filter==='all'||r.state===filter)&&terms.every(t=>normalized([r.name,r.id,r.owner,r.discipline,r.stored,...r.ancestry,...r.holds.map(x=>x.title)].join(' ')).includes(t)));
 }
 export function stateLabel(r) {
- return r.state==='hold'?(r.complete?'Completed · hold flagged':'Known hold'):r.state==='detail'?(r.complete?'Detail · master complete':'Detail · release review'):r.state==='complete'?'Stored complete':r.state==='unmapped'?'No activity link':'No mapped open holds';
+ return r.state==='hold'?(r.complete?'Completed · hold flagged':'Known hold'):r.modelElementIds?.length&&r.stored==='Planned'?'Planned · release review':r.state==='detail'?(r.complete?'Detail · master complete':'Detail · release review'):r.state==='complete'?'Stored complete':r.state==='unmapped'?'No activity link':'No mapped open holds';
 }

@@ -1,17 +1,15 @@
-/* Sprout in colour, by meaning (colour.js): its own three colours, light and dark (the rest are the page's: --fg, --muted,
-   --mutbg, --bad), then what each class means. tab.css imports it; a page without tab.css links it. */
-:root { --str: #8a5a00; --word: #6f42c1; --pastline: #9a6200; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --str: #f0b429; --word: #b48cff; --pastline: #f0b429; } }
-:root[data-theme=dark] { --str: #f0b429; --word: #b48cff; --pastline: #f0b429; }
-/* The same in the editor, the blocks and every pre code.sprout. Texts brown; notes,
-   brackets and operators quiet; the library's words purple, the page's own purple and bold; a name being made bold, a
-   message's names bold in a quiet box; a path one unit over a faint line; what := changes bold over an amber line; a name
-   nothing makes, a dotted red line. Numbers and the names in use stay ink. No hue alone carries a meaning: weight, a box
-   or a line goes with it, so it reads in greyscale too. */
-i:is(.note, .text, .punct, .op, .lib, .own, .bind, .input, .change, .unknown) { font-style: normal; }
-i.note, i.punct, i.op { color: var(--muted); } i.text, .bk-c.t-s { color: var(--str); } i.text b { font-weight: inherit; color: var(--fg); }
-i.lib, i.own, .bk-c.lib, .bk-c.own { color: var(--word); } i.own, i.bind, i.input, i.change, .bk-c.own { font-weight: 700; }
-i.input { background: var(--mutbg, var(--line)); border-radius: 3px; }
-span.path { text-decoration: underline 1px color-mix(in srgb, var(--fg) 35%, transparent); text-underline-offset: 4px; text-decoration-skip-ink: none; }
-span.path.change, i.change { text-decoration: underline 2px var(--pastline); text-underline-offset: 4px; text-decoration-skip-ink: none; }
-i.unknown, .bk-c.unknown { text-decoration: underline dotted 2px var(--bad); text-underline-offset: 4px; }
+/* One low-saturation semantic palette shared by Sprout code and blocks.
+   Keep normal weight and alignment with the native textarea. Real errors
+   retain their wavy/dotted underline; ordinary paths are not underlined. */
+:root { --str:#78613d; --word:#526b8c; --num:#526f64; --pastline:#91652e; --code-bind:#41556a; }
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--str:#d8bd87;--word:#a9c5e4;--num:#b0cbbd;--pastline:#d7b982;--code-bind:#c2d0e0}}
+:root[data-theme=dark]{--str:#d8bd87;--word:#a9c5e4;--num:#b0cbbd;--pastline:#d7b982;--code-bind:#c2d0e0}
+i:is(.note,.text,.punct,.op,.lib,.own,.bind,.input,.change,.unknown,.num){font-style:normal;font-weight:400}
+i.note,i.punct,i.op{color:var(--muted,var(--mut,#7f8894))}
+i.text,.bk-c.t-s{color:var(--str)}
+i.text b{color:var(--fg,var(--ink));font-weight:inherit}
+i.lib,i.own,.bk-c.lib,.bk-c.own{color:var(--word);font-weight:400}
+i.bind,i.input{color:var(--code-bind)}
+i.num{color:var(--num)}
+i.change{color:var(--pastline)}
+i.unknown,.bk-c.unknown{text-decoration:underline dotted 1px var(--bad,#ba4949);text-underline-offset:3px}

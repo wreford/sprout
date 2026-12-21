@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {appLaunchURL,introsEnabled,setIntrosEnabled,INTRO_KEY} from '../app-launch.js';
+const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+assert(introsEnabled(storage));
+setIntrosEnabled(false,storage);assert.equal(map.get(INTRO_KEY),'off');assert(!introsEnabled(storage));
+setIntrosEnabled(true,storage);assert(introsEnabled(storage));
+const c={project:'harbour-island',object:'hi-tower-t2',activity:'activity-hi-t2-structure',report:'hazard-hi-1',package:'iwp-hi-01'};
+assert.equal(appLaunchURL('site',c,true),'/2/apps/site.html?intro=site');
+assert.equal(appLaunchURL('site',c,false),'/2/apps/site.html');
+assert.equal(appLaunchURL('home',c,true),'/2/apps/home.html');
+assert.equal(appLaunchURL('sprout',c,true),'/2/lab/sprout.html?intro=sprout');
+assert.equal(appLaunchURL('lab',c,true),'/2/lab/?intro=lab');
+assert.equal(appLaunchURL('site-inspect',c,true),'/2/apps/site-inspect.html?project=harbour-island&object=hi-tower-t2');
+assert.equal(appLaunchURL('pack',c,true),'/2/apps/pack.html?project=harbour-island&intro=pack');
+assert.equal(appLaunchURL('personal-todo',c,true),'/2/apps/personal-todo.html');
+assert.equal(appLaunchURL('site',{project:'other'},true),null);
+console.log('Canonical launches, disabled motion, direct subview context, privacy and project boundaries verified.');

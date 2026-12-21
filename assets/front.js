@@ -1,12 +1,13 @@
 import {brandImage,brandOf} from '../2/host/brands.js';
 import {mountTree} from '../2/host/workspace-tree.js';
+import {introsEnabled} from '../2/host/app-launch.js';
 const $ = id => document.getElementById(id);
 const player = $('player'), body = $('dialog-body'), context = $('context'), menu = $('site-menu'), launcher=$('site-launcher');
 const directory = new URL('./films/', import.meta.url);
 const groups = [
   ['Plan the work', [
     ['iap','IAP','Try the crew planning wall and room codes. Same-browser sessions.'], ['core','CORE','Connect the project records.'], ['site','SITE','See work in its location.'],
-    ['path','PATH','Forecast the finish.'], ['path-fmc','Full Monte Carlo','Compare schedule risk.'],
+    ['path','PATH','Schedule, forecast and risk.'],
     ['scope','SCOPE','See the cost of the work.'], ['xtrud','Xtrůd','Change the model and see what moves.']
   ]],
   ['Run the work', [
@@ -124,9 +125,10 @@ for (const [title, entries] of groups) {
     const item = node('li'), button = node('a', null, 'tool');
     const dest = new URL('../2/' + appPaths[slug], import.meta.url);
     const hasIntro=Boolean(brandOf(slug)?.intro)||slug==='path-fmc';
-    if(hasIntro)dest.searchParams.set('intro', slug);
+    if(hasIntro&&introsEnabled())dest.searchParams.set('intro', slug);
     if(slug==='iap')dest.searchParams.set('project','harbour-island');
     button.href = dest.href;
+    button.addEventListener('click',()=>{const u=new URL(button.href);if(hasIntro&&introsEnabled())u.searchParams.set('intro',slug);else u.searchParams.delete('intro');button.href=u.href},{capture:true});
     button.setAttribute('aria-label', 'Open ' + label + (slug==='lab'?'':' app') + (hasIntro?' with introduction':''));
 
     const mark=brandImage(slug,51),copy=node('div',null,'tool-copy');copy.append(node('strong',label),node('span',detail));if(mark)button.append(mark);button.append(copy,node('span','›','tool-next'));

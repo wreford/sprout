@@ -34,20 +34,23 @@ export function colour(line, open = '') { const key = open ? open + '\0' + line 
 const NOTE = /^\s*#\S* :/, CLOSED = new RegExp(`^${TEXT.slice(0, -1)}$`), ends = new Map();
 function endOf(line, open) { const key = open ? open + '\0' + line : line; let end = ends.get(key);
   if (end === undefined) { const note = open === 'note' || (!open && NOTE.test(line)); let m, last = null; TOKEN.lastIndex = 0; const s = open ? '"' + line : line;
-    while ((m = TOKEN.exec(s))) if (m[2]) last = m[2];
+    while ((m = TOKEN.exec(s))) {if(m[0]==='--'&&/\s|^$/.test(s[m.index+2]??''))break;if(m[2])last=m[2]}
     if (ends.size > 20000) ends.clear(); ends.set(key, end = last !== null && !CLOSED.test(last) ? (note ? 'note' : 'text') : '') }
   return end }
 export const noted = (line, open = '') => open === 'note' || (!open && NOTE.test(line));   // a line of a note: its #name, or its text carried on
 export function opens(lines) { let open = ''; const all = lines.map(l => { const was = open; open = endOf(l, open); return was }); return open ? all.fill('') : all }
 // the numbers written on a line as code (not in a text or a note), each [where, as written]: what a thumb can slide (the IDE)
 export function numbers(line, open = '') { if (open === 'note' || (!open && NOTE.test(line))) return [];
-  const s = open ? '"' + line : line, out = []; let m; TOKEN.lastIndex = 0; while ((m = TOKEN.exec(s))) if (m[3]) out.push([m.index - (open ? 1 : 0), m[3]]); return out }
+  const s = open ? '"' + line : line, out = []; let m; TOKEN.lastIndex = 0; while ((m = TOKEN.exec(s))) {if(m[0]==='--'&&/\s|^$/.test(s[m.index+2]??''))break;if(m[3])out.push([m.index-(open?1:0),m[3]])} return out }
 
 function colouring(line, inside) {
   if (inside === 'note' || (!inside && NOTE.test(line))) return `<i class="note">${esc(line)}</i>`;   // a #name field: a note, by convention (and the lines its text runs over)
   if (inside) return colouring('"' + line, '').replace('&quot;', '');   // the rest of a text begun above: coloured as one, without the " lent to it
   const ts = []; let m; TOKEN.lastIndex = 0;
-  while ((m = TOKEN.exec(line))) ts.push({ t: m[0], at: m.index, k: m[1] ? 'note' : m[2] ? 'text' : m[3] ? 'num' : m[4] ? 'colon' : m[5] ? 'word' : 'punct', c: '' });
+  while ((m = TOKEN.exec(line))) {
+    if(m[0]==='--'&&/\s|^$/.test(line[m.index+2]??'')){ts.push({t:line.slice(m.index),at:m.index,k:'note',c:'note'});break}
+    ts.push({ t: m[0], at: m.index, k: m[1] ? 'note' : m[2] ? 'text' : m[3] ? 'num' : m[4] ? 'colon' : m[5] ? 'word' : 'punct', c: '' });
+  }
   // a message's names: the words before a | at its own depth, back to its [ (or the line's start), but a default's
   ts.forEach((x, j) => { if (x.t !== '|') return; let s = j, d = 0;
     while (s > 0 && !(d === 0 && ts[s - 1].t === '[')) { const t = ts[--s].t; d += t === ']' || t === ')' ? 1 : t === '[' || t === '(' ? -1 : 0 }
@@ -60,7 +63,7 @@ function colouring(line, inside) {
         for (let i = s; i < j; i++) ts[i].c = 'change'; const p = paths.find(p => p[0] === s); if (p) p.splice(1, 2, j - 1, true); else paths.push([s, j - 1, true]) } path = null; head = 'fresh'; continue }
     if (x.k !== 'word' && x.k !== 'num') { x.c = x.t === ',' ? '' : x.k; path = null; head = x.t === ']' || x.t === ')' || x.k === 'text' ? false : 'fresh'; continue }
     if (next?.t === ':' && !x.c) x.c = 'bind';
-    if (x.k === 'num') { if (path && !head) path[1] = j; else path = null; head = false; continue }
+    if (x.k === 'num') { x.c ||= 'num'; if (path && !head) path[1] = j; else path = null; head = false; continue }
     if (OPS.test(x.t)) { x.c ||= 'op'; path = null; head = 'waiting'; continue }
     const w = x.t, kind = library.has(w) ? 'lib' : own.has(w) ? 'own' : '';
     if (x.c === 'input') { path = null; head = 'fresh'; continue }
@@ -84,7 +87,7 @@ function colouring(line, inside) {
 // the bracket that matches the one at (or just before) the caret: [at, match], or null (texts and notes skipped)
 export function matching(text, caret) {
   if (!/[[\]()]/.test(text.slice(Math.max(0, caret - 1), caret + 1))) return null;   // no bracket beside it: nothing to scan
-  const marks = []; let m; const re = new RegExp(String.raw`${TEXT}|#${EDGE}*|[[\]()]`, 'g');
+  const marks = []; let m; const re = new RegExp(String.raw`${TEXT}|--(?=\s|$)[^\n]*|#${EDGE}*|[[\]()]`, 'g');
   while ((m = re.exec(text))) if (m[0].length === 1 && '[]()'.includes(m[0])) marks.push(m.index);
   const here = marks.includes(caret) ? caret : marks.includes(caret - 1) ? caret - 1 : -1; if (here < 0) return null;
   const opens = '[(', o = opens.includes(text[here]), k = marks.indexOf(here); let d = 0;

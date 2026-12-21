@@ -3,6 +3,7 @@ import {mountTree} from './workspace-tree.js';
 export function mountViews(){
  if(document.body.classList.contains('framed')||document.querySelector('.workspace-views-button'))return;
  const anchor=document.querySelector('[data-hal-anchor]');if(!anchor)return;
+ import('./menu.js').then(M=>M.attachPageMenu()).catch(()=>{});
  const b=document.createElement('button');b.type='button';b.className='workspace-views-button';b.textContent='☰ Tools';b.setAttribute('aria-label','Open project tools');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','workspace-views-panel');anchor.before(b);
  const pane=document.createElement('section');pane.id='workspace-views-panel';pane.className='workspace-views-panel';pane.hidden=true;pane.setAttribute('aria-label','Project tools');document.body.append(pane);
  const head=document.createElement('header');head.className='wv-header';const h=document.createElement('b');h.textContent='Project tools';const x=document.createElement('button');x.type='button';x.className='wv-close';x.textContent='×';x.setAttribute('aria-label','Close tools');head.append(h,x);

@@ -14,18 +14,19 @@ samples :
 view-for-tests : [project : "ALL", projects : [[id : "pad", title : "The pad", portfolio : "offices"], [id : "yard", title : "The yard", portfolio : "offices"]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], milestones : [], projects : []
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], milestones : [], projects : [], page : 1
 
 #year-of : "a date's year: the number before its first dash"
 year-of : [date | date split "-" 1 number]
 
 #the-milestones-ahead : "the milestones in view not done and after today, soonest first, each with its project's title (who), its working days from today on Ontario's calendar (working; today not counted) and its calendar days (days)"
-ahead :
-  s |
-  coming : (in-view [s milestones, s view] keep [m | m get "done" != true and (m date > (s today))] sort [a b | a date < (b date)])
+coming-of : [s | in-view [s milestones, s view] keep [m | m get "done" != true and (m date > (s today))] sort [a b | a date < (b date)]]
+dated : [s coming |
   farthest : (if (coming count = 0) [s today, coming last date])
   ontario-calendar : ontario [year-of (s today), year-of farthest]
   coming each [m | p : (s projects find [p | p id = (m project)] else [title : m project]), m .. [who : p title, working : (ontario-calendar working-days [s today, m date] - 1), days : (s today days-to (m date))]]
+]
+ahead : [s | dated [s, coming-of s]]
 
 #first-open : "CORE's milestones and projects, today and the project in view"
 opened : [s e | s .. [today := e today, view := (e project view-of), milestones := "milestones" records, projects := "projects" records]]
@@ -34,7 +35,8 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view := state view .. [project := event is]]
+    "project", state .. [view := state view .. [project := event is], page := 1]
+    "page", state .. [page := event is]
     any, state
 
 #one-line : "one milestone as a line: its date, its title, its project, its working days as a chip and its calendar days"
@@ -42,16 +44,19 @@ line : [m | row [label (m date ddmmmyyyy) .. [class : "quiet"], label (m title),
 
 draw :
   s |
-  coming : ahead s
+  coming : coming-of s
+  p : page-list [coming, s page, 24]
+  pager : page-nav p
+  next : dated [s, coming take 1]
   column
     row [heading title, chip "{coming count} milestone{if (coming count = 1) ["", "s"]} ahead", today-label (s today)]
     project-pick (s view)
-    if (coming count = 0) [para "No milestones ahead with this in view.", headline [[coming 1 working, "working days to {coming 1 title}, {coming 1 date ddmmmyyyy}"], [coming 1 days, "calendar days"]]]
-    column (coming each [m | line m])
+    if (coming count = 0) [para "No milestones ahead with this in view.", headline [[next 1 working, "working days to {next 1 title}, {next 1 date ddmmmyyyy}"], [next 1 days, "calendar days"]]]
+    column (pager .. (dated [s, p rows] each [m | line m]) .. pager)
     para "Working days are Monday to Friday less Ontario's nine statutory holidays, counted from today to the milestone with today left out. Calendar days count every day. A milestone marked done, or one already past, isn't listed." .. [class : "quiet"]
 
 #summary : "the milestones ahead of the project in view in two figures, for the project's home: the working days to the next one, and how many are ahead"
-summary : [s | coming : ahead s, if (coming count = 0) [[[0, "milestones ahead"]], [[coming 1 working, "working days to {coming 1 title}"], [coming count, "milestones ahead"]]]]
+summary : [s | coming : coming-of s, next : dated [s, coming take 1], if (coming count = 0) [[[0, "milestones ahead"]], [[next 1 working, "working days to {next 1 title}"], [coming count, "milestones ahead"]]]]
 
 #tests-run-the-pieces : "from the made-up records: which milestones are ahead and in what order, the next one's days (Victoria Day 24MAY2027 is left out of the yard's), a project picked, the headline drawn, the summary"
 s0 : start .. [milestones := samples milestones, projects := samples projects, view := view-for-tests]

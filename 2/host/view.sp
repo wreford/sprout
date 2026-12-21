@@ -236,3 +236,7 @@ wbs-ancestor-closure : [nodes ids |
   ]
   gather [ids unique, [], 0]
 ]
+
+#bounded-lists : "One shared bounded operational list: full sheet/board data stays intact. The list renders only the current page and gives an explicit extent at both ends."
+page-list : [items requested limit | number : (requested max 1 min (((items count + limit - 1) / limit floor) max 1)), offset : ((number - 1) * limit), [rows : (items drop offset take limit), number : number, limit : limit, offset : offset, total : items count]]
+page-nav : [p | if (p total <= (p limit)) [[], [row [if (p number > 1) [button ["Previous", [on : "page", is : (p number - 1)]], nothing], label "{p offset + 1}–{p offset + (p rows count)} of {p total}", if (p offset + (p rows count) < (p total)) [button ["Next", [on : "page", is : (p number + 1)]], nothing]] .. [class : "register-pages"]]]]

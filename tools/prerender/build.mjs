@@ -32,7 +32,7 @@ const server = createServer((req, res) => { let f = normalize(join(ROOT, decodeU
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${server.address().port}/2/apps/`;
 const { chromium } = createRequire(import.meta.url)("playwright");
-const browser = await chromium.launch(existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {});
+const browser = await chromium.launch(process.env.TASKIAP_CHROME ? { executablePath: process.env.TASKIAP_CHROME } : existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {});
 
 // in the page, once its first view is drawn: the frame and the view as HTML, values in their attributes, the site's own
 // addresses from its root, nothing that reaches off the site, and nothing the live page adds again (Find, the notes)

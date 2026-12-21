@@ -83,6 +83,7 @@ function map(el, n) {
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
   const key=n.anchor.join(); if(u.anchorKey!==key){u.anchorKey=key;u.projection.clear();u.at=null;u.contourWorld=new WeakMap()}
+  const focusKey=String(n.focus||'');if(u.focusKey!==focusKey){u.focusKey=focusKey;u.at=null}
   u.n = n; u.a = anchorOf(n); u.sorted=[...(n.items||[])].sort((p,q)=>p.box[5]-q.box[5]); loadGis(u, n.model || ''); grounds(el, n.model); place(el);
   paint(el);
 }
@@ -141,6 +142,12 @@ function paintNow(el) {
     g.globalAlpha = 1; u.hits.push([it, pick]);
   }
   surfaces.forEach(ground);
+  // A CWA is identified by actual WBS links, not a guessed polygon. Outline the model envelopes.
+  if(n.cwa && !u.off.has('work')) {
+    const boundary=extent(n,a);
+    if(boundary){g.lineWidth=2;poly(rect(boundary),null,'#007e8e',[8,4]);label(g,'Linked model extents',...centre(rect(boundary)),'#005f70')}
+  }
+
   if (u.cf) cutAndFill(u, g, P);   // over what is built, which stands on it
   if (!u.off.has('work')) for (const it of n.items || []) if (['built', 'going-in'].includes(it.state) && /trailer-|Crane/.test(it.label)) { const s0 = it.shapes?.[0], [cx, cy] = centre(rect(Array.isArray(s0) ? s0 : it.box)); label(g, it.label, cx, cy, '#1d1d1d') }
   // over a site: the laydown that day and the crane's reach
@@ -345,7 +352,8 @@ function fill(el) {
     }
   }
   for(const [id,row] of u.items)if(!seen.has(id)){for(const {m,edge} of row.shapes){remove(m);if(edge)remove(edge)}u.items.delete(id)}
-  const extraKey=JSON.stringify([n.anchor,n.areas,n.rings,n.lot]);
+  const cwaBounds=n.cwa?extent(n,a):null;
+  const extraKey=JSON.stringify([n.anchor,n.areas,n.rings,n.lot,cwaBounds]);
   if(extraKey!==u.extraKey){
     u.extraKey=extraKey;for(const m of u.extras)remove(m);u.extras=[];
     const extra=m=>{group.add(m);u.extras.push(m)};
@@ -353,6 +361,9 @@ function fill(el) {
     for(const r of n.rings||[]){const m=new T.Mesh(new T.RingGeometry(r.r-.15,r.r+.15,96),mat(0xb06a00,.9,'flat'));m.rotation.x=-Math.PI/2;m.position.copy(V(T,r.x,r.y,.05));extra(m)}
     const lot=(n.lot||[]).map(([la,lo])=>{const d=localXY(a,la,lo);return V(T,d[0],d[1],.06)});
     if(lot.length)extra(new T.LineLoop(new T.BufferGeometry().setFromPoints(lot),mat(0x7a2e8c,1,true)));
+    if(cwaBounds){const b=cwaBounds, z=b[4]-.12, pts=[[b[0],b[2]],[b[1],b[2]],[b[1],b[3]],[b[0],b[3]]].map(([x,y])=>V(T,x,y,z));
+      const frame=new T.LineLoop(new T.BufferGeometry().setFromPoints(pts),mat(0x00bacc,1,true));frame.material.depthTest=false;frame.renderOrder=3;extra(frame)}
+
   }
   const e = extent(n, a);   // the camera, once a site: one diagonal of the extent from the middle of its foot, from the south-east and above (about 62 m for a 45 m pad)
   const fitKey=String(n.anchor)+'/'+(n.focus||'');
@@ -373,7 +384,7 @@ function fill(el) {
 // element more than 1,500 m across (the island's harbour and shoreline are backdrop: the view fits the island, not the lake;
 // its tunnel and gas main, 1.55 km to the shore, are left out too)
 function extent(n, a) {
-  const bs = (n.items || []).filter(it => FILL[it.state] !== 0 && it.box[1] - it.box[0] <= 1500 && it.box[3] - it.box[2] <= 1500).map(it => it.box);
+  const bs = (n.items || []).filter(it => FILL[it.state] !== 0 && (n.cwa || (it.box[1] - it.box[0] <= 1500 && it.box[3] - it.box[2] <= 1500))).map(it => it.box);
   for (const [la, lo] of n.lot || []) { const [x, y] = localXY(a, la, lo); bs.push([x, x, y, y, 0, 0]) }
   return bs.length ? [0, 1, 2, 3, 4, 5].map(i => (i % 2 ? Math.max : Math.min)(...bs.map(b => b[i]))) : null;
 }

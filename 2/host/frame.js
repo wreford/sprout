@@ -25,7 +25,7 @@ try { const t = localStorage.getItem(THEME); if (t) de.dataset.theme = t } catch
 const here = (() => { const u = new URL(location.href), f = u.pathname.split('/').filter(Boolean);
   if (f.at(-1) === 'app.html') return u.searchParams.get('name') || ''; if (f.at(-2) === 'sqlite' || f.at(-1) === 'sqlite') return 'sqlite';
   const last = (f.at(-1) || '').replace(/\.html$/, ''); return last === 'index' || last === 'apps' ? 'apps' : last })();
-const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.get('name') || (u.pathname.includes('/parametricIDE/') ? 'parametricIDE' : u.pathname.split('/').filter(Boolean).at(-1).replace(/\.html$/, '')) };
+const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.get('name') || (u.pathname.includes('/parametricIDE/') ? 'parametricIDE' : (u.pathname.split('/').filter(Boolean).at(-1)||'').replace(/\.html$/, '')) };
 
 // Single hierarchical navigation for both generated and live shells.
 function arrangeLauncher(nav) {
@@ -135,7 +135,7 @@ if (page && top) {
 
 // the right-click menu on a plain page (decision 144): a link's own (Open, Open in a new tab, Copy link, a record's id); an
 // app's page (tab.js) puts its own over it
-if (page) import('./menu.js').then(M => M.attach({ targetOf: el => M.linkTarget(el), itemsFor: M.linkItems }, true)).catch(() => {});
+if (page) import('./menu.js').then(M => M.attachPageMenu()).catch(() => {});
 
 // what's new in TaskIAP since this browser was last here (news.js): once, a small popup with a close button; a first visit
 // has no last time, so it only notes the newest day
