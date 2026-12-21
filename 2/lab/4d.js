@@ -151,7 +151,14 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   // the facts: the worker the page started before this module loaded (its early messages kept), else here; its runs wait while the page is hidden
   const here = async () => { try { const { facts: run } = await import('./4d-facts.js'); for await (const p of run()) on(p) } catch (e) { on({ failed: e.message }) } };
   if (facts) { facts.onmessage = e => on(e.data); facts.onerror = e => { e.preventDefault(); facts.terminate(); facts = null; here() }; for (const p of early.splice(0)) on(p) }
-  else if (kept) setTimeout(() => { for (const p of early.splice(0)) on(p) }); else here();   // once this function has made everything on() uses
+  else if (kept) setTimeout(() => {
+    // Published facts are one immutable snapshot: accept it in a single turn.
+    const batch = Object.assign({}, ...early.splice(0));
+    if (!batch.rows || !batch.open || !batch.plan || !batch.forecast) { for (const [k,v] of Object.entries(batch)) on({[k]:v}); return }
+    rows = batch.rows; I = island(rows); page.open = batch.open;
+    page.plan = { finish: batch.plan.finish, rows: new Map(batch.plan.rows.map(r => [r.id,r])) };
+    page.forecast = batch.forecast; F.saw(batch); start(); awp(); say(''); document.body.dataset.done = '1';
+  }); else here();   // once this function has made everything on() uses
   addEventListener('visibilitychange', () => facts?.postMessage({ hidden: document.hidden }));
   // the worker for a what-if, with the facts kept at publish: started when a held piece is picked, ready by the tap
   function helper() { if (facts || !kept) return facts;
@@ -168,14 +175,15 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     frame(); addEventListener('resize', frame);
     page.date = rows.today; ends(); refresh();
     frameElement?.dispatchEvent(new CustomEvent('taskiap-site-ready'));
-    say(`${I.pieces.length} pieces of the model, each built by its activity. Working out what holds them…`);
+    if (!page.open) say(`${I.pieces.length} pieces of the model, each built by its activity. Working out what holds them…`);
     F.step('model', 'on');
     view.drawn().then(() => { performance.mark('4d-island'); document.body.dataset.drawn = '1'; facts?.postMessage({ drawn: true }); setTimeout(lit); F.step('model', 'ok'); page.drawn = true; unveil(); setTimeout(() => { page.waited = true; unveil() }, 2000) });   // the island on screen
   }
   // the view: the island from the south-southeast, the city on the shore behind it; a tall screen stands further back to hold the same island
-  const frame = () => { const r = $('#gl').getBoundingClientRect(), tall = r.height > r.width;
+  let stageSize='';
+  const frame = (force = false) => { const r = $('#gl').getBoundingClientRect(), tall = r.height > r.width, key=r.width+'x'+r.height; if(force!==true&&key===stageSize)return;stageSize=key;
     if (hero) return view.fit(...HERO[tall ? 'tall' : 'wide']);
-    view.fit([-720, 720, -460, 430, 0, 330], { bearing: 162, tilt: tall ? 13 : 10, closer: tall ? 0.7 : 0.5, lift: tall ? 150 : 90 }) };
+    view.fit([-720, 720, -460, 430, 0, 330], { bearing: 162, tilt: tall ? 32 : 24, closer: tall ? 0.72 : r.width/r.height>1.8 ? 0.48 : 0.56, lift: tall ? 55 : 70 }) };
   // the slider: a week a step from the first day of work to PATH's P80 (the plan's finish until the runs are in)
   function ends() {
     const last = page.forecast?.p80 ?? I.project?.finish ?? '2031-06-30', n = Math.ceil((day(last) - day(FIRST)) / WEEK), r = $('#date');
@@ -185,7 +193,13 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   }
   const isToday = () => page.date === rows.today;
   // what holds a piece today: the open items holding its own activity (open-items' holds), while that activity isn't done
-  const heldIn = (open, p) => !open || (+p.act?.pct || 0) >= 100 ? [] : open.filter(i => i.holds.includes(p.comp.activity)), heldBy = p => heldIn(page.open, p);
+  const holdsIndex = new WeakMap();
+  function indexedHolds(open) {
+    if (!open) return new Map();
+    if (!holdsIndex.has(open)) { const by = new Map(); for (const item of open) for (const id of new Set(item.holds)) { if (!by.has(id)) by.set(id,[]); by.get(id).push(item) } holdsIndex.set(open,by) }
+    return holdsIndex.get(open);
+  }
+  const heldIn = (open,p) => !open || (+p.act?.pct || 0) >= 100 ? [] : indexedHolds(open).get(p.comp.activity) ?? [], heldBy = p => heldIn(page.open,p);
   const freed = p => page.whatif && isToday() && heldIn(page.base.open, p).length > 0 && !heldBy(p).length;   // held as recorded, not in the what-if: its constraint met
   // an IWP's readiness today: done; held (open items hold its activities not done; with none of its own, its CWP's);
   // released (issued to the field: in progress, and nothing holds it); or planned (not issued yet, nothing holding it)
@@ -387,16 +401,19 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   addEventListener('keydown', e => { if (e.key === 'Escape' && tour.step >= 0) tourShow(-1) });
   // Speed: the look (the scene keeps it, for every page with one; decision 151), detail, shadows and wireframe, kept in this
   // browser and put on the scene once the model is in
-  const SPEED = 'taskiap.4d.speed', pop = $('#speedpop'), speedBtn = $('#speed'); let speed = {};
+  const SPEED = 'taskiap.4d.speed', pop = $('#model-settings-panel'), speedBtn = $('#model-settings'); let speed = {};
   try { speed = JSON.parse(localStorage.getItem(SPEED)) || {} } catch (e) {}
   const speedLit = () => { const now = { detail: 'auto', shadows: true, wire: false, ...speed, look: view.info.look }; document.documentElement.dataset.look = now.look;   // the legend's swatch in the look
     for (const b of pop.querySelectorAll('[data-k]')) { b.setAttribute('aria-pressed', String(String(now[b.dataset.k]) === b.value)); if (b.dataset.k === 'shadows') b.disabled = now.look === 'blueprint' } };   // the blueprint has no shadows
   const useSpeed = look => { view.speed({ ...speed, look }); speedLit() };
+  $('#fit-model').addEventListener('click',()=>frame(true));
   speedBtn.addEventListener('click', () => { pop.hidden = !pop.hidden; speedBtn.setAttribute("aria-expanded", String(!pop.hidden)); speedLit() });
   pop.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'look') return useSpeed(b.value);
     speed[b.dataset.k] = b.dataset.k === 'detail' ? b.value : b.value === 'true'; try { localStorage.setItem(SPEED, JSON.stringify(speed)) } catch (e) {} useSpeed() });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { pop.hidden = true; speedBtn.setAttribute('aria-expanded', 'false') } });
-  if (Object.keys(speed).length) { const once = () => page.drawn ? useSpeed() : setTimeout(once, 300); once() }   // Escape ends the tour, as a close button would
+  const closeSettings = () => { pop.hidden = true; speedBtn.setAttribute('aria-expanded','false') };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { closeSettings(); speedBtn.focus() } });
+  document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!speedBtn.contains(e.target))closeSettings()});
+  if (Object.keys(speed).length) useSpeed();   // Escape ends the tour, as a close button would
   const touring = /[?&]tour\b/.test(location.search);
   if (touring) { const ready = () => page.drawn && page.forecast?.settled ? tourShow(0) : setTimeout(ready, 200); ready() }
   // ---- the right-click menu (decision 144): a piece's own on a right-click in the model, opened as it's let go, once the
@@ -408,21 +425,25 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     el.textContent = ids.length ? `${ids.length} piece${ids.length === 1 ? '' : 's'} for ${what}, picked in the model.` : `Nothing in the model for ${what}.`;
     document.querySelector('.lead').after(el); if (ids.length) pick(ids, 'list');
   }
+  if(frameElement?.title === 'Harbour Island in 4D') delete document.documentElement.dataset.preview;
+  const preview = document.documentElement.hasAttribute('data-preview');
+  if (preview) { $('.side').inert=true; $('#tag').inert=true; }
+  addEventListener('taskiap-site-active',()=>{delete document.documentElement.dataset.preview;$('.side').inert=false;$('#tag').inert=false;const b=$('#site-xray-action');if(b)b.disabled=false});
   import('../host/menu.js').then(M => {
     M.attach({ targetOf: el => M.linkTarget(el), itemsFor: M.linkItems });
     const gl = $('#gl'); let down = null;
     const siteFrame = !!frameElement && new URLSearchParams(location.search).has('embed');
-    const xray=p=>frameElement?.dispatchEvent(new CustomEvent('taskiap-site-xray',{detail:{id:p?.id||'',label:p?.name||''}}));
+    const xray=p=>!document.documentElement.hasAttribute('data-preview')&&frameElement?.dispatchEvent(new CustomEvent('taskiap-site-xray',{detail:{id:p?.id||'',label:p?.name||''}}));
     if(siteFrame){
-      const b=Object.assign(document.createElement('button'),{type:'button',textContent:'X-ray',title:'See the selected record’s project relationships',className:$('#speed').className});
-      b.onclick=()=>xray(I?.pieces.find(x=>x.id===page.picked[0]));$('#speed').after(b);
+      const b=Object.assign(document.createElement('button'),{id:'site-xray-action',disabled:document.documentElement.hasAttribute('data-preview'),type:'button',textContent:'X-ray',title:'See the selected record’s project relationships',className:$('#model-settings').className});
+      b.onclick=()=>xray(I?.pieces.find(x=>x.id===page.picked[0]));$('#model-settings').before(b);
     }
     const items = p => { const go = address('components', p.comp.id), here = new URL(`4d.html?show=${encodeURIComponent(p.comp.id)}&for=${encodeURIComponent(p.comp.id)}`, location.href).href;
-      return { head: { id: p.comp.id, title: p.name }, groups: [[siteFrame&&{text:'X-ray',act:()=>xray(p)},go && { text: 'Open', href: go }, { text: 'Zoom to it', act: () => view.focus([p.id]) }, { text: 'What holds it', act: () => $('#picked').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }],
+      return { head: { id: p.comp.id, title: p.name }, groups: [[siteFrame&&!document.documentElement.hasAttribute('data-preview')&&{text:'X-ray',act:()=>xray(p)},go && { text: 'Open', href: go }, { text: 'Zoom to it', act: () => view.focus([p.id]) }, { text: 'What holds it', act: () => $('#picked').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }],
         [{ text: 'Copy link', copy: here }, { text: 'Copy id', copy: p.comp.id }]] } };
     gl.addEventListener('contextmenu', e => e.preventDefault());
     gl.addEventListener('pointerdown', e => { down = e.button === 2 ? [e.clientX, e.clientY] : null });
-    gl.addEventListener('pointerup', e => { if (e.button !== 2 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) >= 6 || !I) return; down = null;
+    gl.addEventListener('pointerup', e => { if (document.documentElement.hasAttribute('data-preview') || e.button !== 2 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) >= 6 || !I) return; down = null;
       const p = I.pieces.find(x => x.id === page.picked[0]);
       M.show(p ? { el: gl, items: () => items(p) } : { el: gl, items: () => ({ groups: [[{ text: 'Copy page link', copy: location.href }]] }) }, { x: e.clientX, y: e.clientY, from: gl }) });
   }).catch(() => {});

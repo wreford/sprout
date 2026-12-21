@@ -50,7 +50,7 @@ const save = () => { if (!saving) return; clearTimeout(saving); saving = 0; retu
 // opfs: false where the page has no private file system, and on the page (the file system needs a worker). (preserveOnInitFailure: a failed start must never delete the
 // database, which SQLite's default would do; the wait for the lock has a limit, so a tab frozen while holding it can't hang this one)
 const BLOCKED = "this browser has WebAssembly turned off, which TaskIAP's database runs on. In Edge that is Enhanced Security Mode: click the lock in the address bar, turn off enhanced security for this site, and reload.";
-export async function open(opfs) {
+export async function open(opfs, bootstrap) {
   // Edge's Enhanced Security Mode (and some locked-down browsers) turn WebAssembly off, which SQLite runs on: one plain sentence, not the loader's
   try { if (typeof WebAssembly === "undefined") throw new Error("no WebAssembly"); S = await (await import("../../engine/vendor/sqlite/sqlite3.js")).default({ print: () => {}, printErr: () => {} }); }
   catch (e) { throw new Error(/WebAssembly|Wasm/i.test(e.message || e) ? BLOCKED : `SQLite could not load: ${e.message || e}`); }
@@ -59,7 +59,19 @@ export async function open(opfs) {
     // a tab opening asks whoever holds the store to let go, as a turn does, and keeps asking while it waits: a busy tab
     // (CORE refining its forecast) otherwise keeps it past the wait, and this tab would start on an empty copy in memory
     const ask = new BroadcastChannel(NAME + ".store.turn"), nag = setInterval(() => ask.postMessage(0), 500); ask.postMessage(0);
-    pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true }); p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
+    pool = await navigator.locks.request(NAME + ".store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: NAME, initialCapacity: 4, preserveOnInitFailure: true });
+      // Only a brand-new pool: build the same transactional seed in SQLite WASM
+      // memory, then write the finished file sequentially once under this lock.
+      // Never import into an existing pool (including old or unseeded stores).
+      if(bootstrap && !p.getFileNames().length) {
+        let initial;
+        try { initial=new S.oo1.DB(':memory:'); ready(initial); bootstrap(initial);
+          const bytes=S.capi.sqlite3_js_db_export(initial);
+          if(!p.getFileNames().length)p.importDb('/'+FILE,bytes);
+        } catch(e) { console.warn('Initial project import unavailable; using ordinary initialization.',e.message) }
+        finally { initial?.close() }
+      }
+      p.pauseVfs(); return p; }).finally(() => { clearInterval(nag); ask.close(); });
     turns = new BroadcastChannel(NAME + ".store.turn"); turns.onmessage = () => { asked = true; letGo(); }; persistent = true; } catch (e) { why = e.name === "TimeoutError" ? "another tab kept the records for 10 seconds, so this one works on a copy in memory" : `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
   if (persistent) { await upgradeDepthWhenNeeded(); return; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get(FILE)).catch(() => null);
@@ -71,6 +83,18 @@ const HOT = { put: "insert or replace into records values(?,?,?,?)", log: "inser
   unfind: `delete from search where search match ? and ${KEYS}`, unkey: `delete from search where ${KEYS}`, find: INDEX(KEYS) };
 export const ready = db => { if (db.selectValue("select 1 from sqlite_master where name = 'changes'")) LOGGED(db); db.exec(SCHEMA); withGis(db); if(!db.selectValue("select 1 from search limit 1"))db.exec(INDEX("1")); const p = {}; for (const k in HOT) p[k] = db.prepare(HOT[k]); P.set(db, p); };
 const step = (db, k, ...a) => { const st = P.get(db)[k]; try { st.bind(a).step(); } finally { st.reset(); } };
+// Seed only a truly empty project store in bounded SQLite batches. History
+// order, R-tree triggers, complete FTS and the single seeded event are unchanged.
+function seedEmpty(db, put, past, who) {
+ const batch=(rows,sql)=>{for(let i=0;i<rows.length;i+=512)db.exec({sql,bind:[JSON.stringify(rows.slice(i,i+512))]})};
+ const log="insert into changes(at,kind,id,data,who,turn) select value->>0,value->>1,value->>2,value->>3,value->>4,null from json_each(?) order by cast(key as integer)";
+ batch(past,log);
+ const logged=new Set(past.map(([,k,id])=>k+" "+id)),at=Date.now();
+ batch(put.map(([k,id,data,pos])=>[k,id,pos||0,data]),"insert or replace into records select value->>0,value->>1,value->>2,value->>3 from json_each(?) order by cast(key as integer)");
+ batch(put.filter(([k,id])=>!logged.has(k+" "+id)).map(([k,id,data])=>[at,k,id,data,who]),log);
+ db.exec(INDEX("1"));
+}
+
 // OPFS: the first operation takes the lock (asking the tab that has it, on a channel), wakes the file pool and opens the
 // database; it stays open for the next ones. This tab lets go (closes, puts the pool to sleep, frees the lock) a quarter
 // second after its last operation, or as soon as none is in hand (busy) once another tab has asked.
@@ -180,8 +204,11 @@ const OPS = {
       return n; }
     if (db.selectValue("select 1 from records where kind = 'meta'")) return 0;   // another tab wrote it first
     const empty=!db.selectValue("select 1 from records limit 1")&&!db.selectValue("select 1 from search limit 1");
-    db.exec("insert into now values (null, -1)"); try { for (const [at, k, id, d, by] of past) step(db, "log", at, k, id, d, by, null);
-      keep(db, put, del, who, null, new Set(past.map(([, k, id]) => k + " " + id)),empty?"fresh":"normal"); } finally { db.exec("delete from now"); }
+    db.exec("insert into now values (null, -1)"); try {
+      if(empty&&!del.length)seedEmpty(db,put,past,who);
+      else { for (const [at,k,id,d,by] of past) step(db,"log",at,k,id,d,by,null);
+        keep(db,put,del,who,null,new Set(past.map(([,k,id])=>k+" "+id)),empty?"fresh":"normal"); }
+    } finally { db.exec("delete from now"); }
     db.exec({ sql: "insert into events(kind, data) values ('seeded', json_object('records', ?))", bind: [put.length] }); return put.length; }),
   clear: db => db.exec("delete from records; delete from changes; delete from search;"),
   // what a person typed (q), ranked (the id and title count ten times the rest), each with a snippet whose matched words sit between

@@ -34,7 +34,11 @@ create trigger if not exists drafts_kept2 before delete on drafts begin select r
 create trigger if not exists version_added after insert on versions begin
   insert into events(kind, data, cause, depth) select 'changed', json_object('kind', 'page', 'id', new.name, 'v', new.n), event, depth + 1 from now;
 end;`;
-async function open() { await E.open(!!self.navigator?.storage?.getDirectory); if (E.why) { where = 'memory'; why = E.why } }
+async function open() { await E.open(!!self.navigator?.storage?.getDirectory, initial => {
+  // The store checks that the entire OPFS pool is new before invoking this.
+  const rows=seedRows(null); mark('seed-rows'); const put=rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]),history=past(rows); mark('seed-history');
+  E.write(initial,{put,seed:true,past:history});mark('seed-sqlite');
+}); if (E.why) { where = 'memory'; why = E.why } }
 // fn(db) with the store held: the store opens it again after another tab has had it (a new handle each time: its 2.0 tables
 // made if they aren't there, an older version's set aside, not lost, loop.js); given: a database of the tests' own
 const use = fn => given ? Promise.resolve().then(() => fn(given)) : E.withDb(d => { if (d !== db) { db = d; ready(d, LOOP + '\n' + SCHEMA); loop?.use(d) } return fn(d) });
@@ -54,7 +58,7 @@ const seedDemo = again => { const v = db.selectValue("select coalesce(data->>'ve
   if (v !== undefined && !again && (v === DEMO_VERSION || stale)) return seedOrg();
   if (v !== undefined) E.clear(db);
   const had = db.selectValues("select data from records where kind = 'field-reports'").map(t => JSON.parse(t));
-  const rows = seedRows({ 'field-reports': had }); E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }); E.wrote() };
+  const rows = seedRows({ 'field-reports': had }); mark('seed-rows'); const put=rows.map(([k,id,r,pos])=>[k,id,JSON.stringify(r),pos]), history=past(rows); mark('seed-history'); E.write(db,{put,seed:true,past:history}); mark('seed-sqlite'); E.wrote() };
 // The pages 2.0 kept in its own database before 05DEC2026 (pool taskiap-2, /pages.db): their versions copied in, once,
 // when this store has none; the old file is left where it is, never deleted, and its made-up records stay in it
 async function movePages() {

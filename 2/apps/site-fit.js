@@ -9,11 +9,13 @@ function size(){
   if(active!==stage){active=stage;last=0}
   // Document position, not current scroll: poking the model must not resize it.
   const y=stage.getBoundingClientRect().top+scrollY;
-  const fit=Math.round(Math.max(180,Math.min(755,innerHeight-y-(innerHeight<500?52:116))));
+  const landscape=innerHeight<500&&innerWidth>innerHeight;
+  const fit=Math.round(Math.max(180,Math.min(755,innerHeight-y-(landscape?18:144))));
   if(fit!==last){stage.style.setProperty('--site-fit-stage',fit+'px');last=fit}
   for(const iframe of stage.querySelectorAll('iframe')){
     const root=iframe.contentDocument?.documentElement;
     if(root?.style.getPropertyValue('--site-fit-stage')!==fit+'px')root?.style.setProperty('--site-fit-stage',fit+'px');
+    if(root)root.toggleAttribute('data-site-landscape',landscape);
     if(!iframe._siteFitBound){iframe._siteFitBound=true;iframe.addEventListener('load',schedule)}
   }
 }

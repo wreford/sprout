@@ -12,6 +12,7 @@
   // the model's look, kept in this browser (decision 151): the pictures shown first are in the stylized look, so another look shows none
   try { const l = localStorage.getItem('taskiap.look'); if (l) document.documentElement.dataset.look = l } catch (e) {}
   if (/[?&]embed\b/.test(location.search)) { const r = document.documentElement, h = +(/[?&]h=(\d+)/.exec(location.search) || [])[1]; r.classList.add('embed'); if (h) r.style.setProperty('--stage-h', h + 'px'); document.head.append(Object.assign(document.createElement('base'), { target: '_top' })) }
+  if (new URLSearchParams(location.search).has('preview')) document.documentElement.dataset.preview = '1';
   // the facts start first, before the page's styles and 3D: the records, what holds work, PATH's plan and runs, worked out at publish (4d-kept.js); else a worker works them out (4d-facts.js). What comes before 4d.js is ready is kept for it.
   // The steps shown while the page loads: each waiting, under way or done (with the second it was done); saw() marks them from what the facts say
   const F = window.fourDFacts = { early: [], steps: {},
@@ -120,10 +121,38 @@
     .main { position: sticky; top: var(--sp-3); }   /* the island stays in view while the side's lists scroll */
     #awp { max-height: calc(clamp(360px, 62vh, 760px) + 100px); overflow-y: auto; overscroll-behavior: contain; padding-right: var(--sp-1); }
   }
-  /* Speed (the owner, 18DEC2026): the look (decision 151), detail, shadows, wireframe, kept in this browser */
+  /* Model display settings: the look (decision 151), detail, shadows, wireframe, kept in this browser */
   .time { position: relative; }
   .speedpop { position: absolute; bottom: calc(100% + var(--sp-2)); left: 0; z-index: 6; display: grid; gap: var(--sp-2); padding: var(--sp-3); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--raise); }
   .speedpop[hidden] { display: none; } .speedpop .k-row { justify-content: space-between; gap: var(--sp-3); } .speedpop .k-seg > button { font-weight: 500; padding: 0 var(--sp-3); } .speedpop .k-seg > button:disabled { opacity: .45; cursor: default; background: none; color: var(--ink); }   /* the blueprint has no shadows */
+  /* One compact control bar, separate from playback; all display settings are named. */
+  .when b,.modes button,.time button,.speedpop button {font-family:system-ui,-apple-system,sans-serif;font-weight:500;letter-spacing:normal}
+  .time .k-btn {min-height:44px;font-size:13px;padding:0 10px;width:auto;white-space:nowrap}
+  .speedpop {left:auto;right:0;width:min(390px,100%);box-sizing:border-box;gap:8px;max-height:calc(100dvh - 24px);overflow:auto}
+  .speedpop .k-row {gap:6px;flex-wrap:wrap}.speedpop .k-seg {flex-wrap:nowrap}.speedpop .k-seg button{min-height:40px;font-size:12px;padding:0 9px}
+  .speedpop .k-label {font-size:12px;font-weight:400;font-family:system-ui,sans-serif;min-width:90px;text-transform:none;letter-spacing:normal}
+  .embed .main {min-width:0}.embed .stage {border-radius:8px}
+  .embed .time {padding:4px 6px;margin:4px 0 0;gap:4px;border-radius:6px;justify-content:space-between}
+  .embed .time .track {order:-1;flex:1 1 100%}
+  .embed .track input {min-height:32px}.embed .ends {font-size:10px;margin-top:-4px}
+  .embed .legend {font-size:11px;line-height:1.15;margin:5px 0 0;gap:5px 10px}
+  .embed .when {background:var(--card);box-shadow:0 1px 5px #0002;padding:6px 9px;max-width:none}
+  .embed .when b {font-size:14px;font-weight:500}.embed .when #whenNote{font-size:11px}
+  .embed .modes {background:var(--card);padding:2px;box-shadow:0 1px 5px #0002}
+  .embed .modes .k-seg button {min-height:38px;font-size:13px;padding-inline:10px}
+  .embed .board {gap:8px}.embed .side{gap:6px}.embed .side .k-card{padding:10px;border-radius:7px}
+  .embed .side h4{font-size:12px;font-weight:500;font-family:system-ui,sans-serif;text-transform:none;letter-spacing:0}
+  .embed .week,.embed .facts{gap:5px;font-size:13px;line-height:1.4}.embed .side b,.embed .side strong{font-weight:500}.embed .side a{font-weight:400;text-decoration:none}.embed .side a:focus-visible{outline:2px solid var(--act)}
+  @media(max-width:599px){.embed .time .k-btn{min-height:44px;padding:0 6px;font-size:12px}.embed .speedpop .k-row{justify-content:space-between}.embed .speedpop .k-seg{flex:1}.embed .speedpop .k-seg button{flex:1;min-width:0;padding-inline:5px}.embed .when{max-width:calc(100% - 110px)}}
+  @media(min-width:1000px){.embed .board{grid-template-columns:minmax(0,1fr) minmax(230px,25%)}.embed .time .track{order:0;flex:1 1 130px}.embed .main{position:static}}
+  :root[data-site-landscape].embed .board {display:block}
+  :root[data-site-landscape] .main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(175px,28%);grid-template-rows:min-content 1fr;gap:5px;align-items:start}
+  :root[data-site-landscape] .stage{grid-column:1;grid-row:1/3}
+  :root[data-site-landscape] .legend{grid-column:2;grid-row:1;align-content:flex-start;margin:0}
+  :root[data-site-landscape] .time{position:static;grid-column:2;grid-row:2;min-width:0;justify-content:flex-start;align-self:start;margin:0}
+  :root[data-site-landscape] .speedpop{top:4px;left:4px;right:auto;bottom:auto;width:min(350px,calc(100% - 190px));max-height:calc(var(--site-fit-stage,250px) - 8px);overflow:auto}
+  :root[data-site-landscape] .side{margin-top:6px}
+  :root[data-preview] .side {opacity:.65}
 </style>
 <link rel="stylesheet" href="lab-chrome.css">
 </head>
@@ -157,11 +186,12 @@
     <div class="time">
       <button type="button" class="k-btn primary" id="play">Play</button>
       <button type="button" class="k-btn" id="today">Today</button>
-      <button type="button" class="k-btn" id="take">Take the tour</button>
-      <button type="button" class="k-btn" id="speed" aria-expanded="false" aria-controls="speedpop">Speed</button>
-      <div class="speedpop" id="speedpop" hidden role="group" aria-label="Speed">
+      <button type="button" class="k-btn" id="take">Tour</button>
+      <button type="button" class="k-btn" id="model-settings" aria-expanded="false" aria-controls="model-settings-panel">Settings</button>
+      <div class="speedpop" id="model-settings-panel" hidden role="group" aria-label="Model display settings">
+        <button id="fit-model" class="k-btn" type="button">Fit model to view</button>
         <div class="k-row"><span class="k-label">Look</span><div class="k-seg"><button type="button" data-k="look" value="stylized">Stylized</button><button type="button" data-k="look" value="blueprint">Blueprint</button><button type="button" data-k="look" value="detailed">Detailed</button></div></div>
-        <div class="k-row"><span class="k-label">Detail</span><div class="k-seg"><button type="button" data-k="detail" value="low">Low</button><button type="button" data-k="detail" value="auto">Auto</button><button type="button" data-k="detail" value="high">High</button></div></div>
+        <div class="k-row"><span class="k-label">Render quality</span><div class="k-seg"><button type="button" data-k="detail" value="low">Fast</button><button type="button" data-k="detail" value="auto">Auto</button><button type="button" data-k="detail" value="high">High</button></div></div>
         <div class="k-row"><span class="k-label">Shadows</span><div class="k-seg"><button type="button" data-k="shadows" value="true">On</button><button type="button" data-k="shadows" value="false">Off</button></div></div>
         <div class="k-row"><span class="k-label">Wireframe</span><div class="k-seg"><button type="button" data-k="wire" value="false">Off</button><button type="button" data-k="wire" value="true">On</button></div></div>
       </div>
@@ -169,7 +199,7 @@
     </div>
   </div>
   <div class="side">
-    <section class="k-card thisweek"><h4>The week picked</h4><p class="st" id="head">Reading the store…</p><ul class="week" id="week"></ul></section>
+    <section class="k-card thisweek"><h4>Selected week</h4><p class="st" id="head">Reading the store…</p><ul class="week" id="week"></ul></section>
     <section class="k-card" id="picked" hidden></section>
     <section id="awp" hidden></section>
   </div>
