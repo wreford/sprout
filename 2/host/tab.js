@@ -869,7 +869,7 @@ export function start(boot, place = document.querySelector('#app')) {
     waiting = false; if (held.length) send(held.shift()); else if (!resting) { document.body.dataset.idle = '1'; document.body.dataset.working = '' }
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
-  for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
+  for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => (ev === 'pagehide' || document.visibilityState === 'hidden') && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
   const clearKey=storeName(workspace)+'.store.clear';const again = !!kept(clearKey); try { localStorage.removeItem(clearKey) } catch (e) {}   // Start again (frame.js, store.js clearSoon): the worker clears the store and writes the demonstration again
   waiting = true; worker.postMessage({ boot: { ...boot, visibleScreens:visibleScreens?[...visibleScreens]:null, workingTools, again, who: me(), columns: (() => { try { return JSON.parse(kept(columnsKey = COLUMNS + (workspace===MINING?workspace+'.':'') + boot.app)) || [] } catch (e) { return [] } })(), as: String(kept(asKey = SHOWN_AS + (workspace===MINING?workspace+'.':'') + boot.app) || ''), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, document.baseURI).href])) } });
 }

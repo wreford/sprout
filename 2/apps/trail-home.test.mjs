@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {trailData,TRAIL_PROJECT} from '../demo/cedar-creek-trail/data.js';
-import {terrainMesh,trailScene} from './trail-scene-model.js';
+import {terrainMesh,trailScene,trailOverview,trailSelectionBox,selectionSummary} from './trail-scene-model.js';
 import * as workflow from './trail-workflow.js';
 import * as story from './trail-story.js';
 import * as recovery from './trail-recovery.js';
@@ -21,7 +21,7 @@ const document={getElementById:$,createElement:t=>new Node(t),querySelectorAll:s
 const db=trailData();let rev=100,sceneInput=null;
 const S={lasting:true,idle:async()=>{},query:async()=>Object.entries(db).flatMap(([kind,rs])=>rs.map((r,pos)=>({kind,id:r.id,data:JSON.stringify(r),pos,revision:rev}))),guardedWrite:async(put,expected)=>{assert.equal(expected,rev);for(const [k,id,r] of put){const i=db[k].findIndex(x=>x.id===id);if(i<0)db[k].push(r);else db[k][i]=r}rev++},heard:()=>{}};
 const createCampScene=()=>({set:x=>sceneInput=x,fit(){},zoom(){},dispose(){}});
-const params={...workflow,...story,...recovery,activeWorkspace:()=>TRAIL_PROJECT,TRAIL:TRAIL_PROJECT,trailHome:'/2/apps/trail-home.html',S,terrainMesh,trailScene,document,Option:class extends Node{constructor(label,value){super('option',label);this.value=value}},sceneFactory:createCampScene,location:{search:''},addEventListener(){},innerWidth:390,matchMedia:()=>({matches:true})};
+const params={...workflow,...story,...recovery,activeWorkspace:()=>TRAIL_PROJECT,TRAIL:TRAIL_PROJECT,trailHome:'/2/apps/trail-home.html',S,terrainMesh,trailScene,trailOverview,trailSelectionBox,selectionSummary,document,Option:class extends Node{constructor(label,value){super('option',label);this.value=value}},sceneFactory:createCampScene,location:{search:''},addEventListener(){},innerWidth:390,matchMedia:()=>({matches:true})};
 const func=new Function(...Object.keys(params),js+'\nreturn {state,load,select,setTab,complete,review};');
 const app=func(...Object.values(params));await app.load();
 assert.equal($('progress').textContent,'9 / 18 done');assert.equal($('check-count').textContent,'2/5');assert.equal($('field-count').textContent,5);assert.equal($('packages').children.length,3);assert.equal($('tasks').children.length,18);assert.equal(sceneInput.data.rootCount,9);assert.equal(sceneInput.reportPins.length,5);
