@@ -87,7 +87,10 @@ const TEX = {
   ground: () => canvas(512, 512, (g, w, h) => { const rnd = seeded(91); speckle(g, w, h, 128, 40, 9000, 3, 92);
     for (let i = 0; i < 70; i++) { g.fillStyle = grey(90 + rnd() * 90); g.globalAlpha = 0.5; g.fillRect(rnd() * w, rnd() * h, 10 + rnd() * 40, 10 + rnd() * 40) } g.globalAlpha = 1;
     g.fillStyle = grey(170); for (let i = 0; i <= 4; i++) { g.fillRect(i * w / 4 - 2, 0, 4, h); g.fillRect(0, i * h / 4 - 2, w, 4) } }),
-  floors: () => canvas(4, 64, (g, w, h) => { g.fillStyle = grey(238); g.fillRect(0, 0, w, h); g.fillStyle = grey(186); g.fillRect(0, h * 0.72, w, h * 0.28) }),   // the stylized look's glass: a band at each floor, nothing finer
+  // A tiny, mipmapped facade material sample: alternating glass and
+  // mullions make towers read like buildings even at a distance. This is
+  // material linework, not a component/window quantity or as-built claim.
+  floors: () => canvas(64, 48, (g, w, h) => {g.fillStyle=grey(225);g.fillRect(0,0,w,h);for(let x=0;x<w;x+=4){g.fillStyle=grey(218+((x*7)%19));g.fillRect(x+1,0,3,h*.72)}g.fillStyle=grey(177);g.fillRect(0,h*.72,w,h*.28);g.fillStyle=grey(158);g.fillRect(0,h*.72,w,1.2);g.fillStyle=grey(147);for(let x=0;x<w;x+=4)g.fillRect(x,0,1,h*.72)}),
   facade: () => canvas(256, 256, (g, w, h) => { const rnd = seeded(97), n = 8, P = w / n; g.fillStyle = grey(150); g.fillRect(0, 0, w, h);
     for (let f = 0; f < n; f++) for (let p = 0; p < n; p++) { g.fillStyle = rnd() < 0.1 ? rgb(255, 214, 150) : grey(40 + rnd() * 50); g.fillRect(p * P + 3, f * P + 4, P - 6, P - 10) } }),
 };
@@ -177,8 +180,8 @@ export function renderQuality(mode, phone, dpr, poster = false) {
 }
 // the stylized look: three bands of sunlight; its colours by kind (the rest the model's own); the textures it keeps, those
 // that draw a thing's parts (a band at each floor, a storefront, a runway's marks, solar panels), with little grain
-const BANDS = new THREE.DataTexture(new Uint8Array([82, 142, 204, 255]), 4, 1, THREE.RedFormat); BANDS.minFilter = BANDS.magFilter = THREE.NearestFilter; BANDS.needsUpdate = true;
-const STYLE = { building: 0xe3ecf2, podium: 0xf3ede2, concrete: 0xded8cc, fill: 0xe4d5b3, stone: 0xaca69c, asphalt: 0x5a616a, runway: 0xffffff, helipad: 0xffffff, solar: 0x2e5a9a, white: 0xf8f8f4 };
+const BANDS = new THREE.DataTexture(new Uint8Array([94, 146, 194, 226, 255]), 5, 1, THREE.RedFormat); BANDS.minFilter = BANDS.magFilter = THREE.NearestFilter; BANDS.needsUpdate = true;
+const STYLE = { building: 0xd9e3e8, podium: 0xe8e4da, concrete: 0xd3d2cc, fill: 0xd5ccb0, stone: 0xa8aaa4, asphalt: 0x5a616a, runway: 0xffffff, helipad: 0xffffff, solar: 0x2e5a9a, white: 0xf8f8f4 };
 const KEEP = new Set(['podium', 'runway', 'helipad', 'solar', 'floors']);
 const BLUE = { sky: 0x0b2d57, low: 0x1a4f8a, ground: 0x103d70, fill: 0x17497f, line: 0xe6f4ff };   // the blueprint's ground, its fills a little lighter, its lines
 const GROUND = new THREE.Color(BLUE.ground);
@@ -449,8 +452,8 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     water.visible = rich; calm.visible = style === 'stylized'; paper.visible = grid.visible = blue; sc.traverse(o => { if (o.userData.under) o.visible = !blue; if (o.isInstancedMesh) { o.userData.colours ??= o.instanceColor; o.instanceColor = blue ? null : o.userData.colours } });   // the blueprint without the scenery's colours
     r.toneMapping = rich ? THREE.ACESFilmicToneMapping : blue ? THREE.NoToneMapping : THREE.NeutralToneMapping; r.toneMappingExposure = rich ? (hero ? 0.95 : 0.96) : 1;
     sc.fog.color.copy(rich ? kept.fog[0] : flatSky.uniforms.low.value); sc.fog.density = rich ? kept.fog[1] : blue ? 0.00016 : 0.000035;
-    light.position.copy(rich ? sunDir : highSun).multiplyScalar(2600); light.color.copy(rich ? kept.sun[0] : new THREE.Color(0xffffff)); light.intensity = rich ? kept.sun[1] : 2.5; light.shadow.radius = rich ? 4 : 1; light.shadow.intensity = rich ? 1 : 0.85;
-    ambient.color.copy(rich ? kept.sky[0] : new THREE.Color(0xf4f4f4)); ambient.groundColor.copy(rich ? kept.sky[1] : new THREE.Color(0xc4c4c4)); ambient.intensity = rich ? kept.sky[2] : 1.45;
+    light.position.copy(rich ? sunDir : highSun).multiplyScalar(2600); light.color.copy(rich ? kept.sun[0] : new THREE.Color(0xffffff)); light.intensity = rich ? kept.sun[1] : 2.3; light.shadow.radius = rich ? 4 : 1; light.shadow.intensity = rich ? 1 : 0.85;
+    ambient.color.copy(rich ? kept.sky[0] : new THREE.Color(0xf4f4f4)); ambient.groundColor.copy(rich ? kept.sky[1] : new THREE.Color(0xc4c4c4)); ambient.intensity = rich ? kept.sky[2] : 1.12;
     light.castShadow = r.shadowMap.enabled = shade && !blue; shadows();
   }
   // a new look: every surface made again in it (one new material for each old one, so those shared stay shared), the

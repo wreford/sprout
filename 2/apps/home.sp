@@ -244,7 +244,13 @@ brief-data : [s name | name match
 brief-links : [field-captures : "pulse.html", work-packages : "pack.html", walkdowns : "../lab/rounds.html", requirements-gap : "requirements.html", deliverables : "document-workspace.html?kind=deliverables"]
 brief-view : [s name | t : (s briefing find [x | x name = name]), if (t = none) [fig [brief-links get name, title-of [s, name], "…", "Counting project records", false], (v : t data, fig [v 1, title-of [s, name], "{v 2}", v 3, v 4])]]
 harbour-macros : [rows | rows keep [el | (el get "model") = "harbour-island" and ((el get "detailOf") else "") = ""]]
-site-rows-for : [s | if ("site-model" is-in (s layout order)) [in-view [harbour-macros ("model-elements" records), s view], []]]
+-- Representative slab elevations supply a lightweight facade grid in the
+-- dashboard drawing, not new floors, construction quantities or schedule facts.
+site-rows-for : [s | if ("site-model" is-in (s layout order)) [
+  (all : (in-view ["model-elements" records, s view]),
+   slabs : (all keep [r | ((r get "ifc") else "") = "IfcSlab" and (((r get "detailOf") else "") starts-with "hi-tower-")]),
+   (harbour-macros all) each [el | if (el id starts-with "hi-tower-") [(el with ["display-bands", ((slabs keep [r | r detailOf = (el id)]) each [r | (r box) 5])]),el]])
+  , []]]
 -- The dashboard shows only stored exact links. No fuzzy match or schedule
 -- inference: a macro may have no component or an ambiguous legacy name.
 site-component : [el cs |

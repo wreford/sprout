@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {trailData,trailSeedRows,TRAIL_VERSION} from '../demo/cedar-creek-trail/data.js';
+import {diaryEntries,storyLinks} from './trail-story.js';
+import {currentDate,taskBlockers,reviewDocument,completeTask} from './trail-workflow.js';
+const d=trailData(),base='cedar-trail-',id=(...p)=>base+p.join('-'),before=JSON.stringify(d);
+assert.equal(TRAIL_VERSION,1,'no destructive seed reset');assert.equal(trailSeedRows().length,80);assert.equal(currentDate(d),'2027-05-14');assert.equal(d.activities.filter(a=>a.pct===100).length,9);assert.equal(d.activities.find(a=>a.id===id('act','east-base')).pct,50);
+assert.deepEqual(diaryEntries(d).map(r=>r.id),['before','access','west','east','delivery'].map(x=>id('field',x)));
+assert(d.activities.every(a=>a.notes));assert(d['field-reports'].every(r=>r.demoImage.synthetic));
+const refs=storyLinks(d,'field-reports',id('field','east'));assert(refs.some(x=>x.kind==='requirements'&&x.id===id('req','east')));assert(refs.some(x=>x.kind==='actions'&&x.id===id('action','east-review')));assert(refs.some(x=>x.kind==='inventory'&&x.id===id('mat','supports')));assert(!refs.some(x=>x.id===id('req','west')));assert.equal(new Set(refs.map(x=>x.id)).size,refs.length);
+const deliver=storyLinks(d,'field-reports',id('field','delivery'));assert(deliver.some(x=>x.id===id('action','delivery')));assert(deliver.some(x=>x.id===id('act','install')));assert.equal(d.inventory.find(r=>r.id===id('mat','bridge')).received,0);
+const old=structuredClone(d);old['field-reports'].find(r=>r.id===id('field','east')).links=id('el','east-base');assert(storyLinks(old,'field-reports',id('field','east')).some(r=>r.id===id('act','east-base')),'old saved note still discovers task via exact model component');
+old['field-reports'].push({id:'local-note',title:'My own note',at:'2027-05-19T15:00:00Z',notes:'Preserve my own words',links:id('act','install')});assert.equal(diaryEntries(old).at(-1).notes,'Preserve my own words');assert(storyLinks(old,'activities',id('act','install')).some(x=>x.id==='local-note'));assert.equal(JSON.stringify(d),before,'projection never edits the stored records');
+const task=d.activities.find(a=>a.id===id('act','east-base'));assert.match(taskBlockers(d,task)[0].label,/Review/);assert.throws(()=>completeTask(d,task.id,'2027-05-14'),/Review/);const writes=reviewDocument(d,id('req','east'),'2027-05-14');assert(writes.some(([kind,rid,r])=>kind==='actions'&&rid===id('action','east-review')&&r.status==='Done'));assert.equal(d.inventory.find(x=>x.id===id('mat','supports')).issued,1);console.log('Cedar diary chronology, actual link lineage, old records/local notes preserved, no extra progress or receipt, review gate unchanged.');

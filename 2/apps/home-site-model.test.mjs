@@ -19,6 +19,8 @@ assert.notDeepEqual(projectedScene(moved).faces.filter(f=>f.id===tower.id),a.fac
 console.log('Real seeded',rows.length,'macros /',a.faces.length,'projected faces, rotation plan fit and exact source route.');
 const nativeRows=C.toJS(C.call(C.get(home,'site-rows-for',sc),C.get(home,'start',sc),sc));
 assert.equal(nativeRows.length,23,'native SITE tile extracts only real macro rows');
+const bandRow=nativeRows.find(x=>x.id==='hi-tower-t1');const bandHeights=records.filter(x=>x.detailOf===bandRow.id&&x.ifc==='IfcSlab').map(x=>x.box[4]);assert.deepEqual(bandRow['display-bands'],bandHeights);
+const bandScene=projectedScene(modelRows(nativeRows));assert.equal(bandScene.contextFaces.length,2);assert.ok(bandScene.contextFaces.every(x=>!x.id));assert.ok(bandScene.faces.filter(x=>x.id===bandRow.id).flatMap(x=>x.bands).length>=bandHeights.length);assert.ok(projectedScene(modelRows(nativeRows),{plan:true}).faces.every(x=>!x.bands.length));
 const start=C.toJS(C.get(home,'start',sc));
 const facts=C.toJS(C.call(C.get(home,'site-context-for',sc),C.fromJS({...start,'site-rows':nativeRows,activities:db.activities,path:{ready:true,has:true,holding:[{id:'test',holds:['activity-hi-t2-structure']}]}}),sc));
 assert.equal(facts.length,23);const t2=facts.find(f=>f.element==='hi-tower-t2');
@@ -39,7 +41,7 @@ globalThis.document={documentElement:new Node('document'),createElement:t=>new N
 globalThis.Option=class extends Node{constructor(text,value){super('option');this.textContent=text;this.value=value}};
 const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)};
 const {mountHomeSite}=await import('../host/home-site.js');
-const tile=new Node('div');tile._n={items:records,context:facts};mountHomeSite(tile);
+const tile=new Node('div');tile._n={items:nativeRows,context:facts};mountHomeSite(tile);
 const [header,stage,foot]=tile.children;assert.equal(stage.children[0].tagName,'svg');
 const face=stage.children[0].children.find(f=>f.children[0].textContent==='Tower T2');assert.ok(face);face.onclick();assert.match(header.children[1].href,/show=hi-tower-t2/);
 assert.equal(foot.children[0].value,'hi-tower-t2');
