@@ -78,13 +78,13 @@ export function loadGis(u,model) {
   if(!model){note(g,'A stored model anchor is required for import.');return}
   if(![u.a.latitude,u.a.longitude,u.a.turn].every(Number.isFinite)||Math.abs(u.a.latitude)>=85.05112878||Math.abs(u.a.longitude)>180){note(g,'This model has no valid map anchor.');return}
   const refresh=async () => {
-    try { const rows=await fetchLayers(u,g,model); if(g.model!==model)return; g.data=[...(model==='harbour-island'?screenings:[]),...rows]; listRows(u);g.save.disabled=false;g.repaint() }
+    try { const rows=await fetchLayers(u,g,model); if(u.disposed||g.model!==model)return; g.data=[...(model==='harbour-island'?screenings:[]),...rows]; listRows(u);g.save.disabled=false;g.repaint() }
     catch { if(g.model===model)note(g,'Shared store unavailable. Demo layers are still available; imported layers could not open.') }
   };
   g.refreshModel=refresh;
   refresh().then(()=>{
-    if(!g.store||g.watching)return;g.watching=true;
-    g.store.heard(kinds=>{ if(kinds.includes(KIND)&&elConnected(u))g.refreshModel?.() });
+    if(!g.store||g.watching||u.disposed)return;g.watching=true;
+    g.unwatch=g.store.heard(kinds=>{ if(kinds.includes(KIND)&&elConnected(u))g.refreshModel?.() });
   });
 
 }

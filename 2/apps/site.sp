@@ -30,7 +30,7 @@ fleet-examples : [[id : "fleet-hi-02", title : "Tower crane TC-4, luffing, 64 to
 
 start :
   today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", detail : "", isolated : false, tools : false, view : [project : "ALL", projects : [], portfolios : []]
-  sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], detailParents : [], elementIndex : [], compIndex : [], actIndex : []
+  sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], detailParents : [], elementIndex : [], compIndex : [], actIndex : [], macroGroups : none, detailGroups : none
 
 #first-open : "the site (its anchor), Xtrůd's elements, the laydown, and CORE's components, activities, fleet and every record that can link to a component"
 opened :
@@ -40,14 +40,14 @@ opened :
   lay : ("laydown" records-or laid)
   cs : "components" records
   ac : "activities" records
-  -- Seed and published model rows arrive clustered by assembly; compress repeated neighbours before unique.
-  parent-raw : ((els keep [el | got [el, "detailOf"] != ""]) each [el | got [el, "detailOf"]])
-  parent-ids : ((spread [1, parent-raw count, [i | if (i = 1) [[parent-raw i], if (parent-raw i = (parent-raw (i - 1))) [[], [parent-raw i]]]]]) unique)
-  parents : (parent-ids each [id | [id, true]] from-pairs)
+  -- Immutable indexes, built once on the record snapshot in the opening event.
+  macros : ((els keep [el | got [el, "detailOf"] = ""]) group [el | el model])
+  details : ((els keep [el | got [el, "detailOf"] != ""]) group [el | el detailOf])
+  parents : (details pairs each [k v | [k, true]] from-pairs)
   ei : (els each [el | [el id, el]] from-pairs)
   ci : (cs each [c | [c id, c]] from-pairs)
   ai : (ac each [a | [a id, a]] from-pairs)
-  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := (cs keep [c | got [c, "detailOf"] = ""]), acts := ac, fleet := "fleet" records, detailParents := parents, elementIndex := ei, compIndex := ci, actIndex := ai]
+  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := (cs keep [c | got [c, "detailOf"] = ""]), acts := ac, fleet := "fleet" records, detailParents := parents, elementIndex := ei, compIndex := ci, actIndex := ai, macroGroups := macros, detailGroups := details]
 
 #the-site-in-view : "the site of the project in view: its own (Harbour Island shows the island), else its portfolio's; with everything in view, the first one"
 site-of :
@@ -77,19 +77,20 @@ state-on : [s el d |
 ]
 
 #what-is-drawn : "each element as the host's map and scene draw it: id, its label (the part, and the trailer's fleet id), colour, solids, where it stands that day and whether it is chosen"
-drawn : [s | s elements each [el | c : comp-of [s, el], t : (if (c = none) [none, trailer-of [s, c]]), [id : el id, label : (if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"]), colour : el colour, box : el box, shapes : el shapes, state : (if (s detail = "" and (s isolated = false)) [state-on [s, el, s day], "there"]), chosen : (el id = (s chosen))]]]
+element-label : [s el | c : comp-of [s, el], t : (if (c = none) [none, trailer-of [s, c]]), if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"]]
+drawn : [s | s elements each [el | [id : el id, label : element-label [s, el], colour : el colour, box : el box, shapes : el shapes, state : (if (s detail = "" and (s isolated = false)) [state-on [s, el, s day], "there"]), chosen : (el id = (s chosen))]]]
 areas : [s | s laydown keep [l | s day >= (l from) and (s day <= (l until))] each [l | [id : l id, label : l title, box : l box]]]
 crane-on : [s | cr : (s elements keep [el | el element includes "Crane"]), cr count > 0 and (["going-in", "built", "there"] keep [x | x = (state-on [s, cr 1, s day])] count > 0)]
 rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at reach, label : "crane reach at 48°"], [x : crane-at x, y : crane-at y, r : crane-at limit, label : "at the limiter, 20°"]], []]]
 
 #the-sites-own : "the state narrowed to the site's own: the elements of its model and the laydown of its project (every site's model shares the kinds)"
 #details : "Macro view is the original model. Each LOD shows one level; never display a parent envelope together with its descendants."
-detail-group : [s site | s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = (s detail)) and (s detail != "")]]
+-- Lookups read one LOD family rather than scanning all 2,600+ elements on every turn.
+detail-rows : [s root | if (root = "") [[], if (s detailGroups = none) [s elements keep [el | got [el, "detailOf"] = root], (v : (s detailGroups get root), if (v = none) [[], v])]]]
+macro-rows : [s site | if (s macroGroups = none) [s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "")], (v : (s macroGroups get (site model)), if (v = none) [[], v])]]
+detail-group : [s site | (detail-rows [s, s detail]) keep [el | el get "model" = (site model)]]
 narrowed : [s site |
-  local : (s elements keep [el | el get "model" = (site model)])
-  kids : detail-group [s, site]
-  macro : (local keep [el | got [el, "detailOf"] = "" and (s detail = "")])
-  all : (macro .. kids)
+  all : (if (s detail = "") [macro-rows [s, site], detail-group [s, site]])
   s .. [elements := (if (s isolated and (s chosen != "")) [all keep [el | el id = (s chosen)], all]), laydown := (s laydown keep [l | l get "project" = (site project)])]
 ]
 
@@ -99,17 +100,18 @@ model-view :
   if (site model = "harbour-island" and (s detail = "") and (s isolated = false))
     [tag : "four-d", day : s day, project : site project, model : site model, chosen : s chosen, compact : (s show = "both")]
     [tag : "scene", ground : false] .. v
-view-of-site :
-  s site |
-  here : narrowed [s, site]
+view-of-site : [s site | view-of-here [narrowed [s, site], site]]
+view-of-here :
+  here site |
+  s : here
   v : [anchor : [site latitude, site longitude, site turn], model : site model, project : site project, date : s day, focus : (if (s isolated) [s chosen, s detail]), lot : (if (s detail = "" and (s isolated = false)) [site lot, []]), items : drawn here, areas : (if (s detail = "" and (s isolated = false)) [areas here, []]), rings : (if (s detail = "" and (s isolated = false)) [rings here, []]), on : [on : "pick"]]
   model : model-view [s, site, v]
   s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, "4d", model, any, column [[tag : "map"] .. v, model] .. [class : "site-both"]]
 
 component-picker :
   s |
-  items : drawn s
-  pick ["Find a component", [["", "Find a component"]] .. ((items keep [el | el box count >= 4]) each [el | [el id, el label]]), s chosen, [on : "select"]] .. [class : "site-picker site-component-picker"]
+  items : s elements
+  pick ["Find a component", [["", "Find a component"]] .. ((items keep [el | el box count >= 4]) each [el | [el id, element-label [s, el]]]), s chosen, [on : "select"]] .. [class : "site-picker site-component-picker"]
 
 picked :
   s |
@@ -136,8 +138,8 @@ record-box :
 ifc-words : [t | t match ["IfcSlab", "a slab", "IfcFooting", "a footing", "IfcStair", "a stair", "IfcRailing", "a railing", "IfcDoor", "a door", "IfcTank", "a tank", "IfcSanitaryTerminal", "toilet fixtures", any, "a building element"]]
 
 show-element : [s id |
-  rows : (s elements keep [el | el id = id])
-  parent : (if (rows count = 0) ["", got [rows 1, "detailOf"]])
+  el : element-of [s, id]
+  parent : (if (el = none) ["", got [el, "detailOf"]])
   if (parent = "") [s .. [chosen := id, detail := "", isolated := false], s .. [chosen := id, detail := parent, show := "model", isolated := false]]
 ]
 update :
@@ -180,7 +182,7 @@ selected-macro : [s |
 workbench :
   s site here |
   root : detail-root s
-  sub : (s elements keep [el | root != "" and (got [el, "detailOf"] = root) and (s detailParents get (el id) = true)])
+  sub : ((detail-rows [s, root]) keep [el | s detailParents get (el id) = true])
   content : column
       row
         column [heading (site title)] .. [class : "site-title"]
@@ -197,7 +199,7 @@ workbench :
         column [
           row [
             if (s chosen = "") [nothing, button [(if (s isolated) ["Return to group", "Isolate"]), [on : "isolate"]]]
-            pick ["Model detail", [["", "Project overview"]] .. ((s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "") and (s detailParents get (el id) = true)]) each [el | [el id, el element]]), root, [on : "detail"]] .. [class : "site-picker"]
+            pick ["Model detail", [["", "Project overview"]] .. (((macro-rows [s, site]) keep [el | s detailParents get (el id) = true]) each [el | [el id, el element]]), root, [on : "detail"]] .. [class : "site-picker"]
             if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "Assembly overview"]] .. (sub each [el | [el id, el element]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
           ] .. [class : "site-detail-controls"]
           row [
@@ -208,7 +210,7 @@ workbench :
           ] .. [class : "site-tool-links"]
         ] .. [class : "site-tools-drawer"]
         nothing
-      view-of-site [here, site]
+      view-of-here [here, site]
       if (s detail = "" and (s isolated = false)) [nothing, para "Focused illustrative geometry, not a dated 4D view. Costs remain on parent components." .. [class : "site-view-caption"]]
       if (s show = "4d" and (site model = "harbour-island"))
         para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]

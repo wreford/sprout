@@ -66,4 +66,4 @@ export async function clear() { await opened; await run("clear"); }
 // forget everything at the next load, without waiting (a page about to reload, a test between steps)
 export const clearSoon = () => { try { localStorage.setItem(CLEAR, "1"); } catch (e) {} };
 // another tab wrote: fn(kinds)
-export const heard = fn => { hears.add(fn); if (chan && !chan.onmessage) chan.onmessage = ({ data }) => { for (const f of hears) f(data.changed || []); }; };
+export const heard = fn => { hears.add(fn); if (chan && !chan.onmessage) chan.onmessage = ({ data }) => { for (const f of hears) f(data.changed || []); }; return ()=>hears.delete(fn); };
