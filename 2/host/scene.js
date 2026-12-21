@@ -238,7 +238,9 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
 
   // the lake to the horizon, and a bed under it so what is under the water reads; the water's reflection is drawn at half
   // the view's size each way and of the things that show in it (the sky, the shore, the city and the pieces' own looks)
-  const water = new Water(new THREE.PlaneGeometry(160000, 160000), { textureWidth: 256, textureHeight: 256, waterNormals: waterNormals(), sunDirection: sunDir.clone(), sunColor: hero ? 0xffc27a : 0xffe8cc,
+  let lakeNormals=null;
+  const flatNormal=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);flatNormal.needsUpdate=true;
+  const water = new Water(new THREE.PlaneGeometry(160000, 160000), { textureWidth: 256, textureHeight: 256, waterNormals: flatNormal, sunDirection: sunDir.clone(), sunColor: hero ? 0xffc27a : 0xffe8cc,
     waterColor: 0x0a4a5e, distortionScale: 3.2, fog: true, alpha: 0.88 });
   const mirror = water.material.uniforms.mirrorSampler.value.renderTarget;
   water.material.fragmentShader = water.material.fragmentShader.replace('reflectionSample + specularLight', 'reflectionSample * vec3(0.7, 0.82, 0.9) + specularLight');   // a lake, not a mirror: the sky it reflects darkened toward its blue
@@ -331,11 +333,13 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   // a pin over it); picked outlines it; paint (a colour, or null) colours it in place of its look, a status the page
   // chose; crane, a tower crane while it rises
   function set(id, st, force = false) {
-    const p = pieces.get(id); if (!p) return; if (!force && p.applied && Object.entries(st).every(([k,v]) => p[k] === v)) return; Object.assign(p, st); p.applied = true;
+    const p = pieces.get(id); if (!p) return; const changed=Object.keys(st).filter(k=>p[k]!==st[k]);if(!force&&p.applied&&!changed.length)return;
+    const shadowChanged=force||!p.applied||changed.some(k=>['show','fraction','skin','paint','crane','axis'].includes(k));
+    Object.assign(p, st); p.applied = true;
     const f = p.show === 'built' ? 1 : p.show === 'rising' ? Math.max(0, Math.min(1, p.fraction ?? 0)) : 0, n = new THREE.Vector3(...dirOf(p.axis));
     const skin = p.paint || !p.frame || p.skin == null ? f : Math.max(0, Math.min(f, p.skin));
-    const corners = []; for (const x of [p.lo.x, p.hi.x]) for (const y of [p.lo.y, p.hi.y]) for (const z of [p.lo.z, p.hi.z]) corners.push(n.dot(new THREE.Vector3(x, y, z)));
-    const s0 = Math.min(...corners), s1 = Math.max(...corners), at = x => x >= 1 ? s1 + 1 : x <= 0 ? s0 - 1 : s0 + x * (s1 - s0), cut = at(f), skinCut = at(skin);
+    if(p.cutAxis!==p.axis){p.cutAxis=p.axis;const a=n.dot(p.lo),b=n.dot(p.hi);p.cutRange=[Math.min(a,b),Math.max(a,b)]}
+    const [s0,s1]=p.cutRange, at = x => x >= 1 ? s1 + 1 : x <= 0 ? s0 - 1 : s0 + x * (s1 - s0), cut = at(f), skinCut = at(skin);
     p.below.set(n.clone().negate(), cut); p.above.set(n.clone(), -cut); p.skinBelow.set(n.clone().negate(), skinCut); p.skinAbove.set(n.clone(), -skinCut);
     const shown = p.show !== 'hidden', held = !hero && shown && p.held > 0 && f < 1;
     if (p.paint) { p.pmat.color.set(p.paint); if (style === 'blueprint') p.pmat.color.lerp(GROUND, 0.4) }   // on the blueprint, a little of its ground in it, so its pale lines still read
@@ -346,7 +350,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
       if (k.f) { k.f.material = p.fmat; k.f.visible = shown && !p.paint && f > skin } k.g.visible = k.gl.visible = shown && f < 1; k.ol.visible = shown && !!p.picked; k.ed.visible = shown && f > 0 && style !== 'detailed' }
     for (const s of p.solids) if (s.cap) { const top = s.box[5], bottom = s.box[4]; s.cap.visible = shown && p.axis === 'up' && !p.paint && f > 0 && f < 1 && cut > bottom + 0.3 && cut < top - 0.2; s.cap.position.copy(V((s.box[0] + s.box[1]) / 2, (s.box[2] + s.box[3]) / 2, cut - (p.deck ? 0.45 : 0.25) + s.i * 0.15)) }
     pin(p, held ? p.held : 0); craneOn(p, shown && p.crane && f > 0 && f < 1 ? cut : null);
-    shadows(); draw();
+    if(shadowChanged)shadows(); draw();
   }
 
   // a pin over a held piece with how many open items hold it, always in view, the page's held colour (not in the water)
@@ -441,6 +445,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   function world() {
     const rich = style === 'detailed', blue = style === 'blueprint';
     sky.material = rich ? skyMat : flatSky; flatSky.uniforms.top.value.set(blue ? BLUE.sky : 0x3b8fe6); flatSky.uniforms.low.value.set(blue ? BLUE.low : hero ? 0xf9d6a8 : 0xd3eafc); flatSky.uniforms.disc.value = blue ? 0 : 1;
+    if(rich&&!lakeNormals){lakeNormals=waterNormals();water.material.uniforms.normalSampler.value=lakeNormals}
     water.visible = rich; calm.visible = style === 'stylized'; paper.visible = grid.visible = blue; sc.traverse(o => { if (o.userData.under) o.visible = !blue; if (o.isInstancedMesh) { o.userData.colours ??= o.instanceColor; o.instanceColor = blue ? null : o.userData.colours } });   // the blueprint without the scenery's colours
     r.toneMapping = rich ? THREE.ACESFilmicToneMapping : blue ? THREE.NoToneMapping : THREE.NeutralToneMapping; r.toneMappingExposure = rich ? (hero ? 0.95 : 0.96) : 1;
     sc.fog.color.copy(rich ? kept.fog[0] : flatSky.uniforms.low.value); sc.fog.density = rich ? kept.fog[1] : blue ? 0.00016 : 0.00007;
@@ -498,7 +503,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
   const later = (f, t = 0) => setTimeout(() => { if (!disposed) f() }, t);
   function draw() { want = true; if (!raf && !disposed) raf = requestAnimationFrame(frame) }
   const resize = () => { if (!resized && r.getPixelRatio() === ratio) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; resized = false;   // the stage's size read only when it changed (a read forces the page's layout)
-    if (w !== w0 || h !== h0 || r.getPixelRatio() !== ratio) { const sized = w !== w0 || h !== h0; w0 = w; h0 = h; r.setPixelRatio(ratio); r.setSize(w, h, false); mirror.setSize(Math.max(1, Math.round(w * ratio * reflect)), Math.max(1, Math.round(h * ratio * reflect)));
+    if (w !== w0 || h !== h0 || r.getPixelRatio() !== ratio) { const sized = w !== w0 || h !== h0; w0 = w; h0 = h; r.setPixelRatio(ratio); r.setSize(w, h, false); if(style==='detailed')mirror.setSize(Math.max(1, Math.round(w * ratio * reflect)), Math.max(1, Math.round(h * ratio * reflect)));
       if (sized) { cam.aspect = w / h; cam.updateProjectionMatrix(); refit() } } };
   function pace(t) { paced.push(t); if (paced.length < 4) return;
     const m = [...paced].sort((a, b) => a - b)[2]; paced.length = 0;
@@ -545,7 +550,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
       () => compile([mesh(ghost(cut)), new THREE.LineSegments(new THREE.EdgesGeometry(box), lines(0xffffff, 1, cut)), new THREE.Sprite(pinMaterial(WHITE)), mesh(sheetMaterial(WHITE)), many(own({ map: null }))], false),
       ...(rich ? ['fill', 'concrete', 'stone', 'podium', 'frame', 'ground', 'facade', 'runway', 'helipad', 'solar'] : style === 'stylized' ? [...KEEP] : []).map(k => () => r.initTexture(tex(k))),
       () => { if (rich) for (const t of Object.values(wallTex())) r.initTexture(t); r.initTexture(WHITE) }];
-    const next = () => { const s = steps.shift(); if (s) { s(); later(next) } }; next();
+    const next = () => { if(pieces.size){box.dispose();return} const s = steps.shift(); if (s) { s(); later(next) } else box.dispose() }; next();
   }
   ctl.addEventListener('change', draw); ctl.addEventListener('start', () => wake());
   const ro = new ResizeObserver(() => { resized = true; draw() }); ro.observe(host);
@@ -560,7 +565,7 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
     spin(id, on) { const p = pieces.get(id); if (p) p.spinning = !!on },
     // when the next frame with the model in it is drawn
     drawn: () => new Promise(f => { waiting.push(f); draw() }),
-    get info() { return { gpu, ratio, motion, most, ms, frame: recent.length ? typical() : null, frames, look: style, shadow: light.shadow.mapSize.x } },
+    get info() { return { gpu, ratio, motion, most, ms, frame: recent.length ? typical() : null, frames, look: style, shadow: light.shadow.mapSize.x, calls:r.info.render.calls, triangles:r.info.render.triangles, geometries:r.info.memory.geometries, textures:r.info.memory.textures } },
     // the reader's speed settings (4D's Speed; the owner, 18DEC2026: "settings for speed boosts. Like wire frame, LOD details
     // toggles"): detail low draws one pixel a point and half the reflection, high the screen's every pixel; shadows off skips
     // the shadow map; wire draws every lit surface as its lines; look, stylized, blueprint or detailed, kept in this browser
@@ -583,6 +588,6 @@ export function scene(host, { sun = [218, 24], held: heldColour = '#c0392b', pic
       let lit = 0, model = 0; for (let i = 0; i < 64; i++) { const j = 4 * i; if (a[j] + a[j + 1] + a[j + 2] > 30) lit++; if (Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]) > 24) model++ }
       return { lit, model };
     },
-    dispose() { disposed = true; cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(rest); ro.disconnect(); io.disconnect(); ctl.dispose(); sc.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose() }) }); for (const t of Object.values(textures)) t.dispose(); pm?.dispose(); mirror.dispose(); r.dispose(); canvasEl.remove() },
+    dispose() { disposed = true; cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(rest); ro.disconnect(); io.disconnect(); ctl.dispose(); sc.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose() }) }); for (const t of Object.values(textures)) t.dispose(); pm?.dispose(); lakeNormals?.dispose();flatNormal.dispose(); mirror.dispose(); r.dispose(); canvasEl.remove() },
   };
 }

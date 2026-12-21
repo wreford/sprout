@@ -109,7 +109,8 @@ function seededPage(s) { return () => { s = s + 0x6d2b79f5 | 0; let t = Math.imu
 export async function show(facts, early = [], kept = false) {   // kept: the facts came worked out at publish (4d-kept.js); a worker starts for a what-if only
   const $ = s => document.querySelector(s), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const page = { date: null, mode: 'build', picked: [], open: null, plan: null, forecast: null, playing: 0 };
-  let I, rows, view, dressed = '';
+  let I, rows, view, dressed = '', iwpCache=new Map(),iwpOpen=null,iwpRows=null,weekKey=[];
+  const groundFacts=new WeakMap();
   const say = t => { $('#head').textContent = t }, F = window.fourDFacts ?? { step() {}, saw() {} }, detail = /[?&]poster\b/.test(location.search), hero = /[?&]poster=hero\b/.test(location.search);   // ?poster: the island alone in more detail, for the picture made offline; ?poster=hero: the home's, at sunset
   titled(); if (detail) document.body.classList.add('poster');
   view = scene($('#gl'), { sun: hero ? [250, 11] : [292, 17], held: css('--late'), picked: css('--act'), onPick: id => pick(id ? [id] : [], 'model'), detail, hero });
@@ -204,6 +205,11 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   // an IWP's readiness today: done; held (open items hold its activities not done; with none of its own, its CWP's);
   // released (issued to the field: in progress, and nothing holds it); or planned (not issued yet, nothing holding it)
   function iwpState(w) {
+    if(iwpRows!==rows||iwpOpen!==page.open){iwpCache=new Map();iwpRows=rows;iwpOpen=page.open}
+    if(iwpCache.has(w.id))return iwpCache.get(w.id);
+    const state=computeIwpState(w);iwpCache.set(w.id,state);return state;
+  }
+  function computeIwpState(w) {
     if (/^Complete/.test(w.status)) return { state: 'done', items: [] };
     let acts = rows.activities.filter(a => a.wbs === w.id); if (!acts.length) acts = rows.activities.filter(a => a.wbs === w.parent);
     const ids = acts.filter(a => (+a.pct || 0) < 100).map(a => a.id), items = (page.open ?? []).filter(i => i.holds.some(h => ids.includes(h)));
@@ -253,7 +259,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     week(); legend(); tag(); if (page.picked.length) card(I.pieces.find(p => p.id === page.picked[0]));
   }
   function week() {
-    if (!I) return; const d = page.date, s = day(d), e = s + 6 * 864e5, list = (as, n = 3) => as.length ? as.slice(0, n).map(a => esc(a.name)).join('; ') + (as.length > n ? `; and ${as.length - n} more` : '') : '';
+    if (!I) return;const key=[I,page.date,page.open,page.plan,page.forecast];if(key.every((v,i)=>v===weekKey[i]))return;weekKey=key; const d = page.date, s = day(d), e = s + 6 * 864e5, list = (as, n = 3) => as.length ? as.slice(0, n).map(a => esc(a.name)).join('; ') + (as.length > n ? `; and ${as.length - n} more` : '') : '';
     const acts = rows.activities, starts = acts.filter(a => day(a.start) >= s && day(a.start) <= e), ends = acts.filter(a => day(a.finish) >= s && day(a.finish) <= e && a.finish !== a.start);
     const model = I.pieces.reduce((t, p) => t + (+p.comp.cost || 0), 0), placed = I.pieces.reduce((t, p) => t + (+p.comp.cost || 0) * progress(p, d, rows.today), 0);
     const committed = rows.commitments.reduce((t, c) => t + (+c.value || 0), 0), invoiced = rows.commitments.reduce((t, c) => t + (+c.invoiced || 0), 0);
@@ -277,7 +283,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   function legend() {
     const items = page.mode === 'awp' ? [['done', 'Done'], ['released', `${abbr('IWP')} released`], ['held', `${abbr('IWP')} held`], ['planned', `${abbr('IWP')} planned`], ['none', `No ${abbr('IWP')}`]]
       : [['ghost', 'Not started'], ['built', 'Built, or going up'], ...(isToday() ? [['held', 'Held today']] : []), ...(page.whatif && isToday() ? [['released', 'Free in the what-if']] : [])];
-    $('#legend').innerHTML = items.map(([k, t]) => `<li><i class="sw ${k}"></i>${t}</li>`).join('');
+    const html=items.map(([k,t])=>`<li><i class="sw ${k}"></i>${t}</li>`).join(''),el=$('#legend');if(el._html!==html)el.innerHTML=el._html=html;
   }
   // the tag over the island for a piece picked: its name and state, and a way to its card (far down the page on a phone)
   function tag() {
@@ -305,7 +311,8 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
 <h4>What holds it today</h4><ul class="facts holds">${holds}${iwpHolds}</ul>`;
   }
   // the ground under a piece (decision 146): the fill or cut from the lakebed as surveyed to the design surfaces inside its box, by the engine
-  function groundOf(p) {
+  function groundOf(p) {if(!groundFacts.has(p))groundFacts.set(p,groundMarkup(p));return groundFacts.get(p)}
+  function groundMarkup(p) {
     const bed = (rows.surfaces ?? []).find(s => s.kind === 'existing'); if (!bed || lookOf(p.element) !== 'fill') return '';   // the fill's own pieces only: a tower stands on the fill, it isn't it
     const sum = (rows.surfaces ?? []).filter(s => s.kind === 'design').map(s => cutFill(bed, s, p.box)).reduce((a, b) => ({ fill: a.fill + b.fill, cut: a.cut + b.cut, area: a.area + b.area }), { fill: 0, cut: 0, area: 0 });
     if (!sum.area) return '';
@@ -314,7 +321,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   }
   function pick(ids, from, line) {
     page.picked = ids; refresh(); if (!ids.length) { card(null); mark(); return }
-    card(I.pieces.find(p => p.id === ids[0])); mark(line); if (from === 'list') view.focus(ids);
+    mark(line); if (from === 'list') view.focus(ids);
     if (from === 'list') { const b = $('#stage').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) $('#stage').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }   // the move and the pick, in view
     if (from === 'model' && page.mode === 'awp') $('#awp li.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }

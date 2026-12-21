@@ -86,12 +86,16 @@ const step = (db, k, ...a) => { const st = P.get(db)[k]; try { st.bind(a).step()
 // Seed only a truly empty project store in bounded SQLite batches. History
 // order, R-tree triggers, complete FTS and the single seeded event are unchanged.
 function seedEmpty(db, put, past, who) {
+ // The four secondary B-trees are built in sorted bulk passes on this empty
+ // database, not maintained row by row. Transaction rollback restores them on failure.
+ db.exec("drop index if exists records_by_position; drop index if exists records_by_id; drop index if exists records_by_project; drop index if exists changes_by_record");
  const batch=(rows,sql)=>{for(let i=0;i<rows.length;i+=512)db.exec({sql,bind:[JSON.stringify(rows.slice(i,i+512))]})};
  const log="insert into changes(at,kind,id,data,who,turn) select value->>0,value->>1,value->>2,value->>3,value->>4,null from json_each(?) order by cast(key as integer)";
  batch(past,log);
  const logged=new Set(past.map(([,k,id])=>k+" "+id)),at=Date.now();
  batch(put.map(([k,id,data,pos])=>[k,id,pos||0,data]),"insert or replace into records select value->>0,value->>1,value->>2,value->>3 from json_each(?) order by cast(key as integer)");
  batch(put.filter(([k,id])=>!logged.has(k+" "+id)).map(([k,id,data])=>[at,k,id,data,who]),log);
+ db.exec("create index records_by_position on records(kind,pos); create index records_by_id on records(id); create index records_by_project on records(kind,json_extract(data,'$.project'),pos); create index changes_by_record on changes(kind,id,n)");
  db.exec(INDEX("1"));
 }
 

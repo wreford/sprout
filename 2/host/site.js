@@ -12,10 +12,23 @@ import { held } from './menu.js';
 
 const TILE = 256, MAXZ = 19, RAD = Math.PI / 180;
 const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-const tiles = new Map();   // one image per tile, kept while the tab is open
-function tile(z, x, y, redraw) { const k = `${z}/${x}/${y}`; let t = tiles.get(k);
-  if (!t) { t = new Image(); t.crossOrigin = 'anonymous'; t.onload = redraw; t.onerror = () => { t.failed = true }; t.src = tileUrl(z, x, y); tiles.set(k, t) } else if (!t.complete) t.addEventListener('load', redraw, { once: true });
-  return t }
+const tiles = new Map(), TILE_LIMIT = 128;
+function tile(z, x, y, redraw) {
+  const k = `${z}/${x}/${y}`; let t = tiles.get(k);
+  if (!t) {
+    t = new Image(); t.crossOrigin = 'anonymous'; t.listeners = new Set();
+    t.onload = () => { for (const f of t.listeners) f(); t.listeners.clear() };
+    t.onerror = () => { t.failed = true; t.listeners.clear() };
+    t.src = tileUrl(z, x, y);
+  } else tiles.delete(k);  // LRU; only the tiles on screen are requested
+  tiles.set(k,t);
+  if (!t.complete && !t.failed) t.listeners.add(redraw);
+  if (tiles.size > TILE_LIMIT) for (const [key,img] of tiles) {
+    if (tiles.size <= TILE_LIMIT) break;
+    if (img.complete && img !== t) tiles.delete(key);
+  }
+  return t;
+}
 // web Mercator: latitude and longitude to world pixels at zoom z, and back
 const world = (lat, lon, z) => { const n = TILE * 2 ** z, s = Math.sin(lat * RAD); return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n] };
 const latLon = (wx, wy, z) => { const n = TILE * 2 ** z; return [Math.atan(Math.sinh(Math.PI * (1 - 2 * wy / n))) / RAD, wx / n * 360 - 180] };
@@ -29,6 +42,15 @@ const FILL = { built: 1, 'going-in': 0.85, there: 0.9, later: 0.18, gone: 0 };
 
 export const openXray = (...args) => import('./site-xray.js').then(m=>m.openXray(...args));
 
+export function disposeSiteTree(el) {
+  if(!el)return;
+  const views=el.matches?.('.v-map,.v-scene')?[el]:el.querySelectorAll?.('.v-map,.v-scene')||[];
+  for(const view of views){const u=view._ui;if(!u||u.disposed)continue;u.disposed=true;cancelAnimationFrame(u.frame);u.resize?.disconnect();u.gis?.unwatch?.();
+    for(const img of tiles.values())img.listeners?.delete(u.repaint);
+    if(u.r){u.ctl.dispose();u.group.traverse(m=>m.geometry?.dispose());for(const m of u.mats.values())m.dispose();if(u.ground){u.ground.geometry.dispose();u.ground.material.map?.dispose();u.ground.material.dispose()}u.r.dispose();u.r.forceContextLoss()}
+    view._ui=null;
+  }
+}
 export function site(el, n, tag, send) {
   el._send = send;
   const key = JSON.stringify(n); if (el._key === key && el._made === tag) return; el._key = key;
@@ -41,29 +63,31 @@ function map(el, n) {
   let u = el._ui;
   if (!u) {
     el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div><div class="site-tools"><div class="site-btns"><button class="v-button site-measure" type="button" aria-pressed="false">Measure</button><button class="v-button site-cutfill" type="button" aria-pressed="false">Cut and fill</button><button class="v-button site-layers" type="button" aria-expanded="false">Layers</button></div><div class="site-layer-list" hidden>${LAYERS.map(([k, t]) => `<label><input type="checkbox" data-layer="${k}" checked> ${t}</label>`).join('')}</div><div class="site-read" role="status" hidden></div></div>`;
-    const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map(), meas: null, off: new Set() };
-    installGis(el, u, () => paint(el));
-    xrayCanvas(c,u,el.querySelector('.site-btns'), e => mapXray(u,e));
+    const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map(), meas: null, off: new Set(), projection: new Map(), frame: 0 };
+    u.repaint=()=>paint(el);
+    installGis(el, u, u.repaint);
+    xrayCanvas(c,u,el.querySelector('.site-btns'), e => { flushMap(el); return mapXray(u,e) });
     el.querySelector('.site-layers').onclick = e => { const l = el.querySelector('.site-layer-list'); l.hidden = !l.hidden; e.currentTarget.setAttribute('aria-expanded', String(!l.hidden)); e.currentTarget.classList.toggle('on', !l.hidden) };
     el.querySelector('.site-layer-list').onchange = e => { const k = e.target.dataset.layer; if (k) { e.target.checked ? u.off.delete(k) : u.off.add(k); paint(el) } };
     el.querySelector('.site-cutfill').onclick = e => { u.cf = !u.cf; e.currentTarget.setAttribute('aria-pressed', String(u.cf)); e.currentTarget.classList.toggle('on', u.cf); paint(el) };
     el.querySelector('.site-measure').onclick = e => { u.meas = u.meas ? null : []; e.currentTarget.textContent = u.meas ? 'Done measuring' : 'Measure'; e.currentTarget.setAttribute('aria-pressed', String(!!u.meas)); e.currentTarget.classList.toggle('on', !!u.meas); paint(el) };
-    const fit = () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); place(el); paint(el) };
-    new ResizeObserver(fit).observe(el);
+    const fit = () => { const r = el.getBoundingClientRect(), d = Math.min(matchMedia("(pointer: coarse)").matches?1.5:2,devicePixelRatio || 1); u.dpr=d; const w=Math.round(r.width*d),h=Math.round(r.height*d); if(c.width!==w||c.height!==h){c.width=w;c.height=h} place(el); paint(el) };
+    u.resize = new ResizeObserver(fit); u.resize.observe(el);
     let moved = 0, pinch = 0;
     c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); u.pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (u.pts.size === 2) pinch = spread(u.pts) });
     c.addEventListener('pointermove', e => { const p = u.pts.get(e.pointerId); if (!p) { if (probe(el, e)) paint(el); return } const dx = e.clientX - p[0], dy = e.clientY - p[1]; u.pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (u.pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); u.at[0] -= dx; u.at[1] -= dy; paint(el) }
       else if (u.pts.size === 2) { const s = spread(u.pts); zoomBy(u, Math.log2(s / pinch), mid(u.pts), c); pinch = s; moved = 99; paint(el) } });
-    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && !held() && e.button === 0 && moved < 6 && e.type === 'pointerup') { if (probe(el, e)) paint(el); else (u.meas ? mark : pick)(el, e) } };
+    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && !held() && e.button === 0 && moved < 6 && e.type === 'pointerup') { flushMap(el); if (probe(el, e)) paint(el); else (u.meas ? mark : pick)(el, e) } };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
-  u.n = n; u.a = anchorOf(n); loadGis(u, n.model || ''); grounds(el, n.model); place(el);
+  const key=n.anchor.join(); if(u.anchorKey!==key){u.anchorKey=key;u.projection.clear();u.at=null;u.contourWorld=new WeakMap()}
+  u.n = n; u.a = anchorOf(n); u.sorted=[...(n.items||[])].sort((p,q)=>p.box[5]-q.box[5]); loadGis(u, n.model || ''); grounds(el, n.model); place(el);
   paint(el);
 }
 function place(el) {   // once, when the map has a size: what is drawn fits, a tenth to spare (the island about 2 km), around its middle
-  const u = el._ui, r = el.getBoundingClientRect(); if (u.at || !u.n || !r.width || !r.height) return;
+  const u = el._ui, r = el.getBoundingClientRect(); if (!u || u.at || !u.n || !r.width || !r.height) return;
   const e = extent(u.n, u.a) || [-25, 25, -25, 25];
   u.z = Math.max(12, Math.min(22, Math.log2(156543.03392 * Math.cos(u.a.latitude * RAD) * Math.min(r.width, r.height) / (1.1 * Math.max(e[1] - e[0], e[3] - e[2])))));
   u.at = world(...ll(u.a, (e[0] + e[1]) / 2, (e[2] + e[3]) / 2), u.z) }
@@ -72,15 +96,23 @@ const mid = pts => { const [a, b] = [...pts.values()]; return [(a[0] + b[0]) / 2
 function zoomBy(u, dz, [cx, cy], c) {   // about the point under the fingers or the pointer
   const z = Math.max(12, Math.min(22, u.z + dz)), k = 2 ** (z - u.z), r = c.getBoundingClientRect(), ox = cx - r.left - r.width / 2, oy = cy - r.top - r.height / 2;
   u.at = [(u.at[0] + ox) * k - ox, (u.at[1] + oy) * k - oy]; u.z = z }
-function paint(el) {
-  const u = el._ui; if (!u?.n || !u.at || !u.c.width) return;
-  const { c, n, a } = u, g = c.getContext('2d'), d = devicePixelRatio || 1, W = c.width / d, H = c.height / d;
+// All updates in a browser frame (including tile loads and pinch events) share one repaint.
+function paint(el) { const u=el._ui; if(!u||u.disposed||u.frame)return; u.frame=requestAnimationFrame(()=>{u.frame=0;if(el.isConnected&&el._ui===u)paintNow(el)}) }
+function flushMap(el) { const u=el._ui; if(u?.frame){cancelAnimationFrame(u.frame);u.frame=0;paintNow(el)} }
+function paintNow(el) {
+  const u = el._ui; if (!u?.n || !u.at || !u.c.width || u.disposed) return;
+  const started=performance.now(), { c, n, a } = u, g = c.getContext('2d'), d = u.dpr || 1, W = c.width / d, H = c.height / d;
   g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, W, H);
   const tz = Math.min(MAXZ, Math.floor(u.z)), k = 2 ** (u.z - tz), x0 = u.at[0] - W / 2, y0 = u.at[1] - H / 2, size = TILE * k, nT = 2 ** tz;
   for (let ty = Math.floor(y0 / size); ty <= Math.floor((y0 + H) / size); ty++) for (let tx = Math.floor(x0 / size); tx <= Math.floor((x0 + W) / size); tx++) {
-    if (ty < 0 || ty >= nT) continue; const t = tile(tz, ((tx % nT) + nT) % nT, ty, () => paint(el));
+    if (ty < 0 || ty >= nT) continue; const t = tile(tz, ((tx % nT) + nT) % nT, ty, u.repaint);
     if (t.complete && !t.failed && t.naturalWidth) g.drawImage(t, tx * size - x0, ty * size - y0, size + 0.5, size + 0.5) }
-  const P = (x, y) => { const [la, lo] = ll(a, x, y), w = world(la, lo, u.z); return [w[0] - x0, w[1] - y0] };
+  const scale=2**u.z, project=(x,y)=>{
+    const key=x+','+y; let w=u.projection.get(key);
+    if(!w){w=world(...ll(a,x,y),0);if(u.projection.size<60000)u.projection.set(key,w)}
+    return w;
+  };
+  const P = (x, y) => {const w=project(x,y);return [w[0]*scale-x0,w[1]*scale-y0]};
   const L = ([la, lo]) => { const w = world(la, lo, u.z); return [w[0] - x0, w[1] - y0] };
   const poly = (pts, fill, stroke, dash) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill() } if (stroke) { g.setLineDash(dash || []); g.strokeStyle = stroke; g.stroke(); g.setLineDash([]) } };
   const rect = b => [P(b[0], b[2]), P(b[1], b[2]), P(b[1], b[3]), P(b[0], b[3])];
@@ -90,19 +122,22 @@ function paint(el) {
   const ground = (s) => { const bed = s.kind === 'existing'; if (u.off.has('ground')) return;
     g.save(); g.globalAlpha = u.gis?.topoAlpha ?? 1;
     for (const { level, seg } of s.lines) { const strong = bed ? level % 5 === 0 : Math.round(level * 10) % 10 === 0;
-      g.beginPath(); for (let i = 0; i < seg.length; i += 4) { g.moveTo(...P(seg[i], seg[i + 1])); g.lineTo(...P(seg[i + 2], seg[i + 3])) }
+      let coords=u.contourWorld.get(seg);if(!coords){coords=new Float64Array(seg.length);for(let j=0;j<seg.length;j+=2){const w=project(seg[j],seg[j+1]);coords[j]=w[0];coords[j+1]=w[1]}u.contourWorld.set(seg,coords)}
+      g.beginPath(); for (let i=0;i<coords.length;i+=4) { const ax=coords[i]*scale-x0,ay=coords[i+1]*scale-y0,bx=coords[i+2]*scale-x0,by=coords[i+3]*scale-y0;
+        if((ax<0&&bx<0)||(ax>W&&bx>W)||(ay<0&&by<0)||(ay>H&&by>H))continue;
+        g.moveTo(ax,ay);g.lineTo(bx,by) }
       g.setLineDash([]); g.lineWidth = strong ? 1.6 : 0.8; g.strokeStyle = bed ? (strong ? 'rgba(14,52,92,0.8)' : 'rgba(14,52,92,0.45)') : (strong ? 'rgba(122,86,30,0.8)' : 'rgba(122,86,30,0.45)'); g.stroke();
       if (bed && level % 2 === 0) { const k = 4 * Math.floor(seg.length / 8); label(g, `${level} m`, ...P(seg[k], seg[k + 1]), '#0e345c') } } g.restore(); };
   const surfaces = [...(u.ground || [])].sort((p, q) => p.top - q.top);
   g.lineWidth = 2; poly((n.lot || []).map(L), 'rgba(255,255,255,0.25)', '#7a2e8c', [8, 5]);   // the lot
   paintGis(u, g, P);
   u.hits = [];
-  for (const it of [...(n.items || [])].sort((p, q) => p.box[5] - q.box[5])) {   // low ones first, so the stack's top is drawn last
+  for (const it of u.sorted) {   // low ones first, so the stack's top is drawn last
     while (surfaces.length && it.box[5] > surfaces[0].top) ground(surfaces.shift());
     const f = u.off.has('work') ? 0 : FILL[it.state] ?? 1; if (!f) continue;
     const shapes = (it.shapes || []).map(s => Array.isArray(s) ? s : beamBox(s)), pick = [];
     g.globalAlpha = f; g.lineWidth = it.chosen ? 3 : 1;
-    for (const s of shapes) { const q = rect(s); poly(q, it.colour, it.chosen ? '#1d1d1d' : it.state === 'going-in' ? '#d2691e' : 'rgba(0,0,0,0.45)', it.state === 'later' ? [3, 3] : null); pick.push(q) }
+    for (const s of shapes) { const q = rect(s); if(q.every(p=>p[0]<-4)||q.every(p=>p[0]>W+4)||q.every(p=>p[1]<-4)||q.every(p=>p[1]>H+4))continue; poly(q, it.colour, it.chosen ? '#1d1d1d' : it.state === 'going-in' ? '#d2691e' : 'rgba(0,0,0,0.45)', it.state === 'later' ? [3, 3] : null); pick.push(q) }
     g.globalAlpha = 1; u.hits.push([it, pick]);
   }
   surfaces.forEach(ground);
@@ -118,6 +153,7 @@ function paint(el) {
   g.font = '12px system-ui'; g.textAlign = 'left'; g.fillText(`${nice} m`, 20 + px, H - 13);
   if (u.ground?.length && !u.off.has('ground')) { const t = 'Contours: lakebed every 1 m, finished grade every 0.2 m', w = g.measureText(t).width, beside = px + 88 + w < W - 230, x = beside ? px + 74 : 8, y = beside ? H - 30 : H - 56; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x, y, w + 14, 22); g.fillStyle = '#1d1d1d'; g.fillText(t, x + 7, y + 17) }   // beside the scale bar, or above it on a narrow map: clear of the map's credit
   measured(el, g, P); profile(u, g, W, H, el.querySelector('.site-read'));
+  el.dataset.ms=(performance.now()-started).toFixed(1);el.dataset.paints=String((+el.dataset.paints||0)+1);
 }
 // the site's surfaces (records of kind surfaces for the page's model), read from the store once a model, and their
 // contour lines worked out by the engine (engine/terrain.js), kept for the tab
@@ -239,26 +275,31 @@ function pick(el, e) {   // the highest element under the tap (the upper office 
 let THREE = null;
 async function three() { return THREE ??= await import('../../parametricIDE/vendor/three.min.js') }
 function scene(el, n) {
-  if (!el._ui) { el._ui = { pending: n }; el.innerHTML = `<div class="site-gl"></div><div class="site-credit"></div>`;
-    three().then(T => build(el, T)).catch(e => { el.querySelector('.site-gl').textContent = 'This browser has no WebGL, so the model can\'t be drawn: the map shows the site.'; console.warn(e) }); return }
+  if (!el._ui) { const u=el._ui = { pending: n }; el.innerHTML = `<div class="site-gl"></div><div class="site-credit"></div>`;
+    three().then(T => {if(!u.disposed&&el._ui===u)build(el,T)}).catch(e => { if(u.disposed)return; el.querySelector('.site-gl').textContent = 'This browser has no WebGL, so the model can\'t be drawn: the map shows the site.'; console.warn(e) }); return }
   el._ui.pending = n; if (el._ui.ready) fill(el);
 }
 function build(el, T) {
-  const u = el._ui, box = el.querySelector('.site-gl'), r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); box.appendChild(r.domElement);
+  const u = el._ui, box = el.querySelector('.site-gl'), r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(matchMedia("(pointer: coarse)").matches?1.25:2, devicePixelRatio || 1)); box.appendChild(r.domElement);
   const sc = new T.Scene(); sc.background = new T.Color(0xdfe7ee);
   const cam = new T.PerspectiveCamera(40, 1, 0.5, 2000);   // placed by fill, to fit what is drawn
   const ctl = new T.OrbitControls(cam, r.domElement); ctl.maxPolarAngle = Math.PI / 2.05; ctl.enableDamping = false;
   sc.add(new T.HemisphereLight(0xffffff, 0x8a8270, 1.6)); const sun = new T.DirectionalLight(0xffffff, 1.8); sun.position.set(-30, 60, 20); sc.add(sun);
   const group = new T.Group(); sc.add(group);
-  Object.assign(u, { T, r, sc, cam, ctl, group, ready: true });
-  const draw = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; if (r.domElement.width !== Math.round(w * r.getPixelRatio())) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() } const t0 = performance.now(); r.render(sc, cam); el.dataset.ms = (performance.now() - t0).toFixed(1) };
-  u.draw = draw; ctl.addEventListener('change', draw); new ResizeObserver(draw).observe(box);
+  Object.assign(u, { T, r, sc, cam, ctl, group, ready: true, items:new Map(), mats:new Map(), extras:[], frame:0, geometryBuilds:0 });
+  const draw = () => { if(u.frame||u.disposed)return; u.frame=requestAnimationFrame(()=>{
+    u.frame=0;if(u.disposed||!el.isConnected)return;const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
+    if(r.domElement.width!==Math.round(w*r.getPixelRatio())||r.domElement.height!==Math.round(h*r.getPixelRatio())){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+    const t0=performance.now();r.render(sc,cam);el.dataset.ms=(performance.now()-t0).toFixed(1);
+    el.dataset.geometryBuilds=String(u.geometryBuilds);el.dataset.drawCalls=String(r.info.render.calls);
+  }) };
+  u.draw=draw;ctl.addEventListener('change',draw);u.resize=new ResizeObserver(draw);u.resize.observe(box);
   const tools=Object.assign(document.createElement('div'),{className:'site-scene-tools'});el.append(tools);
   const cast=(e,area=false)=>{
     const b = r.domElement.getBoundingClientRect(), ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), cam);
-    return ray.intersectObjects(group.children.filter(m => m.userData.id || area&&m.userData.area), false);
+    return ray.intersectObjects(group.children.filter(m => m.visible && (m.userData.id || area&&m.userData.area)), false);
   };
   xrayCanvas(r.domElement,u,tools,e=>{
     const byId=u.n?.items||[],hits=cast(e,true);
@@ -280,18 +321,39 @@ function build(el, T) {
 const V = (T, x, y, z) => new T.Vector3(x, z, -y);
 function fill(el) {
   const u = el._ui, { T, group } = u, n = u.n = u.pending, a = anchorOf(n);
-  for (const m of [...group.children]) { group.remove(m); m.geometry?.dispose(); m.material?.dispose?.() }
-  const mats = new Map(), mat = (colour, f, line) => { const k = colour + ' ' + f + ' ' + line, o = { color: colour, transparent: f < 1, opacity: f, depthWrite: f >= 0.5 }; if (!mats.has(k)) mats.set(k, line === true ? new T.LineBasicMaterial(o) : line === 'flat' ? new T.MeshBasicMaterial({ ...o, side: T.DoubleSide }) : new T.MeshLambertMaterial(o)); return mats.get(k) };
-  for (const it of n.items || []) { const f = FILL[it.state] ?? 1; if (!f) continue;
-    for (const s of it.shapes || []) { let m;
-      if (Array.isArray(s)) { m = new T.Mesh(new T.BoxGeometry(Math.max(0.02, s[1] - s[0]), Math.max(0.02, s[5] - s[4]), Math.max(0.02, s[3] - s[2])), mat(it.colour, f)); m.position.copy(V(T, (s[0] + s[1]) / 2, (s[2] + s[3]) / 2, (s[4] + s[5]) / 2)) }
-      else { const p = V(T, ...s.from), q = V(T, ...s.to), len = p.distanceTo(q); m = new T.Mesh(new T.BoxGeometry(s.size, s.size, len), mat(it.colour, f)); m.position.copy(p.clone().add(q).multiplyScalar(0.5)); m.lookAt(q) }
-      m.userData.id = it.state === 'later' ? '' : it.id; group.add(m);
-      if (it.chosen || it.state === 'going-in') { const e = new T.LineSegments(new T.EdgesGeometry(m.geometry), mat(it.chosen ? 0x111111 : 0xd2691e, 1, true)); e.position.copy(m.position); e.quaternion.copy(m.quaternion); group.add(e) } } }
-  for (const r of n.areas || []) { const b = r.box, m = new T.Mesh(new T.PlaneGeometry(b[1] - b[0], b[3] - b[2]), mat(0x6e5aa0, 0.35, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, (b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 0.03)); m.userData.area=r; group.add(m) }
-  for (const r of n.rings || []) { const m = new T.Mesh(new T.RingGeometry(r.r - 0.15, r.r + 0.15, 96), mat(0xb06a00, 0.9, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, r.x, r.y, 0.05)); group.add(m) }
-  const lot = (n.lot || []).map(([la, lo]) => { const d = localXY(a, la, lo); return V(T, d[0], d[1], 0.06) });
-  if (lot.length) group.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(lot), mat(0x7a2e8c, 1, true)));
+  const mats=u.mats, mat = (colour, f, line) => { const k = colour + ' ' + f + ' ' + line, o = { color: colour, transparent: f < 1, opacity: f, depthWrite: f >= 0.5 }; if (!mats.has(k)) mats.set(k, line === true ? new T.LineBasicMaterial(o) : line === 'flat' ? new T.MeshBasicMaterial({ ...o, side: T.DoubleSide }) : new T.MeshLambertMaterial(o)); return mats.get(k) };
+  const remove=m=>{group.remove(m);m.geometry.dispose()};
+  const seen=new Set();
+  for (const it of n.items||[]) {
+    seen.add(it.id);
+    const signature=JSON.stringify(it.shapes||[]), f=FILL[it.state]??1;
+    let row=u.items.get(it.id);
+    if(row&&row.signature!==signature){for(const {m,edge} of row.shapes){remove(m);if(edge)remove(edge)}u.items.delete(it.id);row=null}
+    if(!row&&!f)continue;
+    if(!row){row={signature,shapes:[]};u.items.set(it.id,row);
+      for(const s of it.shapes||[]){
+        let m;
+        if(Array.isArray(s)){m=new T.Mesh(new T.BoxGeometry(Math.max(.02,s[1]-s[0]),Math.max(.02,s[5]-s[4]),Math.max(.02,s[3]-s[2])),mat(it.colour,f));m.position.copy(V(T,(s[0]+s[1])/2,(s[2]+s[3])/2,(s[4]+s[5])/2))}
+        else {const p=V(T,...s.from),q=V(T,...s.to),len=p.distanceTo(q);m=new T.Mesh(new T.BoxGeometry(s.size,s.size,len),mat(it.colour,f));m.position.copy(p.clone().add(q).multiplyScalar(.5));m.lookAt(q)}
+        m.matrixAutoUpdate=false;m.updateMatrix();group.add(m);row.shapes.push({m,edge:null});u.geometryBuilds++;
+      }
+    }
+    for(const shape of row.shapes){const {m}=shape;m.visible=!!f;m.material=mat(it.colour,f);m.userData.id=it.state==='later'||!f?'':it.id;
+      const outlined=!!f&&(it.chosen||it.state==='going-in');
+      if(outlined&&!shape.edge){const edge=shape.edge=new T.LineSegments(new T.EdgesGeometry(m.geometry),mat(it.chosen?0x111111:0xd2691e,1,true));edge.position.copy(m.position);edge.quaternion.copy(m.quaternion);edge.matrixAutoUpdate=false;edge.updateMatrix();group.add(edge)}
+      if(shape.edge){shape.edge.visible=outlined;if(outlined)shape.edge.material=mat(it.chosen?0x111111:0xd2691e,1,true)}
+    }
+  }
+  for(const [id,row] of u.items)if(!seen.has(id)){for(const {m,edge} of row.shapes){remove(m);if(edge)remove(edge)}u.items.delete(id)}
+  const extraKey=JSON.stringify([n.anchor,n.areas,n.rings,n.lot]);
+  if(extraKey!==u.extraKey){
+    u.extraKey=extraKey;for(const m of u.extras)remove(m);u.extras=[];
+    const extra=m=>{group.add(m);u.extras.push(m)};
+    for(const r of n.areas||[]){const b=r.box,m=new T.Mesh(new T.PlaneGeometry(b[1]-b[0],b[3]-b[2]),mat(0x6e5aa0,.35,'flat'));m.rotation.x=-Math.PI/2;m.position.copy(V(T,(b[0]+b[1])/2,(b[2]+b[3])/2,.03));m.userData.area=r;extra(m)}
+    for(const r of n.rings||[]){const m=new T.Mesh(new T.RingGeometry(r.r-.15,r.r+.15,96),mat(0xb06a00,.9,'flat'));m.rotation.x=-Math.PI/2;m.position.copy(V(T,r.x,r.y,.05));extra(m)}
+    const lot=(n.lot||[]).map(([la,lo])=>{const d=localXY(a,la,lo);return V(T,d[0],d[1],.06)});
+    if(lot.length)extra(new T.LineLoop(new T.BufferGeometry().setFromPoints(lot),mat(0x7a2e8c,1,true)));
+  }
   const e = extent(n, a);   // the camera, once a site: one diagonal of the extent from the middle of its foot, from the south-east and above (about 62 m for a 45 m pad)
   const fitKey=String(n.anchor)+'/'+(n.focus||'');
   if (e && u.fitted !== fitKey) {
@@ -327,7 +389,7 @@ async function ground(el, n, a) {
   if(n.focus)return;
   if (!n.ground) { const g = new T.Mesh(new T.CircleGeometry(120, 64), new T.MeshLambertMaterial({ color: 0xcfd6cc })); g.rotation.x = -Math.PI / 2; g.position.y = -0.32; u.sc.add(u.ground = g); u.draw?.(); return }
   const { mapAround } = await import('./gis.js'), metres = 240, m = await mapAround(a, metres, 1024);
-  if (u.groundKey !== want) return;
+  if (u.disposed || u.groundKey !== want) return;
   const tex = new T.CanvasTexture(m.canvas); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
   const g = new T.Mesh(new T.PlaneGeometry(m.metres, m.metres), new T.MeshBasicMaterial({ map: tex })); g.rotation.x = -Math.PI / 2; g.rotation.z = (a.turn || 0) * RAD; g.position.y = -0.32;
   u.sc.add(u.ground = g); credit.innerHTML = `© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors${m.missing ? ` · ${m.missing} of ${m.total} tiles didn't load` : ''}`; u.draw?.();

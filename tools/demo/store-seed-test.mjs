@@ -9,6 +9,7 @@ const db=new sq.oo1.DB(':memory:');E.ready(db);
 const t=performance.now();assert.equal(E.write(db,{seed:true,put,past:history}),put.length);console.log('full seed ms',Math.round(performance.now()-t));
 assert.deepEqual(db.selectArrays('select kind,id,data,pos from records order by kind,id'),put.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[1]>b[1]?1:0));
 assert.deepEqual(db.selectArrays('select at,kind,id,data,who from changes order by n'),history);
+for (const name of ['records_by_position','records_by_id','records_by_project','changes_by_record']) assert.equal(db.selectValue('select count(*) from sqlite_master where type=? and name=?',['index',name]),1,name);
 assert.equal(db.selectValue("select count(*) from events where kind='seeded'"),1);
 assert.equal(db.selectValue("select count(*) from events where kind='changed'"),0);
 assert.equal(db.selectValue('select count(*) from search'),put.filter(([k])=>k!=='meta'&&!k.startsWith('model-')).length);

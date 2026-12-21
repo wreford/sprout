@@ -7,7 +7,7 @@ import { sheet, dmy, iso, saveCsv } from './sheet.js';   // the grid and the boa
 import { month } from './month.js';   // a month's calendar of an app's dated records
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
 import { dash } from './dash.js';   // the project home's tiles, moved and resized while arranging
-import { site, openXray } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
+import { site, openXray, disposeSiteTree } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
 import * as F from './capture.js';   // PULSE's field capture: the camera, the fix and the compass, a map pin, the signal, completion, the home-screen hint
 import { colour, know, wordClass, matching, opens, noted, knowing } from './colour.js';   // Sprout in colour, by meaning: one line at a time, the same on every page
 import { library, pageMap } from './library.js';   // the IDE's library browser and the page's map
@@ -123,7 +123,7 @@ function patch(el, n) {
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
   if (n.tag === 'image' && !allowed(n.src, true)) n = { tag: 'label', text: 'A picture from another site is not shown here.', class: 'quiet' };
   const tag = TAGS[n.tag] ? n.tag : 'nothing';
-  if (!el || el._tag !== tag) { const fresh = document.createElement(TAGS[tag]); fresh._tag = tag; fresh.className = 'v-' + tag; if (el) el.replaceWith(fresh); el = fresh; make(el, tag) }
+  if (!el || el._tag !== tag) { const fresh = document.createElement(TAGS[tag]); fresh._tag = tag; fresh.className = 'v-' + tag; if (el) { if(self.appName==="site")disposeSiteTree(el);el.replaceWith(fresh) } el = fresh; make(el, tag) }
   el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
   el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
   if (tag === 'link') { if (allowed(n.go)) el.href = n.go ?? ''; else el.removeAttribute('href') }   // an address not allowed: its kids as plain text
@@ -163,7 +163,7 @@ function patch(el, n) {
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) { el.innerHTML = el._h = h; if (n.class === 'open') el.querySelector('details')?.setAttribute('open', '') } }   // open: its fields shown at once (the console's inspector)
   if (['column', 'row', 'split', 'frame', 'link', 'dash'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
-    for (let i = kids.length; i < have.length; i++) have[i].remove();
+    for (let i = kids.length; i < have.length; i++) {if(self.appName==="site")disposeSiteTree(have[i]);have[i].remove()}
     if (n.follow !== undefined) { let p = el; while ((p = p.parentElement) && !/auto|scroll/.test(getComputedStyle(p).overflowY)); p ||= document.scrollingElement;   // the newest kept in view: what scrolls it goes to its end (and stays there as what's under the newest grows: a card that comes, a receipt)
       if (el._follow !== n.follow || kids.length > el._count || p.scrollHeight - p.scrollTop - p.clientHeight < 160) requestAnimationFrame(() => { p.scrollTop = 1e9 }) }
     el._follow = n.follow; el._count = kids.length }
