@@ -19,9 +19,9 @@ const base=[
 test('canonical deep links are driven by actual selected graph chains',()=>{
   const result=reveal(indexXray(base,target.model,[{element:'tower',report:'report'}]),target);
   const set=Object.fromEntries(connectionActions(result,target).map(q=>[q.label,q.href]));
-  assert.match(set.Schedule,/schedule-studio\.html\?project=harbour-island&activity=work&date=2027-06-13$/);
-  assert.match(set.PULSE,/site-pulse\.html\?project=harbour-island&report=report$/);
-  assert.match(set.TRACE,/requirements\.html\?/);assert.match(set.TRACE,/show=requirement/);
+  assert.match(set.Schedule,/schedule\.html\?show=work&project=harbour-island$/);
+  assert.match(set.PULSE,/\/app\/pulse\/\?show=report&project=harbour-island$/);
+  assert.match(set.TRACE,/requirements-workspace\.html\?/);assert.match(set.TRACE,/show=requirement/);
   assert.match(set.Risks,/show=risk/);assert.match(set.PACK,/type=CWP&show=pack$/);
   assert.match(set.ROUNDS,/kind=field-reports&show=report/);
   assert.match(set.Xtrůd,/parametricIDE\/\?part=tower&kind=model-elements$/);

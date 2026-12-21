@@ -30,3 +30,18 @@ body.framed .screen-nav-links,body.framed .snap .v-row:has(a[href^="site-path.ht
 
 /* Plain-language purpose next to the app name; avoid a second row. */
 .tree-purpose{font-size:.72em;font-weight:400;line-height:1.2;color:var(--mut,#8b9399);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto;max-width:50%}.tree-summary-name{flex:0 1 auto;white-space:nowrap}
+
+/* One plain project menu. The same names and hierarchy appear in screen settings. */
+.workspace-tree .tree-direct,.workspace-tree .tree-resources .tree-leaf{display:flex;align-items:center;gap:8px;padding:5px 8px;min-height:42px;border-radius:5px;color:inherit;font-weight:400;text-decoration:none}
+.workspace-tree .tree-direct img{width:23px;height:23px;flex:none}
+.workspace-tree .tree-resources{border-top:1px solid var(--line,#45494c);padding-top:4px}
+.workspace-tree .tree-resources:has(>a[hidden]:first-child+ a[hidden]){display:none}
+.workspace-tree .tree-summary{font-weight:500}
+.workspace-tree .tree-admin{margin-top:5px;opacity:.82}
+.workspace-tree .tree-leaf.on{font-weight:500;box-shadow:inset 2px 0 currentColor}
+
+/* Frequent destinations open with one tap, with no duplicate names under More. */
+.workspace-tree .tree-more{margin-top:5px;border-top:1px solid var(--line,#45494c)}
+.workspace-tree .tree-more>.tree-summary{font-size:13px}
+.workspace-tree .tree-more>.tree-branch{margin-inline-start:3px}
+.workspace-tree .tree-more .tree-mark{opacity:.8}

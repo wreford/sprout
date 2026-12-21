@@ -1,6 +1,6 @@
 // A link must come from the actual selected record or its explicit X-ray edge.
 // Keep route adapters here so cards don't guess URL params from an app's name.
-import {recordURL} from './core-directory.js';
+import {destinationFor} from './record-destination.js';
 const path=(stem,values)=>{const q=new URLSearchParams(Object.entries(values).filter(([,v])=>v));return stem+(q.size?'?'+q:'')};
 const apps='/2/apps/', lab='/2/lab/';
 const realDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)?s:'';
@@ -8,10 +8,8 @@ const isPack=r=>r?.kind==='wbs'&&['CWP','IWP'].includes(r.type);
 const roundsAction=r=>r.kind==='actions'&&(/^action-rounds-/.test(r.id)||/^ROUNDS · /.test(r.title||''));
 export function recordRoute(r,project,date){
   if(!r?.id||!r.kind)return '';
-  if(r.kind==='activities')return path(apps+'schedule-studio.html',{project,activity:r.id,date:realDate(date)});
-  if(r.kind==='field-reports')return path(apps+'site-pulse.html',{project,report:r.id});
   if(roundsAction(r))return path(lab+'rounds.html',{project,view:'saved',show:r.id});
-  const route=recordURL(r.kind,r.id,{project});return route?apps+route:'';
+  return destinationFor(r.kind,r.id,project);
 }
 const direct=x=>x.reasons.some(v=>v.startsWith('Component ')||v.startsWith('Selection '));
 const activityHop=x=>x.reasons.some(v=>v.startsWith('Via activity'));

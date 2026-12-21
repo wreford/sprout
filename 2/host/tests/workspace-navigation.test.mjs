@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {NAV_GROUPS,WORK_NAV_KEYS,LAB_ONLY,DEFAULT_WORK_SCREENS,navigationCoverage,NAV_LABELS} from '../workspace-navigation.js';
+import {VIEWS,viewURL} from '../workspace-views.js';
+import {destinationFor,relatedRecordViews} from '../record-destination.js';
+import {HARBOUR,MINING,TRAIL} from '../project-workspace.js';
+import {readVisibility,saveVisibility,resetVisibility} from '../workspace-visibility.js';
+assert.equal(NAV_GROUPS.length,6);
+assert.deepEqual(navigationCoverage(),[]);
+assert.equal(WORK_NAV_KEYS.length,new Set(WORK_NAV_KEYS).size);
+assert.equal(Object.keys(VIEWS).length,WORK_NAV_KEYS.length+LAB_ONLY.size);
+assert.ok([...DEFAULT_WORK_SCREENS].every(k=>WORK_NAV_KEYS.includes(k)));
+assert.ok([...LAB_ONLY].every(k=>!DEFAULT_WORK_SCREENS.has(k)));
+assert.ok(DEFAULT_WORK_SCREENS.has('schedule')&&DEFAULT_WORK_SCREENS.has('site'));
+assert.equal(NAV_LABELS.atlas,'Project records');
+const local=new Map(),storage={getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)};
+assert.deepEqual(readVisibility(HARBOUR,storage),DEFAULT_WORK_SCREENS);
+saveVisibility(['home','crew-capacity'],HARBOUR,storage);
+assert.deepEqual(readVisibility(HARBOUR,storage),new Set(['home','crew-capacity']));
+assert.ok(readVisibility(MINING,storage).has('pack')&&!readVisibility(MINING,storage).has('crew-capacity'));
+resetVisibility(HARBOUR,storage);assert.deepEqual(readVisibility(HARBOUR,storage),DEFAULT_WORK_SCREENS);
+for(const project of [HARBOUR,MINING,TRAIL])for(const [kind,id] of [['activities','a-1'],['model-elements','m-1'],['field-reports','f-1'],['requirements','r-1'],['actions','a-2'],['wbs','w-1'],['deliverables','d-1'],['inventory','i-1']]){
+ const route=destinationFor(kind,id,project);const u=new URL(route,'https://taskiap.com');
+ assert.equal(u.searchParams.get('project'),project,route);assert.ok(route.includes(id),route);
+ assert.ok(!route.includes('contract-blackout')&&!route.includes('schedule-studio'),route);
+}
+assert.match(destinationFor('activities','a-1',HARBOUR),/schedule\.html\?show=a-1/);
+assert.match(destinationFor('field-reports','f-1',MINING),/camp-home\.html\?project=longlac-camp&view=field&report=f-1/);
+assert.match(destinationFor('deliverables','d-1',HARBOUR),/document-workspace\.html\?kind=deliverables/);
+assert.equal(relatedRecordViews({kind:'activities',id:'a-1',project:'unrelated'}).length,0);
+assert.ok(relatedRecordViews({kind:'activities',id:'a-1',project:HARBOUR}).every(r=>r.href.includes('a-1')));
+assert.ok(relatedRecordViews({kind:'wbs',id:'w-1',project:HARBOUR,type:'IWP'}).some(r=>r.text==='Work package'));
+assert.ok(!relatedRecordViews({kind:'wbs',id:'w-1',project:HARBOUR,type:'WBS'}).some(r=>r.text==='Work package'));
+const root=new URL('../../../',import.meta.url);
+for(const key of WORK_NAV_KEYS){const dest=viewURL(key,{project:HARBOUR});assert.ok(dest,key);const path=new URL(dest.replace(/^\//,''),root);if(path.pathname.endsWith('/'))path.pathname+='index.html';assert.ok(existsSync(path),key+': '+dest)}
+const lab=readFileSync(new URL('2/lab/index.html',root),'utf8');
+assert.ok(lab.indexOf('href="triage.html"')<lab.indexOf('id="model-studies"'));
+assert.ok(lab.indexOf('href="flowsheet.html"')>lab.indexOf('id="field-studies"'));
+assert.ok(lab.indexOf('href="hal-showcase.html"')>lab.indexOf('Technical experiments and concept films'));
+assert.ok(lab.indexOf('href="../apps/path-hail-mary.html')>lab.indexOf('Additional tools and references'));
+console.log('Six working groups, '+WORK_NAV_KEYS.length+' uniquely routed tools, '+LAB_ONLY.size+' Lab-only views, 24 exact portfolio-scoped record links, and no duplicate project navigation.');

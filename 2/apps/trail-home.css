@@ -4,3 +4,7 @@
 @media(max-height:520px) and (min-width:600px){.board{grid-template-columns:1.2fr 1fr;height:clamp(300px,calc(100dvh - 130px),620px)}.scene{height:100%;min-height:180px;position:absolute;inset:0}.panel{flex:1}.intro{padding:7px 0 5px}header{min-height:40px}.intro h1{font-size:1.35rem}.projectline{padding:4px 8px}.board .scene-wrap{min-height:180px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .context input[type=date]{display:block;min-height:42px;margin-top:3px;padding:7px 9px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:7px;background:#f5f6f6;color:var(--ink);max-width:100%}
+
+.scene>img{filter:grayscale(.84)}
+
+.trail h1,.trail h2,.trail h3,.trail button,.trail b,.trail strong{font-weight:500}.trail .brand{font-weight:600}

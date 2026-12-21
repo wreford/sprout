@@ -6,6 +6,8 @@ import {sourcePath,canonicalHref} from "./canonical-routes.js";
 // at the pointer at a desk, a sheet at the thumb on a phone. The browser's own menu stays on text fields, on selected text
 // and with Ctrl or ⌘ held, so people can still copy and inspect. Plain JavaScript, no Sprout.
 import {DATASETS,SNAPSHOT_DATASETS} from './project-cell-schema.js';
+import {relatedRecordViews} from './record-destination.js';
+import {activeWorkspace} from './project-workspace.js';
 import {REGISTER_BY_ROUTE} from './core-directory.js';
 let config = null, open = null, wired = false, press = null, heldUntil = 0, keyedAt = 0;
 const PLAIN = 'input, textarea, select, [contenteditable=""], [contenteditable=true], .v-code-edit, .v-code-view, .v-blocks';
@@ -195,12 +197,15 @@ function displaySproutError(e){import('./sprout-context.js').then(m=>m.reportErr
 export function coreEditorItem(t){
  if(!t?.id||typeof t.kind!=='string'||!t.kind||['meta','schedule-baselines'].includes(t.kind))return null;
  if(t.link&&new URL(t.link,location.href).origin!==location.origin)return null;
- return {text:'Edit all fields in CORE',href:'/2/apps/core-record.html?'+new URLSearchParams({kind:t.kind,id:t.id})};
+ return {text:'Edit all fields in CORE',href:'/2/apps/core-record.html?'+new URLSearchParams({kind:t.kind,id:t.id,project:t.project||activeWorkspace()})};
 }
+export const groupItems=(text,kids)=>{const list=kids.filter(Boolean);return list.length?{text,kids:list}:null};
+export const advancedItems=kids=>groupItems('Advanced / Lab tools',kids);
+export const relatedItems=t=>groupItems('Related views',relatedRecordViews(t));
 export function linkItems(t) {
   const u=t.link?new URL(t.link,location.href):null, creator=t.id&&u?.origin===location.origin&&sourcePath(u.pathname).startsWith('/2/')&&creatorLink(t.id,'',u.searchParams.get('project')||'');
   return { head: t.id ? { id: t.id, title: t.title !== t.id ? t.title : '' } : null,
-    groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [coreEditorItem(t),sproutItem(t), creator && { text: 'Build view with blocks', href: creator }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
+    groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [relatedItems({...t,project:t.project||activeWorkspace()}),coreEditorItem(t),advancedItems([sproutItem(t),creator && { text: 'Build view with blocks', href: creator }])], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
 }
 
 // Standard fallback for standalone workbenches, without stealing CAD/4D or

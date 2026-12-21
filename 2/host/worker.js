@@ -6,6 +6,7 @@
 // update and draw are Sprout. A turn (one event) is all or nothing: the effects its run sends (`"rfis" save r`, `page
 // save`) get their results at once and are held, then carried out in one transaction when the run finishes cleanly.
 import {appSourceURL} from './app-sources.js';
+import {destinationFor} from './record-destination.js';
 import * as S from '../sprout/compile.js';
 import * as E from './store-worker.js';
 import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
@@ -591,8 +592,10 @@ const showsOf = () => shows ??= (() => { const m = new Map();
 const at = (name,id) => {const u=new URL('../apps/'+name+'.html',import.meta.url);u.searchParams.set('project',PROJECT);if(id)u.searchParams.set('show',id);return u.href;};
 function find(q) {
   // a / command or a ? question goes to PULSE's box, unsent (1.0's command line; decision 67: one box for talking, commands and the assistant)
-  const line = q.trim(), toPulse = /^[/?]\S/.test(line) ? [{ what: 'PULSE', id: line, title: 'Opens PULSE with this in its box', go: at('pulse') + '&say=' + encodeURIComponent(line) }] : [];
-  const w = line.toLowerCase(), apps = toPulse.length ? toPulse : catalogue.filter(a => (!boot.visibleScreens||boot.visibleScreens.includes(a.name))&&(!CAMP_WORKER||miningNative.has(a.name))&&(!w || a.name.includes(w) || a.title.toLowerCase().includes(w))).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) })).concat(pages.filter(a => !CAMP_WORKER && (!boot.visibleScreens||boot.visibleScreens.includes(a.name)) && w && (a.name.includes(w) || a.title.toLowerCase().includes(w))).map(a => ({ what: 'app', id: a.name, title: a.title, go: a.go })));
+  const line = q.trim(), toPulse = /^[/?]\S/.test(line) ? [{ what: 'Command', id: line, title: 'Open the local command panel without running anything', go: '#project-commands' }] : [];
+  const w = line.toLowerCase(), apps = toPulse.length ? toPulse : Array.isArray(boot.workingTools)
+    ? boot.workingTools.filter(a=>!w||w.split(/\s+/).every(part=>(a.name+' '+a.title+' '+a.aliases).toLowerCase().includes(part))).map(a=>({what:'app',id:a.name,title:a.title,go:a.go}))
+    : catalogue.filter(a => (!boot.visibleScreens||boot.visibleScreens.includes(a.name))&&(!CAMP_WORKER||miningNative.has(a.name))&&(!w || a.name.includes(w) || a.title.toLowerCase().includes(w))).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) })).concat(pages.filter(a => !CAMP_WORKER && (!boot.visibleScreens||boot.visibleScreens.includes(a.name)) && w && (a.name.includes(w) || a.title.toLowerCase().includes(w))).map(a => ({ what: 'app', id: a.name, title: a.title, go: a.go })));
   const records = !w || toPulse.length ? [] : use(d => { const shows = showsOf();
     // the project in view first (a portfolio's projects with it), then the rest of what the apps show, then anything else
     const v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '', kinds = JSON.stringify([...shows.keys()]);
@@ -600,8 +603,8 @@ function find(q) {
     const only = JSON.stringify([PROJECT]);   // Harbour Island's records and those of no project
     const seen = new Set(), fresh = rs => rs.filter(r => !seen.has(r.kind + '/' + r.id) && seen.add(r.kind + '/' + r.id));
     return [...fresh(here.length ? E.search(d, { q, kinds, project: JSON.stringify(here), limit: 12 }) : []), ...fresh(E.search(d, { q, kinds, project: only, limit: 12 })), ...fresh(E.search(d, { q, project: only, limit: 24 }))].filter(r => !['projects', 'portfolios'].includes(r.kind) || r.id === PROJECT || (CAMP_WORKER&&r.id===CAMP_PORTFOLIO)||(TRAIL_WORKER&&r.id===TRAIL_PORTFOLIO)).sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
-      .map(r => ({ what: r.kind === 'contacts' ? 'person' : r.kind, id: r.id, title: r.title === r.id ? '' : r.title, go: at(shows.get(r.kind) ?? 'pulse', r.id) })) });   // those an app shows first, each as ranked
-  return Promise.resolve(records).then(rs => { const [v, errs] = quietly(() => viewOf(S.call(field(views, 'switcher'), S.list([q, cellJS([...apps.slice(0, w ? 5 : 20), ...rs])]), up), '', new Map(), new Map()));
+      .map(r => ({ what: r.kind === 'contacts' ? 'person' : r.kind, id: r.id, title: r.title === r.id ? '' : r.title, go: destinationFor(r.kind,r.id,PROJECT)||at('atlas',r.id) })) });   // those an app shows first, each as ranked
+  return Promise.resolve(records).then(rs => { const [v, errs] = quietly(() => viewOf(S.call(field(views, 'switcher'), S.list([q, cellJS([...apps.slice(0, w ? 5 : 8), ...rs])]), up), '', new Map(), new Map()));
     say({ found: errs.length ? null : v }) });
 }
 // ---- the right-click menu (decision 144; menu.js draws it, tab.js asks): for one record, what it is, where it opens,
@@ -647,14 +650,17 @@ async function menuFor({ n, id }) {
     const named = [id, ...['activity', 'component'].map(f => data[f]), ...String(data.links ?? '').split(',')].map(x => String(x ?? '').trim()).filter(Boolean);
     const fourD = d.selectValues(`with c as (select r.id, r.data->>'activity' activity from records r where r.kind = 'components' and exists (select 1 from records e where e.kind = 'model-elements' and e.data->>'element' = r.data->>'name'))
       select id from c where id in (select value from json_each(?1)) union select activity from c where activity in (select value from json_each(?1))`, [JSON.stringify(named)]);
+    // Prefer actual model elements over sending a selected record into an old
+    // fixed Lab renderer. Multiple matches remain separately selectable.
+    const modelLinks=fourD.length?d.selectObjects(`select distinct e.id,e.data->>'element' title from records c join records e on e.kind='model-elements' and e.data->>'element'=c.data->>'name' where c.kind='components' and (c.id in (select value from json_each(?1)) or c.data->>'activity' in (select value from json_each(?1))) and (e.data->>'model'=?2 or e.data->>'project'=?2) order by e.id limit 8`,[JSON.stringify(fourD),PROJECT]).map(e=>({text:e.title||e.id,href:destinationFor('model-elements',e.id,PROJECT)})).filter(e=>e.href):[];
     // its history: the newest five versions from the change log, when, who (TRACE) and what changed, in its labels' words
     const labels = Object.fromEntries((APPS.find(a => a.data === kind)?.fields || []).map(f => [f.k, f.label]));
     const history = d.selectObjects('select n, at, data, who from changes where kind = ? and id = ? order by n desc limit 5', [kind, id]).map(c => {
       const was = versionAt(kind, id, c.n - 1), a = was ? JSON.parse(was) : null, b = c.data ? JSON.parse(c.data) : null;
       const what = !b ? 'taken out' : !a ? 'added' : [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k] ?? '') !== JSON.stringify(b[k] ?? '')).map(k => (labels[k] ?? k).toLowerCase()).join(', ') || 'saved as it was';
       return `${stamp(new Date(c.at))}${c.who && c.who !== 'unknown' ? `, ${c.who}` : ''}: ${what}` });
-    return { n, id, kind, project: data.project || '', title: String(data.title ?? data.name ?? data.subject ?? data.summary ?? ''), go: listed ? at(goName, id) : '', app: listed ? catalogue.find(a => a.name === goName).title : '', here, show: here && /^\s+"show",/m.test(app.code.source),
-      steps: null, fourD, fourDGo: fourD.length ? new URL(`../lab/4d.html?show=${fourD.map(encodeURIComponent).join(',')}&for=${encodeURIComponent(id)}`, import.meta.url).href : '',
+    return { n, id, kind, type:data.type||'', project: data.project || '', title: String(data.title ?? data.name ?? data.subject ?? data.summary ?? ''), go: destinationFor(kind,id,PROJECT)||(listed?at(goName,id):''), app: listed ? catalogue.find(a => a.name === goName).title : '', here, show: here && /^\s+"show",/m.test(app.code.source),
+      steps: null, modelLinks, fourD, fourDGo: fourD.length ? new URL(`../lab/4d.html?show=${fourD.map(encodeURIComponent).join(',')}&for=${encodeURIComponent(id)}`, import.meta.url).href : '',
       history, historyGo: listed && /history-view/.test(src) };
   });
   say({ menu: r }); if (r.missing) return;
