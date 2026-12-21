@@ -1,10 +1,11 @@
+import {exportSchedule,importSchedule} from './schedule-exchange.js';
 import * as S from '../host/store.js';
 import {me} from '../../engine/trust.js';
 import {TODAY} from '../demo/data.js';
 import {seedRows,past} from '../demo/demo.js';
 import {HOLDING,calculate} from './site-path-engine.js';
 import {day} from './path-controls-model.js';
-import {editable,changed,edges,patched,validate,compare,following,labelDelta} from './schedule-studio-model.js';
+import {editable,changed,edges,relationFields,patched,validate,compare,following,labelDelta} from './schedule-studio-model.js';
 
 const $=id=>document.getElementById(id), el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
 const params=new URLSearchParams(location.search), kinds=[...new Set(['projects','activities',...HOLDING])], fmt=d=>Number.isFinite(day(d))?new Intl.DateTimeFormat('en-CA',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day(d))):'—';
@@ -21,7 +22,7 @@ function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onc
 function selectOption(value,text){return new Option(text,value)}
 function label(text,control){const lab=el('label',text);lab.append(control);return lab}
 function controls(){const n=state.drafts.size;
- $('preview').disabled=state.busy||!n||state.stale||!state.base;$('discard').disabled=state.busy||!n;$('reload').disabled=state.busy;$('project').disabled=state.busy;$('data-date').disabled=state.busy;
+ $('preview').disabled=state.busy||!n||state.stale||!state.base;$('discard').disabled=state.busy||!n;$('reload').disabled=state.busy;$('export-inputs').disabled=state.busy||!state.records.length;$('import-inputs').disabled=state.busy||state.stale||!state.records.length;$('project').disabled=state.busy;$('data-date').disabled=state.busy;
  $('commit-panel').hidden=!state.result;$('commit').disabled=state.busy||state.stale||!state.result||!n||!$('planner').value.trim()||!S.lasting;
  $('draft-count').textContent=String(n);$('draft-state').textContent=state.stale?'Store changed — reload':state.result?'Previewed; not saved':n?'Unreviewed draft':'Not saved to project';
  const editorPreview=$('editor-preview'),editorReset=$('editor-reset');if(editorPreview)editorPreview.disabled=$('preview').disabled;if(editorReset){editorReset.hidden=!state.drafts.has(state.selected);editorReset.disabled=state.busy;}
@@ -45,12 +46,37 @@ function drawEditor(){
  const h=el('div',undefined,'st-ed-header'),title=el('div');title.append(el('h2',a.name||a.id),el('p',a.id+' · '+(a.crew||'No crew')+' · '+(a.wbs||'No WBS')));h.append(title);
  const actions=el('div',undefined,'st-ed-actions'),reset=button('Reset activity',()=>{state.drafts.delete(a.id);resetResult();drawList();drawEditor()}),topPreview=button('Preview draft',async()=>{await preview();$('results').scrollIntoView({block:'start',behavior:'instant'})},'st-primary');reset.id='editor-reset';topPreview.id='editor-preview';actions.append(reset,topPreview);h.append(actions);box.append(h,el('p',done?'Completed — locked.':started?'In progress — start and predecessor links locked.':milestone?'Milestone — one date, no duration.':'Edit stored planned dates and predecessor logic.','st-note'));
  const dates=section('Planned dates'), grid=el('div',undefined,'st-dates');for(const key of ['start','finish']){const input=editControl(el('input'),key==='start'?locked:done);input.type='date';input.value=d[key];input.id='edit-'+key;input.onchange=()=>{const next={...snapDraft(a),[key]:input.value};if(milestone){next.start=input.value;next.finish=input.value}updateDraft(a,next,milestone)};grid.append(label(key==='start'?'Planned start':'Planned finish',input))}dates.append(grid,el('p','Current forecast: '+fmt(r?.start)+' → '+fmt(r?.finish)+' · '+(r?.days??'—')+' workdays · Float '+(r?.float??'—')+' d. Baseline: '+fmt(a.bstart)+' → '+fmt(a.bfinish),'st-note'));box.append(dates);
+ const status=section('Status and assignments'),fields=el('div',undefined,'st-dates');
+ for(const [key,text,type] of [['name','Activity name','text'],['pct','Complete (%)','number'],['actualStart','Actual start','date'],['actualFinish','Actual finish','date'],['notBefore','Start no earlier than','date'],['finishBy','Finish no later than','date'],['crew','Trade / crew','text'],['size','Crew size','number'],['owner','Responsible planner','text'],['wbs','WBS ID','text'],['budgetCost','Budgeted cost','number'],['actualCost','Actual cost to date','number']]){
+  const input=editControl(el(key==='wbs'?'select':'input'),done&&!['owner','wbs','budgetCost','actualCost'].includes(key));if(key==='wbs'){input.append(new Option('Unassigned',''));for(const w of (state.snapshot?.db?.wbs||[]).filter(w=>w.project===state.project||w.id===state.project))input.append(new Option(w.name||w.id,w.id));if(d.wbs&&![...input.options].some(o=>o.value===d.wbs))input.append(new Option(d.wbs+' (unresolved)',d.wbs));}else input.type=type;input.value=d[key];input.id='edit-'+key;
+  if(key==='pct'){input.min='0';input.max='100';input.step='any'}if(key==='size'){input.min='0';input.step='1'}if(key==='budgetCost'||key==='actualCost'){input.min='0';input.step='.01'}
+  if(['actualStart','actualFinish'].includes(key))input.max=state.date;
+  input.onchange=()=>{let value=type==='number'&&input.value!==''?Number(input.value):input.value;if(!input.reportValidity())return;updateDraft(a,{...snapDraft(a),[key]:value})};fields.append(label(text,input))
+ }
+ status.append(fields,el('p','Actual dates and reported progress are separate from planned dates. Started work forecasts remaining duration from completion. Start constraints gate unstarted work; finish constraints limit late dates and may show negative float.','st-note'));box.append(status);
  const rel=section('Predecessors'), rows=el('div',undefined,'st-relationships');
- for(const {id,type} of edges(d)){
-  const row=el('div',undefined,'st-rel'),name=el('span',by.get(id)?.name||'Unresolved: '+id);name.append(el('small',id));const chooseType=editControl(el('select'),locked);chooseType.setAttribute('aria-label','Relationship for '+id);chooseType.append(selectOption('FS','FS'),selectOption('SS','SS'));chooseType.value=type;chooseType.onchange=()=>{const next={...snapDraft(a),after:snapDraft(a).after.filter(x=>x!==id),with:snapDraft(a).with.filter(x=>x!==id)};next[chooseType.value==='FS'?'after':'with'].push(id);updateDraft(a,next,true)};const remove=editControl(button('×',()=>{const old=snapDraft(a);updateDraft(a,{...old,after:old.after.filter(x=>x!==id),with:old.with.filter(x=>x!==id)},true)}),locked);remove.setAttribute('aria-label','Remove predecessor '+id);row.append(name,chooseType,remove);rows.append(row)
+ function setEdge(id,type,lag){
+   const old=snapDraft(a),next={...old,lag:{...old.lag}};
+   for(const k of Object.values(relationFields))next[k]=(old[k]||[]).filter(x=>x!==id);
+   delete next.lag[id];
+   if(type){next[relationFields[type]].push(id);if(lag)next.lag[id]=lag}
+   updateDraft(a,next,true)
+ }
+ function relationshipSelect(value){const s=editControl(el('select'),locked);for(const key of Object.keys(relationFields))s.append(selectOption(key,key));s.value=value;return s}
+ for(const {id,type,lag=0} of edges(d)){
+  const row=el('div',undefined,'st-rel'),name=el('span',by.get(id)?.name||'Unresolved: '+id);name.append(el('small',id));
+  const chooseType=relationshipSelect(type);chooseType.setAttribute('aria-label','Relationship for '+id);chooseType.onchange=()=>setEdge(id,chooseType.value,lag);
+  const lagIn=editControl(el('input'),locked);lagIn.type='number';lagIn.step='1';lagIn.min='-3650';lagIn.max='3650';lagIn.value=lag;lagIn.setAttribute('aria-label','Lag working days for '+id);lagIn.onchange=()=>{if(lagIn.checkValidity())setEdge(id,type,Number(lagIn.value));else lagIn.reportValidity()};
+  const remove=editControl(button('Remove',()=>setEdge(id,null,0)),locked);remove.setAttribute('aria-label','Remove predecessor '+id);
+  row.append(name,chooseType,label('Lag',lagIn),remove);rows.append(row)
  }if(!rows.children.length)rows.append(el('p','No predecessors in this draft.','st-note'));rel.append(rows);
- const add=el('div',undefined,'st-add'),pick=editControl(el('select'),locked),type=editControl(el('select'),locked);pick.id='add-predecessor';type.id='add-type';pick.append(selectOption('','Choose activity…'));const used=new Set([...d.after,...d.with]);for(const record of [...state.records].sort((x,y)=>String(x.name).localeCompare(String(y.name))))if(record.id!==a.id&&!used.has(record.id))pick.append(selectOption(record.id,(record.name||record.id)+' · '+record.id));type.append(selectOption('FS','FS'),selectOption('SS','SS'));const addBtn=editControl(button('Add',()=>{if(!pick.value)return;const old=snapDraft(a),next={...old,after:[...old.after],with:[...old.with]};next[type.value==='FS'?'after':'with'].push(pick.value);updateDraft(a,next,true)}),locked);addBtn.id='add-link';add.append(label('Predecessor',pick),label('Type',type),addBtn);rel.append(add,el('p','FS = finish-to-start · SS = start-to-start. New circular logic is rejected before calculation.','st-note'));box.append(rel);
- const next=section('Successors'), links=el('div',undefined,'st-successors');for(const edge of following(allDraftRecords(),a.id)){links.append(button((by.get(edge.id)?.name||edge.id)+' · '+edge.type,()=>choose(edge.id)))}if(!links.children.length)links.append(el('p','No successors in the current draft.','st-note'));next.append(links);box.append(next);
+ const add=el('div',undefined,'st-add'),pick=editControl(el('select'),locked),type=relationshipSelect('FS');
+ pick.id='add-predecessor';type.id='add-type';pick.append(selectOption('','Choose activity…'));const used=new Set(edges(d).map(e=>e.id));
+ for(const record of [...state.records].sort((x,y)=>String(x.name).localeCompare(String(y.name))))if(record.id!==a.id&&!used.has(record.id))pick.append(selectOption(record.id,(record.name||record.id)+' · '+record.id));
+ const lag=editControl(el('input'),locked);lag.type='number';lag.step='1';lag.min='-3650';lag.max='3650';lag.value='0';lag.id='add-lag';
+ const addBtn=editControl(button('Add',()=>{if(pick.value&&lag.reportValidity())setEdge(pick.value,type.value,Number(lag.value))}),locked);addBtn.id='add-link';
+ add.append(label('Predecessor',pick),label('Type',type),label('Lag (days)',lag),addBtn);rel.append(add,el('p','FS finish-to-start · SS start-to-start · FF finish-to-finish · SF start-to-finish. Negative lag is a lead.','st-note'));box.append(rel);
+ const next=section('Successors'), links=el('div',undefined,'st-successors');for(const edge of following(allDraftRecords(),a.id)){links.append(button((by.get(edge.id)?.name||edge.id)+' · '+edge.type+(edge.lag?' '+labelDelta(edge.lag):''),()=>choose(edge.id)))}if(!links.children.length)links.append(el('p','No successors in the current draft.','st-note'));next.append(links);box.append(next);
  controls();
 }
 async function forecast(db,project,date){
@@ -79,7 +105,7 @@ async function read(){
  finally{state.busy=false;controls();drawEditor()}
 }
 function drawImpact(result){
- const impact=$('impact');impact.className='';impact.replaceChildren();$('after-finish').textContent=fmt(result.finish1);$('finish-delta').textContent=result.delta===0?'Finish unchanged':(result.delta>0?'+':'')+result.delta+' calendar days';$('finish-delta').className=result.delta>0?'st-red':result.delta<0?'st-green':'';$('affected').textContent=String(result.impact.length);$('affected-detail').textContent=result.moved+' dates moved · '+result.criticalChanges+' critical status changes';$('commit-description').textContent=state.drafts.size+' reviewed activity edit'+(state.drafts.size===1?'':'s')+' · baseline and progress remain unchanged. The selected analysis data date is not written to the project.';
+ const impact=$('impact');impact.className='';impact.replaceChildren();$('after-finish').textContent=fmt(result.finish1);$('finish-delta').textContent=result.delta===0?'Finish unchanged':(result.delta>0?'+':'')+result.delta+' calendar days';$('finish-delta').className=result.delta>0?'st-red':result.delta<0?'st-green':'';$('affected').textContent=String(result.impact.length);$('affected-detail').textContent=result.moved+' dates moved · '+result.criticalChanges+' critical status changes';$('commit-description').textContent=state.drafts.size+' reviewed activity edit'+(state.drafts.size===1?'':'s')+' · baseline remains unchanged; status and assignments change only if explicitly edited. The selected analysis data date is not written to the project.';
  const intro=el('div',undefined,'st-impact-head');intro.append(el('span','■ Current forecast','st-old-key'),el('span','■ Draft forecast','st-new-key'),el('span',result.critical0+' → '+result.critical1+' critical activities'));impact.append(intro);
  // Include directly edited activities even if an upstream hold leaves their forecast unaltered.
  const all=new Map(result.impact.map(r=>[r.id,r]));for(const id of state.drafts.keys())if(!all.has(id)){const before=state.base.rows.find(r=>r.id===id),after=result.plan.rows.find(r=>r.id===id);if(before&&after)all.set(id,{id,name:after.name,crew:after.crew,before,after,start:0,finish:0,float:0,critical:false})}
@@ -91,7 +117,7 @@ function drawImpact(result){
 }
 async function preview(){
  if(state.busy||state.stale||!state.drafts.size)return;
- const result=validate(state.records,state.drafts);if(result.errors.length){resetResult();$('impact').className='st-empty st-red';$('impact').replaceChildren(...result.errors.map(s=>el('p',s)));msg('Correct draft logic before previewing.',true);return}
+ const result=validate(state.records,state.drafts,state.date);if(result.errors.length){resetResult();$('impact').className='st-empty st-red';$('impact').replaceChildren(...result.errors.map(s=>el('p',s)));msg('Correct draft logic before previewing.',true);return}
  state.busy=true;resetResult();controls();msg('Calculating the draft using the shared CPM engine…');$('impact').textContent='Recalculating forecast and criticality…';
  try{
   const replacement=new Map(result.records.map(r=>[r.id,r])),db={...state.snapshot.db,activities:(state.snapshot.db.activities||[]).map(r=>replacement.get(r.id)||r)};
@@ -107,6 +133,12 @@ async function commit(){
  }catch(e){state.stale=true;msg('Not committed: '+e.message+' Reload project and preview again.',true)}
  finally{state.busy=false;controls()}
 }
+$('export-inputs').onclick=()=>{if(!state.records.length)return;const blob=new Blob([exportSchedule(state.records,state.drafts)],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download='schedule-inputs-'+state.project+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)};
+$('import-inputs').onclick=()=>$('input-file').click();
+$('input-file').onchange=async()=>{const f=$('input-file').files?.[0];$('input-file').value='';if(!f||state.busy||state.stale)return;
+ try{const draft=importSchedule(await f.text(),state.records,state.project,state.date);if(state.drafts.size&&!confirm('Replace the current draft with these imported edits?'))return;state.drafts=draft;resetResult();drawList();drawEditor();msg(draft.size+' imported edits staged. Preview the forecast before committing.')}
+ catch(e){msg('CSV not imported: '+e.message,true)}
+};
 $('find').oninput=drawList;for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{state.filter=b.dataset.filter;for(const x of document.querySelectorAll('[data-filter]'))x.setAttribute('aria-pressed',String(x===b));drawList()};
 $('project').onchange=()=>{if(state.drafts.size&&!confirm('Discard this draft before switching projects?')){$('project').value=state.project;return}state.project=$('project').value;state.selected='';read()};
 $('data-date').onchange=()=>{if(!Number.isFinite(day($('data-date').value))){$('data-date').value=state.date;return}if(state.drafts.size&&!confirm('Discard this draft before changing the analysis date?')){$('data-date').value=state.date;return}state.date=$('data-date').value;read()};

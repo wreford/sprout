@@ -8,10 +8,10 @@ with sync_playwright() as pw:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     t=time.monotonic()
     page.goto(a.base.rstrip('/')+'/2/apps/schedule.html?intro=off',wait_until='domcontentloaded')
-    page.wait_for_function("document.body.dataset.idle==='1' && document.querySelector('.gt-wrap .gt-bar')",timeout=120000)
+    page.wait_for_function("document.body.dataset.idle==='1' && document.querySelector('.gt-wrap .gt-bar')",timeout=120000,polling=100)
     print('Cold schedule ready',round(time.monotonic()-t,2),'s',flush=True)
     g=page.locator('.v-gantt');scope=lambda c:g.locator(c)
-    wait=lambda expression,arg=None:page.wait_for_function(expression,arg=arg,timeout=30000)
+    wait=lambda expression,arg=None:page.wait_for_function(expression,arg=arg,timeout=30000,polling=100)
     click=lambda c:scope(c).click()
     select=lambda c,v:scope(c).select_option(v)
     rows=lambda:g.evaluate("e=>e._n.rows.map(r=>({id:r.id,start:r.start,finish:r.finish,days:r.days,critical:r.critical,pct:r.pct,milestone:r.milestone,crew:r.crew,wbs:r.wbs,after:r.after}))")
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     assert scope('.gt-names [data-id]').get_attribute('data-id')=='activity-hi-tunnel-tube'
     click('[data-panel=filter] [data-t=panel-close]')
     started=time.monotonic();scope('.gt-names [data-id]').click()
-    page.wait_for_function("document.querySelector('a[href*=\"activity=activity-hi-tunnel-tube\"][href*=site-path]')",timeout=30000)
+    page.wait_for_function("document.querySelector('a[href*=\"activity=activity-hi-tunnel-tube\"][href*=site-path]')",timeout=30000,polling=100)
     assert page.locator('a[href*="activity=activity-hi-tunnel-tube"][href*=pulse-path]').count()
     assert page.locator('.sched-context a[href*="/app/pack/"][href*="show="]').count()
     print('Tunnel details and actual links ready in',round((time.monotonic()-started)*1000),'ms',flush=True)
@@ -102,8 +102,8 @@ with sync_playwright() as pw:
     click('[data-t=edit]');assert g.evaluate("e=>e.classList.contains('gt-editing')")
     assert scope('.gt-bar .end').count()>0
     click('[data-t=edit]');assert not g.evaluate("e=>e.classList.contains('gt-editing')")
-    page.get_by_role('button',name='Pull plan',exact=True).click();page.wait_for_function("document.querySelector('.v-wall')",timeout=30000)
-    page.get_by_role('button',name='Gantt',exact=True).click();page.wait_for_function("document.querySelector('.gt-wrap .gt-bar')",timeout=30000)
+    page.get_by_role('button',name='Pull plan',exact=True).click();page.wait_for_function("document.querySelector('.v-wall')",timeout=30000,polling=100)
+    page.get_by_role('button',name='Gantt',exact=True).click();page.wait_for_function("document.querySelector('.gt-wrap .gt-bar')",timeout=30000,polling=100)
     assert not errors,errors
     print('Fit, all corners and sticky headers, all display sizes, pan-safe inspect mode, explicit edit controls and native pull plan passed',flush=True)
     b.close()

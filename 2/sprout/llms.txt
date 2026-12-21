@@ -700,17 +700,29 @@ Example: weekdays add ["2026-12-04", 1] gives 2026-12-07
 ontario [from, to]: the calendar with Ontario's statutory holidays in those years.
 Example: ontario [2026, 2026] add ["2026-12-24", 1] gives 2026-12-29
 
+### actual-start-of
+Only a reported start on begun work replaces planned start in CPM; old project rows without actuals keep their original dates.
+Example: actual-start-of [pct : 20, start : "2027-04-19", actual-start : "2027-04-20"] gives 2027-04-20
+
+### actual-days-of
+Completed work with explicit actual dates uses those dates. Otherwise keep the planned duration and existing progress rule.
+Example: actual-days-of [pct : 100, length : 5, actual-start : "2027-04-19", actual-finish : "2027-04-21"] gives 3
+
 ### levels-pass
 levels-pass [waits, levels]: one pass toward each activity's level (1 more than the highest of those it waits for; 0 for one that waits for none): waits gives, for each, the places of those it waits for (p); one placed before it is read from this pass, the rest from levels. network repeats it until nothing changes, which takes one pass when activities come mostly in order.
 Example: levels-pass [[[p : [2]], [p : []], [p : [1]]], [0, 0, 0]] gives [1, 0, 2]
 
 ### network
-network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve ("pert"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today.
+network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve ("pert"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and finish-after (FF), finish-with (SF), not-before and finish-by (working dates), and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today.
 Example: network [[[id : "b", start : "2026-12-07", days : 2, after : ["a"]], [id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-07"] ids gives ["a", "b"]
 
 ### length
 length [activity, drawn, added]: the working days an activity of a network takes when its whole length comes out as drawn and risks that fire add days: what's left of it plus those days, rounded to whole days (1 at least, unless a milestone), after the days it has run already (as 1.0's engine).
 Example: length [[likely : 5, left : 0.5, begun : 2], 4.6, 3] gives 7
+
+### relation-offset
+Relationship offset in working days, shared by forward, backward and Monte Carlo passes. Type 0 SS, 1 FS, 2 SF, 3 FF; finish events are inclusive, milestones have zero offset. Positive lag delays and negative lag leads.
+Example: relation-offset [5, 3, 3, 2] gives 4
 
 ### early-starts
 early-starts [acts, days]: each activity's earliest start, a working-day number: no sooner than its start, nor than what it waits for allows (finish to start: the day after that one's finish, plus the lag; start to start: that one's start, plus the lag). acts as network gives them; days, each one's length.
@@ -723,6 +735,14 @@ Example: finish-of [[1, 6], [3, 4]] gives 9
 ### late-starts
 late-starts [acts, days, finish]: each activity's latest start that doesn't move the finish, worked back from the last.
 Example: late-starts [[[succ : [2], succ-fs : [1], succ-lag : [2]], [succ : [], succ-fs : [], succ-lag : []]], [3, 4], 9] gives [1, 6]
+
+### with-deadlines
+Normalize old numeric fixtures once before a run; real networks already carry the numeric deadline.
+Example: with-deadlines [[start : 0]] 1 deadline gives 1000000000
+
+### late-starts-core
+Numeric backward pass, with a deadline on every activity.
+Example: late-starts-core [[[deadline : 5, succ : [], succ-fs : [], succ-lag : []]], [3], 9] gives [3]
 
 ### schedule
 schedule network: the critical path: each activity's early and late start and finish (dates), its float (the working days it can slip without moving the finish) and whether it's critical (no float), with the finish; as working-day numbers too, for drawing (at, an activity's early start, and days, its length; end, the finish; today).
@@ -819,6 +839,10 @@ Example: risk-costs [[0.5, 3, 100, 0], 1, 2, [r k | r / 4]] gives [100, 0]
 activity-odds [acts, risks, runs, draw]: how each activity fares in the runs (the same draws as monte-carlo), as counts in one cell of numbers, 65 for each activity: the runs it was critical in (no float, against the finish before the days of risks on the finish itself: 1.0 counts those days as everyone's float, so the last activity seldom looked critical), then how many finished 16 or more working days before its early finish in the plan without draws, 15 before, … on it, … 47 or more after (1.0's engine's finish spread).
 Example: activity-odds [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [], pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [], 2, [r k | r / 4]] keep [x | x > 0] gives [2, 1, 1]
 
+### activity-odds-core
+Fused numeric run over normalized deadline-bearing activities: same counts as activity-odds.
+Example: activity-odds-core [[[start : 0, deadline : 1000000000, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [], pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [], 2, [r k | r / 4]] keep [x | x > 0] gives [2, 1, 1]
+
 ### odds-of
 odds-of [counts, acts, calendar]: what activity-odds counted, said: for each activity, how often it was critical (0 to 1) and the dates by which half and four in five of the runs finished it.
 Example: odds-of [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] .. (47 times [i | 0]), [[start : 0, likely : 1, left : 1, begun : 0, pred : [], pred-fs : [], pred-lag : []]], weekdays] 1 p50 gives 1969-12-29
@@ -850,6 +874,10 @@ Example: needed-by ["inventory", [need : "2027-04-26", expected : ""]] gives 202
 holds-through [record, activities, kinds]: the activities a record holds and through what, following the links the records carry one step: those it bears on itself (bears-on), then those that build a component it names (the component's activity), then those that build a component of a requirement it names; kinds is [components : records, requirements : records] (either may be missing). Each [id, by (the ids it goes through; none when it names the activity or its work package itself)], earliest start first, each activity once, by the first way found.
 Example: holds-through [[id : "rfi-1", links : "component-stair"], [[id : "a", start : "2027-04-20", wbs : ""]], [components : [[id : "component-stair", activity : "a"]]]] 1 by gives ["component-stair"]
 
+### holds-through-indexed
+The open-item join indexes component and requirement IDs once. It chooses only cited rows, in original row order, so the first reason and every hold stay identical to holds-through.
+Example: holds-through-indexed [[id : "rfi-1", links : "component-stair"], [[id : "a", start : "2027-04-20", wbs : ""]], [[id : "component-stair", activity : "a"]], [], [component-stair : 1], []] 1 by gives ["component-stair"]
+
 ### open-items
 open-items [kinds, activities]: the open items holding these activities, whatever their kind: kinds is [kind : records, …] (with components, when given, an item is found through a component too: holds-through); each item [id, kind, date (needed-by), holds (the ids of the activities not done it holds), by (for each of those, the ids it holds it through)], by id.
 Example: open-items [[rfis : [[id : "rfi-1", status : "Open", due : "2027-04-22", links : "a"]]], [[id : "a", start : "2027-04-20", pct : 0, wbs : ""]]] 1 holds gives ["a"]
@@ -873,6 +901,10 @@ What waiting costs (the cost of not acting; the owner, 12DEC2026), one definitio
 float-ends [acts, days, held]: for each open item (held: each [p : the places of the activities not begun it holds]), the last working day it can clear without moving the finish: the day before the earliest late start of those; the finish itself for one holding none. acts as network gives them; days, each one's length.
 Example: float-ends [[[start : 0, pred : [], pred-fs : [], pred-lag : [], succ : [2], succ-fs : [1], succ-lag : [0]], [start : 0, pred : [1], pred-fs : [1], pred-lag : [0], succ : [], succ-fs : [], succ-lag : []], [start : 0, pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [3, 4, 2], [[p : [2]], [p : [3]], [p : []]]] gives [2, 4, 6]
 
+### float-ends-core
+Numeric hold-release slack using normalized deadlines.
+Example: float-ends-core [[[start : 0, deadline : 5, pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [3], [[p : [1]]]] gives [-1]
+
 ### held-places
 held-places [network, items]: for each open item, the places in the network of the activities it holds that have not begun (one begun is no longer waiting for it), as [p : places].
 Example: held-places [network [[[id : "a", start : "2026-12-07", days : 3, done : 20], [id : "b", start : "2026-12-07", days : 2]], weekdays, "2026-12-07"], [[holds : ["a", "b", "x"]]]] gives [[p : [2]]]
@@ -880,6 +912,10 @@ Example: held-places [network [[[id : "a", start : "2026-12-07", days : 3, done 
 ### wait-runs
 wait-runs [acts, risks, held, day, runs, draw]: what the runs say about waiting, as numbers in one cell (so the numbers strategy wasm runs it, as it does monte-carlo), for each run one more than the items: what a day of delay costs in it (triangular over day, [low, likely, high], at a draw of its own, one past the activities' and the risks'), then each item's float-ends with the run's lengths (the same draws as monte-carlo). acts and risks: of the network with no open item holding anything.
 Example: (n : network [[[id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-07"], wait-runs [n acts, n risks, [[p : [1]]], [650, 650, 650], 2, [r k | 0.5]] 1) gives 650
+
+### wait-runs-core
+Fused numeric waiting-cost sample, using normalized deadlines.
+Example: (n : network [[[id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-07"], wait-runs-core [n acts, n risks, [[p : [1]]], [650, 650, 650], 2, [r k | 0.5]] 1) gives 650
 
 ### wait-said
 wait-said [network, items, rows]: what waiting costs, from wait-runs' numbers (kept in it as rows, so more may be joined on and said again; a page that only shows it may drop them). day: what a day of delay costs, P50 and P80. items: each open item with free (the last day it can clear free, on the plan: every activity at its likely length), under-way (nothing it holds is still to begin), costing (today is past free) and p50 and p80, what waiting on it costs a day today (nothing unless costing; then, run by run, the day's cost where the run's float is used up too). today: the same for all of them at once, a day counted once. next: the earliest free day still to come ("" when none).

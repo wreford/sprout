@@ -74,7 +74,8 @@ async function built(url, ready) {
 }
 const out = [], failed = [];
 const jobs = [...sprout.map(a => async () => {
-    const html = await built(`app.html?name=${a.name}`, () => document.body.dataset.views && document.body.dataset.idle === "1" && document.querySelector("#nav a"));
+    const ready = a.name === "schedule" ? () => document.body.dataset.views && document.body.dataset.idle === "1" && document.querySelector("#nav a") && document.querySelector(".gt-wrap .gt-bar") : () => document.body.dataset.views && document.body.dataset.idle === "1" && document.querySelector("#nav a");
+    const html = await built(`app.html?name=${a.name}`, ready);
     const style = { wbs: "scope", requirements: "trace" }[a.name];
     const page = read("2/apps/app.html").replace("</head>", style ? `<link rel="stylesheet" href="../host/${style}.css">\n</head>` : a.name === "home" ? `<link rel="stylesheet" href="home-qc.css">\n</head>` : a.name === "today" ? `<link rel="stylesheet" href="today-compact.css">\n</head>` : a.name === "people-on-site" ? `<link rel="stylesheet" href="people-on-site.css">\n</head>` : "</head>").replace(/<title>[^<]*<\/title>/, `<title>${esc(a.title)} · TaskIAP BETA</title>`)
       .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(a.about.length > 200 ? a.about.slice(0, 199) + "…" : a.about)}`)

@@ -139,15 +139,19 @@ weekdays : calendar []
 #ontario : "ontario [from, to]: the calendar with Ontario's statutory holidays in those years. Example: ontario [2026, 2026] add [\"2026-12-24\", 1] gives 2026-12-29"
 ontario : [from to | calendar (to - from + 1 times [i | ontario-holidays (from + i - 1)] fold [[], [a b | a .. b]])]
 
+#actual-start-of : "Only a reported start on begun work replaces planned start in CPM; old project rows without actuals keep their original dates. Example: actual-start-of [pct : 20, start : \"2027-04-19\", actual-start : \"2027-04-20\"] gives 2027-04-20"
+actual-start-of : [a | v : (a get "actual-start" else ""), if ((a get "pct" else 0) > 0 and (v != "")) [v, a start]]
+#actual-days-of : "Completed work with explicit actual dates uses those dates. Otherwise keep the planned duration and existing progress rule. Example: actual-days-of [pct : 100, length : 5, actual-start : \"2027-04-19\", actual-finish : \"2027-04-21\"] gives 3"
+actual-days-of : [a | f : (a get "actual-finish" else ""), st : (a get "actual-start" else ""), if ((a get "pct" else 0) >= 100 and (st != "" and (f != ""))) [if (a length = 0) [0, weekdays working-days [st, f] max 1], a length]]
 #levels-pass : "levels-pass [waits, levels]: one pass toward each activity's level (1 more than the highest of those it waits for; 0 for one that waits for none): waits gives, for each, the places of those it waits for (p); one placed before it is read from this pass, the rest from levels. network repeats it until nothing changes, which takes one pass when activities come mostly in order. Example: levels-pass [[[p : [2]], [p : []], [p : [1]]], [0, 0, 0]] gives [1, 0, 2]"
 levels-pass : [ps lv | ps fold [[], [nw x | k : (nw count + 1), nw .. [x p fold [0, [m q | m max ((if (q < k) [nw q, lv q]) + 1)]]]]]]
-#network : "network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve (\"pert\"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today. Example: network [[[id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"] ids gives [\"a\", \"b\"]"
+#network : "network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve (\"pert\"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and finish-after (FF), finish-with (SF), not-before and finish-by (working dates), and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today. Example: network [[[id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"] ids gives [\"a\", \"b\"]"
 network : [acts cal today |
   n : acts #count, t : (cal index today)
   place : (n times [i | [acts i id, i]] from-pairs)
   many : [a name | if (a has name) [a get name, []]]
   lag-of : [a id | v : (if (a has "lag") [a lag get id, none]), if (v = none) [0, v]]
-  links : (n times [i | a : acts i, (many [a, "after"] each [id | [id, 1]]) .. (many [a, "with"] each [id | [id, 0]]) keep [l | place has (l 1)] each [l | [place get (l 1), i, l 2, lag-of [a, l 1]]]] fold [[], [x y | x .. y]])
+  links : (n times [i | a : acts i, (many [a, "after"] each [id | [id, 1]]) .. (many [a, "with"] each [id | [id, 0]]) .. (many [a, "finish-after"] each [id | [id, 3]]) .. (many [a, "finish-with"] each [id | [id, 2]]) keep [l | place has (l 1)] each [l | [place get (l 1), i, l 2, lag-of [a, l 1]]]] fold [[], [x y | x .. y]])
   into : (links group [l | l 2]), from : (links group [l | l 1])
   of : [g k | if (g has k) [g get k, []]]
   ps : (n times [i | [p : (of [into, i] each [l | l 1])]])
@@ -165,10 +169,12 @@ network : [acts cal today |
       low : (if (a has "low") [a low min likely, likely * 0.9 + 0.5 floor max 1 min likely]), high : (if (a has "high") [a high max likely, likely * 1.4 + 0.5 floor max likely])
       fixed : (pct >= 100), started : (pct > 0)
       held : (if (a has "held-until" and (a get "held-until" != "")) [cal index (a get "held-until") max t + 1, 0])
-      start : (if (fixed) [s0, if (started) [s0 min t, s0 max t max held]])
+      not-before : (if ((a get "not-before" else "") != "") [cal index (a get "not-before"), 0])
+      deadline : (if ((a get "finish-by" else "") != "") [cal index (a get "finish-by"), 1000000000])
+      start : (if (fixed) [s0, if (started) [s0 min t, s0 max t max held max not-before]])
       ins : (if (started) [[], of [into, i]]), outs : of [from, i]
       [
-        start : start, done : (if (fixed) [1, 0]), low : (if (fixed) [likely, low]), likely : likely, high : (if (fixed) [likely, high])
+        start : start, deadline : deadline, done : (if (fixed) [1, 0]), low : (if (fixed) [likely, low]), likely : likely, high : (if (fixed) [likely, high])
         shape : (if (fixed) [[], if (a has "curve") [a curve match ["pert", pert-table [low, likely, high], any, []], []]])
         left : (if (fixed) [1, 1 - (pct / 100)]), begun : (if (fixed) [0, t - start max 0])
         pred : (ins each [l | new (l 1)]), pred-fs : (ins each [l | l 3]), pred-lag : (ins each [l | l 4])
@@ -182,19 +188,25 @@ network : [acts cal today |
 
 #length : "length [activity, drawn, added]: the working days an activity of a network takes when its whole length comes out as drawn and risks that fire add days: what's left of it plus those days, rounded to whole days (1 at least, unless a milestone), after the days it has run already (as 1.0's engine). Example: length [[likely : 5, left : 0.5, begun : 2], 4.6, 3] gives 7"
 length : [a d add | if (a likely > 0) [a begun + (d * (a left) + add + 0.5 floor max 1), a begun + (add + 0.5 floor)]]
+#relation-offset : "Relationship offset in working days, shared by forward, backward and Monte Carlo passes. Type 0 SS, 1 FS, 2 SF, 3 FF; finish events are inclusive, milestones have zero offset. Positive lag delays and negative lag leads. Example: relation-offset [5, 3, 3, 2] gives 4"
+relation-offset : [p q kind lag | f : (kind mod 2), e : (kind / 2 floor), p * f - (e * (q - 1 max 0)) - (e * f * (p min 1)) + lag]
 #early-starts : "early-starts [acts, days]: each activity's earliest start, a working-day number: no sooner than its start, nor than what it waits for allows (finish to start: the day after that one's finish, plus the lag; start to start: that one's start, plus the lag). acts as network gives them; days, each one's length. Example: early-starts [[[start : 1, pred : [], pred-fs : [], pred-lag : []], [start : 0, pred : [1], pred-fs : [1], pred-lag : [2]]], [3, 4]] gives [1, 6]"
 early-starts : [acts days | acts fold [[], [ss a |
-  ss .. [a pred count times [j | q : (a pred j), ss q + (days q * (a pred-fs j)) + (a pred-lag j)] fold [a start, [m x | m max x]]]
+  ss .. [a pred count times [j | q : (a pred j), kind : (a pred-fs j), f : (kind mod 2), e : (kind / 2 floor), p : (days q), d : (days (ss count + 1)), ss q + (p * f) - (e * (d - 1 max 0)) - (e * f * (p min 1)) + (a pred-lag j)] fold [a start, [m x | m max x]]]
 ]]]
 #finish-of : "finish-of [starts, days]: the last working day of any activity or the actual date of a zero-duration milestone. A milestone consumes no working time in the forward pass. Example: finish-of [[1, 6], [3, 4]] gives 9"
 finish-of : [es days | es count times [k | es k + (days k - 1 max 0)] fold [es 1 + (days 1 - 1 max 0), [m x | m max x]]]
 #late-starts : "late-starts [acts, days, finish]: each activity's latest start that doesn't move the finish, worked back from the last. Example: late-starts [[[succ : [2], succ-fs : [1], succ-lag : [2]], [succ : [], succ-fs : [], succ-lag : []]], [3, 4], 9] gives [1, 6]"
-late-starts : [acts days end |
+late-starts : [acts days end | late-starts-core [with-deadlines acts, days, end]]
+#with-deadlines : "Normalize old numeric fixtures once before a run; real networks already carry the numeric deadline. Example: with-deadlines [[start : 0]] 1 deadline gives 1000000000"
+with-deadlines : [acts | if (acts has-any [a | (a has "deadline") = false]) [acts each [a | a .. [deadline : (a get "deadline" else 1000000000)]], acts]]
+#late-starts-core : "Numeric backward pass, with a deadline on every activity. Example: late-starts-core [[[deadline : 5, succ : [], succ-fs : [], succ-lag : []]], [3], 9] gives [3]"
+late-starts-core : [acts days end |
   n : acts count
   back : (n times [i | i] fold [[], [ls i |
     k : (n + 1 - i)
     a : acts k
-    ls .. [a succ count times [j | ls (n + 1 - (a succ j)) - (days k * (a succ-fs j)) - (a succ-lag j)] fold [end - (days k - 1 max 0), [m x | m min x]]]
+    ls .. [a succ count times [j | kind : (a succ-fs j), f : (kind mod 2), e : (kind / 2 floor), p : (days k), d : (days (a succ j)), ls (n + 1 - (a succ j)) - (p * f) + (e * (d - 1 max 0)) + (e * f * (p min 1)) - (a succ-lag j)] fold [(end min (a deadline)) - (days k - 1 max 0), [m x | m min x]]]
   ]])
   n times [i | back (n + 1 - i)]
 ]
@@ -296,10 +308,12 @@ monte-carlo : [acts rs runs draw | runs times [r |
 #risk-costs : "risk-costs [risks, n, runs, draw]: in each run, what the risks that fire cost (the same draws as monte-carlo). Example: risk-costs [[0.5, 3, 100, 0], 1, 2, [r k | r / 4]] gives [100, 0]"
 risk-costs : [rs n runs draw | runs times [r | rs count / 4 times [j | if (draw [r, n + j] < (rs (j * 4 - 3))) [rs (j * 4 - 1), 0]] fold [0, [s x | s + x]]]]
 #activity-odds : "activity-odds [acts, risks, runs, draw]: how each activity fares in the runs (the same draws as monte-carlo), as counts in one cell of numbers, 65 for each activity: the runs it was critical in (no float, against the finish before the days of risks on the finish itself: 1.0 counts those days as everyone's float, so the last activity seldom looked critical), then how many finished 16 or more working days before its early finish in the plan without draws, 15 before, … on it, … 47 or more after (1.0's engine's finish spread). Example: activity-odds [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [], pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [], 2, [r k | r / 4]] keep [x | x > 0] gives [2, 1, 1]"
-activity-odds : [acts rs runs draw |
+activity-odds : [acts rs runs draw | activity-odds-core [with-deadlines acts, rs, runs, draw]]
+#activity-odds-core : "Fused numeric run over normalized deadline-bearing activities: same counts as activity-odds. Example: activity-odds-core [[[start : 0, deadline : 1000000000, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [], pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [], 2, [r k | r / 4]] keep [x | x > 0] gives [2, 1, 1]"
+activity-odds-core : [acts rs runs draw |
   n : acts count, d0 : (n times [k | length [acts k, acts k likely, 0]]), e0 : early-starts [acts, d0]
   runs times [r | r] fold [n * 65 times [i | 0], [h r |
-    ds : run-lengths [acts, rs, r, draw], es : early-starts [acts, ds], ls : late-starts [acts, ds, finish-of [es, ds]]
+    ds : run-lengths [acts, rs, r, draw], es : early-starts [acts, ds], ls : late-starts-core [acts, ds, finish-of [es, ds]]
     h count times [i | k : (i - 1 / 65 floor + 1), b : (i - 1 mod 65), v : (es k + (ds k - 1 max 0) - (e0 k + (d0 k - 1 max 0)) + 16 max 0 min 63), h i + (if (b < 1) [if (ls k - (es k) <= 0) [1, 0], if (b - 1 < v) [0, if (b - 1 > v) [0, 1]]])]
   ]]
 ]
@@ -357,7 +371,7 @@ holds-through : [r acts ks |
   ways : (bears-on [r, acts] each [a | [id : a id, by : []]]) .. (built [ids, []]) .. (of "requirements" keep [q | (q id) is-in ids] each [q | built [link-ids q, [q id]]] fold [[], [a b | a .. b]])
   acts keep [a | ways has-any [w | w id = (a id)]] sort [x y | x start < (y start)] each [a | ways find [w | w id = (a id)]]
 ]
-#holds-index : "The open-item join indexes component and requirement IDs once. It chooses only cited rows, in original row order, so the first reason and every hold stay identical to holds-through."
+#holds-through-indexed : "The open-item join indexes component and requirement IDs once. It chooses only cited rows, in original row order, so the first reason and every hold stay identical to holds-through. Example: holds-through-indexed [[id : \"rfi-1\", links : \"component-stair\"], [[id : \"a\", start : \"2027-04-20\", wbs : \"\"]], [[id : \"component-stair\", activity : \"a\"]], [], [component-stair : 1], []] 1 by gives [\"component-stair\"]"
 holds-through-indexed : [r acts components requirements c-index q-index |
   pick : [names index rows | (names keep [name | index has name] each [name | index get name] unique sort [a b | a < b]) each [position | rows position]]
   ids : link-ids r
@@ -409,16 +423,20 @@ cost-basis : [p acts |
 ]
 #the-cost-of-waiting : "What waiting costs (the cost of not acting; the owner, 12DEC2026), one definition for PATH, the project home, TODAY and the monthly report. An open item holding work costs nothing a day while the work it holds has float; once that is used up, each working day of waiting moves the finish a day, and costs what a day of delay costs. So for each item: free until a day (the last day it can clear without moving the finish, on the plan with no open item holding anything: an item clearing on a day lets what it holds start the working day after), then so much a day. Today's figure counts only the items past that day, and counts a day once however many of them wait: the finish moves one day a day. The range comes from the runs: each run draws what a day costs (cost-basis's day) and has its own float (the lengths drawn, the risks that fire)."
 #float-ends : "float-ends [acts, days, held]: for each open item (held: each [p : the places of the activities not begun it holds]), the last working day it can clear without moving the finish: the day before the earliest late start of those; the finish itself for one holding none. acts as network gives them; days, each one's length. Example: float-ends [[[start : 0, pred : [], pred-fs : [], pred-lag : [], succ : [2], succ-fs : [1], succ-lag : [0]], [start : 0, pred : [1], pred-fs : [1], pred-lag : [0], succ : [], succ-fs : [], succ-lag : []], [start : 0, pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [3, 4, 2], [[p : [2]], [p : [3]], [p : []]]] gives [2, 4, 6]"
-float-ends : [acts ds held |
-  es : early-starts [acts, ds], end : finish-of [es, ds], ls : late-starts [acts, ds, end]
+float-ends : [acts ds held | float-ends-core [with-deadlines acts, ds, held]]
+#float-ends-core : "Numeric hold-release slack using normalized deadlines. Example: float-ends-core [[[start : 0, deadline : 5, pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [3], [[p : [1]]]] gives [-1]"
+float-ends-core : [acts ds held |
+  es : early-starts [acts, ds], end : finish-of [es, ds], ls : late-starts-core [acts, ds, end]
   held each [x | x p fold [end, [m k | m min (ls k - 1)]]]
 ]
 #held-places : "held-places [network, items]: for each open item, the places in the network of the activities it holds that have not begun (one begun is no longer waiting for it), as [p : places]. Example: held-places [network [[[id : \"a\", start : \"2026-12-07\", days : 3, done : 20], [id : \"b\", start : \"2026-12-07\", days : 2]], weekdays, \"2026-12-07\"], [[holds : [\"a\", \"b\", \"x\"]]]] gives [[p : [2]]]"
 held-places : [net items | place : (net ids count times [k | [net ids k, k]]) from-pairs, items each [i | [p : (i holds keep [h | place has h] each [h | place get h] keep [k | net acts k done = 0 and (net acts k left = 1)])]]]
 #wait-runs : "wait-runs [acts, risks, held, day, runs, draw]: what the runs say about waiting, as numbers in one cell (so the numbers strategy wasm runs it, as it does monte-carlo), for each run one more than the items: what a day of delay costs in it (triangular over day, [low, likely, high], at a draw of its own, one past the activities' and the risks'), then each item's float-ends with the run's lengths (the same draws as monte-carlo). acts and risks: of the network with no open item holding anything. Example: (n : network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], wait-runs [n acts, n risks, [[p : [1]]], [650, 650, 650], 2, [r k | 0.5]] 1) gives 650"
-wait-runs : [acts rs held day runs draw |
+wait-runs : [acts rs held day runs draw | wait-runs-core [with-deadlines acts, rs, held, day, runs, draw]]
+#wait-runs-core : "Fused numeric waiting-cost sample, using normalized deadlines. Example: (n : network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], wait-runs-core [n acts, n risks, [[p : [1]]], [650, 650, 650], 2, [r k | 0.5]] 1) gives 650"
+wait-runs-core : [acts rs held day runs draw |
   k : (acts count + (rs count / 4) + 1)
-  runs times [r | r] fold [[], [h r | h .. [triangular [day 1, day 2, day 3, draw [r, k]]] .. (float-ends [acts, run-lengths [acts, rs, r, draw], held])]]
+  runs times [r | r] fold [[], [h r | h .. [triangular [day 1, day 2, day 3, draw [r, k]]] .. (float-ends-core [acts, run-lengths [acts, rs, r, draw], held])]]
 ]
 #wait-said : "wait-said [network, items, rows]: what waiting costs, from wait-runs' numbers (kept in it as rows, so more may be joined on and said again; a page that only shows it may drop them). day: what a day of delay costs, P50 and P80. items: each open item with free (the last day it can clear free, on the plan: every activity at its likely length), under-way (nothing it holds is still to begin), costing (today is past free) and p50 and p80, what waiting on it costs a day today (nothing unless costing; then, run by run, the day's cost where the run's float is used up too). today: the same for all of them at once, a day counted once. next: the earliest free day still to come (\"\" when none). Example: (n : network [[[id : \"a\", start : \"2026-12-07\", days : 3], [id : \"b\", start : \"2026-12-07\", days : 1]], weekdays, \"2026-12-08\"], its : [[id : \"rfi-1\", holds : [\"a\"]], [id : \"rfi-2\", holds : [\"b\"]]], w : wait-said [n, its, wait-runs [n acts, n risks, held-places [n, its], [400, 400, 400], 4, draws 1]], [w items each [i | [i free, i costing, i p80]], w today p80, w next]) gives [[[\"2026-12-07\", true, 400], [\"2026-12-09\", false, 0]], 400, \"2026-12-09\"]"
 wait-said : [net items rows |

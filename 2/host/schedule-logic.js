@@ -1,4 +1,5 @@
-// Relationship vocabulary of the canonical Schedule engine. Preserve duplicate
-// input so authors can flag bad logic rather than silently normalizing it away.
+// The canonical activity record's relationship fields. Signed lag is in workdays.
 export const parseIds=v=>(Array.isArray(v)?v:String(v??'').split(',')).map(x=>String(x).trim()).filter(Boolean);
-export const edges=a=>[...parseIds(a.after).map(id=>({id,type:'FS'})),...parseIds(a.with).map(id=>({id,type:'SS'}))];
+export const relationFields={FS:'after',SS:'with',FF:'finish-after',SF:'finish-with'};
+export const edges=a=>Object.entries(relationFields).flatMap(([type,field])=>parseIds(a[field]).map(id=>({id,type,...(a.lag?.[id]?{lag:Number(a.lag[id])}:{})})));
+export const relationshipOffset=(p,q,type,lag=0)=>({FS:p,SS:0,FF:Math.max(0,p-1)-Math.max(0,q-1),SF:-Math.max(0,q-1)})[type]+lag;
