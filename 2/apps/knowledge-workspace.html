@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Knowledge · TaskIAP</title>
+<meta name="description" content="Assumption verification, lessons discovery and application feedback, linked to project work.">
+<link rel="icon" href="/icons/taskiap-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="knowledge-workspace.css">
+</head><body>
+<div class="top"><a href="atlas.html">CORE</a></div>
+<main class="page kw" id="knowledge">
+ <header class="kw-head"><div><p class="kw-kicker">PROJECT KNOWLEDGE</p><h1 id="title">Assumptions</h1><p id="subtitle">Test planning premises before they become expensive surprises.</p></div><nav aria-label="Knowledge tools" class="kw-links"><a href="lessons-ahead.html">Lessons ahead</a><a id="register-link" href="assumptions.html">Register</a><a href="atlas.html">CORE</a></nav></header>
+ <nav class="kw-modes" aria-label="Knowledge views"><button type="button" data-view="assumptions" aria-pressed="true">Assumption review</button><button type="button" data-view="lessons" aria-pressed="false">Lessons &amp; application</button></nav>
+ <div class="kw-context">
+  <label><span id="project-caption">Project</span><select id="project" disabled></select></label>
+  <label>As-of date<input id="asof" type="date" required></label>
+  <label class="kw-actor">Reviewer's name<input id="actor" type="text" maxlength="80" placeholder="Name recorded with changes" autocomplete="name"></label>
+ </div>
+ <div class="kw-notice-row"><p id="notice" role="status" aria-live="polite">Reading the shared project records…</p><button type="button" id="reload" class="kw-quiet">Reload records</button></div>
+ <section id="workspace" hidden>
+  <div class="kw-summary" id="summary" aria-label="Overview"></div>
+  <section id="discovery" hidden aria-label="Discover lessons for a piece of work"></section>
+  <div class="kw-filters">
+   <label class="kw-query">Find<input id="query" type="search" placeholder="Title, evidence, owner, link…" autocomplete="off"></label>
+   <label id="secondary-wrap">Owner<select id="secondary"></select></label>
+   <label>Review queue<select id="focus"></select></label>
+   <button id="new" type="button" class="kw-primary">New assumption</button>
+  </div>
+  <div class="kw-grid">
+   <section class="kw-list" aria-label="Matching knowledge records">
+    <div class="kw-list-head"><span id="count"></span><div class="kw-pagination"><button id="prev" type="button" aria-label="Previous records">Previous</button><button id="next" type="button" aria-label="Next records">Next</button></div></div>
+    <div id="rows"></div>
+   </section>
+   <section class="kw-inspector" id="inspector" aria-label="Record details" tabindex="-1">
+    <div id="detail"><p class="kw-empty">Choose a record to inspect its basis, review or application.</p></div>
+   </section>
+  </div>
+ </section>
+ <footer>TaskIAP · The same local SQLite project records and change history as CORE. <span id="footer-note"></span></footer>
+</main>
+<script type="module" src="../host/frame.js"></script><script type="module" src="knowledge-workspace.js"></script>
+</body></html>

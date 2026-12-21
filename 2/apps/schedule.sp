@@ -16,6 +16,7 @@ examples :
   [id : "activity-inspect", project : "harbour-island", name : "Inspection, site offices", start : "2027-04-26", finish : "2027-04-26", pct : 0, crew : "", after : "activity-power", bstart : "2027-04-26", bfinish : "2027-04-26"]
 
 start :
+  loading : false, load-refs : [], load-ks : [], load-step : 0
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : "", nodes : [], components : [], requirements : [], scope-nodes : [], selected-context : [], area : ""
   zoom : "month", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false, trace-more : false
   plan : [rows : [], finish : "", base : ""]
@@ -26,10 +27,10 @@ start :
 field-or : [a k d | v : (a get k), if (v = none or (v = "")) [d, v]]
 
 #working-days : "an activity's working days, as 1.0's engine counts them (PATH's rule): from its start to its finish on the weekdays calendar, 1 at least; 0 for a milestone (one day, no crew)"
-days-of : [a | if (a start = (a finish) and (field-or [a, "crew", ""] = "")) [0, weekdays index (a finish) - (weekdays index (a start)) + 1 max 1]]
+days-of : [a | if (milestone-of a) [0, weekdays index (a finish) - (weekdays index (a start)) + 1 max 1]]
 
 #a-length : "an activity with a new length in working days: its start kept, its finish moved to match"
-with-days : [a n | a .. [finish := (weekdays add [a start, n - 1 max 0])]]
+with-days : [a n | if (started-of a) [if (a has "remaining-days") [a .. [remaining-days := n], a .. [remaining-days : n]], a .. [finish := (weekdays add [a start, n - 1 max 0])]]]
 
 #links : "the ids an activity's after or with names (with commas), only those ids has (a lookup made once, each id : true)"
 links-of : [activity field ids | written : field-or [activity, field, ""], (written words join "") split "," keep [link | ids has link]]
@@ -39,7 +40,7 @@ network-of : [acts today items |
   ids : (acts each [activity | [activity id, true]] from-pairs)
   range : [a | if (field-or [a, "fastest", ""] != "" and (field-or [a, "slowest", ""] != "")) [[low : a fastest, high : a slowest], []]]
   held : [a | items keep [i | i date != "" and (i holds keep [h | h = (a id)] count > 0)] fold ["", [m i | if (i date > m) [i date, m]]]]
-  network [acts each [a | [id : a id, start : (actual-start-of a), days : (actual-days-of a), done : field-or [a, "pct", 0], after : links-of [a, "after", ids], with : links-of [a, "with", ids], finish-after : links-of [a, "finish-after", ids], finish-with : links-of [a, "finish-with", ids], lag : (a get "lag" else []), not-before : (a get "not-before" else ""), finish-by : (a get "finish-by" else ""), held-until : held a] .. (range a)], weekdays, today]
+  network [acts each [a | [id : a id, start : (actual-start-of a), days : (actual-days-of a), milestone : ((a get "activity-type" else "") = "Milestone"), started : (started-of a), retained : ((a get "progress-mode" else "") = "Retained logic" and ((a get "actual-start" else "") != "") and ((a get "actual-start" else "") <= today)), remaining-days : (a get "remaining-days" else ""), done : field-or [a, "pct", 0], after : links-of [a, "after", ids], with : links-of [a, "with", ids], finish-after : links-of [a, "finish-after", ids], finish-with : links-of [a, "finish-with", ids], lag : (a get "lag" else []), not-before : (a get "not-before" else ""), finish-by : (a get "finish-by" else ""), held-until : held a] .. (range a)], weekdays, today]
 ]
 
 #the-plan : "the activities in view worked out: each one's dates by the forward pass (no sooner than its own start, nor than what it waits for), its float and whether it's critical by the backward pass, its baseline and the variance (working days its finish is past the baseline's), the working days its logic pushed it past its own start (pushed), and its links to those in view; earliest first"
@@ -54,7 +55,7 @@ plan-of :
     r : (sch activities k), a : (by get (r id) 1)
     bs : field-or [a, "bstart", a start], bf : field-or [a, "bfinish", a finish]
     was : (weekdays date-at (net acts k start))
-    [id : r id, name : a name, project : a project, crew : field-or [a, "crew", ""], wbs : field-or [a, "wbs", ""], start : r start, finish : r finish, was : was, bstart : bs, bfinish : bf, late-start : r late-start, late-finish : r late-finish, days : r days, float : r float, critical : (r critical and (field-or [a, "pct", 0] < 100)), milestone : (r days = 0), pct : field-or [a, "pct", 0], pushed : (r at - (net acts k start) max 0), variance : (wd (r finish) - (wd bf)), after : (links-of [a, "after", ids] each [x | [x, "fs"]]) .. (links-of [a, "with", ids] each [x | [x, "ss"]]) .. (links-of [a, "finish-after", ids] each [x | [x, "ff"]]) .. (links-of [a, "finish-with", ids] each [x | [x, "sf"]]), constraint : field-or [a, "constraint", ""], p50 : "", p80 : "", chance : 0]
+    [id : r id, name : a name, project : a project, crew : field-or [a, "crew", ""], wbs : field-or [a, "wbs", ""], start : r start, finish : r finish, was : was, bstart : bs, bfinish : bf, late-start : r late-start, late-finish : r late-finish, days : r days, remaining : r remaining, retained : r retained, resume : r resume, logic-at : r logic-at, logic-days : r logic-days, started : (started-of a), float : r float, critical : (r critical and (field-or [a, "pct", 0] < 100)), milestone : (r days = 0), pct : field-or [a, "pct", 0], pushed : (r logic-at - (net acts k start) max 0), variance : (wd (r finish) - (wd bf)), after : (links-of [a, "after", ids] each [x | [x, "fs"]]) .. (links-of [a, "with", ids] each [x | [x, "ss"]]) .. (links-of [a, "finish-after", ids] each [x | [x, "ff"]]) .. (links-of [a, "finish-with", ids] each [x | [x, "sf"]]), constraint : field-or [a, "constraint", ""], p50 : "", p80 : "", chance : 0]
   ])
   base : (rows fold ["", [m r | if (r bfinish > m) [r bfinish, m]]])
   [rows : (rows sort [x y | if (x start = (y start)) [x finish < (y finish), x start < (y start)]]), finish : sch finish, base : base]
@@ -76,15 +77,45 @@ scope-lookup : [nodes ids |
 ]
 
 #first-open : "CORE's activities, the open items holding them, the WBS (its areas), today, who and the project in view"
-opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["components"]) each [k | [k, k records]]) from-pairs, scope : (scope-lookup [(ks get "wbs"), (found each [a | a get "wbs" else ""])]), planned (s .. [today := e today, who := e who, begin := e, view := (e project view-of), acts := found, nodes := (ks get "wbs"), scope-nodes := scope, components := (ks get "components"), requirements := (ks get "requirements"), iap := "iap-proposals" records, open := open-items [ks, found]])]
+opened : [s e | found : "activities" records, g : (s gen + 1), go : [on : "load-scope", gen : g] later, s .. [loading := true, gen := g, today := e today, who := e who, begin := e, view := (e project view-of), acts := found, open := [], plan := start plan, ran := false, odds := [], sel := "", selected-context := [], load-step := 0, load-ks := [], load-refs := []]]
+
+-- Exact candidates are selected in SQLite, then the same native hold resolver
+-- verifies links. One read per event keeps startup out of the 5s turn limit.
+near-records : [kind refs | if (refs count = 0) [[], (got : (try [kind related [references : refs]]), if ((got get "ok") = none) [kind records, got ok])]]
+load-scope : [s e |
+  if (e gen != (s gen)) [s, (
+    ws : (s acts each [a | a get "wbs" else ""] keep [w | w != ""] unique), refs : ((s acts each [a | a id]) .. ws)
+    scope : scope-lookup [[], ws]
+    cs : near-records ["components", refs]
+    go : [on : "load-requirements", gen : s gen] later
+    s .. [nodes := scope, scope-nodes := scope, components := cs, load-refs := (refs .. (cs each [c | c id]) unique)]
+  )]
+]
+load-requirements : [s e |
+  if (e gen != (s gen)) [s, (
+    qs : near-records ["requirements", s load-refs]
+    go : [on : "load-hold-kind", gen : s gen] later
+    s .. [requirements := qs, load-refs := (s load-refs .. (qs each [q | q id]) unique), load-ks := [components : s components, requirements : qs], load-step := 1]
+  )]
+]
+load-hold-kind : [s e |
+  if (e gen != (s gen)) [s, (
+    k : s load-step
+    if (k > (holding-kinds count)) [
+      (t : planned (s .. [loading := false, open := (open-items [s load-ks, s acts]), iap := "iap-proposals" records, load-ks := [], load-refs := []]), if (t sel = "") [t, selected [t, t sel]])
+      (kind : holding-kinds k, rows : near-records [kind, s load-refs], ks : (s load-ks with [kind, rows]), go : [on : "load-hold-kind", gen : s gen] later, s .. [load-ks := ks, load-step := (k + 1)])
+    ]
+  )]
+]
+
 
 #an-area : "an id shown (?show=, as Portfolio schedule's bars open it): an area of the project (a WBS node) draws only the activities under it, until All areas; an activity is picked, as a tap picks it"
 
 show-of : [s id | got : (try ["wbs" related [ids : [id]]]), ns : (if ((got get "ok") = none) [s nodes keep [n | n id = id], got ok]), if (ns count > 0) [s .. [area := id, sel := "", selected-context := [], menu := false, trace-more := false], if (act-of [s, id] = none) [s, selected [s, id]]]]
 area-name : [s | found : (s nodes keep [n | n id = (s area)]), if (found count = 0) ["", found 1 get "name" else (s area)]]
 
-#odds-from-path : "each activity's P50 and P80 finish and how often it was critical, from PATH's own page as it opens (begun-with, as TODAY and the project home read it): its network, its risks and the open items holding work, 500 runs with PATH's first dice. An asking from an older plan is let go"
-odds-in : [s e | if (e gen != (s gen)) [s, (p : (("path" begun-with (s begin with ["project", s view project])) get "plan"), if (p = none or (p said runs = 0)) [s, (o : odds-of [activity-odds [p net acts, p net risks, 500, draws 7], p net acts, p net calendar], s .. [ran := true, odds := (p net ids count times [k | [p net ids k, o k]]) from-pairs])])]]
+#odds-from-path : "Each activity’s P50/P80 and criticality from the same native schedule network, risk placement, hold inputs and PATH’s first dice (500 runs); no second full PATH page opening. An asking from an older plan is let go."
+odds-in : [s e | if (e gen != (s gen)) [s, (mine : (in-view [s acts, s view] each [a | a .. [length : days-of a]]), if (mine count = 0) [s, (net : hedge [network-of [mine, s today, s open], risks-in [in-view ["risks" records, s view], mine], [base : 0, per-day : 0, planned : s today]], o : odds-of [activity-odds [net acts, net risks, 500, draws 7], net acts, net calendar], s .. [ran := true, odds := (net ids count times [k | [net ids k, o k]]) from-pairs])])]]
 
 act-of : [s id | found : (s acts keep [x | x id = id]), if (found count = 0) [none, found 1]]
 row-of : [s id | found : (s plan rows keep [x | x id = id]), if (found count = 0) [none, found 1]]
@@ -103,7 +134,7 @@ dragged :
   a : act-of [s, e id], r : row-of [s, e id]
   if (a = none or (r = none) or (e days = 0))
     s
-    if (r pct >= 100) [s .. [note := "{a name} is done: it stays where it was."], if (r pct > 0 and (e part != "end")) [s .. [note := "{a name} has started: it runs on from today. Drag its end to change its working days."], shifted [s, a, moved-to [a, r, e part, e days]]]]
+    if (r pct >= 100) [s .. [note := "{a name} is done: it stays where it was."], if (r started and (e part != "end")) [s .. [note := "{a name} has started: it runs on from today. Drag its end to change remaining days."], if (r started and (r milestone = false)) [(f : (r finish day-number + (e days) date), shifted [s, a, with-days [a, weekdays working-days [if (r retained) [r resume, s today], f] max 1]]), shifted [s, a, moved-to [a, r, e part, e days]]]]]
 
 #shifted : "an activity saved with new dates and the plan worked out again; the note says where it went and what moved with it"
 shifted :
@@ -130,7 +161,7 @@ stepped :
   a : act-of [s, e id], r : row-of [s, e id]
   if (a = none or (r = none))
     s
-    if (r pct >= 100) [s .. [note := "{a name} is done: it stays where it was."], if (e part = "end") [if (r days + (e n) < 1) [s .. [note := "{a name}: 1 working day is the least."], shifted [s, a, with-days [a .. [start := r start], r days + (e n)]]], if (r pct > 0) [s .. [note := "{a name} has started: it runs on from today. Change its days instead."], (st : (weekdays add [r start, e n]), shifted [s, a, a .. [start := st, finish := (weekdays add [st, r days - 1 max 0])]])]]]
+    if (r pct >= 100) [s .. [note := "{a name} is done: it stays where it was."], if (e part = "end") [if (r remaining + (e n) < 1) [s .. [note := "{a name}: 1 working day is the least."], shifted [s, a, with-days [if (r started) [a, a .. [start := r start]], r remaining + (e n)]]], if (r started) [s .. [note := "{a name} has started: it runs on from today. Change its days instead."], (st : (weekdays add [r start, e n]), shifted [s, a, a .. [start := st, finish := (weekdays add [st, r days - 1 max 0])]])]]]
 
 #pull-planning : "Interactive planning (1.0's plan.html, the room's wall): notes per trade on a wall of weeks from this week's Monday, each a piece of work and its working days, dragged to the week and trade it belongs in, a constraint marked on any (what must clear first), then committed: each note becomes an activity of the project in view, starting the Monday of its week (the next working day when that's a holiday), after the trade's note before it, its baseline the same dates"
 week-start : [s k | monday-of (s today) day-number + (k - 1 * 7) date]
@@ -201,7 +232,10 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", planned (state .. [view := state view .. [project := event is], odds := [], ran := false, sel := "", selected-context := [], wall := state wall .. [notes := (state wall notes keep [n | (n get "proposal") = none]), picked := "", confirm := []]])
+    "load-scope", load-scope [state, event]
+    "load-requirements", load-requirements [state, event]
+    "load-hold-kind", load-hold-kind [state, event]
+    "project", (t : (state .. [view := state view .. [project := event is], odds := [], ran := false, sel := "", selected-context := [], wall := state wall .. [notes := (state wall notes keep [n | (n get "proposal") = none]), picked := "", confirm := []]]), if (state loading) [t, planned t])
     "odds", odds-in [state, event]
     "zoom", state .. [zoom := event is, menu := false]
     "only", state .. [only := event is, menu := false]
@@ -295,11 +329,11 @@ detail :
   dock
     row [label (r name), if (r pct >= 100) [chip "done", if (r critical) [chip "critical" .. [class : "critical"], chip "float {r float}"]], if (r milestone) [chip "milestone", chip "{r pct}% done"], button ["Close", [on : "pick", id : r id]] .. [key : "Escape"]]
     para "{r start ddmmmyyyy} to {r finish ddmmmyyyy}{if (r milestone) ["", ", {r days} working day{plural (r days)}"]}; baseline {r bfinish ddmmmyyyy}, {if (r variance = 0) ["on it", if (r variance > 0) ["{r variance} working day{plural (r variance)} late", "{0 - (r variance)} working day{plural (r variance)} early"]]}.{if (r pushed > 0) [" Pushed {r pushed} working day{plural (r pushed)} by what it waits on.", ""]}"
-    para "Waits on {said waits}. Waited on by {said waited}.{if (r constraint = "") ["", " Constraint: {r constraint}."]}" .. [class : "quiet"]
+    para "Waits on {said waits}. Waited on by {said waited}.{if (r constraint = "") ["", " Constraint: {r constraint}."]}{if (r started and (r pct < 100)) [" {r remaining} working days remaining from {if (r retained) [r resume ddmmmyyyy, s today ddmmmyyyy]}.{if (r retained) [" Incoming logic retained; earlier actual start unchanged.", ""]}", ""]}" .. [class : "quiet"]
     link ["schedule-studio.html?project={act-of [s, r id] project}&date={s today}&activity={r id}", [label "Edit logic & preview"]] .. [class : "v-button"]
     activity-context [s, r]
     if (r p50 = "") [nothing, para "PATH's runs: P50 {r p50 ddmmmyyyy}, P80 {r p80 ddmmmyyyy}; critical in {r chance * 100 + 0.5 floor}% of runs." .. [class : "quiet"]]
-    if (r pct >= 100) [nothing, column [if (r pct > 0) [nothing, row [label "Move", button ["◀ 1 day earlier", [on : "step", id : r id, part : "move", n : -1]], button ["1 day later ▶", [on : "step", id : r id, part : "move", n : 1]]] .. [class : "steppers"]], if (r milestone) [nothing, row [label "Change days", button ["− 1 day", [on : "step", id : r id, part : "end", n : -1]], button ["+ 1 day", [on : "step", id : r id, part : "end", n : 1]]] .. [class : "steppers"]], para "In Edit dates mode, the bar's middle moves it and its right end changes its days." .. [class : "quiet"]]]
+    if (r pct >= 100) [nothing, column [if (r started) [nothing, row [label "Move", button ["◀ 1 day earlier", [on : "step", id : r id, part : "move", n : -1]], button ["1 day later ▶", [on : "step", id : r id, part : "move", n : 1]]] .. [class : "steppers"]], if (r milestone) [nothing, row [label (if (r started) ["Remaining days", "Change days"]), button ["− 1 day", [on : "step", id : r id, part : "end", n : -1]], button ["+ 1 day", [on : "step", id : r id, part : "end", n : 1]]] .. [class : "steppers"]], para "In Edit dates mode, the bar's middle moves it and its right end changes its days." .. [class : "quiet"]]]
 
 #finish-line : "the schedule's finish against the baseline's in a few words, and how late (working days)"
 lateness : [p | if (p finish = "" or (p base = "")) [0, weekdays index (p finish) - (weekdays index (p base))]]
@@ -310,7 +344,7 @@ gantt-view :
   rs : shown s
   pick : row-of [s, s sel]
   column
-    if (rs count = 0) [para (if (s only = "ahead") ["Nothing working in the next three weeks.", "No activities with this project in view."]), gantt [rows : rs, scope-nodes : (s scope-nodes each [n | [id : n id, name : field-or [n, "name", n id], parent : field-or [n, "parent", ""], type : field-or [n, "type", ""]]]), zoom : s zoom, zooms : ["quarter", "month", "week", "day"], today : s today, sel : s sel, hint : true, on : [on : "drag"], tap : [on : "pick"], pinch : [on : "zoom"]]]
+    if (rs count = 0) [para (if (s loading) ["Loading schedule and linked constraints…", if (s only = "ahead") ["Nothing working in the next three weeks.", "No activities with this project in view."]]), gantt [rows : rs, scope-nodes : (s scope-nodes each [n | [id : n id, name : field-or [n, "name", n id], parent : field-or [n, "parent", ""], type : field-or [n, "type", ""]]]), zoom : s zoom, zooms : ["quarter", "month", "week", "day"], today : s today, sel : s sel, hint : true, on : [on : "drag"], tap : [on : "pick"], pinch : [on : "zoom"]]]
     if (pick = none) [nothing, detail [s, (rs keep [r | r id = (s sel)] .. [pick]) 1]]
 
 wall-view :
@@ -335,7 +369,7 @@ key-line : "Red: critical. Thin line after a bar: its float. Grey line under it:
 
 #one-line-and-one-bar : "the page as a phone wants it (the frame's header has the project picker): one line with the title, the finish against the baseline and the counts; one slim bar with Gantt or Pull plan, a View menu (the zoom and the look-ahead) and Key; then the chart"
 #figures : "1.0's headline figures for the activities in view: how many, critical and not done, in progress, and starting in the next two weeks"
-figures : [s | rows : (s plan rows), fortnight : (s today day-number + 14 date), [[rows count, "activities"], [rows keep [r | r critical] count, "critical"], [rows keep [r | r pct > 0 and (r pct < 100)] count, "in progress"], [rows keep [r | r start >= (s today) and (r start <= fortnight)] count, "start in the next two weeks"]]]
+figures : [s | rows : (s plan rows), fortnight : (s today day-number + 14 date), [[rows count, "activities"], [rows keep [r | r critical] count, "critical"], [rows keep [r | r started and (r pct < 100)] count, "in progress"], [rows keep [r | r start >= (s today) and (r start <= fortnight)] count, "start in the next two weeks"]]]
 #heights : "heights counts: each count as a bar's height for a spark, 1 to 8 against the biggest, 0 for none"
 heights : [ns | top : (ns fold [0, [m n | m max n]]), ns each [n | if (n = 0) [0, n * 7 / top + 0.5 floor + 1]]]
 #spark-chart : "spark-chart [heights, labels]: a small chart for the project's home's tile, drawn as the home draws the finish: one bar a height (0 to 8), then a quiet row of short labels naming the ends or the buckets; an empty spark saying Nothing yet when no bar has a height"
@@ -358,7 +392,7 @@ draw :
   column
     row [heading title, label (finish-said p) .. [class : (if (lateness p > 0) ["late", ""])], today-label (s today)] .. [class : "sched-head"]
     headline (figures s)
-    row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], menu [button [(if (gantt-on) ["View{if (s only = "ahead") [" · ahead", ""]}", "More"]), [on : "menu"]], s menu, [if (gantt-on) [segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], nothing], if (gantt-on) [button [(if (s key) ["Hide key", "Show key"]), [on : "key"]] .. [active : s key], nothing], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Schedule controls"]] .. [class : "v-button"], button ["Close", [on : "menu"]] .. [key : "Escape"]]], csv-export ["schedule", table s]] .. [class : "sched-bar"]
+    row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], menu [button [(if (gantt-on) ["View{if (s only = "ahead") [" · ahead", ""]}", "More"]), [on : "menu"]], s menu, [if (gantt-on) [segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], nothing], if (gantt-on) [button [(if (s key) ["Hide key", "Show key"]), [on : "key"]] .. [active : s key], nothing], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Schedule controls"]] .. [class : "v-button"], link ["schedule-studio.html?project={s view project}&date={s today}&activity={s sel}&mode=status", [label "Status updates"]] .. [class : "v-button"], button ["Close", [on : "menu"]] .. [key : "Escape"]]], csv-export ["schedule", table s]] .. [class : "sched-bar"]
     if (s key and gantt-on) [para key-line .. [class : "quiet"], nothing]
     if (s area = "" or (gantt-on = false)) [nothing, row [chip (area-name s), button ["All areas", [on : "all-areas"]]] .. [class : "area"]]
     if (s note = "") [nothing, para (s note)]

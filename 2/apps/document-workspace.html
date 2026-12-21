@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Document control · TaskIAP</title><meta name="description" content="Control package revisions, submittal dispositions and contractual deliverables without inventing a second register."><link rel="icon" href="/icons/taskiap-mark.svg"><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="commercial-workspace.css"></head>
+<body data-commercial="document"><div class="top"></div><main class="page comm-page">
+<header class="comm-head"><div><p class="comm-kicker">DESIGN AND HANDOVER</p><h1>Document control</h1><p>Control package revisions, submittal dispositions and contractual deliverables without inventing a second register.</p></div><nav aria-label="Companion workspaces"><a href="commitment-workspace.html">Commitments</a><a href="drawing-viewer.html">Drawing viewer</a><a href="atlas.html">CORE</a></nav></header>
+<p id="comm-message" role="status" aria-live="polite">Opening shared project records…</p>
+<section id="comm-workspace" hidden>
+<div class="comm-context"><label>Project<select id="comm-project"></select></label><label>Data date<input id="comm-date" type="date"></label><button id="comm-reload" type="button">Refresh</button><span id="comm-source"></span></div>
+<nav id="comm-tabs" aria-label="Document kinds" hidden></nav>
+<div id="comm-kpis" class="comm-kpis" aria-label="Project summary"></div><p id="comm-summary-note" class="comm-muted"></p>
+<div class="comm-filters">
+<label class="comm-search">Find records<input type="search" id="comm-search" placeholder="Title, ID, vendor or linked work…"></label>
+<label>Status<select id="comm-status-filter"></select></label><label id="comm-party-label">Party<select id="comm-party"></select></label>
+<label id="comm-group-label">Type<select id="comm-group"></select></label><label>Scope<select id="comm-reference"><option value="primary">Controlling records</option><option value="all">Include references</option><option value="reference">References only</option></select></label>
+<label>Review focus<select id="comm-focus"></select></label>
+</div>
+<div class="comm-toolbar"><span id="comm-count"></span><label>View<select id="comm-view"></select></label><label>Sort<select id="comm-sort"></select></label><button id="comm-reset" type="button">Clear filters</button><button id="comm-export" type="button">Export shown CSV</button><button class="comm-primary" id="comm-add" type="button">New record</button></div>
+<div class="comm-split"><section class="comm-panel comm-list" aria-label="Document control register"><div id="comm-register"></div><nav class="comm-pages" id="comm-pages" aria-label="Register pages"><button id="comm-prev" type="button">Previous</button><span id="comm-page-count"></span><button id="comm-next" type="button">Next</button></nav></section>
+<aside id="comm-inspector" class="comm-panel comm-inspector" aria-label="Record detail"><h2>Select a record</h2><p class="comm-muted">Open a row to inspect it and its linked project work.</p></aside></div>
+</section><footer>TaskIAP · Shared browser project data · Fictional demonstration, not release or payment authorization</footer></main>
+<script type="module" src="../host/frame.js"></script><script type="module" src="commercial-workspace.js"></script></body></html>

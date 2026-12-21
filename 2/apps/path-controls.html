@@ -3,7 +3,7 @@
 <meta name="description" content="Activity register, logic trace, schedule quality and baseline variance from your project's working schedule.">
 <link rel="icon" href="/icons/home-180.png"><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="path-controls.css"></head>
 <body><div class="top"><button type="button" id="path-back">PATH</button></div><main class="page pc">
-<header class="pc-heading"><div><p class="pc-kicker">PATH / PROJECT CONTROLS</p><h1>Schedule controls</h1><p>Inspect activity logic, float, change against baseline and work coming up.</p></div><div class="pc-links"><a class="pc-btn pc-quiet" href="schedule-studio.html" id="studio-link">Schedule Studio ↗</a><a class="pc-btn pc-quiet" href="path.html" id="path-return">Forecast ↗</a></div></header>
+<header class="pc-heading"><div><p class="pc-kicker">PATH / PROJECT CONTROLS</p><h1>Schedule controls</h1><p>Inspect activity logic, float, change against baseline and work coming up.</p></div><div class="pc-links"><a class="pc-btn pc-quiet" href="schedule-studio.html" id="studio-link">Schedule Studio ↗</a><a class="pc-btn pc-quiet" href="schedule-studio.html?mode=status" id="status-link">Status updates</a><a class="pc-btn pc-quiet" href="path.html" id="path-return">Forecast ↗</a></div></header>
 <form class="pc-project" id="project-form"><label>Project<select id="project" required disabled></select></label><label>Data date<input type="date" id="today" required></label><button class="pc-btn pc-primary" id="run" disabled>Recalculate</button></form>
 <p id="pc-status" role="status" aria-live="polite">Reading project activities…</p>
 <section id="workspace" hidden>
@@ -15,7 +15,7 @@
   <label>Trade<select id="crew"><option value="">All trades</option></select></label>
   <label>WBS branch<select id="wbs"><option value="">All WBS</option></select></label>
   <label>Status<select id="status"><option value="">Any status</option><option value="not-started">Not started</option><option value="started">In progress</option><option value="done">Complete</option><option value="unknown">Unknown</option></select></label>
-  <label>Quality review<select id="issue"><option value="">Any check</option><option value="broken">Unresolved links</option><option value="no-pred">No predecessor</option><option value="no-succ">No successor</option><option value="baseline">No baseline</option><option value="wbs">Unresolved WBS</option><option value="dates">Invalid dates</option><option value="pct">Invalid progress</option><option value="negative">Negative float</option><option value="unplanned">Not calculated</option></select></label>
+  <label>Quality review<select id="issue"><option value="">Any check</option><option value="broken">Unresolved links</option><option value="no-pred">No predecessor</option><option value="no-succ">No successor</option><option value="baseline">No baseline</option><option value="wbs">Unresolved WBS</option><option value="dates">Invalid dates</option><option value="pct">Invalid progress</option><option value="actuals">Missing actual start</option><option value="remaining">Remaining duration estimated</option><option value="negative">Negative float</option><option value="unplanned">Not calculated</option></select></label>
   <label>Group<select id="group"><option value="">Flat list</option><option value="wbs">WBS</option><option value="crew">Trade</option><option value="owner">Owner</option></select></label>
 
 

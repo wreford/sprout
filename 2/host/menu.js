@@ -157,7 +157,11 @@ export function askDate(anchor, { min = '', max = '', value = '' }, pick) {
 export function linkTarget(el) {
   const a = el.closest?.('a[href]'); if (!a || a.closest('.top, #side, footer, nav') || !/^https?:/.test(a.href)) return null;
   const u=new URL(a.href), route=sourcePath(u.pathname).split('/').at(-1)?.replace(/\.html$/,'');
-  let id=u.searchParams.get('show'),kind=REGISTER_BY_ROUTE.get(route)?.kind||({pulse:'field-reports',schedule:'activities',path:'activities',wbs:'wbs',pack:'wbs',rounds:'round-plans'})[route]||'';
+  let id=u.searchParams.get('show'),kind=REGISTER_BY_ROUTE.get(route)?.kind||({pulse:'field-reports',schedule:'activities',path:'activities',wbs:'wbs',pack:'wbs',rounds:'round-plans','requirements-workspace':'requirements','risk-workspace':'risks','commitment-workspace':'commitments'})[route]||'';
+  if(route==='knowledge-workspace')kind=u.searchParams.get('view')==='lessons'?'lessons':'assumptions';
+  if(route==='document-workspace'){const k=u.searchParams.get('kind');kind=['submittals','deliverables','packages','documents'].includes(k)?k:'packages'}
+  if(route==='core-record'){kind=u.searchParams.get('kind')||'';id=u.searchParams.get('id')||id;}
+  if(u.origin!==location.origin){id=null;kind='';}
   if(route==='rounds'&&u.searchParams.get('kind')){const k=u.searchParams.get('kind');kind=k==='package'?'wbs':Object.hasOwn(SNAPSHOT_DATASETS,k)?k:kind;}
   if(route==='atlas'){const m=/^#rec=([^/]+)\/(.+)$/.exec(u.hash);if(m)try{kind=decodeURIComponent(m[1]);id=decodeURIComponent(m[2])}catch{}}
   return { el:a,link:new URL(canonicalHref(a.href,location.href),location.href).href,id:id||undefined,kind,project:u.searchParams.get('project')||'',title:a.textContent.trim() };
@@ -186,10 +190,17 @@ export function sproutTableItem({kind,project,ids,total=ids.length,label='Displa
 }
 function displaySproutError(e){import('./sprout-context.js').then(m=>m.reportError(e))}
 
+// The same raw editor is available for actual source records, not a new
+// record store or a replacement for their specialist actions.
+export function coreEditorItem(t){
+ if(!t?.id||typeof t.kind!=='string'||!t.kind||['meta','schedule-baselines'].includes(t.kind))return null;
+ if(t.link&&new URL(t.link,location.href).origin!==location.origin)return null;
+ return {text:'Edit all fields in CORE',href:'/2/apps/core-record.html?'+new URLSearchParams({kind:t.kind,id:t.id})};
+}
 export function linkItems(t) {
   const u=t.link?new URL(t.link,location.href):null, creator=t.id&&u?.origin===location.origin&&sourcePath(u.pathname).startsWith('/2/')&&creatorLink(t.id,'',u.searchParams.get('project')||'');
   return { head: t.id ? { id: t.id, title: t.title !== t.id ? t.title : '' } : null,
-    groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [sproutItem(t), creator && { text: 'Build view with blocks', href: creator }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
+    groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [coreEditorItem(t),sproutItem(t), creator && { text: 'Build view with blocks', href: creator }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
 }
 
 // Standard fallback for standalone workbenches, without stealing CAD/4D or
@@ -198,6 +209,11 @@ export function attachPageMenu(){
  attach({off:el=>!!el?.closest?.('canvas:not([data-context-menu]),[data-node],.theater,.taskiap-app-welcome,.sprout-highlight'),
    targetOf(el){
      const link=linkTarget(el);if(link)return link;
+     const record=el.closest?.('[data-record-kind][data-record-id]');
+     if(record?.dataset.recordKind&&record.dataset.recordId){
+       const {recordKind:kind,recordId:id}=record.dataset;
+       return {el:record,kind,id,title:record.getAttribute('aria-label')||id,link:new URL('/2/apps/core-record.html?'+new URLSearchParams({kind,id}),location.origin).href};
+     }
      const card=el.closest?.('[data-id],.card,.trace-row,.record,.b-card');
      if(card){const a=[...card.querySelectorAll('a[href]')].map(linkTarget).filter(t=>t?.id);
        if(a.length&&new Set(a.map(t=>t.kind+' '+t.id)).size===1)return {...a[0],el:card}}

@@ -10,15 +10,15 @@ export function createModel(records,plan,nodes=[]){
  const byId=new Map(), planBy=new Map((plan?.rows||[]).map(r=>[r.id,r])), graph=hierarchy(nodes), nodeBy=graph.byId;
 
  for(const a of records){const r=planBy.get(a.id)||null, pct=number(a.pct), baseline=Number.isFinite(day(a.bstart))&&Number.isFinite(day(a.bfinish))&&day(a.bfinish)>=day(a.bstart);
-  byId.set(a.id,{id:a.id,name:a.name||a.id,project:a.project,crew:a.crew||'',owner:a.owner||'',wbs:a.wbs||'',wbsAncestors:graph.ancestors(a.wbs),wbsName:nodeBy.get(a.wbs)?.name||a.wbs||'',plannedStart:a.start||'',plannedFinish:a.finish||'',start:r?.start||'',finish:r?.finish||'',lateStart:r?.['late-start']||'',lateFinish:r?.['late-finish']||'',freeFloat:null,duration:number(r?.days),float:number(r?.float),pct,critical:Boolean(r?.critical)&&!(pct>=100),baselineStart:baseline?a.bstart:'',baselineFinish:baseline?a.bfinish:'',variance:baseline?number(r?.variance):null,pushed:number(r?.pushed),constraint:a.constraint||'',notBefore:a['not-before']||'',finishBy:a['finish-by']||'',actualStart:a['actual-start']||'',actualFinish:a['actual-finish']||'',milestone:Boolean(r?.milestone),predecessors:edges(a),successors:[],flags:[]})
+  byId.set(a.id,{id:a.id,name:a.name||a.id,project:a.project,crew:a.crew||'',owner:a.owner||'',wbs:a.wbs||'',wbsAncestors:graph.ancestors(a.wbs),wbsName:nodeBy.get(a.wbs)?.name||a.wbs||'',plannedStart:a.start||'',plannedFinish:a.finish||'',start:r?.start||'',finish:r?.finish||'',lateStart:r?.['late-start']||'',lateFinish:r?.['late-finish']||'',freeFloat:null,duration:number(r?.days),remaining:number(r?.remaining),retained:!!r?.retained,resume:r?.resume||'',logicDuration:number(r?.['logic-days']),remainingEntered:number(a['remaining-days']),statusDate:a['status-date']||'',started:Boolean(r?.started||a['actual-start']||pct>0),float:number(r?.float),pct,critical:Boolean(r?.critical)&&!(pct>=100),baselineStart:baseline?a.bstart:'',baselineFinish:baseline?a.bfinish:'',variance:baseline?number(r?.variance):null,pushed:number(r?.pushed),constraint:a.constraint||'',notBefore:a['not-before']||'',finishBy:a['finish-by']||'',actualStart:a['actual-start']||'',actualFinish:a['actual-finish']||'',milestone:Boolean(r?.milestone),predecessors:edges(a),successors:[],flags:[]})
  }
  for(const a of byId.values())for(const p of a.predecessors){const b=byId.get(p.id);if(b)b.successors.push({id:a.id,type:p.type,...(p.lag?{lag:p.lag}:{})});else a.flags.push({key:'broken',label:'Missing '+p.type+' predecessor '+p.id})}
  // Projection of native early dates: relationship slack, not a second schedule.
  const wd=s=>Number.isFinite(day(s))?wdOf(dayOf(s)):NaN;
  for(const a of byId.values()){
   if(a.pct!==null&&a.pct>=100)continue;
-  const gaps=[];for(const e of a.successors){const b=byId.get(e.id);if(!b||Number(b.pct)>0||a.duration===null||b.duration===null)continue;
-   const gap=wd(b.start)-wd(a.start)-relationshipOffset(a.duration,b.duration,e.type,e.lag||0);
+  const gaps=[];for(const e of a.successors){const b=byId.get(e.id);if(!b||b.started&&!b.retained||a.duration===null||b.duration===null||a.retained&&e.type.startsWith("S"))continue;
+   const gap=wd(b.resume||b.start)-wd(a.resume||a.start)-relationshipOffset(a.logicDuration??a.duration,b.logicDuration??b.duration,e.type,e.lag||0);
    if(Number.isFinite(gap)){(a.linkSlack??={})[e.id+":"+e.type]=gap;gaps.push(gap)}
   }
   const finishGap=wd(plan?.finish)-wd(a.finish);if(Number.isFinite(finishGap))gaps.push(finishGap);a.freeFloat=gaps.length?Math.max(0,Math.min(...gaps)):null;
@@ -32,13 +32,15 @@ export function createModel(records,plan,nodes=[]){
   if(!a.wbs||!nodeBy.has(a.wbs))a.flags.push({key:'wbs',label:'No resolved WBS'})
   if(!Number.isFinite(day(a.plannedStart)+day(a.plannedFinish))||day(a.plannedFinish)<day(a.plannedStart))a.flags.push({key:'dates',label:'Invalid saved dates'})
   if(a.pct===null||a.pct<0||a.pct>100)a.flags.push({key:'pct',label:'Invalid or missing progress'})
+  if(a.started&&a.pct<100&&!a.actualStart)a.flags.push({key:'actuals',label:'Missing reported actual start'});
+  if(a.started&&a.pct<100&&!a.milestone&&a.remainingEntered===null)a.flags.push({key:'remaining',label:'Remaining duration not explicitly entered'});
   if(a.float!==null&&a.float<0)a.flags.push({key:'negative',label:'Negative float'})
   if(!planBy.has(a.id))a.flags.push({key:'unplanned',label:'Not in calculated schedule'})
  }
  return {rows,byId,nodeBy,finish:plan?.finish||'',planError:plan?.error||''}
 }
 const fields=['name','id','crew','owner','wbs','wbsName'];
-export const status=a=>a.pct===null?'unknown':a.pct>=100?'done':a.pct>0?'started':'not-started';
+export const status=a=>a.pct===null?'unknown':a.pct>=100?'done':(a.started||a.pct>0)?'started':'not-started';
 export function matches(a,f={}){
  const words=String(f.search||'').toLowerCase().trim().split(/\s+/).filter(Boolean);
  if(words.some(w=>!fields.some(k=>String(a[k]||'').toLowerCase().includes(w))))return false;
@@ -67,5 +69,5 @@ export function trace(model,id,direction,max=10000){
  return found;
 }
 export function kpis(rows){return {total:rows.length,critical:rows.filter(a=>a.critical).length,lowFloat:rows.filter(a=>a.float!==null&&a.float<=5&&status(a)!=='done').length,late:rows.filter(a=>a.variance!==null&&a.variance>0&&status(a)!=='done').length,uncertain:rows.filter(a=>a.flags.some(q=>q.key==='broken'||q.key==='unplanned'||q.key==='dates')).length}}
-export function csv(rows){const heads=['Activity ID','Name','WBS','Crew','Owner','Progress %','Forecast start','Forecast finish','Late finish','Duration working days','Total float working days','Free float working days','Baseline start','Baseline finish','Finish variance working days','Critical','Predecessors','Successors','Quality checks'];
- return csvRows([heads,...rows.map(a=>[a.id,a.name,a.wbs,a.crew,a.owner,a.pct,a.start,a.finish,a.lateFinish,a.duration,a.float,a.freeFloat,a.baselineStart,a.baselineFinish,a.variance,a.critical?'Yes':'No',a.predecessors.map(p=>p.id+' '+p.type+(p.lag?' '+(p.lag>0?'+':'')+p.lag+'d':'')).join('; '),a.successors.map(p=>p.id+' '+p.type+(p.lag?' '+(p.lag>0?'+':'')+p.lag+'d':'')).join('; '),a.flags.map(q=>q.label).join('; ')])],true)+'\r\n'}
+export function csv(rows){const heads=['Activity ID','Name','WBS','Crew','Owner','Progress %','Forecast start','Forecast finish','Late finish','Duration working days','Forecast remaining working days','Entered remaining working days','Status date','Resume date','Retained logic','Total float working days','Free float working days','Baseline start','Baseline finish','Finish variance working days','Critical','Predecessors','Successors','Quality checks'];
+ return csvRows([heads,...rows.map(a=>[a.id,a.name,a.wbs,a.crew,a.owner,a.pct,a.start,a.finish,a.lateFinish,a.duration,a.remaining,a.remainingEntered,a.statusDate,a.resume,a.retained?'Yes':'No',a.float,a.freeFloat,a.baselineStart,a.baselineFinish,a.variance,a.critical?'Yes':'No',a.predecessors.map(p=>p.id+' '+p.type+(p.lag?' '+(p.lag>0?'+':'')+p.lag+'d':'')).join('; '),a.successors.map(p=>p.id+' '+p.type+(p.lag?' '+(p.lag>0?'+':'')+p.lag+'d':'')).join('; '),a.flags.map(q=>q.label).join('; ')])],true)+'\r\n'}

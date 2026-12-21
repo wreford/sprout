@@ -18,7 +18,7 @@ export const VIEWS=Object.freeze({
  wbs:route('SCOPE','Work breakdown','app',false,['wbs']),
  pack:route('PACK','Work package readiness','app',true,['package']),
  stock:route('STOCK','Material receipt, custody, inspections and kits','app',true,['material','package']),
- requirements:route('TRACE','Requirements and accountability'),
+ requirements:route('TRACE','Requirements allocation, verification and accountability','app',true,[],'/2/apps/requirements-workspace.html'),
  atlas:route('CORE','Project data and registers','app',true),
  'core-workbench':route('CORE Workbench','Sheet, board and pivot','workbench',true,[],'/2/apps/atlas.html#workbench'),
  sops:route('PROCS','Controlled procedures'),
@@ -44,8 +44,13 @@ export const VIEWS=Object.freeze({
  triage:route('Triage','Project review stream','view',true,[],'/2/lab/triage.html'),
  'contract-blackout':route('Contract deliverables','Contract obligations','view',true,[],'/2/lab/contract-blackout.html'),
  'sprout':route('Sprout','Build project views, edit programs and learn Sprout','view',false,[],'/2/lab/sprout.html'),
- ...Object.fromEntries(REGISTERS.filter(r=>!['requirements','field-reports','daily','rfi','stock','../lab/contract-blackout'].includes(r.route)).map(r=>[r.route,route(r.label.replace(/^TRACE · /,''),'Project register') ])),
+ ...Object.fromEntries(REGISTERS.filter(r=>!['requirements','field-reports','daily','rfi','stock','packages','submittals','../lab/contract-blackout'].includes(r.route)).map(r=>[r.route,route(r.label.replace(/^TRACE · /,''),'Project register') ])),
  ...Object.fromEntries([['time','Time'],['calculators','Field calculators'],['waiting','Changes waiting'],['portfolio','Portfolio schedule'],['metrics','Metrics'],['charts3d','3D charts'],['org-chart','Org chart'],['library','Component library'],['carbon','Carbon'],['holdback','Holdback'],['learning-curve','Learning curve'],['lessons-ahead','Lessons ahead'],['milestones-ahead','Milestones ahead'],['people-on-site','People on site'],['rentals','Rentals'],['till-receipt','Till receipt']].map(([k,v])=>[k,route(v,'Project tool')])),
+ risks:route('Risk register','Inherent, current and target risk with treatment','workbench',true,[],'/2/apps/risk-workspace.html'),
+ assumptions:route('Assumptions','Validate planning assumptions and impact','workbench',true,[],'/2/apps/knowledge-workspace.html?view=assumptions'),
+ lessons:route('Lessons learned','Find and apply project lessons','workbench',true,[],'/2/apps/knowledge-workspace.html?view=lessons'),
+ commitments:route('Commitments','Commercial commitment and invoicing ledger','workbench',true,[],'/2/apps/commitment-workspace.html'),
+ 'document-workspace':route('Document control','Packages, submittals and contract deliverables','workbench',true,[],'/2/apps/document-workspace.html'),
  lab:route('Lab','Prototypes and demos','resource',false,[],'/2/lab/'),
  introductions:route('Tool introductions','Product animations','resource',false,[],'/#tools'),
  notes:route('Notes','Design notes','resource',false,[],'/all.html'),
@@ -78,7 +83,10 @@ const RELATED={
  wbs:['scope-path','budget','path-controls','core-workbench','pack'],
  pack:['stock','site-pack','rounds','scope-path','path-controls'],
  stock:['pack','site','wbs','atlas','commitments'],
- requirements:['atlas','core-workbench','pack','sops'],
+ requirements:['document-workspace','atlas','core-workbench','pack','sops'],
+ risks:['path','path-controls','assumptions','schedule-studio'],
+ assumptions:['path','risks','requirements','wbs'],
+ 'document-workspace':['requirements','drawing-viewer','pack','commitments'],
  atlas:['core-workbench','requirements','wbs','handoff'],
  'core-workbench':['atlas','requirements','wbs','handoff'],
  sops:['requirements','pack','atlas'],
@@ -101,13 +109,13 @@ export const TREE=[
  ['PULSE',['pulse','field-reports','pulse-path','time']],
  ['ROUNDS',['rounds']],
  ['SITE',['site','site-path','site-pulse','site-pack','site-inspect']],
- ['PATH',['path','schedule','schedule-studio','path-controls','path-multiverse','path-hail-mary','portfolio','milestones-ahead']],
+ ['PATH',['path','schedule','schedule-studio','path-controls','path-multiverse','path-hail-mary','risks','assumptions','portfolio','milestones-ahead']],
  ['IAP',['iap-room']],
- ['SCOPE',['wbs','scope-detail','scope-path','budget','factors','carbon','holdback','learning-curve']],
- ['PACK',['pack','pack-unlock','pack-jar','rounds-pack','packages','commitments','rentals']],
+ ['SCOPE',['wbs','scope-detail','scope-path','budget','commitments','factors','carbon','holdback','learning-curve']],
+ ['PACK',['pack','pack-unlock','pack-jar','rounds-pack','rentals']],
  ['STOCK',['stock']],
- ['TRACE',['requirements','trace-legal','permits','safety','contract-blackout']],
- ['CORE',['atlas','core-workbench','triage',['Design & decisions',['rfi','submittals','assumptions','decisions','issues','risks']],['Actions & changes',['minutes','actions','punch','change-orders','waiting','till-receipt']],['People & knowledge',['orgs','contacts','pipeline','interactions','lessons','lessons-ahead','fleet','modules','standards']]]],
+ ['TRACE',['requirements','document-workspace','trace-legal','permits','safety','contract-blackout']],
+ ['CORE',['atlas','core-workbench','triage',['Design & decisions',['rfi','decisions','issues']],['Actions & changes',['minutes','actions','punch','change-orders','waiting','till-receipt']],['People & knowledge',['orgs','contacts','pipeline','interactions','lessons','lessons-ahead','fleet','modules','standards']]]],
  ['PROCS',['sops','toolbox-talks']],
  ['XTRŮD',['xtrud','drawing-viewer','xtrud-study','library','calculators']],
  ['Resources',['lab','introductions','sprout','sqlite','notes','bootcamp','about']]
@@ -134,6 +142,12 @@ export function routeOf(address){
  if(/\/parametricIDE\/(?:index\.html)?$/.test(u.pathname))return 'xtrud';
  if(name==='xtrud'&&(u.searchParams.get('view')==='study'||u.searchParams.has('model')))return 'xtrud-study';
  if(name==='app')return u.searchParams.get('name')||'';
+ if(name==='core-record')return 'atlas';
+ if(name==='requirements-workspace')return 'requirements';
+ if(name==='risk-workspace')return 'risks';
+ if(name==='commitment-workspace')return 'commitments';
+ if(name==='knowledge-workspace')return u.searchParams.get('view')==='lessons'?'lessons':'assumptions';
+ if(name==='document-workspace'||name==='packages'||name==='submittals')return 'document-workspace';
  if(name==='atlas'&&/^#workbench(?:=|$)/.test(u.hash))return 'core-workbench';
  
  return name||'';
@@ -163,6 +177,10 @@ export function contextOf(address,override={}){
  return c;
 }
 export function viewURL(key,c={}){
+ if(key==='packages'||key==='submittals'){
+  const address=viewURL('document-workspace',c);if(!address)return null;
+  const u=new URL(address,'https://taskiap.com');u.searchParams.set('kind',key);return u.pathname+u.search+u.hash;
+ }
  const v=VIEWS[key];if(!v)return null;
  if(v.group==='personal')return canonicalHref(v.path);   // navigation only; no personal task data enters project context
  // Original Sprout apps are explicitly Harbour Island only. Never pass another
@@ -185,7 +203,7 @@ export function viewURL(key,c={}){
  }
  return canonicalHref(u.pathname+u.search+u.hash);
 }
-const aliases={'inventory':'stock','materials':'stock','core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds-pack','site + path':'site-path','site + pulse':'site-pulse','site + pack':'site-pack','pulse + path':'pulse-path','scope + path':'scope-path','site inspector':'site-inspect','spatial photos':'site-pulse','workface clashes':'site-pack','project development':'site-path','timeline images':'pulse-path'};
+const aliases={'packages':'document-workspace','design packages':'document-workspace','submittals':'document-workspace','documents':'document-workspace','inventory':'stock','materials':'stock','core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds-pack','site + path':'site-path','site + pulse':'site-pulse','site + pack':'site-pack','pulse + path':'pulse-path','scope + path':'scope-path','site inspector':'site-inspect','spatial photos':'site-pulse','workface clashes':'site-pack','project development':'site-path','timeline images':'pulse-path'};
 export function viewKey(s){
  const n=String(s).trim().toLowerCase().replaceAll('ů','u').replace(/\s*\+\s*/g,' + ').replace(/\s+/g,' ');
  return aliases[n]||Object.keys(VIEWS).find(k=>k===n||VIEWS[k].label.toLowerCase().replaceAll('ů','u')===n)||null;

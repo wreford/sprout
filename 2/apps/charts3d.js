@@ -1,3 +1,4 @@
+import {expectedRiskCost} from '../host/risk-assessment.js';
 // 3D charts, in 2.0 (1.0's workspace/#/charts3d): numbers from what's in view as bars in 3D, one block for each value,
 // its height its value, on a base plate; the table under it is the exact data. The tables are 1.0's (DATASETS in
 // workspace/chart3d.js, copied: that file loads 1.0's core) worked out from 1.0's own records in the shared store, and
@@ -32,7 +33,7 @@ const DATASETS = {
     const ps = inView();
     return { title: "Budget and forecast", unit: "dollars", money: true, cols: ps.map(p => p.title), rows: [{ label: "Budget", colour: "#94a3b8", values: ps.map(p => p.budget) }, { label: "Forecast", colour: "#0891b2", values: ps.map(p => p.forecast) }] }; } },
   risk: { label: "Open risk exposure, by project", make() {
-    const ps = inView(), ex = p => db.risks.filter(r => r.project === p.id && r.status !== "Closed").reduce((t, r) => t + r.cost * r.p / 5, 0), keep = ps.filter(p => ex(p) > 0);
+    const ps = inView(), ex = p => db.risks.filter(r => r.project === p.id && r.status !== "Closed").reduce((t, r) => t + (expectedRiskCost(r)??0), 0), keep = ps.filter(p => ex(p) > 0);
     return { title: "Open risk exposure (cost × likelihood)", unit: "dollars", money: true, cols: keep.map(p => p.title), rows: [{ label: "Exposure", colour: "#db2777", values: keep.map(ex) }] }; } },
   reqs: { label: "Requirements by project: met, open, not met", make() {
     const ps = inView().filter(p => db.requirements.some(r => r.project === p.id)), n = (p, s) => db.requirements.filter(r => r.project === p.id && r.status === s && !/^need-/.test(r.id)).length;
