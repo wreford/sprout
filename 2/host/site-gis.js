@@ -1,5 +1,5 @@
 import { heightAt } from '../../engine/terrain.js';
-import { screenings, parseGeoJSON, exportGeoJSON, mapGeometry, metresFromLonLat } from './site-gis-model.js';
+import { screenings, parseGeoJSON, exportGeoJSON, mapGeometry, metresFromLonLat, modelEnvelopeLayers } from './site-gis-model.js';
 
 const KIND='site-gis-layers';
 const colours=['#1868ab','#b35420','#7a42a0','#238770','#b43c61'];
@@ -41,7 +41,7 @@ export function installGis(el,u,repaint) {
   layers.append(legend,desc,controls,native,list,form,message);
   tools.append(read);
   el.querySelector('.site-layers').setAttribute('aria-label','Map layers');
-  u.gis={list,message,read,source,date,file,save,exportButton,inspect:false,selected:null,settings:new Map(),projected:[],data:[],repaint};
+  u.gis={list,message,read,source,date,file,save,exportButton,inspect:false,selected:null,settings:new Map(),projected:[],data:[],modelLayers:[],importedRows:[],pickModel:id=>el._send?.({...u.n?.on,is:id}),repaint};
 }
 function checked(g,id){ return g.settings.get(id)?.enabled===true }
 function listRows(u) {
@@ -55,7 +55,7 @@ function listRows(u) {
     label.append(check,swatch,node('span',layer.name));
     const alpha=node('input');alpha.type='range';alpha.min='10';alpha.max='100';alpha.value=Math.round(state.alpha*100);alpha.setAttribute('aria-label',`${layer.name} opacity`);
     const percentage=node('output',`${alpha.value}%`);
-    const provenance=node('small',`${layer.imported?'User import · unverified':layer.source} · ${layer.date||'Source date unknown'}`,'gis-provenance'); provenance.title=layer.imported?layer.source:layer.description;
+    const provenance=node('small',`${layer.imported?'User import · unverified':layer.source} · ${layer.dateLabel?layer.dateLabel+' ':''}${layer.date||'Source date unknown'}`,'gis-provenance'); provenance.title=layer.imported?layer.source:layer.description;
     check.onchange=()=>{state.enabled=check.checked;slider.hidden=!state.enabled;row.classList.toggle('gis-on',state.enabled);g.exportButton.disabled=!g.data.some(l=>checked(g,l.id));if(!state.enabled && g.selected?.layer===layer.id) { g.selected=null; if(g.inspect)g.read.replaceChildren(node('p','Layer hidden. Tap another map feature to inspect.')) } g.repaint() };
     alpha.oninput=()=>{state.alpha=+alpha.value/100;percentage.textContent=`${alpha.value}%`;g.repaint()};
     const slider=node('div',null,'gis-opacity');slider.append(alpha,percentage);slider.hidden=!state.enabled;row.classList.toggle('gis-on',state.enabled);
@@ -69,16 +69,27 @@ async function fetchLayers(u,g,model) {
   const result=await S.query("select data from records where kind=? and data->>'model'=? order by pos, id",[KIND,model]);
   return result.map(r=>JSON.parse(r.data)).filter(r=>r.schema===1&&Array.isArray(r.features));
 }
+function refreshModelLayers(u,g,model){
+  const items=u.n?.items||[], date=u.n?.date||'', key=model==='harbour-island'?JSON.stringify([date,...items.map(i=>[i.id,i.box,i.state])]):'';
+  if(g.modelKey===key)return false;
+  g.modelKey=key;
+  g.modelLayers=model==='harbour-island'?modelEnvelopeLayers(items,date):[];
+  return true;
+}
+const composeLayers=g=>[...(g.model==='harbour-island'?screenings:[]),...g.modelLayers,...g.importedRows];
 export function loadGis(u,model) {
   const g=u.gis;
-  if(g.model===model&&g.loaded)return;
-  g.model=model;g.loaded=true;g.settings.clear();g.selected=null;
+  if(g.model===model&&g.loaded){
+    if(refreshModelLayers(u,g,model)){g.selected=null;g.data=composeLayers(g);listRows(u);if(g.inspect)g.read.replaceChildren(node('p','Model view changed. Tap a visible feature to inspect its linked record.'))}
+    return;
+  }
+  g.model=model;g.loaded=true;g.settings.clear();g.selected=null;g.modelKey=null;g.importedRows=[];refreshModelLayers(u,g,model);
   if(g.inspect)g.read.replaceChildren(node('p','Tap a visible map feature to inspect.'));
-  g.data=model==='harbour-island'?[...screenings]:[];listRows(u);g.save.disabled=true;
+  g.data=composeLayers(g);listRows(u);g.save.disabled=true;
   if(!model){note(g,'A stored model anchor is required for import.');return}
   if(![u.a.latitude,u.a.longitude,u.a.turn].every(Number.isFinite)||Math.abs(u.a.latitude)>=85.05112878||Math.abs(u.a.longitude)>180){note(g,'This model has no valid map anchor.');return}
   const refresh=async () => {
-    try { const rows=await fetchLayers(u,g,model); if(u.disposed||g.model!==model)return; g.data=[...(model==='harbour-island'?screenings:[]),...rows]; listRows(u);g.save.disabled=false;g.repaint() }
+    try { const rows=await fetchLayers(u,g,model); if(u.disposed||g.model!==model)return; g.importedRows=rows;g.data=composeLayers(g); listRows(u);g.save.disabled=false;g.repaint() }
     catch { if(g.model===model)note(g,'Shared store unavailable. Demo layers are still available; imported layers could not open.') }
   };
   g.refreshModel=refresh;
@@ -105,7 +116,7 @@ async function importFile(u) {
     const saved=await fetchLayers(u,g,model);
     if(!saved.some(l=>l.id===id))throw new Error('The shared store did not keep the layer.');
     if(g.model!==model)return;
-    g.file.value='';g.data=[...(model==='harbour-island'?screenings:[]),...saved];listRows(u);
+    g.file.value='';g.importedRows=saved;g.data=composeLayers(g);listRows(u);
     note(g,`Saved ${features.length} ${features.length===1?'feature':'features'} in “${name}” for this model.`);g.repaint();
   } catch(e) {note(g,e.message||'Import could not be saved.')}
   finally {g.save.disabled=false}
@@ -181,7 +192,8 @@ export function inspectGis(u,event,coords) {
     if(chosen){
       const {l,i,f}=chosen;
       g.selected={layer:l.id,feature:i};
-      g.read.append(node('strong',f.name),node('small',`${l.name} · ${l.source} · ${l.date||'Source date unknown'}`,'gis-provenance'),node('p',l.description,'gis-note'));
+      g.read.append(node('strong',f.name),node('small',`${l.name} · ${l.source} · ${l.dateLabel?l.dateLabel+' ':''}${l.date||'Source date unknown'}`,'gis-provenance'),node('p',l.description,'gis-note'));
+      if(l.derived&&f.modelElement)g.read.append(node('small',`Model item · ${f.modelElement} · ${f.modelState}`,'gis-provenance'),action('Select model item',()=>g.pickModel(f.modelElement)));
       if(hits.length>1){const select=node('select');select.setAttribute('aria-label','Overlapping features');
         hits.slice(0,40).forEach((h,j)=>{const opt=node('option',`${h.l.name}: ${h.f.name}`);opt.value=String(j);opt.selected=h===chosen;select.append(opt)});
         select.onchange=()=>show(hits[+select.value]);g.read.append(select);

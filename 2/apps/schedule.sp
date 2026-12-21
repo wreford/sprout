@@ -4,7 +4,7 @@ kind : "app"
 
 requires : ["save", "later", "apps"]
 
-about : "Schedule, 1.0's Gantt and its Interactive Planning in one app: the activities of the project in view (CORE's own records), worked out by ring 3's schedule core (the forward and backward pass, as PATH does), drawn as bars over a date axis you can drag. Drag a bar to move it, or its end to change its working days: the change is saved as this app's own event (the loop, the change log) and what follows it moves at once. Each bar shows its baseline and the variance in days, its float, whether it's critical, and the P50 to P80 finish from PATH's Monte Carlo runs. Opened on an area (a bar of Portfolio schedule), only its activities show, until All areas. Pull plan: notes per trade on a wall of weeks, dragged into place, a constraint marked, then committed into activities. The project's home draws its chart: the people on site by week for the twelve weeks ahead, from the activities' sizes."
+about : "Schedule, 1.0's Gantt and its Interactive Planning in one app: the activities of the project in view (CORE's own records), worked out by ring 3's schedule core (the forward and backward pass, as PATH does), drawn as bars over a date axis. Enable Edit dates to drag a bar to move it or its end to change its working days: the change is saved as this app's own event (the loop, the change log) and what follows it moves at once. Each bar shows its baseline and the variance in days, its float, whether it's critical, and the P50 to P80 finish from PATH's Monte Carlo runs. Opened on an area (a bar of Portfolio schedule), only its activities show, until All areas. Pull plan: notes per trade on a wall of weeks, dragged into place, a constraint marked, then committed into activities. The project's home draws its chart: the people on site by week for the twelve weeks ahead, from the activities' sizes."
 
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""]], portfolios : []]
 
@@ -16,8 +16,8 @@ examples :
   [id : "activity-inspect", project : "harbour-island", name : "Inspection, site offices", start : "2027-04-26", finish : "2027-04-26", pct : 0, crew : "", after : "activity-power", bstart : "2027-04-26", bfinish : "2027-04-26"]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : "", nodes : [], components : [], requirements : [], area : ""
-  zoom : "week", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false, trace-more : false
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : "", nodes : [], components : [], requirements : [], scope-nodes : [], selected-context : [], area : ""
+  zoom : "month", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false, trace-more : false
   plan : [rows : [], finish : "", base : ""]
   wall : [notes : [], trade : "", text : "", days : "5", picked : "", weeks : 8, confirm : []]
   iap : []
@@ -54,7 +54,7 @@ plan-of :
     r : (sch activities k), a : (by get (r id) 1)
     bs : field-or [a, "bstart", a start], bf : field-or [a, "bfinish", a finish]
     was : (weekdays date-at (net acts k start))
-    [id : r id, name : a name, crew : field-or [a, "crew", ""], start : r start, finish : r finish, was : was, bstart : bs, bfinish : bf, late-finish : r late-finish, days : r days, float : r float, critical : (r critical and (field-or [a, "pct", 0] < 100)), milestone : (r days = 0), pct : field-or [a, "pct", 0], pushed : (r at - (net acts k start) max 0), variance : (wd (r finish) - (wd bf)), after : (links-of [a, "after", ids] each [x | [x, "fs"]]) .. (links-of [a, "with", ids] each [x | [x, "ss"]]), constraint : field-or [a, "constraint", ""], p50 : "", p80 : "", chance : 0]
+    [id : r id, name : a name, project : a project, crew : field-or [a, "crew", ""], wbs : field-or [a, "wbs", ""], start : r start, finish : r finish, was : was, bstart : bs, bfinish : bf, late-finish : r late-finish, days : r days, float : r float, critical : (r critical and (field-or [a, "pct", 0] < 100)), milestone : (r days = 0), pct : field-or [a, "pct", 0], pushed : (r at - (net acts k start) max 0), variance : (wd (r finish) - (wd bf)), after : (links-of [a, "after", ids] each [x | [x, "fs"]]) .. (links-of [a, "with", ids] each [x | [x, "ss"]]), constraint : field-or [a, "constraint", ""], p50 : "", p80 : "", chance : 0]
   ])
   base : (rows fold ["", [m r | if (r bfinish > m) [r bfinish, m]]])
   [rows : (rows sort [x y | if (x start = (y start)) [x finish < (y finish), x start < (y start)]]), finish : sch finish, base : base]
@@ -67,12 +67,20 @@ planned :
   t : (if (mine count = 0) [s .. [gen := g, plan := start plan], s .. [gen := g, plan := plan-of [mine, s today, s open]]])
   (go : [on : "odds", gen : g] later, t)
 
+#scope-lookup : "Only the WBS IDs directly assigned to scheduled activities and their exact parent chain, read in batches through the common store. In fixture/pure contexts without related, the same ancestor closure operates on the provided rows."
+scope-lookup : [nodes ids |
+  gather : [wanted kept depth |
+    if (wanted count = 0 or (depth >= 64)) [kept, (got : (try ["wbs" related [ids : wanted]]), selected : (if ((got get "ok") = none) [nodes keep [n | (n id) is-in wanted], got ok]), seen : (kept .. selected each [n | n id]), parents : (selected each [n | n get "parent" else ""] keep [p | p != "" and (p is-in seen = false)] unique), gather [parents, kept .. selected, depth + 1])]
+  ]
+  gather [ids unique, [], 0]
+]
+
 #first-open : "CORE's activities, the open items holding them, the WBS (its areas), today, who and the project in view"
-opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["components"]) each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, begin := e, view := (e project view-of), acts := found, nodes := (ks get "wbs"), components := (ks get "components"), requirements := (ks get "requirements"), iap := "iap-proposals" records, open := open-items [ks, found]])]
+opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["components"]) each [k | [k, k records]]) from-pairs, scope : (scope-lookup [(ks get "wbs"), (found each [a | a get "wbs" else ""])]), planned (s .. [today := e today, who := e who, begin := e, view := (e project view-of), acts := found, nodes := (ks get "wbs"), scope-nodes := scope, components := (ks get "components"), requirements := (ks get "requirements"), iap := "iap-proposals" records, open := open-items [ks, found]])]
 
 #an-area : "an id shown (?show=, as Portfolio schedule's bars open it): an area of the project (a WBS node) draws only the activities under it, until All areas; an activity is picked, as a tap picks it"
 
-show-of : [s id | if (s nodes keep [n | n id = id] count > 0) [s .. [area := id, sel := "", menu := false, trace-more := false], if (act-of [s, id] = none) [s, s .. [sel := id, note := "", trace-more := false]]]]
+show-of : [s id | got : (try ["wbs" related [ids : [id]]]), ns : (if ((got get "ok") = none) [s nodes keep [n | n id = id], got ok]), if (ns count > 0) [s .. [area := id, sel := "", selected-context := [], menu := false, trace-more := false], if (act-of [s, id] = none) [s, selected [s, id]]]]
 area-name : [s | found : (s nodes keep [n | n id = (s area)]), if (found count = 0) ["", found 1 get "name" else (s area)]]
 
 #odds-from-path : "each activity's P50 and P80 finish and how often it was critical, from PATH's own page as it opens (begun-with, as TODAY and the project home read it): its network, its risks and the open items holding work, 500 runs with PATH's first dice. An asking from an older plan is let go"
@@ -193,14 +201,14 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", planned (state .. [view := state view .. [project := event is], odds := [], ran := false, sel := "", wall := state wall .. [notes := (state wall notes keep [n | (n get "proposal") = none]), picked := "", confirm := []]])
+    "project", planned (state .. [view := state view .. [project := event is], odds := [], ran := false, sel := "", selected-context := [], wall := state wall .. [notes := (state wall notes keep [n | (n get "proposal") = none]), picked := "", confirm := []]])
     "odds", odds-in [state, event]
     "zoom", state .. [zoom := event is, menu := false]
     "only", state .. [only := event is, menu := false]
     "show", show-of [state, event id]
     "all-areas", state .. [area := ""]
     "tab", state .. [tab := event is, note := ""]
-    "pick", state .. [sel := (if (state sel = (event id)) ["", event id]), note := "", trace-more := false]
+    "pick", if (state sel = (event id)) [state .. [sel := "", selected-context := [], note := "", trace-more := false], selected [state, event id]]
     "trace-more", state .. [trace-more := (state trace-more = false)]
     "drag", dragged [state, event]
     "days", change-days [state, event id, event text]
@@ -226,7 +234,7 @@ update :
 #shown : "the rows the Gantt draws: all, or the look-ahead (not done, working in the next three weeks), of the area shown or every one, with PATH's P50, P80 and how often critical once the runs are in"
 shown : [s |
   ahead : (s today day-number + 21 date)
-  inside : (if (s area = "") [[], (relevant : wbs-ancestor-closure [s nodes, (s acts each [a | a get "wbs" else ""])], wbs-subtree-ids [relevant, s area])])
+  inside : (if (s area = "") [[], (relevant : (if (s scope-nodes count = 0) [wbs-ancestor-closure [s nodes, (s acts each [a | a get "wbs" else ""])], s scope-nodes]), wbs-subtree-ids [relevant, s area])])
   mine : (if (s area = "") [s plan rows, s plan rows keep [r | act-of [s, r id] get "wbs" else "" is-in inside]])
   rs : (if (s only = "ahead") [mine keep [r | r pct < 100 and (r start <= ahead) and (r finish >= (s today))], mine])
   rs each [r | o : (if (s ran) [s odds get (r id), none]), if (o = none or (r pct >= 100)) [r, r .. [p50 := o p50, p80 := o p80, chance := o critical]]]
@@ -240,23 +248,44 @@ package-lineage : [nodes p id seen |
   )]
 ]
 
-#activity-context : "Native source links only: geometry by component activity, package by WBS ancestry, requirements by the same explicit relation rules as PATH. PULSE timeline opens filtered by actual activity; no claim of an observation."
+#activity-context : "Native links only. A selection reads exact relation candidates from the shared store; the draw uses the small result, not thousands of unrelated records."
+touches-activity : [q a ids |
+  named : (link-ids q) .. ((["wbs", "cwp", "pwp"] each [k | field-or [q, k, ""]]) keep [k | k != ""])
+  w : field-or [a, "wbs", ""]
+  (q get "project") = (a project) and (((a id) is-in named) or (w != "" and (w is-in (named .. [q id]))) or ((link-ids q) has-any [id | ids has id]))
+]
+
+context-of : [s a queried |
+  p : a project
+  w : field-or [a, "wbs", ""]
+  candidates : (if (queried) [("components" related [references : [a id]]), s components])
+  mapped : (candidates keep [c | (c get "project") = p and ((c get "activity") = (a id))])
+  ids : ((mapped each [c | [c id, true]]) from-pairs)
+  refs : (([a id, w] .. (mapped each [c | c id])) keep [id | id != ""] unique)
+  near : (if (queried) [("requirements" related [references : refs]), s requirements])
+  packages : package-lineage [(if (s scope-nodes count = 0) [s nodes, s scope-nodes]), p, w, []]
+  qs : (near keep [q | touches-activity [q, a, ids]])
+  [id : a id, mapped : mapped count, packages : packages, qs : (qs each [q | [id : q id]])]
+]
+
+selected : [s id | a : act-of [s, id], if (a = none) [s, (got : (try [context-of [s, a, true]]), ctx : (if ((got get "ok") = none) [context-of [s, a, false], got ok]), s .. [sel := id, selected-context := ctx, note := "", trace-more := false])]]
+
 activity-context : [s r |
   a : act-of [s, r id]
   p : a project
-  w : field-or [a, "wbs", ""]
-  mapped : (s components keep [c | (c get "project") = p and ((c get "activity") = (a id))])
-  packages : package-lineage [s nodes, p, w, []]
-  qs : (s requirements keep [q | (q get "project") = p and (holds-through [q, [a], [components : mapped]] count > 0)])
+  ctx : (if ((s selected-context get "id" else "") = (a id)) [s selected-context, context-of [s, a, false]])
+  mapped : ctx mapped
+  packages : ctx packages
+  qs : ctx qs
   trace-links : (qs each [q | link [(if (p = "harbour-island") ["requirements.html?show={q id}", "atlas.html?project={p}#rec=requirements/{q id}"]), [label "TRACE · {q id}"]] .. [class : "v-button"]])
   row ([
-    if (mapped count = 0) [nothing, link ["site-path.html?project={p}&date={s today}&activity={a id}&from=path", [label "SITE · geometry"]] .. [class : "v-button"]]
+    if (mapped = 0) [nothing, link ["site-path.html?project={p}&date={s today}&activity={a id}&from=path", [label "SITE · geometry"]] .. [class : "v-button"]]
   ] .. (packages each [n | link ["pack.html?project={p}&type={n type}&show={n id}", [label "PACK · {n name}"]] .. [class : "v-button"]]) .. (if (qs count <= 1) [trace-links, [button [(if (s trace-more) ["TRACE · close", "TRACE · {qs count}"]), [on : "trace-more"]]]]) .. [
     link ["pulse-path.html?project={p}&activity={a id}", [label "PULSE · timeline"]] .. [class : "v-button"]
   ] .. (if (qs count > 1 and (s trace-more)) [trace-links, []])) .. [class : "sched-context"]
 ]
 
-#one-activity : "the activity tapped, as a sheet at the bottom: its dates against the baseline, float or critical, what pushed it, what it waits on and what waits on it, PATH's P50 and P80, its constraint, and big steppers to move it or change its days (dragging the bar does the same)"
+#one-activity : "the activity tapped, as a sheet at the bottom: its dates against the baseline, float or critical, what pushed it, what it waits on and what waits on it, PATH's P50 and P80, its constraint, and big steppers to move it or change its days (enable Edit dates to drag bars)"
 detail :
   s r |
   name-of : [id | x : row-of [s, id], if (x = none) [id, x name]]
@@ -270,7 +299,7 @@ detail :
     link ["schedule-studio.html?project={act-of [s, r id] project}&date={s today}&activity={r id}", [label "Edit logic & preview"]] .. [class : "v-button"]
     activity-context [s, r]
     if (r p50 = "") [nothing, para "PATH's runs: P50 {r p50 ddmmmyyyy}, P80 {r p80 ddmmmyyyy}; critical in {r chance * 100 + 0.5 floor}% of runs." .. [class : "quiet"]]
-    if (r pct >= 100) [nothing, column [if (r pct > 0) [nothing, row [label "Move", button ["◀ 1 day earlier", [on : "step", id : r id, part : "move", n : -1]], button ["1 day later ▶", [on : "step", id : r id, part : "move", n : 1]]] .. [class : "steppers"]], if (r milestone) [nothing, row [label "Change days", button ["− 1 day", [on : "step", id : r id, part : "end", n : -1]], button ["+ 1 day", [on : "step", id : r id, part : "end", n : 1]]] .. [class : "steppers"]], para "Dragging works too: the bar's middle moves it, its right end changes its days." .. [class : "quiet"]]]
+    if (r pct >= 100) [nothing, column [if (r pct > 0) [nothing, row [label "Move", button ["◀ 1 day earlier", [on : "step", id : r id, part : "move", n : -1]], button ["1 day later ▶", [on : "step", id : r id, part : "move", n : 1]]] .. [class : "steppers"]], if (r milestone) [nothing, row [label "Change days", button ["− 1 day", [on : "step", id : r id, part : "end", n : -1]], button ["+ 1 day", [on : "step", id : r id, part : "end", n : 1]]] .. [class : "steppers"]], para "In Edit dates mode, the bar's middle moves it and its right end changes its days." .. [class : "quiet"]]]
 
 #finish-line : "the schedule's finish against the baseline's in a few words, and how late (working days)"
 lateness : [p | if (p finish = "" or (p base = "")) [0, weekdays index (p finish) - (weekdays index (p base))]]
@@ -281,7 +310,7 @@ gantt-view :
   rs : shown s
   pick : row-of [s, s sel]
   column
-    if (rs count = 0) [para (if (s only = "ahead") ["Nothing working in the next three weeks.", "No activities with this project in view."]), gantt [rows : rs, zoom : s zoom, today : s today, sel : s sel, hint : true, on : [on : "drag"], tap : [on : "pick"], pinch : [on : "zoom"]]]
+    if (rs count = 0) [para (if (s only = "ahead") ["Nothing working in the next three weeks.", "No activities with this project in view."]), gantt [rows : rs, scope-nodes : (s scope-nodes each [n | [id : n id, name : field-or [n, "name", n id], parent : field-or [n, "parent", ""], type : field-or [n, "type", ""]]]), zoom : s zoom, zooms : ["quarter", "month", "week", "day"], today : s today, sel : s sel, hint : true, on : [on : "drag"], tap : [on : "pick"], pinch : [on : "zoom"]]]
     if (pick = none) [nothing, detail [s, (rs keep [r | r id = (s sel)] .. [pick]) 1]]
 
 wall-view :
@@ -369,5 +398,7 @@ tests :
   (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t .. [who := "Priya Raman"], [on : "commit"]], v : commit-with [u, [proposal-example .. [text := "Changed work"]]], [v acts count, v wall notes count, confirm-ready v]) = [4, 1, false]
   (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "commit"]], v : update [u, [on : "confirm-commit"]], [planner-needed t, confirm-ready u, v acts count, v wall notes count, v note]) = [true, false, 4, 1, "Enter your name before committing crew proposals."]
   (t : update [s0 .. [iap := [proposal-example]], [on : "accept-iap", id : "iap-proposal-1"]], u : update [t, [on : "planner-name", text : "  "]], [planner-needed u, u who]) = [true, ""]
+  (a : [id : "a", project : "harbour-island", wbs : "work", start : "2027-04-19"], cs : [[id : "c", project : "harbour-island", activity : "a"]], ids : (cs each [c | [c id, true]]) from-pairs, qs : [[id : "q1", project : "harbour-island", links : "c"], [id : "q2", project : "harbour-island", wbs : "work"], [id : "q3", project : "harbour-island", cwp : "a"], [id : "q4", project : "harbour-island", links : "not-c"], [id : "q5", project : "harbour-island", from : "a"]], (qs keep [q | touches-activity [q, a, ids]] each [q | q id])) = ["q1", "q2", "q3", "q5"]
+
 #IAP-regression : "accepted suggestions use the same wall and become activities only after explicit confirmation; a stale proposal never creates an activity."
 proposal-example : [id : "iap-proposal-1", project : "harbour-island", room : "ABCD", status : "pending", date : "2027-04-26", days : 3, trade : "electrician", text : "Route temporary power", constraint : "Locates done", proposer : "Crew lead", activity : "", committed-by : ""]

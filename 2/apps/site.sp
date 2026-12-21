@@ -29,8 +29,8 @@ other-examples : [[id : "rfi-hi-02", title : "T2 outrigger wall thickness at lev
 fleet-examples : [[id : "fleet-hi-02", title : "Tower crane TC-4, luffing, 64 tonne-metres", rate : 86000, status : "On site"]]
 
 start :
-  today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", detail : "", cwa : "", package : "", isolated : false, tools : false, view : [project : "ALL", projects : [], portfolios : []]
-  sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], detailParents : [], elementIndex : [], compIndex : [], actIndex : [], macroGroups : none, detailGroups : none, cwas : [], wbsIndex : [], areaIndex : []
+  today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", detail : "", cwa : "", package : "", isolated : false, fine : false, dated : false, find : "", tools : false, view : [project : "ALL", projects : [], portfolios : []]
+  sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], detailParents : [], elementIndex : [], compIndex : [], actIndex : [], macroGroups : none, detailGroups : none, assemblyGroups : none, leafGroups : none, leafByMacro : none, cwas : [], wbsIndex : [], areaIndex : none
 
 #first-open : "the site (its anchor), Xtrůd's elements, the laydown, and CORE's components, activities, fleet and every record that can link to a component"
 opened :
@@ -42,26 +42,34 @@ opened :
   ac : "activities" records
   wb : "wbs" records
   wi : (wb each [w | [w id, w]] from-pairs)
-  areas-of-tree : (wb each [w | [w id, wbs-area [wi, w id, 20]]] from-pairs)
   -- Immutable indexes, built once on the record snapshot in the opening event.
   macros : ((els keep [el | got [el, "detailOf"] = ""]) group [el | el model])
   details : ((els keep [el | got [el, "detailOf"] != ""]) group [el | el detailOf])
   parents : (details pairs each [k v | [k, true]] from-pairs)
+  -- Non-overlapping cuts through the published hierarchy. Every unexpanded root
+  -- stays visible, but a parent never draws alongside its own descendants.
+  assembly : ((els keep [el | p : got [el, "detailOf"], (p = "" and (parents get (el id) != true)) or (p != "" and (got [el, "macroOf"] = ""))]) group [el | el model])
+  leaf-rows : (els keep [el | parents get (el id) != true])
+  leaves : (leaf-rows group [el | el model])
+  by-macro : ((leaf-rows keep [el | got [el, "detailOf"] != ""]) group [el | m : got [el, "macroOf"], if (m = "") [got [el, "detailOf"], m]])
   ei : (els each [el | [el id, el]] from-pairs)
   ci : (cs each [c | [c id, c]] from-pairs)
   ai : (ac each [a | [a id, a]] from-pairs)
-  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := (cs keep [c | got [c, "detailOf"] = ""]), acts := ac, fleet := "fleet" records, detailParents := parents, elementIndex := ei, compIndex := ci, actIndex := ai, macroGroups := macros, detailGroups := details, cwas := (wb keep [w | w type = "CWA"]), wbsIndex := wi, areaIndex := areas-of-tree]
+  s .. [today := e today, day := e today, view := (e project view-of), sites := here, elements := els, laydown := lay, comps := (cs keep [c | got [c, "detailOf"] = ""]), acts := ac, fleet := "fleet" records, detailParents := parents, elementIndex := ei, compIndex := ci, actIndex := ai, macroGroups := macros, detailGroups := details, assemblyGroups := assembly, leafGroups := leaves, leafByMacro := by-macro, cwas := (wb keep [w | w type = "CWA"]), wbsIndex := wi, areaIndex := (if (s cwa = "") [none, indexed-areas wi])]
 
 #work-area : "CWA membership comes from the actual WBS ancestry of a component or its scheduled activity, never spatial proximity."
 wbs-area : [wi id left |
   w : (wi get id)
   if (w = none or (left <= 0)) ["", if (got [w, "type"] = "CWA") [w id, wbs-area [wi, got [w, "parent"], left - 1]]]
 ]
+indexed-areas : [wi | wi pairs each [k v | [k, wbs-area [wi, k, 20]]] from-pairs]
+area-indexed : [s | if (s areaIndex = none) [indexed-areas (s wbsIndex), s areaIndex]]
+area-lookup : [s id | if (s areaIndex = none) [wbs-area [s wbsIndex, id, 20], s areaIndex get id]]
 cwa-of : [s el |
   c : comp-of [s, el]
   a : (if (c = none) [none, act-of [s, c]])
-  direct : (if (c = none) [none, s areaIndex get (got [c, "wbs"])])
-  from-activity : (if (a = none) [none, s areaIndex get (got [a, "wbs"])])
+  direct : (if (c = none) [none, area-lookup [s, got [c, "wbs"]]])
+  from-activity : (if (a = none) [none, area-lookup [s, got [a, "wbs"]]])
   if (direct != none and (direct != "")) [direct, if (from-activity = none) ["", from-activity]]
 ]
 in-area : [s rows | if (s cwa = "") [rows, rows keep [el | cwa-of [s, el] = (s cwa)]]]
@@ -93,8 +101,8 @@ act-of : [s c | direct : (s actIndex get (got [c, "activity"])), if (direct != n
 trailer-of : [s c | t : (s fleet keep [x | x id = (got [c, "tag"])]), if (t count = 0) [none, t 1]]
 
 #as-built-that-day : "where a component stands on a day (4D): gone after its until (the crane leaves), later before its activity starts, going in while it runs, built after; there for what no activity puts in (the harbour)"
-state-on : [s el d |
-  c : comp-of [s, el]
+state-on : [s el d | state-for [s, comp-of [s, el], d]]
+state-for : [s c d |
   a : (if (c = none) [none, act-of [s, c]])
   until : (if (c = none) ["", got [c, "until"]])
   gone : (until != "" and (d > until))
@@ -102,8 +110,10 @@ state-on : [s el d |
 ]
 
 #what-is-drawn : "each element as the host's map and scene draw it: id, its label (the part, and the trailer's fleet id), colour, solids, where it stands that day and whether it is chosen"
-element-label : [s el | c : comp-of [s, el], t : (if (c = none) [none, trailer-of [s, c]]), if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"]]
-drawn : [s | s elements each [el | [id : el id, label : element-label [s, el], colour : el colour, box : el box, shapes : el shapes, state : (if (s detail = "" and (s isolated = false) and (s cwa = "") and (s package = "")) [state-on [s, el, s day], "there"]), chosen : (el id = (s chosen))]]]
+element-label : [s el | label-for [s, el, comp-of [s, el]]]
+label-for : [s el c | t : (if (c = none) [none, trailer-of [s, c]]), if (c = none) [el element, "{got [c, "part"]}{if (t = none) ["", " · " .. (t id)]}"]]
+dated-view : [s | s dated or (s detail = "#site-assemblies") or (s detail = "#area-leaves") or (s detail starts-with "#leaf:") or (s detail = "" and (s isolated = false) and (s cwa = "") and (s package = ""))]
+drawn : [s | dated : (dated-view s), s elements each [el | c : comp-of [s, el], [id : el id, label : label-for [s, el, c], ifc : got [el, "ifc"], designFamily : got [el, "designFamily"], colour : el colour, box : el box, shapes : el shapes, state : (if (dated) [state-for [s, c, s day], "there"]), chosen : (el id = (s chosen))]]]
 areas : [s | s laydown keep [l | s day >= (l from) and (s day <= (l until))] each [l | [id : l id, label : l title, box : l box]]]
 crane-on : [s | cr : (s elements keep [el | el element includes "Crane"]), cr count > 0 and (["going-in", "built", "there"] keep [x | x = (state-on [s, cr 1, s day])] count > 0)]
 rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at reach, label : "crane reach at 48°"], [x : crane-at x, y : crane-at y, r : crane-at limit, label : "at the limiter, 20°"]], []]]
@@ -113,30 +123,50 @@ rings : [s | if (crane-on s) [[[x : crane-at x, y : crane-at y, r : crane-at rea
 -- Lookups read one LOD family rather than scanning all 2,600+ elements on every turn.
 detail-rows : [s root | if (root = "") [[], if (s detailGroups = none) [s elements keep [el | got [el, "detailOf"] = root], (v : (s detailGroups get root), if (v = none) [[], v])]]]
 macro-rows : [s site | if (s macroGroups = none) [s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "")], (v : (s macroGroups get (site model)), if (v = none) [[], v])]]
-detail-group : [s site | (detail-rows [s, s detail]) keep [el | el get "model" = (site model)]]
+frontier : [s site level |
+  rows : (if (level = "#area-leaves" and (s cwa != "")) [s leafGroups, s assemblyGroups])
+  if (rows = none) [macro-rows [s, site], (v : (rows get (site model)), if (v = none) [[], v])]
+]
+macro-leaves : [s root | if (s leafByMacro = none) [detail-rows [s, root], (v : (s leafByMacro get root), if (v = none) [[], v])]]
+detail-group : [s site |
+  if (s detail = "#site-assemblies" or (s detail = "#area-leaves")) [(frontier [s, site, s detail]), (if (s detail starts-with "#leaf:") [macro-leaves [s, (s detail split ":" last)], ((detail-rows [s, s detail]) keep [el | el get "model" = (site model)])])]
+]
 narrowed : [s site |
   all : (if (s package != "") [package-rows [s, site], in-area [s, if (s detail = "") [macro-rows [s, site], detail-group [s, site]]]])
   s .. [elements := (if (s isolated and (s chosen != "")) [all keep [el | el id = (s chosen)], all]), laydown := (s laydown keep [l | l get "project" = (site project)])]
 ]
 
 #the-view-tags : "Harbour Island has a full demonstration 4D sequence. Other projects show their own published geometry, never the demo."
-model-view :
-  s site v |
-  if (site model = "harbour-island" and (s detail = "") and (s isolated = false) and (s cwa = "") and (s package = ""))
-    [tag : "four-d", day : s day, project : site project, model : site model, chosen : s chosen, compact : (s show = "both")]
-    [tag : "scene", ground : false] .. v
+overview-model : [s site | site model = "harbour-island" and (s detail = "") and (s isolated = false) and (s cwa = "") and (s package = "")]
+four-d-tag : [s site | [tag : "four-d", day : s day, project : site project, model : site model, chosen : s chosen, compact : (s show = "both")]]
+model-view : [s site v | if (overview-model [s, site]) [four-d-tag [s, site], [tag : "scene", ground : false] .. v]]
 view-of-site : [s site | view-of-here [narrowed [s, site], site]]
-view-of-here :
+-- Overview iframe does not consume the native shape/label/date array. Avoid
+-- building that array on its first open and every update before returning it.
+view-of-here : [s site | if (s show = "4d" and (overview-model [s, site])) [four-d-tag [s, site], detail-view [s, site]]]
+detail-view :
   here site |
   s : here
-  v : [anchor : [site latitude, site longitude, site turn], model : site model, project : site project, date : s day, focus : (if (s isolated) [s chosen, if (s package != "") [s package, if (s detail != "") [s detail, s cwa]]]), cwa : (if (s package != "") [s package, s cwa]), lot : (if (s detail = "" and (s isolated = false) and (s cwa = "") and (s package = "")) [site lot, []]), items : drawn here, areas : (if (s detail = "" and (s isolated = false) and (s cwa = "") and (s package = "")) [areas here, []]), rings : (if (s detail = "" and (s isolated = false) and (s cwa = "") and (s package = "")) [rings here, []]), on : [on : "pick"]]
+  -- The fill's first-level records are surface overlays, not replacement bulk
+  -- solids. Reuse its source shape as unselectable backdrop, separately from
+  -- linked items, without counting it as a second workface.
+  fill : (element-of [s, "hi-island-fill"])
+  backdrop : (if (site model = "harbour-island" and (s detail = "#site-assemblies") and (s cwa = "") and (s isolated = false) and (fill != none)) [[[id : fill id, colour : fill colour, box : fill box, shapes : fill shapes, state : (state-on [s, fill, s day])]], []])
+  v : [backdrop : backdrop, anchor : [site latitude, site longitude, site turn], model : site model, project : site project, date : s day, fine : s fine, dated : (dated-view s), focus : (if (s isolated) [s chosen, if (s package != "") [s package, if (s detail != "") [s detail, s cwa]]]), cwa : (if (s package != "") [s package, s cwa]), lot : (if (s detail = "" and (s isolated = false) and (s cwa = "") and (s package = "")) [site lot, []]), items : drawn here, areas : (if (s detail = "" and (s isolated = false) and (s cwa = "") and (s package = "")) [areas here, []]), rings : (if (s detail = "" and (s isolated = false) and (s cwa = "") and (s package = "")) [rings here, []]), on : [on : "pick"]]
   model : model-view [s, site, v]
   s show match ["map", [tag : "map"] .. v, "model", [tag : "scene", ground : false] .. v, "4d", model, any, column [[tag : "map"] .. v, model] .. [class : "site-both"]]
 
 component-picker :
   s |
   items : s elements
-  pick ["Find a component", [["", "Find a component"]] .. ((items keep [el | el box count >= 4]) each [el | [el id, element-label [s, el]]]), s chosen, [on : "select"]] .. [class : "site-picker site-component-picker"]
+  q : (s find small)
+  matches : (if (q = "") [items, items keep [el | (el element small) includes q or ((el id small) includes q)]])
+  large : (items count > 120)
+  shown : (if (large) [matches take 80, matches])
+  bound : (if (s chosen = "" or (s chosen is-in (shown each [el | el id]))) [shown, (items keep [el | el id = (s chosen)]) .. shown])
+  top : (if (large and (matches count > 80)) ["80 of {matches count} · filter", "Find a component"])
+  control : (pick ["Find a component", [["", top]] .. (bound each [el | [el id, element-label [s, el]]]), s chosen, [on : "select"]] .. [class : "site-picker site-component-picker"])
+  if (large) [column [text-box [text : s find, on : [on : "component-find"], hint : "Search model", live : true], control] .. [class : "site-picker site-component-picker"], control]
 
 picked :
   s |
@@ -167,21 +197,24 @@ show-element : [s id |
   w : (s wbsIndex get id)
   parent : (if (el = none) ["", got [el, "detailOf"]])
   if (w != none and (got [w, "type"] = "IWP"))
-    [s .. [package := id, cwa := "", detail := "", chosen := "", isolated := false, show := "model"]]
-    if (w != none and (got [w, "type"] = "CWA")) [s .. [cwa := id, package := "", detail := "", chosen := "", isolated := false, show := "model"], if (parent = "") [s .. [chosen := id, detail := "", cwa := "", package := "", isolated := false], s .. [chosen := id, detail := parent, cwa := "", package := "", show := "model", isolated := false]]]
+    [s .. [package := id, cwa := "", detail := "", chosen := "", isolated := false, fine := false, dated := false, find := "", show := "model"]]
+    if (w != none and (got [w, "type"] = "CWA")) [s .. [cwa := id, package := "", detail := "", chosen := "", isolated := false, fine := false, dated := false, find := "", areaIndex := (area-indexed s), show := "model"], if (parent = "") [s .. [chosen := id, detail := "", cwa := "", package := "", isolated := false, fine := false, dated := false, find := ""], s .. [chosen := id, detail := parent, cwa := "", package := "", show := "model", isolated := false, fine := false, dated := false, find := ""]]]
 ]
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", (state .. [view := (state view .. [project := event is]), chosen := "", detail := "", cwa := "", package := "", isolated := false])
-    "show", if (event get "id" != none) [show-element [state, event id], if (event is = "4d") [state .. [show := event is, detail := "", cwa := "", package := "", isolated := false, chosen := (if (state detail = "" and (state cwa = "") and (state package = "")) [state chosen, ""])], (state show := event is)]]
-    "detail", state .. [package := "", detail := event is, show := (if (state show = "map" or (state show = "both")) [state show, if (event is = "" and (state cwa = "")) ["4d", "model"]]), chosen := "", isolated := false]
-    "cwa", state .. [package := "", cwa := event is, detail := "", chosen := "", isolated := false, show := (if (state show = "map" or (state show = "both")) [state show, if (event is = "") ["4d", "model"]])]
-    "pick", state .. [chosen := (if (event is = (state chosen)) ["", event is]), isolated := false]
-    "select", state .. [chosen := event is, isolated := false]
+    "project", (state .. [view := (state view .. [project := event is]), chosen := "", detail := "", cwa := "", package := "", isolated := false, fine := false, dated := false, find := ""])
+    "show", if (event get "id" != none) [show-element [state, event id], if (event is = "4d") [state .. [show := event is, detail := "", cwa := "", package := "", isolated := false, fine := false, dated := false, find := "", chosen := (if (state detail = "" and (state cwa = "") and (state package = "")) [state chosen, ""])], (state show := event is)]]
+    "detail", state .. [package := "", detail := event is, fine := false, dated := false, find := "", show := (if (state show = "map" or (state show = "both")) [state show, if (event is = "" and (state cwa = "")) ["4d", "model"]]), chosen := "", isolated := false]
+    "cwa", state .. [package := "", cwa := event is, detail := "", chosen := "", isolated := false, fine := false, dated := false, find := "", areaIndex := (if (event is = "") [state areaIndex, area-indexed state]), show := (if (state show = "map" or (state show = "both")) [state show, if (event is = "") ["4d", "model"]])]
+    "pick", state .. [chosen := (if (event is = (state chosen)) ["", event is]), fine := (if (state isolated) [false, state fine]), isolated := false]
+    "select", state .. [chosen := event is, fine := (if (state isolated) [false, state fine]), isolated := false]
+    "component-find", state .. [find := event text]
+    "fine", (state fine := (state fine = false))
+    "dated", (state dated := (state dated = false))
     "tools", (state tools := (state tools = false))
-    "isolate", state .. [isolated := (state isolated = false), show := "model"]
+    "isolate", state .. [fine := (if (state isolated) [false, state fine]), isolated := (state isolated = false), show := "model"]
     "day", (state day := event text)
     "today", (state day := state today)
     any, state
@@ -198,9 +231,7 @@ selected-package : [s | els : (s elements keep [el | el id = (s chosen)]), c : (
 
 element-of : [s id | x : (s elementIndex get id), if (x != none) [x, (rows : (s elements keep [el | el id = id]), if (rows count = 0) [none, rows 1])]]
 detail-root : [s |
-  el : element-of [s, s detail]
-  p : (if (el = none) ["", got [el, "detailOf"]])
-  if (p = "") [s detail, p]
+  if (s detail starts-with "#leaf:") [s detail split ":" last, (el : element-of [s, s detail], p : (if (el = none) ["", got [el, "detailOf"]]), if (p = "") [s detail, p])]
 ]
 selected-macro : [s |
   el : element-of [s, s chosen]
@@ -214,6 +245,7 @@ workbench :
   sub : ((in-area [s, detail-rows [s, root]]) keep [el | s detailParents get (el id) = true])
   available : ((in-area [s, macro-rows [s, site]]) keep [el | s detailParents get (el id) = true])
   site-cwas : (s cwas keep [w | w project = (site project)])
+  scheduled : (s detail = "#site-assemblies" or (s detail = "#area-leaves") or (s detail starts-with "#leaf:"))
   content : column
       row
         column [heading (site title)] .. [class : "site-title"]
@@ -228,8 +260,8 @@ workbench :
       ] .. [class : "site-find-row"]
       row [
         pick ["Construction work area", [["", "All construction areas"]] .. (site-cwas each [w | [w id, w name]]), s cwa, [on : "cwa"]] .. [class : "site-picker"]
-        pick ["Model detail", [["", "LOD 0 · Overview"]] .. (available each [el | [el id, "LOD 1 · " .. (el element)]]), root, [on : "detail"]] .. [class : "site-picker"]
-        if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "LOD 1 · Assembly"]] .. (sub each [el | [el id, "LOD 2 · " .. (el element)]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
+        pick ["Model detail", [["", "LOD 0 · Overview"]] .. (if (site model = "harbour-island") [[["#site-assemblies", "LOD 1 · All workfaces"]] .. (if (s cwa = "") [[], [["#area-leaves", "LOD 2 · Area detail"]]]), []]) .. (available each [el | [el id, "LOD 1 · " .. (el element)]]), root, [on : "detail"]] .. [class : "site-picker"]
+        if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "LOD 1 · Assembly"], ["#leaf:{root}", "LOD 2 · Full assembly detail"]] .. (sub each [el | [el id, "LOD 2 · " .. (el element)]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
       ] .. [class : "site-area-lod"]
       if (s tools)
         column [
@@ -244,6 +276,13 @@ workbench :
           ] .. [class : "site-tool-links"]
         ] .. [class : "site-tools-drawer"]
         nothing
+      if (site model = "harbour-island" and (s detail != "" or (s isolated)))
+        row [
+          if (scheduled) [label "Scheduled model", button [(if (s dated) ["Show all geometry", "Show by date"]), [on : "dated"]]]
+          if (scheduled and (s isolated = false)) [nothing, button [(if (s fine) ["Normal geometry", "LOD 3 · Fine detail"]), [on : "fine"]]]
+          if (dated-view s) [row [[tag : "text-box", kind : "date", text : s day, hint : "Model date", on : [on : "day"]], button ["Today", [on : "today"]]], nothing]
+        ] .. [class : "site-detail-controls site-depth-controls"]
+        nothing
       if (s package = "") [nothing, row [para "Work package · {got [s wbsIndex get (s package), "name"]}", button ["Clear package", [on : "cwa", is : ""]]] .. [class : "site-cwa-caption"]]
       view-of-here [here, site]
       if (s package = "") [nothing, para "{here elements count} linked package elements." .. [class : "site-view-caption"]]
@@ -252,7 +291,9 @@ workbench :
         link ["pack.html?project={site project}&create=1&cwa={s cwa}&element={s chosen}", [label "Create work package"]] .. [class : "v-button"]
       ] .. [class : "site-cwa-caption"]]
 
-      if (s detail = "" and (s isolated = false)) [nothing, para "Focused illustrative geometry, not a dated 4D view. Costs remain on parent components." .. [class : "site-view-caption"]]
+      if (s detail = "" and (s isolated = false)) [nothing,
+        para (if (dated-view s) ["{here elements count} published elements · linked planned dates, not verified actual progress. Solid: built · Amber: in progress · Faint: planned.", "Focused illustrative geometry. Costs remain on parent components."]) .. [class : "site-view-caption"]]
+      if (s fine) [para "Fine geometry: illustrative surface, deck, glazing and service joints derived in this view. All selections refer to existing model records; not additional quantities or approved design." .. [class : "site-view-caption"], nothing]
       if (s show = "4d" and (site model = "harbour-island") and (s cwa = ""))
         para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]
         row
