@@ -77,6 +77,7 @@ async function load(){
   try{
     if(!(await St.query("select 1 from records limit 1")).length){const rows=seedRows({});await St.seed(rows,past(rows));await St.idle()}
     [sites,allPads,allElements]=(await Promise.all(['model-sites','laydown','model-elements'].map(k=>St.list(k)))).map(rows=>rows||[]);
+    sites=sites.filter(r=>r.project==='harbour-island');
     if(!sites.length){$('source').textContent='No model sites in this project store.';$('work').hidden=true;return}
     const prev=site?.id||sites.find(s=>s.model===query.get('model')&&(!query.get('project')||s.project===query.get('project')))?.id||sites.find(s=>s.project===query.get('project'))?.id;options($('site-select'),sites.map(s=>[s.id,label(s)]));$('site-select').hidden=sites.length===1;document.querySelector('label[for=site-select]').hidden=sites.length===1;$('site-select').value=sites.some(s=>s.id===prev)?prev:sites[0].id;
     chooseSite($('site-select').value,true);$('source').textContent=(site.title||site.id)+' · '+pads.length+' recorded laydowns · '+models.length+' model elements';$('work').hidden=false;

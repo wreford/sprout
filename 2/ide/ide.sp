@@ -40,13 +40,16 @@ command-list : [
   ["Send this page", [on : "send"], ""]
 ]
 
-#preview-kept : "the page running in the preview, from its start and the begin event an app is given (its saves not carried out); its state is kept while the page's start stays the same, and with it the events it was sent this session (first: the state they start from; replay: how many of them the preview shows, false for all)"
+#preview-kept : "The initial guarded begin and accepted preview events. Up to 200 actual states are kept for fast scrub; source changes replay once when typing rests, never silently reuse a state from an old update."
+history-limit : 200
 preview-of :
-  old page today |
-  answer : (true match
-    old != false and (old start = (page start)), false
-    any, guard [page update, [page start, [on : "begin", today : today]]])
-  if (answer = false) [old, [start : page start, state : (if (answer ok) [answer value, page start]), first : (if (answer ok) [answer value, page start]), events : [], replay : false, fault : (if (answer ok) ["", answer errors 1]), line : 0, failed : false]]
+  old page today text typing |
+  if (old != false and (old has "frames") and (old start = (page start))) [
+    if ((old get "trace-source" else "") = text) [old, if (typing) [old .. [stale := true, pending-source := text], rebuild-preview [old, page, text]]]
+    (answer : debug-guard [page update, [page start, [on : "begin", today : today]]],
+    initial : (if (answer ok) [answer value, page start]),
+    [start : page start, state : initial, first : initial, first-effects : answer effects, first-count : answer effectCount, first-message : [on : "begin", today : today], events : [], frames : [], offset : 0, trace-source : text, stale : false, pending-source : "", replay : false, fault : (if (answer ok) ["", answer errors 1]), line : answer line, failed : false, failed-at : 0, branch : 0])
+  ]
 
 #look-checks : "new text: the page checked (each cell's value and mistakes; while typing, the tests cell waits until typing rests); the last check that reads is kept as good, and while the page doesn't read the preview stays, so nothing jumps under the fingers"
 look :
@@ -57,7 +60,7 @@ look :
   ide result := checked
   ide good := (if (checked loads) [checked, ide good])
   ide lines := (if (checked loads) [text split "\n" count, ide lines])
-  ide preview := (if (runs) [preview-of [ide preview, checked page, ide today], if (checked loads) [false, ide preview]])
+  ide preview := (if (runs) [preview-of [ide preview, checked page, ide today, text, ide typing], if (checked loads) [false, ide preview]])
   puzzled ide
 
 #swaps-itself : "an edit; when the page is the IDE itself and it runs, the IDE swaps to it at once"
@@ -135,29 +138,49 @@ first-open :
 #run : "Run (Ctrl-Enter, ⌘-Enter): the page checked now, its tests too, and its preview started again from its start"
 run : [ide | ide typing := false, ide preview := false, apply [ide, ide source]]
 
-#poke-the-preview : "an event inside the preview goes to the page's own update, from the state shown (a step back drops the events after it, as Elm's debugger does); its effects are not carried out; a mistake shows under the preview with its line and the event kept, to run again once fixed"
+#trace-frame : "The actual guarded update result, not a modelled simulation. Effects are stand-ins, named for inspection but never carried out."
+trace-frame : [answer | [state : answer value, effects : answer effects, effect-count : answer effectCount]]
+#rebuild-preview : "Replay the retained event stream once against changed source; stop on the first actual failure and keep later events available for retry. No effects are carried out."
+rebuild-preview :
+  old page text |
+  trace : (old events fold [[state : old first, frames : [], fault : "", failed : false, line : 0, failed-at : 0], [trail event |
+    if (trail fault != "") [trail,
+      (answer : debug-guard [page update, [trail state, event]], if (answer ok) [trail .. [state := (answer value), frames := (trail frames .. [trace-frame answer])], trail .. [fault := (answer errors 1), failed := event, line := (answer line), failed-at := (trail frames count + 1)]])]
+  ]])
+  place : (if (old replay = false) [trace frames count, (old replay min (trace frames count))])
+  old .. [state := (trace state), frames := (trace frames), trace-source := text, stale := false, pending-source := "", replay := (if (place >= (trace frames count)) [false, place]), fault := (trace fault), line := (trace line), failed := (trace failed), failed-at := (trace failed-at)]
+
+#poke-the-preview : "Send a message to update from the selected actual state. A successful event on an earlier step discards later events; a failed event does not alter the existing branch."
 poke :
   ide event |
-  running : ide preview
-  kept : (running events take (moment ide))
-  answer : guard [ide good page update, [shown-state ide, event]]
-  running state := (if (answer ok) [answer value, running state])
-  running events := (if (answer ok) [kept .. [event], running events])
-  running replay := (if (answer ok) [false, running replay])
-  running fault := (if (answer ok) ["", answer errors 1])
-  running line := (if (answer ok) [running line, answer line])
-  running failed := (if (answer ok) [false, event])
+  original : ide preview
+  running : (if (original get "stale" else false) [rebuild-preview [original, ide good page, original pending-source], original])
   ide preview := running
+  place : moment ide
+  kept : (running events take place)
+  before-frames : ((running get "frames" else []) take place)
+  answer : debug-guard [ide good page update, [shown-state ide, event]]
+  next : (if (answer ok) [
+    running .. [state := (answer value), events := (kept .. [event]), frames := (before-frames .. [trace-frame answer]), branch := (original events count - place), replay := false, fault := "", line := 0, failed := false, failed-at := 0]
+    running .. [fault := (answer errors 1), line := (answer line), failed := event, failed-at := (place + 1)]
+  ])
+  trimmed : (if (answer ok and (next events count > history-limit)) [
+    next .. [first := (next frames 1 state), first-effects := (next frames 1 effects), first-count := (next frames 1 effect-count), first-message := (next events 1), offset := ((next get "offset" else 0) + 1), events := (next events drop 1), frames := (next frames drop 1)]
+    next
+  ])
+  ide preview := trimmed
   ide
 
-#time-travel : "the preview's events this session, stepped back and forth (Elm's time travel): the state after the first n events, each sent again from where the preview began through the page's update as it reads now, so a change to update shows at once on the way. Nothing is saved; it only replays"
-moment : [ide | running : ide preview, if (running replay = false) [running events count, running replay]]
+#time-travel : "The retained event positions index actual accepted states. On changing update, rebuild once; older pre-debugger states can still use the original replay path."
+available : [running | if (running has "frames") [running frames count, running events count]]
+moment : [ide | running : ide preview, if (running replay = false) [available running, running replay min (available running)]]
 replayed : [ide place | running : ide preview, (running events take place) fold [running first, [state event | answer : guard [ide good page update, [state, event]], if (answer ok) [answer value, state]]]]
-shown-state : [ide | running : ide preview, if (running replay = false) [running state, replayed [ide, running replay]]]
+at-moment : [ide place | running : ide preview, if (place = 0) [running first, if (running has "frames") [running frames place state, if (place = (running events count)) [running state, replayed [ide, place]]]]]
+shown-state : [ide | at-moment [ide, moment ide]]
 travel :
   ide place |
   running : ide preview
-  running replay := (if (place >= (running events count)) [false, place max 0])
+  running replay := (if (place >= (available running)) [false, place max 0])
   ide preview := running
   ide
 
@@ -414,7 +437,8 @@ update :
     "again", if (state preview = false or (state preview failed = false)) [state, poke [state, state preview failed]]
     "travel", if (state preview = false) [state, travel [state, event is]]
     "step", if (state preview = false) [state, travel [state, moment state + (if (event is = "back") [0 - 1, 1])]]
-    "now", if (state preview = false) [state, travel [state, state preview events count]]
+    "now", if (state preview = false) [state, travel [state, available (state preview)]]
+    "replay-events", if (state preview = false or (state result = false) or (state result loads = false) or (state result runs = false)) [(state note := "Replay needs readable start, update and draw.", state), (state preview := rebuild-preview [state preview, state good page, state source], state)]
     "zone", (state zone := event is, state)
     "library", (state library := true, state zone := "library", state finding := (state finding + 1), state)
     "map", (state map := (state map = false), state zone := (if (state map) ["live", state zone]), state)
@@ -457,21 +481,40 @@ preview-view :
 #fault-of : "a preview's mistake: what it was, the line to go to, and the event to run again once it's fixed"
 fault-of : [ide | running : ide preview, if (running fault = "") [nothing, column [para "The preview's last event was not kept: {running fault}" .. [class : "fault"], row [if (running line > 0) [button ["Go to line {running line}", [on : "goto", line : running line]], nothing], button ["Run it again", [on : "again"]]]]]]
 
-#the-events : "the slider under the preview: one notch for each event this session, the preview redrawn at the one chosen"
+#the-events : "Fast event timeline, actual selected message and state, and the field-level delta. The preview debugger is session-only, not an instruction tracer or database time machine."
 events-view :
   ide |
   running : ide preview
-  total : (if (running = false) [0, running events count])
-  place : (if (running = false) [0, moment ide])
-  said : (if (place = 0) ["the start", "event {place} of {total}: {running events place}"])
-  if (total = 0) [nothing, column [
-    row [
-      button ["‹", [on : "step", is : "back"]] .. [hint : "Step back an event", class : "step"]
-      [tag : "slider", min : 0, max : total, value : place, on : [on : "travel"], hint : "the preview's events this session"]
-      button ["›", [on : "step", is : "forward"]] .. [hint : "Step forward an event", class : "step"]
-    ]
-    label said .. [class : "quiet"]
-  ] .. [class : "events"]]
+  if (running = false) [nothing,
+    (total : available running, placed : moment ide, offset : (running get "offset" else 0),
+    n-events : (running events count), first-visible : ((placed - 3) max 1), last-visible : ((first-visible + 7) min total),
+    before : at-moment [ide, (placed - 1) max 0], after : shown-state ide,
+    changes : (if (placed = 0) [[rows : [], more : 0], debug-diff [before, after]]),
+    selected-event : (if (placed = 0) [running get "first-message" else [on : "begin"], running events placed]),
+    effects : (if (running has "frames") [if (placed = 0) [running get "first-effects" else [], running frames placed effects], []]),
+    effect-count : (if (running has "frames") [if (placed = 0) [running get "first-count" else 0, running frames placed effect-count], 0]),
+    column [
+      row [heading "Time travel", chip (if (running get "stale" else false) ["Source changed", if (placed = total) ["Latest", "Past"]]) .. [class : "trace-chip"]] .. [class : "trace-head"]
+      para "Preview messages only. Effects are not executed. Large values use the bounded cell inspector." .. [class : "quiet trace-help"]
+      row [button ["First", [on : "travel", is : 0]] .. [class : "trace-first", hint : "First retained state"], button ["‹", [on : "step", is : "back"]] .. [class : "step trace-back", hint : "Previous event"], [tag : "slider", min : 0, max : total, value : placed, on : [on : "travel"], hint : "Select preview event"], button ["›", [on : "step", is : "forward"]] .. [class : "step trace-next", hint : "Next event"], button ["Latest", [on : "now"]] .. [class : "trace-latest", hint : "Return to latest accepted event"]] .. [class : "trace-transport"]
+      row [label "Step {offset + placed} / {offset + total}" .. [class : "trace-position"], label "{if (placed = 0) ["Initial state", debug-name selected-event]}" .. [class : "trace-name"]] .. [class : "trace-readout"]
+      if (offset > 0) [para "Last {history-limit} events retained; earlier events are represented by the checkpoint at step {offset}." .. [class : "quiet"], nothing]
+      if (running get "stale" else false) [para "Code is changing. The selected state is from the last successful replay. History is rebuilt when typing rests." .. [class : "trace-warning"], nothing]
+      if (total < n-events) [para "Replay stopped at event {offset + total + 1}. {n-events - total} recorded events have not been replayed with this source." .. [class : "trace-warning"], nothing]
+      if (placed < n-events) [para "Interacting with the preview here starts a new branch and replaces {n-events - placed} later events on success." .. [class : "trace-warning"], nothing]
+      if ((running get "branch" else 0) > 0) [para "New branch: {running branch} future events discarded." .. [class : "quiet"], nothing]
+      if (total = 0) [para "Interact with the preview to capture events." .. [class : "quiet"], column ((last-visible - first-visible + 1 max 0) times [i | n : (i + first-visible - 1), button ["{offset + n}  {debug-name (running events n)}", [on : "travel", is : n]] .. [class : "trace-event", active : (n = placed)]]) .. [class : "trace-list"]]
+      row [label "Selected message" .. [class : "zone-head"], button ["Replay with current code", [on : "replay-events"]] .. [class : "trace-replay", hint : "Re-run retained messages against current source, without effects"]] .. [class : "trace-detail-head"]
+      output (debug-value selected-event) .. [class : "open trace-payload"]
+      label "State after this message" .. [class : "zone-head"]
+      output (debug-value after) .. [class : "open trace-state"]
+      label "Changed materialized fields" .. [class : "zone-head"]
+      if (changes rows count = 0) [para "No materialized field changes shown." .. [class : "quiet"], column (changes rows each [entry | column [label (entry 1) .. [class : "trace-field"], row [column [label "Before" .. [class : "quiet"], output (entry 2)], column [label "After" .. [class : "quiet"], output (entry 3)]] .. [class : "trace-pair"]]]) .. [class : "trace-changes"]]
+      if (changes more > 0) [para "Field comparison limited to the first 50 materialized fields." .. [class : "quiet"], nothing]
+      if (effect-count > 0) [column ([label "{effect-count} effect requests suppressed" .. [class : "zone-head"]] .. (effects each [e | para "{e 1}{if (e 2 = "") ["", " · {e 2}"]}" .. [class : "quiet"]])) .. [class : "trace-effects"], nothing]
+      if (running failed != false) [column [label "Last failed message (not applied)" .. [class : "zone-head"], output (debug-value (running failed)) .. [class : "open"], para (running fault) .. [class : "fault"]], nothing]
+    ] .. [class : "events trace"])
+  ]
 
 #inspector : "the cell the caret is in: its name and line, how long it took, its value in full (a table, a tree) and what it was worked out from"
 inspector :
@@ -586,3 +629,9 @@ tests :
   tutorial-said start tag = "nothing"
   (tutorial-view (start .. [tutorials := [[name : "words", title : "Words", steps : [[file : "01-a", title : "A", summary : "x"], [file : "02-b", title : "B", summary : "y"]]]], tutorial := [name : "words", number : 1, changes : false]])) class = "tutorial"
   puzzle-view start tag = "nothing"
+  (p : [start : [count : 0], update : [s e | e match ["add", (s count := (s count + 1), s), "take", (s count := (s count - 1), s), "fault", fail "preview failure", any, s]]], r : preview-of [false, p, "", "v1", false], t : start .. [preview := r, good := [page : p]], a : poke [t, "add"], b : poke [a, "add"], c : travel [b, 1], d : poke [c, "take"], [moment b, (shown-state c) count, (shown-state d) count, d preview events, d preview branch]) = [2, 1, 0, ["add", "take"], 1]
+  (p : [start : [count : 0], update : [s e | e match ["add", (s count := (s count + 1), s), "fault", fail "preview failure", any, s]]], t : start .. [preview := (preview-of [false, p, "", "v1", false]), good := [page : p]], a : poke [t, "add"], b : poke [a, "fault"], [moment b, (shown-state b) count, b preview failed, b preview events]) = [1, 1, "fault", ["add"]]
+  (p : [start : [count : 0], update : [s e | if (e = "add") [(s count := (s count + 1), s), s]]], q : [start : [count : 0], update : [s e | if (e = "add") [(s count := (s count + 2), s), s]]], t : start .. [preview := (preview-of [false, p, "", "v1", false]), good := [page : p]], a : poke [poke [t, "add"], "add"], b : rebuild-preview [a preview, q, "v2"], [b frames count, b state count, b frames 1 state count, b trace-source]) = [2, 4, 2, "v2"]
+  (p : [start : [count : 0], update : [s e | if (e = "add") [(s count := (s count + 1), s), s]]], q : [start : [count : 0], update : [s e | if (e = "add") [fail "replay error", s]]], t : start .. [preview := (preview-of [false, p, "", "v1", false]), good := [page : p]], a : poke [poke [t, "add"], "add"], b : rebuild-preview [a preview, q, "v2"], [b frames count, b events count, b failed-at, b state count]) = [0, 2, 1, 0]
+  (p : [start : [count : 0], update : [s e | if (e = "send") [([text : "not dispatched"] notify, s count := (s count + 1), s), s]]], t : start .. [preview := (preview-of [false, p, "", "v1", false]), good := [page : p]], a : poke [t, "send"], [a preview frames 1 effect-count, a preview frames 1 effects 1 1, (shown-state a) count]) = [1, "notify", 1]
+  (p : [start : [count : 0], update : [s e | if (e = "add") [(s count := (s count + 1), s), s]]], t : start .. [preview := (preview-of [false, p, "", "v1", false]), good := [page : p]], a : (((history-limit + 1) times [i | "add"]) fold [t, poke]), [a preview offset, a preview frames count, a preview first count, (shown-state a) count]) = [1, 200, 1, 201]

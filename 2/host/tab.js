@@ -635,7 +635,7 @@ function itemsFor(t, fill) {
     const steps = past ? [{ note: 'Looking back: nothing changes here' }] : !r?.steps ? [{ note: 'Finding what you can do…', wait: true }] : stepItems(r, n);
     return [[open, Menu.deskOnly() && go && { text: 'Open in a new tab', href: go, tab: true }], steps,
       [r?.fourDGo && { text: 'Show in 4D', href: r.fourDGo }, r?.history?.length && { text: 'History', kids: [...r.history.map(h => ({ note: h })), r.historyGo && go && { text: `All of it in ${r.app}`, href: go }] }],
-      [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
+      [!past && r?.kind && r?.project && Menu.creatorLink(id,r.kind,r.project) && { text: 'Create app from record', href: Menu.creatorLink(id,r.kind,r.project) }], [go && { text: 'Copy link', copy: go }, { text: 'Copy id', copy: id }], [asOfItem, now]] };
   menuAt = { n, id, fill, groups, t }; worker.postMessage({ menu: { n, id } });
   return { head: { id, title: t.title && t.title !== id ? t.title : '' }, groups: groups(null), ready: false };
 }

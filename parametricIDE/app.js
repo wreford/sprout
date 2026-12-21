@@ -2,7 +2,6 @@
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
 import { fdate, fmonth, fmonthOnly, ftime, dayOf, isoOf, todayNum } from "../engine/time.js";
-import * as TS from "../workspace/schedule-store.js";
 import * as Store from "../engine/store.js";
 import { setOutside, evalSprout } from "./sprout-model.js";
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, overlaps, references } from "./cad.js";
@@ -30,6 +29,7 @@ import { Viewport, FINISHES, LIGHTS, BACKDROPS, paintBackdrop } from "./view.js"
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES, FEATURED } from "./models.js";
 import * as CU from "./custom.js";
+import { harbourLibrary } from "./harbour-parts.js";
 import { evaluate as judgeRequirements, summary as reqSummary, authorityOf, fmt as reqFmt, marginText } from "./requirements.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
@@ -40,11 +40,28 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const icon = k => ICONS[k] || ICONS.part;
 const phone = () => innerWidth <= 900;
+const route = new URLSearchParams(location.search);
+const harbour = !self.taskiapKept && !route.has("perf") && !route.has("render");
+const TS = harbour ? null : await import("../workspace/schedule-store.js");
+const harbourHome={id:"harbour-parts",title:"Harbour Island portfolio",code:"-- Harbour Island portfolio. Open Harbour parts to choose a recorded component.\n",reference:true};
+let harbourDoc=null, harbourReference=null;
+function safeRefName(row){return 'Harbour '+String(row.id).replace(/[^a-z0-9-]/gi,'-').slice(0,156)+'.obj'}
+function openHarbourPart({r,source,mesh,geometryId,study=false}){
+  if(harbourReference)references.delete(harbourReference);
+  const id='harbour-'+(study?'study-':'')+r.kind+'-'+r.id;
+  if(mesh){harbourReference=safeRefName(r);references.set(harbourReference,mesh)}else harbourReference=null;
+  const text=source||('-- Recorded SITE geometry reference. No parametric design intent.\n'+
+    'recorded-shapes : reference '+JSON.stringify(harbourReference)+'\n');
+  harbourDoc={id,title:(r.part||r.element||r.name||r.id)+(study?" · Local study":""),code:text,reference:!source&&!study,r,geometryId};
+  openDoc(id);toggleLibrary(false);setScreen("work");
+  toast(study?"Local CAD study · the original SITE geometry is not changed":source?"Harbour part source · edits are a local draft only":"Harbour reference · shared SITE and CORE records unchanged");
+}
+
 // a Mac's keyboard says ⌘ where others say Ctrl
 if (/Mac|iPhone|iPad/.test(navigator.platform || "")) for (const k of document.querySelectorAll(".kmod")) k.textContent = k.textContent.replace("Ctrl+", "⌘");
 
 // ===================================================================== the state of the session
-let doc = EXAMPLES[1], model = null, broken = null, rollback = Infinity, onionT = 0;
+let doc = harbour ? harbourHome : EXAMPLES[1], model = null, broken = null, rollback = Infinity, onionT = 0;
 let solved = null, jointValues = {}, jointDefaults = {}, selected = null, animating = null;
 const closed = new Set(store.get("pide.closed", ["vars"]));
 // folders and files in the tree start shut (a big model has hundreds of cells); these are the ones opened
@@ -59,7 +76,7 @@ const editor = createEditor({
   onHoverLine: n => hoverCode(n),
   signature: w => SIGNATURES[w] !== undefined ? `${w} [${SIGNATURES[w]}]` : null,
   words: () => [...VOCABULARY_WORDS, "else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "print", "sqrt", "sin", "cos", "atan2", "round", "abs", "max", "min", "pow", "sign", "length", "first", "last", "true", "false", "colour"],
-  onChange: (code, how) => { if (tour.typing) return; store.set("pide.code." + doc.id, doc.tour ? null : code === doc.code ? null : code); how.dragging ? rebuildLive() : rebuildSoon(220); },
+  onChange: (code, how) => { if (tour.typing || harbour&&doc.reference) return; store.set("pide.code." + doc.id, doc.tour ? null : code === doc.code ? null : code); how.dragging ? rebuildLive() : rebuildSoon(220); },
   onCursor: line => markTreeLine(line),
   onGhost: line => selectLine(line),
   onDragStart: () => { clearTimeout(onionT); view.setOnion(true); },
@@ -141,7 +158,7 @@ function status() {
   { const edited = !!doc && !doc.tour && typeof doc.code === "string" && editor.code !== doc.code; $("#bRevert").classList.toggle("edited", edited); $("#bMore").classList.toggle("edited", edited); const r = document.querySelector('#moreMenu [data-for="bRevert"]'); if (r) r.classList.toggle("edited", edited); }
   document.title = `${broken ? "✕ " : ""}${doc && doc.title ? doc.title.replace(/^Demo: /, "").replace(/\s*\(.*\)$/, "") + " · " : ""}Xtrůd`;
   const st = $("#status"); st.className = broken ? "bad" : rollback < Infinity ? "past" : "";
-  $("#statusText").textContent = broken ? "rebuild error" : rollback < Infinity ? "rolled back" : model ? "live" : "loading";
+  $("#statusText").textContent = broken ? "rebuild error" : harbour && doc.reference ? (doc.r?"SITE reference":"Harbour portfolio") : rollback < Infinity ? "rolled back" : model ? "live" : "loading";
 }
 
 // what the viewport shows: an assembly's components where its mates put them, or the parts side by side
@@ -273,7 +290,7 @@ function reqPanel() {
   for (const r of reqRows) { if (r.parent) continue; const a = authorityOf(r.source); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(r); }
   const order = r => r.status === "not met" ? 0 : r.status === "open" ? 1 : 2;
   $("#reqBody").innerHTML = `<div class="rqtiles" role="group" aria-label="Requirements by status"><span class="bad"><b>${S.notMet}</b>not met</span><span class="open"><b>${S.open}</b>open</span><span class="good"><b>${S.met}</b>met</span></div>
-    <p class="muted small">Flagged, not fixed: the design stays as drawn until someone changes it. Click one (or Enter) for its line and what it is about.${S.untraced ? ` ${S.untraced} name${S.untraced === 1 ? "s" : ""} no source: say where ${S.untraced === 1 ? "it comes" : "they come"} from with source.` : ""} <a href="../workspace/#/requirements" target="taskiap">In the TaskIAP CORE →</a></p>` +
+    <p class="muted small">Flagged, not fixed: the design stays as drawn until someone changes it. Click one (or Enter) for its line and what it is about.${S.untraced ? ` ${S.untraced} name${S.untraced === 1 ? "s" : ""} no source: say where ${S.untraced === 1 ? "it comes" : "they come"} from with source.` : ""} <a href="${harbour ? "../2/apps/requirements.html?project=harbour-island" : "../workspace/#/requirements"}" target="taskiap">In the TaskIAP CORE →</a></p>` +
     [...groups].sort((a, b) => Math.min(...a[1].map(order)) - Math.min(...b[1].map(order))).map(([a, rs]) => `<details class="rqg" data-group="${esc(a)}"${rs.some(r => r.status !== "met") || reqOpen.has(a) ? " open" : ""}><summary><h5>${esc(a)} <small>${rs.filter(r => r.status === "met").length} of ${rs.length} met</small></h5></summary>${rs.slice().sort((x, y) => order(x) - order(y)).map(r => reqLine(r)).join("")}</details>`).join("");
   $("#reqBody").scrollTop = keep;
   reqTint();
@@ -491,7 +508,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Customize Xtrůd: buttons, screens, tools", () => openCustomize()], ["Set-up: simple", () => setUI(CU.PRESETS.simple, "Set-up: Simple")], ["Set-up: standard", () => setUI(CU.PRESETS.standard, "Set-up: Standard")], ["Set-up: everything", () => setUI(CU.PRESETS.everything, "Set-up: Everything")], ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: requirements", () => setScreen("reqs")], ["Requirements (R)", () => toggleReqs()], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP Interactive Planning)", () => openPlanRoom()], ["Open this project in TaskIAP (CORE)", () => window.open(doc.id === "compound" ? "../workspace/?p=riverside-tower-site-offices#/home" : "../workspace/", "taskiap")], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["planning sessions for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
+  ["Customize Xtrůd: buttons, screens, tools", () => openCustomize()], ["Set-up: simple", () => setUI(CU.PRESETS.simple, "Set-up: Simple")], ["Set-up: standard", () => setUI(CU.PRESETS.standard, "Set-up: Standard")], ["Set-up: everything", () => setUI(CU.PRESETS.everything, "Set-up: Everything")], ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: requirements", () => setScreen("reqs")], ["Requirements (R)", () => toggleReqs()], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP Interactive Planning)", () => openPlanRoom()], ["Open this project in TaskIAP (CORE)", () => window.open(harbour ? "../2/apps/atlas.html?project=harbour-island" : doc.id === "compound" ? "../workspace/?p=riverside-tower-site-offices#/home" : "../workspace/", "taskiap")], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["planning sessions for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance report", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -751,8 +768,8 @@ function schedule() { const t = performance.now(); try { scheduleNow(); } finall
 let tkActs = null;
 const tkDay = dayOf, tkIso = isoOf;
 const tkProject = () => doc.id === "compound" ? "riverside-tower-site-offices" : null;
-function loadTaskiap() { TS.activities().then(x => { tkActs = x; if (tkProject() && model) { scheduleNow(); } }).catch(() => {}); }
-TS.onChange(loadTaskiap);
+function loadTaskiap() { TS?.activities().then(x => { tkActs = x; if (tkProject() && model) { scheduleNow(); } }).catch(() => {}); }
+TS?.onChange(loadTaskiap);
 // TaskIAP's own views of the schedule (the look-ahead, the Gantt, the list, the calendar), over the model
 function taskiapViews() {
   let box = $("#tkViews"); if (box) { box.remove(); return; }
@@ -1340,7 +1357,7 @@ $("#ganttBody").addEventListener("pointerup", () => {
   const d = gantt.drag; gantt.drag = null; if (!d) return;
   if (!d.moved) { planShow(d.name); return; }
   const start = d.end ? d.start : d.start + d.moved, finish = Math.max(start, d.finish + d.moved), row = sched && sched.by.get(d.name);
-  if (row && row.taskiap) { TS.change(row.taskiap, { start: tkIso(start), finish: tkIso(finish) }, `moved on Xtrůd's Gantt to ${dayText(start, false)}–${dayText(finish, false)}`, "Xtrůd"); loadTaskiap();
+  if (row && row.taskiap && TS) { TS.change(row.taskiap, { start: tkIso(start), finish: tkIso(finish) }, `moved on Xtrůd's Gantt to ${dayText(start, false)}–${dayText(finish, false)}`, "Xtrůd"); loadTaskiap();
     toast(`${d.name} now ${dayText(start, false)} to ${dayText(finish, false)}, in TaskIAP's schedule`); return; }
   if (moveDates(d.name, start, finish)) {
     // CPM has the last word on an activity's dates: say where it really went when that is not where it was dropped
@@ -1850,6 +1867,7 @@ function editFeature(line) {
   return true;
 }
 function startBuild(kind, hit, edit) {
+  if(harbour&&doc.reference){toast("This is recorded reference geometry; open a part with stored Sprout source to edit.");return}
   if (!model) { toast("Write or open a model first"); return; }
   if (pm) endBuild(false);
   // a new feature goes at the end of its part, which a rollback bar above it would hide as it is made: rolled forward
@@ -2065,6 +2083,7 @@ function THREE_BOX(b) { const pos = b.mesh && (b.mesh.pos || b.mesh.positions); 
 // ===================================================================== the walkthrough
 const tour = { i: -1, typing: null, opened: {} };
 function openTour() {
+  if(harbour){toggleLibrary(true);return}
   if (doc.id !== "walkthrough") openDoc("walkthrough");
   // the walkthrough visits every screen: a simple set-up opens up while it runs, and comes back after (not saved)
   if (!tour.uiWas && ui.screens.length < CU.PRESETS.standard.screens.length) { tour.uiWas = ui; ui = CU.normalize(CU.PRESETS.standard); CU.apply(ui); screensNav(); }
@@ -2127,33 +2146,37 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 
 // ===================================================================== documents
 function openDoc(id) {
-  store.set("pide.lastDoc", id);
+  if(!harbour)store.set("pide.lastDoc", id);
   face = null; if (pm) endBuild(false);   // a command half done belongs to the model it was started in
   if (typeof undoStack !== "undefined") { undoStack.length = 0; redoStack.length = 0; }
   if (view.walk) stopWalk();
   planAt.day = null;   // a new model's schedule opens on its own last day, not the day left from another
-  doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
+  doc = harbour ? (harbourDoc?.id===id?harbourDoc:harbourHome) : EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
   if (doc.code == null && doc.lazy) { const d = doc; $("#doc").value = d.id; d.lazy().then(code => { d.code = code; if (doc === d) openDoc(d.id); }).catch(e => toast("That model couldn't be loaded: " + e.message)); return; }   // a big model, fetched when it is first opened
+  if(harbour){const opt=document.createElement("option");opt.value=doc.id;opt.textContent=doc.title;$("#doc").replaceChildren(opt);
+    document.body.classList.toggle("hp-reference",!!doc.reference); document.querySelector("#codePane textarea").readOnly=!!doc.reference}
   $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? FEATURED : doc.id) + ".sp";
   if (!doc.tour && tour.i >= 0) closeTour();
   rollback = Infinity; jointValues = {}; jointDefaults = {}; selected = null; animating = null; model = null;
   hiddenKeys.clear(); isolated = null; xrayKeys.clear();
   if (typeof measured !== "undefined") { measured = []; view.showMeasure([]); measureReadout(); }
-  const draft = doc.tour ? null : store.get("pide.code." + doc.id, null);
+  const draft = doc.tour || harbour&&doc.reference ? null : store.get("pide.code." + doc.id, null);
   editor.setCode(doc.tour ? "" : draft !== null ? draft : doc.code, false);
   if (otherFiles.length) { otherFiles = []; outsideCells = []; setOutside("", []); }
   if (!doc.tour) { rebuild(); loadOtherFiles(); }
-  if (location.hash.slice(1) !== doc.id) history.replaceState(null, "", "#" + doc.id);
+  if(harbour){const u=new URL(location.href);u.hash="";for(const k of ["part","kind"])u.searchParams.delete(k);
+    if(doc.r){u.searchParams.set("part",doc.r.id);u.searchParams.set("kind",doc.r.kind)}history.replaceState(null,"",u)}
+  else if (location.hash.slice(1) !== doc.id) history.replaceState(null, "", "#" + doc.id);
 }
 // projects made with QuickStart: kept in this browser, each with the file as the wizard wrote it (Revert goes back to
 // that) and the edits since as its draft, like any model
 const projectList = () => store.get("pide.projects", []);
 for (const p of projectList()) if (!EXAMPLES.some(d => d.id === p.id)) EXAMPLES.push({ id: p.id, title: p.title, code: p.code, project: true });
 // the model list in groups: the walkthrough, the demos, the examples, your projects, and a blank part or a new project to start from
-{ const opt = d => `<option value="${d.id}">${esc(d.title)}</option>`, demo = d => /^Demo:/.test(d.title), group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(opt).join("")}</optgroup>` : "";
+if(!harbour){ const opt = d => `<option value="${d.id}">${esc(d.title)}</option>`, demo = d => /^Demo:/.test(d.title), group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(opt).join("")}</optgroup>` : "";
   $("#doc").innerHTML = EXAMPLES.filter(d => d.tour).map(opt).join("") + group("Demos", EXAMPLES.filter(d => !d.tour && demo(d))) + group("Examples", EXAMPLES.filter(d => !d.tour && !demo(d) && !d.project && d.id !== "blank")) + group("Your projects", EXAMPLES.filter(d => d.project)) + `<optgroup label="Start"><option value="quickstart">New project… (QuickStart)</option>${EXAMPLES.filter(d => d.id === "blank").map(opt).join("")}</optgroup>`; }
 $("#doc").onchange = () => { const v = $("#doc").value; if (v === "quickstart") { $("#doc").value = doc.id; openQuickStart(); } else if (v === "walkthrough") openTour(); else openDoc(v); };
-function refreshDocList() { const opt = d => `<option value="${d.id}">${esc(d.title)}</option>`, g = $("#doc").querySelector('optgroup[label="Your projects"]'), list = EXAMPLES.filter(d => d.project).map(opt).join("");
+function refreshDocList() { if(harbour)return; const opt = d => `<option value="${d.id}">${esc(d.title)}</option>`, g = $("#doc").querySelector('optgroup[label="Your projects"]'), list = EXAMPLES.filter(d => d.project).map(opt).join("");
   if (g) g.innerHTML = list; else $("#doc").querySelector('optgroup[label="Start"]').insertAdjacentHTML("beforebegin", `<optgroup label="Your projects">${list}</optgroup>`); $("#doc").value = doc.id; }
 
 // ===================================================================== QuickStart: a new project in four steps
@@ -2161,6 +2184,7 @@ function refreshDocList() { const opt = d => `<option value="${d.id}">${esc(d.ti
 // working project. The last step shows the Sprout it will write; Create opens it as a project of its own.
 const qs = { step: 0, o: null };
 function openQuickStart(template) {
+  if(harbour){toggleLibrary(true);return}
   qs.o = JSON.parse(JSON.stringify(QS_DEFAULTS)); qs.o.start = nextMonday(); if (template) qs.o.template = template;
   const last = store.get("pide.qs.last", null); if (last) Object.assign(qs.o, { place: last.place, latitude: last.latitude, longitude: last.longitude, currency: last.currency }, !template && last.template ? { template: last.template } : {});
   qs.step = template ? 1 : 0; $("#quickstart").hidden = false; qsDraw(); setTimeout(() => { const f = $("#quickstart .qsbody button.on, #quickstart .qsbody input"); if (f) f.focus(); }, 30);
@@ -2262,6 +2286,7 @@ function duplicateProject() {
 function saveSp() { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast("Saved: the model's own Sprout file"); }
 // the rooms in this browser that planned this model, newest first, each reopened where it was
 function roomsFor() {
+  if(harbour){location.assign("../2/apps/iap-room.html?project=harbour-island");return}
   const rooms = Object.keys(localStorage).filter(k => k.startsWith("taskiap.room.")).map(k => store.get(k, null)).filter(r => r && r.packet && r.packet.doc === doc.id).sort((a, b) => b.made - a.made);
   if (!rooms.length) { toast("No planning sessions for this model in this browser yet: the TaskIAP Interactive Planning button starts one"); return; }
   const r = rooms[0]; window.open("plan.html#host=" + r.code, "taskiap-plan"); toast(`Reopened room ${r.code}${rooms.length > 1 ? ` (the newest of ${rooms.length})` : ""}`);
@@ -3378,6 +3403,7 @@ function planPacket() {
 }
 // the room opens on the same site, so the packet goes through this browser's storage (no long link, room for the picture)
 async function openPlanRoom() {
+  if(harbour){location.assign("../2/apps/iap-room.html?project=harbour-island");return}
   if (tkProject()) { const { openRoom } = await import("../workspace/planroom.js"); if (await openRoom(tkProject())) { toast("TaskIAP Interactive Planning is open on TaskIAP's schedule"); return; } }
   const w = window.open("", "taskiap-plan"), p = planPacket();
   if (!p) { if (w) w.close(); toast("Planning together needs a schedule: activities with durations and what they wait for (QuickStart writes one)"); return; }
@@ -3888,6 +3914,7 @@ const unb64 = (s, Kind) => { const b = atob(s), u = new Uint8Array(b.length); fo
 for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("pide.ref.")) { try { const r = JSON.parse(localStorage.getItem(k)); references.set(k.slice(9), { positions: unb64(r.p, Float32Array), triangles: unb64(r.t, Uint32Array) }); } catch (e) {} } }
 // new top-level lines go in above the first part or assembly, so what follows can use them
 function writeAbove(code) {
+  if(harbour&&doc.reference)return;
   const lines = editor.code.split("\n"), at = lines.findIndex(l => /^[a-z][\w-]* : (part|assembly|reference)\b/.test(l));
   if (at < 0) lines.push(...(lines[lines.length - 1] === "" ? [] : [""]), ...code.replace(/\n$/, "").split("\n"), ""); else lines.splice(at, 0, ...code.replace(/\n$/, "").split("\n"), "");
   editor.setCode(lines.join("\n")); rebuild(); editor.goLine((at < 0 ? lines.length - 2 : at + 1), false);
@@ -4018,7 +4045,7 @@ function gisAfterBuild() { const a = anchorOf(); if (gis.map && a) gisMap(); els
 let toStoreT = 0; const toStoreSoon = () => { clearTimeout(toStoreT); toStoreT = setTimeout(toStore, 800); };
 const stored = new Map(); Store.heard(kinds => { if (kinds.some(k => k.startsWith("model-"))) stored.clear(); });
 async function toStore() {
-  if (!model) return; const id = doc.id, a = anchorOf(), project = tkProject() || id, m = v => Math.round(v) / 1000, want = new Map();
+  if (harbour || !model) return; const id = doc.id, a = anchorOf(), project = tkProject() || id, m = v => Math.round(v) / 1000, want = new Map();
   if (a) want.set("model-sites\0" + id, { id, model: id, project, title: doc.title, latitude: a.latitude, longitude: a.longitude, turn: a.turn || 0, storeys: (model.storeys || []).map(s => s.title) });
   for (const e of a && model.assembly ? elementsNow() : []) want.set(`model-elements\0${id}/${e.name}`, { id: `${id}/${e.name}`, model: id, element: e.name, project, part: e.part, ifc: e.ifc, uniformat: e.uniformat, storey: e.storey, package: e.package, tag: e.tag,
     box: [m(e.box.min[0]), m(e.box.max[0]), m(-e.box.max[2]), m(-e.box.min[2]), m(e.box.min[1]), m(e.box.max[1])] });
@@ -4108,7 +4135,24 @@ function riskMatrixSVG(reg, width = null) {
   return `<svg class="riskmatrix" viewBox="0 0 ${W} ${H}" width="${width || W}" role="img" aria-label="Probability-impact matrix of ${reg.length} risk${reg.length === 1 ? "" : "s"}: ${lv("high")} high, ${lv("medium")} medium, ${lv("low")} low, ${reg.filter(r => !r.now).length} closed"${width ? ` style="max-width:100%;height:auto"` : ""}>${g}</svg>`;
 }
 // ===================================================================== BASIS parts: copied in with their revision
+const harbourParts=harbour?harbourLibrary($("#libAll"),$("#libFind"),{open:openHarbourPart,describe:([e,c])=>{
+  $("#harbourScope").textContent=`${e.toLocaleString()} SITE elements · ${c.toLocaleString()} CORE components`;
+}}):null;
+if(harbour){
+  $("#hp-open").hidden=false;$("#hp-open").onclick=()=>toggleLibrary();
+  $("#doc").setAttribute("aria-label","Current Harbour part");
+  $("#doc").onclick=()=>toggleLibrary(true);
+  $("#emptyHint").textContent="Choose a recorded component in Harbour parts.";
+  $("#library").classList.add("hp");
+  $("#library").setAttribute("aria-label","Harbour Island parts");
+  $("#library .lkhead span").textContent="Harbour Island parts";
+  $("#library > p").textContent="Browse every stored SITE element and CORE component. CAD references are view-only.";
+  $("#libFind").placeholder="Search the full Harbour portfolio…";
+  for(const id of ["bNew","bTour","bShare","bImport"])$("#"+id).hidden=true;
+  for(const id of ["bNew","bTour","bShare","bImport"])document.querySelector(`[data-for="${id}"]`)?.remove();
+}
 function libraryPanel() {
+  if(harbour){$("#libMine").replaceChildren();harbourParts.show();return}
   const mine = libraryCopies(editor.code);
   $("#libMine").innerHTML = mine.length ? `<h4>In this model</h4>` + mine.map(c => `<div class="lrow${c.superseded ? " old" : ""}"><span><b>${esc(c.name)}</b> <small>${esc(c.lib)} rev ${esc(c.rev)}${c.superseded ? ` · ⚑ superseded: the library is at rev ${esc(c.latest)}${c.edited ? "; edited in this model" : ""}` : c.unknown ? " · ⚑ from a library this Xtrůd doesn't have: kept as copied" : c.edited ? " · edited in this model" : " · current"}</small></span>${c.superseded ? `<button class="btn2" data-update="${c.line}">Update…</button>` : `<button class="btn2" data-goline="${c.line}">Show</button>`}</div>`).join("") : "";
   const q = (($("#libFind") || {}).value || "").trim().toLowerCase(), wanted = (id, t) => !q || id.includes(q) || t.toLowerCase().includes(q);
@@ -4120,9 +4164,10 @@ function toggleLibrary(open = $("#library").hidden) {
   $("#library").hidden = !open; if (open) libraryPanel(); inset();
 }
 $("#libClose").onclick = () => toggleLibrary(false);
-$("#libFind").addEventListener("input", () => libraryPanel());
+if(!harbour)$("#libFind").addEventListener("input", () => libraryPanel());
 // add: a copy, under a free name, in its own file when the model is a folder of files, else above the first part
 function addLibraryPart(lib, id) {
+  if(harbour)return null;
   const p = libraryPart(lib, id); if (!p) return null; undoPoint(`${id} from the library`);
   const taken = new Set(editor.code.split("\n").map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]).filter(Boolean)); let name = id, n = 2; while (taken.has(name)) name = `${id}-${n++}`;
   const text = p.text.replace(/^[\w-]+ :/, name + " :");
@@ -4346,6 +4391,7 @@ let toastT = 0;
 // what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
 const NEW = "2026-11-30f";
 function whatsNew(force = false) {
+  if(harbour){toggleLibrary(true);return}
   if(!force&&(drawing3d||$("#section2d").open))return;
   // a hidden frame taking a picture (CORE's charts) shows no card, and leaves the visit unrecorded
   if (!force && /[?&](render\b|perf=)/.test(location.search)) return;
@@ -4434,15 +4480,17 @@ loadKernel().then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");
   const id = location.hash.slice(1), perf = /[?&]perf=(big|small)\b/.exec(location.search);   // the performance page's big model test (perf-big.js)
-  if (perf) import("./perf-big.js").then(m => m.run(perf[1])); else if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else openDoc(id || store.get("pide.lastDoc", "compound"));
+  if(harbour){openDoc(harbourHome.id);toggleLibrary(true);
+    harbourParts.show(route.get("part"),route.get("kind"));
+  }else if (perf) import("./perf-big.js").then(m => m.run(perf[1])); else if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else openDoc(id || store.get("pide.lastDoc", "compound"));
   // the schedule is the plan: the site offices open with their Gantt under the model, on a screen with room for both
   // (not on a first visit, when the welcome card has the room)
   if (doc && doc.id === "compound" && !phone() && !/[?&]render\b/.test(location.search) && store.get("pide.seen.new", "")) setTimeout(() => { if (sched && $("#tour").hidden && screen === "work" && $("#gantt").hidden) { toggleGantt(true); requestAnimationFrame(() => view.fit(false)); } }, 500);
-  setTimeout(planBackOffer, 800);
-  window.PIDE.ready = true; performance.mark("pide:ready"); setTimeout(whatsNew, 900);
-  CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work" && !perf) setTimeout(() => setScreen(sc), 300); }
+  if(!harbour)setTimeout(planBackOffer, 800);
+  window.PIDE.ready = true; performance.mark("pide:ready"); if(!harbour)setTimeout(whatsNew, 900);
+  CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (!harbour && sc !== "work" && !perf) setTimeout(() => setScreen(sc), 300); }
 }).catch(e => { fail(e); errors.push(String(e)); });
-addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
+addEventListener("hashchange", () => { if(harbour)return; const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
 // a chart handed over while Xtrůd is already open on it (CORE's "Open the chart's model in Xtrůd")
 addEventListener("storage", e => { if (e.key === "pide.chart" && doc.id === "chart" && !/[?&]render\b/.test(location.search) && document.visibilityState === "visible") openChart(); });
 

@@ -70,6 +70,7 @@ for(const key of PRIMARY.filter(k=>k!=='home')){
 const rounds=node('a',null,'menu-tile'),roundsMark=brandImage('rounds',32);rounds.href='/2/lab/rounds.html?intro=rounds';rounds.append(roundsMark,node('strong','ROUNDS'));$('landing-app-grid').append(rounds);
 const lab=node('a',null,'menu-tile'),labMark=brandImage('lab',32);lab.href='/2/lab/?intro=lab';lab.append(labMark,node('strong','Lab'));$('landing-app-grid').append(lab);
 $('sprout-option').onclick = openSprout;
+$('source-option').onclick=()=>{closeContext();location.href='/2/editor/site.html?file=index.html'};
 document.addEventListener('contextmenu', event => {
   if (player.open || event.target.closest('a, button, input, textarea, video, iframe') || getSelection()?.toString()) return;
   event.preventDefault(); openContext(event.clientX, event.clientY);

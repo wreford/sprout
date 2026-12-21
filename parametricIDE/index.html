@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Xtrůd">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="pide.css">
+<link rel="stylesheet" href="harbour-parts.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
 <!-- the CAD kernel compiles while the rest of the page loads, not after it; and the big modules are fetched in parallel -->
 <script>window.__kernelWasm = (WebAssembly.compileStreaming ? WebAssembly.compileStreaming(fetch("vendor/manifold.wasm")) : fetch("vendor/manifold.wasm").then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b))).catch(() => null);</script>
@@ -22,6 +23,7 @@
     <img class="cad-brand" src="/icons/xtrud-mark.svg" alt="" width="34" height="34"><b>Xtrůd</b>
   </a>
   <select id="doc" aria-label="Model"></select>
+  <button id="hp-open" type="button" hidden>Harbour parts</button><span id="harbourScope" role="status"></span>
   <div class="tools">
     <button id="bNew" title="A new project from a few answers: what, how big, where and when (QuickStart)">New</button>
     <button id="bPlan" title="Open the schedule in TaskIAP Interactive Planning: put it on a big screen, and the team joins from their phones">TaskIAP Interactive Planning</button>

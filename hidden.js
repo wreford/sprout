@@ -6,4 +6,7 @@
 let hasScopeFormula = false;
 if (/^\/2\/ide\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#living-formula')
   try { hasScopeFormula = !!sessionStorage.getItem('taskiap.ide.living-formula') } catch {}
-if (!window.taskiapKept && !hasScopeFormula) { document.documentElement.style.display = "none"; location.replace("/2/apps/home.html") }
+let explicitIDE=false;
+if (/^\/2\/ide\/(?:index\.html)?$/.test(location.pathname))
+  try { const entry=sessionStorage.getItem('taskiap.ide.entry'); explicitIDE=!!entry&&entry===location.hash&&(entry==='#source-workbench'||/^#page=[cp]\.[A-Za-z0-9_-]+$/.test(entry)); if(explicitIDE)sessionStorage.removeItem('taskiap.ide.entry') } catch {}
+if (!window.taskiapKept && !hasScopeFormula && !explicitIDE) { document.documentElement.style.display = "none"; location.replace("/2/apps/home.html") }

@@ -259,6 +259,19 @@ const host = { 'changes-since': since,
   'check-typed': S.word('check-typed', (l, m, t) => typeof m === 'string' ? check(m, true) : S.fail('check-typed takes a page\'s source', t)),   // as check, the tests cell left for when typing rests
   // guard [f, x]: f sent x with its errors kept apart, and its effects not carried out (the editor runs other pages this way)
   // (line: where the first mistake is, when it's in the page itself, else 0)
+  // The preview debugger uses the same guarded evaluator as the IDE. Count
+  // emitted effect requests without executing them or evaluating payloads.
+  'debug-guard': S.word('debug-guard', (l, m) => { const effects = []; let count = 0;
+    const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, e => { count++; if (effects.length < 50) effects.push([String(e?.effect || 'effect'), String(e?.kind || '')]); return true }));
+    const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)), line: +(/^line (\d+): /.exec(errs[0]?.message ?? '')?.[1] ?? 0), effects, effectCount: count }); if (v !== undefined) S.define(r, 'value', v); return r }),
+  'debug-value': S.word('debug-value', (l, m) => cellJS(shown(m))),
+  'debug-name': S.word('debug-name', (l, m) => { const on = S.isCell(m) && m.f.get('on'); return on && 'v' in on && typeof on.v === 'string' ? on.v.slice(0, 80) : brief(m) }),
+  // Changes to held/lazy values are not guessed: inspect only materialized
+  // fields, bounded to the first 50, with the same structural equality as Sprout.
+  'debug-diff': S.word('debug-diff', (l, m) => { const a=m.f.get(1).v, b=m.f.get(2).v, keys = [...new Set([...(S.isCell(a) ? a.f.keys() : []), ...(S.isCell(b) ? b.f.keys() : [])])].filter(k=>String(k)[0]!=='#');
+    const rows = []; if(!S.isCell(a)||!S.isCell(b)) { if (!S.same(a,b)) rows.push(['value',shown(a),shown(b)]) }
+    else for (const k of keys.slice(0,50)) { const x=a.f.get(k), y=b.f.get(k); if(x && !('v' in x) || y && !('v' in y)) continue; if(!!x!==!!y || x&&y&&!S.same(x.v,y.v)) rows.push([String(k),x?shown(x.v):{t:'text',s:'Not present'},y?shown(y.v):{t:'text',s:'Not present'}]) }
+    return cellJS({rows,more:Math.max(0,keys.length-50)}) }),
   'shape-of': S.word('shape-of', (l, m) => cellJS(shapeOf(m))),   // a value's shape, for completion from live values (the IDE's preview's state)
   guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
     const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)), line: +(/^line (\d+): /.exec(errs[0]?.message ?? '')?.[1] ?? 0) }); if (v !== undefined) S.define(r, 'value', v); return r }),
@@ -609,7 +622,7 @@ async function menuFor({ n, id }) {
       const was = versionAt(kind, id, c.n - 1), a = was ? JSON.parse(was) : null, b = c.data ? JSON.parse(c.data) : null;
       const what = !b ? 'taken out' : !a ? 'added' : [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k] ?? '') !== JSON.stringify(b[k] ?? '')).map(k => (labels[k] ?? k).toLowerCase()).join(', ') || 'saved as it was';
       return `${stamp(new Date(c.at))}${c.who && c.who !== 'unknown' ? `, ${c.who}` : ''}: ${what}` });
-    return { n, id, kind, title: String(data.title ?? data.name ?? data.subject ?? data.summary ?? ''), go: listed ? at(goName, id) : '', app: listed ? catalogue.find(a => a.name === goName).title : '', here, show: here && /^\s+"show",/m.test(app.code.source),
+    return { n, id, kind, project: data.project || '', title: String(data.title ?? data.name ?? data.subject ?? data.summary ?? ''), go: listed ? at(goName, id) : '', app: listed ? catalogue.find(a => a.name === goName).title : '', here, show: here && /^\s+"show",/m.test(app.code.source),
       steps: null, fourD, fourDGo: fourD.length ? new URL(`../lab/4d.html?show=${fourD.map(encodeURIComponent).join(',')}&for=${encodeURIComponent(id)}`, import.meta.url).href : '',
       history, historyGo: listed && /history-view/.test(src) };
   });

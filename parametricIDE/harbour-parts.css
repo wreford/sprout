@@ -1,0 +1,18 @@
+#hp-open {white-space:nowrap;font-weight:700}
+#harbourScope {font-size:.75rem;color:#50616c;overflow-wrap:anywhere}
+#library.hp {width:min(460px,calc(100% - 14px));box-sizing:border-box}
+.hp-kinds,.hp-links {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.hp-kinds button[aria-pressed=true]{background:#224c59;color:white}
+.hp-note {color:#50616c;font-size:.8rem;margin:6px 0}
+.hp-list {padding:0;list-style:none;margin:8px 0;display:grid;gap:4px}
+.hp-list li {display:flex;gap:5px;align-items:stretch}
+.hp-list button {min-height:40px}
+.hp-list .hp-part {flex:1;min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.hp-part small {display:block;font-weight:normal;color:#536977}
+.hp-selected {background:#eef4f6;padding:8px;border:1px solid #a9bfc6;border-radius:6px;margin:8px 0;overflow-wrap:anywhere}
+.hp-selected h4 {margin:0}
+.hp-links a {color:#174854;padding:8px 3px}
+.hp-reference #ed textarea,.hp-reference #codePane textarea {cursor:text}
+#top .tools button[hidden], #hp-open[hidden] {display:none!important}
+.hp-reference #cmd {display:none}
+@media(max-width:650px){#harbourScope{display:none}}
