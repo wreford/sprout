@@ -89,3 +89,36 @@
  .site-layer-list .gis-row>label{min-height:32px;font-size:.76rem;line-height:1.2;overflow-wrap:anywhere}
  .gis-opacity{padding-inline:0;gap:.25rem}.gis-opacity output{min-width:2.6em;font-size:.7rem}
 }
+
+/* X-ray uses the existing SITE context menu and record routes. */
+.site-scene-tools {position:absolute;top:8px;left:8px;z-index:2}
+.site-scene-tools .site-xray-button {min-height:40px;padding-inline:12px}
+.site-xray {box-sizing:border-box;width:min(92vw,710px);max-height:min(86svh,760px);padding:0;
+  background:var(--card,#fff);color:var(--ink,#172630);border:1px solid var(--line,#bed0d8);border-radius:16px;
+  box-shadow:0 16px 56px #00162259;overscroll-behavior:contain;overflow:auto}
+.site-xray::backdrop {background:#091d2c8c}
+.xr-head {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px 0}
+.xr-head .v-button {width:auto;min-height:42px}
+.xr-kicker {font-size:.73rem;letter-spacing:.12em;font-weight:bold;color:var(--act,#077b82);margin:0 0 .27rem}
+.xr-head h2 {margin:0;font-size:clamp(1.2rem,4vw,1.75rem);overflow-wrap:anywhere}
+.xr-hint {margin:.5rem 20px;font-size:.86rem;color:var(--mut,#536675)}
+.xr-body {padding:4px 20px 20px}
+.xr-summary {padding:.7rem .8rem;margin:.45rem 0 .7rem;border-left:3px solid var(--act,#077b82);background:var(--bg,#edf5f6);border-radius:.35rem}
+.xr-summary p,.xr-section p {margin:.22rem 0;font-size:.84rem;color:var(--mut,#526675)}
+.xr-filters {display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem}
+.xr-filters .v-button {width:auto;min-height:36px;padding:3px 8px;font-size:.78rem}
+.xr-filters [aria-pressed=true] {background:var(--act,#077781);color:#fff}
+.xr-section {margin:.65rem 0}
+.xr-section h3 {font-size:.88rem;margin:.3rem 0}
+.xr-card {padding:.5rem .68rem;margin:.3rem 0;border:1px solid var(--line,#bed0d8);border-radius:.5rem;overflow-wrap:anywhere}
+.xr-card > a,.xr-card > strong {font-weight:700;font-size:.9rem}
+.xr-card > small {display:block;color:var(--mut,#4f6675);font-size:.74rem}
+.xr-card .xr-why {margin-top:.25rem}
+.xr-card > img {display:block;max-width:100%;max-height:35vh;object-fit:contain;margin-top:.4rem}
+.xr-card > .v-button {margin-top:.35rem;width:auto;min-height:36px}
+@media(max-width:600px){
+ .site-xray{width:min(96vw,710px);max-height:86svh}
+ .xr-head{padding:12px 12px 0}
+ .xr-hint{margin:.5rem 12px}.xr-body{padding:4px 12px 12px}
+ .site-workbench .v-map .site-btns > button{padding-inline:8px}
+}

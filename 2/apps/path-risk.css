@@ -19,3 +19,8 @@
 @media(max-width:360px){.v-row.spark.fmc-hist{gap:1px}.fmc-tile{padding:8px}.path-mode .v-button{padding:8px 4px}}
 
 @media(min-width:701px){.path-mode{max-width:460px}}
+
+/* Companion stretch-target search stays inside PATH's actual what-if workspace. */
+a.v-link.hail-mary-link { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; min-height:44px; border:1px solid var(--line); background:var(--panel); color:var(--accent); font-weight:750; text-decoration:none; gap:6px; }
+a.v-link.hail-mary-link:hover { border-color:var(--accent); }
+a.v-link.hail-mary-link .quiet { font-size:.78rem; font-weight:500; }

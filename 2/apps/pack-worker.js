@@ -5,6 +5,8 @@ import {library,files} from '../sprout/rings.js';
 import {fromRecord} from '../host/loop.js';
 import {APPS} from '../demo/apps.js';
 import {packageRows,withForecast} from './pack-model.js';
+import {scenarioDB} from './pack-unlocks.js';
+import {dayOf,wdOf,validDate} from '../../engine/time.js';
 const FIELDS=Object.fromEntries(APPS.filter(a=>a.data&&a.fields).map(a=>[a.data,['id',...a.fields.map(f=>f.k)]]));
 let runtime;
 const readFile=async name=>{const r=await fetch(new URL('../sprout/'+name,import.meta.url));if(!r.ok)throw new Error('Rules unavailable: '+name);return r.text()};
@@ -26,4 +28,24 @@ review : [k r | if (holds-work [k, r]) [[id : r id, kind : k, date : needed-by [
  for(const k of kinds)for(const r of rows(k)){const v=C.toJS(C.call(check,C.list([k,convert(k,r)]),up));if(v&&typeof v.id==='string')review.push(v)}
  return packageRows(db,project,{open,review});
 }
-if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=async({data})=>{try{let rows=await analyse(data.db,data.project);if(data.today&&rows.some(r=>r.packageActs.length)){try{const {calculate}=await import('./site-path-engine.js');const plan=await calculate(data.db,data.project,data.today);rows=withForecast(rows,plan)}catch(e){rows=withForecast(rows,null,e.message||'Schedule unavailable')}}self.postMessage({id:data.id,rows})}catch(e){self.postMessage({id:data.id,error:e.message})}};
+let latest;
+const handle=async({data})=>{
+ try{
+  if(data.scenario){
+   const base=latest;if(!base||base.id!==data.baseId||!base.plan)throw Error('Refresh project constraints before testing a scenario.');
+   const {calculate}=await import('./site-path-engine.js');self.onmessage=handle;
+   const plan=await calculate(scenarioDB(base.db,base.project,data.blockers),base.project,base.today);
+   const delta=(from,to)=>validDate(from)&&validDate(to)?wdOf(dayOf(from))-wdOf(dayOf(to)):null;
+   const before=new Map(base.plan.rows.map(r=>[r.id,r]));
+   const changed=plan.rows.map(a=>({id:a.id,title:a.name,before:before.get(a.id)?.start,after:a.start,days:delta(before.get(a.id)?.start,a.start)})).filter(a=>a.days!==null&&a.days!==0).sort((a,b)=>b.days-a.days);
+   self.postMessage({id:data.id,scenario:true,baseId:base.id,finishBefore:base.plan.finish,finishAfter:plan.finish,finishDays:delta(base.plan.finish,plan.finish),changed});
+   return;
+  }
+  let rows=await analyse(data.db,data.project),plan=null;
+  if(data.today&&rows.some(r=>r.packageActs.length)){try{const {calculate}=await import('./site-path-engine.js');self.onmessage=handle;plan=await calculate(data.db,data.project,data.today);rows=withForecast(rows,plan)}catch(e){rows=withForecast(rows,null,e.message||'Schedule unavailable')}}
+  latest={id:data.id,db:data.db,project:data.project,today:data.today,plan};
+  self.postMessage({id:data.id,rows});
+ }catch(e){self.postMessage({id:data.id,error:e.message,scenario:!!data.scenario})}
+};
+
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=handle;

@@ -53,6 +53,7 @@ path-of : [ns n | p : (ns find [m | m id = (n get "parent")]), if (p = none) [[]
 
 money : [n | if (n = none or (n = "")) ["—", n dollars]]
 money-heading : [caption n | column [label caption, label (money n)] .. [class : "scope-stat"]]
+formula-heading : [caption n p | column [label caption, label (money n) .. [formula : [kind : "wbs-rollup", project : p, record : "", value : n], hint : "Right-click or hold to edit this formula in Sprout"]] .. [class : "scope-stat"]]
 budget-shown : [ns n | budget-indexed [index-of ns, n]]
 budget-indexed : [idx n | r : rolled-indexed [idx, n], if (r = 0) [n get "budget", r]]
 is-detail : [n | n get "planningDetail" = true]
@@ -126,7 +127,7 @@ line-indexed :
   row [
     row [if (k count = 0 or (s find != "")) [label "" .. [class : "scope-toggle"], button [if (expanded) ["▾", "▸"], [on : "fold", id : n id]] .. [class : "scope-toggle", hint : "{if (expanded) ["Collapse", "Expand"]} {n name}"]], column [button [n name, [on : "show", id : n id]] .. [class : "scope-name", hint : "Open {n name}"], row [chip (n type) .. [hint : level-note (n type)], label (n id) .. [class : "scope-code"]]] .. [class : "scope-id"]] .. [class : "scope-work"]
     column [label (n get "owner" else "—"), label (n get "discipline" else "")] .. [class : "scope-owner"]
-    label (budget-label [idx, n]) .. [class : "scope-money", hint : "WBS budget roll-up (CAD)"]
+    label (budget-label [idx, n]) .. [class : "scope-money", formula : [kind : "wbs-rollup", project : n project, record : n id, value : (budget-indexed [idx, n])], hint : "WBS budget roll-up (CAD) · Right-click or hold to edit the formula"]
     column [if (status = "") [nothing, chip status .. [class : "scope-status"]], if (a = 0) [nothing, label "{a} activit{if (a = 1) ["y", "ies"]}" .. [class : "scope-code"]]] .. [class : "scope-state"]
   ] .. [class : "scope-item scope-depth-{if (depth > 6) [6, depth]}"]
 
@@ -179,11 +180,12 @@ summary : [s | m : mine s, i : (m keep [n | n type = "IWP"]), [[m keep [n | n ty
 
 #budget-summary : "Compare like with like: project budget/forecast are recorded project figures, separate from the WBS roll-up. Package invoices are not project actual cost."
 budget-summary : [s m | budget-summary-indexed [s, m, index-of m]]
+project-rollup : [idx | idx roots total-of [n | rolled-indexed [idx, n]]]
 budget-summary-indexed :
   s m idx |
   p : (s projects find [p | p id = (s view project)])
-  total : (idx roots total-of [n | rolled-indexed [idx, n]])
-  row ([money-heading ["WBS budget roll-up", if (m count = 0) [none, total]]] ..
+  total : project-rollup idx
+  row ([if (p = none or (m count = 0)) [money-heading ["WBS budget roll-up", if (m count = 0) [none, total]], formula-heading ["WBS budget roll-up", total, p id]]] ..
     (if (p = none) [[], [money-heading ["Project budget", p get "budget"], money-heading ["Project forecast", p get "forecast"]]])) .. [class : "scope-stats"]
 
 draw :
@@ -202,7 +204,7 @@ draw :
         column [label "WORK BREAKDOWN STRUCTURE" .. [class : "scope-kicker"], heading title, para "Follow the budget from project to work package." .. [class : "quiet"], link ["scope-path.html?project={s view project}", [label "SCOPE + PATH · Estimate"]]] .. [class : "scope-header"]
         if ((s detail-count > 0) and ((s view project) is-in ["ALL", "harbour-island"])) [link ["scope-detail.html?project={s view project}", [label "Detailed work planning · {s detail-count} records"]] .. [class : "v-button"], nothing]
         budget-summary-indexed [s, m, idx]
-        para "CAD. WBS roll-ups use child budgets where available; they are not actual spend." .. [class : "scope-basis quiet"]
+        para "CAD. WBS roll-ups use child budgets where available; they are not actual spend. Right-click or hold a calculated amount to try its formula in Sprout." .. [class : "scope-basis quiet"]
         row [heading "Work packages" .. [class : "scope-section"], label "{m count} control nodes" .. [class : "quiet"], if (held-up = 0) [nothing, chip "{held-up} IWP constrained" .. [class : "scope-status"]]] .. [class : "scope-list-head"]
         row [text-box [text : s find, on : [on : "find"], hint : "Find work by name, code or owner", live : true], if (s find = "") [nothing, button ["Clear search", [on : "find", text : ""]]], button ["Expand all", [on : "all", is : "open"]] .. [class : "scope-tree-tool"], button ["Collapse all", [on : "all", is : "fold"]] .. [class : "scope-tree-tool"], if (m count > 250 and (s export-ready = false)) [button ["Prepare CSV", [on : "prepare-export"]], csv-export ["wbs", table-indexed [m, idx]]]] .. [class : (if (s find = "") ["scope-tools", "scope-tools scope-searching"])]
         if (s find = "") [nothing, para "{f count} results" .. [class : "quiet"]]

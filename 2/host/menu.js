@@ -44,7 +44,7 @@ function wire() {
     if (heldUntil !== Infinity) heldUntil = 0;   // a new press: the click it makes is its own
     if (open && !open.m.contains(e.target) && !open.scrim?.contains(e.target)) close(false);
     if (e.pointerType !== 'touch' || !e.isPrimary) { if (press) { clearTimeout(press.timer); press = null } return }
-    if (!config || config.off?.() || e.target.closest?.(OWN_HOLD) || plain(e.target)) return;
+    if (!config || config.off?.() || (e.target.closest?.(OWN_HOLD) && !e.target._siteXrayTarget) || plain(e.target)) return;
     const p = press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: e.target, opened: false };
     p.timer = setTimeout(() => { if (press !== p) return; const t = config.targetOf(p.el, e); if (!t) return;
       p.opened = true; heldUntil = Infinity; navigator.vibrate?.(10); show(t, { x: p.x, y: p.y, sheet: true, from: focusable(t.el) }) }, 500);

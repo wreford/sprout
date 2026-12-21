@@ -4,10 +4,12 @@ import * as St from '../host/store.js';
 import {seedRows,past,PROJECT} from '../demo/demo.js';
 import {TODAY} from '../demo/data.js';
 import {sourceURL,filterRows,stateLabel,LABELS} from './pack-model.js';
+import {setUnlockData,openUnlock} from './pack-unlock-view.js';
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const path=new URL(location.href), valid=(v,options,fallback)=>options.includes(v)?v:fallback;
 let project=path.searchParams.get('project')||PROJECT, type=valid(path.searchParams.get('type'),['IWP','CWP','all'],'IWP'), filter=valid(path.searchParams.get('filter'),['all','hold','review','unmapped','complete','detail'],'all'), q=path.searchParams.get('q')||'';
-let pick=path.searchParams.get('show')||'', inspecting=!!pick, all=[], db={}, loading=false, queued=false, request=0, worker=null, serial=0;
+let view=valid(path.searchParams.get('view'),['packages','unlock','jar'],'packages');
+let pick=path.searchParams.get('show')||'', inspecting=!!pick, all=[], db={}, loading=false, queued=false, request=0, worker=null, serial=0, analysisId=0;
 const KINDS=['projects','activities','components','orgs',...Object.keys(LABELS)];
 const filters=[['all','All'],['hold','Holds'],['review','Review'],['unmapped','Unmapped'],['complete','Complete'],['detail','Detail plan']];
 const el={project:$('#project'),type:$('#type'),find:$('#find'),refresh:$('#refresh'),filters:$('#filters'),count:$('#count'),workspace:$('#workspace'),list:$('#list'),detail:$('#detail')};
@@ -16,7 +18,7 @@ const fmt=d=>!d?'Not dated':/^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T12:00:00Z
 const recordLink=(kind,id)=>project===PROJECT?sourceURL(kind,id,{project}):'atlas.html?project='+encodeURIComponent(project)+'#rec='+encodeURIComponent(kind)+'/'+encodeURIComponent(id);
 const dateRange=r=>r.start&&r.finish?`${fmt(r.start)} – ${fmt(r.finish)}`:r.start?fmt(r.start):r.finish?fmt(r.finish):'No linked dates';
 const card=r=>`<button class="pack-row" type="button" data-package="${esc(r.id)}" aria-current="${r.id===pick}"><span><span class="pack-name">${esc(r.name||r.id)}</span><span class="pack-meta" style="display:block">${esc(r.type)} · ${esc(r.discipline||'Discipline not set')} · ${esc(r.owner||'Owner not set')}</span><span class="pack-meta" style="display:block">${esc(r.stored)} · ${esc(r.forecastStart?'Forecast '+fmt(r.forecastStart):r.start?'Planned '+fmt(r.start):r.planningStart?'Detail '+fmt(r.planningStart):'No start date')}</span></span><span class="pack-state ${r.state}">${esc(r.state==='hold'&&!r.complete?(r.holds.length?`${r.holds.length} hold${r.holds.length===1?'':'s'}`:'Stored hold'):stateLabel(r))}</span></button>`;
-function saveURL(){const u=new URL(location.href);for(const [k,v] of Object.entries({project,type,filter,q,show:inspecting?pick:''}))v?u.searchParams.set(k,v):u.searchParams.delete(k);history.replaceState(null,'',u)}
+function saveURL(){const u=new URL(location.href);for(const [k,v] of Object.entries({project,type,filter,q,view:view==='packages'?'':view,show:view==='packages'&&inspecting?pick:''}))v?u.searchParams.set(k,v):u.searchParams.delete(k);history.replaceState(null,'',u)}
 const recName=(kind,id)=>db[kind]?.find(r=>r.id===id)?.title||db[kind]?.find(r=>r.id===id)?.name||id;
 const reference=(id)=>{const k=['components','requirements','wbs'].find(k=>db[k]?.some(r=>r.id===id));return k?`<a href="${esc(recordLink(k,id))}">${esc(id)}</a>`:esc(id)};
 const holdRow=h=>`<li><span class="pack-meta"><span class="pack-kind">${esc(LABELS[h.kind]||h.kind)}</span>${esc(h.status)}${h.date?' · Clears / needed '+esc(fmt(h.date)):' · No clearance date stored'}</span><a href="${esc(recordLink(h.kind,h.id))}">${esc(h.title)}</a><span class="pack-meta">${esc(h.id)}${h.owner?' · '+esc(recName('orgs',h.owner)):''}</span>${h.activity.length?`<span class="pack-meta">Holds: ${h.activity.map(a=>`<a href="${esc(recordLink('activities',a.id))}">${esc(recName('activities',a.id))}</a>${a.via.length?' through '+a.via.map(reference).join(', '):''}`).join('; ')}</span>`:h.direct?'<span class="pack-meta">Direct package reference; no open activity link found.</span>':''}</li>`;
@@ -47,11 +49,30 @@ function render(){
  el.workspace.classList.toggle('inspect',inspecting);
  el.list.setAttribute('aria-busy','false');selection(shown.find(r=>r.id===pick));saveURL();
 }
+function setView(next){
+ view=next;for(const b of document.querySelectorAll('[data-pack-view]'))b.setAttribute('aria-pressed',String(b.dataset.packView===view));
+ for(const n of document.querySelectorAll('.pack-only'))n.hidden=view!=='packages';
+ $('#pack-unlock').hidden=view!=='unlock';$('#pack-job-jar').hidden=view!=='jar';
+ $('.pack-toolbar').classList.toggle('pack-other-view',view!=='packages');
+ if(view==='unlock')openUnlock();saveURL();
+ document.dispatchEvent(new CustomEvent('pack-view-change',{detail:view}));
+}
+for(const b of document.querySelectorAll('[data-pack-view]'))b.addEventListener('click',()=>setView(b.dataset.packView));
+function scenario(blockers){
+ if(!worker||!analysisId)return Promise.reject(Error('Open the current project constraints first.'));
+ const id=++serial,baseId=analysisId;
+ return new Promise((resolve,reject)=>{
+  const receive=e=>{if(e.data.id!==id)return;cleanup();if(e.data.error||analysisId!==baseId)reject(Error(e.data.error||'Project refreshed; test the current set again.'));else resolve(e.data)};
+  const cleanup=()=>{clearTimeout(timer);worker?.removeEventListener('message',receive)};
+  const timer=setTimeout(()=>{cleanup();reject(Error('Schedule scenario timed out.'))},25000);
+  worker.addEventListener('message',receive);worker.postMessage({id,scenario:true,baseId,blockers});
+ })
+}
 function calculate(data,p){
  if(!worker)worker=new Worker(new URL('./pack-worker.js',import.meta.url),{type:'module'});
  const id=++serial;
  return new Promise((resolve,reject)=>{
-  const receive=e=>{if(e.data.id!==id)return;cleanup();e.data.error?reject(new Error(e.data.error)):resolve(e.data.rows)};
+  const receive=e=>{if(e.data.id!==id)return;cleanup();e.data.error?reject(new Error(e.data.error)):(analysisId=id,resolve(e.data.rows))};
   const failed=e=>{cleanup();reject(new Error(e.message||'PACK rules worker failed'))};
   const timer=setTimeout(()=>{cleanup();worker?.terminate();worker=null;reject(new Error('Constraint analysis timed out'))},25000);
   const cleanup=()=>{clearTimeout(timer);worker?.removeEventListener('message',receive);worker?.removeEventListener('error',failed)};
@@ -68,21 +89,21 @@ async function read(){
   const rows=await St.query('select kind,data from records where kind in ('+KINDS.map(()=>'?').join(',')+') order by kind,pos',KINDS);
   const current={};for(const r of rows)(current[r.kind]||=[]).push(JSON.parse(r.data));db=current;
   const projects=db.projects||[];if(!projects.some(p=>p.id===project))project=projects.find(p=>p.id===PROJECT)?.id||projects[0]?.id||'';
-  el.project.innerHTML=projects.map(p=>`<option value="${esc(p.id)}">${esc(p.title||p.name||p.id)}</option>`).join('');el.project.value=project;el.project.disabled=!projects.length;for(const a of document.querySelectorAll('.pack-foot a'))a.hidden=project!==PROJECT;
+  el.project.innerHTML=projects.map(p=>`<option value="${esc(p.id)}">${esc(p.title||p.name||p.id)}</option>`).join('');el.project.value=project;el.project.disabled=!projects.length;document.dispatchEvent(new CustomEvent('pack-project-change',{detail:project}));for(const a of document.querySelectorAll('.pack-foot a'))a.hidden=project!==PROJECT;
   const p=project, run=++request;
   if(!p){all=[];render();el.count.textContent='No projects in the store';return}
-  const computed=await calculate(current,p);if(run!==request||project!==p){queued=true;return}all=computed;
+  const computed=await calculate(current,p);if(run!==request||project!==p){queued=true;return}all=computed;setUnlockData(all,db,p,TODAY,scenario);
   const selected=all.find(r=>r.id===pick);
   if(selected&&inspecting&&type!=='all'&&selected.type!==type){type=selected.type;el.type.value=type}
   render();
  }catch(e){all=[];pick='';inspecting=false;el.workspace.classList.remove('inspect');el.count.textContent='Could not read project constraints';el.list.innerHTML='<p>'+esc(e.message||'Could not open project records')+'. Try Refresh.</p>';el.list.setAttribute('aria-busy','false');selection(null)}
  finally{loading=false;el.refresh.disabled=false;if(queued){queued=false;read()}}
 }
-el.refresh.addEventListener('click',read);el.project.addEventListener('change',()=>{project=el.project.value;pick='';inspecting=false;all=[];el.workspace.classList.remove('inspect');el.list.innerHTML='<p>Loading the selected project…</p>';selection(null);read()});
+el.refresh.addEventListener('click',read);el.project.addEventListener('change',()=>{project=el.project.value;analysisId=0;setUnlockData([],{},project,TODAY,scenario);document.dispatchEvent(new CustomEvent('pack-project-change',{detail:project}));pick='';inspecting=false;all=[];el.workspace.classList.remove('inspect');el.list.innerHTML='<p>Loading the selected project…</p>';selection(null);read()});
 el.type.addEventListener('change',()=>{type=el.type.value;pick='';inspecting=false;render()});
 el.find.addEventListener('input',()=>{q=el.find.value;inspecting=false;render()});
 el.filters.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;inspecting=false;render()});
 el.list.addEventListener('click',e=>{const b=e.target.closest('[data-package]');if(!b)return;pick=b.dataset.package;inspecting=true;render();if(matchMedia('(max-width:760px)').matches){el.detail.scrollIntoView({block:'start'});el.detail.querySelector('#back')?.focus({preventScroll:true})}});
 el.detail.addEventListener('click',e=>{if(e.target.id!=='back')return;inspecting=false;render();el.list.querySelector('[aria-current=true]')?.focus()});
 let debounce;St.heard(kinds=>{if(!kinds.length||kinds.some(k=>KINDS.includes(k))){clearTimeout(debounce);debounce=setTimeout(read,150)}});
-read();
+setView(view);read();

@@ -6,7 +6,7 @@ import { sheet, dmy, iso, saveCsv } from './sheet.js';   // the grid and the boa
 import { month } from './month.js';   // a month's calendar of an app's dated records
 import { gantt, wall } from './gantt.js';   // the Gantt to drag and the pull-planning wall
 import { dash } from './dash.js';   // the project home's tiles, moved and resized while arranging
-import { site } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
+import { site, openXray } from './site.js';   // the Site app's map and scene (1.0's GIS and model views)
 import * as F from './capture.js';   // PULSE's field capture: the camera, the fix and the compass, a map pin, the signal, completion, the home-screen hint
 import { colour, know, wordClass, matching, opens, noted, knowing } from './colour.js';   // Sprout in colour, by meaning: one line at a time, the same on every page
 import { library, pageMap } from './library.js';   // the IDE's library browser and the page's map
@@ -65,6 +65,11 @@ function fourD(el) {
     if (e.detail.chosen !== undefined && e.detail.chosen !== el._n.chosen) send(eventFor(el, { on: 'select', is: e.detail.chosen }));
   };
   f.addEventListener('taskiap-site-change', changed);
+  f.addEventListener('taskiap-site-xray', e => {
+    if (appName!=='site')return;
+    const {id,label}=e.detail||{};
+    if(typeof id==='string' && id.length<=200)openXray({model:'harbour-island',id,label,type:'element'},f)
+  });
   f.addEventListener('taskiap-site-ready', () => sync(true));
   el._syncFourD = sync;
   el._sizeFourD = () => f.contentDocument?.documentElement?.style.setProperty('--stage-h', Math.round(innerWidth <= 599 ? 330 : el._n.compact ? 390 : Math.min(680, Math.max(420, innerHeight * .57))) + 'px');
@@ -120,7 +125,7 @@ function patch(el, n) {
   if (tag === 'link') { if (allowed(n.go)) el.href = n.go ?? ''; else el.removeAttribute('href') }   // an address not allowed: its kids as plain text
   if (n.anchor || el.id) el.id = n.anchor || '';   // what a pill jumps to
   if (/^pop( |$)/.test(n.class ?? '') && !el._shown) { el._shown = 1; if (!matchMedia('(pointer: coarse)').matches) requestAnimationFrame(() => el.querySelector('input')?.focus()) }   // a menu just opened (⌃P), or the IDE's palette: its box takes the keys
-  if (tag === 'label') { const today = /(^| )today( |$)/.test(n.class ?? ''); if (today !== el.hasAttribute('tabindex')) { if (today) { el.tabIndex = 0; el.setAttribute('role', 'button') } else { el.removeAttribute('tabindex'); el.removeAttribute('role') } } }   // the date at the top: the way into the past, by keyboard too
+  if (tag === 'label') { const today = /(^| )today( |$)/.test(n.class ?? '') || !!(self.appName==='wbs' && n.formula); if (today !== el.hasAttribute('tabindex')) { if (today) { el.tabIndex = 0; if(!n.formula) el.setAttribute('role', 'button'); else el.setAttribute('aria-keyshortcuts','Shift+F10') } else { el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-keyshortcuts') } } }   // the date at the top: the way into the past, by keyboard too
   if (n.key) { el.dataset.key = n.key; el.dataset.show = keyShown(n.key) } else if (el.dataset.key) { delete el.dataset.key; delete el.dataset.show }   // a button's key: pressed by it, shown beside it
   if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button', 'csv'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
@@ -596,10 +601,13 @@ function idsIn(p) {
   return ids;
 }
 const boxed = q => q && q !== root && root.contains(q) && (q.matches(RECORD_BOX) || !!q.parentElement?.closest('.v-column.box, .v-column.swipe'));   // the walk goes up through a record's own box, never past a page's plain column
-function targetOf(el) {
+function targetOf(el,e) {
   if (!root || isWall() || document.body.dataset.mode === 'edit' || !+document.body.dataset.views || root.querySelector(':scope > .snap, :scope > .opening')) return null;   // off in the wall view, in Edit, and until the first live view
   const inFinder = finder && !finder.hidden && finder.contains(el), inPage = !!el.closest('.page') && !el.closest('.top, #side, footer, nav');
   if (!root.contains(el) && !inFinder && !inPage) return null;   // the bar, the side menu, the footer: the browser's own
+  if(el._siteXrayTarget) return {el,xray:el._siteXrayTarget(e)};
+  const formula = self.appName==='wbs' && !asOf?.back && el._n?.formula;
+  if(formula?.kind==='wbs-rollup' && typeof formula.project==='string' && Number.isFinite(formula.value)) return {el,formula};
   const d = el.closest('[data-id]:not(.lib-words *, .lib-head *, .lib-card)'); if (d) return { el: d, id: d.dataset.id, title: d.title || '' };
   const link = Menu.linkTarget(el); if (link) return link;
   const c = el.closest('.cite'), on = c && c.closest('.v-para')?._n?.links?.[+c.dataset.k]?.[1]; if (on?.id) return { el: c, id: String(on.id) };
@@ -612,7 +620,11 @@ const boxFor = hint => [...root.querySelectorAll('input, textarea')].find(x => x
 const focusOn = el => { if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }) } };
 const addButton = () => [...root.querySelectorAll('button')].find(b => b._on?.on === 'open' && (b._on.is === 'add' || (b._on.is === '' && b.classList.contains('on') && b.textContent === 'Add')) && b.getClientRects().length);
 const formAfter = b => b?.closest('.v-row')?.nextElementSibling?.querySelector('input, textarea');
+function showFormulaError(el){const notice=document.querySelector('#notes');if(notice)notice.textContent='Could not open the formula preview. Try again from the calculated number.';if(el?.isConnected)el.focus()}
 function itemsFor(t, fill) {
+  if(t.formula) return {head:{id:'SCOPE',title:'WBS budget roll-up'},groups:[[{text:'Edit formula in Sprout IDE',focus:false,
+    act:()=>import('./living-formula.js').then(m=>m.openFormula(t.formula,t.el)).catch(()=>showFormulaError(t.el))}]]};
+  if(t.xray)return {head:{id:'SITE',title:t.xray.label||'Map selection'},groups:[[{text:'X-ray',focus:false,act:()=>openXray(t.xray,t.el)}]]};
   const past = !!asOf?.back, asOfItem = { text: 'As of…', act: from => openPicker(from), focus: false }, now = past && { text: 'Back to today', act: () => send({ host: 'time', event: { on: 'now' } }) };
   if (t.empty) { const add = addButton();
     return { groups: [[{ text: 'Find', key: MAC ? '⌘K' : 'Ctrl K', act: () => switcher(true), focus: false }, add && { text: 'New', focus: false, act: () => { const b = addButton(); if (b?.classList.contains('on')) return focusOn(formAfter(b)); then = () => focusOn(formAfter(addButton())); b?.click() } }],

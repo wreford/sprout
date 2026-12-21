@@ -17,7 +17,13 @@ export const shipped = async () => { const names = await fetch(new URL('puzzles/
 
 export function more(app = document.querySelector('#app')) {
   if (done().length) send({ on: 'solved', names: done() });
-  const linked = async () => { const page = await open(location.hash); if (!page) return; history.replaceState(history.state, '', location.pathname + location.search); send({ on: 'link', ...page }) };
+  const linked = async () => { if (location.hash==='#living-formula') {
+    const { takeFormula }=await import('../host/living-formula.js'), page=takeFormula();
+    history.replaceState(history.state,'',location.pathname+location.search);
+    if(page)send({on:'link',...page,formula:true}); else send({on:'link',problem:'That calculation snapshot has expired. Open it again from SCOPE.'});
+    return
+  }
+  const page = await open(location.hash); if (!page) return; history.replaceState(history.state, '', location.pathname + location.search); send({ on: 'link', ...page }) };
   linked(); addEventListener('hashchange', linked);
   let link = '', made = null;   // the link the sheet shows, and the page it was made from
   const say = (said, long = 0) => send({ on: 'sent', link, said, share: !!link && typeof navigator.share === 'function', long });

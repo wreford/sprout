@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+<title id="title">FLEX – jar with wrench, hard hat, checklist, broom and rubber duck</title>
+<defs><linearGradient id="glass" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#173c49"/><stop offset="1" stop-color="#1b2736"/></linearGradient></defs>
+<rect x="3" y="3" width="94" height="94" rx="20" fill="url(#glass)" stroke="#58b8b8" stroke-width="2"/>
+<g transform="rotate(20 50 52)"><path d="M26 34h48v12l5 11v25q0 8-10 8H31q-10 0-10-8V57l5-11z" fill="#82dbd9" fill-opacity=".17" stroke="#91e8de" stroke-width="3"/>
+<path d="M24 33h52v12H24z" fill="#c9ddda" stroke="#91e8de" stroke-width="2"/><path d="M29 37v5m8-5v5m8-5v5m8-5v5m8-5v5m8-5v5" stroke="#2d6570" stroke-width="2"/>
+<path d="M32 73l14-20m3-5a10 10 0 0 1 11 8l-7-1-4 5 2 6a10 10 0 0 1-11-7" fill="none" stroke="#b9d3d6" stroke-width="6" stroke-linecap="round"/>
+<path d="M58 57q-1-9 7-12 9 2 9 12m-18 1h20v4H56z" fill="#f4bd58" stroke="#edc276" stroke-width="2"/>
+<path d="M26 52h9l6 16H30z" fill="#f7eee0" stroke="#405868" stroke-width="1.5"/><path d="M30 56l5 0m-4 4h5m-4 4h5" stroke="#405868" stroke-width="1.5"/>
+<path d="M52 77q3-5 11-4-2-5 1-7 5-4 8 3l4 2-4 3q-1 7-11 7-7 0-9-4z" fill="#ffcd55" stroke="#f5b54a" stroke-width="1"/><circle cx="69" cy="69.5" r="1.3" fill="#18363f"/>
+<path d="M26 78l11 5m-2-3 9-17" stroke="#c98655" stroke-width="3" stroke-linecap="round"/>
+<path d="M27 61v11" stroke="#c3f7eb" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/></g></svg>
