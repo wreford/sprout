@@ -175,7 +175,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     for (const c of I.context) if (/Shoreline/.test(c.element)) view.shore(c.box);
     for (const s of rows.surfaces ?? []) if (s.kind === 'existing') view.lakebed(s);   // the lakebed under the water (decision 146)
     for (const p of I.pieces) { const look = lookOf(p.element);
-      view.add(p.id, p.shapes, { kind: look, kinds: look === 'glass' ? p.shapes.map((_, i) => i === 0 ? 'podium' : 'glass') : null, colour: p.colour, axis: GROWS[p.element] ?? 'up', frame: look === 'glass', spin: /Turbine/.test(p.element) }) }
+      view.add(p.id, p.shapes, { kind: look, kinds: look === 'glass' ? p.shapes.map((_, i) => i === 0 ? 'podium' : 'glass') : null, colour: p.colour, label:p.name, axis: GROWS[p.element] ?? 'up', frame: look === 'glass', spin: /Turbine/.test(p.element) }) }
     if(params.has('embed')&&Array.isArray(placements)&&placements.length)document.body.dataset.sitePlacements=JSON.stringify(I.pieces.filter(p=>placements.some(c=>c.id===p.id)).map(p=>({id:p.id,box:p.box})));
     const sc = sceneryOf(I); view.scenery('works', sc.works); view.scenery('done', sc.done);
     frame(); addEventListener('resize', frame);
@@ -287,7 +287,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   }
   function legend() {
     const items = page.mode === 'awp' ? [['done', 'Done'], ['released', `${abbr('IWP')} released`], ['held', `${abbr('IWP')} held`], ['planned', `${abbr('IWP')} planned`], ['none', `No ${abbr('IWP')}`]]
-      : [['ghost', 'Not started'], ['built', 'Built, or going up'], ...(isToday() ? [['held', 'Held today']] : []), ...(page.whatif && isToday() ? [['released', 'Free in the what-if']] : [])];
+      : [['ghost', 'Not started'], ['built', 'Built, or going up'], ...(isToday() ? [['held', 'Held today · tap numbered badge']] : []), ...(page.whatif && isToday() ? [['released', 'Free in the what-if']] : [])];
     const html=items.map(([k,t])=>`<li><i class="sw ${k}"></i>${t}</li>`).join(''),el=$('#legend');if(el._html!==html)el.innerHTML=el._html=html;
   }
   // the tag over the island for a piece picked: its name and state, and a way to its card (far down the page on a phone)
@@ -387,7 +387,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
         const tick = now => { if (tour.step !== 1) return; const v = Math.min(end, Math.floor((now - t0) / 8000 * end)); r.value = v; at(v); if (v < end) requestAnimationFrame(tick); else { page.date = rows.today; refresh() } };
         requestAnimationFrame(tick) },
       say() { const placed = +$('#placed')?.dataset.value || 0, all = I.pieces.reduce((t, p) => t + (+p.comp.cost || 0), 0), held = I.pieces.filter(p => heldBy(p).length);
-        return `Built from the schedule, week by week: <b>${money(placed)}</b> of ${money(all)} in place on ${dmy(page.date)}.${page.date === rows.today ? ` In red: ${held.length} pieces held by ${new Set(held.flatMap(p => heldBy(p).map(i => i.id))).size} open items.` : ''}` } },
+        return `Built from the schedule, week by week: <b>${money(placed)}</b> of ${money(all)} in place on ${dmy(page.date)}.${page.date === rows.today ? ` Numbered badges: ${held.length} pieces held by ${new Set(held.flatMap(p => heldBy(p).map(i => i.id))).size} open items.` : ''}` } },
     { name: 'Do it', ms: 17000, go() { fourD.mode('awp'); pick(['hi-tower-t2'], 'list'); setTimeout(() => { if (tour.step === 2) $('#picked [data-resolve]')?.click() }, 4500) },
       say() { const p = I.pieces.find(x => x.id === 'hi-tower-t2'), w = page.whatif, hold = page.base?.open.find(i => i.id === w?.ids[0]) ?? heldBy(p)[0];
         const iwp = iwpsOf(p)[0], b = page.base?.forecast, f = page.forecast;

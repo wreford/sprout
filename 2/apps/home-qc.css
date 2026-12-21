@@ -8,3 +8,24 @@
 .home .adding .spare{max-height:min(38dvh,300px);overflow:auto;overscroll-behavior:contain;gap:6px}
 .home .adding .spare .v-button{min-height:40px;font-weight:400}
 @media(max-width:760px){:root:not([data-view=wall]) .home .v-dash>.t.h1 .fig .words{font-size:11px;line-height:1.11}:root:not([data-view=wall]) .home .v-dash>.t.h1 .fig>.v-label:first-child{font-size:11px;letter-spacing:.01em;line-height:1.12}:root:not([data-view=wall]) .home .v-dash>.t.h1 .big{font-size:22px;line-height:1.15}}
+
+/* Native SITE dashboard model: compact controls, no independent scroll area or store. */
+.home .v-home-site{display:flex;flex-direction:column;min-height:0;min-width:0;gap:4px;overflow:hidden}
+.home-site-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none}
+.home-site-head .v-label{font-size:var(--fs-2);font-weight:500}
+.home-site-open{padding:5px 8px;color:var(--act);font-size:var(--fs-1);text-decoration:none;white-space:nowrap}
+.home-site-open:hover{background:var(--act-tint);border-radius:5px}
+.home-site-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#98b9bc;border-radius:5px;display:grid;place-items:center}
+.home-site-stage svg,.home-site-stage canvas{display:block;width:100%;height:100%;min-height:0}
+.home-site-stage p{font-size:12px;color:#263b40}
+.home-site-face{cursor:pointer;stroke-opacity:.66}
+.home-site-face:hover{stroke:#ffe49a;stroke-width:2}
+.home-site-controls{display:flex;align-items:center;gap:4px;min-width:0;flex:none}
+.home-site-controls select,.home-site-controls button{font:inherit;font-size:12px;min-height:34px;padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--fg);min-width:0}
+.home-site-controls select{flex:1;max-width:min(50%,20rem)}
+.home-site-controls button{white-space:nowrap;cursor:pointer}
+.home-site-controls button[aria-pressed=true]{background:var(--act-tint);border-color:var(--act)}
+.home-site-controls [hidden]{display:none!important}
+@container(max-width:410px){.home-site-controls{flex-wrap:wrap;gap:3px}.home-site-controls select{flex:1 1 100%;max-width:none}.home-site-controls button{flex:1;padding-inline:3px;font-size:11px;min-height:39px}}
+@media(pointer:coarse){.home-site-open,.home-site-controls button,.home-site-controls select{min-height:42px}}
+:root[data-view=wall] .home-site-controls{display:none}

@@ -1,5 +1,6 @@
 import {campScene,areaFor,CAMP_MODEL} from './camp-scene-model.js';
 import {activeWorkspace,MINING} from '../host/project-workspace.js';
+import {screenVisible} from '../host/workspace-visibility.js';
 import {fieldMessages} from '../host/field-events.js';
 import * as S from '../host/store.js?boot=2';
 import {seedRows,past} from '../demo/demo.js';
@@ -27,7 +28,7 @@ function draw(){marks.replaceChildren();if(!site||!data)return;const rows=visibl
   if($('lay').checked&&!isolated)for(const l of data.laydown){const r=rectangle(l.box,{fill:'#d3a15335',stroke:'#eec481','stroke-dasharray':'4 3','vector-effect':'non-scaling-stroke'});r.append(elem('title',{},(l.title||l.id)+' · '+(l.from||'No start')+' to '+(l.until||'No finish')));marks.append(r)}
   if($('els').checked)for(const r of [...rows].sort((a,b)=>dimensions(b.box)[0]*dimensions(b.box)[1]-dimensions(a.box)[0]*dimensions(a.box)[1]))marks.append(shape(r,r.box));
   if($('lot').checked&&data.lot.length)marks.append(elem('polygon',{points:data.lot.map(([x,y])=>x+','+(-y)).join(' '),fill:'none','pointer-events':'none',stroke:'#9ac49c','stroke-dasharray':'5 4','stroke-width':1.2,'vector-effect':'non-scaling-stroke'}));
-  if($('obs').checked&&!isolated)for(const r of data.reports.filter(r=>r.point)){const [x,y]=r.point;if(r.accuracy!==null)marks.append(elem('circle',{cx:x,cy:-y,r:r.accuracy,fill:'#ff9b7b22',stroke:'#ffab87','stroke-width':.8,'vector-effect':'non-scaling-stroke'}));const dot=elem('circle',{cx:x,cy:-y,r:Math.max(view[2]/140,1),fill:'#ffab87',stroke:'#101a23','vector-effect':'non-scaling-stroke'});dot.append(elem('title',{},(r.title||r.id)+' · '+r.position+(r.accuracy===null?' · accuracy not recorded':' · ±'+fmt(r.accuracy)+' m')));const a=elem('a',{href:link('site-pulse.html',{project:site.project,report:r.id}),'aria-label':(r.title||r.id)+' · Open field report'});a.append(dot);marks.append(a)}
+  if(screenVisible('pulse')&&$('obs').checked&&!isolated)for(const r of data.reports.filter(r=>r.point)){const [x,y]=r.point;if(r.accuracy!==null)marks.append(elem('circle',{cx:x,cy:-y,r:r.accuracy,fill:'#ff9b7b22',stroke:'#ffab87','stroke-width':.8,'vector-effect':'non-scaling-stroke'}));const dot=elem('circle',{cx:x,cy:-y,r:Math.max(view[2]/140,1),fill:'#ffab87',stroke:'#101a23','vector-effect':'non-scaling-stroke'});dot.append(elem('title',{},(r.title||r.id)+' · '+r.position+(r.accuracy===null?' · accuracy not recorded':' · ±'+fmt(r.accuracy)+' m')));const a=elem('a',{href:link('site-pulse.html',{project:site.project,report:r.id}),'aria-label':(r.title||r.id)+' · Open field report'});a.append(dot);marks.append(a)}
   if(measurement){const a=data.rows.find(r=>r.id===measurement[0]),b=data.rows.find(r=>r.id===measurement[1]);if(a&&b){const p=center(a.box),z=center(b.box);marks.append(elem('line',{x1:p[0],y1:-p[1],x2:z[0],y2:-z[1],stroke:'#ffdf83','stroke-width':2,'vector-effect':'non-scaling-stroke','stroke-dasharray':'4 3'}))}}
   $('maplabel').textContent='Local X east-plan / Y north-plan · m';
  }else{
@@ -46,7 +47,7 @@ function drawCamp(rows){
  const stage=$('stage').value,date=$('stage-date').value||'2027-04-19',key=JSON.stringify([modelVersion,detail,area,isolated?selected:'',$('search').value,$('class').value,stage,date,$('els').checked,$('obs').checked,$('lay').checked]);
  if(key!==sceneBuildKey){sceneBuildKey=key;sceneData=campScene(data.rows,$('els').checked?rows:[],{stage,date,selected,wbs:db.wbs||[]})}
  const sel=rows.find(r=>r.id===selected)?.box;
- let reportPins=[];if($('obs').checked){const hier=new Map((db.wbs||[]).map(x=>[x.id,x])),by=new Map(data.rows.map(x=>[x.id,x]));reportPins=data.reports.filter(p=>p.point&&(!area||p.about?.some(a=>{const r=by.get(a.element);return r&&areaFor(r,hier)===area})))}
+ let reportPins=[];if(screenVisible('pulse')&&$('obs').checked){const hier=new Map((db.wbs||[]).map(x=>[x.id,x])),by=new Map(data.rows.map(x=>[x.id,x]));reportPins=data.reports.filter(p=>p.point&&(!area||p.about?.some(a=>{const r=by.get(a.element);return r&&areaFor(r,hier)===area})))}
  scene.set({data:sceneData,selectedBox:sel||null,reportPins,buildKey:key,boundary:envelope(overviewRows(data.rows)),reset:sceneReset,fitBox:envelope(rows)});sceneReset=false;
  $('maplabel').textContent=stage==='reported'?'Reported stage · synthetic':stage==='planned'?'Schedule envelopes · '+date:'Design geometry · select a part';
  $('scale').textContent=sceneData.rects.length.toLocaleString('en-CA')+' solids';
@@ -57,7 +58,7 @@ function modeUI(){
  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===mode));
  $('section-controls').hidden=mode!=='section';$('stage-controls').hidden=!three;$('stage-date-wrap').hidden=$('stage').value!=='planned';
  $('area-wrap').hidden=!camp;for(const k of ['lot','lay'])$(k).closest('label').hidden=three;
- if(camp)$('model-caption').textContent=three?'Drag to orbit · pinch or scroll to zoom · tap to select. Model geometry and reported-stage examples are illustrative, not surveyed or approved.':'Plan and Section show model bounds; not surveyed clearances.';
+ if(camp)$('model-caption').textContent=three?'Drag to orbit · pinch or scroll to zoom · tap to select. '+(screenVisible('pulse')?'Camera badges open field observations. ':'')+'Model geometry and reported-stage examples are illustrative, not surveyed or approved.':'Plan and Section show model bounds; not surveyed clearances.';
 }
 function clearMeasurement(){measurement=null;$('measurement').textContent='Select two distinct elements.';}
 function choose(id,source=''){selected=id;pickedSource=source&&source!==id?source:'';clearMeasurement();const r=data?.rows.find(x=>x.id===selected);if(r){$('from').value=r.id;if(isolated)fit(true)}renderList();details();draw();remember()}

@@ -58,18 +58,18 @@ test('instanced hit resolves canonical record ID, selected outlines and geometry
  const group=new T.Group(),a=Array.from({length:230},(_,i)=>({id:'component-'+i,colour:'#7ea6c8',state:'there',chosen:false,shapes:[[i*3,i*3+1,0,1,0,1]]}));
  const mat=(colour,f,line)=>line?new T.LineBasicMaterial({color:colour}):new T.MeshLambertMaterial({color:colour,transparent:f<1,opacity:f,depthWrite:f>=.5});
  let d=denseScene(T,group,a,mat,null);group.updateMatrixWorld(true);
- assert.equal(d.shapes,230);assert.equal(d.meshes.length,1);
+ assert.equal(d.shapes,230);assert.equal(d.meshes.length,1);assert.equal(d.baseOutline.geometry.attributes.position.count,230*24);
  for(const i of [0,12,120,229]){
    const ray=new T.Raycaster(new T.Vector3(i*3+.5,10,-.5),new T.Vector3(0,-1,0));
    assert.equal(hitId(ray.intersectObjects(d.meshes,false)[0]),'component-'+i);
  }
- const mesh=d.meshes[0];a[12]={...a[12],chosen:true};d=denseScene(T,group,a,mat,d);
- assert.equal(d.meshes[0],mesh);assert.equal(d.fresh,false);assert.equal(d.outlines.length,1);
+ const mesh=d.meshes[0],edge=d.baseOutline;a[12]={...a[12],chosen:true};d=denseScene(T,group,a,mat,d);
+ assert.equal(d.meshes[0],mesh);assert.equal(d.baseOutline,edge);assert.equal(d.fresh,false);assert.equal(d.outlines.length,1);
  assert.equal(d.outlines[0].geometry.attributes.position.count,24);
  assert.equal(batchable({...a[0],state:'later'}),true);assert.equal(batchable({...a[0],state:'gone'}),false);
  assert.equal(pickable({...a[0],state:'later'}),false);assert.equal(pickable({...a[0],context:true}),false);
  const ghost=[{...a[0],state:'later'},{...a[1],context:true}];
- const gd=denseScene(T,group,ghost,mat,d);assert.equal(gd.meshes.length,2);assert.ok(gd.meshes.every(m=>!m.userData.pickable));
+ const gd=denseScene(T,group,ghost,mat,d);assert.equal(gd.meshes.length,2);assert.equal(gd.baseOutline,null);assert.ok(gd.meshes.every(m=>!m.userData.pickable));
  assert.equal(gd.meshes.find(m=>m.material.opacity<.5).material.depthWrite,false);
  disposeDense(group,gd);assert.equal(group.children.length,0);
 

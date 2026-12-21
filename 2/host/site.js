@@ -57,7 +57,7 @@ export function disposeSiteTree(el) {
   const views=el.matches?.('.v-map,.v-scene')?[el]:el.querySelectorAll?.('.v-map,.v-scene')||[];
   for(const view of views){const u=view._ui;if(!u||u.disposed)continue;u.disposed=true;cancelAnimationFrame(u.frame);u.resize?.disconnect();u.gis?.unwatch?.();
     for(const img of tiles.values())img.listeners?.delete(u.repaint);
-    if(u.r){u.ctl.dispose();u.group.traverse(m=>m.geometry?.dispose());for(const m of u.mats.values())m.dispose();if(u.ground){u.ground.geometry.dispose();u.ground.material.map?.dispose();u.ground.material.dispose()}u.r.dispose();u.r.forceContextLoss()}
+    if(u.r){u.ctl.dispose();u.group.traverse(m=>m.geometry?.dispose());for(const m of u.mats.values())m.dispose();u.toonBands?.dispose();if(u.ground){u.ground.geometry.dispose();u.ground.material.map?.dispose();u.ground.material.dispose()}u.r.dispose();u.r.forceContextLoss()}
     view._ui=null;
   }
 }
@@ -327,7 +327,8 @@ function build(el, T) {
   const ctl = new T.OrbitControls(cam, r.domElement); ctl.maxPolarAngle = Math.PI / 2.05; ctl.enableDamping = false;
   sc.add(new T.HemisphereLight(0xffffff, 0x8a8270, 1.6)); const sun = new T.DirectionalLight(0xffffff, 1.8); sun.position.set(-30, 60, 20); sc.add(sun);
   const group = new T.Group(); sc.add(group);
-  Object.assign(u, { T, r, sc, cam, ctl, group, ready: true, items:new Map(), mats:new Map(), extras:[], frame:0, geometryBuilds:0 });
+  const toonBands=new T.DataTexture(new Uint8Array([105,185,255]),3,1,T.RedFormat);toonBands.minFilter=toonBands.magFilter=T.NearestFilter;toonBands.needsUpdate=true;
+  Object.assign(u, { T, r, sc, cam, ctl, group, toonBands, ready: true, items:new Map(), mats:new Map(), extras:[], frame:0, geometryBuilds:0 });
   const draw = () => { if(u.frame||u.disposed)return; u.frame=requestAnimationFrame(()=>{
     u.frame=0;if(u.disposed||!el.isConnected)return;const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
     if(r.domElement.width!==Math.round(w*r.getPixelRatio())||r.domElement.height!==Math.round(h*r.getPixelRatio())){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -363,7 +364,7 @@ function build(el, T) {
 const V = (T, x, y, z) => new T.Vector3(x, z, -y);
 function fill(el) {
   const started=performance.now(),u = el._ui, { T, group } = u, n = u.n = u.pending, a = anchorOf(n);
-  const mats=u.mats, mat = (colour, f, line) => { const k = colour + ' ' + f + ' ' + line, o = { color: colour, transparent: f < 1, opacity: f, depthWrite: f >= 0.5 }; if (!mats.has(k)) mats.set(k, line === true ? new T.LineBasicMaterial(o) : line === 'flat' ? new T.MeshBasicMaterial({ ...o, side: T.DoubleSide }) : new T.MeshLambertMaterial(o)); return mats.get(k) };
+  const mats=u.mats, mat = (colour, f, line) => { const k = colour + ' ' + f + ' ' + line, o = { color: colour, transparent: f < 1, opacity: f, depthWrite: f >= 0.5 }; if (!mats.has(k)) mats.set(k, line === true ? new T.LineBasicMaterial(o) : line === 'flat' ? new T.MeshBasicMaterial({ ...o, side: T.DoubleSide }) : new T.MeshToonMaterial({...o,gradientMap:u.toonBands,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})); return mats.get(k) };
   const remove=m=>{group.remove(m);m.geometry.dispose()};
   const items=renderRows(n),seen=new Set();
   u.byId=new Map((n.items||[]).map(it=>[it.id,it]));
@@ -388,9 +389,9 @@ function fill(el) {
       }
     }
     for(const shape of row.shapes){const {m}=shape;m.visible=!!f;m.material=mat(it.colour,f);m.userData.id=pickable(it)?it.id:'';
-      const outlined=!!f&&!it.context&&(it.chosen||it.state==='going-in');
-      if(outlined&&!shape.edge){const edge=shape.edge=new T.LineSegments(new T.EdgesGeometry(m.geometry),mat(it.chosen?0x111111:0xd2691e,1,true));edge.position.copy(m.position);edge.quaternion.copy(m.quaternion);edge.matrixAutoUpdate=false;edge.updateMatrix();group.add(edge)}
-      if(shape.edge){shape.edge.visible=outlined;if(outlined)shape.edge.material=mat(it.chosen?0x111111:0xd2691e,1,true)}
+      const outlined=!!f&&!it.context&&it.state!=='later',edgeColour=it.chosen?0x111111:it.state==='going-in'?0xd2691e:0x425854,edgeAlpha=it.chosen||it.state==='going-in'?1:.36;
+      if(outlined&&!shape.edge){const edge=shape.edge=new T.LineSegments(new T.EdgesGeometry(m.geometry),mat(edgeColour,edgeAlpha,true));edge.position.copy(m.position);edge.quaternion.copy(m.quaternion);edge.matrixAutoUpdate=false;edge.updateMatrix();group.add(edge)}
+      if(shape.edge){shape.edge.visible=outlined;if(outlined)shape.edge.material=mat(edgeColour,edgeAlpha,true)}
     }
   }
   for(const [id,row] of u.items)if(!seen.has(id)){for(const {m,edge} of row.shapes){remove(m);if(edge)remove(edge)}u.items.delete(id)}

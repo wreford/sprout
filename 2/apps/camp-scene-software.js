@@ -1,3 +1,4 @@
+import {modelMarkers} from '../host/model-markers.js';
 // Canvas 2D rendering of the same 3D coordinates when WebGL is unavailable.
 // Overview uses one envelope per visible model part to keep drag responsive;
 // picked assemblies below the limit render their actual individual solids.
@@ -20,8 +21,8 @@ export function project3D(p,center,yaw,pitch,scale,width,height){const x=p[0]-ce
 const within=(p,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit};
 export function createSoftwareCampScene(host,onSelect=()=>{},onReport=()=>{},{pinRadius=4,pinHeight=16}={}){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas renderer unavailable');
- canvas.setAttribute('aria-label','Interactive 3D model, software renderer');canvas.tabIndex=0;canvas.style.cssText='width:100%;height:100%;display:block;touch-action:none';host.replaceChildren(canvas);
- let data,rows=[],surface=null,surfaceFaces=[],boundary=null,pins=[],selected=null,center=[0,0,0],yaw=-.64,pitch=.66,scale=1,fitted=false,frame=0,alive=true,W=1,H=1,pickedFaces=[],pinFaces=[],key='',lastSize='';
+ canvas.setAttribute('aria-label','Interactive 3D model, software renderer');canvas.tabIndex=0;canvas.style.cssText='width:100%;height:100%;display:block;touch-action:none';host.replaceChildren(canvas);const markers=modelMarkers(host,{onSelect:onReport});
+ let data,rows=[],surface=null,surfaceFaces=[],boundary=null,pins=[],selected=null,center=[0,0,0],yaw=-.64,pitch=.66,scale=1,fitted=false,frame=0,alive=true,W=1,H=1,pickedFaces=[],key='',lastSize='';
  const buildSurface=s=>{if(s===surface)return;surface=s;surfaceFaces=[];if(!s)return;
   for(const [kind,m] of [['terrain',s.terrain],['water',s.water]]){if(!m?.indices)continue;const pos=m.positions,colors=m.colors;for(let i=0;i<m.indices.length;i+=3){const ids=m.indices.slice(i,i+3),ps=ids.map(j=>[pos[j*3],-pos[j*3+2],pos[j*3+1]]);
    const colour=kind==='water'?'#519db3':colors?'rgb('+[0,1,2].map(c=>Math.round(ids.reduce((sum,j)=>sum+colors[j*3+c],0)/3*255)).join(',')+')':'#8ba67c';surfaceFaces.push({ps,colour,water:kind==='water'})}}
@@ -35,11 +36,11 @@ export function createSoftwareCampScene(host,onSelect=()=>{},onReport=()=>{},{pi
   if(!surfaceFaces.length&&boundary){const b=boundary,m=Math.max(b[1]-b[0],b[3]-b[2])*.15;add([[b[0]-m,b[2]-m,-.2],[b[1]+m,b[2]-m,-.2],[b[1]+m,b[3]+m,-.2],[b[0]-m,b[3]+m,-.2]],'#a8b7a2','solid',null,-2)}
   for(const f of surfaceFaces)add(f.ps,f.colour,'solid',null,f.water?1:0);
   for(const r of rows){const ps=corners(r.box);for(let i=0;i<sides.length;i++)add(sides[i].map(j=>ps[j]),cssColour(r.colour,shades[i]),r.state,r,2)}
-  faces.sort((a,b)=>a.layer===-2?-1:b.layer===-2?1:a.z-b.z||a.layer-b.layer);pickedFaces=[];pinFaces=[];
-  for(const f of faces){ctx.globalAlpha=f.state==='ghost'?.16:f.state==='scheduled'?.55:1;ctx.fillStyle=f.colour;ctx.beginPath();ctx.moveTo(f.p[0][0],f.p[0][1]);for(const p of f.p.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();if(f.r){pickedFaces.push(f);if(rows.length<350){ctx.strokeStyle='#2e424440';ctx.lineWidth=.55;ctx.stroke()}}}
+  faces.sort((a,b)=>a.layer===-2?-1:b.layer===-2?1:a.z-b.z||a.layer-b.layer);pickedFaces=[];
+  for(const f of faces){ctx.globalAlpha=f.state==='ghost'?.16:f.state==='scheduled'?.55:1;ctx.fillStyle=f.colour;ctx.beginPath();ctx.moveTo(f.p[0][0],f.p[0][1]);for(const p of f.p.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();if(!f.r&&f.layer>=0){ctx.strokeStyle=f.colour;ctx.lineWidth=.55;ctx.stroke()}if(f.r){pickedFaces.push(f);if(f.state!=='ghost'){ctx.strokeStyle='#2e424466';ctx.lineWidth=.65;ctx.stroke()}}}
   ctx.globalAlpha=1;if(selected){const p=corners(selected).map(projected);ctx.strokeStyle='#f5c553';ctx.lineWidth=2;ctx.beginPath();for(const [i,j] of edges){ctx.moveTo(p[i][0],p[i][1]);ctx.lineTo(p[j][0],p[j][1])}ctx.stroke()}
-  for(const pin of pins){if(!pin.point)continue;const p=projected([pin.point[0],pin.point[1],pinHeight]),rad=clamp(pinRadius*scale,5,10);ctx.fillStyle='#f67b45';ctx.strokeStyle='#263d3f';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p[0],p[1],rad,0,Math.PI*2);ctx.fill();ctx.stroke();pinFaces.push({p,rad,pin})}
-  host.dataset.renderer='canvas3d';host.dataset.rendered='true';host.dataset.instances=String(rows.length);host.dataset.drawCalls=String(faces.length);host.dataset.pins=String(pinFaces.length)
+  markers.update(pins.filter(p=>p.point&&p.id).map(p=>{const q=projected([p.point[0],p.point[1],Number.isFinite(p.elevation)?p.elevation:pinHeight]);return {...p,x:q[0],y:q[1]}}),W,H);
+  host.dataset.renderer='canvas3d';host.dataset.rendered='true';host.dataset.instances=String(rows.length);host.dataset.drawCalls=String(faces.length);host.dataset.pins=String(pins.filter(p=>p.point).length)
  }
  function render(){if(!frame&&alive)frame=requestAnimationFrame(draw)}
  function set({data:d,reportPins=[],boundary:b,surface:s,reset=false,buildKey,selectedBox,fitBox}){data=d;boundary=b||boundsOf(d.rects);pins=reportPins;selected=selectedBox||d.selectedBox||null;if(buildKey!==key||!rows.length){key=buildKey;rows=softwareLOD(d.rects);buildSurface(s)}if(reset||!fitted)fit(fitBox||boundary,false);render()}
@@ -47,11 +48,11 @@ export function createSoftwareCampScene(host,onSelect=()=>{},onReport=()=>{},{pi
  const dist=()=>{const a=[...pointers.values()];return a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):null};
  canvas.onpointerdown=ev=>{canvas.setPointerCapture?.(ev.pointerId);pointers.set(ev.pointerId,[ev.clientX,ev.clientY]);if(pointers.size===1){down=[ev.clientX,ev.clientY];dragged=false}else{dragged=true;pinch=dist()}};
  canvas.onpointermove=ev=>{const prev=pointers.get(ev.pointerId);if(!prev)return;pointers.set(ev.pointerId,[ev.clientX,ev.clientY]);if(pointers.size>1){const n=dist();if(pinch&&n)zoom(pinch/n);pinch=n;return}if(down&&Math.hypot(ev.clientX-down[0],ev.clientY-down[1])>5)dragged=true;if(dragged){yaw+=(ev.clientX-prev[0])*.009;pitch=clamp(pitch+(ev.clientY-prev[1])*.007,.12,1.45);render()}};
- canvas.onpointerup=ev=>{const solo=pointers.size===1;pointers.delete(ev.pointerId);if(solo&&!dragged){const b=canvas.getBoundingClientRect(),p=[ev.clientX-b.left,ev.clientY-b.top];const pin=pinFaces.find(q=>Math.hypot(q.p[0]-p[0],q.p[1]-p[1])<=q.rad+4);if(pin)onReport(pin.pin.id);else{const hit=[...pickedFaces].reverse().find(f=>f.state!=='ghost'&&within(p,f.p))||[...pickedFaces].reverse().find(f=>within(p,f.p));if(hit)onSelect(hit.r.id,hit.r.source)}}if(!pointers.size){down=null;pinch=null}};
+ canvas.onpointerup=ev=>{const solo=pointers.size===1;pointers.delete(ev.pointerId);if(solo&&!dragged){const b=canvas.getBoundingClientRect(),p=[ev.clientX-b.left,ev.clientY-b.top];{const hit=[...pickedFaces].reverse().find(f=>f.state!=='ghost'&&within(p,f.p))||[...pickedFaces].reverse().find(f=>within(p,f.p));if(hit)onSelect(hit.r.id,hit.r.source)}}if(!pointers.size){down=null;pinch=null}};
  canvas.onpointercancel=ev=>{pointers.delete(ev.pointerId);down=null;pinch=null};
  canvas.addEventListener('wheel',ev=>{ev.preventDefault();zoom(Math.exp(ev.deltaY*.001))},{passive:false});
  canvas.onkeydown=ev=>{if(ev.key==='+'||ev.key==='=')zoom(.8);else if(ev.key==='-')zoom(1.25);else if(ev.key==='Home')fit(boundary,false);else if(ev.key==='ArrowLeft')yaw-=.12;else if(ev.key==='ArrowRight')yaw+=.12;else if(ev.key==='ArrowUp')pitch=clamp(pitch+.1,.12,1.45);else if(ev.key==='ArrowDown')pitch=clamp(pitch-.1,.12,1.45);else return;ev.preventDefault();render()};
  const resize=new ResizeObserver(render);resize.observe(host);
- function dispose(){alive=false;cancelAnimationFrame(frame);resize.disconnect();canvas.remove()}
+ function dispose(){alive=false;cancelAnimationFrame(frame);resize.disconnect();markers.dispose();canvas.remove()}
  return {set,fit,zoom,render,dispose,debug:()=>({position:[yaw,pitch,scale],target:center,renderer:'canvas3d'})}
 }
