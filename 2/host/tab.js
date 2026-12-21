@@ -61,10 +61,18 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
 // its place (tab.css, .v-four-d::before; in the page as built too): no grey box, no jump; the frame's stage as tall as that picture
 function fourD(el, preview = false) {
   const f = Object.assign(document.createElement('iframe'), { title: preview ? 'Harbour Island demonstration preview' : 'Harbour Island in 4D' });
-  let bound = !preview, ready = false;
+  let bound = !preview, ready = false, sourceKey, fitted, generation=0;
+  function navigate() {
+    const placement = appName === "site" && el._n.model === "harbour-island" && Array.isArray(el._n.placements) && el._n.placements.length ? JSON.stringify(el._n.placements) : "";
+    if (sourceKey === placement) return false; sourceKey = placement; ready = false; fitted?.disconnect(); delete f.dataset.up;
+    const q = new URLSearchParams({embed:"",h:String(Math.round(el.getBoundingClientRect().height || Math.min(760, Math.max(360, innerHeight * .62))))});
+    if (!bound) q.set("preview","");
+    if(generation++)q.set("reload",String(generation));
+    f.src = "../lab/4d.html?" + q + (placement && placement!=="[]"?"#"+new URLSearchParams({placements:placement}):""); return true;
+  }
   el._activateFourD = () => { if (bound) return; bound = true; f.title = 'Harbour Island in 4D'; f.contentWindow?.dispatchEvent(new Event('taskiap-site-active')); if (ready) sync(true) };
-  const up = () => { const d = f.contentDocument; if (!d?.body || 'up' in f.dataset) return; const fit = () => { f.style.height = Math.ceil(d.body.getBoundingClientRect().height) + 'px' }; new ResizeObserver(fit).observe(d.body); fit(); f.dataset.up = '' };
-  const sync = (initial = false) => bound && f.contentWindow?.dispatchEvent(new CustomEvent('taskiap-site-sync', { detail: { day: initial ? el._n.day : undefined, chosen: el._n.chosen } }));
+  const up = () => { const d = f.contentDocument; if (!d?.body || 'up' in f.dataset) return; const fit = () => { f.style.height = Math.ceil(d.body.getBoundingClientRect().height) + 'px' }; fitted = new ResizeObserver(fit); fitted.observe(d.body); fit(); f.dataset.up = '' };
+  const sync = (initial = false) => { if(navigate())return; if(bound && ready)f.contentWindow?.dispatchEvent(new CustomEvent('taskiap-site-sync', { detail: { day: initial ? el._n.day : undefined, chosen: el._n.chosen } })) };
   const changed = e => {
     if (!bound) return;
     if (e.detail.day !== undefined && e.detail.day !== el._n.day) send(eventFor(el, { on: 'day', text: e.detail.day }));
@@ -83,7 +91,7 @@ function fourD(el, preview = false) {
   const size = new ResizeObserver(el._sizeFourD);
   size.observe(el);
   f.addEventListener('picture', up); f.addEventListener('load', up);   // picture: the 4D page's own copy is ready to show (4d.html)
-  queueMicrotask(() => { f.src = `../lab/4d.html?embed${preview ? "&preview" : ""}&h=${Math.round(el.getBoundingClientRect().height || Math.min(760, Math.max(360, innerHeight * .62)))}`; el.append(f) });   // once in the page, so its height is known
+  queueMicrotask(() => { navigate(); el.append(f) });   // once in the page, so its height is known
 }
 
 // ---- what an ask button asks the phone for: a photo (a picture, or with camera the phone's camera; made at most 1024 px,
@@ -656,6 +664,7 @@ function itemsFor(t, fill) {
     const x=t.xray, element=x.type==='element'&&x.id, enc=encodeURIComponent;
     return {head:{id:'SITE',title:x.label||'Map selection'},groups:[[
       {text:'X-ray',focus:false,act:()=>openXray(x,t.el)},
+      element&&x.model==='harbour-island'&&/^hi-tower-t[1-5](?:$|-)/.test(x.id)&&{text:'Move tower',href:`/2/apps/site-placement.html?project=${enc(x.project||'harbour-island')}&model=${enc(x.model)}&object=${enc(x.id)}`},
       element&&x.model&&{text:'Inspect & measure',href:`/2/apps/site-inspect.html?project=${enc(x.project||'')}&model=${enc(x.model)}&object=${enc(x.id)}`},
       element&&{text:'Copy element link',copy:new URL(canonicalHref(`/2/apps/site.html?show=${enc(x.id)}`),location.origin).href}
     ]]};
