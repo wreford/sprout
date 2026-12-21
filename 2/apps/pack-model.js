@@ -12,7 +12,7 @@ const max=xs=>xs.filter(dated).sort().at(-1)||'';
 const unfinished=a=>a.pct===''||a.pct==null||Number(a.pct)<100;
 export function withForecast(rows,plan,error=''){
  const by=new Map((plan?.rows||[]).map(a=>[a.id,a]));
- return rows.map(r=>{const scheduled=r.packageActs.map(a=>by.get(a.id)).filter(Boolean), complete=scheduled.length===r.packageActs.length&&scheduled.every(a=>dated(a.start)&&dated(a.finish));return {...r,controlForecast:r.controlRecord?by.get(r.controlRecord.id)||null:null,packageActs:r.packageActs.map(a=>({...a,forecastStart:by.get(a.id)?.start||'',forecastFinish:by.get(a.id)?.finish||''})),forecastStart:complete?min(scheduled.map(a=>a.start)):'',forecastFinish:complete?max(scheduled.map(a=>a.finish)):'',forecastError:error||(!complete&&r.packageActs.length?'Forecast did not include all linked activities.':'')}})
+ return rows.map(r=>{const scheduled=r.packageActs.map(a=>by.get(a.id)).filter(Boolean), complete=scheduled.length===r.packageActs.length&&scheduled.every(a=>dated(a.start)&&dated(a.finish));return {...r,controlForecast:r.controlRecord?by.get(r.controlRecord.id)||null:null,packageActs:r.packageActs.map(a=>({...a,forecastStart:by.get(a.id)?.start||'',forecastFinish:by.get(a.id)?.finish||'',forecastFloat:by.get(a.id)?.float??null,forecastCritical:by.get(a.id)?.critical===true})),forecastStart:complete?min(scheduled.map(a=>a.start)):'',forecastFinish:complete?max(scheduled.map(a=>a.finish)):'',forecastError:error||(!complete&&r.packageActs.length?'Forecast did not include all linked activities.':'')}})
 }
 const normalized=s=>String(s||'').toLowerCase();
 export function packageRows(db, project, analysis) {

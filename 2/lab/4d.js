@@ -411,8 +411,14 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   import('../host/menu.js').then(M => {
     M.attach({ targetOf: el => M.linkTarget(el), itemsFor: M.linkItems });
     const gl = $('#gl'); let down = null;
+    const siteFrame = !!frameElement && new URLSearchParams(location.search).has('embed');
+    const xray=p=>frameElement?.dispatchEvent(new CustomEvent('taskiap-site-xray',{detail:{id:p?.id||'',label:p?.name||''}}));
+    if(siteFrame){
+      const b=Object.assign(document.createElement('button'),{type:'button',textContent:'X-ray',title:'See the selected record’s project relationships',className:$('#speed').className});
+      b.onclick=()=>xray(I?.pieces.find(x=>x.id===page.picked[0]));$('#speed').after(b);
+    }
     const items = p => { const go = address('components', p.comp.id), here = new URL(`4d.html?show=${encodeURIComponent(p.comp.id)}&for=${encodeURIComponent(p.comp.id)}`, location.href).href;
-      return { head: { id: p.comp.id, title: p.name }, groups: [[go && { text: 'Open', href: go }, { text: 'Zoom to it', act: () => view.focus([p.id]) }, { text: 'What holds it', act: () => $('#picked').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }],
+      return { head: { id: p.comp.id, title: p.name }, groups: [[siteFrame&&{text:'X-ray',act:()=>xray(p)},go && { text: 'Open', href: go }, { text: 'Zoom to it', act: () => view.focus([p.id]) }, { text: 'What holds it', act: () => $('#picked').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }],
         [{ text: 'Copy link', copy: here }, { text: 'Copy id', copy: p.comp.id }]] } };
     gl.addEventListener('contextmenu', e => e.preventDefault());
     gl.addEventListener('pointerdown', e => { down = e.button === 2 ? [e.clientX, e.clientY] : null });

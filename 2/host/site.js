@@ -8,6 +8,7 @@
 import { geoOf, localOf } from '../../engine/geo.js';
 import { contours, range, heightAt, cutFill } from '../../engine/terrain.js';
 import { installGis, loadGis, paintGis, inspectGis } from './site-gis.js';
+import { held } from './menu.js';
 
 const TILE = 256, MAXZ = 19, RAD = Math.PI / 180;
 const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
@@ -26,6 +27,8 @@ const siteOf = (a, la, lo) => { const [x, z] = localOf(a, la, lo); return [x / 1
 const LAYERS = [['ground', 'Topo / elevation contours'], ['work', 'Work and its labels'], ['laydown', 'Laydown and crane reach']];
 const FILL = { built: 1, 'going-in': 0.85, there: 0.9, later: 0.18, gone: 0 };
 
+export const openXray = (...args) => import('./site-xray.js').then(m=>m.openXray(...args));
+
 export function site(el, n, tag, send) {
   el._send = send;
   const key = JSON.stringify(n); if (el._key === key && el._made === tag) return; el._key = key;
@@ -40,6 +43,7 @@ function map(el, n) {
     el.innerHTML = `<canvas class="site-canvas"></canvas><div class="site-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div><div class="site-tools"><div class="site-btns"><button class="v-button site-measure" type="button" aria-pressed="false">Measure</button><button class="v-button site-cutfill" type="button" aria-pressed="false">Cut and fill</button><button class="v-button site-layers" type="button" aria-expanded="false">Layers</button></div><div class="site-layer-list" hidden>${LAYERS.map(([k, t]) => `<label><input type="checkbox" data-layer="${k}" checked> ${t}</label>`).join('')}</div><div class="site-read" role="status" hidden></div></div>`;
     const c = el.querySelector('canvas'); u = el._ui = { c, z: 20.4, at: null, pts: new Map(), meas: null, off: new Set() };
     installGis(el, u, () => paint(el));
+    xrayCanvas(c,u,el.querySelector('.site-btns'), e => mapXray(u,e));
     el.querySelector('.site-layers').onclick = e => { const l = el.querySelector('.site-layer-list'); l.hidden = !l.hidden; e.currentTarget.setAttribute('aria-expanded', String(!l.hidden)); e.currentTarget.classList.toggle('on', !l.hidden) };
     el.querySelector('.site-layer-list').onchange = e => { const k = e.target.dataset.layer; if (k) { e.target.checked ? u.off.delete(k) : u.off.add(k); paint(el) } };
     el.querySelector('.site-cutfill').onclick = e => { u.cf = !u.cf; e.currentTarget.setAttribute('aria-pressed', String(u.cf)); e.currentTarget.classList.toggle('on', u.cf); paint(el) };
@@ -51,7 +55,7 @@ function map(el, n) {
     c.addEventListener('pointermove', e => { const p = u.pts.get(e.pointerId); if (!p) { if (probe(el, e)) paint(el); return } const dx = e.clientX - p[0], dy = e.clientY - p[1]; u.pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (u.pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); u.at[0] -= dx; u.at[1] -= dy; paint(el) }
       else if (u.pts.size === 2) { const s = spread(u.pts); zoomBy(u, Math.log2(s / pinch), mid(u.pts), c); pinch = s; moved = 99; paint(el) } });
-    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && moved < 6 && e.type === 'pointerup') { if (probe(el, e)) paint(el); else (u.meas ? mark : pick)(el, e) } };
+    const up = e => { const was = u.pts.has(e.pointerId); u.pts.delete(e.pointerId); if (was && !held() && e.button === 0 && moved < 6 && e.type === 'pointerup') { if (probe(el, e)) paint(el); else (u.meas ? mark : pick)(el, e) } };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(u, -e.deltaY / 400, [e.clientX, e.clientY], c); paint(el) }, { passive: false });
   }
@@ -200,6 +204,29 @@ function volumes(u, shape) {
   if (!t.area) return shape ? 'No design grade inside the shape.' : '';
   return `${shape ? 'Inside the shape' : 'From the lakebed as surveyed to the design'}: fill ${m3(t.fill)} (brown), cut ${m3(t.cut)} (violet), over ${(t.area / 1e4).toFixed(1)} ha.`;
 }
+function xrayCanvas(canvas,u,toolbar,hit) {
+  const selected=()=>u.n?.items?.find(x=>x.chosen);
+  const target=(item, type='element')=>({model:u.n?.model,id:item?.id,label:item?.label,type});
+  canvas.tabIndex=0;canvas.setAttribute('aria-label','SITE view. Use the context menu for X-ray, or select a component and press the X-ray button.');
+  canvas._siteXrayTarget=e=>{
+    const at=e && 'clientX' in e && (e.clientX||e.clientY) ? hit(e) : null;
+    return target(at?.item||(!at&&selected()),at?.type);
+  };
+  const b=Object.assign(document.createElement('button'),{type:'button',className:'v-button site-xray-button',textContent:'X-ray',title:'See the selected record’s project relationships'});
+  b.onclick=()=>openXray(target(selected()),b);toolbar.append(b);
+}
+function mapXray(u,e){
+  const r=u.c.getBoundingClientRect(),p=[e.clientX-r.left,e.clientY-r.top];
+  const bins=(u.hits||[]).filter(([it,shapes])=>it.state!=='later'&&it.box[1]-it.box[0]<1500&&shapes.some(q=>inside(p,q)));
+  const site=u.at&&siteOf(u.a,...latLon(u.at[0]+p[0]-r.width/2,u.at[1]+p[1]-r.height/2,u.z));
+  const a=site&&!u.off.has('laydown')&&(u.n.areas||[]).find(({box:b})=>site[0]>=b[0]&&site[0]<=b[1]&&site[1]>=b[2]&&site[1]<=b[3]);
+  // A discreet component beats a planning area; the marked area beats a
+  // large base slab, then the visible topmost component wins.
+  const small=bins.findLast(([it])=>it.box[1]-it.box[0]<30);
+  if(small)return {item:small[0],type:'element'};
+  if(a)return {item:a,type:'area'};
+  return {item:bins.at(-1)?.[0],type:'element'};
+}
 function pick(el, e) {   // the highest element under the tap (the upper office over the lower), else nothing chosen
   const u = el._ui, r = u.c.getBoundingClientRect(), p = [e.clientX - r.left, e.clientY - r.top];
   const coords = siteOf(u.a, ...latLon(u.at[0] + p[0] - r.width / 2, u.at[1] + p[1] - r.height / 2, u.z));
@@ -227,10 +254,26 @@ function build(el, T) {
   Object.assign(u, { T, r, sc, cam, ctl, group, ready: true });
   const draw = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; if (r.domElement.width !== Math.round(w * r.getPixelRatio())) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() } const t0 = performance.now(); r.render(sc, cam); el.dataset.ms = (performance.now() - t0).toFixed(1) };
   u.draw = draw; ctl.addEventListener('change', draw); new ResizeObserver(draw).observe(box);
+  const tools=Object.assign(document.createElement('div'),{className:'site-scene-tools'});el.append(tools);
+  const cast=(e,area=false)=>{
+    const b = r.domElement.getBoundingClientRect(), ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), cam);
+    return ray.intersectObjects(group.children.filter(m => m.userData.id || area&&m.userData.area), false);
+  };
+  xrayCanvas(r.domElement,u,tools,e=>{
+    const byId=u.n?.items||[],hits=cast(e,true);
+    for(const {object:o} of hits){
+      if(o.userData.area)return {item:o.userData.area,type:'area'};
+      const it=byId.find(i=>i.id===o.userData.id);
+      if(it&&it.box[1]-it.box[0]<1500)return {item:it,type:'element'};
+    }
+    return {type:'element'};
+  });
   let down = null; r.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] });
-  r.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;
-    const b = r.domElement.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), cam);
-    const hit = ray.intersectObjects(group.children.filter(m => m.userData.id), false)[0]; el._send({ ...u.n.on, is: hit ? hit.object.userData.id : '' }) });
+  r.domElement.addEventListener('pointerup', e => { const p=down;down=null;
+    if (!p || held() || e.button!==0 || Math.hypot(e.clientX-p[0],e.clientY-p[1])>6) return;
+    const hit=cast(e)[0];el._send({ ...u.n.on,is:hit?.object.userData.id||'' });
+  });
   fill(el);
 }
 // site metres (x east, y north, z up) to the scene's (x east, y up, z south), as Xtrůd's viewport has plan north at -Z
@@ -245,7 +288,7 @@ function fill(el) {
       else { const p = V(T, ...s.from), q = V(T, ...s.to), len = p.distanceTo(q); m = new T.Mesh(new T.BoxGeometry(s.size, s.size, len), mat(it.colour, f)); m.position.copy(p.clone().add(q).multiplyScalar(0.5)); m.lookAt(q) }
       m.userData.id = it.state === 'later' ? '' : it.id; group.add(m);
       if (it.chosen || it.state === 'going-in') { const e = new T.LineSegments(new T.EdgesGeometry(m.geometry), mat(it.chosen ? 0x111111 : 0xd2691e, 1, true)); e.position.copy(m.position); e.quaternion.copy(m.quaternion); group.add(e) } } }
-  for (const r of n.areas || []) { const b = r.box, m = new T.Mesh(new T.PlaneGeometry(b[1] - b[0], b[3] - b[2]), mat(0x6e5aa0, 0.35, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, (b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 0.03)); group.add(m) }
+  for (const r of n.areas || []) { const b = r.box, m = new T.Mesh(new T.PlaneGeometry(b[1] - b[0], b[3] - b[2]), mat(0x6e5aa0, 0.35, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, (b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 0.03)); m.userData.area=r; group.add(m) }
   for (const r of n.rings || []) { const m = new T.Mesh(new T.RingGeometry(r.r - 0.15, r.r + 0.15, 96), mat(0xb06a00, 0.9, 'flat')); m.rotation.x = -Math.PI / 2; m.position.copy(V(T, r.x, r.y, 0.05)); group.add(m) }
   const lot = (n.lot || []).map(([la, lo]) => { const d = localXY(a, la, lo); return V(T, d[0], d[1], 0.06) });
   if (lot.length) group.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(lot), mat(0x7a2e8c, 1, true)));

@@ -248,7 +248,7 @@ link-opened :
   kept : drafting [ide, "leaving"]
   free : free-name [kept, event name]
   next : opened [kept, [name : free, source : event text, version : 0, at : ""]]
-  next note := "a page from a link, running here and not saved: Save keeps it as {free}"
+  next note := (if (event get "formula" = true) ["Editable calculation snapshot. Running or saving this IDE page never changes the project baseline.", "a page from a link, running here and not saved: Save keeps it as {free}"])
   next sheet := false
   next zone := (if (next preview = false) ["code", "live"])
   next
