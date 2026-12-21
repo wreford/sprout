@@ -19,6 +19,8 @@ function update(){
  if(!r)return;
  try{current=preview(macros,selected,targets(),laydown);const p=current;
   $('delta').textContent='Offset '+p.dx.toFixed(1)+' m east / '+p.dy.toFixed(1)+' m north';
+  // Local proposal coordinates stay in the browser fragment, not a server query.
+  $('design-impact').href=url('design-impact.html',{project,model,object:selected})+'#'+new URLSearchParams({target:JSON.stringify(p.target)}).toString();
   const g=$('ghost');for(const[k,v]of Object.entries({x:p.box[0],y:-p.box[3],width:p.box[1]-p.box[0],height:p.box[3]-p.box[2]}))g.setAttribute(k,v);g.toggleAttribute('hidden',!p.changed);
   for(const s of p.errors)note(w,s,'problem');for(const s of p.warnings)note(w,s,'caution');
  }catch(e){$('ghost').setAttribute('hidden','');note(w,e.message,'problem')}
