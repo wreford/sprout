@@ -30,6 +30,22 @@ export function selectPoolFile(entries){
  if(file.payload>MAX_COPY)throw Error("The database is larger than the recovery check's 160 MiB memory limit. No unsafe or partial backup will be offered.");
  return file;
 }
+// A recovery snapshot may contain exactly one associated nonempty journal or
+// WAL. Never select among duplicate/foreign files or mix journal modes.
+export function selectRecoveryFiles(entries){
+ if(!entries.length)throw Error("No stored pool files were found.");
+ guardPoolMetadata(entries);
+ const matches=entries.filter(x=>x.path==="/store.db");
+ if(matches.length!==1)throw Error("The existing project database file is not unambiguous.");
+ const main=matches[0],extras=entries.filter(x=>x.path!=="/store.db"&&x.payload>0);
+ if(extras.length>1)throw Error("Multiple nonempty SQLite auxiliary files exist; this recovery cannot safely combine them.");
+ if(!extras.length)return {main,sidecar:null,kind:null};
+ const sidecar=extras[0],kind=sidecar.path==="/store.db-journal"&&(sidecar.flags&0x800)?"journal":sidecar.path==="/store.db-wal"&&(sidecar.flags&0x80000)?"wal":null;
+ if(!kind)throw Error("The nonempty SQLite auxiliary file is not the exact project rollback journal or WAL. No copy was selected.");
+ if(entries.filter(x=>x.path===sidecar.path).length!==1)throw Error("The SQLite auxiliary filename is duplicated. No copy was selected.");
+ if(main.payload+sidecar.payload>MAX_COPY)throw Error("The database and auxiliary file together exceed the recovery memory limit.");
+ return {main,sidecar,kind};
+}
 export async function readPoolEntries(storage,{allowMissing=false}={}){
  if(!storage?.getDirectory)throw Error("This browser does not expose its private file system.");
  const root=await storage.getDirectory();
@@ -56,26 +72,45 @@ export function guardPoolMetadata(entries){
  const main=entries.filter(x=>x.path==="/store.db");
  if(main.length>1||main.some(x=>!(x.flags&0x100)||x.payload<=0)||(!main.length&&entries.some(x=>x.payload>0)))throw Error("The existing private-file pool has no unambiguous main database. Automatic opening refused to preserve recoverable bytes. Use local storage diagnostics.");
 }
-export async function readPoolSnapshot(storage){
+export async function readPoolSnapshot(storage,{inspectOnly=false}={}){
  const entries=await readPoolEntries(storage);
- const chosen=selectPoolFile(entries);
- const bytes=new Uint8Array(await chosen.file.slice(HEADER).arrayBuffer());
- if(bytes.length!==chosen.payload||!sqliteSignature(bytes))throw Error("The selected payload does not contain the expected SQLite database header.");
- return {bytes,source:"Existing private-file project database",files:entries.length};
+ const {main,sidecar,kind}=selectRecoveryFiles(entries);
+ if(inspectOnly&&sidecar)return {pending:true,kind,source:"Existing private-file project database",files:entries.length,mainBytes:main.payload,auxiliaryBytes:sidecar.payload,auxiliaryName:sidecar.path.slice(1)};
+ const bytes=new Uint8Array(await main.file.slice(HEADER).arrayBuffer());
+ if(bytes.length!==main.payload||!sqliteSignature(bytes))throw Error("The selected payload does not contain the expected SQLite database header.");
+ const auxiliary=sidecar?new Uint8Array(await sidecar.file.slice(HEADER).arrayBuffer()):null;
+ if(sidecar&&auxiliary.length!==sidecar.payload)throw Error("The SQLite auxiliary file was not completely readable.");
+ return {bytes,auxiliary,kind,auxiliaryName:sidecar?.path.slice(1)||null,source:"Existing private-file project database",files:entries.length};
 }
-export function verifySQLite(S,bytes,functions={}){
+export function registerRecoveryFunctions(db,functions){
+ for(const [name,fn] of Object.entries(functions))db.createFunction({name,xFunc:(_cx,...a)=>fn(...a),arity:-1,deterministic:true,innocuous:true});
+}
+export function verifyOpenDatabase(db,{strict=false}={}){
+ const integrity=db.selectValues("pragma integrity_check(1)");
+ if(integrity.length!==1||integrity[0]!=="ok")throw Error("SQLite integrity check did not pass. No backup is offered.");
+ const cols=db.selectValues("select name from pragma_table_info('records')");
+ if(!['kind','id','pos','data'].every(k=>cols.includes(k)))throw Error("The validated SQLite file is not recognized as a TaskIAP project database.");
+ const records=db.selectValue("select count(*) from records"),projects=db.selectValue("select count(*) from records where kind='projects'");
+ if(strict){
+  if(!records||db.selectValue("select count(*) from records where typeof(kind)<>'text' or kind='' or typeof(id)<>'text' or id='' or typeof(pos)<>'integer' or not json_valid(data) or json_type(data)<>'object' or json_extract(data,'$.id') is not id"))throw Error("Recovered project records failed JSON or record-identity validation.");
+  const history=db.selectValues("select name from pragma_table_info('changes')");
+  if(!['n','kind','id','data'].every(k=>history.includes(k)))throw Error("The recovered copy lacks the required TaskIAP change log.");
+  if(db.selectValue("select count(*) from (select kind,id from records group by kind,id having count(*)>1)"))throw Error("Recovered records have duplicate identities.");
+  if(db.selectValue("select count(*) from changes where typeof(n)<>'integer' or typeof(kind)<>'text' or kind='' or typeof(id)<>'text' or id='' or (data is not null and (not json_valid(data) or json_type(data)<>'object' or json_extract(data,'$.id') is not id))"))throw Error("Recovered history contains incompatible record entries.");
+  // Latest recorded change and current presence must agree. Check actual log
+  // entries, including user deletions, instead of expecting a demo row count.
+  if(db.selectValue("with last as (select kind,id,max(n) n from changes group by kind,id), latest as (select c.kind,c.id,c.data from changes c join last l on l.n=c.n) select count(*) from latest l left join records r using(kind,id) where (l.data is null and r.id is not null) or (l.data is not null and (r.id is null or l.data<>r.data))")||db.selectValue("select count(*) from records r where not exists(select 1 from changes c where c.kind=r.kind and c.id=r.id)"))throw Error("Recovered current records do not agree with their append-only history. No backup is offered.");
+ }
+ return {integrity:"ok",records,projects,...(strict?{semantics:"Record identities and current/history consistency passed"}:{})};
+}
+export function verifySQLite(S,bytes,functions={},options={}){
  if(!(bytes instanceof Uint8Array)||!sqliteSignature(bytes)||bytes.length>MAX_COPY)throw Error("The copy is not a complete SQLite database within the recovery memory limit.");
  const db=new S.oo1.DB(":memory:");
  try{
   // FREEONCLOSE | READONLY, never RESIZEABLE; verification takes place only in RAM.
   db.checkRc(S.capi.sqlite3_deserialize(db.pointer,"main",S.wasm.allocFromTypedArray(bytes),bytes.length,bytes.length,S.capi.SQLITE_DESERIALIZE_FREEONCLOSE|S.capi.SQLITE_DESERIALIZE_READONLY));
-  for(const [name,fn] of Object.entries(functions))db.createFunction({name,xFunc:(_cx,...a)=>fn(...a),arity:-1,deterministic:true,innocuous:true});
-  db.exec("pragma query_only = ON");
-  const integrity=db.selectValues("pragma integrity_check(1)");
-  if(integrity.length!==1||integrity[0]!=="ok")throw Error("SQLite integrity check did not pass. No backup is offered.");
-  const cols=db.selectValues("select name from pragma_table_info('records')");
-  if(!['kind','id','pos','data'].every(k=>cols.includes(k)))throw Error("The validated SQLite file is not recognized as a TaskIAP project database.");
-  return {integrity:"ok",records:db.selectValue("select count(*) from records"),projects:db.selectValue("select count(*) from records where kind='projects'"),bytes:bytes.length};
+  registerRecoveryFunctions(db,functions);db.exec("pragma query_only = ON");
+  return {...verifyOpenDatabase(db,options),bytes:bytes.length};
  }finally{db.close()}
 }
 // Unsupported/blocked storage is different from an I/O error: the latter

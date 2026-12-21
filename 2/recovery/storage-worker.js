@@ -1,4 +1,5 @@
 import {readPoolSnapshot,verifySQLite,describeFailure,MAX_COPY} from './storage-core.js';
+import {recoverOnCopy} from './storage-journal.js';
 import {SQL_FUNCTIONS} from '../../engine/geo.js';
 const NAME='taskiap2.store';
 async function readSavedCopy(){
@@ -19,22 +20,33 @@ async function readSavedCopy(){
   };
  });
 }
-async function readPrivate(){
+async function readPrivate(inspectOnly){
  if(!navigator.locks)throw Error('Web Locks are unavailable. A consistent private-file snapshot cannot be taken safely.');
  const ask=new BroadcastChannel(NAME+'.turn'),nag=setInterval(()=>ask.postMessage(0),500);
  ask.postMessage(0);
- try{return await navigator.locks.request(NAME,{signal:AbortSignal.timeout(30000)},()=>readPoolSnapshot(navigator.storage))}
+ try{return await navigator.locks.request(NAME,{signal:AbortSignal.timeout(30000)},()=>readPoolSnapshot(navigator.storage,{inspectOnly}))}
  finally{clearInterval(nag);ask.close()}
 }
 self.onmessage=async({data})=>{
+ const mode=typeof data==='string'?data:data?.mode,expected=typeof data==='object'?data.expected:null;
  let phase='storage estimate',estimate=null;
  try{estimate=await navigator.storage?.estimate?.()||null}catch{}
  try{
-  phase=data==='memory'?'saved memory copy read':'private-file snapshot read';
-  const snapshot=data==='memory'?await readSavedCopy():await readPrivate();
-  phase='SQLite memory-copy integrity check';
+  phase=mode==='memory'?'saved memory copy read':'private-file snapshot read';
+  const snapshot=mode==='memory'?await readSavedCopy():await readPrivate(mode!=='recover');
+  if(snapshot.pending){postMessage({pending:true,estimate,...snapshot});return}
+  if(mode==='recover'&&(!expected||snapshot.kind!==expected.kind||snapshot.auxiliaryName!==expected.auxiliaryName||snapshot.bytes.length!==expected.mainBytes||snapshot.auxiliary?.length!==expected.auxiliaryBytes))throw Error("The selected files changed since the inspection. Check private-file database again before recovering a copy.");
+  phase=snapshot.kind?'SQLite recovery and validation on disposable memory copies':'SQLite memory-copy integrity check';
+  // The diagnostic worker must have no persistent SQLite VFS at all. Even
+  // automatic OPFS VFS registration is disabled; only disposable MEMFS is used.
+  globalThis.sqlite3ApiConfig={wasmfsOpfsDir:"",disable:{vfs:{opfs:true,"opfs-vfs":true,"opfs-wl":true,"opfs-sahpool":true,kvvfs:true}}};
   const S=await(await import('../../engine/vendor/sqlite/sqlite3.js')).default({print(){},printErr(){}});
-  const report=verifySQLite(S,snapshot.bytes,SQL_FUNCTIONS);
-  postMessage({ok:true,source:snapshot.source,files:snapshot.files,estimate,report,bytes:snapshot.bytes.buffer},[snapshot.bytes.buffer]);
+  // kvvfs is registered by SQLite C even when its JavaScript initializer is
+  // disabled. Unregister that unused VFS too; only explicit unix MEMFS remains.
+  const kv=S.capi.sqlite3_vfs_find("kvvfs");if(kv&&S.capi.sqlite3_vfs_unregister(kv)!==0)throw Error("Could not disable the unused key-value VFS.");
+  const names=S.capi.sqlite3_js_vfs_list();
+  if(S.capi.sqlite3_wasmfs_opfs_dir?.()||names.some(name=>/opfs|kvvfs/i.test(name)))throw Error("Persistent SQLite VFS unexpectedly present; recovery refused.");
+  const result=snapshot.kind?recoverOnCopy(S,snapshot.bytes,snapshot.auxiliary,snapshot.kind,SQL_FUNCTIONS):{bytes:snapshot.bytes,report:verifySQLite(S,snapshot.bytes,SQL_FUNCTIONS)};
+  postMessage({ok:true,source:snapshot.source,files:snapshot.files,estimate,report:result.report,auxiliaryName:snapshot.auxiliaryName,auxiliaryBytes:snapshot.auxiliary?.length,bytes:result.bytes.buffer},[result.bytes.buffer]);
  }catch(e){postMessage({ok:false,estimate,error:describeFailure(e,phase)})}
 };
