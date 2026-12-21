@@ -85,3 +85,22 @@ body:has(#app .pulse-field.pulse-capture-open) taskiap-hal-bar { display:none!im
 #app .pulse-check-name{flex:1;min-width:0;overflow-wrap:anywhere}
 #app .pulse-check-name p{font-size:13px;font-weight:650;line-height:1.3;margin:2px 0}
 #app .pulse-check-context a{flex:none;min-height:44px;display:inline-flex;align-items:center;color:var(--act)}
+
+/* More of the field log in view; keep capture actions in their original order,
+   remain large enough for gloves/phone screens, and preserve the safety text. */
+#app .pulse-field .pulse-log{gap:8px;width:min(100%,1050px)}
+#app .pulse-field .pulse-start{padding:8px;gap:5px}
+#app .pulse-field .pulse-start .pulse-capture-actions{gap:5px}
+#app .pulse-field .pulse-start .pulse-new{min-height:56px}
+#app .pulse-field .pulse-report-tile{padding:7px 28px 7px 10px;gap:1px}
+#app .pulse-field .pulse-report-tile .pulse-report-open{min-height:30px;padding:2px 0;font-size:.95rem;line-height:1.23}
+#app .pulse-field .pulse-report-meta{gap:4px}
+#app .pulse-field .pulse-location{font-size:.77rem;line-height:1.25}
+#app .pulse-field .pulse-source{font-size:.7rem;line-height:1.25}
+@media(min-width:950px){
+ #app .pulse-field .pulse-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+ #app .pulse-field .pulse-report-tile{border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
+ #app .pulse-field .pulse-start .pulse-capture-actions{grid-template-columns:1.4fr 1fr 1fr}
+ #app .pulse-field .pulse-start .pulse-new{grid-column:auto;min-height:52px}
+ #app .pulse-field .pulse-start :is(.pulse-gallery,.pulse-note){min-height:52px}
+}

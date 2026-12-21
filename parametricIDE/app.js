@@ -3763,7 +3763,7 @@ $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", SUMMER));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate"), $("#reqs")].find(p => !p.hidden);
+function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate"), $("#reqs"), ...(harbour ? [$("#library")] : [])].find(p => !p.hidden);
   // a narrow view with a panel open on the right: the tree steps aside so the model isn't covered from both sides
   document.body.classList.toggle("tree-squeezed", !!l && !phone() && $("#viewPane").clientWidth < 700); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();

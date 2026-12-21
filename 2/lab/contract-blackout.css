@@ -7,6 +7,9 @@
 :root{--open:#c7cbd4;--teal:#3ad7ea}body{font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
 .top{border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#19c6dc,#ff4fa8) 1;height:50px}
 .brand a,.brand small{display:inline-flex;align-items:center;gap:5px}.brand img{vertical-align:middle}
-.hero h1,.empty h1{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:800;letter-spacing:0}
+.hero h1,.empty h1{font-family:var(--sans,system-ui);font-weight:600;letter-spacing:0}
 @media(min-width:981px){.hero{padding:14px 0 12px;gap:16px}.hero h1{font-size:clamp(30px,3.2vw,44px);max-width:none}.hero .eyebrow{margin:0 0 5px}.hero .sub{margin:4px 0}.hero-number>span{font-size:58px}.hero-number small{margin-top:3px}.stats{padding:7px 12px}.controls{margin:12px 0 6px}.legend{margin-bottom:4px}.matrix{gap:6px}.group{grid-template-columns:158px 1fr;padding:7px 9px;gap:8px}.tiles{gap:5px}.tile{min-height:50px;padding:6px 5px}.tile .mark{top:4px;right:4px}}
 @media(min-width:1280px){.tiles{grid-template-columns:repeat(18,minmax(0,1fr))}.tile .code{font-size:12px}.tile .txt{font-size:9px}.tile .past{font-size:7px;bottom:2px;right:2px}}
+
+/* Narrow field screens: bring the matrix into view, with actual 44px targets. */
+@media(max-width:620px){.hero{padding:9px 0 6px}.hero h1{font-size:26px}.hero .eyebrow{margin-bottom:3px}.hero .sub{margin:3px 0;font-size:.71rem}.stats{padding:5px 3px}.stat{min-height:40px;padding:3px}.controls{margin:8px 0 5px}.filters{margin-top:5px}.legend button{min-height:44px}.group{padding:6px}.group-head{padding-bottom:4px}.tiles{gap:3px}.tile{min-height:48px}.filters :is(input,select,button){min-height:44px}.dialog-inner{padding:10px}}

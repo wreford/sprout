@@ -29,7 +29,7 @@ other-examples : [[id : "rfi-hi-02", title : "T2 outrigger wall thickness at lev
 fleet-examples : [[id : "fleet-hi-02", title : "Tower crane TC-4, luffing, 64 tonne-metres", rate : 86000, status : "On site"]]
 
 start :
-  today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", detail : "", isolated : false, view : [project : "ALL", projects : [], portfolios : []]
+  today : "2027-04-19", day : "2027-04-19", show : "4d", chosen : "", detail : "", isolated : false, tools : false, view : [project : "ALL", projects : [], portfolios : []]
   sites : [], elements : [], comps : [], acts : [], fleet : [], laydown : [], others : [], detailParents : [], elementIndex : [], compIndex : [], actIndex : []
 
 #first-open : "the site (its anchor), Xtrůd's elements, the laydown, and CORE's components, activities, fleet and every record that can link to a component"
@@ -110,7 +110,7 @@ view-of-site :
 component-picker :
   s |
   items : drawn s
-  pick ["Find a component", [["", "Select on the map or from this list"]] .. ((items keep [el | el box count >= 4]) each [el | [el id, el label]]), s chosen, [on : "select"]] .. [class : "site-picker"]
+  pick ["Find a component", [["", "Find a component"]] .. ((items keep [el | el box count >= 4]) each [el | [el id, el label]]), s chosen, [on : "select"]] .. [class : "site-picker site-component-picker"]
 
 picked :
   s |
@@ -153,6 +153,7 @@ update :
     "detail", state .. [detail := event is, show := (if (event is = "") ["4d", "model"]), chosen := "", isolated := false]
     "pick", state .. [chosen := (if (event is = (state chosen)) ["", event is]), isolated := false]
     "select", state .. [chosen := event is, isolated := false]
+    "tools", (state tools := (state tools = false))
     "isolate", state .. [isolated := (state isolated = false), show := "model"]
     "day", (state day := event text)
     "today", (state day := state today)
@@ -186,17 +187,29 @@ workbench :
   sub : (s elements keep [el | root != "" and (got [el, "detailOf"] = root) and (s detailParents get (el id) = true)])
   content : column
       row
-        column [label "SITE / PROJECT MODEL", heading (site title)] .. [class : "site-title"]
+        column [heading (site title)] .. [class : "site-title"]
         row [
           pick ["SITE view", [["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["model", "3D geometry"], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
           [tag : "site-xr", project : site project, model : site model, title : site title, detail : s detail, chosen : s chosen, isolate : s isolated]
-        ]
-      row [link ["site-path.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "SITE + PATH"]] .. [class : "v-button"], link ["site-pulse.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "SITE + PULSE"]] .. [class : "v-button"], link ["site-pack.html?project={site project}&model={site model}&show={selected-package s}", [label "SITE + PACK"]] .. [class : "v-button"], link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]] .. [class : "site-views"]
-      pick ["Model detail", [["", "LOD 0 · Project overview (4D)"]] .. ((s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "") and (s detailParents get (el id) = true)]) each [el | [el id, el element]]), root, [on : "detail"]] .. [class : "site-picker"]
-      if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "LOD 1 · Assembly overview"]] .. (sub each [el | [el id, el element]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
-      row [label (if (s isolated) ["LOD 3 · Individual component", if (s detail = "") ["LOD 0 · Project overview", if (s detail = root) ["LOD 1 · Assembly", "LOD 2 · Subassembly / floor band"]]]), if (s chosen = "") [nothing, button [(if (s isolated) ["Return to group", "LOD 3 · Isolate selected"]), [on : "isolate"]]]] .. [class : "site-views"]
-      if (s detail = "" and (s isolated = false)) [nothing, para "Focused illustrative geometry; not a dated 4D view. Choose LOD 0 for context. Costs remain on parent components." .. [class : "site-view-caption"]]
+          button [(if (s tools) ["Hide tools", "Tools"]), [on : "tools"]]
+        ] .. [class : "site-primary"]
+      row [component-picker here, if (s chosen = "") [nothing, button [(if (s isolated) ["Return to group", "Isolate"]), [on : "isolate"]]]] .. [class : "site-find-row"]
+      if (s tools)
+        column [
+          row [
+            pick ["Model detail", [["", "Project overview"]] .. ((s elements keep [el | el get "model" = (site model) and (got [el, "detailOf"] = "") and (s detailParents get (el id) = true)]) each [el | [el id, el element]]), root, [on : "detail"]] .. [class : "site-picker"]
+            if (sub count = 0) [nothing, pick ["Subassembly / floor band", [[root, "Assembly overview"]] .. (sub each [el | [el id, el element]]), s detail, [on : "detail"]] .. [class : "site-picker"]]
+          ] .. [class : "site-detail-controls"]
+          row [
+            link ["site-inspect.html?project={site project}&model={site model}&object={s chosen}", [label "Inspect & measure"]] .. [class : "v-button"]
+            link ["site-path.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "Schedule"]] .. [class : "v-button"]
+            link ["site-pulse.html?project={s view project}&date={s day}&object={selected-macro s}&from=site", [label "Photos & reports"]] .. [class : "v-button"]
+            link ["site-pack.html?project={site project}&model={site model}&show={selected-package s}", [label "Work packages"]] .. [class : "v-button"]
+          ] .. [class : "site-tool-links"]
+        ] .. [class : "site-tools-drawer"]
+        nothing
       view-of-site [here, site]
+      if (s detail = "" and (s isolated = false)) [nothing, para "Focused illustrative geometry, not a dated 4D view. Costs remain on parent components." .. [class : "site-view-caption"]]
       if (s show = "4d" and (site model = "harbour-island"))
         para "Harbour Island demonstration model · Drag to orbit, pinch or scroll to zoom." .. [class : "site-view-caption"]
         row
@@ -204,7 +217,6 @@ workbench :
             label (if (s show = "both" and (site model = "harbour-island")) ["Map follows model week · {s day ddmmmyyyy}", "Map date"])
             if (s show = "both" and (site model = "harbour-island")) [nothing, row [[tag : "text-box", kind : "date", text : s day, hint : "Map date", on : [on : "day"]], button ["Today", [on : "today"]]]]
           label "Solid: built · Amber outline: in progress · Faint: planned"
-      component-picker here
       picked here
   content .. [class : "site-workbench"]
 

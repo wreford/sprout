@@ -266,7 +266,7 @@ discard : [s | s .. [forks := (s forks keep [x | x name != (s at)]), at := "", w
 #what-if-list : "the what-ifs kept, each a button with what it does in a sentence, and Try a what-if"
 hail-mary-link : [s | link ["path-hail-mary.html?project={s view project}&date={s today}&target={s risk-target}", [label "HAIL MARY", label "Search stretch-target plays ↗" .. [class : "quiet"]]] .. [class : "hail-mary-link"]]
 multiverse-link : [s | link ["path-multiverse.html?project={s view project}&date={s today}", [label "MULTIVERSE", label "Orchestrate what-ifs ↗" .. [class : "quiet"]]] .. [class : "hail-mary-link"]]
-what-ifs : [s | box ([row [label "What-ifs", button ["Try a what-if", [on : "try"]]], multiverse-link s, hail-mary-link s] .. (s forks each [f | column [button [f name, [on : "fork", is : f name]], para (f seen said) .. [class : "quiet"]]]))]
+what-ifs : [s | box ([row [label "What-ifs", button ["Try a what-if", [on : "try"]]], row [multiverse-link s, hail-mary-link s] .. [class : "path-scenario-links"]] .. (s forks each [f | column [button [f name, [on : "fork", is : f name]], para (f seen said) .. [class : "quiet"]]]))]
 
 #change-form : "what can be changed on a what-if, one form at a time: an activity's working days, its start, a crew's size, a new risk, an open item clearing later"
 change-form :
@@ -476,7 +476,7 @@ draw :
     column
       row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical and (r pct < 100)] count} critical", today-label (s today)]
       row [button ["Schedule", [on : "risk-view", is : "schedule"]] .. [active : (s risk-mode = false)], button ["FMC risk", [on : "risk-view", is : "fmc"]] .. [active : s risk-mode]] .. [class : "path-mode"]
-      row [link ["site-path.html?project={s view project}&date={s today}&activity={s sel}&from=path", [label "SITE + PATH"]] .. [class : "v-button"], link ["pulse-path.html?project={s view project}&activity={s sel}&to={s today}", [label "PULSE + PATH"]] .. [class : "v-button"], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Schedule controls"]] .. [class : "v-button"]]
+      row [link ["site-path.html?project={s view project}&date={s today}&activity={s sel}&from=path", [label "Project development"]] .. [class : "v-button"], link ["pulse-path.html?project={s view project}&activity={s sel}&to={s today}", [label "Observation timeline"]] .. [class : "v-button"], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Schedule controls"]] .. [class : "v-button"]] .. [class : "screen-nav-links"]
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
       if (p rows count = 0) [para "No activities with this project in view.", if (s risk-mode) [risk-view s, beside s]]

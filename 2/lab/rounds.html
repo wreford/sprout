@@ -75,6 +75,18 @@
 .rd-recurring{border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:8px 0 12px}.rd-recurring summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:750;color:var(--act)}.rd-recurring form{display:grid;gap:9px;padding-bottom:12px}.rd-recurring label{display:grid;gap:4px;color:var(--mut);font-size:var(--fs-1);min-width:0}.rd-recurring :is(input,select,textarea){width:100%;min-width:0}.rd-recurring .rd-plan-fields{margin:0}.rd-recurring .rd-enabled{display:flex;align-items:center;gap:8px}.rd-recurring .rd-enabled input{width:20px;min-height:20px}.rd-recurring #rec-save{background:var(--act);color:var(--bg);font-weight:750}.rd-recurring input:disabled{opacity:.5}
 .rd-toolbar{display:flex;align-items:center;gap:10px;margin:8px 0}.rd-toolbar input{flex:1;min-width:0;font-size:16px!important}.rd-toolbar a{flex:none;min-height:44px;display:inline-flex;align-items:center;font-size:13px;color:var(--act);font-weight:700}.rd-filters{border-block-end:1px solid var(--line);margin-bottom:10px}.rd-filters summary,.rd-map-panel summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);cursor:pointer;font-weight:650}.rd-filters summary span{font-weight:400;font-size:11px;text-align:right;overflow-wrap:anywhere}.rd-filter{grid-template-columns:1fr 1fr}.rd-filter label:last-child{grid-column:auto}.rd-map-panel{margin-top:10px;border-top:1px solid var(--line)}.rd-map-panel .rd-map-head{display:none}.rd-tag{max-width:none;white-space:nowrap;flex:none}.rd-detail-title{align-items:flex-start}.rd-detail-title h2{line-height:1.3}.rd-spatial{display:grid;gap:5px}.rd-spatial .rd-muted{line-height:1.4}.rd-source-id{font:11px var(--mono);color:var(--mut);overflow-wrap:anywhere}.rd-source-id summary{font:11px var(--sans);min-height:30px!important}
 @media(max-width:760px){.rd-head{margin:10px 0}.rd-head h1{font-size:26px}.rd-head p{font-size:12px}.rd-head button{min-height:36px!important}.rd-tabs{margin:8px 0}.rd-filter label:last-child{grid-column:auto}#round-list{max-height:205px}.rd-map{height:220px}}
+/* Dense operational list; filters and explanatory route remain accessible. */
+#round-view .field-note{padding:7px 10px;margin:5px 0 8px;font-size:12px;line-height:1.35}
+.rd-head{margin:5px 0 8px}.rd-tabs{margin:5px 0}.rd-toolbar{gap:5px;margin:5px 0}
+.rd-filters{margin-bottom:5px}.rd-recurring{margin:5px 0 7px}
+.rd-grid{gap:8px}.rd-list-pane,.rd-spatial{padding:8px}
+#round-list{gap:1px;max-height:calc(100dvh - 260px)}
+#round-view #round-list .rd-row{min-height:44px;padding:5px 7px;gap:5px}
+.rd-row-main{gap:1px}.rd-row-main .rd-muted{margin:0}
+.rd-link{min-height:44px}
+#round-demo-toggle{min-height:44px!important}
+@media(max-width:760px){#round-list{max-height:clamp(220px,38dvh,350px)}.rd-head{margin:4px 0}.rd-map{height:200px}.rd-list-pane,.rd-spatial{padding:6px}}
+@media(max-height:500px) and (orientation:landscape){#round-list{max-height:55dvh}}
 </style>
 </head>
 <body>

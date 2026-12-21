@@ -98,7 +98,7 @@
   .steps.gone, .bar.gone { opacity: 0; pointer-events: none; }
   body.poster .page > :not(.board), body.poster .side, body.poster .main > :not(.stage), body.poster .hud, body.poster .bar, body.poster .poster { display: none; }   /* ?poster: the island alone, the whole window, for the picture made offline (tools/fourd/poster.cjs) */
   body.poster .stage { position: fixed; inset: 0; height: auto; border-radius: 0; }
-  .embed body { margin: 0; } .embed .page { max-width: none; margin: 0; padding: 0; } .embed .stage { height: var(--stage-h, 520px); }
+  .embed body { margin: 0; } .embed .page { max-width: none; margin: 0; padding: 0; } .embed .stage { height: var(--site-fit-stage, var(--stage-h, 520px)); }
   .embed .page > .top, .embed .page > h1, .embed .page > .lead, .embed .page > .note, .embed footer { display: none; }
   .embed .time { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: 6px 10px 10px; gap: 4px 6px; }
   .embed .time .track { order: -1; flex: 1 1 100%; }

@@ -9,16 +9,16 @@
 <section id="workspace" hidden>
 <div class="pc-kpis" id="kpis" aria-label="Schedule indicators"></div>
 <div class="pc-filter">
-  <label class="pc-search">Find activities<input type="search" id="search" placeholder="Activity, WBS, trade, owner…"></label>
-  <div class="pc-filters">
+  <div class="pc-quick-filter"><label class="pc-search">Find activities<input type="search" id="search" placeholder="Activity, WBS, trade, owner…"></label>  <label>Sort<select id="sort"><option value="start">Forecast start</option><option value="finish">Forecast finish</option><option value="float">Total float</option><option value="variance">Finish variance</option><option value="name">Name</option><option value="pct">Progress</option></select></label><button type="button" class="pc-btn pc-quiet" id="reset">Reset</button></div><details class="pc-advanced"><summary>Filters, grouping &amp; sort direction</summary><div class="pc-filters">
   <label>Trade<select id="crew"><option value="">All trades</option></select></label>
   <label>WBS branch<select id="wbs"><option value="">All WBS</option></select></label>
   <label>Status<select id="status"><option value="">Any status</option><option value="not-started">Not started</option><option value="started">In progress</option><option value="done">Complete</option><option value="unknown">Unknown</option></select></label>
   <label>Quality review<select id="issue"><option value="">Any check</option><option value="broken">Unresolved links</option><option value="no-pred">No predecessor</option><option value="no-succ">No successor</option><option value="baseline">No baseline</option><option value="wbs">Unresolved WBS</option><option value="dates">Invalid dates</option><option value="pct">Invalid progress</option><option value="negative">Negative float</option><option value="unplanned">Not calculated</option></select></label>
   <label>Group<select id="group"><option value="">Flat list</option><option value="wbs">WBS</option><option value="crew">Trade</option><option value="owner">Owner</option></select></label>
-  <label>Sort<select id="sort"><option value="start">Forecast start</option><option value="finish">Forecast finish</option><option value="float">Total float</option><option value="variance">Finish variance</option><option value="name">Name</option><option value="pct">Progress</option></select></label>
-  <div class="pc-end"><button type="button" class="pc-btn pc-quiet" id="direction" aria-label="Sort ascending">↑ Ascending</button><button type="button" class="pc-btn pc-quiet" id="reset">Reset</button></div>
-  </div>
+
+
+    <div class="pc-end"><button type="button" class="pc-btn pc-quiet" id="direction" aria-label="Sort ascending">↑ Ascending</button></div>
+  </div></details>
 </div>
 <div class="pc-list-head"><span id="results"></span><button class="pc-btn pc-quiet" type="button" id="export">Export filtered CSV</button></div>
 <div class="pc-grid">

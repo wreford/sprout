@@ -155,8 +155,8 @@ room-panel :
   s |
   rs : pending-proposals s
   box
-    row [label "Crew room · same browser", link [room-link s, [label "Open / join room"]], button ["Refresh proposals", [on : "refresh-iap"]]]
-    para "Crew suggestions are not schedule changes. Open the room in a new tab to retain this draft wall. Add a proposal, review it, then confirm the schedule commit." .. [class : "quiet"]
+    row [label "Crew room · same browser", link [room-link s, [label "Open / join room"]], button ["Refresh proposals", [on : "refresh-iap"]]] .. [class : "sched-room-head"]
+    para "Proposals are drafts. Open the room in a new tab to retain this wall; review before committing." .. [class : "quiet"]
     if (rs count = 0) [para "No pending proposals for these eight weeks." .. [class : "quiet"], column (rs each [p | row [label "{p trade} · {p proposer} · Room {p room}", para "{p text} · {p days}d · {p date ddmmmyyyy}{if (p constraint = "") ["", " · {p constraint}"]}", if ((proposal-notes s keep [n | n proposal = (p id)] count) > 0) [chip "On draft wall", button ["Add to wall", [on : "accept-iap", id : p id]]]]])]
 planner-needed : [s | (proposal-notes s count) > 0 and (s who words count = 0)]
 name-planner : [s n | name : (n words join " "), if (name = "") [s, s .. [who := ((name split "" take 80) join ""), wall := s wall .. [confirm := []], note := "Planner named. Review the wall before confirming."]]]
@@ -205,7 +205,7 @@ update :
     "days", change-days [state, event id, event text]
     "step", stepped [state, event]
     "menu", state .. [menu := (state menu = false)]
-    "key", state .. [key := (state key = false)]
+    "key", state .. [key := (state key = false), menu := false]
     "note-text", state .. [wall := state wall .. [text := event text]]
     "note-days", state .. [wall := state wall .. [days := event text]]
     "note-trade", state .. [wall := state wall .. [trade := event is]]
@@ -248,7 +248,7 @@ detail :
 
 #finish-line : "the schedule's finish against the baseline's in a few words, and how late (working days)"
 lateness : [p | if (p finish = "" or (p base = "")) [0, weekdays index (p finish) - (weekdays index (p base))]]
-finish-said : [p | late : lateness p, if (p finish = "") ["No activities", "Finish {p finish ddmmmyyyy}, {if (late = 0) ["on the baseline", if (late > 0) ["{late} working day{plural late} past the baseline", "{0 - late} working day{plural late} ahead of the baseline"]]}"]]
+finish-said : [p | late : lateness p, if (p finish = "") ["No activities", "Finish {p finish ddmmmyyyy} · {if (late = 0) ["on baseline", if (late > 0) ["+{late} wd vs baseline", "−{0 - late} wd vs baseline"]]}"]]
 
 gantt-view :
   s |
@@ -269,9 +269,9 @@ wall-view :
       row [pick ["Trade", ts each [t | [t, t]], if (w trade = "") [ts 1, w trade], [on : "note-trade"]], text-box [text : w days, on : [on : "note-days"], hint : "Working days", kind : "number"]]
       text-box [text : w text, on : [on : "note-text"], hint : "The work (as: Form and pour the pad)"]
       button ["Add note", [on : "add-note"]]
+    if ((project-for (s view)) = "") [para "Select a project to open its crew room.", room-panel s]
     wall [trades : ts, weeks : (w weeks times [k | [k, week-start [s, k]]]), notes : w notes, picked : w picked, on : [on : "place"], tap : [on : "pick-note"]]
     if (picked = none) [nothing, box [label picked text, text-box [text : picked constraint, on : [on : "constraint"], hint : "Constraint: what must clear first (as: RFI 12 answered)"], row [button ["Remove note", [on : "remove-note"]]]]]
-    if ((project-for (s view)) = "") [para "Select a project to open its crew room.", room-panel s]
     if (planner-needed s) [box [label "Name required to commit crew proposals", text-box [text : "", on : [on : "planner-name", me : true], hint : "Planner name"]], if ((proposal-notes s count) > 0) [para "Committing as {s who}" .. [class : "quiet"], nothing]]
     dock [row [chip "{w notes count} note{plural (w notes count)}", if (confirm-ready s) [row [button ["Confirm: create activities", [on : "confirm-commit"]], button ["Cancel", [on : "cancel-commit"]]], button ["Review schedule commit", [on : "commit"]]]]]
 
@@ -303,7 +303,7 @@ draw :
   column
     row [heading title, label (finish-said p) .. [class : (if (lateness p > 0) ["late", ""])], today-label (s today)] .. [class : "sched-head"]
     headline (figures s)
-    row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], if (gantt-on) [menu [button ["View: {s zoom}{if (s only = "ahead") [", look-ahead", ""]}", [on : "menu"]], s menu, [segments [[["day", "Day"], ["week", "Week"], ["month", "Month"]], s zoom, [on : "zoom"]], segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], button ["Close", [on : "menu"]] .. [key : "Escape"]]], nothing], if (gantt-on) [button ["Key", [on : "key"]] .. [active : s key], nothing], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Controls"]] .. [class : "v-button"], csv-export ["schedule", table s]] .. [class : "sched-bar"]
+    row [segments [[["gantt", "Gantt"], ["wall", "Pull plan"]], s tab, [on : "tab"]], menu [button [(if (gantt-on) ["View · {s zoom}{if (s only = "ahead") [" · ahead", ""]}", "More"]), [on : "menu"]], s menu, [if (gantt-on) [segments [[["day", "Day"], ["week", "Week"], ["month", "Month"]], s zoom, [on : "zoom"]], nothing], if (gantt-on) [segments [[["all", "All"], ["ahead", "Look-ahead"]], s only, [on : "only"]], nothing], if (gantt-on) [button [(if (s key) ["Hide key", "Show key"]), [on : "key"]] .. [active : s key], nothing], link ["path-controls.html?project={s view project}&date={s today}&activity={s sel}", [label "Schedule controls"]] .. [class : "v-button"], button ["Close", [on : "menu"]] .. [key : "Escape"]]], csv-export ["schedule", table s]] .. [class : "sched-bar"]
     if (s key and gantt-on) [para key-line .. [class : "quiet"], nothing]
     if (s area = "" or (gantt-on = false)) [nothing, row [chip (area-name s), button ["All areas", [on : "all-areas"]]] .. [class : "area"]]
     if (s note = "") [nothing, para (s note)]
@@ -325,7 +325,7 @@ tests :
   [(update [s0, [on : "show", id : "activity-power"]]) sel, (update [s0, [on : "show", id : "nothing-here"]]) sel] = ["activity-power", ""]
   (t : sent [s0, [[on : "note-text", text : "Trench for power"], [on : "note-days", text : "3"], [on : "note-trade", is : "electrician"], [on : "add-note"], [on : "place", id : "note-001", week : 2, trade : "electrician"], [on : "pick-note", id : "note-001"], [on : "constraint", text : "locates done"], [on : "commit"], [on : "confirm-commit"]]], [t acts count, t acts 5 start, t acts 5 finish, t acts 5 constraint, t tab]) = [5, "2027-04-26", "2027-04-28", "locates done", "gantt"]
   (update [s0, [on : "add-note"]]) note = "Write the work on the note first (as: Form and pour the pad)."
-  [(draw s0) 1 1 text, (draw s0) 1 2 text] = ["Schedule", "Finish 26APR2027, on the baseline"]
+  [(draw s0) 1 1 text, (draw s0) 1 2 text] = ["Schedule", "Finish 26APR2027 · on baseline"]
   (t : update [s0, [on : "step", id : "activity-power", part : "move", n : 1]], [t acts 3 start, t acts 3 finish, t plan rows 4 start]) = ["2027-04-22", "2027-04-26", "2027-04-27"]
   (t : update [s0, [on : "step", id : "activity-power", part : "end", n : -1]], [t acts 3 finish, (update [t, [on : "step", id : "activity-wash", part : "move", n : 1]]) note starts-with "Washroom"]) = ["2027-04-22", true]
   (d : detail [s0, s0 plan rows 3], [d 3 text, d 4 go, d count]) = ["Waits on Gravel pad, Washroom trailer and portable toilets. Waited on by Inspection, site offices.", "schedule-studio.html?project=harbour-island&date=2027-04-19&activity=activity-power", 6]

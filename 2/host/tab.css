@@ -5,7 +5,9 @@
 @import url("kit.css");
 @import url("look.css");
 @import url("gantt.css");
-@import url("colour.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */
+@import url("colour.css");
+@import url("density-qc.css");   /* Sprout in colour, by meaning, and its three colours: the one colouring every page uses */
+@import url("register-compact.css");
 .page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; }
 body:not(.framed) .top { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 0; background: none; backdrop-filter: none; border: 0; font-size: 14px; color: var(--muted); }
 body:not(.framed) .top a { color: var(--accent); }
@@ -20,11 +22,11 @@ footer { margin-top: 28px; padding: 10px 0 6px; border-top: 1px solid var(--line
 .v-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 body[data-mode="edit"] .top #edit { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .console .v-text-box { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-.v-heading { font: 800 26px/1.05 var(--head); margin: 0; text-wrap: balance; }
+.v-heading { font: 600 24px/1.2 var(--head); margin: 0; text-wrap: balance; }
 .v-para p { margin: 0 0 .5em; max-width: 70ch; }
 .v-label { font-weight: 400; font-size: 15px; }   /* regular weight; bold only for key labels (the owner, 18DEC2026) */
 .v-chip { font-size: 13px; font-weight: 500; color: var(--muted); background: var(--mutbg); border: 1px solid transparent; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }   /* PULSE's status: a word in a tone */
-.v-button, .v-ask { font: 600 18px/1.15 var(--head); letter-spacing: .3px; color: var(--fg); background: var(--was-soft); border: 2px solid var(--line); border-radius: 12px;
+.v-button, .v-ask { font: 500 16px/1.2 var(--head); letter-spacing: 0; color: var(--fg); background: var(--was-soft); border: 2px solid var(--line); border-radius: 12px;
   padding: 6px 14px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* PULSE's button (.btn.alt) */
 .v-button:hover, .v-ask:hover { border-color: var(--hv); }
 .v-button.on, .v-button.primary { background: var(--hv); color: var(--onhv); border-color: var(--hv); }   /* chosen, or the one to press: the teal */

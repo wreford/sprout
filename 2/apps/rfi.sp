@@ -14,7 +14,7 @@ log-for-tests : [(examples 1) .. [status := "Draft", to := "", court := "Contrac
 view-for-tests : [project : "harbour-island", projects : [[id : "harbour-island", title : "Harbour Island", portfolio : ""], [id : "elsewhere", title : "Elsewhere", portfolio : ""]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", waits : none, view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", filter : (no-filter .. [status := "any"]), open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : []
+  today : "2027-04-19", who : "", waits : none, view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", filter : (no-filter .. [status := "any"]), open : "", record : "", others : [], log : [], link : "", as : "list", hidden : [], activities : [], held-through : [], page : 1
 
 #who-answers : "who an RFI can go to: the people RFIs have gone to, and the contacts at the consultants (CORE's organizations and contacts)"
 answerers : [rfis orgs contacts | firms : (orgs keep [o | o type = "Consultant"] each [o | o id]), ((rfis each [r | r to]) .. (contacts keep [c | (c org) is-in firms] each [c | c name])) keep [n | n != ""] unique]
@@ -95,17 +95,18 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", (state view project := event is)
+    "project", state .. [view := state view .. [project := event is], page := 1]
     "draft", (state draft := (state draft with [event part, event text]))
     "raise", raise state
     "send", send-to [state, event id, event to]
     "answer-text", (state answers := (state answers with [event id, event text]))
     "answer", give-answer [state, event id]
     "close", close-rfi [state, event id]
-    "filter", (state filter := (state filter with [event part, said event]))
-    "unfilter", (state filter := (start filter))
+    "filter", state .. [filter := (state filter with [event part, said event]), page := 1]
+    "unfilter", state .. [filter := (start filter), page := 1]
     "open", (state open := event is)
-    "as", (state as := event is)
+    "as", state .. [as := event is, page := 1]
+    "page", state .. [page := event is]
     "show", show [state, event id]
     "back", state .. [record := "", others := [], log := [], note := "", open := ""]
     "set", set-field [state, event id, event part, said event]
@@ -190,12 +191,15 @@ chart :
 draw :
   s |
   one : (s rfis keep [r | r id = (s record)])
-  if (one count > 0) [rfi-panel [s, one 1], rfi-list s]
+  (if (one count > 0) [rfi-panel [s, one 1], rfi-list s]) .. [class : (if (one count > 0) ["register-workspace register-detail", "register-workspace"])]
 #the-list : "the RFIs in view as the list shows them, worked out only when no RFI is open (TODAY opens one for each RFI that needs you, to find its next steps)"
 rfi-list :
   s |
   mine : in-view [s rfis, s view]
   seen : (shown s sort-by [r | [r rank, r due]])
+  page : (s page min ((seen count + 59) / 60 floor max 1))
+  visible : (seen drop ((page - 1) * 60) take 60)
+  paging : (if (seen count > 60) [[row [if (page > 1) [button ["Previous", [on : "page", is : (page - 1)]], nothing], label "{(page - 1) * 60 + 1}–{page * 60 min (seen count)} of {seen count}", if (page * 60 < (seen count)) [button ["Next", [on : "page", is : (page + 1)]], nothing]] .. [class : "register-pages"]], []])
   open : (mine keep [r | r status = "Open"])
   late : (mine keep [r | r is-late (s today)])
   age : (if (open count = 0) [0, (open fold [0, [a r | a + (r days-open (s today))]]) / (open count) + 0.5 floor])
@@ -207,7 +211,7 @@ rfi-list :
     folds [s open, new-rfi s, filters-set [s filter, start filter, ["find", "type", "owner", "place", "status", "due", "waiting"]], filter-bar [s filter, filter-choices [mine each [r | facts [s, r]], []], statuses]]
     shown-line [seen, mine]
     view-bar [s as, ["list", "grid", "board", "calendar"], listed, s hidden, s open = "columns", "rfis"]
-    shown-as [s as, column (seen each [r | record-row [r, s today, [on : "show", id : r id], [], []]]), listed .. [columns := shown-columns]]
+    shown-as [s as, column (paging .. (visible each [r | record-row [r, s today, [on : "show", id : r id], [], []]]) .. paging), listed .. [columns := shown-columns]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's RFIs: raise, send, answer, close, the project in view, and a late one marked"
 tests :

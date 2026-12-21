@@ -1,4 +1,5 @@
 import {validDate} from '../../engine/time.js';
+import {REGISTERS} from './core-directory.js';
 // One routing vocabulary for the app launcher, the contextual Views switcher and HAL.
 // Only send a selection to a view which explicitly consumes that record type.
 export const PROJECT='harbour-island';
@@ -22,14 +23,32 @@ export const VIEWS=Object.freeze({
  'xtrud-study':route('XTRŮD Site study','Concept solid and footprint against shared geometry','workbench',true,['model'],'/2/apps/xtrud.html?view=study'),
  'schedule-studio':route('Schedule Studio','Draft logic, preview CPM and commit','workbench',true,['activity','date']),
  'path-controls':route('PATH Controls','Activity logic, float and variance','workbench',true,['activity','date']),
- 'site-inspect':route('SITE Inspector','BIM/GIS section, measure and filter','workbench',true,['object','model']),
- 'site-path':route('SITE + PATH','Model over schedule time','combined',true,['activity','object','date']),
- 'site-pulse':route('SITE + PULSE','Map field observations and photos','combined',true,['report','date']),
- 'site-pack':route('SITE + PACK','Spatial work package coordination','combined',true,['package','model']),
- 'pulse-path':route('PULSE + PATH','Field history and activities','combined',true,['report','activity']),
- 'rounds-pack':route('ROUNDS + PACK','T–3 and T–1 readiness checks','alias',true,['package','date'],'/2/lab/rounds.html?view=checks'),
- 'scope-path':route('SCOPE + PATH','Cost estimate and time phasing','combined',true,['wbs','activity','date']),
- budget:route('Budget','Budget and cost registers'),
+ 'site-inspect':route('Inspect & measure','BIM/GIS section, measure and filter','workbench',true,['object','model']),
+ 'site-path':route('Project development','Model over schedule time','view',true,['activity','object','date']),
+ 'site-pulse':route('Spatial observations','Map field observations and photos','view',true,['report','date']),
+ 'site-pack':route('Workface clashes','Spatial work package coordination','view',true,['package','model']),
+ 'pulse-path':route('Observation timeline','Field history and activities','view',true,['report','activity']),
+ 'rounds-pack':route('Workface checks','T–3 and T–1 readiness checks','view',true,['package','date'],'/2/lab/rounds.html?view=checks'),
+ 'scope-path':route('Time-phased estimate','Cost estimate and time phasing','view',true,['wbs','activity','date']),
+ budget:route('Budget builder','Budget and cost registers'),
+ 'pack-unlock':route('Find unlocks','Resolve the fewest constraints','view',true,[],'/2/apps/pack.html?view=unlock'),
+ 'pack-jar':route('FLEX job jar','Crew-specific flexible work','view',true,[],'/2/apps/pack.html?view=jar'),
+ 'path-multiverse':route('Schedule scenarios','Compare many planning decisions','view',true,['activity','date']),
+ 'path-hail-mary':route('Schedule recovery','Explore recovery options','view',true,['activity','date']),
+ 'scope-detail':route('Scope detail','Detailed cost and quantities','view',true,['wbs']),
+ 'trace-legal':route('Ontario legislation','Legal reference library','view',true),
+ triage:route('Triage','Project review stream','view',true,[],'/2/lab/triage.html'),
+ 'contract-blackout':route('Contract deliverables','Contract obligations','view',true,[],'/2/lab/contract-blackout.html'),
+ 'source-editor':route('Source Workbench','Inspect and edit site source','view',false,[],'/2/editor/site.html'),
+ 'app-creator':route('App Creator','Create apps from project context','view',false,[],'/2/lab/app-creator.html'),
+ ...Object.fromEntries(REGISTERS.filter(r=>!['requirements','field-reports','daily','rfi','../lab/contract-blackout'].includes(r.route)).map(r=>[r.route,route(r.label.replace(/^TRACE · /,''),'Project register') ])),
+ ...Object.fromEntries([['time','Time'],['calculators','Field calculators'],['waiting','Changes waiting'],['portfolio','Portfolio schedule'],['metrics','Metrics'],['charts3d','3D charts'],['org-chart','Org chart'],['library','Component library'],['carbon','Carbon'],['holdback','Holdback'],['learning-curve','Learning curve'],['lessons-ahead','Lessons ahead'],['milestones-ahead','Milestones ahead'],['people-on-site','People on site'],['rentals','Rentals'],['till-receipt','Till receipt']].map(([k,v])=>[k,route(v,'Project tool')])),
+ lab:route('Lab','Prototypes and demos','resource',false,[],'/2/lab/'),
+ introductions:route('Tool introductions','Product animations','resource',false,[],'/#tools'),
+ notes:route('Notes','Design notes','resource',false,[],'/all.html'),
+ bootcamp:route('Bootcamp','Field exercises','resource',false,[],'/pmp-field-drill/'),
+ about:route('About','Project information','resource',false,[],'/about.html'),
+ sqlite:route('SQLite','Database browser','resource',false,[],'/2/sqlite/'),
  handoff:route('Shift handoff','Open actions and next-shift briefing','app',true,['date']),
  daily:route('Daily site report','Construction report'),
  report:route('Monthly report','Progress reporting'),
@@ -37,7 +56,8 @@ export const VIEWS=Object.freeze({
  rfi:route('RFIs','Request for information register')
 });
 export const PRIMARY=['home','today','pulse','site','path','iap-room','wbs','pack','requirements','atlas','sops','xtrud'];
-export const COMBINED=Object.keys(VIEWS).filter(k=>VIEWS[k].group==='combined');
+// Compatibility export for older consumers, not a navigation group.
+export const COMBINED=['site-path','site-pulse','site-pack','pulse-path','scope-path'];
 export const WORKBENCHES=Object.keys(VIEWS).filter(k=>VIEWS[k].group==='workbench');
 const RELATED={
  home:['today','pulse','iap-room','atlas','handoff'],
@@ -70,23 +90,38 @@ const RELATED={
  handoff:['today','rounds','pulse','atlas','daily','report'],
  daily:['handoff','pulse','report'],report:['handoff','daily','scope-path'],rfi:['atlas','requirements','pack']
 };
-export const FAMILIES=[
- ['PULSE · Field',['pulse','rounds']],
- ['PATH · Planning',['path','schedule','schedule-studio','path-controls','iap-room']],
- ['SITE · Model',['site','site-inspect']],
- ['CORE · Data',['atlas','core-workbench']]
+// One home for every screen. Historical combined route URLs still work.
+export const TREE=[
+ ['Project',['home','metrics','charts3d','people-on-site','org-chart']],
+ ['TODAY',['today','handoff','daily','report']],
+ ['PULSE',['pulse','field-reports','pulse-path','time']],
+ ['ROUNDS',['rounds']],
+ ['SITE',['site','site-path','site-pulse','site-pack','site-inspect']],
+ ['PATH',['path','schedule','schedule-studio','path-controls','path-multiverse','path-hail-mary','portfolio','milestones-ahead']],
+ ['IAP',['iap-room']],
+ ['SCOPE',['wbs','scope-detail','scope-path','budget','factors','carbon','holdback','learning-curve']],
+ ['PACK',['pack','pack-unlock','pack-jar','rounds-pack','packages','inventory','commitments','rentals']],
+ ['TRACE',['requirements','trace-legal','permits','safety','contract-blackout']],
+ ['CORE',['atlas','core-workbench','triage',['Design & decisions',['rfi','submittals','assumptions','decisions','issues','risks']],['Actions & changes',['minutes','actions','punch','change-orders','waiting','till-receipt']],['People & knowledge',['orgs','contacts','pipeline','interactions','lessons','lessons-ahead','fleet','modules','standards']]]],
+ ['PROCS',['sops','toolbox-talks']],
+ ['XTRŮD',['xtrud','xtrud-study','library','calculators']],
+ ['Resources',['lab','introductions','source-editor','app-creator','sqlite','notes','bootcamp','about']]
 ];
+const nested=items=>items.flatMap(x=>typeof x==='string'?[x]:nested(x[1]));
+export const FAMILIES=TREE.map(([label,items])=>[label,nested(items)]);
 export const familyOf=key=>FAMILIES.find(([,keys])=>keys.includes(key));
-export const relatedViews=key=>[...new Set([...(familyOf(key)?.[1]||[]),...(RELATED[key]||[])])].filter(k=>k!==key&&VIEWS[k]?.group!=='alias');
-export function relatedGroups(key){
- const related=relatedViews(key), family=familyOf(key), same=related.filter(k=>family?.[1].includes(k));
- const other=related.filter(k=>!same.includes(k));
- return [[family?.[0]||'This tool',same],['Combined views',other.filter(k=>VIEWS[k].group==='combined')],['Related tools',other.filter(k=>VIEWS[k].group!=='combined')]].filter(([,keys])=>keys.length);
-}
+export const relatedViews=key=>[...new Set([...(familyOf(key)?.[1]||[]),...(RELATED[key]||[])])].filter(k=>k!==key&&VIEWS[k]);
+export function relatedGroups(key){const related=relatedViews(key);return FAMILIES.map(([label,keys])=>[label,related.filter(k=>keys.includes(k))]).filter(([,keys])=>keys.length)}
 const id=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9_.-]{0,119}$/i.test(v)?v:'';
 const date=v=>validDate(v)?v:'';
 export function routeOf(address){
  const u=new URL(address,'https://taskiap.com'), name=u.pathname.split('/').filter(Boolean).at(-1)?.replace(/\.html$/,'');
+ if(/\/2\/editor\/site\.html$/.test(u.pathname))return 'source-editor';
+ if(name==='index'&&/\/2\/lab\/(?:index\.html)?$/.test(u.pathname))return 'lab';
+ if(/\/2\/sqlite\/(?:index\.html)?$/.test(u.pathname))return 'sqlite';
+ if(name==='pack'&&u.searchParams.get('view')==='unlock')return 'pack-unlock';
+ if(name==='pack'&&u.searchParams.get('view')==='jar')return 'pack-jar';
+ if(name==='rounds'&&u.searchParams.get('view')==='checks')return 'rounds-pack';
  if(/\/parametricIDE\/(?:index\.html)?$/.test(u.pathname))return 'xtrud';
  if(name==='xtrud'&&(u.searchParams.get('view')==='study'||u.searchParams.has('model')))return 'xtrud-study';
  if(name==='app')return u.searchParams.get('name')||'';
@@ -103,7 +138,7 @@ export function contextOf(address,override={}){
  if(['site-pulse','pulse-path'].includes(key)){
   c.fieldFilter={after:date(q.get('after')??(key==='pulse-path'?q.get('from'):'')),before:date(q.get('before')??(key==='pulse-path'?q.get('to'):'')),type:id(q.get('type')),photos:q.get('photos')==='1'};
  }
- const kind={path:'activity',schedule:'activity',pulse:'report','field-reports':'report','pulse-path':'report',pack:'package','site-pack':'package',wbs:'wbs','scope-path':'wbs',site:'object'}[key];
+ const kind={path:'activity',schedule:'activity',pulse:'report','field-reports':'report','pulse-path':'report',pack:'package','pack-unlock':'package','pack-jar':'package','site-pack':'package',wbs:'wbs','scope-path':'wbs',site:'object'}[key];
  const selected=id(q.get('show'));
  if(kind&&selected&&selected!=='pulse-threads')c[kind]||=selected;
  // ROUNDS rows can also be requirements or actions; use only typed observation links.
@@ -121,7 +156,7 @@ export function viewURL(key,c={}){
  const v=VIEWS[key];if(!v)return null;
  // Original Sprout apps are explicitly Harbour Island only. Never pass another
  // project's selected record to a fixed-project app, or silently switch projects.
- if(!v.project&&c.project&&c.project!==PROJECT&&key!=='xtrud')return null;
+ if(!v.project&&c.project&&c.project!==PROJECT&&!['xtrud','source-editor','app-creator'].includes(key)&&v.group!=='resource')return null;
  const u=new URL(v.path||('/2/apps/'+key+'.html'),'https://taskiap.com');
  if(v.project&&c.project)u.searchParams.set('project',c.project);
  if(v.project&&!c.project&&['atlas','core-workbench','handoff'].includes(key))u.searchParams.set('project',c.shared&&key!=='handoff'?'@shared':'ALL');
@@ -139,7 +174,7 @@ export function viewURL(key,c={}){
  }
  return u.pathname+u.search+u.hash;
 }
-const aliases={'core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds'};
+const aliases={'core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds-pack','site + path':'site-path','site + pulse':'site-pulse','site + pack':'site-pack','pulse + path':'pulse-path','scope + path':'scope-path','site inspector':'site-inspect','spatial photos':'site-pulse','workface clashes':'site-pack','project development':'site-path','timeline images':'pulse-path'};
 export function viewKey(s){
  const n=String(s).trim().toLowerCase().replaceAll('ů','u').replace(/\s*\+\s*/g,' + ').replace(/\s+/g,' ');
  return aliases[n]||Object.keys(VIEWS).find(k=>k===n||VIEWS[k].label.toLowerCase().replaceAll('ů','u')===n)||null;

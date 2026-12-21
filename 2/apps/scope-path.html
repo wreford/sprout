@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SCOPE + PATH · Estimating · TaskIAP</title><meta name="description" content="Estimate work against actual project scope and schedule, explicitly separating budget, commitment, invoice and scenario estimates."><meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:">
+<title>Time-phased estimate · Estimating · TaskIAP</title><meta name="description" content="Estimate work against actual project scope and schedule, explicitly separating budget, commitment, invoice and scenario estimates."><meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:">
 <script>try{const t=localStorage.getItem('taskiap.workspace.theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="icon" href="/icons/taskiap-mark.svg"><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="scope-path.css"></head>
 <body><div class="page">
 <div class="top"><a href="home.html">TaskIAP <small>BETA</small></a><span>Estimating</span><span data-hal-anchor hidden></span></div>
-<main class="est"><header class="est-head"><div><div class="eyebrow">PROJECT CONTROLS / ESTIMATING</div><h1>SCOPE + PATH</h1><p class="quiet">From work breakdown to a dated estimate.</p></div><div class="est-actions"><a id="scope-link" href="wbs.html">SCOPE</a><a id="path-link" href="path.html">PATH</a><a href="budget.html">Office cost builder</a><button type="button" id="refresh">Refresh</button></div></header>
+<main class="est"><header class="est-head"><div><div class="eyebrow">PROJECT CONTROLS / ESTIMATING</div><h1>Time-phased estimate</h1><p class="quiet">From work breakdown to a dated estimate.</p></div><div class="est-actions"><a id="scope-link" href="wbs.html">SCOPE</a><a id="path-link" href="path.html">PATH</a><a href="budget.html">Office cost builder</a><button type="button" id="refresh">Refresh</button></div></header>
 <div class="est-controls"><label>Project<select id="project"></select></label><label>WBS branch<select id="scope"></select></label><label>Schedule data date<input type="date" id="data-date"></label></div><p id="status" role="status">Reading the project store…</p>
 <section id="workspace" hidden>
 <div class="est-cards" id="summary"></div>
@@ -16,8 +16,8 @@
 <div class="est-library"><details><summary>Rate library · standards</summary><p>Stored first-unit estimates, not market quotes. Loading a rate copies its explicit unit and title to a draft line. Learning, location and crew factors are not applied automatically.</p><div id="standards"></div></details></div></section>
 <section class="est-section" aria-labelledby="phase-title"><div class="est-section-head"><div><div class="eyebrow">TIMING</div><h2 id="phase-title">Time-phased estimate</h2></div><label>Timing basis<select id="phase-mode"><option value="forecast">Forecast / current</option><option value="baseline">Baseline</option></select></label></div>
 <p class="quiet">Allocated line totals are spread evenly over linked activity’s inclusive calendar days. This is an estimating allocation, not actual cash flow, earned value or resource-loaded scheduling.</p><div id="phase"></div></section>
-<section class="est-section"><div class="est-section-head"><div><div class="eyebrow">SCHEDULE</div><h2>Linked activities</h2></div><span id="schedule-state" class="quiet"></span></div><div id="schedule-summary" class="est-cards"></div><div id="activities"></div></section>
-<section class="est-section"><h2>Commitments &amp; invoices</h2><div id="commitments"></div></section>
-<section class="est-section"><h2>Model estimates</h2><p class="quiet">Component records matched by WBS. This is the sum of stored component estimates, not a geometry takeoff or the WBS budget.</p><div id="components"></div></section>
+<details class="est-source-details"><summary>Schedule · linked activities</summary><span id="schedule-state" class="quiet"></span><div id="schedule-summary" class="est-cards"></div><div id="activities"></div></details>
+<details class="est-source-details"><summary>Commitments &amp; invoices</summary><div id="commitments"></div></details>
+<details class="est-source-details"><summary>Model estimates</summary><p class="quiet">Component records matched by WBS. This is the sum of stored component estimates, not a geometry takeoff or the WBS budget.</p><div id="components"></div></details>
 </section></main><footer>© 2026 TaskIAP. Working estimate; source data remains unchanged.</footer></div>
 <script type="module" src="../host/frame.js"></script><script type="module" src="scope-path.js"></script></body></html>

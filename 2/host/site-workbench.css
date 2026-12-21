@@ -141,3 +141,46 @@
 .sx-overlay button,.sx-guidance {pointer-events:auto}
 .sx-guidance:not(:empty) {background:#10202aee;color:white;padding:8px;border-radius:6px;margin:6px;display:inline-block;font-size:.84rem}
 .site-xr a[rel=ar] img{width:1px;height:1px}
+
+/* Object first. This is deliberately scoped to SITE rather than the shared app shell. */
+.site-workbench{gap:6px}
+.site-workbench > .v-row:first-child{align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.site-workbench .site-title .v-heading{font-size:clamp(1rem,2.2vw,1.6rem);text-wrap:balance;line-height:1.1}
+.site-primary,.site-find-row{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap}
+.site-workbench .site-primary{justify-content:end}
+.site-workbench .site-primary .v-pick{min-width:0;flex:0 1 auto;max-width:12rem}
+.site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick,.site-workbench .site-find-row .v-button,.site-find-row .v-pick{width:auto;min-height:36px;height:auto;padding:3px 8px;font-size:.83rem;line-height:1.2}
+.site-workbench .site-primary .v-button,.site-workbench .site-find-row>.v-button{white-space:nowrap}
+.site-workbench .site-find-row{justify-content:flex-start}
+.site-workbench .site-find-row .site-picker{display:flex;flex:0 1 auto;flex-direction:row;gap:5px;align-items:center;border:0;padding:0;min-width:0}
+.site-workbench .site-find-row .site-picker>.v-label{white-space:nowrap;font-size:.8rem}
+.site-workbench .site-find-row .v-pick{max-width:min(54vw,29rem);flex:1 1 auto;min-width:0}
+.site-tools-drawer{padding:7px;background:var(--card);border:1px solid var(--line);border-radius:8px;gap:6px}
+.site-tools-drawer .site-picker{border:0;padding:0;gap:5px;min-width:0}
+.site-detail-controls,.site-tool-links{display:flex;gap:5px;flex-wrap:wrap}
+.site-tool-links .v-button,.site-detail-controls select{width:auto;min-height:36px;height:auto;padding:3px 8px;font-size:.82rem}
+.site-workbench .v-four-d::before,.site-workbench .v-map,.site-workbench .v-scene{height:var(--site-fit-stage,clamp(230px,61svh,740px))}
+.site-workbench .site-both .v-four-d::before,.site-workbench .site-both .v-map,.site-workbench .site-both .v-scene{height:var(--site-fit-stage,clamp(230px,61svh,740px))}
+@media(min-width:720px) and (max-width:1000px){.site-workbench .site-both{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:599px){
+ .site-workbench .site-primary{gap:4px}
+ .site-workbench .site-primary .v-pick{max-width:min(30vw,7rem)}
+ .site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick{padding-inline:6px;font-size:.78rem}
+ .site-workbench .site-find-row .site-picker>.v-label{display:none}
+ .site-workbench .site-find-row .site-picker{width:100%}
+ .site-workbench .site-find-row .v-pick{max-width:none;width:100%;flex-grow:1}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .site-workbench{gap:4px}
+ .site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick,.site-workbench .site-find-row .v-button,.site-find-row .v-pick{min-height:32px}
+}
+/* A wide layout does not need a second control row. */
+@media(min-width:720px){
+ .site-workbench:not(.site-empty){display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,22%);align-items:center}
+ .site-workbench:not(.site-empty)>*{grid-column:1/-1;min-width:0}
+ .site-workbench:not(.site-empty)>.v-row:first-child{grid-column:1;grid-row:1}
+ .site-workbench:not(.site-empty)>.site-find-row{grid-column:2;grid-row:1}
+ .site-workbench .site-find-row .site-picker>.v-label{display:none}
+ .site-workbench .site-find-row .site-picker{flex:1}
+ .site-workbench .site-find-row .v-pick{width:100%;max-width:100%}
+}
