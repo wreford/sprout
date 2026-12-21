@@ -7,49 +7,49 @@
 <style>
 .handoff{max-width:1100px;margin-inline:auto;min-width:0}
 .handoff .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
-.handoff .brow{font:700 11px var(--sans);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px}
-.handoff h1{font:750 clamp(27px,4vw,38px)/1.1 var(--head);margin:0;color:var(--fg)}
+.handoff .brow{font:400 12px var(--sans);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px}
+.handoff h1{font:500 clamp(23px,3vw,29px)/1.2 var(--sans);margin:0;color:var(--fg)}
 .handoff .sub{font-size:13px;color:var(--muted);margin:5px 0 0}
 .handoff .jump{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.handoff a{color:var(--accent);overflow-wrap:anywhere}
+.handoff a{color:var(--accent);overflow-wrap:anywhere;text-decoration:none}.handoff a:hover{text-decoration:none;color:var(--fg)}
 .handoff .jump a,.handoff button,.handoff select,.handoff input{min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;padding:8px 10px;max-width:100%;min-width:0}
-.handoff button,.handoff .jump a{cursor:pointer;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.handoff button,.handoff .jump a{cursor:pointer;font-weight:400;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 .handoff button:disabled{opacity:.52;cursor:default}
 .handoff :is(a,button,input,select,textarea):focus-visible{outline:2px solid var(--act);outline-offset:2px}
 .handoff .control{display:grid;grid-template-columns:1fr 155px minmax(190px,1.3fr) minmax(160px,1fr);gap:8px;align-items:end}
-.handoff label{min-width:0;font:600 12px var(--sans);color:var(--muted);display:grid;gap:4px}
+.handoff label{min-width:0;font:400 12px var(--sans);color:var(--muted);display:grid;gap:4px}
 .handoff :is(select,input,textarea){width:100%}
 .handoff .tabs{display:flex;gap:5px;margin:13px 0 7px;border-bottom:1px solid var(--rule)}
 .handoff .tabs button{border:none;border-radius:0;background:transparent;min-height:44px;padding:8px 15px;border-bottom:3px solid transparent;color:var(--muted)}
 .handoff .tabs button[aria-pressed=true]{color:var(--accent);border-bottom-color:var(--accent)}
 .handoff .stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px;font-size:13px;color:var(--muted)}
 .handoff .stats b{color:var(--fg)}
-.handoff .stats .late{color:var(--late);font-weight:650}
+.handoff .stats .late{color:var(--late);font-weight:400}
 .handoff .board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
-.handoff .lane{background:var(--soft);padding:10px;border-radius:10px;min-width:0;border:1px solid var(--rule)}
+.handoff .lane{background:var(--soft);padding:8px;border-radius:10px;min-width:0;border:1px solid var(--rule)}
 .handoff .lane-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 8px}
-.handoff .lane-head h2{font:700 18px var(--head);margin:0}.handoff .lane-head small{font:650 12px var(--sans);color:var(--muted)}
-.handoff .card{display:grid;gap:6px;background:var(--card);padding:11px 12px;border:1px solid var(--rule);border-radius:8px;margin-bottom:7px;overflow-wrap:anywhere}
-.handoff .card:last-child{margin-bottom:0}.handoff .card.overdue{border-left:3px solid var(--late)}
-.handoff .card.today{border-left:3px solid var(--now)}
+.handoff .lane-head h2{font:500 17px var(--sans);margin:0}.handoff .lane-head small{font:400 12px var(--sans);color:var(--muted)}
+.handoff .card{display:grid;gap:4px;background:var(--card);padding:8px 10px;border:1px solid var(--rule);border-radius:8px;margin-bottom:7px;overflow-wrap:anywhere}
+.handoff .card:last-child{margin-bottom:0}.handoff .card.overdue{border-left:1px solid var(--rule)}
+.handoff .card.today{border-left:1px solid var(--rule)}
 .handoff .cardmeta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
-.handoff .cardmeta .id{font:500 11px var(--mono)}
-.handoff .cardtitle{font:650 16px/1.33 var(--sans);color:var(--fg);margin:0;text-decoration:none}
-.handoff .cardtitle:hover{text-decoration:underline}
-.handoff .cardtitle,.handoff .src a{min-height:44px;display:flex;align-items:center}
+
+.handoff .cardtitle{font:400 16px/1.4 var(--sans);color:var(--fg);margin:0;text-decoration:none}
+.handoff .cardtitle:hover{color:var(--act);text-decoration:none}
+.handoff .cardtitle{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-decoration:none}.handoff .cardtitle>span:first-child{min-width:0;overflow-wrap:anywhere}.handoff .cardtitle>span:last-child{flex:none;color:var(--muted)}
 .handoff .source{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}
-.handoff .src a{font-size:13px;line-height:1.3}
-.handoff .badge{display:inline-flex;padding:3px 7px;border-radius:999px;border:1px solid var(--rule);font-size:11px;line-height:1.2}
-.handoff .badge.overdue{color:var(--late);background:var(--late-tint);border-color:var(--late)}
+.handoff .src a{font-size:13px;line-height:1.4;text-decoration:none}.handoff .draft li>a{text-decoration:none}.handoff .draft li>a:hover,.handoff .src a:hover{color:var(--act);text-decoration:none}
+.handoff .badge{display:inline-flex;padding:2px 6px;border-radius:999px;border:1px solid var(--rule);font-size:11px;line-height:1.2}
+.handoff .badge.overdue{color:var(--late);background:var(--late-tint);border-color:transparent}
 .handoff .badge.today{color:var(--now);background:var(--now-tint);border-color:var(--now)}
 .handoff .badge.done{color:var(--closed);background:var(--closed-tint)}
 .handoff .empty{margin:8px 2px;color:var(--muted);font-size:14px}
 .handoff .draft-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 10px}
-.handoff .draft-head h2{font:750 26px var(--head);margin:0}.handoff .draft-head .badge{color:var(--risk);background:var(--risk-tint);font-weight:700}
+.handoff .draft-head h2{font:500 22px var(--sans);margin:0}.handoff .draft-head .badge{color:var(--risk);background:var(--risk-tint);font-weight:500}
 .handoff .draft{border:1px solid var(--rule);border-radius:10px;padding:14px;background:var(--card)}
-.handoff .draft h3{font:720 18px var(--head);margin:12px 0 6px}
+.handoff .draft h3{font:500 17px var(--sans);margin:12px 0 6px}
 .handoff .draft ul{list-style:none;padding:0;margin:0}.handoff .draft li{padding:8px 0;border-top:1px solid var(--rule);font-size:14px;overflow-wrap:anywhere}
-.handoff .draft li a{font-weight:650}
+.handoff .draft li a{font-weight:400}.handoff .reference-id{display:block;color:var(--muted);font-size:12px}
 .handoff .draft .meta{font-size:12px;color:var(--muted);margin:4px 0}
 .handoff textarea{min-height:88px;background:var(--card);border:1px solid var(--rule);border-radius:8px;color:var(--fg);font:inherit;padding:12px;resize:vertical}
 .handoff .draft-note{margin-top:12px}.handoff .draft-note label{margin-bottom:5px}
@@ -60,15 +60,50 @@
 .handoff [hidden]{display:none!important}
 @media (max-width:780px){.handoff .control{grid-template-columns:repeat(2,minmax(0,1fr))}.handoff .head{align-items:flex-start}.handoff .jump{gap:4px}.handoff .board{gap:8px}}
 @media(max-width:480px){.handoff .board{grid-template-columns:1fr}.handoff .lane{padding:8px}.handoff .jump a{font-size:12px;padding-inline:7px}.handoff .control select,.handoff input{font-size:16px}.handoff .draft{padding:10px}.handoff .stats{gap:5px}}
+
+body.framed .mainwrap>.page .handoff :is(h1,h2,h3){font-weight:500}
+.handoff .cardrefs{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;min-width:0;color:var(--muted)}
+.handoff .source-link,.handoff .card-details summary{min-height:44px;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:400;line-height:1.3;text-decoration:none;color:var(--act);cursor:pointer}
+.handoff .source-link:hover,.handoff .card-details summary:hover{color:var(--fg);text-decoration:none}
+.handoff .card-details{min-width:0;max-width:100%}
+.handoff .card-details summary{color:var(--muted);list-style:none}
+.handoff .card-details summary::after{content:"▾";font-size:11px}
+.handoff .card-details[open]{flex-basis:100%;border-top:1px solid var(--rule)}
+.handoff .card-details[open] summary::after{content:"▴"}
+.handoff .reference-details{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.handoff .reference-details p{margin:0 0 5px}
+.handoff .reference-details code{white-space:normal;overflow-wrap:anywhere;font:inherit}
+.handoff .lane{scroll-margin-top:65px}
+.handoff .lane-pages{display:flex;justify-content:flex-end;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin:0 0 6px}
+.handoff .lane-pages button{min-width:44px;padding:4px 9px}
+.handoff .lane-pages:last-child{margin:6px 0 0}
+.handoff .cardmeta .badge{margin-inline-start:auto}
+.handoff :is(a,button,summary):focus-visible{outline:2px solid var(--act);outline-offset:2px}
+@media(max-width:480px){.handoff .cardmeta{font-size:13px;gap:4px 6px}.handoff .cardmeta .badge{margin-inline-start:0}.handoff .cardrefs{gap:4px 12px}.handoff .lane{padding:6px}}
+
+
+#app.handoff .head h1{font:400 23px/1.25 var(--sans)}
+#app.handoff .lane-head h2{font:400 17px/1.25 var(--sans)}
+.handoff #filter-toggle{display:none}
+.handoff[data-mode="board"] #notice{display:none}
+@media(max-width:780px){
+ .handoff .head{margin:2px 0 8px;gap:5px}
+ .handoff .brow{display:none}
+ .handoff #filter-toggle{display:inline-flex;align-self:end}
+ .handoff[data-filters="closed"] .head .jump,.handoff[data-filters="closed"] .control label:not(.search-field){display:none}
+ .handoff[data-filters="closed"] .control{grid-template-columns:minmax(0,1fr) auto}
+ .handoff[data-filters="open"] .control{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .handoff .tabs{margin:8px 0 3px}
+}
 @media print{#side,.top,.handoff .control,.handoff .tabs,.handoff .jump,.handoff .draft-head button,#status,#notice,.hal-bar,footer,.handoff .brow{display:none!important}.shell,.mainwrap,.page{display:block!important;margin:0!important;padding:0!important}.handoff{color:#000}.handoff .draft{border:0;padding:0}.handoff .draft li{break-inside:avoid}.handoff a{color:#000;text-decoration:none}.handoff textarea{border:0;resize:none}}
 </style></head>
-<body><div class="top"><a href="home.html">TaskIAP</a></div><div class="page"><main class="handoff" id="app">
+<body><div class="top"><a href="home.html">TaskIAP</a></div><div class="page"><main class="handoff" id="app" data-filters="closed" data-mode="board">
 <header class="head"><div><p class="brow">Project records / Handoff</p><h1>Actions &amp; shift briefing</h1><p class="sub" id="projectTitle">Opening project records…</p></div><nav class="jump" aria-label="Editing and source apps"><a href="minutes.html">Meeting minutes</a><a href="actions.html">Edit action log</a></nav></header>
 <div class="control">
 <label>Project<select id="project"><option value="">Loading…</option></select></label>
 <label>Report date<input id="day" type="date"></label>
 <label>Meeting source<select id="meeting"><option value="">All sources</option></select></label>
-<label>Find action<input id="search" type="search" placeholder="Action, owner, ID"></label>
+<label class="search-field">Find action<input id="search" type="search" placeholder="Action, owner, ID"></label><button id="filter-toggle" type="button" aria-expanded="false">Filters</button>
 </div>
 <p id="notice">Current action status and due dates. The report date selects field observations, minutes and daily reports; it is not a historical snapshot.</p>
 <nav class="tabs" aria-label="Combined view"><button id="boardTab" aria-pressed="true">Actions</button><button id="reportTab" aria-pressed="false">Shift draft</button></nav>

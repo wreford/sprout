@@ -49,12 +49,20 @@ async function read(){
  finally{if(g===generation){$("#boardTab").disabled=false;$("#reportTab").disabled=false}}
 }
 const dueLabel={overdue:"Overdue",today:"Due today",later:"Upcoming",undated:"No due date"};
-const source=r=>r.from?(r.source? `<p class="source src">Source <a href="${esc(sourceHref(r.source.kind,r.source.id))}">${esc(r.source.title||r.from)} · ${esc(r.from)}</a></p>`:`<p class="source">Source ${esc(r.from)} · record unavailable</p>`):'<p class="source">No source recorded</p>';
+const sourceLabel=kind=>({"field-reports":"Field observation",meetings:"Meeting minutes",daily:"Daily report",punch:"Deficiency",safety:"Safety observation",rfis:"RFI",actions:"Action",requirements:"Requirement","round-plans":"Walkdown"})[kind]||"Source record";
+const source=r=>r.from?(r.source? `<p class="source src">Source <a href="${esc(sourceHref(r.source.kind,r.source.id))}">${esc(r.source.title||r.from)}</a> <span class="reference-id">${esc(r.from)}</span></p>`:`<p class="source">Source ${esc(r.from)} · record unavailable</p>`):'<p class="source">No source recorded</p>';
 const due=r=>r.status==="Done"?'<span class="badge done">Done</span>':`<span class="badge ${r.dueClass}">${esc(dueLabel[r.dueClass])}</span>`;
-const card=r=>`<article class="card ${r.status==="Open"?r.dueClass:""}" data-action-id="${esc(r.id)}"><div class="cardmeta"><span class="id">${esc(r.id)}</span>${due(r)}</div><a class="cardtitle" href="actions.html?show=${enc(r.id)}">${esc(title(r))} <span aria-hidden="true">›</span></a><div class="cardmeta"><b>${esc(r.owner||"No owner")}</b><span>·</span><span>${r.due?esc(fdate(r.due)):"No due date"}</span></div>${source(r)}</article>`;
+const cardSource=r=>r.from?(r.source?`<a class="source-link" href="${esc(sourceHref(r.source.kind,r.source.id))}" aria-label="Open source: ${esc(r.source.title||r.from)}" title="${esc(r.source.title||r.from)}">${esc(sourceLabel(r.source.kind))} <span aria-hidden="true">›</span></a>`:'<span class="source unavailable">Source unavailable</span>'):'<span class="source unavailable">No source</span>';
+const card=r=>`<article class="card ${r.status==="Open"?r.dueClass:""}" data-action-id="${esc(r.id)}"><a class="cardtitle" href="actions.html?show=${enc(r.id)}"><span>${esc(title(r))}</span><span aria-hidden="true">›</span></a><div class="cardmeta"><span>${esc(r.owner||"No owner")}</span><span aria-hidden="true">·</span><span>${r.due?esc(fdate(r.due)):"No due date"}</span>${due(r)}</div><div class="cardrefs">${cardSource(r)}<details class="card-details"><summary>References</summary><div class="reference-details"><p>Action ID: <code>${esc(r.id)}</code></p>${r.from?`<p>Source: ${esc(r.source?.title||r.from)}</p><p>Source ID: <code>${esc(r.from)}</code></p>`:''}</div></details></div></article>`;
 const empty=t=>`<p class="empty">${esc(t)}</p>`;
-const lane=(name,rows,note)=>`<section class="lane"><header class="lane-head"><h2>${esc(name)} <span>${rows.length}</span></h2><small>${esc(note)}</small></header>${rows.length?rows.map(card).join(""):empty("No actions in this lane.")}</section>`;
-const board=m=>`<div class="stats"><b>${m.open.length} open</b><span class="late">${m.overdue.length} overdue</span><span>${m.dueToday.length} due today</span><span>${m.done.length} done</span><span>${m.actions.length} of ${m.total} shown</span></div><div class="board">${lane("Open",m.open,"Due order")}${lane("Done",m.done,"Current status")}${m.other.length?lane("Other status",m.other,"Not classified as Open/Done"):""}</div><p class="sub">Open an action to edit it in the real Action log (including its Board view). This lens does not change status by itself.</p>`;
+const perPage=40,lanePages=new Map();
+const lane=(name,rows,note)=>{
+ const count=Math.max(1,Math.ceil(rows.length/perPage)),page=Math.min(lanePages.get(name)||0,count-1);lanePages.set(name,page);
+ const from=page*perPage,to=Math.min(from+perPage,rows.length);
+ const pagination=count>1?`<div class="lane-pages"><button type="button" data-lane="${esc(name)}" data-page="${page-1}" ${page===0?"disabled":""} aria-label="Previous ${esc(name)} actions">‹</button><span>${from+1}–${to} of ${rows.length}</span><button type="button" data-lane="${esc(name)}" data-page="${page+1}" ${page===count-1?"disabled":""} aria-label="Next ${esc(name)} actions">›</button></div>`:"";
+ return `<section class="lane" data-lane-name="${esc(name)}"><header class="lane-head"><h2>${esc(name)} <span>${rows.length}</span></h2><small>${esc(note)}</small></header>${pagination}${rows.length?rows.slice(from,to).map(card).join(""):empty("No actions in this lane.")}${pagination}</section>`;
+};
+const board=m=>`<div class="stats"><span>${m.open.length} open</span><span class="late">${m.overdue.length} overdue</span><span>${m.dueToday.length} due today</span><span>${m.done.length} done</span><span>${m.actions.length} of ${m.total} match filters</span></div><div class="board">${lane("Open",m.open,"Due order")}${lane("Done",m.done,"Current status")}${m.other.length?lane("Other status",m.other,"Not classified as Open/Done"):""}</div><p class="sub">Open an action to edit it in the Action log. This view does not change status.</p>`;
 const row=r=>`<li><a href="actions.html?show=${enc(r.id)}">${esc(title(r))}</a><p class="meta">${esc(r.id)} · ${esc(r.owner||"No owner")} · Due ${esc(r.due?fdate(r.due):"not set")} · ${esc(r.status||"No status")}</p>${source(r)}</li>`;
 const list=(label,rs,fn=row)=>`<section><h3>${esc(label)} <span class="badge">${rs.length}</span></h3>${rs.length?`<ul>${rs.map(fn).join("")}</ul>`:empty("None in view.")}</section>`;
 const record=(r,kind,details)=>`<li><a href="${esc(sourceHref(kind,r.id))}">${esc(title(r))}</a><p class="meta">${esc(r.id)} · ${esc(details)}</p></li>`;
@@ -66,7 +74,7 @@ function report(m){
  return `<div class="draft-head"><div><h2>Shift briefing <span class="badge">DRAFT</span></h2><p class="sub">${esc(projectTitle())} · ${esc(fdate(m.day))}</p></div><div class="jump"><button class="primary" id="copyDraft">Copy draft</button><button id="printDraft">Print</button></div></div><div class="draft"><p class="sub">Generated from current records. No approval, issue or work-release action is performed.${m.meeting?" Meeting filter applies to actions only. Field and daily records remain project-wide.":""}${m.query?" Search applies to actions only.":""}</p>${list("Overdue actions",m.overdue)}${list("Due on report date",m.dueToday)}${list("Due later",m.later)}${list("Missing due date",m.undated)}${list("Done · current status, completion date not established",m.done)}${m.other.length?list("Other status",m.other):""}${list("Meetings on report date",m.dayMeetings,r=>record(r,"meetings",r.status||"Status not set"))}${list("Field observations on report date",m.observations,r=>record(r,"field-reports",[r.type||"Unclassified",r.location||"",r.by||""].filter(Boolean).join(" · ")))}<section><h3>Daily site report · latest saved revision</h3>${m.daily.length?`<ul>${m.daily.map(daily).join("")}</ul>`:empty("No saved daily report for this date.")}</section></div>`;
 }
 function render(){
- $("#projectTitle").textContent=projectTitle();$("#boardTab").setAttribute("aria-pressed",String(state.mode==="board"));$("#reportTab").setAttribute("aria-pressed",String(state.mode==="report"));
+ $("#projectTitle").textContent=projectTitle()+" · "+fdate(state.day);$("#app").dataset.mode=state.mode;$("#boardTab").setAttribute("aria-pressed",String(state.mode==="board"));$("#reportTab").setAttribute("aria-pressed",String(state.mode==="report"));
  if(!db)return;
  model=handoff(db,state);$("#pane").innerHTML=state.mode==="board"?board(model):report(model);$("#manual").hidden=state.mode!=="report";$("#copyfallback").hidden=true;
  if(state.mode==="report"){
@@ -74,11 +82,13 @@ function render(){
   $("#printDraft").onclick=()=>window.print();
  }
 }
-function switchContext(){notes.set(contextKey(),$("#manualNote").value);state.project=$("#project").value;state.day=$("#day").value;state.meeting=$("#meeting").value;$("#manualNote").value=notes.get(contextKey())||""}
-$("#project").onchange=()=>{notes.set(contextKey(),$("#manualNote").value);state.project=$("#project").value;state.meeting="";$("#manualNote").value=notes.get(contextKey())||"";read()};
+function switchContext(){lanePages.clear();notes.set(contextKey(),$("#manualNote").value);state.project=$("#project").value;state.day=$("#day").value;state.meeting=$("#meeting").value;$("#manualNote").value=notes.get(contextKey())||""}
+$("#project").onchange=()=>{lanePages.clear();notes.set(contextKey(),$("#manualNote").value);state.project=$("#project").value;state.meeting="";$("#manualNote").value=notes.get(contextKey())||"";read()};
 $("#day").onchange=()=>{if(validDay($("#day").value)){switchContext();read()}else $("#day").value=state.day};
 $("#meeting").onchange=()=>{switchContext();render();putURL()};
-$("#search").oninput=()=>{state.query=$("#search").value;if(db&&model){render();putURL()}};
+$("#search").oninput=()=>{lanePages.clear();state.query=$("#search").value;if(db&&model){render();putURL()}};
+$("#filter-toggle").onclick=()=>{const open=$("#app").dataset.filters!=="open";$("#app").dataset.filters=open?"open":"closed";$("#filter-toggle").setAttribute("aria-expanded",String(open));$("#filter-toggle").textContent=open?"Hide filters":"Filters";};
+$("#pane").addEventListener("click",e=>{const b=e.target.closest("button[data-lane][data-page]");if(!b||b.disabled)return;const laneName=b.dataset.lane;lanePages.set(laneName,Number(b.dataset.page));render();const lane=[...document.querySelectorAll("[data-lane-name]")].find(x=>x.dataset.laneName===laneName);if(lane){lane.scrollIntoView({block:"start"});lane.querySelector(".lane-pages button:not(:disabled)")?.focus({preventScroll:true});}});
 $("#boardTab").onclick=()=>{state.mode="board";render();putURL()};
 $("#reportTab").onclick=()=>{state.mode="report";render();putURL()};
 St.heard(kinds=>{if(!kinds.length||kinds.some(k=>["actions","meetings","field-reports","messages","daily","projects","round-plans"].includes(k))){clearTimeout(reloadTimer);reloadTimer=setTimeout(read,120)}});
