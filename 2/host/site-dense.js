@@ -27,6 +27,20 @@ function outline(T,matrices) {
 export function disposeDense(group,dense){
   if(!dense)return;for(const m of [...dense.meshes,...dense.outlines,...(dense.baseOutline?[dense.baseOutline]:[])]){group.remove(m);m.dispose?.();m.geometry.dispose()}
 }
+// Compare the numeric inputs the renderer actually reads. Keep a snapshot,
+// not the incoming arrays: an in-place placement edit must invalidate too.
+const samePoint=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
+function sameGeometry(a,b){
+  if(a.length!==b.length)return false;
+  for(let i=0;i<a.length;i++){
+    const x=a[i],y=b[i];
+    if(Array.isArray(x)){
+      if(!Array.isArray(y)||!samePoint(x,y)||x[3]!==y[3]||x[4]!==y[4]||x[5]!==y[5])return false;
+    } else if(Array.isArray(y)||x.size!==y.size||!samePoint(x.from,y.from)||!samePoint(x.to,y.to))return false;
+  }
+  return true;
+}
+const snapshot=s=>Array.isArray(s)?s.slice(0,6):{from:s.from.slice(0,3),to:s.to.slice(0,3),size:s.size};
 export function denseScene(T,group,rows,mat,previous) {
   // Group solid geometry by opacity. Faint planned solids remain transparent
   // with depthWrite=false and pick disabled; grouping them by colour and
@@ -41,12 +55,10 @@ export function denseScene(T,group,rows,mat,previous) {
   const records=new Map(),rowKeys=new Array(rows.length);
   for(let i=0;i<rows.length;i++){
     const it=rows[i],shapes=it.shapes||[],prev=previous?.cache?.get(it.id);
-    const signature=JSON.stringify(shapes),same=prev?.signature===signature;
-    const matrices=same?prev.matrices:shapes.map(s=>solidMatrix(T,s));
-    const flags=[it.colour,it.state,it.context];
-    const entry={signature,matrices,flags};
-    records.set(it.id,entry);rowKeys[i]=same&&equal(prev.flags,flags)?prev.key:{};
-    entry.key=rowKeys[i];
+    const same=!!prev&&sameGeometry(shapes,prev.geometry);
+    const entry=same&&prev.colour===it.colour&&prev.state===it.state&&prev.context===it.context
+      ?prev:{geometry:same?prev.geometry:shapes.map(snapshot),matrices:same?prev.matrices:shapes.map(s=>solidMatrix(T,s)),colour:it.colour,state:it.state,context:it.context};
+    records.set(it.id,entry);rowKeys[i]=entry;
   }
   let d=previous;
   if(!d||!equal(rowKeys,d.rowKeys)){
