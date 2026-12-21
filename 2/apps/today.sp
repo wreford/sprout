@@ -189,8 +189,8 @@ card-view :
   menus : (choices each [choice | menu-key : "{c id} {choice}", unfolded : (s menu = menu-key), menu [button [(if (choice = "send") ["Send to", choice capitalized]), [on : "menu", is : (if (unfolded) ["", menu-key])]], unfolded, behind choice each act-button]])
   column [
     row [label "Next priority" .. [class : "today-next"], label (c title) .. [class : "today-category"]] .. [class : "today-card-head"]
-    heading (c r get "title" else (c r get "name" else c id)) .. [class : "today-priority-title"]
-    para (c get "plain-why" else c why) .. [class : "today-reason"]
+    heading (c r get "title" else (c r get "name" else (c id))) .. [class : "today-priority-title"]
+    para (c get "plain-why" else (c why)) .. [class : "today-reason"]
     if (all) [column [label (c id) .. [class : "quiet"], para (c why) .. [class : "today-risk-text"], record-view [c r, c labels, s today, true], if (s log count > 0) [history-view (history-of [s log, c labels]), nothing]] .. [class : "today-expanded"], nothing]
     column (boxes each [b | text-box [text : typed-in [s, c id, b text], on : [on : "type", id : c id, hint : b text], hint : b text, kind : b box]])
     row ([link [source-route c, [label (if (c kind = "actions") ["Open action", if (c app = "punch") ["Open to check", "Open source"]])]] .. [class : "v-button today-source"]] .. own .. menus) .. [class : "today-primary-actions"]
@@ -251,3 +251,5 @@ tests :
   (m : [[id : "rfi-004", day : "2027-04-15", text : "Guard height", late : true, done : false, app : "rfi", from : "RFIs", part : "due", on : [on : "set"]], [id : "meeting-13", day : "2027-04-08", text : "OAC 13", late : false, done : true, app : "minutes", from : "Meeting minutes", part : "on", on : [on : "set"]]], s : update [start .. [as := "calendar", months := m], [on : "kind", is : "rfi"]], v : draw s, [v 6 1 each [b | "{b text} {b active}"], v 6 2 items each [i | i id], (update [s, [on : "kind", is : "rfi"]]) hide]) = [["RFIs false", "Meeting minutes true"], ["meeting-13"], []]
   (update [start .. [as := "calendar"], [on : "move", id : "rfi-999", text : "2027-04-30"]]) as = "calendar"
   [source-route [app : "minutes", kind : "actions", id : "action-rounds-x"], source-route [app : "punch", kind : "punch", id : "punch-x"], source-route [app : "change-orders", kind : "changes", id : "change-x"]] = ["actions.html?show=action-rounds-x", "punch.html?show=punch-x", "atlas.html#rec=changes/change-x"]
+
+  (c : [app : "rfi", title : "RFIs", kind : "rfis", id : "rfi-test", r : [id : "rfi-test", title : "Actual priority"], plain-why : "Due today", why : "Due today; cost detail", labels : [], acts : []], v : card-view [start, c, 3], [v 2 text, v 3 text]) = ["Actual priority", "Due today"]
