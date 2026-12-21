@@ -174,3 +174,13 @@
  .site-workbench{gap:4px}
  .site-workbench .site-primary .v-button,.site-workbench .site-primary .v-pick,.site-workbench .site-find-row .v-button,.site-find-row .v-pick{min-height:32px}
 }
+/* A wide layout does not need a second control row. */
+@media(min-width:720px){
+ .site-workbench:not(.site-empty){display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,22%);align-items:center}
+ .site-workbench:not(.site-empty)>*{grid-column:1/-1;min-width:0}
+ .site-workbench:not(.site-empty)>.v-row:first-child{grid-column:1;grid-row:1}
+ .site-workbench:not(.site-empty)>.site-find-row{grid-column:2;grid-row:1}
+ .site-workbench .site-find-row .site-picker>.v-label{display:none}
+ .site-workbench .site-find-row .site-picker{flex:1}
+ .site-workbench .site-find-row .v-pick{width:100%;max-width:100%}
+}
