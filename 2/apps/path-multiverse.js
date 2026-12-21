@@ -15,7 +15,7 @@ const acts=()=>state.db.activities||[],active=()=>state.branches.find(b=>b.id===
 function notice(t,error=false){$('status').textContent=t;$('status').classList.toggle('error',error)}
 function route(file){const u=new URL(file,location.href);u.searchParams.set('project',state.project);u.searchParams.set('date',state.date);return u.pathname+u.search}
 function contextUrl(){const u=new URL(location.href);u.searchParams.set('project',state.project);u.searchParams.set('date',state.date);history.replaceState(null,'',u);$('hail').href=route('path-hail-mary.html');$('path-return').href=route('path.html')}
-function setBusy(v){state.busy=v;for(const n of ['project','date','runs','refresh','run-all','new','new-empty','run-one','duplicate','delete','add-step','import-btn'])$(n).disabled=v;for(const n of ['rename-form','step-form','steps'])for(const b of $(n).querySelectorAll('button,input,select'))b.disabled=v}
+function setBusy(v){state.busy=v;for(const n of ['project','date','runs','refresh','run-all','new','new-empty','run-one','duplicate','delete','add-step','import-btn'])$(n).disabled=v;for(const n of ['rename-form','step-form','steps'])for(const b of $(n).querySelectorAll('button,input,select'))b.disabled=v;if(!v&&state.base)activityFacts(false)}
 function save(next){writeBranches(localStorage,state.project,state.date,next);state.branches=next}
 function replace(b){save(state.branches.map(x=>x.id===b.id?b:x));state.results.delete(b.id)}
 function selected(x){state.selected=x;render()}
@@ -26,7 +26,7 @@ const pathLink=a=>({name:a.name||a.id,href:route('path.html')+'&show='+encodeURI
 const heldLink=h=>({name:holdRecord(h)?.title||holdRecord(h)?.name||h.id,href:'atlas.html#rec='+encodeURIComponent(h.kind)+'/'+encodeURIComponent(h.id)});
 function describe(c){
  const a=byId(c.act);
- if(c.what==='crews'){const crew=acts().filter(x=>x.crew===c.crew&&Number(x.pct)<100);return {name:c.crew,value:c.n+' parallel crews · split remaining work assumptions for '+crew.length+' unfinished activities; no resource levelling.',links:crew.slice(0,4).map(pathLink)}}
+ if(c.what==='crews'){const crew=acts().filter(x=>x.crew===c.crew&&Number(x.pct)<100);return {name:c.crew,value:c.n+' parallel crews · split planned durations for '+crew.length+' unfinished activities; no resource levelling.',links:crew.slice(0,4).map(pathLink)}}
  if(c.what==='hold'){const h=heldBy(c.item);return {name:holdRecord(h)?.title||holdRecord(h)?.name||c.item,value:'Extend expected clear date '+c.n+' working days · '+(h?.date?fmt(h.date):'date no longer available')+' · '+(h?.holds?.length||0)+' linked activities',links:h?[heldLink(h)]:[]}}
  if(c.what==='risk')return {name:c.risk.title,value:'Hypothesis: '+c.risk.cause+' · '+(c.risk.p*20-10)+'% chance · '+c.risk.days+' working days and '+money(c.risk.cost)+' if it occurs',links:a?[pathLink(a)]:[]};
  return {name:a?.name||c.act,value:c.what==='days'?'Set duration to '+c.n+' working days':'Set planned start to '+fmt(c.date),links:a?[pathLink(a)]:[]}
@@ -45,10 +45,10 @@ function stepList(b){const host=$('steps');host.replaceChildren();$('change-coun
  for(const [label,op,disabled,title] of [['↑',-1,i===0,'Move earlier'],['↓',1,i===b.changes.length-1,'Move later'],['×',0,false,'Remove change']]){const x=el('button',label);x.type='button';x.disabled=disabled||state.busy;x.title=title;x.setAttribute('aria-label',title+' '+(i+1));x.onclick=()=>{const cs=[...b.changes];if(!op)cs.splice(i,1);else [cs[i],cs[i+op]]=[cs[i+op],cs[i]];editBranch({...b,changes:cs})};buttons.append(x)}li.append(copy,buttons);host.append(li)})}
 function activityFacts(reset=true){
  const mode=$('what').value,usesActivity=['days','start','risk'].includes(mode),a=byId($('activity').value),r=state.base?.rows.find(x=>x.id===a?.id);
- $('activity-label').hidden=!usesActivity;$('activity').required=usesActivity;$('activity-facts').hidden=!usesActivity;
+ $('activity-label').hidden=!usesActivity;$('activity').required=usesActivity;$('activity').disabled=state.busy||!usesActivity;$('activity-facts').hidden=!usesActivity;
  $('activity-facts').textContent=a?(r?.days??'—')+' working days · '+(a.pct||0)+'% done · planned '+fmt(a.start)+' to '+fmt(a.finish):'Select an unfinished activity.';
  $('days-label').hidden=mode!=='days';$('start-label').hidden=mode!=='start';$('crew-fields').hidden=mode!=='crews';$('risk-fields').hidden=mode!=='risk';$('hold-fields').hidden=mode!=='hold';
- for(const [name,on] of [['days',mode==='days'],['start',mode==='start'],['crew',mode==='crews'],['crew-count',mode==='crews'],['risk-title',mode==='risk'],['risk-cause',mode==='risk'],['risk-p',mode==='risk'],['risk-days',mode==='risk'],['risk-cost',mode==='risk'],['hold',mode==='hold'],['hold-days',mode==='hold']])$(name).required=on;
+ for(const [name,on] of [['days',mode==='days'],['start',mode==='start'],['crew',mode==='crews'],['crew-count',mode==='crews'],['risk-title',mode==='risk'],['risk-cause',mode==='risk'],['risk-p',mode==='risk'],['risk-days',mode==='risk'],['risk-cost',mode==='risk'],['hold',mode==='hold'],['hold-days',mode==='hold']]){$(name).required=on;$(name).disabled=state.busy||!on;}
  if(reset&&a){$('days').value=Number.isFinite(r?.days)&&r.days>0?r.days:'';$('start').value=validDate(a.start)?a.start:state.date}
  const h=heldBy($('hold').value),count=acts().filter(x=>x.crew===$('crew').value&&Number(x.pct)<100).length;
  $('assumption').textContent=({days:'Assumption: replace the total planned working days; PATH retains actual progress and logic.',start:'Assumption: replace the planned earliest start; dependencies, current data date and holds still gate work.',crews:'Assumption: '+count+' unfinished activities in this crew split duration among parallel crews, rounded up. No resource levelling or productivity guarantee.',risk:'Assumption: a new independent hypothetical event. PATH uses the selected likelihood, delay and cost if it occurs; no source risk is created.',hold:h?'Assumption: extend the existing expected clear date '+fmt(h.date)+' for '+h.holds.length+' held activities. No actual open item is updated.':'Choose a dated open item currently holding activity work.'})[mode]||'';
