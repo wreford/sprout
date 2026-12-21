@@ -244,3 +244,5 @@
 .site-workbench .site-depth-controls .v-button{white-space:nowrap}
 
 .site-scene-tools{display:flex;gap:5px;align-items:center}.site-scene-tools .site-fit-extent{min-height:40px;padding-inline:10px}
+/* Action text remains visible; only the view selector's field label is redundant. */
+.site-workbench .site-primary a.v-button .v-label{display:inline}

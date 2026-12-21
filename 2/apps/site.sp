@@ -138,7 +138,7 @@ narrowed : [s site |
 
 #the-view-tags : "Harbour Island has a full demonstration 4D sequence. Other projects show their own published geometry, never the demo."
 overview-model : [s site | site model = "harbour-island" and (s detail = "") and (s isolated = false) and (s cwa = "") and (s package = "")]
-four-d-tag : [s site | [tag : "four-d", day : s day, project : site project, model : site model, chosen : s chosen, compact : (s show = "both")]]
+four-d-tag : [s site | [tag : "four-d", day : s day, project : site project, model : site model, chosen : s chosen, placements : (((macro-rows [s, site]) keep [el | got [el, "sitePlacement"] != ""]) each [el | [id : el id, center : ((el get "sitePlacement") get "center")]]), compact : (s show = "both")]]
 model-view : [s site v | if (overview-model [s, site]) [four-d-tag [s, site], [tag : "scene", ground : false] .. v]]
 view-of-site : [s site | view-of-here [narrowed [s, site], site]]
 -- Overview iframe does not consume the native shape/label/date array. Avoid
@@ -252,6 +252,7 @@ workbench :
         row [
           pick ["SITE view", [["4d", if (site model = "harbour-island") ["4D model", "3D model"]], ["model", "3D geometry"], ["map", "Map"], ["both", "Split view"]], s show, [on : "show"]]
           [tag : "site-xr", project : site project, model : site model, title : site title, detail : s detail, chosen : s chosen, isolate : s isolated]
+          if (site model = "harbour-island") [link ["site-placement.html?project={site project}&model={site model}&object={selected-macro s}", [label "Move towers"]] .. [class : "v-button"], nothing]
           button [(if (s tools) ["Hide tools", "Tools"]), [on : "tools"]]
         ] .. [class : "site-primary"]
       row [

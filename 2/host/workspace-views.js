@@ -27,6 +27,7 @@ export const VIEWS=Object.freeze({
  'xtrud-study':route('XTRŮD Site study','Concept solid and footprint against shared geometry','workbench',true,['model'],'/2/apps/xtrud.html?view=study'),
  'schedule-studio':route('Schedule Studio','Draft logic, preview CPM and commit','workbench',true,['activity','date']),
  'path-controls':route('PATH Controls','Activity logic, float and variance','workbench',true,['activity','date']),
+ 'site-placement':route('Tower placement','Move a complete linked tower assembly','workbench',true,['object','model']),
  'site-inspect':route('Inspect & measure','BIM/GIS section, measure and filter','workbench',true,['object','model']),
  'site-path':route('Project development','Model over schedule time','view',true,['activity','object','date']),
  'site-pulse':route('Spatial observations','Map field observations and photos','view',true,['report','date']),
@@ -73,8 +74,9 @@ const RELATED={
  pulse:['rounds','site-pulse','pulse-path','handoff'],
  'field-reports':['pulse','site-pulse','pulse-path','rounds'],
  rounds:['pulse','pack','site-pulse','pulse-path','handoff'],
- site:['site-inspect','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
- 'site-inspect':['site','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
+ site:['site-placement','site-inspect','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
+ 'site-placement':['site','site-inspect','site-path','site-pack'],
+ 'site-inspect':['site','site-placement','site-path','site-pulse','site-pack','xtrud-study','xtrud'],
  path:['schedule-studio','path-controls','schedule','iap-room','site-path','pulse-path','scope-path'],
  'path-controls':['schedule-studio','path','schedule','iap-room','site-path','pulse-path','scope-path'],
  schedule:['schedule-studio','iap-room','path','path-controls','site-path','scope-path'],
@@ -108,7 +110,7 @@ export const TREE=[
  ['TODAY',['today','personal-todo','handoff','daily','report']],
  ['PULSE',['pulse','field-reports','pulse-path','time']],
  ['ROUNDS',['rounds']],
- ['SITE',['site','site-path','site-pulse','site-pack','site-inspect']],
+ ['SITE',['site','site-placement','site-path','site-pulse','site-pack','site-inspect']],
  ['PATH',['path','schedule','schedule-studio','path-controls','path-multiverse','path-hail-mary','risks','assumptions','portfolio','milestones-ahead']],
  ['IAP',['iap-room']],
  ['SCOPE',['wbs','scope-detail','scope-path','budget','commitments','factors','carbon','holdback','learning-curve']],
@@ -221,7 +223,7 @@ export function currentContext(){
  // URLs from the app's state. Read those rather than guessing from stale ?show
  // after the user has selected or cleared a record in the running app.
  if(document.body.dataset.running?.startsWith(key+' ')&&document.body.dataset.idle==='1'){
-  const target={path:['path-controls','site-path'],schedule:['schedule-studio','path-controls'],site:['site-inspect','site-path','site-pack'],pulse:['site-pulse'],wbs:['scope-path']}[key];
+  const target={path:['path-controls','site-path'],schedule:['schedule-studio','path-controls'],site:['site-placement','site-inspect','site-path','site-pack'],pulse:['site-pulse'],wbs:['scope-path']}[key];
   if(target){
    const fields={path:['activity','date'],schedule:['activity','date'],site:['object','model','package','date'],pulse:['report'],wbs:['wbs']}[key];
    for(const f of fields)c[f]='';

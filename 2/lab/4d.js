@@ -5,6 +5,7 @@
 // to today as far as its percent complete, spread from its start; after today by the plan's dates. A tower's frame rises
 // with its structure and its glass follows the curtain wall that starts with it in the plan. Held: an open item (the
 // library's open-items) holds the piece's own activity, today.
+import { placedDemoRows } from '../host/site-placement-model.js';
 import { scene } from '../host/scene.js';
 import { APPS } from '../demo/apps.js';
 import { abbr, titled } from '../host/glossary.js';
@@ -111,6 +112,9 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
   const page = { date: null, mode: 'build', picked: [], open: null, plan: null, forecast: null, playing: 0 };
   let I, rows, view, dressed = '', iwpCache=new Map(),iwpOpen=null,iwpRows=null,weekKey=[];
   const groundFacts=new WeakMap();
+  const params = new URLSearchParams(location.search); let placements=[];
+  if(params.has('embed'))try { placements=JSON.parse(new URLSearchParams(location.hash.slice(1)).get('placements')||'[]') } catch {}
+  const geometry=rs=>placedDemoRows(rs,placements);
   const say = t => { $('#head').textContent = t }, F = window.fourDFacts ?? { step() {}, saw() {} }, detail = /[?&]poster\b/.test(location.search), hero = /[?&]poster=hero\b/.test(location.search);   // ?poster: the island alone in more detail, for the picture made offline; ?poster=hero: the home's, at sunset
   titled(); if (detail) document.body.classList.add('poster');
   view = scene($('#gl'), { sun: hero ? [250, 11] : [292, 17], held: css('--late'), picked: css('--act'), onPick: id => pick(id ? [id] : [], 'model'), detail, hero });
@@ -128,7 +132,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
       whatifBar(); return }
     F.saw(p);
     if (p.failed) { say('It stopped: ' + p.failed); return }
-    if (p.rows) { rows = p.rows; I = island(rows); start() }
+    if (p.rows) { rows = geometry(p.rows); I = island(rows); start() }
     if (p.open) { page.open = p.open; say('Working out the critical path and the forecast…'); refresh(); awp(); view.drawn().then(unveil) }
     if (p.plan) { page.plan = { finish: p.plan.finish, rows: new Map(p.plan.rows.map(r => [r.id, r])) }; refresh() }
     if (p.forecast) { page.forecast = p.forecast; say(''); ends(); week(); document.body.dataset.done = '1' }
@@ -156,7 +160,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     // Published facts are one immutable snapshot: accept it in a single turn.
     const batch = Object.assign({}, ...early.splice(0));
     if (!batch.rows || !batch.open || !batch.plan || !batch.forecast) { for (const [k,v] of Object.entries(batch)) on({[k]:v}); return }
-    rows = batch.rows; I = island(rows); page.open = batch.open;
+    rows = geometry(batch.rows); I = island(rows); page.open = batch.open;
     page.plan = { finish: batch.plan.finish, rows: new Map(batch.plan.rows.map(r => [r.id,r])) };
     page.forecast = batch.forecast; F.saw(batch); start(); awp(); say(''); document.body.dataset.done = '1';
   }); else here();   // once this function has made everything on() uses
@@ -172,6 +176,7 @@ export async function show(facts, early = [], kept = false) {   // kept: the fac
     for (const s of rows.surfaces ?? []) if (s.kind === 'existing') view.lakebed(s);   // the lakebed under the water (decision 146)
     for (const p of I.pieces) { const look = lookOf(p.element);
       view.add(p.id, p.shapes, { kind: look, kinds: look === 'glass' ? p.shapes.map((_, i) => i === 0 ? 'podium' : 'glass') : null, colour: p.colour, axis: GROWS[p.element] ?? 'up', frame: look === 'glass', spin: /Turbine/.test(p.element) }) }
+    if(params.has('embed')&&Array.isArray(placements)&&placements.length)document.body.dataset.sitePlacements=JSON.stringify(I.pieces.filter(p=>placements.some(c=>c.id===p.id)).map(p=>({id:p.id,box:p.box})));
     const sc = sceneryOf(I); view.scenery('works', sc.works); view.scenery('done', sc.done);
     frame(); addEventListener('resize', frame);
     page.date = rows.today; ends(); refresh();
