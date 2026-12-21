@@ -24,7 +24,7 @@ export const REGISTER_SECTIONS = [
     ["inventory","stock","STOCK · Materials",true]
   ]],
   ["Commercial & resources", [
-    ["changes","change-orders","Change orders",false],
+    ["changes","change-orders","Change orders",true],
     ["commitments","commitments","Commitments",true],
     ["deliverables","../lab/contract-blackout","Contract deliverables",true],
     ["risks","risks","Risks",true],
@@ -49,6 +49,12 @@ export const REGISTER_BY_ROUTE = new Map(REGISTERS.map(r => [r.route,r]));
 export const CORE_REGISTER_ROUTES = new Set(REGISTERS.filter(r => r.route !== "requirements").map(r => r.route));
 export const OWNER_BY_KIND = new Map([...REGISTERS, ...[
   ["activities","schedule","IAP · Schedule",true],
+  ["progress-measures","quantity-progress","PACK · Measured progress",true],
+  ["progress-claims","quantity-progress","PACK · Quantity and hours claims",true],
+  ["quotes","commercial-controls","SCOPE · Supplier quotes",true],
+  ["invoices","commercial-controls","SCOPE · Invoices",true],
+  ["transmittals","transmittal-workspace","TRACE · Transmittals",true],
+  ["model-federation-sources","model-federation","SITE · Model coordination sources",true],
   ["flex-jobs","pack","PACK · FLEX job jar",false],
   ["round-plans","../lab/rounds","ROUNDS · Recurring checks",true],
   ["wbs","wbs","SCOPE",true],
@@ -73,6 +79,13 @@ const DEMO_PROJECT='harbour-island';
 // The owning workspaces project the same records differently. Their generic
 // register routes remain available for compatibility; no new record kinds.
 const SPECIALIZED=Object.freeze({
+ 'progress-measures':['quantity-progress',{}],
+ 'progress-claims':['quantity-progress',{}],
+ quotes:['commercial-controls',{mode:'procurement'}],
+ invoices:['commercial-controls',{mode:'invoices'}],
+ transmittals:['transmittal-workspace',{}],
+ changes:['commercial-controls',{mode:'changes'}],
+ 'model-federation-sources':['model-federation',{}],
  risks:['risk-workspace',{}],
  requirements:['requirements-workspace',{}],
  assumptions:['knowledge-workspace',{view:'assumptions'}],
@@ -93,7 +106,7 @@ export function specializedForLegacy(path){
  return {path:'/2/apps/'+route+'.html',params};
 }
 
-const projectOnly=new Set(['requirements','commitments','packages','submittals','deliverables','documents']);
+const projectOnly=new Set(['requirements','changes','commitments','packages','submittals','deliverables','documents','progress-measures','progress-claims','quotes','invoices','transmittals','model-federation-sources']);
 export const ownerSupportsProject=(kind,project)=>
   !(project==='@shared'&&projectOnly.has(kind))&&(hasSpecializedWorkspace(kind)||!project||project==='ALL'||project==='@shared'||project===DEMO_PROJECT||['round-plans','sops','flex-jobs','inventory'].includes(kind));
 export function ownerURL(kind,id="",project="") {

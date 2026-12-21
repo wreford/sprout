@@ -32,7 +32,7 @@ function mapDraw(i){
  if(i.placement.changed)g.append(rect(i.placement.box,{fill:'#e9a83c44',stroke:i.placement.errors.length?'#f06d61':'#ffd279','stroke-dasharray':'8 4','stroke-width':4}));
 }
 function nav(){
- const p={project,model:MODEL,object:state.object};const nav=$('di-nav');nav.replaceChildren(link('SITE model',url('site.html',{project,show:state.object})),link('Inspect / GIS',url('site-inspect.html',p)),link('Xtrůd',url('/parametricIDE/',{part:state.object,kind:GEOMETRY})),link('Change orders',url('change-orders.html',{project})));
+ const p={project,model:MODEL,object:state.object};const nav=$('di-nav');nav.replaceChildren(link('SITE model',url('site.html',{project,show:state.object})),link('Inspect / GIS',url('site-inspect.html',p)),link('Xtrůd',url('/parametricIDE/',{part:state.object,kind:GEOMETRY})),link('Change orders',url('commercial-controls.html',{project,mode:'changes'})));
  if(towerID(state.object)){const back=link('Tower placement',url('site-placement.html',p));nav.prepend(back)}
 }
 function routeState(){
@@ -167,7 +167,7 @@ $('di-commit').onclick=async()=>{
  state.saved=true;state.stale=true;state.approved=null;setMe(a.who);$('di-review').close();
  const verify=await S.query("select kind,id,data from records where (kind='changes' and id=?) or (kind='actions' and id=?) or (kind='model-elements' and id=?)",[a.change.id,a.action?.id||'',a.geometry.length?state.object:'']);
  const ok=verify.some(r=>r.kind==='changes'&&JSON.parse(r.data).status==='Draft')&&(!a.action||verify.some(r=>r.kind==='actions'))&&(!a.geometry.length||verify.some(r=>r.kind===GEOMETRY&&JSON.stringify(JSON.parse(r.data).sitePlacement?.center)===JSON.stringify(state.impact.placement.target)));
- $('di-result').replaceChildren(el('p',ok?'Saved and verified.':'Save completed; reload to confirm readback.'),link('Open draft change record',url('core-record.html',{kind:'changes',id:a.change.id})),link('Change orders',url('change-orders.html',{project})));
+ $('di-result').replaceChildren(el('p',ok?'Saved and verified.':'Save completed; reload to confirm readback.'),link('Open draft change record',url('commercial-controls.html',{project,mode:'changes',show:a.change.id})),link('Change orders',url('commercial-controls.html',{project,mode:'changes'})));
  if(a.action)$('di-result').append(link('Open review action',url('actions.html',{show:a.action.id})));
  if(a.geometry.length)$('di-result').append(link('Inspect moved assembly',url('site-inspect.html',{project,model:MODEL,object:state.object})));
  status(ok?'Reviewed design change saved and verified.':'Saved; readback needs verification.',!ok);
