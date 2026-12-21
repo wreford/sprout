@@ -14,10 +14,12 @@ function inspect(p){
  return db;
 }
 for(const [E,id,count] of [[B,'longlac-camp',18098],[T,'cedar-creek-trail',80]]){
+ const blocked=pool();await assert.rejects(()=>E.bootstrapDedicatedPool(blocked,S,id,null,{estimate:async()=>({usage:4096,quota:4096})}),/additional storage/);assert.equal(blocked.imports,0);assert.equal(blocked.bytes,undefined);
  const fresh=pool();assert.equal(await E.bootstrapDedicatedPool(fresh,S,id),true);assert.equal(fresh.imports,1);
  let db=inspect(fresh);assert.equal(db.selectValue('select count(*) from records'),count);assert.equal(db.selectValue("select id from records where kind='projects'"),id);assert(db.selectValue('select count(*) from changes')>=count);db.close();
  assert.equal(await E.bootstrapDedicatedPool(fresh,S,id),false);assert.equal(fresh.imports,1);
  const empty=new S.oo1.DB(':memory:');E.ready(empty);
+ const original=exp(empty),blockedRepair=pool(original);await assert.rejects(()=>E.bootstrapDedicatedPool(blockedRepair,S,id,null,{estimate:async()=>({usage:4096,quota:4096})}),/additional storage/);assert.equal(blockedRepair.imports,0);assert.deepEqual(blockedRepair.bytes,original);
  const repair=pool(exp(empty));assert.equal(await E.bootstrapDedicatedPool(repair,S,id),true);assert.equal(repair.imports,1);
  E.write(empty,{put:[['projects',id,JSON.stringify({id}),0]],who:'test'});
  E.write(empty,{del:[['projects',id]],who:'test'});

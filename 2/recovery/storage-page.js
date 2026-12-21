@@ -1,3 +1,4 @@
+import {readStorageCapacity} from "../host/storage-capacity.js";
 const $=id=>document.getElementById(id),facts=$('facts'),status=$('status'),backup=$('backup'),note=$('backup-note');
 const recover=$('recover'),recoveryNote=$('recovery-note');
 let worker,url,pendingPlan;
@@ -27,3 +28,15 @@ function check(source){
 }
 $('private').onclick=()=>check('private');$('memory').onclick=()=>check('memory');recover.onclick=()=>check('recover');
 addEventListener('pagehide',()=>{worker?.terminate();if(url)URL.revokeObjectURL(url)});
+
+// StorageManager's origin-wide estimate requires no database read, lock or
+// recovery worker. It is available before the user requests a snapshot.
+async function estimateCapacity(){
+ const output=$('capacity'),button=$('capacity-refresh');
+ button.disabled=true;output.textContent='Checking capacity…';
+ try{const estimate=await readStorageCapacity();output.textContent=estimate?
+   'Approximately '+size(estimate.usage)+' used of '+size(estimate.quota)+' browser quota; '+size(estimate.available)+' estimated headroom.':
+   'This browser did not provide an available-space estimate. A storage write can still fail because of device space or browser limits.'}
+ finally{button.disabled=false}
+}
+$('capacity-refresh').onclick=estimateCapacity;estimateCapacity();

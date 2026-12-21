@@ -10,6 +10,7 @@
 // the record, stemmed and without accents, so cranes finds crane and xtrud finds Xtrůd), kept in step by every write.
 import {HARBOUR,MINING,TRAIL,storeName,workspaceOfURL,workspaceWriteGuard} from './project-workspace.js';
 import {seedPayload} from './seed-payload.js';
+import {isStorageCapacityError,capacityMessage,importPreparedProject} from './storage-capacity.js';
 import {withOriginPoolLease,askForPoolRelease,retryPoolAcquisition,transientSAH,ORIGIN_POOL_CHANNEL} from './pool-lease.js';
 const workspace=workspaceOfURL(globalThis.location?.href)||workspaceOfURL(import.meta.url)||HARBOUR;
 const NAME=storeName(workspace), FILE="store.db";
@@ -50,13 +51,14 @@ export let S, why = "", migrationWarning = ""; // local diagnostics only; never 
 // Tag SQLite failures at the failing operation, before close/rollback resets
 // the extended code. Only stage/result code are exposed, never SQL/records.
 export function storageError(error,phase,db){
- const e=error&&typeof error==="object"?error:new Error(String(error));
+ let e=error&&typeof error==="object"?error:new Error(String(error));
  if(!e.storagePhase)e.storagePhase=e.cause?.storagePhase||phase;
  if(e.storageCode===undefined){
   let code=Number.isInteger(e.resultCode)?e.resultCode:Number.isInteger(e.cause?.storageCode)?e.cause.storageCode:Number.isInteger(e.cause?.resultCode)?e.cause.resultCode:null;
   try{if(code!==null&&db?.pointer&&S?.capi?.sqlite3_extended_errcode){const extended=S.capi.sqlite3_extended_errcode(db.pointer);if(extended&&(extended&255)===(code&255))code=extended}}catch{}
   if(code!==null)e.storageCode=code;
  }
+ if(isStorageCapacityError(e)&&!e.capacityExplained){const known=e;e=new Error(capacityMessage(known),{cause:known});e.storagePhase=known.storagePhase;e.storageCode=known.storageCode;e.storageCapacity=true;e.capacityExplained=true;}
  return e;
 }
 let pool, mem = null, saving = 0, turns = null, originTurns = null;
@@ -92,6 +94,7 @@ export async function open(opfs, bootstrap) {
         try{return await S.installOpfsSAHPoolVfs({name:NAME,initialCapacity:4,preserveOnInitFailure:true,forceReinitIfPreviouslyFailed:attempt>0})}
         catch(e){throw storageError(e,"acquiring private-file handles")}
       });
+      existingPool=true; // successfully acquired the actual project VFS; do not fall back to another database after this point
       // Dedicated portfolios may contain a large seed. Build in memory and
       // import under this lock rather than performing thousands of OPFS VFS
       // writes during one transaction. Repair an interrupted first launch only
@@ -101,11 +104,19 @@ export async function open(opfs, bootstrap) {
         try { await bootstrapDedicatedPool(p,S,workspace,entries); }
         catch(e){try{p.pauseVfs()}catch{}throw storageError(e,"initializing the isolated project database")}
       } else if(bootstrap && !p.getFileNames().length) {
-        let initial;
+        let initial, importing=false;
         try { initial=new S.oo1.DB(':memory:'); ready(initial); bootstrap(initial);
           const bytes=S.capi.sqlite3_js_db_export(initial);
-          if(!p.getFileNames().length)p.importDb('/'+FILE,bytes);
-        } catch(e) { console.warn('Initial project import unavailable; using ordinary initialization.',e.message) }
+          if(!p.getFileNames().length){
+            importing=true;
+            await importPreparedProject(p,'/'+FILE,bytes);
+          }
+        } catch(e) {
+          // A persistent import may have partially written a file. Never
+          // attempt ordinary initialization or memory fallback after it fails.
+          if(importing||isStorageCapacityError(e)){existingPool=true;try{p.pauseVfs()}catch{}throw storageError(e,"initializing the project database")}
+          console.warn('Initial project preparation unavailable; using ordinary initialization.',e.message)
+        }
         finally { initial?.close() }
       }
       p.pauseVfs(); return p; })).finally(() => { clearInterval(nag); ask.close(); });
@@ -113,6 +124,7 @@ export async function open(opfs, bootstrap) {
     // A timed-out opener cannot determine whether the other tab created the
     // persistent pool after the initial probe. Never fall back on lock failure.
     if(e.name==="TimeoutError"||e.name==="AbortError")throw new Error("The local project store is busy in another tab. No records were reset. Close other project tabs and reload.",{cause:e});
+    if(isStorageCapacityError(e))throw storageError(e,"opening project storage");
     if(existingPool||transientSAH(e))throw new Error("Existing project store could not be opened: "+(e.message||e)+". No records were reset. Close other tabs and reload.",{cause:e});
     why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`;
   }
@@ -134,19 +146,19 @@ export function isEmptyProjectFile(db,reference){
  for(const table of ['records','changes','events','now','search'])if(names.has(table)&&db.selectValue(`select 1 from "${table}" limit 1`))return false;
  return true;
 }
-export async function bootstrapDedicatedPool(p,sqlite=S,kind=workspace,entries=null){
+export async function bootstrapDedicatedPool(p,sqlite=S,kind=workspace,entries=null,storage=globalThis.navigator?.storage){
  const files=p.getFileNames();
  if(files.length&&!(files.length===1&&files[0]==='/'+FILE))return false;
  // An untouched initialized schema is far smaller than 1 MiB. Do not copy
  // a substantial existing project database merely to rule out reseeding.
  if(entries?.some(e=>e.path==='/'+FILE&&e.payload>1024*1024))return false;
- let initial,prior;
+ let initial,prior,existingBytes=0;
  try{
   initial=new sqlite.oo1.DB(':memory:');ready(initial);
   if(files.length){
    // No writes to existing file until a read-only RAM copy has passed the
    // check. Any unknown metadata, unreadability or history is left intact.
-   const bytes=p.exportFile('/'+FILE);
+   const bytes=p.exportFile('/'+FILE);existingBytes=bytes.byteLength;
    prior=new sqlite.oo1.DB(':memory:');
    prior.checkRc(sqlite.capi.sqlite3_deserialize(prior.pointer,'main',sqlite.wasm.allocFromTypedArray(bytes),bytes.length,bytes.length,sqlite.capi.SQLITE_DESERIALIZE_FREEONCLOSE|sqlite.capi.SQLITE_DESERIALIZE_READONLY));
    for(const [name,f] of Object.entries(SQL_FUNCTIONS))prior.createFunction({name,xFunc:(_cx,...args)=>f(...args),arity:-1,deterministic:true,innocuous:true});
@@ -157,7 +169,7 @@ export async function bootstrapDedicatedPool(p,sqlite=S,kind=workspace,entries=n
   OPS.write(initial,seedPayload(rows,trail?demo.trailPast:demo.campPast));
   if(initial.selectValue('select count(*) from records')!==rows.length||initial.selectValue("select id from records where kind='projects'")!==kind||initial.selectValue('pragma quick_check(1)')!=='ok')throw Error("Prepared project seed failed validation.");
   const bytes=sqlite.capi.sqlite3_js_db_export(initial);
-  if(p.importDb('/'+FILE,bytes)!==bytes.byteLength)throw Error("Project seed was not completely imported.");
+  await importPreparedProject(p,'/'+FILE,bytes,existingBytes,storage);
   return true;
  }finally{prior?.close();initial?.close()}
 }
