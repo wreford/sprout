@@ -1,3 +1,4 @@
+import {canonicalEntry,canonicalHref,sourcePath} from "./canonical-routes.js";
 import {validDate} from '../../engine/time.js';
 import {REGISTERS} from './core-directory.js';
 // One routing vocabulary for the app launcher, the contextual Views switcher and HAL.
@@ -20,7 +21,7 @@ export const VIEWS=Object.freeze({
  atlas:route('CORE','Project data and registers','app',true),
  'core-workbench':route('CORE Workbench','Sheet, board and pivot','workbench',true,[],'/2/apps/atlas.html#workbench'),
  sops:route('PROCS','Controlled procedures'),
- xtrud:route('XTRŮD','Full parametric CAD workspace','app',false),
+ xtrud:route('XTRŮD','Full parametric CAD workspace','app',false,[],'/parametricIDE/'),
  'xtrud-study':route('XTRŮD Site study','Concept solid and footprint against shared geometry','workbench',true,['model'],'/2/apps/xtrud.html?view=study'),
  'schedule-studio':route('Schedule Studio','Draft logic, preview CPM and commit','workbench',true,['activity','date']),
  'path-controls':route('PATH Controls','Activity logic, float and variance','workbench',true,['activity','date']),
@@ -115,7 +116,11 @@ export function relatedGroups(key){const related=relatedViews(key);return FAMILI
 const id=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9_.-]{0,119}$/i.test(v)?v:'';
 const date=v=>validDate(v)?v:'';
 export function routeOf(address){
- const u=new URL(address,'https://taskiap.com'), name=u.pathname.split('/').filter(Boolean).at(-1)?.replace(/\.html$/,'');
+ const u=new URL(address,'https://taskiap.com');
+ const canonical=canonicalEntry(u.pathname);
+ if(canonical?.key==='xtrud-study'&&u.pathname.startsWith('/app/'))return 'xtrud-study';
+ if(canonical)u.pathname=sourcePath(u.pathname);
+ const name=u.pathname.split('/').filter(Boolean).at(-1)?.replace(/\.html$/,'');
  if(/\/2\/editor\/site\.html$/.test(u.pathname)||/\/2\/ide\/(?:index\.html)?$/.test(u.pathname)||/\/2\/lab\/(?:app-creator|sprout-live)\.html$/.test(u.pathname))return 'sprout';
  if(name==='index'&&/\/2\/lab\/(?:index\.html)?$/.test(u.pathname))return 'lab';
  if(/\/2\/sqlite\/(?:index\.html)?$/.test(u.pathname))return 'sqlite';
@@ -155,7 +160,7 @@ export function contextOf(address,override={}){
 }
 export function viewURL(key,c={}){
  const v=VIEWS[key];if(!v)return null;
- if(v.group==='personal')return v.path;   // navigation only; no personal task data enters project context
+ if(v.group==='personal')return canonicalHref(v.path);   // navigation only; no personal task data enters project context
  // Original Sprout apps are explicitly Harbour Island only. Never pass another
  // project's selected record to a fixed-project app, or silently switch projects.
  if(!v.project&&c.project&&c.project!==PROJECT&&!['xtrud','sprout'].includes(key)&&v.group!=='resource')return null;
@@ -174,7 +179,7 @@ export function viewURL(key,c={}){
   if(c.fieldFilter.type&&c.fieldFilter.type!=='message-photo')u.searchParams.set('type',c.fieldFilter.type);
   if(c.fieldFilter.photos)u.searchParams.set('photos','1');
  }
- return u.pathname+u.search+u.hash;
+ return canonicalHref(u.pathname+u.search+u.hash);
 }
 const aliases={'core':'atlas','scope':'wbs','trace':'requirements','procs':'sops','iap':'iap-room','estimating':'scope-path','estimate':'scope-path','bim gis':'site-inspect','reporting':'daily','field reports':'field-reports','core workbench':'core-workbench','path controls':'path-controls','site inspector':'site-inspect','project home':'home','shift handoff':'handoff','xtrud site study':'xtrud-study','field notes':'pulse','field log':'pulse','walkdowns':'rounds','rounds + pack':'rounds-pack','site + path':'site-path','site + pulse':'site-pulse','site + pack':'site-pack','pulse + path':'pulse-path','scope + path':'scope-path','site inspector':'site-inspect','spatial photos':'site-pulse','workface clashes':'site-pack','project development':'site-path','timeline images':'pulse-path'};
 export function viewKey(s){

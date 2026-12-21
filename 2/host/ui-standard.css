@@ -12,8 +12,16 @@
    --ui-card-padding:10px;
    --ui-target:44px;
    --ui-font:system-ui,-apple-system,"Segoe UI",sans-serif;
+   --sans:var(--ui-font);
+   --head:var(--ui-font);
    --ui-muted:color-mix(in srgb,var(--ink,var(--fg,var(--text,#1c1f24))) 76%,var(--bg,#fff));
  }
+ /* Native text on working surfaces; leave explicit code, SVG marks,
+    technical drawings, and printed/film typography alone. */
+ :root[data-ui-standard=readable] body:not(.theater){font-family:var(--ui-font);font-weight:400}
+ :root[data-ui-standard=readable]:not([data-view=wall]) body:not(.theater) :is(main,nav,#app,.page,.triage-shell,.workspace-tree,.lab-nav-dialog) :is(p,li,label,.v-label,.v-chip,.cardmeta,.hint,.fact,.badge,td,th):not(:is(code *,pre *,.code-editor *,.brand *,.wordmark *)){font-family:var(--ui-font)!important;line-height:var(--ui-line)}
+ .current-app-mark{display:block;object-fit:contain;width:25px;height:25px;flex:0 0 25px;border-radius:5px;align-self:center;margin-inline:2px 3px}
+ @media(max-width:360px){.current-app-mark{width:22px;height:22px;flex-basis:22px;margin-inline:0}}
  /* Standard content elements across native views and standalone workbenches.
     The scoped importance is purposeful: many existing views hardcode bold
     font shorthands and hover underlines. The shared contract owns these. */

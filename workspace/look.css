@@ -1,10 +1,10 @@
 /* The TaskIAP look, one for both: 1.0 (workspace/ws.css) and 2.0 (2/host/tab.css) start from it. Its tokens (cool greys,
-   cyan for actions, pink for the brand, used sparingly; Barlow Condensed headings over Atkinson Hyperlegible; light and dark,
+   cyan for actions, pink for the brand, used sparingly; native readable system font on both headings and body; light and dark,
    data-theme overriding the system's), and the frame: the dark side menu with each app's icon, the bar along the top with the
    project picker, search and the buttons, and how they fold on narrow screens. */
 :root{color-scheme:light dark;--bg:#f3f4f6;--panel:#fff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--side:#2b2f36;--sideink:#eef0f3;--sidemut:#a4abb6;--pk:#d1007a;--hv:#007a8f;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8);
   --good:#1f7a4d;--goodbg:#e3f3e8;--warn:#9a6200;--warnbg:#fbf0d9;--bad:#c62828;--badbg:#fde8e7;--open:#007a8f;--openbg:#dcf6fa;--mutbg:#e3e6ea;--focus:#007a8f;
-  --s1:#007a8f;--s2:#6f42c1;--s3:#d1007a;--sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Barlow Condensed","Arial Narrow",sans-serif}
+  --s1:#007a8f;--s2:#6f42c1;--s3:#d1007a;--sans:system-ui,-apple-system,"Segoe UI",sans-serif;--head:var(--sans)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--panel:#1f2228;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#262a31;--side:#101216;--pk:#ff4fa8;--hv:#3ad7ea;--focus:#3ad7ea;--goodbg:#13301d;--good:#3ecf7a;--warnbg:#3a2b0d;--warn:#f0b429;--badbg:#3d1514;--bad:#ff6b66;--openbg:#0e3a42;--open:#3ad7ea;--mutbg:#30343c;--s1:#3ad7ea;--s2:#b48cff;--s3:#ff4fa8}}
 :root[data-theme=dark]{--bg:#16181d;--panel:#1f2228;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#262a31;--side:#101216;--pk:#ff4fa8;--hv:#3ad7ea;--focus:#3ad7ea;--goodbg:#13301d;--good:#3ecf7a;--warnbg:#3a2b0d;--warn:#f0b429;--badbg:#3d1514;--bad:#ff6b66;--openbg:#0e3a42;--open:#3ad7ea;--mutbg:#30343c;--s1:#3ad7ea;--s2:#b48cff;--s3:#ff4fa8}
 /* the frame */

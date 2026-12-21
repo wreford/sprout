@@ -2166,7 +2166,7 @@ function openDoc(id) {
   if (!doc.tour) { rebuild(); loadOtherFiles(); }
   if(harbour){const u=new URL(location.href);u.hash="";for(const k of ["part","kind"])u.searchParams.delete(k);
     if(doc.r){u.searchParams.set("part",doc.r.id);u.searchParams.set("kind",doc.r.kind)}history.replaceState(null,"",u)}
-  else if (location.hash.slice(1) !== doc.id) history.replaceState(null, "", "#" + doc.id);
+  else if (location.hash.slice(1) !== doc.id) history.replaceState(null, "", location.pathname + location.search + "#" + doc.id);
 }
 // projects made with QuickStart: kept in this browser, each with the file as the wizard wrote it (Revert goes back to
 // that) and the edits since as its draft, like any model
@@ -4401,7 +4401,7 @@ function whatsNew(force = false) {
   // the first visit: nothing is new yet, so three ways in instead of the list of what changed
   if (!force && !seen) {
     if (!$("#tour").hidden || !$("#quickstart").hidden) return;
-    const ways = [["Take the walkthrough", "the site offices typed in a section at a time, with a word on each: about five minutes", () => { card.hidden = true; history.replaceState(null, "", "#walkthrough"); openTour(); }],
+    const ways = [["Take the walkthrough", "the site offices typed in a section at a time, with a word on each: about five minutes", () => { card.hidden = true; history.replaceState(null, "", location.pathname + location.search + "#walkthrough"); openTour(); }],
       ["Start a job of your own", "a few questions, and the first model is written for you", () => { card.hidden = true; openQuickStart(); }],
       ["Look around", phone() ? "drag to turn the model, tap a part to find its code, change a number and watch it follow" : "drag to turn the model, click a part to find its code, change a number and watch it follow. F1 for help", () => { card.hidden = true; }]];
     card.innerHTML = `<div class="nh"><b>Three ways in</b><button aria-label="Close">✕</button></div><p class="nl">A model, its schedule, its cost and the codes it must meet, written as one program.${doc && doc.id === "compound" ? " This one is site offices for a tower job." : ""}</p>` + ways.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
@@ -4409,7 +4409,7 @@ function whatsNew(force = false) {
     return;
   }
   const items = [["Held to the codes", "site offices for a tower job, with 23 requirements from the OHSA, the Building Code, the AODA, the Fire Code, the electrical code and the owner's site standard weighed against the design: the ones not met flagged, never fixed behind your back", go("compound", () => toggleReqs(true))],
-    ["The walkthrough, new", "the site offices typed in section by section: parts, an assembly, Play, the plan, the requirements, the estimate, who decides", () => { card.hidden = true; history.replaceState(null, "", "#walkthrough"); openTour(); }],
+    ["The walkthrough, new", "the site offices typed in section by section: parts, an assembly, Play, the plan, the requirements, the estimate, who decides", () => { card.hidden = true; history.replaceState(null, "", location.pathname + location.search + "#walkthrough"); openTour(); }],
     ["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
     ["One engine", "activities CPM dates for you; crews cost what their days cost; time, cost and risk in the same forecast runs; a risk register with a heat map", go("northshore", () => toggleEstimate(true))],
     ["Inspect a name", "Ctrl+I on a name, or type an expression: its value, fields, who uses it, and what the schedule and estimate say of it", go("northshore", () => inspect("hot-functional-test"))],
@@ -4507,11 +4507,11 @@ async function shareLink() {
 async function openShared(hash) {
   const [id, packed] = hash.split("/c=");
   // a shared version that hung this browser last time isn't run again from the same link
-  if (hungLastTime === id) { history.replaceState(null, "", "#" + id); openDoc(id); return; }
+  if (hungLastTime === id) { history.replaceState(null, "", location.pathname + location.search + "#" + id); openDoc(id); return; }
   try {
     const code = await unsqueeze(packed);
     // a project made in another browser has no model of that name here: its code opens in the blank model instead
-    if (!EXAMPLES.some(d => d.id === id)) { store.set("pide.code.blank", code); history.replaceState(null, "", "#blank"); openDoc("blank"); toast(`"${id}" was made in another browser, so its shared code is open here in the blank model. Save it as a project to keep it.`); return; }
+    if (!EXAMPLES.some(d => d.id === id)) { store.set("pide.code.blank", code); history.replaceState(null, "", location.pathname + location.search + "#blank"); openDoc("blank"); toast(`"${id}" was made in another browser, so its shared code is open here in the blank model. Save it as a project to keep it.`); return; }
     store.set("pide.code." + id, code);   // the shared code becomes this browser's draft of the model
     openDoc(id); toast("Opened a shared version. Revert goes back to the original.");
   } catch (e) { openDoc(id); toast("That link's model couldn't be read, so here is the original"); }

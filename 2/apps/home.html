@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en-CA">
 <head>
+<link rel="canonical" href="https://taskiap.com/app/home/">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Project home · TaskIAP BETA</title>
 <meta name="description" content="the project on one page, as tiles. How it fits together, the finish, the cost, the share done, what needs you today, what waiting costs, the critical path and the next three weeks; each app's figures…">
 <!-- a page draws what it likes (decision 119): pictures only from this site, a data or blob address or the map's tiles, so a page can't send what it reads anywhere by drawing a picture -->
 <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob: https://tile.openstreetmap.org">
-<link rel="icon" href="/icons/home-180.png">
+<link rel="icon" href="/icons/taskiap-mark.svg">
 <script>// the app: ?name=rfi, or the page's own name (rfi.html, the page as built: tools/prerender; its base, from the one-file download); light or dark set before the first paint
 self.appName = new URLSearchParams(location.search).get('name') || (new URL(document.baseURI).pathname.match(/\/([a-z][a-z0-9-]*)\.html$/) || [])[1] || ''; if (self.appName === 'app') self.appName = '';
 try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}

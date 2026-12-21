@@ -2,7 +2,8 @@
 // the top with the menu (a phone's), Find, the light-or-dark button. One list of
 // apps: 2/apps/index.html, which the host reads too. A page keeps its own parts (.top, #edit, #app, the footer,
 // where the demonstration's one line is); this wraps them. Plain JavaScript, no Sprout: the plain pages wear it as the Sprout apps do.
-import {brandImage} from './brands.js';
+import {installBrandChrome} from './brands.js';
+import {sourcePath,canonicalHref} from './canonical-routes.js';
 import { icon } from './icons.js';
 import { GLOSSARY } from './glossary.js';
 import { VIEWS, routeOf } from './workspace-views.js';
@@ -22,7 +23,7 @@ const de = document.documentElement, dark = () => de.dataset.theme === 'dark' ||
 try { const t = localStorage.getItem(THEME); if (t) de.dataset.theme = t } catch (e) {}
 
 // which page this is: app.html?name=rfi or rfi.html is rfi, budget.html budget, the SQLite page sqlite, the list apps
-const here = (() => { const u = new URL(location.href), f = u.pathname.split('/').filter(Boolean);
+const here = (() => { const u = new URL(location.href), f = sourcePath(u.pathname).split('/').filter(Boolean);
   if (f.at(-1) === 'app.html') return u.searchParams.get('name') || ''; if (f.at(-2) === 'sqlite' || f.at(-1) === 'sqlite') return 'sqlite';
   const last = (f.at(-1) || '').replace(/\.html$/, ''); return last === 'index' || last === 'apps' ? 'apps' : last })();
 const nameOf = href => { const u = new URL(href, LIST); return u.searchParams.get('name') || (u.pathname.includes('/parametricIDE/') ? 'parametricIDE' : (u.pathname.split('/').filter(Boolean).at(-1)||'').replace(/\.html$/, '')) };
@@ -40,7 +41,7 @@ if (page && top) {
   document.body.classList.add('framed');
   const shell = made || Object.assign(document.createElement('div'), { className: 'shell' });
   if (!made) {
-    shell.innerHTML = `<aside id="side" aria-label="Tools"><a class="brand" href="${new URL('home.html', LIST).href}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>One store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
+    shell.innerHTML = `<aside id="side" aria-label="Tools"><a class="brand" href="${canonicalHref(new URL('home.html', LIST).href,LIST)}"><span><img class="brandic" alt="" width="28" height="28">Task<b>IAP</b> <small class="beta">BETA</small></span><small>One store, this browser</small></a><nav id="nav"></nav></aside><div class="mainwrap"></div>`;
     page.before(shell); shell.querySelector('.mainwrap').append(top, page);
     // the bar: its own links go to the menu; Edit (an app's) stays, Find (the host's) comes in before it
     const edit = top.querySelector('#edit'); top.textContent = '';
@@ -71,6 +72,7 @@ if (page && top) {
   const close = Object.assign(document.createElement('button'), { className: 'launcher-close', type: 'button', textContent: '×' });
   close.setAttribute('aria-label', 'Close tools'); side.querySelector('.brand').after(close);
   const shade = Object.assign(document.createElement('div'), { className: 'launcher-shade' }); shade.hidden = true; shell.prepend(shade);
+  installBrandChrome(top,routeOf(location.href),menu);
   menu.setAttribute('aria-controls', 'side'); menu.setAttribute('aria-expanded', 'false');
   const refreshViewLinks = () => shell.querySelector('#nav')?._tree?.refresh();
   const setMenu = (open, restore = false) => {
@@ -151,7 +153,7 @@ import('./news.js').then(({ NEWS }) => { const KEY = 'taskiap.news-seen', newest
 }).catch(() => {});
 
 // Shared local command line on every framed application.
-if (location.pathname.includes("/2/apps/")) import("./hal-bar.js").catch(() => {});
+if (sourcePath(location.pathname).includes("/2/apps/")) import("./hal-bar.js").catch(() => {});
 
 // Only explicit introduction links load the opt-in app welcome module.
 if (new URLSearchParams(location.search).has("intro")) import("./app-welcome.js").catch(() => {});

@@ -23,7 +23,7 @@ elif ! $G merge -q --no-edit -m "Publish $(git -C $R log --format='%h %s' -1 $SH
   $G merge --abort 2>/dev/null; echo "MERGE CONFLICT: merge origin/$B into your work, resolve, commit, and run vp.sh again"; exit 1; fi
 # the generated files follow the merged result (2.0's pages as built, needing Playwright's Chromium; the home page's 1.0 and 2.0 section, the offline copy, then the source viewer's list, which counts its files)
 ln -sfn $R/tools/offline/node_modules $S/stable/tools/offline/node_modules
-(cd $S/stable && NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules} node tools/prerender/build.mjs >/dev/null && node tools/home/build.mjs >/dev/null) && (cd $S/stable/tools/offline && node build.mjs >/dev/null) && (cd $S/stable && node tools/source/build.mjs >/dev/null) || { echo "a generated-file build failed"; exit 1; }
+(cd $S/stable && NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules} node tools/prerender/build.mjs >/dev/null && node tools/home/build.mjs >/dev/null && node tools/routes/build.mjs >/dev/null) && (cd $S/stable/tools/offline && node build.mjs >/dev/null) && (cd $S/stable && node tools/source/build.mjs >/dev/null) || { echo "a generated-file build failed"; exit 1; }
 rm -f $S/stable/tools/offline/node_modules
 if [ -n "$($G status --porcelain)" ]; then $G add -A && $G commit -q -m "Generated files follow the merge" -m "$TR"; fi
 python3 -m http.server 8895 --directory $S/stable > /dev/null 2>&1 & SERVER=$!; trap "kill $SERVER 2>/dev/null" EXIT

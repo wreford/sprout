@@ -1,3 +1,4 @@
+import {sourcePath} from "./canonical-routes.js";
 // A local, read-only command conversation. No provider, posts or project writes.
 import {VIEWS,viewKey,viewURL,currentContext,routeOf,PROJECT} from './workspace-views.js';
 import {mountViews} from './workspace-switcher.js';
@@ -133,7 +134,7 @@ body:has(#side.open) taskiap-hal-bar{visibility:hidden}
   view(0)
   if(new URLSearchParams(location.search).get('hal')==='thread'){ let started=false; const run=()=>{if(!started){started=true;ask('/thread')}}; if(window.appName){addEventListener('projects',run,{once:true});setTimeout(run,1200)} else run() }
 }
-if(new URLSearchParams(location.search).has('hal-embed')&&window.parent!==window&&location.pathname.endsWith('/pulse.html')){
+if(new URLSearchParams(location.search).has('hal-embed')&&window.parent!==window&&sourcePath(location.pathname).endsWith('/pulse.html')){
   const style=document.createElement('style')
   style.textContent='#side,.mainwrap>.top,.page>footer{display:none!important}.shell{display:block!important}.mainwrap{margin:0!important;width:100%!important}.page{padding:.35rem!important}'
   document.head.append(style)

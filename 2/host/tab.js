@@ -1,3 +1,5 @@
+import {canonicalHref} from "./canonical-routes.js";
+const canonicalNavigation=typeof window!=="undefined"&&window.parent===window&&!new URLSearchParams(location.search).has("embed");
 import "./ui-standard.js";
 // The host's tab: it starts the worker, draws the views the worker sends (patching the page's elements in place, so a
 // text box being typed into is never replaced), and sends back the `on` of what's pressed or typed into. No Sprout runs
@@ -126,7 +128,7 @@ function patch(el, n) {
   if (!el || el._tag !== tag) { const fresh = document.createElement(TAGS[tag]); fresh._tag = tag; fresh.className = 'v-' + tag; if (el) { if(self.appName==="site")disposeSiteTree(el);el.replaceWith(fresh) } el = fresh; make(el, tag) }
   el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
   el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
-  if (tag === 'link') { if (allowed(n.go)) el.href = n.go ?? ''; else el.removeAttribute('href') }   // an address not allowed: its kids as plain text
+  if (tag === 'link') { if (allowed(n.go)) el.href = canonicalNavigation?canonicalHref(n.go ?? '',document.baseURI):n.go ?? ''; else el.removeAttribute('href') }   // an address not allowed: its kids as plain text
   if (n.anchor || el.id) el.id = n.anchor || '';   // what a pill jumps to
   if (/^pop( |$)/.test(n.class ?? '') && !el._shown) { el._shown = 1; if (!matchMedia('(pointer: coarse)').matches) requestAnimationFrame(() => el.querySelector('input')?.focus()) }   // a menu just opened (⌃P), or the IDE's palette: its box takes the keys
   if (tag === 'label') { const today = /(^| )today( |$)/.test(n.class ?? '') || !!(self.appName==='wbs' && n.formula); if (today !== el.hasAttribute('tabindex')) { if (today) { el.tabIndex = 0; if(!n.formula) el.setAttribute('role', 'button'); else el.setAttribute('aria-keyshortcuts','Shift+F10') } else { el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-keyshortcuts') } } }   // the date at the top: the way into the past, by keyboard too
@@ -655,7 +657,7 @@ function itemsFor(t, fill) {
     return {head:{id:'SITE',title:x.label||'Map selection'},groups:[[
       {text:'X-ray',focus:false,act:()=>openXray(x,t.el)},
       element&&x.model&&{text:'Inspect & measure',href:`/2/apps/site-inspect.html?project=${enc(x.project||'')}&model=${enc(x.model)}&object=${enc(x.id)}`},
-      element&&{text:'Copy element link',copy:new URL(`/2/apps/site.html?show=${enc(x.id)}`,location.origin).href}
+      element&&{text:'Copy element link',copy:new URL(canonicalHref(`/2/apps/site.html?show=${enc(x.id)}`),location.origin).href}
     ]]};
   }
   const past = !!asOf?.back, asOfItem = { text: 'As of…', act: from => openPicker(from), focus: false }, now = past && { text: 'Back to today', act: () => send({ host: 'time', event: { on: 'now' } }) };

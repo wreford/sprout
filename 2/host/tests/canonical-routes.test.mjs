@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
+import {APP_ROUTES,canonicalHref,canonicalEntry,sourcePath} from '../canonical-routes.js';
+import {routeOf,contextOf,viewURL} from '../workspace-views.js';
+import {brandURL} from '../brands.js';
+const root=new URL('../../../',import.meta.url);
+for(const [key,[slug,source]] of Object.entries(APP_ROUTES)){
+ const alias='/app/'+slug+'/',q='?project=harbour-island&show=example-id&intro=off'+(key==='xtrud-study'?'&view=study':'')+'#record';
+ assert.equal(canonicalHref(source+q),alias+q);
+ assert.equal(canonicalHref(alias+q),alias+q);
+ assert.equal(canonicalHref(alias+'index.html'+q),alias+q);
+ assert.equal(sourcePath(alias),source);
+ assert.equal(canonicalEntry(alias).key,key);
+ assert.equal(routeOf(alias+q),routeOf(source+q));
+ assert.deepEqual(contextOf(alias+q),contextOf(source+q));
+ assert.ok(existsSync(new URL(source.slice(1),root)));
+ const html=readFileSync(new URL(alias.slice(1)+'index.html',root),'utf8');
+ assert.ok(html.includes('<base href="'+source+'">'));
+ assert.ok(html.includes('<link rel="canonical" href="https://taskiap.com'+alias+'">'));
+ if(brandURL(key))assert.ok(existsSync(new URL(brandURL(key).slice(1),root)));
+}
+assert.equal(canonicalHref('/2/lab/'),'/app/lab/');
+assert.equal(canonicalHref('https://another.example/2/apps/wbs.html?test=1'),'https://another.example/2/apps/wbs.html?test=1');
+assert.equal(canonicalHref('/2/apps/app.html?name=wbs'),'/2/apps/app.html?name=wbs');
+assert.equal(canonicalHref('#start-again'),'#start-again');
+assert.equal(routeOf('/app/core/?project=harbour-island#workbench=actions'),'core-workbench');
+assert.equal(routeOf('/app/pack/?view=jar'),'pack-jar');
+assert.equal(routeOf('/app/xtrud-study/?view=study'),'xtrud-study');
+assert.equal(canonicalHref('/2/apps/xtrud.html?intro=xtrud#house'),'/app/xtrud/?intro=xtrud#house');
+assert.equal(canonicalHref('/2/apps/xtrud.html?view=study&model=harbour-model'),'/app/xtrud-study/?view=study&model=harbour-model');
+assert.equal(routeOf('/app/rounds/?view=checks'),'rounds-pack');
+assert.equal(viewURL('personal-todo',{project:'other'}),'/app/my-tasks/');
+console.log('17 canonical source aliases: query/hash, app identity, context, assets, old URLs, and privacy passed');

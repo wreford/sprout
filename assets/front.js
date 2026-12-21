@@ -1,3 +1,4 @@
+import {canonicalHref} from "../2/host/canonical-routes.js";
 import {brandImage,brandOf} from '../2/host/brands.js';
 import {mountTree} from '../2/host/workspace-tree.js';
 import {introsEnabled} from '../2/host/app-launch.js';
@@ -127,7 +128,7 @@ for (const [title, entries] of groups) {
     const hasIntro=Boolean(brandOf(slug)?.intro)||slug==='path-fmc';
     if(hasIntro&&introsEnabled())dest.searchParams.set('intro', slug);
     if(slug==='iap')dest.searchParams.set('project','harbour-island');
-    button.href = dest.href;
+    button.href = canonicalHref(dest.href,location.href);
     button.addEventListener('click',()=>{const u=new URL(button.href);if(hasIntro&&introsEnabled())u.searchParams.set('intro',slug);else u.searchParams.delete('intro');button.href=u.href},{capture:true});
     button.setAttribute('aria-label', 'Open ' + label + (slug==='lab'?'':' app') + (hasIntro?' with introduction':''));
 

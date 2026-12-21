@@ -1,3 +1,4 @@
+import {sourcePath,canonicalHref} from "./canonical-routes.js";
 // The right-click menu (decision 144; the owner, 18DEC2026: "Where is my right click menu?"), one for every page: a
 // right-click on a record (or a long press on a touch screen, or the keyboard's menu key, or Shift+F10) opens a small menu
 // at the pointer with what can be done with it; on empty space, the page's own few. The page says what is under the
@@ -72,7 +73,7 @@ export function show(target, { x = 0, y = 0, sheet = false, from = document.acti
   if (scrim) { scrim.addEventListener('click', () => close()); document.body.append(scrim) }
   document.body.append(m);
   open = { m, scrim, target, sheet, x, y, from, keyed, opened: new Set(), done: false };
-  const fill = got => { if (open?.m !== m) return; const path=(location.pathname.replace(/^\//,'').replace(/\/$/,'/index.html')||'index.html'); const sourceLink='/2/editor/site.html?file='+encodeURIComponent(path); open.got = {...got,groups:[...(got.groups||[]),[{text:'Edit site source',href:sourceLink}]]}; draw(); m.dataset.ready = got.ready === false ? '' : '1' };
+  const fill = got => { if (open?.m !== m) return; const path=(sourcePath(location.pathname).replace(/^\//,'').replace(/\/$/,'/index.html')||'index.html'); const sourceLink='/2/editor/site.html?file='+encodeURIComponent(path); open.got = {...got,groups:[...(got.groups||[]),[{text:'Edit site source',href:sourceLink}]]}; draw(); m.dataset.ready = got.ready === false ? '' : '1' };
   fill((target.items ?? config.itemsFor)(target, fill));
   m.addEventListener('keydown', key); m.addEventListener('click', clicked);
   requestAnimationFrame(() => { if (open?.m === m) ((keyed && items()[0]) || m).focus({ preventScroll: true }) });
@@ -155,11 +156,11 @@ export function askDate(anchor, { min = '', max = '', value = '' }, pick) {
 // record, any other is the page it opens; Open, Open in a new tab (at a desk), Copy link, and a record's id
 export function linkTarget(el) {
   const a = el.closest?.('a[href]'); if (!a || a.closest('.top, #side, footer, nav') || !/^https?:/.test(a.href)) return null;
-  const u=new URL(a.href), route=u.pathname.split('/').at(-1)?.replace(/\.html$/,'');
+  const u=new URL(a.href), route=sourcePath(u.pathname).split('/').at(-1)?.replace(/\.html$/,'');
   let id=u.searchParams.get('show'),kind=REGISTER_BY_ROUTE.get(route)?.kind||({pulse:'field-reports',schedule:'activities',path:'activities',wbs:'wbs',pack:'wbs',rounds:'round-plans'})[route]||'';
   if(route==='rounds'&&u.searchParams.get('kind')){const k=u.searchParams.get('kind');kind=k==='package'?'wbs':Object.hasOwn(SNAPSHOT_DATASETS,k)?k:kind;}
   if(route==='atlas'){const m=/^#rec=([^/]+)\/(.+)$/.exec(u.hash);if(m)try{kind=decodeURIComponent(m[1]);id=decodeURIComponent(m[2])}catch{}}
-  return { el:a,link:a.href,id:id||undefined,kind,project:u.searchParams.get('project')||'',title:a.textContent.trim() };
+  return { el:a,link:new URL(canonicalHref(a.href,location.href),location.href).href,id:id||undefined,kind,project:u.searchParams.get('project')||'',title:a.textContent.trim() };
 }
 export const deskOnly = () => !matchMedia('(pointer: coarse)').matches;
 // App Creator receives record identifiers only. It resolves the exact project cells in its own read-only store query.
@@ -175,7 +176,7 @@ export function creatorLink(id,kind='',project=''){
 // local read-only handoff, not record mutation, network, or a model call.
 export function sproutItem(t){
   if(!t?.id||(t.kind&&!Object.hasOwn(SNAPSHOT_DATASETS,t.kind)))return null;
-  if(t.link){const u=new URL(t.link,location.href);if(u.origin!==location.origin||!u.pathname.startsWith('/2/'))return null}
+  if(t.link){const u=new URL(t.link,location.href);if(u.origin!==location.origin||!sourcePath(u.pathname).startsWith('/2/'))return null}
   return {text:'Open in Sprout',focus:false,act:()=>import('./sprout-context.js').then(m=>t.native?m.queueSnapshot({mode:'record',id:t.id,kind:t.kind,project:t.project}):m.openRecord({id:t.id,kind:t.kind,project:t.project})).catch(e=>displaySproutError(e))};
 }
 export function sproutTableItem({kind,project,ids,total=ids.length,label='Displayed records'}){
@@ -186,7 +187,7 @@ export function sproutTableItem({kind,project,ids,total=ids.length,label='Displa
 function displaySproutError(e){import('./sprout-context.js').then(m=>m.reportError(e))}
 
 export function linkItems(t) {
-  const u=t.link?new URL(t.link,location.href):null, creator=t.id&&u?.origin===location.origin&&u.pathname.startsWith('/2/')&&creatorLink(t.id,'',u.searchParams.get('project')||'');
+  const u=t.link?new URL(t.link,location.href):null, creator=t.id&&u?.origin===location.origin&&sourcePath(u.pathname).startsWith('/2/')&&creatorLink(t.id,'',u.searchParams.get('project')||'');
   return { head: t.id ? { id: t.id, title: t.title !== t.id ? t.title : '' } : null,
     groups: [[{ text: 'Open', href: t.link }, deskOnly() && { text: 'Open in a new tab', href: t.link, tab: true }], [sproutItem(t), creator && { text: 'Build view with blocks', href: creator }], [{ text: 'Copy link', copy: t.link }, t.id && { text: 'Copy id', copy: t.id }]] };
 }
