@@ -68,7 +68,7 @@ export function mountActionOverflow(bar,route=routeOf(location.href)){
  if(!bar||document.querySelector('[data-action-overflow-trigger]'))return false;
  let config=actionSpecs(route,location.pathname);
  if(!config.length)return false;
- const trigger=el('button','action-overflow-trigger','⋯');trigger.type='button';trigger.dataset.actionOverflowTrigger='1';trigger.title='More actions';trigger.setAttribute('aria-label','More actions');trigger.setAttribute('aria-haspopup','dialog');
+ const trigger=el('button','action-overflow-trigger','⋯');trigger.type='button';trigger.dataset.actionOverflowTrigger='1';trigger.title='More actions';trigger.setAttribute('aria-label','More actions');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
  const demo=bar.querySelector('.demo-context'),theme=bar.querySelector('#theme'),anchor=demo||theme||bar.querySelector('[data-hal-anchor]');
  if(anchor)anchor.before(trigger);else bar.append(trigger);
  if(demo)demo.hidden=true;
@@ -93,9 +93,9 @@ export function mountActionOverflow(bar,route=routeOf(location.href)){
    }
    if(!actions.children.length)actions.append(el('p','action-overflow-note','No additional actions are available in this view.'));
    const about=el('a','action-overflow-item','About this demonstration');about.href='/about.html#limits';actions.append(about);
-   dialog.showModal();close.focus({preventScroll:true});
+   trigger.setAttribute('aria-expanded','true');dialog.showModal();close.focus({preventScroll:true});
  };
- close.onclick=hide;dialog.addEventListener('close',()=>trigger.focus({preventScroll:true}));dialog.addEventListener('click',e=>{if(e.target===dialog)hide()});
+ close.onclick=hide;dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');const active=document.activeElement;if(trigger.isConnected&&!trigger.hidden&&(active===document.body||dialog.contains(active)))trigger.focus({preventScroll:true})});dialog.addEventListener('click',e=>{if(e.target===dialog)hide()});
  addEventListener('hashchange',configure);
  return true;
 }

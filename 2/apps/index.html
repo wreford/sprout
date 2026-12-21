@@ -1,22 +1,33 @@
 <!doctype html>
 <html lang="en-CA">
 <head>
-<!-- Catalogue remains available to the shell/prerender parser, but this legacy public URL is no longer a second home. -->
-<script>location.replace(new URL("home.html"+location.search+location.hash,location.href).href)</script>
-<noscript><meta http-equiv="refresh" content="0;url=home.html"></noscript>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Project tools · TaskIAP</title>
-<meta name="description" content="TaskIAP's apps, their records kept in SQLite in this browser.">
+<meta name="description" content="Open the selected TaskIAP project. The project Tools menu is the current directory.">
 <link rel="icon" href="/icons/home-180.png">
 <script src="../host/theme.js"></script>
 <link rel="stylesheet" href="../host/tab.css">
+<style>.legacy-entry{max-width:560px;margin:clamp(24px,8vh,88px) auto;padding:18px;display:grid;gap:12px}.legacy-entry h1{margin:0;font:560 clamp(24px,5vw,32px)/1.25 system-ui,sans-serif;letter-spacing:-.03em}.legacy-entry p{margin:0;font:400 15px/1.5 system-ui,sans-serif}.legacy-entry nav{display:grid;gap:7px;margin:8px 0}.legacy-entry nav a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line,#788892);border-radius:8px;text-decoration:none;color:var(--ink,#243440)}.legacy-entry nav a:focus-visible{outline:3px solid var(--accent,#18a5af);outline-offset:3px}.legacy-entry nav small{color:var(--muted,#63747e);font-size:12px}.legacy-entry a:hover{text-decoration:underline}</style>
+<script type="module" src="./apps-index-route.js"></script>
 </head>
 <body>
-<div class="page">
-<div class="top"><a href="../">TaskIAP <small class="beta">BETA</small></a><span>Project tools</span></div>
-<h1>Project tools</h1>
-<p>Project changes are stored in this browser. Supported record history can be inspected in CORE.</p>
+<main class="legacy-entry">
+<a href="/" aria-label="TaskIAP home">TaskIAP</a>
+<h1>Open project tools</h1>
+<p id="legacy-status" role="status">Opening the selected project…</p>
+<p>The project’s Tools menu contains its available screens and respects its visibility settings. Choose a project if this page does not open automatically.</p>
+<nav aria-label="Choose a project">
+<a href="/2/apps/camp-home.html?project=longlac-camp"><span>Boreal Ridge</span><small>Simple</small></a>
+<a href="/app/home/?project=harbour-island"><span>Harbour Island</span><small>Complex</small></a>
+<a href="/2/apps/trail-home.html?project=cedar-creek-trail"><span>Cedar Creek Footbridge</span><small>Small project</small></a>
+<a href="/"><span>All projects</span><small>Project chooser</small></a>
+</nav>
+<noscript><p>Automatic project routing requires JavaScript. Use one of the project links above.</p></noscript>
+</main>
+<!-- Inert compatibility metadata. The worker and prerender parser read these
+     exact links from the source; they are not a second public app catalogue. -->
+<template id="legacy-app-metadata">
 <!-- a Sprout app's link is marked data-sprout: the host lists it, and tools/prerender/build.mjs builds its page (<name>.html) -->
 <ul id="apps">
 <li><a href="home.html" data-sprout>Project home</a>: the project on one page, as tiles. How it fits together, the finish, the cost, the share done, what needs you today, what waiting costs, the critical path and the next three weeks; each app's figures and chart as a tile of its own; what changed since you last looked. Arrange moves, resizes, adds and takes off tiles; your layout is kept for you. A line for the wall. On a big screen, or a phone held landscape, it fills one screen. Find (Ctrl-K or ⌘-K) on every page finds any app, record or person as you type.</li>
@@ -80,9 +91,9 @@
 <li><a href="pipeline.html" data-sprout>Opportunities</a>: The pipeline: work we're pursuing, its stage, value and chance.</li>
 <li><a href="interactions.html" data-sprout>Interactions</a>: Calls, meetings and emails with clients and partners, linked to what they were about.</li>
 </ul></details>
+<h2>Canonical specialist record owners</h2>
+<ul><li><a href="document-workspace.html">Document control</a></li><li><a href="../lab/contract-blackout.html">Contract deliverables</a></li><li><a href="quantity-progress.html">Quantity progress</a></li><li><a href="commercial-controls.html">Commercial controls</a></li><li><a href="transmittal-workspace.html">Transmittals</a></li><li><a href="model-federation.html">Model coordination</a></li></ul>
 <p>Under the apps: <a href="../sqlite/">SQLite</a>, the database they all share, read-only: browse its tables and records, and run SQL.</p>
-<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
-</div>
-<script type="module" src="../host/frame.js"></script>
+</template>
 </body>
 </html>

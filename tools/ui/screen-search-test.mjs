@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {words,matches,searchable} from '../../2/host/search-index.js';
+import {toolSearchText,visibleToolRows,LAB_ONLY,WORK_NAV_KEYS} from '../../2/host/workspace-navigation.js';
+import {readVisibility} from '../../2/host/workspace-visibility.js';
+import {HARBOUR,TRAIL,MINING} from '../../2/host/project-workspace.js';
+
+for(const [key,query] of [['pulse','Field execution'],['pack','Field execution'],['schedule','Planning'],['xtrud','Xtrůd'],['xtrud','xtrud'],['requirements','TRACE'],['iap-room','IAP'],['wbs','work breakdown'],['rounds','walkdowns']])assert.ok(matches(toolSearchText(key),query),key+' / '+query);
+assert.deepEqual(words('What-if / Xtrůd'),['what','if','xtrud']);
+assert.ok(matches(searchable('what-if Monte Carlo'),'what if Monte-Carlo'));
+const selected=new Set(['home','pulse','pack','lab','path-multiverse','atlas']);
+const rows=visibleToolRows(HARBOUR,selected);
+assert.ok(rows.some(r=>r.name==='pulse'));assert.ok(rows.some(r=>r.name==='pack'));assert.ok(!rows.some(r=>r.name==='schedule'));
+assert.ok(rows.every(r=>selected.has(r.name)&&!LAB_ONLY.has(r.name)));
+assert.equal(rows.filter(r=>matches(r.aliases,'field execution')).map(r=>r.name).join(','),'pulse,pack');
+assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
+const hidden={getItem:()=>JSON.stringify(['pulse'])};
+assert.deepEqual(visibleToolRows(HARBOUR,readVisibility(HARBOUR,hidden)).map(r=>r.name),['home','pulse']);
+assert.deepEqual(visibleToolRows(TRAIL,readVisibility(TRAIL,hidden)).map(r=>r.name),['home']);
+assert.ok(visibleToolRows(MINING,readVisibility(MINING)).every(r=>r.name!=='lab'&&!LAB_ONLY.has(r.name)));
+assert.ok(visibleToolRows(HARBOUR,new Set(WORK_NAV_KEYS)).every(r=>!LAB_ONLY.has(r.name)));
+console.log('Screen/tool index: category/direct links, aliases, punctuation/accent matching, visibility, workspace restrictions and no Lab-only leaks passed');

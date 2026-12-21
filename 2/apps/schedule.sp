@@ -18,7 +18,7 @@ examples :
 start :
   loading : false, load-refs : [], load-ks : [], load-step : 0
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], acts : [], open : [], begin : [], who : "", sel : "", note : "", nodes : [], components : [], requirements : [], scope-nodes : [], selected-context : [], area : ""
-  zoom : "month", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false, trace-more : false
+  zoom : "month", only : "all", tab : "gantt", gen : 0, odds : [], ran : false, menu : false, key : false, trace-more : false, logic-more : false
   plan : [rows : [], finish : "", base : ""]
   wall : [notes : [], trade : "", text : "", days : "5", picked : "", weeks : 8, confirm : []]
   iap : []
@@ -65,7 +65,7 @@ planned :
   s |
   mine : (in-view [s acts, s view] each [a | a .. [length : days-of a]])
   g : (s gen + 1)
-  t : (if (mine count = 0) [s .. [gen := g, plan := start plan], s .. [gen := g, plan := plan-of [mine, s today, s open]]])
+  t : (if (mine count = 0) [s .. [gen := g, ran := false, odds := [], plan := start plan], s .. [gen := g, ran := false, odds := [], plan := plan-of [mine, s today, s open]]])
   (go : [on : "odds", gen : g] later, t)
 
 #scope-lookup : "Only the WBS IDs directly assigned to scheduled activities and their exact parent chain, read in batches through the common store. In fixture/pure contexts without related, the same ancestor closure operates on the provided rows."
@@ -80,7 +80,9 @@ scope-lookup : [nodes ids |
 opened : [s e | found : "activities" records, g : (s gen + 1), go : [on : "load-scope", gen : g] later, s .. [loading := true, gen := g, today := e today, who := e who, begin := e, view := (e project view-of), acts := found, open := [], plan := start plan, ran := false, odds := [], sel := "", selected-context := [], load-step := 0, load-ks := [], load-refs := []]]
 
 -- Exact candidates are selected in SQLite, then the same native hold resolver
--- verifies links. One read per event keeps startup out of the 5s turn limit.
+-- verifies links. The host already deduplicates reference IDs with a Set; do not
+-- run Sprout unique (quadratic) over all component/requirement IDs first.
+-- One read per event keeps startup out of the 5s turn limit.
 near-records : [kind refs | if (refs count = 0) [[], (got : (try [kind related [references : refs]]), if ((got get "ok") = none) [kind records, got ok])]]
 load-scope : [s e |
   if (e gen != (s gen)) [s, (
@@ -88,14 +90,14 @@ load-scope : [s e |
     scope : scope-lookup [[], ws]
     cs : near-records ["components", refs]
     go : [on : "load-requirements", gen : s gen] later
-    s .. [nodes := scope, scope-nodes := scope, components := cs, load-refs := (refs .. (cs each [c | c id]) unique)]
+    s .. [nodes := scope, scope-nodes := scope, components := cs, load-refs := (refs .. (cs each [c | c id]))]
   )]
 ]
 load-requirements : [s e |
   if (e gen != (s gen)) [s, (
     qs : near-records ["requirements", s load-refs]
     go : [on : "load-hold-kind", gen : s gen] later
-    s .. [requirements := qs, load-refs := (s load-refs .. (qs each [q | q id]) unique), load-ks := [components : s components, requirements : qs], load-step := 1]
+    s .. [requirements := qs, load-refs := (s load-refs .. (qs each [q | q id])), load-ks := [components : s components, requirements : qs], load-step := 1]
   )]
 ]
 load-hold-kind : [s e |
@@ -141,8 +143,8 @@ shifted :
   s a b |
   saved : ("activities" save b)
   t : planned (s .. [acts := held [s acts, b]])
-  before : (s plan rows)
-  moved : (t plan rows keep [x | x id != (a id) and (before keep [y | y id = (x id) and (y start != (x start))] count > 0)])
+  before : ((s plan rows each [y | [y id, y]]) from-pairs)
+  moved : (t plan rows keep [x | y : (before get (x id)), x id != (a id) and (y != none) and ((y start != (x start)) or (y finish != (x finish)))])
   r : row-of [t, a id]
   t .. [note := "{a name}: {r start ddmmmyyyy} to {r finish ddmmmyyyy}, {r days} working day{plural (r days)}.{if (moved count = 0) ["", " Moved with it: {moved each [x | x name] join ", "}."]}"]
 
@@ -244,6 +246,8 @@ update :
     "tab", state .. [tab := event is, note := ""]
     "pick", if (state sel = (event id)) [state .. [sel := "", selected-context := [], note := "", trace-more := false], selected [state, event id]]
     "trace-more", state .. [trace-more := (state trace-more = false)]
+    "logic-more", state .. [logic-more := (state logic-more = false)]
+    "logic-pick", selected [state .. [area := "", only := "all", tab := "gantt"], event id]
     "drag", dragged [state, event]
     "days", change-days [state, event id, event text]
     "step", stepped [state, event]
@@ -302,7 +306,7 @@ context-of : [s a queried |
   [id : a id, mapped : mapped count, packages : packages, qs : (qs each [q | [id : q id]])]
 ]
 
-selected : [s id | a : act-of [s, id], if (a = none) [s, (got : (try [context-of [s, a, true]]), ctx : (if ((got get "ok") = none) [context-of [s, a, false], got ok]), s .. [sel := id, selected-context := ctx, note := "", trace-more := false])]]
+selected : [s id | a : act-of [s, id], if (a = none) [s, (got : (try [context-of [s, a, true]]), ctx : (if ((got get "ok") = none) [context-of [s, a, false], got ok]), s .. [sel := id, selected-context := ctx, note := "", trace-more := false, logic-more := false])]]
 
 activity-context : [s r |
   a : act-of [s, r id]
@@ -319,6 +323,23 @@ activity-context : [s r |
   ] .. (if (qs count > 1 and (s trace-more)) [trace-links, []])) .. [class : "sched-context"]
 ]
 
+#logic-rows : "Exact relationship direction, type and signed working-day lag. Read the successor's lag field for either incoming or outgoing edges. No extra records or schedule edits."
+logic-rows : [s r |
+  label-of : [kind | kind match ["fs", "FS", "ss", "SS", "ff", "FF", "sf", "SF", any, kind]]
+  edge : [successor predecessor target kind direction |
+    a : (act-of [s, successor]), target-row : (row-of [s, target])
+    lags : (field-or [a, "lag", []]), lag : (lags get predecessor else 0)
+    [id : target, name : (if (target-row = none) [target, target-row name]), kind : (label-of kind), lag : lag, direction : direction]
+  ]
+  incoming : (r after each [l | edge [r id, l 1, l 1, l 2, "Predecessor"]])
+  outgoing : (s plan rows each [x | x after keep [l | l 1 = (r id)] each [l | edge [x id, r id, x id, l 2, "Successor"]]] fold [[], [acc ls | acc .. ls]])
+  incoming .. outgoing
+]
+logic-panel : [s r |
+  edges : logic-rows [s, r]
+  if (edges count = 0) [nothing, column ([button [(if (s logic-more) ["Hide dependency details", "Inspect {edges count} dependencies"]), [on : "logic-more"]]] .. (if (s logic-more) [edges each [e | button ["{e direction} · {e kind}{if (e lag = 0) ["", " · {if (e lag > 0) ["+", ""]}{e lag} wd"]} · {e name}", [on : "logic-pick", id : e id]]], []])) .. [class : "sched-logic"]]
+]
+
 #one-activity : "the activity tapped, as a sheet at the bottom: its dates against the baseline, float or critical, what pushed it, what it waits on and what waits on it, PATH's P50 and P80, its constraint, and big steppers to move it or change its days (enable Edit dates to drag bars)"
 detail :
   s r |
@@ -332,6 +353,7 @@ detail :
     para "Waits on {said waits}. Waited on by {said waited}.{if (r constraint = "") ["", " Constraint: {r constraint}."]}{if (r started and (r pct < 100)) [" {r remaining} working days remaining from {if (r retained) [r resume ddmmmyyyy, s today ddmmmyyyy]}.{if (r retained) [" Incoming logic retained; earlier actual start unchanged.", ""]}", ""]}" .. [class : "quiet"]
     link ["schedule-studio.html?project={act-of [s, r id] project}&date={s today}&activity={r id}", [label "Edit logic & preview"]] .. [class : "v-button"]
     activity-context [s, r]
+    logic-panel [s, r]
     if (r p50 = "") [nothing, para "PATH's runs: P50 {r p50 ddmmmyyyy}, P80 {r p80 ddmmmyyyy}; critical in {r chance * 100 + 0.5 floor}% of runs." .. [class : "quiet"]]
     if (r pct >= 100) [nothing, column [if (r started) [nothing, row [label "Move", button ["◀ 1 day earlier", [on : "step", id : r id, part : "move", n : -1]], button ["1 day later ▶", [on : "step", id : r id, part : "move", n : 1]]] .. [class : "steppers"]], if (r milestone) [nothing, row [label (if (r started) ["Remaining days", "Change days"]), button ["− 1 day", [on : "step", id : r id, part : "end", n : -1]], button ["+ 1 day", [on : "step", id : r id, part : "end", n : 1]]] .. [class : "steppers"]], para "In Edit dates mode, the bar's middle moves it and its right end changes its days." .. [class : "quiet"]]]
 
@@ -402,6 +424,9 @@ draw :
 s0 : planned (start .. [acts := examples, view := view-for-tests])
 sent : [s es | es fold [s, [t e | update [t, e]]]]
 tests :
+  (t : planned (s0 .. [ran := true, odds := [["stale", true]]]), [t ran, t odds count]) = [false, 0]
+  (edges : logic-rows [s0, s0 plan rows 3], edges each [e | [e id, e kind, e direction, e lag]]) = [["activity-pad", "FS", "Predecessor", 0], ["activity-wash", "FS", "Predecessor", 0], ["activity-inspect", "FS", "Successor", 0]]
+  (t : s0 .. [acts := (s0 acts each [a | if (a id = "activity-power") [a .. [lag : [activity-pad : -2]], a]])], edges : logic-rows [t, t plan rows 1], hit : (edges find [e | e id = "activity-power"]), [hit direction, hit lag]) = ["Successor", -2]
   [s0 plan rows 3 finish, s0 plan rows 3 critical, s0 plan rows 3 variance, s0 plan rows 3 after count] = ["2027-04-23", true, 2, 2]
   (t : update [s0, [on : "drag", id : "activity-power", part : "move", days : 7]], [t acts 3 start, t plan rows 4 start, t plan rows 4 pushed, t plan rows 4 milestone, t note]) = ["2027-04-28", "2027-05-03", 5, true, "Temporary power and propane: 28APR2027 to 30APR2027, 3 working days. Moved with it: Inspection, site offices."]
   (update [s0, [on : "drag", id : "activity-wash", part : "move", days : 7]]) note starts-with "Washroom trailer and portable toilets has started"
@@ -417,7 +442,7 @@ tests :
   [(draw s0) 1 1 text, (draw s0) 1 2 text] = ["Schedule", "Finish 26APR2027 · on baseline"]
   (t : update [s0, [on : "step", id : "activity-power", part : "move", n : 1]], [t acts 3 start, t acts 3 finish, t plan rows 4 start]) = ["2027-04-22", "2027-04-26", "2027-04-27"]
   (t : update [s0, [on : "step", id : "activity-power", part : "end", n : -1]], [t acts 3 finish, (update [t, [on : "step", id : "activity-wash", part : "move", n : 1]]) note starts-with "Washroom"]) = ["2027-04-22", true]
-  (d : detail [s0, s0 plan rows 3], [d 3 text, d 4 go, d count]) = ["Waits on Gravel pad, Washroom trailer and portable toilets. Waited on by Inspection, site offices.", "schedule-studio.html?project=harbour-island&date=2027-04-19&activity=activity-power", 7]
+  (d : detail [s0, s0 plan rows 3], [d 3 text, d 4 go, d count]) = ["Waits on Gravel pad, Washroom trailer and portable toilets. Waited on by Inspection, site offices.", "schedule-studio.html?project=harbour-island&date=2027-04-19&activity=activity-power", 8]
   (package-lineage [[[id : "a", project : "harbour-island", type : "IWP", parent : "b"], [id : "b", project : "harbour-island", type : "CWP", parent : "a"]], "harbour-island", "a", []] each [n | n id]) = ["b", "a"]
   (u : s0 .. [acts := (s0 acts each [a | if (a id = "activity-power") [a .. [wbs : "iwp-test"], a]]), nodes := [[id : "iwp-test", project : "harbour-island", name : "Test workface", type : "IWP"]], components := [[id : "comp-test", project : "harbour-island", activity : "activity-power"]], requirements := [[id : "req-test", project : "harbour-island", links : "comp-test"]]], c : activity-context [u, u plan rows 3], [c 1 go, c 2 go, c 3 go, c 4 go]) = ["site-path.html?project=harbour-island&date=2027-04-19&activity=activity-power&from=path", "pack.html?project=harbour-island&type=IWP&show=iwp-test", "requirements.html?show=req-test", "pulse-path.html?project=harbour-island&activity=activity-power"]
   ((draw s0) 2 each [l | l text]) = ["4 activities", "3 critical", "1 in progress", "3 start in the next two weeks"]

@@ -4,52 +4,49 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Thirty years of weather</title>
-<meta name="description" content="The forecast engine's thirty illustrative years of wind, rain and cold, a ring a year, with the work each kind of weather stops, in TaskIAP's lab.">
+<meta name="description" content="Explore thirty simulated weather patterns and the planned work spans they could affect.">
 <link rel="icon" href="/icons/home-180.png">
 <script src="../host/theme.js"></script>
 <link rel="stylesheet" href="../host/tab.css">
-<style>
-  .page { max-width: 960px; }
-  .lead { font-size: 16px; margin: 0 0 8px; }
-  .experiment { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
-  .pick { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 14px 0 6px; }
-  .pick select { font: inherit; min-height: 36px; padding: 4px 8px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
-  .head { font-size: 15px; margin: 6px 0 10px; color: var(--muted); }
-  .head b { color: var(--fg); font-variant-numeric: tabular-nums; }
-  .rings { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px; display: flex; justify-content: center; }
-  canvas { display: block; max-width: 100%; height: auto; }
-  .legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
-  .legend li { display: flex; align-items: center; gap: 6px; min-height: 24px; }
-  .legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .legend b { color: var(--fg); font-variant-numeric: tabular-nums; }
-  .wrap { overflow-x: auto; margin-top: 14px; }
-  table.met { border-collapse: collapse; width: 100%; font-size: 14px; }
-  table.met th, table.met td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
-  table.met th { font-weight: 600; color: var(--muted); font-size: 13px; white-space: normal; }
-  @media (max-width: 560px) { table.met .wide { display: none; } table.met td.act { min-width: 7em; } table.met th, table.met td { padding: 6px 4px; font-size: 13px; } }   /* the phone: the days met first, the span on a wide screen */
-  table.met td.n, table.met th.n { text-align: right; font-variant-numeric: tabular-nums; }
-  table.met td.act { white-space: normal; min-width: 11em; }
-  table.met i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-  .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
-  .fail { color: var(--bad); margin: 12px 0; }
-</style>
 <link rel="stylesheet" href="lab-chrome.css">
+<style>
+.weather-page{max-width:1160px}.weather-intro{margin:.4rem 0 1rem;color:var(--muted);line-height:1.55}.weather-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.86fr);gap:16px;align-items:start}.weather-card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;min-width:0}
+.weather-card h2{font-size:1rem;font-weight:500;margin:0 0 8px}.weather-card p{font-size:.85rem;margin:.3rem 0 .7rem;color:var(--muted)}.weather-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.weather-controls label{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted);min-width:0}.weather-controls select{font:inherit;font-size:16px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px;min-height:44px;max-width:100%}.weather-controls select:focus-visible,.weather-table button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.rings{display:grid;place-items:center;min-width:0;overflow:hidden}.rings canvas{display:block;max-width:100%;height:auto}.rings canvas:focus-visible{outline:2px solid var(--fg)}
+.legend{list-style:none;margin:6px 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.75rem;color:var(--muted)}.legend li{display:inline-flex;align-items:center;gap:5px}.legend i,.weather-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}.weather-detail{border-top:1px solid var(--line);padding-top:12px;margin-top:8px}.weather-detail h3{font-size:1rem;font-weight:500;margin:0 0 6px;overflow-wrap:anywhere}.weather-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.weather-stats span{display:grid;gap:3px;padding:8px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:.75rem;min-width:0}.weather-stats b{font-size:1.25rem;font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}.year-summary{min-height:2rem}.year-summary b{font-weight:500;color:var(--fg)}
+.weather-list{min-width:0}.weather-controls .filter{flex:1 1 110px;display:grid;gap:2px}.weather-controls .filter select{width:100%}.weather-table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}.weather-table th,.weather-table td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}.weather-table th:first-child,.weather-table td:first-child{text-align:left}.weather-table th{font-weight:500;color:var(--muted);font-size:.74rem}.weather-table td:first-child{width:60%;min-width:0}.weather-table button{display:grid;gap:2px;width:100%;text-align:left;color:var(--fg);background:none;border:0;padding:6px 3px;font:inherit;min-height:44px;cursor:pointer;overflow-wrap:anywhere}.weather-table tr.active{background:var(--mutbg);box-shadow:inset 3px 0 var(--num)}.weather-table button small{font-size:.72rem;color:var(--muted);display:flex;gap:4px;flex-wrap:wrap;align-items:center}.weather-table button[aria-pressed=true]{color:var(--fg)}.weather-table tr:hover{background:var(--mutbg)}.weather-note{font-size:.8rem;color:var(--muted);margin:.8rem 0;line-height:1.5}.weather-table th:nth-child(2),.weather-table td:nth-child(2){white-space:nowrap}.weather-table td:nth-child(3){color:var(--fg)}.weather-error{color:var(--bad)}
+@media(max-width:760px){.weather-grid{grid-template-columns:1fr;gap:10px}.weather-card{padding:10px}.weather-page{padding-inline:10px}.weather-table td:first-child{width:55%}.weather-stats b{font-size:1.05rem}.weather-controls{gap:6px}.weather-card h2{font-size:.95rem}.weather-table{font-size:.8rem}.weather-intro{font-size:.88rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
-<div class="page">
+<main class="page weather-page">
 <div class="top"><a href="../apps/home.html">TaskIAP <small class="beta">BETA</small></a><a href="./">The lab</a></div>
 <h1>Thirty years of weather</h1>
-<p class="lead">The forecast engine's thirty years of wind, rain and cold, a ring a year, with the work in view that each kind of weather stops.</p>
-<p class="experiment">An experiment, with made-up data: the lab's copy of the demonstration, never your own records. The thirty years are illustrative, not measured: the engine (engine/fmc.js) makes them from a fixed seed, with a season to each kind and bad days that come in runs, for a southern Ontario site. PATH's forecast does not use them yet.</p>
-<div class="pick"><label for="project">Project</label><select id="project"></select></div>
-<p class="head" id="head">Reading the store…</p>
-<div class="rings"><canvas id="rings" width="640" height="640" role="img" aria-label="Thirty rings, one a year, each day coloured by its weather, with the span of each weather-tagged activity drawn outside them"></canvas></div>
+<p class="weather-intro">Explore 30 fixed-seed, illustrative weather patterns and compare the working days in Harbour Island's planned activity spans. These are simulated patterns, not measured weather or a project delay forecast.</p>
+<div class="weather-controls" id="project-control" hidden><label for="project">Project</label><select id="project"></select></div>
+<p id="head" role="status">Opening demonstration data…</p>
+<div class="weather-grid">
+<section class="weather-card" aria-label="Weather chart">
+<h2>Weather by day of year</h2>
+<div class="weather-controls"><label for="year">Pattern <select id="year" aria-label="Simulated year"><option value="">All 30</option></select></label></div>
+<div class="rings"><canvas id="rings" width="640" height="640" role="img" aria-label="Thirty simulated weather patterns by day of year; one ring per simulated year"></canvas></div>
 <ul class="legend" id="legend"></ul>
-<p class="head" id="climate"></p>
-<div class="wrap" id="table"></div>
-<p class="note">Days met: the working days (Monday to Friday) in an activity's planned span that its kind of weather stops in that year, counted over each of the thirty years. The engine adds a day to an outdoor activity for each day lost, so the median is about what the weather would cost it. The innermost ring is the first year; a day with more than one kind of weather shows cold over rain over wind.</p>
-<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+<p id="climate" class="weather-note"></p>
+<div class="weather-detail" id="activity-detail" aria-live="polite" hidden>
+<h3 id="activity-name"></h3><p id="activity-span"></p><div class="weather-stats" id="activity-stats"></div><p class="year-summary" id="year-summary"></p>
 </div>
+</section>
+<section class="weather-card weather-list" aria-label="Activity weather exposure">
+<h2>Activity exposure</h2><p>Select an activity to display its planned span. Counts include an affected working day once, even if several weather types occur.</p>
+<div class="weather-controls"><label class="filter">Weather <select id="kind"><option value="">All types</option><option value="wind">Wind</option><option value="rain">Rain</option><option value="cold">Cold</option></select></label><label class="filter">Sort <select id="sort"><option value="median">Median days</option><option value="share">Median share of span</option><option value="plan">Planned start</option></select></label></div>
+<p id="results" aria-live="polite" class="weather-note"></p>
+<div id="table"></div>
+</section>
+</div>
+<details class="weather-note"><summary>How to read the example</summary><p>The 30 synthetic arrays contain 366 day-of-year indices, generated by the forecast engine with a fixed seed. On the chart cold overlays rain, which overlays wind; a selected activity counts the union of its weather tags. Dates are interpreted as in that engine: actual calendar day-of-year (leap years can differ by one day after February). A multi-year activity repeats the selected pattern by day-of-year across its whole fixed span. Counts are Monday–Friday exposure in recorded plan dates, including historical work; no holidays, delay extension, remaining-work logic, dependencies or cost are calculated here. This read-only compact Harbour Island fixture never opens or writes your project store. The separate PATH model is not calculated here.</p></details>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</main>
 <script type="module">import { show } from './weather-years.js'; show();</script>
 <script type="module" src="lab-chrome.js"></script>
 </body>

@@ -11,3 +11,8 @@ body.theater .lab-nav-menu,body.theater .lab-nav-find,body.theater .lab-nav-back
 /* Tool-specific header controls stay; project navigation is shared, not duplicated. */
 .lab-chrome-bar.bar>nav[aria-label=Site]{display:none}.lab-chrome-bar.bar>a{margin-right:auto}.lab-chrome-bar.bar{justify-content:flex-start}.lab-chrome-bar#top{flex-wrap:wrap}.lab-chrome-bar#top .tools{margin-left:auto}.lab-chrome-bar.top .title{min-width:0}
 @media(max-width:620px){.lab-chrome-bar#top{gap:4px;padding:4px 6px;flex-wrap:wrap}.lab-chrome-bar#top #doc{flex:1 1 35%;min-width:0}.lab-chrome-bar#top .logo{font-size:14px}.lab-chrome-bar#top .logo b{display:none}.lab-chrome-bar#top #harbourScope{max-width:100%;overflow:hidden;text-overflow:ellipsis}.lab-chrome-bar.top .title small{display:none}.lab-chrome-bar.top .title{font-size:13px}.lab-chrome-bar.top #ide{font-size:11px}.lab-chrome-bar.top{flex-wrap:wrap;gap:3px}.lab-chrome-bar.bar{flex-wrap:nowrap}.lab-chrome-bar.bar>a{white-space:nowrap}.lab-chrome-bar.bar .lab-nav-menu,.lab-chrome-bar.bar .lab-nav-find{min-width:44px}}
+
+.lab-nav-dialog .lab-nav-search-row{display:flex;gap:5px;min-width:0}
+.lab-nav-dialog .lab-nav-search-row[hidden]{display:none}
+.lab-nav-dialog .lab-nav-search-row input{flex:1;min-width:0;min-height:44px;font:16px var(--lab-chrome-font);background:var(--bg,#0b1820);color:inherit;border:1px solid var(--line,#526873);border-radius:7px;padding:7px}
+.lab-nav-dialog .lab-nav-clear{flex:none;min-height:44px;padding:5px 8px;border:1px solid var(--line,#526873);border-radius:7px;background:transparent;color:inherit;font:inherit;cursor:pointer}

@@ -1,9 +1,9 @@
 import * as S from '../host/store.js';
 import {me} from '../../engine/trust.js';
-import {seedRows,past} from '../demo/demo.js';
+import {activeWorkspace,HARBOUR} from '../host/project-workspace.js';
 import {ownerURL,ownerOf} from '../host/core-directory.js';
 import {editable,validate,changed as activityChanged} from './schedule-studio-model.js';
-import {appendLink,removeLink,splitLinks,externalURL,recordHref,fieldType,readValue,changes,checkedDraft,editField,protectedFields} from './core-record-model.js';
+import {appendLink,removeLink,splitLinks,externalURL,recordHref,resolveLinkTargets,fieldType,readValue,changes,checkedDraft,editField,protectedFields} from './core-record-model.js';
 const $=id=>document.getElementById(id), p=new URLSearchParams(location.search), kind=p.get('kind')||'', id=p.get('id')||p.get('show')||'';
 const make=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e};
 const btn=(label,fn,cls)=>{const b=make('button',label,cls);b.type='button';b.onclick=fn;return b};
@@ -11,16 +11,17 @@ const anchor=(href,label)=>{const a=make('a',label);a.href=href;return a};
 const json=v=>JSON.stringify(v,null,2);
 const visible=(v,n=800)=>{const s=typeof v==='string'?v:json(v);return s?.length>n?s.slice(0,n)+' … ('+s.length.toLocaleString('en-CA')+' characters; Edit for full value)':s??'Not present'};
 const textValue=v=>typeof v==='string'?v:json(v);
-const state={base:null,draft:null,revision:null,pos:null,stale:false,busy:false,editing:null,linkGeneration:0,searchGeneration:0,reviewed:null};
+const state={base:null,draft:null,revision:null,pos:null,stale:false,busy:false,editing:null,linkGeneration:0,searchGeneration:0,reviewed:null,diffs:[],linkCache:null};
+const workspace=activeWorkspace();
 const locked=kind==='meta'||kind==='schedule-baselines';
 const msg=(t,err=false)=>{$('status').textContent=t;$('status').classList.toggle('error',err)};
-const dirty=()=>state.base?changes(state.base,state.draft):[];
-const canEdit=()=>!locked&&!state.stale&&!state.busy&&S.lasting;
+const dirty=()=>state.base?state.diffs:[];
+const canEdit=()=>!!state.base&&!locked&&!state.stale&&!state.busy&&S.lasting;
 function controls(){
  $('review').disabled=!canEdit()||!dirty().length;$('add-field').disabled=!canEdit();$('raw').disabled=!canEdit();$('link-form').querySelector('button').disabled=!canEdit();$('link-input').disabled=!canEdit();
  $('reload').disabled=state.busy;$('save').disabled=!canEdit();
 }
-function setDraft(next){checkedDraft(state.base,next);state.draft=next;state.reviewed=null;render();msg(dirty().length+' field change'+(dirty().length===1?'':'s')+' staged. Nothing saved.')}
+function setDraft(next){if(!canEdit())throw Error('Reload current source before editing.');checkedDraft(state.base,next);state.draft=next;state.diffs=changes(state.base,next);state.reviewed=null;render();msg(dirty().length+' field change'+(dirty().length===1?'':'s')+' staged. Nothing saved.')}
 function renderFields(){
  const q=$('find-field').value.trim().toLowerCase(),changed=new Map(dirty().map(c=>[c.field,c]));
  const keys=[...new Set([...Object.keys(state.draft),...Object.keys(state.base)])].sort((a,b)=>a==='id'?-1:b==='id'?1:a.localeCompare(b)).filter(k=>k.toLowerCase().includes(q));
@@ -33,17 +34,13 @@ function renderFields(){
  }
  $('fields').replaceChildren(dl);
 }
-async function linkTargets(links){
- const ids=[...new Set(links.filter(x=>!externalURL(x)))].slice(0,250);
- if(!ids.length)return new Map();
- const result=await S.query("select kind,id,coalesce(json_extract(data,'$.title'),json_extract(data,'$.name'),json_extract(data,'$.summary'),id) title from records where kind<>'meta' and id in ("+ids.map(()=>'?').join(',')+")",ids);
- const map=new Map();for(const r of result){if(map.has(r.id))map.set(r.id,null);else map.set(r.id,r)}return map;
-}
 async function renderLinks(){
  const n=++state.linkGeneration,ls=splitLinks(state.draft.links),list=$('links');list.replaceChildren();
- let lookup;try{lookup=await linkTargets(ls)}catch(e){if(n===state.linkGeneration)list.append(make('li','Link lookup unavailable: '+e.message));return}
+ let lookup;const key=JSON.stringify(ls);
+ try{if(state.linkCache?.key!==key)state.linkCache={key,promise:resolveLinkTargets(S.query,ls)};
+ lookup=await state.linkCache.promise}catch(e){if(n===state.linkGeneration){state.linkCache=null;list.append(make('li','Link lookup unavailable: '+e.message))}return}
  if(n!==state.linkGeneration)return;
- for(const l of ls){const li=make('li'),u=externalURL(l),target=lookup.get(l);let a;if(u){a=anchor(u,l);a.rel='noopener noreferrer';a.target='_blank'}else if(target)a=anchor(recordHref(target.kind,target.id),target.title+' · '+target.kind);else a=make('span',l+' · '+(lookup.has(l)?'ambiguous ID':'unresolved record'));
+ for(const l of ls){const li=make('li'),u=externalURL(l),target=lookup.get(l);let a;if(u){a=anchor(u,l);a.rel='noopener noreferrer';a.target='_blank'}else if(target)a=anchor(recordHref(target.kind,target.id,workspace),target.title+' · '+target.kind);else a=make('span',l+' · '+(lookup.has(l)?'ambiguous ID':'unresolved record'));
   const b=btn('Remove',()=>setDraft(removeLink(state.draft,l)));b.disabled=!canEdit();li.append(a,b);list.append(li)}
  if(!ls.length)list.append(make('li','No explicit links.'));
 }
@@ -59,7 +56,7 @@ function fieldDialog(key=null){
 }
 $('type').onchange=()=>{if($('type').value==='null')$('value').value='null';$('value').readOnly=$('type').value==='null'};
 $('field-apply').onclick=()=>{try{
- const key=$('key').value.trim();if(state.editing===null&&Object.hasOwn(state.draft,key))throw Error('That field exists; use its Edit button.');
+ const key=state.editing===null?$('key').value.trim():state.editing;if(state.editing===null&&Object.hasOwn(state.draft,key))throw Error('That field exists; use its Edit button.');
  const value=readValue($('type').value,$('value').value);setDraft(editField(state.draft,key,value));$('field-dialog').close()
  }catch(e){$('field-error').textContent=e.message}};
 $('add-field').onclick=()=>{$('value').readOnly=false;fieldDialog()};
@@ -79,22 +76,24 @@ $('link-input').oninput=()=>{clearTimeout(timer);const request=++state.searchGen
  catch(e){if(request===state.searchGeneration)$('link-results').textContent='Search unavailable';}
  },180)};
 async function openRecord(){
- state.busy=true;state.stale=false;controls();msg('Opening record…');
+ state.busy=true;state.stale=false;state.linkCache=null;state.linkGeneration++;state.searchGeneration++;clearTimeout(timer);
+ $('link-results').replaceChildren();$('link-input').value='';$('work').hidden=true;controls();msg('Opening record…');
  try{
   if(!kind||!id||kind==='meta')throw Error('Choose a project record from CORE.');
-  await S.idle();const n=await S.query('select count(*) n from records');if(!Number(n[0]?.n)){const rows=seedRows({});await S.seed(rows,past(rows));await S.idle()}
+  await S.idle();const n=await S.query('select count(*) n from records');if(!Number(n[0]?.n)){if(workspace===HARBOUR){const {seedRows,past}=await import('../demo/demo.js');const rows=seedRows({});await S.seed(rows,past(rows))}else await S.seed([],[]);await S.idle()}
   const rows=await S.query('select data,pos,(select coalesce(max(n),0) from changes) revision from records where kind=? and id=?',[kind,id]);
   if(rows.length!==1)throw Error('Record not found.');
   const row=rows[0],r=JSON.parse(row.data);if(r.id!==id)throw Error('Record identity does not match its stored key.');
-  state.base=r;state.draft=structuredClone(r);state.pos=row.pos;state.revision=Number(row.revision);state.reviewed=null;
-  const context=new URL(location.href);context.searchParams.set('project',r.project||'@shared');window.history.replaceState(null,'',context);
+  state.base=r;state.draft=structuredClone(r);state.diffs=[];state.pos=row.pos;state.revision=Number(row.revision);state.reviewed=null;
+  const context=new URL(location.href);context.searchParams.set('workspace',workspace);context.searchParams.set('project',r.project||'@shared');window.history.replaceState(null,'',context);
   $('title').textContent=r.title||r.name||r.summary||r.id;$('identity').textContent=kind+' · '+id+' · '+(r.project||'Shared');
-  const returnURL='atlas.html?'+new URLSearchParams({project:r.project||'@shared'})+'#rec='+encodeURIComponent(kind)+'/'+encodeURIComponent(id);
-  $('record-nav').replaceChildren(anchor(returnURL,'Record & relationships'));const owner=ownerURL(kind,id,r.project||'@shared');if(owner)$('record-nav').append(anchor(owner,ownerOf(kind)?.label||'Owning workspace'));
-  $('work').hidden=false;
+  const returnURL='atlas.html?'+new URLSearchParams({project:r.project||'@shared',workspace})+'#rec='+encodeURIComponent(kind)+'/'+encodeURIComponent(id);
+  $('record-nav').replaceChildren(anchor(returnURL,'Record & relationships'));const owner=ownerURL(kind,id,r.project||'@shared');if(owner){const url=new URL(owner,location.href);url.searchParams.set('workspace',workspace);$('record-nav').append(anchor(url.href,ownerOf(kind)?.label||'Owning workspace'))}
   const history=await S.query('select n,at,who from changes where kind=? and id=? order by n desc limit 20',[kind,id]);const ul=make('ul');for(const h of history){const d=Number(h.at);ul.append(make('li',(Number.isFinite(d)?new Date(d).toLocaleString('en-CA'):String(h.at||''))+' · '+(h.who||'Unnamed')+' · #'+h.n))}$('history').replaceChildren(ul);
+  $('work').hidden=false;
   msg(locked?'Immutable baseline: manage it in PATH Baselines.':!S.lasting?'Read-only: persistent SQLite is unavailable.':'Stored record loaded. Edits stay in your draft until reviewed.');
- }catch(e){msg('Cannot open record: '+e.message,true);$('work').hidden=true;state.base=null}
+  return true;
+ }catch(e){msg('Cannot open record: '+e.message,true);$('work').hidden=true;state.base=null;return false}
  finally{state.busy=false;if(state.base)render();else controls()}
 }
 $('reload').onclick=()=>{if(!dirty().length||confirm('Discard the current draft and reload?'))openRecord()};
@@ -119,10 +118,10 @@ async function validateDomain(draft){
  }
  if(changes(state.base,draft).some(c=>c.field==='links'&&c.op!=='remove')&&typeof draft.links!=='string'&&!(Array.isArray(draft.links)&&draft.links.every(x=>typeof x==='string')))throw Error('Links must be text or an array of text addresses.');
  // A newly added explicit reference must resolve (or be an HTTPS bookmark).
- const before=new Set(splitLinks(state.base.links));for(const link of splitLinks(draft.links))if(!before.has(link)&&!externalURL(link)){
- if(link===id)throw Error('A record cannot link to itself.');
- const r=await S.query("select kind from records where id=? and kind<>'meta'",[link]);if(r.length!==1)throw Error('Missing or ambiguous record link: '+link);
- }
+ const before=new Set(splitLinks(state.base.links)),added=splitLinks(draft.links).filter(link=>!before.has(link)&&!externalURL(link));
+ if(added.includes(id))throw Error('A record cannot link to itself.');
+ const resolved=await resolveLinkTargets(S.query,added);
+ for(const link of added)if(!resolved.get(link))throw Error('Missing or ambiguous record link: '+link);
 }
 $('save').onclick=async()=>{
  if(!canEdit()||!state.reviewed)return;
@@ -132,7 +131,7 @@ $('save').onclick=async()=>{
   const draft=checkedDraft(state.base,state.reviewed);await validateDomain(draft);
   const count=await S.guardedWrite([[kind,id,draft,state.pos]],state.revision,who);if(count!==1)throw Error('Unexpected saved record count.');
   const check=await S.query('select data from records where kind=? and id=?',[kind,id]);if(check.length!==1||changes(draft,JSON.parse(check[0].data)).length)throw Error('Saved record changed before readback. Reload to inspect.');
-  $('review-dialog').close();await openRecord();msg('Saved and verified. TRACE history contains the change.');
+  $('review-dialog').close();if(await openRecord())msg('Saved and verified. TRACE history contains the change.');else msg('Saved and verified, but reload could not open the record. Refresh the page.',true);
  }catch(e){$('review-error').textContent=e.message;state.stale=/changed since preview|revision|readback/i.test(e.message);msg('Save not confirmed: '+e.message,true)}
  finally{state.busy=false;if(state.base)render();else controls()}
 };

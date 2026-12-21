@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {sqlite} from '../lab/lab.js';
+import {campData} from '../demo/longlac-camp/data.js';
+import {readPulseKinds,pulseChanges,PULSE_KINDS,MAP_KINDS} from './site-pulse-snapshot.js';
+const data=campData(),S=await sqlite(),db=new S.oo1.DB(':memory:');
+db.exec('create table records(kind text,id text,data text,pos integer,primary key(kind,id)) without rowid');
+db.transaction(()=>{for(const k of PULSE_KINDS.filter(k=>k!=='messages'))for(const [i,r] of (data[k]||[]).entries())db.exec({sql:'insert into records values(?,?,?,?)',bind:[k,r.id,JSON.stringify(r),i]})});
+const before=db.selectObjects("select kind,data from records where kind in ('projects','portfolios','model-sites','model-elements','field-reports','orgs') order by pos");
+const queryCalls=[],store={query:async(sql,bind)=>{queryCalls.push(bind);return db.selectObjects(sql,bind)}};
+const after=await readPulseKinds(store,PULSE_KINDS);
+assert.equal(after['model-elements'].length,65);assert.equal(data['model-elements'].length,4586);assert(after['model-elements'].every(r=>r.box.length===6));assert.equal(after['field-reports'].length,19);
+const bytes=r=>Buffer.byteLength(JSON.stringify(r)),oldBytes=bytes(before.map(r=>JSON.parse(r.data))),newBytes=bytes(Object.values(after).flat());
+assert(newBytes<oldBytes/10);
+const events=pulseChanges(),first=events.start();assert(events.commit(first));assert(events.invalidate(['field-reports']));const slow=events.start();assert(events.invalidate(['messages']));const newest=events.start();assert.deepEqual(newest.kinds,['field-reports','messages']);assert(!events.current(slow));assert(!events.commit(slow));assert(events.commit(newest));
+const field=await readPulseKinds(store,newest.kinds);assert.deepEqual(queryCalls.at(-1),['field-reports']);assert(!Object.keys(field).some(k=>MAP_KINDS.includes(k)));assert.equal(field['field-reports'].length,19);
+assert(!events.invalidate(['layout']));assert(events.invalidate([]));assert.deepEqual(events.start().kinds,PULSE_KINDS);
+console.log('Boreal observation-map snapshot: '+data['model-elements'].length+' → '+after['model-elements'].length+' model rows, '+oldBytes+' → '+newBytes+' JSON bytes. Field-only event reads zero geometry. Superseded events retain all changed kinds.');
+db.close();

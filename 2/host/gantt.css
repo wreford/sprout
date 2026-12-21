@@ -204,3 +204,9 @@
 .gt-fit .gt-axis,.gt-fit .gt-links{overflow:hidden}
 /* Retained logic distinguishes the recorded history from the future resume. */
 .gt-bar.retained{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 6px);color:var(--fg);border:1px solid var(--line);box-sizing:border-box}.gt-bar.retained .gt-historic{background:var(--muted);opacity:.7}.gt-bar.retained .gt-resume{background:var(--accent)}.gt-bar.retained.crit .gt-resume{background:var(--bad)}.gt-bar.retained span{color:var(--fg);text-shadow:0 0 3px var(--bg)}
+/* The dependency list is normally collapsed, and each link selects the same
+   schedule's activity rather than opening another page. */
+.sched-logic{display:grid;gap:4px}.sched-logic>.v-button{text-align:left;font-size:12px;white-space:normal;overflow-wrap:anywhere;min-height:40px;font-weight:400}
+@media(max-width:390px){.gt-interactive .gt-tools{flex-wrap:wrap;justify-content:flex-start}.gt-interactive .gt-tools button{min-height:44px}.gt-interactive .gt-panel{max-height:min(60dvh,calc(100% - 48px))}}
+
+.gt-selection-note{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gt-selection-note button{min-height:40px;padding:4px 9px;color:var(--fg);background:var(--card);border:1px solid var(--accent);border-radius:5px;font:inherit;cursor:pointer}

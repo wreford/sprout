@@ -1,6 +1,7 @@
 // Routing remains complete; this is only the presentation of the working
 // navigation. Experimental routes remain reachable through the Lab directory.
-import {TREE,VIEWS} from './workspace-views.js';
+import {TREE,VIEWS,viewAliases,viewURL} from './workspace-views.js';
+import {searchable} from './search-index.js';
 export const LAB_ONLY=new Set(['charts3d','triage','contract-blackout','xtrud-study','path-multiverse','path-hail-mary','learning-curve','lessons-ahead','till-receipt','milestones-ahead','carbon','holdback','sprout','sqlite','introductions','notes','bootcamp','feature-comparison']);
 const flatten=items=>items.flatMap(x=>typeof x==='string'?[x]:flatten(x[1]));
 const keys=family=>flatten(TREE.find(([name])=>name===family)?.[1]||[]);
@@ -21,3 +22,7 @@ export const GROUP_MARKS={'Daily work':'today',Planning:'path','Field execution'
 export const DEFAULT_WORK_SCREENS=new Set(['home','today','personal-todo','schedule','path','iap-room','risks','pulse','pack','rounds','stock','site','drawing-viewer','wbs','estimate-control','commitments','requirements','document-workspace','atlas','sops','actions','lab','about']);
 // Fail in tests if a new route escapes both the working tree and the Lab.
 export const navigationCoverage=()=>Object.keys(VIEWS).filter(k=>!WORK_NAV_KEYS.includes(k)&&!LAB_ONLY.has(k));
+
+// Include membership even for the six frequent links outside the grouped tree.
+export const toolSearchText=key=>searchable(key,NAV_LABELS[key],VIEWS[key]?.label,VIEWS[key]?.description,...viewAliases(key),...NAV_GROUPS.filter(([,keys])=>keys.includes(key)).map(([name])=>name));
+export const visibleToolRows=(workspace,visible)=>[...new Set(WORK_NAV_KEYS)].filter(key=>visible.has(key)).map(key=>({name:key,title:NAV_LABELS[key]||VIEWS[key].label,aliases:toolSearchText(key),go:viewURL(key,{project:workspace})})).filter(row=>row.go);

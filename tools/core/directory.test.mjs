@@ -14,7 +14,8 @@ assert(!CORE_REGISTER_ROUTES.has("requirements"),"TRACE stays a primary tool");
 assert.equal(ownerURL("rfis","rfi-hi-01"),"rfi.html?show=rfi-hi-01");
 assert.equal(ownerURL("activities","act-01"),"schedule.html?show=act-01");
 assert.equal(ownerURL("actions","action-hi-01"),"actions.html?show=action-hi-01");
-assert.equal(ownerURL("meetings","meeting-hi-01"),"minutes.html");
+// minutes.sp now consumes show and tests exact meeting selection.
+assert.equal(ownerURL("meetings","meeting-hi-01"),"minutes.html?show=meeting-hi-01");
 assert.equal(ownerURL("opportunities","opp-01"),"pipeline.html?show=opp-01");
 assert.equal(coreKindURL("rfis"),"atlas.html#kind=rfis");
 assert.equal(ownerURL("unknown"),"");

@@ -65,6 +65,25 @@
 .older{border-radius:7px;padding-inline:8px}.older>summary{font-size:15px;min-height:44px}.older[open]>summary{margin-bottom:6px}.older[open]{padding-bottom:8px}
 @media(min-width:850px){.lab,.older .lab{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.lab li,.lab-featured li,.lab-featured .lab li:first-child{grid-template-columns:88px minmax(0,1fr)}.lab .lab-preview,.lab-featured .lab li:first-child .lab-preview{width:88px;height:62px}}
+
+/* A directory card has one enlarged primary hit area; real secondary links remain independently clickable. */
+.lab-page .lab>li{position:relative}
+.lab-page .lab>li>a:first-child::after{content:"";position:absolute;inset:0;border-radius:6px;z-index:1}
+.lab-page .lab>li>a:first-child:focus-visible::after{outline:2px solid var(--act);outline-offset:-2px}
+.lab-page .lab>li>p a,.lab-page .lab>li details{position:relative;z-index:2}
+.lab-page .lab-preview{pointer-events:none}
+.lab-page .lab-preview img{transition:none}
+.lab-page .lab>li p{overflow-wrap:anywhere}
+.lab-page .lab-filter{display:flex;align-items:center}
+.lab-page .lab-filter input{flex:1 1 150px;min-height:44px;min-width:80px}
+.lab-page .lab-filter button,.lab-empty button{min-height:44px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font:inherit;cursor:pointer}
+.lab-page #lab-count{margin-left:auto;font-variant-numeric:tabular-nums}
+.lab-empty{border:1px solid var(--line);border-radius:7px;padding:15px;color:var(--fg);margin-top:10px}
+.lab-empty p{font-size:13px;color:var(--mut);margin:4px 0 10px}
+.lab-group-count{font-variant-numeric:tabular-nums}
+.older>summary{gap:8px}.older>summary .lab-group-count{white-space:nowrap;flex:none}
+.older>summary{scroll-margin-top:72px}
+@media(max-width:560px){.lab-page .lab-filter input{flex:1 1 160px;font-size:16px;min-height:44px}.lab-page .lab-filter #lab-count{width:100%;margin:0;font-size:12px}.lab-page .lab>li>a:first-child{min-height:29px}}
 </style>
 <link rel="stylesheet" href="lab-chrome.css">
 </head>
@@ -72,7 +91,8 @@
 <div class="page lab-page">
 <div class="top"><a href="/app/home/"><img src="/icons/taskiap-mark.svg" alt="">TaskIAP <small class="beta">BETA</small></a><span>The lab</span></div>
 <header class="lab-head"><div class="lab-identity"><img src="/icons/lab-mark.svg" alt="" width="60" height="60"><h1>Lab</h1></div><p>Fictional data. Experiments are not approved operational tools.</p></header>
-<div class="lab-filter" aria-label="Find an experiment"><input id="lab-search" type="search" placeholder="Find an experiment…" aria-label="Search experiments" autocomplete="off"><span id="lab-count" role="status"></span></div>
+<div class="lab-filter" role="search" aria-label="Find an experiment"><input id="lab-search" type="search" placeholder="Find an experiment…" aria-label="Search experiments by topic or name" autocomplete="off" spellcheck="false"><button id="lab-clear" type="button" hidden aria-label="Clear search">Clear</button><span id="lab-count" role="status"></span></div>
+<div id="lab-empty" class="lab-empty" hidden><strong>No matching studies.</strong><p>Try a different topic or a shorter search.</p><button id="lab-reset" type="button">Show all studies</button></div>
 <section class="lab-section lab-featured" aria-labelledby="featured-title">
 <div class="lab-section-head"><h2 id="featured-title">Project workflows</h2></div>
 <ul class="lab">
@@ -87,13 +107,13 @@
 <section class="lab-section" aria-labelledby="visual-title">
 <details class="older" id="model-studies"><summary id="visual-title">Models and simulations</summary>
 <ul class="lab" id="ten">
-<li><a href="ifc-viewer.html">IFC viewer</a><p>Open a local IFC or explore a complete architectural model and geometry tests. Filter by level, inspect elements and review import diagnostics.</p><a class="lab-preview" href="ifc-viewer.html" tabindex="-1" aria-hidden="true"><img src="previews/ifc-viewer.svg" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="4d.html">Harbour Island in 4D</a><p>View construction by week. Colour shows work package readiness; markers show linked open items.</p><a class="lab-preview" href="4d.html" tabindex="-1" aria-hidden="true"><img src="previews/4d.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="constellation.html">Project relationship graph</a><p>View project records and their links. Select a record to open it.</p><a class="lab-preview" href="constellation.html" tabindex="-1" aria-hidden="true"><img src="previews/constellation.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="ghosts.html">Tower schedule uncertainty</a><p>Compare planned tower heights with illustrative P50 and P80 delays for a selected date.</p><a class="lab-preview" href="ghosts.html" tabindex="-1" aria-hidden="true"><img src="previews/ghosts.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="excavation.html">Excavation &amp; grading</a><p>Run earthworks, follow truck haul routes and compare quantities, crew, equipment, kilometres, cost and schedule.</p><a class="lab-preview" href="excavation.html" tabindex="-1" aria-hidden="true"><img src="previews/excavation.webp" width="640" height="400" alt="" loading="lazy"></a></li>
+<li data-search="BIM building information model"><a href="ifc-viewer.html">IFC viewer</a><p>Open a local IFC or explore a complete architectural model and geometry tests. Filter by level, inspect elements and review import diagnostics.</p><a class="lab-preview" href="ifc-viewer.html" tabindex="-1" aria-hidden="true"><img src="previews/ifc-viewer.svg" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="construction sequence schedule simulation"><a href="4d.html">Harbour Island in 4D</a><p>View construction by week. Colour shows work package readiness; markers show linked open items.</p><a class="lab-preview" href="4d.html" tabindex="-1" aria-hidden="true"><img src="previews/4d.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="graph links dependencies"><a href="constellation.html">Project relationship graph</a><p>View project records and their links. Select a record to open it.</p><a class="lab-preview" href="constellation.html" tabindex="-1" aria-hidden="true"><img src="previews/constellation.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="Monte Carlo risk probability"><a href="ghosts.html">Tower schedule uncertainty</a><p>Compare planned tower heights with illustrative P50 and P80 delays for a selected date.</p><a class="lab-preview" href="ghosts.html" tabindex="-1" aria-hidden="true"><img src="previews/ghosts.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="earthworks grading haul truck logistics excavation"><a href="excavation.html">Excavation &amp; grading</a><p>Run earthworks, follow truck haul routes and compare quantities, crew, equipment, kilometres, cost and schedule.</p><a class="lab-preview" href="excavation.html" tabindex="-1" aria-hidden="true"><img src="previews/excavation.webp" width="640" height="400" alt="" loading="lazy"></a></li>
 <li><a href="gate.html">Delivery and crane logistics</a><p>Simulate T4 concrete deliveries through one gate: truck queues, unloading and cold-joint risk.</p><a class="lab-preview" href="gate.html" tabindex="-1" aria-hidden="true"><img src="previews/gate.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="weather-years.html">Thirty years of weather</a><p>Explore 30 simulated years of wind, rain and cold. See affected activities.</p><a class="lab-preview" href="weather-years.html" tabindex="-1" aria-hidden="true"><img src="previews/weather-years.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="climate risk weather delay"><a href="weather-years.html">Thirty years of weather</a><p>Explore 30 simulated years of wind, rain and cold. See affected activities.</p><a class="lab-preview" href="weather-years.html" tabindex="-1" aria-hidden="true"><img src="previews/weather-years.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 </ul></details>
 </section>
 <section class="lab-section" aria-labelledby="field-title">
@@ -101,11 +121,11 @@
 <ul class="lab">
 <li><a href="flowsheet.html">Flow sheet markup · Review triggers</a><p>Mark up a services drawing and draft impairment/work protection review requests. Local drafts only; no authorization.</p><a class="lab-preview" href="flowsheet.html" tabindex="-1" aria-hidden="true"><img src="previews/flowsheet.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="workforce.html">Workforce &amp; resources</a><p>Crew demand, peak trades, fleet, materials, roles and illustrative training needs.</p><a class="lab-preview" href="workforce.html" tabindex="-1" aria-hidden="true"><img src="previews/workforce.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="/app/rounds/">ROUNDS · Walkdown planning</a><p>Plan a 19 Apr 2027 walkdown: active work, holds, watch points, crane exclusion zones and route.</p><a class="lab-preview" href="/app/rounds/" tabindex="-1" aria-hidden="true"><img src="previews/rounds.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="walkdown observation field"><a href="/app/rounds/">ROUNDS · Walkdown planning</a><p>Plan a 19 Apr 2027 walkdown: active work, holds, watch points, crane exclusion zones and route.</p><a class="lab-preview" href="/app/rounds/" tabindex="-1" aria-hidden="true"><img src="previews/rounds.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="constructability.html">Constructability review</a><p>Find conflicts between design and construction sequence. Review proposed changes.</p><a class="lab-preview" href="constructability.html" tabindex="-1" aria-hidden="true"><img src="previews/constructability.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="exposure.html">Exposure review</a><p>Map exposure by probability, severity and irreversibility. Review proposed controls.</p><a class="lab-preview" href="exposure.html" tabindex="-1" aria-hidden="true"><img src="previews/exposure.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="procs.html">PROCS · Controlled procedure demo</a><p>Demonstrate hold points, witness points and sign-offs for a concrete pour and RFI. Not a controlled procedure.</p><a class="lab-preview" href="procs.html" tabindex="-1" aria-hidden="true"><img src="previews/procs.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="jsa.html">Tomorrow's JSA</a><p>Review 20 Apr 2027 work steps, hazard scores, controls, permits and crew sign-on. Not a field authorization.</p><a class="lab-preview" href="jsa.html" tabindex="-1" aria-hidden="true"><img src="previews/jsa.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="procedures hold witness points"><a href="procs.html">PROCS · Controlled procedure demo</a><p>Demonstrate hold points, witness points and sign-offs for a concrete pour and RFI. Not a controlled procedure.</p><a class="lab-preview" href="procs.html" tabindex="-1" aria-hidden="true"><img src="previews/procs.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="job safety analysis"><a href="jsa.html">Tomorrow's JSA</a><p>Review 20 Apr 2027 work steps, hazard scores, controls, permits and crew sign-on. Not a field authorization.</p><a class="lab-preview" href="jsa.html" tabindex="-1" aria-hidden="true"><img src="previews/jsa.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 </ul></details>
 </section>
 <section class="lab-section" id="advanced-studies" aria-label="Older and more experiments">
@@ -113,14 +133,14 @@
 <p style="color:var(--mut);margin:0 0 14px">Concept films and earlier experiments. Fictional examples; films do not connect to external systems.</p>
 <details class="older optional-concepts"><summary>Technical experiments and concept films</summary><ul class="lab">
 <li><a href="/app/sprout/">Sprout workspace</a><p>Build data views, edit programs and run examples.</p><a class="lab-preview" href="/app/sprout/" tabindex="-1" aria-hidden="true"><img src="previews/sprout-live.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="hal-showcase.html">HAL · Assistant concept film</a><p>Concept film: possible HAL interfaces and AI providers. No AI provider connected.</p><a class="lab-preview" href="hal-showcase.html" tabindex="-1" aria-hidden="true"><img src="/icons/hal.svg" width="1280" height="720" alt="" loading="lazy" decoding="async"></a></li>
-<li><a href="hal-auto.html">HAL Auto · Email update concept</a><p>Concept film: review a fictional RFI update from an inbox. No email, Teams or project connection.</p><a class="lab-preview" href="hal-auto.html" tabindex="-1" aria-hidden="true"><img src="hal-auto/poster.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="artificial intelligence assistant concept"><a href="hal-showcase.html">HAL · Assistant concept film</a><p>Concept film: possible HAL interfaces and AI providers. No AI provider connected.</p><a class="lab-preview" href="hal-showcase.html" tabindex="-1" aria-hidden="true"><img src="/icons/hal.svg" width="1280" height="720" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="AI assistant email concept"><a href="hal-auto.html">HAL Auto · Email update concept</a><p>Concept film: review a fictional RFI update from an inbox. No email, Teams or project connection.</p><a class="lab-preview" href="hal-auto.html" tabindex="-1" aria-hidden="true"><img src="hal-auto/poster.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="visual-demos.html">Visual demos</a><p>Fictional field work, controls, briefings, walkdowns, mapping and crane cab. Includes AI-generated imagery and TaskIAP interface references.</p><a class="lab-preview" href="visual-demos.html" tabindex="-1" aria-hidden="true"><img src="previews/visual-demos.jpg" width="640" height="360" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="digital-mockup.html">Digital Mockup · Concept film</a><p>Concept film: maintenance access, congestion and installation sequence. Interactive mockup not implemented.</p><a class="lab-preview" href="digital-mockup.html" tabindex="-1" aria-hidden="true"><img src="digital-mockup/poster.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="one-shift-one-plan.html">One Shift. One Plan.</a><p>Eleven narrated scenes from a fictional shift, with interactive tools.</p><a class="lab-preview" href="one-shift-one-plan.html" tabindex="-1" aria-hidden="true"><img src="previews/one-shift-one-plan.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 </ul></details>
 <details class="older optional-concepts"><summary>Earlier project tools</summary><ul class="lab">
-<li><a href="fmc-example.html">FMC visualization study</a><p>Fixed example: probability, sensitivity and weather. For project forecasts, use <a href="/app/path/?show=fmc">PATH + FMC</a>.</p><a class="lab-preview" href="fmc-example.html" tabindex="-1" aria-hidden="true"><img src="previews/fmc.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
+<li data-search="full Monte Carlo simulation"><a href="fmc-example.html">FMC visualization study</a><p>Fixed example: probability, sensitivity and weather. For project forecasts, use <a href="/app/path/?show=fmc">PATH + FMC</a>.</p><a class="lab-preview" href="fmc-example.html" tabindex="-1" aria-hidden="true"><img src="previews/fmc.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="../apps/holdback.html" data-sprout>Holdback and prompt payment</a><p>Construction Act dates and 10% holdback on example invoices.</p><a class="lab-preview" href="../apps/holdback.html" tabindex="-1" aria-hidden="true"><img src="previews/holdback.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="../apps/milestones-ahead.html" data-sprout>Working days to each milestone</a><p>Working days to milestones, excluding Ontario statutory holidays.</p><a class="lab-preview" href="../apps/milestones-ahead.html" tabindex="-1" aria-hidden="true"><img src="previews/milestones-ahead.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 <li><a href="../apps/rentals.html" data-sprout>Rentals against the work</a><p>Compare trailer off-hire dates with scheduled work.</p><a class="lab-preview" href="../apps/rentals.html" tabindex="-1" aria-hidden="true"><img src="previews/rentals.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
@@ -135,9 +155,9 @@
 <li><a href="../kit.html">Design kit</a><p>Interface colours, sizes and components in light and dark themes.</p><a class="lab-preview" href="../kit.html" tabindex="-1" aria-hidden="true"><img src="previews/kit.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></a></li>
 </ul></details>
 <details class="older optional-concepts"><summary>Additional tools and references</summary><ul class="lab study-links">
-<li><a href="../apps/path-multiverse.html?project=harbour-island">Schedule scenario comparison</a><p>Compare several what-if schedules.</p></li>
-<li><a href="../apps/path-hail-mary.html?project=harbour-island">Schedule recovery study</a><p>Test alternative recovery scenarios; review before applying anything.</p></li>
-<li><a href="/app/xtrud-study/?view=study&amp;project=harbour-island">Model footprint study</a><p>Compare concept geometry with the shared model.</p></li>
+<li data-search="PATH MULTIVERSE what if branch scenarios"><a href="../apps/path-multiverse.html?project=harbour-island">Schedule scenario comparison</a><p>Compare several what-if schedules.</p></li>
+<li data-search="PATH HAIL MARY recovery"><a href="../apps/path-hail-mary.html?project=harbour-island">Schedule recovery study</a><p>Test alternative recovery scenarios; review before applying anything.</p></li>
+<li data-search="Xtrud parametric geometry CAD"><a href="/app/xtrud-study/?view=study&amp;project=harbour-island">Model footprint study</a><p>Compare concept geometry with the shared model.</p></li>
 <li><a href="../apps/charts3d.html?project=harbour-island">Experimental 3D charts</a><p>Alternate visualisations of project data.</p></li>
 <li><a href="../sqlite/">Database browser</a><p>Inspect local demonstration data.</p></li>
 <li><a href="/?intro=1" data-project-switch>TaskIAP introduction</a></li>
@@ -152,15 +172,8 @@
 </div>
 <style>.lab-intro{margin-left:auto;padding:8px 12px;min-height:44px;border:1px solid var(--line,#343944);border-radius:8px;background:var(--soft,#23262d);color:var(--ink,#eef0f3);font:inherit;font-weight:700;cursor:pointer}.lab-intro:hover{border-color:var(--act,#3ad7ea)}@media(max-width:340px){.lab-intro{font-size:.8rem;padding:6px}}</style>
 <script type="module">
-const sections=[...document.querySelectorAll('.lab-section')],search=document.getElementById('lab-search'),count=document.getElementById('lab-count');let saved=null;
-const disclosures=[...document.querySelectorAll('.lab-section details.older')];
-function filterLabs(){const words=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let total=0;const force=!!words.length;if(force&&!saved)saved=new Map(disclosures.map(d=>[d,d.open]));
- for(const [i,section] of sections.entries()){let hits=0;for(const card of section.querySelectorAll('.lab>li')){const name=card.querySelector('a')?.textContent||'',description=card.querySelector('p')?.textContent||'',match=words.every(w=>(name+' '+description).toLowerCase().includes(w));card.hidden=!match;if(match){hits++;total++}}section.hidden=!hits}
- for(const d of disclosures){const matching=[...d.querySelectorAll('.lab>li')].some(card=>!card.hidden);d.hidden=!matching;if(force&&matching)d.open=true;else if(!force&&saved)d.open=saved.get(d)??false}
- if(!force)saved=null;count.textContent=force?total+' matching studies':total+' studies available';}
-search.addEventListener('input',filterLabs);filterLabs();
-const studyDate=new URLSearchParams(location.search).get('date');if(/^\d{4}-\d{2}-\d{2}$/.test(studyDate||''))for(const a of document.querySelectorAll('.study-links a[href*="path-"]')){const u=new URL(a.href);u.searchParams.set('date',studyDate);a.href=u.href;}
-if(location.hash==='#advanced-studies'){document.getElementById('older-labs').open=true;document.querySelector('.study-links').closest('details').open=true;}
+import {mountDirectory} from './lab-directory.js';
+mountDirectory();
 </script>
 <script type="module" src="lab-chrome.js"></script>
 </body>
