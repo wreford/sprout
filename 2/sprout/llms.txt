@@ -700,6 +700,14 @@ Example: weekdays add ["2026-12-04", 1] gives 2026-12-07
 ontario [from, to]: the calendar with Ontario's statutory holidays in those years.
 Example: ontario [2026, 2026] add ["2026-12-24", 1] gives 2026-12-29
 
+### started-of
+An activity is commenced when a start has been recorded or legacy reported progress is positive.
+Example: started-of [pct : 0, actual-start : "2027-04-19"] gives true
+
+### milestone-of
+Explicit activity type distinguishes a one-day task with no crew from a milestone; legacy rows retain old convention.
+Example: milestone-of [activity-type : "Task", start : "2027-04-19", finish : "2027-04-19"] gives false
+
 ### actual-start-of
 Only a reported start on begun work replaces planned start in CPM; old project rows without actuals keep their original dates.
 Example: actual-start-of [pct : 20, start : "2027-04-19", actual-start : "2027-04-20"] gives 2027-04-20
@@ -713,7 +721,7 @@ levels-pass [waits, levels]: one pass toward each activity's level (1 more than 
 Example: levels-pass [[[p : [2]], [p : []], [p : [1]]], [0, 0, 0]] gives [1, 0, 2]
 
 ### network
-network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve ("pert"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and finish-after (FF), finish-with (SF), not-before and finish-by (working dates), and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today.
+network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve ("pert"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and finish-after (FF), finish-with (SF), not-before and finish-by (working dates), and lag (working days, by id: [b : 2]). A completed activity stays at its reported dates when available. Started work runs on from today, explicit remaining-days replacing the progress-derived duration when supplied. When retained is true, remaining work waits for incoming logic and held dates; SS/SF from the retained activity read its historical actual start instead of its resumption; the rest start no sooner than planned and today.
 Example: network [[[id : "b", start : "2026-12-07", days : 2, after : ["a"]], [id : "a", start : "2026-12-07", days : 3]], weekdays, "2026-12-07"] ids gives ["a", "b"]
 
 ### length
@@ -946,7 +954,7 @@ CORE's kinds of record (workspace/apps.js), each read with "rfis" records: what 
 Example: record-kinds 8 gives rfis
 
 ### link-ids
-link-ids record: the ids a record names, CORE's way: what it came from, then its links (written "rfi-002, requirement-201"), each once.
+link-ids record: the ids a record names, CORE's way: what it came from, then its links (written as an array of whole values or "rfi-002, requirement-201"), each once.
 Example: link-ids [from : "meeting-13", links : "rfi-002, requirement-201"] gives ["meeting-13", "rfi-002", "requirement-201"]
 
 ### links-to

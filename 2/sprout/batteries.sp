@@ -139,13 +139,17 @@ weekdays : calendar []
 #ontario : "ontario [from, to]: the calendar with Ontario's statutory holidays in those years. Example: ontario [2026, 2026] add [\"2026-12-24\", 1] gives 2026-12-29"
 ontario : [from to | calendar (to - from + 1 times [i | ontario-holidays (from + i - 1)] fold [[], [a b | a .. b]])]
 
+#started-of : "An activity is commenced when a start has been recorded or legacy reported progress is positive. Example: started-of [pct : 0, actual-start : \"2027-04-19\"] gives true"
+started-of : [a | ((a get "pct" else 0) != "" and ((a get "pct" else 0) > 0)) or ((a get "actual-start" else "") != "")]
+#milestone-of : "Explicit activity type distinguishes a one-day task with no crew from a milestone; legacy rows retain old convention. Example: milestone-of [activity-type : \"Task\", start : \"2027-04-19\", finish : \"2027-04-19\"] gives false"
+milestone-of : [a | kind : (a get "activity-type" else ""), if (kind = "Milestone") [true, if (kind = "Task") [false, (a start = (a finish)) and ((a get "crew" else "") = "")]]]
 #actual-start-of : "Only a reported start on begun work replaces planned start in CPM; old project rows without actuals keep their original dates. Example: actual-start-of [pct : 20, start : \"2027-04-19\", actual-start : \"2027-04-20\"] gives 2027-04-20"
-actual-start-of : [a | v : (a get "actual-start" else ""), if ((a get "pct" else 0) > 0 and (v != "")) [v, a start]]
+actual-start-of : [a | v : (a get "actual-start" else ""), if (v != "") [v, a start]]
 #actual-days-of : "Completed work with explicit actual dates uses those dates. Otherwise keep the planned duration and existing progress rule. Example: actual-days-of [pct : 100, length : 5, actual-start : \"2027-04-19\", actual-finish : \"2027-04-21\"] gives 3"
 actual-days-of : [a | f : (a get "actual-finish" else ""), st : (a get "actual-start" else ""), if ((a get "pct" else 0) >= 100 and (st != "" and (f != ""))) [if (a length = 0) [0, weekdays working-days [st, f] max 1], a length]]
 #levels-pass : "levels-pass [waits, levels]: one pass toward each activity's level (1 more than the highest of those it waits for; 0 for one that waits for none): waits gives, for each, the places of those it waits for (p); one placed before it is read from this pass, the rest from levels. network repeats it until nothing changes, which takes one pass when activities come mostly in order. Example: levels-pass [[[p : [2]], [p : []], [p : [1]]], [0, 0, 0]] gives [1, 0, 2]"
 levels-pass : [ps lv | ps fold [[], [nw x | k : (nw count + 1), nw .. [x p fold [0, [m q | m max ((if (q < k) [nw q, lv q]) + 1)]]]]]]
-#network : "network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve (\"pert\"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and finish-after (FF), finish-with (SF), not-before and finish-by (working dates), and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today. Example: network [[[id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"] ids gives [\"a\", \"b\"]"
+#network : "network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve (\"pert\"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and finish-after (FF), finish-with (SF), not-before and finish-by (working dates), and lag (working days, by id: [b : 2]). A completed activity stays at its reported dates when available. Started work runs on from today, explicit remaining-days replacing the progress-derived duration when supplied. When retained is true, remaining work waits for incoming logic and held dates; SS/SF from the retained activity read its historical actual start instead of its resumption; the rest start no sooner than planned and today. Example: network [[[id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"] ids gives [\"a\", \"b\"]"
 network : [acts cal today |
   n : acts #count, t : (cal index today)
   place : (n times [i | [acts i id, i]] from-pairs)
@@ -160,24 +164,25 @@ network : [acts cal today |
   order : (n times [i | i] sort [x y | lv x < (lv y)])
   new : ((n times [position | [order position, position]]) from-pairs)
   pct-of : [a | if (a has "done") [a done, 0]]
+  retain : [a | (a get "retained" else false) and (pct-of a < 100) and ((a get "days" else 0) > 0)]
+  fixed-start-edge : [l | (l 3 mod 2 = 0) and (retain (acts (l 1)))]
   [
     ids : (order each [i | acts i id])
     calendar : cal
     today : t
     acts : (order each [i |
-      a : acts i, s0 : (cal index (a start)), pct : pct-of a, likely : (if (pct >= 100) [a days max 1, a days])
-      low : (if (a has "low") [a low min likely, likely * 0.9 + 0.5 floor max 1 min likely]), high : (if (a has "high") [a high max likely, likely * 1.4 + 0.5 floor max likely])
-      fixed : (pct >= 100), started : (pct > 0)
+      a : acts i, s0 : (cal index (a start)), pct : pct-of a, fixed : (pct >= 100), started : (pct > 0 or (a get "started" else false)), retaining : retain a, left-days : ("{a get "remaining-days" else ""}" number), explicit : (fixed = false and started and (a days > 0) and (left-days != none) and (left-days > 0) and (left-days = (left-days floor))), likely : (if (fixed) [if ((a get "milestone" else false)) [0, a days max 1], if (explicit) [left-days, a days]])
+      low : (if (a has "low" and (explicit = false)) [a low min likely, likely * 0.9 + 0.5 floor max 1 min likely]), high : (if (a has "high" and (explicit = false)) [a high max likely, likely * 1.4 + 0.5 floor max likely])
       held : (if (a has "held-until" and (a get "held-until" != "")) [cal index (a get "held-until") max t + 1, 0])
       not-before : (if ((a get "not-before" else "") != "") [cal index (a get "not-before"), 0])
       deadline : (if ((a get "finish-by" else "") != "") [cal index (a get "finish-by"), 1000000000])
-      start : (if (fixed) [s0, if (started) [s0 min t, s0 max t max held max not-before]])
-      ins : (if (started) [[], of [into, i]]), outs : of [from, i]
+      start : (if (fixed) [s0, if (retaining) [t max held max not-before, if (started) [s0 min t, s0 max t max held max not-before]]])
+      ins : (if (started and (retaining = false)) [[], of [into, i]]), outs : (of [from, i] keep [l | fixed-start-edge l = false])
       [
-        start : start, deadline : deadline, done : (if (fixed) [1, 0]), low : (if (fixed) [likely, low]), likely : likely, high : (if (fixed) [likely, high])
+        start : start, retained : (if (retaining) [1, 0]), historic : (if (retaining) [s0, 0]), can-hold : (if (fixed = false and (started = false or retaining)) [1, 0]), deadline : deadline, done : (if (fixed) [1, 0]), low : (if (fixed) [likely, low]), likely : likely, high : (if (fixed) [likely, high])
         shape : (if (fixed) [[], if (a has "curve") [a curve match ["pert", pert-table [low, likely, high], any, []], []]])
-        left : (if (fixed) [1, 1 - (pct / 100)]), begun : (if (fixed) [0, t - start max 0])
-        pred : (ins each [l | new (l 1)]), pred-fs : (ins each [l | l 3]), pred-lag : (ins each [l | l 4])
+        left : (if (fixed or explicit) [1, 1 - (pct / 100)]), begun : (if (fixed or retaining) [0, t - start max 0])
+        pred : (ins each [l | new (l 1)]), pred-fs : (ins each [l | l 3 + (if (fixed-start-edge l) [4, 0])]), pred-lag : (ins each [l | l 4 + (if (fixed-start-edge l) [cal index (acts (l 1) start), 0])])
         succ : (outs each [l | new (l 2)]), succ-fs : (outs each [l | l 3]), succ-lag : (outs each [l | l 4]), risks : []
       ]
     ])
@@ -192,7 +197,7 @@ length : [a d add | if (a likely > 0) [a begun + (d * (a left) + add + 0.5 floor
 relation-offset : [p q kind lag | f : (kind mod 2), e : (kind / 2 floor), p * f - (e * (q - 1 max 0)) - (e * f * (p min 1)) + lag]
 #early-starts : "early-starts [acts, days]: each activity's earliest start, a working-day number: no sooner than its start, nor than what it waits for allows (finish to start: the day after that one's finish, plus the lag; start to start: that one's start, plus the lag). acts as network gives them; days, each one's length. Example: early-starts [[[start : 1, pred : [], pred-fs : [], pred-lag : []], [start : 0, pred : [1], pred-fs : [1], pred-lag : [2]]], [3, 4]] gives [1, 6]"
 early-starts : [acts days | acts fold [[], [ss a |
-  ss .. [a pred count times [j | q : (a pred j), kind : (a pred-fs j), f : (kind mod 2), e : (kind / 2 floor), p : (days q), d : (days (ss count + 1)), ss q + (p * f) - (e * (d - 1 max 0)) - (e * f * (p min 1)) + (a pred-lag j)] fold [a start, [m x | m max x]]]
+  ss .. [a pred count times [j | q : (a pred j), kind : (a pred-fs j), f : (kind mod 2), e : (kind mod 4 / 2 floor), anchor : (kind / 4 floor), p : (days q), d : (days (ss count + 1)), ss q * (1 - anchor) + (p * f) - (e * (d - 1 max 0)) - (e * f * (p min 1)) + (a pred-lag j)] fold [a start, [m x | m max x]]]
 ]]]
 #finish-of : "finish-of [starts, days]: the last working day of any activity or the actual date of a zero-duration milestone. A milestone consumes no working time in the forward pass. Example: finish-of [[1, 6], [3, 4]] gives 9"
 finish-of : [es days | es count times [k | es k + (days k - 1 max 0)] fold [es 1 + (days 1 - 1 max 0), [m x | m max x]]]
@@ -218,8 +223,8 @@ schedule : [net |
   day : [n | cal date-at n]
   [
     finish : day end, end : end, today : net today
-    activities : (acts count times [k | f : (ls k - (es k)), [
-      id : (net ids k), at : es k, days : ds k, start : day (es k), finish : day (es k + (ds k) - 1 max (es k)), late-start : day (ls k), late-finish : day (ls k + (ds k) - 1 max (ls k)), float : f, critical : (f <= 0)
+    activities : (acts count times [k | a : acts k, f : (ls k - (es k)), retained : ((a get "retained" else 0) = 1), first : (if (retained) [a historic, es k]), [
+      id : (net ids k), at : first, logic-at : es k, logic-days : ds k, retained : retained, resume : (if (retained) [day (es k), ""]), days : (ds k + (es k - first)), remaining : (if (a done = 1) [0, ds k - (a begun)]), start : day first, finish : day (es k + (ds k) - 1 max (es k)), late-start : day (ls k), late-finish : day (ls k + (ds k) - 1 max (ls k)), float : f, critical : (f <= 0)
     ]])
   ]
 ]
@@ -430,7 +435,7 @@ float-ends-core : [acts ds held |
   held each [x | x p fold [end, [m k | m min (ls k - 1)]]]
 ]
 #held-places : "held-places [network, items]: for each open item, the places in the network of the activities it holds that have not begun (one begun is no longer waiting for it), as [p : places]. Example: held-places [network [[[id : \"a\", start : \"2026-12-07\", days : 3, done : 20], [id : \"b\", start : \"2026-12-07\", days : 2]], weekdays, \"2026-12-07\"], [[holds : [\"a\", \"b\", \"x\"]]]] gives [[p : [2]]]"
-held-places : [net items | place : (net ids count times [k | [net ids k, k]]) from-pairs, items each [i | [p : (i holds keep [h | place has h] each [h | place get h] keep [k | net acts k done = 0 and (net acts k left = 1)])]]]
+held-places : [net items | place : (net ids count times [k | [net ids k, k]]) from-pairs, items each [i | [p : (i holds keep [h | place has h] each [h | place get h] keep [k | net acts k done = 0 and (if (net acts k has "can-hold") [(net acts k can-hold = 1), (net acts k left = 1)])])]]]
 #wait-runs : "wait-runs [acts, risks, held, day, runs, draw]: what the runs say about waiting, as numbers in one cell (so the numbers strategy wasm runs it, as it does monte-carlo), for each run one more than the items: what a day of delay costs in it (triangular over day, [low, likely, high], at a draw of its own, one past the activities' and the risks'), then each item's float-ends with the run's lengths (the same draws as monte-carlo). acts and risks: of the network with no open item holding anything. Example: (n : network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], wait-runs [n acts, n risks, [[p : [1]]], [650, 650, 650], 2, [r k | 0.5]] 1) gives 650"
 wait-runs : [acts rs held day runs draw | wait-runs-core [with-deadlines acts, rs, held, day, runs, draw]]
 #wait-runs-core : "Fused numeric waiting-cost sample, using normalized deadlines. Example: (n : network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], wait-runs-core [n acts, n risks, [[p : [1]]], [650, 650, 650], 2, [r k | 0.5]] 1) gives 650"
@@ -464,9 +469,9 @@ wait-today : [w | if (w day p80 <= 0) ["", if (w today p80 <= 0) ["nothing a day
 #holds-said : "holds-said [item, activities]: what an open item holds and through what, in words: each activity by its name (its id when it isn't among them), with the ids it is held through. Example: holds-said [[holds : [\"a\", \"b\"], by : [[\"component-stair\"], []]], [[id : \"a\", name : \"Stair\"]]] gives holds Stair through component-stair, b"
 holds-said : [i acts | "holds {i holds count times [k | a : (acts find [x | x id = (i holds k)]), "{if (a = none) [i holds k, a name]}{if (i by k count = 0) ["", " through {i by k join ", "}"]}"] join ", "}"]
 #record-kinds : "CORE's kinds of record (workspace/apps.js), each read with \"rfis\" records: what a record's links can name. Example: record-kinds 8 gives rfis"
-record-kinds : ["activities", "fleet", "modules", "standards", "factors", "wbs", "requirements", "rfis", "assumptions", "decisions", "packages", "submittals", "time", "actions", "meetings", "issues", "inventory", "permits", "field-reports", "commitments", "changes", "risks", "safety", "punch", "lessons", "sops", "orgs", "contacts", "opportunities", "interactions", "library", "deliverables", "flex-jobs"]
-#link-ids : "link-ids record: the ids a record names, CORE's way: what it came from, then its links (written \"rfi-002, requirement-201\"), each once. Example: link-ids [from : \"meeting-13\", links : \"rfi-002, requirement-201\"] gives [\"meeting-13\", \"rfi-002\", \"requirement-201\"]"
-link-ids : [r | ((["from", "links"] each [f | v : (r get f), if (v = none) ["", "{v}"]]) join ",") split "," each [t | t words join " "] keep [t | t != ""] unique]
+record-kinds : ["activities", "fleet", "modules", "standards", "factors", "wbs", "requirements", "rfis", "assumptions", "decisions", "packages", "submittals", "time", "actions", "meetings", "issues", "inventory", "permits", "field-reports", "commitments", "changes", "risks", "safety", "punch", "lessons", "sops", "orgs", "contacts", "opportunities", "interactions", "library", "deliverables", "flex-jobs", "documents"]
+#link-ids : "link-ids record: the ids a record names, CORE's way: what it came from, then its links (written as an array of whole values or \"rfi-002, requirement-201\"), each once. Example: link-ids [from : \"meeting-13\", links : \"rfi-002, requirement-201\"] gives [\"meeting-13\", \"rfi-002\", \"requirement-201\"]"
+link-ids : [r | ( ["from", "links"] each [f | v : (r get f else ""), t : "{v}", got : (if (v = t) [t split ",", (try [v each [x | "{x}"]] get "ok" else [])]), got each [x | x words join " "] ] fold [[], [a b | a .. b]]) keep [t | t != ""] unique]
 #links-to : "links-to [records, r]: the records r names (link-ids), in its order; an id no record has comes as [id : …] alone (CORE's components live in the model). Example: links-to [[[id : \"a\", title : \"A\"]], [links : \"a, b\"]] each [x | x get \"title\"] gives [\"A\", [#none : true]]"
 links-to : [rs r | link-ids r each [i | found : (rs keep [x | x id = i]), if (found count > 0) [found 1, [id : i]]]]
 #linked-from : "linked-from [records, id]: the records that name that id (CORE's Linked from: worked out each time, never stored). Example: linked-from [[[id : \"a\", links : \"b\"], [id : \"c\", from : \"b\"], [id : \"d\"]], \"b\"] each [x | x id] gives [\"a\", \"c\"]"
@@ -474,9 +479,9 @@ linked-from : [rs id | rs keep [x | link-ids x keep [i | i = id] count > 0]]
 #link-refusal : "link-refusal [all, record, other]: why the id other can't be linked from the record, CORE's way (no record in all has it, it is the record itself, or the record links to it already), else \"\". Example: [link-refusal [[[id : \"a\"], [id : \"b\"]], [id : \"a\", links : \"b\"], \"b\"], link-refusal [[[id : \"a\"]], [id : \"a\"], \"c\"], link-refusal [[[id : \"a\"], [id : \"b\"]], [id : \"a\"], \"b\"]] gives [\"a links to b already.\", \"There is no other record called c to link to.\", \"\"]"
 link-refusal : [all record other | if (all keep [x | x id = other] count = 0 or (other = (record id))) ["There is no other record called {other} to link to.", if (other is-in (link-ids record)) ["{record id} links to {other} already.", ""]]]
 #link-added : "link-added [record, other]: the record with the id other added to its own links (CORE's \"a, b\"). Example: [(link-added [[links : \"a\"], \"b\"]) links, (link-added [[id : \"c\"], \"b\"]) links] gives [\"a, b\", \"b\"]"
-link-added : [record other | was : (record get "links" else ""), record with ["links", if (was words count = 0) [other, "{was}, {other}"]]]
+link-added : [record other | was : (record get "links" else ""), val : (if (was = "{was}") [if (was words count = 0) [other, "{was}, {other}"], was .. [other]]), if (record has "links") [record .. [links := val], record .. [links : val]]]
 #link-taken-off : "link-taken-off [record, other]: the record with the id other taken out of its own links (what it came from stays). Example: (link-taken-off [[links : \"a, b, c\"], \"b\"]) links gives a, c"
-link-taken-off : [record other | record with ["links", (record get "links" else "") split "," each [i | i words join " "] keep [i | i != "" and (i != other)] join ", "]]
+link-taken-off : [record other | was : (record get "links" else ""), val : (if (was = "{was}") [was split "," each [i | i words join " "] keep [i | i != "" and (i != other)] join ", ", was keep [i | "{i}" words join " " != other]]), if (record has "links") [record .. [links := val], record .. [links : val]]]
 #own-links : "own-links record: the ids in the record's own links, the ones that can be taken off (not what it came from). Example: own-links [from : \"m\", links : \"a, b\"] gives [\"a\", \"b\"]"
 own-links : [record | link-ids (record without "from")]
 #changed-fields : "changed-fields [before, after, labels]: what changed from one version of a record to the next, as sentences (CORE's Status: Open → Answered); a field is called by its label in labels, else its name with a capital; nothing shows as —, a date as 26APR2027; links say what was linked or taken off; the log's own logged and logged-by are left out; in the order of the fields' names. Example: changed-fields [[status : \"Open\", due : \"\"], [status : \"Answered\", due : \"2027-04-26\"], [status : \"Status\"]] gives [\"Due: — → 26APR2027\", \"Status: Open → Answered\"]"

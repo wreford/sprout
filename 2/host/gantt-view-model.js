@@ -4,7 +4,7 @@ export const day = iso => typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(
 export const isoDate = d => new Date(d*864e5).toISOString().slice(0,10);
 export function statusOf(r) {
   if (Number(r.pct) >= 100) return 'done';
-  if (Number(r.pct)>0) return 'underway';
+  if (r.started||Number(r.pct)>0) return 'underway';
   return 'not-started';
 }
 export function matchStatus(r,s,today){

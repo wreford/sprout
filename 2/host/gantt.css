@@ -202,3 +202,5 @@
 .gt-help{font-size:11px;line-height:1.4;color:var(--muted);margin:5px 0 0}
 @media(max-width:640px){.gt-interactive .gt-editmode button{font-size:11.5px;max-width:67px}}
 .gt-fit .gt-axis,.gt-fit .gt-links{overflow:hidden}
+/* Retained logic distinguishes the recorded history from the future resume. */
+.gt-bar.retained{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 6px);color:var(--fg);border:1px solid var(--line);box-sizing:border-box}.gt-bar.retained .gt-historic{background:var(--muted);opacity:.7}.gt-bar.retained .gt-resume{background:var(--accent)}.gt-bar.retained.crit .gt-resume{background:var(--bad)}.gt-bar.retained span{color:var(--fg);text-shadow:0 0 3px var(--bg)}

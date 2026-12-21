@@ -10,7 +10,8 @@ export const KINDS=['projects','activities','risks',...HOLDING];
 const wd=d=>wdOf(dayOf(d)), date=n=>isoOf(dayOfWd(n)), finite=v=>v!==undefined&&v!==null&&v!==''&&Number.isFinite(Number(v)), arr=v=>Array.isArray(v)?v:[];
 const pct=a=>finite(a.pct)?Number(a.pct):null;
 const fixed=a=>Boolean(a.fixed)||Boolean(a.constraint)||Boolean(a["not-before"])||Boolean(a["finish-by"])||Boolean(a.calendar)||Boolean(a.mustStart)||Boolean(a.mustFinish);
-const milestone=a=>a.start===a.finish&&!a.crew;
+const milestone=a=>a['activity-type']==='Milestone'||(!a['activity-type']&&a.start===a.finish&&!a.crew);
+const commenced=a=>Boolean(a['actual-start'])||pct(a)>0;
 const normalized=a=>JSON.stringify(a);
 const quant=(xs,q)=>{const s=Float64Array.from(xs).sort();return s[Math.min(s.length-1,Math.floor(q*s.length))]};
 const summary=(xs,target,end)=>({runs:xs.length,hits:xs.filter(n=>n<=target).length,odds:xs.filter(n=>n<=target).length/xs.length,p50:date(quant(xs,.5)),p80:date(quant(xs,.8)),p90:date(quant(xs,.9)),p80wd:quant(xs,.8),finish:date(end),end});
@@ -56,7 +57,7 @@ async function planner(){
 shape : [net items |
   sc : schedule net
   [net : net, finish : sc finish, end : sc end, ids : (net ids), items : items, risks : (net risks),
-    rows : (sc activities each [r | [id : r id, at : r at, days : r days, start : r start, finish : r finish, float : r float, critical : r critical]]),
+    rows : (sc activities each [r | [id : r id, at : r at, logic-at : r logic-at, logic-days : r logic-days, days : r days, start : r start, finish : r finish, float : r float, critical : r critical]]),
     acts : (net acts)]
 ]
 plan : [s changes |
@@ -94,11 +95,11 @@ export async function prepare(db,project,today){
    const id=p.ids[i],r=rs.get(id),a=by.get(id),b=baseRows.get(id),actual=p.acts[i],before=base.acts[i];
    if(!r||!validDate(r.start)||!validDate(r.finish)||r.finish<r.start||!finite(r.at)||!finite(r.days))return 'PATH returned invalid activity dates for '+id;
    if(normalized([actual.pred,actual['pred-fs'],actual['pred-lag'],actual.done,actual.left,actual.begun])!==normalized([before.pred,before['pred-fs'],before['pred-lag'],before.done,before.left,before.begun]))return 'Modeled logic or progress changed for '+id;
-   if((pct(a)>0||fixed(a))&&(r.start!==b.start||r.finish!==b.finish))return 'Started, fixed or independently constrained work moved: '+id;
+   if((commenced(a)||fixed(a))&&(r.start!==b.start||r.finish!==b.finish))return 'Started, fixed or independently constrained work moved: '+id;
    if(undated.has(id)&&(r.start<b.start||r.finish<b.finish))return 'Undated holding item leaves earlier work unassessed: '+id;
-   if(r.at<actual.start)return 'Native earliest-start check failed: '+id;
+   if((r['logic-at']??r.at)<actual.start)return 'Native earliest-start check failed: '+id;
    for(let j=0;j<arr(actual.pred).length;j++){
-    const from=p.rows[Number(actual.pred[j])-1];if(!from||r.at<from.at+relationshipOffset(from.days,r.days,['SS','FS','SF','FF'][Number(actual['pred-fs'][j])],Number(actual['pred-lag'][j]||0)))return 'Native relationship check failed: '+id
+    const from=p.rows[Number(actual.pred[j])-1],kind=Number(actual['pred-fs'][j]),lag=Number(actual['pred-lag'][j]||0),actualStart=r['logic-at']??r.at;if(!from)return 'Native relationship check failed: '+id;const limit=kind>=4?lag-(kind===6?Math.max(0,(r['logic-days']??r.days)-1):0):(from['logic-at']??from.at)+relationshipOffset(from['logic-days']??from.days,r['logic-days']??r.days,['SS','FS','SF','FF'][kind],lag);if(actualStart<limit)return 'Native relationship check failed: '+id
    }
   }
   return ''
@@ -117,7 +118,7 @@ export function optionsFor(ctx,{pull=30,compress=true}={}){
  const cands=[];
  for(const a of ctx.activities){
   const r=ctx.baseRows.get(a.id);
-  if(!r||pct(a)!==0||fixed(a)||milestone(a)||ctx.undated.has(a.id))continue;
+  if(!r||pct(a)!==0||commenced(a)||fixed(a)||milestone(a)||ctx.undated.has(a.id))continue;
   const d=wd(a.finish)-wd(a.start)+1;
   // No inferred productivity: a shortened duration can only approach a real
   // stored optimistic limit, not a made-up crew multiplier or a lower bound below it.

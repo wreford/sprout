@@ -1,4 +1,4 @@
-// CORE owns register navigation; the existing register pages still own their data and actions.
+// CORE owns register navigation; domain workspaces and the universal editor share the store.
 // Each tuple is [record kind, working page stem, label, opens a selected record].  Keep this
 // explicit: discovering an owner from a page's read dependencies can send a record to its consumer.
 export const REGISTER_SECTIONS = [
@@ -6,6 +6,7 @@ export const REGISTER_SECTIONS = [
     ["rfis","rfi","RFIs",true],
     ["submittals","submittals","Submittals",true],
     ["packages","packages","Design packages",true],
+    ["documents","document-workspace","Documents",true],
     ["requirements","requirements","TRACE · Requirements",true],
     ["assumptions","assumptions","Assumptions",true],
     ["decisions","decisions","Decisions",true],
@@ -69,11 +70,42 @@ export const ownerOf = kind => OWNER_BY_KIND.get(kind);
 // Most original Sprout registers only edit Harbour Island (and shared records).
 // Do not silently route a different project's records into those pages.
 const DEMO_PROJECT='harbour-island';
+// The owning workspaces project the same records differently. Their generic
+// register routes remain available for compatibility; no new record kinds.
+const SPECIALIZED=Object.freeze({
+ risks:['risk-workspace',{}],
+ requirements:['requirements-workspace',{}],
+ assumptions:['knowledge-workspace',{view:'assumptions'}],
+ lessons:['knowledge-workspace',{view:'lessons'}],
+ commitments:['commitment-workspace',{}],
+ packages:['document-workspace',{kind:'packages'}],
+ submittals:['document-workspace',{kind:'submittals'}],
+ deliverables:['document-workspace',{kind:'deliverables'}],
+ documents:['document-workspace',{kind:'documents'}]
+});
+export const hasSpecializedWorkspace=kind=>Object.hasOwn(SPECIALIZED,kind);
+// Only historic register pages are redirected through the shared link resolver.
+// Existing generic pages remain usable with ?generic=1.
+export function specializedForLegacy(path){
+ const match=/^\/2\/apps\/([a-z-]+)\.html$/.exec(path),reg=match&&REGISTER_BY_ROUTE.get(match[1]);
+ if(!reg||reg.route==='document-workspace'||!hasSpecializedWorkspace(reg.kind))return null;
+ const [route,params]=SPECIALIZED[reg.kind];
+ return {path:'/2/apps/'+route+'.html',params};
+}
+
+const projectOnly=new Set(['requirements','commitments','packages','submittals','deliverables','documents']);
 export const ownerSupportsProject=(kind,project)=>
-  !project||project==='ALL'||project==='@shared'||project===DEMO_PROJECT||['round-plans','sops','flex-jobs','inventory'].includes(kind);
+  !(project==='@shared'&&projectOnly.has(kind))&&(hasSpecializedWorkspace(kind)||!project||project==='ALL'||project==='@shared'||project===DEMO_PROJECT||['round-plans','sops','flex-jobs','inventory'].includes(kind));
 export function ownerURL(kind,id="",project="") {
   const owner=ownerOf(kind);
   if (!owner||!ownerSupportsProject(kind,project)) return "";
+  const spec=SPECIALIZED[kind];
+  if(spec){
+    const params=new URLSearchParams(spec[1]);
+    if(project)params.set('project',project);
+    if(id)params.set('show',id);
+    return spec[0]+'.html'+(params.size?'?'+params:'');
+  }
   const params=new URLSearchParams();
   if(id&&owner.select)params.set('show',id);
   if(['round-plans','flex-jobs','inventory'].includes(kind)&&project&&project!=='ALL'&&project!=='@shared')params.set('project',project);

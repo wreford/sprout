@@ -20,8 +20,10 @@ assert.equal(db.selectValue("select count(*) from records where kind='deliverabl
 assert(!db.selectValue("select id from records where kind='deliverables' and id=?",[removedId]));
 assert.equal(JSON.parse(db.selectValue("select data from records where kind='rfis' and id='rfi-hi-02'")).question,edited.question);
 assert.deepEqual(db.selectArrays('select n,data,who from changes where n<=? order by n',[oldRev]),history);
-assert.equal(db.selectValue("select data->>'version' from records where kind='meta'"),9);
+// The v8 fixture uses current model rows except deliverables; the upgrader
+// advances metadata all the way to the current demo version.
+assert.equal(db.selectValue("select data->>'version' from records where kind='meta'"),D.DEMO_VERSION);
 assert.equal(E.applyDepthUpgrade(db,D),null);
 assert.equal(deliverableRows(original).length,55);
-console.log('55 actual contract deliverables, v8→v9 migration preserves history, edits and historical deletion; 54 new eligible rows.');
+console.log('55 actual contract deliverables, v8→current migration preserves history, edits and historical deletion; 54 new eligible rows.');
 db.close();

@@ -1,3 +1,4 @@
+import {recordHref} from './core-record-model.js';
 import {supportsKind,openRecords,reportError} from "../host/sprout-context.js";
 import {BASE_COLUMNS,DEFAULT_COLUMNS,GROUPS,value,columnsFor,normalizeState,filtered,ordered,groups,pivot,csv,sqlFor} from "./core-workbench-model.js";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
@@ -11,7 +12,9 @@ export function createWorkbench(root,options) {
   let state=normalizeState(), all=[], labels=new Map(), cols=BASE_COLUMNS, page=0, showCards=CARDS, active=false, message="";
   const {nameOf,projectName,ownerURL,ownerOf,projectSelected}=options;
   const link=x=>"?project="+enc(value(x,"project")||"@shared")+"#rec="+enc(x.kind)+"/"+enc(x.id);
-  const owner=x=>ownerURL(x.kind,x.id,value(x,"project"));
+  const owner=x=>ownerURL(x.kind,x.id,value(x,"project")||"@shared");
+  const dataRecord=x=>' data-record-kind="'+esc(x.kind)+'" data-record-id="'+esc(x.id)+'"';
+  const rawEdit=x=>['meta','schedule-baselines'].includes(x.kind)?'':'<a class="cw-edit" href="'+esc(recordHref(x.kind,x.id))+'" aria-label="Edit all fields for '+esc(x.id)+'">Fields</a>';
   const columnOptions=()=>cols.map(c=>'<option value="'+esc(c.id)+'"'+(state.field===c.id?' selected':'')+'>'+esc(c.label)+'</option>').join("");
   function enter(kind,project,preserve=false) {
     active=true;if(preserve)return; state={...state,kind:kind||"",project:project||"",status:"",owner:"",q:"",field:"",contains:""};page=0;showCards=CARDS;
@@ -64,14 +67,14 @@ export function createWorkbench(root,options) {
     const part=rows.slice(page*PAGE,(page+1)*PAGE);
     return '<div class="cw-scroll" role="region" aria-label="Cross-register sheet" tabindex="0"><table class="cw-sheet">'+
       '<thead><tr>'+state.columns.map(c=>'<th scope="col"'+(state.sort===c?' aria-sort="'+(state.desc?'descending':'ascending')+'"':'')+'><button type="button" data-cw-sort="'+esc(c)+'">'+esc(labels.get(c)||c)+(state.sort===c?(state.desc?" ↓":" ↑"):"")+'</button></th>').join("")+
-      '<th scope="col">Source</th></tr></thead><tbody>'+part.map(x=>'<tr>'+state.columns.map(c=>'<td>'+display(x,c)+'</td>').join("")+
-      '<td>'+(owner(x)?'<a class="cw-edit" href="'+esc(owner(x))+'">'+(ownerOf(x.kind).select?'Open ':'Open register · ')+esc(ownerOf(x.kind).label)+'</a>':'<a href="'+link(x)+'">Inspect</a>')+'</td></tr>').join("")+
+      '<th scope="col">Source</th></tr></thead><tbody>'+part.map(x=>'<tr'+dataRecord(x)+'>'+state.columns.map(c=>'<td>'+display(x,c)+'</td>').join("")+
+      '<td>'+(owner(x)?'<a class="cw-edit" href="'+esc(owner(x))+'">'+(ownerOf(x.kind).select?'Open ':'Open register · ')+esc(ownerOf(x.kind).label)+'</a>':'<a href="'+link(x)+'">Inspect</a>')+' '+rawEdit(x)+'</td></tr>').join("")+
       '</tbody></table></div><div class="cw-pages"><button class="v-button" type="button" data-cw-page="-1" '+(page===0?'disabled':'')+'>Previous</button><span>'+number(rows.length?1+page*PAGE:0)+'–'+number(Math.min(rows.length,(page+1)*PAGE))+' of '+number(rows.length)+'</span><button class="v-button" type="button" data-cw-page="1" '+(page>=last?'disabled':'')+'>Next</button></div>';
   }
   function board(rows){
     const field=state.group, lanes=groups(rows,field);
     return '<div class="cw-board" role="region" aria-label="Cross-register board" tabindex="0">'+lanes.map(([k,rs])=>'<section class="cw-lane"><h2>'+esc(field==="kind"?nameOf(k):blank(k))+' <small>'+number(rs.length)+'</small></h2>'+
-      rs.slice(0,showCards).map(x=>'<article class="cw-card"><p class="cw-meta">'+esc(nameOf(x.kind))+' · '+esc(x.id)+'</p><a class="cw-card-title" href="'+link(x)+'">'+esc(value(x,"title"))+'</a><p class="cw-meta">'+esc(projectName(x)||"Shared")+'</p>'+
+      rs.slice(0,showCards).map(x=>'<article class="cw-card"'+dataRecord(x)+'><p class="cw-meta">'+esc(nameOf(x.kind))+' · '+esc(x.id)+'</p><a class="cw-card-title" href="'+link(x)+'">'+esc(value(x,"title"))+'</a><p class="cw-meta">'+esc(projectName(x)||"Shared")+'</p>'+
        '<dl><div><dt>Status</dt><dd>'+esc(blank(value(x,"status")))+'</dd></div><div><dt>Owner</dt><dd>'+esc(blank(value(x,"owner")))+'</dd></div>'+(value(x,"due")?'<div><dt>Due</dt><dd>'+esc(value(x,"due"))+'</dd></div>':'')+'</dl>'+
        (owner(x)?'<a class="cw-edit" href="'+esc(owner(x))+'">'+(ownerOf(x.kind).select?'Open source ↗':'Open register ↗')+'</a>':'<a class="cw-edit" href="'+link(x)+'">Inspect →</a>')+'</article>').join("")+
       (rs.length>showCards?'<p class="cw-meta">'+number(rs.length-showCards)+' more in this lane</p>':'')+'</section>').join("")+'</div>'+
@@ -91,7 +94,7 @@ export function createWorkbench(root,options) {
     projectSelected?.(state.project);
     const rows=ordered(filtered(all,state),state);
     root.innerHTML='<nav class="a-trail" aria-label="Where you are"><a href="#">All records</a> › Workbench</nav>'+
-      '<div class="core-head"><div><p class="core-kicker">CROSS-REGISTER WORKSPACE</p><h1>CORE Workbench</h1><p class="a-small">One set of project records. Filter once, explore as a sheet, board or pivot. Open the owning register to edit and preserve its change history.</p></div></div>'+
+      '<div class="core-head"><div><p class="core-kicker">CROSS-REGISTER WORKSPACE</p><h1>CORE Workbench</h1><p class="a-small">One set of project records. Filter once, explore as a sheet, board or pivot. Open the specialist workspace for its workflow, or Fields to edit the underlying record.</p></div></div>'+
       filters()+toolbar(rows)+'<p class="cw-status" role="status">'+esc(message)+'</p>'+
       '<section class="cw-content">'+(!rows.length?'<div class="cw-no"><strong>No matching records</strong><p>Change filters or clear them to see the store.</p></div>':state.mode==="sheet"?sheet(rows):state.mode==="board"?board(rows):counts(rows))+'</section>';
     return rows;

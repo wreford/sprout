@@ -1,5 +1,6 @@
 // Local scenario definitions only. No official project records are written.
 export const LIMIT=12, MAX_CHANGES=30;
+import {started,milestone} from './schedule-studio-model.js';
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
 export function validDate(v){if(typeof v!=='string'||!DAY.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
 export function weekday(v){if(!validDate(v))throw Error('Choose a valid date.');const d=new Date(v+'T00:00:00Z');if(d.getUTCDay()===6)d.setUTCDate(d.getUTCDate()+2);if(d.getUTCDay()===0)d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)}
@@ -10,7 +11,7 @@ export function change(raw,activities,project,context={}){
  if(!raw||!TYPES.includes(raw.what))throw Error('Unsupported native PATH change.');
  if(raw.what==='crews'){
   const crew=typeof raw.crew==='string'?raw.crew:'';
-  if(!crew||!activities.some(a=>a.project===project&&a.crew===crew&&Number(a.pct)<100&&!(a.start===a.finish&&!a.crew)))throw Error('Choose an existing crew with unfinished work in this project.');
+  if(!crew||!activities.some(a=>a.project===project&&a.crew===crew&&Number(a.pct)<100&&!milestone(a)))throw Error('Choose an existing crew with unfinished work in this project.');
   if(!whole(raw.n,2,50))throw Error('Use 2–50 whole parallel crews.');
   return {what:'crews',crew,n:raw.n};
  }
@@ -23,12 +24,12 @@ export function change(raw,activities,project,context={}){
  const a=activities.find(x=>x.id===raw.act&&x.project===project);if(!a)throw Error('Activity is missing from this project: '+raw.act);
  const pct=Number(a.pct)||0;
  if(raw.what==='days'){
-  if(pct>=100||(a.start===a.finish&&!a.crew))throw Error('Completed activities and milestones cannot have their duration changed.');
+  if(pct>=100||milestone(a))throw Error('Completed activities and milestones cannot have their duration changed.');
   if(!whole(raw.n,1,3650))throw Error('Working days must be a whole number from 1 to 3650.');
   return {what:'days',act:a.id,n:raw.n};
  }
  if(raw.what==='start'){
-  if(pct>0)throw Error('Started activities retain their actual start.');
+  if(started(a))throw Error('Started activities retain their actual start.');
   return {what:'start',act:a.id,date:weekday(raw.date)};
  }
  const r=raw.risk||{};

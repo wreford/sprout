@@ -17,7 +17,7 @@ export function forecast(a,d,today) {
   // Interpolation only. A reported percentage is not an observed geometry state.
   if(n<t) { if(p===1 && f<=t) return dateRange(a.start,a.finish,d); return n<s ? 0 : p*clamp((n-s)/Math.max(MS,t-s)) }
   if(n===t) return p;
-  const from=Math.max(s,t); return n<from ? p : f<=from ? 1 : p+(1-p)*clamp((n-from)/(f-from));
+  const resume=day(a.resume),from=Math.max(s,t,Number.isFinite(resume)?resume:t); return n<from ? p : f<=from ? 1 : p+(1-p)*clamp((n-from)/(f-from));
 }
 export function siteData(db,requested) {
   const sites=db['model-sites']||[], projects=db.projects||[];

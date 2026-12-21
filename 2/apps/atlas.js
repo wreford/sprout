@@ -2,13 +2,14 @@
 // each other, as a map; a kind's records; a record's fields, what it links to and what links to it. Each record opens in
 // its 2.0 app where one reads its kind (as the quick switcher finds it), else in 1.0. What links to what is 1.0's rule
 // (workspace/core.js linksOf): ids in links, after and with, in the reference fields, in a meeting's items, and ids
-// written in notes and text. Read-only, as 1.0's atlas is. Plain JavaScript: no Sprout runs here.
+// written in notes and text. Browse here; edit any actual record in CORE's reviewed field editor.
 import * as St from "../host/store.js";
 import { fdate } from "../../engine/time.js";
 import { seedRows, past } from "../demo/demo.js";
 import { APPS } from "../demo/apps.js";
 import { REGISTER_SECTIONS, REGISTER_BY_KIND, ownerOf, ownerURL } from "../host/core-directory.js";
 import { createWorkbench } from "./core-workbench.js";
+import {recordHref,splitLinks,externalURL} from "./core-record-model.js";
 import { supportsKind,openRecord,openRecords,reportError } from "../host/sprout-context.js";
 
 const $ = s => document.querySelector(s);
@@ -65,7 +66,7 @@ function map(sel) {
   return `<div class="a-map"><svg viewBox="${(C - ext).toFixed(0)} ${(C - ext).toFixed(0)} ${(2 * ext).toFixed(0)} ${(2 * ext).toFixed(0)}" role="img" aria-label="The kinds of record on a circle, each as big as its records, a line between two kinds that link, thicker for more links">${edges.join("")}${nodes.join("")}</svg></div>`;
 }
 const trail = (...xs) => `<nav class="a-trail" aria-label="Where you are"><a href="#">All records</a>${xs.map(x => ` › ${x}`).join("")}</nav>`;
-const openLink = x => { const owner=ownerOf(x.kind), url=ownerURL(x.kind,x.id,projectOf(x));
+const openLink = x => { const owner=ownerOf(x.kind), url=ownerURL(x.kind,x.id,projectOf(x)||"@shared");
   return owner && url ? `<a class="a-open" href="${esc(url)}">${owner.select ? "Open in " : "Open "}${esc(owner.label)}${owner.select ? "" : " register"}</a>` : `<span class="a-small">${owner ? "The owning register opens in Harbour Island context. To avoid switching projects, inspect this record here." : "No dedicated register for this kind. The stored fields and relationships are below."}</span>`; };
 const recRow = x => `<li><a class="go" href="?project=${enc(projectOf(x)||"@shared")}#rec=${enc(x.kind)}/${enc(x.id)}">${esc(titleOf(x.r))}</a><span class="n">${esc(x.id)}${x.r.status ? ` · ${esc(x.r.status)}` : ""}</span><span class="why">${esc(projectName(x))}</span></li>`;
 
@@ -102,7 +103,7 @@ function home() {
       `<li><a class="go" href="#kind=${enc(k)}">${esc(label)} <span class="core-type-count">${num(counts.get(k)||0)}</span></a>${registerLink(k,label)}</li>`).join("")}</ul></details>`;
   }).join("");
   const rest = kinds.filter(({k})=>!REGISTER_BY_KIND.has(k) && counts.has(k));
-  const other = rest.length ? `<details class="core-map"><summary>Other stored record types <span class="a-mut">(${rest.length})</span></summary><p class="a-small">Specialized app data and system records. Browse them without changing the source.</p><ul class="a-rows">${rest.map(({k})=>`<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k)||0)}</span></li>`).join("")}</ul></details>` : "";
+  const other = rest.length ? `<details class="core-map"><summary>Other stored record types <span class="a-mut">(${rest.length})</span></summary><p class="a-small">Specialized app data and system records. Inspect every stored field; use the reviewed editor for changes.</p><ul class="a-rows">${rest.map(({k})=>`<li><a class="go" href="#kind=${enc(k)}">${esc(nameOf(k))}</a><span class="n">${num(counts.get(k)||0)}</span></li>`).join("")}</ul></details>` : "";
   return `<div class="core-head operational-title"><div><p class="core-kicker">Project records</p><h1>CORE</h1><p class="a-small">Find records, explore their connections or open a register.</p></div><a class="cw-home-link" href="#workbench">Workbench</a></div>
     ${controls()}
     ${find ? `<h2>Results <span class="a-mut">${num(rs.length)}</span></h2>${rs.length ? `<ul class="a-rows core-results">${rs.slice(0, shown).map(recRow).join("")}</ul>` : '<p class="a-mut">No matching records. Try a broader search or change the project.</p>'}${rs.length > shown ? '<p><button class="v-button a-more" data-more>Show more</button></p>' : ''}` :
@@ -138,10 +139,10 @@ function record(k, id) {
   const fields = Object.entries(x.r).filter(([f]) => f !== "id" && f !== "log"), lg = Array.isArray(x.r.log) ? x.r.log.length : 0;
   return `${trail(`<a href="#kind=${enc(k)}">${esc(nameOf(k))}</a>`, esc(id))}<h1>${esc(titleOf(x.r))}</h1>
     <p class="a-small">${esc(id)} · ${esc(nameOf(k))} · ${esc(projectName(x))}${x.r.status ? ` · ${esc(x.r.status)}` : ""}${lg ? ` · ${lg} entr${lg === 1 ? "y" : "ies"} in its history` : ""}</p>
-    <p>${openLink(x)} ${projectOf(x)&&supportsKind(x.kind)?`<button class="v-button" type="button" data-sprout-record="${esc(x.id)}" data-sprout-kind="${esc(x.kind)}" data-sprout-project="${esc(projectOf(x))}">Open in Sprout</button>`:""}</p>
+    <p>${openLink(x)} ${x.kind!=="meta"&&x.kind!=="schedule-baselines"?`<a class="a-open" href="${esc(recordHref(x.kind,x.id))}">Edit all fields</a>`:""} ${projectOf(x)&&supportsKind(x.kind)?`<button class="v-button" type="button" data-sprout-record="${esc(x.id)}" data-sprout-kind="${esc(x.kind)}" data-sprout-project="${esc(projectOf(x))}">Open in Sprout</button>`:""}</p>
     <div class="a-cols"><section><h2>Links to <span class="a-mut">${(out.get(x) || []).length}</span></h2>${grouped(out.get(x) || [],"out")}</section>
     <section><h2>Linked from <span class="a-mut">${(back.get(x) || []).length}</span></h2>${grouped(back.get(x) || [],"back")}</section></div>
-    <h2>Fields</h2><table class="a-fields"><tbody>${fields.map(([f, v]) => `<tr><th>${esc(f)}</th><td>${show(v)}</td></tr>`).join("")}</tbody></table>`;
+    ${splitLinks(x.r.links).filter(externalURL).length?`<section><h2>Bookmarks</h2><ul class="a-rows">${splitLinks(x.r.links).filter(externalURL).map(u=>`<li><a class="go" href="${esc(externalURL(u))}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></li>`).join("")}</ul></section>`:""}<h2>Fields</h2><table class="a-fields"><tbody>${fields.map(([f, v]) => `<tr><th>${esc(f)}</th><td>${show(v)}</td></tr>`).join("")}</tbody></table>`;
 }
 function route() { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } }
 const needsFull = () => mapWanted || /^(rec=|workbench(?:=|$))/.test(route());
