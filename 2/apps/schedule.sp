@@ -71,7 +71,16 @@ planned :
 opened : [s e | found : "activities" records, ks : ((holding-kinds .. ["components"]) each [k | [k, k records]]) from-pairs, planned (s .. [today := e today, who := e who, begin := e, view := (e project view-of), acts := found, nodes := (ks get "wbs"), components := (ks get "components"), requirements := (ks get "requirements"), iap := "iap-proposals" records, open := open-items [ks, found]])]
 
 #an-area : "an id shown (?show=, as Portfolio schedule's bars open it): an area of the project (a WBS node) draws only the activities under it, until All areas; an activity is picked, as a tap picks it"
-under : [nodes id | nodes keep [n | n get "parent" = id] fold [[id], [so-far n | so-far .. (under [nodes, n id])]]]
+under : [nodes id | walk : [at seen | if (at is-in seen) [seen, nodes keep [n | n get "parent" = at] fold [seen .. [at], [so-far n | walk [n id, so-far]]]]], walk [id, []]]
+#relevant-nodes : "retain only the WBS nodes addressed by scheduled work, and the ancestors of those nodes; match exact IDs, not name prefixes. No scan of unrelated descendants."
+relevant-nodes : [nodes ids |
+  gather : [wanted kept depth |
+    if (wanted count = 0 or (depth >= (nodes count))) [kept,
+      (key : "|{wanted join "|"}|", selected : (nodes keep [n | key includes "|{n id}|"]), seen : (kept .. selected each [n | n id]), parents : (selected each [n | n get "parent" else ""] keep [p | p != "" and (p is-in seen = false)] unique), gather [parents, kept .. selected, depth + 1])]
+  ]
+  gather [ids unique, [], 0]
+]
+
 show-of : [s id | if (s nodes keep [n | n id = id] count > 0) [s .. [area := id, sel := "", menu := false, trace-more := false], if (act-of [s, id] = none) [s, s .. [sel := id, note := "", trace-more := false]]]]
 area-name : [s | found : (s nodes keep [n | n id = (s area)]), if (found count = 0) ["", found 1 get "name" else (s area)]]
 
@@ -226,7 +235,7 @@ update :
 #shown : "the rows the Gantt draws: all, or the look-ahead (not done, working in the next three weeks), of the area shown or every one, with PATH's P50, P80 and how often critical once the runs are in"
 shown : [s |
   ahead : (s today day-number + 21 date)
-  inside : (if (s area = "") [[], under [s nodes, s area]])
+  inside : (if (s area = "") [[], (relevant : relevant-nodes [s nodes, (s acts each [a | a get "wbs" else ""])], under [relevant, s area])])
   mine : (if (s area = "") [s plan rows, s plan rows keep [r | act-of [s, r id] get "wbs" else "" is-in inside]])
   rs : (if (s only = "ahead") [mine keep [r | r pct < 100 and (r start <= ahead) and (r finish >= (s today))], mine])
   rs each [r | o : (if (s ran) [s odds get (r id), none]), if (o = none or (r pct >= 100)) [r, r .. [p50 := o p50, p80 := o p80, chance := o critical]]]
