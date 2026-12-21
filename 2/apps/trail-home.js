@@ -1,6 +1,6 @@
 import {activeWorkspace,TRAIL,trailHome} from '../host/project-workspace.js';
 import * as S from '../host/store.js?boot=3';
-import {terrainMesh,trailScene,trailOverview,selectionSummary,trailSelectionBox} from './trail-scene-model.js';
+import {terrainMesh,trailScene,trailOverview,selectionSummary,trailSelectionBox} from './trail-scene-model.js?rev=7';
 import {diaryEntries,storyLinks} from './trail-story.js';
 import {readOnlyTrail,requestedTrail,retryTrailURL} from './trail-recovery.js';
 import {currentDate,dateISO,taskBlockers,completeTask,reviewDocument,resolveAction,receiveMaterial,linked} from './trail-workflow.js';
