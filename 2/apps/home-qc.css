@@ -29,3 +29,4 @@
 @container(max-width:410px){.home-site-controls{flex-wrap:wrap;gap:3px}.home-site-controls select{flex:1 1 100%;max-width:none}.home-site-controls button{flex:1;padding-inline:3px;font-size:11px;min-height:39px}}
 @media(pointer:coarse){.home-site-open,.home-site-controls button,.home-site-controls select{min-height:42px}}
 :root[data-view=wall] .home-site-controls{display:none}
+.home-site-snapshot-label{position:absolute;bottom:5px;left:6px;padding:3px 6px;border-radius:4px;background:#f5f7f4e8;color:#263b40;font-size:11px;pointer-events:none}
