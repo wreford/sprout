@@ -1,6 +1,6 @@
 # Sprout 2.0: review handoff (04DEC2026)
 
-From an independent review of `wreford/sprout`, branch `claude/deploy-taskiap-porkbun-2fHtN`, followed by a design session with the owner. Read against `docs/PROPOSAL-SPROUT-CORE.md`, `docs/EVENT-LOOP.md`, `docs/PROPOSAL-ARCHITECTURE.md`, `2/sprout/core.js`, `2/sprout/lib.sp`, `2/sprout/NOTES.md`, `2/host/worker.js`, `2/host/tab.js`, `2/editor/editor.sp`.
+From an independent review of the TaskIAP codebase, followed by a design session with the owner. Read against `docs/PROPOSAL-SPROUT-CORE.md`, `docs/EVENT-LOOP.md`, `docs/PROPOSAL-ARCHITECTURE.md`, `2/sprout/core.js`, `2/sprout/lib.sp`, `2/sprout/NOTES.md`, `2/host/worker.js`, `2/host/tab.js`, `2/editor/editor.sp`.
 
 Three standings are used below. **Owner**: he said it. **Proposed**: the reviewer suggested it and the owner has not ruled. **Found**: observed by running the code.
 
