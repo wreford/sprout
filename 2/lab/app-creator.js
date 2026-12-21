@@ -20,7 +20,7 @@ function inputs(){
  opt($('#group'),d.groups,recipe.group,'No grouping');$('#metric').value=recipe.metric;opt($('#amount'),d.numeric,recipe.field,'Select numeric field');$('#display').value=recipe.display;
  $('#data-label').textContent=d.label;$('#data-fields').textContent=d.fields.join(' · ');
  $('#amount').disabled=recipe.metric==='count';$('#filter-op').disabled=$('#filter-value').disabled=!recipe.filter;
- values();for(const b of document.querySelectorAll('[data-example]'))b.setAttribute('aria-current',String(Number(b.dataset.example)===selectedExample));
+ values();for(const b of document.querySelectorAll('[data-example]'))b.setAttribute('aria-current',String(Number(b.dataset.example)===selectedExample));$('#example-detail').textContent=selectedExample>=0?EXAMPLES[selectedExample].summary:'Custom dataset or recipe.';
 }
 function values(){const f=$('#filter-field').value;const xs=[...new Set(records.map(r=>r[f]).filter(x=>x!==undefined))].slice(0,80);$('#values').replaceChildren(...xs.map(x=>new Option('',String(x))))}
 function readRecipe(){return {...recipe,filter:$('#filter-field').value,op:$('#filter-op').value,value:$('#filter-value').value,group:$('#group').value,metric:$('#metric').value,field:$('#amount').value,display:$('#display').value}}
@@ -89,13 +89,14 @@ function chooseExample(n){
  if(dirty&&!confirm('Replace manual code edits with this example?'))return;
  stop();selected=[];selectedExample=n;recipe={...EXAMPLES[n].recipe};loaded='';records=[];inputs();restore(false);run()
 }
-for(const [i,x] of EXAMPLES.entries()){const b=el('button');b.type='button';b.dataset.example=i;b.append(el('b',x.name),el('span',x.summary));b.onclick=()=>chooseExample(i);$('#examples').append(b)}
+for(const [i,x] of EXAMPLES.entries()){const b=el('button');b.type='button';b.dataset.example=i;b.setAttribute('aria-label',x.name+' — '+x.summary);b.append(el('b',x.name),el('span',x.summary));b.onclick=()=>chooseExample(i);$('#examples').append(b)}
+for(const b of document.querySelectorAll('[data-ac-view]'))if(b.tagName==='BUTTON')b.onclick=()=>{document.querySelector('.ac-workbench').dataset.acView=b.dataset.acView;document.querySelectorAll('button[data-ac-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))};
 for(const b of document.querySelectorAll('[data-level]'))b.onclick=()=>setLevel(b.dataset.level);
 opt($('#dataset'),Object.entries(DATASETS).map(([k,d])=>[k,d.label]),recipe.dataset);
 $('#dataset').onchange=()=>{const next=$('#dataset').value;if(dirty&&!confirm('Replace manual code edits and load the selected dataset?')){$('#dataset').value=recipe.dataset;return}stop();selected=[];loaded='';records=[];selectedExample=-1;recipe={...recipe,dataset:next,filter:'',value:'',op:'eq',group:DATASETS[next].groups[0]||'',field:'',metric:'count'};inputs();restore(false);run()};
 $('#project').onchange=()=>{stop();project=$('#project').value;selected=[];loaded='';records=[];run()};
 $('#all-records').onclick=()=>{stop();selected=[];loaded='';run()};
-for(const id of ['filter-field','filter-op','filter-value','group','metric','amount','display'])$('#'+id).oninput=()=>{selectedExample=-1;$('#amount').disabled=$('#metric').value==='count';$('#filter-op').disabled=$('#filter-value').disabled=!$('#filter-field').value;values();note('Block changes pending. Generate & run to apply.');};
+for(const id of ['filter-field','filter-op','filter-value','group','metric','amount','display'])$('#'+id).oninput=()=>{selectedExample=-1;$('#example-detail').textContent='Custom recipe. Generate & run to update.';document.querySelectorAll('[data-example]').forEach(b=>b.setAttribute('aria-current','false'));$('#amount').disabled=$('#metric').value==='count';$('#filter-op').disabled=$('#filter-value').disabled=!$('#filter-field').value;values();note('Block changes pending. Generate & run to apply.');};
 $('#build').onclick=()=>{try{const next=readRecipe();program(next);if(dirty&&!confirm('Replace manual code edits with this block program?'))return;recipe=next;restore(false);run()}catch(e){note(e.message)}};
 source.oninput=()=>{dirty=source.value!==program(recipe);note(dirty?'Manual code differs from the block recipe. Generating again replaces edits.':'Blocks and code are synchronized.');updateIDE()};
 $('#restore').onclick=()=>{if(restore())run()};$('#run-code').onclick=run;

@@ -1,0 +1,5 @@
+/* Project home only: preserve arranged sizes and wall view; reduce dead space in touch view. */
+:root:not([data-view=wall]) .home>.head{gap:4px 8px}:root:not([data-view=wall]) .home>.head>.v-heading{min-width:0}:root:not([data-view=wall]) .home>.head>.v-button{margin-left:auto}:root:not([data-view=wall]) .home .v-dash{gap:6px}
+@media(max-width:760px){:root:not([data-view=wall]) .home>.head>.v-heading{font-size:clamp(22px,6.35vw,28px);flex:1 1 auto;white-space:nowrap;margin-right:0}:root:not([data-view=wall]) .home>.head>.v-label{font-size:11px}:root:not([data-view=wall]) .home>.head>.v-button{min-height:40px;padding:4px 10px;font-size:13px}:root:not([data-view=wall]) .home .v-dash{grid-auto-rows:85px;gap:6px}:root:not([data-view=wall]) .home .v-dash>.t{padding:7px 10px}:root:not([data-view=wall]) .home .v-dash>.t>.v-column{gap:3px}:root:not([data-view=wall]) .home .v-dash>.t .figs{font-size:13px}}
+
+@media(max-width:340px){:root:not([data-view=wall]) .home>.head>.v-heading{flex:1 0 100%;white-space:normal}}

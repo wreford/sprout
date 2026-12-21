@@ -16,7 +16,7 @@ samples :
 view-for-tests : [project : "pad-site", projects : [[id : "pad-site", title : "The pad", portfolio : "offices"], [id : "yard", title : "The yard", portfolio : "offices"]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], activities : []
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], activities : [], page : 0, crews-open : false
 
 #first-or-last : "the earliest of some dates, or the latest"
 earliest : [dates | dates sort [a b | a < b] 1]
@@ -51,11 +51,17 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view := state view .. [project := event is]]
+    "project", state .. [view := state view .. [project := event is], page := 0]
+    "page", state .. [page := event is]
+    "show-crews", state .. [crews-open := (state crews-open = false)]
     any, state
 
-#one-line : "one day or week as a line: its date, its people as a bar scaled so the peak fills the 40 places (one place at least for anyone), the count, and today marked"
-line-of : [d peak today | n : (if (d people = 0) [0, d people * 40 / peak floor max 1]), row [label (d date ddmmmyyyy) .. [class : "quiet"], if (n = 0) [label "" .. [class : "bar"], bar [1, n, 0, 0, 0, 0, false]], label "{d people}", if (d date = today) [chip "today", nothing]]]
+#one-line : "A compact 20-step bar against the full-period peak, with exact count and date. The period rows are paged, not dropped."
+line-of : [d peak today | n : (if (d people = 0) [0, d people * 20 / peak floor max 1]), marks : (20 times [i | if (i <= n) ["▇", "·"]] fold ["", [t c | t .. c]]), row [label (d date ddmmmyyyy) .. [class : "quiet"], label marks .. [class : "bar"], label "{d people}", if (d date = today) [chip "today", nothing]] .. [class : "people-line"]]
+#page-of-line : "Find the page containing a date. Twenty-four exact days or weeks per page; clamp to the actual range."
+page-of : [lines d | ((lines keep [x | x date < d] count) / 24 floor + 1) min (((lines count + 23) / 24 floor) max 1)]
+#overview : "At most forty-eight peak buckets for a compact whole-period context, with exact rows beneath."
+bucketed : [lines | n : ((lines count + 47) / 48 floor max 1), ((lines count + n - 1) / n floor times [i | peak-of (lines drop ((i - 1) * n) take n)])]
 
 draw :
   s |
@@ -66,11 +72,16 @@ draw :
   lines : (if (weekly) [weeks-of days, days])
   mark : (if (weekly) [monday-of (s today), s today])
   at-peak : (peak-days [days, peak])
+  last-page : ((lines count + 23) / 24 floor max 1)
+  page : (if (s page = 0) [page-of [lines, mark], s page max 1 min last-page])
+  chunk : (lines drop ((page - 1) * 24) take 24)
   column
     row [heading title, chip "{acts count} crewed activit{if (acts count = 1) ["y", "ies"]}", today-label (s today)]
     project-pick (s view)
-    if (days count = 0) [para "No activities with people on them with this in view.", column [headline [[peak, "people at the peak, {said-days at-peak}"], [days count, "working days, {days 1 date ddmmmyyyy} to {days last date ddmmmyyyy}"]], row (crews-on [acts, at-peak 1] each [c | chip c])]]
-    column (lines each [d | line-of [d, peak, mark]])
+    if (days count = 0) [para "No activities with people on them with this in view.", column [headline [[peak, "people at the peak, {said-days at-peak}"], [days count, "working days, {days 1 date ddmmmyyyy} to {days last date ddmmmyyyy}"]], button [if (s crews-open) ["Hide peak crews", "Crews at peak · {(crews-on [acts, at-peak 1]) count}"], [on : "show-crews"]], if (s crews-open) [row (crews-on [acts, at-peak 1] each [c | chip c]) .. [class : "people-crews"], nothing]]]
+    if (lines count > 0) [column [label "Whole period · peak by bucket" .. [class : "quiet"], spark-chart [heights (bucketed lines), [lines 1 date ddmmmyyyy, lines last date ddmmmyyyy]]] .. [class : "people-overview"], nothing]
+    if (lines count > 0) [row [button ["Today", [on : "page", is : (page-of [lines, mark])]], button ["Peak", [on : "page", is : (page-of [lines, if (weekly) [monday-of (at-peak 1), at-peak 1]])]], if (page > 1) [button ["‹ Prev", [on : "page", is : (page - 1)]], nothing], label "{(page - 1) * 24 + 1}–{page * 24 min (lines count)} of {lines count}", if (page < last-page) [button ["Next ›", [on : "page", is : (page + 1)]], nothing]] .. [class : "people-pages"], nothing]
+    column (chunk each [d | line-of [d, peak, mark]]) .. [class : "people-list"]
     para "Each line is a working day, Monday to Friday, from the earliest start to the latest finish of the activities in view with people on them. Its bar is the people on site that day, the sum of the crew sizes of the activities running, scaled so the peak fills the line.{if (weekly) [" The schedule in view spans more than a year, so each line is a week (its Monday shown), drawn at its busiest day.", ""]}" .. [class : "quiet"]
 
 #summary : "the schedule in view in two figures, for the project's home: the people at the peak and the working days spanned"
@@ -87,3 +98,8 @@ tests :
   (weeks : (weeks-of (days-of s0)), [weeks count, weeks 1 date, weeks 1 people, weeks 2 people]) = [3, "2027-04-05", 6, 8]
   (drawn : (draw s0), [drawn 1 1 text, drawn 3 1 1 text]) = ["People on site", "8 people at the peak, on 14APR2027 and 15APR2027"]
   summary s0 = [[8, "people at the peak"], [10, "working days"]]
+  (page-of [(days-of s0), "2027-04-19"]) = 1
+  (bucketed (days-of s0)) = ((days-of s0) each [d | d people])
+  (update [s0, [on : "page", is : 3]]) page = 3
+  (update [s0, [on : "show-crews"]]) crews-open = true
+  (s : s0 .. [activities := [(samples 1) .. [finish := "2029-04-14"]], page := 2], d : draw s, [d 6 count, d 6 1 1 text, (bucketed (weeks-of (days-of s))) count <= 48]) = [24, "20SEP2027", true]

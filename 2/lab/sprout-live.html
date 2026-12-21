@@ -18,7 +18,7 @@
  <p class="local"><i></i> Browser only<br><span>Synthetic examples · no project writes</span></p>
 </section>
 <nav id="examples" aria-label="Choose a coding example"></nav>
-<section class="workbench" aria-label="Live coding workbench">
+<nav class="live-mobile-tabs" aria-label="Mobile coding pane"><button type="button" data-live-pane="preview" aria-pressed="true">View + parameters</button><button type="button" data-live-pane="editor" aria-pressed="false">Code</button></nav><section class="workbench" data-live-pane="preview" aria-label="Live coding workbench">
  <div id="preview" class="panel preview">
   <header class="panel-head"><div><p class="eyebrow" id="tag"></p><h2 id="example-name"></h2></div><span id="status" role="status">Starting Sprout…</span></header>
   <p id="description"></p>
@@ -36,6 +36,6 @@
  </section>
 </section>
 <footer><img src="/icons/sprout.svg" alt="" width="22" height="22"> Sprout 2.0 · TaskIAP Lab · No sign-in or install</footer>
-</main>
+</main><script type="module">const work=document.querySelector('.workbench'),tabs=[...document.querySelectorAll('button[data-live-pane]')],mobile=matchMedia('(max-width:720px)');function pane(name){work.dataset.livePane=name;tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.livePane===name)))}tabs.forEach(b=>b.onclick=()=>pane(b.dataset.livePane));document.querySelector('.jump').addEventListener('click',e=>{if(mobile.matches){e.preventDefault();pane('editor');document.querySelector('.live-mobile-tabs').scrollIntoView({block:'nearest'})}});if(location.hash==='#editor'&&mobile.matches)pane('editor');</script>
 </body>
 </html>

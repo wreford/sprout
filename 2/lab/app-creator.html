@@ -2,10 +2,10 @@
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>App Creator · TaskIAP Lab</title><meta name="description" content="Build a project view in visual blocks, Sprout or with HAL-assisted code."><link rel="icon" href="/icons/lab-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/tab.css"><link rel="stylesheet" href="app-creator.css"></head>
 <body><div class="page"><div class="top"><a href="index.html">TaskIAP Lab</a></div><main class="creator">
 <header class="ac-head"><div><p class="ac-kicker">TASKIAP LAB / SPROUT</p><h1>Make your own app.</h1><p>Start with project cells. Build a view, see the code, then make it yours.</p></div><span class="ac-tag">Read-only workspace</span></header>
-<section class="ac-examples" aria-label="Example apps"><h2>Start with an example</h2><div id="examples"></div></section>
+<section class="ac-examples" aria-label="Example apps"><h2>Start with an example</h2><div id="examples"></div><p id="example-detail" class="ac-example-detail" role="status"></p></section>
 <div class="ac-context"><label>Project<select id="project"><option>Opening project…</option></select></label><label>Dataset<select id="dataset"></select></label><p id="scope" role="status">Opening local project records…</p><button id="all-records" type="button" hidden>Use entire dataset</button></div>
 <nav class="ac-levels" aria-label="Creator level"><button type="button" data-level="blocks" aria-pressed="true"><span>01</span> Code blocks</button><button type="button" data-level="sprout" aria-pressed="false"><span>02</span> Sprout</button><button type="button" data-level="hal" aria-pressed="false"><span>03</span> Sprout + HAL</button></nav>
-<div class="ac-workbench">
+<nav class="ac-mobile-view" aria-label="Mobile workbench view"><button type="button" data-ac-view="edit" aria-pressed="true">Edit</button><button type="button" data-ac-view="preview" aria-pressed="false">Preview</button></nav><div class="ac-workbench" data-ac-view="edit">
 <section class="ac-editor" aria-label="App editor"><div id="blocks">
  <h2>Build your pipeline</h2><p class="ac-muted">The blocks write the same Sprout program that produces the preview.</p>
  <div class="ac-block ac-data"><span>01 · INPUT</span><strong id="data-label">Project cells</strong><small id="data-fields"></small></div>
