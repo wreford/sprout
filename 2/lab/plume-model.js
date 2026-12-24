@@ -23,7 +23,7 @@ export const FILLS = {
 // the ground under the fill, from the lakebed down (conductivity in m/day)
 const GROUND = [
   { name: 'Lakebed silt', conductivity: .05, porosity: .4, colour: { stylized: '#bdb69a', blueprint: '#173f6c' }, bottom: (x, y) => lakebed(x, y) - 1.5 },
-  { name: 'Lakebed clay', conductivity: .0005, porosity: .45, colour: { stylized: '#9aa9b6', blueprint: '#28609a' }, bottom: (x, y) => lakebed(x, y) - 5.5 },
+  { name: 'Lakebed clay', conductivity: .0005, porosity: .45, colour: { stylized: '#9aa9b6', blueprint: '#6e7f92' }, bottom: (x, y) => lakebed(x, y) - 5.5 },
   { name: 'Glacial till', conductivity: .005, porosity: .25, colour: { stylized: '#c6a385', blueprint: '#1f5b66' }, bottom: -20 },
   { name: 'Bedrock (shale)', conductivity: .001, porosity: .05, colour: { stylized: '#878992', blueprint: '#0b2442' }, bottom: -Infinity },
   { name: 'Sheet-pile wall', conductivity: 0, porosity: 0, colour: { stylized: '#3b4652', blueprint: '#e8f2ff' }, bottom: Infinity },   // placed by hand
@@ -96,11 +96,12 @@ function snapshot(state) {
   const { grid: g, limit } = state, all = fuel(state), row = j => c => Math.floor(c / g.nx) % g.ny === j;
   return { day: state.day, volume: totals(g, all, limit).volume, shore: totals(g, all, limit, row(0)).cells > 0, wall: totals(g, all, limit, row(SITE.wall.j + 1)).cells > 0, lake: state.ledger.out };
 }
-// run on to a day (a multiple of 10), keeping a snapshot every 10 days
-export function advance(state, day) {
-  while (state.day < day) { state.move.carry(state.mass, state.held, 10, state.ledger); state.day += 10; state.history.push(snapshot(state)) }
-  return state;
+// run on to a day (a multiple of 10), keeping a snapshot every 10 days; stepping pauses after each step of the transport,
+// with true once the day has moved on (so a page can breathe between steps), advance goes straight through
+export function* stepping(state, day) {
+  while (state.day < day) { for (const _ of state.move.steps(state.mass, state.held, 10, state.ledger)) yield false; state.day += 10; state.history.push(snapshot(state)); yield true }
 }
+export function advance(state, day) { for (const _ of stepping(state, day)); return state }
 export const run = settings => { const s = check(settings); return advance(start(s), s.days) };
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];

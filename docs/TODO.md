@@ -61,7 +61,8 @@ Wave 3: the Lab, one about every 10 to 20 minutes between the others
 - [x] PROCS, ROUNDS, How TaskIAP is built, Bid levelling, Who's away, Tomorrow's JSA, STKY³, The gate.
 - [x] Soil plume, the first voxel simulator (the owner, 24DEC2026: "Add a lab. Voxel based simulators"; decision 152): a
   shared voxel base (2/lab/voxel.js) and a diesel spill under the laydown pad moving toward the seawall, with a wall or
-  wells. Next on the same base: dewatering, noise, heat.
+  wells. Next on the same base: dewatering, noise, heat. Before publishing: the owner's yes to its design exception
+  (the ground's colours in docs/design-exceptions.json), else drop it and record the baseline.
 - [ ] Constructability review; napkin to model; camera to model; the time machine as its own item; reporting (the
   month drafted from the records); explore (ask the records a question); the proposals queue (AI proposes, a person
   applies); decision replay; noise from the island at the shore.

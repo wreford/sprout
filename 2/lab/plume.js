@@ -1,6 +1,6 @@
 // The soil plume page (decision 152): controls, results, the cutaway, a plan and a section. The model is plume-model.js,
 // the voxels and drawing voxel.js. Runs in this tab only.
-import { start, advance, results, timeline, fuel, dateOf, wellPlaces, SITE, FILLS, FUEL, ASSUMPTIONS as A, DEFAULTS, OPTIONS } from './plume-model.js';
+import { start, stepping, results, timeline, fuel, dateOf, wellPlaces, SITE, FILLS, FUEL, ASSUMPTIONS as A, DEFAULTS, OPTIONS } from './plume-model.js';
 import { drawCutaway, drawSlice, painter, kit, savedLook, saveLook, lookColours, index } from './voxel.js';
 
 const $ = id => document.getElementById(id);
@@ -50,7 +50,7 @@ function show(done) {
   const r = results(state), s = state.settings, response = s.response === 'wall' ? 'Includes the wall, ' + money(r.response) : s.response === 'wells' ? 'Includes the wells, ' + money(r.response) : 'Dig, haul and backfill';
   $('tiles').replaceChildren(
     tile('Soil over the threshold', count(r.volume) + ' m³', count(r.tonnes) + ' t over ' + A.threshold + ' mg/kg'),
-    tile('Over the threshold at the seawall', r.shoreDay === null ? 'Not yet' : 'Day ' + r.shoreDay, r.shoreDay === null ? 'Not by day ' + r.day : dateOf(r.shoreDay)),
+    tile('At the seawall', r.shoreDay === null ? 'Not yet' : 'Day ' + r.shoreDay, r.shoreDay === null ? 'Under ' + A.threshold + ' mg/kg to day ' + r.day : dateOf(r.shoreDay) + ', over ' + A.threshold + ' mg/kg'),
     tile('Dig and haul', count(r.trucks) + ' loads', A.payload + ' t a load'),
     tile('Total cost', money(r.total), response),
     tile('Fuel to the lake', litres(r.fuel.lake), [r.lakeDay === null ? 'None by day ' + r.day : 'First on day ' + r.lakeDay, ...(s.response === 'wells' ? [litres(r.fuel.recovered) + ' recovered'] : [])].join(' · ')));
@@ -60,19 +60,18 @@ function show(done) {
   $('timeline').replaceChildren(...timeline(state).map(t => { const li = el('li'); li.append(el('time', t.date), el('small', 'Day ' + t.day), el('span', t.text)); return li }));
   document.body.dataset.done = '1'; document.body.dataset.day = r.day;
 }
-// run the model to the chosen day, letting the page breathe every 40 ms and drawing the cutaway every 400 ms (everything
-// in about 40 frames when played);
-// a newer run stops an older one
-const wait = ms => new Promise(go => setTimeout(go, ms));
+// run the model to the chosen day a step at a time, letting the page breathe every 40 ms (and once the ground is built)
+// and drawing the cutaway every 400 ms (everything in about 40 frames when played); a newer run stops an older one
+const wait = ms => new Promise(go => setTimeout(go, ms)), channel = new MessageChannel();
+const breathe = () => new Promise(go => { channel.port1.onmessage = go; channel.port2.postMessage(0) });   // a turn without setTimeout's 4 ms floor
 async function compute(animate = false) {
   const mine = ++job, target = settings.days, stride = animate ? Math.max(10, Math.ceil(target / 400) * 10) : 10;
   document.body.dataset.done = '0'; state = start(settings); legend(); show(false); paintAll();
-  let shown = performance.now(), yielded = shown;
-  while (state.day < target) {
-    advance(state, Math.min(target, state.day + stride));
-    const now = performance.now();
-    if (animate || now - shown > 400) { show(false); if (animate) paintAll(); else paintCut(); shown = now }
-    if (animate || now - yielded > 40) { await wait(animate ? 30 : 0); yielded = performance.now(); if (mine !== job) return }
+  let shown = performance.now(), yielded = 0;
+  for (const moved of stepping(state, target)) {
+    const now = performance.now(), frame = animate && moved && state.day % stride === 0;
+    if (frame || !animate && moved && now - shown > 400) { show(false); if (animate) paintAll(); else paintCut(); shown = now }
+    if (frame || now - yielded > 40) { await (frame ? wait(30) : breathe()); yielded = performance.now(); if (mine !== job) return }
   }
   show(true); paintAll();
 }

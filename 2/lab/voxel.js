@@ -128,15 +128,13 @@ export function transport(g, f, { porosity, retardation = 1, along = 0, across =
     if (held && kept < 1) for (const c of sources) { const gone = held[c] * (1 - kept); held[c] -= gone; ledger.decayed += gone; }
   }
   let sources = [];
-  return {
-    dt, limit,
-    // move mass (per cell, changed in place) on by some days, fed by held (or null); ledger: { out, pumped, decayed } added to
-    carry(mass, held, days, ledger = { out: 0, pumped: 0, decayed: 0 }) {
-      mark(mass); conc.fill(0); sources = []; if (held) for (let c = 0; c < n; c++) if (held[c]) sources.push(c);
-      for (let left = days; left > 1e-9; left -= dt) step(mass, held, Math.min(dt, left), ledger);
-      return ledger;
-    },
-  };
+  // move mass (per cell, changed in place) on by some days, fed by held (or null); ledger: { out, pumped, decayed } added
+  // to. steps pauses after each step (so a page can breathe between them); carry goes straight through.
+  function* steps(mass, held, days, ledger) {
+    mark(mass); conc.fill(0); sources = []; if (held) for (let c = 0; c < n; c++) if (held[c]) sources.push(c);
+    for (let left = days; left > 1e-9; left -= dt) { step(mass, held, Math.min(dt, left), ledger); yield }
+  }
+  return { dt, limit, steps, carry(mass, held, days, ledger = { out: 0, pumped: 0, decayed: 0 }) { for (const _ of steps(mass, held, days, ledger)); return ledger } };
 }
 
 // ---- totals: the cells over a threshold, their volume and what they hold
@@ -196,14 +194,14 @@ export function drawCutaway(ctx, w, h, ratio, g, o = {}) {
     for (let x = step; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h) } for (let y = step; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y) } ctx.stroke(); }
   const layerColour = c => g.layers[g.layer[c]].colour[look];
   let colourOf = c => (o.face && o.face(c)) || layerColour(c);
-  // a face: its colour, darker the more it faces away from the light; a soft outline (a block's) or the same colour (the
-  // ground's, so runs meet without a seam)
+  // a face: its colour, darker the more it faces away from the light; a soft outline (a block's) or the same colour a
+  // device pixel or more wide (the ground's, so runs meet without a seam at any pixel ratio)
   const quad = (a, b, c, d, fill, shade, outline) => {
     ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath();
     ctx.fillStyle = fill; ctx.fill();
     if (shade) { ctx.globalAlpha = look === 'blueprint' ? shade * .7 : shade; ctx.fillStyle = '#000'; ctx.fill(); ctx.globalAlpha = 1; }
     if (outline) { ctx.strokeStyle = paint.soft; ctx.lineWidth = Math.max(1, ratio * .8); ctx.stroke(); }
-    else if (!shade) { ctx.strokeStyle = fill; ctx.lineWidth = .6; ctx.stroke(); }
+    else if (!shade) { ctx.strokeStyle = fill; ctx.lineWidth = Math.max(1, ratio); ctx.stroke(); }
   };
   // a face as rows of runs: cell(u, v) gives the cell, corners(u0, u1, v) the four points of a run
   // (the shade laid over the whole face at once, so runs meet without a darker seam)

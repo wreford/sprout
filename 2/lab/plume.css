@@ -22,7 +22,8 @@ body { font-size: var(--fs-2); line-height: 1.4; }
 #play { white-space: nowrap; }
 /* the results */
 .pl-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-2); }
-.pl-tiles .k-tile { padding: var(--sp-2) var(--sp-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); }
+/* each tile's label, value and note on rows shared along the row of tiles, so a label that wraps keeps the values level */
+.pl-tiles .k-tile { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: var(--sp-1); align-content: start; padding: var(--sp-2) var(--sp-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); }
 .pl-tiles .k-tile > .value { font-size: var(--fs-5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-tiles .k-tile > .context { font-size: var(--fs-1); }
 .pl-tiles[aria-busy=true] .value { color: var(--mut); }

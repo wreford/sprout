@@ -2670,10 +2670,13 @@ Models and simulations as Soil plume · Voxel simulator.
   exaggerated so it shows within two years.
 - Two looks, from the site's setting (`taskiap.look`, decision 151; detailed falls back to stylized): stylized flat
   colours, or pale lines on a deep blue ground; both in light and dark. Drawn only when something changes and the canvas
-  is on screen; the run yields every 40 ms and draws every 400 ms.
-- Speed (Chromium here; the phone is emulated, 4 times slower CPU): a 360-day run with the wall about 0.4 s at a desk,
-  about 2 to 3 s on the emulated phone, frames about 50 ms while it runs; the default page has its results in about
-  0.4 s at a desk and 2.4 s on the emulated phone.
+  is on screen; the run goes one step of the carrying at a time, lets the page breathe after 40 ms of work and draws
+  every 400 ms.
+- Speed (Chromium here; the phone is emulated: CPU 4 times slower, pixel ratio 3; the figures move with the machine's
+  load): the default page has its results in about 0.4 s at a desk and 1.9 to 2.5 s on the emulated phone. With the
+  wall, 360 days take about 0.35 s at a desk and 2.1 to 3 s on the emulated phone; 730 days 0.6 to 0.8 s and 4.6 to
+  8 s. On the emulated phone a change starts with a task of about 0.2 s (the ground and its water built); while it
+  runs, a frame with a redraw takes 90 to 180 ms.
 
 **Alternatives.** A full 3D head solve (more exact under the wall's ends, many times slower, and the island's ground is
 thin and level enough for flow in plan). WebGL voxels (a second renderer to keep; a canvas cutaway with only the exposed
