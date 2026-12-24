@@ -24,7 +24,7 @@ if(bar&&!embedded){
  const menu=$('#menu')||make('button',undefined,'lab-nav-menu');if(!menu.isConnected){menu.type='button';menu.setAttribute('aria-label','Open tools');menu.title='Tools';menu.innerHTML=icon('menu');bar.prepend(menu)}
  if(!$('.mainwrap > .top'))installBrandChrome(bar,brandOf(currentContext().route)?currentContext().route:'lab',menu);
  let find=bar.querySelector('#find');if(!find){find=make('button','Find','lab-nav-find');find.type='button';find.title='Find an app, experiment or record (Ctrl K or ⌘ K)';find.setAttribute('aria-label','Find');menu.after(find)}
- if(activeWorkspace()!==MINING&&(didFrame||$('.mainwrap > .top'))){const lab=make('a','Lab','lab-nav-back');lab.href=canonicalHref('/2/lab/');find.after(lab)}
+ if(activeWorkspace()!==MINING&&routeOf(location.href)!=='lab'&&(didFrame||$('.mainwrap > .top'))){const lab=make('a','Lab','lab-nav-back');lab.href=canonicalHref('/2/lab/');find.after(lab)}
  // HAL's actual toolbar anchors to the native theme button or an explicit anchor.
  if(!$('.mainwrap > .top #theme,[data-hal-anchor]')){const anchor=make('span');anchor.hidden=true;anchor.setAttribute('data-hal-anchor','');bar.append(anchor)}
  // Existing mounted HAL may already sit at its explicit site anchor. Import is idempotent.

@@ -40,3 +40,6 @@
 @container(max-width:550px){.home-site-context{display:block}.home-site-info{gap:3px 6px}.home-site-drill{justify-content:flex-start;margin-top:3px}.home-site-drill a{padding:4px 7px}}
 @media(pointer:coarse){.home-site-drill a{min-height:33px;display:inline-flex;align-items:center}}
 :root[data-view=wall] .home-site-context{display:none}
+
+/* Dashboard task headlines are descriptive; underlying record links keep their IDs. */
+.home .todos .todo .id{display:none}
