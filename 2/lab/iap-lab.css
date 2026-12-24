@@ -7,3 +7,7 @@
 
 .legend .legend-requested{border:1px dashed #879eac;height:10px;background:transparent}
 .iap-lab .no-task{position:sticky;left:10px;color:var(--mut);padding:12px}
+
+/* Keep common inspection visible; rare actions open a viewport-bounded popover. */
+.iap-secondary{margin-left:auto;overflow:visible!important;flex-shrink:0}.iap-more{position:fixed;z-index:40;display:grid;gap:5px;padding:6px;max-width:calc(100vw - 12px);background:var(--card,#18232d);border:1px solid var(--line,#43515c);border-radius:6px;box-shadow:0 4px 18px #0004}.iap-more[hidden]{display:none}.iap-more button{white-space:nowrap;justify-content:start}.iap-secondary button{min-height:38px}
+@media(max-width:600px){.iap-secondary{margin-left:0;justify-content:flex-end}.iap-secondary button{min-height:44px}}

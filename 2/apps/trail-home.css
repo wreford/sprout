@@ -31,3 +31,6 @@
 
 .model-footer{display:block}.model-tools .scene-tools{flex-wrap:wrap}.model-tools .scene-tools button#pins,.model-tools .scene-tools button#focus-part{font-size:.74rem;padding-inline:6px}.model-tools .scene-tools button:not(:disabled){min-height:40px}
 @media(max-width:799px){.model-tools .scene-tools{gap:3px;max-width:100%}.model-tools .scene-tools button{min-width:40px;padding-inline:6px}.model-tools .scene-note{flex-basis:100%}.model-footer{display:block}.model-footer .part-label{display:block}}
+
+/* The scene toolbar has its own light button fill. Match the pressed foreground to its background. */
+.model-tools .scene-tools button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}

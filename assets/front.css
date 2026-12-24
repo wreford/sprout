@@ -105,3 +105,7 @@ footer{padding:25px 0;color:var(--muted);font-size:.9rem}.context{position:fixed
 .chooser-blurb{margin-bottom:5px}
 .choice-points{margin:0;padding-left:16px;line-height:1.38;display:grid;gap:2px}
 @media(max-width:800px){.choice-points{gap:1px}}
+
+/* Three choices: each card is already a link. No repeated call-to-action. */
+.project-chooser{padding-top:clamp(18px,3.4vw,40px)}
+@media(max-width:800px){.choice-render{grid-row:1/span 3}}
