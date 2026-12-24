@@ -2664,8 +2664,10 @@ Models and simulations as Soil plume · Voxel simulator.
 - The plume: island fill (coarse or fine) over lakebed silt, clay, glacial till and shale, from the island's own lakebed;
   the water table at the lake's level falling 0.4 % to the south seawall, 170 m from the tank. Settings: spill size,
   days (to 730), fill, and one response: nothing, a sheet-pile wall on the shore side, or recovery wells (1 to 6).
-  Results: soil over 150 mg/kg (m³ and tonnes), the day it reaches the seawall, truckloads, cost at stated rates, fuel to
-  the lake, a short timeline and the assumptions. Illustrative and fictional: not an environmental assessment.
+  Results: soil over 150 mg/kg (m³ and tonnes), the day soil over it reaches the seawall, fuel to the lake and the day the
+  first of it gets there (fuel under the threshold moves ahead of the soil over it), truckloads, cost at stated rates, a
+  short timeline and the assumptions. Illustrative and fictional: not an environmental assessment, and the spread is
+  exaggerated so it shows within two years.
 - Two looks, from the site's setting (`taskiap.look`, decision 151; detailed falls back to stylized): stylized flat
   colours, or pale lines on a deep blue ground; both in light and dark. Drawn only when something changes and the canvas
   is on screen; the run yields every 40 ms and draws every 400 ms.

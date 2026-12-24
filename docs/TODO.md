@@ -273,7 +273,7 @@ Last
 - 1.0 features with no equivalent yet, worth it first: cost of not acting, Friday reports, one calendar for every app,
   the command line (Ctrl K), the assistant, import data, the plan-it room, civil tools (earthworks, storm water), the
   action board.
-- Much later, noted only: site simulation, geotechnical model, soil plumes, noise map, light pollution, decision replay,
+- Much later, noted only: site simulation, geotechnical model, noise map, light pollution, decision replay,
   crews plan their own week, a regulator audit report, Monte Carlo ghost towers, a safety exposure map (a red flag only
   while no controls are in place).
 

@@ -57,9 +57,23 @@ test('stable: steps within the limit, no cell below zero or past the spill, noth
   }
 });
 
+test('the first fuel in the lake: a day whenever the lake holds the half litre the page shows as 1 L, and on the timeline', () => {
+  for (const extra of [{}, { response: 'wall' }, { response: 'wells' }, { response: 'wells', wells: 6 }, { litres: 1000 }, { fill: 'fine' }]) {
+    const state = long(extra), r = results(state), litres = r.fuel.lake / ASSUMPTIONS.density, name = JSON.stringify(extra);
+    assert.equal(r.lakeDay !== null, litres >= ASSUMPTIONS.arrival, name + ' ' + litres + ' L, day ' + r.lakeDay);
+    if (r.lakeDay === null) continue;
+    assert.ok(r.lakeDay <= r.day && state.history.find(h => h.day === r.lakeDay).lake >= ASSUMPTIONS.arrival * ASSUMPTIONS.density, name);
+    assert.ok(timeline(state).some(l => l.day === r.lakeDay && l.text === 'First fuel reaches the lake'), name);
+    if (r.shoreDay === null) assert.match(timeline(state).at(-1).text, /^Soil at the seawall under the threshold/, name);
+  }
+});
+
 test('the wall and the wells hold the plume back; more wells recover more', () => {
   const none = results(long({})), wall = results(long({ response: 'wall' })), wells = results(long({ response: 'wells' })), six = results(long({ response: 'wells', wells: 6 }));
-  assert.equal(none.shoreDay, 350); assert.equal(wall.shoreDay, null); assert.equal(wells.shoreDay, null);
+  assert.equal(none.shoreDay, 350); assert.equal(wall.shoreDay, null); assert.equal(wells.shoreDay, null);   // soil over the threshold at the seawall
+  assert.ok(none.lakeDay < none.shoreDay, 'fuel under the threshold reaches the lake first');
+  for (const held of [wall, wells, six]) assert.ok(held.lakeDay > none.lakeDay, 'later to the lake: ' + held.lakeDay);
+  assert.ok(six.lakeDay > wells.lakeDay && six.fuel.lake < wells.fuel.lake);
   assert.ok(wall.wallDay > 0 && wall.wallDay <= 730);
   assert.ok(wall.fuel.lake < .75 * none.fuel.lake, 'wall lake ' + wall.fuel.lake); assert.ok(wells.fuel.lake < .2 * none.fuel.lake, 'wells lake ' + wells.fuel.lake);
   assert.ok(wells.peak.volume < .6 * none.peak.volume); assert.ok(six.fuel.recovered > wells.fuel.recovered);
@@ -84,6 +98,8 @@ test('results: tonnes, loads and costs from the stated rates, dates as DDMMMYYYY
   assert.equal(dateOf(0), '19APR2027'); assert.equal(dateOf(360), '13APR2028');
   const lines = timeline(state); assert.equal(lines[0].date, '19APR2027'); assert.equal(lines.at(-1).day, 730);
   assert.ok(lines.every(l => /^\d\d[A-Z]{3}\d{4}$/.test(l.date)));
+  const year = run({}), most = results(year);                                 // 360 days: the most is the last, no peak line
+  assert.equal(most.peak.volume, most.volume); assert.ok(!timeline(year).some(l => l.text.startsWith('Most soil')));
 });
 
 test('bad settings are refused', () => {

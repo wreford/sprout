@@ -177,7 +177,7 @@ export function painter(canvas, draw) {
 // the two faces of the cut and, inside the cut, the blocks options.block names (each block's top, south and east face
 // where no other block covers it). Faces of one colour along a row are drawn as one.
 // options: look, cut {i, j}, exaggerate (vertical), face(c), top(c) and block(c) a colour or null, level (a z to draw as the
-// water table), pins [{ i, j, colour, height }], arrows [{ from, to, text }], labels [{ i, j, k, text, align }], compass
+// water table), pins [{ i, j, colour, height, from }], arrows [{ from, to, text }], labels [{ i, j, k, text, align }], compass
 // (a north arrow in the top left). Returns the projection.
 const C30 = Math.cos(Math.PI / 6);
 export function drawCutaway(ctx, w, h, ratio, g, o = {}) {
@@ -239,19 +239,26 @@ export function drawCutaway(ctx, w, h, ratio, g, o = {}) {
   const top = loop(nz).map(p => P(...p)), bottom = loop(0).map(p => P(...p)); ctx.moveTo(...top[0]); for (const p of top.slice(1)) ctx.lineTo(...p); ctx.closePath();
   ctx.moveTo(...bottom[1]); for (const p of bottom.slice(2)) ctx.lineTo(...p);
   for (let e = 1; e < 6; e++) { ctx.moveTo(...top[e]); ctx.lineTo(...bottom[e]) } ctx.stroke();
-  // inside the cut: blocks, back to front (east and south are nearer), low to high
-  if (o.block) {
-    const shows = (i, j, k) => i >= ci && j < cj && i < nx && j >= 0 && k < nz && !!o.block(index(g, i, j, k));
-    for (let d = ci - cj + 1; d <= nx - 1; d++) for (let k = 0; k < nz; k++) for (let i = Math.max(ci, d); i < nx; i++) {
-      const j = i - d; if (j < 0 || j >= cj) continue; const colour = o.block(index(g, i, j, k)); if (!colour) continue;
-      if (!shows(i, j, k + 1)) quad(P(i, j, k + 1), P(i + 1, j, k + 1), P(i + 1, j + 1, k + 1), P(i, j + 1, k + 1), colour, 0, true);
-      if (j === 0 || !shows(i, j - 1, k)) quad(P(i, j, k), P(i + 1, j, k), P(i + 1, j, k + 1), P(i, j, k + 1), colour, .22, true);
-      if (!shows(i + 1, j, k)) quad(P(i + 1, j, k), P(i + 1, j + 1, k), P(i + 1, j + 1, k + 1), P(i + 1, j, k + 1), colour, .1, true);
+  // a pin: a post from the top (or, inside the cut, from its k) to height cells over the top, and a knob
+  const post = (pin, from) => { const [x, y] = P(pin.i + .5, pin.j + .5, from), [, up] = P(pin.i + .5, pin.j + .5, nz + (pin.height || 3));
+    ctx.strokeStyle = pin.colour; ctx.lineWidth = 3 * ratio; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, up); ctx.stroke();
+    ctx.fillStyle = pin.colour; ctx.beginPath(); ctx.arc(x, up, 3.5 * ratio, 0, 7); ctx.fill(); };
+  const inCut = pin => pin.i >= ci && pin.j < cj, sunk = (o.pins || []).filter(inCut);
+  // inside the cut: blocks, back to front (east and south are nearer), low to high; a pin there just before its own
+  // diagonal, so the blocks round it and nearer the eye hide what they should
+  if (o.block || sunk.length) {
+    const block = o.block || (() => null), shows = (i, j, k) => i >= ci && j < cj && i < nx && j >= 0 && k < nz && !!block(index(g, i, j, k));
+    for (let d = ci - cj + 1; d <= nx - 1; d++) {
+      for (const pin of sunk) if (pin.i - pin.j === d) post(pin, pin.from ?? 0);
+      for (let k = 0; k < nz; k++) for (let i = Math.max(ci, d); i < nx; i++) {
+        const j = i - d; if (j < 0 || j >= cj) continue; const colour = block(index(g, i, j, k)); if (!colour) continue;
+        if (!shows(i, j, k + 1)) quad(P(i, j, k + 1), P(i + 1, j, k + 1), P(i + 1, j + 1, k + 1), P(i, j + 1, k + 1), colour, 0, true);
+        if (j === 0 || !shows(i, j - 1, k)) quad(P(i, j, k), P(i + 1, j, k), P(i + 1, j, k + 1), P(i, j, k + 1), colour, .22, true);
+        if (!shows(i + 1, j, k)) quad(P(i + 1, j, k), P(i + 1, j + 1, k), P(i + 1, j + 1, k + 1), P(i + 1, j, k + 1), colour, .1, true);
+      }
     }
   }
-  for (const pin of o.pins || []) { const [x, y] = P(pin.i + .5, pin.j + .5, nz), up = (pin.height || 3) * g.dz * ve * s;
-    ctx.strokeStyle = pin.colour; ctx.lineWidth = 3 * ratio; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - up); ctx.stroke();
-    ctx.fillStyle = pin.colour; ctx.beginPath(); ctx.arc(x, y - up, 3.5 * ratio, 0, 7); ctx.fill(); }
+  for (const pin of o.pins || []) if (!inCut(pin)) post(pin, nz);
   // arrows on the top ([i, j] to [i, j], a word at the tail) and words at points
   // (each over a halo of the ground's colour, so it reads on the block and off it, light or dark)
   const text = look === 'blueprint' ? paint.line : tokens ? tokens.ink : paint.edge, halo = look === 'blueprint' ? paint.ground : tokens ? tokens.panel : '#fff';
