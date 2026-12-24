@@ -1,0 +1,28 @@
+<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Soil plume · TaskIAP Lab</title><meta name="description" content="Voxel simulator: a fictional fuel spill spreading through Harbour Island's ground, with a cut-off wall or recovery wells."><link rel="icon" href="/icons/lab-mark.svg"><script src="../host/theme.js"></script><link rel="stylesheet" href="../host/kit.css"><link rel="stylesheet" href="plume.css"></head>
+<body><header class="top pl-head"><a href="./"><img src="/icons/lab-mark.svg" width="28" height="28" alt=""> Lab</a><h1>Soil plume</h1><small>Voxel simulator · illustrative</small></header>
+<main class="pl">
+<section class="pl-controls" aria-label="Simulation controls">
+ <label class="pl-field"><span>Spill <output id="litres-out" for="litres"></output></span><input id="litres" type="range" min="1000" max="30000" step="1000"></label>
+ <label class="pl-field"><span>Days <output id="days-out" for="days"></output></span><input id="days" type="range" min="10" max="730" step="10"></label>
+ <div class="pl-field"><span id="fill-label">Fill</span><div class="k-seg" role="group" aria-labelledby="fill-label" data-key="fill"><button type="button" value="coarse">Coarse</button><button type="button" value="fine">Fine</button></div></div>
+ <div class="pl-field"><span id="look-label">Look</span><div class="k-seg" role="group" aria-labelledby="look-label" data-key="look"><button type="button" value="stylized">Stylized</button><button type="button" value="blueprint">Blueprint</button></div></div>
+ <div class="pl-field"><span id="response-label">Response</span><div class="pl-row"><div class="k-seg" role="group" aria-labelledby="response-label" data-key="response"><button type="button" value="none">None</button><button type="button" value="wall">Wall</button><button type="button" value="wells">Wells</button></div><select id="wells" class="k-input" aria-label="Number of wells"></select></div></div>
+ <button id="play" class="k-btn primary" type="button">Play from the spill</button>
+</section>
+<section id="tiles" class="pl-tiles" aria-label="Results" aria-live="polite"></section>
+<div class="pl-view">
+ <figure class="pl-card pl-cut"><canvas id="cutaway" role="img" aria-label="Cutaway of the ground under the fuel tank, the front corner lifted out to show the fuel in the soil"></canvas>
+  <figcaption><span id="cut-note"></span><ul id="legend" class="pl-legend"></ul></figcaption></figure>
+ <div class="pl-side">
+  <figure class="pl-card"><figcaption class="pl-cap"><span id="plan-title">Plan</span><label class="pl-depth">Depth <input id="depth" type="range" min="1" max="28" step="1"></label></figcaption><canvas id="plan" role="img" aria-label="Plan of the ground at the chosen depth, north on the left, the seawall on the right"></canvas><div class="pl-axis" aria-hidden="true"><span>North</span><span>Groundwater flow →</span><span>Seawall</span></div></figure>
+  <figure class="pl-card"><figcaption class="pl-cap"><span>Section along the flow, through the spill</span></figcaption><canvas id="section" role="img" aria-label="Section along the groundwater flow through the spill, north on the left, the seawall on the right"></canvas><div class="pl-axis" aria-hidden="true"><span>North</span><span>Height × 5</span><span>Seawall</span></div></figure>
+ </div>
+</div>
+<div class="pl-bottom">
+ <section class="pl-card"><h2>Timeline</h2><ol id="timeline" class="pl-timeline"></ol></section>
+ <section class="pl-card"><h2>Assumptions</h2><ul id="assumptions" class="pl-list"></ul></section>
+</div>
+<p class="pl-note">Illustrative only. Not an environmental assessment. Fictional data; nothing leaves this tab.</p>
+</main>
+<footer class="pl-foot">© 2026 TaskIAP. Released under the MIT licence.</footer>
+<script type="module" src="plume.js"></script></body></html>

@@ -9,7 +9,7 @@ assert.ok(matches(searchable('Xtrůd','parametric model'),'xtrud geometry')===fa
 assert.ok(matches(searchable('Xtrůd','parametric geometry'),'xtrud geometry'));
 for(const markup of [source,alias]){
  const entries=[...markup.matchAll(/<li(?: [^>]*)?><a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
- assert.equal(entries.length,48,'all audited studies plus excavation, IAP and thermal feasibility retained');
+ assert.equal(entries.length,49,'all audited studies plus excavation, IAP, thermal feasibility and the soil plume retained');
  assert.equal(entries.filter(x=>x[2]==='IAP Lab · Interactive planning').length,1);
  assert.equal(entries.filter(x=>x[2]==='Excavation &amp; grading').length,1);
  const assets=[...markup.matchAll(/(?:href|src)="([^"]+)"/g)].map(m=>m[1].replaceAll('&amp;','&'));

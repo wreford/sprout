@@ -17,6 +17,11 @@
    "reason": "Harbour Island in 4D: the scenery's colours (gravel, lawn, pavers, containers, cars) and the clay the AWP mode paints a piece done, planned or with no IWP are what things look like in the 3D, the same in either theme; the legend's swatches match them. Its statuses (held, released, picked) are the kit's --late, --met and --act."
   },
   {
+   "files": ["2/lab/voxel.js", "2/lab/plume-model.js"],
+   "kinds": ["colour"],
+   "reason": "The Lab's voxel cutaways (decision 152): each layer of ground (fill, silt, clay, till, shale), the sheet-pile wall, the fuel in the soil and the blueprint's ground and lines carry their own colour in each look, and the shading and the halo behind a label are black and white over them. They say what a thing looks like, never a status; the page's text, panels and controls come from the kit."
+  },
+  {
    "files": ["2/apps/charts3d.html", "2/apps/charts3d.js"],
    "kinds": "all",
    "reason": "3D charts stay in the lab (no 3D in the product): their WebGL colours and labels are left as they are."

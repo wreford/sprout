@@ -2647,6 +2647,40 @@ simpler, and the pages show the same island).
 **Why.** The owner's direction: a stylized model reads faster than a photoreal one, the pieces and machines stand out,
 and it is cheaper to draw on a phone. The blueprint reads as a drawing of the work.
 
+## 152. Voxel simulators in the Lab: a shared base, and a soil plume first (24DEC2026)
+
+**Decision.** The owner (24DEC2026): "Add a lab. Voxel based simulators". One small shared base, `2/lab/voxel.js`, and
+one simulator on it done well: a diesel spill under Harbour Island's laydown pad, its plume and what it costs to clean up
+(`2/lab/plume.html`, the model in `2/lab/plume-model.js`, its tests in `2/lab/plume.test.mjs`). Listed in the Lab's
+Models and simulations as Soil plume · Voxel simulator.
+- The base: a grid of cells in typed arrays (5 m by 5 m by 1 m here, 21 by 42 by 28); layers by depth, each with a
+  hydraulic conductivity, a porosity and a colour per look; neighbours; steady groundwater in plan (heads solved once,
+  fixed heads at the edges, wells as pumping); a tracer carried by upwind advection and spread by dispersion, slowed by
+  retardation, broken down at a half-life and fed by a held store; totals over a threshold; an isometric cutaway with the
+  corner nearest the viewer lifted out and the cells over the threshold drawn as blocks in it; a plan and a section.
+- Stable and exact by construction: ten days are split into the fewest equal steps that no cell can give away more than
+  it holds, so no cell goes below zero and the answer is the same however a run is split into tens of days; what leaves
+  (to the lake, to the wells, broken down) is kept in a ledger, and the spill balances to a millionth of a kilogram.
+- The plume: island fill (coarse or fine) over lakebed silt, clay, glacial till and shale, from the island's own lakebed;
+  the water table at the lake's level falling 0.4 % to the south seawall, 170 m from the tank. Settings: spill size,
+  days (to 730), fill, and one response: nothing, a sheet-pile wall on the shore side, or recovery wells (1 to 6).
+  Results: soil over 150 mg/kg (m³ and tonnes), the day it reaches the seawall, truckloads, cost at stated rates, fuel to
+  the lake, a short timeline and the assumptions. Illustrative and fictional: not an environmental assessment.
+- Two looks, from the site's setting (`taskiap.look`, decision 151; detailed falls back to stylized): stylized flat
+  colours, or pale lines on a deep blue ground; both in light and dark. Drawn only when something changes and the canvas
+  is on screen; the run yields every 40 ms and draws every 400 ms.
+- Speed (Chromium here; the phone is emulated, 4 times slower CPU): a 360-day run with the wall about 0.4 s at a desk,
+  about 2 to 3 s on the emulated phone, frames about 50 ms while it runs; the default page has its results in about
+  0.4 s at a desk and 2.4 s on the emulated phone.
+
+**Alternatives.** A full 3D head solve (more exact under the wall's ends, many times slower, and the island's ground is
+thin and level enough for flow in plan). WebGL voxels (a second renderer to keep; a canvas cutaway with only the exposed
+faces is enough at this size). A random-walk particle plume (noisy, not the same each run). A library (none needed).
+
+**Why.** A voxel block is the simplest shared shape for what happens in the ground and the air around the work: the same
+grid, layers, totals and cutaway can carry dewatering, noise and heat next. A plume shows why a spill near the water is
+urgent, what each response buys, and what the dig and haul cost, in one picture.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
