@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+import {defaultSettings,normalizeSettings,newBoard,createTask,changeTask,makeExport,importCopy,descendants} from './personal-todo-model.js';
+import {transferBranch,timelineModel} from './private-board-advanced.js';
+import {safeLinkURL} from './private-board-markdown.js';
+import {boardRows,tsv,htmlReport,xlsx,opml,attachmentZip,zipStore} from './private-board-export.js';
+let seq=0;const id=()=> 'generated-'+ ++seq;
+let settings=defaultSettings(),src=settings.boards[0],dest=newBoard('Other','other');src.labels=[{id:'red',name:'Safety',color:'#dc2626'}];src.fields=[{id:'custom',name:'Risk',type:'select',options:['low','high']}];src.members=['Alice'];dest.labels=[{id:'dest-red',name:'Safety',color:'#dc2626'}];dest.fields=[{id:'dest-risk',name:'Risk',type:'select',options:['medium']}];settings.boards.push(dest);settings=normalizeSettings(settings);
+const img='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+KVpQAAAAASUVORK5CYII=';
+const p=createTask({title:'<Parent>',notes:'=HYPERLINK("example")',start:'2027-04-01',end:'2027-04-04',labels:['red'],values:{custom:'high'},members:['Alice'],minutes:7,timeEntries:[{start:100,end:200,minutes:7}],checklists:[{id:'cl',name:'List',items:[{id:'i',text:'Check',done:true,assignees:['Alice']}]}],comments:[{id:'cm',text:'**hello**',author:'Me',at:100,reactions:['👍']}],attachments:[{id:'cover',name:'../picture.png',data:img,type:'image/png',size:68}],cover:'cover'},[],100,'parent',settings);
+const c=createTask({title:'Child',parent:p.id,start:'2027-04-03',end:'2027-04-09',dependencies:[p.id]},[p],101,'child',settings);
+const gc=createTask({title:'Grandchild',parent:c.id,start:'2027-04-10',due:'2027-04-10',dependencies:[c.id]},[p,c],102,'grandchild',settings);
+assert.deepEqual(descendants(p.id,[p,c,gc]).map(x=>x.id),['child','grandchild']);
+assert.throws(()=>changeTask(p,{parent:gc.id},[p,c,gc],103,settings),/cycle/);
+assert.throws(()=>createTask({title:'X',parent:'gone'},[],100,'x',settings),/Parent card/);
+const copied=transferBranch(settings,[p,c,gc],p.id,1,{mode:'copy',board:'other',list:'todo',swimlane:'general'},300,id);
+assert.equal(copied.cards.length,3);assert.notEqual(copied.root.id,p.id);assert.equal(copied.cards[1].parent,copied.root.id);assert.equal(copied.cards[1].dependencies[0],copied.root.id);assert.equal(copied.cards[2].parent,copied.cards[1].id);assert.deepEqual(copied.root.labels,['dest-red']);assert.equal(copied.root.values['dest-risk'],'high');assert.deepEqual(copied.settings.boards[1].fields[0].options,['medium','low','high']);assert.notEqual(copied.root.cover,p.cover);assert.equal(copied.root.attachments[0].id,copied.root.cover);assert.equal(copied.root.attachments[0].data,p.attachments[0].data);assert.equal(copied.root.checklists[0].items[0].done,true);assert.equal(copied.root.comments[0].reactions[0],'👍');assert.equal(copied.root.minutes,0);assert.equal(copied.root.timeEntries.length,0);assert.equal(p.board,'personal');
+assert.throws(()=>transferBranch(settings,[p,c,gc],p.id,1,{mode:'move',board:'other',list:'review'},400,id),/Destination list/);
+const moved=transferBranch(settings,[p,c,gc],p.id,1,{mode:'move',board:'other',list:'doing'},400,id);assert.equal(moved.root.id,p.id);assert.equal(moved.root.version,2);assert.equal(moved.root.status,'doing');assert.equal(moved.root.minutes,7);assert.equal(moved.root.cover,'cover');assert.equal(moved.cards[1].id,c.id);assert.equal(moved.cards[1].parent,p.id);assert.equal(moved.cards[1].dependencies[0],p.id);assert.equal(moved.root.comments[0].id,'cm');assert.equal(moved.root.checklists[0].id,'cl');
+const restored=importCopy(makeExport(settings,[p,c,gc]),defaultSettings(),[],500,id);assert.equal(restored.tasks[1].parent,restored.tasks[0].id);assert.equal(restored.tasks[2].dependencies[0],restored.tasks[1].id);
+const model=timelineModel([p,c,gc],[p,c,gc],'2027-04-04');assert.equal(model.span,10);assert.equal(model.today,3);assert.equal(model.rows[1].links[0].status,'overlap');assert.equal(model.rows[2].links[0].status,'clear');assert.equal(timelineModel([c],[p,c], '2027-04-03').rows[0].links[0].offBoard,true);
+assert.equal(safeLinkURL('javascript:alert(1)'),null);assert.equal(safeLinkURL('data:text/html,hi'),null);assert.equal(safeLinkURL('https://example.com'),'https://example.com/');
+const rows=boardRows(settings,[p,c,gc],'personal');assert(tsv(rows).includes("'=HYPERLINK"));assert(htmlReport('Board',rows).includes('&lt;Parent&gt;'));assert(!htmlReport('Board',rows).includes('<Parent>'));assert(opml('Board',[p,c,gc]).includes('text="Child"'));assert.throws(()=>zipStore([['../bad','bad']]),/Invalid export path/);
+const book=xlsx(rows),zip=attachmentZip(makeExport(settings,[p,c,gc]));assert.equal(new Uint8Array(await book.arrayBuffer())[0],0x50);assert.equal(new Uint8Array(await zip.arrayBuffer())[1],0x4b);
+if(process.env.PRIVATE_BOARD_EXPORT_TEST_DIR){const path=process.env.PRIVATE_BOARD_EXPORT_TEST_DIR;await writeFile(path+'/sample.xlsx',new Uint8Array(await book.arrayBuffer()));await writeFile(path+'/sample.zip',new Uint8Array(await zip.arrayBuffer()));}
+console.log('Private board advanced: subtask cycle guard, atomic transfer data/IDs, copy remapping, import parent restore, timeline conflicts, safe links and exports passed.');
