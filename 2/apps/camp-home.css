@@ -128,3 +128,27 @@ body.camp-page .news .shut{min-height:44px;min-width:44px}
 .camp-page #model-pins[aria-pressed="true"]{background:var(--act-tint,#dde4e5);border-color:var(--act,#465c65)}
 .camp-page #model-pins[hidden]{display:none!important}
 @media(max-width:620px){.mono-model-controls{flex-wrap:wrap}}
+
+/* One grounded story, not another dashboard. */
+.mono-featured{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.mono-feature-copy{display:grid;gap:3px;min-width:0}
+.mono-feature-copy .mono-label{font-size:12px}.mono-feature-copy p{font-size:14px;font-weight:500}
+.mono-model-more{position:relative;flex:none}
+.mono-model-more>summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:center;padding:5px 9px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:13px}
+.mono-model-more>summary::-webkit-details-marker{display:none}
+.mono-model-more>div{position:absolute;right:0;top:calc(100% + 4px);z-index:2;display:grid;gap:4px;width:140px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:0 5px 20px #0002}
+.mono-model-more>div a{display:flex}
+.mono-selection-more{grid-column:1/-1;width:100%}
+.mono-selection-more .mono-btn{margin:2px}
+.mono .mono-label,.mono .mono-small{line-height:1.4}
+@media(max-width:620px){.mono-featured{grid-template-columns:1fr auto;padding:7px 8px;gap:6px}.mono-feature-copy p{font-size:12px}.mono-featured .mono-btn{width:104px;padding:5px 6px;font-size:12px}.mono-model-more>summary{font-size:12px}.mono-model-controls{flex-wrap:nowrap}.mono-model-toolbar{justify-content:space-between}.mono-area-label{max-width:34vw}.mono-selection:not(.mono-empty-selection){grid-template-columns:minmax(0,1fr) minmax(86px,30%)}}
+
+/* The focused package already names its scope; retain a single All work action. */
+.mono .mono-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mono .mono-facts>div{padding:7px}
+.mono .mono-facts small{font-size:11px}
+.mono .mono-facts span{font-size:clamp(13px,2.4vw,16px)}
+@media(max-width:620px){.mono .mono-facts span{font-size:13px}.mono-sectionhead:has(.mono-btn) .mono-small{margin-left:auto}}
+
+/* Phone: keep the model readable without pushing its work context off-screen. */
+@media(max-width:620px) and (orientation:portrait){.mono-scene{height:clamp(265px,44dvh,390px)}}

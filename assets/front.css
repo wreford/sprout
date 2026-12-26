@@ -109,3 +109,22 @@ footer{padding:25px 0;color:var(--muted);font-size:.9rem}.context{position:fixed
 /* Three choices: each card is already a link. No repeated call-to-action. */
 .project-chooser{padding-top:clamp(18px,3.4vw,40px)}
 @media(max-width:800px){.choice-render{grid-row:1/span 3}}
+
+/* Three equal project choices: compact on a phone, calm at desktop size. */
+.project-chooser{max-width:1080px;padding:clamp(18px,3vw,38px) 0 20px}
+.project-chooser h1{font-size:clamp(1.55rem,3.15vw,2.4rem);letter-spacing:-.025em}
+.chooser-blurb{margin:7px 0 16px;font-size:.95rem}
+.choice-description{margin:0;line-height:1.45;font-size:.9rem}
+.choice-render{filter:grayscale(.18)}
+.choice-name{font-size:clamp(1.25rem,2.2vw,1.75rem)}
+.choice-kicker{font-size:.78rem}
+.project-choice{gap:5px}
+@media(max-width:800px){
+ .project-choice{grid-template-columns:minmax(95px,34%) minmax(0,1fr);padding:10px;gap:3px 12px;align-items:center;min-height:106px}
+ .choice-render{min-height:90px;max-height:140px;grid-row:1/span 3}
+ .choice-name{font-size:1.18rem;line-height:1.2}
+ .choice-description{font-size:.8rem}
+ .choice-kicker{font-size:.72rem}
+ .chooser-foot{font-size:.78rem}
+ footer{padding:12px 0}
+}

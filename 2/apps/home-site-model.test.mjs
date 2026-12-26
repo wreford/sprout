@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import * as C from '../sprout/compile.js';
 import {library} from '../sprout/rings.js';
 import {fresh} from '../demo/demo.js';
-import {modelRows,envelope,focusRows,projectedScene,siteHref,workLinks} from './home-site-model.js';
+import {modelRows,envelope,focusRows,projectedScene,siteHref,workLinks,heldWorkface} from './home-site-model.js';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'), L=library(C,p=>read('../sprout/'+p)),up=L.up;
 const view=C.scope(C.exec(C.load(read('../host/view.sp'),'view'),up).cell,up), made=C.exec(C.load(read('./made-up.sp'),'made-up'),up).cell;
 const save=C.word('save',(k,c)=>C.effect({effect:'save',cell:c,kind:k})),later=C.word('later',c=>C.effect({effect:'later',cell:c}),{now:true});
@@ -27,6 +27,11 @@ assert.equal(facts.length,23);const t2=facts.find(f=>f.element==='hi-tower-t2');
 assert.equal(t2.component.id,'component-hi-tower-t2');assert.equal(t2.activity.id,'activity-hi-t2-structure');assert.equal(t2.activity.pct,55);assert.equal(t2.package.id,'installation-work-package-hi-towers-2.1.02');assert.equal(t2.holds,1);
 assert.match(workLinks(t2).find(x=>x.name==='PACK').href,/show=installation-work-package-hi-towers-2.1.02/);
 assert.equal(workLinks(facts.find(f=>f.element==='hi-harbour')).length,0);
+assert.deepEqual(workLinks(t2).map(x=>x.screen),['path','pack']);
+assert.equal(heldWorkface(rows,[{...t2,forecast:false}]),'');
+assert.equal(heldWorkface(rows,[{...t2,activity:{...t2.activity,pct:100}}]),'');
+assert.equal(heldWorkface(rows,[{...t2,element:'wrong-project'}]),'');
+assert.equal(heldWorkface(rows,[t2]),'hi-tower-t2');
 console.log('Native model context: exact component, activity, reported progress, package and canonical holds verified.');
 
 class Node {
@@ -43,14 +48,18 @@ const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)||null,setItem
 const {mountHomeSite}=await import('../host/home-site.js');
 const tile=new Node('div');tile._n={items:nativeRows,context:facts};mountHomeSite(tile);
 const [header,stage,foot]=tile.children;assert.equal(stage.children[0].tagName,'svg');
+assert.equal(foot.children[0].value,'hi-tower-t2','real hold initially focused');
 const face=stage.children[0].children.find(f=>f.children[0].textContent==='Tower T2');assert.ok(face);face.onclick();assert.match(header.children[1].href,/show=hi-tower-t2/);
 assert.equal(foot.children[0].value,'hi-tower-t2');
 assert.match(tile.children[3].textContent,/55% reported/);
 assert.match(tile.children[3].children[1].children.find(x=>x.textContent==='Schedule').href,/show=activity-hi-t2-structure/);
 
-const original=stage.children[0].attrs.viewBox;foot.children[1].onclick();assert.notEqual(stage.children[0].attrs.viewBox,original);
-foot.children[2].onclick();assert.equal(foot.children[2].textContent,'Fit island');
-foot.children[3].onclick();assert.equal(stage.children[0].attrs['aria-label'],'Published project plan');
+const controls=foot.children[1].children[1].children;
+const original=stage.children[0].attrs.viewBox;controls[0].onclick();assert.notEqual(stage.children[0].attrs.viewBox,original);
+controls[1].onclick();assert.equal(controls[1].textContent,'Fit island');
+controls[2].onclick();assert.equal(stage.children[0].attrs['aria-label'],'Published project plan');
+foot.children[0].value='hi-tower-t3';foot.children[0].onchange();assert.equal(foot.children[0].value,'hi-tower-t3');
+tile._n={items:nativeRows,context:[{...t2,holds:2}]};mountHomeSite(tile);assert.equal(foot.children[0].value,'hi-tower-t3','later updates preserve user choice');
 tile._n={items:[]};mountHomeSite(tile);assert.match(stage.children[0].textContent,/No published model/);assert.equal(foot.hidden,true);
 mem.set('taskiap.screens.harbour-island','["home"]');mountHomeSite(tile);assert.match(tile.textContent,/SITE is hidden/);
 tile.isConnected=false;watcher();assert.equal(tile._homeSite,undefined);

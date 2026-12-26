@@ -142,6 +142,39 @@ export function makeLoop(db, o) {
       related: S.word('related', (kind, arg) => {
         const r=current;if(r&&!r.reads.has(kind))r.reads.set(kind,counter(kind));
         const q=S.toJS(arg),id=typeof q?.id==='string'?q.id:'',ids=Array.isArray(q?.ids)?q.ids.map(String):[];
+        // Project-home geometry only needs macros and actual tower slabs,
+        // and context only uses macro components. Filter before creating
+        // thousands of Sprout cells; this remains a read-only scope query.
+        // Historical views apply the exact same predicate to as-of rows.
+        const dashboardModel=kind==='model-elements'&&q?.dashboardModel===true;
+        const dashboardComponents=kind==='components'&&q?.dashboardComponents===true;
+        const dashboardPackages=kind==='wbs'&&q?.dashboardPackages===true;
+        const dashboardNeeds=q?.dashboardNeeds===true&&['rfis','submittals','punch','changes','actions'].includes(kind);
+        if(dashboardModel||dashboardComponents||dashboardPackages||dashboardNeeds){
+          const day=typeof q?.today==='string'?q.today:'';
+          const statuses={
+            rfis:"coalesce(json_extract(data,'$.status'),'')!='Closed'",
+            submittals:"json_extract(data,'$.status') in ('Submitted','Under review')",
+            punch:"json_extract(data,'$.status')='Done'",
+            changes:"json_extract(data,'$.status')='Pending'",
+            actions:"json_extract(data,'$.status')='Open' and coalesce(json_extract(data,'$.due'),'')!='' and json_extract(data,'$.due')<=?"
+          };
+          const predicate=dashboardModel
+            ? "(json_extract(data,'$.model')='harbour-island' and coalesce(json_extract(data,'$.detailOf'),'')='') or (json_extract(data,'$.ifc')='IfcSlab' and substr(json_extract(data,'$.detailOf'),1,9)='hi-tower-')"
+            : dashboardComponents?"coalesce(json_extract(data,'$.detailOf'),'')=''"
+            : dashboardPackages?"json_extract(data,'$.type')='IWP'":statuses[kind];
+          const match=x=>{let a;try{a=JSON.parse(x.data)}catch{return false}
+            if(dashboardModel)return (a.model==='harbour-island'&&(a.detailOf==null||a.detailOf===''))||(a.ifc==='IfcSlab'&&typeof a.detailOf==='string'&&a.detailOf.startsWith('hi-tower-'));
+            if(dashboardComponents)return a.detailOf==null||a.detailOf==='';
+            if(dashboardPackages)return a.type==='IWP';
+            return kind==='rfis'?a.status!=='Closed':kind==='submittals'?['Submitted','Under review'].includes(a.status):kind==='punch'?a.status==='Done':kind==='changes'?a.status==='Pending':a.status==='Open'&&typeof a.due==='string'&&a.due!==''&&a.due<=day};
+          const args=dashboardNeeds&&kind==='actions'?[kind,day]:[kind];
+          const scope=dashboardNeeds?"coalesce(json_extract(data,'$.project'),'') in ('','harbour-island')":"json_extract(data,'$.project')='harbour-island'";
+          const rows=L.cut===null
+            ? db.selectObjects("select id,data from records where kind=? and "+scope+" and ("+predicate+") order by pos",args)
+            : db.selectObjects(AS_OF,[kind,L.cut]).filter(x=>{try{const a=JSON.parse(x.data);return (a.project==='harbour-island'||dashboardNeeds&&!a.project)&&match(x)}catch{return false}});
+          return S.list(rows.map(x=>{if(r)r.was[kind+'/'+x.id]??=x.data;return fromRecord(x.data,o.fields?.(kind))}));
+        }
         // An exact-set relation query is used by the schedule detail: index the
         // input IDs once, scan each JSON record once, and return only candidates
         // that cite a source in explicit link/package/activity fields. It avoids

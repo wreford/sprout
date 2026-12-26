@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const html=readFileSync(new URL("../../2/apps/rfi.html",import.meta.url),"utf8");
+const tag=html.match(/<script id="preview-scope">([\s\S]*?)<\/script>/);
+assert.ok(tag,"generated first paint must include its scope guard");
+const check=(search,prior,hidden,blocked=false)=>{
+ const dataset={};
+ vm.runInNewContext(tag[1],{URLSearchParams,location:{search},sessionStorage:{getItem(){if(blocked)throw Error("storage blocked");return prior}},document:{documentElement:{dataset}}});
+ assert.equal(dataset.previewMismatch==="1",hidden,{search,prior});
+};
+check("?project=harbour-island","longlac-camp",false);
+check("?project=longlac-camp","harbour-island",true);
+check("?workspace=cedar-creek-trail","harbour-island",true);
+check("","harbour-island",false);
+check("","longlac-camp",true);
+check("",null,true);
+check("?project=harbour-island",null,false,true);
+check("",null,true,true);
+assert.match(html,/<a class="brand" href="\/app\/home\/\?project=harbour-island"/);
+console.log("Generated preview is Harbour-scoped; explicit and saved other workspaces conceal it before hydration.");

@@ -43,3 +43,23 @@
 
 /* Dashboard task headlines are descriptive; underlying record links keep their IDs. */
 .home .todos .todo .id{display:none}
+
+/* Harbour: default to one clear plan and today's linked work. Rare view
+   adjustments live behind a single control; the full model stays in SITE. */
+.home .t>.forecast{display:flex;flex-direction:column;gap:4px;padding:0;color:inherit;text-decoration:none;overflow:auto}
+.home .forecast>.v-label:first-child{font-weight:550}
+.home .forecast .v-heading{font-size:clamp(16px,1.7vw,24px);margin:2px 0;line-height:1.22}
+.home .forecast-cost{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;margin-top:4px}
+.home .forecast-money{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.home-site-options{position:relative;flex:none}
+.home-site-options>summary{min-height:34px;display:flex;align-items:center;cursor:pointer;white-space:nowrap;border:1px solid var(--line);border-radius:5px;padding:4px 8px;font-size:12px;background:var(--panel)}
+.home-site-options>summary::marker{content:""}
+.home-site-option-list{display:grid;grid-template-columns:1fr 1fr;gap:4px;position:absolute;right:0;bottom:calc(100% + 5px);z-index:3;background:var(--panel);padding:6px;border:1px solid var(--line);border-radius:6px;min-width:180px;box-shadow:0 4px 15px #0002}
+.home-site-controls select{max-width:none}
+.home-site-selection,.home-site-activity{flex-basis:100%;line-height:1.15}
+.home-site-selection{font-size:13px}
+.home-site-package{flex-basis:100%;font-size:11px}
+.home-site-hint{margin:0;color:var(--muted,#666);font-size:12px}
+@container(max-width:410px){.home-site-controls{flex-wrap:nowrap}.home-site-controls select{flex:1 1 0;min-width:0}.home-site-options>summary{min-height:39px}.home-site-stage{min-height:100px}}
+@media(pointer:coarse){.home-site-options>summary{min-height:42px}}
+@media(max-width:760px){.home .forecast .v-heading{font-size:18px}}

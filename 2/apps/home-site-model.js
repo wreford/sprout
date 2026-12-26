@@ -34,10 +34,18 @@ export function projectedScene(rows,{turn=0,all=false,plan=false}={}){
 export function workLinks(fact){
  const act=fact?.activity,work=fact?.package,links=[];
  const url=(app,params)=>'/2/apps/'+app+'.html?'+new URLSearchParams({project:'harbour-island',...params});
- if(act?.id){links.push({screen:'schedule',name:'Schedule',href:url('schedule',{show:act.id})},{screen:'path',name:'PATH',href:url('path',{show:act.id})})}
+ if(act?.id)links.push({screen:'path',name:'Schedule',href:url('path',{show:act.id})})
  if(work?.id){
   const pack=['CWP','IWP','EWP','PWP'].includes(work.type);
   links.push({screen:pack?'pack':'wbs',name:pack?'PACK':'SCOPE',href:url(pack?'pack':'wbs',{...(pack?{type:work.type}:{}),show:work.id})});
  }
  return links;
+}
+
+// Select a real, active linked workface with a recorded PATH hold on initial
+// render. Never infer a hold from geometry, progress, or the model colour.
+export function heldWorkface(rows,facts) {
+ const ids=new Set(rows.map(r=>r.id));
+ const held=(Array.isArray(facts)?facts:[]).filter(f=>ids.has(f?.element)&&f.forecast===true&&Number(f.holds)>0&&f.activity?.id&&Number.isFinite(f.activity.pct)&&f.activity.pct<100);
+ return held.sort((a,b)=>Number(b.holds)-Number(a.holds)||String(a.element).localeCompare(String(b.element)))[0]?.element||'';
 }

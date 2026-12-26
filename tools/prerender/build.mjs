@@ -26,6 +26,14 @@ const plain = PLAIN.filter(n => !only.length || only.includes(n));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const server = createServer((req, res) => { let f = normalize(join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname)));
   try { if (!f.startsWith(ROOT)) throw 0; if (statSync(f).isDirectory()) f = join(f, "index.html"); let b = readFileSync(f);
+    // The build uses fresh, disposable browser contexts. Keep their SQLite
+    // store in memory, avoiding repeated private-file imports of the huge
+    // public demonstration for each page. Runtime worker code is unchanged.
+    if (f.endsWith("/2/host/store-worker.js")) {
+      const source = String(b), from = "export async function open(opfs, bootstrap) {";
+      if (!source.includes(from)) throw new Error("Prerender SQLite bootstrap changed");
+      b = source.replace(from, from + " opfs = false;");
+    }
     // a plain page is served without the frame its last build wrote, so frame.js draws the menu afresh (else an old one stays for good)
     if (PLAIN.some(n => f.endsWith(`/2/apps/${n}.html`))) b = String(b).replace(/<div class="shell"><aside[\s\S]*?<\/aside><div class="mainwrap">/, "");
     res.writeHead(200, { "Content-Type": TYPES[extname(f)] || "application/octet-stream", "Cache-Control": "no-store" }); res.end(b) }
@@ -65,6 +73,11 @@ function capture(note) {
 const NOTE = `<p class="snapnote" role="status">Loading your records…</p>`;
 const PRELOAD_BEFORE = `<link rel="preload" href="../host/look.css" as="style"><link rel="preload" href="../../fonts/fonts.css" as="style">`, PRELOAD = `<link rel="preload" href="../host/kit.css" as="style">${PRELOAD_BEFORE}`;   // what tab.css imports, asked for at once (the kit first)
 const THEME = `<script>try { const t = localStorage.getItem('taskiap.workspace.theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>`;   // light or dark before the first paint
+// Fixed published previews always depict Harbour. Before script hydration,
+// never show those records or tools to an explicitly selected other portfolio.
+const PREVIEW_SCOPE = `<script id="preview-scope">(()=>{let p=new URLSearchParams(location.search),w=p.get("workspace")||p.get("project");if(!["harbour-island","longlac-camp","cedar-creek-trail"].includes(w)){try{w=sessionStorage.getItem("taskiap.workspace.selected")}catch{} }if(w!=="harbour-island")document.documentElement.dataset.previewMismatch="1"})()</script><style>html[data-preview-mismatch] #app>.snap{display:none!important}html[data-preview-mismatch] #nav:not([data-launcher=tree]){visibility:hidden}</style>`;
+function scopedPreview(page){return page.includes('id="preview-scope"')?page:page.replace("</head>",PREVIEW_SCOPE+"\n</head>")}
+
 
 async function built(url, ready) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce", serviceWorkers: "block" }), page = await ctx.newPage();
@@ -76,18 +89,18 @@ async function built(url, ready) {
 const out = [], failed = [];
 const jobs = [...sprout.map(a => async () => {
     const ready = a.name === "schedule" ? () => document.body.dataset.views && document.body.dataset.idle === "1" && document.querySelector("#nav a") && document.querySelector(".gt-wrap .gt-bar") : () => document.body.dataset.views && document.body.dataset.idle === "1" && document.querySelector("#nav a");
-    const html = await built(`app.html?name=${a.name}`, ready);
+    const html = await built(`app.html?name=${a.name}&project=harbour-island`, ready);
     const style = { wbs: "scope", requirements: "trace" }[a.name];
     const page = read("2/apps/app.html").replace("</head>", style ? `<link rel="stylesheet" href="../host/${style}.css">\n</head>` : a.name === "home" ? `<link rel="stylesheet" href="home-qc.css">\n</head>` : a.name === "today" ? `<link rel="stylesheet" href="today-compact.css">\n</head>` : a.name === "people-on-site" ? `<link rel="stylesheet" href="people-on-site.css">\n</head>` : "</head>").replace(/<title>[^<]*<\/title>/, `<title>${esc(a.title)} · TaskIAP BETA</title>`)
       .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(a.about.length > 200 ? a.about.slice(0, 199) + "…" : a.about)}`)
       .replace(/<body>[\s\S]*?(?=<script type="module" src="..\/host\/frame.js">)/, `<body class="framed">\n<!-- written by tools/prerender/build.mjs from app.html and ${a.name}'s first view on the demonstration's records: edit app.html -->\n${rewriteUnscopedSelfLinks(html, a.name)}\n`);
-    out.push([`2/apps/${a.name}.html`, page]) }),
+    out.push([`2/apps/${a.name}.html`, scopedPreview(page)]) }),
   ...plain.map(n => async () => {
-    const html = await built(`${n}.html`, () => { const a = document.querySelector("#app"), f = a?.firstElementChild; return a && document.querySelector("#nav a") && !a.querySelector(":scope > .snap") && f && !(a.children.length === 1 && f.tagName === "P" && /…$/.test(f.textContent)) });
+    const html = await built(`${n}.html?project=harbour-island`, () => { const a = document.querySelector("#app"), f = a?.firstElementChild; return a && document.querySelector("#nav a") && !a.querySelector(":scope > .snap") && f && !(a.children.length === 1 && f.tagName === "P" && /…$/.test(f.textContent)) });
     let page = read(`2/apps/${n}.html`); if (!page.includes(THEME)) page = page.replace(/(<link rel="icon"[^>]*>\n)/, `$1${THEME}\n`);
     if (!page.includes(PRELOAD)) page = page.includes(PRELOAD_BEFORE) ? page.replace(PRELOAD_BEFORE, PRELOAD) : page.replace(/(<link rel="stylesheet" href="..\/host\/tab.css">\n)/, `$1${PRELOAD}\n`);
     page = page.replace(/<body[^>]*>[\s\S]*?(?=<script type="module" src="..\/host\/frame.js">)/, `<body class="framed">\n<!-- the frame and the first view below are written by tools/prerender/build.mjs from the page as built (edit the bar and the footer in place) -->\n${html}\n`);
-    out.push([`2/apps/${n}.html`, page]) })];
+    out.push([`2/apps/${n}.html`, scopedPreview(page)]) })];
 // four at a time, each in a browser context of its own (a store of its own)
 const pool = async () => { for (let j; (j = jobs.shift());) try { await j() } catch (e) { failed.push(e.message) } };
 await Promise.all([pool(), pool(), pool(), pool()]);

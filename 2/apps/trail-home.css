@@ -34,3 +34,23 @@
 
 /* The scene toolbar has its own light button fill. Match the pressed foreground to its background. */
 .model-tools .scene-tools button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+
+/* Current work is the entry point. The optional model tools and simulation
+   date remain available without competing with the current task. */
+.trail .board{grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);grid-template-rows:auto minmax(0,1fr);height:auto}
+.trail .board>.next{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 14px;background:#fbfcfc;border-left:4px solid var(--green)}
+.next-copy{display:grid;gap:3px;min-width:0}.next-copy strong{font-size:1.13rem;font-weight:600}.next-blocker{color:#815324;font-weight:550;font-size:.88rem}.trail .next .next-controls{margin:0;flex-shrink:0;flex-wrap:wrap}
+.trail .next .next-controls button{min-height:44px}.trail .next .eyebrow{letter-spacing:.045em}
+.section-title{font-size:.92rem;color:var(--mut);margin:0 0 6px}
+.trail .packages{margin:4px 0 11px}.trail .package{border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:48px;padding:7px 2px}.trail .package:last-child{border-bottom:none}
+.trail .package progress{height:4px}.trail .package small{font-size:.75rem}
+.trail #task-details summary,.trail #coord-details summary{font-size:.9rem}
+#task-details summary small{float:right;color:var(--mut);font-weight:400}
+.model-options{margin-top:5px}.model-options summary{background:transparent;color:var(--green);padding:7px 0;min-height:35px}
+.model-options .model-footer{margin-top:0}.extra-model-controls{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.extra-model-controls button{min-height:42px}
+.model-tools .scene-note{font-size:.78rem;min-width:0}.demo-options{margin-top:9px}.demo-options summary{display:list-item;background:transparent;padding:5px 0;color:var(--mut);font-weight:500}.demo-options .date-inline{margin:5px 0}
+.trail .projectline .as-of{display:inline}.trail .projectline{background:transparent;border-top:1px solid var(--line);border-radius:0;padding:6px 0;margin-bottom:8px}
+.trail .projectline span:first-child{font-weight:500}
+@media(min-width:800px){.trail .board>.site,.trail .board>.work{min-height:clamp(470px,calc(100dvh - 250px),850px);height:clamp(470px,calc(100dvh - 250px),850px)}}
+@media(max-width:799px){.trail .board{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:8px}.trail .board>.next{grid-column:auto;display:grid;gap:8px;padding:10px}.trail .next .next-controls{margin:0}.trail .next .next-controls .primary{flex:1}.trail .scene{height:clamp(220px,34dvh,340px)}.trail .model-tools .scene-note{flex-basis:auto;flex:1}.trail .projectline span:first-child{width:auto;flex-basis:100%}.trail .projectline{gap:3px 14px}.model-options summary{min-height:40px}.section-title{margin:0}}
+@media(max-height:520px) and (min-width:800px){.trail .board>.site,.trail .board>.work{min-height:300px;height:clamp(300px,calc(100dvh - 185px),620px)}}

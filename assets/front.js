@@ -84,6 +84,8 @@ $('watch-hal')?.addEventListener('click', event => {
 });
 const locationOptions = new URL(location.href);
 const catalog=$('tool-catalog');function revealCatalog(){if(catalog&&!catalog.open&&['#tools','#films'].includes(location.hash))catalog.showModal()}revealCatalog();addEventListener('hashchange',revealCatalog);
+$('open-tool-catalog')?.addEventListener('click',e=>{e.preventDefault();launcher.close();history.replaceState(null,'','#tools');revealCatalog()});
+catalog?.addEventListener('close',()=>{if(['#tools','#films'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);menu.focus({preventScroll:true})});
 const viaHome = locationOptions.searchParams.get('watch') === 'hal';
 const welcome=$('welcome'),welcomeScene=$('welcome-scene'),welcomeSkip=$('welcome-skip');
 const introKey='taskiap.welcome-seen.v1',motion=matchMedia('(prefers-reduced-motion: reduce)');

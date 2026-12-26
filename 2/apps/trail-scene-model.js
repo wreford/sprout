@@ -39,6 +39,15 @@ export function trailScene(db,{stage='design',selected='',showPhotos=true}={}){
 // A crossing is read in its creek context, not a narrow work-area strip.
 // Use the existing CWA with bounded terrain padding; no model data changes.
 export function trailOverview(db,terrain){const b=db?.wbs?.find(x=>x.type==='CWA')?.box;if(!b)return terrain;if(!terrain)return b;return [Math.max(terrain[0],b[0]-5),Math.min(terrain[1],b[1]+5),Math.max(terrain[2],b[2]-9),Math.min(terrain[3],b[3]+9),Math.min(b[4],terrain[4]),Math.max(b[5],terrain[5])]}
+// First glance concentrates on the actual crossing, rather than shrinking
+// the 18 m bridge among the full terrain grid. Fit remains the wider overview.
+export function trailOpeningView(db,terrain){
+ const bridge=(db?.['model-elements']||[]).find(e=>e.id==='cedar-trail-el-bridge-beams')?.box;
+ const whole=trailOverview(db,terrain);
+ if(!bridge||!whole)return whole;
+ const length=bridge[1]-bridge[0],pad=length*.38,side=length*.42;
+ return [Math.max(whole[0],bridge[0]-pad),Math.min(whole[1],bridge[1]+pad),Math.max(whole[2],bridge[2]-side),Math.min(whole[3],bridge[3]+side),whole[4],whole[5]];
+}
 // In reported progress, future parts are faint context only. A selected
 // unbuilt part should not dominate the camera with an empty yellow envelope.
 export function trailSelectionBox(scene,id,stage){if(!id)return null;if(stage==='reported'&&!scene.rects.some(x=>x.id===id&&x.state!=='ghost'))return null;return scene.selectedBox||null}

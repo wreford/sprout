@@ -8,7 +8,7 @@ import {fieldEntries,imageSource} from '../host/field-events.js';
 import {modelData,overviewRows,detailRows,envelope} from './site-inspect-model.js';
 import {campScene,createCampProjection,areaFor,REPORT_DATE} from './camp-scene-model.js';
 import {roomLayout} from './camp-room-model.js';
-import {installationBalance,newInstallClaim,materialFacts,locatedReports} from './camp-workflow-model.js';
+import {installationBalance,newInstallClaim,materialFacts,locatedReports,featuredDelivery} from './camp-workflow-model.js';
 import {GEOMETRY_KINDS,updateCampModel} from './camp-refresh-model.js';
 class El {
  constructor(tag='div',text=''){this.tagName=tag;this.textContent=text;this.children=[];this.attributes={};this.style={};this.hidden=false;this.isConnected=true;this.className='';this.dataset={}}
@@ -23,11 +23,19 @@ const db=campData(),location={origin:'https://taskiap.com',href:'https://taskiap
 let onSelect,onReport,sceneData,sceneFits=0,writes=0,heard,failRead=false,delayRoom=false,fieldBuilds=0;const reads=[];
 const source=fs.readFileSync(new URL('./camp-home.js',import.meta.url),'utf8').replace(/^import .*;\s*$/gm,'').replace("await import('./camp-scene.js?rev=software3d')","await loadSceneModule()").replace("await import('../demo/longlac-camp/data.js')","await loadExample()").replaceAll('import.meta.url',JSON.stringify(import.meta.url));
 const S={query:async(sql,bind=[])=>{if(failRead)throw Error('OPFS quota test');if(sql.includes("kind='camp-beds'")){if(delayRoom&&bind[2]==='01')await new Promise(r=>setTimeout(r,35));return db['camp-beds'].filter(r=>r.project===bind[0]&&r.building===bind[1]&&r.room===bind[2]).map(r=>({data:JSON.stringify(r)}))}if(sql.includes('select kind,data'))reads.push([...bind]);return sql.includes('select kind,data')?bind.flatMap(k=>(db[k]||[]).map(r=>({kind:k,data:JSON.stringify(r)}))):[{n:0}]},heard:f=>{heard=f},guardedWrite:async(batch,rev,who)=>{writes++;assert.equal(who,'Test reporter');assert.ok([2,3].includes(batch.length));await new Promise(r=>setTimeout(r,20));for(const [kind,id,r] of batch){assert.equal(r.project,CAMP);db[kind].push(r)}}};
-const deps={S,MINING:CAMP,activeWorkspace:()=>CAMP,miningHome:'/2/apps/camp-home.html?project='+CAMP,screenVisible:()=>true,settingsURL:()=>'/2/apps/workspace-settings.html',brandImage:()=>new El('img'),fieldMessages:async()=>db.messages,fieldEntries:(...args)=>{fieldBuilds++;return fieldEntries(...args)},photoReader:()=>({read:async(id)=>imageSource(db.messages.find(m=>m.id===id)?.photo),clear(){}}),capturePhoto:async()=>({name:'test.jpg',text:'data:image/jpeg;base64,AAAA'}),whoOrAsk:()=> 'Test reporter',modelData,overviewRows,detailRows,envelope,campScene,createCampProjection,GEOMETRY_KINDS,updateCampModel,roomLayout,installationBalance,newInstallClaim,materialFacts,locatedReports,areaFor,REPORT_DATE,document,location,history,loadExample:async()=>({campData}),loadSceneModule:async()=>({createCampScene:(_,s,r)=>{onSelect=s;onReport=r;return {set:x=>sceneData=x,fit:()=>sceneFits++,render(){}}}}),Worker:class{postMessage({db}){setTimeout(()=>this.onmessage({data:{plan:{finish:'2028-09-17',rows:db.activities}}}),0)}terminate(){}}};
+const deps={S,MINING:CAMP,activeWorkspace:()=>CAMP,miningHome:'/2/apps/camp-home.html?project='+CAMP,screenVisible:()=>true,settingsURL:()=>'/2/apps/workspace-settings.html',brandImage:()=>new El('img'),fieldMessages:async()=>db.messages,fieldEntries:(...args)=>{fieldBuilds++;return fieldEntries(...args)},photoReader:()=>({read:async(id)=>imageSource(db.messages.find(m=>m.id===id)?.photo),clear(){}}),capturePhoto:async()=>({name:'test.jpg',text:'data:image/jpeg;base64,AAAA'}),whoOrAsk:()=> 'Test reporter',modelData,overviewRows,detailRows,envelope,campScene,createCampProjection,GEOMETRY_KINDS,updateCampModel,roomLayout,installationBalance,newInstallClaim,materialFacts,locatedReports,featuredDelivery,areaFor,REPORT_DATE,document,location,history,loadExample:async()=>({campData}),loadSceneModule:async()=>({createCampScene:(_,s,r)=>{onSelect=s;onReport=r;return {set:x=>sceneData=x,fit:()=>sceneFits++,render(){}}}}),Worker:class{postMessage({db}){setTimeout(()=>this.onmessage({data:{plan:{finish:'2028-09-17',rows:db.activities}}}),0)}terminate(){}}};
 const app=new Function(...Object.keys(deps),source+';return {open,clear,previewExample,openRoom,get:()=>({ready,view,focus,area,picked,report,plan,horizon,activeActivity,roomMode}),saveReport}')( ...Object.values(deps));
 const wait=async f=>{for(let i=0;i<100;i++){if(f())return;await new Promise(r=>setTimeout(r,10))}throw Error('Timed out')};
 await wait(()=>app.get().ready&&sceneData);
-assert.equal(els.get('mono-tabs').children.length,5);assert.equal(app.get().view,'model');assert.ok(sceneData.data.rects.length>4500);
+assert.equal(els.get('mono-tabs').children.length,5);
+const featured=featuredDelivery(db);assert.deepEqual([featured.received,featured.reported,featured.held],[12,8,4]);
+assert.equal(featuredDelivery({...db,inventory:db.inventory.map(r=>({...r,project:'foreign-project'}))}),null);
+assert.match(els.get('featured-work').text,/12 received · 8 reported placed · 4 on inspection hold/);
+assert.equal(els.get('featured-work').hidden,false);
+const follow=els.get('featured-work').children[1];follow.onclick();
+assert.equal(app.get().focus,'lc-iwp-housing-A-01');assert.equal(app.get().view,'pack');assert.match(els.get('view-pane').text,/Corridor connection and weather seal inspections/);
+app.clear();app.open('model');await wait(()=>sceneData);
+assert.equal(app.get().view,'model');assert.ok(sceneData.data.rects.length>4500);
 onSelect('lc-el-housing-A-01','lc-el-housing-A-01--level-01');
 await wait(()=>app.get().focus==='lc-iwp-housing-A-01');assert.equal(app.get().area,'lc-cwa-housing-A');
 app.open('field');await wait(()=>els.get('view-pane').text.includes('Precinct A01'));assert.match(els.get('view-pane').text,/first accommodation modules/);
@@ -75,7 +83,7 @@ failRead=true;const failedApp=new Function(...Object.keys(deps),source+';return 
 await wait(()=>els.get('view-pane').text.includes('OPFS quota test'));
 assert.equal(els.get('model-pane').hidden,true);assert.equal(els.get('view-pane').hidden,false);assert.equal(els.get('preview-state').hidden,true);
 await failedApp.previewExample();await wait(()=>failedApp.get().ready&&els.get('model-pane').hidden===false);
-assert.equal(els.get('view-pane').hidden,true);assert.equal(els.get('view-pane').children.length,0);assert.equal(els.get('preview-state').hidden,false);
+assert.equal(els.get('view-pane').hidden,true);assert.equal(els.get('view-pane').children.length,0);assert.equal(els.get('preview-state').hidden,false);assert.match(els.get('featured-work').text,/12 received/);
 failedApp.open('field');assert.equal(els.get('model-pane').hidden,true);assert.equal(els.get('view-pane').hidden,false);assert.equal(button(els.get('view-pane'),'Take photo'),undefined);assert.equal(button(els.get('view-pane'),'Write a note'),undefined);assert.equal(writes,2);
 console.log('Mutually exclusive panes, explicit failed store, read-only example recovery, stale error cleared, no write controls verified.');
 
