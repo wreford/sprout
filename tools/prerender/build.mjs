@@ -11,6 +11,7 @@ import { join, extname, normalize } from "node:path";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 const ROOT = new URL("../../", import.meta.url).pathname, APPS = join(ROOT, "2/apps/"), read = p => readFileSync(join(ROOT, p), "utf8");
+import { rewriteUnscopedSelfLinks } from "./links.mjs";
 const PLAIN = ["budget", "metrics", "atlas", "calculators", "library"];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -79,7 +80,7 @@ const jobs = [...sprout.map(a => async () => {
     const style = { wbs: "scope", requirements: "trace" }[a.name];
     const page = read("2/apps/app.html").replace("</head>", style ? `<link rel="stylesheet" href="../host/${style}.css">\n</head>` : a.name === "home" ? `<link rel="stylesheet" href="home-qc.css">\n</head>` : a.name === "today" ? `<link rel="stylesheet" href="today-compact.css">\n</head>` : a.name === "people-on-site" ? `<link rel="stylesheet" href="people-on-site.css">\n</head>` : "</head>").replace(/<title>[^<]*<\/title>/, `<title>${esc(a.title)} · TaskIAP BETA</title>`)
       .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(a.about.length > 200 ? a.about.slice(0, 199) + "…" : a.about)}`)
-      .replace(/<body>[\s\S]*?(?=<script type="module" src="..\/host\/frame.js">)/, `<body class="framed">\n<!-- written by tools/prerender/build.mjs from app.html and ${a.name}'s first view on the demonstration's records: edit app.html -->\n${html.replaceAll(`/app.html?name=${a.name}`, `/${a.name}.html`)}\n`);
+      .replace(/<body>[\s\S]*?(?=<script type="module" src="..\/host\/frame.js">)/, `<body class="framed">\n<!-- written by tools/prerender/build.mjs from app.html and ${a.name}'s first view on the demonstration's records: edit app.html -->\n${rewriteUnscopedSelfLinks(html, a.name)}\n`);
     out.push([`2/apps/${a.name}.html`, page]) }),
   ...plain.map(n => async () => {
     const html = await built(`${n}.html`, () => { const a = document.querySelector("#app"), f = a?.firstElementChild; return a && document.querySelector("#nav a") && !a.querySelector(":scope > .snap") && f && !(a.children.length === 1 && f.tagName === "P" && /…$/.test(f.textContent)) });
