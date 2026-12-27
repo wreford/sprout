@@ -51,3 +51,9 @@ Hot plain scalar messages now use an exact typed tuple key before structural int
 - Original painted terrain, cities, four units and wonder artwork. City sprites enlarged; unit selection rings show the miniature itself. The production chooser includes illustrated thumbnails.
 - Original 75.8-second synthesized modal score, sound effects for selection, movement, turns, discoveries, construction, treaties and victory. Gesture starts sound, volume and toggles independently saved, hidden tabs suspend playback. Source composition is included.
 - Public TaskIAP save lives on that origin and is independent from the previous private preview's local save.
+
+## v0.5 — focus on the existing game
+- Full-bleed map, compact resource bar and round tools at the edge. Normal play uses a single small contextual selection card, not a dashboard; city, research, rival and timeline views open on demand.
+- Tap city nameplates directly. The unit order card shows the selected miniature, movement points, available contextual actions, next-unit cycling and an on-demand roster. Invalid settle and improvement actions are disabled with a brief reason.
+- Movement overlay is calculated using the actual Sprout travel rules and only explored cells; a longer destination remains valid when movement can progress toward it. Larger unit badges, city nameplates above buildings, distinct selected border and optional overview map from actual explored terrain. Pan clamped to prevent losing the world; pointer redraws coalesced per animation frame.
+- No new game rules, assets, simulation mechanics or data migrations. Main game and all original audio remain directly playable from TaskIAP Lab.
