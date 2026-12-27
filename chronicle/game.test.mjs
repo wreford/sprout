@@ -207,7 +207,7 @@ test('historical rulers are seeded uniquely and their faction identities persist
  for(const r of a.rivals){assert.equal(r.name,G.LEADERS[r.leaderId].civilization);assert.equal(r.focus,G.LEADERS[r.leaderId].focus);assert.equal(r.cities[0].name,G.LEADERS[r.leaderId].capital)}
  assert.equal(state().rivals[0].name,'Aster') // old campaign fixture unchanged
 })
-test('eight patrons have different actual economy or combat effects and unique unit names',()=>{
+test('all historical patrons have different actual economy or combat effects and unique unit names',()=>{
  const original=state(),c=original.cities[0],base=G.economy(E,original,world,c);const names=new Set();
  for(const [key,l] of Object.entries(G.LEADERS)){
   const s=go(E,original,{type:'choose-patron',key});assert.equal(s.leaderId,key);assert(G.transition(E,s,world,{type:'choose-patron',key:'sejong'}).error);
@@ -218,7 +218,7 @@ test('eight patrons have different actual economy or combat effects and unique u
   if(l.unit.defense)assert.equal(G.combatStats(fake).defense,G.MILITARY[l.unit.base].defense+l.unit.defense);
   const e=G.economy(E,s,world,c);if(key==='hatshepsut')assert.equal(e.prod,base.prod+1);if(key==='ashoka')assert.equal(e.science,base.science+1);if(key==='mansa')assert.equal(e.gold,base.gold+2);if(key==='sejong')assert.equal(e.science,base.science+2);if(key==='qin')assert.equal(e.prod,base.prod+2);
  }
- assert.equal(names.size,8)
+ assert.equal(names.size,Object.keys(G.LEADERS).length)
 })
 test('historic signature units are actually trained with their variant and CPU uses same economic rule',()=>{
  let s=go(E,state(),{type:'choose-patron',key:'qin'}),c=s.cities[0];s=G.clone(s);s.cities[0].project='warrior';s.cities[0].production=100;
@@ -481,4 +481,15 @@ test('project yield preview matches the actual treasury economy for local and na
  c.buildings.push('press');let c2={...c,id:707,tile:G.id(4,10),buildings:[]};s.cities.push(c2);
  const q=G.projectBenefit(E,s,world,c,'archive');assert.deepEqual(q,{delta:[0,0,0,4],scope:2});
  assert(!c.buildings.includes('archive'));assert.equal(G.projectBenefit(E,s,world,c,'press'),null);
+});
+
+test('new leaders use modifiable shared Sprout economy, not hard-coded UI bonuses',async()=>{
+ const e=await createEngine(src),s=G.clone(state()),c=s.cities[0];
+ const base=G.economy(e,s,world,c);s.leaderId='wu';assert.equal(G.economy(e,s,world,c).science,base.science+1);
+ assert.deepEqual(e.runPolicy('leader-yield',['wu',0,false,4,0,0,true,false]),[0,0,1,1]);
+ assert.deepEqual(e.runPolicy('leader-yield',['suleiman',0,false,4,0,0,false,true]),[0,3,0,0]);
+ assert.deepEqual(e.runPolicy('leader-yield',['nzinga',2,false,4,0,0,false,false]),[1,0,4,0]);
+ assert.deepEqual(e.runPolicy('leader-yield',['nzinga',2,true,4,0,0,false,false]),[0,0,4,0]);
+ assert.deepEqual(e.runPolicy('leader-yield',['kamehameha',0,false,4,0,5,false,false]),[2,0,2,0]);
+ e.replaceSource(src.split('-- National abilities')[0]);assert.deepEqual(e.runPolicy('leader-yield',['wu',0,false,4,0,0,true,false]),[0,0,1,1]);
 });

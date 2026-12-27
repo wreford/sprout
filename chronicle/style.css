@@ -421,3 +421,5 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 
 .atlas-gallery .story-date{display:block;font-size:11px;color:#dbbe83;margin-bottom:3px}
 .atlas-gallery img[src*='v41.webp']{aspect-ratio:1.75;object-fit:cover}
+
+.picture-card.historicExtra{width:56px;height:74px}.picture-card.large-card.historicExtra{width:100%;height:auto;aspect-ratio:3/4}.picture-card.signatureExtra{width:55px;height:55px;aspect-ratio:1;background-color:#17191b}.signature-detail .picture-card.signatureExtra{width:43px;height:43px}.production-choice .picture-card.signatureExtra{width:44px;height:55px}

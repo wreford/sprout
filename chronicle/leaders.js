@@ -9,17 +9,21 @@ export const LEADERS=Object.freeze({
  qin:{name:'Qin Shi Huang',civilization:'Qin',capital:'Xianyang',years:'221–210 BCE',focus:'industry',trait:'Central administration',ability:'+2 production per city',bio:'Unified competing kingdoms, standardized systems of measurement and extended infrastructure.',unit:{base:'warrior',name:'Imperial guard',desc:'+7 defense',defense:7},source:'https://www.metmuseum.org/essays/qin-dynasty-221-206-b-c'},
  boudica:{name:'Boudica',civilization:'Iceni',capital:'Venta',years:'1st century CE',focus:'military',trait:'Resolve of the Iceni',ability:'+4 attack on friendly territory',bio:'Led an uprising against Roman rule in Britain.',unit:{base:'warrior',name:'Iceni champion',desc:'+4 attack and +1 movement',attack:4,mp:1},source:'https://www.britishmuseum.org/sites/default/files/2019-11/british_museum_roman_britain.pdf'},
  cyrus:{name:'Cyrus the Great',civilization:'Persia',capital:'Pasargadae',years:'6th century BCE',focus:'commerce',trait:'King of many peoples',ability:'+1 gold in cities of population 3+; +1 science per treaty per city',bio:'Established the Achaemenid Persian Empire and incorporated diverse territories.',unit:{base:'cavalry',name:'Persian horseman',desc:'+1 movement and +3 defense',mp:1,defense:3},source:'https://www.britishmuseum.org/sites/default/files/2023-04/Luxury_and_power_large_print_guide.pdf'}
+,
+ wu:{name:'Wu Zetian',civilization:'Zhou',capital:'Luoyang',years:'690–705 CE',focus:'science',trait:'Divine capital',ability:'+1 science per city; +1 gold in cities with a library',bio:'Ruled as emperor of Zhou and enlarged Luoyang as an imperial capital and center of exchange.',unit:{base:'envoy',name:'Court scholar',desc:'+1 movement',mp:1},source:'https://www.princessehof.nl/en/wuzetian'},
+ suleiman:{name:'Suleiman the Magnificent',civilization:'Ottomans',capital:'Istanbul',years:'1520–1566',focus:'wonders',trait:'Age of Sinan',ability:'+1 production per city; +2 further production with a monument',bio:'His reign supported an extensive program of public architecture under the architect Sinan.',unit:{base:'builder',name:'Royal engineer',desc:'+2 movement',mp:2},source:'https://www.metmuseum.org/essays/the-age-of-suleyman-the-magnificent-r-1520-1566'},
+ nzinga:{name:'Queen Nzinga',civilization:'Matamba',capital:'Matamba',years:'17th century',focus:'commerce',trait:'Diplomacy and resilience',ability:'+1 food per city at peace; +2 gold per active treaty per city',bio:'Governed Ndongo and Matamba, using diplomacy and resistance to defend political autonomy.',unit:{base:'envoy',name:'Matamba emissary',desc:'+2 movement',mp:2},source:'https://www.metmuseum.org/essays/ana-nzinga-queen-of-ndongo'},
+ kamehameha:{name:'Kamehameha I',civilization:'Hawaiʻi',capital:'Kailua',years:'1810–1819',focus:'expansion',trait:'Island kingdom',ability:'+1 food and gold per adjacent sea tile, up to +2 each',bio:'United the inhabited Hawaiian Islands and encouraged trade; his last residence at Kamakahonu was the kingdom’s capital.',unit:{base:'scout',name:'Pacific wayfinder',desc:'+2 movement',mp:2},source:'https://www.nps.gov/places/kamakahonu.htm'}
 });
+export const EXTRA_LEADERS=Object.freeze(['wu','suleiman','nzinga','kamehameha']);
+export const ORIGINAL_LEADERS=Object.freeze(Object.keys(LEADERS).filter(k=>!EXTRA_LEADERS.includes(k)));
+export function portraitAtlas(key){const fresh=EXTRA_LEADERS.includes(key),keys=fresh?EXTRA_LEADERS:ORIGINAL_LEADERS,index=keys.indexOf(key);return index<0?null:{file:fresh?'historic-leaders-v42.webp':'historical-leaders-v21.webp',index,rows:keys.length/2}}
 export const leader=s=>LEADERS[s?.leaderId]||null
 export const signature=(s,type)=>leader(s)?.unit.base===type?s.leaderId:null
 export const unitVariant=u=>LEADERS[u?.variant]?.unit||null
 export const projectTitle=(s,type,fallback)=>signature(s,type)?leader(s).unit.name:fallback
-export function leaderYields(s,map,c,adjacent){const treaties=s.rivals.filter(r=>r.treaty).length,v=[0,0,0,0];switch(s.leaderId){
- case 'hatshepsut':v[1]=1;v[2]=treaties;break;
- case 'ashoka':v[3]=s.rivals.some(r=>r.war)?0:1;break;
- case 'mansa':v[2]=2;break;
- case 'sejong':v[3]=2;break;
- case 'pachacuti':v[0]=Math.min(2,adjacent(c.tile).filter(k=>map[k].terrain==='hill').length);break;
- case 'qin':v[1]=2;break;
- case 'cyrus':v[2]=c.pop>=3?1:0;v[3]=treaties;break;
- }return v}
+export function leaderYields(engine,s,map,c,adjacent){
+ if(!leader(s))return [0,0,0,0];
+ const neighbours=adjacent(c.tile),count=terrain=>neighbours.filter(k=>map[k].terrain===terrain).length;
+ return engine.runPolicy('leader-yield',[s.leaderId,s.rivals.filter(r=>r.treaty).length,s.rivals.some(r=>r.war),c.pop,count('hill'),count('water'),c.buildings.includes('library'),c.buildings.includes('monument')])
+}

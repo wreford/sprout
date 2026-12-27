@@ -1,6 +1,7 @@
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=41-story-and-speed-20261227';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=41-story-and-speed-20261227';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=41-story-and-speed-20261227';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=42-council-and-replays-20261227';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=42-council-and-replays-20261227';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=42-council-and-replays-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=42-council-and-replays-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitGlyph={traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
@@ -125,8 +126,9 @@ export function mountMap(canvas,callbacks,mini){
    const paths=figureFeet[n];if(!paths)return;
    g.beginPath();for(const points of paths){for(let i=0;i<points.length;i++){const [x,y]=points[i];if(i===0)g.moveTo(x+pad,y+pad);else g.lineTo(x+pad,y+pad)}g.closePath()}g.clip()
  }
- const signatureIds=['hatshepsut','ashoka','mansa','sejong','pachacuti','qin','boudica','cyrus'];
+ const signatureIds=[...ORIGINAL_LEADERS,...EXTRA_LEADERS];
  const signatureArt=new Image();signatureArt.onload=()=>{for(let i=16;i<24;i++)unitArt.delete(i);schedule()};signatureArt.src='./art/signature-units-v22.webp';
+ const newSignatureArt=new Image();newSignatureArt.onload=()=>{for(let i=24;i<28;i++)unitArt.delete(i);schedule()};newSignatureArt.src='./art/signature-units-v42.webp';
  const atlasHero=new Image();atlasHero.onload=()=>{unitArt.delete(15);schedule()};atlasHero.src='./art/atlas-jackson.webp?v=18';
  const baseSpriteIndex={12:0,13:1,14:2,4:3,6:4,5:5,7:6,15:7};
  const baseMinis=new Image();baseMinis.onload=()=>{for(const n of Object.keys(baseSpriteIndex))unitArt.delete(Number(n));schedule()};baseMinis.src='./art/unit-minis-v25.webp';
@@ -142,10 +144,10 @@ export function mountMap(canvas,callbacks,mini){
    }
 
    if(n>=16){
-    if(!signatureArt.complete||!signatureArt.naturalWidth)return null;
+    const extra=n>=24,atlas=extra?newSignatureArt:signatureArt;if(!atlas.complete||!atlas.naturalWidth)return null;
     if(unitArt.has(n))return unitArt.get(n);
-    const side=256,source=makeCanvas(side),g=source.getContext('2d'),i=n-16,sw=signatureArt.naturalWidth/2,sh=signatureArt.naturalHeight/4;
-    g.drawImage(signatureArt,(i%2)*sw,Math.floor(i/2)*sh,sw,sh,7,7,242,242);
+    const side=256,source=makeCanvas(side),g=source.getContext('2d'),i=n-(extra?24:16),sw=atlas.naturalWidth/2,sh=atlas.naturalHeight/(extra?2:4);
+    g.drawImage(atlas,(i%2)*sw,Math.floor(i/2)*sh,sw,sh,7,7,242,242);
     const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
     const outlined=makeCanvas(side),o=outlined.getContext('2d');for(let k=0;k<8;k++){const a=k*Math.PI/4;o.drawImage(mask,Math.cos(a)*3,Math.sin(a)*3)}o.drawImage(source,0,0);
     const subdued=makeCanvas(side),d=subdued.getContext('2d');d.filter='grayscale(55%) brightness(85%)';d.drawImage(outlined,0,0);

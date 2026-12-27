@@ -26,3 +26,12 @@ test('story chapters are tied to completed projects, persist and do not repeat',
  assert(!collectWatchEvents(t.state,t.state,map).some(q=>q.kind==='chapter'));
  const save=JSON.parse(JSON.stringify(t.state));assert.deepEqual(save.chapters,t.state.chapters);
 });
+
+test('watch story pacing delays only non-military rival victories, preserving deterministic seed',async()=>{
+ const e=await createEngine(src),a=watchStart(e,824201,{story:true}),b=watchStart(e,824201,{story:true});
+ assert.deepEqual(a.state,b.state);assert.deepEqual(a.map,b.map);assert.equal(a.state.campaign.rivalGrace,40);
+ const s=G.clone(a.state);s.rivals[0].victory=true;s.turn=19;
+ assert.equal(G.campaignOutcome(e,s,a.map),'');
+ const normal=G.clone(s);delete normal.campaign.rivalGrace;assert.equal(G.campaignOutcome(e,normal,a.map),'A rival claims the era');
+ s.turn=40;assert.equal(G.campaignOutcome(e,s,a.map),'A rival claims the era');
+});

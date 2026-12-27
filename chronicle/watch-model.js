@@ -1,12 +1,12 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=41-story-and-speed-20261227';
-import * as G from './game-model.js?v=41-story-and-speed-20261227';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=41-story-and-speed-20261227';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=42-council-and-replays-20261227';
+import * as G from './game-model.js?v=42-council-and-replays-20261227';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=42-council-and-replays-20261227';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
-export function watchStart(engine,seed){
- const landing=G.newLanding(seed),map=G.makeMap(seed,landing.arrival.region),settler=landing.units.find(u=>u.type==='settler');
+export function watchStart(engine,seed,{story=false}={}){
+ const initial=G.newLanding(seed),landing=story?G.freeze({...initial,campaign:{...initial.campaign,rivalGrace:40}}):initial,map=G.makeMap(seed,landing.arrival.region),settler=landing.units.find(u=>u.type==='settler');
  const out=G.transition(engine,landing,map,{type:'settle',unit:settler.id});if(out.error)throw Error(out.error);
  return {state:out.state,map,events:collectWatchEvents(landing,out.state,map,[])}
 }

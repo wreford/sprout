@@ -148,3 +148,22 @@ era-yield : [food prod gold science foundry ore press library waterworks pop arc
    gold + (if (pop >= 5) [waterworks * 2, 0]),
    science + (press * (3 + (library * 2))) + (archive * (1 + (press * 2)))]
 ]
+
+-- National abilities are one pure, modifiable Sprout message. History is inspiration;
+-- these numeric effects are deliberately fictional game balance.
+leader-yield : [leader treaties war pop hills water library monument |
+  leader match [
+    "hatshepsut", [0, 1, treaties, 0],
+    "ashoka", [0, 0, 0, if war [0, 1]],
+    "mansa", [0, 0, 2, 0],
+    "sejong", [0, 0, 0, 2],
+    "pachacuti", [hills min 2, 0, 0, 0],
+    "qin", [0, 2, 0, 0],
+    "cyrus", [0, 0, if (pop >= 3) [1, 0], treaties],
+    "wu", [0, 0, if library [1, 0], 1],
+    "suleiman", [0, 1 + (if monument [2, 0]), 0, 0],
+    "nzinga", [if war [0, 1], 0, treaties * 2, 0],
+    "kamehameha", [water min 2, 0, water min 2, 0],
+    any, [0, 0, 0, 0]
+  ]
+]

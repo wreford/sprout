@@ -1,5 +1,5 @@
-import {createEngine} from './engine.js?v=41-story-and-speed-20261227';
-import {validateRules,MAX_SOURCE} from './mods.js?v=41-story-and-speed-20261227';
+import {createEngine} from './engine.js?v=42-council-and-replays-20261227';
+import {validateRules,MAX_SOURCE} from './mods.js?v=42-council-and-replays-20261227';
 self.onmessage=async function({data}){
  try{
   if(typeof data.source!=='string'||new TextEncoder().encode(data.source).length>MAX_SOURCE)throw Error('Source too large.');
