@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=45-scenarios-20261227'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=45-scenarios-20261227'
+import * as G from './game-model.js?v=46-armies-20261227'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=46-armies-20261227'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -22,7 +22,7 @@ export function citySettings(settings,city){
 }
 export function automationEnabled(settings,u,overrides={},s=null){
  if(u.type==='traveler')return false;
- const key={scout:'scouts',builder:'builders',settler:'settlers',envoy:'envoys',warrior:'military',archer:'military',cavalry:'military'}[u.type]
+ const key=G.isMilitary(u)?'military':{scout:'scouts',builder:'builders',settler:'settlers',envoy:'envoys'}[u.type]
  const local=s?citySettings(settings,homeCity(s,u)):settings;
  return !!(key&&(Object.hasOwn(overrides,u.id)?overrides[u.id]:local[key]))
 }
@@ -51,6 +51,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
    const enemies=s.rivals.flatMap(r=>r.war?[...(r.units||[]),...r.cities].filter(t=>seen.has(t.tile)):[]).sort((a,b)=>(G.distance(u.tile,a.tile)*5-cityThreatBonus(a))-(G.distance(u.tile,b.tile)*5-cityThreatBonus(b))||a.id-b.id)
    for(const target of enemies){const positions=G.around(target.tile,G.MILITARY[u.type].range).filter(k=>k!==target.tile&&seen.has(k)&&dry(map[k].terrain)&&!s.rivals.some(r=>r.war&&(r.units||[]).some(v=>v.tile===k))).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);const order=towardKnown(engine,s,map,u,reachable,positions,plan);if(order)return order}
   }
+  const upgrade=G.upgradeOffer(engine,s,u);if(settings.trainMilitary&&upgrade?.ready&&!u.variant&&s.gold>=upgrade.cost+20)return {type:'upgrade-unit',unit:u.id};
   if(settings.patrol){
    const home=homeCity(s,u);if(home){const guard=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)&&G.distance(k,home.tile)<=2&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&v.tile===k)).sort((a,b)=>Number(b===home.tile)-Number(a===home.tile)||G.distance(a,home.tile)-G.distance(b,home.tile)||a-b);if(!guard.includes(u.tile)){const order=towardKnown(engine,s,map,u,reachable,guard,plan);if(order)return order}}
    return {type:'fortify',unit:u.id}
@@ -101,7 +102,7 @@ function valueDevelopment(engine,s,map,focus,weights,unitValues){
  for(const c of s.cities){const e=G.economy(engine,s,map,c,own);food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
  const pop=s.cities.reduce((n,c)=>n+c.pop,0),stock=s.cities.reduce((n,c)=>n+c.production,0);
  const wonders=s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length;
- const units=s.units.reduce((v,u)=>{if(!unitValues.has(u.type))unitValues.set(u.type,engine.runPolicy('unit-strategic-value',[focus,u.type]));return v+unitValues.get(u.type)},0);
+ const units=s.units.reduce((v,u)=>{if(!unitValues.has(u.type))unitValues.set(u.type,G.ARMS[u.type]?engine.runPolicy('military-stock-value',[focus,G.ARMS[u.type].attack,G.ARMS[u.type].defense,G.ARMS[u.type].range]):engine.runPolicy('unit-strategic-value',[focus,u.type]));return v+unitValues.get(u.type)},0);
  return engine.runPolicy('development-value',[pop,food,prod,science,gold,s.gold,s.science,stock,s.techs.length,wonders,units,weights[1],weights[2],weights[3],weights[5],weights[6]])
 }
 function researchProspect(engine,s,tech,weights){

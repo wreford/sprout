@@ -1,9 +1,11 @@
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=45-scenarios-20261227';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=45-scenarios-20261227';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=45-scenarios-20261227';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=45-scenarios-20261227';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=46-armies-20261227';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=46-armies-20261227';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=46-armies-20261227';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=46-armies-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=46-armies-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
-const unitGlyph={traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
+const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
+const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
 // Alpha bounds use the actual figure, not the varying transparent atlas padding.
 export function figureBounds(bytes,width,height,threshold=100){
@@ -95,7 +97,7 @@ export function mountMap(canvas,callbacks,mini){
  // All cast shadows share the terrain's upper-left sun direction.
  const unitArt=new Map();
  const artBounds=source=>figureBounds(source.getContext('2d').getImageData(0,0,source.width,source.height).data,source.width,source.height);
- const mountedFigure=n=>n===14||n===23; // Horse and rider may be taller than a standing human.
+ const mountedFigure=n=>n===14||n===23||n===31; // Horse and rider may be taller than a standing human.
  function layoutArt(art,size,n){return figureLayout(art.bounds,size,mountedFigure(n))}
 
  // Render-only masks trim the illustrated display bases from the four existing
@@ -132,7 +134,17 @@ export function mountMap(canvas,callbacks,mini){
  const atlasHero=new Image();atlasHero.onload=()=>{unitArt.delete(15);schedule()};atlasHero.src='./art/atlas-jackson.webp?v=18';
  const baseSpriteIndex={12:0,13:1,14:2,4:3,6:4,5:5,7:6,15:7};
  const baseMinis=new Image();baseMinis.onload=()=>{for(const n of Object.keys(baseSpriteIndex))unitArt.delete(Number(n));schedule()};baseMinis.src='./art/unit-minis-v25.webp';
+ const advancedArt=new Image();advancedArt.onload=()=>{for(let i=28;i<36;i++)unitArt.delete(i);schedule()};
  function unitArtwork(n){
+   if(n>=28){if(!advancedArt.src)advancedArt.src='./art/military-minis-v46.webp';if(!advancedArt.complete||!advancedArt.naturalWidth)return null;
+    if(unitArt.has(n))return unitArt.get(n);
+    const i=n-28,side=256,source=makeCanvas(side),g=source.getContext('2d'),sw=advancedArt.naturalWidth/2,sh=advancedArt.naturalHeight/4;
+    g.drawImage(advancedArt,(i%2)*sw,Math.floor(i/2)*sh,sw,sh,0,0,side,side);
+    const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
+    const outlined=makeCanvas(side),o=outlined.getContext('2d');for(let k=0;k<8;k++){const a=k*Math.PI/4;o.drawImage(mask,Math.cos(a)*2.6,Math.sin(a)*2.6)}o.drawImage(source,0,0);
+    const subdued=makeCanvas(side),d=subdued.getContext('2d');d.filter='grayscale(55%) brightness(85%)';d.drawImage(outlined,0,0);
+    const result={mask,outlined,subdued,bounds:artBounds(source)};unitArt.set(n,result);return result
+   }
    if(Object.hasOwn(baseSpriteIndex,n)&&baseMinis.complete&&baseMinis.naturalWidth){
     if(unitArt.has(n))return unitArt.get(n);
     const side=256,i=baseSpriteIndex[n],source=makeCanvas(side),g=source.getContext('2d'),sw=baseMinis.naturalWidth/2,sh=baseMinis.naturalHeight/4;
@@ -349,7 +361,7 @@ export function mountMap(canvas,callbacks,mini){
  for(let ix=0;ix<peers.length;ix++){const u=peers[ix],active=u.id===selectedUnit,columns=Math.min(peers.length,3),row=Math.floor(ix/3);
  let x=cx+(ix%3-(columns-1)/2)*r*.93,y=cy+(isCity?r*.68:r*.15)+row*r*.62,rr=Math.max(9,r*.34),size=Math.max(32,r*1.47);
  const travel=phase?.id===u.id?phase:rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}
- figures.push({u,active,x,y,cx,cy,rr,size,traveling,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):({traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7})[u.type]});
+ figures.push({u,active,x,y,cx,cy,rr,size,traveling,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):unitArtIndex[u.type]});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
  if(!tactical)for(const f of figures)unitShadow(f.x,f.y,f.size,f.n,f.flip);

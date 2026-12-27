@@ -1,11 +1,13 @@
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=45-scenarios-20261227';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=46-armies-20261227';
+export {ARMS};
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=46-armies-20261227';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=45-scenarios-20261227';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=45-scenarios-20261227';
+import {recordChapter} from './atlas-scenes.js?v=46-armies-20261227';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=46-armies-20261227';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=45-scenarios-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=46-armies-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=45-scenarios-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=46-armies-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -28,7 +30,8 @@ export const TECHS=[
 {id:'medicine',era:'renaissance',name:'Medicine',desc:'Physicians support larger settlements',tier:3,req:'mathematics',icon:'✚'},
 {id:'banking',era:'renaissance',name:'Banking',desc:'Establish a national mint and monetize trade',tier:3,req:'currency',icon:'◉'},
 {id:'steel',era:'industrial',name:'Steelmaking',desc:'Integrate ore, foundries and steelworks',tier:4,req:'metallurgy',icon:'⚒'},
-{id:'radio',era:'modern',name:'Radio',desc:'Link distant cities in a national broadcasting network',tier:5,req:'electricity',icon:'◉'}
+{id:'radio',era:'modern',name:'Radio',desc:'Link distant cities in a national broadcasting network',tier:5,req:'electricity',icon:'◉'},
+...ARM_TECHS
 ];
 export const ERAS=Object.freeze([
  {id:'foundations',name:'Foundations'},
@@ -42,6 +45,7 @@ export function technologyEras(s){
  return ERAS.map(e=>{const techs=TECHS.filter(t=>t.era===e.id);return {...e,total:techs.length,known:techs.filter(t=>known.has(t.id)).length}})
 }
 export const PROJECTS={
+ ...ARM_PROJECTS,
  traveler:{name:'Atlas Jackson',cost:0,type:'hero',icon:'✧',desc:'Time traveler · limited battery and modest combat ability'},
  warrior:{name:'Infantry',cost:16,type:'unit',icon:'⚔',desc:'Close-range frontline troops · strong defense'},
  archer:{name:'Archer',cost:21,type:'unit',icon:'➶',req:'masonry',desc:'Ranged attack at two hexes · weak in melee'},
@@ -76,7 +80,21 @@ export const PROJECTS={
 export const RIVALS=[{name:'Aster',color:'#d6a66a',symbol:'A',leader:'Empress Lyra',trait:'Merchant · favours trade'}, {name:'Vale',color:'#c99ccd',symbol:'V',leader:'Sage Iona',trait:'Scholar · researches rapidly'}, {name:'Marrow',color:'#ec826b',symbol:'M',leader:'King Rowan',trait:'Expansionist · builds fast'}];
 const CITY_NAMES=['Northstar','Meridian','Solstice','Haven','Alder','Cairn','Raven','Ember','Aurora','Lumen','Harbour','Verge'];
 const deepFreeze=v=>{if(v&&typeof v==='object'&&!Object.isFrozen(v)){for(const x of Object.values(v))deepFreeze(x);Object.freeze(v)}return v};
-export const freeze=deepFreeze,clone=x=>JSON.parse(JSON.stringify(x));
+export const freeze=deepFreeze;
+// Game state is JSON data. Avoid materializing and parsing a temporary string
+// for each transition; preserve the original JSON semantics at the boundary.
+function copyJSON(v){
+ if(v===null||typeof v==='string'||typeof v==='boolean')return v;
+ if(typeof v==='number')return Number.isFinite(v)?v||0:null;
+ if(Array.isArray(v)){if(Object.hasOwn(v,'toJSON')||Object.getPrototypeOf(v)!==Array.prototype)return JSON.parse(JSON.stringify(v));return Array.from(v,x=>x===undefined||typeof x==='function'||typeof x==='symbol'?null:copyJSON(x))}
+ if(typeof v!=='object'||Object.getPrototypeOf(v)!==Object.prototype||Object.hasOwn(v,'toJSON'))return JSON.parse(JSON.stringify(v));
+ const result={};
+ for(const k of Object.keys(v)){const x=v[k];if(x===undefined||typeof x==='function'||typeof x==='symbol')continue;
+  const copy=copyJSON(x);if(k==='__proto__')Object.defineProperty(result,k,{value:copy,enumerable:true,writable:true,configurable:true});else result[k]=copy
+ }
+ return result
+}
+export const clone=copyJSON;
 export function rnd(n){n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
 export const xy=i=>[i%W,Math.floor(i/W)];
 export const id=(x,y)=>x<0||x>=W||y<0||y>=H?-1:y*W+x;
@@ -126,7 +144,7 @@ export function formatYear(year){return Math.abs(year)+' '+(year<0?'BCE':'CE')}
 export function campaignYear(s){if(!s.arrival)return null;const year=s.arrival.year+(s.turn-1)*(s.scenario?START_ERAS[s.scenario.era]?.step||25:25);return year>=0&&s.arrival.year<0?year+1:year||1}
 function regionalTerrain(a,region){const names=['grass','forest','hill','desert','tundra','mountain'];let total=0;for(let i=0;i<names.length;i++){total+=region.w[i];if(a<total)return names[i]}return 'grass'}
 export function makeMap(seed=824199,regionKey=null){const region=REGIONS.find(v=>v.key===regionKey);const start=id(7,9),rivals=[id(3,3),id(11,5),id(11,15)];return Array.from({length:N},(_,i)=>{let [x,y]=xy(i);const a=rnd(seed+i*41),b=rnd(seed+i*131+300),c=rnd(seed+i*67+421);let coast=(x===0||x===W-1||y===0||y===H-1)||(x<3&&y>6&&y<14&&a>(region?1-region.coast:.35))||(x>11&&y<4&&a>(region?1-region.coast:.4));let terrain=coast?'water':region?regionalTerrain(a,region):a<.35?'grass':a<.57?'forest':a<.75?'hill':a<.86?'desert':a<.94?'tundra':'mountain';if([start,...rivals].some(k=>distance(i,k)<=1)){terrain=b<.7?'grass':'forest'}let resource=terrain==='water'&&b>.74?'fish':terrain==='grass'&&b>.66?'grain':terrain==='hill'&&b>.59?'ore':terrain==='desert'&&b>.80?'gems':'';if(i===start)resource='grain';return freeze({i,terrain,resource,site:!coast&&terrain!=='mountain'&&c>.96&&distance(i,start)>2})})}
-export const MILITARY=Object.freeze({traveler:{attack:20,defense:22,range:1,mp:3},warrior:{attack:34,defense:30,range:1,mp:2},archer:{attack:36,defense:16,range:2,mp:2},cavalry:{attack:39,defense:25,range:1,mp:3}})
+export const MILITARY=Object.freeze({traveler:{attack:20,defense:22,range:1,mp:3},warrior:{attack:34,defense:30,range:1,mp:2},archer:{attack:36,defense:16,range:2,mp:2},cavalry:{attack:39,defense:25,range:1,mp:3},...ARMS})
 export const isMilitary=u=>!!MILITARY[u?.type]
 // Small optional narrative fragments derive only from the player's accomplishments.
 export function loreNotes(s){
@@ -185,6 +203,12 @@ export const veteranName=u=>['Recruit','Seasoned','Veteran','Elite'][veteranRank
 export const veteranAward=(u,attacking,defeated,engine=null)=>{const xp=veteranXP(u);return engine?.source?.includes('veteran-award :')?engine.run('veteran-award',[xp,attacking,defeated]):Math.min(12,xp+(attacking?2:1)+(defeated?2:0))}
 export const combatStats=(u,engine=null)=>{const v=MILITARY[u?.type],q=unitVariant(u),rank=v?veteranRank(u,engine):0;return v?{...v,attack:v.attack+(q?.attack||0)+rank*3,defense:v.defense+(q?.defense||0)+rank*2}:null}
 export const health=u=>u.hp??100
+export function upgradeOffer(engine,s,u){
+ const target=UPGRADES[u?.type];if(!target)return null;const p=PROJECTS[target];
+ if(!s.techs.includes(p.req))return null;
+ const price=engine.runPolicy('upgrade-price',[PROJECTS[u.type].cost,p.cost]);
+ return {type:target,name:p.name,cost:price,ready:!!u.mp&&s.cities.some(c=>c.tile===u.tile)&&s.gold>=price,atCity:s.cities.some(c=>c.tile===u.tile)};
+}
 export const atWar=(s,j)=>!!s.rivals[j]?.war
 function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),u={id:s.nextId++,type,tile,...(home!=null?{home}:{}),...(variant?{variant}:{}),mp:movement({type,variant})};if(isMilitary(u))u.hp=100;return u}
 export function combatTargets(s,u){if(!isMilitary(u)||!u.mp)return [];const seen=new Set(s.explored);return s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=MILITARY[u.type].range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(MILITARY[u.type].range===1||(t.hp??100)>1))).map(t=>({...t,rival:j})))}
@@ -193,10 +217,12 @@ export function attackPreview(s,map,u,target,engine=null){
  const d=combatStats(target,engine),dist=distance(u.tile,target.tile),terrain=map[target.tile].terrain;
  const cover=(terrain==='forest'||terrain==='hill'?7:0)+(target.fortified?9:0);
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
- const defense=cityTarget?18:d?d.defense*.35:0,bonus=(u.type==='cavalry'&&target.type==='archer'?10:0)+(u.rallied?5:0)+(s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0);
+ const defense=cityTarget?18:d?d.defense*.35:0;
+ const special=engine?engine.runPolicy('tactical-bonus',[u.type,target.type||'',cityTarget]):tacticalReference(u.type,target.type||'',cityTarget);
+ const bonus=special+(u.rallied?5:0)+(s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0);
  const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
  const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
- const counter=damage>=hp?0:cityTarget?Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35)))):0;
+ const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35)))):0;
  return {damage,counter,hp,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn}}
@@ -495,6 +521,10 @@ case 'recharge':{
 }
 case 'war':{const r=s.rivals[action.rival];if(!r||r.unavailable||r.defeated||r.war||!r.cities.some(c=>s.explored.includes(c.tile)))return bad('Contact a rival before declaring war');r.war=true;r.treaty=false;delete r.tradeType;delete r.tradeSince;log(s,'War declared on '+r.name+'.');break;}
 case 'peace':{const r=s.rivals[action.rival];if(!r?.war)return bad('No active war');r.war=false;r.peaceUntil=s.turn+15;log(s,'Armistice with '+r.name+'.');break;}
+case 'upgrade-unit':{
+ const offer=upgradeOffer(engine,s,u);if(!offer?.ready)return bad('Upgrading requires known technology, enough gold and a ready unit in a friendly city');
+ const name=unitTitle(u);s.gold-=offer.cost;u.type=offer.type;delete u.variant;u.mp=0;u.fortified=false;u.rallied=false;log(s,name+' upgraded to '+offer.name+'.');break;
+}
 case 'fortify':{if(!isMilitary(u)||!u.mp)return bad('Select a ready military unit');u.fortified=true;u.mp=0;break;}
 case 'attack':{
  if(!u||!isMilitary(u)||!u.mp)return bad('Select a ready military unit');

@@ -189,3 +189,30 @@ expedition-value : [science gold injury legacy focus |
   immediate : (if (focus = "science") [science, if (focus = "commerce") [gold, 0]])
   (science * 2) + gold - injury + immediate + lasting
 ]
+
+-- Tactical matchup advantages are shared by manual orders, previews and CPU.
+tactical-bonus : [attacker target city |
+ attacker match [
+  "cavalry", if (target = "archer") [10, 0],
+  "spearman", if ((target = "cavalry") or (target = "knight")) [14, 0],
+  "swordsman", if (target = "spearman") [8, 0],
+  "crossbow", if ((target = "swordsman") or (target = "knight")) [6, 0],
+  "knight", if ((target = "archer") or (target = "crossbow")) [10, 0],
+  "trebuchet", if city [22, 0],
+  "musketeer", if ((target = "swordsman") or (target = "knight")) [6, 0],
+  "cannon", if city [25, 0],
+  "rifleman", if (target = "musketeer") [8, 0],
+  any, 0
+ ]
+]
+
+-- Later troops retain more strategic value; cost and role composition limit
+-- mindless escalation. One rule is used by both governors and rivals.
+military-plan : [kind war attack defense range cost matching |
+  7 + (if war [28, 13]) + ((attack + defense) / 12) + (range * 2) - (cost / 9) - (matching * 5)
+]
+military-stock-value : [focus attack defense range |
+  ((attack + defense) / 8) + range + ((strategy-weights focus) 1)
+]
+
+upgrade-price : [old-cost new-cost | ((new-cost - old-cost) * 2) max 10]

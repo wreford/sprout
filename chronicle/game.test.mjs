@@ -312,7 +312,7 @@ test('map annotations stay inside their own hex and avoid city banners even at l
  for(const o of obstacles)assert(!(p.x+p.br+1>o.x&&p.x-p.br-1<o.x+o.w&&p.y+p.br+1>o.y&&p.y-p.br-1<o.y+o.h));
  for(let j=0;j<6;j++){const [ax,ay,bx,by]=hexEdge(100,100,22,j);assert(Math.abs((bx-ax)*(p.y-ay)-(by-ay)*(p.x-ax))/Math.hypot(bx-ax,by-ay)>=p.br+2-1e-8)}
  assert.equal(openBadgeSlot(100,100,22,8,95,104,[{x:40,y:40,w:120,h:120}]),null);
- assert.equal(new Set(Object.values(UNIT_MARKERS).map(v=>v[0])).size,8);
+ assert.equal(new Set(Object.values(UNIT_MARKERS).map(v=>v[0])).size,16);
  assert.deepEqual(Object.keys(RESOURCES),['grain','ore','gems','fish'])
 })
 
@@ -500,7 +500,7 @@ test('six new discoveries unlock six real projects and preserve existing technol
   assert(!G.availableProject(s,c,project));const route=G.researchPath(s,tech);assert.equal(route.at(-1),tech);
   s.techs.push(...route.filter(t=>!s.techs.includes(t)));assert(G.availableProject(s,c,project));
  }
- assert.equal(G.TECHS.length,19);assert.equal(G.technologyEras(s).at(-1).id,'modern');
+ assert.equal(G.TECHS.length,27);assert.equal(G.technologyEras(s).at(-1).id,'modern');
  assert.deepEqual(G.researchPath(state(),'radio'),['masonry','currency','steam','electricity','radio']);
 });
 
