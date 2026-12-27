@@ -1,10 +1,11 @@
-import * as G from './game-model.js?v=30-watch-chronicle-20261227';
-import {mountMap} from './map-view.js?v=30-watch-chronicle-20261227';
-import {ATLAS_SCENES} from './atlas-scenes.js?v=30-watch-chronicle-20261227';
-import {sceneRecipe} from './watch-model.js?v=30-watch-chronicle-20261227';
+import {HOME_SCENES} from './home-art.js?v=31-sprout-studio-20261227';
+import * as G from './game-model.js?v=31-sprout-studio-20261227';
+import {mountMap} from './map-view.js?v=31-sprout-studio-20261227';
+import {ATLAS_SCENES} from './atlas-scenes.js?v=31-sprout-studio-20261227';
+import {sceneRecipe} from './watch-model.js?v=31-sprout-studio-20261227';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
-let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,sequence=0,queue=[],latest=null,seed=0;
+let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,sequence=0,queue=[],latest=null,seed=0,introIndex=-1;
 const speed=()=>Number($('watch-speed').value)||1,randomSeed=()=>Math.floor(Math.random()*2147483647);
 function clearTimers(){clearTimeout(timer);clearTimeout(sceneTimer);timer=sceneTimer=null}
 function viewState(){return $('watch-reveal').checked?{...state,explored:map.map(t=>t.i)}:state}
@@ -14,20 +15,34 @@ function updateControls(){
  $('watch-step').disabled=busy||!state||playing||!!state.victory;
 }
 function schedule(delay=0){clearTimeout(timer);if(!playing||busy||document.hidden)return;timer=setTimeout(()=>{timer=null;if(!playing||busy||document.hidden)return;if(state?.victory){if($('watch-repeat').checked)start(randomSeed());else{playing=false;updateControls()}return}step()},delay)}
+const sceneDelay=()=>Math.max(1400,5200/speed());
+const turnDelay=()=>Math.max(750,2600/speed());
+function sceneClock(){clearTimeout(sceneTimer);sceneTimer=null;if(playing&&!document.hidden)sceneTimer=setTimeout(finishScene,sceneDelay())}
 function showScene(event){
- const recipe=sceneRecipe(event,state),panel=$('watch-scene'),art=$('scene-image'),portrait=$('scene-portrait');
+ const panel=$('watch-scene');panel.classList.remove('watch-intro');
+ const recipe=sceneRecipe(event,state),art=$('scene-image'),portrait=$('scene-portrait');
  if(recipe.art){const {file,index,cols,rows}=recipe.art;art.style.backgroundImage='url("art/'+file+'")';art.style.backgroundSize=(cols*100)+'% '+(rows*100)+'%';art.style.backgroundPosition=(index%cols)*(100/(cols-1))+'% '+Math.floor(index/cols)*(100/(rows-1))+'%'}
  else {const a=ATLAS_SCENES[recipe.atlas]||ATLAS_SCENES.legacy;art.style.backgroundImage='url("art/'+a.file+'")';art.style.backgroundPosition='center';art.style.backgroundSize='cover'}
  portrait.hidden=true;if(recipe.leader){const i=Object.keys(G.LEADERS).indexOf(recipe.leader);if(i>=0){portrait.hidden=false;portrait.style.backgroundImage='url("art/historical-leaders-v21.webp")';portrait.style.backgroundSize='200% 400%';portrait.style.backgroundPosition=(i%2)*100+'% '+Math.floor(i/2)*(100/3)+'%'}}
  if(Number.isInteger(event.tile)&&map[event.tile]&&($('watch-reveal').checked||state.explored.includes(event.tile)))view.center(event.tile);
  try{$('scene-map').src=canvas.toDataURL('image/webp',.68)}catch{$('scene-map').removeAttribute('src')}
  panel.dataset.variant=String(recipe.variant);$('scene-title').textContent=event.title;$('scene-detail').textContent=event.detail;$('scene-time').textContent='TURN '+event.turn+' · '+G.formatYear(G.campaignYear(state));panel.hidden=false;latest=event;
- clearTimeout(sceneTimer);sceneTimer=setTimeout(()=>finishScene(),Math.max(900,2200/speed()))
+ sceneClock()
+}
+function intro(){
+ const panel=$('watch-scene'),art=$('scene-image');
+ const places={nile:['nile'],andes:['andes'],aegean:['aegean'],anatolia:['aegean','valley'],indus:['valley'],mesopotamia:['valley'],mekong:['forest','valley'],'yellow-river':['valley','forest'],'great-lakes':['forest','winter'],baltic:['forest','winter'],rift:['valley'],sahel:['valley']};
+ const choices=(places[state.arrival.region]||['valley']).map(id=>HOME_SCENES.findIndex(s=>s.id===id));const fresh=choices.filter(i=>i!==introIndex);const eligible=fresh.length?fresh:choices;introIndex=eligible[Math.floor(Math.random()*eligible.length)];
+ const scene=HOME_SCENES[introIndex];panel.classList.add('watch-intro');panel.dataset.variant='intro';
+ art.style.backgroundImage='url("art/'+scene.file+'")';art.style.backgroundSize='cover';art.style.backgroundPosition='center';
+ $('scene-portrait').hidden=true;$('scene-time').textContent='A NEW WORLD · '+G.formatYear(G.campaignYear(state));
+ $('scene-title').textContent='CHRONO TRAVELLER';$('scene-detail').textContent=state.arrival.name+' · Atlas Jackson arrives in a new age.';
+ panel.hidden=false;sceneClock();
 }
 function finishScene(){
  clearTimeout(sceneTimer);sceneTimer=null;$('watch-scene').hidden=true;
  if(queue.length&&$('watch-scenes').checked&&playing){showScene(queue.shift());return}
- queue=[];schedule(state?.victory?3500:Math.max(250,1200/speed()))
+ queue=[];schedule(state?.victory?7000:turnDelay())
 }
 function displayFrame(frame){
  state=frame.state;if(frame.initial||!map)map=G.makeMap(state.seed,state.arrival.region);
@@ -36,25 +51,26 @@ function displayFrame(frame){
  $('watch-location').textContent=G.formatYear(G.campaignYear(state))+' · '+state.arrival.name;
  $('watch-status').textContent=state.victory||state.cities.length+' cities · '+state.techs.length+' discoveries · '+(state.expeditions||[]).length+' other worlds';
  $('watch-loading').hidden=true;busy=false;updateControls();queue=frame.events||[];
+ if(frame.initial){intro();return}
  if($('watch-scenes').checked&&queue.length){showScene(queue.shift());return}
- schedule(state.victory?3500:Math.max(500,1600/speed()))
+ schedule(state.victory?7000:turnDelay())
 }
 function start(nextSeed){
  clearTimers();queue=[];latest=null;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=30-watch-chronicle-20261227',{type:'module'});
+ const token=++sequence;worker=new Worker('watch-worker.js?v=31-sprout-studio-20261227',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  worker.postMessage({type:'start',seed})
 }
 function step(){if(busy||!state||state.victory)return;clearTimers();$('watch-scene').hidden=true;queue=[];busy=true;updateControls();worker.postMessage({type:'step',focus:$('watch-focus').value})}
-$('watch-play').onclick=()=>{playing=!playing;updateControls();if(playing){if(!$('watch-scene').hidden)finishScene();else schedule(0)}else{clearTimeout(timer);timer=null}};
+$('watch-play').onclick=()=>{playing=!playing;updateControls();if(playing){if(!$('watch-scene').hidden)sceneClock();else schedule(turnDelay())}else{clearTimers()}};
 $('watch-step').onclick=()=>{if(!playing)step()};$('new-world').onclick=()=>start(randomSeed());
 $('skip-scene').onclick=()=>{queue=[];finishScene()};
-$('watch-speed').onchange=()=>{if(playing&&$('watch-scene').hidden)schedule(0)};
+$('watch-speed').onchange=()=>{if(playing){if($('watch-scene').hidden)schedule(turnDelay());else sceneClock()}};
 $('watch-settings').onclick=()=>{$('watch-dialog').showModal()};$('watch-dialog-close').onclick=()=>$('watch-dialog').close();
 $('watch-scenes').onchange=()=>{if(!$('watch-scenes').checked){queue=[];finishScene()}};
 $('watch-reveal').onchange=()=>renderMap();
 $('watch-center').onclick=()=>{if(state)view.center(G.originTile(state))};$('watch-zoom-in').onclick=()=>view.zoom(1.22);$('watch-zoom-out').onclick=()=>view.zoom(.82);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=null}else if(playing&&!busy&&$('watch-scene').hidden)schedule(0)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimers()}else if(playing&&!busy){if($('watch-scene').hidden)schedule(turnDelay());else sceneClock()}});
 window.addEventListener('pagehide',()=>{clearTimers();worker?.terminate()});
 start(randomSeed());

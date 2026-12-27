@@ -1,0 +1,47 @@
+// Rule packs are small, reviewable patches to the actual Sprout game module.
+export const MODS=Object.freeze([
+ {id:'renaissance',name:'The Renaissance',desc:'Research costs fall 25%; libraries produce more science.',edits:[['tier * 8 + 8','tier * 6 + 6'],['pop + (library * 3)','pop + (library * 5)']]},
+ {id:'builders',name:'Age of Megaprojects',desc:'Workshops double their bonus; mines and infrastructure yield more.',edits:[['prod + (workshop * 3)','prod + (workshop * 6)'],['(rail * 2) + (grid * 4)','(rail * 4) + (grid * 8)'],['(improvement = "mine") [2, 0]','(improvement = "mine") [4, 0]']]},
+ {id:'expansion',name:'Roads to the Horizon',desc:'Faster travel through forests and hills; cities expand more rapidly.',edits:[['"hill", 2, "forest", 2','"hill", 1, "forest", 1'],['pop * 5 + 8','pop * 3 + 6'],['pop * 3 + (monument * 4)','pop * 4 + (monument * 6)']]},
+ {id:'survival',name:'The Long Winter',desc:'Food and population are scarcer; technological progress slows.',edits:[['pop * 5 + 8','pop * 8 + 12'],['stock + food - (pop * 2)','stock + food - (pop * 3)'],['tier * 8 + 8','tier * 12 + 12']]},
+ {id:'mercantile',name:'Silk Road',desc:'Trade routes and markets yield more gold for all civilizations.',edits:[['gold + (market * 3) + trade','gold + (market * 6) + (trade * 2)'],['cities * 3 + (tier * 2)','cities * 5 + (tier * 3)'],['(resource = "gems") [3, 0]','(resource = "gems") [5, 0]']]},
+ {id:'war',name:'Iron and Blood',desc:'Combat and counterattacks hit harder. Defensive terrain still matters.',edits:[['floor) max 8','floor) max 14'],['floor) max 5','floor) max 8']]}
+]);
+export const MAX_SOURCE=256*1024;
+export function makeMod(source,id){
+ const mod=MODS.find(m=>m.id===id);if(!mod)throw Error('Unknown mod');
+ let s=source;
+ for(const [from,to] of mod.edits){if(s.split(from).length!==2)throw Error('Base rule changed: '+from);s=s.replace(from,to)}
+ return '-- Mod: '+mod.name+'\n'+s;
+}
+export const CHECKS=[
+ ['tile-yield',['grass','grain','farm',1],3],['city-yield',[3,2,1,1,1,1,1,1,2],4],
+ ['growth',[8,5,1],2],['production',[3,8,9],2],['travel',['water',false,true],0],
+ ['research-cost',2,0],['civic-score',[1,2,3,0,1],0],['rival-income',[2,3],0],
+ ['mega-yield',[1,2,3,4,1,1,1,1,1],4],['adjacency-yield',[1,2,3,4,0,0,0,0],4],['settlement-value',[2,3,1,4],0],
+ ['border-pressure',[1,3,1],0],['combat-damage',[34,100,10,7,0],0],['combat-counter',[34,50,10],0],
+ ['strategy-weights','science',7],['strategy-priority',['science','growth',10],0],['research-priority',[2,true],0],
+ ['production-priority',['building','granary',false,2,1,0,0],0],['builder-priority',[true,2,1],0],
+ ['scout-priority',[4,2,true],0],['attack-priority',[10,3,true],0],['unit-strategic-value',['science','builder'],0],
+ ['development-value',[2,3,4,5,6,7,8,9,10,1,3,12,3,1,1,2],0],['research-prospect',['astronomy',1,2,1,1,4,2,2,2,1,7],0],
+ ['forecast-estimate',[34,8,8,3,true],0],['campaign-goals',[3,3,false,4,5,180,3,180,true,3,3],5]
+];
+const finite=x=>typeof x==='number'&&Number.isFinite(x);
+export function validateRules(engine,source){
+ if(typeof source!=='string'||!source.trim()||new TextEncoder().encode(source).length>MAX_SOURCE)throw Error('Source must be nonempty and at most 256 KiB.');
+ const results=[];
+ for(const [word,input,count] of CHECKS){
+  const v=engine.run(word,input);
+  const good=count?Array.isArray(v)&&v.length===count&&v.every((x,i)=>word==='campaign-goals'?typeof x==='boolean':word==='production'&&i===0?typeof x==='boolean':finite(x)):finite(v);
+  if(!good)throw Error('Unexpected return type: '+word);
+  results.push({word,input,value:v});
+ }
+ return results;
+}
+export function forkMod(G,archive,source,key,name){
+ const history=archive.branches[archive.active].history;
+ let next=G.fork(archive,archive.active,history.length-1);
+ const branches=next.branches.slice();branches[next.active]={...branches[next.active],name:'Mod: '+String(name||'Custom rules').slice(0,40)};
+ next={...next,branches,rules:{...next.rules,[key]:source}};
+ return G.commit(next,{...G.current(next),ruleKey:key});
+}

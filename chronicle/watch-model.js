@@ -1,7 +1,7 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import * as G from './game-model.js?v=30-watch-chronicle-20261227';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=30-watch-chronicle-20261227';
+import * as G from './game-model.js?v=31-sprout-studio-20261227';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=31-sprout-studio-20261227';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed){
