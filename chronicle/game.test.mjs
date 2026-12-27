@@ -27,3 +27,21 @@ test('motion trace contains only the exact actual hexes travelled',()=>{
   for(let i=1;i<r.motion.tiles.length;i++)assert.equal(G.distance(r.motion.tiles[i-1],r.motion.tiles[i]),1);
   assert(r.motion.tiles.length<=u.mp+1);assert.equal(s.units.find(v=>v.id===u.id).tile,u.tile)
 });
+
+
+import {placeMapLabel,hexEdge} from './map-view.js'
+test('city labels clear actual floating controls, including narrow phone',()=>{
+ const boxes=[{x:0,y:0,w:390,h:80},{x:8,y:89,w:48,h:212},{x:340,y:89,w:42,h:190},{x:8,y:660,w:300,h:170}]
+ const a=placeMapLabel(85,140,116,28,390,844,boxes);assert(a);assert(a.x-58>=61)
+ const b=placeMapLabel(190,43,116,28,390,844,boxes);assert(b);assert(b.y-14>=85)
+ const c=placeMapLabel(190,400,116,28,390,844,boxes);assert.deepEqual(c,{x:190,y:400})
+ const narrow=placeMapLabel(55,120,112,28,320,568,[{x:7,y:88,w:44,h:197},{x:270,y:88,w:43,h:181}]);assert(narrow);assert(narrow.x-56>=56)
+ assert.equal(placeMapLabel(1,1,100,100,90,90),null)
+})
+test('opposite edges on adjacent pointy hexes share exact vertices',()=>{
+ const r=54,dx=Math.sqrt(3)*r,dy=1.5*r*.8,tol=1e-9
+ const a=hexEdge(0,0,r,1),b=hexEdge(dx,0,r,4)
+ assert(Math.abs(a[0]-b[2])<tol&&Math.abs(a[1]-b[3])<tol&&Math.abs(a[2]-b[0])<tol&&Math.abs(a[3]-b[1])<tol)
+ const c=hexEdge(0,0,r,2),d=hexEdge(dx/2,dy,r,5)
+ assert(Math.abs(c[0]-d[2])<tol&&Math.abs(c[1]-d[3])<tol&&Math.abs(c[2]-d[0])<tol&&Math.abs(c[3]-d[1])<tol)
+})

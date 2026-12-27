@@ -2,8 +2,27 @@ import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners } from './game-model.js?
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitGlyph={scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
+// Keep map labels visible around floating controls without changing their world
+// position or hit target. Candidate locations are ranked by displacement.
+export function placeMapLabel(x,y,width,height,w,h,obstacles=[]){
+ const gap=5,hw=width/2,hh=height/2;
+ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+ if(w<width+2*gap||h<height+2*gap)return null;
+ const xs=[clamp(x,hw+gap,w-hw-gap)],ys=[clamp(y,hh+gap,h-hh-gap)];
+ for(const o of obstacles){xs.push(clamp(o.x-hw-gap,hw+gap,w-hw-gap),clamp(o.x+o.w+hw+gap,hw+gap,w-hw-gap));ys.push(clamp(o.y-hh-gap,hh+gap,h-hh-gap),clamp(o.y+o.h+hh+gap,hh+gap,h-hh-gap))}
+ let best=null,score=Infinity;
+ for(const nx of xs)for(const ny of ys){
+   if(obstacles.some(o=>nx+hw+gap>o.x&&nx-hw-gap<o.x+o.w&&ny+hh+gap>o.y&&ny-hh-gap<o.y+o.h))continue;
+   const cost=(nx-x)**2+1.5*(ny-y)**2;if(cost<score){score=cost;best={x:nx,y:ny}}
+ }
+ return best
+}
+export function hexEdge(x,y,r,j){
+ const a=(j*60-90)*Math.PI/180,b=a+Math.PI/3;
+ return [x+r*Math.cos(a),y+r*TILT*Math.sin(a),x+r*Math.cos(b),y+r*TILT*Math.sin(b)]
+}
 export function mountMap(canvas,callbacks,mini){
- const ctx=canvas.getContext('2d',{alpha:false});let view={r:40,x:0,y:0},w=1,h=1,dpr=1,world=null,selection=-1,selectedUnit=null,mode='',lastCentre=null;
+ const ctx=canvas.getContext('2d',{alpha:false});let view={r:40,x:0,y:0},w=1,h=1,dpr=1,chromeBoxes=[],world=null,selection=-1,selectedUnit=null,mode='',lastCentre=null;
  let atlas=new Image();atlas.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};atlas.src='./art/terrain-atlas.webp?v=7';let sprites=new Image();sprites.onload=()=>{unitArt.clear();schedule()};sprites.src='./art/sprites.webp?v=7';let scenery=new Image();scenery.onload=()=>schedule();scenery.src='./art/scenery.webp?v=7';function sprite(n,x,y,size){if(!sprites.complete||!sprites.naturalWidth)return false;let sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3;ctx.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size/2,size,size);return true}const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],reachable=new Set(),raf=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null;
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
@@ -25,12 +44,40 @@ export function mountMap(canvas,callbacks,mini){
  // keeps intricate figures readable over trees, cities, hills and highlighted hexes.
  // All cast shadows share the terrain's upper-left sun direction.
  const unitArt=new Map();
+ // Render-only masks trim the illustrated display bases from the four existing
+ // sprites while preserving the individual hooves, boots, wheels and flagstaff.
+ // Coordinates are in the original 240px artwork cells; the atlas is unchanged.
+ const figureFeet={
+   4:[
+    [[0,0],[240,0],[240,136],[167,136],[162,150],[162,168],[158,178],[153,181],[149,176],[150,159],[148,150],[144,147],[141,158],[144,174],[145,182],[139,186],[132,181],[134,169],[134,155],[130,136],[115,134],[106,145],[104,156],[116,169],[116,175],[111,178],[104,174],[99,164],[96,152],[93,139],[86,140],[82,155],[82,167],[86,173],[84,177],[77,178],[73,173],[75,158],[73,145],[62,143],[0,143]]
+   ],
+   5:[
+    [[0,0],[240,0],[240,128],[0,128]],
+    [[28,124],[76,124],[73,140],[69,148],[69,159],[65,169],[59,168],[60,157],[58,151],[53,151],[51,160],[49,168],[43,169],[39,165],[43,154],[42,144],[35,142]],
+    [[76,124],[121,124],[126,145],[121,157],[121,173],[128,184],[134,190],[132,194],[125,195],[116,192],[112,183],[109,171],[106,160],[101,157],[95,167],[93,175],[96,183],[90,187],[82,184],[80,179],[86,169],[88,157],[84,144]],
+    [[125,122],[139,122],[140,156],[143,176],[145,189],[141,190],[138,173],[136,150],[132,139],[129,137]],
+    [[130,124],[181,124],[178,139],[172,151],[164,157],[154,156],[145,149],[140,139]],
+    [[169,123],[215,123],[215,144],[218,162],[215,172],[208,176],[192,173],[178,172],[173,163],[175,149]]
+   ],
+   6:[
+    [[0,0],[240,0],[240,132],[0,132]],
+    [[55,124],[106,124],[106,146],[108,161],[111,171],[119,181],[119,186],[111,189],[103,187],[99,180],[98,167],[95,154],[87,149],[77,149],[69,163],[62,178],[66,181],[60,186],[53,182],[52,176],[57,163],[60,151],[56,140]],
+    [[112,124],[213,124],[213,141],[207,151],[199,159],[190,163],[180,161],[174,155],[170,146],[157,146],[148,145],[146,168],[138,170],[136,163],[139,145],[125,146],[118,139]]
+   ],
+   7:[
+    [[0,0],[240,0],[240,153],[137,153],[137,174],[134,186],[130,186],[130,169],[127,163],[119,164],[120,174],[124,179],[117,182],[110,178],[108,170],[102,166],[100,178],[98,185],[91,188],[82,185],[73,179],[65,178],[60,169],[53,166],[46,159],[40,154],[0,154]]
+   ]
+ };
+ function clipFigure(g,n,pad){
+   const paths=figureFeet[n];if(!paths)return;
+   g.beginPath();for(const points of paths){for(let i=0;i<points.length;i++){const [x,y]=points[i];if(i===0)g.moveTo(x+pad,y+pad);else g.lineTo(x+pad,y+pad)}g.closePath()}g.clip()
+ }
  function unitArtwork(n){
    if(!sprites.complete||!sprites.naturalWidth)return null;
    if(unitArt.has(n))return unitArt.get(n);
    const sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3,pad=8,dim=240,side=dim+pad*2;
    const source=makeCanvas(side),g=source.getContext('2d');
-   g.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,pad,pad,dim,dim);
+   clipFigure(g,n,pad);g.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,pad,pad,dim,dim);
    const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
    const outlined=makeCanvas(side),o=outlined.getContext('2d');
    // Outer silhouette + tighter dark edge, baked once, not a filter each frame.
@@ -45,8 +92,8 @@ export function mountMap(canvas,callbacks,mini){
    ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
  function unitShadow(x,y,size,n,flip){
-   const art=unitArtwork(n),foot=y+size*.20;
-   ellipseShade(x+size*.045,foot,size*.52,size*.22,.70);
+   const art=unitArtwork(n),foot=y+size*.17;
+   ellipseShade(x+size*.045,foot,size*.40,size*.13,.73);
    if(!art)return;
    // Project the figure silhouette onto the map plane. Flip the figure when
    // walking west, but never reverse the direction of the sun.
@@ -93,8 +140,12 @@ export function mountMap(canvas,callbacks,mini){
    terrainCache.set(key,c);if(terrainCache.size>144)terrainCache.delete(terrainCache.keys().next().value);return c
  }
 
- function resize(){let rect=canvas.getBoundingClientRect(),ow=w,oh=h;if(rect.width<=1||rect.height<=1)return;w=rect.width;h=rect.height;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);if(world&&(lastCentre===null||ow<=1||oh<=1))center(lastCentre??world.state.cities[0].tile);else{if(ow>1&&oh>1){view.x+=(w-ow)/2;view.y+=(h-oh)/2}draw()}}
- resize();new ResizeObserver(resize).observe(canvas);
+ function refreshChrome(){
+   const bounds=canvas.getBoundingClientRect();chromeBoxes=[];
+   for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview')){const q=el.getBoundingClientRect();if(q.width&&q.height&&q.right>bounds.left&&q.left<bounds.right&&q.bottom>bounds.top&&q.top<bounds.bottom)chromeBoxes.push({x:q.left-bounds.left,y:q.top-bounds.top,w:q.width,h:q.height})}
+ }
+ function resize(){let rect=canvas.getBoundingClientRect(),ow=w,oh=h;if(rect.width<=1||rect.height<=1)return;w=rect.width;h=rect.height;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);refreshChrome();if(world&&(lastCentre===null||ow<=1||oh<=1))center(lastCentre??world.state.cities[0].tile);else{if(ow>1&&oh>1){view.x+=(w-ow)/2;view.y+=(h-oh)/2}draw()}}
+ resize();new ResizeObserver(resize).observe(canvas);const chromeObserver=new ResizeObserver(()=>{refreshChrome();schedule()});for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview'))chromeObserver.observe(el);
  function hexPath(c,r){ctx.beginPath();for(let j=0;j<6;j++){let a=(j*60-90)*Math.PI/180,x=c[0]+r*Math.cos(a),y=c[1]+r*TILT*Math.sin(a);j===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.closePath()}
  function pos(k){let [x,y]=xy(k);return [view.x+mapX(x,y,view.r),view.y+mapY(y,view.r)]}
  function color(tile){return TERRAIN[tile.terrain][1]}
@@ -127,17 +178,22 @@ export function mountMap(canvas,callbacks,mini){
      if(t.site&&!world.state.sites.includes(k))prop(8,x+r*.16,y+r*.19,r*.91)
    }
    if(t.site&&!world.state.sites.includes(k))label('✧',x,y-r*.38,Math.max(13,r*.36),'#ffeb93');
-   if(t.resource&&r>=28){let sym={grain:'✿',ore:'◆',gems:'✦',fish:'≋'}[t.resource];const bx=x-r*.47,by=y+r*.43,br=Math.max(8,r*.17);ctx.fillStyle='#182b2ce5';ctx.strokeStyle='#c8af69';ctx.lineWidth=1;ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fill();ctx.stroke();label(sym,bx,by,Math.max(11,r*.28),'#ffe6a0')}
-   if(imp&&r>=27)label({farm:'▧',mine:'⚒',trade:'═'}[imp],x+r*.45,y+r*.40,Math.max(13,r*.31),'#e1f5d9');
+   if(t.resource&&r>=28&&!(r>=44&&((imp==='farm'&&t.resource==='grain')||(imp==='mine'&&['ore','gems'].includes(t.resource))))){let sym={grain:'✿',ore:'◆',gems:'✦',fish:'≋'}[t.resource];const bx=x-r*.47,by=y+r*.43,br=Math.max(8,r*.17);ctx.fillStyle='#182b2ce5';ctx.strokeStyle='#c8af69';ctx.lineWidth=1;ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fill();ctx.stroke();label(sym,bx,by,Math.max(11,r*.28),'#ffe6a0')}
+   if(imp&&r>=27&&(r<44||!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═'}[imp],x+r*.45,y+r*.40,Math.max(13,r*.31),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}
  }
- // Country boundaries, not a bright outline around every owned hex.
- for(let k=0;k<N;k++){if(!seen.has(k)||own[k]<0)continue;let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let [tx,ty]=xy(k),d=ty&1;
- const ns=[[tx+d,ty-1],[tx+1,ty],[tx+d,ty+1],[tx+d-1,ty+1],[tx-1,ty],[tx+d-1,ty-1]];
- const clr=own[k]===0?'#a9eb91':RIVALS[own[k]-1].color;
- for(let j=0;j<6;j++){const n=id(...ns[j]);if(n>=0&&own[n]===own[k]&&seen.has(n))continue;let a=(j*60-90)*Math.PI/180,b=a+Math.PI/3;
- ctx.beginPath();ctx.moveTo(x+(r-1)*Math.cos(a),y+(r-1)*TILT*Math.sin(a));ctx.lineTo(x+(r-1)*Math.cos(b),y+(r-1)*TILT*Math.sin(b));ctx.lineWidth=4.2;ctx.strokeStyle='#193928b0';ctx.stroke();ctx.lineWidth=2.2;ctx.strokeStyle=clr;ctx.stroke();}
+ // Borders use exact shared hex vertices, with one stroke per faction.
+ // Painting all under-strokes before the colours removes capped seams and little
+ // gaps at corners; a shared frontier is emitted once, for the lower owner id.
+ const frontiers=new Map();
+ for(let k=0;k<N;k++){if(!seen.has(k)||own[k]<0)continue;let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
+  const ns=edgeNeighbors(k),country=own[k];if(!frontiers.has(country))frontiers.set(country,new Path2D());const outline=frontiers.get(country);
+  for(let j=0;j<6;j++){const n=ns[j];if(n>=0&&seen.has(n)&&(own[n]===country||(own[n]>=0&&own[n]<country)))continue;
+   const [ax,ay,bx,by]=hexEdge(x,y,r,j);outline.moveTo(ax,ay);outline.lineTo(bx,by);
+  }
  }
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4.2;ctx.strokeStyle='#193928bb';for(const path of frontiers.values())ctx.stroke(path);
+ ctx.lineWidth=2.2;for(const [country,path] of frontiers.entries()){ctx.strokeStyle=country===0?'#a9eb91':RIVALS[country-1].color;ctx.stroke(path)}ctx.restore();
  if(selection>=0){let p=pos(selection);hexPath(p,r*.95);ctx.strokeStyle='#143340c0';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffe069';ctx.lineWidth=3.4;ctx.stroke()}
  // Cities get a castle silhouette and a distinct banner; labels are drawn over the tiles.
  const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:ra.name,faction:j+1})))];
@@ -145,10 +201,12 @@ export function mountMap(canvas,callbacks,mini){
  let tier=c.faction===0?world.state.techs.length:world.state.rivals[c.faction-1].tier;let era=tier>=7?3:tier>=4?2:tier>=2?1:0;let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;let drawn=sprite(era,x,y-r*.18,r*1.86*cityScale);if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
  if(c.buildings?.includes('greatlibrary'))sprite(9,x+r*.56,y-r*.46,r*.68);else if(c.buildings?.includes('aqueduct'))sprite(10,x+r*.56,y-r*.46,r*.68);else if(c.buildings?.includes('canal'))sprite(11,x+r*.56,y-r*.46,r*.68);else if(c.buildings?.includes('observatory'))sprite(8,x+r*.56,y-r*.46,r*.68);
  if(c.pop>1&&r>28){prop(7,x-r*.56,y+r*.29,Math.min(r*.69,r*(.44+c.pop*.035)));if(c.pop>3)prop(7,x+r*.6,y+r*.27,r*.61)}
- const name=c.name.toUpperCase(),fs=Math.max(11,Math.min(15,r*.30));ctx.font='700 '+fs+'px system-ui';const tw=Math.max(58,ctx.measureText(name).width+fs*2.5),bh=Math.max(23,fs*1.6),by=y-r*.97;
- ctx.fillStyle='#06111bc9';ctx.beginPath();ctx.roundRect(x-tw/2-2,by-bh/2+2,tw+4,bh+3,6);ctx.fill();ctx.fillStyle=c.faction===0?'#0b243efc':'#402135f8';ctx.beginPath();ctx.roundRect(x-tw/2,by-bh/2,tw,bh,5);ctx.fill();ctx.strokeStyle=clr;ctx.lineWidth=c.tile===selection?1.8:1.1;ctx.stroke();ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,x-fs*.43,by);
- ctx.fillStyle=c.faction===0?'#bcebd7':clr;ctx.beginPath();ctx.arc(x+tw/2-bh*.46,by,bh*.36,0,2*Math.PI);ctx.fill();ctx.fillStyle='#183241';ctx.font='800 '+Math.max(10,fs*.8)+'px system-ui';ctx.fillText(c.pop,x+tw/2-bh*.46,by);
- if(c.faction===0){cityTargets.push({id:c.id,x:x-tw/2-4,y:by-bh/2-5,w:tw+8,h:bh+10});if(!c.project){ctx.fillStyle='#f5ce82';ctx.beginPath();ctx.arc(x+tw/2,by-bh/2,6,0,2*Math.PI);ctx.fill();}}
+ const name=c.name.toUpperCase(),fs=Math.max(11,Math.min(15,r*.30));ctx.font='700 '+fs+'px system-ui';const tw=Math.max(58,ctx.measureText(name).width+fs*2.5),bh=Math.max(23,fs*1.6),preferredY=y-r*.97;
+ const placed=placeMapLabel(x,preferredY,tw+8,bh+8,w,h,[...chromeBoxes,...cityTargets]);if(!placed||Math.hypot(placed.x-x,placed.y-preferredY)>Math.max(80,r*1.6))continue;const bx=placed.x,by=placed.y;
+ if(Math.abs(bx-x)>5||Math.abs(by-preferredY)>5){ctx.beginPath();ctx.moveTo(x,Math.max(preferredY,y-r*.4));ctx.lineTo(bx,by+bh*.45);ctx.strokeStyle='#081a21b0';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=clr;ctx.lineWidth=1.25;ctx.stroke()}
+ ctx.fillStyle='#06111bc9';ctx.beginPath();ctx.roundRect(bx-tw/2-2,by-bh/2+2,tw+4,bh+3,6);ctx.fill();ctx.fillStyle=c.faction===0?'#0b243efc':'#402135f8';ctx.beginPath();ctx.roundRect(bx-tw/2,by-bh/2,tw,bh,5);ctx.fill();ctx.strokeStyle=clr;ctx.lineWidth=c.tile===selection?1.8:1.1;ctx.stroke();ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,bx-fs*.43,by);
+ ctx.fillStyle=c.faction===0?'#bcebd7':clr;ctx.beginPath();ctx.arc(bx+tw/2-bh*.46,by,bh*.36,0,2*Math.PI);ctx.fill();ctx.fillStyle='#183241';ctx.font='800 '+Math.max(10,fs*.8)+'px system-ui';ctx.fillText(c.pop,bx+tw/2-bh*.46,by);
+ if(c.faction===0){cityTargets.push({id:c.id,x:bx-tw/2-4,y:by-bh/2-5,w:tw+8,h:bh+10});if(!c.project){ctx.fillStyle='#f5ce82';ctx.beginPath();ctx.arc(bx+tw/2,by-bh/2,6,0,2*Math.PI);ctx.fill();}}
  }
  // Miniatures are composed in ground-shadow and depth-sorted figure passes.
  // Shadows stay attached to the moving unit rather than jumping to its destination.
@@ -164,11 +222,10 @@ export function mountMap(canvas,callbacks,mini){
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
  for(const f of figures)unitShadow(f.x,f.y,f.size,f.n,f.flip);
  for(const {u,active,x,y,rr,size,flip,n} of figures){
- // A dark grounded plinth gives both ready and spent units a readable footprint.
- const foot=y+size*.22;
- ctx.fillStyle=active?'#493d25d9':'#09192694';ctx.strokeStyle=active?'#ffdf86':u.mp?'#a5e8e7b5':'#a0aaa398';ctx.lineWidth=active?2.8:1.35;
- ctx.beginPath();ctx.ellipse(x,foot,rr*1.25,rr*.46,0,0,Math.PI*2);ctx.fill();ctx.stroke();
- if(active){ctx.strokeStyle='#fff4c2';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,foot,rr*1.39,rr*.54,0,0,Math.PI*2);ctx.stroke()}
+ // No miniature pedestal: feet and wheels rest directly on the map. Only the
+ // selected piece gets a very thin ground ring, painted under the figure art.
+ const foot=y+size*.17;
+ if(active){ctx.strokeStyle='#392b17b0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,foot,rr*1.23,rr*.43,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffdf86';ctx.lineWidth=2;ctx.stroke()}
  if(!drawUnitArt(n,x,y,size,flip))label(unitGlyph[u.type],x,y,Math.max(16,rr*1.3),active?'#f1cb83':'#e5f2df');
  // A discreet, high-contrast type badge supports recognition at minimum zoom.
  const bx=x+rr*1.08,by=y+rr*.62,br=Math.max(9,r*.19);ctx.beginPath();ctx.arc(bx,by,br+1.8,0,2*Math.PI);ctx.fillStyle='#071321';ctx.fill();

@@ -78,3 +78,9 @@ Unit silhouettes gain an offline-cached dark keyline, soft contact shadow and co
 ### v0.9 — next action and visual polish
 
 The bottom-right action cycles pending unit orders, city production and research, respecting reminder settings and intentional waits. The button only advances the turn when the queue is empty; the Review orders entry in the menu retains explicit End turn anyway. Wait is directly available on active units. Cached engraved fog tiles add cartographic depth without exposing terrain or adding downloads. Smaller map controls preserve more room for the game.
+
+### v0.10 — map readability at close zoom
+
+City banners are placed around the actual floating UI, with a short leader to the city if displaced and an updated clickable region. Faction edges use shared vertices and grouped strokes, with one frontier between rivals. At close zoom improved tiles use their illustrated buildings rather than repeated square overlay glyphs.
+
+The existing unit atlas is rendered through four figure-specific clipping masks, eliminating the grass dioramas and unselected platforms. Dark outlines and directional ground shadows remain.
