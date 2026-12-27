@@ -80,3 +80,15 @@ dialog.context-popup{width:min(340px,calc(100vw - 24px));max-height:min(68dvh,49
 
 /* v0.7 — precise construction actions fit narrow displays. */
 .quick-action{white-space:normal;line-height:1.15}.action-note{color:#f2e4bf}
+
+/* v0.9: compact brass controls that read like a game, not a dashboard. */
+.nav button,.map-tools button{border-color:#b7ad887d;box-shadow:0 1px 0 #fbe4ab35 inset,0 0 0 1px #07131d,0 4px 9px #0209118c}
+.nav button:not(.on) svg{stroke:#f5db9c}.map-tools button svg{stroke:#f0e8d3}
+#next{transition:background .14s,box-shadow .14s;outline-offset:3px}
+#next[data-kind]:not([data-kind=turn]){background:radial-gradient(circle at 34% 22%,#ffefb3,#e7bd65 62%,#ae792f);box-shadow:0 0 0 3px #263b41,0 5px 14px #02070dbb}
+#next-text{font-size:10.5px;line-height:1.15;white-space:normal;max-width:58px}#next svg{margin-bottom:3px}
+#next[data-kind=turn]{background:radial-gradient(circle at 34% 24%,#fff4bc,#ffc959 65%,#dca23e)}
+.quick-action[data-do=wait-selected]{background:#122a3d;border-color:#637f95;color:#dfecf0}
+@media(max-width:759px){.nav button{width:48px;min-height:48px}.nav button svg{width:21px;height:21px}.nav{gap:5px}.map-tools{gap:7px}.map-tools button{min-height:42px;width:42px;height:42px}#map-info{left:62px;right:56px}}
+@media(max-width:359px){.nav button{width:44px;min-height:44px}.map-tools button{width:40px;height:40px;min-height:40px}#next-text{max-width:51px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){#next{transition:none}}

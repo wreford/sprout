@@ -74,3 +74,7 @@ Hot plain scalar messages now use an exact typed tuple key before structural int
 ### v0.8 — readable miniatures
 
 Unit silhouettes gain an offline-cached dark keyline, soft contact shadow and consistent directional cast shadow. Figures are depth-sorted and their shadows follow the actual animated route. Subtler reachable hexes and territory lines preserve terrain artwork; type badges and selected plinths remain legible at phone scale. No new image downloads or game-rule changes.
+
+### v0.9 — next action and visual polish
+
+The bottom-right action cycles pending unit orders, city production and research, respecting reminder settings and intentional waits. The button only advances the turn when the queue is empty; the Review orders entry in the menu retains explicit End turn anyway. Wait is directly available on active units. Cached engraved fog tiles add cartographic depth without exposing terrain or adding downloads. Smaller map controls preserve more room for the game.
