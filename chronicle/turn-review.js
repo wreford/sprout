@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,distance,isMilitary} from './game-model.js?v=17-quality-20261227'
+import {availableProject,availableTech,TECHS,distance,isMilitary} from './game-model.js?v=18-atlas-20261227'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true})
 export function cityThreats(state){
  const seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -8,7 +8,7 @@ export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set()
   if(!state||state.victory)return {units:[],cities:[],research:false,threats:[],count:0}
   const units=settings.units?state.units.filter(u=>u.mp>0&&!waiting.has(u.id)):[]
   const cities=settings.cities?state.cities.filter(c=>!c.project||!availableProject(state,c,c.project)):[]
-  const research=!!(settings.research&&!state.research&&TECHS.some(t=>availableTech(state,t)))
+  const research=!!(!state.landing&&settings.research&&!state.research&&TECHS.some(t=>availableTech(state,t)))
   const threats=settings.threats?cityThreats(state).filter(c=>!waiting.has('threat:'+c.id)):[];return {units,cities,research,threats,count:units.length+cities.length+Number(research)+threats.length}
 }
 

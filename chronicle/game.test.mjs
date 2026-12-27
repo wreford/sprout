@@ -56,7 +56,7 @@ test('resource and unit badges fit within the map hex, even at minimum zoom',()=
 import {DEFAULT_AUTO,planAutomation,automationEnabled,knownReachable,exactVisibleRoute} from './automation.js'
 import {chooseOrder,productionChoices,researchChoices} from './automation-policy.js'
 test('automation defaults are safe and manual city/research orders are never replaced',()=>{
- const original=state();let off=planAutomation(E,original,world,{...DEFAULT_AUTO,scouts:false});assert.equal(off.steps.length,0);assert.equal(off.state,original);let defaults=planAutomation(E,original,world);assert(defaults.steps.every(a=>a.type==='move'&&original.units.find(u=>u.id===a.unit)?.type==='scout'));assert.equal(defaults.state.turn,original.turn);assert.equal(defaults.state.gold,original.gold)
+ const original=state();let off=planAutomation(E,original,world,{...DEFAULT_AUTO,scouts:false,builders:false});assert.equal(off.steps.length,0);assert.equal(off.state,original);let defaults=planAutomation(E,original,world);assert(defaults.steps.some(a=>a.type==='improve'));assert(defaults.steps.every(a=>['move','improve'].includes(a.type)));assert.equal(defaults.state.turn,original.turn);assert.equal(defaults.state.gold,original.gold)
  const all={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,train:true}
  const plan=planAutomation(E,original,world,all,new Set(original.units.map(u=>u.id)))
  assert.equal(plan.steps.length,0);assert.equal(plan.state,original)
@@ -70,7 +70,7 @@ test('opted-in automation uses real legal transitions without ending turn or spe
  const before=plan.state;const wait=new Set(before.units.map(x=>x.id));const idle=planAutomation(E,before,world,settings,wait);assert.equal(idle.steps.length,0)
 })
 test('individual unit automation overrides global deployment and respects chosen strategy',()=>{
- const s=state(),u=s.units.find(u=>u.type==='builder');assert(!automationEnabled(DEFAULT_AUTO,u));assert(automationEnabled(DEFAULT_AUTO,u,{[u.id]:true}));assert(!automationEnabled({...DEFAULT_AUTO,builders:true},u,{[u.id]:false}))
+ const s=state(),u=s.units.find(u=>u.type==='builder');assert(automationEnabled(DEFAULT_AUTO,u));assert(automationEnabled(DEFAULT_AUTO,u,{[u.id]:true}));assert(!automationEnabled({...DEFAULT_AUTO,builders:true},u,{[u.id]:false}))
  const p=planAutomation(E,s,world,{...DEFAULT_AUTO,scouts:false},new Set(),{[u.id]:true});assert.deepEqual(p.steps,[{type:'improve',unit:u.id}])
  const candidates=[{key:'grow',category:'growth',priority:20},{key:'research',category:'science',priority:20},{key:'expand',category:'expansion',priority:20}];assert.equal(chooseOrder(candidates,'science').key,'research');assert.equal(chooseOrder(candidates,'expansion').key,'expand');assert.equal(chooseOrder(candidates,'growth').key,'grow')
 })
@@ -185,3 +185,10 @@ test('known-only movement never transits undiscovered hexes',()=>{
 })
 
 test('field journal is optional, milestone-based and does not reveal future events',()=>{const s=state();assert.equal(G.loreNotes(s).length,1);const t=G.clone(s);t.techs.push('electricity');assert(G.loreNotes(t).some(n=>n.title==='The first spark'));assert.equal(G.loreNotes(s).length,1)})
+
+test('landing starts with settler and Atlas; founding begins production and creates auto scout',()=>{
+ let s=G.newLanding();assert.equal(s.cities.length,0);assert.equal(s.units.length,2);const hero=s.units.find(u=>u.type==='traveler'),settler=s.units.find(u=>u.type==='settler');assert.equal(G.travelerStatus(s).anchor.id,hero.id);assert(G.transition(E,s,world,{type:'turn'}).error);s=go(E,s,{type:'settle',unit:settler.id});assert.equal(s.cities.length,1);assert.equal(s.cities[0].project,'builder');assert.equal(s.landing,false);assert(s.units.some(u=>u.type==='scout'));assert(!G.availableProject(s,s.cities[0],'traveler'))
+})
+test('belief evidence affects yields, not worldview; values, relics, and throne are game state',()=>{
+ let s=state(),base=G.economy(E,s,world,s.cities[0]);s=go(E,s,{type:'worldview',key:'atheist'});assert.deepEqual(G.economy(E,s,world,s.cities[0]),base);s=go(E,s,{type:'worldview',key:'spiritual'});assert.deepEqual(G.economy(E,s,world,s.cities[0]),base);s=go(E,s,{type:'value',key:'inquiry'});assert.equal(G.economy(E,s,world,s.cities[0]).science,base.science+1);s=G.clone(s);s.science=5;s=go(E,s,{type:'claim',key:'rain'});s=go(E,s,{type:'examine'});assert.equal(G.society(s).claim.tested,true);assert.equal(G.economy(E,s,world,s.cities[0]).prod,base.prod-1);s=go(E,s,{type:'discard-claim'});assert.equal(G.economy(E,s,world,s.cities[0]).prod,base.prod);s=G.clone(s);s.cities[0].pop=3;s.relics=['astrolabe'];s=go(E,s,{type:'upgrade-throne'});assert.equal(G.society(s).throne,1)
+})

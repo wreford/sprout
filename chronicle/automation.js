@@ -1,8 +1,8 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=17-quality-20261227'
-import {chooseOrder,researchChoices,productionChoices,rankOrders,FOCUS} from './automation-policy.js?v=17-quality-20261227'
-export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:false,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
+import * as G from './game-model.js?v=18-atlas-20261227'
+import {chooseOrder,researchChoices,productionChoices,rankOrders,FOCUS} from './automation-policy.js?v=18-atlas-20261227'
+export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
 export function knownReachable(engine,s,map,u){
@@ -21,6 +21,7 @@ export function citySettings(settings,city){
  return {...settings,focus:entry.focus||settings.focus,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,envoys:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
 }
 export function automationEnabled(settings,u,overrides={},s=null){
+ if(u.type==='traveler')return false;
  const key={scout:'scouts',builder:'builders',settler:'settlers',envoy:'envoys',warrior:'military',archer:'military',cavalry:'military'}[u.type]
  const local=s?citySettings(settings,homeCity(s,u)):settings;
  return !!(key&&(Object.hasOwn(overrides,u.id)?overrides[u.id]:local[key]))

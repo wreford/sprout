@@ -1,6 +1,6 @@
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,isMilitary,health,combatTargets } from './game-model.js?v=17-quality-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,combatTargets } from './game-model.js?v=18-atlas-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
-const unitGlyph={warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
+const unitGlyph={traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
 // Keep map labels visible around floating controls without changing their world
 // position or hit target. Candidate locations are ranked by displacement.
@@ -95,7 +95,19 @@ export function mountMap(canvas,callbacks,mini){
    const paths=figureFeet[n];if(!paths)return;
    g.beginPath();for(const points of paths){for(let i=0;i<points.length;i++){const [x,y]=points[i];if(i===0)g.moveTo(x+pad,y+pad);else g.lineTo(x+pad,y+pad)}g.closePath()}g.clip()
  }
+ const atlasHero=new Image();atlasHero.onload=()=>{unitArt.delete(15);schedule()};atlasHero.src='./art/atlas-jackson.webp?v=18';
  function unitArtwork(n){
+   if(n===15&&atlasHero.complete&&atlasHero.naturalWidth){
+    if(unitArt.has(n))return unitArt.get(n);
+    const side=256,source=makeCanvas(side),g=source.getContext('2d'),h=230,w=h*atlasHero.naturalWidth/atlasHero.naturalHeight;
+    g.drawImage(atlasHero,(side-w)/2,12,w,h);
+    const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
+    const outlined=makeCanvas(side),o=outlined.getContext('2d');for(let i=0;i<8;i++){const a=i*Math.PI/4;o.drawImage(mask,Math.cos(a)*3,Math.sin(a)*3)}o.drawImage(source,0,0);
+    const subdued=makeCanvas(side),d=subdued.getContext('2d');d.filter='grayscale(55%) brightness(85%)';d.drawImage(outlined,0,0);
+    const result={mask,outlined,subdued,ratio:1.17};unitArt.set(n,result);return result
+   }
+   if(n===15)return null;
+
    if(n>=12){
     if(unitArt.has(n))return unitArt.get(n);
     const side=256,source=makeCanvas(side),g=source.getContext('2d');
@@ -188,7 +200,7 @@ export function mountMap(canvas,callbacks,mini){
    const bounds=canvas.getBoundingClientRect();chromeBoxes=[];
    for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview')){const q=el.getBoundingClientRect();if(q.width&&q.height&&q.right>bounds.left&&q.left<bounds.right&&q.bottom>bounds.top&&q.top<bounds.bottom)chromeBoxes.push({x:q.left-bounds.left,y:q.top-bounds.top,w:q.width,h:q.height})}
  }
- function resize(){let rect=canvas.getBoundingClientRect(),ow=w,oh=h;if(rect.width<=1||rect.height<=1)return;w=rect.width;h=rect.height;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);refreshChrome();if(world&&(lastCentre===null||ow<=1||oh<=1))center(lastCentre??world.state.cities[0].tile);else{if(ow>1&&oh>1){view.x+=(w-ow)/2;view.y+=(h-oh)/2}draw()}}
+ function resize(){let rect=canvas.getBoundingClientRect(),ow=w,oh=h;if(rect.width<=1||rect.height<=1)return;w=rect.width;h=rect.height;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);refreshChrome();if(world&&(lastCentre===null||ow<=1||oh<=1))center(lastCentre??originTile(world.state));else{if(ow>1&&oh>1){view.x+=(w-ow)/2;view.y+=(h-oh)/2}draw()}}
  resize();new ResizeObserver(resize).observe(canvas);const chromeObserver=new ResizeObserver(()=>{refreshChrome();schedule()});for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview'))chromeObserver.observe(el);
  function hexPath(c,r){ctx.beginPath();for(let j=0;j<6;j++){let a=(j*60-90)*Math.PI/180,x=c[0]+r*Math.cos(a),y=c[1]+r*TILT*Math.sin(a);j===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.closePath()}
  function pos(k){let [x,y]=xy(k);return [view.x+mapX(x,y,view.r),view.y+mapY(y,view.r)]}
@@ -262,7 +274,7 @@ export function mountMap(canvas,callbacks,mini){
  for(let ix=0;ix<peers.length;ix++){const u=peers[ix],active=u.id===selectedUnit,columns=Math.min(peers.length,3),row=Math.floor(ix/3);
  let x=cx+(ix%3-(columns-1)/2)*r*.93,y=cy+(isCity?r*.68:r*.15)+row*r*.62,rr=Math.max(9,r*.34),size=Math.max(32,r*1.47);
  const travel=phase?.id===u.id?phase:rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}
- figures.push({u,active,x,y,cx,cy,rr,size,traveling,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!waiting.has(u.id),n:({warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7})[u.type]});
+ figures.push({u,active,x,y,cx,cy,rr,size,traveling,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!waiting.has(u.id),n:({traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7})[u.type]});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
  for(const f of figures)unitShadow(f.x,f.y,f.size,f.n,f.flip);
@@ -275,7 +287,7 @@ export function mountMap(canvas,callbacks,mini){
  if(!drawUnitArt(n,x,y,size,flip,ready||active,gait))label(unitGlyph[u.type],x,y,Math.max(16,rr*1.3),active?'#f1cb83':'#e5f2df');
  // A discreet, high-contrast type badge supports recognition at minimum zoom.
  const br=Math.min(12,Math.max(7,r*.16)),spot=traveling?{x:x+rr*.58,y:y+rr*.30}:badgeInHex(cx,cy,r,br,x+rr*.58,y+rr*.30,badgeBoxes),bx=spot.x,by=spot.y;badgeBoxes.push({x:bx-br,y:by-br,w:br*2,h:br*2});ctx.beginPath();ctx.arc(bx,by,br+1.8,0,2*Math.PI);ctx.fillStyle='#071321';ctx.fill();
- ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fillStyle=u.faction?RIVALS[u.faction-1].color:active?'#ffdc8c':ready?'#17354b':'#485762';ctx.fill();ctx.strokeStyle=active?'#fff1bc':ready&&!u.faction?'#ffd777':ready?'#d2f5ee':'#89969d';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=u.faction||active?'#142334':'#ffffff';ctx.font='800 '+Math.max(10,br)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({warrior:'I',archer:'A',cavalry:'C',scout:'S',builder:'B',settler:'F',envoy:'E'}[u.type],bx,by+.5);
+ ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fillStyle=u.faction?RIVALS[u.faction-1].color:active?'#ffdc8c':ready?'#17354b':'#485762';ctx.fill();ctx.strokeStyle=active?'#fff1bc':ready&&!u.faction?'#ffd777':ready?'#d2f5ee':'#89969d';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=u.faction||active?'#142334':'#ffffff';ctx.font='800 '+Math.max(10,br)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({traveler:"A",warrior:'I',archer:'A',cavalry:'C',scout:'S',builder:'B',settler:'F',envoy:'E'}[u.type],bx,by+.5);
  if(isMilitary(u)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=y-size*.49;ctx.fillStyle='#081522';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#ed7d68':'#93e4aa';ctx.fillRect(px,py,bw*health(u)/100,hh);badgeBoxes.push({x:px,y:py,w:bw,h:hh})}
  if(!u.faction)unitTargets.push({id:u.id,x,y:y-size*.10,r:Math.max(18,size*.48)});
  }
@@ -321,5 +333,5 @@ export function mountMap(canvas,callbacks,mini){
  canvas.addEventListener('pointerleave',clearPreview);canvas.addEventListener('pointerup',e=>end(e));canvas.addEventListener('pointercancel',e=>end(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();let p=local(e);zoom(Math.exp(-e.deltaY/400),p.x,p.y)},{passive:false});
  function drawMini(){if(!mini||!world||mini.parentElement.hidden)return;const c=mini.getContext('2d');mini.width=190;mini.height=234;const r=6.2,offsetX=8,offsetY=6; c.fillStyle='#162e3d';c.fillRect(0,0,mini.width,mini.height); for(let k=0;k<N;k++){if(!world.seen.has(k))continue;const [tx,ty]=xy(k),x=offsetX+mapX(tx,ty,r),y=offsetY+mapY(ty,r);c.beginPath();for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180;const px=x+r*Math.cos(a),py=y+r*TILT*Math.sin(a);if(i===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath();c.fillStyle=world.owner[k]===0?'#9bd6c1':world.owner[k]>0?RIVALS[world.owner[k]-1].color:TERRAIN[world.map[k].terrain][1];c.fill();if(world.map[k].resource){c.fillStyle='#0d1e2a';c.beginPath();c.arc(x,y,2.4,0,Math.PI*2);c.fill();c.fillStyle='#ffebac';c.beginPath();c.arc(x,y,1.35,0,Math.PI*2);c.fill()}}if(selection>=0){const [tx,ty]=xy(selection);c.beginPath();c.arc(offsetX+mapX(tx,ty,r),offsetY+mapY(ty,r),4,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill();}}
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),x=(e.clientX-box.left)*190/box.width,y=(e.clientY-box.top)*234/box.height;let nearest=-1,best=Infinity;for(let k of world.seen){const [tx,ty]=xy(k),d=(x-8-mapX(tx,ty,6.2))**2+(y-6-mapY(ty,6.2))**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest)});
- return {update(s,map,sel,unit,destinations=new Set(),waitSet=new Set()){if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,seen:new Set(s.explored),owner:owners(s)};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(s.cities[0].tile)}draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateRivals,animateWork,animateBattles,clearMotion,isAnimating:()=>!!motion||rivalMotion.size>0};
+ return {update(s,map,sel,unit,destinations=new Set(),waitSet=new Set()){if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,seen:new Set(s.explored),owner:owners(s)};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateRivals,animateWork,animateBattles,clearMotion,isAnimating:()=>!!motion||rivalMotion.size>0};
 }
