@@ -1,5 +1,5 @@
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=31-sprout-studio-20261227';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,combatTargets } from './game-model.js?v=31-sprout-studio-20261227';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=32-veterans-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=32-veterans-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitGlyph={traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
@@ -358,7 +358,7 @@ export function mountMap(canvas,callbacks,mini){
  ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fillStyle=u.faction?RIVALS[u.faction-1].color:active?'#ffdc8c':ready?'#17354b':'#485762';ctx.fill();ctx.strokeStyle=active?'#fff1bc':ready&&!u.faction?'#ffd777':ready?'#d2f5ee':'#89969d';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=u.faction||active?'#142334':'#ffffff';
  const marker=UNIT_MARKERS[u.type]?.[0]||'?';ctx.font='800 '+(marker.length===2?Math.max(6,br*.85):Math.max(7,br))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(marker,bx,by+.5);
  unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x:bx,y:by,r:Math.max(9,br),badge:true})}
- if(isMilitary(u)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#081522';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#ed7d68':'#93e4aa';ctx.fillRect(px,py,bw*health(u)/100,hh);badgeBoxes.push({x:px,y:py,w:bw,h:hh})}
+ if(isMilitary(u)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#081522';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#ed7d68':'#93e4aa';ctx.fillRect(px,py,bw*health(u)/100,hh);const rank=veteranRank(u);if(rank&&r>=28){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28?7:0),w:bw,h:hh+(rank&&r>=28?7:0)})}
  unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x,y:y-size*.10,r:Math.max(15,size*.44),badge:false});
  }
  // Mark legal targets in red, before the resource pass, while keeping

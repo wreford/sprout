@@ -7,7 +7,7 @@ import {MODS,makeMod,validateRules,forkMod,CHECKS} from './mods.js';
 const base=readFileSync(new URL('./game.sp',import.meta.url),'utf8');
 test('six mods compile all shared actual rule contracts and change game values',async()=>{
  const engine=await createEngine(base);const original=validateRules(engine,base);
- assert.equal(original.length,26);
+ assert.equal(original.length,28);
  for(const p of MODS){const s=makeMod(base,p.id);engine.replaceSource(s);const results=validateRules(engine,s);assert.ok(results.some((r,i)=>JSON.stringify(r.value)!==JSON.stringify(original[i].value)),p.name);}
  assert.throws(()=>makeMod('nothing','war'),/Base rule changed/);
 });
@@ -21,5 +21,5 @@ test('fork stores exact mod source and preserves original branch and state',asyn
 });
 test('contract validation rejects invalid rule result and missing rules',async()=>{
  const engine=await createEngine(base);engine.replaceSource(base.replace('tier * 8 + 8','"broken"'));assert.throws(()=>validateRules(engine,base),/research-cost/);
- assert.ok(CHECKS.length===26);
+ assert.ok(CHECKS.length===28);
 });

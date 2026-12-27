@@ -120,3 +120,11 @@ campaign-goals : [cities rivals-left celestial wonders techs prestige treaties g
   heritage : (cities >= 3 and (wonders >= 4) and (techs >= 5) and (prestige >= 180))
   [conquest, celestial-win, federation, discovery, heritage]
 ]
+
+-- Battle experience persists with the immutable unit, and both armies use the same rules.
+veteran-rank : [xp |
+  if (xp >= 10) [3, if (xp >= 6) [2, if (xp >= 3) [1, 0]]]
+]
+veteran-award : [xp attacking defeated |
+  (xp + (if (attacking) [2, 1]) + (if (defeated) [2, 0])) min 12
+]

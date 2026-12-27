@@ -1,4 +1,4 @@
-import {MODS,makeMod,CHECKS,MAX_SOURCE} from './mods.js?v=31-sprout-studio-20261227';
+import {MODS,makeMod,CHECKS,MAX_SOURCE} from './mods.js?v=32-veterans-20261227';
 const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 export function openProgramming({dialog,base,active,branchCount,apply}){
  let draft=active,name='Custom rules',validated=null,tab='source',busy=false,worker=null,seq=0,closed=false;
@@ -32,10 +32,10 @@ export function openProgramming({dialog,base,active,branchCount,apply}){
  }
  function run(word,input){
   if(busy||closed)return;
-  const ticket=++seq,src=draft;busy=true;worker?.terminate();enable();status('Compiling and checking 26 actual rule contracts…');
+  const ticket=++seq,src=draft;busy=true;worker?.terminate();enable();status('Compiling and checking actual rule contracts…');
   const finish=(data)=>{if(ticket!==seq||closed)return;clearTimeout(timer);worker?.terminate();worker=null;busy=false;if(data.ok&&src===draft){validated=src;status('Validated '+data.results.length+' rule contracts. '+(branchCount>=8?'Eight timelines already exist.':'Ready to fork a new timeline.'));const output=$('ide-output');if(output)output.textContent=word?JSON.stringify(data.value,null,2):data.results.map(r=>r.word+' → '+JSON.stringify(r.value)).join('\n')}else{validated=null;status('Rejected: '+(data.error||'Draft changed'),true)}enable()};
   const timer=setTimeout(()=>finish({ok:false,error:'Rule execution exceeded 8 seconds.'}),8000);
-  try{worker=new Worker(new URL('./programming-worker.js?v=31-sprout-studio-20261227',import.meta.url),{type:'module'});worker.onmessage=e=>finish(e.data);worker.onerror=e=>finish({ok:false,error:e.message||'Compiler worker failed'});worker.postMessage({source:src,word,input})}catch(e){finish({ok:false,error:e.message})}
+  try{worker=new Worker(new URL('./programming-worker.js?v=32-veterans-20261227',import.meta.url),{type:'module'});worker.onmessage=e=>finish(e.data);worker.onerror=e=>finish({ok:false,error:e.message||'Compiler worker failed'});worker.postMessage({source:src,word,input})}catch(e){finish({ok:false,error:e.message})}
  }
  for(const b of dlg.querySelectorAll('[data-ide-tab]'))b.onclick=()=>show(b.dataset.ideTab);
  $('ide-validate').onclick=()=>run();$('ide-apply').onclick=()=>{if(validated!==draft||busy)return;try{apply(draft,name);dlg.close()}catch(err){status(err.message,true)}};

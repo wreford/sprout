@@ -1,8 +1,8 @@
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=31-sprout-studio-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=32-veterans-20261227';
 export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=31-sprout-studio-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=32-veterans-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=31-sprout-studio-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=32-veterans-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -143,21 +143,25 @@ export function recoverEcho(engine,archive,tech,branch){
 export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)
 export const unitTitle=u=>unitVariant(u)?.name||PROJECTS[u?.type]?.name||'Unit'
 export const projectTitle=(s,type)=>historicProjectTitle(s,type,PROJECTS[type]?.name||type)
-export const combatStats=u=>{const v=MILITARY[u?.type],q=unitVariant(u);return v?{...v,attack:v.attack+(q?.attack||0),defense:v.defense+(q?.defense||0)}:null}
+export const veteranXP=u=>Math.max(0,Math.min(12,Number(u?.xp)||0))
+export const veteranRank=(u,engine=null)=>{const xp=veteranXP(u);return engine?.source?.includes('veteran-rank :')?engine.run('veteran-rank',xp):xp>=10?3:xp>=6?2:xp>=3?1:0}
+export const veteranName=u=>['Recruit','Seasoned','Veteran','Elite'][veteranRank(u)]
+export const veteranAward=(u,attacking,defeated,engine=null)=>{const xp=veteranXP(u);return engine?.source?.includes('veteran-award :')?engine.run('veteran-award',[xp,attacking,defeated]):Math.min(12,xp+(attacking?2:1)+(defeated?2:0))}
+export const combatStats=(u,engine=null)=>{const v=MILITARY[u?.type],q=unitVariant(u),rank=v?veteranRank(u,engine):0;return v?{...v,attack:v.attack+(q?.attack||0)+rank*3,defense:v.defense+(q?.defense||0)+rank*2}:null}
 export const health=u=>u.hp??100
 export const atWar=(s,j)=>!!s.rivals[j]?.war
 function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),u={id:s.nextId++,type,tile,...(home!=null?{home}:{}),...(variant?{variant}:{}),mp:movement({type,variant})};if(isMilitary(u))u.hp=100;return u}
 export function combatTargets(s,u){if(!isMilitary(u)||!u.mp)return [];const seen=new Set(s.explored);return s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=MILITARY[u.type].range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(MILITARY[u.type].range===1||(t.hp??100)>1))).map(t=>({...t,rival:j})))}
 export function attackPreview(s,map,u,target,engine=null){
- const a=combatStats(u);if(!a||!target)return null;
- const d=combatStats(target),dist=distance(u.tile,target.tile),terrain=map[target.tile].terrain;
+ const a=combatStats(u,engine);if(!a||!target)return null;
+ const d=combatStats(target,engine),dist=distance(u.tile,target.tile),terrain=map[target.tile].terrain;
  const cover=(terrain==='forest'||terrain==='hill'?7:0)+(target.fortified?9:0);
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
  const defense=cityTarget?18:d?d.defense*.35:0,bonus=(u.type==='cavalry'&&target.type==='archer'?10:0)+(u.rallied?5:0)+(s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0);
  const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
  const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
  const counter=damage>=hp?0:cityTarget?Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35)))):0;
- return {damage,counter,hp,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter}
+ return {damage,counter,hp,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn}}
 function reveal(s,tile,r){const seen=new Set(s.explored);for(const x of around(tile,r))seen.add(x);s.explored=[...seen].sort((a,b)=>a-b)}
@@ -383,6 +387,8 @@ case 'attack':{
  if(!t)return bad('Target out of range, not visible or not at war');
  const r=s.rivals[t.rival],target=(t.kind==='city'?r.cities:r.units).find(v=>v.id===t.id),v=attackPreview(s,map,u,t,engine);
  battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter};u.hp=v.remainingHP;u.mp=0;u.fortified=false;target.hp=v.targetHP;
+ if(u.hp){const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
+ if(t.kind==='unit'&&isMilitary(target)&&target.hp){const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
  log(s,(s.factionName||'Northstar')+' '+PROJECTS[u.type].name+' attacks '+(t.kind==='city'?t.name:r.name+' '+(PROJECTS[t.type]?.name||t.type))+' · '+v.damage+' damage, '+v.counter+' counter.');
  if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
  if(!target.hp){if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);

@@ -321,3 +321,22 @@ test('illustrated Atlas moments follow actual accomplishments and every asset ex
  const settled=go(E,s,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.deepEqual(atlasMoments(settled),['foundation']);const q=G.clone(settled);q.attunedGates=[world.find(t=>t.site).i];q.techs=['masonry'];q.rivals[0].treaty=true;q.cities[0].buildings=['canal'];q.victory='Celestial victory';assert.equal(atlasMoments(q).length,6);
  for(const scene of Object.values(ATLAS_SCENES))assert(fs.existsSync(new URL('art/'+scene.file,import.meta.url)))
 })
+
+test('veteran ranks are earned by actual attacks and persist for both armies',()=>{
+ let s=G.clone(state()),u={id:s.nextId++,type:'warrior',tile:s.cities[0].tile,mp:2,hp:100,xp:2};s.units.push(u);
+ const target={id:s.nextId++,type:'archer',tile:G.adjacent(u.tile)[0],mp:2,hp:100,xp:2};s.rivals[0].units.push(target);s.rivals[0].war=true;
+ const order={type:'attack',unit:u.id,target:target.id,rival:0,kind:'unit'};
+ const t=G.combatTargets(s,u).find(x=>x.id===target.id),preview=G.attackPreview(s,world,u,t,E),n=go(E,s,order);
+ assert.equal(preview.xpGain,2);const promoted=n.units.find(x=>x.id===u.id),defender=n.rivals[0].units.find(x=>x.id===target.id);
+ assert.equal(promoted.xp,4);assert.equal(defender.xp,3);assert.equal(G.veteranRank(promoted,E),1);assert.equal(G.veteranName(promoted),'Seasoned');assert.equal(G.combatStats(promoted,E).attack,37);assert.equal(G.combatStats(promoted,E).defense,32);
+ assert.equal(G.combatStats(defender,E).attack,39);assert.equal(s.units.find(x=>x.id===u.id).xp,2);
+ assert.equal(G.veteranRank(JSON.parse(JSON.stringify(promoted))),1);assert.equal(G.veteranAward({xp:11},true,true,E),12);
+ assert.equal(G.veteranAward({xp:11},true,true),12);assert.deepEqual(G.combatStats({type:'archer',xp:10},E),G.combatStats({type:'archer',xp:10}));
+});
+test('a survivor gains kill XP; old save units without experience start as recruits',()=>{
+ const s=G.clone(state()),u={id:s.nextId++,type:'warrior',tile:s.cities[0].tile,mp:2,hp:100};s.units.push(u);
+ const t={id:s.nextId++,type:'archer',tile:G.adjacent(u.tile)[0],mp:2,hp:1};s.rivals[0].units.push(t);s.rivals[0].war=true;
+ const preview=G.attackPreview(s,world,u,G.combatTargets(s,u).find(v=>v.id===t.id),E);assert.equal(preview.xpGain,4);
+ const next=go(E,s,{type:'attack',unit:u.id,target:t.id,rival:0,kind:'unit'});assert.equal(next.units.find(v=>v.id===u.id).xp,4);assert(!next.rivals[0].units.some(v=>v.id===t.id));
+ assert.equal(G.veteranXP(u),0);assert.equal(G.veteranRank(u,E),0);assert.equal(G.veteranName(u),'Recruit');
+});
