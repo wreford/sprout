@@ -1,8 +1,9 @@
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=40-city-workforce-20261227';
+import {recordChapter} from './atlas-scenes.js?v=41-story-and-speed-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=41-story-and-speed-20261227';
 export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=40-city-workforce-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=41-story-and-speed-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=40-city-workforce-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=41-story-and-speed-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -331,7 +332,7 @@ export function path(engine,s,map,from,to){return travelPlan(engine,s,map,from,{
 function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  if(!s.society&&s.leaderId==='ashoka')s.society={...society(s)};advanceSociety(s);const own=owners(s);let science=0;
  for(let q of s.cities){if(queuedProjects(q).length&&(!q.project||!availableProject(s,q,q.project)))startQueued(s,q);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache):economy(engine,s,map,q,own);s.gold+=e.gold;science+=e.science;let [pop,food]=engine.run('growth',[e.food,q.food,q.pop]);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=Math.min(pop,12);q.food=food;
- if(q.project&&availableProject(s,q,q.project)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,item.cost]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else q.buildings.push(q.project);log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length)startQueued(s,q);}}
+ if(q.project&&availableProject(s,q,q.project)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,item.cost]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {q.buildings.push(q.project);if(!forecastCache)recordChapter(s,q,q.project)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length)startQueued(s,q);}}
  else q.production+=e.prod;
  }
  s.science+=science+gateScience(s);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=engine.run('research-cost',t.tier);if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
@@ -393,7 +394,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  s.units=p.rivals[0].units;s.cities=p.rivals[0].cities;
  if(p.rivals[0].defeated){s.victory='Defeat · '+r.name+' captures the capital';log(s,s.victory)}
  for(const event of p.log.filter(x=>x.text.includes(' attacks ')||x.text.includes(' captures ')))log(s,event.text);
- for(const key of ['cities','units','explored','techs','research','researchQueue','science','gold','society','relics'])if(p[key]!==undefined)r[key]=p[key];
+ for(const key of ['cities','units','explored','techs','research','researchQueue','science','gold','society','relics','chapters'])if(p[key]!==undefined)r[key]=p[key];
  r.tier=r.techs.length;r.score=score(engine,{...p,rivals:[p.rivals[0]]});const rivalFlags=s.campaign?.version===2&&!s.campaign?.freeplay?campaignFlags(engine,campaignFacts({...p,score:r.score},map)):null;r.victory=s.campaign?.freeplay?false:rivalFlags?(rivalFlags[1]||rivalFlags[4]):(r.cities.length>=3&&(r.cities.some(c=>c.buildings.includes('celestial'))||r.score>=140&&r.techs.length>=4));
  s.nextId=p.nextId;s.improvements=p.improvements;s.sites=p.sites;
  if(r.cities.length>before)log(s,r.name+' founds '+r.cities.at(-1).name+'.');

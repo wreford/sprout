@@ -1,7 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import * as G from './game-model.js?v=40-city-workforce-20261227';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=40-city-workforce-20261227';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=41-story-and-speed-20261227';
+import * as G from './game-model.js?v=41-story-and-speed-20261227';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=41-story-and-speed-20261227';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed){
@@ -53,7 +54,11 @@ export function collectWatchEvents(before,after,map,battles=[]){
  }
  for(const gate of after.attunedGates||[])if(!(before.attunedGates||[]).includes(gate))add('gate','An ancient gate awakens','Atlas has opened a doorway beyond history.',gate,87)
  for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.TECHS.find(x=>x.id===t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,74,{tech:t})}
- for(const c of after.cities){const old=oldCities.get(c.id);for(const b of c.buildings)if(!old?.buildings.includes(b)&&G.PROJECTS[b]?.type==='megaproject')add('wonder',G.PROJECTS[b].name+' completed',c.name+' · '+G.PROJECTS[b].desc,c.tile,88,{wonder:b})}
+ const previousChapters=new Set(projectChapters(before).map(q=>q.key));
+ for(const chapter of projectChapters(after))if(!previousChapters.has(chapter.key)&&chapter.turn===after.turn){
+  const art=ATLAS_SCENES[chapter.key];add('chapter',art.title,chapter.city+' · '+art.caption,chapter.tile,88,{chapter:chapter.key})
+ }
+ for(const c of after.cities){const old=oldCities.get(c.id);for(const b of c.buildings)if(!old?.buildings.includes(b)&&G.PROJECTS[b]?.type==='megaproject'&&!PROJECT_CHAPTERS[b])add('wonder',G.PROJECTS[b].name+' completed',c.name+' · '+G.PROJECTS[b].desc,c.tile,88,{wonder:b})}
  for(let j=0;j<after.rivals.length;j++){
   const r=after.rivals[j],old=before.rivals[j];if(!old)continue;
   if(r.treaty&&(!old.treaty||G.treatyKind(r)!==G.treatyKind(old)))add('trade',G.TREATY_TYPES[G.treatyKind(r)].name+' with '+r.name,G.TREATY_TYPES[G.treatyKind(r)].description,r.cities[0]?.tile??capital,81,{leader:r.leaderId})
@@ -69,5 +74,5 @@ export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='dimension'?{file:'gateway-worlds-v25.webp',index:G.DIMENSIONS.findIndex(w=>w.id===event.world),cols:2,rows:3}:
  ['rival','battle','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
- return {art,variant,leader:event.leader||null,atlas:event.kind==='dimension'?'gate':(['rival','battle','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
+ return {art,variant,leader:event.leader||null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }

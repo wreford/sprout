@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createEngine,Arena,binding} from './engine.js'
+import {createEngine,Arena,LRU,binding} from './engine.js'
 import * as C from './sprout/compile.js'
 import * as S from './sprout/core.js'
 import {library} from './sprout/rings.js'
@@ -87,3 +87,10 @@ test('Sprout owns shared policy priorities and supports older snapshot source',a
  const legacy=src.split('-- The strategy cells')[0];e.replaceSource(legacy);assert.equal(e.source,legacy);assert.equal(e.runPolicy('strategy-priority',['military','military',17]),35);assert.throws(()=>e.run('strategy-priority',['military','military',17]),/unknown/);
  e.replaceSource(src.replace('priority + (strategy-weight [focus, category])','priority + (strategy-weight [focus, category]) + 5'));assert.equal(e.runPolicy('strategy-priority',['military','military',17]),40);assert(e.stats.policyCalls>50)
 })
+
+test('linked LRU preserves exact ordering, bounded eviction and clear',()=>{
+ const c=new LRU(2);c.set('a',1);c.set('b',2);assert.equal(c.get('a'),1);c.set('c',3);
+ assert.equal(c.get('b'),undefined);assert.equal(c.get('c'),3);c.set('a',10);c.set('d',4);
+ assert.equal(c.get('c'),undefined);assert.equal(c.get('a'),10);assert.equal(c.size,2);
+ c.clear();assert.equal(c.size,0);c.set('x',5);assert.equal(c.get('x'),5);const empty=new LRU(0);empty.set('x',1);assert.equal(empty.size,0);assert.equal(empty.get('x'),undefined)
+});

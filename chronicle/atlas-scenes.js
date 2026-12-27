@@ -5,8 +5,26 @@ export const ATLAS_SCENES=Object.freeze({
  research:{title:'Knowledge across ages',file:'atlas-research-v29.webp',caption:'Local scholars and Atlas share discoveries.'},
  trade:{title:'An agreement between worlds',file:'atlas-trade-v29.webp',caption:'A new relationship grows through peaceful exchange.'},
  wonder:{title:'A monument to possibility',file:'atlas-wonder-v29.webp',caption:'A great enterprise changes the landscape.'},
+ forge:{title:'From earth to iron',file:'atlas-forge-v41.webp',caption:'The age of iron begins with people who know the land. Atlas sees a familiar idea take a different shape.'},
+ press:{title:'A thousand voices',file:'atlas-press-v41.webp',caption:'Ideas no longer belong to a single room. Every printed page lets a discovery outlive its maker.'},
+ water:{title:'Water for a city',file:'atlas-water-v41.webp',caption:'The canals taught them to harvest the river. The waterworks teach them to share it.'},
+ archive:{title:'What history remembers',file:'atlas-archive-v41.webp',caption:'A nation preserves its own story. Among the shelves, Atlas recognizes the old circle of the gate.'},
  legacy:{title:'History is not yet written',file:'atlas-legacy-v29.webp',caption:'Atlas looks upon a civilization changed by her journey.'}
 });
+export const PROJECT_CHAPTERS=Object.freeze({foundry:'forge',press:'press',waterworks:'water',archive:'archive'});
+export function recordChapter(s,c,project){
+ const key=PROJECT_CHAPTERS[project];if(!key||(s.chapters||[]).some(q=>q.key===key))return;
+ s.chapters=[...(s.chapters||[]),{key,turn:s.turn,city:c.name,tile:c.tile}]
+}
+export function projectChapters(s){
+ const recorded=(s.chapters||[]).filter(q=>Object.values(PROJECT_CHAPTERS).includes(q.key));
+ const known=new Set(recorded.map(q=>q.key));
+ // Old saves get an honest undated illustration for buildings that already exist.
+ return [...recorded,...Object.entries(PROJECT_CHAPTERS).flatMap(([p,key])=>{
+   if(known.has(key))return [];const c=s.cities.find(c=>c.buildings.includes(p));
+   return c?[{key,city:c.name,tile:c.tile}]:[]
+ })]
+}
 export function atlasMoments(s){
  const moments=[];
  if(s.cities.length)moments.push('foundation');
@@ -14,6 +32,7 @@ export function atlasMoments(s){
  if(s.techs.length)moments.push('research');
  if(s.rivals.some(r=>r.treaty))moments.push('trade');
  if(s.cities.some(c=>c.buildings.some(k=>['canal','greatlibrary','aqueduct','railway','powergrid','observatory','archive','celestial'].includes(k))))moments.push('wonder');
+ for(const q of projectChapters(s))moments.push(q.key);
  if(s.victory?.includes('victory')||s.campaign?.achieved)moments.push('legacy');
  return moments
 }

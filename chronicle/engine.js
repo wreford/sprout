@@ -12,12 +12,32 @@ function digest(s){
   for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822519)}
   return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')
 }
-class LRU{
-  constructor(limit){this.limit=limit;this.map=new Map()}
-  get(k){if(!this.map.has(k))return undefined;let v=this.map.get(k);this.map.delete(k);this.map.set(k,v);return v}
-  set(k,v){if(this.map.has(k))this.map.delete(k);this.map.set(k,v);if(this.map.size>this.limit)this.map.delete(this.map.keys().next().value)}
-  clear(){this.map.clear()}
-  get size(){return this.map.size}
+// Stable map entries avoid delete/reinsert churn on the overwhelmingly hot hit path.
+export class LRU {
+  constructor(limit) {
+    this.limit = limit; this.map = new Map()
+    this.root = {}; this.root.prev = this.root.next = this.root
+  }
+  unlink(n) { n.prev.next = n.next; n.next.prev = n.prev }
+  front(n) {
+    n.prev = this.root; n.next = this.root.next
+    n.next.prev = n; this.root.next = n
+  }
+  touch(n) { if (n.prev !== this.root) { this.unlink(n); this.front(n) } }
+  get(k) {
+    const n = this.map.get(k)
+    if (n) { this.touch(n); return n.value }
+  }
+  set(k,value) {
+    let n = this.map.get(k)
+    if (n) { n.value = value; this.touch(n); return }
+    n = {key:k,value}; this.map.set(k,n); this.front(n)
+    if (this.map.size > this.limit) {
+      const last = this.root.prev; this.unlink(last); this.map.delete(last.key)
+    }
+  }
+  clear() { this.map.clear(); this.root.prev = this.root.next = this.root }
+  get size() { return this.map.size }
 }
 // Content addressing: subtree signatures contain canonically ordered keys and child identity.
 // Full signature is the actual lookup key; digest is only a display fingerprint, never authority.
@@ -91,7 +111,7 @@ async function ringTexts(){
 }
 export async function createEngine(source,options={}){
   const E=options.reference?S:C
-  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=40-city-workforce-20261227'):null])
+  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=41-story-and-speed-20261227'):null])
   if(aot)C.registerAot(aot.default)
   const startAot={...C.aotStats}
   const rings=library(E,f=>texts[f])

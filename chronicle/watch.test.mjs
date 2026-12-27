@@ -16,3 +16,13 @@ test('watch events distinguish negotiated trade and actual pact revisions',()=>{
  const old=G.newWorld(),s=G.clone(old);const m=G.makeMap(old.seed);s.rivals[0].treaty=true;s.rivals[0].tradeType='knowledge';const first=collectWatchEvents(old,s,m).find(e=>e.kind==='trade');assert.match(first.title,/Scholarly exchange/);assert.equal(sceneRecipe(first,s).atlas,'trade');
  const t=G.clone(s);t.rivals[0].tradeType='provision';const changed=collectWatchEvents(s,t,m).find(e=>e.kind==='trade');assert.match(changed.title,/Grain compact/);assert(!collectWatchEvents(t,t,m).some(e=>e.kind==='trade'));
 });
+
+test('story chapters are tied to completed projects, persist and do not repeat',async()=>{
+ const e=await createEngine(src),old=G.clone(G.newWorld()),map=G.makeMap(old.seed),c=old.cities[0];
+ old.techs=['masonry','metallurgy'];c.project='foundry';c.production=G.PROJECTS.foundry.cost;
+ const t=G.transition(e,old,map,{type:'turn'});assert.equal(t.error,'');
+ assert.deepEqual(t.state.chapters,[{key:'forge',turn:t.state.turn,city:c.name,tile:c.tile}]);assert.equal(old.chapters,undefined);
+ const ev=collectWatchEvents(old,t.state,map).find(q=>q.kind==='chapter');assert.equal(ev.chapter,'forge');assert.equal(sceneRecipe(ev,t.state).atlas,'forge');assert.equal(ev.tile,c.tile);
+ assert(!collectWatchEvents(t.state,t.state,map).some(q=>q.kind==='chapter'));
+ const save=JSON.parse(JSON.stringify(t.state));assert.deepEqual(save.chapters,t.state.chapters);
+});
