@@ -57,3 +57,11 @@ Hot plain scalar messages now use an exact typed tuple key before structural int
 - Tap city nameplates directly. The unit order card shows the selected miniature, movement points, available contextual actions, next-unit cycling and an on-demand roster. Invalid settle and improvement actions are disabled with a brief reason.
 - Movement overlay is calculated using the actual Sprout travel rules and only explored cells; a longer destination remains valid when movement can progress toward it. Larger unit badges, city nameplates above buildings, distinct selected border and optional overview map from actual explored terrain. Pan clamped to prevent losing the world; pointer redraws coalesced per animation frame.
 - No new game rules, assets, simulation mechanics or data migrations. Main game and all original audio remain directly playable from TaskIAP Lab.
+
+## v0.6 — visual polish
+- Original brass Chronicle emblem and matching home-screen icon; brighter text and actions over midnight-navy interface.
+- All nine terrain textures and twelve city/unit/landmark sprites use newly generated, almost vertical bird's-eye artwork. Distinct vegetation, field, rock and water palettes, bold faction and selection borders, clearer movement overlay and a slightly wider default camera.
+- The existing rules, campaign saves, sound, simulation and control layout are unchanged.
+- 2.5D terrain renderer composites world-aligned mirrored textures along known shared hex edges, with directional biome-height shading, coastal shallows and visible farm improvements. Cached at most 112 composited tiles; no hidden terrain is exposed.
+- Configurable end-turn review covers movement remaining, idle cities and absent research; players can wait units for that turn or advance anyway. Settings and intentional waits are stored locally. No game rule changes.
+- Right-click (desktop) and touch/pen hold (520 ms) open a contextual action menu for a unit, city or terrain hex. Drag, pinch and normal tap remain separate.

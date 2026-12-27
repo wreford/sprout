@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#132b38"><title>Chronicle</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="art/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="stylesheet" href="style.css?v=5"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0b1725"><title>Chronicle</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="art/icon.png?v=6"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="stylesheet" href="style.css?v=6"></head>
 <body><main id="app" aria-busy="true">
 <section class="map-frame" aria-label="World map">
-  <canvas id="map" aria-label="Hex world map. Drag to pan, pinch to zoom, tap a unit or city to select."></canvas>
+  <canvas id="map" aria-label="Hex world map. Drag to pan, pinch to zoom, tap a unit or city to select, press and hold for actions."></canvas>
   <div id="map-toast" role="status"></div>
 </section>
 <header class="mast">
- <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9v14l-13 7L3 23V9Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m16 7 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="currentColor"/></svg><h1>Chronicle</h1><span id="era">Dawn age</span></div>
+ <div class="brand"><img src="art/emblem.svg" alt="" width="34" height="34"><h1>Chronicle</h1><span id="era">Dawn age</span></div>
  <div class="header-tools"><button id="sound" class="quiet" aria-label="Sound settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3M16 9q4 3 0 6M19 6q7 6 0 12"/></svg></button><button id="more" class="quiet" aria-label="Game menu" title="Game menu">•••</button></div>
 </header>
 <section class="hud" aria-label="Empire resources">
@@ -28,11 +28,11 @@
 </div>
 <div id="overview" hidden><canvas id="mini-map" aria-label="Overview map. Tap to re-center."></canvas><span id="explored">— explored</span></div>
 <div id="map-info"><span id="map-label"></span></div>
-<div id="turn-control"><button id="next" class="primary" aria-label="Next turn"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7M4 5l7 7-7 7" /></svg><span>Next turn</span></button></div>
+<div id="turn-control"><button id="next" class="primary" aria-label="Next turn"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7M4 5l7 7-7 7" /></svg><span>Next turn</span><i id="turn-notice" hidden>0</i></button></div>
 <section class="inspector" aria-label="Selection and strategy">
  <button id="sheet-toggle" aria-controls="sheet" aria-expanded="true" aria-label="Collapse panel"><span></span></button>
  <section class="sheet" id="sheet" aria-live="polite"><h2>Preparing the world</h2><p>Loading game rules.</p></section>
 </section>
 </main>
 <dialog id="dialog"><div id="dialog-content"></div><button class="close" id="close-dialog">Close</button></dialog>
-<audio id="score" src="./audio/theme.mp3" preload="none" loop hidden></audio><script type="module" src="game.js?v=5"></script></body></html>
+<audio id="score" src="./audio/theme.mp3" preload="none" loop hidden></audio><script type="module" src="game.js?v=6"></script></body></html>
