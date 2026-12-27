@@ -1,4 +1,4 @@
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners } from './game-model.js';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners } from './game-model.js?v=7';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitGlyph={scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;

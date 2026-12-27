@@ -1,5 +1,5 @@
-import {createEngine} from './engine.js';
-import * as G from './game-model.js';
+import {createEngine} from './engine.js?v=7';
+import * as G from './game-model.js?v=7';
 import {mountMap} from './map-view.js?v=7';
 import {pendingOrders,DEFAULT_REMINDERS} from './turn-review.js';
 import {playSound,setupAudio,audioSettings,changeAudio} from './audio.js';
