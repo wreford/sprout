@@ -257,3 +257,25 @@ test('arrival objectives are optional, regional, and award once through ordinary
  s=goLocal(s,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});s=G.clone(s);const c=s.cities[0],id=s.nextId++;s.units.push({id,type:'builder',home:c.id,tile:c.tile,mp:2});const before=G.clone(s);
  s=goLocal(s,{type:'improve',unit:id});assert(s.arrivalQuestRewarded);assert.equal(s.gold,before.gold+6);assert.equal(s.science,before.science+3);assert(G.arrivalQuest(s,m).claimed);const next=goLocal(s,{type:'research',tech:'irrigation'});assert.equal(next.gold,s.gold);assert.equal(next.science,s.science);assert.equal(G.arrivalQuest(state(),world),null)
 })
+
+test('literary gateway expeditions require real proximity, one charge and movement; choice is permanent',()=>{
+ let s=G.clone(G.newLanding()),hero=s.units.find(u=>u.type==='traveler'),site=world.find(t=>t.site);
+ hero.tile=site.i;s.explored.push(site.i);s.traveler.charge=5;
+ assert.equal(G.expeditionOptions(s,world).length,0);
+ s=go(E,s,{type:'attune-gate',unit:hero.id,tile:site.i});const g=G.expeditionOptions(s,world)[0];assert(g);assert.equal(G.DIMENSIONS.length,6);
+ const pre=G.clone(s),p=g.world.choices[0];const r=go(E,s,{type:'expedition',tile:g.tile,choice:0});
+ assert.equal(r.science,pre.science+p.science);assert.equal(r.gold,pre.gold+p.gold);assert.equal(r.traveler.charge,pre.traveler.charge-1);assert.equal(r.units.find(u=>u.id===hero.id).mp,0);assert.equal(r.units.find(u=>u.id===hero.id).tile,site.i);assert.equal(r.expeditions[0].artifact,p.artifact);assert.equal(pre.expeditions,undefined);assert.doesNotThrow(()=>E.intern(r));
+ const retry=G.clone(r);retry.units.find(u=>u.id===hero.id).mp=3;assert(G.transition(E,retry,world,{type:'expedition',tile:g.tile,choice:1}).error);
+ const alt=go(E,pre,{type:'expedition',tile:g.tile,choice:1});assert.notDeepEqual(alt.expeditions,r.expeditions);
+ const distant=G.clone(pre);distant.units.find(u=>u.id===hero.id).tile=world.find(t=>G.distance(t.i,site.i)>4).i;assert(G.transition(E,distant,world,{type:'expedition',tile:g.tile,choice:0}).error);
+})
+import {figureBounds,figureLayout} from './map-view.js';
+test('miniatures with differing art padding share foot position and visible height',()=>{
+ const a=new Uint8ClampedArray(20*20*4),b=new Uint8ClampedArray(20*20*4);
+ for(let y=2;y<17;y++)for(let x=4;x<9;x++)a[(y*20+x)*4+3]=255;
+ for(let y=6;y<15;y++)for(let x=11;x<15;x++)b[(y*20+x)*4+3]=255;
+ const ba=figureBounds(a,20,20),bb=figureBounds(b,20,20),la=figureLayout(ba,100),lb=figureLayout(bb,100);
+ assert.equal(la.height,lb.height);assert.equal(la.height,84);
+ for(const [bounds,l] of [[ba,la],[bb,lb]]){assert(Math.abs(l.top+(bounds.y+bounds.h)*l.scale)<1e-10);assert(Math.abs(l.height-bounds.h*l.scale)<1e-10)}
+ assert(figureLayout(ba,100,true).height>la.height);
+})

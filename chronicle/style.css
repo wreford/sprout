@@ -349,3 +349,8 @@ dialog:has(.production-choice) #dialog-content{max-height:calc(86dvh - 72px)}
 .arrival-reveal{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0}
 .arrival-reveal-art{position:relative;inset:auto;width:min(100vw,720px);aspect-ratio:2;opacity:1;z-index:0;box-shadow:0 0 40px #000}
 .arrival-reveal-copy{margin-top:12px;max-width:90vw}.arrival-reveal::after{display:none}.arrival-art{aspect-ratio:2}
+
+.dimension-art{aspect-ratio:2;background:#0a151a url('art/gateway-worlds-v25.webp') var(--x) var(--y)/200% 300% no-repeat;border:1px solid #62513b;border-radius:5px;margin:0 0 12px}.dimension-content>small{font-size:11px;letter-spacing:.05em;color:#c5ae7b}.dimension-content h2{margin:6px 0}.dimension-content p{font-size:14px;line-height:1.45}.dimension-choice{margin-bottom:8px;text-align:left;min-height:72px}.dimension-choice small{display:block;line-height:1.35}.dimension-reward{color:#ebcf86!important}.dimension-record{border:1px solid #3f4549;border-radius:6px;overflow:hidden;background:#131a21;margin:8px 0}.dimension-record .dimension-art{border:0;border-radius:0;margin:0}.dimension-record>div:last-child{padding:8px 10px}.dimension-record p{margin:4px 0;color:#c1c4c4;font-size:12px}
+
+/* Tight encounter layout on the smallest phones. */
+@media(max-height:620px){.dimension-art{aspect-ratio:2.4;margin-bottom:6px}.dimension-content h2{font-size:19px;line-height:1.12;margin:3px 0}.dimension-content p{font-size:12px;line-height:1.32;margin:5px 0}.dimension-choice{min-height:56px;padding:7px 8px;margin:4px 0}.dimension-choice small{font-size:11px}.dimension-content>small{font-size:10px}}

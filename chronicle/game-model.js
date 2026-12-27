@@ -1,6 +1,8 @@
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=24-arrival-stories-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=25-gateway-worlds-20261227';
+export {DIMENSIONS,dimensionFor};
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=25-gateway-worlds-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=24-arrival-stories-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=25-gateway-worlds-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -107,6 +109,7 @@ export function loreNotes(s){
  return notes
 }
 export const GADGETS=Object.freeze({survey:{name:'Wayfinder stone',cost:1,desc:'Reveal unexplored land within three hexes of your traveler.'},archive:{name:'Memory tablet',cost:2,desc:'Extract 12 science from an ancient memory tablet.'},medkit:{name:'Healing relic',cost:1,desc:'Restore up to 40 HP to a friendly damaged military unit within two hexes.'},echo:{name:'Temporal echo',cost:2,desc:'Recover a discovery from a different timeline if you have its prerequisites.'}})
+export const expeditionOptions=(s,map)=>enabledExpeditions(s,map,distance);
 export function nearbyGates(s,map){const hero=s.units.find(u=>u.type==='traveler');if(!hero)return [];return map.filter(t=>t.site&&s.explored.includes(t.i)&&distance(hero.tile,t.i)<=1&&!(s.attunedGates||[]).includes(t.i)).map(t=>t.i)}
 export const gateScience=s=>s.cities.length?Math.min(4,(s.attunedGates||[]).length):0;
 export function heroJourneyOrder(engine,s,map){
@@ -300,6 +303,14 @@ case 'rally':{if(!u||u.type!=='traveler'||!u.mp||u.rallied)return bad('Atlas can
 case 'attune-gate':{
  const hero=s.units.find(q=>q.type==='traveler');if(!hero||!hero.mp||!nearbyGates(s,map).includes(action.tile))return bad('Atlas must be next to an unawakened known ruin with movement remaining');
  const t=travelerStatus(s);s.attunedGates=[...(s.attunedGates||[]),action.tile];hero.mp--;s.traveler={anchor:hero.id,charge:Math.min(t.max,t.charge+2),max:t.max,used:t.used};s.science+=4;reveal(s,action.tile,3);log(s,'Ancient gate awakened: +4 science and up to 2 relic charges.');break;}
+case 'expedition':{
+ const hero=s.units.find(q=>q.type==='traveler'),g=expeditionOptions(s,map).find(g=>g.tile===action.tile),pick=g?.world.choices[action.choice];
+ if(!hero||!g||!pick||!Number.isInteger(action.choice))return bad('Atlas needs a charged awakened gateway, movement and an unvisited world');
+ if(health(hero)<=pick.hp)return bad('Atlas is too injured for this expedition');
+ const t=travelerStatus(s);hero.mp=0;hero.hp=health(hero)-pick.hp;s.traveler={anchor:hero.id,charge:t.charge-1,max:t.max,used:t.used+1};s.science+=pick.science;s.gold+=pick.gold;
+ s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn}];
+ log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');break;
+}
 case 'gadget':{
  const t=travelerStatus(s),g=GADGETS[action.gadget];if(!g||action.gadget==='echo')return bad('Unknown traveler device');
  if(s.factionName)return bad('Only the traveler has these gadgets');
