@@ -119,3 +119,9 @@ Infantry, archers and cavalry have distinct range, movement, attack/defense and 
 Optional military automation: delegate military units, allow attacks during an existing war, garrison nearby city tiles, recover wounded troops, and train military units. Governors respect these empire-level permissions and per-unit overrides. CPU rulers use the same choices and transitions; Marrow may declare war if it has contacted and outnumbers the player after turn 18. No automatic declaration by the human governor. The model does not yet implement war between two CPU rivals.
 
 A visible attention strip lists idle cities, research, ready units and nearby hostiles. Its button opens the review list. The main circular button names the actual next action; hostile troops near a city are prioritized, with explicit acknowledgement per turn. No hidden information leaks through alerts. Resource icons are displayed on every explored resource tile, above figures and improvements at every zoom, with tiny overview-map dots.
+
+### v0.16 — compact charcoal navigation
+
+Persistent Map, Research, Cities, Rivals and History tabs replace the floating screen buttons. Shared dark charcoal styling covers panels, controls, dialogs and governor mode tabs; production and automation categories also use compact segmented tabs; amber remains reserved for active and actionable items. Resource and danger markers stay visible, and the map retains its original rendering.
+
+An Auto orders tap never ends a turn, even when no automatic orders are ready. The player must deliberately tap Next turn afterwards.

@@ -35,3 +35,14 @@ test('visible threats come first and acknowledging does not move or mutate a uni
  const s=clone(newWorld());s.rivals[0].war=true;s.rivals[0].units=[{id:999,tile:s.cities[0].tile,type:'warrior',mp:2,hp:100}];
  const p=pendingOrders(s);assert.equal(p.threats.length,1);assert.deepEqual(nextOrder(p),{kind:'threat',id:s.cities[0].id});assert.equal(pendingOrders(s,DEFAULT_REMINDERS,new Set(['threat:'+s.cities[0].id])).threats.length,0);
 })
+
+test('empty automatic action consumes its tap rather than silently advancing the turn',async()=>{
+ const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ const start=src.indexOf('async function nextAction('),end=src.indexOf('document.addEventListener',start);
+ assert(start>=0&&end>start);
+ let advances=0,autoCalls=0;const scope={autoRunning:false,state:{},mapView:{isAnimating:()=>false},pendingOrders:()=>({threats:[]}),reminders:{},waits:()=>new Set(),auto:{runOnNext:true},autoRunKey:'',automationKey:()=> 'turn:1',anyAuto:()=>true,runAutomation:async()=>{autoCalls++;scope.autoRunKey='turn:1';return 0},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
+ const next=runInNewContext(src.slice(start,end)+';nextAction',scope);
+ await next();assert.equal(autoCalls,1);assert.equal(advances,0);
+ await next();assert.equal(advances,1);
+})
