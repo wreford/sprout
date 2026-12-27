@@ -8,7 +8,7 @@ test('builder action affects genuine Sprout economy and preserves earlier snapsh
 test('settler can travel, found a second city and reveal new tiles',()=>{let s=state(),u=s.units.find(u=>u.type==='settler'),tile=G.id(10,10);for(let tries=0;tries<12&&s.units.find(v=>v.id===u.id).tile!==tile;tries++){s=go(E,s,{type:'move',unit:u.id,tile});if(s.units.find(v=>v.id===u.id).tile!==tile)s=go(E,s,{type:'turn'})}assert.equal(s.units.find(v=>v.id===u.id).tile,tile);let f=go(E,s,{type:'settle',unit:u.id});assert.equal(f.cities.length,2);assert(!f.units.some(x=>x.id===u.id));assert(f.explored.length>s.explored.length||f.explored.length>state().explored.length)});
 test('city progress constructs units and research accumulates',()=>{let s=state();for(let i=0;i<10;i++)s=go(E,s,{type:'turn'});assert(s.units.length>3);assert(s.cities[0].pop>1);assert(s.gold>20);assert(s.techs.includes('irrigation'));assert.equal(s.turn,11)});
 test('megaproject bonuses change all city yields; adjacency mechanics',()=>{let s=G.clone(state());s.cities.push({...s.cities[0],id:30,tile:G.id(10,10),name:'Haven',buildings:[]});s.techs=['sailing','writing','masonry','irrigation'];let before=G.economy(E,s,world,s.cities[1]);s.cities[0].buildings.push('canal','greatlibrary','aqueduct','railway','powergrid');let after=G.economy(E,s,world,s.cities[1]);assert.equal(after.food,before.food+4);assert.equal(after.gold,before.gold+2);assert.equal(after.prod,before.prod+6);assert.equal(after.science,before.science+2);let adj=G.adjacent(s.cities[1].tile)[0];s.cities[1].buildings.push('granary');s.improvements[adj]='farm';assert(G.economy(E,s,world,s.cities[1]).food>=after.food+3)});
-test('end turn and world state are exact on cached and uncached actual compiler',async()=>{let uncached=await createEngine(src,{cache:false}),a=state(),b=state();for(let i=0;i<20;i++){a=go(E,a,{type:'turn'});b=go(uncached,b,{type:'turn'});assert.deepEqual(a,b)}assert(E.stats.hits>0);assert(uncached.stats.hits===0)});
+test('end turn and world state are exact on cached and uncached actual compiler',async()=>{let uncached=await createEngine(src,{cache:false}),a=state(),b=state();for(let i=0;i<20&&!a.victory;i++){a=go(E,a,{type:'turn'});b=go(uncached,b,{type:'turn'});assert.deepEqual(a,b)}assert(E.stats.hits>0);assert(uncached.stats.hits===0)});
 test('timeline forks preserve history and produce different futures',()=>{let a=G.newArchive(),s=G.current(a);for(let i=0;i<4;i++){s=go(E,s,{type:'turn'});a=G.commit(a,E.intern(s),true)}let origin=G.current(a),earlier=a.branches[0].history[1];a=G.fork(a,0,1);assert.equal(G.current(a).turn,2);let u=earlier.units.find(u=>u.type==='builder');let alternate=go(E,earlier,{type:'improve',unit:u.id});a=G.commit(a,E.intern(alternate));assert.equal(a.branches[0].history.at(-1),origin);assert.notDeepEqual(a.branches[0].history[1],G.current(a));assert.equal(earlier.improvements[u.tile],undefined);assert.equal(JSON.parse(JSON.stringify(a)).branches.length,2)});
 test('celestial and rival victory states are real',()=>{let s=G.clone(state());s.cities.push({...s.cities[0],id:30,tile:G.id(10,10),name:'Haven',buildings:[],project:null},{...s.cities[0],id:31,tile:G.id(4,10),name:'Meridian',buildings:[],project:null});s.techs=['irrigation','writing','architecture','astronomy'];s.cities[0].project='celestial';s.cities[0].production=80;let n=go(E,s,{type:'turn'});assert.equal(n.victory,'Celestial victory');assert.match(G.transition(E,n,world,{type:'turn'}).error,/era has ended/)});
 
@@ -51,4 +51,92 @@ test('resource and unit badges fit within the map hex, even at minimum zoom',()=
   const br=Math.min(11,Math.max(7,r*.15));const p=badgeInHex(100,100,r,br,100+dx,100+dy)
   for(let j=0;j<6;j++){let [ax,ay,bx,by]=hexEdge(100,100,r,j);let dist=Math.abs((bx-ax)*(p.y-ay)-(by-ay)*(p.x-ax))/Math.hypot(bx-ax,by-ay);assert(dist>=br+2-1e-8)}
  }
+})
+
+import {DEFAULT_AUTO,planAutomation,automationEnabled,knownReachable,exactVisibleRoute} from './automation.js'
+import {chooseOrder,productionChoices,researchChoices} from './automation-policy.js'
+test('automation defaults are safe and manual city/research orders are never replaced',()=>{
+ const original=state();let off=planAutomation(E,original,world);assert.equal(off.steps.length,0);assert.equal(off.state,original)
+ const all={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,train:true}
+ const plan=planAutomation(E,original,world,all,new Set(original.units.map(u=>u.id)))
+ assert.equal(plan.steps.length,0);assert.equal(plan.state,original)
+})
+test('opted-in automation uses real legal transitions without ending turn or spending gold',()=>{
+ let s=G.clone(state());s.cities[0].project=null;s.research=null
+ const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,focus:'balanced'}
+ let plan=planAutomation(E,s,world,settings);assert(plan.steps.some(a=>a.type==='research'));assert(plan.steps.some(a=>a.type==='project'));assert(plan.steps.some(a=>a.type==='improve'))
+ for(const a of plan.steps){assert(!['turn','buy','trade'].includes(a.type));if(a.type==='move'){const u=s.units.find(u=>u.id===a.unit);assert(knownReachable(E,s,world,u).has(a.tile));assert(exactVisibleRoute(E,s,world,u,a.tile))}s=go(E,s,a)}
+ assert.deepEqual(s,plan.state);assert.equal(s.turn,1);assert(s.gold>=20)
+ const before=plan.state;const wait=new Set(before.units.map(x=>x.id));const idle=planAutomation(E,before,world,settings,wait);assert.equal(idle.steps.length,0)
+})
+test('individual unit automation overrides global deployment and respects chosen strategy',()=>{
+ const s=state(),u=s.units.find(u=>u.type==='builder');assert(!automationEnabled(DEFAULT_AUTO,u));assert(automationEnabled(DEFAULT_AUTO,u,{[u.id]:true}));assert(!automationEnabled({...DEFAULT_AUTO,builders:true},u,{[u.id]:false}))
+ const p=planAutomation(E,s,world,DEFAULT_AUTO,new Set(),{[u.id]:true});assert.deepEqual(p.steps,[{type:'improve',unit:u.id}])
+ const candidates=[{key:'grow',category:'growth',priority:20},{key:'research',category:'science',priority:20},{key:'expand',category:'expansion',priority:20}];assert.equal(chooseOrder(candidates,'science').key,'research');assert.equal(chooseOrder(candidates,'expansion').key,'expand');assert.equal(chooseOrder(candidates,'growth').key,'grow')
+})
+
+test('heap travel planner matches reference route tie-breaks across blocked and varied terrain',()=>{
+ function reference(s,from,to){if(from===to)return [];let dist=new Map([[from,0]]),prev=new Map(),q=[from];while(q.length){q.sort((a,b)=>dist.get(a)-dist.get(b)||a-b);let k=q.shift();if(k===to){let p=[];while(k!==from){p.unshift(k);k=prev.get(k)}return p}for(const n of G.adjacent(k)){if(s.rivals.some(r=>r.cities.some(c=>c.tile===n)))continue;let cost=E.run('travel',[world[n].terrain,s.improvements[n]==='trade'||(world[n].terrain!=='water'&&world[n].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway'))),s.techs.includes('sailing')]);if(cost>=99)continue;let nd=dist.get(k)+cost;if(nd<(dist.get(n)??Infinity)){dist.set(n,nd);prev.set(n,k);if(!q.includes(n))q.push(n)}}}return null}
+ let s=G.clone(state());for(let i=0;i<80;i++){let from=(i*13+17)%G.N,to=(i*37+109)%G.N;assert.deepEqual(G.path(E,s,world,from,to),reference(s,from,to))}
+ s.techs.push('sailing');s.cities[0].buildings.push('railway');for(let i=0;i<40;i++){let from=(i*17+10)%G.N,to=(i*43+39)%G.N;assert.deepEqual(G.path(E,s,world,from,to),reference(s,from,to))}
+})
+
+test('rivals have real production, research, units and fog; legacy worlds migrate without losing cities',()=>{
+ let s=state(),before=s,old=G.clone(s);for(const r of old.rivals){delete r.units;delete r.explored;delete r.techs;delete r.science;delete r.research;r.cities=r.cities.map(c=>({tile:c.tile,pop:c.pop}));}
+ let migrated=go(E,old,{type:'turn'});for(let i=0;i<3;i++){assert(migrated.rivals[i].units.length>0);assert.equal(migrated.rivals[i].cities[0].tile,old.rivals[i].cities[0].tile)}
+ for(let n=0;n<8&&!s.victory;n++)s=go(E,s,{type:'turn'});
+ assert(s.rivals.some(r=>r.techs.length>0));assert(s.rivals.some(r=>r.cities.length>1));assert(s.rivals.some(r=>r.cities.some(c=>c.buildings.length>0)));assert(Object.keys(s.improvements).length>0);
+ const ids=[...s.cities,...s.units,...s.rivals.flatMap(r=>[...r.cities,...r.units])].map(x=>x.id);assert.equal(new Set(ids).size,ids.length);
+ assert.equal(before.rivals[0].cities.length,1);assert.deepEqual(before.improvements,{});
+ for(let i=0;i<3;i++){let view=G.rivalPerspective(s,i),o=G.owners(s),p=G.owners(view);for(let k=0;k<G.N;k++)assert.equal(p[k]<0?-1:view.factionOrder[p[k]],o[k]);}
+})
+test('rival actions use actual movement and cannot create settlements without settlers',()=>{
+ let s=G.clone(state());for(const r of s.rivals){r.units=[];r.cities[0].project='granary';r.cities[0].production=0;}
+ let n=go(E,s,{type:'turn'});for(let i=0;i<3;i++)assert.equal(n.rivals[i].cities.length,1);
+ assert(n.rivals.every(r=>r.explored.length<G.N));assert.deepEqual(n.explored,s.explored);
+ const bad=G.transition(E,n,world,{type:'move',unit:999999,tile:0});assert(bad.error);
+})
+
+test('rival move traces are adjacent and match final surviving unit positions',()=>{
+ const s=state(),out=G.transition(E,s,world,{type:'turn'});assert.equal(out.error,'');assert(out.rivalMotions.length>0);
+ for(const route of out.rivalMotions)for(let i=1;i<route.tiles.length;i++)assert.equal(G.distance(route.tiles[i-1],route.tiles[i]),1);
+ const last=new Map(out.rivalMotions.map(m=>[m.unit,m.tiles.at(-1)]));
+ for(const r of out.state.rivals)for(const u of r.units)if(last.has(u.id))assert.equal(last.get(u.id),u.tile);
+})
+
+import {cityAdvisor,homeCity,citySettings,chooseDevelopment} from './automation.js'
+test('governor forecast applies real economy without mutation and reports completion',()=>{
+ const s=G.clone(state());s.cities[0].project=null;s.research=null;s.cities[0].production=8;
+ const before=G.clone(s),order={type:'project',city:s.cities[0].id,project:'granary'};
+ const f=G.forecastDevelopment(E,s,world,[order],8);
+ assert.deepEqual(s,before);assert(f.state.cities[0].buildings.includes('granary'));assert(f.deadlines[s.cities[0].id+':granary']>0);
+ const candidates=productionChoices(s,s.cities[0],Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,s.cities[0],k)),{train:true});
+ const ranked=chooseDevelopment(E,s,world,candidates,{focus:'industry',horizon:8});assert(ranked.choice);assert(ranked.alternatives.length<=4);assert(ranked.alternatives.every(c=>Number.isFinite(c.estimate)));assert.deepEqual(s,before)
+ assert.equal(chooseDevelopment(E,s,world,candidates,{focus:'industry',horizon:0}).horizon,0)
+})
+test('city advisor is read-only and governor commands only its assigned units',()=>{
+ let s=G.clone(state()),first=s.cities[0];first.project=null;s.research=null;
+ const second={...G.clone(first),id:s.nextId++,tile:G.id(8,12),name:'Second'};
+ s.cities.push(second);const scout=s.units.find(u=>u.type==='scout'),builder=s.units.find(u=>u.type==='builder');
+ s=go(E,s,{type:'assign-home',unit:scout.id,city:second.id});assert.equal(homeCity(s,scout).id,first.id);assert.equal(homeCity(s,s.units.find(u=>u.id===scout.id)).id,second.id);
+ const settings={...DEFAULT_AUTO,cityGovernors:{[first.id]:{mode:'advisor',focus:'science'},[second.id]:{mode:'governor',focus:'industry'}},horizon:4};
+ const copy=G.clone(s),advice=cityAdvisor(E,s,world,first,settings);assert(advice.steps.some(a=>a.unit===builder.id));assert.deepEqual(s,copy);
+ let plan=planAutomation(E,s,world,settings);assert(plan.steps.some(a=>a.city===second.id));assert(!plan.steps.some(a=>a.city===first.id||a.unit===builder.id));assert(plan.steps.every(a=>!a.unit||a.unit===scout.id));assert.equal(plan.state.turn,s.turn);
+ assert.equal(citySettings(settings,first).production,false);
+ const override=planAutomation(E,s,world,settings,new Set([scout.id]),{[builder.id]:true});assert(override.steps.some(a=>a.unit===builder.id));assert(!override.steps.some(a=>a.unit===scout.id))
+})
+
+test('forecast yield cache is exactly equivalent to fresh economics',()=>{
+ const s=G.clone(state());s.cities[0].project=null;s.research=null;
+ const orders=[{type:'project',city:s.cities[0].id,project:'granary'},{type:'research',tech:'irrigation'}];
+ const direct={get:()=>undefined,set:()=>{}};
+ assert.deepEqual(G.forecastDevelopment(E,s,world,orders,12),G.forecastDevelopment(E,s,world,orders,12,direct))
+})
+test('envoys can be governed, but treaties require the explicit fictional-gold toggle',()=>{
+ let s=G.clone(state());const tile=s.rivals[0].cities[0].tile,home=s.cities[0].id;
+ const near=G.around(tile,2).find(k=>G.distance(tile,k)===1&&world[k].terrain==='grass');
+ s.explored=[...new Set([...s.explored,...G.around(tile,3)])];s.units=[{id:s.nextId++,type:'envoy',tile:near,mp:2,home}];
+ const config={...DEFAULT_AUTO,envoys:true};const before=s.gold;
+ const safe=planAutomation(E,s,world,config);assert(!safe.steps.some(a=>a.type==='trade'));assert.equal(safe.state.gold,before);
+ const trade=planAutomation(E,s,world,{...config,allowTrade:true});assert.equal(trade.state.gold,before-12);assert(trade.state.rivals[0].treaty);assert(trade.steps.some(a=>a.type==='trade'));
 })

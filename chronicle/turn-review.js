@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS} from './game-model.js'
+import {availableProject,availableTech,TECHS} from './game-model.js?v=14-strategy-20261227'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true})
 export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set()){
   if(!state||state.victory)return {units:[],cities:[],research:false,count:0}

@@ -1,0 +1,155 @@
+// Player automation is a pure, deterministic planner over actual immutable
+// game transitions. It cannot end a turn, rush production, or buy anything.
+import * as G from './game-model.js?v=14-strategy-20261227'
+import {chooseOrder,researchChoices,productionChoices,rankOrders,FOCUS} from './automation-policy.js?v=14-strategy-20261227'
+export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:false,builders:false,settlers:false,envoys:false,allowTrade:false,train:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
+export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','idleWait','runOnNext']
+const dry=t=>t!=='water'&&t!=='mountain'
+export function knownReachable(engine,s,map,u){
+ if(!u||u.mp<1)return new Map();
+ const dist=G.travelPlan(engine,s,map,u.tile,{maxCost:u.mp,knownOnly:true}).dist;dist.delete(u.tile);return dist
+}
+export function exactVisibleRoute(engine,s,map,u,tile){
+ const route=G.path(engine,s,map,u.tile,tile),seen=new Set(s.explored)
+ return route?.length&&route.every(k=>seen.has(k))?route:null
+}
+function legalSettle(s,map,tile,own=G.owners(s)){return dry(map[tile].terrain)&&own[tile]<=0&&[...s.cities,...s.rivals.flatMap(r=>r.cities)].every(c=>G.distance(c.tile,tile)>=3)}
+export function homeCity(s,u){return s.cities.find(c=>c.id===u.home)||s.cities.slice().sort((a,b)=>G.distance(a.tile,u.tile)-G.distance(b.tile,u.tile)||a.id-b.id)[0]}
+export function citySettings(settings,city){
+ const entry=settings.cityGovernors?.[city?.id];
+ if(!entry||entry.mode==='inherit')return settings;
+ const enabled=entry.mode==='governor';
+ return {...settings,focus:entry.focus||settings.focus,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,envoys:enabled}
+}
+export function automationEnabled(settings,u,overrides={},s=null){
+ const key={scout:'scouts',builder:'builders',settler:'settlers',envoy:'envoys'}[u.type]
+ const local=s?citySettings(settings,homeCity(s,u)):settings;
+ return !!(key&&(Object.hasOwn(overrides,u.id)?overrides[u.id]:local[key]))
+}
+function towardKnown(engine,s,map,u,reachable,targets){
+ for(const k of targets.slice(0,16)){
+  const route=exactVisibleRoute(engine,s,map,u,k);if(!route)continue;
+  let step=null;for(const n of route){if(!reachable.has(n))break;step=n}if(step!==null)return {type:'move',unit:u.id,tile:step}
+ }
+ return null
+}
+function rankedSite(engine,s,map,k,seen,rank){
+ const area=G.around(k,1),allKnown=area.every(n=>seen.has(n));
+ if(rank&&allKnown)return rank[k];
+ const total=[0,0,0];for(const n of area)if(seen.has(n)){const t=map[n],y=engine.run('tile-yield',[t.terrain,t.resource,'',0]);for(let j=0;j<3;j++)total[j]+=y[j]}
+ return engine.run('settlement-value',[...total,0])
+}
+export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
+ if(!u.mp)return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=new Set(s.explored)
+ if(u.type==='builder'){
+  if(dry(map[u.tile].terrain)&&own[u.tile]===0&&!s.improvements[u.tile])return {type:'improve',unit:u.id}
+  const options=[...reachable].filter(([k])=>own[k]===0&&dry(map[k].terrain)&&!s.improvements[k]&&!s.units.some(v=>v.id!==u.id&&v.type==='builder'&&v.tile===k))
+  const choices=options.map(([k,cost])=>{const v=G.improvementPreview(engine,s,map,k),category=v.kind==='farm'?'growth':v.kind==='mine'?'industry':'commerce';return {key:String(k).padStart(3,'0'),category,priority:12+(map[k].resource?4:0)+v.delta.reduce((a,b)=>a+b,0)*2-cost*2,order:{type:'move',unit:u.id,tile:k}}})
+  const local=rankOrders(choices,focus).find(c=>exactVisibleRoute(engine,s,map,u,c.order.tile))?.order;if(local)return local;
+  const distant=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)&&!s.improvements[k]&&!s.units.some(v=>v.id!==u.id&&v.type==='builder'&&v.tile===k)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||Number(!!map[b].resource)-Number(!!map[a].resource)||a-b)
+  return towardKnown(engine,s,map,u,reachable,distant)
+ }
+ if(u.type==='scout'){
+  const choices=[...reachable].map(([k,cost])=>{const fresh=G.around(k,2).filter(n=>!seen.has(n)).length;return {key:String(k).padStart(3,'0'),category:'expansion',priority:fresh*8-cost+(map[k].site&&!s.sites.includes(k)?5:0),fresh,order:{type:'move',unit:u.id,tile:k}}}).filter(q=>q.fresh>0)
+  const local=rankOrders(choices,focus).find(c=>exactVisibleRoute(engine,s,map,u,c.order.tile))?.order;if(local)return local;
+  const distant=[...seen].filter(k=>dry(map[k].terrain)&&G.around(k,2).some(n=>!seen.has(n))).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b)
+  return towardKnown(engine,s,map,u,reachable,distant)
+ }
+ if(u.type==='settler'){
+  const here=legalSettle(s,map,u.tile,own)?rankedSite(engine,s,map,u.tile,seen,rank):null;
+  const choices=[...reachable].filter(([k])=>legalSettle(s,map,k,own)).map(([k,cost])=>({key:String(k).padStart(3,'0'),category:'expansion',priority:rankedSite(engine,s,map,k,seen,rank)-cost,order:{type:'move',unit:u.id,tile:k}}))
+  const local=rankOrders(choices,focus).find(c=>(here===null||c.priority>here+5)&&exactVisibleRoute(engine,s,map,u,c.order.tile))?.order;if(local)return local;if(here!==null)return {type:'settle',unit:u.id};
+  const distant=[...seen].filter(k=>legalSettle(s,map,k,own)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||rankedSite(engine,s,map,b,seen,rank)-rankedSite(engine,s,map,a,seen,rank)||a-b)
+  return towardKnown(engine,s,map,u,reachable,distant)
+
+ }
+ if(u.type==='envoy'){
+   const targets=s.rivals.flatMap((r,j)=>r.treaty||r.unavailable?[]:r.cities.filter(c=>seen.has(c.tile)).map(c=>({rival:j,tile:c.tile}))).sort((a,b)=>G.distance(u.tile,a.tile)-G.distance(u.tile,b.tile)||a.rival-b.rival||a.tile-b.tile)
+   for(const target of targets){
+     if(G.distance(u.tile,target.tile)<=2){if(settings.allowTrade&&s.gold>=12)return {type:'trade',unit:u.id,rival:target.rival};continue}
+     const candidates=G.around(target.tile,2).filter(k=>seen.has(k)&&dry(map[k].terrain)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);
+     const step=towardKnown(engine,s,map,u,reachable,candidates);if(step)return step
+   }
+ }
+
+ return null
+}
+// Forecast exactly the real city economy for a bounded horizon. Comparing
+// against an idle baseline captures compounding yield, growth and wonder effects.
+// This is deliberately not a prediction of enemy moves or future map discoveries.
+export const HORIZONS=[0,4,8,12]
+const horizonOf=settings=>HORIZONS.includes(settings.horizon)?settings.horizon:8
+function valueDevelopment(engine,s,map,focus){
+ const w=FOCUS[focus]||FOCUS.balanced,own=G.owners(s);
+ let food=0,prod=0,science=0,gold=0;
+ for(const c of s.cities){const e=G.economy(engine,s,map,c,own);food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
+ const pop=s.cities.reduce((n,c)=>n+c.pop,0),stock=s.cities.reduce((n,c)=>n+c.production,0);
+ const wonders=s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length;
+ const units=s.units.reduce((v,u)=>v+({settler:18+w.expansion,builder:7+w.industry*.5,scout:5+w.expansion*.25,envoy:5+w.commerce*.5}[u.type]||0),0);
+ return pop*(4+w.growth*.3)+food*(1+w.growth*.15)+prod*(3+w.industry*.22)+science*(2+w.science*.2)+gold*(.65+w.commerce*.09)+s.gold*(.10+w.commerce*.025)+s.science*.11+stock*.14+s.techs.length*(5+w.science*.4)+wonders*(12+w.wonders*.6)+units
+}
+function researchProspect(s,tech,focus){
+ const w=FOCUS[focus]||FOCUS.balanced;
+ const unlocks=Object.entries(G.PROJECTS).filter(([k,p])=>p.req===tech)
+ let n=unlocks.reduce((v,[k,p])=>v+(p.type==='megaproject'?4+w.wonders*.35:p.type==='building'?4+w.industry*.2:2+w.commerce*.2),0)
+ n+=G.TECHS.filter(t=>t.req===tech).length*2;
+ if(tech==='irrigation')n+=s.cities.length*2+w.growth*.25;
+ if(tech==='sailing')n+=s.units.filter(u=>u.type==='scout').length*2;
+ if(tech==='astronomy'&&s.cities.length>=3)n+=14;
+ return n
+}
+export function chooseDevelopment(engine,s,map,choices,settings){
+ const focus=settings.focus||'balanced',horizon=horizonOf(settings),ranked=rankOrders(choices,focus);
+ if(!horizon||ranked.length===0)return {choice:ranked[0]||null,alternatives:ranked.map(c=>({...c,estimate:null,turns:null})),horizon}
+ // Only forecast top four heuristically plausible candidates. New research is
+ // further evaluated against one unlocked successor, without committing either.
+ const cache=new Map(),base=G.forecastDevelopment(engine,s,map,[],horizon,cache).state,baseValue=valueDevelopment(engine,base,map,focus),w=FOCUS[focus]||FOCUS.balanced;
+ const alternatives=ranked.slice(0,4).map(c=>{
+  const a=c.order,deadlineKey=a.type==='project'?a.city+':'+a.project:a.tech;
+  let model=G.forecastDevelopment(engine,s,map,[a],horizon,cache);
+  let delta=valueDevelopment(engine,model.state,map,focus)-baseValue;
+  const turns=model.deadlines[deadlineKey]??null;
+  if(a.type==='research'){
+    const future=G.TECHS.filter(t=>t.req===a.tech&&!s.techs.includes(t.id));
+    if(turns!==null){
+      delta+=researchProspect(s,a.tech,focus);
+      for(const t of future){
+        let second=G.forecastDevelopment(engine,s,map,[a,{type:'research',tech:t.id}],horizon,cache);
+        if(second.deadlines[t.id]!==undefined)delta=Math.max(delta,valueDevelopment(engine,second.state,map,focus)-baseValue+researchProspect(s,a.tech,focus)+researchProspect(s,t.id,focus)*.6);
+      }
+    }
+  }
+  if(a.type==='project'&&a.project==='celestial'&&s.cities.length>=3&&turns!==null)delta+=1000;
+  // Reward useful completed investments; preserve basic strategic preference
+  // even when completion lies beyond the projection window.
+  const estimate=delta+(c.priority+(w[c.category]||0))*.55+(turns===null?0:(horizon-turns+1)*.35)
+  return {...c,estimate,turns}
+ }).sort((a,b)=>b.estimate-a.estimate||String(a.key).localeCompare(String(b.key)));
+ return {choice:alternatives[0]||null,alternatives,horizon}
+}
+export function developmentAgenda(engine,s,map,settings=DEFAULT_AUTO){
+ const research=s.research?null:chooseDevelopment(engine,s,map,researchChoices(G.TECHS.filter(t=>G.availableTech(s,t))),settings);
+ const cities=s.cities.filter(c=>!c.project||!G.availableProject(s,c,c.project)).map(c=>({city:c,plan:chooseDevelopment(engine,s,map,productionChoices(s,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k)),settings),settings)}));
+ return {research,cities,horizon:horizonOf(settings)}
+}
+export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=new Set(),overrides={},limit=48,rank=null){
+ let state=initial;const steps=[],idle=[],motions=[],counts={research:0,project:0,move:0,improve:0,settle:0,trade:0}
+ const attempt=order=>{if(!order||steps.length>=limit)return false;const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);counts[order.type]++;return true}
+ if(state.victory)return {state,steps,counts,idle,motions}
+ if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(G.TECHS.filter(t=>G.availableTech(state,t))),settings).choice?.order)
+ for(const c of [...state.cities]){const local=citySettings(settings,c);if(!local.production||c.project&&G.availableProject(state,c,c.project))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k)),local),local).choice?.order)}
+ for(const original of [...state.units]){
+   if(waiting.has(original.id)||!automationEnabled(settings,original,overrides,state))continue
+   for(let i=0;i<4&&steps.length<limit;i++){const u=state.units.find(v=>v.id===original.id);if(!u||u.mp<1)break;if(!attempt(unitOrder(engine,state,map,u,citySettings(settings,homeCity(state,u)).focus,rank,citySettings(settings,homeCity(state,u))))){if(settings.idleWait)idle.push(u.id);break}}
+ }
+ return {state,steps,counts,idle,motions}
+}
+
+export function cityAdvisor(engine,s,map,city,settings=DEFAULT_AUTO,waiting=new Set()){
+ const focus=settings.cityGovernors?.[city.id]?.focus||settings.focus||'balanced';
+ const local={...settings,focus,production:true,train:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,research:false};
+ const cityGovernors=Object.fromEntries(s.cities.map(c=>[c.id,{mode:c.id===city.id?'governor':'manual',focus}]));
+ const development=city.project&&G.availableProject(s,city,city.project)?null:chooseDevelopment(engine,s,map,productionChoices(s,city,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,city,k)),local),local);
+ const plan=planAutomation(engine,s,map,{...local,cityGovernors},waiting,{},48);
+ return {development,steps:plan.steps,state:plan.state,units:s.units.filter(u=>homeCity(s,u)?.id===city.id),focus}
+}

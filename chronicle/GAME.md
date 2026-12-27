@@ -92,3 +92,21 @@ Selecting a ready unit immediately shows the legal visible movement range. Tap a
 All discovered resource symbols remain visible at every zoom, including resources on improved tiles. No new resources are exposed in fog.
 
 A small interior marker-placement rule keeps resource and stationary unit badges at least 2 pixels inside the hex border. Resource-specific line icons remain legible without repeated improvement symbols.
+
+### v0.12 — optional governor and shared rival strategy
+
+Automation is off by default. Enable scouting, builders, settlers, research or idle production independently, with seven strategic focuses and optional unit training. Individual scouts, builders and settlers can override the global setting. Run manually or from Next Action, stop between orders, and always decide when to advance the turn. Waiting units are not moved, active production/research is not replaced, no gold is spent, and scouts only rank the visibility of explored routes. Automated moves play the same movement animations.
+
+Player automation, full headless simulation and rival leaders now rank available economic/strategic orders through the same focus-based policy. The current simplified rival civilizations still model cities, expansion and technology rather than owning fully simulated unit rosters; their unit-level automation will reuse the same planner when that model is expanded.
+
+The headless simulator uses the same actual scout/builder/settler and economic planner. The precomputed SIMD/WGSL ranking is used only when all adjacent candidate terrain is explored; the scalar planner computes the identical base value. Automated units can optionally wait if they run out of useful orders.
+
+Manual movement, previews and automation now share a stable heap-based travel search that caches terrain costs per search. The former sorting reference is retained in tests for exact route parity.
+
+Manual, Assist and Governor presets make configuration one tap; each remains editable. Manual clears per-unit overrides for the current campaign branch.
+
+### v0.13 — rival civilizations use the governor
+CPU rulers now have their own scouts, builders, settlers, envoys, exploration, technology prerequisites, city production, food, and research. They use the same immutable state transitions, governor, hex routing and Sprout economy as the human. Aster prioritizes trade, Vale science, Marrow expansion. Ownership ties use global faction order even from a rival perspective. Only human–rival treaties are implemented; rival–rival diplomatic agreements and combat are not. Existing history remains intact; old simplified opponents gain full records on the next turn. Rival units on explored tiles use faction-coloured badges and cannot be controlled by the player. Both human and rivals use the same victory criteria. No new art downloads.
+
+### v0.14 — city governors and advisors
+Every city can inherit empire automation, remain manual, offer advice only, or delegate its production and assigned scouts/builders/settlers to a governor. Home city travels with each unit, can be reassigned, and legacy unit homes resolve deterministically. Per-unit overrides and wait orders still take precedence. Advisors preview the very same governor orders without applying any; active manual projects remain untouched. A national advisor recommends research. Governors and CPU rulers choose from a bounded shortlist by projecting the actual Sprout economy for 4, 8 or 12 turns, including growth, production, research, completed building yields and megaproject effects; fast mode skips the projection. Research considers one unlocked successor. Forecasts hold map ownership and unit positions fixed and are not predictions of military or diplomatic outcomes. The human governor never auto-ends turns. Envoys navigate toward known trade partners using the same planner as CPU rulers. Spending 12 fictional gold on treaties is optional and off by default. Advisors can recommend treaty orders even when execution is disabled.
