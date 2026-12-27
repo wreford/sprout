@@ -458,3 +458,27 @@ test('both current and legacy rule sources execute era infrastructure, including
  const after=go(e,s,{type:'turn'});assert(after.cities[0].buildings.includes('foundry'));
  assert.equal(G.economy(e,after,world,after.cities[0]).prod,G.economy(E,after,world,after.cities[0]).prod);
 });
+
+test('citizen pins are optional, validated, and override automatic priority without mutating history',()=>{
+ let s=state(),c=s.cities[0],base=G.economy(E,s,world,c),tile=G.workableTiles(s,world,c).find(k=>!base.worked.includes(k));
+ assert.notEqual(tile,undefined);const quote=G.workTilePreview(E,s,world,c,tile);assert.equal(quote.pinned,true);
+ let n=go(E,s,{type:'pin-work-tile',city:c.id,tile});assert.deepEqual(n.cities[0].pinnedTiles,[tile]);assert.equal(s.cities[0].pinnedTiles,undefined);
+ let actual=G.economy(E,n,world,n.cities[0]);assert.deepEqual(actual.worked,quote.tiles);assert.deepEqual(['food','prod','gold','science'].map(k=>actual[k]-base[k]),quote.delta);
+ let other=G.workableTiles(s,world,c).find(k=>k!==tile);assert(G.transition(E,n,world,{type:'pin-work-tile',city:c.id,tile:other}).error);
+ assert(G.transition(E,n,world,{type:'pin-work-tile',city:c.id,tile:c.tile}).error);
+ n=go(E,n,{type:'work-policy',city:c.id,key:'industry'});assert(G.economy(E,n,world,n.cities[0]).worked.includes(tile));
+ let released=go(E,n,{type:'pin-work-tile',city:c.id,tile});assert.deepEqual(released.cities[0].pinnedTiles,[]);
+ let cleared=go(E,n,{type:'clear-work-pins',city:c.id});assert.equal(cleared.cities[0].pinnedTiles,undefined);
+});
+test('worked land pins survive serialization and invalid or duplicate pins cannot exceed workforce',()=>{
+ const s=G.clone(state()),c=s.cities[0],tiles=G.workableTiles(s,world,c);c.pinnedTiles=[-1,c.tile,tiles[0],tiles[0],tiles[1]];assert.deepEqual(G.pinnedTiles(s,world,c),[tiles[0]]);
+ const a=G.newArchive(),b=G.commit(a,G.freeze(s)),saved=JSON.parse(JSON.stringify(b));assert.deepEqual(G.pinnedTiles(G.current(saved),world,G.current(saved).cities[0]),[tiles[0]]);
+});
+test('project yield preview matches the actual treasury economy for local and national construction',()=>{
+ const s=G.clone(state()),c=s.cities[0];s.techs=['writing','printing'];c.buildings=['library'];
+ const local=G.projectBenefit(E,s,world,c,'press');assert.deepEqual(local,{delta:[0,0,0,5],scope:1});
+ assert.equal(G.projectBenefit(E,s,world,c,'scout'),null);
+ c.buildings.push('press');let c2={...c,id:707,tile:G.id(4,10),buildings:[]};s.cities.push(c2);
+ const q=G.projectBenefit(E,s,world,c,'archive');assert.deepEqual(q,{delta:[0,0,0,4],scope:2});
+ assert(!c.buildings.includes('archive'));assert.equal(G.projectBenefit(E,s,world,c,'press'),null);
+});
