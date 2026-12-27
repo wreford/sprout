@@ -1,4 +1,4 @@
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,combatTargets } from './game-model.js?v=18-atlas-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,combatTargets } from './game-model.js?v=20-qa-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitGlyph={traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
@@ -231,9 +231,9 @@ export function mountMap(canvas,callbacks,mini){
      else if(t.terrain==='desert'&&n>.36)prop(10,x+(o-.5)*r*.45,y+r*.28,r*1.25);
      else if(t.terrain==='tundra')prop(11,x,y+r*.28,r*1.35);
 
-     if(t.site&&!world.state.sites.includes(k))prop(8,x+r*.16,y+r*.19,r*.91)
+     if(t.site)prop(8,x+r*.16,y+r*.19,r*.91)
    }
-   if(t.site&&!world.state.sites.includes(k))label('✧',x,y-r*.38,Math.max(13,r*.36),'#ffeb93');
+   if(t.site)label((world.state.attunedGates||[]).includes(k)?'✦':'✧',x,y-r*.38,Math.max(13,r*.36),(world.state.attunedGates||[]).includes(k)?'#9bfff4':'#ffeb93');
    // Resource badges are drawn in a final legibility pass above terrain and units.
    if(imp&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}

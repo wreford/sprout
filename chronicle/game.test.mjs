@@ -168,7 +168,7 @@ test('siege capture transfers city and keeps ID; ranged fire cannot capture',()=
 test('traveler battery powers finite gadgets and refuses invalid or duplicate spending',()=>{
  let s=state(),base=G.travelerStatus(s);assert.equal(base.charge,6);assert(base.anchor);
  const archived=go(E,s,{type:'gadget',gadget:'archive'});assert.equal(archived.science,s.science+12);assert.equal(G.travelerStatus(archived).charge,4);assert.equal(G.travelerStatus(s).charge,6);
- const second=go(E,archived,{type:'gadget',gadget:'archive'}),third=go(E,second,{type:'gadget',gadget:'archive'});assert.match(G.transition(E,third,world,{type:'gadget',gadget:'archive'}).error,/battery/);
+ const second=go(E,archived,{type:'gadget',gadget:'archive'}),third=go(E,second,{type:'gadget',gadget:'archive'});assert.match(G.transition(E,third,world,{type:'gadget',gadget:'archive'}).error,/relic charge/);
  assert(G.transition(E,third,world,{type:'recharge'}).error);
  const charged=G.clone(third);charged.techs.push('electricity');charged.gold=20;const r=go(E,charged,{type:'recharge'});assert.equal(G.travelerStatus(r).charge,2);assert.equal(r.gold,0);
 })
@@ -192,3 +192,9 @@ test('landing starts with settler and Atlas; founding begins production and crea
 test('belief evidence affects yields, not worldview; values, relics, and throne are game state',()=>{
  let s=state(),base=G.economy(E,s,world,s.cities[0]);s=go(E,s,{type:'worldview',key:'atheist'});assert.deepEqual(G.economy(E,s,world,s.cities[0]),base);s=go(E,s,{type:'worldview',key:'spiritual'});assert.deepEqual(G.economy(E,s,world,s.cities[0]),base);s=go(E,s,{type:'value',key:'inquiry'});assert.equal(G.economy(E,s,world,s.cities[0]).science,base.science+1);s=G.clone(s);s.science=5;s=go(E,s,{type:'claim',key:'rain'});s=go(E,s,{type:'examine'});assert.equal(G.society(s).claim.tested,true);assert.equal(G.economy(E,s,world,s.cities[0]).prod,base.prod-1);s=go(E,s,{type:'discard-claim'});assert.equal(G.economy(E,s,world,s.cities[0]).prod,base.prod);s=G.clone(s);s.cities[0].pop=3;s.relics=['astrolabe'];s=go(E,s,{type:'upgrade-throne'});assert.equal(G.society(s).throne,1)
 })
+
+test('Atlas awakens nearby known gates exactly once and renews finite relic power',()=>{
+ let s=G.clone(G.newLanding()),hero=s.units.find(u=>u.type==='traveler'),site=world.find(t=>t.site);assert(site);hero.tile=site.i;s.explored.push(site.i);s.traveler.charge=1;
+ const old=G.clone(s),out=go(E,s,{type:'attune-gate',tile:site.i,unit:hero.id});assert.equal(out.traveler.charge,3);assert.equal(out.science,old.science+4);assert.equal(out.units.find(u=>u.id===hero.id).mp,old.units.find(u=>u.id===hero.id).mp-1);assert(out.attunedGates.includes(site.i));assert(G.transition(E,out,world,{type:'attune-gate',tile:site.i}).error);assert(!old.attunedGates)
+})
+test('cohesion has a small material effect independently of worldview',()=>{const s=G.clone(state()),c=s.cities[0],base=G.economy(E,s,world,c);s.society={...G.society(s),cohesion:90};assert.equal(G.economy(E,s,world,c).prod,base.prod+1);s.society.cohesion=30;assert.equal(G.economy(E,s,world,c).food,base.food-1)})

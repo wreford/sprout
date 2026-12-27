@@ -272,3 +272,36 @@ dialog .auto-presets .primary{background:#26231c;color:#f4d893;box-shadow:inset 
 #app[data-screen=orders] .quick-action.recommended{border-color:#d5b775;background:#353026;color:#fae3ac}
 @media(max-height:650px){.home-title img{width:35px;height:35px}.home-title h1{font-size:clamp(27px,8vw,42px)}.home-title>p:first-of-type{margin:2px 0 4px}.home-rule{margin:5px auto}.home-story{font-size:11px;margin-bottom:9px}.home-primary{min-height:44px;font-size:15px}.home-links button{min-height:42px}.home-bottom small{margin-top:7px}}
 @media(prefers-reduced-motion:reduce){.home-landscape,.home-light,.home-sparks i,.home-title,.home-bottom{animation:none}}
+
+/* Pass 01: portrait isolation and compact production rows. */
+.picture-card.units{width:48px;height:64px;aspect-ratio:3/4}
+.picture-card.large-card.units{width:100%;height:auto;aspect-ratio:3/4}
+.mast{gap:6px;overflow:hidden}.brand{flex:1;overflow:hidden;gap:7px}.brand h1{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,3.4vw,19px)}.brand #era{min-width:0;overflow:hidden;text-overflow:ellipsis;flex-shrink:1}.header-tools{flex:none;gap:0}
+@media(max-width:480px){.brand #era{display:none}.brand h1{font-size:clamp(13px,4vw,18px)}.header-tools .quiet{width:40px;min-height:40px}.brand img{width:27px;height:27px}}
+dialog .production-choice{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:9px;padding:7px 9px;min-height:67px;margin:5px 0;text-align:left}
+dialog .production-choice .project-copy{min-width:0;gap:9px}
+dialog .production-choice .project-copy>span:last-child{font-weight:720;font-size:14px;min-width:0;line-height:1.18}
+dialog .production-choice .project-copy small{font-weight:450;font-size:11px;line-height:1.22;margin-top:3px;display:block}
+dialog .production-choice .picture-card.units{width:41px;height:55px}
+dialog .production-choice .production-cost{font:750 16px/1.1 system-ui;text-align:right;color:#ecd29a;white-space:nowrap}
+dialog .production-choice .production-cost small{display:block;font-size:10px;color:#b8b3a7;font-weight:500}
+dialog .production-choice[aria-pressed=true]{border-color:#d5b775;background:#25251f}
+dialog .production-tabs{position:sticky;top:0;z-index:1;margin-top:3px;box-shadow:0 3px 6px #0008}
+dialog:has(.production-choice){padding:12px 12px 10px}
+dialog:has(.production-choice) .close{min-height:42px;margin-top:7px}
+dialog:has(.production-choice) #dialog-content{max-height:calc(86dvh - 72px)}
+@media(max-width:359px){dialog .production-choice{grid-template-columns:minmax(0,1fr) 39px;padding:6px;gap:5px}.production-choice .project-copy{gap:6px}dialog .production-choice .project-copy>span:last-child{font-size:13px}dialog .production-choice .project-copy small{font-size:10px}.production-choice .picture-card.units{width:36px;height:48px}}
+
+/* Passes 02–03: research priorities and coherent society controls. */
+.sheet .choice{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;gap:12px;min-height:43px;padding:9px 11px;margin:5px 0;border:1px solid #514b40;border-radius:5px;font-weight:650}
+.sheet .choice>span:first-child{min-width:0;flex:1}.sheet .choice>span:last-child:not(:first-child){flex:none;color:#e4c98d;font-size:12px}
+.sheet .choice small{display:block;font-size:11px;font-weight:450;line-height:1.3;color:#bfc3c6;margin-top:3px}
+.sheet .choice[aria-pressed=true]{background:#29251c;border-color:#cdad70}
+.research-summary{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+.research-summary>div{background:#151a20;border:1px solid #4b473e;padding:8px 10px;border-radius:5px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.research-summary small{font-size:11px;color:#bbc1c6}.research-summary b{color:#d9ccab;font-size:18px}
+.research-pick{min-width:60px;font-size:12px}.research-pick small{font-size:9px;white-space:nowrap;color:#c0c3c2;display:block;margin-top:2px}
+.tech-group{margin-top:10px;border-top:1px solid #524c41;padding-top:4px}.tech-group summary{cursor:pointer;color:#ddc28c;font-size:13px;font-weight:600;padding:10px 0}
+.quiet-action{background:#161c24;border:1px solid #625b4e;border-radius:4px;color:#e0c68a;font-size:11px;min-height:36px;padding:6px 10px}
+.worldview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.worldview-grid .choice{margin:0;padding:7px 8px;font-size:12px;min-width:0;gap:5px}
+.sheet .society-choice{font-size:13px}

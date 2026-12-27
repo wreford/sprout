@@ -1,4 +1,4 @@
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=18-atlas-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=20-qa-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -55,17 +55,20 @@ export const MILITARY=Object.freeze({traveler:{attack:20,defense:22,range:1,mp:3
 export const isMilitary=u=>!!MILITARY[u?.type]
 // Small optional narrative fragments derive only from the player's accomplishments.
 export function loreNotes(s){
- const notes=[{title:'The arrival',text:'The compass points north. The clock does not. I have six charges and no way home.'}];
+ const notes=[{title:'The arrival',text:'The compass points north. The gate points nowhere I know. Six marks still shine on the stone.'}];
+ if((s.attunedGates||[]).length)notes.push({title:'The first awakening',text:'The ruins were not a tomb. The stone remembered my touch. There must be other gates.'});
  if(s.sites.length)notes.push({title:'Ancient ruins',text:'I recognize a pattern in the stonework. It was meant to be discovered long after I died.'});
  if(s.cities.length>1)notes.push({title:'A second city',text:'The first settlers stopped asking where I came from. Now they ask where we are going.'});
- if(s.techs.includes('writing'))notes.push({title:'Ink and memory',text:'Their scribes record this century on clay. My damaged archive remembers a different one.'});
+ if(s.techs.includes('writing'))notes.push({title:'Ink and memory',text:'Their scribes record this century on clay. The memory tablet remembers another age.'});
  if(s.cities.some(c=>c.buildings.includes('canal')))notes.push({title:'Water moves',text:'We built something I remember seeing only as a ruin. Perhaps history was never fixed.'});
- if(s.techs.includes('astronomy'))notes.push({title:'The stars',text:'The constellations are almost right. The missing seconds in my machine begin to make sense.'});
- if(s.techs.includes('electricity'))notes.push({title:'The first spark',text:'The battery accepted the charge. For the first time since arrival, I heard the familiar hum.'});
+ if(s.techs.includes('astronomy'))notes.push({title:'The stars',text:'The constellations are almost right. The markings on the gateway begin to match the stars.'});
+ if(s.techs.includes('electricity'))notes.push({title:'The first spark',text:'The ancient stone answered the first spark. The gate was never dead.'});
  if(s.log.some(l=>l.text.startsWith('Temporal echo:')))notes.push({title:'An echo',text:'A discovery arrived from a life I never lived. I have started to distrust the word impossible.'});
  return notes
 }
-export const GADGETS=Object.freeze({survey:{name:'Survey scanner',cost:1,desc:'Reveal unexplored land within three hexes of your traveler.'},archive:{name:'Future archive',cost:2,desc:'Extract 12 science from a damaged knowledge archive.'},medkit:{name:'Medical kit',cost:1,desc:'Restore up to 40 HP to a friendly damaged military unit within two hexes.'},echo:{name:'Temporal echo',cost:2,desc:'Recover a discovery from a different timeline if you have its prerequisites.'}})
+export const GADGETS=Object.freeze({survey:{name:'Wayfinder stone',cost:1,desc:'Reveal unexplored land within three hexes of your traveler.'},archive:{name:'Memory tablet',cost:2,desc:'Extract 12 science from an ancient memory tablet.'},medkit:{name:'Healing relic',cost:1,desc:'Restore up to 40 HP to a friendly damaged military unit within two hexes.'},echo:{name:'Temporal echo',cost:2,desc:'Recover a discovery from a different timeline if you have its prerequisites.'}})
+export function nearbyGates(s,map){const hero=s.units.find(u=>u.type==='traveler');if(!hero)return [];return map.filter(t=>t.site&&s.explored.includes(t.i)&&distance(hero.tile,t.i)<=1&&!(s.attunedGates||[]).includes(t.i)).map(t=>t.i)}
+export function knownGates(s,map){return map.filter(t=>t.site&&s.explored.includes(t.i)).map(t=>({tile:t.i,attuned:(s.attunedGates||[]).includes(t.i)}))}
 export function travelerStatus(s){
  const present=s.traveler||{anchor:(s.units.find(u=>u.type==='traveler')||s.units.find(u=>u.type==='scout'))?.id??null,charge:6,used:0,max:6};
  const anchor=s.units.find(u=>u.id===present.anchor)||null;
@@ -80,7 +83,7 @@ export function recoverEcho(engine,archive,tech,branch){
  const old=current(archive),option=echoOptions(archive).find(t=>t.tech===tech&&t.branch===branch);
  if(!option)return {state:old,error:'No eligible discovery in that alternate timeline.'};
  if(old.victory)return {state:old,error:'Fork history to recover discoveries after the era ends.'};
- const t=travelerStatus(old);if(t.charge<2)return {state:old,error:'Not enough battery charge.'};
+ const t=travelerStatus(old);if(t.charge<2)return {state:old,error:'Not enough relic charge.'};
  const s=clone(old);s.traveler={anchor:t.anchor?.id??null,charge:t.charge-2,max:t.max,used:(t.used||0)+1};s.techs.push(tech);if(s.research===tech)s.research=null;log(s,'Temporal echo: '+option.name+' recovered from '+option.branchName+' (turn '+option.turn+').');s.score=score(engine,s);
  return {state:freeze(s),error:''};
 }
@@ -127,7 +130,7 @@ export const RELICS={astrolabe:['Ancient astrolabe','+1 science per city',3],ves
 export const society=s=>s.society??{worldview:null,values:[],cohesion:60,claim:null,throne:0}
 export function throneLevel(s){const pop=s.cities.reduce((n,c)=>n+c.pop,0),megas=s.cities.flatMap(c=>c.buildings).filter(k=>PROJECTS[k]?.type==='megaproject').length;return s.techs.includes('electricity')&&megas>=2?3:megas>=1?2:pop>=3||s.cities.length>=2?1:0}
 export const THRONES=[['Founders’ shelter','Found a city'],['Timber hall','Reach three population or two cities'],['Stone palace','Complete a megaproject'],['Council of ages','Discover electricity and complete two megaprojects']]
-function societyYields(s,base){const v=[...base],b=society(s);for(const key of b.values){const idx=VALUES[key]?.[2];if(idx>=0)v[idx]++}for(const key of s.relics||[]){const idx=RELICS[key]?.[2];if(idx>=0)v[idx]++}if(b.claim?.tested){const q=CLAIMS[b.claim.key];if(q?.[1])v[q[3]]++;else{v[1]=Math.max(0,v[1]-1);v[3]=Math.max(0,v[3]-2)}}return v}
+function societyYields(s,base){const v=[...base],b=society(s);if(b.cohesion>=85)v[1]++;else if(b.cohesion<=35)v[0]=Math.max(0,v[0]-1);for(const key of b.values){const idx=VALUES[key]?.[2];if(idx>=0)v[idx]++}for(const key of s.relics||[]){const idx=RELICS[key]?.[2];if(idx>=0)v[idx]++}if(b.claim?.tested){const q=CLAIMS[b.claim.key];if(q?.[1])v[q[3]]++;else{v[1]=Math.max(0,v[1]-1);v[3]=Math.max(0,v[3]-2)}}return v}
 function examine(b){if(!b.claim||b.claim.tested)return false;b.claim={...b.claim,tested:true};return true}
 function advanceSociety(s){const b=society(s);if(!s.society)return;s.society={...b,values:[...b.values],claim:b.claim?{...b.claim}:null};const next=s.society;if(next.claim&&!next.claim.tested&&s.turn-next.claim.adopted>=3){examine(next);log(s,'Evidence: '+CLAIMS[next.claim.key][2])}next.cohesion=Math.max(0,Math.min(100,next.cohesion+(next.values.includes('solidarity')?2:0)-(next.claim?.tested&&!CLAIMS[next.claim.key][1]?3:0)))}
 export function economy(engine,s,map,c,own=owners(s)){let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let ranked=tiles.filter(k=>k!==c.tile).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>(b[1][0]*2+b[1][1]*1.3+b[1][2])-(a[1][0]*2+a[1][1]*1.3+a[1][2])||a[0]-b[0]);let worked=[c.tile,...ranked.slice(0,Math.min(c.pop,5)).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=s.rivals.filter(r=>r.treaty).length*(s.techs.includes('navigation')?3:2);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade]);let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>s.improvements[k]==='mine').length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);adjusted=societyYields(s,adjusted);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
@@ -233,18 +236,21 @@ case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneL
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
 case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile];for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,u.type==='scout'?2:1);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
 case 'rally':{if(!u||u.type!=='traveler'||!u.mp||u.rallied)return bad('Atlas can rally once per turn');const troops=s.units.filter(q=>q.id!==u.id&&isMilitary(q)&&distance(q.tile,u.tile)<=2&&!q.rallied);if(!troops.length)return bad('No nearby troops to rally');for(const q of troops)q.rallied=true;u.mp--;u.rallied=true;log(s,'Atlas rallies nearby troops (+5 attack this turn).');break;}
+case 'attune-gate':{
+ const hero=s.units.find(q=>q.type==='traveler');if(!hero||!hero.mp||!nearbyGates(s,map).includes(action.tile))return bad('Atlas must be next to an unawakened known ruin with movement remaining');
+ const t=travelerStatus(s);s.attunedGates=[...(s.attunedGates||[]),action.tile];hero.mp--;s.traveler={anchor:hero.id,charge:Math.min(t.max,t.charge+2),max:t.max,used:t.used};s.science+=4;reveal(s,action.tile,3);log(s,'Ancient gate awakened: +4 science and up to 2 relic charges.');break;}
 case 'gadget':{
  const t=travelerStatus(s),g=GADGETS[action.gadget];if(!g||action.gadget==='echo')return bad('Unknown traveler device');
  if(s.factionName)return bad('Only the traveler has these gadgets');
- if(t.charge<g.cost)return bad('Not enough battery charge');
- if(action.gadget==='survey'){if(t.tile==null||around(t.tile,3).every(k=>s.explored.includes(k)))return bad('No unexplored land in scanner range. Move the traveler.');reveal(s,t.tile,3);log(s,'Survey scanner maps the surrounding land.')}
- if(action.gadget==='archive'){s.science+=12;log(s,'Future archive restores 12 science.')}
- if(action.gadget==='medkit'){const q=s.units.find(q=>q.id===action.unit);if(!q||!isMilitary(q)||health(q)>=100||distance(q.tile,t.tile)>2)return bad('Choose a wounded friendly military unit near the traveler');q.hp=Math.min(100,health(q)+40);log(s,'Medical kit restores '+PROJECTS[q.type].name+' health.')}
+ if(t.charge<g.cost)return bad('Not enough relic charge');
+ if(action.gadget==='survey'){if(t.tile==null||around(t.tile,3).every(k=>s.explored.includes(k)))return bad('No unexplored land in scanner range. Move the traveler.');reveal(s,t.tile,3);log(s,'Wayfinder stone maps the surrounding land.')}
+ if(action.gadget==='archive'){s.science+=12;log(s,'Memory tablet restores 12 science.')}
+ if(action.gadget==='medkit'){const q=s.units.find(q=>q.id===action.unit);if(!q||!isMilitary(q)||health(q)>=100||distance(q.tile,t.tile)>2)return bad('Choose a wounded friendly military unit near the traveler');q.hp=Math.min(100,health(q)+40);log(s,'Healing relic restores '+PROJECTS[q.type].name+' health.')}
  s.traveler={anchor:t.anchor?.id??null,charge:t.charge-g.cost,max:t.max,used:(t.used||0)+1};break;
 }
 case 'recharge':{
- const t=travelerStatus(s);if(!s.techs.includes('electricity')||s.gold<20||t.charge>=t.max)return bad('Recharge requires electricity, 20 gold and an empty battery slot.');
- s.gold-=20;s.traveler={anchor:t.anchor?.id??null,charge:Math.min(t.max,t.charge+2),max:t.max,used:t.used};log(s,'Electricity recharges the traveler battery.');break;
+ const t=travelerStatus(s);if(!s.techs.includes('electricity')||s.gold<20||t.charge>=t.max)return bad('Recharge requires electricity, 20 gold and an empty relic slot.');
+ s.gold-=20;s.traveler={anchor:t.anchor?.id??null,charge:Math.min(t.max,t.charge+2),max:t.max,used:t.used};log(s,'Electricity recharges the traveler relics.');break;
 }
 case 'war':{const r=s.rivals[action.rival];if(!r||r.unavailable||r.defeated||r.war||!r.cities.some(c=>s.explored.includes(c.tile)))return bad('Contact a rival before declaring war');r.war=true;r.treaty=false;log(s,'War declared on '+r.name+'.');break;}
 case 'peace':{const r=s.rivals[action.rival];if(!r?.war)return bad('No active war');r.war=false;r.peaceUntil=s.turn+15;log(s,'Armistice with '+r.name+'.');break;}
