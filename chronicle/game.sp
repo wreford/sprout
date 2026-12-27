@@ -128,3 +128,14 @@ veteran-rank : [xp |
 veteran-award : [xp attacking defeated |
   (xp + (if (attacking) [2, 1]) + (if (defeated) [2, 0])) min 12
 ]
+
+-- A single pact per relationship. Both parties receive the same class of
+-- benefit, modified by their own infrastructure and maritime technology.
+treaty-yield : [kind navigation market library granary |
+  kind match [
+    "commerce", [0, 0, 2 + navigation + market, 0],
+    "knowledge", [0, 0, 1 + navigation, 1 + library],
+    "provision", [2 + granary, 0, 1 + navigation, 0],
+    any, [0, 0, 2 + navigation, 0]
+  ]
+]

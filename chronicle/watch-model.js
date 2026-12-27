@@ -1,7 +1,7 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import * as G from './game-model.js?v=32-veterans-20261227';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=32-veterans-20261227';
+import * as G from './game-model.js?v=33-diplomacy-20261227';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=33-diplomacy-20261227';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed){
@@ -56,7 +56,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(const c of after.cities){const old=oldCities.get(c.id);for(const b of c.buildings)if(!old?.buildings.includes(b)&&G.PROJECTS[b]?.type==='megaproject')add('wonder',G.PROJECTS[b].name+' completed',c.name+' · '+G.PROJECTS[b].desc,c.tile,88,{wonder:b})}
  for(let j=0;j<after.rivals.length;j++){
   const r=after.rivals[j],old=before.rivals[j];if(!old)continue;
-  if(r.treaty&&!old.treaty)add('trade','Treaty with '+r.name,'A new trade agreement benefits both civilizations.',r.cities[0]?.tile??capital,81,{leader:r.leaderId})
+  if(r.treaty&&(!old.treaty||G.treatyKind(r)!==G.treatyKind(old)))add('trade',G.TREATY_TYPES[G.treatyKind(r)].name+' with '+r.name,G.TREATY_TYPES[G.treatyKind(r)].description,r.cities[0]?.tile??capital,81,{leader:r.leaderId})
   if(r.war&&!old.war)add('rival',r.name+' declares war','The two civilizations are now at war.',r.cities[0]?.tile??capital,85,{leader:r.leaderId})
   if(r.cities.length>old.cities.length){const c=r.cities.find(c=>!old.cities.some(o=>o.id===c.id));if(c)add('rival',r.name+' expands',c.name+' · '+r.cities.length+' cities.',c.tile,68,{leader:r.leaderId})}
  }

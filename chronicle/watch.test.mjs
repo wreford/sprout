@@ -11,3 +11,8 @@ test('scene recipes describe only real world changes and can be composed without
  const seed=824200,old=G.newLanding(seed),s=G.clone(old);s.turn=3;s.techs=['masonry'];const m=G.makeMap(seed,old.arrival.region);
  const events=collectWatchEvents(old,s,m);assert.equal(events[0].kind,'research');assert.equal(events[0].title,'Masonry discovered');assert.equal(sceneRecipe(events[0],s).atlas,'research')
 })
+
+test('watch events distinguish negotiated trade and actual pact revisions',()=>{
+ const old=G.newWorld(),s=G.clone(old);const m=G.makeMap(old.seed);s.rivals[0].treaty=true;s.rivals[0].tradeType='knowledge';const first=collectWatchEvents(old,s,m).find(e=>e.kind==='trade');assert.match(first.title,/Scholarly exchange/);assert.equal(sceneRecipe(first,s).atlas,'trade');
+ const t=G.clone(s);t.rivals[0].tradeType='provision';const changed=collectWatchEvents(s,t,m).find(e=>e.kind==='trade');assert.match(changed.title,/Grain compact/);assert(!collectWatchEvents(t,t,m).some(e=>e.kind==='trade'));
+});

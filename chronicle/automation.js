@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=32-veterans-20261227'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=32-veterans-20261227'
+import * as G from './game-model.js?v=33-diplomacy-20261227'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=33-diplomacy-20261227'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -83,7 +83,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
  if(u.type==='envoy'){
    const targets=s.rivals.flatMap((r,j)=>r.treaty||r.unavailable||r.war||r.defeated?[]:r.cities.filter(c=>seen.has(c.tile)).map(c=>({rival:j,tile:c.tile}))).sort((a,b)=>G.distance(u.tile,a.tile)-G.distance(u.tile,b.tile)||a.rival-b.rival||a.tile-b.tile)
    for(const target of targets){
-     if(G.distance(u.tile,target.tile)<=2){if(settings.allowTrade&&s.gold>=12)return {type:'trade',unit:u.id,rival:target.rival};continue}
+     if(G.distance(u.tile,target.tile)<=2){if(settings.allowTrade&&s.gold>=12)return {type:'trade',unit:u.id,rival:target.rival,kind:G.treatyChoice(focus)};continue}
      const candidates=G.around(target.tile,2).filter(k=>seen.has(k)&&dry(map[k].terrain)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);
      const step=towardKnown(engine,s,map,u,reachable,candidates,plan);if(step)return step
    }

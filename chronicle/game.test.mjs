@@ -139,6 +139,7 @@ test('envoys can be governed, but treaties require the explicit fictional-gold t
  const config={...DEFAULT_AUTO,envoys:true};const before=s.gold;
  const safe=planAutomation(E,s,world,config);assert(!safe.steps.some(a=>a.type==='trade'));assert.equal(safe.state.gold,before);
  const trade=planAutomation(E,s,world,{...config,allowTrade:true});assert.equal(trade.state.gold,before-12);assert(trade.state.rivals[0].treaty);assert(trade.steps.some(a=>a.type==='trade'));
+ const science=planAutomation(E,s,world,{...config,focus:'science',allowTrade:true});assert.equal(G.treatyKind(science.state.rivals[0]),'knowledge');
 })
 
 test('combat preview and Sprout damage agree, peace rejects attacks, war enables them',()=>{
@@ -339,4 +340,23 @@ test('a survivor gains kill XP; old save units without experience start as recru
  const preview=G.attackPreview(s,world,u,G.combatTargets(s,u).find(v=>v.id===t.id),E);assert.equal(preview.xpGain,4);
  const next=go(E,s,{type:'attack',unit:u.id,target:t.id,rival:0,kind:'unit'});assert.equal(next.units.find(v=>v.id===u.id).xp,4);assert(!next.rivals[0].units.some(v=>v.id===t.id));
  assert.equal(G.veteranXP(u),0);assert.equal(G.veteranRank(u,E),0);assert.equal(G.veteranName(u),'Recruit');
+});
+
+test('four explicit trade pacts change real city yields and both factions share the pact',()=>{
+ const base=G.clone(state()),city=base.cities[0];city.buildings=['market','granary','library'];base.techs=['navigation'];base.rivals[0].cities[0].tile=G.adjacent(city.tile)[0];base.rivals[0].units=[];base.explored=[...new Set([...base.explored,base.rivals[0].cities[0].tile])];
+ const envoy={id:base.nextId++,type:'envoy',tile:city.tile,home:city.id,mp:2};base.units.push(envoy);base.gold=30;const no=G.economy(E,base,world,city);
+ for(const [kind,expected] of [['standard',[0,0,3,0]],['commerce',[0,0,4,0]],['knowledge',[0,0,2,2]],['provision',[3,0,2,0]]]){
+  const n=go(E,base,{type:'trade',unit:envoy.id,rival:0,kind});assert.equal(n.gold,18);assert.equal(G.treatyKind(n.rivals[0]),kind);assert.equal(n.rivals[0].tradeSince,base.turn);assert(!n.units.some(u=>u.id===envoy.id));assert.equal(base.rivals[0].treaty,false);
+  assert.deepEqual(G.treatyReport(E,n,kind),expected);const after=G.economy(E,n,world,n.cities[0]);assert.deepEqual([after.food-no.food,after.prod-no.prod,after.gold-no.gold,after.science-no.science],expected);
+  const perspective=G.rivalPerspective(n,0);assert.equal(G.treatyKind(perspective.rivals[0]),kind);assert(G.activeTreaty(perspective.rivals[0]));
+  assert.deepEqual(G.treatyYield(null,n,n.cities[0],kind),expected);
+ }
+});
+test('renegotiation costs gold, respects cooldown, detaches income on war and preserves legacy treaty',()=>{
+ let base=G.clone(state()),c=base.cities[0];base.rivals[0].treaty=true;base.rivals[0].tradeType='commerce';base.rivals[0].tradeSince=base.turn;base.gold=30;base.explored.push(base.rivals[0].cities[0].tile);
+ assert(G.transition(E,base,world,{type:'renegotiate',rival:0,kind:'knowledge'}).error);
+ base.turn+=5;const next=go(E,base,{type:'renegotiate',rival:0,kind:'knowledge'});assert.equal(next.gold,24);assert.equal(G.treatyKind(next.rivals[0]),'knowledge');assert.equal(G.treatyKind(base.rivals[0]),'commerce');
+ assert(G.transition(E,next,world,{type:'renegotiate',rival:0,kind:'provision'}).error);
+ const war=go(E,next,{type:'war',rival:0});assert(!G.activeTreaty(war.rivals[0]));assert.deepEqual(G.treatyIncome(E,war,war.cities[0]),[0,0,0,0]);assert.equal(war.rivals[0].tradeType,undefined);
+ const legacy=G.clone(base);delete legacy.rivals[0].tradeType;assert.equal(G.treatyKind(legacy.rivals[0]),'standard');assert.deepEqual(G.treatyYield(E,legacy,c,'standard'),[0,0,2,0]);
 });
