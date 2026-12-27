@@ -25,3 +25,9 @@ test('paired strategy comparison shares identical map seed and actual rules',asy
  const r=await simulateBatch(source,{games:1,turns:3,seed:824199,policy:'paired',mode:'simd'});
  assert.equal(r.seedCount,1);assert.equal(r.games,4);assert.equal(new Set(r.results.map(x=>x.seed)).size,1);assert.equal(new Set(r.results.map(x=>x.policy)).size,4);assert.equal(r.rankings,285);
 })
+
+test('full campaign simulation actually settles random region and runs the new victory rules on both backends',async()=>{
+ const config={games:1,turns:4,campaign:true,includeState:true,seed:824199};
+ const a=await simulateBatch(source,{...config,mode:'cached'}),b=await simulateBatch(source,{...config,mode:'simd'});
+ assert.deepEqual(a.results,b.results);assert(a.campaign);const s=a.results[0].state;assert.equal(s.campaign.version,2);assert(s.arrival);assert(s.cities.length>=1);assert(s.units.some(u=>u.type==='traveler'));
+})

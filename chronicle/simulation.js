@@ -1,9 +1,9 @@
 // Deterministic autoplay of the actual game model, not a surrogate formula.
 // Optional SIMD/GPU accelerates only the map's pure settlement site ranking.
-import {createEngine} from './engine.js?v=27-sprout-strategy-20261227'
-import * as G from './game-model.js?v=27-sprout-strategy-20261227'
+import {createEngine} from './engine.js?v=28-victory-paths-20261227'
+import * as G from './game-model.js?v=28-victory-paths-20261227'
 import {scoreSIMD,scoreGPU,scoreJS} from './kernels.js'
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=27-sprout-strategy-20261227'
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=28-victory-paths-20261227'
 const now=()=>performance.now()
 const defaultRule='settlement-value : [food prod gold dist | food * 4 + (prod * 3) + (gold * 2) - dist]'
 export const POLICIES=['balanced','expansion','science','industry']
@@ -17,14 +17,14 @@ export function policyTurn(engine,s,map,rank,policy){
  s=planAutomation(engine,s,map,{...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:policy},new Set(),{},96,rank).state
  return action(engine,s,map,{type:'turn'})
 }
-export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,onProgress=()=>{}}={}){
-  games=Math.max(1,Math.min(128,Math.trunc(games)));turns=Math.max(1,Math.min(100,Math.trunc(turns)))
+export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,onProgress=()=>{}}={}){
+  games=Math.max(1,Math.min(128,Math.trunc(games)));turns=Math.max(1,Math.min(campaign?120:100,Math.trunc(turns)))
   if(!Number.isFinite(seed))throw Error('Seed must be finite')
   const accelerated=mode==='simd'||mode==='gpu'||mode==='js',start=now()
   if(accelerated&&!source.includes(defaultRule))throw Error('Accelerator requires the original settlement ranking rule; select Sprout for edited rules.')
   const engine=await createEngine(source,{cache:mode!=='uncached',aot:mode!=='uncached',flat})
   const initMs=now()-start
-  const perSeed=policy==='paired'?POLICIES.length:1,seedCount=games;games*=perSeed;const maps=Array.from({length:seedCount},(_,i)=>G.makeMap(seed+i*991)),rows=maps.flatMap(map=>map.map((_,i)=>rowFor(engine,map,i)))
+  const perSeed=policy==='paired'?POLICIES.length:1,seedCount=games;games*=perSeed;const maps=Array.from({length:seedCount},(_,i)=>G.makeMap(seed+i*991,campaign?G.arrivalForSeed(seed+i*991).region:null)),rows=maps.flatMap(map=>map.map((_,i)=>rowFor(engine,map,i)))
   const setupMs=now()-start-initMs
   let kernel
   if(mode==='simd')kernel=await scoreSIMD(rows)
@@ -37,7 +37,8 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
   const validationMs=now()-validationStart
   let results=[],totalTurns=0,loopStart=now()
   for(let i=0;i<games;i++){
-    const mi=Math.floor(i/perSeed);let s=G.newWorld(seed+mi*991),chosen=policy==='mixed'||policy==='paired'?POLICIES[i%POLICIES.length]:policy
+    const mi=Math.floor(i/perSeed);let s=campaign?G.newLanding(seed+mi*991):G.newWorld(seed+mi*991),chosen=policy==='mixed'||policy==='paired'?POLICIES[i%POLICIES.length]:policy
+    if(campaign)s=action(engine,s,maps[mi],{type:'settle',unit:s.units.find(u=>u.type==='settler').id});
     let rank=kernel.values.subarray(mi*G.N,(mi+1)*G.N)
     let t=0
     for(;t<turns&&!s.victory;t++){const next=policyTurn(engine,s,maps[mi],rank,chosen);if(next===s)break;s=next;totalTurns++}
@@ -46,5 +47,5 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
     if(typeof setTimeout==='function'&&i%4===3)await new Promise(resolve=>setTimeout(resolve,0))
   }
   const simulationMs=now()-loopStart
-  return {games,seedCount,paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
+  return {games,seedCount,campaign,paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
 }

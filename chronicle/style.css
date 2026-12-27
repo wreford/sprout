@@ -365,3 +365,7 @@ dialog:has(.production-choice) #dialog-content{max-height:calc(86dvh - 72px)}
 
 .home-landscape{background-position:var(--face-x,50%) center;transform-origin:var(--face-x,50%) 60%}
 @media(max-height:650px){.home-landscape{top:5%;bottom:-3%}.home-title img{width:31px;height:31px}.home-title h1{font-size:clamp(26px,8vw,36px)}.home-rule{margin:4px auto 4px}.home-title .home-subtitle{font-size:10px}.home-title>p:first-of-type{margin:2px 0 4px}}
+
+.victory-card{padding:10px;border:1px solid #504b40;border-radius:6px;background:#111820;margin:8px 0}.victory-card.completed{border-color:#81b896}.victory-card h3{margin:0;font:600 17px Georgia,serif}.victory-card>p{margin:4px 0 8px;font-size:12px;color:#aebdc5}.victory-goal{display:grid;grid-template-columns:1fr auto;gap:3px 7px;font-size:12px;margin:6px 0}.victory-goal>b{color:#e4cb91;font-size:11px}.victory-goal .progress{grid-column:1/-1;margin:0;height:4px}
+
+.victory-banner .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.victory-banner .actions>button{min-width:0;font-size:11px;padding:6px 3px;min-height:36px}.victory-banner>p{font-size:12px;margin:4px 0 8px}

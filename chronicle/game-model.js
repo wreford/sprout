@@ -1,8 +1,8 @@
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=27-sprout-strategy-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=28-victory-paths-20261227';
 export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=27-sprout-strategy-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=28-victory-paths-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=27-sprout-strategy-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=28-victory-paths-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -166,7 +166,7 @@ export function newWorld(seed=824199){let s={seed,turn:1,nextId:1,cities:[],unit
 // New games begin before the first settlement; old timelines retain their original history.
 export const originTile=s=>s.cities[0]?.tile??s.units.find(u=>u.type==='settler')?.tile??s.units[0]?.tile??id(7,9)
 export function newLanding(seed=824199){
- const s=clone(newWorld(seed)),start=id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrivalForSeed(seed);
+ const s=clone(newWorld(seed)),start=id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrivalForSeed(seed);s.campaign={version:2,turnLimit:120};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  // Historical rulers pulled into the same age by the fictional gateway.
@@ -195,6 +195,48 @@ function examine(b){if(!b.claim||b.claim.tested)return false;b.claim={...b.claim
 function advanceSociety(s){const b=society(s);if(!s.society)return;s.society={...b,values:[...b.values],claim:b.claim?{...b.claim}:null};const next=s.society;if(next.claim&&!next.claim.tested&&s.turn-next.claim.adopted>=3){examine(next);log(s,'Evidence: '+CLAIMS[next.claim.key][2])}next.cohesion=Math.max(0,Math.min(100,next.cohesion+(next.values.includes('solidarity')?2:0)+(s.leaderId==='ashoka'?1:0)-(next.claim?.tested&&!CLAIMS[next.claim.key][1]?3:0)))}
 export const WORK_POLICIES=Object.freeze({balanced:{name:'Balanced',w:[2,1.3,1]},growth:{name:'Food',w:[4,.8,.5]},industry:{name:'Industry',w:[.8,4,.5]},commerce:{name:'Trade',w:[1,.9,4]}});
 export function economy(engine,s,map,c,own=owners(s)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let ranked=tiles.filter(k=>k!==c.tile).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...ranked.slice(0,Math.min(c.pop,5)).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=s.rivals.filter(r=>r.treaty).length*(s.techs.includes('navigation')?3:2);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade]);let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>s.improvements[k]==='mine').length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);adjusted=societyYields(s,adjusted);const bonuses=leaderYields(s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
+const victoryNames=['Conquest victory','Celestial victory','Federation victory','Gateway victory','Heritage victory'];
+const campaignFacts=(s,map)=>({
+ cities:s.cities.length,rivalsLeft:s.rivals.filter(r=>!r.defeated).length,
+ celestial:s.cities.some(c=>c.buildings.includes('celestial')),wonders:new Set(s.cities.flatMap(c=>c.buildings).filter(k=>PROJECTS[k]?.type==='megaproject')).size,
+ techs:s.techs.length,prestige:s.score||0,treaties:s.rivals.filter(r=>r.treaty&&!r.defeated&&!r.war).length,gold:s.gold,navigation:s.techs.includes('navigation'),
+ worlds:new Set((s.expeditions||[]).map(e=>e.world)).size,gateTarget:Math.min(3,map.filter(t=>t.site).length)
+});
+function campaignFlags(engine,f){
+ return engine.runPolicy('campaign-goals',[f.cities,f.rivalsLeft,f.celestial,f.wonders,f.techs,f.prestige,f.treaties,f.gold,f.navigation,f.worlds,f.gateTarget]);
+}
+export function campaignProgress(engine,s,map){
+ const f=campaignFacts(s,map),goal=(label,value,target)=>({label,value,target,done:value>=target});
+ if(s.campaign?.version!==2)return [
+  {name:'Conquest',goals:[goal('Rival civilizations defeated',3-f.rivalsLeft,3)]},
+  {name:'Celestial',goals:[goal('Cities',f.cities,3),goal('Celestial Atlas',Number(f.celestial),1)]},
+  {name:'Prestige',goals:[goal('Cities',f.cities,3),goal('Technologies',f.techs,4),goal('Prestige',f.prestige,140)]}
+ ].map(p=>({...p,complete:p.goals.every(g=>g.done)}));
+ const paths=[
+  {name:'Conquest',description:'Unite the map under one civilization.',goals:[goal('Rivals defeated',3-f.rivalsLeft,3)]},
+  {name:'Celestial',description:'Finish the Celestial Atlas and chart the heavens.',goals:[goal('Cities',f.cities,3),goal('Celestial Atlas',Number(f.celestial),1)]},
+  {name:'Federation',description:'Prosper through peaceful commerce and diplomacy.',goals:[goal('Cities',f.cities,3),goal('Active treaties',f.treaties,3),goal('Gold reserves',f.gold,180),goal('Navigation',Number(f.navigation),1)]},
+  {name:'Gateway',description:'Atlas returns with discoveries from the worlds beyond.',goals:[goal('Cities',f.cities,3),goal('Technologies',f.techs,5),goal('Other worlds explored',f.worlds,Math.max(1,f.gateTarget))],unavailable:!f.gateTarget},
+  {name:'Heritage',description:'Build a civilization of lasting wonders.',goals:[goal('Cities',f.cities,3),goal('Unique megaprojects',f.wonders,4),goal('Technologies',f.techs,5),goal('Prestige',f.prestige,180)]}
+ ];
+ const flags=campaignFlags(engine,f);return paths.map((p,i)=>({...p,complete:flags[i]}))
+}
+export function campaignOutcome(engine,s,map){
+ if(s.campaign?.freeplay)return '';
+ const f=campaignFacts(s,map);
+ if(s.campaign?.version===2){
+  const flags=campaignFlags(engine,f),winner=flags.findIndex(Boolean);
+  if(winner>=0)return victoryNames[winner];
+  if(s.rivals.some(r=>r.victory))return 'A rival claims the era';
+  if(s.turn>=s.campaign.turnLimit)return s.score>Math.max(...s.rivals.filter(r=>!r.defeated).map(r=>r.score||0),0)?'Prestige victory · Era completed':'A rival claims the era';
+ }else{
+  if(f.rivalsLeft===0)return 'Conquest victory';
+  if(f.cities>=3&&f.celestial)return 'Celestial victory';
+  if(f.prestige>=140&&f.cities>=3&&f.techs>=4)return 'Prestige victory';
+  if(s.rivals.some(r=>r.victory)||s.turn>=100)return 'A rival claims the era';
+ }
+ return '';
+}
 export function score(engine,s){return engine.run('civic-score',[s.cities.length,s.cities.reduce((a,c)=>a+c.pop,0),s.techs.length,s.cities.flatMap(c=>c.buildings).filter(p=>PROJECTS[p]?.type==='megaproject').length,s.rivals.filter(r=>r.treaty).length])}
 // One path-search implementation serves manual travel, previews and automation.
 // Use a stable heap instead of sorting the complete frontier on every visit.
@@ -277,7 +319,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  if(p.rivals[0].defeated){s.victory='Defeat · '+r.name+' captures the capital';log(s,s.victory)}
  for(const event of p.log.filter(x=>x.text.includes(' attacks ')||x.text.includes(' captures ')))log(s,event.text);
  for(const key of ['cities','units','explored','techs','research','science','gold','society','relics'])if(p[key]!==undefined)r[key]=p[key];
- r.tier=r.techs.length;r.score=score(engine,{...p,rivals:[p.rivals[0]]});r.victory=r.cities.length>=3&&(r.cities.some(c=>c.buildings.includes('celestial'))||r.score>=140&&r.techs.length>=4);
+ r.tier=r.techs.length;r.score=score(engine,{...p,rivals:[p.rivals[0]]});const rivalFlags=s.campaign?.version===2&&!s.campaign?.freeplay?campaignFlags(engine,campaignFacts({...p,score:r.score},map)):null;r.victory=s.campaign?.freeplay?false:rivalFlags?(rivalFlags[1]||rivalFlags[4]):(r.cities.length>=3&&(r.cities.some(c=>c.buildings.includes('celestial'))||r.score>=140&&r.techs.length>=4));
  s.nextId=p.nextId;s.improvements=p.improvements;s.sites=p.sites;
  if(r.cities.length>before)log(s,r.name+' founds '+r.cities.at(-1).name+'.');
  if(treaty&&!r.treaty)log(s,r.name+' opens a trade agreement.');r.treaty=treaty;
@@ -287,8 +329,16 @@ function advanceRival(engine,s,map,j,motions,battles){
 export const improvementFor=terrain=>terrain==='hill'?'mine':terrain==='desert'?'trade':['water','mountain'].includes(terrain)?null:'farm';
 export const IMPROVEMENT_NAMES={farm:'Farm',mine:'Mine',trade:'Trading post'};
 export function improvementPreview(engine,s,map,tile){const kind=improvementFor(map[tile].terrain);if(!kind)return null;const t=map[tile],irrigated=s.techs.includes('irrigation')?1:0,before=yields(engine,s,map,tile),after=engine.run('tile-yield',[t.terrain,t.resource,kind,irrigated]);return {kind,name:IMPROVEMENT_NAMES[kind],delta:after.map((v,i)=>v-before[i])}}
-export function transition(engine,old,map,action){let s=clone(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:old,error:msg});if(s.victory&&action.type!=='noop')return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
+export function transition(engine,old,map,action){let s=clone(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:old,error:msg});if(s.victory&&!['noop','continue-campaign'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
 switch(action.type){
+case 'extend-campaign':{
+ if(s.campaign?.version===2||s.victory)return bad('Extended campaign is already active or the era has ended');
+ s.campaign={version:2,turnLimit:Math.max(120,s.turn+30)};log(s,'Extended campaign: all five victory paths are open.');break;
+}
+case 'continue-campaign':{
+ if(!s.victory||!s.victory.includes('victory')||s.victory.startsWith('Defeat'))return bad('Win a journey before free play');
+ s.campaign={...(s.campaign||{version:1,turnLimit:100}),freeplay:true,achieved:s.victory};s.victory='';log(s,'Beyond the victory: the civilization endures.');break;
+}
 case 'work-policy':{if(!c||!Object.hasOwn(WORK_POLICIES,action.key))return bad('Select a city and valid land-work priority');c.workPolicy=action.key;break;}
 case 'choose-patron':{if(!s.cities.length||s.leaderId||!Object.hasOwn(LEADERS,action.key)||s.rivals.some(r=>r.leaderId===action.key))return bad('Choose one available historical patron after founding a city');s.leaderId=action.key;s.society={...society(s)};for(const q of s.units)if(signature(s,q.type)){q.variant=s.leaderId;q.mp=Math.min(q.mp,movement(q))}log(s,LEADERS[action.key].name+' joins the council. '+LEADERS[action.key].ability+'.');break;}
 case 'worldview':{if(!s.cities.length||!Object.hasOwn(WORLDVIEWS,action.key))return bad('Found a city and select a worldview');s.society={...society(s),worldview:action.key};break;}
@@ -357,7 +407,7 @@ case 'turn':{
  for(const u of s.units)if(!s.cities.some(c=>c.id===u.home))u.home=s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0]?.id;
  advanceEconomy(engine,s,map);
  for(let j=0;j<s.rivals.length&&!s.victory;j++)advanceRival(engine,s,map,j,rivalMotions,battles);
- s.score=score(engine,s);if(s.victory)break;if(s.rivals.every(r=>r.defeated)){s.victory='Conquest victory';log(s,'All rival empires surrendered.')}else if(s.cities.length>=3&&s.cities.some(c=>c.buildings.includes('celestial'))){s.victory='Celestial victory';log(s,'Your civilization has charted the skies.')}else if(s.score>=140&&s.cities.length>=3&&s.techs.length>=4){s.victory='Prestige victory';log(s,'Your civilization enters the annals of history.')}else if(s.rivals.some(r=>r.victory)||s.turn>=100){s.victory='A rival claims the era';log(s,'The chronicle ends. Fork history and try a new strategy.')}break;}
+ s.score=score(engine,s);if(s.victory)break;s.victory=campaignOutcome(engine,s,map);if(s.victory){const legacy={'Conquest victory':'All rival empires surrendered.','Celestial victory':'Your civilization has charted the skies.','Prestige victory':'Your civilization enters the annals of history.','A rival claims the era':'The chronicle ends. Fork history and try a new strategy.'};log(s,s.campaign?.version===2?s.victory+' · The chronicle ends.':legacy[s.victory]||s.victory)}break;}
 default:return bad('Unknown order');
 }
 const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:freeze(s),error:'',...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{})};

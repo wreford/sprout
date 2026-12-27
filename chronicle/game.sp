@@ -109,3 +109,14 @@ research-prospect : [tech mega buildings units children cities scouts growth-w i
 forecast-estimate : [priority delta horizon turns complete |
   delta + (priority * 0.55) + (if complete [(horizon - turns + 1) * 0.35, 0])
 ]
+
+-- Victory paths for the full campaign. One rule checks the same facts for
+-- both the player and rivals; host UI renders the corresponding milestones.
+campaign-goals : [cities rivals-left celestial wonders techs prestige treaties gold navigation worlds gate-target |
+  conquest : (rivals-left = 0)
+  celestial-win : (cities >= 3 and celestial)
+  federation : (cities >= 3 and (treaties >= 3) and (gold >= 180) and navigation)
+  discovery : (cities >= 3 and (techs >= 5) and (gate-target > 0) and (worlds >= gate-target))
+  heritage : (cities >= 3 and (wonders >= 4) and (techs >= 5) and (prestige >= 180))
+  [conquest, celestial-win, federation, discovery, heritage]
+]

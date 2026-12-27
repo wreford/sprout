@@ -287,3 +287,18 @@ test('home art has nine distinct assets, no immediate repeats, and no world chan
  for(const s of HOME_SCENES){assert(fs.existsSync(new URL('art/'+s.file.split('?')[0],import.meta.url)));assert(s.portal.every(x=>x>=0&&x<=100))}
  for(let previous=0;previous<9;previous++){const choices=Array.from({length:100},(_,i)=>nextHomeScene(previous,i/100));assert.equal(new Set(choices).size,8);assert(!choices.includes(previous));}
 })
+
+test('extended campaign has five attainable paths, old campaigns remain compatible, earned victory allows free play',()=>{
+ const seed=824199;let s=G.clone(G.newWorld(seed));assert.equal(G.campaignProgress(E,s,world).length,3);
+ const before=G.clone(s);s=go(E,s,{type:'extend-campaign'});assert.equal(s.campaign.version,2);assert.deepEqual(s.cities,before.cities);assert.equal(G.campaignProgress(E,s,world).length,5);assert.equal(G.newLanding(seed).campaign.version,2);
+ const setup=()=>{let q=G.clone(s);q.cities.push({...q.cities[0],id:70,name:'Harbour',tile:G.id(10,9),buildings:[]},{...q.cities[0],id:71,name:'Haven',tile:G.id(4,9),buildings:[]});q.score=G.score(E,q);return q};
+ let c=setup();c.rivals.forEach(r=>r.defeated=true);assert.equal(G.campaignOutcome(E,c,world),'Conquest victory');
+ c=setup();c.cities[0].buildings.push('celestial');assert.equal(G.campaignOutcome(E,c,world),'Celestial victory');
+ c=setup();c.rivals.forEach(r=>r.treaty=true);c.gold=190;c.techs=['navigation'];assert.equal(G.campaignOutcome(E,c,world),'Federation victory');
+ c=setup();c.techs=['irrigation','masonry','writing','sailing','currency'];c.expeditions=G.DIMENSIONS.slice(0,3).map(w=>({world:w.id,artifact:w.choices[0].artifact,tile:0,choice:0,turn:1}));assert.equal(G.campaignOutcome(E,c,world),'Gateway victory');
+ c=setup();c.techs=['irrigation','masonry','writing','sailing','currency'];c.cities[0].buildings=['canal','greatlibrary','aqueduct','observatory'];c.cities.forEach(city=>city.pop=6);c.score=G.score(E,c);assert.equal(G.campaignOutcome(E,c,world),'Heritage victory');
+ let old=G.clone(c);delete old.campaign;assert.equal(G.campaignOutcome(E,old,world),'Prestige victory');
+ c.turn=119;c.techs=[];c.cities[0].buildings=[];c.score=150;assert.equal(G.campaignOutcome(E,c,world),'');c.turn=120;c.rivals.forEach(r=>r.score=20);assert.equal(G.campaignOutcome(E,c,world),'Prestige victory · Era completed');
+ let final=G.clone(s);final.victory='Federation victory';const continued=go(E,final,{type:'continue-campaign'});assert.equal(continued.victory,'');assert.equal(continued.campaign.achieved,'Federation victory');assert.equal(continued.campaign.freeplay,true);assert.equal(G.campaignOutcome(E,continued,world),'');
+ const full=setup();full.rivals.forEach(r=>{r.treaty=true;r.units=[];r.cities[0].project='granary'});full.gold=200;full.techs=['navigation'];const won=go(E,full,{type:'turn'});assert.equal(won.victory,'Federation victory');assert.equal(go(E,won,{type:'continue-campaign'}).campaign.freeplay,true)
+})
