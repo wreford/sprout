@@ -13,7 +13,7 @@ const fixtures=[
  ['growth',[15,10,3]],['growth',[1,0,4]],
  ['production',[20,5,12]],['production',[1,5,12]],
  ['travel',['water',false,true]],['travel',['forest',true,false]],
- ['mega-yield',[8,5,3,2,1,0,1,1,0]],['adjacency-yield',[8,5,3,2,1,1,1,1]],['settlement-value',[5,4,3,2]],['research-cost',3],['civic-score',[3,12,5,1,2]],['rival-income',[5,3]],['border-pressure',[1,4,1]]
+ ['mega-yield',[8,5,3,2,1,0,1,1,0]],['adjacency-yield',[8,5,3,2,1,1,1,1]],['settlement-value',[5,4,3,2]],['research-cost',3],['civic-score',[3,12,5,1,2]],['rival-income',[5,3]],['border-pressure',[1,4,1]],['combat-damage',[34,88,10.5,7,0]],['combat-counter',[36,57,8.75]]
 ]
 for(const [word,args] of fixtures)try{e.run(word,args)}catch(error){console.error(word,error.message)}
 const entries=[...trace.values()]

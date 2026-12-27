@@ -101,3 +101,7 @@ dialog.context-popup{width:min(340px,calc(100vw - 24px));max-height:min(68dvh,49
 dialog{overflow:hidden}#dialog-content{max-height:calc(86dvh - 102px)}
 
 .auto-presets{margin:3px 0 10px;flex-wrap:nowrap}.auto-presets button{min-width:0;flex:1;padding-inline:4px;font-size:12px}
+
+.military-thumb{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid #d9bb79;border-radius:7px;color:#f2d18c;background:#182a3c;font-size:25px}.battle-choice small{display:block;color:#bcd1d5;margin-top:4px;font-size:12px}.quick-actions:has([data-do="combat"]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.quick-actions:has([data-do="combat"]) .quick-action{padding:4px 2px;min-width:0;flex-direction:column;gap:2px}.quick-actions:has([data-do="combat"]) .quick-action span{font-size:11px}
+
+#attention{max-width:100%;padding:5px 9px;border:1px solid #ecc974;color:#ffebad;background:#0e293aee;border-radius:5px;font-size:11px;font-weight:750;line-height:1.25;pointer-events:auto;text-align:center;min-height:28px;margin:0 auto 4px}#attention.danger,#next[data-kind=threat],.notice.danger{background:#a6322b;color:#fff1ca;border-color:#ffa487}.danger-text{color:#ffac9a}#next[data-kind=threat]{box-shadow:0 0 0 3px #ff937380,0 5px 14px #02070dbb}#map-info{display:flex;flex-direction:column}#next-text{max-width:64px;font-weight:800}

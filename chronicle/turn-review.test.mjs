@@ -31,3 +31,7 @@ test('map-first movement commits only a highlighted destination',()=>{
  assert(!canDirectMove(true,u,10,new Set([10])));assert(!canDirectMove(false,u,11,dest))
  assert(!canDirectMove(true,{...u,mp:0},11,dest));assert(!canDirectMove(true,null,11,dest))
 })
+test('visible threats come first and acknowledging does not move or mutate a unit',()=>{
+ const s=clone(newWorld());s.rivals[0].war=true;s.rivals[0].units=[{id:999,tile:s.cities[0].tile,type:'warrior',mp:2,hp:100}];
+ const p=pendingOrders(s);assert.equal(p.threats.length,1);assert.deepEqual(nextOrder(p),{kind:'threat',id:s.cities[0].id});assert.equal(pendingOrders(s,DEFAULT_REMINDERS,new Set(['threat:'+s.cities[0].id])).threats.length,0);
+})

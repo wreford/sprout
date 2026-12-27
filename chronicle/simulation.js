@@ -1,9 +1,9 @@
 // Deterministic autoplay of the actual game model, not a surrogate formula.
 // Optional SIMD/GPU accelerates only the map's pure settlement site ranking.
 import {createEngine} from './engine.js'
-import * as G from './game-model.js?v=14-strategy-20261227'
+import * as G from './game-model.js?v=15-combat-20261227'
 import {scoreSIMD,scoreGPU,scoreJS} from './kernels.js'
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=14-strategy-20261227'
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=15-combat-20261227'
 const now=()=>performance.now()
 const defaultRule='settlement-value : [food prod gold dist | food * 4 + (prod * 3) + (gold * 2) - dist]'
 export const POLICIES=['balanced','expansion','science','industry']
@@ -14,7 +14,7 @@ function rowFor(engine,map,k){
 function action(engine,state,map,order){const r=G.transition(engine,state,map,order);return r.error?state:r.state}
 export function policyTurn(engine,s,map,rank,policy){
  if(s.victory)return s
- s=planAutomation(engine,s,map,{...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,focus:policy},new Set(),{},96,rank).state
+ s=planAutomation(engine,s,map,{...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:policy},new Set(),{},96,rank).state
  return action(engine,s,map,{type:'turn'})
 }
 export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,onProgress=()=>{}}={}){

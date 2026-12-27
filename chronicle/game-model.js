@@ -1,4 +1,4 @@
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=14-strategy-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=15-combat-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -15,6 +15,9 @@ export const TECHS=[
 {id:'electricity',name:'Electricity',desc:'Unlock the national power grid',tier:4,req:'steam',icon:'ϟ'}
 ];
 export const PROJECTS={
+ warrior:{name:'Infantry',cost:16,type:'unit',icon:'⚔',desc:'Close-range frontline troops · strong defense'},
+ archer:{name:'Archer',cost:21,type:'unit',icon:'➶',req:'masonry',desc:'Ranged attack at two hexes · weak in melee'},
+ cavalry:{name:'Cavalry',cost:28,type:'unit',icon:'♞',req:'currency',desc:'Fast flanking unit · three movement'},
  scout:{name:'Scout',cost:12,type:'unit',icon:'⛺',desc:'Explore and discover ancient sites'},
  settler:{name:'Settler',cost:23,type:'unit',icon:'⚑',desc:'Found a new city'},
  builder:{name:'Builder',cost:15,type:'unit',icon:'⚒',desc:'Improve land and resources'},
@@ -47,7 +50,24 @@ export function adjacent(i){return NEIGHBORS[i]}
 const ranges=new Map()
 export function around(i,r){const key=r*N+i;let tiles=ranges.get(key);if(!tiles){tiles=Object.freeze(Array.from({length:N},(_,k)=>k).filter(k=>distance(i,k)<=r));ranges.set(key,tiles)}return tiles}
 export function makeMap(seed=824199){const start=id(7,9),rivals=[id(3,3),id(11,5),id(11,15)];return Array.from({length:N},(_,i)=>{let [x,y]=xy(i);const a=rnd(seed+i*41),b=rnd(seed+i*131+300),c=rnd(seed+i*67+421);let coast=(x===0||x===W-1||y===0||y===H-1)||(x<3&&y>6&&y<14&&a>.35)||(x>11&&y<4&&a>.4);let terrain=coast?'water':a<.35?'grass':a<.57?'forest':a<.75?'hill':a<.86?'desert':a<.94?'tundra':'mountain';if([start,...rivals].some(k=>distance(i,k)<=1)){terrain=b<.7?'grass':'forest'}let resource=terrain==='water'&&b>.74?'fish':terrain==='grass'&&b>.66?'grain':terrain==='hill'&&b>.59?'ore':terrain==='desert'&&b>.80?'gems':'';if(i===start)resource='grain';return freeze({i,terrain,resource,site:!coast&&terrain!=='mountain'&&c>.96&&distance(i,start)>2})})}
-function unit(s,type,tile,home=s.cities?.[0]?.id){return {id:s.nextId++,type,tile,home,mp:type==='scout'?3:2}}
+export const MILITARY=Object.freeze({warrior:{attack:34,defense:30,range:1,mp:2},archer:{attack:36,defense:16,range:2,mp:2},cavalry:{attack:39,defense:25,range:1,mp:3}})
+export const isMilitary=u=>!!MILITARY[u?.type]
+export const movement=u=>MILITARY[u.type]?.mp||(u.type==='scout'?3:2)
+export const health=u=>u.hp??100
+export const atWar=(s,j)=>!!s.rivals[j]?.war
+function unit(s,type,tile,home=s.cities?.[0]?.id){let u={id:s.nextId++,type,tile,home,mp:movement({type})};if(isMilitary(u))u.hp=100;return u}
+export function combatTargets(s,u){if(!isMilitary(u)||!u.mp)return [];const seen=new Set(s.explored);return s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=MILITARY[u.type].range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(MILITARY[u.type].range===1||(t.hp??100)>1))).map(t=>({...t,rival:j})))}
+export function attackPreview(s,map,u,target,engine=null){
+ const a=MILITARY[u.type];if(!a||!target)return null;
+ const d=MILITARY[target.type],dist=distance(u.tile,target.tile),terrain=map[target.tile].terrain;
+ const cover=(terrain==='forest'||terrain==='hill'?7:0)+(target.fortified?9:0);
+ const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
+ const defense=cityTarget?18:d?d.defense*.35:0,bonus=u.type==='cavalry'&&target.type==='archer'?10:0;
+ const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
+ const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
+ const counter=damage>=hp?0:cityTarget?Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35)))):0;
+ return {damage,counter,hp,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter}
+}
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn}}
 function reveal(s,tile,r){const seen=new Set(s.explored);for(const x of around(tile,r))seen.add(x);s.explored=[...seen].sort((a,b)=>a-b)}
 function log(s,text){s.log=[{turn:s.turn,text},...s.log].slice(0,40)}
@@ -61,7 +81,7 @@ export function score(engine,s){return engine.run('civic-score',[s.cities.length
 // One path-search implementation serves manual travel, previews and automation.
 // Use a stable heap instead of sorting the complete frontier on every visit.
 export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly=false}={}){
- const dist=new Map([[from,0]]),prev=new Map(),heap=[[0,from]],seen=knownOnly?new Set(s.explored):null,blocked=new Set(s.rivals.flatMap(r=>r.cities.map(c=>c.tile))),rail=s.cities.some(c=>c.buildings.includes('railway')),sailing=s.techs.includes('sailing'),costs=new Map();
+ const dist=new Map([[from,0]]),prev=new Map(),heap=[[0,from]],seen=knownOnly?new Set(s.explored):null,blocked=new Set(s.rivals.flatMap(r=>[...r.cities.map(c=>c.tile),...(r.war?(r.units||[]).map(u=>u.tile):[])])),rail=s.cities.some(c=>c.buildings.includes('railway')),sailing=s.techs.includes('sailing'),costs=new Map();
  const less=(a,b)=>a[0]<b[0]||a[0]===b[0]&&a[1]<b[1];
  const push=v=>{heap.push(v);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(!less(v,heap[p]))break;heap[i]=heap[p];i=p}heap[i]=v}
  const pop=()=>{const first=heap[0],last=heap.pop();if(heap.length){let i=0;while(2*i+1<heap.length){let j=2*i+1;if(j+1<heap.length&&less(heap[j+1],heap[j]))j++;if(!less(heap[j],last))break;heap[i]=heap[j];i=j}heap[i]=last}return first}
@@ -79,7 +99,8 @@ function advanceEconomy(engine,s,map,forecastCache=null){
  else q.production+=e.prod;
  }
  s.science+=science;if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=engine.run('research-cost',t.tier);if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');}}
- for(let u of s.units)u.mp=u.type==='scout'?3:2;
+ for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20);u.fortified=false;}u.mp=movement(u)}
+ for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
 
 }
 // Isolated development projection. Reuses exact economy and growth rules, but
@@ -115,21 +136,25 @@ function migrateRival(s,j){
  const tree=['irrigation','masonry','sailing','writing','currency','architecture','navigation','steam','astronomy','electricity'];
  r.techs=tree.slice(0,Math.min(r.tier||0,tree.length));if(r.techs.includes(r.research))r.research=null;
  for(const c of r.cities)reveal(r,c.tile,3);
- const capital=r.cities[0];r.units.push(unit(s,'scout',capital.tile,capital.id),unit(s,'builder',capital.tile,capital.id),unit(s,'settler',capital.tile,capital.id));
+ const capital=r.cities[0];if(!capital)return;r.units.push(unit(s,'scout',capital.tile,capital.id),unit(s,'builder',capital.tile,capital.id),unit(s,'settler',capital.tile,capital.id));
  r.focus=RIVAL_FOCUS[j]||'balanced';
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
  return {...r,seed:s.seed,turn:s.turn,nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
- factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',cities:s.cities,treaty:r.treaty},...other.map(({x})=>({name:x.name,cities:x.cities,treaty:false,unavailable:true}))]};
+ factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',cities:s.cities,units:s.units,treaty:r.treaty,war:r.war},...other.map(({x})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true}))]};
 }
 function advanceRival(engine,s,map,j,motions){
- migrateRival(s,j);const r=s.rivals[j],before=r.cities.length;
+ migrateRival(s,j);const r=s.rivals[j],before=r.cities.length;if(!before||r.defeated)return;
+ if(j===2&&s.turn>=18&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;log(s,r.name+' declares war.')}
  let p=clone(rivalPerspective(s,j));advanceEconomy(engine,p,map);
- const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,focus:r.focus};
+ const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:r.war?'military':r.focus};
  const plan=planAutomation(engine,freeze(p),map,settings,new Set(),{},64);
  p=clone(plan.state);motions.push(...plan.motions);
  const treaty=p.rivals[0].treaty;
+ s.units=p.rivals[0].units;s.cities=p.rivals[0].cities;
+ if(p.rivals[0].defeated){s.victory='Defeat · '+r.name+' captures the capital';log(s,s.victory)}
+ for(const event of p.log.filter(x=>x.text.includes(' attacks ')||x.text.includes(' captures ')))log(s,event.text);
  for(const key of ['cities','units','explored','techs','research','science','gold'])r[key]=p[key];
  r.tier=r.techs.length;r.score=score(engine,{...p,rivals:[p.rivals[0]]});r.victory=r.cities.length>=3&&(r.cities.some(c=>c.buildings.includes('celestial'))||r.score>=140&&r.techs.length>=4);
  s.nextId=p.nextId;s.improvements=p.improvements;s.sites=p.sites;
@@ -144,19 +169,40 @@ export function improvementPreview(engine,s,map,tile){const kind=improvementFor(
 export function transition(engine,old,map,action){let s=clone(old),motion=null,rivalMotions=[];const bad=msg=>({state:old,error:msg});if(s.victory&&action.type!=='noop')return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
 switch(action.type){
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
-case 'move':{if(!u)return bad('Select a unit first');let p=path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile];for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,u.type==='scout'?2:1);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
+case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;let p=path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile];for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,u.type==='scout'?2:1);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
+case 'war':{const r=s.rivals[action.rival];if(!r||r.unavailable||r.defeated||r.war||!r.cities.some(c=>s.explored.includes(c.tile)))return bad('Contact a rival before declaring war');r.war=true;r.treaty=false;log(s,'War declared on '+r.name+'.');break;}
+case 'peace':{const r=s.rivals[action.rival];if(!r?.war)return bad('No active war');r.war=false;r.peaceUntil=s.turn+15;log(s,'Armistice with '+r.name+'.');break;}
+case 'fortify':{if(!isMilitary(u)||!u.mp)return bad('Select a ready military unit');u.fortified=true;u.mp=0;break;}
+case 'attack':{
+ if(!u||!isMilitary(u)||!u.mp)return bad('Select a ready military unit');
+ const t=combatTargets(s,u).find(t=>t.id===action.target&&t.rival===action.rival&&t.kind===action.kind);
+ if(!t)return bad('Target out of range, not visible or not at war');
+ const r=s.rivals[t.rival],target=(t.kind==='city'?r.cities:r.units).find(v=>v.id===t.id),v=attackPreview(s,map,u,t,engine);
+ u.hp=v.remainingHP;u.mp=0;u.fortified=false;target.hp=v.targetHP;
+ log(s,(s.factionName||'Northstar')+' '+PROJECTS[u.type].name+' attacks '+(t.kind==='city'?t.name:r.name+' '+(PROJECTS[t.type]?.name||t.type))+' · '+v.damage+' damage, '+v.counter+' counter.');
+ if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
+ if(!target.hp){if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);
+ else if(MILITARY[u.type].range===1&&u.hp){
+   // Capture a city without changing object IDs; its saved ownership and infrastructure survive.
+   r.units=r.units.filter(x=>x.tile!==t.tile);
+   if(r.cities.length===1&&s.factionName&&t.rival===0){r.defeated=true;target.hp=1}
+   else {r.cities=r.cities.filter(x=>x.id!==t.id);target.hp=50;target.project=null;target.production=0;s.cities.push(target);const from=u.tile;u.tile=target.tile;if(from!==u.tile)motion={unit:u.id,tiles:[from,u.tile]};reveal(s,target.tile,3);if(!r.cities.length){r.defeated=true;r.war=false;r.units=[];r.treaty=false}}
+   log(s,(s.factionName||'Northstar')+' captures '+t.name+'.');
+ }else target.hp=1;
+ }
+ break;}
 case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');let terrain=map[u.tile].terrain,kind=improvementFor(terrain);s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');break;}
 case 'project':{if(!c||!availableProject(s,c,action.project))return bad('Project not available');c.project=action.project;break;}
 case 'research':{let t=TECHS.find(t=>t.id===action.tech);if(!t||!availableTech(s,t))return bad('Technology prerequisites not met');s.research=t.id;break;}
 case 'buy':{if(!c||!c.project)return bad('Choose a project');let price=Math.max(0,(PROJECTS[c.project].cost-c.production)*2);if(s.gold<price)return bad('Not enough gold');s.gold-=price;c.production=PROJECTS[c.project].cost;break;}
-case 'trade':{let r=s.rivals[action.rival];if(!u||u.type!=='envoy'||!r||r.treaty)return bad('Select an envoy near a rival city');if(!r.cities.some(x=>distance(u.tile,x.tile)<=2))return bad('Move the envoy within two hexes of a rival city');if(s.gold<12)return bad('Treaty costs 12 gold');s.gold-=12;r.treaty=true;s.units=s.units.filter(x=>x!==u);log(s,'Trade agreement signed with '+r.name+'.');break;}
+case 'trade':{let r=s.rivals[action.rival];if(!u||u.type!=='envoy'||!r||r.treaty||r.war||r.defeated)return bad('Select an envoy near a rival city');if(!r.cities.some(x=>distance(u.tile,x.tile)<=2))return bad('Move the envoy within two hexes of a rival city');if(s.gold<12)return bad('Treaty costs 12 gold');s.gold-=12;r.treaty=true;s.units=s.units.filter(x=>x!==u);log(s,'Trade agreement signed with '+r.name+'.');break;}
 case 'turn':{
  s.turn++;
  for(const u of s.units)if(!s.cities.some(c=>c.id===u.home))u.home=s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0]?.id;
  advanceEconomy(engine,s,map);
- for(let j=0;j<s.rivals.length;j++)advanceRival(engine,s,map,j,rivalMotions);
- s.score=score(engine,s);if(s.cities.length>=3&&s.cities.some(c=>c.buildings.includes('celestial'))){s.victory='Celestial victory';log(s,'Your civilization has charted the skies.')}else if(s.score>=140&&s.cities.length>=3&&s.techs.length>=4){s.victory='Prestige victory';log(s,'Your civilization enters the annals of history.')}else if(s.rivals.some(r=>r.victory)||s.turn>=100){s.victory='A rival claims the era';log(s,'The chronicle ends. Fork history and try a new strategy.')}break;}
+ for(let j=0;j<s.rivals.length&&!s.victory;j++)advanceRival(engine,s,map,j,rivalMotions);
+ s.score=score(engine,s);if(s.victory)break;if(s.rivals.every(r=>r.defeated)){s.victory='Conquest victory';log(s,'All rival empires surrendered.')}else if(s.cities.length>=3&&s.cities.some(c=>c.buildings.includes('celestial'))){s.victory='Celestial victory';log(s,'Your civilization has charted the skies.')}else if(s.score>=140&&s.cities.length>=3&&s.techs.length>=4){s.victory='Prestige victory';log(s,'Your civilization enters the annals of history.')}else if(s.rivals.some(r=>r.victory)||s.turn>=100){s.victory='A rival claims the era';log(s,'The chronicle ends. Fork history and try a new strategy.')}break;}
 default:return bad('Unknown order');
 }
 s.score=score(engine,s);return {state:freeze(s),error:'',...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{})};

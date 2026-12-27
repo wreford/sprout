@@ -42,3 +42,12 @@ adjacency-yield : [food prod gold science farms mines routes peaks |
 ]
 
 settlement-value : [food prod gold dist | food * 4 + (prod * 3) + (gold * 2) - dist]
+
+-- Tactical battle damage is a pure message. Forecast, CPU and player dispatch
+-- the same word; immutable snapshots can cache identical combat situations.
+combat-damage : [strength hp defense cover bonus |
+  ((strength * hp / 100 - defense - cover + bonus + 0.5) floor) max 8
+]
+combat-counter : [strength hp defense |
+  ((strength * hp / 100 - defense + 0.5) floor) max 5
+]

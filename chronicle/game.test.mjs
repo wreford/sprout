@@ -140,3 +140,27 @@ test('envoys can be governed, but treaties require the explicit fictional-gold t
  const safe=planAutomation(E,s,world,config);assert(!safe.steps.some(a=>a.type==='trade'));assert.equal(safe.state.gold,before);
  const trade=planAutomation(E,s,world,{...config,allowTrade:true});assert.equal(trade.state.gold,before-12);assert(trade.state.rivals[0].treaty);assert(trade.steps.some(a=>a.type==='trade'));
 })
+
+test('combat preview and Sprout damage agree, peace rejects attacks, war enables them',()=>{
+ let s=G.clone(state()),u={id:s.nextId++,type:'warrior',tile:s.cities[0].tile,home:s.cities[0].id,mp:2,hp:100};s.units.push(u);
+ const target={id:s.nextId++,type:'archer',tile:G.adjacent(u.tile)[0],mp:2,hp:100};s.rivals[0].units.push(target);s.explored.push(s.rivals[0].cities[0].tile);
+ const order={type:'attack',unit:u.id,target:target.id,rival:0,kind:'unit'};
+ assert(G.transition(E,s,world,order).error);
+ s=go(E,s,{type:'war',rival:0});const t=G.combatTargets(s,u).find(t=>t.id===target.id),v=G.attackPreview(s,world,u,t,E);
+ assert.deepEqual(v,G.attackPreview(s,world,u,t));const n=go(E,s,order);assert.equal(n.units.find(q=>q.id===u.id).hp,v.remainingHP);assert.equal(n.rivals[0].units.find(q=>q.id===target.id).hp,v.targetHP);assert.equal(n.units.find(q=>q.id===u.id).mp,0);assert.equal(s.units.find(q=>q.id===u.id).hp,100);
+ assert(G.transition(E,n,world,order).error);
+ let peace=go(E,n,{type:'peace',rival:0});assert(!peace.rivals[0].war)
+})
+test('military automation respects opt-in, chooses deterministic legal attacks, fortifies wounded',()=>{
+ let s=G.clone(state()),u={id:s.nextId++,type:'warrior',tile:s.cities[0].tile,home:s.cities[0].id,mp:2,hp:100};s.units.push(u);
+ const t={id:s.nextId++,type:'archer',tile:G.adjacent(u.tile)[0],mp:2,hp:20};s.rivals[0].units.push(t);s.rivals[0].war=true;
+ let no=planAutomation(E,s,world,{...DEFAULT_AUTO,military:true,attack:false});assert(!no.steps.some(a=>a.type==='attack'));
+ const yes=planAutomation(E,s,world,{...DEFAULT_AUTO,military:true,attack:true});assert(yes.steps.some(a=>a.type==='attack'));assert(!yes.state.rivals[0].units.some(v=>v.id===t.id));assert.equal(yes.state.turn,s.turn);
+ let wound=G.clone(s);wound.units.find(v=>v.id===u.id).hp=30;let p=planAutomation(E,wound,world,{...DEFAULT_AUTO,military:true,attack:true,heal:true});assert(p.steps.some(a=>a.type==='fortify'));let n=go(E,p.state,{type:'turn'});assert(n.units.find(v=>v.id===u.id).hp>=50);
+})
+test('siege capture transfers city and keeps ID; ranged fire cannot capture',()=>{
+ let s=G.clone(state()),c=s.rivals[0].cities[0];c.hp=9;c.tile=G.adjacent(s.cities[0].tile)[0];s.rivals[0].units=[];s.rivals[0].war=true;let u={id:s.nextId++,type:'archer',tile:s.cities[0].tile,home:s.cities[0].id,mp:2,hp:100};s.units.push(u);
+ const order={type:'attack',unit:u.id,target:c.id,rival:0,kind:'city'};
+ let ranged=go(E,s,order);assert.equal(ranged.rivals[0].cities[0].hp,1);assert.equal(ranged.cities.length,1);
+ let melee=G.clone(ranged);melee.units.find(q=>q.id===u.id).type='warrior';melee.units.find(q=>q.id===u.id).mp=2;let result=G.transition(E,melee,world,order);assert.equal(result.error,'');assert(result.state.cities.some(q=>q.id===c.id));assert.equal(result.state.rivals[0].cities.length,0);assert(result.state.rivals[0].defeated);assert.deepEqual(result.motion.tiles,[u.tile,c.tile]);
+})
