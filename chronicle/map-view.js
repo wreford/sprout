@@ -1,5 +1,6 @@
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=35-city-research-20261227';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=35-city-research-20261227';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=36-tactical-map-20261227';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=36-tactical-map-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=36-tactical-map-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitGlyph={traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
@@ -67,7 +68,7 @@ export function openBadgeSlot(cx,cy,r,preferredRadius,wantX,wantY,occupied=[]){
  return null
 }
 export function mountMap(canvas,callbacks,mini){
- const ctx=canvas.getContext('2d',{alpha:false});let view={r:40,x:0,y:0},w=1,h=1,dpr=1,chromeBoxes=[],world=null,selection=-1,selectedUnit=null,mode='',lastCentre=null;
+ const ctx=canvas.getContext('2d',{alpha:false});let view={r:40,x:0,y:0},w=1,h=1,dpr=1,chromeBoxes=[],world=null,selection=-1,selectedUnit=null,mode='landscape',lastCentre=null;
  let atlas=new Image();atlas.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};atlas.src='./art/terrain-atlas.webp?v=7';let sprites=new Image();sprites.onload=()=>{unitArt.clear();schedule()};sprites.src='./art/sprites.webp?v=7';let scenery=new Image();scenery.onload=()=>schedule();scenery.src='./art/scenery.webp?v=7';function sprite(n,x,y,size){if(!sprites.complete||!sprites.naturalWidth)return false;let sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3;ctx.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size/2,size,size);return true}const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null,battleFX=[],rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
@@ -266,10 +267,20 @@ export function mountMap(canvas,callbacks,mini){
  ctx.fillStyle=color(tile);ctx.fillRect(x-r,y-r,2*r,2*r);
  let grad=ctx.createLinearGradient(x-r,y-r,x+r,y+r);grad.addColorStop(0,'#ffffff26');grad.addColorStop(.5,'#ffffff00');grad.addColorStop(1,'#00000050');ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r);
  for(let j=0;j<9;j++){let a=rnd(tile.i*29+j*19),b=rnd(tile.i*53+j*43),px=x+(a-.5)*r*1.7,py=y+(b-.5)*r*1.6;if(tile.terrain==='forest'){plant(px,py,r*(.16+b*.22),j%2?'#25513d':'#3f7950')}else if(tile.terrain==='hill'||tile.terrain==='mountain'){let z=r*(.22+a*.36);ctx.fillStyle=j%2?'#5e6b67':'#adac89';ctx.beginPath();ctx.moveTo(px-z,py+z*.45);ctx.lineTo(px,py-z);ctx.lineTo(px+z,py+z*.45);ctx.fill();if(tile.terrain==='mountain'){ctx.fillStyle='#e0e8de';ctx.beginPath();ctx.moveTo(px,py-z);ctx.lineTo(px-z*.27,py-z*.30);ctx.lineTo(px+z*.21,py-z*.2);ctx.fill()}}else if(tile.terrain==='water'){ctx.strokeStyle='#a5d5d022';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(px-r*.15,py);ctx.quadraticCurveTo(px,py-r*.07,px+r*.18,py);ctx.stroke()}else{ctx.fillStyle='#ffffff19';ctx.fillRect(px,py,r*.08,r*.03)}}}
- function draw(){if(!world||w<=1||h<=1)return;const {phase,build,rivals}=frameMotion();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#091522';ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner;unitTargets=[];cityTargets=[];resourceTargets=[];
- for(let k=0;k<N;k++){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known)tileArt(t,x,y,r);else{ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
+ function tacticalMark(tile,x,y,r){
+  const z=r*.25;if(r<19)return;ctx.save();ctx.strokeStyle='#f0ead077';ctx.fillStyle='#182d2e88';ctx.lineWidth=Math.max(1,r*.032);ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+  if(tile.terrain==='forest'){for(const a of [-.5,.5]){const cx=x+a*z;ctx.moveTo(cx,y-z*.75);ctx.lineTo(cx-z*.43,y+z*.25);ctx.lineTo(cx+z*.43,y+z*.25);ctx.closePath()}ctx.fill();ctx.stroke()}
+  else if(tile.terrain==='mountain'||tile.terrain==='hill'){ctx.moveTo(x-z,y+z*.5);ctx.lineTo(x-z*.25,y-z*.65);ctx.lineTo(x+z*.28,y+z*.15);ctx.lineTo(x+z*.6,y-z*.3);ctx.lineTo(x+z,y+z*.5);ctx.stroke()}
+  else if(tile.terrain==='water'){for(let k=0;k<2;k++){ctx.moveTo(x-z,y+(k-.5)*z*.6);ctx.quadraticCurveTo(x,y+(k-.5)*z*.6-z*.35,x+z,y+(k-.5)*z*.6)}ctx.stroke()}
+  else if(tile.terrain==='desert'){ctx.moveTo(x-z,y+z*.3);ctx.quadraticCurveTo(x,y-z*.7,x+z,y+z*.3);ctx.stroke()}
+  else if(tile.terrain==='tundra'){for(let k=0;k<3;k++){const a=k*Math.PI/3;ctx.moveTo(x-Math.cos(a)*z*.6,y-Math.sin(a)*z*.6);ctx.lineTo(x+Math.cos(a)*z*.6,y+Math.sin(a)*z*.6)}ctx.stroke()}
+  ctx.restore()
+ }
+ function tacticalUnit(u,x,y,rr,active,ready){const radius=Math.max(10,rr*.92),color=u.faction?RIVALS[u.faction-1].color:active?'#f8de93':ready?'#a3ddc3':'#83929c';ctx.save();ctx.shadowColor='#061622';ctx.shadowBlur=2;ctx.beginPath();ctx.arc(x,y,radius+2,0,Math.PI*2);ctx.fillStyle='#102332';ctx.fill();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=active?'#fff1bd':'#dce8eb';ctx.lineWidth=active?2:1;ctx.stroke();ctx.fillStyle='#142431';ctx.textAlign='center';ctx.textBaseline='middle';const marker=UNIT_MARKERS[u.type]?.[0]||'?';ctx.font='800 '+Math.max(7,radius*(marker.length===2?.75:1))+'px system-ui';ctx.fillText(marker,x,y+.5);ctx.restore();return radius}
+ function draw(){if(!world||w<=1||h<=1)return;const {phase,build,rivals}=frameMotion();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#091522';ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];
+ for(let k=0;k<N;k++){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r)}else{if(tactical){ctx.fillStyle='#182b36';ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':(RIVALS[own[k]-1]?.color||'#aaa')+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
- ctx.restore();ctx.strokeStyle=known?'#202d2a30':'#141f28a6';ctx.lineWidth=known?.6:1.2;ctx.stroke();
+ ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?'#202d2a30':'#141f28a6';ctx.lineWidth=tactical?1.1:known?.6:1.2;ctx.stroke();
  if(!phase&&reachable.has(k)){hexPath([x,y],r-2);ctx.fillStyle='#6bf1ff24';ctx.fill();ctx.strokeStyle='#102b3dba';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle='#b3f0f7d9';ctx.lineWidth=1.8;ctx.stroke();}
  if(!known)continue;
  }
@@ -277,8 +288,9 @@ export function mountMap(canvas,callbacks,mini){
  const cityTiles=new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities)].map(c=>c.tile));
  for(let k=0;k<N;k++){if(!seen.has(k))continue;let [x,y]=pos(k);if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue;
    const t=world.map[k],imp=world.state.improvements[k],n=rnd(k*117+9),o=rnd(k*31+8),occupied=cityTiles.has(k);
-   if(occupied&&imp){const a=({farm:4,mine:5,trade:6})[imp],progress=work?.tile===k?build:1;prop(a,x+r*.53,y+r*.32,r*.73,.25+.75*progress)}
-   if(!occupied){
+   if(tactical){if(!occupied&&!imp)tacticalMark(t,x,y,r);if(imp&&!occupied)label({farm:'F',mine:'M',trade:'T'}[imp],x,y,Math.max(9,r*.24),'#f4e8bf')}
+   else if(occupied&&imp){const a=({farm:4,mine:5,trade:6})[imp],progress=work?.tile===k?build:1;prop(a,x+r*.53,y+r*.32,r*.73,.25+.75*progress)}
+   if(!tactical&&!occupied){
      if(imp){const a=({farm:4,mine:5,trade:6})[imp];const progress=work?.tile===k?build:1;prop(a,x,y+r*.25,r*(1.26+.18*progress),.25+.75*progress)}
      else if(t.terrain==='mountain')prop(0,x,y+r*.28,r*1.94);
      else if(t.terrain==='hill')prop(1,x,y+r*.29,r*1.66);
@@ -290,7 +302,7 @@ export function mountMap(canvas,callbacks,mini){
    }
    if(t.site)label((world.state.attunedGates||[]).includes(k)?'✦':'✧',x,y-r*.38,Math.max(13,r*.36),(world.state.attunedGates||[]).includes(k)?'#9bfff4':'#ffeb93');
    // Resource badges are drawn in a final legibility pass above terrain and units.
-   if(imp&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
+   if(!tactical&&imp&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}
  }
  // Borders use exact shared hex vertices, with one stroke per faction.
@@ -315,9 +327,9 @@ export function mountMap(canvas,callbacks,mini){
  }
  const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:c.name||ra.name,faction:j+1})))];
  for(const c of cityList){if(!seen.has(c.tile))continue;let [x,y]=pos(c.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue;let clr=c.faction===0?'#a4efd2':RIVALS[c.faction-1].color;ctx.fillStyle='#0f272dc9';ctx.beginPath();ctx.ellipse(x,y+r*.06,r*.51,r*.26,0,0,Math.PI*2);ctx.fill();
- let tier=c.faction===0?world.state.techs.length:world.state.rivals[c.faction-1].tier;let era=tier>=7?3:tier>=4?2:tier>=2?1:0;let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;let drawn=sprite(era,x,y-r*.18,r*1.86*cityScale);if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
- if(c.buildings?.includes('greatlibrary'))sprite(9,x+r*.56,y-r*.46,r*.68);else if(c.buildings?.includes('aqueduct'))sprite(10,x+r*.56,y-r*.46,r*.68);else if(c.buildings?.includes('canal'))sprite(11,x+r*.56,y-r*.46,r*.68);else if(c.buildings?.includes('observatory'))sprite(8,x+r*.56,y-r*.46,r*.68);
- if(c.pop>1&&r>28){prop(7,x-r*.56,y+r*.29,Math.min(r*.69,r*(.44+c.pop*.035)));if(c.pop>3)prop(7,x+r*.6,y+r*.27,r*.61)}
+ let tier=c.faction===0?world.state.techs.length:world.state.rivals[c.faction-1].tier;let era=tier>=7?3:tier>=4?2:tier>=2?1:0;let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;let drawn=!tactical&&sprite(era,x,y-r*.18,r*1.86*cityScale);if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
+ if(!tactical&&c.buildings?.includes('greatlibrary'))sprite(9,x+r*.56,y-r*.46,r*.68);else if(!tactical&&c.buildings?.includes('aqueduct'))sprite(10,x+r*.56,y-r*.46,r*.68);else if(!tactical&&c.buildings?.includes('canal'))sprite(11,x+r*.56,y-r*.46,r*.68);else if(!tactical&&c.buildings?.includes('observatory'))sprite(8,x+r*.56,y-r*.46,r*.68);
+ if(!tactical&&c.pop>1&&r>28){prop(7,x-r*.56,y+r*.29,Math.min(r*.69,r*(.44+c.pop*.035)));if(c.pop>3)prop(7,x+r*.6,y+r*.27,r*.61)}
  const name=c.name.toUpperCase(),fs=Math.max(11,Math.min(15,r*.30));ctx.font='700 '+fs+'px system-ui';const tw=Math.max(58,ctx.measureText(name).width+fs*2.5),bh=Math.max(23,fs*1.6),preferredY=y-r*.97;
  const nearPins=resourcePins.filter(p=>Math.abs(p.x-x)<r*2.6+tw/2&&Math.abs(p.y-preferredY)<r*2.4).map(p=>({x:p.x-p.br-1,y:p.y-p.br-1,w:p.br*2+2,h:p.br*2+2}));const baseObstacles=[...chromeBoxes,...cityTargets];const withPins=placeMapLabel(x,preferredY,tw+8,bh+8,w,h,[...baseObstacles,...nearPins]);const placed=withPins&&Math.hypot(withPins.x-x,withPins.y-preferredY)<=Math.max(80,r*1.6)?withPins:placeMapLabel(x,preferredY,tw+8,bh+8,w,h,baseObstacles);if(!placed||((x<0||x>w||y<0||y>h)&&Math.hypot(placed.x-x,placed.y-preferredY)>Math.max(100,r*2.8)))continue;const bx=placed.x,by=placed.y;
  cityTargets.push({id:c.id,faction:c.faction,tile:c.tile,x:bx-tw/2-5,y:by-bh/2-6,w:tw+10,h:bh+12});
@@ -338,7 +350,7 @@ export function mountMap(canvas,callbacks,mini){
  figures.push({u,active,x,y,cx,cy,rr,size,traveling,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):({traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7})[u.type]});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
- for(const f of figures)unitShadow(f.x,f.y,f.size,f.n,f.flip);
+ if(!tactical)for(const f of figures)unitShadow(f.x,f.y,f.size,f.n,f.flip);
  const badgeBoxes=[...cityTargets,...chromeBoxes],resolvedPins=[];
  for(const p of resourcePins){
   const spot=openBadgeSlot(p.cx,p.cy,r,p.br,p.x,p.y,badgeBoxes)||openBadgeSlot(p.cx,p.cy,r,2,p.x,p.y,badgeBoxes);
@@ -351,16 +363,18 @@ export function mountMap(canvas,callbacks,mini){
  // selected piece gets a very thin ground ring, painted under the figure art.
  const foot=y+size*.17;
  if(active){ctx.strokeStyle='#392b17b0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,foot,rr*1.23,rr*.43,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffdf86';ctx.lineWidth=2;ctx.stroke()}
- if(!drawUnitArt(n,x,y,size,flip,ready||active,gait))label(unitGlyph[u.type],x,y,Math.max(16,rr*1.3),active?'#f1cb83':'#e5f2df');
+ if(tactical){const br=tacticalUnit(u,x,y,rr,active,ready);badgeBoxes.push({x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4})}else if(!drawUnitArt(n,x,y,size,flip,ready||active,gait))label(unitGlyph[u.type],x,y,Math.max(16,rr*1.3),active?'#f1cb83':'#e5f2df');
  // A discreet, high-contrast type badge supports recognition at minimum zoom.
  const preferred=Math.min(12,Math.max(7,r*.16)),spot=traveling?{x:x+rr*.58,y:y+rr*.30,br:preferred}:openBadgeSlot(cx,cy,r,preferred,x+rr*.58,y+rr*.30,badgeBoxes);
- if(spot){const {x:bx,y:by,br}=spot;badgeBoxes.push({x:bx-br,y:by-br,w:br*2,h:br*2});ctx.beginPath();ctx.arc(bx,by,br+1.5,0,2*Math.PI);ctx.fillStyle='#071321';ctx.fill();
+ if(spot&&!tactical){const {x:bx,y:by,br}=spot;badgeBoxes.push({x:bx-br,y:by-br,w:br*2,h:br*2});ctx.beginPath();ctx.arc(bx,by,br+1.5,0,2*Math.PI);ctx.fillStyle='#071321';ctx.fill();
  ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fillStyle=u.faction?RIVALS[u.faction-1].color:active?'#ffdc8c':ready?'#17354b':'#485762';ctx.fill();ctx.strokeStyle=active?'#fff1bc':ready&&!u.faction?'#ffd777':ready?'#d2f5ee':'#89969d';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=u.faction||active?'#142334':'#ffffff';
  const marker=UNIT_MARKERS[u.type]?.[0]||'?';ctx.font='800 '+(marker.length===2?Math.max(6,br*.85):Math.max(7,br))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(marker,bx,by+.5);
  unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x:bx,y:by,r:Math.max(9,br),badge:true})}
- if(isMilitary(u)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#081522';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#ed7d68':'#93e4aa';ctx.fillRect(px,py,bw*health(u)/100,hh);const rank=veteranRank(u);if(rank&&r>=28){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28?7:0),w:bw,h:hh+(rank&&r>=28?7:0)})}
- unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x,y:y-size*.10,r:Math.max(15,size*.44),badge:false});
+ if(isMilitary(u)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=tactical?y-rr-8:foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#081522';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#ed7d68':'#93e4aa';ctx.fillRect(px,py,bw*health(u)/100,hh);const rank=veteranRank(u);if(rank&&r>=28){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28?7:0),w:bw,h:hh+(rank&&r>=28?7:0)})}
+ unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x,y:tactical?y:y-size*.10,r:tactical?Math.max(14,rr):Math.max(15,size*.44),badge:false});
  }
+ // The numbers are actual Sprout path costs, not distance estimates.
+ if(!phase&&reachable instanceof Map&&r>=25){for(const [k,cost] of reachable){if(!tactical&&cost===1)continue;if(cityTiles.has(k)||unitGroups.has(k))continue;const [cx,cy]=pos(k);if(cx<-r||cx>w+r||cy<-r||cy>h+r)continue;const spot=openBadgeSlot(cx,cy,r,Math.min(10,Math.max(7,r*.16)),cx,cy-r*.32,badgeBoxes);if(!spot)continue;const {x,y,br}=spot,value=movementCostLabel(reachable,k);if(!value)continue;ctx.beginPath();ctx.arc(x,y,br,0,2*Math.PI);ctx.fillStyle='#102c3be8';ctx.fill();ctx.strokeStyle='#b9e4e8';ctx.lineWidth=1;ctx.stroke();ctx.font='750 '+Math.max(9,br)+'px system-ui';ctx.fillStyle='#d6f4f0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(value,x,y);badgeBoxes.push({x:x-br,y:y-br,w:br*2,h:br*2})}}
  // Mark legal targets in red, before the resource pass, while keeping
  // the terrain and resource symbols unobstructed.
  const activeUnit=world.state.units.find(u=>u.id===selectedUnit);
@@ -412,5 +426,5 @@ export function mountMap(canvas,callbacks,mini){
  canvas.addEventListener('pointerleave',clearPreview);canvas.addEventListener('pointerup',e=>end(e));canvas.addEventListener('pointercancel',e=>end(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();let p=local(e);zoom(Math.exp(-e.deltaY/400),p.x,p.y)},{passive:false});
  function drawMini(){if(!mini||!world||mini.parentElement.hidden)return;const c=mini.getContext('2d');mini.width=190;mini.height=234;const r=6.2,offsetX=8,offsetY=6; c.fillStyle='#162e3d';c.fillRect(0,0,mini.width,mini.height); for(let k=0;k<N;k++){if(!world.seen.has(k))continue;const [tx,ty]=xy(k),x=offsetX+mapX(tx,ty,r),y=offsetY+mapY(ty,r);c.beginPath();for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180;const px=x+r*Math.cos(a),py=y+r*TILT*Math.sin(a);if(i===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath();c.fillStyle=world.owner[k]===0?'#9bd6c1':world.owner[k]>0?RIVALS[world.owner[k]-1].color:TERRAIN[world.map[k].terrain][1];c.fill();if(world.map[k].resource){c.fillStyle='#0d1e2a';c.beginPath();c.arc(x,y,2.4,0,Math.PI*2);c.fill();c.fillStyle='#ffebac';c.beginPath();c.arc(x,y,1.35,0,Math.PI*2);c.fill()}}if(selection>=0){const [tx,ty]=xy(selection);c.beginPath();c.arc(offsetX+mapX(tx,ty,r),offsetY+mapY(ty,r),4,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill();}}
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),x=(e.clientX-box.left)*190/box.width,y=(e.clientY-box.top)*234/box.height;let nearest=-1,best=Infinity;for(let k of world.seen){const [tx,ty]=xy(k),d=(x-8-mapX(tx,ty,6.2))**2+(y-6-mapY(ty,6.2))**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest)});
- return {update(s,map,sel,unit,destinations=new Set(),waitSet=new Set()){if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,seen:new Set(s.explored),owner:owners(s)};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateRivals,animateWork,animateBattles,clearMotion,isAnimating:()=>!!motion||rivalMotion.size>0};
+ return {setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set()){if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,seen:new Set(s.explored),owner:owners(s)};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateRivals,animateWork,animateBattles,clearMotion,isAnimating:()=>!!motion||rivalMotion.size>0};
 }
