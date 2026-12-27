@@ -399,3 +399,9 @@ dialog .battle-card{grid-template-columns:minmax(0,1fr) auto;gap:8px;border-colo
 
 /* Production planning: no added global controls; the current city owns its queue. */
 .planned-orders{border:1px solid #474c4b;background:#10171f;border-radius:5px;margin:5px 0 9px;padding:5px 8px}.planned-head{display:flex;justify-content:space-between;align-items:center;color:#ceb480;font-size:12px;padding:3px 0 5px}.planned-head small{font-size:11px;color:#9ca9b5}.planned-row{display:grid;grid-template-columns:18px minmax(0,1fr) 38px 38px;align-items:center;gap:5px;padding:4px 0;border-top:1px solid #30373f}.planned-row strong{display:block;font-size:13px;color:#efe0c2;overflow-wrap:anywhere}.planned-row small{display:block;font-size:11px;color:#a7b4bd}.plan-number{font-size:11px;color:#b9a26e;text-align:center}.planned-row button{height:38px;min-height:38px;padding:1px 0;font-size:19px;line-height:1}.planned-row button:disabled{opacity:.3}.queue-mode{margin-top:5px;margin-bottom:5px}.queue-mode button{font-size:12px;min-height:40px}.queue-mode button[aria-pressed=true]{color:#f4d48d}
+
+/* Keep forecast text inside its allocated cost column; never force scrolling. */
+dialog .production-choice{grid-template-columns:minmax(0,1fr) 66px}
+dialog .production-choice .production-cost small{white-space:normal;overflow-wrap:normal}
+@media(max-width:359px){dialog .production-choice{grid-template-columns:minmax(0,1fr) 50px}.build-option .project-copy>span:last-child strong{font-size:13px}}
+.research-plan .planned-row{grid-template-columns:18px minmax(0,1fr) 38px}.research-plan .planned-head button{padding:3px 8px;min-height:34px;font-size:11px}.research-plan .small-note{margin:5px 0 2px}.tech-copy .tech-route{color:#e8c78f;font-size:10px}.tech-cost small{white-space:normal}.research-plan .planned-row button{color:#e1d1b9}

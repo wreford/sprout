@@ -1,6 +1,6 @@
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=37-production-queue-20261227';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=37-production-queue-20261227';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=37-production-queue-20261227';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=38-research-planning-20261227';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=38-research-planning-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=38-research-planning-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitGlyph={traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;

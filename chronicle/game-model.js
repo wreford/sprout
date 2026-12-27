@@ -1,8 +1,8 @@
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=37-production-queue-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=38-research-planning-20261227';
 export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=37-production-queue-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=38-research-planning-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=37-production-queue-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=38-research-planning-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -137,7 +137,7 @@ export function recoverEcho(engine,archive,tech,branch){
  if(!option)return {state:old,error:'No eligible discovery in that alternate timeline.'};
  if(old.victory)return {state:old,error:'Fork history to recover discoveries after the era ends.'};
  const t=travelerStatus(old);if(t.charge<2)return {state:old,error:'Not enough relic charge.'};
- const s=clone(old);s.traveler={anchor:t.anchor?.id??null,charge:t.charge-2,max:t.max,used:(t.used||0)+1};s.techs.push(tech);if(s.research===tech)s.research=null;log(s,'Temporal echo: '+option.name+' recovered from '+option.branchName+' (turn '+option.turn+').');s.score=score(engine,s);
+ const s=clone(old);s.traveler={anchor:t.anchor?.id??null,charge:t.charge-2,max:t.max,used:(t.used||0)+1};s.techs.push(tech);if(s.research===tech)s.research=null;if(queuedResearch(s).length)startQueuedResearch(s);log(s,'Temporal echo: '+option.name+' recovered from '+option.branchName+' (turn '+option.turn+').');s.score=score(engine,s);
  return {state:freeze(s),error:''};
 }
 export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)
@@ -183,7 +183,26 @@ export function ensureHero(old){
  const s=clone(old),t=travelerStatus(s),hero=unit(s,'traveler',t.tile??originTile(s));s.units.push(hero);
  s.traveler={anchor:hero.id,charge:t.charge,max:t.max,used:t.used};s.heroIntroduced=true;return freeze(s)
 }
-export const availableTech=(s,t)=>!s.techs.includes(t.id)&&(!t.req||s.techs.includes(t.req));
+export const availableTech=(s,t)=>!!t&&!s.techs.includes(t.id)&&(!t.req||s.techs.includes(t.req));
+// A research plan is a prerequisite-ordered list, stored in immutable snapshots.
+export const queuedResearch=s=>Array.isArray(s?.researchQueue)?s.researchQueue:[];
+const byTech=id=>TECHS.find(t=>t.id===id);
+export function researchPath(s,target,includePlan=true){
+ if(!byTech(target))return null;
+ const known=new Set([...s.techs,...(includePlan?[s.research,...queuedResearch(s)]:[])].filter(Boolean)),visiting=new Set(),path=[];
+ function add(id){if(known.has(id))return true;const t=byTech(id);if(!t||visiting.has(id))return false;visiting.add(id);if(t.req&&!add(t.req))return false;visiting.delete(id);known.add(id);path.push(id);return true}
+ return add(target)?path:null
+}
+function startQueuedResearch(s){if(s.research&&!s.techs.includes(s.research))return;if(s.research)s.research=null;while(queuedResearch(s).length){const [next,...rest]=queuedResearch(s);s.researchQueue=rest;const q=byTech(next);if(q&&!s.techs.includes(next)&&availableTech(s,q)){s.research=next;return}}}
+function selectResearch(s,target){const t=byTech(target);if(!t||!availableTech(s,t))return false;const old=queuedResearch(s).filter(id=>id!==target);s.research=target;if(old.length){s.researchQueue=[];for(const q of old){const path=researchPath(s,q);if(path)s.researchQueue=[...queuedResearch(s),...path]}}return true}
+export function planResearch(s,target){const path=researchPath(s,target);if(!path?.length)return false;s.researchQueue=[...queuedResearch(s),...path];startQueuedResearch(s);return true}
+export function researchPlanForecast(engine,s,rate,extra=[],max=240){
+ let stock=s.science,turns=0;const out=[];
+ for(const id of [s.research,...queuedResearch(s),...extra].filter(Boolean)){const t=byTech(id);if(!t||s.techs.includes(id))continue;const cost=engine.run('research-cost',t.tier),estimate=researchEstimate(stock,rate,cost);
+ if(estimate.turns===null||turns+estimate.turns>max){turns=max+1;out.push({tech:id,turns:null,cost});continue}
+ turns+=estimate.turns;stock=stock+rate*estimate.turns-cost;out.push({tech:id,turns,cost})}
+ return out
+}
 export const availableProject=(s,c,p)=>!!PROJECTS[p]&&PROJECTS[p].type!=='hero'&&(!PROJECTS[p].req||s.techs.includes(PROJECTS[p].req))&&(PROJECTS[p].type==='unit'||!c.buildings.includes(p))&&(PROJECTS[p].type!=='megaproject'||!s.cities.some(q=>q.buildings.includes(p)||q.id!==c.id&&(q.project===p||queuedProjects(q).includes(p))));
 // Queues are optional in old immutable snapshots. Each order reserves a unique
 // building/wonder, while units may be repeated. The shared turn reducer starts
@@ -291,7 +310,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  if(q.project&&availableProject(s,q,q.project)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,item.cost]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else q.buildings.push(q.project);log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length)startQueued(s,q);}}
  else q.production+=e.prod;
  }
- s.science+=science+gateScience(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=engine.run('research-cost',t.tier);if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');}}
+ s.science+=science+gateScience(s);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=engine.run('research-cost',t.tier);if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
  for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20);u.fortified=false;u.rallied=false;}u.mp=movement(u)}
  for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
 
@@ -309,20 +328,17 @@ function forecastYield(engine,s,map,c,own,cache){
 export function forecastDevelopment(engine,initial,map,orders=[],horizon=8,forecastCache=new Map()){
  // Projection never mutates rival states, improvements, fog, sites or global
  // geometry. Clone only the owned mutable economy rather than the full snapshot.
- const s={...initial,cities:initial.cities.map(c=>({...c,buildings:[...c.buildings]})),units:initial.units.map(u=>({...u})),techs:[...initial.techs],society:initial.society?clone(initial.society):undefined,log:[],victory:''};const deadlines={};let researchQueue=[];
+ const s={...initial,cities:initial.cities.map(c=>({...c,buildings:[...c.buildings]})),units:initial.units.map(u=>({...u})),techs:[...initial.techs],society:initial.society?clone(initial.society):undefined,log:[],victory:''};const deadlines={};let researchOrders=[];
  for(const order of orders){
-   if(order.type==='research')researchQueue.push(order.tech);
+   if(order.type==='research')researchOrders.push(order.tech);
    else if(order.type==='project'){const c=s.cities.find(c=>c.id===order.city);if(c)selectProject(s,c,order.project)}
  }
- let next=0;
- const beginResearch=()=>{if(!s.research&&next<researchQueue.length){const t=TECHS.find(t=>t.id===researchQueue[next]);if(t&&availableTech(s,t)){s.research=t.id;next++}}};
- beginResearch();
+ if(researchOrders.length){if(!s.research&&availableTech(s,byTech(researchOrders[0])))selectResearch(s,researchOrders[0]);for(const id of researchOrders)planResearch(s,id);}
  const before=new Set(s.techs),started=s.cities.filter(c=>c.project).map(c=>({id:c.id,project:c.project}));
  for(let i=1;i<=horizon;i++){
    s.turn++;advanceEconomy(engine,s,map,forecastCache,(id,project)=>{const key=id+':'+project;if(deadlines[key]===undefined)deadlines[key]=i});
    for(const t of s.techs)if(!before.has(t)&&deadlines[t]===undefined)deadlines[t]=i;
    for(const q of started){const c=s.cities.find(c=>c.id===q.id),key=q.id+':'+q.project;if(c?.project!==q.project&&deadlines[key]===undefined)deadlines[key]=i}
-   beginResearch();
  }
  return {state:s,deadlines};
 }
@@ -353,7 +369,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  s.units=p.rivals[0].units;s.cities=p.rivals[0].cities;
  if(p.rivals[0].defeated){s.victory='Defeat · '+r.name+' captures the capital';log(s,s.victory)}
  for(const event of p.log.filter(x=>x.text.includes(' attacks ')||x.text.includes(' captures ')))log(s,event.text);
- for(const key of ['cities','units','explored','techs','research','science','gold','society','relics'])if(p[key]!==undefined)r[key]=p[key];
+ for(const key of ['cities','units','explored','techs','research','researchQueue','science','gold','society','relics'])if(p[key]!==undefined)r[key]=p[key];
  r.tier=r.techs.length;r.score=score(engine,{...p,rivals:[p.rivals[0]]});const rivalFlags=s.campaign?.version===2&&!s.campaign?.freeplay?campaignFlags(engine,campaignFacts({...p,score:r.score},map)):null;r.victory=s.campaign?.freeplay?false:rivalFlags?(rivalFlags[1]||rivalFlags[4]):(r.cities.length>=3&&(r.cities.some(c=>c.buildings.includes('celestial'))||r.score>=140&&r.techs.length>=4));
  s.nextId=p.nextId;s.improvements=p.improvements;s.sites=p.sites;
  if(r.cities.length>before)log(s,r.name+' founds '+r.cities.at(-1).name+'.');
@@ -439,7 +455,11 @@ case 'queue-project':{if(!c||!canQueueProject(s,c,action.project))return bad('Pr
 case 'queue-remove':{const q=queuedProjects(c),i=action.index;if(!c||!Number.isInteger(i)||i<0||i>=q.length)return bad('Unknown queued project');c.queue=q.filter((_,j)=>j!==i);break;}
 case 'queue-up':{const q=[...queuedProjects(c)],i=action.index;if(!c||!Number.isInteger(i)||i<1||i>=q.length)return bad('Cannot move this order earlier');[q[i-1],q[i]]=[q[i],q[i-1]];c.queue=q;break;}
 
-case 'research':{let t=TECHS.find(t=>t.id===action.tech);if(!t||!availableTech(s,t))return bad('Technology prerequisites not met');s.research=t.id;break;}
+case 'research':{if(!selectResearch(s,action.tech))return bad('Technology prerequisites not met');break;}
+case 'plan-research':{if(!planResearch(s,action.tech))return bad('Discovery already known or planned');break;}
+case 'clear-research-plan':{s.researchQueue=[];break;}
+case 'remove-research-plan':{const q=queuedResearch(s),id=action.tech;if(!q.includes(id))return bad('Discovery is not planned');const removed=new Set([id]);let changed=true;while(changed){changed=false;for(const k of q){const t=byTech(k);if(t?.req&&removed.has(t.req)&&!removed.has(k)){removed.add(k);changed=true}}}s.researchQueue=q.filter(k=>!removed.has(k));break;}
+
 case 'buy':{if(!c||!c.project)return bad('Choose a project');let price=Math.max(0,(PROJECTS[c.project].cost-c.production)*2);if(s.gold<price)return bad('Not enough gold');s.gold-=price;c.production=PROJECTS[c.project].cost;break;}
 case 'trade':{let r=s.rivals[action.rival];if(!u||u.type!=='envoy'||!r||r.unavailable||r.treaty||r.war||r.defeated)return bad('Select an envoy near a rival city');if(!r.cities.some(x=>distance(u.tile,x.tile)<=2))return bad('Move the envoy within two hexes of a rival city');if(s.gold<12)return bad('Treaty costs 12 gold');const kind=action.kind??treatyChoice(s.focus);if(!Object.hasOwn(TREATY_TYPES,kind))return bad('Unknown treaty type');s.gold-=12;r.treaty=true;r.tradeType=kind;r.tradeSince=s.turn;s.units=s.units.filter(x=>x!==u);log(s,TREATY_TYPES[kind].name+' signed with '+r.name+'.');break;}
 case 'renegotiate':{const r=s.rivals[action.rival];if(!renegotiateReady(s,r))return bad('Wait five turns before renegotiating an active treaty');if(!Object.hasOwn(TREATY_TYPES,action.kind)||action.kind===treatyKind(r))return bad('Choose a different treaty');if(s.gold<6)return bad('Renegotiation costs 6 gold');s.gold-=6;r.tradeType=action.kind;r.tradeSince=s.turn;log(s,TREATY_TYPES[action.kind].name+' replaces the treaty with '+r.name+'.');break;}

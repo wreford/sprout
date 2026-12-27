@@ -401,3 +401,30 @@ test('production forecast recognizes repeat unit completion and never mutates th
  const r=G.forecastDevelopment(E,s,world,[],1);assert.equal(r.deadlines[c.id+':scout'],1);assert.equal(r.state.cities[0].project,'scout');
  assert.deepEqual(c.queue,['scout','builder']);assert.deepEqual(r.state.cities[0].queue,['builder']);
 });
+
+test('planning a far discovery automatically schedules real prerequisites and preserves old states',()=>{
+ const s=state(),old=G.clone(s);assert.deepEqual(G.researchPath(s,'astronomy'),['writing','architecture','astronomy']);
+ const a=go(E,s,{type:'plan-research',tech:'astronomy'});
+ assert.equal(a.research,'irrigation');assert.deepEqual(G.queuedResearch(a),['writing','architecture','astronomy']);assert.deepEqual(s,old);
+ assert(G.transition(E,a,world,{type:'plan-research',tech:'astronomy'}).error);
+ let b=G.clone(a);b.science=200;b.campaign={version:2,freeplay:true,turnLimit:120};b.rivals.forEach(r=>{r.units=[];r.defeated=true});
+ const start=b.science;for(const [finished,next] of [['irrigation','writing'],['writing','architecture'],['architecture','astronomy'],['astronomy',null]]){
+  const n=go(E,b,{type:'turn'});assert(n.techs.includes(finished));assert.equal(n.research,next);assert.equal(n.techs.length,b.techs.length+1);b=n;
+ }
+ assert.deepEqual(G.queuedResearch(b),[]);assert(b.science<start);assert(Object.isFrozen(a.researchQueue))
+});
+test('research plans survive retargeting, reconcile dependencies and clear without losing science',()=>{
+ let a=go(E,state(),{type:'plan-research',tech:'astronomy'});
+ a=go(E,a,{type:'research',tech:'masonry'});assert.equal(a.research,'masonry');
+ assert.deepEqual(G.queuedResearch(a),['irrigation','writing','architecture','astronomy']);
+ a=go(E,a,{type:'plan-research',tech:'electricity'});assert.deepEqual(G.queuedResearch(a).slice(-3),['currency','steam','electricity']);
+ a=go(E,a,{type:'remove-research-plan',tech:'writing'});assert.deepEqual(G.queuedResearch(a),['irrigation','currency','steam','electricity']);
+ const b=go(E,a,{type:'clear-research-plan'});assert.equal(b.research,'masonry');assert.equal(b.science,a.science);assert.deepEqual(G.queuedResearch(b),[]);
+});
+test('research plan ETA models research cost, overflow, and one completion per turn',()=>{
+ let s=G.clone(go(E,state(),{type:'plan-research',tech:'astronomy'}));s.science=10;
+ const p=G.researchPlanForecast(E,s,7);assert.deepEqual(p.map(q=>[q.tech,q.turns]),[['irrigation',1],['writing',5],['architecture',9],['astronomy',15]]);
+ s.science=200;assert.deepEqual(G.researchPlanForecast(E,s,0).map(q=>q.turns),[1,2,3,4]);
+ s.science=0;assert(G.researchPlanForecast(E,s,0).every(q=>q.turns===null));
+ const q=G.clone(s);q.science=200;const sim=G.forecastDevelopment(E,q,world,[],4);assert.deepEqual(sim.state.techs,['irrigation','writing','architecture','astronomy']);assert.deepEqual(q.researchQueue,['writing','architecture','astronomy']);
+});
