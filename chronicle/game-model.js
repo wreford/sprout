@@ -1,8 +1,8 @@
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=28-victory-paths-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=29-map-clarity-20261227';
 export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=28-victory-paths-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=29-map-clarity-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=28-victory-paths-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=29-map-clarity-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};

@@ -302,3 +302,22 @@ test('extended campaign has five attainable paths, old campaigns remain compatib
  let final=G.clone(s);final.victory='Federation victory';const continued=go(E,final,{type:'continue-campaign'});assert.equal(continued.victory,'');assert.equal(continued.campaign.achieved,'Federation victory');assert.equal(continued.campaign.freeplay,true);assert.equal(G.campaignOutcome(E,continued,world),'');
  const full=setup();full.rivals.forEach(r=>{r.treaty=true;r.units=[];r.cities[0].project='granary'});full.gold=200;full.techs=['navigation'];const won=go(E,full,{type:'turn'});assert.equal(won.victory,'Federation victory');assert.equal(go(E,won,{type:'continue-campaign'}).campaign.freeplay,true)
 })
+
+import {openBadgeSlot} from './map-view.js';
+import {RESOURCES,UNIT_MARKERS} from './map-symbols.js';
+test('map annotations stay inside their own hex and avoid city banners even at low zoom',()=>{
+ const obstacles=[{x:75,y:76,w:50,h:17},{x:90,y:97,w:12,h:12}];
+ const p=openBadgeSlot(100,100,22,8,95,104,obstacles);assert(p);
+ for(const o of obstacles)assert(!(p.x+p.br+1>o.x&&p.x-p.br-1<o.x+o.w&&p.y+p.br+1>o.y&&p.y-p.br-1<o.y+o.h));
+ for(let j=0;j<6;j++){const [ax,ay,bx,by]=hexEdge(100,100,22,j);assert(Math.abs((bx-ax)*(p.y-ay)-(by-ay)*(p.x-ax))/Math.hypot(bx-ax,by-ay)>=p.br+2-1e-8)}
+ assert.equal(openBadgeSlot(100,100,22,8,95,104,[{x:40,y:40,w:120,h:120}]),null);
+ assert.equal(new Set(Object.values(UNIT_MARKERS).map(v=>v[0])).size,8);
+ assert.deepEqual(Object.keys(RESOURCES),['grain','ore','gems','fish'])
+})
+
+import {ATLAS_SCENES,atlasMoments} from './atlas-scenes.js';
+test('illustrated Atlas moments follow actual accomplishments and every asset exists',()=>{
+ const s=G.clone(G.newLanding(824200));assert.equal(atlasMoments(s).length,0);
+ const settled=go(E,s,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.deepEqual(atlasMoments(settled),['foundation']);const q=G.clone(settled);q.attunedGates=[world.find(t=>t.site).i];q.techs=['masonry'];q.rivals[0].treaty=true;q.cities[0].buildings=['canal'];q.victory='Celestial victory';assert.equal(atlasMoments(q).length,6);
+ for(const scene of Object.values(ATLAS_SCENES))assert(fs.existsSync(new URL('art/'+scene.file,import.meta.url)))
+})
