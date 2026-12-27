@@ -16,7 +16,7 @@ test('tactical rules agree with pure reference for all troop matchups, including
 test('three-hex cannon attack cannot capture cities; preview equals actual transition',()=>{
  const s=fixture(),from=s.cities[0].tile,to=G.around(from,3).find(k=>G.distance(from,k)===3&&map[k].terrain==='grass');
  const u={id:912,type:'cannon',tile:from,mp:2,hp:100},city={id:913,tile:to,name:'Enemy city',pop:1,buildings:[],hp:18};
- s.units.push(u);s.rivals[0].war=true;s.rivals[0].defeated=false;s.rivals[0].cities=[city];
+ s.units=[u];s.rivals[0].war=true;s.rivals[0].defeated=false;s.rivals[0].cities=[city];
  const t=G.combatTargets(s,u).find(t=>t.id===city.id);assert(t);const p=G.attackPreview(s,map,u,t,E);assert.equal(p.bonus,25);assert.equal(p.counter,0);assert.equal(p.targetHP,1);
  const n=G.transition(E,s,map,{type:'attack',unit:u.id,target:city.id,rival:0,kind:'city'});assert.equal(n.error,'');assert.equal(n.state.rivals[0].cities[0].hp,1);assert.equal(s.rivals[0].cities[0].hp,18);
 });
@@ -45,4 +45,40 @@ test('fast game-state copy preserves JSON data semantics and does not mutate sna
  actual.array[2].nested=5;assert.equal(input.array[2].nested,4);
  const serial=G.newLanding(824199);assert.deepEqual(G.clone(serial),JSON.parse(JSON.stringify(serial)));assert(Object.isFrozen(serial));
  const custom=[1,2];custom.toJSON=()=>['custom'];assert.deepEqual(G.clone(custom),['custom'])
+});
+
+test('terrain varies by troop type, fortification and terrain; legacy Sprout source agrees',async()=>{
+ const old=await createEngine(src);old.replaceSource(src.split('-- Terrain and comrades')[0]);
+ for(const terrain of Object.keys(G.TERRAIN))for(const type of ['warrior','knight'])for(const fortified of [true,false]){
+  const u={type,fortified};const expected=G.terrainCover(terrain,u);assert.equal(G.terrainCover(terrain,u,E),expected);assert.equal(G.terrainCover(terrain,u,old),expected)
+ }
+ assert.equal(G.terrainCover('forest',{type:'warrior',fortified:true},E),20);
+ assert.equal(G.terrainCover('forest',{type:'knight'},E),5);
+ assert.equal(G.terrainCover('grass',{type:'warrior'},E),0)
+});
+
+test('nearby military support affects actual combat, bounded and visible on both sides',()=>{
+ const s=fixture(),from=s.cities[0].tile,to=G.adjacent(from)[0],u={id:951,type:'warrior',tile:from,mp:2,hp:100},enemy={id:952,type:'warrior',tile:to,mp:2,hp:100};
+ s.units=[u];s.rivals[0].war=true;s.rivals[0].units=[enemy];s.rivals[0].defeated=false;
+ const target=()=>G.combatTargets(s,u).find(t=>t.id===enemy.id),base=G.attackPreview(s,map,u,target(),E);
+ s.units.push({id:953,type:'archer',tile:from,mp:0,hp:100},{id:954,type:'builder',tile:from,mp:2,hp:100});
+ const withAlly=G.attackPreview(s,map,u,target(),E);assert.equal(withAlly.support,3);assert.equal(withAlly.damage,base.damage+3);assert(withAlly.counter<base.counter);
+ s.rivals[0].units.push({id:955,type:'spearman',tile:to,mp:0,hp:100});
+ const both=G.attackPreview(s,map,u,target(),E);assert.equal(both.enemySupport,3);assert.equal(both.damage,base.damage);
+ assert.deepEqual(both,G.attackPreview(s,map,u,target()));
+ const result=G.transition(E,s,map,{type:'attack',unit:u.id,target:enemy.id,rival:0,kind:'unit'});
+ assert.equal(result.error,'');assert.equal(result.state.units.find(v=>v.id===u.id).hp,both.remainingHP);assert.equal(result.state.rivals[0].units.find(v=>v.id===enemy.id).hp,both.targetHP);
+ assert.equal(s.units[0].hp,100)
+});
+
+test('unit bonds grow at most once per turn, persist, require proximity, and do not add chores',()=>{
+ let s=fixture();const from=s.cities[0].tile,to=G.adjacent(from)[0],u={id:961,type:'warrior',tile:from,mp:2,hp:100},ally={id:962,type:'archer',tile:from,mp:2,hp:100};
+ s.units=[u,ally];s.rivals[0].war=true;s.rivals[0].defeated=false;
+ const fight=(id,turn)=>{s.turn=turn;for(const v of s.units){v.hp=100;v.mp=2}const enemy={id:963,type:'warrior',tile:to,mp:2,hp:100};s.rivals[0].units=[enemy];const r=G.transition(E,s,map,{type:'attack',unit:id,target:enemy.id,rival:0,kind:'unit'});assert.equal(r.error,'');s=G.clone(r.state)};
+ fight(u.id,1);assert.deepEqual(s.units[0].bond,{id:ally.id,level:1,turn:1});assert.equal(G.formation(s.units,s.units[0],E).strength,5);
+ fight(ally.id,1);assert.equal(s.units[0].bond.level,1);
+ fight(u.id,2);fight(u.id,3);assert.equal(s.units[0].bond.level,3);assert.equal(s.units[1].bond.level,3);assert.equal(G.formation(s.units,s.units[0],E).strength,9);
+ const saved=JSON.parse(JSON.stringify(s));assert.deepEqual(saved.units[0].bond,s.units[0].bond);
+ saved.units[1].tile=G.around(from,3).find(k=>G.distance(k,from)===3);assert.equal(G.formation(saved.units,saved.units[0],E).strength,0);
+ assert.equal(G.formation([saved.units[0]],saved.units[0],E).level,0)
 });

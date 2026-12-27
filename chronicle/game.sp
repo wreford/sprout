@@ -216,3 +216,13 @@ military-stock-value : [focus attack defense range |
 ]
 
 upgrade-price : [old-cost new-cost | ((new-cost - old-cost) * 2) max 10]
+
+-- Terrain and comrades matter automatically; no additional turn chores.
+terrain-cover : [terrain mounted fortified |
+  base : (terrain match ["forest", 11, "hill", 8, "mountain", 16, "tundra", 3, any, 0])
+  (if mounted [(base / 2) floor, base]) + (if fortified [9, 0])
+]
+
+formation-strength : [neighbors bond |
+  ((neighbors min 2) * 3) + ((bond min 3) * 2)
+]

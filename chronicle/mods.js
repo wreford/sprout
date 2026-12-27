@@ -24,14 +24,14 @@ export const CHECKS=[
  ['production-priority',['building','granary',false,2,1,0,0],0],['builder-priority',[true,2,1],0],
  ['scout-priority',[4,2,true],0],['attack-priority',[10,3,true],0],['unit-strategic-value',['science','builder'],0],
  ['development-value',[2,3,4,5,6,7,8,9,10,1,3,12,3,1,1,2],0],['research-prospect',['astronomy',1,2,1,1,4,2,2,2,1,7],0],
- ['forecast-estimate',[34,8,8,3,true],0],['campaign-goals',[3,3,false,4,5,180,3,180,true,3,3],5],['veteran-rank',6,0],['veteran-award',[3,true,false],0],['treaty-yield',['knowledge',1,0,1,0],4],['era-yield',[8,5,3,2,1,2,1,1,1,5,1],4],['leader-yield',['nzinga',2,false,4,1,2,true,false],4],['development-yield',[8,5,3,2,1,2,1,1,1,5,1,2,1,1,1,2,1],4],['artifact-yield',[8,5,3,2,1,2,0,1],4],['expedition-value',[14,4,0,'science','science'],0],['tactical-bonus',['spearman','knight',false],0],['military-plan',['knight',true,50,36,1,46,0],0],['military-stock-value',['military',50,36,1],0],['upgrade-price',[16,22],0]
+ ['forecast-estimate',[34,8,8,3,true],0],['campaign-goals',[3,3,false,4,5,180,3,180,true,3,3],5],['veteran-rank',6,0],['veteran-award',[3,true,false],0],['treaty-yield',['knowledge',1,0,1,0],4],['era-yield',[8,5,3,2,1,2,1,1,1,5,1],4],['leader-yield',['nzinga',2,false,4,1,2,true,false],4],['development-yield',[8,5,3,2,1,2,1,1,1,5,1,2,1,1,1,2,1],4],['artifact-yield',[8,5,3,2,1,2,0,1],4],['expedition-value',[14,4,0,'science','science'],0],['tactical-bonus',['spearman','knight',false],0],['military-plan',['knight',true,50,36,1,46,0],0],['military-stock-value',['military',50,36,1],0],['upgrade-price',[16,22],0],['terrain-cover',['forest',false,true],0],['formation-strength',[2,3],0]
 ];
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 export function validateRules(engine,source){
  if(typeof source!=='string'||!source.trim()||new TextEncoder().encode(source).length>MAX_SOURCE)throw Error('Source must be nonempty and at most 256 KiB.');
  const results=[];
  for(const [word,input,count] of CHECKS){
-  if((word.startsWith('veteran-')||word==='treaty-yield'||word==='era-yield'||word==='leader-yield'||word==='development-yield'||word==='artifact-yield'||word==='expedition-value'||word==='tactical-bonus'||word==='military-plan'||word==='military-stock-value'||word==='upgrade-price')&&!source.includes(word+' :'))continue;
+  if((word.startsWith('veteran-')||word==='treaty-yield'||word==='era-yield'||word==='leader-yield'||word==='development-yield'||word==='artifact-yield'||word==='expedition-value'||word==='tactical-bonus'||word==='military-plan'||word==='military-stock-value'||word==='upgrade-price'||word==='terrain-cover'||word==='formation-strength')&&!source.includes(word+' :'))continue;
   const v=engine.run(word,input);
   const good=count?Array.isArray(v)&&v.length===count&&v.every((x,i)=>word==='campaign-goals'?typeof x==='boolean':word==='production'&&i===0?typeof x==='boolean':finite(x)):finite(v);
   if(!good)throw Error('Unexpected return type: '+word);

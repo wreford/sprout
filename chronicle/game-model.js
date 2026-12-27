@@ -1,13 +1,13 @@
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=47-art-audit-20261227';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=48-formation-20261227';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=47-art-audit-20261227';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=48-formation-20261227';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=47-art-audit-20261227';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=47-art-audit-20261227';
+import {recordChapter} from './atlas-scenes.js?v=48-formation-20261227';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=48-formation-20261227';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=47-art-audit-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=48-formation-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=47-art-audit-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=48-formation-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -212,18 +212,46 @@ export function upgradeOffer(engine,s,u){
 export const atWar=(s,j)=>!!s.rivals[j]?.war
 function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),u={id:s.nextId++,type,tile,...(home!=null?{home}:{}),...(variant?{variant}:{}),mp:movement({type,variant})};if(isMilitary(u))u.hp=100;return u}
 export function combatTargets(s,u){if(!isMilitary(u)||!u.mp)return [];const seen=new Set(s.explored);return s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=MILITARY[u.type].range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(MILITARY[u.type].range===1||(t.hp??100)>1))).map(t=>({...t,rival:j})))}
+// One enduring comrade per unit: proximity helps now, fighting together
+// deepens a bond. No support menus, chores or unbounded relationship tables.
+const mounted=u=>u?.type==='cavalry'||u?.type==='knight'
+export function terrainCover(terrain,u,engine=null){
+ const base={forest:11,hill:8,mountain:16,tundra:3}[terrain]||0;
+ return engine?engine.runPolicy('terrain-cover',[terrain,mounted(u),!!u.fortified]):(mounted(u)?Math.floor(base/2):base)+(u.fortified?9:0)
+}
+const nearbyComrades=(units,u)=>units.filter(v=>v.id!==u.id&&isMilitary(v)&&health(v)>0&&distance(v.tile,u.tile)<=1)
+export function formation(units,u,engine=null){
+ const nearby=nearbyComrades(units,u),bond=nearby.find(v=>v.id===u.bond?.id&&v.bond?.id===u.id);
+ const level=bond?Math.min(3,Math.max(0,Math.min(u.bond.level||0,bond.bond.level||0))):0;
+ const strength=engine?engine.runPolicy('formation-strength',[nearby.length,level]):Math.min(nearby.length,2)*3+level*2;
+ return {strength,level,partner:bond?.id??null,nearby:nearby.length}
+}
+function strengthenBond(s,units,u){
+ // A surviving pair can grow only once per turn; keep established partners
+ // until lost rather than resetting whenever another troop passes nearby.
+ if(!isMilitary(u)||health(u)<=0)return;
+ const available=v=>!v.bond||!units.some(q=>q.id===v.bond.id&&health(q)>0);
+ const nearby=nearbyComrades(units,u);
+ const partner=nearby.find(v=>v.id===u.bond?.id&&v.bond?.id===u.id)||
+  (available(u)?nearby.filter(available).sort((a,b)=>a.id-b.id)[0]:null);
+ if(!partner||u.bond?.turn===s.turn||partner.bond?.turn===s.turn)return;
+ const before=u.bond?.id===partner.id?u.bond.level||0:0,level=Math.min(3,before+1);
+ u.bond={id:partner.id,level,turn:s.turn};partner.bond={id:u.id,level,turn:s.turn};
+ if(level===3&&before<3)log(s,unitTitle(u)+' and '+unitTitle(partner)+' become sworn companions.');
+}
 export function attackPreview(s,map,u,target,engine=null){
  const a=combatStats(u,engine);if(!a||!target)return null;
  const d=combatStats(target,engine),dist=distance(u.tile,target.tile),terrain=map[target.tile].terrain;
- const cover=(terrain==='forest'||terrain==='hill'?7:0)+(target.fortified?9:0);
+ const terrainDefense=terrainCover(terrain,target,engine),allyFormation=formation(s.units,u,engine),enemyFormation=formation(s.rivals[target.rival]?.units||[],target,engine);
+ const cover=terrainDefense+enemyFormation.strength;
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
  const defense=cityTarget?18:d?d.defense*.35:0;
  const special=engine?engine.runPolicy('tactical-bonus',[u.type,target.type||'',cityTarget]):tacticalReference(u.type,target.type||'',cityTarget);
- const bonus=special+(u.rallied?5:0)+(s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0);
+ const bonus=special+allyFormation.strength+(u.rallied?5:0)+(s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0);
  const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
  const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
- const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35)))):0;
- return {damage,counter,hp,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
+ const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35+allyFormation.strength]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength)))):0;
+ return {damage,counter,hp,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn}}
 function reveal(s,tile,r){const seen=new Set(s.explored);for(const x of around(tile,r))seen.add(x);s.explored=[...seen].sort((a,b)=>a-b)}
@@ -532,8 +560,8 @@ case 'attack':{
  if(!t)return bad('Target out of range, not visible or not at war');
  const r=s.rivals[t.rival],target=(t.kind==='city'?r.cities:r.units).find(v=>v.id===t.id),v=attackPreview(s,map,u,t,engine);
  battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter};u.hp=v.remainingHP;u.mp=0;u.fortified=false;target.hp=v.targetHP;
- if(u.hp){const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
- if(t.kind==='unit'&&isMilitary(target)&&target.hp){const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
+ if(u.hp){strengthenBond(s,s.units,u);const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
+ if(t.kind==='unit'&&isMilitary(target)&&target.hp){strengthenBond(s,r.units,target);const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
  log(s,(s.factionName||'Northstar')+' '+PROJECTS[u.type].name+' attacks '+(t.kind==='city'?t.name:r.name+' '+(PROJECTS[t.type]?.name||t.type))+' · '+v.damage+' damage, '+v.counter+' counter.');
  if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
  if(!target.hp){if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);

@@ -430,3 +430,13 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 @media(max-width:390px){.scenario-preset{grid-template-columns:41px minmax(0,1fr);gap:5px}.scenario-picture{width:41px}.scenario-preset small{font-size:9px}.scenario-actions{grid-template-columns:1fr}}
 
 .picture-card.arms{height:64px;background-color:#141b20}.picture-card.large-card.arms{height:auto;aspect-ratio:1}
+
+@media (min-aspect-ratio: 5/4) and (min-width: 760px) {
+ #home-screen {display:grid;grid-template-columns:minmax(0,55%) minmax(0,45%);grid-template-rows:1fr 1fr;align-items:center;padding:32px 48px;}
+ .home-landscape {inset:0 45% 0 0;background-size:contain;background-position:center;background-color:#081019;transform-origin:center;animation:none}
+ #home-screen::after {background:linear-gradient(90deg,transparent 35%,#080d15 57%,#080d15 100%);}
+ .home-light,.home-sparks {display:none}
+ .home-title,.home-bottom {grid-column:2;text-align:center;max-width:460px}
+ .home-title {align-self:end;margin-bottom:28px}
+ .home-bottom {align-self:start}
+}
