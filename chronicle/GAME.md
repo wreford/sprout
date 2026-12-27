@@ -140,3 +140,6 @@ Scouts auto-explore by default in new campaigns, with a visible per-unit toggle.
 
 ### Visual language (v0.19)
 The Atlas Jackson intro is the visual reference: dark ink (#0b1018), muted brass (#dbc28c), ivory typography, cinematic landscapes, quiet borders and readable actions. Keep important artwork clear of controls. Original crest retains the compass C. The original 83-second orchestral loop is reproducible from audio/compose.py; music and effects remain independently adjustable.
+
+### Production planning (v0.37)
+Cities retain up to five additional projects in a per-city queue. The same immutable turn transition advances the queue for player and rival perspectives, preserves unused production, and reserves unique megaprojects across a faction. Repeated units are allowed; duplicate buildings are not. Queue order can be changed and entries removed without interrupting the current project. Current-output dates use the actual Sprout production rule and carried overflow; no claim that future yields will remain fixed. Capturing a city clears the defeated owner's build orders without erasing existing infrastructure. Legacy snapshots without a queue remain valid.

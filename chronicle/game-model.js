@@ -1,8 +1,8 @@
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=36-tactical-map-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=37-production-queue-20261227';
 export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=36-tactical-map-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=37-production-queue-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=36-tactical-map-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=37-production-queue-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -184,7 +184,16 @@ export function ensureHero(old){
  s.traveler={anchor:hero.id,charge:t.charge,max:t.max,used:t.used};s.heroIntroduced=true;return freeze(s)
 }
 export const availableTech=(s,t)=>!s.techs.includes(t.id)&&(!t.req||s.techs.includes(t.req));
-export const availableProject=(s,c,p)=>!!PROJECTS[p]&&PROJECTS[p].type!=='hero'&&(!PROJECTS[p].req||s.techs.includes(PROJECTS[p].req))&&(PROJECTS[p].type==='unit'||!c.buildings.includes(p))&&(PROJECTS[p].type!=='megaproject'||!s.cities.some(q=>q.buildings.includes(p)||q.id!==c.id&&q.project===p));
+export const availableProject=(s,c,p)=>!!PROJECTS[p]&&PROJECTS[p].type!=='hero'&&(!PROJECTS[p].req||s.techs.includes(PROJECTS[p].req))&&(PROJECTS[p].type==='unit'||!c.buildings.includes(p))&&(PROJECTS[p].type!=='megaproject'||!s.cities.some(q=>q.buildings.includes(p)||q.id!==c.id&&(q.project===p||queuedProjects(q).includes(p))));
+// Queues are optional in old immutable snapshots. Each order reserves a unique
+// building/wonder, while units may be repeated. The shared turn reducer starts
+// the next legal order without spending another turn or discarding overflow.
+export const QUEUE_LIMIT=5;
+export const queuedProjects=c=>Array.isArray(c?.queue)?c.queue:[];
+export function canQueueProject(s,c,p){return !!c&&queuedProjects(c).length<QUEUE_LIMIT&&availableProject(s,c,p)&&(PROJECTS[p].type==='unit'||c.project!==p&&!queuedProjects(c).includes(p))}
+function selectProject(s,c,p){if(!availableProject(s,c,p))return false;if(PROJECTS[p].type!=='unit'&&queuedProjects(c).includes(p))c.queue=queuedProjects(c).filter(k=>k!==p);c.project=p;return true}
+function startQueued(s,c){if(c.project&&availableProject(s,c,c.project))return; c.project=null;while(queuedProjects(c).length){const [next,...rest]=queuedProjects(c);c.queue=rest;if(selectProject(s,c,next))return;log(s,c.name+' skipped unavailable '+(PROJECTS[next]?.name||'project')+'.')}}
+export function queueForecast(engine,c,rate,max=120){const result=[];let stock=c.production,turn=0;for(const p of [c.project,...queuedProjects(c)].filter(Boolean)){if(!PROJECTS[p])continue;let complete=false;for(;turn<max;){turn++;const [done,next]=engine.run('production',[stock,rate,PROJECTS[p].cost]);if(done){stock=next;complete=true;break}if(next<=stock||!Number.isFinite(next)){turn=max;break}stock=next}result.push({project:p,turns:complete?turn:null})}return result}
 export function owners(s){let a=Array(N).fill(-1),best=Array(N).fill(-Infinity);const groups=[s.cities,...s.rivals.map(r=>r.cities)],order=s.factionOrder||groups.map((_,i)=>i);groups.forEach((cs,g)=>cs.forEach(c=>{for(const k of around(c.tile,2)){let val=c.pop*3+(c.buildings?.includes('monument')?4:0)-distance(c.tile,k)*3;if(val>best[k]||val===best[k]&&order[g]<order[a[k]]){best[k]=val;a[k]=g}}}));return a}
 export function yields(engine,s,map,tile){let t=map[tile];let v=engine.run('tile-yield',[t.terrain,t.resource,s.improvements[tile]||'',s.techs.includes('irrigation')?1:0]);return v}
 export const WORLDVIEWS={plural:'Pluralism',spiritual:'Spiritual tradition',secular:'Secular humanism',atheist:'Atheism',agnostic:'Agnosticism'}
@@ -276,10 +285,10 @@ export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly
 export function path(engine,s,map,from,to){return travelPlan(engine,s,map,from,{to}).route(to)}
 // All factions use the same city economy, technology prerequisites, production and
 // unit transition. Only the perspective and strategy are different.
-function advanceEconomy(engine,s,map,forecastCache=null){
+function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  if(!s.society&&s.leaderId==='ashoka')s.society={...society(s)};advanceSociety(s);const own=owners(s);let science=0;
- for(let q of s.cities){let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache):economy(engine,s,map,q,own);s.gold+=e.gold;science+=e.science;let [pop,food]=engine.run('growth',[e.food,q.food,q.pop]);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=Math.min(pop,12);q.food=food;
- if(q.project&&availableProject(s,q,q.project)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,item.cost]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else q.buildings.push(q.project);log(s,q.name+' finished '+projectTitle(s,q.project)+'.');q.project=null;}}
+ for(let q of s.cities){if(queuedProjects(q).length&&(!q.project||!availableProject(s,q,q.project)))startQueued(s,q);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache):economy(engine,s,map,q,own);s.gold+=e.gold;science+=e.science;let [pop,food]=engine.run('growth',[e.food,q.food,q.pop]);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=Math.min(pop,12);q.food=food;
+ if(q.project&&availableProject(s,q,q.project)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,item.cost]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else q.buildings.push(q.project);log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length)startQueued(s,q);}}
  else q.production+=e.prod;
  }
  s.science+=science+gateScience(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=engine.run('research-cost',t.tier);if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');}}
@@ -303,14 +312,14 @@ export function forecastDevelopment(engine,initial,map,orders=[],horizon=8,forec
  const s={...initial,cities:initial.cities.map(c=>({...c,buildings:[...c.buildings]})),units:initial.units.map(u=>({...u})),techs:[...initial.techs],society:initial.society?clone(initial.society):undefined,log:[],victory:''};const deadlines={};let researchQueue=[];
  for(const order of orders){
    if(order.type==='research')researchQueue.push(order.tech);
-   else if(order.type==='project'){const c=s.cities.find(c=>c.id===order.city);if(c&&availableProject(s,c,order.project))c.project=order.project}
+   else if(order.type==='project'){const c=s.cities.find(c=>c.id===order.city);if(c)selectProject(s,c,order.project)}
  }
  let next=0;
  const beginResearch=()=>{if(!s.research&&next<researchQueue.length){const t=TECHS.find(t=>t.id===researchQueue[next]);if(t&&availableTech(s,t)){s.research=t.id;next++}}};
  beginResearch();
  const before=new Set(s.techs),started=s.cities.filter(c=>c.project).map(c=>({id:c.id,project:c.project}));
  for(let i=1;i<=horizon;i++){
-   s.turn++;advanceEconomy(engine,s,map,forecastCache);
+   s.turn++;advanceEconomy(engine,s,map,forecastCache,(id,project)=>{const key=id+':'+project;if(deadlines[key]===undefined)deadlines[key]=i});
    for(const t of s.techs)if(!before.has(t)&&deadlines[t]===undefined)deadlines[t]=i;
    for(const q of started){const c=s.cities.find(c=>c.id===q.id),key=q.id+':'+q.project;if(c?.project!==q.project&&deadlines[key]===undefined)deadlines[key]=i}
    beginResearch();
@@ -418,14 +427,18 @@ case 'attack':{
    // Capture a city without changing object IDs; its saved ownership and infrastructure survive.
    r.units=r.units.filter(x=>x.tile!==t.tile);
    if(r.cities.length===1&&s.factionName&&t.rival===0){r.defeated=true;target.hp=1}
-   else {r.cities=r.cities.filter(x=>x.id!==t.id);target.hp=50;target.project=null;target.production=0;s.cities.push(target);const from=u.tile;u.tile=target.tile;if(from!==u.tile)motion={unit:u.id,tiles:[from,u.tile]};reveal(s,target.tile,3);if(!r.cities.length){r.defeated=true;r.war=false;r.units=[];r.treaty=false}}
+   else {r.cities=r.cities.filter(x=>x.id!==t.id);target.hp=50;target.project=null;delete target.queue;target.production=0;s.cities.push(target);const from=u.tile;u.tile=target.tile;if(from!==u.tile)motion={unit:u.id,tiles:[from,u.tile]};reveal(s,target.tile,3);if(!r.cities.length){r.defeated=true;r.war=false;r.units=[];r.treaty=false}}
    log(s,(s.factionName||'Northstar')+' captures '+t.name+'.');
  }else target.hp=1;
  }
  break;}
 case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units)q.home=founded.id;}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');let terrain=map[u.tile].terrain,kind=improvementFor(terrain);s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');break;}
-case 'project':{if(!c||!availableProject(s,c,action.project))return bad('Project not available');c.project=action.project;break;}
+case 'project':{if(!c||!selectProject(s,c,action.project))return bad('Project not available');break;}
+case 'queue-project':{if(!c||!canQueueProject(s,c,action.project))return bad('Project cannot be queued');if(!c.project){selectProject(s,c,action.project);break}c.queue=[...queuedProjects(c),action.project];break;}
+case 'queue-remove':{const q=queuedProjects(c),i=action.index;if(!c||!Number.isInteger(i)||i<0||i>=q.length)return bad('Unknown queued project');c.queue=q.filter((_,j)=>j!==i);break;}
+case 'queue-up':{const q=[...queuedProjects(c)],i=action.index;if(!c||!Number.isInteger(i)||i<1||i>=q.length)return bad('Cannot move this order earlier');[q[i-1],q[i]]=[q[i],q[i-1]];c.queue=q;break;}
+
 case 'research':{let t=TECHS.find(t=>t.id===action.tech);if(!t||!availableTech(s,t))return bad('Technology prerequisites not met');s.research=t.id;break;}
 case 'buy':{if(!c||!c.project)return bad('Choose a project');let price=Math.max(0,(PROJECTS[c.project].cost-c.production)*2);if(s.gold<price)return bad('Not enough gold');s.gold-=price;c.production=PROJECTS[c.project].cost;break;}
 case 'trade':{let r=s.rivals[action.rival];if(!u||u.type!=='envoy'||!r||r.unavailable||r.treaty||r.war||r.defeated)return bad('Select an envoy near a rival city');if(!r.cities.some(x=>distance(u.tile,x.tile)<=2))return bad('Move the envoy within two hexes of a rival city');if(s.gold<12)return bad('Treaty costs 12 gold');const kind=action.kind??treatyChoice(s.focus);if(!Object.hasOwn(TREATY_TYPES,kind))return bad('Unknown treaty type');s.gold-=12;r.treaty=true;r.tradeType=kind;r.tradeSince=s.turn;s.units=s.units.filter(x=>x!==u);log(s,TREATY_TYPES[kind].name+' signed with '+r.name+'.');break;}

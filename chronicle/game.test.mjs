@@ -375,3 +375,29 @@ test('growth forecasts distinguish stalled and longer-horizon growth',()=>{
  const stalled=G.growthEstimate(E,{pop:5,food:0},0);assert(stalled.stalled);
  const slow=G.growthEstimate(E,{pop:11,food:0},23,5);assert.equal(slow.beyond,5);assert(!slow.stalled);
 });
+
+test('city queue completes in order with exact production overflow and frozen snapshots',()=>{
+ let s=G.clone(state()),c=s.cities[0];s.rivals.forEach(r=>{r.units=[];r.defeated=true});s.campaign={version:2,freeplay:true,turnLimit:120};s.cities[0].project='scout';s.cities[0].production=25;
+ let a=go(E,s,{type:'queue-project',city:c.id,project:'builder'});a=go(E,a,{type:'queue-project',city:c.id,project:'scout'});
+ assert.deepEqual(G.queuedProjects(a.cities[0]),['builder','scout']);assert.deepEqual(G.queuedProjects(s.cities[0]),[]);
+ const rate=G.economy(E,a,world,a.cities[0]).prod,pred=G.queueForecast(E,a.cities[0],rate);
+ assert.equal(pred[0].turns,1);let n=go(E,a,{type:'turn'});
+ assert.equal(n.cities[0].project,'builder');assert.equal(n.cities[0].production,25+rate-G.PROJECTS.scout.cost);
+ assert.deepEqual(G.queuedProjects(n.cities[0]),['scout']);assert(Object.isFrozen(n.cities[0].queue));assert.equal(a.cities[0].project,'scout');
+ n=go(E,n,{type:'turn'});assert.equal(n.cities[0].project,'scout');assert.equal(n.units.filter(u=>u.type==='builder').length,2)
+});
+test('queued unique projects reserve wonders, reject duplicate buildings and allow reorder/remove',()=>{
+ let s=G.clone(state()),c=s.cities[0];s.techs=['sailing','irrigation','writing','masonry'];s.cities.push({...c,id:800,tile:G.id(10,10),name:'Haven',project:'scout',buildings:[]});
+ let n=go(E,s,{type:'queue-project',city:c.id,project:'granary'});
+ assert(G.transition(E,n,world,{type:'queue-project',city:c.id,project:'granary'}).error);
+ n=go(E,n,{type:'queue-project',city:c.id,project:'greatlibrary'});
+ assert(!G.availableProject(n,n.cities[1],'greatlibrary'));
+ n=go(E,n,{type:'queue-up',city:c.id,index:1});assert.deepEqual(G.queuedProjects(n.cities[0]),['greatlibrary','granary']);
+ n=go(E,n,{type:'queue-remove',city:c.id,index:0});assert(G.availableProject(n,n.cities[1],'greatlibrary'));
+ n=go(E,n,{type:'project',city:c.id,project:'granary'});assert.deepEqual(G.queuedProjects(n.cities[0]),[]);
+});
+test('production forecast recognizes repeat unit completion and never mutates the queue',()=>{
+ let s=G.clone(state()),c=s.cities[0];c.production=30;c.queue=['scout','builder'];c.project='scout';
+ const r=G.forecastDevelopment(E,s,world,[],1);assert.equal(r.deadlines[c.id+':scout'],1);assert.equal(r.state.cities[0].project,'scout');
+ assert.deepEqual(c.queue,['scout','builder']);assert.deepEqual(r.state.cities[0].queue,['builder']);
+});
