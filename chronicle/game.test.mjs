@@ -432,7 +432,7 @@ test('research plan ETA models research cost, overflow, and one completion per t
 test('historical research eras are independent of cost and arrival date',()=>{
  const s=G.clone(state());s.techs=['writing','architecture','astronomy','printing'];
  const eras=G.technologyEras(s);assert.equal(eras.reduce((sum,e)=>sum+e.total,0),G.TECHS.length);
- assert.deepEqual(eras.map(e=>[e.id,e.known]),[['foundations',1],['classical',2],['renaissance',1],['industrial',0]]);
+ assert.deepEqual(eras.map(e=>[e.id,e.known]),[['foundations',1],['classical',2],['renaissance',1],['industrial',0],['modern',0]]);
  assert.equal(G.TECHS.find(t=>t.id==='astronomy').era,'classical');
  assert.deepEqual(G.researchPath(state(),'printing'),['writing','printing']);
  assert.deepEqual(G.researchPath(state(),'sanitation'),['writing','architecture','sanitation']);
@@ -492,4 +492,34 @@ test('new leaders use modifiable shared Sprout economy, not hard-coded UI bonuse
  assert.deepEqual(e.runPolicy('leader-yield',['nzinga',2,true,4,0,0,false,false]),[0,0,4,0]);
  assert.deepEqual(e.runPolicy('leader-yield',['kamehameha',0,false,4,0,5,false,false]),[2,0,2,0]);
  e.replaceSource(src.split('-- National abilities')[0]);assert.deepEqual(e.runPolicy('leader-yield',['wu',0,false,4,0,0,true,false]),[0,0,1,1]);
+});
+
+test('six new discoveries unlock six real projects and preserve existing technology paths',()=>{
+ const s=G.clone(state()),c=s.cities[0];
+ for(const [tech,project] of [['pottery','storehouse'],['mathematics','academy'],['medicine','hospice'],['banking','mint'],['steel','steelworks'],['radio','broadcast']]){
+  assert(!G.availableProject(s,c,project));const route=G.researchPath(s,tech);assert.equal(route.at(-1),tech);
+  s.techs.push(...route.filter(t=>!s.techs.includes(t)));assert(G.availableProject(s,c,project));
+ }
+ assert.equal(G.TECHS.length,19);assert.equal(G.technologyEras(s).at(-1).id,'modern');
+ assert.deepEqual(G.researchPath(state(),'radio'),['masonry','currency','steam','electricity','radio']);
+});
+
+test('expanded city specialties and national networks use actual worked land and active trade',()=>{
+ const s=G.clone(state()),c=s.cities[0];c.pop=5;c.buildings=['library','market','foundry'];
+ s.rivals.forEach((r,i)=>{r.treaty=i<2;r.war=false;r.defeated=false});
+ const local=world.map(t=>({...t})),[farm,ore]=G.adjacent(c.tile);local[farm].terrain='grass';local[farm].resource='grain';s.improvements[farm]='farm';local[ore].terrain='hill';local[ore].resource='ore';s.improvements[ore]='mine';
+ const base=G.economy(E,s,local,c);assert(base.worked.includes(farm));assert(base.worked.includes(ore));
+ c.buildings.push('storehouse','academy','hospice','steelworks','mint','broadcast');
+ const after=G.economy(E,s,local,c);
+ assert.deepEqual(['food','prod','gold','science'].map(k=>after[k]-base[k]),[6,6,6,9]);
+ const second={...c,id:987,name:'Harbour',tile:G.id(2,10),buildings:[]};s.cities.push(second);
+ let other=G.economy(E,s,local,second);c.buildings=c.buildings.filter(k=>!['mint','broadcast'].includes(k));
+ let normal=G.economy(E,s,local,second);assert.deepEqual(['food','prod','gold','science'].map(k=>other[k]-normal[k]),[0,0,5,3]);
+});
+
+test('development rule executes under older Sprout source with identical output',async()=>{
+ const engine=await createEngine(src);engine.replaceSource(src.split('-- Additional development paths')[0]);
+ const args=[8,5,3,2,1,2,1,1,1,5,1,2,1,1,1,2,1];
+ assert.deepEqual(engine.runPolicy('development-yield',args),[15,12,9,11]);
+ assert.deepEqual(E.runPolicy('development-yield',args),engine.runPolicy('development-yield',args));
 });

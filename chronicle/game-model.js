@@ -1,9 +1,9 @@
-import {recordChapter} from './atlas-scenes.js?v=42-council-and-replays-20261227';
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=42-council-and-replays-20261227';
+import {recordChapter} from './atlas-scenes.js?v=43-development-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=43-development-20261227';
 export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=42-council-and-replays-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=43-development-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=42-council-and-replays-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=43-development-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -20,13 +20,20 @@ export const TECHS=[
 {id:'printing',era:'renaissance',name:'Printing',desc:'Printing houses spread knowledge',tier:3,req:'writing',icon:'▤'},
 {id:'sanitation',era:'industrial',name:'Public sanitation',desc:'Unlock waterworks and healthier growing cities',tier:3,req:'architecture',icon:'≈'},
 {id:'steam',era:'industrial',name:'Steam power',desc:'Unlock railway and mechanised production',tier:3,req:'currency',icon:'⚙'},
-{id:'electricity',era:'industrial',name:'Electricity',desc:'Unlock the national power grid',tier:4,req:'steam',icon:'ϟ'}
+{id:'electricity',era:'industrial',name:'Electricity',desc:'Unlock the national power grid',tier:4,req:'steam',icon:'ϟ'},
+{id:'pottery',era:'foundations',name:'Pottery',desc:'Preserve food in clay storehouses',tier:1,icon:'▣'},
+{id:'mathematics',era:'classical',name:'Mathematics',desc:'Academies deepen existing scholarly institutions',tier:2,req:'writing',icon:'△'},
+{id:'medicine',era:'renaissance',name:'Medicine',desc:'Physicians support larger settlements',tier:3,req:'mathematics',icon:'✚'},
+{id:'banking',era:'renaissance',name:'Banking',desc:'Establish a national mint and monetize trade',tier:3,req:'currency',icon:'◉'},
+{id:'steel',era:'industrial',name:'Steelmaking',desc:'Integrate ore, foundries and steelworks',tier:4,req:'metallurgy',icon:'⚒'},
+{id:'radio',era:'modern',name:'Radio',desc:'Link distant cities in a national broadcasting network',tier:5,req:'electricity',icon:'◉'}
 ];
 export const ERAS=Object.freeze([
  {id:'foundations',name:'Foundations'},
  {id:'classical',name:'Classical'},
  {id:'renaissance',name:'Renaissance'},
- {id:'industrial',name:'Industrial'}
+ {id:'industrial',name:'Industrial'},
+ {id:'modern',name:'Modern'}
 ]);
 export function technologyEras(s){
  const known=new Set(s.techs);
@@ -48,6 +55,12 @@ export const PROJECTS={
  foundry:{name:'Foundry',cost:30,type:'building',icon:'⚒',req:'metallurgy',desc:'+2 production; +2 per worked ore mine'},
  press:{name:'Printing House',cost:35,type:'building',icon:'▤',req:'printing',desc:'+3 science; another +2 with a library'},
  waterworks:{name:'Waterworks',cost:40,type:'building',icon:'≈',req:'sanitation',desc:'+3 food; +2 gold at population 5 or higher'},
+ storehouse:{name:'Clay Storehouse',cost:18,type:'building',icon:'▣',req:'pottery',desc:'+1 food; +1 more per worked farm'},
+ academy:{name:'Academy',cost:32,type:'building',icon:'△',req:'mathematics',desc:'+2 science; +2 more with a Library'},
+ hospice:{name:'Hospice',cost:36,type:'building',icon:'✚',req:'medicine',desc:'+2 food; +2 more at population 4 or higher'},
+ steelworks:{name:'Steelworks',cost:52,type:'building',icon:'⚒',req:'steel',desc:'+3 production; +1 per worked ore mine and +2 with a Foundry'},
+ mint:{name:'National Mint',cost:76,type:'megaproject',icon:'◉',req:'banking',desc:'+2 gold per city; +1 with a Market; +1 per active treaty'},
+ broadcast:{name:'National Broadcast Network',cost:112,type:'megaproject',icon:'◉',req:'radio',desc:'+3 science and +1 gold to every city; +2 science in cities with an Academy'},
  monument:{name:'Monument',cost:24,type:'building',icon:'▲',req:'masonry',desc:'Stronger territorial influence'},
  canal:{name:'Grand Canal',cost:55,type:'megaproject',icon:'≈',req:'sailing',desc:'+2 food and +2 gold to all cities'},
  greatlibrary:{name:'Great Library',cost:58,type:'megaproject',icon:'▤',req:'writing',desc:'+2 science to every city'},
@@ -271,7 +284,18 @@ export function workableTiles(s,map,c,own=owners(s)){return adjacent(c.tile).fil
 export function pinnedTiles(s,map,c,own=owners(s)){const legal=new Set(workableTiles(s,map,c,own));return [...new Set(Array.isArray(c.pinnedTiles)?c.pinnedTiles:[])].filter(k=>legal.has(k)).slice(0,workerSlots(c))}
 export function workTilePreview(engine,s,map,c,tile){const own=owners(s),pins=pinnedTiles(s,map,c,own);if(!workableTiles(s,map,c,own).includes(tile))return null;const removing=pins.includes(tile);if(!removing&&pins.length>=workerSlots(c))return null;const next={...c,pinnedTiles:removing?pins.filter(k=>k!==tile):[...pins,tile]},before=economy(engine,s,map,c,own),after=economy(engine,s,map,next,own);return {pinned:!removing,tiles:after.worked,delta:['food','prod','gold','science'].map(k=>after[k]-before[k])}}
 export function projectBenefit(engine,s,map,c,key){const p=PROJECTS[key];if(!p||!['building','megaproject'].includes(p.type)||c.buildings.includes(key)||p.type==='megaproject'&&s.cities.some(q=>q.buildings.includes(key)))return null;const own=owners(s),affected=p.type==='megaproject'?s.cities:[c],next={...s,cities:s.cities.map(q=>q.id===c.id?{...q,buildings:[...q.buildings,key]}:q)};const sum=[0,0,0,0];for(const q of affected){const a=economy(engine,s,map,q,own),b=economy(engine,next,map,next.cities.find(x=>x.id===q.id),own);['food','prod','gold','science'].forEach((k,i)=>sum[i]+=b[k]-a[k])}return {delta:sum,scope:affected.length}}
-export function economy(engine,s,map,c,own=owners(s)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let pins=pinnedTiles(s,map,c,own);let ranked=tiles.filter(k=>k!==c.tile&&!pins.includes(k)).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...pins,...ranked.slice(0,workerSlots(c)-pins.length).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>s.improvements[k]==='mine').length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=societyYields(s,adjusted);const bonuses=leaderYields(engine,s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
+function developmentYield(engine,s,map,c,worked,base,has,mega){
+ const storehouse=has('storehouse'),academy=has('academy'),hospice=has('hospice'),
+       steelworks=has('steelworks'),mint=mega('mint'),broadcast=mega('broadcast');
+ if(!(storehouse||academy||hospice||steelworks||mint||broadcast))return base;
+ return engine.runPolicy('development-yield',[
+  ...base,storehouse,storehouse?worked.filter(k=>s.improvements[k]==='farm').length:0,
+  academy,has('library'),hospice,c.pop,steelworks,
+  steelworks?worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length:0,
+  has('foundry'),mint,has('market'),mint?s.rivals.filter(r=>r.treaty&&!r.war&&!r.defeated).length:0,broadcast
+ ]);
+}
+export function economy(engine,s,map,c,own=owners(s)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let pins=pinnedTiles(s,map,c,own);let ranked=tiles.filter(k=>k!==c.tile&&!pins.includes(k)).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...pins,...ranked.slice(0,workerSlots(c)-pins.length).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>s.improvements[k]==='mine').length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=developmentYield(engine,s,map,c,worked,adjusted,has,mega);adjusted=societyYields(s,adjusted);const bonuses=leaderYields(engine,s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
 const victoryNames=['Conquest victory','Celestial victory','Federation victory','Gateway victory','Heritage victory'];
 const campaignFacts=(s,map)=>({
  cities:s.cities.length,rivalsLeft:s.rivals.filter(r=>!r.defeated).length,

@@ -167,3 +167,12 @@ leader-yield : [leader treaties war pop hills water library monument |
     any, [0, 0, 0, 0]
   ]
 ]
+
+-- Additional development paths, all based on a city's actual worked land
+-- and infrastructure. Empire projects apply equally to every faction.
+development-yield : [food prod gold science storehouse farms academy library hospice pop steelworks ore foundry mint market treaties broadcast |
+  [food + (storehouse * (1 + farms)) + (hospice * (if (pop >= 4) [4, 2])),
+   prod + (steelworks * (3 + ore + (foundry * 2))),
+   gold + (mint * (2 + market + treaties)) + broadcast,
+   science + (academy * (2 + (library * 2))) + (broadcast * (3 + (academy * 2)))]
+]
