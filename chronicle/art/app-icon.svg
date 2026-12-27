@@ -1,11 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
- <rect width="192" height="192" rx="35" fill="#0c1b29"/>
- <rect x="5" y="5" width="182" height="182" rx="31" fill="none" stroke="#a17d43" stroke-width="2"/>
- <g transform="translate(32 32)">
-  <circle cx="64" cy="64" r="58" fill="#132c3a" stroke="#f1c573" stroke-width="7"/>
-  <circle cx="64" cy="64" r="48" fill="none" stroke="#deb56b" stroke-width="1.6"/>
-  <path d="M91 35a37 37 0 1 0 0 58l-13-13a19 19 0 1 1 0-32Z" fill="#f1ca7b"/>
-  <path d="M38 29 33 23M38 99l-5 6M64 14v7M64 107v7M14 64h7M107 64h7" fill="none" stroke="#f4d282" stroke-width="3" stroke-linecap="round"/>
-  <path d="M92 43l5 15 15 6-15 6-5 15-6-15-15-6 15-6Z" fill="#ffecab"/>
- </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+ <defs>
+  <linearGradient id="g" x1="18" y1="6" x2="105" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#fff2b4"/><stop offset=".35" stop-color="#dfb25a"/><stop offset=".65" stop-color="#94702e"/><stop offset="1" stop-color="#fee5a2"/></linearGradient>
+  <radialGradient id="d" cx=".3" cy=".25" r=".9"><stop stop-color="#28495e"/><stop offset="1" stop-color="#080d17"/></radialGradient>
+ </defs><rect width="192" height="192" rx="34" fill="#080e17"/><rect x="5" y="5" width="182" height="182" rx="29" stroke="#9c804b" stroke-width="2"/><g transform="translate(32 32)">
+ <circle cx="64" cy="64" r="59" fill="#080e17" stroke="#9d7a41" stroke-width="2"/>
+ <circle cx="64" cy="64" r="54" fill="url(#d)" stroke="url(#g)" stroke-width="5"/>
+ <circle cx="64" cy="64" r="46" stroke="#c69f5b" stroke-width="1.2" stroke-dasharray="2 4"/>
+ <path d="M64 5l5 7-5 7-5-7Zm0 104 5 7-5 7-5-7ZM5 64l7-5 7 5-7 5Zm104 0 7-5 7 5-7 5Z" fill="#f5d797"/>
+ <path d="M91 34a41 41 0 1 0 0 60l-11-12a24 24 0 1 1 0-36Z" fill="url(#g)" stroke="#fbe0a4" stroke-width=".85"/>
+ <path d="M28 47a42 42 0 0 1 49-22M27 81a42 42 0 0 0 42 23" stroke="#fff0b8" stroke-width="1.1" opacity=".85"/>
+ <circle cx="77" cy="64" r="24" stroke="#8fbdce" stroke-width=".8" opacity=".66"/>
+ <path d="m94 35 5 20 18 9-18 8-5 21-7-21-19-8 19-9Z" fill="url(#g)" stroke="#ffefb8" stroke-width="1"/>
+ <path d="m94 35 1 29 22 0-18 8-5 21-1-29-25 0 19-9Z" fill="#fff0b8" opacity=".72"/>
+ <circle cx="94" cy="64" r="3" fill="#effcff" stroke="#102d40" stroke-width=".8"/>
+</g></svg>

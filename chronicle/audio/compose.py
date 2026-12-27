@@ -1,74 +1,82 @@
-"""Original Chronicle soundtrack, synthesized with no recordings or borrowed melodies.
-Render via Python + numpy, then ffmpeg -i theme.wav -b:a 112k theme.mp3.
+"""Original Chrono Traveller score: 'The Returnless Road'.
+Rendered with a General MIDI orchestra. No borrowed tunes, hooks or recordings.
+Reproduce with Python, NumPy, FluidSynth, a GM soundfont and FFmpeg.
 """
-import numpy as np, wave
+import ctypes as C, ctypes.util, numpy as np, wave, os
 from pathlib import Path
-R=44100
-BPM=76
-beat=60/BPM
-bars=24
-duration=bars*4*beat
-n=round(duration*R)
-mix=np.zeros((n,2),np.float64)
-rng=np.random.default_rng(821)
-def note(midi,start,beats,amp,kind='harp',pan=0):
-    dur=beats*beat
-    tail={'harp':1.15,'bow':.65,'flute':.44,'drum':.13,'bell':1.25}[kind]
-    t=np.arange(round((dur+tail)*R))/R
-    f=440*2**((midi-69)/12)
-    phase=2*np.pi*f*t
-    if kind=='harp':
-        v=(np.sin(phase)+.28*np.sin(2*phase)*np.exp(-t/0.18)+.12*np.sin(3*phase)*np.exp(-t/.23)+.07*np.sin(5*phase)*np.exp(-t/.11))*np.exp(-t/(.18+dur*.29))
-        e=np.minimum(1,t/.008)*np.maximum(0,1-(np.maximum(0,t-dur)/tail))
-    elif kind=='bow':
-        v=np.zeros(len(t))
-        for h in range(1,7):
-            v+=(np.sin(h*phase+.08*np.sin(2*np.pi*4.3*t)+.15*h)+.45*np.sin(h*phase*1.0017+.2*h))/(h**1.55)
-        e=np.minimum(1,t/.46)*np.exp(-np.maximum(0,t-dur)/.19)
-        v*=.78+.08*np.sin(2*np.pi*.32*t+.8*pan)
-    elif kind=='flute':
-        ph=phase+.07*np.sin(2*np.pi*5*t)
-        v=np.sin(ph)+.22*np.sin(2*ph)+.075*np.sin(3*ph)+.018*rng.normal(size=len(t))
-        e=np.minimum(1,t/.12)*np.exp(-np.maximum(0,t-dur)/.09)
-    elif kind=='drum':
-        v=np.sin(2*np.pi*(f*.6*t+f*.028*(1-np.exp(-t/0.04))))*np.exp(-t/0.11)+.065*rng.normal(size=len(t))*np.exp(-t/.048)
-        e=np.minimum(t/.004,1)
-    else:
-        v=(np.sin(phase)+.37*np.sin(phase*2.01)+.13*np.sin(phase*3.53))*np.exp(-t/.43)
-        e=np.minimum(1,t/.012)*np.maximum(0,1-(np.maximum(0,t-dur)/tail))
-    sig=v*e*amp
-    idx=(np.arange(len(t))+round(start*beat*R))%n
-    mix[idx,0]+=sig*np.sqrt((1-pan)/2)
-    mix[idx,1]+=sig*np.sqrt((1+pan)/2)
-# A slow modal progression arranged as six four-bar statements, with changing voicing.
-chords=[(43,55,58,62,67),(46,53,57,62,65),(41,53,56,60,65),(48,55,58,63,67),(43,55,58,62,69),(46,53,57,62,70),
-        (41,53,56,60,68),(45,52,57,60,67),(43,55,58,62,65),(46,53,57,62,69),(48,55,60,63,67),(41,53,56,60,65),
-        (39,51,55,58,65),(46,53,58,62,65),(41,53,57,60,67),(43,55,58,62,67),(43,55,58,62,69),(46,53,57,62,65),
-        (41,53,56,60,65),(48,55,58,63,67),(39,51,55,58,67),(41,53,56,60,65),(46,53,57,62,65),(43,55,58,62,67)]
-phrases=[[(0.5,74,1.4),(2.5,70,.75)],[(.0,72,.9),(1.6,69,1.8)],[(.4,68,1.4),(2.2,72,1.1)],[(1,67,2.4)],
-         [(0.4,74,1),(1.8,77,1.6)],[(.3,76,.7),(1.4,72,2.1)],[(.2,75,1.2),(2,72,.85)],[(.7,69,2.3)],
-         [(0.3,70,1.7),(2.7,74,.6)],[(.2,76,1.2),(2,74,1.4)],[(.1,75,1.5),(2.5,72,1)],[(.4,68,2.1)],
-         [(0,67,1.5),(2,70,1.5)],[(.2,74,2.2)],[(.4,72,1.1),(2,69,1.2)],[(.2,67,2.5)],
-         [(0.8,74,1.2),(2.4,77,.8)],[(.3,76,1.4),(2.4,70,1.1)],[(.3,68,1.7)],[(.8,72,1.9)],
-         [(0,70,1.5),(2,67,1.4)],[(.2,68,1.7),(2.2,72,1.1)],[(.3,69,1.3),(1.9,65,1.5)],[(.4,67,2.5)]]
-for b,ch in enumerate(chords):
-    root,*tones=ch;start=b*4
-    for j,m in enumerate([root,*tones[:3]]):
-        note(m,start-.12+j*.035,4.15,.028 if j else .033,'bow',[-.7,-.4,.4,.7][j])
-    for k,j in enumerate([0,2,1,3,2,1]):
-        note(tones[j]+(12 if k in (1,4) else 0),start+[0,.77,1.55,2.31,3.08,3.59][k],.6,.042*(.7 if k==5 else 1),'harp',-.35 if k%2 else .26)
-    if b%2==0: note(root+12,start,1.1,.042,'harp',-.1)
-    if b>=4 and b<20:
-        for bt in (0,2.7):note(root-12,start+bt,.2,.018,'drum',.03)
-    for off,m,dur in phrases[b]:
-        note(m,start+off,dur,.04 if b<16 else .047,'flute',.24)
-        if b%4==3:note(m-12,start+off+.015,dur,.018,'bell',-.48)
-# Circular stereo reflections preserve the loop seam; no sample-based material.
-dry=mix.copy()
-for delay,level in [(0.071,.14),(.149,.095),(.237,.06),(.401,.04)]:
-    mix += np.roll(dry[:,::-1],int(delay*R),axis=0)*level
-mix=np.tanh(mix*1.4)
-mix*=.77/max(1e-9,np.max(np.abs(mix)))
-with wave.open(str(Path(__file__).with_name('theme.wav')),'wb') as w:
-    w.setparams((2,2,R,0,'NONE','not compressed'))
-    w.writeframes(np.int16(mix*32767).tobytes())
+R=44100; BPM=92; b=60/BPM; BARS=32; D=BARS*4*b
+sf=os.environ.get('CHRONO_SF2','/usr/share/sounds/sf2/TimGM6mb.sf2')
+lib=C.CDLL(ctypes.util.find_library('fluidsynth'))
+P=C.c_void_p;I=C.c_int;F=C.c_double;S=C.c_char_p
+def bind(name,ret,args):
+ f=getattr(lib,name);f.restype=ret;f.argtypes=args;return f
+settings=bind('new_fluid_settings',P,[])()
+bind('fluid_settings_setnum',I,[P,S,F])(settings,b'synth.sample-rate',R)
+bind('fluid_settings_setnum',I,[P,S,F])(settings,b'synth.gain',.5)
+synth=bind('new_fluid_synth',P,[P])(settings)
+sid=bind('fluid_synth_sfload',I,[P,S,I])(synth,sf.encode(),1)
+assert sid>=0
+program=bind('fluid_synth_program_select',I,[P,I,I,I,I])
+cc=bind('fluid_synth_cc',I,[P,I,I,I])
+on=bind('fluid_synth_noteon',I,[P,I,I,I]);off=bind('fluid_synth_noteoff',I,[P,I,I])
+write=bind('fluid_synth_write_s16',I,[P,I,P,I,I,P,I,I])
+# Separate orchestral sections, with spatially distributed pan and soft dynamics.
+parts=[(48,42,76),(49,87,64),(42,55,70),(60,74,58),(46,35,60),(73,86,61),(68,44,62),(0,64,48),(47,65,58),(14,100,45)]
+for ch,(patch,pan,volume) in enumerate(parts):
+ program(synth,ch,sid,0,patch);cc(synth,ch,10,pan);cc(synth,ch,7,volume);cc(synth,ch,91,44)
+events=[]
+def note(ch,pitch,start,length,v):
+ events.append((start,1,ch,pitch,v));events.append((start+length,0,ch,pitch,0))
+# Modal D-minor theme, then relative major and a measured return. Original
+# interval motif and orchestration with a clear four-phrase arc.
+harm=[(38,50,57,62,65),(34,46,53,58,62),(41,48,57,60,65),(36,48,55,60,64),
+      (38,50,57,62,65),(43,50,55,58,62),(34,46,53,58,65),(33,45,52,57,61),
+      (41,48,57,60,65),(36,48,55,60,64),(38,50,57,62,65),(34,46,53,58,62),
+      (41,48,57,60,65),(43,50,55,58,62),(34,46,53,58,62),(33,45,52,57,61)]
+mel=[[(0,69,1.5),(1.75,72,.5),(2.5,74,1.25)],[(0,77,2),(2.25,74,.75),(3.25,70,.65)],
+     [(0,72,1.25),(1.5,69,.75),(2.5,65,1.15)],[(0,67,2.75)],
+     [(.5,69,.85),(1.5,74,1.25),(3,76,.9)],[(0,77,1.75),(2.1,79,.65),(3,74,.75)],
+     [(0,72,1.25),(1.5,70,1.2),(3,65,.7)],[(0,69,3)],
+     [(0,77,1.5),(1.75,81,.75),(2.75,79,1)],[(0,76,1.8),(2.1,72,1.25)],
+     [(0,74,1.25),(1.5,69,.8),(2.6,65,1.1)],[(0,70,2.7)],
+     [(0,69,1.5),(1.75,72,.7),(2.75,77,1)],[(0,79,2),(2.25,77,.65),(3.15,74,.7)],
+     [(0,72,1),(1.25,70,1.1),(2.5,65,1)],[(0,69,3.3)]]
+for bar in range(BARS):
+ root,*chord=harm[bar%16];s=bar*4;section=bar//8
+ # A low pulse with evolving texture: no constant drum loop.
+ note(2,root,s,3.92,58+section*3)
+ if bar>=8 and bar<28:
+  note(8,root+12,s+.03,.34,48);note(8,root+7,s+2.65,.25,37)
+ for j,pitch in enumerate(chord[:3]):
+  note(j%2,pitch,s+.04+j*.06,3.8,52+section*3)
+ if section in (1,2):
+  for j,n in enumerate([chord[0],chord[2],chord[1],chord[3],chord[2],chord[1]]):
+   note(4,n+(12 if j in (1,4) else 0),s+j*.65,.65,63 if j==0 else 51)
+ else:
+  for j,n in enumerate([chord[1],chord[3],chord[2]]):note(4,n,s+j*1.25,1.2,48)
+ for t,n,l in mel[bar%16]:
+  lead=5 if section in (0,3) else 3 if section==2 else 6
+  note(lead,n,s+t,l*.94,78 if section==2 else 66)
+  if section==2:note(1,n+12,s+t+.035,l*.91,51)
+  if bar%4==3:note(9,n+12,s+t,.45,42)
+ if section==3 and bar<30:
+  note(7,chord[2]+12,s+.5,.95,46);note(7,chord[1]+12,s+2.5,.8,44)
+# render two consecutive cycles, preserving reverberation at the loop seam
+out=np.empty((round(D*2*R),2),np.int16);pos=0
+cycle=sorted(events)
+for shift in [0,BARS*4]:
+ for start,ison,ch,pitch,v in cycle:
+  at=min(len(out),round((start+shift)*b*R))
+  if at>pos:
+   buf=out[pos:at];ptr=buf.ctypes.data;write(synth,len(buf),ptr,0,2,ptr,1,2);pos=at
+  (on(synth,ch,pitch,v) if ison else off(synth,ch,pitch))
+if pos<len(out):
+ buf=out[pos:];write(synth,len(buf),buf.ctypes.data,0,2,buf.ctypes.data,1,2)
+x=out[round(D*R):].astype(np.float64)/32768
+# subtle normalization only, no hard limiting
+x=np.tanh(x*1.25);x*=.84/max(1e-6,np.abs(x).max())
+# Blend the first 90 ms of the second pass with the first pass's matching phase.
+m=int(.09*R);w=np.linspace(0,1,m)[:,None];x[:m]=x[:m]*w+(out[:m].astype(float)/32768)*(1-w)
+with wave.open(str(Path(__file__).with_name('theme.wav')),'wb') as f:
+ f.setparams((2,2,R,0,'NONE','not compressed'));f.writeframes(np.int16(x*32767).tobytes())
+print('Original orchestral loop',len(x)/R,'seconds, peak',np.max(np.abs(x)))
