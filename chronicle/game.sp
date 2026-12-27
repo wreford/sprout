@@ -51,3 +51,61 @@ combat-damage : [strength hp defense cover bonus |
 combat-counter : [strength hp defense |
   ((strength * hp / 100 - defense + 0.5) floor) max 5
 ]
+
+-- The strategy cells are shared by governors, advisors, the player's auto
+-- orders, rival rulers and batch simulations. Host JS enumerates legal moves;
+-- Sprout decides which are valuable. Every input/output is plain immutable data.
+strategy-weights : [focus |
+  focus match [
+    "military", [18, 2, 9, 3, 1, 0, 1],
+    "growth", [0, 12, 3, 1, 4, 1, 2],
+    "industry", [0, 2, 14, 4, 2, 4, 6],
+    "science", [0, 2, 2, 14, 1, 1, 7],
+    "expansion", [0, 4, 3, 2, 15, 1, 2],
+    "commerce", [0, 8, 4, 2, 1, 14, 2],
+    "wonders", [0, 1, 7, 7, 2, 1, 15],
+    any, [0, 3, 3, 3, 3, 3, 3]
+  ]
+]
+strategy-weight : [focus category |
+  weights : (strategy-weights focus)
+  index : (category match ["military", 1, "growth", 2, "industry", 3, "science", 4, "expansion", 5, "commerce", 6, "wonders", 7, any, 0])
+  if (index = 0) [0, weights index]
+]
+strategy-priority : [focus category priority | priority + (strategy-weight [focus, category])]
+research-priority : [tier early | 20 - (tier * 2) + (if early [3, 0])]
+production-priority : [kind key war pop cities settlers builders |
+  base : (kind match ["megaproject", 22, "building", 20, any, 7])
+  military : (key match ["warrior", true, "archer", true, "cavalry", true, any, false])
+  military-boost : (if military [if war [28, 13], 0])
+  granary-boost : (if (key = "granary") [if (pop < 5) [6, 0], 0])
+  workshop-boost : (if (key = "workshop") [3, 0])
+  settler-boost : (if (key = "settler") [if (cities + settlers < 3) [16, 6], 0])
+  builder-boost : (if (key = "builder") [if (builders = 0) [12, 4], 0])
+  base + military-boost + granary-boost + workshop-boost + settler-boost + builder-boost
+]
+builder-priority : [resource delta cost | 12 + (if resource [4, 0]) + (delta * 2) - (cost * 2)]
+scout-priority : [fresh cost site | fresh * 8 - cost + (if site [5, 0])]
+attack-priority : [damage counter killed | damage - counter + (if killed [50, 0])]
+unit-strategic-value : [focus kind |
+  weights : (strategy-weights focus)
+  m : (weights 1), industry : (weights 3), expansion : (weights 5), commerce : (weights 6)
+  kind match [
+    "settler", 18 + expansion, "builder", 7 + (industry * 0.5),
+    "scout", 5 + (expansion * 0.25), "envoy", 5 + (commerce * 0.5),
+    "warrior", 7 + m, "archer", 8 + m, "cavalry", 10 + m, any, 0
+  ]
+]
+development-value : [pop food prod science gold reserve-gold reserve-science stock techs wonders units growth-w industry-w science-w commerce-w wonders-w |
+  pop * (4 + (growth-w * 0.3)) + (food * (1 + (growth-w * 0.15))) + (prod * (3 + (industry-w * 0.22))) + (science * (2 + (science-w * 0.2))) + (gold * (0.65 + (commerce-w * 0.09))) + (reserve-gold * (0.10 + (commerce-w * 0.025))) + (reserve-science * 0.11) + (stock * 0.14) + (techs * (5 + (science-w * 0.4))) + (wonders * (12 + (wonders-w * 0.6))) + units
+]
+research-prospect : [tech mega buildings units children cities scouts growth-w industry-w commerce-w wonders-w |
+  base : (mega * (4 + (wonders-w * 0.35)) + (buildings * (4 + (industry-w * 0.2))) + (units * (2 + (commerce-w * 0.2))) + (children * 2))
+  irrigation : (if (tech = "irrigation") [cities * 2 + (growth-w * 0.25), 0])
+  sailing : (if (tech = "sailing") [scouts * 2, 0])
+  astronomy : (if (tech = "astronomy") [if (cities >= 3) [14, 0], 0])
+  base + irrigation + sailing + astronomy
+]
+forecast-estimate : [priority delta horizon turns complete |
+  delta + (priority * 0.55) + (if complete [(horizon - turns + 1) * 0.35, 0])
+]

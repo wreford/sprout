@@ -72,7 +72,7 @@ test('opted-in automation uses real legal transitions without ending turn or spe
 test('individual unit automation overrides global deployment and respects chosen strategy',()=>{
  const s=state(),u=s.units.find(u=>u.type==='builder');assert(automationEnabled(DEFAULT_AUTO,u));assert(automationEnabled(DEFAULT_AUTO,u,{[u.id]:true}));assert(!automationEnabled({...DEFAULT_AUTO,builders:true},u,{[u.id]:false}))
  const p=planAutomation(E,s,world,{...DEFAULT_AUTO,scouts:false},new Set(),{[u.id]:true});assert.deepEqual(p.steps,[{type:'improve',unit:u.id}])
- const candidates=[{key:'grow',category:'growth',priority:20},{key:'research',category:'science',priority:20},{key:'expand',category:'expansion',priority:20}];assert.equal(chooseOrder(candidates,'science').key,'research');assert.equal(chooseOrder(candidates,'expansion').key,'expand');assert.equal(chooseOrder(candidates,'growth').key,'grow')
+ const candidates=[{key:'grow',category:'growth',priority:20},{key:'research',category:'science',priority:20},{key:'expand',category:'expansion',priority:20}];assert.equal(chooseOrder(E,candidates,'science').key,'research');assert.equal(chooseOrder(E,candidates,'expansion').key,'expand');assert.equal(chooseOrder(E,candidates,'growth').key,'grow')
 })
 
 test('heap travel planner matches reference route tie-breaks across blocked and varied terrain',()=>{
@@ -110,7 +110,7 @@ test('governor forecast applies real economy without mutation and reports comple
  const before=G.clone(s),order={type:'project',city:s.cities[0].id,project:'granary'};
  const f=G.forecastDevelopment(E,s,world,[order],8);
  assert.deepEqual(s,before);assert(f.state.cities[0].buildings.includes('granary'));assert(f.deadlines[s.cities[0].id+':granary']>0);
- const candidates=productionChoices(s,s.cities[0],Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,s.cities[0],k)),{train:true});
+ const candidates=productionChoices(E,s,s.cities[0],Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,s.cities[0],k)),{train:true});
  const ranked=chooseDevelopment(E,s,world,candidates,{focus:'industry',horizon:8});assert(ranked.choice);assert(ranked.alternatives.length<=4);assert(ranked.alternatives.every(c=>Number.isFinite(c.estimate)));assert.deepEqual(s,before)
  assert.equal(chooseDevelopment(E,s,world,candidates,{focus:'industry',horizon:0}).horizon,0)
 })

@@ -71,3 +71,19 @@ test('flat tuple cache returns exact typed values, structural fallback and guard
  assert.equal(e.run('identity',false),false)
  const before=e.stats.hits;assert.equal(e.run('identity',false),false);assert.equal(e.stats.hits,before+1)
 })
+
+test('Sprout owns shared policy priorities and supports older snapshot source',async()=>{
+ const e=await mk(),slow=await mk(src,{reference:true,cache:false,aot:false});
+ const weights={balanced:[0,3,3,3,3,3,3],military:[18,2,9,3,1,0,1],growth:[0,12,3,1,4,1,2],industry:[0,2,14,4,2,4,6],science:[0,2,2,14,1,1,7],expansion:[0,4,3,2,15,1,2],commerce:[0,8,4,2,1,14,2],wonders:[0,1,7,7,2,1,15]};
+ const cats=['military','growth','industry','science','expansion','commerce','wonders'];
+ for(const [focus,row] of Object.entries(weights))for(let i=0;i<cats.length;i++){
+   const args=[focus,cats[i],17];assert.equal(e.runPolicy('strategy-priority',args),17+row[i]);assert.equal(e.runPolicy('strategy-priority',args),slow.runPolicy('strategy-priority',args))
+ }
+ for(const key of ['warrior','archer','cavalry','scout','settler','builder','envoy','granary','workshop','library','canal','celestial'])for(const war of [false,true]){
+   const kind=['granary','workshop','library'].includes(key)?'building':['canal','celestial'].includes(key)?'megaproject':'unit',args=[kind,key,war,3,1,0,0],base=kind==='megaproject'?22:kind==='building'?20:7;
+   const wanted=base+(['warrior','archer','cavalry'].includes(key)?(war?28:13):0)+(key==='granary'?6:0)+(key==='workshop'?3:0)+(key==='settler'?16:0)+(key==='builder'?12:0);
+   assert.equal(e.runPolicy('production-priority',args),wanted);assert.equal(slow.runPolicy('production-priority',args),wanted)
+ }
+ const legacy=src.split('-- The strategy cells')[0];e.replaceSource(legacy);assert.equal(e.source,legacy);assert.equal(e.runPolicy('strategy-priority',['military','military',17]),35);assert.throws(()=>e.run('strategy-priority',['military','military',17]),/unknown/);
+ e.replaceSource(src.replace('priority + (strategy-weight [focus, category])','priority + (strategy-weight [focus, category]) + 5'));assert.equal(e.runPolicy('strategy-priority',['military','military',17]),40);assert(e.stats.policyCalls>50)
+})

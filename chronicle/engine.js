@@ -91,7 +91,7 @@ async function ringTexts(){
 }
 export async function createEngine(source,options={}){
   const E=options.reference?S:C
-  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js'):null])
+  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=27-sprout-strategy-20261227'):null])
   if(aot)C.registerAot(aot.default)
   const startAot={...C.aotStats}
   const rings=library(E,f=>texts[f])
@@ -141,7 +141,7 @@ export async function createEngine(source,options={}){
       return {src,mod,scope,pure,plans:signatures(ast,src),version:++version,functions:new Map()}
     }finally{binding.mode=prior}
   }
-  current=prepare(source);registry.set(source,current)
+  current=prepare(source);registry.set(source,current);const baseModule=current;let policyCalls=0;
   // Hot-path fast cache key for flat plain scalar messages, without recursively
   // allocating Merkle nodes or marshaling to Sprout. Object/closure-like messages
   // still use the structurally interned path; -0, non-finite, holes never fast-key.
@@ -153,12 +153,12 @@ export async function createEngine(source,options={}){
     for(let i=0;i<x.length;i++)if(!has(x,i)||!scalar(x[i]))return null
     return 'a'+JSON.stringify(x)
   }
-  function run(word,args){
+  function run(word,args,module=current){
     if(typeof word!=='string')throw Error('Rule name required')
-    if(!current.pure.has(word))throw Error('Rule must be pure: effectful or unknown word '+word)
+    if(!module.pure.has(word))throw Error('Rule must be pure: effectful or unknown word '+word)
     calls++
-    const canCache=options.cache!==false&&current.pure.has(word)
-    const prefix=(current.plans.get(word)||('v'+current.version))+':'+word+':'
+    const canCache=options.cache!==false&&module.pure.has(word)
+    const prefix=(module.plans.get(word)||('v'+module.version))+':'+word+':'
     const flat=canCache&&options.flat!==false?tupleKey(args):null
     let node,key
     if(flat!==null){
@@ -171,15 +171,15 @@ export async function createEngine(source,options={}){
     node??=arena.node(args)
     misses++
     const start=now()
-    let fn=current.functions.get(word)
-    if(!fn){fn=E.get(current.mod,word,rings.up);if(!fn?.fn)throw Error('Not a Sprout rule: '+word);current.functions.set(word,fn)}
+    let fn=module.functions.get(word)
+    if(!fn){fn=E.get(module.mod,word,rings.up);if(!fn?.fn)throw Error('Not a Sprout rule: '+word);module.functions.set(word,fn)}
     let message
     if(E===C&&options.cache!==false){if(node.sprout!==undefined)inputReuse++;message=arena.toSprout(node)}
     else message=E.fromJS(node.value)
     // Each call is a new actual Sprout turn. Never cache effectful computations.
     E.turn()
     let result,val;const log=E.hooks.log;E.hooks.log=()=>{throw Error('Print effect forbidden in cached rules')}
-    try{result=E.call(fn,message,current.scope,e=>{throw Error('Effects forbidden in cached rules: '+e.effect)});val=E.toJS(result)}
+    try{result=E.call(fn,message,module.scope,e=>{throw Error('Effects forbidden in cached rules: '+e.effect)});val=E.toJS(result)}
     finally{runtimeMs+=now()-start;E.hooks.log=log}
     if(val===null&&typeof result==='object'&&!E.isCell(result))throw Error('Rules must return plain values')
     const output=arena.node(val)
@@ -187,7 +187,10 @@ export async function createEngine(source,options={}){
     return output.value
   }
   return {
-    run,
+    run(word,args){return run(word,args)},
+    // Added policy words remain available to snapshots with older saved rule sources.
+    // Existing rules always retain the snapshot’s own definition.
+    runPolicy(word,args){policyCalls++;return run(word,args,current.pure.has(word)?current:baseModule)},
     intern(x){return arena.node(x).value},
     hash(x){return arena.node(x).hash},
     replaceSource(src){
@@ -199,7 +202,7 @@ export async function createEngine(source,options={}){
       current=next
     },
     get source(){return current.src},
-    clear(){cache.clear();calls=hits=misses=runtimeMs=inputReuse=flatHits=structuralHits=0},
-    get stats(){return {calls,hits,misses,flatHits,structuralHits,cacheSize:cache.size,aotReused:C.aotStats.reused-startAot.reused,generatedJS:C.aotStats.compiled-startAot.compiled,dependencyPlans:plans.size,planReuses,nodes:arena.nodes.size,shapeCount:arena.shapes.size,inputReuse,runtimeMs,preparingMs,internHits:arena.reused,internCreated:arena.created,ruleVersions:registry.size,version:current.version}}
+    clear(){cache.clear();calls=policyCalls=hits=misses=runtimeMs=inputReuse=flatHits=structuralHits=0},
+    get stats(){return {calls,policyCalls,hits,misses,flatHits,structuralHits,cacheSize:cache.size,aotReused:C.aotStats.reused-startAot.reused,generatedJS:C.aotStats.compiled-startAot.compiled,dependencyPlans:plans.size,planReuses,nodes:arena.nodes.size,shapeCount:arena.shapes.size,inputReuse,runtimeMs,preparingMs,internHits:arena.reused,internCreated:arena.created,ruleVersions:registry.size,version:current.version}}
   }
 }
