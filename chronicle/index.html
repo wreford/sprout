@@ -1,27 +1,35 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#070b10"><title>Chronicle</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="art/icon.png?v=6"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="game.sp" as="fetch" crossorigin="anonymous"><link rel="modulepreload" href="game-aot.js"><link rel="preload" href="sprout/lib.sp" as="fetch" crossorigin="anonymous"><link rel="preload" href="sprout/ext.sp" as="fetch" crossorigin="anonymous"><link rel="preload" href="sprout/batteries.sp" as="fetch" crossorigin="anonymous"><link rel="preload" href="art/sprites.webp?v=7" as="image"><link rel="preload" href="art/terrain-atlas.webp?v=7" as="image"><link rel="stylesheet" href="style.css?v=16-dark-tabs-20261227"></head>
-<body><main id="app" aria-busy="true">
-<section class="map-frame" aria-label="World map">
-  <canvas id="map" aria-label="Hex world map. Drag to pan, pinch to zoom, tap a unit or city to select, press and hold for actions."></canvas>
-  <div id="map-toast" role="status"></div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#070b10"><title>Chrono Traveller</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="art/icon.png?v=6"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="game.sp" as="fetch" crossorigin="anonymous"><link rel="modulepreload" href="game-aot.js"><link rel="preload" href="sprout/lib.sp" as="fetch" crossorigin="anonymous"><link rel="preload" href="sprout/ext.sp" as="fetch" crossorigin="anonymous"><link rel="preload" href="sprout/batteries.sp" as="fetch" crossorigin="anonymous"><link rel="preload" href="art/sprites.webp?v=7" as="image"><link rel="preload" href="art/terrain-atlas.webp?v=7" as="image"><link rel="preload" href="art/chrono-home.webp" as="image"><link rel="stylesheet" href="style.css?v=17-quality-20261227"></head>
+<body>
+<section id="home-screen" aria-label="Chrono Traveller home">
+ <div class="home-landscape" aria-hidden="true"></div><div class="home-light" aria-hidden="true"></div><div class="home-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <header class="home-title"><img src="art/emblem.svg" alt="" width="54" height="54"><p>THE AGE YOU WERE NEVER MEANT TO SEE</p><h1>CHRONO<br><em>TRAVELLER</em></h1><div class="home-rule"></div><p class="home-subtitle">A time-travel 4X strategy game</p></header>
+ <div class="home-bottom"><p class="home-story">You arrived centuries too early.<br>Your machine is broken. Your knowledge is not.</p><button id="home-play" class="home-primary" disabled>Preparing your world…</button><div class="home-links"><button id="home-new" disabled>New journey</button><button id="home-audio" disabled>Audio</button></div><small id="home-status">Loading local campaign</small></div>
 </section>
+<main id="app" aria-busy="true" data-screen="orders" inert>
+
 <header class="mast">
- <div class="brand"><img src="art/emblem.svg" alt="" width="34" height="34"><h1>Chronicle</h1><span id="era">Dawn age</span></div>
+ <div class="brand"><img src="art/emblem.svg" alt="" width="34" height="34"><h1>Chrono Traveller</h1><span id="era">Dawn age</span></div>
  <div class="header-tools"><button id="sound" class="quiet" aria-label="Sound settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3M16 9q4 3 0 6M19 6q7 6 0 12"/></svg></button><button id="more" class="quiet" aria-label="Game menu" title="Game menu">•••</button></div>
 </header>
 <section class="hud" aria-label="Empire resources">
  <div><small>Turn</small><strong id="turn">01</strong></div>
- <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 8h5l-5 8h5"/></svg><small class="sr-only">Gold</small><strong id="gold">—</strong></div>
- <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M7 15h10"/></svg><small class="sr-only">Science</small><strong id="science">—</strong></div>
+ <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 8h5l-5 8h5"/></svg><small class="sr-only">Gold</small><strong id="gold">—</strong><span class="rate" id="gold-rate" aria-label="Gold per turn"></span></div>
+ <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M7 15h10"/></svg><small class="sr-only">Science</small><strong id="science">—</strong><span class="rate" id="science-rate" aria-label="Science per turn"></span></div>
  <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></svg><small class="sr-only">Prestige</small><strong id="prestige">—</strong></div>
 </section>
-<nav class="nav" aria-label="Empire screens">
- <button data-tab="orders" class="on" aria-current="page" aria-label="Map" title="Map"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></svg><span>Map</span></button>
- <button data-tab="research" aria-label="Research" title="Research"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M7 15h10"/></svg><span>Research</span><i class="notice" id="research-notice" hidden>!</i></button>
- <button data-tab="cities" aria-label="Cities" title="Cities"><svg viewBox="0 0 24 24"><path d="M3 21V9l4-4 4 4v12M11 21V3h5v18M16 21V11h5v10M1 21h22"/></svg><span>Cities</span><i class="notice" id="cities-notice" hidden>!</i></button>
- <button data-tab="intel" aria-label="Rivals" title="Rivals"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 7h18M5 7l-3 8h6ZM19 7l-3 8h6ZM7 21h10"/></svg><span>Rivals</span><i class="notice danger" id="rivals-notice" hidden>!</i></button>
- <button data-tab="history" class="timeline-tool" aria-label="Timeline" title="Timeline"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v7l5 2"/></svg><span>History</span></button>
+<nav class="nav" role="tablist" aria-label="Empire screens">
+ <button data-tab="orders" id="tab-orders" role="tab" aria-controls="workspace" aria-selected="true" tabindex="0" class="on" aria-current="page" aria-label="Map" title="Map"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></svg><span>Map</span></button>
+ <button data-tab="research" id="tab-research" role="tab" aria-controls="workspace" aria-selected="false" tabindex="-1" aria-label="Research" title="Research"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M7 15h10"/></svg><span>Research</span><i class="notice" id="research-notice" hidden>!</i></button>
+ <button data-tab="cities" id="tab-cities" role="tab" aria-controls="workspace" aria-selected="false" tabindex="-1" aria-label="Cities" title="Cities"><svg viewBox="0 0 24 24"><path d="M3 21V9l4-4 4 4v12M11 21V3h5v18M16 21V11h5v10M1 21h22"/></svg><span>Cities</span><i class="notice" id="cities-notice" hidden>!</i></button>
+ <button data-tab="intel" id="tab-intel" role="tab" aria-controls="workspace" aria-selected="false" tabindex="-1" aria-label="Rivals" title="Rivals"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 7h18M5 7l-3 8h6ZM19 7l-3 8h6ZM7 21h10"/></svg><span>Rivals</span><i class="notice danger" id="rivals-notice" hidden>!</i></button>
+ <button data-tab="history" id="tab-history" role="tab" aria-controls="workspace" aria-selected="false" tabindex="-1" class="timeline-tool" aria-label="Timeline" title="Timeline"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v7l5 2"/></svg><span>History</span><i class="notice" id="kit-charge" aria-label="Traveler battery charges">6</i></button>
 </nav>
+<section id="workspace" role="tabpanel" aria-labelledby="tab-orders">
+<section class="map-frame" aria-label="World map">
+  <canvas id="map" aria-label="Hex world map. Drag to pan, pinch to zoom, tap a unit or city to select, press and hold for actions."></canvas>
+</section>
+<div id="map-toast" role="status"></div>
 <div class="map-tools">
  <button id="center" aria-label="Center on selection" title="Center on selection"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
  <button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button>
@@ -34,6 +42,7 @@
  <button id="sheet-toggle" aria-controls="sheet" aria-expanded="true" aria-label="Collapse panel"><span></span></button>
  <section class="sheet" id="sheet" aria-live="polite"><h2>Preparing the world</h2><p>Loading game rules.</p></section>
 </section>
+</section>
 </main>
 <dialog id="dialog"><div id="dialog-content"></div><button class="close" id="close-dialog">Close</button></dialog>
-<audio id="score" src="./audio/theme.mp3" preload="none" loop hidden></audio><script type="module" src="game.js?v=16-dark-tabs-20261227"></script></body></html>
+<audio id="score" src="./audio/theme.mp3" preload="none" loop hidden></audio><script type="module" src="game.js?v=17-quality-20261227"></script></body></html>

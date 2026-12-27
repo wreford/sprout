@@ -56,7 +56,7 @@ test('resource and unit badges fit within the map hex, even at minimum zoom',()=
 import {DEFAULT_AUTO,planAutomation,automationEnabled,knownReachable,exactVisibleRoute} from './automation.js'
 import {chooseOrder,productionChoices,researchChoices} from './automation-policy.js'
 test('automation defaults are safe and manual city/research orders are never replaced',()=>{
- const original=state();let off=planAutomation(E,original,world);assert.equal(off.steps.length,0);assert.equal(off.state,original)
+ const original=state();let off=planAutomation(E,original,world,{...DEFAULT_AUTO,scouts:false});assert.equal(off.steps.length,0);assert.equal(off.state,original);let defaults=planAutomation(E,original,world);assert(defaults.steps.every(a=>a.type==='move'&&original.units.find(u=>u.id===a.unit)?.type==='scout'));assert.equal(defaults.state.turn,original.turn);assert.equal(defaults.state.gold,original.gold)
  const all={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,train:true}
  const plan=planAutomation(E,original,world,all,new Set(original.units.map(u=>u.id)))
  assert.equal(plan.steps.length,0);assert.equal(plan.state,original)
@@ -71,7 +71,7 @@ test('opted-in automation uses real legal transitions without ending turn or spe
 })
 test('individual unit automation overrides global deployment and respects chosen strategy',()=>{
  const s=state(),u=s.units.find(u=>u.type==='builder');assert(!automationEnabled(DEFAULT_AUTO,u));assert(automationEnabled(DEFAULT_AUTO,u,{[u.id]:true}));assert(!automationEnabled({...DEFAULT_AUTO,builders:true},u,{[u.id]:false}))
- const p=planAutomation(E,s,world,DEFAULT_AUTO,new Set(),{[u.id]:true});assert.deepEqual(p.steps,[{type:'improve',unit:u.id}])
+ const p=planAutomation(E,s,world,{...DEFAULT_AUTO,scouts:false},new Set(),{[u.id]:true});assert.deepEqual(p.steps,[{type:'improve',unit:u.id}])
  const candidates=[{key:'grow',category:'growth',priority:20},{key:'research',category:'science',priority:20},{key:'expand',category:'expansion',priority:20}];assert.equal(chooseOrder(candidates,'science').key,'research');assert.equal(chooseOrder(candidates,'expansion').key,'expand');assert.equal(chooseOrder(candidates,'growth').key,'grow')
 })
 
@@ -164,3 +164,24 @@ test('siege capture transfers city and keeps ID; ranged fire cannot capture',()=
  let ranged=go(E,s,order);assert.equal(ranged.rivals[0].cities[0].hp,1);assert.equal(ranged.cities.length,1);
  let melee=G.clone(ranged);melee.units.find(q=>q.id===u.id).type='warrior';melee.units.find(q=>q.id===u.id).mp=2;let result=G.transition(E,melee,world,order);assert.equal(result.error,'');assert(result.state.cities.some(q=>q.id===c.id));assert.equal(result.state.rivals[0].cities.length,0);assert(result.state.rivals[0].defeated);assert.deepEqual(result.motion.tiles,[u.tile,c.tile]);
 })
+
+test('traveler battery powers finite gadgets and refuses invalid or duplicate spending',()=>{
+ let s=state(),base=G.travelerStatus(s);assert.equal(base.charge,6);assert(base.anchor);
+ const archived=go(E,s,{type:'gadget',gadget:'archive'});assert.equal(archived.science,s.science+12);assert.equal(G.travelerStatus(archived).charge,4);assert.equal(G.travelerStatus(s).charge,6);
+ const second=go(E,archived,{type:'gadget',gadget:'archive'}),third=go(E,second,{type:'gadget',gadget:'archive'});assert.match(G.transition(E,third,world,{type:'gadget',gadget:'archive'}).error,/battery/);
+ assert(G.transition(E,third,world,{type:'recharge'}).error);
+ const charged=G.clone(third);charged.techs.push('electricity');charged.gold=20;const r=go(E,charged,{type:'recharge'});assert.equal(G.travelerStatus(r).charge,2);assert.equal(r.gold,0);
+})
+test('future echo recovers only real research in an alternate branch, preserving its snapshot',()=>{
+ let a=G.newArchive();const past=G.current(a);let future=G.clone(past);future.turn=2;future.techs.push('irrigation');a=G.commit(a,G.freeze(future),true);a=G.fork(a,0,0);
+ assert(G.echoOptions(a).some(x=>x.tech==='irrigation'));assert(G.recoverEcho(E,a,'electricity',0).error);
+ let recovered=G.recoverEcho(E,a,'irrigation',0);assert.equal(recovered.error,'');assert(recovered.state.techs.includes('irrigation'));assert.equal(G.travelerStatus(recovered.state).charge,4);assert.equal(G.travelerStatus(past).charge,6);assert.equal(a.branches[0].history.at(-1),future);
+ a=G.commit(a,recovered.state);assert(G.recoverEcho(E,a,'irrigation',0).error);
+})
+test('known-only movement never transits undiscovered hexes',()=>{
+ let s=G.clone(state()),u=s.units.find(u=>u.type==='scout'),neighbor=G.adjacent(u.tile)[0];s.explored=[u.tile];
+ assert(G.transition(E,s,world,{type:'move',unit:u.id,tile:neighbor,knownOnly:true}).error);
+ s.explored.push(neighbor);let r=G.transition(E,s,world,{type:'move',unit:u.id,tile:neighbor,knownOnly:true});assert.equal(r.error,'');assert.deepEqual(r.motion.tiles,[u.tile,neighbor])
+})
+
+test('field journal is optional, milestone-based and does not reveal future events',()=>{const s=state();assert.equal(G.loreNotes(s).length,1);const t=G.clone(s);t.techs.push('electricity');assert(G.loreNotes(t).some(n=>n.title==='The first spark'));assert.equal(G.loreNotes(s).length,1)})

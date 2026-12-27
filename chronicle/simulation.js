@@ -1,9 +1,9 @@
 // Deterministic autoplay of the actual game model, not a surrogate formula.
 // Optional SIMD/GPU accelerates only the map's pure settlement site ranking.
 import {createEngine} from './engine.js'
-import * as G from './game-model.js?v=15-combat-20261227'
+import * as G from './game-model.js?v=17-quality-20261227'
 import {scoreSIMD,scoreGPU,scoreJS} from './kernels.js'
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=15-combat-20261227'
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=17-quality-20261227'
 const now=()=>performance.now()
 const defaultRule='settlement-value : [food prod gold dist | food * 4 + (prod * 3) + (gold * 2) - dist]'
 export const POLICIES=['balanced','expansion','science','industry']
@@ -24,7 +24,7 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
   if(accelerated&&!source.includes(defaultRule))throw Error('Accelerator requires the original settlement ranking rule; select Sprout for edited rules.')
   const engine=await createEngine(source,{cache:mode!=='uncached',aot:mode!=='uncached',flat})
   const initMs=now()-start
-  const maps=Array.from({length:games},(_,i)=>G.makeMap(seed+i*991)),rows=maps.flatMap(map=>map.map((_,i)=>rowFor(engine,map,i)))
+  const perSeed=policy==='paired'?POLICIES.length:1,seedCount=games;games*=perSeed;const maps=Array.from({length:seedCount},(_,i)=>G.makeMap(seed+i*991)),rows=maps.flatMap(map=>map.map((_,i)=>rowFor(engine,map,i)))
   const setupMs=now()-start-initMs
   let kernel
   if(mode==='simd')kernel=await scoreSIMD(rows)
@@ -37,14 +37,14 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
   const validationMs=now()-validationStart
   let results=[],totalTurns=0,loopStart=now()
   for(let i=0;i<games;i++){
-    let s=G.newWorld(seed+i*991),chosen=policy==='mixed'?POLICIES[i%POLICIES.length]:policy
-    let rank=kernel.values.subarray(i*G.N,(i+1)*G.N)
+    const mi=Math.floor(i/perSeed);let s=G.newWorld(seed+mi*991),chosen=policy==='mixed'||policy==='paired'?POLICIES[i%POLICIES.length]:policy
+    let rank=kernel.values.subarray(mi*G.N,(mi+1)*G.N)
     let t=0
-    for(;t<turns&&!s.victory;t++){const next=policyTurn(engine,s,maps[i],rank,chosen);if(next===s)break;s=next;totalTurns++}
+    for(;t<turns&&!s.victory;t++){const next=policyTurn(engine,s,maps[mi],rank,chosen);if(next===s)break;s=next;totalTurns++}
     results.push({seed:s.seed,policy:chosen,turn:s.turn,score:s.score,cities:s.cities.length,population:s.cities.reduce((n,c)=>n+c.pop,0),techs:s.techs.length,megaprojects:s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length,victory:s.victory||'In progress',hash:engine.hash(s),...(includeState?{state:s}:{})})
     onProgress({done:i+1,games,turns:totalTurns,results:results.slice()})
     if(typeof setTimeout==='function'&&i%4===3)await new Promise(resolve=>setTimeout(resolve,0))
   }
   const simulationMs=now()-loopStart
-  return {games,requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
+  return {games,seedCount,paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
 }

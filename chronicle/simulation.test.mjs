@@ -20,3 +20,8 @@ test('seeded full autoplay outcome identical across backends',async()=>{
  assert.ok(a.results.some(r=>r.cities>1));assert.ok(a.stats.hits>a.stats.misses)
  console.log('Autoplay matches',a.totalTurns,'full transitions;',Math.round(a.turnsPerSecond),'turns/s cached,',Math.round(b.turnsPerSecond),'SIMD')
 })
+
+test('paired strategy comparison shares identical map seed and actual rules',async()=>{
+ const r=await simulateBatch(source,{games:1,turns:3,seed:824199,policy:'paired',mode:'simd'});
+ assert.equal(r.seedCount,1);assert.equal(r.games,4);assert.equal(new Set(r.results.map(x=>x.seed)).size,1);assert.equal(new Set(r.results.map(x=>x.policy)).size,4);assert.equal(r.rankings,285);
+})

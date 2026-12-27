@@ -41,7 +41,7 @@ test('empty automatic action consumes its tap rather than silently advancing the
  const src=readFileSync(new URL('game.js',import.meta.url),'utf8');
  const start=src.indexOf('async function nextAction('),end=src.indexOf('document.addEventListener',start);
  assert(start>=0&&end>start);
- let advances=0,autoCalls=0;const scope={autoRunning:false,state:{},mapView:{isAnimating:()=>false},pendingOrders:()=>({threats:[]}),reminders:{},waits:()=>new Set(),auto:{runOnNext:true},autoRunKey:'',automationKey:()=> 'turn:1',anyAuto:()=>true,runAutomation:async()=>{autoCalls++;scope.autoRunKey='turn:1';return 0},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
+ let advances=0,autoCalls=0;const scope={snapshotPreview:null,autoRunning:false,state:{},mapView:{isAnimating:()=>false},pendingOrders:()=>({threats:[]}),reminders:{},waits:()=>new Set(),auto:{runOnNext:true},autoRunKey:'',automationKey:()=> 'turn:1',anyAuto:()=>true,runAutomation:async()=>{autoCalls++;scope.autoRunKey='turn:1';return 0},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
  const next=runInNewContext(src.slice(start,end)+';nextAction',scope);
  await next();assert.equal(autoCalls,1);assert.equal(advances,0);
  await next();assert.equal(advances,1);

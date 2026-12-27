@@ -21,6 +21,8 @@ export function playSound(event){
  case 'select':tone(560,.09,.10,0,'sine',430);noise(.028,.06,0,2000);break;
  case 'move':noise(.11,.15,0,620);noise(.105,.13,.12,760);tone(105,.11,.11,0,'sine',75);break;
  case 'turn':chime(55,0,.15,.75);chime(62,.09,.14,.60);chime(67,.19,.13,.75);break;
+ case 'attack':noise(.13,.17,0,1900);tone(210,.11,.09,.015,'triangle',95);noise(.18,.11,.095,480);break;
+ case 'fortify':noise(.11,.09,0,500);tone(160,.16,.08,.05,'triangle',100);break;
  case 'improve':noise(.11,.16,0,1150);tone(180,.17,.10,.04,'triangle',110);chime(67,.20,.17);break;
  case 'settle':chime(55,0,.18);chime(62,.11,.15);chime(67,.23,.19,.7);chime(71,.32,.11,.7);break;
  case 'research':chime(69,0,.14);chime(74,.1,.13);chime(77,.2,.14,.6);break;
