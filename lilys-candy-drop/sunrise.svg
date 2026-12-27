@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="530" viewBox="0 0 360 530">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#f5bf76"/><stop offset=".42" stop-color="#e7a077"/><stop offset=".78" stop-color="#b66f77"/><stop offset="1" stop-color="#63374f"/></linearGradient>
+ <radialGradient id="glow" cx=".5" cy=".24" r=".67"><stop stop-color="#fff4bb"/><stop offset=".3" stop-color="#ffde9a"/><stop offset=".72" stop-color="#f2ad81" stop-opacity=".37"/><stop offset="1" stop-color="#98566b" stop-opacity="0"/></radialGradient>
+ <linearGradient id="glass" x2="1" y2="0"><stop stop-color="#5c335f" stop-opacity=".8"/><stop offset=".024" stop-color="#ffdcba"/><stop offset=".038" stop-color="#ffecc899"/><stop offset=".07" stop-color="#d192b34f"/><stop offset=".14" stop-color="#fff0d000"/><stop offset=".86" stop-color="#fff0d000"/><stop offset=".93" stop-color="#d192b34f"/><stop offset=".962" stop-color="#fff0ca99"/><stop offset=".976" stop-color="#ffdcba"/><stop offset="1" stop-color="#5c335f" stop-opacity=".8"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffefb7"/><stop offset=".27" stop-color="#ffc489"/><stop offset=".47" stop-color="#955335"/><stop offset=".64" stop-color="#f9df9c"/><stop offset="1" stop-color="#b76b4e"/></linearGradient>
+ <linearGradient id="berry" x2="0" y2="1"><stop stop-color="#ffbb80"/><stop offset=".26" stop-color="#c46c64"/><stop offset=".75" stop-color="#9c455d"/><stop offset="1" stop-color="#5f354d"/></linearGradient>
+ <linearGradient id="counter" x2="0" y2="1"><stop stop-color="#fbd1b1"/><stop offset=".25" stop-color="#ba7a8a"/><stop offset=".54" stop-color="#6a3b66"/><stop offset="1" stop-color="#482c55"/></linearGradient>
+ <linearGradient id="pane" x2=".7" y2="1"><stop stop-color="#fff0b9"/><stop offset=".43" stop-color="#ffcf8a"/><stop offset="1" stop-color="#d49280"/></linearGradient>
+ <radialGradient id="ruby"><stop stop-color="#ff9cca"/><stop offset=".3" stop-color="#ed4a8d"/><stop offset=".7" stop-color="#a52968"/><stop offset="1" stop-color="#5c1d51"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="4"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="1.5"/></filter>
+ <pattern id="grain" width="47" height="43" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".4" fill="#fff4d7" opacity=".37"/><circle cx="32" cy="14" r=".35" fill="#fff4d7" opacity=".3"/><circle cx="15" cy="34" r=".45" fill="#fff4d7" opacity=".27"/></pattern>
+ <g id="bottle"><ellipse cx="0" cy="0" rx="15" ry="5" fill="#8f5875"/><path d="M-12 0 Q-16 9 -17 28 Q-18 40 0 42 Q18 40 17 28 Q16 9 12 0Z" fill="#f3a4ae" stroke="#fce4c1" stroke-width="1.8"/><rect x="-11" y="-6" width="22" height="6" rx="2.5" fill="#ebc5a9"/><ellipse cy="21" rx="12" ry="13" fill="#b76c92"/><circle cx="-5" cy="16" r="5" fill="#f3aabd"/><circle cx="5" cy="21" r="4" fill="#ffce9b"/><circle cx="-5" cy="29" r="4" fill="#dd93c5"/><path d="M-12 7Q-15 19-14 28" stroke="#fff0d5" stroke-width="2" fill="none" opacity=".7"/></g>
+ <g id="leaf"><path d="M0 0Q15 -16 28 -2Q11 8 0 0Z" fill="#e197ac" stroke="url(#gold)" stroke-width=".7"/><path d="M0 0L24 -3" fill="none" stroke="#ffe1b9" stroke-width=".5"/></g>
+ <g id="gem"><path d="M0 -11 8 -5 11 2 6 10 0 13 -6 10 -11 2 -8 -5Z" fill="url(#ruby)" stroke="url(#gold)" stroke-width="1.5"/><path d="M0 -11 0 13 -8 -5 11 2 -11 2 8 -5 -6 10 6 10Z" fill="none" stroke="#ffd2bf" opacity=".48" stroke-width=".45"/><path d="M-7 -4 0 -10 4 -3 -2 1Z" fill="#ffc1dd" opacity=".44"/></g>
+ <g id="star"><path d="M0 -5 1 -1 5 0 1 1 0 5 -1 1 -5 0 -1 -1Z" fill="#fff4cd"/></g>
+</defs>
+<rect width="360" height="530" fill="url(#wall)"/>
+<rect width="360" height="530" fill="url(#glow)"/>
+<!-- frosted art-deco confectionery window -->
+<g opacity=".33" filter="url(#soft)">
+<path d="M38 348V161A142 142 0 0 1 322 161V348Z" fill="#9b5f85"/>
+<path d="M45 343V161A135 135 0 0 1 315 161V343Z" fill="url(#pane)" stroke="#ffe5c5" stroke-width="3"/>
+<path d="M180 24V345 M91 68V345 M269 68V345 M45 165H315 M45 247H315 M45 302H315" stroke="#b77998" stroke-width="3" fill="none"/>
+<path d="M45 165Q91 86 180 52Q269 86 315 165" fill="none" stroke="#d18d9f" stroke-width="3"/>
+<circle cx="180" cy="127" r="35" fill="#ffe6a9" opacity=".7"/>
+</g>
+<!-- distant candy-shop shelves and jars: softened behind glass, not playable pieces -->
+<g opacity=".24" filter="url(#blur)">
+<path d="M0 108H52V114H0ZM0 192H45V198H0ZM0 289H52V295H0ZM308 108H360V114H308ZM315 192H360V198H315ZM308 289H360V295H308Z" fill="#693858"/>
+<use href="#bottle" transform="translate(8 62) scale(1.15)"/><use href="#bottle" transform="translate(41 69) scale(.88)"/>
+<use href="#bottle" transform="translate(20 143) scale(1.08)"/><use href="#bottle" transform="translate(1 144) scale(.8)"/>
+<use href="#bottle" transform="translate(13 238) scale(1.25)"/><use href="#bottle" transform="translate(45 249) scale(.8)"/>
+<use href="#bottle" transform="translate(352 62) scale(1.15)"/><use href="#bottle" transform="translate(319 69) scale(.88)"/>
+<use href="#bottle" transform="translate(340 143) scale(1.08)"/><use href="#bottle" transform="translate(358 144) scale(.8)"/>
+<use href="#bottle" transform="translate(347 238) scale(1.25)"/><use href="#bottle" transform="translate(315 249) scale(.8)"/>
+</g>
+<!-- hazed sunbeams and silk backdrop; frosting keeps silhouettes faint -->
+<path d="M90 10H115L276 492H182Z" fill="#fff3d7" opacity=".08"/><path d="M192 5H220L90 485H12Z" fill="#ffe5b8" opacity=".066"/>
+<rect width="360" height="530" fill="url(#glow)" opacity=".58"/>
+<rect width="360" height="530" fill="url(#grain)"/>
+<g opacity=".38"><use href="#star" x="36" y="93"/><use href="#star" x="322" y="155"/><use href="#star" x="58" y="248"/><use href="#star" x="295" y="305"/><use href="#star" x="22" y="381"/><use href="#star" x="339" y="454"/><use href="#star" x="174" y="398"/><use href="#star" x="113" y="188"/></g>
+<!-- actual jar glass reflection and ornamental gold lip -->
+<rect width="360" height="530" fill="url(#glass)"/>
+<path d="M14 20Q7 26 8 53V480Q8 499 20 509" fill="none" stroke="#fff2cd" stroke-opacity=".62" stroke-width="2.0"/>
+<path d="M346 20Q353 26 352 53V480Q352 499 340 509" fill="none" stroke="#fff2cd" stroke-opacity=".62" stroke-width="2"/>
+<path d="M18 8Q180 -1 342 8L349 16Q180 27 11 16Z" fill="url(#berry)" stroke="url(#gold)" stroke-width="2"/>
+<path d="M20 17Q180 28 340 17" stroke="#ffd9a4" stroke-width="1" fill="none" opacity=".7"/>
+<g transform="translate(180 12) scale(.8)"><use href="#leaf" transform="rotate(-8) translate(9 0)"/><use href="#leaf" transform="rotate(12) scale(-1 1) translate(9 0)"/><use href="#gem"/></g>
+<path d="M23 10Q62 21 100 12 M337 10Q298 21 260 12" stroke="url(#gold)" stroke-width="1.5" fill="none"/>
+<!-- rose-gold counter/rim: floor begins at 516 -->
+<path d="M7 513Q180 519 353 513L360 530H0Z" fill="url(#counter)" stroke="url(#gold)" stroke-width="1.5"/>
+<path d="M12 521Q180 527 348 521" fill="none" stroke="#ffe0b1" stroke-opacity=".7" stroke-width=".9"/>
+<g transform="translate(180 523) scale(.62)"><use href="#leaf" transform="translate(11 0) rotate(2)"/><use href="#leaf" transform="scale(-1 1) translate(11 0) rotate(2)"/><use href="#gem"/></g>
+</svg>
