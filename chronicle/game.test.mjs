@@ -250,3 +250,10 @@ test('Atlas seeks only known gates using actual movement and can awaken once clo
  s.explored=world.map(t=>t.i);const path=G.path(E,s,world,h.tile,site.i);assert(path?.length>=2);let order=G.heroJourneyOrder(E,s,world);assert(order);assert.equal(order.unit,h.id);assert.equal(order.type,'move');assert(order.knownOnly);let next=go(E,s,order);assert(next.units.find(u=>u.id===h.id).mp<h.mp);
  s=G.clone(s);h=s.units.find(u=>u.type==='traveler');h.tile=site.i;order=G.heroJourneyOrder(E,s,world);assert.equal(order.type,'attune-gate');next=go(E,s,order);assert(next.attunedGates.includes(site.i))
 })
+
+test('arrival objectives are optional, regional, and award once through ordinary play',()=>{
+ const seed=Array.from({length:60},(_,i)=>824199+i*1009).find(n=>['nile','indus','mesopotamia','mekong'].includes(G.arrivalForSeed(n).region));assert(seed);let s=G.newLanding(seed),m=G.makeMap(seed,s.arrival.region);assert.equal(G.arrivalQuest(s,m).goal,'farm');assert(!G.arrivalQuest(s,m).complete);
+ const goLocal=(a,order)=>{let r=G.transition(E,a,m,order);assert.equal(r.error,'');return r.state};
+ s=goLocal(s,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});s=G.clone(s);const c=s.cities[0],id=s.nextId++;s.units.push({id,type:'builder',home:c.id,tile:c.tile,mp:2});const before=G.clone(s);
+ s=goLocal(s,{type:'improve',unit:id});assert(s.arrivalQuestRewarded);assert.equal(s.gold,before.gold+6);assert.equal(s.science,before.science+3);assert(G.arrivalQuest(s,m).claimed);const next=goLocal(s,{type:'research',tech:'irrigation'});assert.equal(next.gold,s.gold);assert.equal(next.science,s.science);assert.equal(G.arrivalQuest(state(),world),null)
+})

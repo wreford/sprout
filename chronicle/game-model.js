@@ -1,6 +1,6 @@
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=23-arrivals-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=24-arrival-stories-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=23-arrivals-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=24-arrival-stories-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -67,6 +67,26 @@ export const REGIONS=Object.freeze([
  {key:'baltic',name:'Baltic woodlands',w:[.27,.43,.15,.01,.11,.03],coast:.6}
 ]);
 export function arrivalForSeed(seed){const region=REGIONS[Math.floor(rnd(seed+17237)*REGIONS.length)];let year=Math.floor(-6200+rnd(seed+729349)*7650);if(year===0)year=-1;return {region:region.key,name:region.name,year}}
+export const ARRIVAL_STORIES=Object.freeze({
+ nile:{art:0,title:'Gift of the river',text:'Water and fertile banks are the beginning of a new home.',goal:'farm',objective:'Establish a farm within your borders.'},
+ indus:{art:0,title:'River of beginnings',text:'The wide valley stretches beyond the edge of the gate.',goal:'farm',objective:'Establish a farm within your borders.'},
+ mesopotamia:{art:0,title:'Between the rivers',text:'Clay, water and fertile plains offer a fragile start.',goal:'farm',objective:'Establish a farm within your borders.'},
+ andes:{art:1,title:'Above the clouds',text:'Cold ridges frame the valleys. Stone will shape this new settlement.',goal:'mine',objective:'Build a mine within your borders.'},
+ aegean:{art:2,title:'Beyond the coast',text:'Across the glittering water, other shores wait.',goal:'coast',objective:'Find open water and establish a city.'},
+ anatolia:{art:2,title:'Roads of stone',text:'Ridges and open plains invite a settlement at an ancient crossroads.',goal:'mine',objective:'Build a mine within your borders.'},
+ 'great-lakes':{art:3,title:'Waters without end',text:'Freshwater and forests stretch away into an unknown land.',goal:'explore',objective:'Reveal at least 55 hexes.'},
+ baltic:{art:3,title:'The northern woods',text:'The gate opens among silent trees and cold waters.',goal:'explore',objective:'Reveal at least 55 hexes.'},
+ rift:{art:4,title:'The open horizon',text:'Grasslands and rocky escarpments mark a land made for journeys.',goal:'explore',objective:'Reveal at least 55 hexes.'},
+ sahel:{art:4,title:'Caravan country',text:'Open horizons hint at routes between scattered settlements.',goal:'trade',objective:'Establish a trading post or a trade agreement.'},
+ mekong:{art:5,title:'The winding river',text:'Water and forest make every journey a discovery.',goal:'farm',objective:'Establish a farm within your borders.'},
+ 'yellow-river':{art:5,title:'Valley of memory',text:'A fertile valley hides ancient knowledge in the earth.',goal:'writing',objective:'Discover Writing.'}
+});
+export function arrivalQuest(s,map){
+ const story=ARRIVAL_STORIES[s.arrival?.region];if(!story)return null;
+ const own=s.cities.length?owners(s):null,owned=kind=>!!own&&Object.entries(s.improvements).some(([k,v])=>v===kind&&own[Number(k)]===0);
+ const complete=!!s.cities.length&&(({farm:()=>owned('farm'),mine:()=>owned('mine'),coast:()=>s.explored.some(k=>map[k].terrain==='water'),explore:()=>s.explored.length>=55,trade:()=>owned('trade')||s.rivals.some(r=>r.treaty),writing:()=>s.techs.includes('writing')})[story.goal]?.()||false);
+ return {...story,complete,claimed:!!s.arrivalQuestRewarded}
+}
 export function formatYear(year){return Math.abs(year)+' '+(year<0?'BCE':'CE')}
 export function campaignYear(s){if(!s.arrival)return null;const year=s.arrival.year+(s.turn-1)*25;return year>=0&&s.arrival.year<0?year+1:year||1}
 function regionalTerrain(a,region){const names=['grass','forest','hill','desert','tundra','mountain'];let total=0;for(let i=0;i<names.length;i++){total+=region.w[i];if(a<total)return names[i]}return 'grass'}
@@ -329,7 +349,7 @@ case 'turn':{
  s.score=score(engine,s);if(s.victory)break;if(s.rivals.every(r=>r.defeated)){s.victory='Conquest victory';log(s,'All rival empires surrendered.')}else if(s.cities.length>=3&&s.cities.some(c=>c.buildings.includes('celestial'))){s.victory='Celestial victory';log(s,'Your civilization has charted the skies.')}else if(s.score>=140&&s.cities.length>=3&&s.techs.length>=4){s.victory='Prestige victory';log(s,'Your civilization enters the annals of history.')}else if(s.rivals.some(r=>r.victory)||s.turn>=100){s.victory='A rival claims the era';log(s,'The chronicle ends. Fork history and try a new strategy.')}break;}
 default:return bad('Unknown order');
 }
-s.score=score(engine,s);return {state:freeze(s),error:'',...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{})};
+const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:freeze(s),error:'',...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{})};
 }
 export function newArchive(seed,landing=false){let state=landing?newLanding(seed):newWorld(seed);return {version:1,active:0,branches:[{name:'Origin',history:[state]}]}}
 export function current(a){return a.branches[a.active].history.at(-1)}
