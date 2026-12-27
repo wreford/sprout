@@ -70,3 +70,7 @@ Hot plain scalar messages now use an exact typed tuple key before structural int
 - Restored the original oblique unit and city art rather than the top-down v0.6 atlas. All relief props are an original transparent illustrated atlas, positioned as terrain features (not a 3D engine). Oblique hex projection is shared by map, hit tests and minimap. Known coast borders transition through shallows and sand; unrevealed neighbors remain hidden.
 - Asset payload (terrain + units + new props) is 526,358 B versus 756,934 B previously (30% smaller). Per-terrain composite resolution drops from 208 to 144 px square (52% fewer pixels per composite). Game rules and AOT/ring fetches start concurrently and critical assets are preloaded; audio still deferred.
 - Builders show the actual improvement name and Sprout-computed yield gain before committing; the same rule chooses the improvement. Work appears with a brief reveal. Movement animation follows the exact traversed path from the authoritative transition, with a short camera ease and sprite bob, never pretending unreachable tiles were traversed. Reduced-motion preference is respected. Existing state and saves unchanged.
+
+### v0.8 — readable miniatures
+
+Unit silhouettes gain an offline-cached dark keyline, soft contact shadow and consistent directional cast shadow. Figures are depth-sorted and their shadows follow the actual animated route. Subtler reachable hexes and territory lines preserve terrain artwork; type badges and selected plinths remain legible at phone scale. No new image downloads or game-rule changes.

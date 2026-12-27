@@ -1,6 +1,6 @@
 import {createEngine} from './engine.js?v=7';
 import * as G from './game-model.js?v=7';
-import {mountMap} from './map-view.js?v=7';
+import {mountMap} from './map-view.js?v=8';
 import {pendingOrders,DEFAULT_REMINDERS} from './turn-review.js';
 import {playSound,setupAudio,audioSettings,changeAudio} from './audio.js';
 const $=id=>document.getElementById(id), escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])), safe=escape;
