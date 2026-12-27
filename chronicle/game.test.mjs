@@ -198,3 +198,29 @@ test('Atlas awakens nearby known gates exactly once and renews finite relic powe
  const old=G.clone(s),out=go(E,s,{type:'attune-gate',tile:site.i,unit:hero.id});assert.equal(out.traveler.charge,3);assert.equal(out.science,old.science+4);assert.equal(out.units.find(u=>u.id===hero.id).mp,old.units.find(u=>u.id===hero.id).mp-1);assert(out.attunedGates.includes(site.i));assert(G.transition(E,out,world,{type:'attune-gate',tile:site.i}).error);assert(!old.attunedGates)
 })
 test('cohesion has a small material effect independently of worldview',()=>{const s=G.clone(state()),c=s.cities[0],base=G.economy(E,s,world,c);s.society={...G.society(s),cohesion:90};assert.equal(G.economy(E,s,world,c).prod,base.prod+1);s.society.cohesion=30;assert.equal(G.economy(E,s,world,c).food,base.food-1)})
+
+test('historical rulers are seeded uniquely and their faction identities persist',()=>{
+ const a=G.newLanding(824199),b=G.newLanding(824199);
+ assert.deepEqual(a.rivals.map(r=>r.leaderId),b.rivals.map(r=>r.leaderId));
+ assert.equal(new Set(a.rivals.map(r=>r.leaderId)).size,3);
+ for(const r of a.rivals){assert.equal(r.name,G.LEADERS[r.leaderId].civilization);assert.equal(r.focus,G.LEADERS[r.leaderId].focus);assert.equal(r.cities[0].name,G.LEADERS[r.leaderId].capital)}
+ assert.equal(state().rivals[0].name,'Aster') // old campaign fixture unchanged
+})
+test('eight patrons have different actual economy or combat effects and unique unit names',()=>{
+ const original=state(),c=original.cities[0],base=G.economy(E,original,world,c);const names=new Set();
+ for(const [key,l] of Object.entries(G.LEADERS)){
+  const s=go(E,original,{type:'choose-patron',key});assert.equal(s.leaderId,key);assert(G.transition(E,s,world,{type:'choose-patron',key:'sejong'}).error);
+  assert.equal(G.projectTitle(s,l.unit.base),l.unit.name);names.add(l.unit.name);
+  let fake={type:l.unit.base,variant:key,mp:1,hp:100,tile:c.tile};
+  if(l.unit.mp)assert.equal(G.movement(fake),G.movement({type:l.unit.base})+l.unit.mp);
+  if(l.unit.attack)assert.equal(G.combatStats(fake).attack,G.MILITARY[l.unit.base].attack+l.unit.attack);
+  if(l.unit.defense)assert.equal(G.combatStats(fake).defense,G.MILITARY[l.unit.base].defense+l.unit.defense);
+  const e=G.economy(E,s,world,c);if(key==='hatshepsut')assert.equal(e.prod,base.prod+1);if(key==='ashoka')assert.equal(e.science,base.science+1);if(key==='mansa')assert.equal(e.gold,base.gold+2);if(key==='sejong')assert.equal(e.science,base.science+2);if(key==='qin')assert.equal(e.prod,base.prod+2);
+ }
+ assert.equal(names.size,8)
+})
+test('historic signature units are actually trained with their variant and CPU uses same economic rule',()=>{
+ let s=go(E,state(),{type:'choose-patron',key:'qin'}),c=s.cities[0];s=G.clone(s);s.cities[0].project='warrior';s.cities[0].production=100;
+ s=go(E,s,{type:'turn'});const guard=s.units.find(u=>u.type==='warrior');assert(guard);assert.equal(guard.variant,'qin');assert.equal(G.unitTitle(guard),'Imperial guard');
+ let x=G.clone(G.newLanding()),r=x.rivals[0];r.leaderId='sejong';const perspective=G.rivalPerspective(x,0),base=G.economy(E,{...perspective,leaderId:null},world,perspective.cities[0]);assert.equal(G.economy(E,perspective,world,perspective.cities[0]).science,base.science+2)
+})
