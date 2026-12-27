@@ -1,8 +1,9 @@
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=46-armies-20261227';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=46-armies-20261227';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=46-armies-20261227';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=46-armies-20261227';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=46-armies-20261227';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=47-art-audit-20261227';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=47-art-audit-20261227';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=47-art-audit-20261227';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=47-art-audit-20261227';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=47-art-audit-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=47-art-audit-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
@@ -72,7 +73,7 @@ export function openBadgeSlot(cx,cy,r,preferredRadius,wantX,wantY,occupied=[]){
 }
 export function mountMap(canvas,callbacks,mini){
  const ctx=canvas.getContext('2d',{alpha:false});let view={r:40,x:0,y:0},w=1,h=1,dpr=1,chromeBoxes=[],world=null,selection=-1,selectedUnit=null,mode='landscape',lastCentre=null;
- let atlas=new Image();atlas.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};atlas.src='./art/terrain-atlas.webp?v=7';let sprites=new Image();sprites.onload=()=>{unitArt.clear();schedule()};sprites.src='./art/sprites.webp?v=7';let scenery=new Image();scenery.onload=()=>schedule();scenery.src='./art/scenery.webp?v=7';function sprite(n,x,y,size){if(!sprites.complete||!sprites.naturalWidth)return false;let sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3;ctx.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size/2,size,size);return true}const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
+ let atlas=new Image();atlas.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};atlas.src='./art/terrain-atlas.webp?v=7';let sprites=new Image();sprites.onload=()=>schedule();sprites.src='./art/sprites.webp?v=7';let scenery=new Image();scenery.onload=()=>schedule();scenery.src='./art/scenery.webp?v=7';function sprite(n,x,y,size){if(!sprites.complete||!sprites.naturalWidth)return false;let sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3;ctx.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size/2,size,size);return true}const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null,battleFX=[],rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  function prop(n,x,y,size,alpha=1){if(!scenery.complete||!scenery.naturalWidth)return false;const sw=scenery.naturalWidth/4,sh=scenery.naturalHeight/3;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(scenery,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size*.78,size,size);ctx.restore();return true}
@@ -95,143 +96,30 @@ export function mountMap(canvas,callbacks,mini){
  // Prepare silhouettes once from the actual unit art. The cached dark keyline
  // keeps intricate figures readable over trees, cities, hills and highlighted hexes.
  // All cast shadows share the terrain's upper-left sun direction.
- const unitArt=new Map();
- const artBounds=source=>figureBounds(source.getContext('2d').getImageData(0,0,source.width,source.height).data,source.width,source.height);
- const mountedFigure=n=>n===14||n===23||n===31; // Horse and rider may be taller than a standing human.
- function layoutArt(art,size,n){return figureLayout(art.bounds,size,mountedFigure(n))}
-
- // Render-only masks trim the illustrated display bases from the four existing
- // sprites while preserving the individual hooves, boots, wheels and flagstaff.
- // Coordinates are in the original 240px artwork cells; the atlas is unchanged.
- const figureFeet={
-   4:[
-    [[0,0],[240,0],[240,136],[167,136],[162,150],[162,168],[158,178],[153,181],[149,176],[150,159],[148,150],[144,147],[141,158],[144,174],[145,182],[139,186],[132,181],[134,169],[134,155],[130,136],[115,134],[106,145],[104,156],[116,169],[116,175],[111,178],[104,174],[99,164],[96,152],[93,139],[86,140],[82,155],[82,167],[86,173],[84,177],[77,178],[73,173],[75,158],[73,145],[62,143],[0,143]]
-   ],
-   5:[
-    [[0,0],[240,0],[240,128],[0,128]],
-    [[28,124],[76,124],[73,140],[69,148],[69,159],[65,169],[59,168],[60,157],[58,151],[53,151],[51,160],[49,168],[43,169],[39,165],[43,154],[42,144],[35,142]],
-    [[76,124],[121,124],[126,145],[121,157],[121,173],[128,184],[134,190],[132,194],[125,195],[116,192],[112,183],[109,171],[106,160],[101,157],[95,167],[93,175],[96,183],[90,187],[82,184],[80,179],[86,169],[88,157],[84,144]],
-    [[125,122],[139,122],[140,156],[143,176],[145,189],[141,190],[138,173],[136,150],[132,139],[129,137]],
-    [[130,124],[181,124],[178,139],[172,151],[164,157],[154,156],[145,149],[140,139]],
-    [[169,123],[215,123],[215,144],[218,162],[215,172],[208,176],[192,173],[178,172],[173,163],[175,149]]
-   ],
-   6:[
-    [[0,0],[240,0],[240,132],[0,132]],
-    [[55,124],[106,124],[106,146],[108,161],[111,171],[119,181],[119,186],[111,189],[103,187],[99,180],[98,167],[95,154],[87,149],[77,149],[69,163],[62,178],[66,181],[60,186],[53,182],[52,176],[57,163],[60,151],[56,140]],
-    [[112,124],[213,124],[213,141],[207,151],[199,159],[190,163],[180,161],[174,155],[170,146],[157,146],[148,145],[146,168],[138,170],[136,163],[139,145],[125,146],[118,139]]
-   ],
-   7:[
-    [[0,0],[240,0],[240,153],[137,153],[137,174],[134,186],[130,186],[130,169],[127,163],[119,164],[120,174],[124,179],[117,182],[110,178],[108,170],[102,166],[100,178],[98,185],[91,188],[82,185],[73,179],[65,178],[60,169],[53,166],[46,159],[40,154],[0,154]]
-   ]
- };
- function clipFigure(g,n,pad){
-   const paths=figureFeet[n];if(!paths)return;
-   g.beginPath();for(const points of paths){for(let i=0;i<points.length;i++){const [x,y]=points[i];if(i===0)g.moveTo(x+pad,y+pad);else g.lineTo(x+pad,y+pad)}g.closePath()}g.clip()
- }
+ const unitSheet=new Image();
+ unitSheet.onload=()=>schedule();
+ unitSheet.onerror=()=>schedule();
+ unitSheet.src='./art/map-units-v47.webp';
  const signatureIds=[...ORIGINAL_LEADERS,...EXTRA_LEADERS];
- const signatureArt=new Image();signatureArt.onload=()=>{for(let i=16;i<24;i++)unitArt.delete(i);schedule()};signatureArt.src='./art/signature-units-v22.webp';
- const newSignatureArt=new Image();newSignatureArt.onload=()=>{for(let i=24;i<28;i++)unitArt.delete(i);schedule()};newSignatureArt.src='./art/signature-units-v42.webp';
- const atlasHero=new Image();atlasHero.onload=()=>{unitArt.delete(15);schedule()};atlasHero.src='./art/atlas-jackson.webp?v=18';
- const baseSpriteIndex={12:0,13:1,14:2,4:3,6:4,5:5,7:6,15:7};
- const baseMinis=new Image();baseMinis.onload=()=>{for(const n of Object.keys(baseSpriteIndex))unitArt.delete(Number(n));schedule()};baseMinis.src='./art/unit-minis-v25.webp';
- const advancedArt=new Image();advancedArt.onload=()=>{for(let i=28;i<36;i++)unitArt.delete(i);schedule()};
- function unitArtwork(n){
-   if(n>=28){if(!advancedArt.src)advancedArt.src='./art/military-minis-v46.webp';if(!advancedArt.complete||!advancedArt.naturalWidth)return null;
-    if(unitArt.has(n))return unitArt.get(n);
-    const i=n-28,side=256,source=makeCanvas(side),g=source.getContext('2d'),sw=advancedArt.naturalWidth/2,sh=advancedArt.naturalHeight/4;
-    g.drawImage(advancedArt,(i%2)*sw,Math.floor(i/2)*sh,sw,sh,0,0,side,side);
-    const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
-    const outlined=makeCanvas(side),o=outlined.getContext('2d');for(let k=0;k<8;k++){const a=k*Math.PI/4;o.drawImage(mask,Math.cos(a)*2.6,Math.sin(a)*2.6)}o.drawImage(source,0,0);
-    const subdued=makeCanvas(side),d=subdued.getContext('2d');d.filter='grayscale(55%) brightness(85%)';d.drawImage(outlined,0,0);
-    const result={mask,outlined,subdued,bounds:artBounds(source)};unitArt.set(n,result);return result
-   }
-   if(Object.hasOwn(baseSpriteIndex,n)&&baseMinis.complete&&baseMinis.naturalWidth){
-    if(unitArt.has(n))return unitArt.get(n);
-    const side=256,i=baseSpriteIndex[n],source=makeCanvas(side),g=source.getContext('2d'),sw=baseMinis.naturalWidth/2,sh=baseMinis.naturalHeight/4;
-    g.drawImage(baseMinis,(i%2)*sw,Math.floor(i/2)*sh,sw,sh,0,0,side,side);
-    const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
-    const outlined=makeCanvas(side),o=outlined.getContext('2d');for(let k=0;k<8;k++){const a=k*Math.PI/4;o.drawImage(mask,Math.cos(a)*2.6,Math.sin(a)*2.6)}o.drawImage(source,0,0);
-    const subdued=makeCanvas(side),d=subdued.getContext('2d');d.filter='grayscale(55%) brightness(85%)';d.drawImage(outlined,0,0);
-    const result={mask,outlined,subdued,bounds:artBounds(source)};unitArt.set(n,result);return result
-   }
-
-   if(n>=16){
-    const extra=n>=24,atlas=extra?newSignatureArt:signatureArt;if(!atlas.complete||!atlas.naturalWidth)return null;
-    if(unitArt.has(n))return unitArt.get(n);
-    const side=256,source=makeCanvas(side),g=source.getContext('2d'),i=n-(extra?24:16),sw=atlas.naturalWidth/2,sh=atlas.naturalHeight/(extra?2:4);
-    g.drawImage(atlas,(i%2)*sw,Math.floor(i/2)*sh,sw,sh,7,7,242,242);
-    const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
-    const outlined=makeCanvas(side),o=outlined.getContext('2d');for(let k=0;k<8;k++){const a=k*Math.PI/4;o.drawImage(mask,Math.cos(a)*3,Math.sin(a)*3)}o.drawImage(source,0,0);
-    const subdued=makeCanvas(side),d=subdued.getContext('2d');d.filter='grayscale(55%) brightness(85%)';d.drawImage(outlined,0,0);
-    const result={mask,outlined,subdued,ratio:1.17,bounds:artBounds(source)};unitArt.set(n,result);return result
-   }
-
-   if(n===15&&atlasHero.complete&&atlasHero.naturalWidth){
-    if(unitArt.has(n))return unitArt.get(n);
-    const side=256,source=makeCanvas(side),g=source.getContext('2d'),h=230,w=h*atlasHero.naturalWidth/atlasHero.naturalHeight;
-    g.drawImage(atlasHero,(side-w)/2,12,w,h);
-    const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
-    const outlined=makeCanvas(side),o=outlined.getContext('2d');for(let i=0;i<8;i++){const a=i*Math.PI/4;o.drawImage(mask,Math.cos(a)*3,Math.sin(a)*3)}o.drawImage(source,0,0);
-    const subdued=makeCanvas(side),d=subdued.getContext('2d');d.filter='grayscale(55%) brightness(85%)';d.drawImage(outlined,0,0);
-    const result={mask,outlined,subdued,ratio:1.17,bounds:artBounds(source)};unitArt.set(n,result);return result
-   }
-   if(n===15)return null;
-
-   if(n>=12){
-    if(unitArt.has(n))return unitArt.get(n);
-    const side=256,source=makeCanvas(side),g=source.getContext('2d');
-    // Original map miniatures with no terrain base. Painted silhouette,
-    // shield/weapon, bevelled armour and simple directional light.
-    function poly(points,fill,stroke='#182433',width=5){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=width;g.lineJoin='round';g.stroke()}
-    const grad=g.createLinearGradient(65,60,165,190);grad.addColorStop(0,'#b1bfad');grad.addColorStop(.45,'#657a81');grad.addColorStop(1,'#303b48');
-    if(n===14){poly([[53,142],[63,100],[120,85],[169,87],[194,64],[214,73],[199,111],[190,145],[171,165],[165,204],[151,204],[149,163],[88,164],[79,206],[65,203],[68,166]],'#865b42');poly([[190,77],[201,55],[207,77]],'#bc9871');}
-    const dy=n===14?-44:0;g.save();g.translate(0,dy);
-    poly([[105,133],[117,133],[122,183],[113,209],[99,207],[103,184]],'#473b34');poly([[139,132],[151,135],[158,186],[153,209],[138,208],[140,182]],'#473b34');
-    poly([[111,68],[142,66],[155,87],[165,142],[145,155],[114,153],[96,140],[96,93]],grad);
-    poly([[105,50],[118,32],[138,33],[151,48],[145,72],[115,75]],'#d5ae84');poly([[103,50],[109,30],[132,23],[150,35],[155,50],[133,46],[109,56]],grad);
-    poly([[97,91],[80,114],[84,133],[99,127],[111,102]],'#b89b7c');
-    poly([[150,88],[169,105],[174,123],[163,132],[147,108]],'#b89b7c');
-    if(n===13){g.strokeStyle='#cf9b5c';g.lineWidth=8;g.beginPath();g.ellipse(175,108,21,62,0,-Math.PI/2,Math.PI/2);g.stroke();g.strokeStyle='#f6e7c7';g.lineWidth=2;g.beginPath();g.moveTo(175,46);g.lineTo(175,170);g.stroke();g.strokeStyle='#f3db9f';g.lineWidth=4;g.beginPath();g.moveTo(158,110);g.lineTo(217,110);g.stroke();}
-    else {poly([[64,97],[102,83],[134,99],[128,144],[103,170],[76,149]],'#b98642','#27313b');poly([[76,102],[103,93],[122,103],[117,139],[103,153],[86,140]],'#a94c38','#e8cca3',4);g.strokeStyle='#e3ded2';g.lineWidth=7;g.beginPath();g.moveTo(172,151);g.lineTo(190,38);g.stroke();poly([[181,45],[190,14],[199,44]],'#b9c8cc')}
-    g.restore();const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
-    const subdued=makeCanvas(side),d=subdued.getContext('2d');d.filter='grayscale(75%) brightness(85%)';d.drawImage(source,0,0);const result={mask,outlined:source,subdued,ratio:256/240,bounds:artBounds(source)};unitArt.set(n,result);return result
-   }
-   if(!sprites.complete||!sprites.naturalWidth)return null;
-   if(unitArt.has(n))return unitArt.get(n);
-   const sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3,pad=8,dim=240,side=dim+pad*2;
-   const source=makeCanvas(side),g=source.getContext('2d');
-   clipFigure(g,n,pad);g.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,pad,pad,dim,dim);
-   const mask=makeCanvas(side),m=mask.getContext('2d');m.drawImage(source,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#07141c';m.fillRect(0,0,side,side);
-   const outlined=makeCanvas(side),o=outlined.getContext('2d');
-   // Outer silhouette + tighter dark edge, baked once, not a filter each frame.
-   o.globalAlpha=.42;for(let i=0;i<8;i++){let a=i*Math.PI/4;o.drawImage(mask,Math.cos(a)*6,Math.sin(a)*6)}
-   o.globalAlpha=.95;for(let i=0;i<8;i++){let a=i*Math.PI/4;o.drawImage(mask,Math.cos(a)*3,Math.sin(a)*3)}
-   o.globalAlpha=1;o.drawImage(source,0,0);
-   const subdued=makeCanvas(side),d=subdued.getContext('2d');d.drawImage(outlined,0,0);const pixels=d.getImageData(0,0,side,side),bytes=pixels.data;
-   for(let i=0;i<bytes.length;i+=4){const grey=bytes[i]*.213+bytes[i+1]*.715+bytes[i+2]*.072;for(let j=0;j<3;j++)bytes[i+j]=Math.round((bytes[i+j]*.26+grey*.74)*.88)}d.putImageData(pixels,0,0);
-   const result={mask,outlined,subdued,ratio:side/dim,bounds:artBounds(source)};unitArt.set(n,result);return result
- }
+ const mountedFigure=n=>n===14||n===23||n===31;
  function ellipseShade(x,y,rx,ry,alpha){
    ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const grad=ctx.createRadialGradient(0,0,.13,0,0,1);
    grad.addColorStop(0,'rgba(5,15,20,'+alpha+')');grad.addColorStop(.58,'rgba(5,15,20,'+(alpha*.63)+')');grad.addColorStop(1,'rgba(5,15,20,0)');
    ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
  function unitShadow(x,y,size,n,flip){
-   const art=unitArtwork(n),foot=y+size*.17;
-   ellipseShade(x+size*.045,foot,size*.40,size*.13,.73);
-   if(!art)return;
-   // Project the figure silhouette onto the map plane. Flip the figure when
-   // walking west, but never reverse the direction of the sun.
-   const layout=layoutArt(art,size,n),side=art.mask.width*layout.scale;
-   ctx.save();ctx.translate(x+size*.12,foot+size*.06);
-   ctx.transform(flip?-1:1,0,-.45,.29,0,0);ctx.globalAlpha=.29;
-   ctx.drawImage(art.mask,layout.left,layout.top,side,side);ctx.restore()
+   const foot=y+size*.17;
+   ellipseShade(x+size*.045,foot,size*.40,size*.13,.78);
+   ellipseShade(x+size*.21,foot-size*.04,size*.33,size*.11,.24);
  }
  function drawUnitArt(n,x,y,size,flip,ready,gait=0){
-   const art=unitArtwork(n);if(!art)return false;
-   const layout=layoutArt(art,size,n),side=art.mask.width*layout.scale;
+   const cell=MAP_ART[n];if(!cell||!unitSheet.complete||!unitSheet.naturalWidth)return false;
+   const b=figureLayout(cell,size,mountedFigure(n)),side=MAP_ART_SIZE*b.scale;
+   if(!Number.isFinite(side)||side<=0)return false;
    ctx.save();ctx.translate(x,y+size*.17);if(gait)ctx.rotate(gait);if(flip)ctx.scale(-1,1);
-   ctx.drawImage(ready?art.outlined:art.subdued,layout.left,layout.top,side,side);ctx.restore();return true
+   // Never draw spent units transparent. Inactive state is conveyed by their badges.
+   ctx.drawImage(unitSheet,(cell.i%4)*MAP_ART_SIZE,Math.floor(cell.i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
+   ctx.restore();return true
  }
  const fogTiles=[];
  function fogTile(k){
@@ -377,7 +265,7 @@ export function mountMap(canvas,callbacks,mini){
  // selected piece gets a very thin ground ring, painted under the figure art.
  const foot=y+size*.17;
  if(active){ctx.strokeStyle='#392b17b0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,foot,rr*1.23,rr*.43,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffdf86';ctx.lineWidth=2;ctx.stroke()}
- if(tactical){const br=tacticalUnit(u,x,y,rr,active,ready);badgeBoxes.push({x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4})}else if(!drawUnitArt(n,x,y,size,flip,ready||active,gait))label(unitGlyph[u.type],x,y,Math.max(16,rr*1.3),active?'#f1cb83':'#e5f2df');
+ if(tactical){const br=tacticalUnit(u,x,y,rr,active,ready);badgeBoxes.push({x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4})}else if(!drawUnitArt(n,x,y,size,flip,ready||active,gait))label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y-rr*.4,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
  // A discreet, high-contrast type badge supports recognition at minimum zoom.
  const preferred=Math.min(12,Math.max(7,r*.16)),spot=traveling?{x:x+rr*.58,y:y+rr*.30,br:preferred}:openBadgeSlot(cx,cy,r,preferred,x+rr*.58,y+rr*.30,badgeBoxes);
  if(spot&&!tactical){const {x:bx,y:by,br}=spot;badgeBoxes.push({x:bx-br,y:by-br,w:br*2,h:br*2});ctx.beginPath();ctx.arc(bx,by,br+1.5,0,2*Math.PI);ctx.fillStyle='#071321';ctx.fill();

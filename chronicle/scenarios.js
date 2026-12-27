@@ -19,7 +19,7 @@ export const SCENARIOS=Object.freeze([
  {id:'navigation',name:'Across the Aegean',description:'Meet rival kingdoms and prosper through trade and diplomacy.',art:'home-aegean-v26.webp',region:'aegean',era:'classical',difficulty:'normal',rivals:3,victory:'federation',turnLimit:120},
  {id:'industry',name:'The Age of Invention',description:'Begin with earlier discoveries and forge an industrial civilization.',art:'atlas-forge-v41.webp',region:'baltic',era:'industrial',difficulty:'hard',rivals:3,victory:'heritage',turnLimit:100},
  {id:'gateway',name:'The Twelve Doorways',description:'Find a home, then unravel the worlds beyond. Your discoveries are the objective.',art:'home-atlantis-v26.webp',region:'random',era:'foundations',difficulty:'easy',rivals:2,victory:'gateway',turnLimit:150},
- {id:'sandbox',name:'History Without End',description:'An open-ended timeline with no victory deadline. Build, explore or fight as you wish.',art:'home-underworld-v26.webp',region:'random',era:'random',difficulty:'easy',rivals:1,victory:'sandbox',turnLimit:150}
+ {id:'sandbox',name:'History Without End',description:'An open-ended timeline with no victory deadline. Build, explore or fight as you wish.',art:'home-underworld-v47.webp',region:'random',era:'random',difficulty:'easy',rivals:1,victory:'sandbox',turnLimit:150}
 ])
 export function scenarioSettings(input={},regions=[]){
  const preset=SCENARIOS.find(s=>s.id===input.id)||SCENARIOS[0];
