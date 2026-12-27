@@ -1,5 +1,5 @@
-import {createEngine} from './engine.js?v=44-other-worlds-20261227';
-import {validateRules,MAX_SOURCE} from './mods.js?v=44-other-worlds-20261227';
+import {createEngine} from './engine.js?v=45-scenarios-20261227';
+import {validateRules,MAX_SOURCE} from './mods.js?v=45-scenarios-20261227';
 self.onmessage=async function({data}){
  try{
   if(typeof data.source!=='string'||new TextEncoder().encode(data.source).length>MAX_SOURCE)throw Error('Source too large.');

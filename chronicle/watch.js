@@ -1,12 +1,13 @@
-import {portraitAtlas} from './leaders.js?v=44-other-worlds-20261227';
-import {HOME_SCENES} from './home-art.js?v=44-other-worlds-20261227';
-import * as G from './game-model.js?v=44-other-worlds-20261227';
-import {mountMap} from './map-view.js?v=44-other-worlds-20261227';
-import {ATLAS_SCENES} from './atlas-scenes.js?v=44-other-worlds-20261227';
-import {sceneRecipe} from './watch-model.js?v=44-other-worlds-20261227';
+import {portraitAtlas} from './leaders.js?v=45-scenarios-20261227';
+import {HOME_SCENES} from './home-art.js?v=45-scenarios-20261227';
+import * as G from './game-model.js?v=45-scenarios-20261227';
+import {mountMap} from './map-view.js?v=45-scenarios-20261227';
+import {ATLAS_SCENES} from './atlas-scenes.js?v=45-scenarios-20261227';
+import {sceneRecipe} from './watch-model.js?v=45-scenarios-20261227';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
+const scenario=params.has('scenario')?G.scenarioSettings({id:params.get('scenario'),...Object.fromEntries(['region','era','difficulty','rivals','victory','turnLimit'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key)):null;
 const seedValue=x=>{const n=Number(x);return x!==null&&String(x).trim()!==''&&Number.isInteger(n)&&n>=0&&n<2147483647?n:null};
 let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,sequence=0,queue=[],latest=null,seed=0,introIndex=-1;
 const speed=()=>Number($('watch-speed').value)||1,randomSeed=()=>Math.floor(Math.random()*2147483647);
@@ -60,10 +61,10 @@ function displayFrame(frame){
 }
 function start(nextSeed){
  clearTimers();queue=[];latest=null;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=44-other-worlds-20261227',{type:'module'});
+ const token=++sequence;worker=new Worker('watch-worker.js?v=45-scenarios-20261227',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
- worker.postMessage({type:'start',seed,story:$('watch-story').checked})
+ worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})
 }
 function step(){if(busy||!state||state.victory)return;clearTimers();$('watch-scene').hidden=true;queue=[];busy=true;updateControls();worker.postMessage({type:'step',focus:$('watch-focus').value})}
 $('watch-play').onclick=()=>{playing=!playing;updateControls();if(playing){if(!$('watch-scene').hidden)sceneClock();else schedule(turnDelay())}else{clearTimers()}};
