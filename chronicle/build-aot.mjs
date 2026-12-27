@@ -1,0 +1,22 @@
+import {readFileSync,writeFileSync,existsSync} from 'node:fs'
+import * as C from './sprout/compile.js'
+import {createEngine} from './engine.js'
+const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
+const trace=C.traceAot()
+const e=await createEngine(read,{cache:false,aot:false})
+const fixtures=[
+ ['tile-yield',['grass','grain','farm',0]],
+ ['tile-yield',['water','fish','none',1]],
+ ['tile-yield',['hill','ore','mine',1]],
+ ['tile-yield',['desert','gems','trade',1]],
+ ['city-yield',[9,7,2,3,1,1,1,1,3]],
+ ['growth',[15,10,3]],['growth',[1,0,4]],
+ ['production',[20,5,12]],['production',[1,5,12]],
+ ['travel',['water',false,true]],['travel',['forest',true,false]],
+ ['mega-yield',[8,5,3,2,1,0,1,1,0]],['adjacency-yield',[8,5,3,2,1,1,1,1]],['settlement-value',[5,4,3,2]],['research-cost',3],['civic-score',[3,12,5,1,2]],['rival-income',[5,3]],['border-pressure',[1,4,1]]
+]
+for(const [word,args] of fixtures)try{e.run(word,args)}catch(error){console.error(word,error.message)}
+const entries=[...trace.values()]
+const source='// Emitted by build-aot.mjs from the actual Sprout compiler and game fixtures.\nexport default [\n'+entries.map(parts=>'['+JSON.stringify(parts)+',function('+parts.slice(0,-1).join(',')+'){\n'+parts.at(-1)+'\n}]').join(',\n')+'\n];\n'
+writeFileSync(new URL('game-aot.js',import.meta.url),source)
+console.log(entries.length+' actual pre-emitted JS functions, '+Buffer.byteLength(source)+' bytes')

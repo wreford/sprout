@@ -1,0 +1,53 @@
+# Chronicle: pocket 4X
+
+An original fictional civilization-builder made to stress-test the actual TaskIAP Sprout 2 compiler, not a copy of Civilization's code, assets or text.
+
+## Play
+- Drag/pinch the pointy-hex map. Select a unit and tap **Move**, then a target hex. Movement costs depend on terrain; visibility is revealed as units move.
+- Settle dry land at least three hexes from an existing settlement. A builder can improve one friendly tile each turn. Cities automatically work nearby valuable tiles.
+- City production makes new scouts, settlers, builders, envoys and buildings. There are ten discoveries, local building adjacency bonuses, and seven unique megaprojects with civilization-wide benefits or victory effects. Gold can rush production.
+- Rivals expand, accumulate population and develop at different rates. Diplomatic trade uses an envoy, physical proximity, and gold. Win with 140 prestige, at least three cities and four technologies; or build the Celestial Atlas with at least three cities. A rival reaching 160 or turn 100 ends the era.
+- Timeline retains up to 100 checkpoints per branch; up to eight branches. Historical states are immutable. Fork a checkpoint, switch branches, or preview a historical map. The last snapshot of each actual turn is retained; orders within a current turn replace that turn's snapshot.
+- Engine Lab exposes actual compiler/cache counters, permits rule editing and restoring, and saves each rule source used by a checkpoint. The edit validator checks expected public return shapes and rolls back rejected edits. Future turns can change under a replacement rule version; previously committed state does not.
+- Browser localStorage stores the user's history; no account or server-side save service. The game can run without third-party dependencies. A fresh continent replaces stored branches only after a second confirmation.
+
+## Code and boundaries
+
+`game.sp` is the actual Sprout economic/travel/growth/production/research/score/megaproject/adjacency and settlement scoring vocabulary. `game-model.js` implements deterministic map generation, Dijkstra routing, procedural rival decisions, immutable turn transitions, and branching. `game.js` is the DOM event loop and presentation; `map-view.js` renders original generated terrain and unit/city atlases to canvas. A tile's base rule arguments can be identical across many cities, turns and branches. No whole-state cache substitutes for per-rule execution.
+
+This is a deliberately scoped peaceful expansion game rather than full Civilization VI parity: no armies/wars, tactical combat, multiplayer, formal victory balance, full historical technology tree, or multiple district placement types yet. The fictional civilizations and age progression are not historical claims. AI imagery is original concept art, and the game makes no claims about real nations or leaders.
+
+## Verification
+Run `node --test game.test.mjs` from this directory. The suite includes matched cached/uncached actual compiler playthroughs.
+
+## Engine experiment and first release measurements
+- Copied actual TaskIAP Sprout 2 reader, referee, compiler and library rings; production files are untouched. In this experimental copy, `:` and `:=` bind the complete step through the newline/comma, retaining strictly left-to-right sends and optional legacy parser validation. Both evaluators agree on tested binding examples.
+- Exact content-interned immutable subtrees, bounded LRU cache, identity-safe conversion to Sprout Fields, shared generated shape IDs. Digests are for display; exact typed signatures and monotonic node IDs control reuse. Cache never keys behavior on closure text alone. Closed pure rules use transitive exact source dependencies; changed referenced definitions invalidate affected rules while unchanged rules retain caches. Dynamic or effectful rules are excluded.
+- Build-time static generated JavaScript functions from the actual compiler, with exact generated-body guards and runtime compilation fallback for edits. `node build-aot.mjs` emits 269 unique functions; selected runs reused 474 bodies and compiled 5 additional. Library and source parsing still happens at startup; this is partial JS AOT, not a native full-program compiler.
+- Rival AI evaluates local settlement resources, terrain, distance and proximity to player, ranks growth/research/expansion/trade budgets according to three different priorities, and shares static site evaluations across turns. This is a deterministic heuristic AI, not a fully searched military planner. All eight initial autoplay seeds won on prestige; balance intentionally remains open.
+- A dedicated Worker runs actual deterministic game transitions on seedable maps, with 4 strategy policies and 128-game batches. A 265-byte Wasm SIMD128 integer kernel ranks four settlement candidates at once; WebGPU dispatches the same formula when an adapter exists. Exact scores are validated against Sprout before use. GPU was unavailable in the test device, and the entire game is NOT running on GPU.
+- Eight 35-turn-limit campaigns (134 completed turns, identical per-seed outcomes): original compiler without host cache/AOT 17.44 turns/s; cached + AOT 63.08 turns/s; SIMD mode 53.94 turns/s. Ranking 2,280 sites took 0.67ms with SIMD versus 33.96ms in uncached Sprout, including the kernel's memory copies but excluding setup/validation. These were individual Node runs on a shared cloud host, not universal speed rankings. The complete cached game is already faster than this small SIMD-assisted trial; batch larger only if worthwhile.
+- 15 regression tests passed: 360 differential rule cases, 1,031 exact SIMD lanes including tails, actual model outcomes and deterministic full autoplay differential. 390x844 browser iframe test checked map framing, turn advance, city controls and megaproject list; physical iPhone not tested. Browser SIMD autoplay 10 turns completed in 94.7ms of simulation time, 97.3% cache hits; default browser lacked a WebGPU adapter.
+- Local browser saves are private, not network-synced. Timeline bounds prevent unbounded history. Caches are rebuilt on open; persistent SQLite cache and worker parallelism across multiple batches are next, not claimed as implemented.
+
+## Roadmap
+1. v0.1 playable map, civ economy, research, diplomacy/trade, 7 megaprojects, branching, original generated terrain and sprite atlas, actual Sprout performance lab.
+2. Map-based district placement and route building (canals and rail are physical multi-hex projects), workers, era-specific art, terrain/production adjacency and smarter budget choice.
+3. Expanded diplomacy and tactical unit interactions; more technologies, civilizations and victory paths. Use fast seeded tournaments for balance, not fixed scripts.
+4. Aggressive caching by changed dependencies and localized state updates, persistent content-addressed storage, parallel worker campaigns, measured selective Wasm/SIMD/GPU specialization.
+
+Reproduce: `node --test engine.test.mjs game.test.mjs simulation.test.mjs`, `node benchmark.mjs uncached`, `node benchmark.mjs cached`, `node benchmark.mjs simd`. Original rules, source, benchmarks and both generated art assets are included in this private release.
+
+### v0.2 cache specialization
+Hot plain scalar messages now use an exact typed tuple key before structural interning; 148,089 calls in the eight-game comparison skipped tree construction, marshaling and execution. Objects, holes, unusual numbers and nested values take the original safe structural path. The stored result remains immutable. Exact transitive dependency keys still guard rule edits, and cache size remains bounded. The direct paired comparison in separate Node processes improved 36.85 to 97.24 turns/second (2.64×), identical per-seed outcomes, with separate fast run 170 turns/s on the shared host; variability is substantial. Sixteen tests pass, including flat vs structural fallback, typed-key isolation, null/false correctness and full autoplay. See benchmark-v02.json.
+
+## v0.3 — portrait UI
+- Compact resource bar, thumb-level turn control, contextual unit/production panel. Tap the panel handle or active tab to hide it; tapping a map cell restores orders.
+- Direct unit marker selection and one-tap city production. Locked projects remain discoverable with a disclosure; research avoids duplicate active row. Engine, help and simulation live in the game menu.
+- Territorial borders follow the actual owner boundary, with quiet internal cell lines, simplified fog, legible city nameplates and larger clickable unit markers. Same original generated art, local save format, Sprout rules and simulation.
+
+## v0.4 — Lab release
+- Standalone portrait browser game, no enclosing iframe or proprietary account needed. Home-screen icon and standalone display manifest; no promise of offline app caching.
+- Original painted terrain, cities, four units and wonder artwork. City sprites enlarged; unit selection rings show the miniature itself. The production chooser includes illustrated thumbnails.
+- Original 75.8-second synthesized modal score, sound effects for selection, movement, turns, discoveries, construction, treaties and victory. Gesture starts sound, volume and toggles independently saved, hidden tabs suspend playback. Source composition is included.
+- Public TaskIAP save lives on that origin and is independent from the previous private preview's local save.

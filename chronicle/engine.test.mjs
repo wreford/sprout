@@ -1,0 +1,73 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createEngine,Arena,binding} from './engine.js'
+import * as C from './sprout/compile.js'
+import * as S from './sprout/core.js'
+import {library} from './sprout/rings.js'
+const texts=Object.fromEntries(['lib.sp','ext.sp','batteries.sp'].map(f=>[f,readFileSync(new URL('./sprout/'+f,import.meta.url),'utf8')]))
+const src=readFileSync(new URL('game.sp',import.meta.url),'utf8')
+const mk=async(source=src,options={})=>createEngine(source,{texts,...options})
+test('step binding preserves left-to-right and legacy mode',()=>{
+  for(const E of [S,C]){
+    const up=library(E,f=>texts[f]).up
+    for(const [code,expected] of [
+      ['x : 2 + 3 * 4\nx',20],
+      ['r : [a : 2, b : a * 3]\ns : r .. [a := 4]\n[r b, s b]',[6,12]],
+      ['r : [a : 3]\nr a := r a + 4\nr a',7],
+      ['x : 2\nx := x + 8 * 3\nx',30],
+      ['f : [a b : 3 | a * b]\nf [4]',12]
+    ]){binding.mode='step';assert.deepEqual(E.toJS(E.exec(E.load(code),up).last),expected)}
+    binding.mode='legacy';assert.throws(()=>E.load('x : 2 + 3 * 4'),/takes one message/)
+    assert.equal(E.exec(E.load('x : (2 + 3 * 4)\nx'),up).last,20)
+  }
+  binding.mode='step'
+})
+test('exact structural keys, subtree sharing, null, bound memory',()=>{
+  const a=new Arena(1000),x=a.node({b:[1,2],a:{n:1},v:null}),y=a.node({v:null,a:{n:1},b:[1,2]})
+  assert.equal(x,y);assert.equal(x.value.v,null);assert.ok(Object.isFrozen(x.value.b))
+  const z=a.node({a:{n:1},b:[1,3],v:null});assert.equal(x.value.a,z.value.a);assert.notEqual(x.value.b,z.value.b)
+  assert.notEqual(a.node(1).id,a.node('1').id);assert.notEqual(a.node(-0).id,a.node(0).id);assert.notEqual(a.node([1]).id,a.node({'1':1}).id)
+  const c={};c.self=c;assert.throws(()=>a.node(c),/cycle/)
+  for(let i=0;i<2000;i++)a.node({v:i});assert.ok(a.nodes.size<=1000)
+})
+test('dependency plans survive unrelated edits and invalidate actual transitive captures',async()=>{
+  const source='factor : 2\nnoise : 10\nbase : [x | x * factor]\nf : [x | base x]\ng : [x | x + noise]'
+  const e=await mk(source)
+  assert.equal(e.run('f',5),10);assert.equal(e.run('g',5),15)
+  let h=e.stats.hits;e.replaceSource(source.replace('noise : 10','noise : 20'))
+  assert.equal(e.run('f',5),10);assert.equal(e.stats.hits,h+1);assert.equal(e.run('g',5),25)
+  e.replaceSource(source.replace('factor : 2','factor : 3'))
+  assert.equal(e.run('f',5),15);assert.equal(e.run('g',5),15)
+  e.replaceSource(source);h=e.stats.hits;assert.equal(e.run('f',5),10);assert.equal(e.stats.hits,h+1)
+})
+test('effects not committed; unsafe rule refuses execution',async()=>{
+  const e=await mk('f : [x | print x, x]')
+  assert.throws(()=>e.run('f',4),/effect|print|loop/i);assert.equal(e.stats.hits,0)
+})
+test('all game rules identical to referee with varied inputs',async()=>{
+ const fast=await mk(),slow=await mk(src,{reference:true,cache:false,aot:false})
+ const fixtures=[]
+ for(const terrain of ['grass','forest','hill','desert','water','tundra','mountain'])for(const res of ['','grain','fish','gems','ore'])for(const imp of ['','farm','mine','trade'])fixtures.push(['tile-yield',[terrain,res,imp,1]])
+ for(let i=1;i<=20;i++){
+   fixtures.push(['growth',[i*3,i,i%9+1]],['city-yield',[i,3,2,i%9+1,1,0,1,1,2]],['civic-score',[i%4+1,i,3,1,2]],['production',[i,7,25]],['rival-income',[i%5+1,i]],['border-pressure',[i%4,2,1]],['research-cost',i],['travel',['water',i%2===0,true]],['settlement-value',[i,4,3,i%6]],['adjacency-yield',[i,2,3,4,1,1,0,0]])
+   if(src.includes('mega-yield :'))fixtures.push(['mega-yield',[i,3,2,5,1,0,1,1,0]])
+ }
+ for(const [word,input] of fixtures)assert.deepEqual(fast.run(word,input),slow.run(word,input),word+JSON.stringify(input))
+ const before=fast.stats.hits
+ for(const [word,input] of fixtures)fast.run(word,input)
+ assert.equal(fast.stats.hits-before,fixtures.length)
+ console.log('Game differential cases:',fixtures.length,'AOT:',fast.stats.aotReused,'compiled:',fast.stats.generatedJS)
+})
+
+test('flat tuple cache returns exact typed values, structural fallback and guarded changes',async()=>{
+ const e=await mk('identity : [x | x]\nf : [a b | [a, b]]')
+ assert.deepEqual(e.run('f',[1,'1']),[1,'1'])
+ assert.deepEqual(e.run('f',['1',1]),['1',1])
+ assert.deepEqual(e.run('f',[1,'1']),[1,'1']);assert.equal(e.stats.flatHits,1)
+ const obj={a:1,b:[2,3]};assert.deepEqual(e.run('identity',obj),obj)
+ assert.deepEqual(e.run('identity',{b:[2,3],a:1}),obj);assert.equal(e.stats.structuralHits,1)
+ assert.deepEqual(e.run('identity',null),false)
+ assert.equal(e.run('identity',false),false)
+ const before=e.stats.hits;assert.equal(e.run('identity',false),false);assert.equal(e.stats.hits,before+1)
+})

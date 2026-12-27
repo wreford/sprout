@@ -8,7 +8,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser();p.add_argument('--ref',default='HEAD');p.add_argument('--output',default='2/editor/site-source-manifest.json');args=p.parse_args()
 def git(*a):return subprocess.check_output(['git',*a],cwd=ROOT)
 ref=git('rev-parse',args.ref+'^{commit}').decode().strip()
-allowed={'2','engine','tools','docs','fonts','icons','help','assets','parametricIDE','sprout3','sproutlive','sproutsql','workspace','xtrud','capture','pulse','offline','kit','source'}
+allowed={'2','engine','tools','docs','fonts','icons','help','assets','parametricIDE','sprout3','sproutlive','sproutsql','workspace','xtrud','capture','pulse','offline','kit','source','chronicle'}
 exts={'.html','.css','.js','.mjs','.cjs','.sp','.json','.md','.txt','.svg','.xml','.webmanifest','.py','.sh','.yml','.yaml','.sql','.jtm','.lua'}
 excluded={'vendor','node_modules','.git','.github','log','site-source-manifest.json','site-editor-test.mjs'}
 files=[]
