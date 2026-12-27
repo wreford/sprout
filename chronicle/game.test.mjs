@@ -224,3 +224,16 @@ test('historic signature units are actually trained with their variant and CPU u
  s=go(E,s,{type:'turn'});const guard=s.units.find(u=>u.type==='warrior');assert(guard);assert.equal(guard.variant,'qin');assert.equal(G.unitTitle(guard),'Imperial guard');
  let x=G.clone(G.newLanding()),r=x.rivals[0];r.leaderId='sejong';const perspective=G.rivalPerspective(x,0),base=G.economy(E,{...perspective,leaderId:null},world,perspective.cities[0]);assert.equal(G.economy(E,perspective,world,perspective.cities[0]).science,base.science+2)
 })
+
+test('work priorities change actual tile choices, growth estimate agrees with Sprout',()=>{
+ let s=G.clone(state());s.cities[0].pop=1;const c=s.cities[0];const base=G.economy(E,s,world,c);
+ let g=go(E,s,{type:'work-policy',city:c.id,key:'growth'});let i=go(E,s,{type:'work-policy',city:c.id,key:'industry'});
+ assert.equal(g.cities[0].workPolicy,'growth');assert.equal(i.cities[0].workPolicy,'industry');
+ const a=G.economy(E,g,world,g.cities[0]),b=G.economy(E,i,world,i.cities[0]);assert(a.food>=b.food||b.prod>=a.prod);assert(G.transition(E,s,world,{type:'work-policy',city:c.id,key:'bogus'}).error);
+ const eta=G.growthEstimate(E,c,base.food);let stock=c.food;if(eta.turns){for(let t=1;t<=eta.turns;t++){let [pop,f]=E.run('growth',[base.food,stock,c.pop]);assert.equal(pop>c.pop,t===eta.turns);stock=f}}
+ assert(G.growthEstimate(E,{...c,pop:12},base.food).capped)
+})
+
+test('awakened gates reward ongoing empire science, capped at four',()=>{let s=G.clone(state());s.research=null;s.attunedGates=[1,2,3,4,5];assert.equal(G.gateScience(s),4);const expected=s.science+s.cities.reduce((n,c)=>n+G.economy(E,s,world,c).science,0)+4;let n=go(E,s,{type:'turn'});assert.equal(n.science,expected);assert.equal(G.gateScience(G.newLanding()),0)})
+
+test('first landing and all snapshot branches are machine-internable without undefined fields',()=>{const a=G.newArchive(824199,true);assert.doesNotThrow(()=>E.intern(a));const s=G.current(a);assert.equal(s.units.every(u=>!Object.hasOwn(u,'home')),true);const next=go(E,s,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.doesNotThrow(()=>E.intern(G.commit(a,next)));assert(next.units.every(u=>Number.isInteger(u.home)))})
