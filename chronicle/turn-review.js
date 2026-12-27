@@ -16,3 +16,9 @@ export function nextOrder(pending,current=null){
  const i=orders.findIndex(o=>o.kind===current?.kind&&o.id===current?.id)
  return orders[(i+1)%orders.length]
 }
+
+// The map's automatic move mode never spends movement on an unhighlighted
+// inspection tap, the current tile, or a unit with no movement left.
+export function canDirectMove(active,unit,tile,reachable){
+ return !!(active&&unit?.mp>0&&unit.tile!==tile&&reachable.has(tile))
+}

@@ -92,3 +92,5 @@ dialog.context-popup{width:min(340px,calc(100vw - 24px));max-height:min(68dvh,49
 @media(max-width:759px){.nav button{width:48px;min-height:48px}.nav button svg{width:21px;height:21px}.nav{gap:5px}.map-tools{gap:7px}.map-tools button{min-height:42px;width:42px;height:42px}#map-info{left:62px;right:56px}}
 @media(max-width:359px){.nav button{width:44px;min-height:44px}.map-tools button{width:40px;height:40px;min-height:40px}#next-text{max-width:51px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){#next{transition:none}}
+
+#map-info{align-items:center}#map-label:not(:empty){max-width:100%;width:max-content}

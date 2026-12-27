@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newWorld,clone,TECHS} from './game-model.js'
-import {pendingOrders,nextOrder,DEFAULT_REMINDERS} from './turn-review.js'
+import {pendingOrders,nextOrder,canDirectMove,DEFAULT_REMINDERS} from './turn-review.js'
 test('turn review respects movement, deliberate waits, idle production and research',()=>{
  const s=clone(newWorld())
  s.units[1].mp=0;s.cities[0].project=null;s.research=null
@@ -23,4 +23,11 @@ test('next action cycles unresolved units, city production and research then ret
  assert.deepEqual(nextOrder(p,fourth),first)
  assert.deepEqual(nextOrder({units:[],cities:[{id:8}],research:false},second),third)
  assert.deepEqual(nextOrder({units:[],cities:[],research:false}),{kind:'turn'})
+})
+
+test('map-first movement commits only a highlighted destination',()=>{
+ const u={id:4,mp:2,tile:10},dest=new Set([9,11,12])
+ assert(canDirectMove(true,u,11,dest));assert(!canDirectMove(true,u,19,dest))
+ assert(!canDirectMove(true,u,10,new Set([10])));assert(!canDirectMove(false,u,11,dest))
+ assert(!canDirectMove(true,{...u,mp:0},11,dest));assert(!canDirectMove(true,null,11,dest))
 })

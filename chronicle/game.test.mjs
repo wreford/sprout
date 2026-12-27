@@ -29,7 +29,7 @@ test('motion trace contains only the exact actual hexes travelled',()=>{
 });
 
 
-import {placeMapLabel,hexEdge} from './map-view.js'
+import {placeMapLabel,hexEdge,badgeInHex} from './map-view.js'
 test('city labels clear actual floating controls, including narrow phone',()=>{
  const boxes=[{x:0,y:0,w:390,h:80},{x:8,y:89,w:48,h:212},{x:340,y:89,w:42,h:190},{x:8,y:660,w:300,h:170}]
  const a=placeMapLabel(85,140,116,28,390,844,boxes);assert(a);assert(a.x-58>=61)
@@ -44,4 +44,11 @@ test('opposite edges on adjacent pointy hexes share exact vertices',()=>{
  assert(Math.abs(a[0]-b[2])<tol&&Math.abs(a[1]-b[3])<tol&&Math.abs(a[2]-b[0])<tol&&Math.abs(a[3]-b[1])<tol)
  const c=hexEdge(0,0,r,2),d=hexEdge(dx/2,dy,r,5)
  assert(Math.abs(c[0]-d[2])<tol&&Math.abs(c[1]-d[3])<tol&&Math.abs(c[2]-d[0])<tol&&Math.abs(c[3]-d[1])<tol)
+})
+
+test('resource and unit badges fit within the map hex, even at minimum zoom',()=>{
+ for(const r of [22,36,78])for(const [dx,dy] of [[-r,r],[r,r],[0,-r],[0,0]]){
+  const br=Math.min(11,Math.max(7,r*.15));const p=badgeInHex(100,100,r,br,100+dx,100+dy)
+  for(let j=0;j<6;j++){let [ax,ay,bx,by]=hexEdge(100,100,r,j);let dist=Math.abs((bx-ax)*(p.y-ay)-(by-ay)*(p.x-ax))/Math.hypot(bx-ax,by-ay);assert(dist>=br+2-1e-8)}
+ }
 })

@@ -84,3 +84,11 @@ The bottom-right action cycles pending unit orders, city production and research
 City banners are placed around the actual floating UI, with a short leader to the city if displaced and an updated clickable region. Faction edges use shared vertices and grouped strokes, with one frontier between rivals. At close zoom improved tiles use their illustrated buildings rather than repeated square overlay glyphs.
 
 The existing unit atlas is rendered through four figure-specific clipping masks, eliminating the grass dioramas and unselected platforms. Dark outlines and directional ground shadows remain.
+
+### v0.11 — map-first tactical readability
+
+Selecting a ready unit immediately shows the legal visible movement range. Tap a highlighted tile to move along the actual route, tap a different figure or city to select it, or tap unhighlighted terrain to inspect without spending movement. Hover or touch-down shows the visible route before movement; no unexplored terrain is exposed. Inspect disarms movement explicitly. Spent and waiting miniatures use cached desaturated art; ready pieces keep full colour. Moving sprites retain their ground shadows and add subtle gait tilt. Existing game rules and balance are unchanged.
+
+All discovered resource symbols remain visible at every zoom, including resources on improved tiles. No new resources are exposed in fog.
+
+A small interior marker-placement rule keeps resource and stationary unit badges at least 2 pixels inside the hex border. Resource-specific line icons remain legible without repeated improvement symbols.

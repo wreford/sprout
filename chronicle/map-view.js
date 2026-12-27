@@ -21,18 +21,38 @@ export function hexEdge(x,y,r,j){
  const a=(j*60-90)*Math.PI/180,b=a+Math.PI/3;
  return [x+r*Math.cos(a),y+r*TILT*Math.sin(a),x+r*Math.cos(b),y+r*TILT*Math.sin(b)]
 }
+// A marker's whole circle must stay inside the projected hex. Try only
+// interior points, choosing the one closest to its intended position and
+// penalizing overlap with existing labels. The border itself is never a slot.
+const badgeSlots=new Map();
+function slotsFor(r,br){
+ const key=r+':'+br;if(badgeSlots.has(key))return badgeSlots.get(key);
+ const candidates=[[0,0]];for(const f of [.18,.30,.43])for(let j=0;j<12;j++){const a=j*Math.PI/6;candidates.push([r*f*Math.cos(a),r*TILT*f*Math.sin(a)])}
+ const edges=Array.from({length:6},(_,j)=>hexEdge(0,0,r,j));
+ const valid=candidates.filter(([x,y])=>edges.every(([ax,ay,bx,by])=>Math.abs((bx-ax)*(y-ay)-(by-ay)*(x-ax))/Math.hypot(bx-ax,by-ay)>=br+2));
+ badgeSlots.set(key,valid);if(badgeSlots.size>32)badgeSlots.delete(badgeSlots.keys().next().value);return valid
+}
+export function badgeInHex(cx,cy,r,br,wantX,wantY,occupied=[]){
+ let best={x:cx,y:cy},score=Infinity;
+ for(const [dx,dy] of slotsFor(r,br)){const x=cx+dx,y=cy+dy;
+   let cost=(x-wantX)**2+(y-wantY)**2;
+   for(const o of occupied){if(x+br+1>o.x&&x-br-1<o.x+o.w&&y+br+1>o.y&&y-br-1<o.y+o.h)cost+=r*r*2}
+   if(cost<score){score=cost;best={x,y}}
+ }
+ return best
+}
 export function mountMap(canvas,callbacks,mini){
  const ctx=canvas.getContext('2d',{alpha:false});let view={r:40,x:0,y:0},w=1,h=1,dpr=1,chromeBoxes=[],world=null,selection=-1,selectedUnit=null,mode='',lastCentre=null;
- let atlas=new Image();atlas.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};atlas.src='./art/terrain-atlas.webp?v=7';let sprites=new Image();sprites.onload=()=>{unitArt.clear();schedule()};sprites.src='./art/sprites.webp?v=7';let scenery=new Image();scenery.onload=()=>schedule();scenery.src='./art/scenery.webp?v=7';function sprite(n,x,y,size){if(!sprites.complete||!sprites.naturalWidth)return false;let sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3;ctx.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size/2,size,size);return true}const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],reachable=new Set(),raf=0;
+ let atlas=new Image();atlas.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};atlas.src='./art/terrain-atlas.webp?v=7';let sprites=new Image();sprites.onload=()=>{unitArt.clear();schedule()};sprites.src='./art/sprites.webp?v=7';let scenery=new Image();scenery.onload=()=>schedule();scenery.src='./art/scenery.webp?v=7';function sprite(n,x,y,size){if(!sprites.complete||!sprites.naturalWidth)return false;let sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3;ctx.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size/2,size,size);return true}const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null;
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  function prop(n,x,y,size,alpha=1){if(!scenery.complete||!scenery.naturalWidth)return false;const sw=scenery.naturalWidth/4,sh=scenery.naturalHeight/3;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(scenery,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size*.78,size,size);ctx.restore();return true}
  function unitOffset(s,id,tile){const peers=s.units.filter(u=>u.tile===tile),ix=peers.findIndex(u=>u.id===id),columns=Math.min(peers.length,3);if(ix<0)return [0,.15];const isCity=s.cities.some(c=>c.tile===tile)||s.rivals.some(q=>q.cities.some(c=>c.tile===tile));return [(ix%3-(columns-1)/2)*.93,(isCity?.68:.15)+Math.floor(ix/3)*.62]}
- function animateUnit(id,tiles){if(tiles.length<2||reduced.matches){center(tiles.at(-1));return}let destination=tiles.at(-1),[tx,ty]=xy(destination);lastCentre=destination;motion={id,tiles,offset:unitOffset(world.state,id,tiles[0]),start:performance.now(),duration:Math.min(1350,Math.max(520,(tiles.length-1)*390)),fromX:view.x,fromY:view.y,toX:w/2-mapX(tx,ty,view.r),toY:h*.46-mapY(ty,view.r),follow:true};schedule()}
+ function animateUnit(id,tiles){previewTile=-1;previewPath=[];if(tiles.length<2||reduced.matches){center(tiles.at(-1));return}let destination=tiles.at(-1),[tx,ty]=xy(destination);lastCentre=destination;motion={id,tiles,offset:unitOffset(world.state,id,tiles[0]),start:performance.now(),duration:Math.min(1350,Math.max(520,(tiles.length-1)*390)),fromX:view.x,fromY:view.y,toX:w/2-mapX(tx,ty,view.r),toY:h*.46-mapY(ty,view.r),follow:true};schedule()}
  function animateWork(tile){if(!reduced.matches){work={tile,start:performance.now(),duration:850};schedule()}}
- function clearMotion(){motion=null;work=null}
+ function clearMotion(){motion=null;work=null;previewTile=-1;previewPath=[]}
  function frameMotion(){const now=performance.now();let phase=null;if(motion){let t=Math.min(1,(now-motion.start)/motion.duration),f=t*t*(3-2*t);if(motion.follow){view.x=motion.fromX+(motion.toX-motion.fromX)*f;view.y=motion.fromY+(motion.toY-motion.fromY)*f}
- if(t>=1){motion=null}else{const z=t*(motion.tiles.length-1),i=Math.floor(z),p=pos(motion.tiles[i]),q=pos(motion.tiles[i+1]),v=z-i;const end=unitOffset(world.state,motion.id,motion.tiles.at(-1)),sx=motion.offset[0]+(end[0]-motion.offset[0])*f,sy=motion.offset[1]+(end[1]-motion.offset[1])*f;phase={id:motion.id,x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0]};schedule()}}
+ if(t>=1){motion=null}else{const z=t*(motion.tiles.length-1),i=Math.floor(z),p=pos(motion.tiles[i]),q=pos(motion.tiles[i+1]),v=z-i;const end=unitOffset(world.state,motion.id,motion.tiles.at(-1)),sx=motion.offset[0]+(end[0]-motion.offset[0])*f,sy=motion.offset[1]+(end[1]-motion.offset[1])*f;phase={id:motion.id,x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025};schedule()}}
  let build=1;if(work){build=Math.min(1,(now-work.start)/work.duration);if(build>=1)work=null;else schedule()}return {phase,build}}
 
  // Cache composited, world-aligned material tiles. Each known border fades to the adjoining
@@ -84,7 +104,9 @@ export function mountMap(canvas,callbacks,mini){
    o.globalAlpha=.42;for(let i=0;i<8;i++){let a=i*Math.PI/4;o.drawImage(mask,Math.cos(a)*6,Math.sin(a)*6)}
    o.globalAlpha=.95;for(let i=0;i<8;i++){let a=i*Math.PI/4;o.drawImage(mask,Math.cos(a)*3,Math.sin(a)*3)}
    o.globalAlpha=1;o.drawImage(source,0,0);
-   const result={mask,outlined,ratio:side/dim};unitArt.set(n,result);return result
+   const subdued=makeCanvas(side),d=subdued.getContext('2d');d.drawImage(outlined,0,0);const pixels=d.getImageData(0,0,side,side),bytes=pixels.data;
+   for(let i=0;i<bytes.length;i+=4){const grey=bytes[i]*.213+bytes[i+1]*.715+bytes[i+2]*.072;for(let j=0;j<3;j++)bytes[i+j]=Math.round((bytes[i+j]*.26+grey*.74)*.88)}d.putImageData(pixels,0,0);
+   const result={mask,outlined,subdued,ratio:side/dim};unitArt.set(n,result);return result
  }
  function ellipseShade(x,y,rx,ry,alpha){
    ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const grad=ctx.createRadialGradient(0,0,.13,0,0,1);
@@ -102,10 +124,10 @@ export function mountMap(canvas,callbacks,mini){
    ctx.transform(flip?-1:1,0,-.45,.29,0,0);ctx.globalAlpha=.29;
    ctx.drawImage(art.mask,-side/2,-side*.85,side,side);ctx.restore()
  }
- function drawUnitArt(n,x,y,size,flip){
+ function drawUnitArt(n,x,y,size,flip,ready,gait=0){
    const art=unitArtwork(n);if(!art)return false;
-   const side=size*art.ratio;ctx.save();ctx.translate(x,y-size*.12);if(flip)ctx.scale(-1,1);
-   ctx.drawImage(art.outlined,-side/2,-side/2,side,side);ctx.restore();return true
+   const side=size*art.ratio;ctx.save();ctx.translate(x,y-size*.12);if(gait)ctx.rotate(gait);if(flip)ctx.scale(-1,1);
+   ctx.drawImage(ready?art.outlined:art.subdued,-side/2,-side/2,side,side);ctx.restore();return true
  }
  const fogTiles=[];
  function fogTile(k){
@@ -178,8 +200,8 @@ export function mountMap(canvas,callbacks,mini){
      if(t.site&&!world.state.sites.includes(k))prop(8,x+r*.16,y+r*.19,r*.91)
    }
    if(t.site&&!world.state.sites.includes(k))label('✧',x,y-r*.38,Math.max(13,r*.36),'#ffeb93');
-   if(t.resource&&r>=28&&!(r>=44&&((imp==='farm'&&t.resource==='grain')||(imp==='mine'&&['ore','gems'].includes(t.resource))))){let sym={grain:'✿',ore:'◆',gems:'✦',fish:'≋'}[t.resource];const bx=x-r*.47,by=y+r*.43,br=Math.max(8,r*.17);ctx.fillStyle='#182b2ce5';ctx.strokeStyle='#c8af69';ctx.lineWidth=1;ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fill();ctx.stroke();label(sym,bx,by,Math.max(11,r*.28),'#ffe6a0')}
-   if(imp&&r>=27&&(r<44||!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═'}[imp],x+r*.45,y+r*.40,Math.max(13,r*.31),'#e1f5d9');
+   // Resource badges are drawn in a final legibility pass above terrain and units.
+   if(imp&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}
  }
  // Borders use exact shared hex vertices, with one stroke per faction.
@@ -194,6 +216,7 @@ export function mountMap(canvas,callbacks,mini){
  }
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4.2;ctx.strokeStyle='#193928bb';for(const path of frontiers.values())ctx.stroke(path);
  ctx.lineWidth=2.2;for(const [country,path] of frontiers.entries()){ctx.strokeStyle=country===0?'#a9eb91':RIVALS[country-1].color;ctx.stroke(path)}ctx.restore();
+ if(!phase&&previewPath.length>1){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<previewPath.length;i++){const [x,y]=pos(previewPath[i]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle='#092a3bcf';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffe7a5';ctx.lineWidth=2.8;ctx.setLineDash([7,4]);ctx.stroke();ctx.setLineDash([]);for(let i=1;i<previewPath.length;i++){const [x,y]=pos(previewPath[i]);ctx.fillStyle='#ffdb8b';ctx.strokeStyle='#122b3c';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,i===previewPath.length-1?5:3,0,Math.PI*2);ctx.fill();ctx.stroke()}ctx.restore()}
  if(selection>=0){let p=pos(selection);hexPath(p,r*.95);ctx.strokeStyle='#143340c0';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffe069';ctx.lineWidth=3.4;ctx.stroke()}
  // Cities get a castle silhouette and a distinct banner; labels are drawn over the tiles.
  const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:ra.name,faction:j+1})))];
@@ -215,22 +238,37 @@ export function mountMap(canvas,callbacks,mini){
  for(const [tile,peers] of unitGroups){let [cx,cy]=pos(tile);if((cx<-2*r||cx>w+2*r||cy<-2*r||cy>h+2*r)&&!peers.some(u=>u.id===phase?.id))continue;
  const isCity=cityList.some(c=>c.tile===tile);
  for(let ix=0;ix<peers.length;ix++){const u=peers[ix],active=u.id===selectedUnit,columns=Math.min(peers.length,3),row=Math.floor(ix/3);
- let x=cx+(ix%3-(columns-1)/2)*r*.93,y=cy+(isCity?r*.68:r*.15)+row*r*.62,rr=Math.max(10,r*.34),size=Math.max(42,r*1.47);
+ let x=cx+(ix%3-(columns-1)/2)*r*.93,y=cy+(isCity?r*.68:r*.15)+row*r*.62,rr=Math.max(9,r*.34),size=Math.max(32,r*1.47);
  const traveling=phase?.id===u.id;if(traveling){x=phase.x;y=phase.y}
- figures.push({u,active,x,y,rr,size,flip:traveling&&phase.flip,n:({scout:4,settler:5,builder:6,envoy:7})[u.type]});
+ figures.push({u,active,x,y,cx,cy,rr,size,traveling,flip:traveling&&phase.flip,gait:traveling?phase.gait:0,ready:!!u.mp&&!waiting.has(u.id),n:({scout:4,settler:5,builder:6,envoy:7})[u.type]});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
  for(const f of figures)unitShadow(f.x,f.y,f.size,f.n,f.flip);
- for(const {u,active,x,y,rr,size,flip,n} of figures){
+ const badgeBoxes=[...cityTargets];
+ for(const {u,active,x,y,cx,cy,rr,size,traveling,flip,n,ready,gait} of figures){
  // No miniature pedestal: feet and wheels rest directly on the map. Only the
  // selected piece gets a very thin ground ring, painted under the figure art.
  const foot=y+size*.17;
  if(active){ctx.strokeStyle='#392b17b0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,foot,rr*1.23,rr*.43,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffdf86';ctx.lineWidth=2;ctx.stroke()}
- if(!drawUnitArt(n,x,y,size,flip))label(unitGlyph[u.type],x,y,Math.max(16,rr*1.3),active?'#f1cb83':'#e5f2df');
+ if(!drawUnitArt(n,x,y,size,flip,ready||active,gait))label(unitGlyph[u.type],x,y,Math.max(16,rr*1.3),active?'#f1cb83':'#e5f2df');
  // A discreet, high-contrast type badge supports recognition at minimum zoom.
- const bx=x+rr*1.08,by=y+rr*.62,br=Math.max(9,r*.19);ctx.beginPath();ctx.arc(bx,by,br+1.8,0,2*Math.PI);ctx.fillStyle='#071321';ctx.fill();
- ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fillStyle=active?'#ffdc8c':'#17354b';ctx.fill();ctx.strokeStyle=active?'#fff1bc':u.mp?'#d2f5ee':'#a4b4b8';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=active?'#142334':'#ffffff';ctx.font='800 '+Math.max(10,br)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({scout:'S',builder:'B',settler:'F',envoy:'E'}[u.type],bx,by+.5);
+ const br=Math.min(12,Math.max(7,r*.16)),spot=traveling?{x:x+rr*.58,y:y+rr*.30}:badgeInHex(cx,cy,r,br,x+rr*.58,y+rr*.30,badgeBoxes),bx=spot.x,by=spot.y;badgeBoxes.push({x:bx-br,y:by-br,w:br*2,h:br*2});ctx.beginPath();ctx.arc(bx,by,br+1.8,0,2*Math.PI);ctx.fillStyle='#071321';ctx.fill();
+ ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fillStyle=active?'#ffdc8c':ready?'#17354b':'#485762';ctx.fill();ctx.strokeStyle=active?'#fff1bc':ready?'#d2f5ee':'#89969d';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=active?'#142334':'#ffffff';ctx.font='800 '+Math.max(10,br)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({scout:'S',builder:'B',settler:'F',envoy:'E'}[u.type],bx,by+.5);
  unitTargets.push({id:u.id,x,y:y-size*.10,r:Math.max(18,size*.48)});
+ }
+ // One simple icon per resource, in the interior of the hex. The small
+ // dark coin improves legibility without a halo across the frontier.
+ function resourceGlyph(kind,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle='#fff0bd';ctx.fillStyle='#fff0bd';ctx.lineWidth=.18;ctx.lineJoin='round';ctx.lineCap='round';
+   if(kind==='grain'){ctx.beginPath();ctx.moveTo(0,.7);ctx.lineTo(0,-.65);for(const a of [-.35,0,.35]){ctx.moveTo(0,a);ctx.lineTo(-.48,a-.25);ctx.moveTo(0,a);ctx.lineTo(.48,a-.25)}ctx.stroke()}
+   else if(kind==='ore'){ctx.beginPath();ctx.moveTo(-.68,.43);ctx.lineTo(-.74,-.04);ctx.lineTo(-.37,-.49);ctx.lineTo(.08,-.37);ctx.lineTo(.45,-.52);ctx.lineTo(.72,-.04);ctx.lineTo(.49,.48);ctx.closePath();ctx.fill();ctx.strokeStyle='#655937';ctx.beginPath();ctx.moveTo(-.36,-.45);ctx.lineTo(-.13,.06);ctx.lineTo(.49,.48);ctx.moveTo(-.13,.06);ctx.lineTo(.45,-.52);ctx.stroke()}
+   else if(kind==='gems'){ctx.beginPath();ctx.moveTo(0,-.68);ctx.lineTo(.65,0);ctx.lineTo(0,.68);ctx.lineTo(-.65,0);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(-.64,0);ctx.lineTo(.64,0);ctx.moveTo(0,-.68);ctx.lineTo(0,.68);ctx.stroke()}
+   else{ctx.beginPath();ctx.ellipse(-.1,0,.49,.31,0,0,Math.PI*2);ctx.moveTo(.38,0);ctx.lineTo(.75,-.32);ctx.lineTo(.75,.32);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.arc(-.36,-.05,.065,0,Math.PI*2);ctx.fill()}
+   ctx.restore()
+ }
+ for(let k=0;k<N;k++){if(!seen.has(k)||!world.map[k].resource)continue;const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
+ const br=Math.min(11,Math.max(7,r*.15)),spot=badgeInHex(x,y,r,br,x-r*.27,y+r*.22,badgeBoxes),bx=spot.x,by=spot.y;
+ badgeBoxes.push({x:bx-br,y:by-br,w:br*2,h:br*2});
+ ctx.fillStyle='#10242cf5';ctx.strokeStyle='#e3c984';ctx.lineWidth=1;ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fill();ctx.stroke();resourceGlyph(world.map[k].resource,bx,by,br*.96)
  }
  let vg=ctx.createLinearGradient(0,0,0,h);vg.addColorStop(0,'#081e2933');vg.addColorStop(.16,'#081e2900');vg.addColorStop(.84,'#081e2900');vg.addColorStop(1,'#081e2940');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
  }
@@ -239,15 +277,17 @@ export function mountMap(canvas,callbacks,mini){
  function clampView(){const maxX=mapX(W-1,1,view.r),maxY=mapY(H-1,view.r);view.x=Math.max(w*.25-maxX,Math.min(w*.75,view.x));view.y=Math.max(h*.25-maxY,Math.min(h*.75,view.y))}
  function local(e){let p=canvas.getBoundingClientRect();return {x:e.clientX-p.left,y:e.clientY-p.top}}
  function target(x,y){let city=cityTargets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);if(city){const c=world.state.cities.find(q=>q.id===city.id);return {kind:'city',id:city.id,tile:c.tile}}let hit=unitTargets.map(t=>({...t,d:Math.hypot(t.x-x,t.y-y)})).filter(t=>t.d<t.r).sort((a,b)=>a.d-b.d)[0];if(hit){const u=world.state.units.find(q=>q.id===hit.id);return {kind:'unit',id:hit.id,tile:u.tile}}let closest=-1,d=Infinity;for(let k=0;k<N;k++){let p=pos(k),dist=(p[0]-x)**2+((p[1]-y)/TILT)**2;if(dist<d){closest=k;d=dist}}return d<view.r**2?{kind:'tile',tile:closest}:null}
+ function clearPreview(){if(previewTile!==-1||previewPath.length){previewTile=-1;previewPath=[];schedule()}}
+ function hoverPreview(p){if(!world||motion||!reachable.size){clearPreview();return}const t=target(p.x,p.y),tile=t?.kind==='tile'&&reachable.has(t.tile)?t.tile:-1;if(tile===previewTile)return;previewTile=tile;previewPath=tile>=0?callbacks.route?.(tile)||[]:[];schedule()}
  function pick(x,y){let t=target(x,y);if(!t)return;if(t.kind==='city'&&callbacks.city)callbacks.city(t.id);else if(t.kind==='unit'&&callbacks.unit)callbacks.unit(t.id);else callbacks.select(t.tile)}
  let holdTimer=0,lastContext=0;function cancelHold(){clearTimeout(holdTimer);holdTimer=0}
  function contextAt(p,e){if(!world||!callbacks.context||Date.now()-lastContext<500)return;const t=target(p.x,p.y);if(t){lastContext=Date.now();callbacks.context(t,e.clientX,e.clientY)}}
  canvas.addEventListener('contextmenu',e=>{e.preventDefault();cancelHold();if(drag)drag.moved=true;contextAt(local(e),e)});
- canvas.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;canvas.setPointerCapture(e.pointerId);let p=local(e);pointers.set(e.pointerId,p);if(pointers.size===1){drag={start:p,last:p,moved:false};if(e.pointerType==='touch'||e.pointerType==='pen'||e.pointerType==='mouse'){cancelHold();holdTimer=setTimeout(()=>{if(drag&&!drag.moved&&pointers.size===1){drag.moved=true;contextAt(p,e)}},520)}}if(pointers.size===2){cancelHold();let [a,b]=pointers.values();pin={distance:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};drag=null}});
- canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;let p=local(e);pointers.set(e.pointerId,p);if(pointers.size===2&&pin){let [a,b]=pointers.values(),d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;if(pin.distance>0){view.x+=cx-pin.x;view.y+=cy-pin.y;zoom(d/pin.distance,cx,cy)}pin={distance:d,x:cx,y:cy};return}if(drag&&pointers.size===1){let dx=p.x-drag.last.x,dy=p.y-drag.last.y;if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>4){drag.moved=true;cancelHold()}if(drag.moved){if(motion)motion.follow=false;view.x+=dx;view.y+=dy;clampView();schedule()}drag.last=p}});
- function end(e,cancel=false){cancelHold();let p=local(e);if(!cancel&&drag&&!drag.moved&&pointers.size===1)pick(p.x,p.y);pointers.delete(e.pointerId);if(pointers.size===0){drag=null;pin=null}else if(pointers.size===1){let a=pointers.values().next().value;drag={start:a,last:a,moved:true};pin=null}}
- canvas.addEventListener('pointerup',e=>end(e));canvas.addEventListener('pointercancel',e=>end(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();let p=local(e);zoom(Math.exp(-e.deltaY/400),p.x,p.y)},{passive:false});
+ canvas.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;canvas.setPointerCapture(e.pointerId);let p=local(e);pointers.set(e.pointerId,p);if(pointers.size===1){hoverPreview(p);drag={start:p,last:p,moved:false};if(e.pointerType==='touch'||e.pointerType==='pen'||e.pointerType==='mouse'){cancelHold();holdTimer=setTimeout(()=>{if(drag&&!drag.moved&&pointers.size===1){drag.moved=true;contextAt(p,e)}},520)}}if(pointers.size===2){clearPreview();cancelHold();let [a,b]=pointers.values();pin={distance:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};drag=null}});
+ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)){if(e.pointerType==='mouse')hoverPreview(local(e));return}let p=local(e);pointers.set(e.pointerId,p);if(pointers.size===2&&pin){let [a,b]=pointers.values(),d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;if(pin.distance>0){view.x+=cx-pin.x;view.y+=cy-pin.y;zoom(d/pin.distance,cx,cy)}pin={distance:d,x:cx,y:cy};return}if(drag&&pointers.size===1){let dx=p.x-drag.last.x,dy=p.y-drag.last.y;if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>4){drag.moved=true;clearPreview();cancelHold()}if(drag.moved){if(motion)motion.follow=false;view.x+=dx;view.y+=dy;clampView();schedule()}drag.last=p}});
+ function end(e,cancel=false){cancelHold();clearPreview();let p=local(e);if(!cancel&&drag&&!drag.moved&&pointers.size===1)pick(p.x,p.y);pointers.delete(e.pointerId);if(pointers.size===0){drag=null;pin=null}else if(pointers.size===1){let a=pointers.values().next().value;drag={start:a,last:a,moved:true};pin=null}}
+ canvas.addEventListener('pointerleave',clearPreview);canvas.addEventListener('pointerup',e=>end(e));canvas.addEventListener('pointercancel',e=>end(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();let p=local(e);zoom(Math.exp(-e.deltaY/400),p.x,p.y)},{passive:false});
  function drawMini(){if(!mini||!world||mini.parentElement.hidden)return;const c=mini.getContext('2d');mini.width=190;mini.height=234;const r=6.2,offsetX=8,offsetY=6; c.fillStyle='#162e3d';c.fillRect(0,0,mini.width,mini.height); for(let k=0;k<N;k++){if(!world.seen.has(k))continue;const [tx,ty]=xy(k),x=offsetX+mapX(tx,ty,r),y=offsetY+mapY(ty,r);c.beginPath();for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180;const px=x+r*Math.cos(a),py=y+r*TILT*Math.sin(a);if(i===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath();c.fillStyle=world.owner[k]===0?'#9bd6c1':world.owner[k]>0?RIVALS[world.owner[k]-1].color:TERRAIN[world.map[k].terrain][1];c.fill();}if(selection>=0){const [tx,ty]=xy(selection);c.beginPath();c.arc(offsetX+mapX(tx,ty,r),offsetY+mapY(ty,r),4,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill();}}
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),x=(e.clientX-box.left)*190/box.width,y=(e.clientY-box.top)*234/box.height;let nearest=-1,best=Infinity;for(let k of world.seen){const [tx,ty]=xy(k),d=(x-8-mapX(tx,ty,6.2))**2+(y-6-mapY(ty,6.2))**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest)});
- return {update(s,map,sel,unit,destinations=new Set()){if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,seen:new Set(s.explored),owner:owners(s)};selection=sel;selectedUnit=unit;reachable=destinations;if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(s.cities[0].tile)}draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateWork,clearMotion,isAnimating:()=>!!motion};
+ return {update(s,map,sel,unit,destinations=new Set(),waitSet=new Set()){if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,seen:new Set(s.explored),owner:owners(s)};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(s.cities[0].tile)}draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateWork,clearMotion,isAnimating:()=>!!motion};
 }
