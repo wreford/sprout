@@ -333,3 +333,7 @@ dialog:has(.production-choice) #dialog-content{max-height:calc(86dvh - 72px)}
 .gear-icon.survey{background-position:0 0}.gear-icon.archive{background-position:50% 0}.gear-icon.medkit{background-position:100% 0}
 
 .gate-resonance{background:#162126;border:1px solid #496e71;color:#9fd8d8;padding:9px;border-radius:4px;font-size:12px;font-weight:650;margin:5px 0 8px}
+.home-arrival{display:inline-block;border:1px solid #b69b5d99;color:#f3dead;border-radius:3px;background:#0c1320d9;padding:6px 11px;font-size:11px;font-weight:650;letter-spacing:.035em;margin:0 auto 8px}
+.hero-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.hero-actions .quick-action{min-width:0;padding:6px 2px;white-space:normal;font-size:11px;line-height:1.1;min-height:45px}
+.hero-selection .atlas-art{width:47px;height:59px}.hero-selection .identity small{font-size:11px}.hero-selection .identity strong{font-size:16px}
+@media(max-height:650px){.home-arrival{font-size:10px;padding:4px 8px;margin-bottom:5px}}

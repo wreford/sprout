@@ -1,6 +1,6 @@
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=22-cities-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=23-arrivals-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=22-cities-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=23-arrivals-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -52,7 +52,25 @@ const NEIGHBORS=Array.from({length:N},(_,i)=>{let [x,y]=xy(i),d=y&1;return Objec
 export function adjacent(i){return NEIGHBORS[i]}
 const ranges=new Map()
 export function around(i,r){const key=r*N+i;let tiles=ranges.get(key);if(!tiles){tiles=Object.freeze(Array.from({length:N},(_,k)=>k).filter(k=>distance(i,k)<=r));ranges.set(key,tiles)}return tiles}
-export function makeMap(seed=824199){const start=id(7,9),rivals=[id(3,3),id(11,5),id(11,15)];return Array.from({length:N},(_,i)=>{let [x,y]=xy(i);const a=rnd(seed+i*41),b=rnd(seed+i*131+300),c=rnd(seed+i*67+421);let coast=(x===0||x===W-1||y===0||y===H-1)||(x<3&&y>6&&y<14&&a>.35)||(x>11&&y<4&&a>.4);let terrain=coast?'water':a<.35?'grass':a<.57?'forest':a<.75?'hill':a<.86?'desert':a<.94?'tundra':'mountain';if([start,...rivals].some(k=>distance(i,k)<=1)){terrain=b<.7?'grass':'forest'}let resource=terrain==='water'&&b>.74?'fish':terrain==='grass'&&b>.66?'grain':terrain==='hill'&&b>.59?'ore':terrain==='desert'&&b>.80?'gems':'';if(i===start)resource='grain';return freeze({i,terrain,resource,site:!coast&&terrain!=='mountain'&&c>.96&&distance(i,start)>2})})}
+export const REGIONS=Object.freeze([
+ {key:'nile',name:'Nile floodplain',w:[.42,.1,.16,.28,0,.04],coast:.2},
+ {key:'indus',name:'Indus valley',w:[.45,.18,.16,.16,.01,.04],coast:.4},
+ {key:'andes',name:'Andean highlands',w:[.26,.15,.34,.05,.04,.16],coast:.2},
+ {key:'aegean',name:'Aegean coast',w:[.35,.22,.23,.11,.01,.08],coast:.8},
+ {key:'mekong',name:'Mekong basin',w:[.39,.4,.12,.03,.01,.05],coast:.6},
+ {key:'great-lakes',name:'Great Lakes basin',w:[.33,.43,.14,.01,.06,.03],coast:.75},
+ {key:'rift',name:'East African Rift',w:[.53,.14,.21,.04,.01,.07],coast:.35},
+ {key:'sahel',name:'Sahel grasslands',w:[.48,.1,.14,.23,.01,.04],coast:.12},
+ {key:'yellow-river',name:'Yellow River valley',w:[.45,.22,.2,.07,.02,.04],coast:.25},
+ {key:'anatolia',name:'Anatolian uplands',w:[.35,.2,.3,.08,.01,.06],coast:.35},
+ {key:'mesopotamia',name:'Mesopotamian plains',w:[.43,.07,.15,.29,.01,.05],coast:.25},
+ {key:'baltic',name:'Baltic woodlands',w:[.27,.43,.15,.01,.11,.03],coast:.6}
+]);
+export function arrivalForSeed(seed){const region=REGIONS[Math.floor(rnd(seed+17237)*REGIONS.length)];let year=Math.floor(-6200+rnd(seed+729349)*7650);if(year===0)year=-1;return {region:region.key,name:region.name,year}}
+export function formatYear(year){return Math.abs(year)+' '+(year<0?'BCE':'CE')}
+export function campaignYear(s){if(!s.arrival)return null;const year=s.arrival.year+(s.turn-1)*25;return year>=0&&s.arrival.year<0?year+1:year||1}
+function regionalTerrain(a,region){const names=['grass','forest','hill','desert','tundra','mountain'];let total=0;for(let i=0;i<names.length;i++){total+=region.w[i];if(a<total)return names[i]}return 'grass'}
+export function makeMap(seed=824199,regionKey=null){const region=REGIONS.find(v=>v.key===regionKey);const start=id(7,9),rivals=[id(3,3),id(11,5),id(11,15)];return Array.from({length:N},(_,i)=>{let [x,y]=xy(i);const a=rnd(seed+i*41),b=rnd(seed+i*131+300),c=rnd(seed+i*67+421);let coast=(x===0||x===W-1||y===0||y===H-1)||(x<3&&y>6&&y<14&&a>(region?1-region.coast:.35))||(x>11&&y<4&&a>(region?1-region.coast:.4));let terrain=coast?'water':region?regionalTerrain(a,region):a<.35?'grass':a<.57?'forest':a<.75?'hill':a<.86?'desert':a<.94?'tundra':'mountain';if([start,...rivals].some(k=>distance(i,k)<=1)){terrain=b<.7?'grass':'forest'}let resource=terrain==='water'&&b>.74?'fish':terrain==='grass'&&b>.66?'grain':terrain==='hill'&&b>.59?'ore':terrain==='desert'&&b>.80?'gems':'';if(i===start)resource='grain';return freeze({i,terrain,resource,site:!coast&&terrain!=='mountain'&&c>.96&&distance(i,start)>2})})}
 export const MILITARY=Object.freeze({traveler:{attack:20,defense:22,range:1,mp:3},warrior:{attack:34,defense:30,range:1,mp:2},archer:{attack:36,defense:16,range:2,mp:2},cavalry:{attack:39,defense:25,range:1,mp:3}})
 export const isMilitary=u=>!!MILITARY[u?.type]
 // Small optional narrative fragments derive only from the player's accomplishments.
@@ -71,6 +89,15 @@ export function loreNotes(s){
 export const GADGETS=Object.freeze({survey:{name:'Wayfinder stone',cost:1,desc:'Reveal unexplored land within three hexes of your traveler.'},archive:{name:'Memory tablet',cost:2,desc:'Extract 12 science from an ancient memory tablet.'},medkit:{name:'Healing relic',cost:1,desc:'Restore up to 40 HP to a friendly damaged military unit within two hexes.'},echo:{name:'Temporal echo',cost:2,desc:'Recover a discovery from a different timeline if you have its prerequisites.'}})
 export function nearbyGates(s,map){const hero=s.units.find(u=>u.type==='traveler');if(!hero)return [];return map.filter(t=>t.site&&s.explored.includes(t.i)&&distance(hero.tile,t.i)<=1&&!(s.attunedGates||[]).includes(t.i)).map(t=>t.i)}
 export const gateScience=s=>s.cities.length?Math.min(4,(s.attunedGates||[]).length):0;
+export function heroJourneyOrder(engine,s,map){
+ const hero=s.units.find(u=>u.type==='traveler');if(!hero||!hero.mp||s.victory)return null;
+ const nearby=nearbyGates(s,map);if(nearby.length)return {type:'attune-gate',tile:nearby[0],unit:hero.id};
+ const targets=knownGates(s,map).filter(g=>!g.attuned);if(!targets.length)return null;
+ const plan=travelPlan(engine,s,map,hero.tile,{knownOnly:true});
+ const candidates=targets.flatMap(g=>around(g.tile,1).filter(k=>plan.dist.has(k)&&k!==hero.tile).map(k=>({gate:g.tile,tile:k,cost:plan.dist.get(k)}))).sort((a,b)=>a.cost-b.cost||a.gate-b.gate||a.tile-b.tile);
+ for(const c of candidates){const route=plan.route(c.tile),reachable=route?.filter(k=>plan.dist.get(k)<=hero.mp);if(reachable?.length)return {type:'move',unit:hero.id,tile:reachable.at(-1),knownOnly:true}}
+ return null
+}
 export function knownGates(s,map){return map.filter(t=>t.site&&s.explored.includes(t.i)).map(t=>({tile:t.i,attuned:(s.attunedGates||[]).includes(t.i)}))}
 export function travelerStatus(s){
  const present=s.traveler||{anchor:(s.units.find(u=>u.type==='traveler')||s.units.find(u=>u.type==='scout'))?.id??null,charge:6,used:0,max:6};
@@ -116,13 +143,13 @@ export function newWorld(seed=824199){let s={seed,turn:1,nextId:1,cities:[],unit
 // New games begin before the first settlement; old timelines retain their original history.
 export const originTile=s=>s.cities[0]?.tile??s.units.find(u=>u.type==='settler')?.tile??s.units[0]?.tile??id(7,9)
 export function newLanding(seed=824199){
- const s=clone(newWorld(seed)),start=id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];
+ const s=clone(newWorld(seed)),start=id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrivalForSeed(seed);
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  // Historical rulers pulled into the same age by the fictional gateway.
  const roster=Object.keys(LEADERS).sort((a,b)=>rnd(seed+Object.keys(LEADERS).indexOf(a)*1019)-rnd(seed+Object.keys(LEADERS).indexOf(b)*1019));
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
- s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'Atlas Jackson arrives in the ancient world. Find a home.');return freeze(s)
+ s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');return freeze(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;

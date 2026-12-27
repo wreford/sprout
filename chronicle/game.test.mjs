@@ -237,3 +237,16 @@ test('work priorities change actual tile choices, growth estimate agrees with Sp
 test('awakened gates reward ongoing empire science, capped at four',()=>{let s=G.clone(state());s.research=null;s.attunedGates=[1,2,3,4,5];assert.equal(G.gateScience(s),4);const expected=s.science+s.cities.reduce((n,c)=>n+G.economy(E,s,world,c).science,0)+4;let n=go(E,s,{type:'turn'});assert.equal(n.science,expected);assert.equal(G.gateScience(G.newLanding()),0)})
 
 test('first landing and all snapshot branches are machine-internable without undefined fields',()=>{const a=G.newArchive(824199,true);assert.doesNotThrow(()=>E.intern(a));const s=G.current(a);assert.equal(s.units.every(u=>!Object.hasOwn(u,'home')),true);const next=go(E,s,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.doesNotThrow(()=>E.intern(G.commit(a,next)));assert(next.units.every(u=>Number.isInteger(u.home)))})
+test('new journeys have reproducible varied years and regions while legacy maps are unchanged',()=>{
+ const seeds=Array.from({length:48},(_,i)=>824199+i*1229),arrivals=seeds.map(seed=>G.arrivalForSeed(seed));
+ assert(new Set(arrivals.map(a=>a.region)).size>=10);assert(new Set(arrivals.map(a=>a.year)).size>=40);
+ for(const seed of seeds){const s=G.newLanding(seed);assert.deepEqual(s.arrival,G.arrivalForSeed(seed));const map=G.makeMap(seed,s.arrival.region);assert(!['water','mountain'].includes(map[G.originTile(s)].terrain));assert.doesNotThrow(()=>E.intern(G.newArchive(seed,true)));assert.equal(G.campaignYear(s),s.arrival.year)}
+ assert.equal(G.formatYear(-1200),'1200 BCE');assert.equal(G.formatYear(1200),'1200 CE');assert.deepEqual(G.makeMap(824199,null),G.makeMap(824199));
+ assert.notDeepEqual(G.makeMap(824199,'andes').map(t=>t.terrain),G.makeMap(824199,'mekong').map(t=>t.terrain))
+})
+test('Atlas seeks only known gates using actual movement and can awaken once close',()=>{
+ let s=G.clone(G.newLanding()),h=s.units.find(u=>u.type==='traveler'),site=world.find(t=>t.site&&G.distance(h.tile,t.i)>3);assert(site);
+ s.explored=s.explored.filter(i=>i!==site.i);s.explored=s.explored.filter(i=>!world[i].site);assert.equal(G.heroJourneyOrder(E,s,world),null);
+ s.explored=world.map(t=>t.i);const path=G.path(E,s,world,h.tile,site.i);assert(path?.length>=2);let order=G.heroJourneyOrder(E,s,world);assert(order);assert.equal(order.unit,h.id);assert.equal(order.type,'move');assert(order.knownOnly);let next=go(E,s,order);assert(next.units.find(u=>u.id===h.id).mp<h.mp);
+ s=G.clone(s);h=s.units.find(u=>u.type==='traveler');h.tile=site.i;order=G.heroJourneyOrder(E,s,world);assert.equal(order.type,'attune-gate');next=go(E,s,order);assert(next.attunedGates.includes(site.i))
+})
