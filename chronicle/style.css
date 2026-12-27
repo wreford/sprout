@@ -72,8 +72,11 @@ dialog{background:#193746;color:#f3ebdb;border-color:#adbdba;box-shadow:0 14px 4
 #map-label:not(:empty),#map-toast,#overview{background:#0b2032f5;border-color:#bbd9df;color:#fef3cf}
 dialog{background:#102337;color:#fff9e9;border-color:#b2c8d5}dialog .choice{background:#1d3b56;border-color:#8daec1;color:#fff9e7}dialog p{color:#e0ecf2}dialog h2{color:#fff0c4}dialog .close{background:#142d44;color:#fff9ee;border-color:#a9bdc9}
 @media(max-width:359px){.brand img{width:29px;height:29px}.brand h1{font-size:17px;letter-spacing:.035em}.brand #era{font-size:10px}.selection-line .identity strong{font-size:17px}}
-.art-thumb{background-image:url('./art/sprites.webp?v=6')}
+.art-thumb{background-image:url('./art/sprites.webp?v=7')}
 #next{position:relative}#turn-notice{position:absolute;right:-4px;top:-5px;background:#10263e;border:1px solid #fff0b0;color:#ffdf7c;border-radius:50%;min-width:21px;height:21px;display:grid;place-items:center;font:800 11px system-ui;padding:0 3px;box-shadow:0 1px 4px #0008}.review-row{display:flex;gap:6px;align-items:center;border-bottom:1px solid #49647b;padding:6px 0}.review-row .art-thumb{width:38px;height:38px}.review-row .copy{min-width:0;flex:1}.review-row .copy strong{display:block;font-size:14px}.review-row .copy small{display:block;font-size:11px;color:#cddbdf;margin-top:2px}.review-row button{min-height:44px;padding:5px 9px;border:1px solid #8faab9;background:#1d3b56;color:#fff4d5;font-weight:650;font-size:12px}
 .map-frame canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 dialog.context-popup{width:min(340px,calc(100vw - 24px));max-height:min(68dvh,490px);padding:14px;position:fixed;margin:0;box-shadow:0 10px 36px #000b}dialog.context-popup #dialog-content{max-height:calc(min(68dvh,490px) - 85px)}dialog.context-popup .context-choice{min-height:43px;padding:8px 10px}dialog.context-popup .context-choice span:last-child{color:#fff8e5}
 @media(max-width:759px){dialog.context-popup{inset:auto 0 calc(10px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 16px));margin:auto;max-height:70dvh}}
+
+/* v0.7 — precise construction actions fit narrow displays. */
+.quick-action{white-space:normal;line-height:1.15}.action-note{color:#f2e4bf}

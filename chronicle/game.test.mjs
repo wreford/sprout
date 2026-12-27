@@ -11,3 +11,19 @@ test('megaproject bonuses change all city yields; adjacency mechanics',()=>{let 
 test('end turn and world state are exact on cached and uncached actual compiler',async()=>{let uncached=await createEngine(src,{cache:false}),a=state(),b=state();for(let i=0;i<20;i++){a=go(E,a,{type:'turn'});b=go(uncached,b,{type:'turn'});assert.deepEqual(a,b)}assert(E.stats.hits>0);assert(uncached.stats.hits===0)});
 test('timeline forks preserve history and produce different futures',()=>{let a=G.newArchive(),s=G.current(a);for(let i=0;i<4;i++){s=go(E,s,{type:'turn'});a=G.commit(a,E.intern(s),true)}let origin=G.current(a),earlier=a.branches[0].history[1];a=G.fork(a,0,1);assert.equal(G.current(a).turn,2);let u=earlier.units.find(u=>u.type==='builder');let alternate=go(E,earlier,{type:'improve',unit:u.id});a=G.commit(a,E.intern(alternate));assert.equal(a.branches[0].history.at(-1),origin);assert.notDeepEqual(a.branches[0].history[1],G.current(a));assert.equal(earlier.improvements[u.tile],undefined);assert.equal(JSON.parse(JSON.stringify(a)).branches.length,2)});
 test('celestial and rival victory states are real',()=>{let s=G.clone(state());s.cities.push({...s.cities[0],id:30,tile:G.id(10,10),name:'Haven',buildings:[],project:null},{...s.cities[0],id:31,tile:G.id(4,10),name:'Meridian',buildings:[],project:null});s.techs=['irrigation','writing','architecture','astronomy'];s.cities[0].project='celestial';s.cities[0].production=80;let n=go(E,s,{type:'turn'});assert.equal(n.victory,'Celestial victory');assert.match(G.transition(E,n,world,{type:'turn'}).error,/era has ended/)});
+
+test('builder preview names and yield deltas match the real action',()=>{
+  let s=state(),u=s.units.find(q=>q.type==='builder'),preview=G.improvementPreview(E,s,world,u.tile);
+  assert.equal(preview.kind,'farm');assert.equal(preview.name,'Farm');
+  let n=go(E,s,{type:'improve',unit:u.id});assert.equal(n.improvements[u.tile],preview.kind);
+  assert.deepEqual(G.yields(E,n,world,u.tile).map((v,i)=>v-G.yields(E,s,world,u.tile)[i]),preview.delta);
+  assert.equal(G.improvementFor('hill'),'mine');assert.equal(G.improvementFor('desert'),'trade');assert.equal(G.improvementFor('water'),null)
+});
+test('motion trace contains only the exact actual hexes travelled',()=>{
+  let s=state(),u=s.units.find(q=>q.type==='scout'),dest=world.find(t=>G.distance(t.i,u.tile)>=4&&t.terrain==='grass').i;
+  let route=G.path(E,s,world,u.tile,dest);let r=G.transition(E,s,world,{type:'move',unit:u.id,tile:dest});
+  assert.equal(r.error,'');let actual=r.state.units.find(v=>v.id===u.id);assert.equal(r.motion.tiles[0],u.tile);assert.equal(r.motion.tiles.at(-1),actual.tile);
+  assert.deepEqual(r.motion.tiles.slice(1),route.slice(0,r.motion.tiles.length-1));
+  for(let i=1;i<r.motion.tiles.length;i++)assert.equal(G.distance(r.motion.tiles[i-1],r.motion.tiles[i]),1);
+  assert(r.motion.tiles.length<=u.mp+1);assert.equal(s.units.find(v=>v.id===u.id).tile,u.tile)
+});
