@@ -1,10 +1,11 @@
+import {HOME_SCENES,HOME_TAGLINES,nextHomeScene} from './home-art.js?v=26-atlas-gallery-20261227';
 import {createEngine} from './engine.js?v=7';
-import * as G from './game-model.js?v=25-gateway-worlds-20261227';
-import {mountMap} from './map-view.js?v=25-gateway-worlds-20261227';
-import {pendingOrders,nextOrder,canDirectMove,DEFAULT_REMINDERS,cityThreats} from './turn-review.js?v=25-gateway-worlds-20261227';
-import {playSound,setupAudio,audioSettings,changeAudio} from './audio.js?v=25-gateway-worlds-20261227';
-import {DEFAULT_AUTO,AUTO_TOGGLE_KEYS,knownReachable,exactVisibleRoute,automationEnabled,planAutomation,homeCity,citySettings,cityAdvisor,developmentAgenda,HORIZONS} from './automation.js?v=25-gateway-worlds-20261227';
-import {FOCUS_LABELS} from './automation-policy.js?v=25-gateway-worlds-20261227';
+import * as G from './game-model.js?v=26-atlas-gallery-20261227';
+import {mountMap} from './map-view.js?v=26-atlas-gallery-20261227';
+import {pendingOrders,nextOrder,canDirectMove,DEFAULT_REMINDERS,cityThreats} from './turn-review.js?v=26-atlas-gallery-20261227';
+import {playSound,setupAudio,audioSettings,changeAudio} from './audio.js?v=26-atlas-gallery-20261227';
+import {DEFAULT_AUTO,AUTO_TOGGLE_KEYS,knownReachable,exactVisibleRoute,automationEnabled,planAutomation,homeCity,citySettings,cityAdvisor,developmentAgenda,HORIZONS} from './automation.js?v=26-atlas-gallery-20261227';
+import {FOCUS_LABELS} from './automation-policy.js?v=26-atlas-gallery-20261227';
 const $=id=>document.getElementById(id), escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])), safe=escape;
 const REMIND_STORE='chronicle-reminders-v1',WAIT_STORE='chronicle-waits-v1';let reminders={...DEFAULT_REMINDERS},waitKey='',waiting=new Set();try{const saved=JSON.parse(localStorage.getItem(REMIND_STORE));for(const k of Object.keys(reminders))if(typeof saved?.[k]==='boolean')reminders[k]=saved[k]}catch{}
 const AUTO_STORE='chronicle-automation-v1';let auto={...DEFAULT_AUTO},autoUnits={},autoCities={},autoRunning=false,autoStop=false,autoRunKey='';
@@ -30,8 +31,30 @@ let arrivalTimer=null;const arrivalShown=new Set();
 const arrivalArt=story=>'<div class="arrival-art" style="--x:'+(story.art%2)*100+'%;--y:'+Math.floor(story.art/2)*50+'%"></div>';
 function showArrival(){if(!state?.landing||!state.arrival)return;const story=G.ARRIVAL_STORIES[state.arrival.region];if(!story)return;const key='chrono-arrived-'+state.seed;if(arrivalShown.has(key))return;try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch{}arrivalShown.add(key);const el=$('arrival-reveal');el.querySelector('.arrival-reveal-art').style.setProperty('--x',(story.art%2)*100+'%');el.querySelector('.arrival-reveal-art').style.setProperty('--y',Math.floor(story.art/2)*50+'%');$('arrival-reveal-year').textContent=G.formatYear(state.arrival.year);$('arrival-reveal-location').textContent=state.arrival.name;$('arrival-reveal-desc').textContent=story.text;el.hidden=false;clearTimeout(arrivalTimer);arrivalTimer=setTimeout(()=>{el.hidden=true},1300)}
 $('arrival-reveal').onclick=()=>{$('arrival-reveal').hidden=true;clearTimeout(arrivalTimer)};
+let homeSceneIndex=-1,homeSceneLoad=0;
+function chooseHomeArt(index){
+ const scene=HOME_SCENES[index];if(!scene)return;
+ const ticket=++homeSceneLoad,image=new Image(),screen=$('home-screen'),button=$('home-scene');
+ button.disabled=true;image.onload=()=>{
+  if(ticket!==homeSceneLoad)return;
+  const landscape=screen.querySelector('.home-landscape');
+  landscape.style.backgroundImage='url("art/'+scene.file+'")';screen.style.setProperty('--face-x',['underworld','barsoom','aegean'].includes(scene.id)?'79%':'21%');screen.style.setProperty('--portal-x',scene.portal[0]+'%');screen.style.setProperty('--portal-y',scene.portal[1]+'%');
+  const tagline=HOME_TAGLINES[Math.floor(Math.random()*HOME_TAGLINES.length)];
+  $('home-tagline').textContent=tagline;screen.querySelector('.home-story').replaceChildren(document.createTextNode(scene.story[0]),document.createElement('br'),document.createTextNode(scene.story[1]));
+  homeSceneIndex=index;button.disabled=false;button.setAttribute('aria-label','Change title artwork · '+scene.name+' ('+(index+1)+'/'+HOME_SCENES.length+')');button.title=scene.name+' · next artwork';
+  try{sessionStorage.setItem('chrono-home-art',String(index))}catch{}
+ };
+ image.onerror=()=>{if(ticket===homeSceneLoad)button.disabled=false};image.src='art/'+scene.file;
+}
+function rotateHomeArt(){
+ let previous=homeSceneIndex;
+ if(previous<0){try{const saved=sessionStorage.getItem('chrono-home-art');if(saved!==null)previous=Number(saved)}catch{}}
+ chooseHomeArt(nextHomeScene(previous));
+}
+$('home-scene').onclick=()=>chooseHomeArt((homeSceneIndex+1)%HOME_SCENES.length);
+rotateHomeArt();
 function closeHome(){const h=$('home-screen');h.hidden=true;$('app').inert=false;mapView?.draw();$('next').focus({preventScroll:true})}
-function openHome(){const h=$('home-screen');h.hidden=false;$('app').inert=true;updateHome();$('home-play').focus({preventScroll:true})}
+function openHome(){const h=$('home-screen');h.hidden=false;$('app').inert=true;rotateHomeArt();updateHome();$('home-play').focus({preventScroll:true})}
 function updateHome(hadSave=true){if(!state)return;const status=G.travelerStatus(state);$('home-play').disabled=false;$('home-new').disabled=false;$('home-audio').disabled=false;$('home-play').textContent=hadSave?'Continue journey':'Begin journey';$('home-status').textContent=(hadSave?'Saved locally · Turn '+state.turn:'A new timeline awaits')+' · '+status.charge+' relic charge';$('home-arrival').textContent=state.arrival?G.formatYear(G.campaignYear(state))+' · '+state.arrival.name:'Your existing timeline';if(state.arrival){const pre=new Image();pre.src='art/arrival-landscapes-v24.webp'}}
 $('home-play').onclick=()=>{closeHome();chooseTab('orders');showArrival()};
 $('home-new').onclick=()=>dialog('<h2>Start a new journey?</h2><p>Your current local timelines will be replaced. No server copies are created.</p><button data-do="confirm-new" class="choice"><span>Start over</span><span>↻</span></button>');
@@ -314,7 +337,7 @@ case 'fork':try{mapView.clearMotion();archive=G.fork(archive,archive.active,time
 case 'branch':mapView.clearMotion();archive={...archive,active:id};state=current();activateRules(state);timeline=archive.branches[id].history.length-1;selected=G.originTile(state);unitId=null;cityId=null;moving=false;mapView.center(selected);save();render();break;
 case 'apply-rules':try{let text=$('rule-edit').value;changeRules(text);dlg.close();toast('Rule version switched.')}catch(err){toast('Rules rejected: '+err.message);dialog('<h2>Rules rejected</h2><p>'+safe(err.message)+'</p>')}break;
 case 'restore-rules':fetch('./game.sp').then(r=>r.text()).then(t=>{changeRules(t);dlg.close();toast('Original rules restored.');render()});break;
-case 'sound':soundMenu();break;case 'sound-preview':playSound('complete');break;case 'help':help();break;case 'metrics':metrics();break;case 'sim':location.href='./simulation.html?v=25-gateway-worlds-20261227';break;case 'clear-cache':engine.clear();dlg.close();render();toast('Rule cache cleared.');break;
+case 'sound':soundMenu();break;case 'sound-preview':playSound('complete');break;case 'help':help();break;case 'metrics':metrics();break;case 'sim':location.href='./simulation.html?v=26-atlas-gallery-20261227';break;case 'clear-cache':engine.clear();dlg.close();render();toast('Rule cache cleared.');break;
 case 'new':dialog('<h2>Start a new continent?</h2><p>Your current local timelines will be replaced. No server copies are created.</p><button data-do="confirm-new" class="choice"><span>Start over</span><span>↻</span></button>');break;
 case 'confirm-new':closeHome();historyPane='timeline';auto.scouts=true;auto.builders=true;autoRunKey='';saveAuto();mapView.clearMotion();archive=G.newArchive((Math.random()*2147483647)|0,true);source=originalSource;engine.replaceSource(source);archive={...archive,rules:{[engine.hash(source)]:source}};state=engine.intern({...current(),ruleKey:engine.hash(source)});archive=G.commit(archive,state);map=G.makeMap(state.seed,state.arrival?.region);selected=G.originTile(state);unitId=state.units.find(u=>u.type==='settler')?.id??null;cityId=null;timeline=0;moving=false;dlg.close();mapView.center(selected);save();chooseTab('orders');showArrival();break;
 }});
