@@ -1,9 +1,9 @@
-import {portraitAtlas} from './leaders.js?v=43-development-20261227';
-import {HOME_SCENES} from './home-art.js?v=43-development-20261227';
-import * as G from './game-model.js?v=43-development-20261227';
-import {mountMap} from './map-view.js?v=43-development-20261227';
-import {ATLAS_SCENES} from './atlas-scenes.js?v=43-development-20261227';
-import {sceneRecipe} from './watch-model.js?v=43-development-20261227';
+import {portraitAtlas} from './leaders.js?v=44-other-worlds-20261227';
+import {HOME_SCENES} from './home-art.js?v=44-other-worlds-20261227';
+import * as G from './game-model.js?v=44-other-worlds-20261227';
+import {mountMap} from './map-view.js?v=44-other-worlds-20261227';
+import {ATLAS_SCENES} from './atlas-scenes.js?v=44-other-worlds-20261227';
+import {sceneRecipe} from './watch-model.js?v=44-other-worlds-20261227';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
@@ -24,7 +24,7 @@ function sceneClock(){clearTimeout(sceneTimer);sceneTimer=null;if(playing&&!docu
 function showScene(event){
  const panel=$('watch-scene');panel.classList.remove('watch-intro');
  const recipe=sceneRecipe(event,state),art=$('scene-image'),portrait=$('scene-portrait');
- if(recipe.art){const {file,index,cols,rows}=recipe.art;art.style.backgroundImage='url("art/'+file+'")';art.style.backgroundSize=(cols*100)+'% '+(rows*100)+'%';art.style.backgroundPosition=(index%cols)*(100/(cols-1))+'% '+Math.floor(index/cols)*(100/(rows-1))+'%'}
+ if(recipe.art){const {file,index,cols,rows}=recipe.art;art.style.backgroundImage='url("art/'+file+'")';art.style.backgroundSize=(cols*100)+'% '+(rows*100)+'%';art.style.backgroundPosition=(cols>1?(index%cols)*(100/(cols-1)):50)+'% '+(rows>1?Math.floor(index/cols)*(100/(rows-1)):50)+'%'}
  else {const a=ATLAS_SCENES[recipe.atlas]||ATLAS_SCENES.legacy;art.style.backgroundImage='url("art/'+a.file+'")';art.style.backgroundPosition='center';art.style.backgroundSize='cover'}
  portrait.hidden=true;if(recipe.leader){const p=portraitAtlas(recipe.leader);if(p){portrait.hidden=false;portrait.style.backgroundImage='url("art/'+p.file+'")';portrait.style.backgroundSize='200% '+(p.rows*100)+'%';portrait.style.backgroundPosition=(p.index%2)*100+'% '+Math.floor(p.index/2)*(100/(p.rows-1))+'%'}}
  if(Number.isInteger(event.tile)&&map[event.tile]&&($('watch-reveal').checked||state.explored.includes(event.tile)))view.center(event.tile);
@@ -60,7 +60,7 @@ function displayFrame(frame){
 }
 function start(nextSeed){
  clearTimers();queue=[];latest=null;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=43-development-20261227',{type:'module'});
+ const token=++sequence;worker=new Worker('watch-worker.js?v=44-other-worlds-20261227',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  worker.postMessage({type:'start',seed,story:$('watch-story').checked})

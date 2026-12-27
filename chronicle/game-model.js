@@ -1,9 +1,9 @@
-import {recordChapter} from './atlas-scenes.js?v=43-development-20261227';
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=43-development-20261227';
-export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=43-development-20261227';
+import {recordChapter} from './atlas-scenes.js?v=44-other-worlds-20261227';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=44-other-worlds-20261227';
+export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=44-other-worlds-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=43-development-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=44-other-worlds-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -128,7 +128,7 @@ export const MILITARY=Object.freeze({traveler:{attack:20,defense:22,range:1,mp:3
 export const isMilitary=u=>!!MILITARY[u?.type]
 // Small optional narrative fragments derive only from the player's accomplishments.
 export function loreNotes(s){
- const notes=[{title:'The arrival',text:'The compass points north. The gate points nowhere I know. Six marks still shine on the stone.'}];
+ const notes=[{title:'The arrival',text:'The compass points north. The gate points nowhere I know. Twelve marks circle the stone. Some of them still shine.'}];
  if((s.attunedGates||[]).length)notes.push({title:'The first awakening',text:'The ruins were not a tomb. The stone remembered my touch. There must be other gates.'});
  if(s.sites.length)notes.push({title:'Ancient ruins',text:'I recognize a pattern in the stonework. It was meant to be discovered long after I died.'});
  if(s.cities.length>1)notes.push({title:'A second city',text:'The first settlers stopped asking where I came from. Now they ask where we are going.'});
@@ -136,6 +136,9 @@ export function loreNotes(s){
  if(s.cities.some(c=>c.buildings.includes('canal')))notes.push({title:'Water moves',text:'We built something I remember seeing only as a ruin. Perhaps history was never fixed.'});
  if(s.techs.includes('astronomy'))notes.push({title:'The stars',text:'The constellations are almost right. The markings on the gateway begin to match the stars.'});
  if(s.techs.includes('electricity'))notes.push({title:'The first spark',text:'The ancient stone answered the first spark. The gate was never dead.'});
+ if((s.expeditions||[]).length)notes.push({title:'The worlds between',text:'These are not merely other centuries. I have crossed into places that should exist only in stories.'});
+ if((s.expeditions||[]).length>=3)notes.push({title:'The same circle',text:'Three worlds, three impossible crossings, and the same stone doorway. Someone wanted their knowledge to travel.'});
+ if((s.expeditions||[]).length>=6)notes.push({title:'A pattern in the stars',text:'The markings form a constellation rather than a map. Home may be a direction, not a date.'});
  if(s.log.some(l=>l.text.startsWith('Temporal echo:')))notes.push({title:'An echo',text:'A discovery arrived from a life I never lived. I have started to distrust the word impossible.'});
  return notes
 }
@@ -295,7 +298,7 @@ function developmentYield(engine,s,map,c,worked,base,has,mega){
   has('foundry'),mint,has('market'),mint?s.rivals.filter(r=>r.treaty&&!r.war&&!r.defeated).length:0,broadcast
  ]);
 }
-export function economy(engine,s,map,c,own=owners(s)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let pins=pinnedTiles(s,map,c,own);let ranked=tiles.filter(k=>k!==c.tile&&!pins.includes(k)).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...pins,...ranked.slice(0,workerSlots(c)-pins.length).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>s.improvements[k]==='mine').length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=developmentYield(engine,s,map,c,worked,adjusted,has,mega);adjusted=societyYields(s,adjusted);const bonuses=leaderYields(engine,s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
+export function economy(engine,s,map,c,own=owners(s)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let pins=pinnedTiles(s,map,c,own);let ranked=tiles.filter(k=>k!==c.tile&&!pins.includes(k)).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...pins,...ranked.slice(0,workerSlots(c)-pins.length).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>s.improvements[k]==='mine').length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=developmentYield(engine,s,map,c,worked,adjusted,has,mega);adjusted=societyYields(s,adjusted);if(c.id===s.cities[0]?.id&&(s.expeditions||[]).length)adjusted=engine.runPolicy('artifact-yield',[...adjusted,...expeditionLegacy(s)]);const bonuses=leaderYields(engine,s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
 const victoryNames=['Conquest victory','Celestial victory','Federation victory','Gateway victory','Heritage victory'];
 const campaignFacts=(s,map)=>({
  cities:s.cities.length,rivalsLeft:s.rivals.filter(r=>!r.defeated).length,
@@ -371,7 +374,7 @@ export function growthEstimate(engine,c,food,max=32){if(c.pop>=12)return {turns:
 export function projectEstimate(engine,stock,rate,cost,max=120){const left=Math.max(0,cost-stock);for(let turns=1;turns<=max;turns++){const [done,next]=engine.run('production',[stock,rate,cost]);if(done)return {turns,left,stalled:false};if(next<=stock||!Number.isFinite(next))return {turns:null,left,stalled:true};stock=next}return {turns:null,left,beyond:max,stalled:false}}
 export function researchEstimate(stock,rate,cost){const left=Math.max(0,cost-stock);return {left,turns:left===0?1:rate>0?Math.max(1,Math.ceil(left/rate)):null,stalled:left>0&&rate<=0}}
 function forecastYield(engine,s,map,c,own,cache){
- const key=JSON.stringify([c.id,c.pop,c.workPolicy,c.pinnedTiles,c.buildings,s.techs,around(c.tile,1).map(k=>own[k]),s.cities.map(q=>q.buildings),s.society,s.relics,s.leaderId,s.rivals.map(r=>[activeTreaty(r),treatyKind(r)])]);
+ const key=JSON.stringify([c.id,c.pop,c.workPolicy,c.pinnedTiles,c.buildings,s.techs,around(c.tile,1).map(k=>own[k]),s.cities.map(q=>q.buildings),s.society,s.relics,s.expeditions,s.leaderId,s.rivals.map(r=>[activeTreaty(r),treatyKind(r)])]);
  let e=cache.get(key);if(!e){e=economy(engine,s,map,c,own);cache.set(key,e)}return e
 }
 export function forecastDevelopment(engine,initial,map,orders=[],horizon=8,forecastCache=new Map()){
@@ -454,7 +457,7 @@ case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;let p=act
 case 'rally':{if(!u||u.type!=='traveler'||!u.mp||u.rallied)return bad('Atlas can rally once per turn');const troops=s.units.filter(q=>q.id!==u.id&&isMilitary(q)&&distance(q.tile,u.tile)<=2&&!q.rallied);if(!troops.length)return bad('No nearby troops to rally');for(const q of troops)q.rallied=true;u.mp--;u.rallied=true;log(s,'Atlas rallies nearby troops (+5 attack this turn).');break;}
 case 'attune-gate':{
  const hero=s.units.find(q=>q.type==='traveler');if(!hero||!hero.mp||!nearbyGates(s,map).includes(action.tile))return bad('Atlas must be next to an unawakened known ruin with movement remaining');
- const t=travelerStatus(s);s.attunedGates=[...(s.attunedGates||[]),action.tile];hero.mp--;s.traveler={anchor:hero.id,charge:Math.min(t.max,t.charge+2),max:t.max,used:t.used};s.science+=4;reveal(s,action.tile,3);log(s,'Ancient gate awakened: +4 science and up to 2 relic charges.');break;}
+ const t=travelerStatus(s),world=nextGatewayWorld(s);if(world)s.gatewayLinks={...(s.gatewayLinks||{}),[action.tile]:world.id};s.attunedGates=[...(s.attunedGates||[]),action.tile];hero.mp--;s.traveler={anchor:hero.id,charge:Math.min(t.max,t.charge+2),max:t.max,used:t.used};s.science+=4;reveal(s,action.tile,3);log(s,'Ancient gate awakened: +4 science and up to 2 relic charges.');break;}
 case 'expedition':{
  const hero=s.units.find(q=>q.type==='traveler'),g=expeditionOptions(s,map).find(g=>g.tile===action.tile),pick=g?.world.choices[action.choice];
  if(!hero||!g||!pick||!Number.isInteger(action.choice))return bad('Atlas needs a charged awakened gateway, movement and an unvisited world');

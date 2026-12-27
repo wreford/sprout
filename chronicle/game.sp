@@ -176,3 +176,16 @@ development-yield : [food prod gold science storehouse farms academy library hos
    gold + (mint * (2 + market + treaties)) + broadcast,
    science + (academy * (2 + (library * 2))) + (broadcast * (3 + (academy * 2)))]
 ]
+
+-- Other-world artifacts become lasting capital knowledge, never a per-city multiplier.
+artifact-yield : [food prod gold science crops craft trade study |
+ [food + crops, prod + craft, gold + trade, science + study]
+]
+
+-- Autonomous Atlas considers both immediate treasure and enduring prosperity.
+expedition-value : [science gold injury legacy focus |
+  preference : (focus match ["science", "science", "commerce", "gold", "industry", "production", "growth", "food", any, "none"])
+  lasting : (if (legacy = "") [0, 8 + (if (legacy = preference) [8, 0])])
+  immediate : (if (focus = "science") [science, if (focus = "commerce") [gold, 0]])
+  (science * 2) + gold - injury + immediate + lasting
+]

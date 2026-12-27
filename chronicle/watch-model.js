@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=43-development-20261227';
-import * as G from './game-model.js?v=43-development-20261227';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=43-development-20261227';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=44-other-worlds-20261227';
+import * as G from './game-model.js?v=44-other-worlds-20261227';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=44-other-worlds-20261227';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false}={}){
@@ -17,7 +17,7 @@ function heroOrder(engine,s,map,focus){
   let best=null,score=-Infinity;
   for(const g of routes)for(let i=0;i<g.world.choices.length;i++){
    const p=g.world.choices[i];if(G.health(hero)<=p.hp+20)continue;
-   const value=p.science*2+p.gold-p.hp+(focus==='science'?p.science:focus==='commerce'?p.gold:0);
+   const value=engine.runPolicy('expedition-value',[p.science,p.gold,p.hp,p.legacy||'',focus]);
    if(value>score){score=value;best={type:'expedition',tile:g.tile,choice:i,unit:hero.id}}
   }
   if(best)return best
@@ -50,7 +50,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  if(after.victory&&!before.victory)add('legacy',after.victory,'The journey reaches a defining moment.',capital,100);
  for(const c of after.cities)if(!oldCities.has(c.id))add('foundation',c.name+' founded',after.cities.length+' cities in the civilization.',c.tile,90);
  for(const e of after.expeditions||[])if(!(before.expeditions||[]).some(p=>p.world===e.world)){
-  const world=G.DIMENSIONS.find(w=>w.id===e.world);if(world)add('dimension',world.name,e.artifact+' recovered by Atlas.',e.tile,94,{world:e.world})
+  const world=G.DIMENSIONS.find(w=>w.id===e.world);if(world)add('dimension',world.name,e.artifact+' recovered by Atlas.'+(world.choices[e.choice]?.legacy?' '+G.LEGACY_LABELS[world.choices[e.choice].legacy]+' each turn in the capital.':''),e.tile,94,{world:e.world})
  }
  for(const gate of after.attunedGates||[])if(!(before.attunedGates||[]).includes(gate))add('gate','An ancient gate awakens','Atlas has opened a doorway beyond history.',gate,87)
  for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.TECHS.find(x=>x.id===t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,74,{tech:t})}
@@ -72,7 +72,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=(state.seed+event.turn+event.tile)%3;
- const art=event.kind==='dimension'?{file:'gateway-worlds-v25.webp',index:G.DIMENSIONS.findIndex(w=>w.id===event.world),cols:2,rows:3}:
+ const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant,leader:event.leader||null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }

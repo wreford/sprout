@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createEngine} from './engine.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';import {createEngine} from './engine.js';
 import {watchStart,watchStep,collectWatchEvents,sceneRecipe} from './watch-model.js';import * as G from './game-model.js';import {ATLAS_SCENES} from './atlas-scenes.js';
 const src=readFileSync(new URL('game.sp',import.meta.url),'utf8');
 test('watch is an actual autonomous full campaign and derives scenes from state changes',async()=>{
@@ -34,4 +34,11 @@ test('watch story pacing delays only non-military rival victories, preserving de
  assert.equal(G.campaignOutcome(e,s,a.map),'');
  const normal=G.clone(s);delete normal.campaign.rivalGrace;assert.equal(G.campaignOutcome(e,normal,a.map),'A rival claims the era');
  s.turn=40;assert.equal(G.campaignOutcome(e,s,a.map),'A rival claims the era');
+});
+
+test('all twelve expedition scene recipes use existing original assets and real relic choices',()=>{
+ for(const w of G.DIMENSIONS){const e={kind:'dimension',world:w.id,turn:3,tile:5};const recipe=sceneRecipe(e,G.newLanding(72));
+  assert(recipe.art);assert(existsSync(new URL('art/'+recipe.art.file,import.meta.url)));
+  if(w.choices[0].legacy){assert.equal(recipe.art.cols,1);assert.equal(recipe.art.rows,1)}
+ }
 });

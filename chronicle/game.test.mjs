@@ -263,7 +263,7 @@ test('literary gateway expeditions require real proximity, one charge and moveme
  let s=G.clone(G.newLanding()),hero=s.units.find(u=>u.type==='traveler'),site=world.find(t=>t.site);
  hero.tile=site.i;s.explored.push(site.i);s.traveler.charge=5;
  assert.equal(G.expeditionOptions(s,world).length,0);
- s=go(E,s,{type:'attune-gate',unit:hero.id,tile:site.i});const g=G.expeditionOptions(s,world)[0];assert(g);assert.equal(G.DIMENSIONS.length,6);
+ s=go(E,s,{type:'attune-gate',unit:hero.id,tile:site.i});const g=G.expeditionOptions(s,world)[0];assert(g);assert.equal(G.DIMENSIONS.length,12);
  const pre=G.clone(s),p=g.world.choices[0];const r=go(E,s,{type:'expedition',tile:g.tile,choice:0});
  assert.equal(r.science,pre.science+p.science);assert.equal(r.gold,pre.gold+p.gold);assert.equal(r.traveler.charge,pre.traveler.charge-1);assert.equal(r.units.find(u=>u.id===hero.id).mp,0);assert.equal(r.units.find(u=>u.id===hero.id).tile,site.i);assert.equal(r.expeditions[0].artifact,p.artifact);assert.equal(pre.expeditions,undefined);assert.doesNotThrow(()=>E.intern(r));
  const retry=G.clone(r);retry.units.find(u=>u.id===hero.id).mp=3;assert(G.transition(E,retry,world,{type:'expedition',tile:g.tile,choice:1}).error);
@@ -522,4 +522,31 @@ test('development rule executes under older Sprout source with identical output'
  const args=[8,5,3,2,1,2,1,1,1,5,1,2,1,1,1,2,1];
  assert.deepEqual(engine.runPolicy('development-yield',args),[15,12,9,11]);
  assert.deepEqual(E.runPolicy('development-yield',args),engine.runPolicy('development-yield',args));
+});
+
+test('twelve gateway destinations preserve previous gate mappings and new links are unique and deterministic',()=>{
+ const legacy={seed:824199,attunedGates:[12,13,14,15,16,17]};
+ const earlier=legacy.attunedGates.map(tile=>G.dimensionFor(legacy,tile).id);
+ assert.deepEqual(earlier,G.DIMENSIONS.slice(0,6).map((_,i)=>G.DIMENSIONS[(i+824199%6)%6].id));
+ const s=G.clone(G.newLanding(824199)),hero=s.units.find(u=>u.type==='traveler'),site=world.find(t=>t.site);
+ s.landing=false;s.explored=world.map(t=>t.i);s.attunedGates=[12,13];hero.tile=site.i;hero.mp=3;
+ const before=s.attunedGates.map(tile=>G.dimensionFor(s,tile).id);
+ const n=go(E,s,{type:'attune-gate',tile:site.i,unit:hero.id});
+ assert.deepEqual(s.attunedGates.map(tile=>G.dimensionFor(n,tile).id),before);
+ assert(G.DIMENSIONS.slice(6).includes(G.dimensionFor(n,site.i)));
+ const roundtrip=JSON.parse(JSON.stringify(n));assert.equal(G.dimensionFor(roundtrip,site.i).id,G.dimensionFor(n,site.i).id);
+ assert.deepEqual(n,go(E,s,{type:'attune-gate',tile:site.i,unit:hero.id}));
+});
+test('new expedition relic affects only capital yields, is actual permanent choice, and retains older rules',async()=>{
+ const s=G.clone(G.newLanding(824199)),site=world.find(t=>t.site),hero=s.units.find(u=>u.type==='traveler');s.landing=false;
+ s.cities=G.clone(state().cities);s.cities.push({...s.cities[0],id:999,name:'Other',tile:G.id(10,10),buildings:[]});
+ hero.tile=site.i;hero.mp=3;s.attunedGates=[site.i];s.gatewayLinks={[site.i]:'laputa'};s.explored=world.map(t=>t.i);
+ const income=(state,city)=>G.economy(E,state,world,state.cities[city]);
+ const old=income(s,0),oldOther=income(s,1),n=go(E,s,{type:'expedition',tile:site.i,choice:0}),alt=go(E,s,{type:'expedition',tile:site.i,choice:1});
+ assert.equal(income(n,0).science,old.science+1);assert.equal(income(alt,0).prod,old.prod+1);assert.equal(income(n,1).science,oldOther.science);
+ assert.deepEqual(G.expeditionLegacy(n),[0,0,0,1]);assert.deepEqual(G.expeditionLegacy(alt),[0,1,0,0]);assert.equal(s.expeditions,undefined);
+ const legacy=await createEngine(src);legacy.replaceSource(src.split('-- Other-world artifacts')[0]);
+ assert.deepEqual(legacy.runPolicy('artifact-yield',[8,5,3,2,1,2,0,1]),[9,7,3,3]);
+ assert.equal(legacy.runPolicy('expedition-value',[14,4,0,'science','science']),62);
+ assert(G.loreNotes(n).some(q=>q.title==='The worlds between'));
 });

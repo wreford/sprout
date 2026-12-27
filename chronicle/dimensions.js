@@ -17,11 +17,53 @@ export const DIMENSIONS=Object.freeze([
   {name:'Barter with the caravan',detail:'Trade a relic for rare metal',science:4,gold:25,hp:0,artifact:'Red copper seal'}]},
  {id:'atlantis',name:'The Rings of Atlantis',source:'Critias · Plato, fourth century BCE',url:'https://www.gutenberg.org/ebooks/1571',text:'An island city rises in bronze and stone. Concentric canals connect crowded harbours. The sea is strangely calm.',choices:[
   {name:'Study the harbour plans',detail:'Bring back a civil engineering drawing',science:21,gold:0,hp:0,artifact:'Atlantean harbour plan'},
-  {name:'Visit the bronze markets',detail:'Return with a merchant’s gift',science:5,gold:26,hp:0,artifact:'Orichalcum ingot'}]}
+  {name:'Visit the bronze markets',detail:'Return with a merchant’s gift',science:5,gold:26,hp:0,artifact:'Orichalcum ingot'}]},
+ {id:'laputa',name:'The Island Above the Clouds',source:'Gulliver’s Travels · Jonathan Swift, 1726',url:'https://www.gutenberg.org/ebooks/829',text:'An island hangs above the clouds. Scholars measure impossible orbits while the people below struggle to be heard.',choices:[
+  {name:'Study the floating observatory',detail:'Decode the motion of its bronze rings',science:15,gold:0,hp:0,artifact:'Laputan star chart',legacy:'science'},
+  {name:'Listen to the people below',detail:'Learn to turn their practical ideas into industry',science:3,gold:10,hp:0,artifact:'Balnibarbian toolkit',legacy:'production'}]},
+ {id:'selenite',name:'The City Under the Moon',source:'The First Men in the Moon · H. G. Wells, 1901',url:'https://www.gutenberg.org/ebooks/1013',text:'A silver cavern opens into an unfamiliar civilization. Lenses turn toward Earth. A faint pulse from the stone door follows Atlas.',choices:[
+  {name:'Translate the lunar diagrams',detail:'Study an unfamiliar science',science:18,gold:0,hp:8,artifact:'Selenite lens',legacy:'science'},
+  {name:'Observe lunar architecture',detail:'Learn how intricate structures support themselves',science:7,gold:6,hp:0,artifact:'Crystalline arch model',legacy:'production'}]},
+ {id:'roc',name:'The Valley of the Roc',source:'The Arabian Nights · Sindbad’s voyages',url:'https://www.gutenberg.org/ebooks/19860',text:'Jewels glimmer in a sandstone valley. The shadow of a magnificent bird passes across the canyon. The shore is almost out of sight.',choices:[
+  {name:'Follow the merchant route',detail:'Recover a navigational record',science:8,gold:10,hp:0,artifact:'Sindbad’s route chart',legacy:'science'},
+  {name:'Collect an exposed gemstone',detail:'Risk a climb to the shining ledge',science:0,gold:28,hp:12,artifact:'Roc valley gem',legacy:'gold'}]},
+ {id:'emerald',name:'The Emerald Road',source:'The Wonderful Wizard of Oz · L. Frank Baum, 1900',url:'https://www.gutenberg.org/ebooks/55',text:'A yellow road winds through a field of poppies toward glass spires. Atlas suspects some of the city’s wonders are ingenious illusions.',choices:[
+  {name:'Investigate its optical wonders',detail:'Separate appearance from evidence',science:14,gold:2,hp:0,artifact:'Emerald prism',legacy:'science'},
+  {name:'Learn from the farmers',detail:'Discover crops suited to an extraordinary landscape',science:4,gold:10,hp:0,artifact:'Poppy seed chest',legacy:'food'}]},
+ {id:'erewhon',name:'Beyond the Range',source:'Erewhon · Samuel Butler, 1872',url:'https://www.gutenberg.org/ebooks/1906',text:'A hidden valley is lined with statues and abandoned machinery. Here, the people debate whether progress is a promise or a danger.',choices:[
+  {name:'Read the book of machines',detail:'Return with a neglected theory of invention',science:14,gold:0,hp:0,artifact:'Erewhonian manuscript',legacy:'science'},
+  {name:'Study the abandoned workshops',detail:'Recover a clever tool without disturbing the valley',science:5,gold:8,hp:6,artifact:'Silent clockwork',legacy:'production'}]},
+ {id:'circe',name:'The Island of Circe',source:'The Odyssey · Homer',url:'https://www.gutenberg.org/ebooks/1727',text:'A courtyard of olive trees overlooks a turquoise sea. The gate hums beside a garden filled with unfamiliar herbs.',choices:[
+  {name:'Learn the secrets of the garden',detail:'Return with medicinal and edible plants',science:8,gold:2,hp:0,artifact:'Circe’s herbarium',legacy:'food'},
+  {name:'Study the island’s trade routes',detail:'Recover the knowledge of ancient sailors',science:6,gold:14,hp:0,artifact:'Aegean merchant seal',legacy:'gold'}]}
 ]);
+const ORIGINAL_COUNT=6;
+const mod=(n,d)=>((n%d)+d)%d;
+export const LEGACY_LABELS={food:'+1 food',production:'+1 production',gold:'+1 gold',science:'+1 science'};
 export function dimensionFor(s,tile){
  const idx=(s.attunedGates||[]).indexOf(tile);if(idx<0)return null;
- const offset=((s.seed%6)+6)%6;return DIMENSIONS[(idx+offset)%6];
+ // Existing gates keep their original linked destination after upgrading.
+ return DIMENSIONS.find(w=>w.id===s.gatewayLinks?.[tile])||DIMENSIONS[mod(idx+s.seed,ORIGINAL_COUNT)];
+}
+export function nextGatewayWorld(s){
+ const seen=new Set((s.attunedGates||[]).map(tile=>dimensionFor(s,tile)?.id));
+ const candidates=DIMENSIONS.filter(w=>!seen.has(w.id));
+ if(!candidates.length)return null;
+ const idx=(s.attunedGates||[]).length;
+ // A saved world from before this version receives a new destination first.
+ const newWorlds=candidates.filter(w=>DIMENSIONS.indexOf(w)>=ORIGINAL_COUNT);
+ const pool=idx&&!s.gatewayLinks&&newWorlds.length?newWorlds:candidates;
+ return pool[mod(s.seed+idx*7,pool.length)];
+}
+export function dimensionImage(world){
+ const index=DIMENSIONS.indexOf(world);
+ return index>=ORIGINAL_COUNT?{file:'world-'+world.id+'-v44.webp',index:0,cols:1,rows:1}:{file:'gateway-worlds-v25.webp',index,cols:2,rows:3};
+}
+export function expeditionLegacy(s){
+ const a=[0,0,0,0],keys=Object.keys(LEGACY_LABELS),seen=new Set();
+ for(const e of s.expeditions||[]){const w=DIMENSIONS.find(w=>w.id===e.world),legacy=w?.choices[e.choice]?.legacy;
+  if(!legacy||seen.has(e.world))continue;seen.add(e.world);a[keys.indexOf(legacy)]++}
+ return a
 }
 export function expeditionOptions(s,map,distance){
  const hero=s.units.find(u=>u.type==='traveler'),claimed=s.expeditions||[];
