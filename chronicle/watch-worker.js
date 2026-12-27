@@ -1,0 +1,14 @@
+import {createEngine} from './engine.js?v=30-watch-chronicle-20261227';
+import {watchStart,watchStep} from './watch-model.js?v=30-watch-chronicle-20261227';
+let engine=null,state=null,map=null,busy=false;
+self.onmessage=async({data})=>{
+ if(busy)return;busy=true;
+ try{
+  if(data.type==='start'){
+   if(!engine){const r=await fetch('./game.sp?v=30-watch-chronicle-20261227');if(!r.ok)throw Error('Unable to load game rules');engine=await createEngine(await r.text())}
+   const start=watchStart(engine,data.seed);state=start.state;map=start.map;self.postMessage({type:'frame',state,events:start.events,motions:[],rivalMotions:[],battles:[],initial:true})
+  }else if(data.type==='step'&&state){
+   const next=watchStep(engine,state,map,data.focus);state=next.state;self.postMessage({type:'frame',...next})
+  }
+ }catch(error){self.postMessage({type:'error',message:error.message})}finally{busy=false}
+};
