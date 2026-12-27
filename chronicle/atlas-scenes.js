@@ -13,7 +13,7 @@ export function atlasMoments(s){
  if((s.attunedGates||[]).length||(s.expeditions||[]).length)moments.push('gate');
  if(s.techs.length)moments.push('research');
  if(s.rivals.some(r=>r.treaty))moments.push('trade');
- if(s.cities.some(c=>c.buildings.some(k=>['canal','greatlibrary','aqueduct','railway','powergrid','observatory','celestial'].includes(k))))moments.push('wonder');
+ if(s.cities.some(c=>c.buildings.some(k=>['canal','greatlibrary','aqueduct','railway','powergrid','observatory','archive','celestial'].includes(k))))moments.push('wonder');
  if(s.victory?.includes('victory')||s.campaign?.achieved)moments.push('legacy');
  return moments
 }

@@ -139,3 +139,12 @@ treaty-yield : [kind navigation market library granary |
     any, [0, 0, 2 + navigation, 0]
   ]
 ]
+
+-- Separate era specializations: local ore, existing libraries, population and a shared archive.
+-- A city cannot receive an ore bonus for an unworked or unimproved hex.
+era-yield : [food prod gold science foundry ore press library waterworks pop archive |
+  [food + (waterworks * 3),
+   prod + (foundry * (2 + (ore * 2))),
+   gold + (if (pop >= 5) [waterworks * 2, 0]),
+   science + (press * (3 + (library * 2))) + (archive * (1 + (press * 2)))]
+]

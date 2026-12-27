@@ -428,3 +428,33 @@ test('research plan ETA models research cost, overflow, and one completion per t
  s.science=0;assert(G.researchPlanForecast(E,s,0).every(q=>q.turns===null));
  const q=G.clone(s);q.science=200;const sim=G.forecastDevelopment(E,q,world,[],4);assert.deepEqual(sim.state.techs,['irrigation','writing','architecture','astronomy']);assert.deepEqual(q.researchQueue,['writing','architecture','astronomy']);
 });
+
+test('historical research eras are independent of cost and arrival date',()=>{
+ const s=G.clone(state());s.techs=['writing','architecture','astronomy','printing'];
+ const eras=G.technologyEras(s);assert.equal(eras.reduce((sum,e)=>sum+e.total,0),G.TECHS.length);
+ assert.deepEqual(eras.map(e=>[e.id,e.known]),[['foundations',1],['classical',2],['renaissance',1],['industrial',0]]);
+ assert.equal(G.TECHS.find(t=>t.id==='astronomy').era,'classical');
+ assert.deepEqual(G.researchPath(state(),'printing'),['writing','printing']);
+ assert.deepEqual(G.researchPath(state(),'sanitation'),['writing','architecture','sanitation']);
+});
+test('new era infrastructure makes worked deposits, libraries, and population meaningful',()=>{
+ const s=G.clone(state()),c=s.cities[0];
+ c.pop=5;c.buildings=['library'];s.techs=['masonry','metallurgy','irrigation','writing','printing','architecture','sanitation'];
+ const local=world.map(t=>({...t})),ore=G.adjacent(c.tile)[0];local[ore].terrain='hill';local[ore].resource='ore';s.improvements[ore]='mine';
+ const before=G.economy(E,s,local,c);assert(before.worked.includes(ore));
+ assert(G.availableProject(s,c,'foundry'));assert(!G.availableProject(state(),state().cities[0],'foundry'));
+ c.buildings.push('foundry','press','waterworks');let after=G.economy(E,s,local,c);
+ assert.deepEqual([after.food-before.food,after.prod-before.prod,after.gold-before.gold,after.science-before.science],[3,4,2,5]);
+ const earlier=G.clone(s);earlier.cities[0].pop=4;
+ let low=G.economy(E,earlier,local,earlier.cities[0]);earlier.cities[0].buildings=earlier.cities[0].buildings.filter(k=>k!=='waterworks');
+ assert.equal(low.gold,G.economy(E,earlier,local,earlier.cities[0]).gold);
+ c.buildings.push('archive');assert.equal(G.economy(E,s,local,c).science,after.science+3);
+ const newer={...c,id:999,name:'Second',tile:G.id(3,10),buildings:[]};s.cities.push(newer);let x=G.economy(E,s,local,newer);c.buildings.pop();assert.equal(x.science,G.economy(E,s,local,newer).science+1);
+});
+test('both current and legacy rule sources execute era infrastructure, including completed queues',async()=>{
+ const e=await createEngine(src);e.replaceSource(src.split('-- Separate era specializations:')[0]);
+ assert.deepEqual(e.runPolicy('era-yield',[8,5,3,2,1,2,1,1,1,5,1]),[11,11,5,10]);
+ let s=G.clone(state());s.techs=['masonry','metallurgy'];s.cities[0].project='foundry';s.cities[0].production=G.PROJECTS.foundry.cost;
+ const after=go(e,s,{type:'turn'});assert(after.cities[0].buildings.includes('foundry'));
+ assert.equal(G.economy(e,after,world,after.cities[0]).prod,G.economy(E,after,world,after.cities[0]).prod);
+});

@@ -1,23 +1,36 @@
-import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=38-research-planning-20261227';
+import {DIMENSIONS,dimensionFor,expeditionOptions as enabledExpeditions} from './dimensions.js?v=39-era-development-20261227';
 export {DIMENSIONS,dimensionFor};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=38-research-planning-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=39-era-development-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=38-research-planning-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=39-era-development-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
 export const TECHS=[
-{id:'irrigation',name:'Irrigation',desc:'Farms yield +1 extra food',tier:1,icon:'🌾'},
-{id:'masonry',name:'Masonry',desc:'Unlock workshop and monument',tier:1,icon:'◈'},
-{id:'sailing',name:'Seafaring',desc:'Scouts and envoys cross open water',tier:1,icon:'⚓'},
-{id:'currency',name:'Currency',desc:'Unlock markets and trade deals',tier:2,req:'masonry',icon:'◉'},
-{id:'writing',name:'Writing',desc:'Unlock libraries for faster research',tier:2,req:'irrigation',icon:'▤'},
-{id:'architecture',name:'Engineering',desc:'Unlock the Great Observatory',tier:3,req:'writing',icon:'✦'},
-{id:'navigation',name:'Navigation',desc:'Trade deals yield more gold',tier:3,req:'sailing',icon:'⟡'},
-{id:'astronomy',name:'Astronomy',desc:'Unlock the celestial victory project',tier:4,req:'architecture',icon:'☼'},
-{id:'steam',name:'Steam power',desc:'Unlock railway and mechanised production',tier:3,req:'currency',icon:'⚙'},
-{id:'electricity',name:'Electricity',desc:'Unlock the national power grid',tier:4,req:'steam',icon:'ϟ'}
+{id:'irrigation',era:'foundations',name:'Irrigation',desc:'Farms yield +1 extra food',tier:1,icon:'🌾'},
+{id:'masonry',era:'foundations',name:'Masonry',desc:'Unlock workshop and monument',tier:1,icon:'◈'},
+{id:'sailing',era:'foundations',name:'Seafaring',desc:'Scouts and envoys cross open water',tier:1,icon:'⚓'},
+{id:'currency',era:'classical',name:'Currency',desc:'Unlock markets and trade deals',tier:2,req:'masonry',icon:'◉'},
+{id:'writing',era:'foundations',name:'Writing',desc:'Unlock libraries for faster research',tier:2,req:'irrigation',icon:'▤'},
+{id:'architecture',era:'classical',name:'Engineering',desc:'Unlock the Great Observatory',tier:3,req:'writing',icon:'✦'},
+{id:'navigation',era:'classical',name:'Navigation',desc:'Trade deals yield more gold',tier:3,req:'sailing',icon:'⟡'},
+{id:'astronomy',era:'classical',name:'Astronomy',desc:'Unlock the celestial victory project',tier:4,req:'architecture',icon:'☼'},
+{id:'metallurgy',era:'classical',name:'Metallurgy',desc:'Foundries turn worked iron ore into production',tier:2,req:'masonry',icon:'⚒'},
+{id:'printing',era:'renaissance',name:'Printing',desc:'Printing houses spread knowledge',tier:3,req:'writing',icon:'▤'},
+{id:'sanitation',era:'industrial',name:'Public sanitation',desc:'Unlock waterworks and healthier growing cities',tier:3,req:'architecture',icon:'≈'},
+{id:'steam',era:'industrial',name:'Steam power',desc:'Unlock railway and mechanised production',tier:3,req:'currency',icon:'⚙'},
+{id:'electricity',era:'industrial',name:'Electricity',desc:'Unlock the national power grid',tier:4,req:'steam',icon:'ϟ'}
 ];
+export const ERAS=Object.freeze([
+ {id:'foundations',name:'Foundations'},
+ {id:'classical',name:'Classical'},
+ {id:'renaissance',name:'Renaissance'},
+ {id:'industrial',name:'Industrial'}
+]);
+export function technologyEras(s){
+ const known=new Set(s.techs);
+ return ERAS.map(e=>{const techs=TECHS.filter(t=>t.era===e.id);return {...e,total:techs.length,known:techs.filter(t=>known.has(t.id)).length}})
+}
 export const PROJECTS={
  traveler:{name:'Atlas Jackson',cost:0,type:'hero',icon:'✧',desc:'Time traveler · limited battery and modest combat ability'},
  warrior:{name:'Infantry',cost:16,type:'unit',icon:'⚔',desc:'Close-range frontline troops · strong defense'},
@@ -31,6 +44,9 @@ export const PROJECTS={
  workshop:{name:'Workshop',cost:22,type:'building',icon:'⚙',req:'masonry',desc:'+3 production; +1 per adjacent mine'},
  market:{name:'Market',cost:25,type:'building',icon:'◉',req:'currency',desc:'+3 gold; +1 per adjacent trade tile'},
  library:{name:'Library',cost:28,type:'building',icon:'▤',req:'writing',desc:'+3 science; +1 per adjacent mountain'},
+ foundry:{name:'Foundry',cost:30,type:'building',icon:'⚒',req:'metallurgy',desc:'+2 production; +2 per worked ore mine'},
+ press:{name:'Printing House',cost:35,type:'building',icon:'▤',req:'printing',desc:'+3 science; another +2 with a library'},
+ waterworks:{name:'Waterworks',cost:40,type:'building',icon:'≈',req:'sanitation',desc:'+3 food; +2 gold at population 5 or higher'},
  monument:{name:'Monument',cost:24,type:'building',icon:'▲',req:'masonry',desc:'Stronger territorial influence'},
  canal:{name:'Grand Canal',cost:55,type:'megaproject',icon:'≈',req:'sailing',desc:'+2 food and +2 gold to all cities'},
  greatlibrary:{name:'Great Library',cost:58,type:'megaproject',icon:'▤',req:'writing',desc:'+2 science to every city'},
@@ -38,6 +54,7 @@ export const PROJECTS={
  railway:{name:'Transcontinental Railway',cost:75,type:'megaproject',icon:'═',req:'steam',desc:'+2 production per city; easier land travel'},
  powergrid:{name:'National Power Grid',cost:95,type:'megaproject',icon:'ϟ',req:'electricity',desc:'+4 production to every city'},
  observatory:{name:'Great Observatory',cost:60,type:'megaproject',icon:'✦',req:'architecture',desc:'+20 prestige and a wonder'},
+ archive:{name:'National Archive',cost:82,type:'megaproject',icon:'▤',req:'printing',desc:'+1 science to every city; +2 more in cities with a Printing House'},
  celestial:{name:'Celestial Atlas',cost:80,type:'megaproject',icon:'☼',req:'astronomy',desc:'Complete to win with 3 cities'}
 };
 export const RIVALS=[{name:'Aster',color:'#d6a66a',symbol:'A',leader:'Empress Lyra',trait:'Merchant · favours trade'}, {name:'Vale',color:'#c99ccd',symbol:'V',leader:'Sage Iona',trait:'Scholar · researches rapidly'}, {name:'Marrow',color:'#ec826b',symbol:'M',leader:'King Rowan',trait:'Expansionist · builds fast'}];
@@ -246,7 +263,7 @@ export function treatyIncome(engine,s,c){
 export function treatyReport(engine,s,kind){const total=[0,0,0,0];for(const c of s.cities){const v=treatyYield(engine,s,c,kind);for(let i=0;i<4;i++)total[i]+=v[i]}return total}
 export const treatyChoice=focus=>focus==='commerce'?'commerce':focus==='science'?'knowledge':focus==='growth'||focus==='expansion'?'provision':'standard';
 export const renegotiateReady=(s,r)=>activeTreaty(r)&&s.turn>=(r.tradeSince??0)+5;
-export function economy(engine,s,map,c,own=owners(s)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let ranked=tiles.filter(k=>k!==c.tile).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...ranked.slice(0,Math.min(c.pop,5)).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>s.improvements[k]==='mine').length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);adjusted=societyYields(s,adjusted);const bonuses=leaderYields(s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
+export function economy(engine,s,map,c,own=owners(s)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let ranked=tiles.filter(k=>k!==c.tile).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...ranked.slice(0,Math.min(c.pop,5)).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>s.improvements[k]==='mine').length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=societyYields(s,adjusted);const bonuses=leaderYields(s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
 const victoryNames=['Conquest victory','Celestial victory','Federation victory','Gateway victory','Heritage victory'];
 const campaignFacts=(s,map)=>({
  cities:s.cities.length,rivalsLeft:s.rivals.filter(r=>!r.defeated).length,

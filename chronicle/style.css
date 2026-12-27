@@ -405,3 +405,12 @@ dialog .production-choice{grid-template-columns:minmax(0,1fr) 66px}
 dialog .production-choice .production-cost small{white-space:normal;overflow-wrap:normal}
 @media(max-width:359px){dialog .production-choice{grid-template-columns:minmax(0,1fr) 50px}.build-option .project-copy>span:last-child strong{font-size:13px}}
 .research-plan .planned-row{grid-template-columns:18px minmax(0,1fr) 38px}.research-plan .planned-head button{padding:3px 8px;min-height:34px;font-size:11px}.research-plan .small-note{margin:5px 0 2px}.tech-copy .tech-route{color:#e8c78f;font-size:10px}.tech-cost small{white-space:normal}.research-plan .planned-row button{color:#e1d1b9}
+
+/* Compact era progress is independent of the timeline's arrival year. */
+.era-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.era-overview>div{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 2px;align-items:center;background:#161d23;border:1px solid #454337;border-radius:5px;padding:6px}
+.era-overview small{font-size:10px;color:#d2cbbd;overflow-wrap:anywhere}.era-overview b{font-size:10px;color:#f1dcaa}
+.era-track{height:3px;grid-column:1/-1;background:#333d42;border-radius:2px;overflow:hidden}.era-track i{display:block;background:#dbb971;height:100%}
+.era-heading{font:600 13px Georgia,serif;color:#d9c295;margin:14px 0 4px}
+.project-emblem{width:44px;height:55px;flex:none;background:linear-gradient(145deg,#2e2a22,#18252b);color:#efcf86;border-color:#897348}
+@media(max-width:400px){.era-overview>div{grid-template-columns:1fr;gap:3px}.era-overview small{font-size:10px}.era-overview b{font-size:11px}}
