@@ -360,3 +360,18 @@ test('renegotiation costs gold, respects cooldown, detaches income on war and pr
  const war=go(E,next,{type:'war',rival:0});assert(!G.activeTreaty(war.rivals[0]));assert.deepEqual(G.treatyIncome(E,war,war.cities[0]),[0,0,0,0]);assert.equal(war.rivals[0].tradeType,undefined);
  const legacy=G.clone(base);delete legacy.rivals[0].tradeType;assert.equal(G.treatyKind(legacy.rivals[0]),'standard');assert.deepEqual(G.treatyYield(E,legacy,c,'standard'),[0,0,2,0]);
 });
+
+test('production and research ETA use actual rule behavior and never invent income',()=>{
+ assert.deepEqual(G.projectEstimate(E,3,4,15),{turns:3,left:12,stalled:false});
+ assert.deepEqual(G.projectEstimate(E,15,0,15),{turns:1,left:0,stalled:false});
+ assert.deepEqual(G.projectEstimate(E,0,0,15),{turns:null,left:15,stalled:true});
+ assert.equal(G.projectEstimate(E,0,1,200,5).beyond,5);
+ assert.deepEqual(G.researchEstimate(2,0,10),{left:8,turns:null,stalled:true});
+ assert.deepEqual(G.researchEstimate(10,0,10),{left:0,turns:1,stalled:false});
+ assert.equal(G.researchEstimate(4,3,10).turns,2);
+});
+test('growth forecasts distinguish stalled and longer-horizon growth',()=>{
+ const capped=G.growthEstimate(E,{pop:12,food:20},10);assert(capped.capped);
+ const stalled=G.growthEstimate(E,{pop:5,food:0},0);assert(stalled.stalled);
+ const slow=G.growthEstimate(E,{pop:11,food:0},23,5);assert.equal(slow.beyond,5);assert(!slow.stalled);
+});
