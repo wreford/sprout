@@ -1,7 +1,7 @@
 // Presentation/read model for Atlas, sharing the authoritative movement and
 // expedition rules. A selected gate is stable; no hidden map tiles, implicit
 // purchases, or completed expeditions are ever revealed/repeated.
-import * as G from './game-model.js?v=80-pantheons';
+import * as G from './game-model.js?v=84-city-states';
 
 const cache=new WeakMap();
 function routeData(engine,s,map){

@@ -2,8 +2,8 @@
 // the same endTurn on the same rules, so its answer is the one the page would
 // have reached itself.
 import {createEngine} from './engine.js?v=80-pantheons';
-import * as G from './game-model.js?v=80-pantheons';
-import {endTurn} from './turn-flow.js?v=80-pantheons';
+import * as G from './game-model.js?v=84-city-states';
+import {endTurn} from './turn-flow.js?v=84-city-states';
 let engine=null,land=null,landKey='',line=Promise.resolve();
 async function play({id,source,state,auto,fresh}){
  try{

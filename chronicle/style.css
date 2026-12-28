@@ -530,3 +530,14 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 #music-track{display:block;width:100%;min-height:44px;margin:6px 0 12px;padding:7px 10px;color:#e5dfd1;background:#151d25;border:1px solid #766952;border-radius:5px}
 .audio-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
 .audio-previews button{min-height:44px;padding:5px;font-size:13px}
+
+/* Independent city cards are quiet, compact and have the same dark visual grammar. */
+.city-state-list{margin:1rem 0;display:grid;gap:.5rem}
+.city-state-list h3{margin:.25rem 0;color:#e8d4a8}.city-state-list h3 small{font:500 .74em system-ui;color:#a9b8bd;float:right}
+.city-state-row{display:grid;grid-template-columns:64px minmax(0,1fr) 15px;align-items:center;gap:10px;text-align:left;width:100%;padding:8px;border:1px solid #655b46;border-radius:6px;background:#121b22;color:#eae0ca;min-height:80px}
+.city-state-row img{width:64px;height:64px;object-fit:cover;border-radius:4px}
+.city-state-row strong,.city-state-row small,.city-state-row b{display:block;overflow-wrap:anywhere}
+.city-state-row small{font-size:.78rem;color:#b2c1c6;margin:3px 0}.city-state-row b{font-size:.81rem;color:#c7e3b1}
+.city-state-hero{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;margin-bottom:12px}
+.city-state-hero img{width:104px;aspect-ratio:1;object-fit:cover;border:1px solid #655b46;border-radius:5px}.city-state-hero h2{margin:3px 0 8px}.city-state-hero small{color:#c7b993}
+.city-state-reward{padding:12px;border-left:3px solid #b5d2a0;background:#162b2b;border-radius:5px}.city-state-reward strong,.city-state-reward small{display:block;color:#d0e8c2}.city-state-reward small{font-size:.8em;margin-top:5px}

@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
 import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=80-pantheons';
-import * as G from './game-model.js?v=80-pantheons';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=80-pantheons';
+import * as G from './game-model.js?v=84-city-states';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=84-city-states';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -56,6 +56,11 @@ function cityRegistry(s){
 export function collectWatchEvents(before,after,map,battles=[]){
  const events=[],add=(kind,title,detail,tile,priority,extra={})=>events.push({kind,title,detail,tile,priority,turn:after.turn,...extra});
  const oldCities=cityRegistry(before),newCities=cityRegistry(after),capital=G.originTile(after);
+ const knownBefore=new Set(G.knownCityStates(before).map(c=>c.id));
+ for(const c of G.knownCityStates(after)){
+  if(G.hasCityStatePact(after,c.id)&&!G.hasCityStatePact(before,c.id))add('city-state',c.name+' signs a compact',G.CITY_STATE_TYPES[c.type].text,c.tile,(before.cityStatePacts||[]).length?89:96,{cityStateType:c.type});
+  else if(!knownBefore.has(c.id))add('city-state',c.name+' discovered',G.CITY_STATE_TYPES[c.type].name+' · '+G.CITY_STATE_TYPES[c.type].quest,c.tile,knownBefore.size?70:89,{cityStateType:c.type});
+ }
  const captured=new Set();
  function capture(event,leader){
   captured.add(event.id);add('capture',event.to+' captures '+event.city,event.city+' passes from '+event.from+' to '+event.to+'.',event.tile,93,{leader})
@@ -109,7 +114,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce','hero-command'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
- const art=event.kind==='research'&&event.tech==='astronomy'?{file:'atlas-breakthrough-v72.webp',index:0,cols:1,rows:1}:event.kind==='research-insight'?{file:'atlas-insight-v68.webp',index:0,cols:1,rows:1}:event.kind==='opening-find'?{file:G.OPENING_FINDS[event.find].art,index:0,cols:1,rows:1}:event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
+ const art=event.kind==='city-state'&&G.CITY_STATE_TYPES[event.cityStateType]?{file:G.CITY_STATE_TYPES[event.cityStateType].art,index:0,cols:1,rows:1}:event.kind==='research'&&event.tech==='astronomy'?{file:'atlas-breakthrough-v72.webp',index:0,cols:1,rows:1}:event.kind==='research-insight'?{file:'atlas-insight-v68.webp',index:0,cols:1,rows:1}:event.kind==='opening-find'?{file:G.OPENING_FINDS[event.find].art,index:0,cols:1,rows:1}:event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant:event.relicFamily||event.boonType||event.companion?3:variant,companion:G.COMPANIONS[event.companion]?.art??null,leader:event.leader||null,boon:event.boonType?['food','production','heal','survey'].indexOf(event.boonType):null,relic:event.relicFamily?G.RELIC_FAMILIES.findIndex(f=>f.id===event.relicFamily):null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }

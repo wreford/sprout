@@ -465,3 +465,9 @@ pantheon-yield : [kind count amount strength |
   bonus : count * amount * strength
   [if (kind = 0) [bonus, 0], if (kind = 1) [bonus, 0], if (kind = 2) [bonus, 0], if (kind = 3) [bonus, 0]]
 ]
+
+-- Independent cities contribute a fixed vector to the capital; benefit strength
+-- is independent of city-state density and founding traditions.
+city-state-yield : [food prod gold science strength |
+ [food * strength, prod * strength, gold * strength, science * strength]
+]

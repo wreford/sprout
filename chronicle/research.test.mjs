@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {existsSync,statSync} from 'node:fs';
-import * as G from './game-model.js?v=80-pantheons';
+import * as G from './game-model.js?v=84-city-states';
 import {TECH_ART,techPicture,atCurrentRate,rateNote,unlockLine} from './research-view.js?v=80-pantheons';
 test('the four opening discoveries have paintings and every other one keeps its symbol',()=>{
  assert.deepEqual(Object.keys(TECH_ART).sort(),G.TECHS.filter(t=>!t.req&&t.era==='foundations'&&t.id!=='bronze').map(t=>t.id).sort());

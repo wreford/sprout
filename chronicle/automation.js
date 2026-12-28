@@ -1,6 +1,6 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=80-pantheons'
+import * as G from './game-model.js?v=84-city-states'
 import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=80-pantheons'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
@@ -13,7 +13,7 @@ export function exactVisibleRoute(engine,s,map,u,tile){
  const route=G.travelPlan(engine,s,map,u.tile,{to:tile,knownOnly:true}).route(tile);return route?.length?route:null
 }
 function legalSettle(s,map,tile,own=G.owners(s)){
- if(!dry(map[tile].terrain)||own[tile]>0)return false;
+ if(!dry(map[tile].terrain)||own[tile]>0||!G.cityStateSettlementClear(s,tile,G.geometryOf(s)))return false;
  const {distance}=G.geometryOf(s),far=c=>distance(c.tile,tile)>=3;return s.cities.every(far)&&s.rivals.every(r=>r.cities.every(far))
 }
 export function homeCity(s,u){const geo=G.geometryOf(s);return s.cities.find(c=>c.id===u.home)||s.cities.slice().sort((a,b)=>geo.distance(a.tile,u.tile)-geo.distance(b.tile,u.tile)||a.id-b.id)[0]}
@@ -275,6 +275,7 @@ export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=
  let state=initial;const steps=[],idle=[],motions=[],battles=[],counts={research:0,project:0,move:0,improve:0,settle:0,trade:0,attack:0,fortify:0}
  const attempt=order=>{if(!order||steps.length>=limit)return false;const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);if(out.battle)battles.push(out.battle);counts[order.type]=(counts[order.type]||0)+1;return true}
  if(state.victory)return {state,steps,counts,idle,motions,battles}
+ if(settings.allowTrade&&settings.envoys)attempt(G.cityStateOrder(state,settings.focus));
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings).choice?.order)
  for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(c.project&&G.availableProject(state,c,c.project,map))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local).choice?.order)}
  for(const original of [...state.units]){

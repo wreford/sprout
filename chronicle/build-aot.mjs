@@ -5,7 +5,7 @@ const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
 const trace=C.traceAot()
 const e=await createEngine(read,{cache:false,aot:false})
 const fixtures=[
- ['pantheon-yield',[0,2,1,10]],['pantheon-yield',[3,3,1,3]],
+ ['city-state-yield',[3,2,2,2,10]],['pantheon-yield',[0,2,1,10]],['pantheon-yield',[3,3,1,3]],
  ['tile-yield',['grass','grain','farm',0]],
  ['tile-yield',['water','fish','none',1]],
  ['tile-yield',['hill','ore','mine',1]],

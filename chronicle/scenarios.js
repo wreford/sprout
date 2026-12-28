@@ -1,3 +1,4 @@
+import {normalizeCityStateDensity,normalizeCityStateStrength} from './city-states.js?v=84-city-states';
 import {normalizePantheonStrength} from './pantheons.js?v=80-pantheons';
 import {WORLD_SIZES,worldSize} from './world-geometry.js?v=80-pantheons';
 import {PACES} from './pace.js?v=80-pantheons';
@@ -35,6 +36,7 @@ export function scenarioSettings(input={},regions=[]){
   era:Object.hasOwn(START_ERAS,x.era)?x.era:preset.era,
   difficulty:Object.hasOwn(DIFFICULTIES,x.difficulty)?x.difficulty:preset.difficulty,
   rivals,...(size==='compact'?{}:{size}),...(input.pantheonStrength!==undefined?{pantheonStrength:normalizePantheonStrength(input.pantheonStrength)}:{}),
+  ...(input.cityStateDensity!==undefined?{cityStateDensity:normalizeCityStateDensity(input.cityStateDensity),cityStateStrength:normalizeCityStateStrength(input.cityStateStrength)}:{}),
   victory:Object.hasOwn(VICTORIES,x.victory)?x.victory:preset.victory,
   turnLimit:[80,100,120,150,200].includes(Number(x.turnLimit))?Number(x.turnLimit):preset.turnLimit}
 }
