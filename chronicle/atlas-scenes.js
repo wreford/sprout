@@ -1,5 +1,6 @@
 // Each original illustration is independent; only the one needed is loaded.
 export const ATLAS_SCENES=Object.freeze({
+ 'astronomy-breakthrough':{title:'The heavens open',file:'atlas-breakthrough-v72.webp',caption:'The stars belong to every age. Astronomy makes a celestial victory project possible.'},
  'research-insight':{title:'The wisdom of experience',file:'atlas-insight-v68.webp',caption:'The knowledge Atlas finds in this world changes what her civilization is able to discover. Each inspiration reduces the science needed for a real technology.'},
  'companion-mastery':{title:'The work of many hands',file:'atlas-companion-mastery-v66.webp',caption:'The people Atlas rescued have found their own place in this new history. Their skills grow through the work they choose to do.'},
  'hero-command':{title:'Those who stand together',file:'atlas-rally-v65.webp',caption:'Atlas discovers that courage can be carried from one world into another.'},
@@ -48,6 +49,7 @@ export function atlasMoments(s){
  if(s.goldenAge?.earned?.some(x=>x.turn!==null))moments.push('golden-age');
  if((s.attunedGates||[]).length||(s.expeditions||[]).length)moments.push('gate');
  if(s.techs.length)moments.push('research');
+ if(s.techs.includes('astronomy'))moments.push('astronomy-breakthrough');
  if(s.rivals.some(r=>r.treaty))moments.push('trade');
  if(s.maritimeTrade)moments.push('maritime-commerce');
  if(s.domesticTrade)moments.push(s.domesticTrade.kind==='rail'?'domestic-rail':'domestic-commerce');
