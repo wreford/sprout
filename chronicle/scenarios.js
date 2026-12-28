@@ -1,5 +1,5 @@
-import {WORLD_SIZES,worldSize} from './world-geometry.js?v=70-research-20261228';
-import {PACES} from './pace.js?v=70-research-20261228';
+import {WORLD_SIZES,worldSize} from './world-geometry.js?v=71-orders-20261228';
+import {PACES} from './pace.js?v=71-orders-20261228';
 // Scenario presets are data, not alternative engines. All use the same game rules.
 export const START_ERAS=Object.freeze({
  random:{name:'Random age',year:null,step:25},
