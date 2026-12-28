@@ -1,0 +1,16 @@
+/* Atlas: calm, readable status above her ordinary unit controls. */
+.atlas-mission{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ gap:.4rem .55rem;margin:.45rem 0;padding:.55rem .65rem;
+ border:1px solid #a48a5360;border-left:3px solid #d9bd7d;
+ background:linear-gradient(105deg,#29291f,#121c27 70%);border-radius:6px;
+}
+.atlas-mission strong,.atlas-mission small{display:block;overflow-wrap:anywhere}
+.atlas-mission strong{font-size:.87rem;color:#f4dda0}
+.atlas-mission small{font-size:.76rem;line-height:1.35;color:#d6dce2;margin-top:.15rem}
+.atlas-mission button,.atlas-gate-card button{min-height:44px;padding:.4rem .7rem;white-space:normal}
+.atlas-mission button.primary{grid-column:1/-1}
+.atlas-gate-card{display:grid;gap:.3rem;padding:.6rem;margin:.4rem 0;background:#111923;border:1px solid #52616e;border-radius:6px}
+.atlas-gate-card strong{color:#f4dda0}
+.atlas-gate-card small{color:#d6dce2}
+.atlas-gate-card .button-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}

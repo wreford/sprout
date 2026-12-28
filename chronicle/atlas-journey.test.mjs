@@ -1,0 +1,30 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {createEngine} from './engine.js';import * as G from './game-model.js';
+import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasGatesMenu} from './atlas-journey.js';
+const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
+function setup(){
+ const s=G.clone(G.newLanding(824201,{id:'gateway',region:'aegean',victory:'sandbox',pace:'marathon'})),map=G.campaignMap(s),hero=s.units.find(u=>u.type==='traveler'),site=s.gateSites[0];s.explored=map.map(t=>t.i);return {s,map,hero,site}
+}
+test('no ruins known keeps a readable gate control without fog leakage',()=>{
+ const {s,map}=setup();s.explored=s.explored.filter(k=>!map[k].site);const q=atlasJourneyStatus(E,s,map);assert.equal(q.gates.length,0);assert.equal(q.action,null);assert.match(q.detail,/Explore/);assert.match(atlasJourneyCard(E,s,map),/Gates/);assert.doesNotMatch(atlasGatesMenu(E,s,map),/data-do="locate-gate"/)
+});
+test('nearby dormant target offers actual legal awakening, then explains cooldown and movement',()=>{
+ const {s,map,hero,site}=setup();hero.tile=site;const q=atlasJourneyStatus(E,s,map,site);assert.equal(q.action.type,'attune-gate');
+ const out=G.transition(E,s,map,q.action);assert.equal(out.error,'');assert(out.state.attunedGates.includes(site));
+ const rested=G.clone(out.state);rested.units.find(u=>u.type==='traveler').mp=0;const r=atlasJourneyStatus(E,rested,map,site);assert.equal(r.action,null);assert.match(r.detail,/Next turn|ready in/);
+});
+test('exact gate selection advances via the known legal route and cannot leak a second target',()=>{
+ const {s,map,hero}=setup();const site=s.gateSites.find(t=>G.geometryOf(s).distance(hero.tile,t)>3);assert(site!==undefined);
+ const q=atlasJourneyStatus(E,s,map,site);assert.equal(q.gate.tile,site);assert.equal(q.action?.type,'move');assert.equal(q.action.gate,site);assert.equal(q.action.knownOnly,true);
+ const result=G.transition(E,s,map,q.action);assert.equal(result.error,'');assert(result.state.units.find(u=>u.id===hero.id).mp<hero.mp);
+ const hidden=G.clone(s);hidden.explored=hidden.explored.filter(k=>k!==site);assert.equal(atlasJourneyAction(E,hidden,map,site),null)
+});
+test('held Atlas stays asleep, known gate and reason remain visible',()=>{
+ const {s,map,hero,site}=setup();hero.tile=site;hero.held=true;const q=atlasJourneyStatus(E,s,map,site);assert.match(q.detail,/Wake/);assert.equal(atlasJourneyAction(E,s,map,site),null);assert.match(atlasJourneyCard(E,s,map,site),/Gates/);
+});
+test('an awakened gate with zero relic charge or a visited destination is not actionable',()=>{
+ const {s,map,hero,site}=setup();hero.tile=site;s.attunedGates=[site];s.traveler.charge=0;
+ let q=atlasJourneyStatus(E,s,map,site);assert.match(q.detail,/Needs 1 relic charge/);assert.equal(q.action,null);
+ const next=G.clone(s);next.traveler.charge=6;next.expeditions=[{world:G.dimensionFor(next,site).id,turn:next.turn}];
+ q=atlasJourneyStatus(E,next,map,site);assert(q.gate.visited);assert.equal(q.action,null);
+});
