@@ -1,0 +1,71 @@
+// Atlas is the narrative constant. The civilization is not her inventory.
+// These definitions describe successor campaigns; the engine owns transition,
+// save migration, remapping unit ids and actual carryover effects.
+const chapters=[
+ {id:'stranded',name:'I · Stranded',art:'atlas-foundation-v29.webp',scenario:'random',era:'random',region:'random',size:'compact',rivals:3,
+  intro:'The gate falls silent. Atlas must convince people who have never seen her world that tomorrow is worth building.',
+  clue:'A familiar symbol appears on a stone that was old before she arrived.',
+  goals:[['cities',2],['discoveries',4],['worlds',1]]},
+ {id:'first-gate',name:'II · The First Gate',art:'atlas-gate-v29.webp',scenario:'gateway',era:'classical',region:'random',size:'large',rivals:6,
+  intro:'What looked like a broken machine is part of a network. The stories of other worlds may be records of journeys already taken.',
+  clue:'A traveller’s mark recurs beneath the doorway. The handwriting is almost hers.',
+  goals:[['cities',3],['discoveries',7],['worlds',3]]},
+ {id:'roads',name:'III · Roads of the Twelve',art:'atlas-resource-accord-v54.webp',scenario:'navigation',era:'classical',region:'aegean',size:'grand',rivals:12,
+  intro:'The gate has scattered knowledge and people among rival kingdoms. Atlas needs a civilization that can make peace as effectively as it wages war.',
+  clue:'Three independent maps describe the same impossible island. None of the mapmakers has met the others.',
+  goals:[['cities',4],['discoveries',10],['pacts',3],['domestic',1]]},
+ {id:'archive',name:'IV · The Broken Archive',art:'atlas-archive-v41.webp',scenario:'random',era:'renaissance',region:'random',size:'large',rivals:8,
+  intro:'A chronicle contains fragments of her own journal, long before she wrote them. If history can remember someone who has not yet arrived, perhaps it can also forget.',
+  clue:'Someone has erased every reference to the final doorway except an illustration of the sky.',
+  goals:[['cities',3],['discoveries',15],['archive',1],['worlds',2]]},
+ {id:'far-shore',name:'V · The Far Shore',art:'atlas-maritime-v61.webp',scenario:'maritime',era:'industrial',region:'aegean',size:'grand',rivals:12,
+  intro:'The route home follows the sea roads. The ruined map links lost continents, improbable islands and the stories she once read as a child.',
+  clue:'The chart is not a map of the sea. It is a map of choices.',
+  goals:[['cities',4],['discoveries',18],['maritime',1],['worlds',2]]},
+ {id:'home',name:'VI · Home',art:'atlas-breakthrough-v72.webp',scenario:'gateway',era:'modern',region:'random',size:'grand',rivals:12,
+  intro:'The last gate offers a way back, but no proof that the world beyond it is the world Atlas left. She can go home, or stay to see what this world becomes.',
+  clue:'The last page is blank. For the first time, the book does not know what happens next.',
+  goals:[['cities',4],['worlds',6],['celestial',1],['discoveries',22]]}
+]
+export const SAGA_CHAPTERS=Object.freeze(chapters.map(x=>Object.freeze({...x,goals:Object.freeze(x.goals.map(Object.freeze))})))
+const labels={cities:'Cities established',discoveries:'Technologies discovered',worlds:'Different worlds explored',pacts:'Active peaceful pacts',domestic:'Domestic trade route',archive:'Completed Archive',maritime:'Maritime trade route',celestial:'Completed Celestial Atlas'}
+export const chapterOf=id=>SAGA_CHAPTERS.find(x=>x.id===id)??SAGA_CHAPTERS[0]
+export function chapterSettings(id,overrides={}){
+ const q=chapterOf(id)
+ // Explicit chapter goal is separate from the civilization's ordinary standings.
+ // Free play prevents the normal scenario's victory rule from ending this story.
+ return {id:q.scenario,era:q.era,region:q.region,size:q.size,rivals:q.rivals,pace:'marathon',victory:'sandbox',turnLimit:150,...overrides}
+}
+export function chapterFacts(s){
+ const cities=s.cities??[],buildings=new Set(cities.flatMap(c=>c.buildings??[]))
+ return {cities:cities.length,discoveries:new Set(s.techs??[]).size,worlds:new Set((s.expeditions??[]).map(e=>e.world)).size,
+ pacts:(s.rivals??[]).filter(r=>r.treaty&&!r.war&&!r.defeated).length,domestic:Number(!!s.domesticTrade),maritime:Number(!!s.maritimeTrade),archive:Number(buildings.has('archive')),celestial:Number(buildings.has('celestial'))}
+}
+export function chapterProgress(s,id=s.sagaChapter??'stranded',{siteCount=Infinity}={}){
+ const chapter=chapterOf(id),facts=chapterFacts(s)
+ const goals=chapter.goals.map(([key,target])=>{
+  // Older random worlds could have fewer doorways or rivals. Retain their game,
+  // and scale only those geographic requirements; never invent discoveries.
+  const max=key==='worlds'?siteCount:key==='pacts'?(s.rivals??[]).length:Infinity
+  const need=Math.min(target,max)
+  return {key,label:labels[key],value:facts[key],target:need,done:facts[key]>=need}
+ })
+ const atlasAlive=(s.units??[]).some(u=>u.type==='traveler'),complete=atlasAlive&&goals.every(q=>q.done)
+ const idx=SAGA_CHAPTERS.indexOf(chapter)
+ return {chapter,goals,complete,atlasAlive,next:SAGA_CHAPTERS[idx+1]??null}
+}
+// All memories are kept, even if the player takes only a limited set of tools.
+// Never pass these as new-world expeditions: those affect world-specific gates.
+export function journeyMemories(s){
+ const artifacts=[...new Map((s.expeditions??[]).map(e=>[e.world,{id:e.world,artifact:e.artifact,choice:e.choice,turn:e.turn}])).values()]
+ const companions=[...new Map((s.units??[]).filter(u=>u.companion).map(u=>[u.companion,{id:u.companion,type:u.type,xp:u.xp??0,mastery:u.mastery??null}])).values()]
+ return {seed:s.seed,turn:s.turn,arrival:s.arrival??null,outcome:s.victory||s.campaign?.achieved||null,artifacts,companions,knowledge:[...new Set(s.techs??[])],cityNames:(s.cities??[]).map(c=>c.name)}
+}
+export function carryoverOffer(s){
+ const memory=journeyMemories(s)
+ return {memory,limits:{artifacts:2,companions:1,knowledge:1},artifacts:memory.artifacts,companions:memory.companions,knowledge:memory.knowledge}
+}
+export function selectCarryover(s,choice={}){
+ const offer=carryoverOffer(s),choose=(available,asked,max,key=x=>x.id)=>[...new Set(asked??[])].map(id=>available.find(o=>key(o)===id)).filter(Boolean).slice(0,max)
+ return {artifacts:choose(offer.artifacts,choice.artifacts,2),companions:choose(offer.companions,choice.companions,1),knowledge:choose(offer.knowledge,choice.knowledge,1,x=>x)}
+}

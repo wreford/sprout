@@ -1,0 +1,10 @@
+# Atlas Saga: chapter contract
+
+Six chapter definitions and tested, pure progress/selection functions are in atlas-saga.js. They use existing scenario presets and artwork. Integration is pending; this document is a design contract, not a playable feature.
+
+- Each chapter has its own full save, branches, map, seed, scenario settings and active Sprout rules. Chapter selection must refresh geometry, UI, worker and settings. Keep prior chapters independently accessible; do not reuse the same-world Fork as a chapter switch.
+- Older saves begin as Stranded without mutating the save. The first chapter may finish in that existing map. Later chapters use the scenario settings in the module, Marathon, and independent narrative goals rather than ordinary standings. Allow explicit stay, travel, or revisit. No automatic reset or transfer.
+- `chapterProgress` checks actual completed goals and living Atlas; scale site and rival goals only when an older map cannot support the original target. Test each scenario with actual rules, including reachable gateways, goals, and victory eligibility. Ordinary conquest defeat still permits rewind.
+- `journeyMemories` records each chapter's complete history of earned relics, living named companions, learned technology identities and city names. `selectCarryover` validates and caps explicit selections to two relics, one companion, and one knowledge memory. All memories remain visible.
+- Do not copy old expeditions, cities, gold, production, tile numbers, research queues or raw unit ids into a new world. Old expeditions would mark world destinations visited and generate inappropriate local yields. Store portable relic identities separately, with modest benefits, remap a selected companion to a new unit id on legal land, and grant one modest research inspiration rather than an entire tech tree.
+- Implement atomic chapter creation/return, a persistent ledger, progress and carryover preview, and save/reload/return tests. Each world plays at a deliberate pace with meaningful milestones, not a duration gate alone. Keep Atlas's journal and story clues optional and sparse.
