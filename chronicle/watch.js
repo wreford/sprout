@@ -1,9 +1,9 @@
-import {portraitAtlas} from './leaders.js?v=63-deep-expeditions-20261228';
-import {HOME_SCENES} from './home-art.js?v=63-deep-expeditions-20261228';
-import * as G from './game-model.js?v=63-deep-expeditions-20261228';
-import {mountMap} from './map-view.js?v=63-deep-expeditions-20261228';
-import {ATLAS_SCENES} from './atlas-scenes.js?v=63-deep-expeditions-20261228';
-import {sceneRecipe} from './watch-model.js?v=63-deep-expeditions-20261228';
+import {portraitAtlas} from './leaders.js?v=64-companions-20261228';
+import {HOME_SCENES} from './home-art.js?v=64-companions-20261228';
+import * as G from './game-model.js?v=64-companions-20261228';
+import {mountMap} from './map-view.js?v=64-companions-20261228';
+import {ATLAS_SCENES} from './atlas-scenes.js?v=64-companions-20261228';
+import {sceneRecipe} from './watch-model.js?v=64-companions-20261228';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
@@ -27,7 +27,7 @@ function showScene(event){
  const recipe=sceneRecipe(event,state),art=$('scene-image'),portrait=$('scene-portrait');
  if(recipe.art){const {file,index,cols,rows}=recipe.art;art.style.backgroundImage='url("art/'+file+'")';art.style.backgroundSize=(cols*100)+'% '+(rows*100)+'%';art.style.backgroundPosition=(cols>1?(index%cols)*(100/(cols-1)):50)+'% '+(rows>1?Math.floor(index/cols)*(100/(rows-1)):50)+'%'}
  else {const a=ATLAS_SCENES[recipe.atlas]||ATLAS_SCENES.legacy;art.style.backgroundImage='url("art/'+a.file+'")';art.style.backgroundPosition='center';art.style.backgroundSize='cover'}
- portrait.hidden=true;portrait.classList.toggle('relic-portrait',(Number.isInteger(recipe.relic)&&recipe.relic>=0)||(Number.isInteger(recipe.boon)&&recipe.boon>=0));if(Number.isInteger(recipe.relic)&&recipe.relic>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/relic-resonance-v62.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.relic%2)*100+'% '+Math.floor(recipe.relic/2)*100+'%'}else if(Number.isInteger(recipe.boon)&&recipe.boon>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/expedition-boons-v63.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.boon%2)*100+'% '+Math.floor(recipe.boon/2)*100+'%'}else if(recipe.leader){const p=portraitAtlas(recipe.leader);if(p){portrait.hidden=false;portrait.style.backgroundImage='url("art/'+p.file+'")';portrait.style.backgroundSize='200% '+(p.rows*100)+'%';portrait.style.backgroundPosition=(p.index%2)*100+'% '+Math.floor(p.index/2)*(100/(p.rows-1))+'%'}}
+ portrait.hidden=true;portrait.classList.toggle('relic-portrait',Number.isInteger(recipe.companion)||(Number.isInteger(recipe.relic)&&recipe.relic>=0)||(Number.isInteger(recipe.boon)&&recipe.boon>=0));if(Number.isInteger(recipe.companion)){portrait.hidden=false;portrait.style.backgroundImage='url(art/companions-v64.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.companion%2)*100+'% '+Math.floor(recipe.companion/2)*100+'%'}else if(Number.isInteger(recipe.relic)&&recipe.relic>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/relic-resonance-v62.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.relic%2)*100+'% '+Math.floor(recipe.relic/2)*100+'%'}else if(Number.isInteger(recipe.boon)&&recipe.boon>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/expedition-boons-v63.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.boon%2)*100+'% '+Math.floor(recipe.boon/2)*100+'%'}else if(recipe.leader){const p=portraitAtlas(recipe.leader);if(p){portrait.hidden=false;portrait.style.backgroundImage='url("art/'+p.file+'")';portrait.style.backgroundSize='200% '+(p.rows*100)+'%';portrait.style.backgroundPosition=(p.index%2)*100+'% '+Math.floor(p.index/2)*(100/(p.rows-1))+'%'}}
  if(Number.isInteger(event.tile)&&map[event.tile]&&($('watch-reveal').checked||state.explored.includes(event.tile)))view.center(event.tile);
  try{$('scene-map').src=canvas.toDataURL('image/webp',.68)}catch{$('scene-map').removeAttribute('src')}
  panel.dataset.variant=String(recipe.variant);$('scene-title').textContent=event.title;$('scene-detail').textContent=event.detail;$('scene-time').textContent='TURN '+event.turn+' · '+G.formatYear(G.campaignYear(state));panel.hidden=false;latest=event;
@@ -71,7 +71,7 @@ function displayFrame(frame){
 }
 function start(nextSeed){
  clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=63-deep-expeditions-20261228',{type:'module'});
+ const token=++sequence;worker=new Worker('watch-worker.js?v=64-companions-20261228',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})

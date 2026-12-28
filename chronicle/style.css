@@ -483,3 +483,5 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 .expedition-risk{font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:#e6c78b;white-space:nowrap}
 .expedition-charge{display:block;color:#f1c98c!important;font-weight:600;margin-top:.3rem}
 .expedition-boon-art{display:block;width:44px;height:44px;background:url(art/expedition-boons-v63.webp) var(--bx) var(--by)/200% 200% no-repeat;flex-shrink:0}
+
+.companion-art.picture-card,.companion-art.expedition-boon-art{background:#121b21 url(art/companions-v64.webp) var(--cx) var(--cy)/200% 200% no-repeat;border:1px solid #846d46;border-radius:5px;flex-shrink:0}

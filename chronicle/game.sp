@@ -384,3 +384,14 @@ expedition-boon-value : [food production heal revealed recruit count kind charge
 gateway-campaign-goal : [cities techs worlds target |
  if ((cities >= 2) and (techs >= 5) and (worlds >= target) and (target > 0)) [1, 0]
 ]
+
+-- Named companions from distant worlds bring lasting, passive skills.
+-- Sight radius, food and production for improvements, combat defence.
+companion-stats : [kind |
+ kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 12], any, [0, 0, 0, 0]]
+]
+
+-- A rescued specialist is worth more when their permanent skill fits the plan.
+companion-value : [sight food craft defense focus |
+ (sight * (if (focus = "expansion") [12, 4])) + (food * (if (focus = "growth") [3, 1])) + (craft * (if (focus = "industry") [3, 1])) + (defense * (if (focus = "military") [2, 0.5]))
+]

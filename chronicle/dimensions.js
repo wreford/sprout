@@ -39,6 +39,12 @@ const BASE_DIMENSIONS=[
 ];
 // The adventurous route costs a second charge. Unlike the first two choices,
 // it brings something material back to the campaign, not just points.
+export const COMPANIONS=Object.freeze({
+ eloi:{name:'Elian',role:'Eloi artisan',unit:'builder',art:0,stats:[0,4,0,0]},
+ plateau:{name:'Mara',role:'Expedition guide',unit:'scout',art:1,stats:[1,0,0,0]},
+ barsoom:{name:'Sera',role:'Canal engineer',unit:'builder',art:2,stats:[0,0,5,0]},
+ roc:{name:'Idris',role:'Shipwrecked guardian',unit:'warrior',art:3,stats:[0,0,0,12]}
+});
 const DEEP_ROUTES={
  eloi:{name:'Lead a stranded craftsman to safety',detail:'A dangerous descent; a rescued artisan joins your capital.',science:4,gold:0,hp:18,artifact:'Eloi artisan’s token',recruit:'builder',family:'guardian'},
  hollow:{name:'Trace the ocean beneath the ocean',detail:'Discover a hidden route that the gate can project onto your own map.',science:7,gold:2,hp:8,artifact:'Deep-water lodestone',boon:'survey',amount:5,family:'wayfinder'},

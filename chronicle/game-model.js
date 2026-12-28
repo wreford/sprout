@@ -1,14 +1,14 @@
-import {cityHeritage} from './map-options.js?v=63-deep-expeditions-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=63-deep-expeditions-20261228';
+import {cityHeritage} from './map-options.js?v=64-companions-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=64-companions-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=63-deep-expeditions-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=64-companions-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=63-deep-expeditions-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections} from './dimensions.js?v=63-deep-expeditions-20261228';
-export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=63-deep-expeditions-20261228';
+import {recordChapter} from './atlas-scenes.js?v=64-companions-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=64-companions-20261228';
+export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=64-companions-20261228';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=63-deep-expeditions-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=64-companions-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -200,13 +200,13 @@ export function expeditionChoice(engine,s,world,index,tile=null){
  const next=counts.slice();next[fi]++;const unlocks=!flags[fi]&&!!engine.runPolicy('relic-resonance',next)[fi];
  const hero=s.units?.find(u=>u.type==='traveler'),capital=s.cities[0],charge=pick.charge||1;
  const [food,craft,heal,radius]=pick.boon?engine.runPolicy('expedition-boon',[pick.boon,pick.amount,hero?health(hero):100,hp,!!capital]):[0,0,0,0];
- const revealed=radius&&tile!==null?around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?pick.recruit:null;
- return {...pick,science,gold,hp,production:capital?production+craft:0,food,heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon))&&!capital,family:families[fi],unlocks}
+ const revealed=radius&&tile!==null?around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?pick.recruit:null,companion=recruit&&COMPANIONS[world.id]?world.id:null;
+ return {...pick,companion,perk:companion?companionPerk({companion},engine):null,science,gold,hp,production:capital?production+craft:0,food,heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon))&&!capital,family:families[fi],unlocks}
 }
 
-export function expeditionBoonText(p){
+export function expeditionBoonText(p,past=false,engine=null){
  if(!p)return '';
- return [p.food?('+'+p.food+' capital food'):'',p.production?('+'+p.production+' capital production'):'',p.heal?('+'+p.heal+' Atlas HP'):'',p.revealed?('Reveal '+p.revealed+' new hexes'):'',p.recruit?('Recruit '+PROJECTS[p.recruit].name+' at capital'):''].filter(Boolean).join(' · ')
+ return [p.food?('+'+p.food+' capital food'):'',p.production?('+'+p.production+' capital production'):'',p.heal?('+'+p.heal+' Atlas HP'):'',p.revealed?((past?'Revealed ':'Reveal ')+p.revealed+' new hexes'):'',p.recruit?((past?'Recruited ':'Recruit ')+(COMPANIONS[p.companion]?.name||PROJECTS[p.recruit].name)+' at capital'+(p.companion?' · '+(p.perk||companionPerk({companion:p.companion},engine)):'')):''].filter(Boolean).join(' · ')
 }
 export function nearbyGates(s,map){const hero=s.units.find(u=>u.type==='traveler');if(!hero)return [];return map.filter(t=>t.site&&s.explored.includes(t.i)&&distance(hero.tile,t.i)<=1&&!(s.attunedGates||[]).includes(t.i)).map(t=>t.i)}
 export function gateScience(s,engine=null){
@@ -244,7 +244,15 @@ export function recoverEcho(engine,archive,tech,branch){
  return {state:freeze(s),error:''};
 }
 export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)
-export const unitTitle=u=>unitVariant(u)?.name||PROJECTS[u?.type]?.name||'Unit'
+export const companionOf=u=>COMPANIONS[u?.companion]||null;
+const NO_COMPANION=Object.freeze([0,0,0,0]);
+export const companionStats=(u,engine=null)=>companionOf(u)?(engine?engine.runPolicy('companion-stats',u.companion):companionOf(u).stats):NO_COMPANION;
+export function companionPerk(u,engine=null){
+ const [sight,food,craft,defense]=companionStats(u,engine);
+ return [sight?'+'+sight+' sight radius':'',food?'+'+food+' home food per improvement':'',craft?'+'+craft+' home production per improvement':'',defense?'+'+defense+' defence':''].filter(Boolean).join(' · ')
+}
+export const sightRadius=(u,engine=null)=>(u.type==='scout'?2:1)+Math.max(0,Math.min(3,companionStats(u,engine)[0]));
+export const unitTitle=u=>companionOf(u)?.name||unitVariant(u)?.name||PROJECTS[u?.type]?.name||'Unit'
 export const projectTitle=(s,type)=>historicProjectTitle(s,type,PROJECTS[type]?.name||type)
 export const veteranXP=u=>Math.max(0,Math.min(12,Number(u?.xp)||0))
 export const veteranRank=(u,engine=null)=>{const xp=veteranXP(u);return engine?.source?.includes('veteran-rank :')?engine.run('veteran-rank',xp):xp>=10?3:xp>=6?2:xp>=3?1:0}
@@ -258,7 +266,7 @@ export const SPECIALTIES=Object.freeze({
 export const canSpecialize=u=>isMilitary(u)&&veteranXP(u)>=6&&!u.specialty;
 const NO_SPECIALTY=Object.freeze([0,0,0]);
 export const specialtyStats=(u,engine=null)=>u.specialty?(engine?engine.runPolicy('specialty-stats',u.specialty):SPECIALTIES[u.specialty]?.stats||NO_SPECIALTY):NO_SPECIALTY;
-export const combatStats=(u,engine=null)=>{const v=MILITARY[u?.type];if(!v)return null;const q=unitVariant(u),rank=veteranRank(u,engine),[attack,defense]=specialtyStats(u,engine);return {...v,attack:v.attack+(q?.attack||0)+rank*3+attack,defense:v.defense+(q?.defense||0)+rank*2+defense}}
+export const combatStats=(u,engine=null)=>{const v=MILITARY[u?.type];if(!v)return null;const q=unitVariant(u),rank=veteranRank(u,engine),[attack,defense]=specialtyStats(u,engine);return {...v,attack:v.attack+(q?.attack||0)+rank*3+attack,defense:v.defense+(q?.defense||0)+rank*2+defense+companionStats(u,engine)[3]}}
 export const health=u=>u.hp??100
 export function upgradeOffer(engine,s,u){
  const target=UPGRADES[u?.type];if(!target)return null;const p=PROJECTS[target];
@@ -855,7 +863,7 @@ case 'examine':{const b=society(s);if(!b.claim||b.claim.tested||s.science<3)retu
 case 'discard-claim':{s.society={...society(s),claim:null};break;}
 case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneLevel(s))return bad('Reach the next milestone first');s.society={...b,throne:b.throne+1,cohesion:Math.min(100,b.cohesion+3)};log(s,'The throne room becomes '+THRONES[b.throne+1][0]+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
-case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile];for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,u.type==='scout'?2:1);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
+case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine);for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
 case 'rally':{if(!u||u.type!=='traveler'||!u.mp||u.rallied)return bad('Atlas can rally once per turn');const troops=s.units.filter(q=>q.id!==u.id&&isMilitary(q)&&distance(q.tile,u.tile)<=2&&!q.rallied);if(!troops.length)return bad('No nearby troops to rally');for(const q of troops)q.rallied=true;u.mp--;u.rallied=true;log(s,'Atlas rallies nearby troops (+5 attack this turn).');break;}
 case 'attune-gate':{
  const hero=s.units.find(q=>q.type==='traveler');if(!hero||!hero.mp||!nearbyGates(s,map).includes(action.tile))return bad('Atlas must be next to an unawakened known ruin with movement remaining');
@@ -867,9 +875,9 @@ case 'expedition':{
  if(!pick.affordable)return bad('This expedition requires '+pick.charge+' relic charges');if(pick.requiresCity)return bad('Settle a city before bringing this reward home');
  const t=travelerStatus(s);hero.mp=0;hero.hp=Math.min(100,health(hero)-pick.hp+pick.heal);s.traveler={anchor:hero.id,charge:t.charge-pick.charge,max:t.max,used:t.used+pick.charge};s.science+=pick.science;s.gold+=pick.gold;if(pick.production&&s.cities[0])s.cities[0].production+=pick.production;
  if(pick.food&&s.cities[0])s.cities[0].food+=pick.food;if(pick.radius)reveal(s,g.tile,pick.radius);
- if(pick.recruit){const companion=unit(s,pick.recruit,s.cities[0].tile);companion.mp=0;s.units.push(companion)}
- s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn,...(pick.charge>1?{boon:{food:pick.food,production:pick.production,heal:pick.heal,revealed:pick.revealed,recruit:pick.recruit,charge:pick.charge}}:{})}];
- log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');
+ if(pick.recruit){const companion=unit(s,pick.recruit,s.cities[0].tile);companion.mp=0;if(pick.companion)companion.companion=pick.companion;s.units.push(companion)}
+ s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn,...(pick.charge>1?{boon:{food:pick.food,production:pick.production,heal:pick.heal,revealed:pick.revealed,recruit:pick.recruit,...(pick.companion?{companion:pick.companion,perk:pick.perk}:{}),charge:pick.charge}}:{})}];
+ log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');if(pick.companion)log(s,COMPANIONS[pick.companion].name+' joins the journey. '+companionPerk({companion:pick.companion},engine)+'.');
  if(pick.unlocks&&!(s.relicMoments||[]).some(m=>m.family===pick.family.id)){
   s.traveler.charge=Math.min(t.max,s.traveler.charge+1);
   s.relicMoments=[...(s.relicMoments||[]),{family:pick.family.id,world:g.world.id,turn:s.turn}];
@@ -920,7 +928,9 @@ case 'attack':{
  }
  break;}
 case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units)q.home=founded.id;}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
-case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');break;}
+case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
+ const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
+ if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}break;}
 case 'project':{if(!c||!selectProject(s,c,action.project,map))return bad('Project not available');break;}
 case 'queue-project':{if(!c||!canQueueProject(s,c,action.project,map))return bad('Project cannot be queued');if(!c.project){selectProject(s,c,action.project,map);break}c.queue=[...queuedProjects(c),action.project];break;}
 case 'queue-remove':{const q=queuedProjects(c),i=action.index;if(!c||!Number.isInteger(i)||i<0||i>=q.length)return bad('Unknown queued project');c.queue=q.filter((_,j)=>j!==i);break;}

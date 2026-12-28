@@ -25,7 +25,7 @@ test('third route exact previews and actual rewards for food, production, healin
   assert.equal(n.cities[0].production-s.cities[0].production,p.production);assert.equal(n.cities[0].food-s.cities[0].food,p.food);assert.equal(n.explored.length-s.explored.length,p.revealed);
   assert.equal(n.expeditions[0].artifact,p.artifact);assert.equal(n.expeditions[0].choice,2);assert.equal(n.expeditions[0].boon.charge,2);
   if(p.recruit){const u=n.units.find(u=>!s.units.some(q=>q.id===u.id));assert.equal(u.type,p.recruit);assert.equal(u.tile,n.cities[0].tile);assert.equal(u.home,n.cities[0].id);assert.equal(u.mp,0)}else assert.equal(n.units.length,s.units.length);
-  const event=collectWatchEvents(s,n,map).find(q=>q.kind==='dimension');assert(event.detail.includes(G.expeditionBoonText(p)));if(p.boon)assert(sceneRecipe(event,n).boon>=0);
+  const event=collectWatchEvents(s,n,map).find(q=>q.kind==='dimension');assert(event.detail.includes(G.expeditionBoonText(p,true)));if(p.boon)assert(sceneRecipe(event,n).boon>=0);
   const retry=G.clone(n);retry.units.find(u=>u.id===hero.id).mp=3;assert(G.transition(E,retry,map,{type:'expedition',tile:site,choice:0}).error);
   const poor=G.clone(s);poor.traveler.charge=1;assert.match(G.transition(E,poor,map,{type:'expedition',tile:site,choice:2}).error,/2 relic charges/);assert.equal(G.expeditionChoice(E,poor,w,2,site).affordable,false);
  }
@@ -79,4 +79,50 @@ test('shared Sprout expedition planner values a missing appropriate companion mo
  assert(score(0,'warrior','military')>score(1,'warrior','military'));assert(score(1,'warrior','military')>score(2,'warrior','military'));assert(score(0,'warrior','military')>score(0,'builder','military'));
  assert(score(0,'builder','industry')>score(0,'warrior','industry'));
  assert(E.runPolicy('expedition-boon-value',[20,0,0,0,0,0,'',2,'growth'])>E.runPolicy('expedition-boon-value',[20,0,0,0,0,0,'',2,'science']))
+})
+
+test('four distinct named companions come home from actual deep expeditions with lasting editable traits and unique portraits',async()=>{
+ const old=await createEngine(src);old.replaceSource(src.split('-- Named companions')[0]);
+ for(const [key,profile] of Object.entries(G.COMPANIONS)){
+  const {s,map,site}=fixture(key),p=G.expeditionChoice(E,s,world(key),2,site),n=go(E,s,map,{type:'expedition',tile:site,choice:2});
+  const u=n.units.find(u=>u.companion===key);
+  assert(u);assert.equal(G.unitTitle(u),profile.name);assert.equal(u.type,profile.unit);assert.equal(u.mp,0);assert.equal(u.home,n.cities[0].id);
+  assert.equal(p.companion,key);assert.deepEqual(G.companionStats(u,E),profile.stats);assert.deepEqual(G.companionStats(u,old),profile.stats);
+  assert.deepEqual(G.companionStats({type:u.type},E),[0,0,0,0]);assert.equal(n.expeditions[0].boon.companion,key);
+  assert.equal(G.unitTitle(JSON.parse(JSON.stringify(u))),profile.name);
+  const event=collectWatchEvents(s,n,map).find(q=>q.kind==='dimension');assert(event.detail.includes('Recruited '+profile.name));assert(event.detail.includes(G.companionPerk(u,E)));assert.equal(sceneRecipe(event,n).companion,profile.art);
+  assert(!s.units.some(q=>q.companion));
+ }
+})
+test('Elian and Sera give their own home actual additional resources once per legal improvement, including legacy rules',async()=>{
+ for(const key of ['eloi','barsoom']){
+  const {s,map,site}=fixture(key),n=G.clone(go(E,s,map,{type:'expedition',tile:site,choice:2})),u=n.units.find(u=>u.companion===key),home=n.cities[0];
+  u.tile=G.around(home.tile,1).find(k=>G.owners(n)[k]===0&&!['water','mountain'].includes(map[k].terrain));u.mp=2;
+  const [,food,craft]=G.companionStats(u,E),result=go(E,n,map,{type:'improve',unit:u.id});
+  assert.equal(result.cities[0].food-home.food,food);assert.equal(result.cities[0].production-home.production,craft);assert(G.transition(E,result,map,{type:'improve',unit:u.id}).error);
+  const regular=G.clone(n);delete regular.units.find(v=>v.id===u.id).companion;const plain=go(E,regular,map,{type:'improve',unit:u.id});
+  assert.equal(plain.cities[0].food,home.food);assert.equal(plain.cities[0].production,home.production);
+ }
+})
+test('Mara sees farther in real movement and Idris retains defence after equipment upgrades',()=>{
+ const {s,map,site}=fixture('plateau'),n=G.clone(go(E,s,map,{type:'expedition',tile:site,choice:2})),u=n.units.find(u=>u.companion==='plateau');u.mp=3;
+ const to=G.adjacent(u.tile).find(k=>!['water','mountain'].includes(map[k].terrain));assert.notEqual(to,undefined);n.explored=[u.tile,to];
+ const regular=G.clone(n);delete regular.units.find(v=>v.id===u.id).companion;
+ assert.equal(G.sightRadius(u,E),3);const a=go(E,n,map,{type:'move',unit:u.id,tile:to}),b=go(E,regular,map,{type:'move',unit:u.id,tile:to});assert(a.explored.length>b.explored.length);
+ const f=fixture('roc'),state=G.clone(go(E,f.s,f.map,{type:'expedition',tile:f.site,choice:2})),guard=state.units.find(v=>v.companion==='roc');guard.mp=2;state.techs=['masonry','bronze'];state.gold=100;
+ assert.equal(G.combatStats(guard,E).defense,G.combatStats({...guard,companion:null},E).defense+12);
+ const upgraded=go(E,state,f.map,{type:'upgrade-unit',unit:guard.id}),v=upgraded.units.find(u=>u.id===guard.id);
+ assert.equal(G.unitTitle(v),'Idris');assert.equal(v.companion,'roc');assert.equal(G.combatStats(v,E).defense,G.combatStats({...v,companion:null},E).defense+12);
+})
+test('modding companion traits changes actual improvement rewards; old unnamed recruited units keep original mechanics',async()=>{
+ const mod=await createEngine(src);mod.replaceSource(src.replace('"eloi", [0, 4, 0, 0]','"eloi", [0, 9, 0, 0]'));
+ const {s,map,site}=fixture('eloi'),n=G.clone(go(mod,s,map,{type:'expedition',tile:site,choice:2})),u=n.units.find(u=>u.companion==='eloi');u.mp=2;
+ assert.equal(G.companionPerk(u,mod),'+9 home food per improvement');
+ const done=go(mod,n,map,{type:'improve',unit:u.id});assert.equal(done.cities[0].food-n.cities[0].food,9)
+})
+test('companion AI values lasting skills according to its own focus',()=>{
+ const score=(kind,focus)=>E.runPolicy('companion-value',[...G.companionStats({companion:kind},E),focus]);
+ for(const [kind,focus] of [['plateau','expansion'],['eloi','growth'],['barsoom','industry'],['roc','military']]){
+  assert(score(kind,focus)>score(kind,'balanced'));assert(score(kind,focus)>0)
+ }
 })

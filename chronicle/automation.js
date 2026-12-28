@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=63-deep-expeditions-20261228'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=63-deep-expeditions-20261228'
+import * as G from './game-model.js?v=64-companions-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=64-companions-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -107,9 +107,10 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   return towardKnown(engine,s,map,u,reachable,distant,plan)
  }
  if(u.type==='scout'){
-  const choices=[...reachable].map(([k,cost])=>{const fresh=G.around(k,2).filter(n=>!seen.has(n)).length;return {key:String(k).padStart(3,'0'),category:'expansion',priority:engine.runPolicy('scout-priority',[fresh,cost,!!map[k].site&&!s.sites.includes(k)]),fresh,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}}).filter(q=>q.fresh>0)
+  const sight=G.sightRadius(u,engine);
+  const choices=[...reachable].map(([k,cost])=>{const fresh=G.around(k,sight).filter(n=>!seen.has(n)).length;return {key:String(k).padStart(3,'0'),category:'expansion',priority:engine.runPolicy('scout-priority',[fresh,cost,!!map[k].site&&!s.sites.includes(k)]),fresh,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}}).filter(q=>q.fresh>0)
   const local=rankOrders(engine,choices,focus)[0]?.order;if(local)return local;
-  const distant=[...seen].filter(k=>dry(map[k].terrain)&&G.around(k,2).some(n=>!seen.has(n))).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b)
+  const distant=[...seen].filter(k=>dry(map[k].terrain)&&G.around(k,sight).some(n=>!seen.has(n))).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b)
   return towardKnown(engine,s,map,u,reachable,distant,plan)
  }
  if(u.type==='settler'){

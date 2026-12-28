@@ -1,0 +1,376 @@
+{
+  "results": [
+    {
+      "seed": 824201,
+      "focus": "industry",
+      "turn": 32,
+      "worlds": 9,
+      "deepRoutes": [
+        {
+          "world": "eloi",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "builder",
+            "companion": "eloi",
+            "perk": "+4 home food per improvement",
+            "charge": 2
+          },
+          "turn": 3
+        },
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 10
+        },
+        {
+          "world": "circe",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 40,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 22
+        },
+        {
+          "world": "laputa",
+          "boon": {
+            "food": 0,
+            "production": 33,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 30
+        }
+      ],
+      "families": [
+        0,
+        4,
+        2,
+        3
+      ],
+      "cities": 5,
+      "companions": [
+        {
+          "name": "Elian",
+          "trait": "+4 home food per improvement",
+          "type": "builder"
+        }
+      ],
+      "victory": "",
+      "hash": "abe0cd8a26f8f6fd7b0dd8f1bbc989a27142f2be39b9a7f8d5866a45f0eb6290",
+      "events": 51,
+      "aotMs": 2361.512834,
+      "noAotMs": 2023.607449
+    },
+    {
+      "seed": 23151,
+      "focus": "growth",
+      "turn": 32,
+      "worlds": 10,
+      "deepRoutes": [
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 2
+        },
+        {
+          "world": "barsoom",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "builder",
+            "companion": "barsoom",
+            "perk": "+5 home production per improvement",
+            "charge": 2
+          },
+          "turn": 4
+        },
+        {
+          "world": "emerald",
+          "boon": {
+            "food": 28,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 11
+        },
+        {
+          "world": "atlantis",
+          "boon": {
+            "food": 30,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 16
+        },
+        {
+          "world": "roc",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "warrior",
+            "companion": "roc",
+            "perk": "+12 defence",
+            "charge": 2
+          },
+          "turn": 22
+        },
+        {
+          "world": "eloi",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "builder",
+            "companion": "eloi",
+            "perk": "+4 home food per improvement",
+            "charge": 2
+          },
+          "turn": 25
+        },
+        {
+          "world": "circe",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 50,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 28
+        }
+      ],
+      "families": [
+        1,
+        2,
+        5,
+        2
+      ],
+      "cities": 5,
+      "companions": [
+        {
+          "name": "Sera",
+          "trait": "+5 home production per improvement",
+          "type": "builder"
+        },
+        {
+          "name": "Idris",
+          "trait": "+12 defence",
+          "type": "musketeer"
+        },
+        {
+          "name": "Elian",
+          "trait": "+4 home food per improvement",
+          "type": "builder"
+        }
+      ],
+      "victory": "",
+      "hash": "92aa7b87101f9094f0af6446795103e29793a826943ca8593f22b2a9c5d358a9",
+      "events": 50,
+      "aotMs": 2340.7253760000003,
+      "noAotMs": 3266.4457440000006
+    },
+    {
+      "seed": 825190,
+      "focus": "expansion",
+      "turn": 32,
+      "worlds": 10,
+      "deepRoutes": [
+        {
+          "world": "erewhon",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 40,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 1
+        },
+        {
+          "world": "hollow",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 23,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 10
+        },
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 12
+        },
+        {
+          "world": "roc",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "warrior",
+            "companion": "roc",
+            "perk": "+12 defence",
+            "charge": 2
+          },
+          "turn": 21
+        }
+      ],
+      "families": [
+        4,
+        2,
+        2,
+        2
+      ],
+      "cities": 2,
+      "companions": [
+        {
+          "name": "Idris",
+          "trait": "+12 defence",
+          "type": "swordsman"
+        }
+      ],
+      "victory": "",
+      "hash": "54755dc5a817c9b5f1b893493fc97144014a21890b2d391a2b6b101a3e9a9d32",
+      "events": 43,
+      "aotMs": 1395.9042199999985,
+      "noAotMs": 1550.4046890000009
+    },
+    {
+      "seed": 19681,
+      "focus": "military",
+      "turn": 32,
+      "worlds": 11,
+      "deepRoutes": [
+        {
+          "world": "roc",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "warrior",
+            "companion": "roc",
+            "perk": "+12 defence",
+            "charge": 2
+          },
+          "turn": 11
+        }
+      ],
+      "families": [
+        3,
+        6,
+        2,
+        0
+      ],
+      "cities": 5,
+      "companions": [
+        {
+          "name": "Idris",
+          "trait": "+12 defence",
+          "type": "musketeer"
+        }
+      ],
+      "victory": "",
+      "hash": "b52d7c9e3009604d8632cfa93b02a7e757e6a8366552aa1ad3d0f0b72729ef89",
+      "events": 51,
+      "aotMs": 4863.128138,
+      "noAotMs": 5497.659988000003
+    }
+  ],
+  "victory": {
+    "turn": 20,
+    "worlds": 6,
+    "deepRoutes": [
+      {
+        "world": "eloi",
+        "boon": {
+          "food": 0,
+          "production": 0,
+          "heal": 0,
+          "revealed": 0,
+          "recruit": "builder",
+          "companion": "eloi",
+          "perk": "+4 home food per improvement",
+          "charge": 2
+        },
+        "turn": 3
+      },
+      {
+        "world": "wonderland",
+        "boon": {
+          "food": 0,
+          "production": 24,
+          "heal": 0,
+          "revealed": 0,
+          "recruit": null,
+          "charge": 2
+        },
+        "turn": 10
+      }
+    ],
+    "families": [
+      0,
+      3,
+      1,
+      2
+    ],
+    "cities": 3,
+    "companions": [
+      {
+        "name": "Elian",
+        "trait": "+4 home food per improvement",
+        "type": "builder"
+      }
+    ],
+    "victory": "Gateway victory",
+    "hash": "4037b93304caae8eef79b0d22a9bb6fb846ba8b2c5e3804a49379d707095742b"
+  },
+  "totalAotMs": 10961.270568,
+  "totalNoAotMs": 12338.117870000005
+}

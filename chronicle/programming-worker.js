@@ -1,5 +1,5 @@
-import {createEngine} from './engine.js?v=63-deep-expeditions-20261228';
-import {validateRules,MAX_SOURCE} from './mods.js?v=63-deep-expeditions-20261228';
+import {createEngine} from './engine.js?v=64-companions-20261228';
+import {validateRules,MAX_SOURCE} from './mods.js?v=64-companions-20261228';
 self.onmessage=async function({data}){
  try{
   if(typeof data.source!=='string'||new TextEncoder().encode(data.source).length>MAX_SOURCE)throw Error('Source too large.');

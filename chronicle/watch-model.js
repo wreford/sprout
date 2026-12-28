@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=63-deep-expeditions-20261228';
-import * as G from './game-model.js?v=63-deep-expeditions-20261228';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=63-deep-expeditions-20261228';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=64-companions-20261228';
+import * as G from './game-model.js?v=64-companions-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=64-companions-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -17,7 +17,7 @@ function heroOrder(engine,s,map,focus){
   let best=null,score=-Infinity;
   for(const g of routes)for(let i=0;i<g.world.choices.length;i++){
    const p=G.expeditionChoice(engine,s,g.world,i,g.tile);if(!p.affordable||p.requiresCity||G.health(hero)<=p.hp+20)continue;
-   const value=engine.runPolicy('expedition-value',[p.science,p.gold,p.hp,p.legacy||'',focus])+engine.runPolicy('relic-family-value',[p.family.count,p.family.id,focus])+engine.runPolicy('expedition-boon-value',[p.food,p.production,p.heal,p.revealed,p.recruit?G.PROJECTS[p.recruit].cost:0,p.recruit?s.units.filter(u=>u.type===p.recruit).length:0,p.recruit||'',p.charge,focus]);
+   const value=engine.runPolicy('expedition-value',[p.science,p.gold,p.hp,p.legacy||'',focus])+engine.runPolicy('relic-family-value',[p.family.count,p.family.id,focus])+engine.runPolicy('expedition-boon-value',[p.food,p.production,p.heal,p.revealed,p.recruit?G.PROJECTS[p.recruit].cost:0,p.recruit?s.units.filter(u=>u.type===p.recruit).length:0,p.recruit||'',p.charge,focus])+(p.companion?engine.runPolicy('companion-value',[...G.companionStats({companion:p.companion},engine),focus]):0);
    if(value>score){score=value;best={type:'expedition',tile:g.tile,choice:i,unit:hero.id}}
   }
   if(best)return best
@@ -66,7 +66,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  if(!oldAge.remaining&&nextAge.remaining){const milestone=nextAge.earned.filter(q=>q.turn!==null&&!oldAge.known.includes(q.id)).map(q=>G.GOLDEN_MILESTONES[q.id]).join(' · ');add('golden-age','A golden age begins',milestone+' · '+nextAge.remaining+' turns of enhanced production and science.',capital,92)}
  for(const c of after.cities)if(!oldCities.has(c.id)&&!captured.has(c.id))add('foundation',c.name+' founded',after.cities.length+' cities in the civilization.',c.tile,90);
  for(const e of after.expeditions||[])if(!(before.expeditions||[]).some(p=>p.world===e.world)){
-  const world=G.DIMENSIONS.find(w=>w.id===e.world),moment=(after.relicMoments||[]).find(m=>m.world===e.world&&m.turn===e.turn),family=G.RELIC_FAMILIES.find(f=>f.id===moment?.family);if(world)add('dimension',world.name,e.artifact+' recovered by Atlas.'+(e.boon&&G.expeditionBoonText(e.boon)?' '+G.expeditionBoonText(e.boon)+'.':'')+(family?' '+family.name+' resonance awakened. '+family.effect+'.':'')+(world.choices[e.choice]?.legacy?' '+G.LEGACY_LABELS[world.choices[e.choice].legacy]+' each turn in the capital.':''),e.tile,94,{world:e.world,...(family?{relicFamily:family.id}:{}),...(e.boon?{boonType:world.choices[e.choice]?.boon||null}:{})})
+  const world=G.DIMENSIONS.find(w=>w.id===e.world),moment=(after.relicMoments||[]).find(m=>m.world===e.world&&m.turn===e.turn),family=G.RELIC_FAMILIES.find(f=>f.id===moment?.family);if(world)add('dimension',world.name,e.artifact+' recovered by Atlas.'+(e.boon&&G.expeditionBoonText(e.boon,true)?' '+G.expeditionBoonText(e.boon,true)+'.':'')+(family?' '+family.name+' resonance awakened. '+family.effect+'.':'')+(world.choices[e.choice]?.legacy?' '+G.LEGACY_LABELS[world.choices[e.choice].legacy]+' each turn in the capital.':''),e.tile,94,{world:e.world,...(family?{relicFamily:family.id}:{}),...(e.boon?{boonType:world.choices[e.choice]?.boon||null,companion:e.boon.companion||null}:{})})
  }
  for(const gate of after.attunedGates||[])if(!(before.attunedGates||[]).includes(gate))add('gate','An ancient gate awakens','Atlas has opened a doorway beyond history.',gate,87)
  for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.TECHS.find(x=>x.id===t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,74,{tech:t})}
@@ -101,5 +101,5 @@ export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
- return {art,variant:event.relicFamily||event.boonType?3:variant,leader:event.leader||null,boon:event.boonType?['food','production','heal','survey'].indexOf(event.boonType):null,relic:event.relicFamily?G.RELIC_FAMILIES.findIndex(f=>f.id===event.relicFamily):null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
+ return {art,variant:event.relicFamily||event.boonType||event.companion?3:variant,companion:G.COMPANIONS[event.companion]?.art??null,leader:event.leader||null,boon:event.boonType?['food','production','heal','survey'].indexOf(event.boonType):null,relic:event.relicFamily?G.RELIC_FAMILIES.findIndex(f=>f.id===event.relicFamily):null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }
