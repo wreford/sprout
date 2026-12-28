@@ -13,3 +13,18 @@ test('roster filters order manual ready, automated, explicitly waiting, then spe
  assert.deepEqual(rosterUnits(u,waiting,auto,'all').map(x=>[x.unit.id,x.status]),[[2,'ready'],[1,'auto'],[4,'waiting'],[3,'spent']]);
  assert.deepEqual(rosterUnits(u,waiting,auto,'ready').map(x=>x.unit.id),[2,1]);assert.deepEqual(rosterUnits(u,waiting,auto,'auto').map(x=>x.unit.id),[1,3]);assert.equal(rosterStatus(u[3],waiting,auto),'waiting');
 });
+
+import {cityArtStage,cityLandmarks} from './map-options.js';
+test('city map architecture follows actual infrastructure and technology, not discovery count',()=>{
+ const early={pop:1,buildings:[]},big={pop:5,buildings:[]};
+ assert.equal(cityArtStage(early,G.TECHS.map(t=>t.id)),0);
+ assert.equal(cityArtStage(big,['irrigation','pottery','writing','bronze','sailing','currency','navigation','iron']),0);
+ assert.equal(cityArtStage(big,['masonry']),1);
+ assert.equal(cityArtStage(big,['masonry','chivalry']),2);
+ assert.equal(cityArtStage(big,['steam']),3);
+ assert.equal(cityArtStage({...early,buildings:['railway']},[]),3);
+ assert.equal(cityArtStage({...early,buildings:['observatory']},[]),1);
+ assert.deepEqual(cityLandmarks({buildings:['railway','observatory','pyramid','workshop']}),['observatory','railway']);
+ assert.deepEqual(cityLandmarks({buildings:['pyramid']},1),['pyramid']);
+ assert.deepEqual(cityLandmarks({buildings:['monument','workshop']}),[]);
+});

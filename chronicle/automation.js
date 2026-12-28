@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=55-quiet-orders-20261227'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=55-quiet-orders-20261227'
+import * as G from './game-model.js?v=56-sky-and-steam-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=56-sky-and-steam-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -130,7 +130,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
 export const HORIZONS=[0,4,8,12]
 const horizonOf=settings=>HORIZONS.includes(settings.horizon)?settings.horizon:8
 function valueDevelopment(engine,s,map,focus,weights,unitValues){
- const own=G.owners(s),supply=G.supplyNetwork(engine,s,map,own);let food=0,prod=0,science=0,gold=0;
+ const own=G.owners(s),supply=G.supplyNetwork(engine,s,map,own);let food=0,prod=0,science=G.gateScience(s,engine),gold=0;
  for(const c of s.cities){const e=G.economy(engine,s,map,c,own,s.turn+1,supply);food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
  const pop=s.cities.reduce((n,c)=>n+c.pop,0),stock=s.cities.reduce((n,c)=>n+c.production,0);
  const wonders=s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length;

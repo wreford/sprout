@@ -550,3 +550,15 @@ test('new expedition relic affects only capital yields, is actual permanent choi
  assert.equal(legacy.runPolicy('expedition-value',[14,4,0,'science','science']),62);
  assert(G.loreNotes(n).some(q=>q.title==='The worlds between'));
 });
+
+test('observatory national science, academy and gate links are real in Sprout, forecast and actual reducer',async()=>{
+ const s=G.clone(state());s.campaign={version:2,freeplay:true};s.rivals.forEach(r=>{r.defeated=true;r.units=[];r.cities=[];r.war=false});
+ s.cities[0].project=null;s.cities[0].buildings=['academy'];s.cities.push({...s.cities[0],id:92,tile:G.id(10,10),name:'Haven',buildings:[],project:null});s.techs=['masonry','irrigation','writing','architecture','mathematics'];s.research=null;s.attunedGates=[1,2,3];
+ const before=s.cities.map(c=>G.economy(E,s,world,c).science);const benefit=G.projectBenefit(E,s,world,s.cities[0],'observatory');assert.equal(benefit.scope,2);assert.equal(benefit.delta[3],6);
+ const n=G.clone(s);n.cities[0].buildings.push('observatory');assert.equal(G.gateScience(s,E),3);assert.equal(G.gateScience(n,E),6);assert.equal(G.gateScience(n),6);
+ assert.deepEqual(n.cities.map((c,i)=>G.economy(E,n,world,c).science-before[i]),[2,1]);
+ const expected=n.science+n.cities.reduce((sum,c)=>sum+G.economy(E,n,world,c).science,0)+6;
+ const forecast=G.forecastDevelopment(E,n,world,[],1);const turn=go(E,n,{type:'turn'});assert.equal(forecast.state.science,expected);assert.equal(turn.science,expected);
+ const old=await createEngine(src);old.replaceSource(src.split('-- The sky maps')[0]);assert.equal(G.gateScience(n,old),6);assert.deepEqual(G.economy(old,n,world,n.cities[0]),G.economy(E,n,world,n.cities[0]));
+ n.attunedGates=[1,2,3,4,5,6];assert.equal(G.gateScience(n,E),8);assert.equal(E.run('observatory-yield',[7,1]),9);
+});

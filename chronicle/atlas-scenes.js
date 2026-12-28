@@ -1,5 +1,7 @@
 // Each original illustration is independent; only the one needed is loaded.
 export const ATLAS_SCENES=Object.freeze({
+ railway:{title:'A road across mountains',file:'atlas-railway-v56.webp',caption:'The first great railway crosses the valley. Every city gains two production, and land travel becomes easier.'},
+ observatory:{title:'The sky remembers',file:'atlas-observatory-v56.webp',caption:'Ancient astronomers trace the same constellations as Atlas’s gate. Every city gains science, academies gain another point, and awakened gates yield twice the science.'},
  'golden-age':{title:'An age of possibility',file:'atlas-golden-age-v52.webp',caption:'A civilization finds momentum. Every city contributes more production and science during this golden age.'},
  foundation:{title:'The first settlement',file:'atlas-foundation-v29.webp',caption:'Atlas helps build a home in an unfamiliar age.'},
  gate:{title:'The stone remembers',file:'atlas-gate-v29.webp',caption:'A forgotten doorway answers her touch.'},
@@ -17,7 +19,7 @@ export const ATLAS_SCENES=Object.freeze({
  archive:{title:'What history remembers',file:'atlas-archive-v41.webp',caption:'A nation preserves its own story. Among the shelves, Atlas recognizes the old circle of the gate.'},
  legacy:{title:'History is not yet written',file:'atlas-legacy-v29.webp',caption:'Atlas looks upon a civilization changed by her journey.'}
 });
-export const PROJECT_CHAPTERS=Object.freeze({foundry:'forge',press:'press',waterworks:'water',archive:'archive',greatlibrary:'library',gardens:'gardens',pyramid:'pyramid'});
+export const PROJECT_CHAPTERS=Object.freeze({foundry:'forge',press:'press',waterworks:'water',archive:'archive',greatlibrary:'library',gardens:'gardens',pyramid:'pyramid',railway:'railway',observatory:'observatory'});
 export function recordChapter(s,c,project){
  const key=PROJECT_CHAPTERS[project];if(!key||(s.chapters||[]).some(q=>q.key===key))return;
  s.chapters=[...(s.chapters||[]),{key,turn:s.turn,city:c.name,tile:c.tile}]

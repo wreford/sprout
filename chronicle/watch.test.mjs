@@ -81,3 +81,17 @@ test('CPU capture preserves city identity, emits a capture scene and never logs 
  const last=G.clone(s);last.cities=[captured];const loss=G.transition(e,last,map,{type:'turn'});assert.match(loss.state.victory,/Defeat/);
  const ending=collectWatchEvents(last,loss.state,map,loss.battles);assert.equal(ending[0].kind,'legacy');assert.equal(ending[1].kind,'capture');
 });
+
+test('railway and observatory have their own real illustrated completion chapters and persist',async()=>{
+ const e=await createEngine(src),old=G.clone(G.newWorld()),map=G.makeMap(old.seed);
+ old.techs=['masonry','currency','steam','irrigation','writing','architecture'];
+ for(const key of ['railway','observatory']){
+  const s=G.clone(old),c=s.cities[0];c.project=key;c.production=G.PROJECTS[key].cost;
+  const n=G.transition(e,s,map,{type:'turn'});assert.equal(n.error,'');
+  const ev=collectWatchEvents(s,n.state,map).find(x=>x.chapter===key);
+  assert(ev);assert.equal(sceneRecipe(ev,n.state).atlas,key);assert.equal(ev.tile,c.tile);
+  assert(existsSync(new URL('art/'+ATLAS_SCENES[key].file,import.meta.url)));assert(existsSync(new URL('art/card-'+key+'-v56.webp',import.meta.url)));
+  assert(!collectWatchEvents(n.state,n.state,map).some(x=>x.chapter===key));
+  assert(n.state.chapters.some(x=>x.key===key));
+ }
+});

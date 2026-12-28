@@ -46,3 +46,22 @@ test('phone-size map renderer animates both friendly movers and a rival independ
   const instant=relative();for(const k of Object.keys(end))assert(Math.abs(instant[k][0]-end[k][0])<1e-7)
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+test('phone map lazily draws a completed astronomical landmark and railway with their own sprite quadrants',()=>{
+ const imageRequests=[],draws=[];
+ const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('map-landmarks-v56'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844};
+ const canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ class ImageFixture {set src(url){this.url=url;imageRequests.push(url);this.complete=url.includes('map-landmarks-v56');this.naturalWidth=this.complete?512:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed),view=mountMap(canvas,{},null);
+  view.update(s,map,s.cities[0].tile,null);assert(!imageRequests.some(url=>url.includes('map-landmarks-v56')));
+  s.cities[0].buildings=['observatory','railway'];view.update(s,map,s.cities[0].tile,null);view.zoom(1.4);draws.length=0;view.draw();
+  assert.equal(imageRequests.filter(url=>url.includes('map-landmarks-v56')).length,1);
+  assert(draws.some(x=>x[0]===0&&x[1]===0&&x[2]===256));assert(draws.some(x=>x[0]===256&&x[1]===0&&x[2]===256));
+  view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

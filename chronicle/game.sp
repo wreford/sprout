@@ -295,3 +295,8 @@ gold-reminder-step : [gold level |
   if (gold >= (level * 2)) [gold-reminder-step [gold, level * 2], level]
 ]
 gold-reminder-level : [gold | if (gold < 50) [0, gold-reminder-step [gold, 50]]]
+
+-- The sky maps deepen science without extra city orders. Gate knowledge is
+-- a civilization-level bonus rather than one duplicated bonus per city.
+observatory-yield : [science academy | science + 1 + academy]
+gate-science : [count observatory | (count min 4) * (1 + observatory)]

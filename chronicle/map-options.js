@@ -9,3 +9,15 @@ export function rosterUnits(units,waiting,automatic,filter='ready'){
  const order={ready:0,auto:1,waiting:2,fortified:3,spent:4};
  return result.filter(r=>filter==='all'||filter==='auto'&&automatic(r.unit)||filter==='ready'&&['ready','auto'].includes(r.status)).sort((a,b)=>order[a.status]-order[b.status]||a.unit.id-b.unit.id)
 }
+
+// Visual stages reflect actual construction and known technology. A just-founded
+// village is not a factory merely because its civilization knows many things.
+export function cityArtStage(city,techs=[]){
+ const built=new Set(city.buildings||[]),known=new Set(techs||[]);
+ if(['railway','powergrid','steelworks'].some(k=>built.has(k))||(city.pop>=5&&known.has('steam')))return 3;
+ if(city.pop>=3&&['chivalry','siegecraft','gunpowder'].some(k=>known.has(k)))return 2;
+ if(['library','market','monument','observatory','academy'].some(k=>built.has(k))||(city.pop>=2&&known.has('masonry')))return 1;
+ return 0;
+}
+const LANDMARK_PRIORITY=['observatory','railway','powergrid','gardens','pyramid','greatlibrary','aqueduct','canal']
+export function cityLandmarks(city,limit=2){return LANDMARK_PRIORITY.filter(k=>(city.buildings||[]).includes(k)).slice(0,Math.max(0,limit))}
