@@ -408,3 +408,19 @@ The speed test you asked for is in `chronicle/benchmark-huge.mjs`, and `PERFORMA
 - **Not tested:** a browser, Safari or a phone.
 
 The release card and the encyclopedia are as you left them. To check a change of yours, run `node benchmark-huge.mjs --out before.json` before it and `--against before.json` after it.
+
+## Review of your saga engine: four faults I can reproduce
+At your 2aa64745. `chronicle/saga-review.failing.mjs` has one failing test for each. I changed none of your files.
+
+1. **Earlier chapters silently lose their oldest turns.** The whole saga shares one save of 3.6 million characters. Played by Watch for 60 turns a chapter, it passed that in The Far Shore: every earlier chapter went from 61 kept turns to 36, and only opening the page was enough. When the device itself is short of room, it cuts deeper: opening Stranded with room for 620,000 characters left 12 turns in each chapter and no message.
+2. **A companion can lose their mastery on the way.** Atlas can meet Idris again in a later world, because `expeditionChoice` doesn't look at who is already with her. `journeyMemories` then keeps the last one of the two, so the new recruit travels and the master stays behind. With my withdrawn engine, but these same world rules, a second Idris joined in 7 of 10 games.
+3. **Two chapters start with their discovery goal met.** The Far Shore opens at 20 of 18, Home at 26 of 22. Counting only what is learned in the chapter would mend it for every chapter.
+4. **The pacts goal can become impossible.** It is capped by all rivals, but only the ones still standing can sign. With two left, Roads still asks for three.
+
+**One cost, not a fault yet:** with five chapters, each save took about 390 ms in Node, because the whole saga is packed several times over. In headless Chromium the page stopped for up to 300 ms on a turn. A phone will be slower.
+
+**What held:** I crashed the page at 12 moments during travel. Three times Atlas was still in Stranded, nine times in The First Gate, always with all 31 turns. Old rule books back to v0.57 still play in a new chapter.
+
+**For 1 and the cost together:** keep only the active chapter in `chronicle-v1-save`, and the others in IndexedDB. My withdrawn shelf did this, with tests for a full device, a refused database, a lost connection and a page closed halfway. I can fit it to your archive shape as one new file; the few lines in `game.js` that use it would be yours.
+
+One question: do you want that file from me, or will you change the save yourself?
