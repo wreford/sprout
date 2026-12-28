@@ -1,13 +1,13 @@
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=49-veterans-expansion-20261227';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=50-armistice-20261227';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=49-veterans-expansion-20261227';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=50-armistice-20261227';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=49-veterans-expansion-20261227';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=49-veterans-expansion-20261227';
+import {recordChapter} from './atlas-scenes.js?v=50-armistice-20261227';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=50-armistice-20261227';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=49-veterans-expansion-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=50-armistice-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=49-veterans-expansion-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=50-armistice-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -355,6 +355,18 @@ export function treatyIncome(engine,s,c){
 export function treatyReport(engine,s,kind){const total=[0,0,0,0];for(const c of s.cities){const v=treatyYield(engine,s,c,kind);for(let i=0;i<4;i++)total[i]+=v[i]}return total}
 export const treatyChoice=focus=>focus==='commerce'?'commerce':focus==='science'?'knowledge':focus==='growth'||focus==='expansion'?'provision':'standard';
 export const renegotiateReady=(s,r)=>activeTreaty(r)&&s.turn>=(r.tradeSince??0)+5;
+// Armistice terms are a single visible quote. A losing side can buy time;
+ // either side is bound by the same treaty window. No hidden random rolls.
+export const truceRemaining=(s,r)=>Math.max(0,(r?.peaceUntil||0)-s.turn);
+export const warReady=(s,r)=>!!(r&&!r.unavailable&&!r.defeated&&!r.war&&!truceRemaining(s,r)&&r.cities.some(c=>s.explored.includes(c.tile)));
+const diplomaticStrength=f=>(f.units||[]).filter(isMilitary).reduce((n,u)=>n+health(u)/100,0)+f.cities.length;
+export function armisticeOffer(engine,s,r){
+ if(!r?.war||r.defeated||r.unavailable)return null;
+ const duration=Math.max(0,s.turn-(r.warSince??s.turn-8));
+ const edge=Math.max(0,Math.ceil(diplomaticStrength(r)-diplomaticStrength(s)));
+ const cost=Math.max(0,Math.min(60,Math.round(engine.runPolicy('armistice-cost',[edge,duration]))));
+ return {cost,duration,ready:s.gold>=cost,expires:s.turn+15};
+}
 // A settlement always works its centre. Player pins reserve citizen slots;
  // remaining workers follow the existing city priority, including under governors.
 export const workerSlots=c=>Math.min(c.pop,5);
@@ -488,7 +500,8 @@ export function rivalPerspective(s,j){
 }
 function advanceRival(engine,s,map,j,motions,battles){
  migrateRival(s,j);const r=s.rivals[j],before=r.cities.length;if(!before||r.defeated)return;
- if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;log(s,r.name+' declares war.')}
+ if(r.war&&r.warSince===undefined)r.warSince=s.turn-8; // migrate ongoing wars once
+ if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
  let p=clone(rivalPerspective(s,j));if(p.leaderId)for(const c of p.cities)c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j],claim:{key:['shade','soil','stars'][j],adopted:p.turn,tested:false}}}advanceEconomy(engine,p,map);if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
  const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:r.war?'military':r.focus};
  const plan=planAutomation(engine,freeze(p),map,settings,new Set(),{},64);
@@ -555,8 +568,8 @@ case 'recharge':{
  const t=travelerStatus(s);if(!s.techs.includes('electricity')||s.gold<20||t.charge>=t.max)return bad('Recharge requires electricity, 20 gold and an empty relic slot.');
  s.gold-=20;s.traveler={anchor:t.anchor?.id??null,charge:Math.min(t.max,t.charge+2),max:t.max,used:t.used};log(s,'Electricity recharges the traveler relics.');break;
 }
-case 'war':{const r=s.rivals[action.rival];if(!r||r.unavailable||r.defeated||r.war||!r.cities.some(c=>s.explored.includes(c.tile)))return bad('Contact a rival before declaring war');r.war=true;r.treaty=false;delete r.tradeType;delete r.tradeSince;log(s,'War declared on '+r.name+'.');break;}
-case 'peace':{const r=s.rivals[action.rival];if(!r?.war)return bad('No active war');r.war=false;r.peaceUntil=s.turn+15;log(s,'Armistice with '+r.name+'.');break;}
+case 'war':{const r=s.rivals[action.rival];if(truceRemaining(s,r))return bad('Armistice has '+truceRemaining(s,r)+' turns remaining');if(!warReady(s,r))return bad('Contact a rival before declaring war');r.war=true;r.warSince=s.turn;r.treaty=false;delete r.tradeType;delete r.tradeSince;log(s,'War declared on '+r.name+'.');break;}
+case 'peace':{const r=s.rivals[action.rival],offer=armisticeOffer(engine,s,r);if(!offer)return bad('No active war');if(!offer.ready)return bad('Armistice requires '+offer.cost+' gold');s.gold-=offer.cost;r.gold=(r.gold||0)+offer.cost;r.war=false;r.peaceUntil=offer.expires;delete r.warSince;log(s,'Armistice with '+r.name+' · '+(offer.cost?offer.cost+' gold · ':'')+'15 turns of peace.');break;}
 case 'specialize':{if(!canSpecialize(u)||!Object.hasOwn(SPECIALTIES,action.key))return bad('Choose an unassigned veteran specialty');u.specialty=action.key;log(s,unitTitle(u)+' becomes a '+SPECIALTIES[action.key].name+'.');break;}
 case 'upgrade-unit':{
  const offer=upgradeOffer(engine,s,u);if(!offer?.ready)return bad('Upgrading requires known technology, enough gold and a ready unit in a friendly city');

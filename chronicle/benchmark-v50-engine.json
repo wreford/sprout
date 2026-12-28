@@ -1,0 +1,322 @@
+{
+  "scope": "Four seeded 30-turn Watch campaigns, engine prefix-only change, warm run medians from three runs; initial iteration excluded. Not physical mobile performance.",
+  "before": {
+    "times": [
+      4483.373587,
+      3023.498485000001,
+      3360.4572160000007,
+      2671.0491650000004
+    ],
+    "median": 3023.498485000001,
+    "outcomes": [
+      {
+        "results": [
+          {
+            "seed": 824201,
+            "focus": "military",
+            "turn": 31,
+            "hash": "20fd94ac185511a3f889c817e797f684b55b30536a44c9ff133e810e672284ad",
+            "cities": 3,
+            "rivalCities": 5
+          },
+          {
+            "seed": 824199,
+            "focus": "balanced",
+            "turn": 31,
+            "hash": "06bf340bd8e5851247cac4622fc4d280ac702c60def627b091e6f1ea90593249",
+            "cities": 5,
+            "rivalCities": 5
+          },
+          {
+            "seed": 825190,
+            "focus": "science",
+            "turn": 31,
+            "hash": "21a42cab6d56e8ff79faab6d2e4cb9710063b49b6e1889fe49e1436b0cbc7ba6",
+            "cities": 2,
+            "rivalCities": 5
+          },
+          {
+            "seed": 826181,
+            "focus": "expansion",
+            "turn": 31,
+            "hash": "4c9a23a0c4afdaaaacb9f353b31829510423786eb87a35b1308485109218c29a",
+            "cities": 4,
+            "rivalCities": 4
+          }
+        ],
+        "calls": 384905
+      },
+      {
+        "results": [
+          {
+            "seed": 824201,
+            "focus": "military",
+            "turn": 31,
+            "hash": "20fd94ac185511a3f889c817e797f684b55b30536a44c9ff133e810e672284ad",
+            "cities": 3,
+            "rivalCities": 5
+          },
+          {
+            "seed": 824199,
+            "focus": "balanced",
+            "turn": 31,
+            "hash": "06bf340bd8e5851247cac4622fc4d280ac702c60def627b091e6f1ea90593249",
+            "cities": 5,
+            "rivalCities": 5
+          },
+          {
+            "seed": 825190,
+            "focus": "science",
+            "turn": 31,
+            "hash": "21a42cab6d56e8ff79faab6d2e4cb9710063b49b6e1889fe49e1436b0cbc7ba6",
+            "cities": 2,
+            "rivalCities": 5
+          },
+          {
+            "seed": 826181,
+            "focus": "expansion",
+            "turn": 31,
+            "hash": "4c9a23a0c4afdaaaacb9f353b31829510423786eb87a35b1308485109218c29a",
+            "cities": 4,
+            "rivalCities": 4
+          }
+        ],
+        "calls": 384905
+      },
+      {
+        "results": [
+          {
+            "seed": 824201,
+            "focus": "military",
+            "turn": 31,
+            "hash": "20fd94ac185511a3f889c817e797f684b55b30536a44c9ff133e810e672284ad",
+            "cities": 3,
+            "rivalCities": 5
+          },
+          {
+            "seed": 824199,
+            "focus": "balanced",
+            "turn": 31,
+            "hash": "06bf340bd8e5851247cac4622fc4d280ac702c60def627b091e6f1ea90593249",
+            "cities": 5,
+            "rivalCities": 5
+          },
+          {
+            "seed": 825190,
+            "focus": "science",
+            "turn": 31,
+            "hash": "21a42cab6d56e8ff79faab6d2e4cb9710063b49b6e1889fe49e1436b0cbc7ba6",
+            "cities": 2,
+            "rivalCities": 5
+          },
+          {
+            "seed": 826181,
+            "focus": "expansion",
+            "turn": 31,
+            "hash": "4c9a23a0c4afdaaaacb9f353b31829510423786eb87a35b1308485109218c29a",
+            "cities": 4,
+            "rivalCities": 4
+          }
+        ],
+        "calls": 384905
+      },
+      {
+        "results": [
+          {
+            "seed": 824201,
+            "focus": "military",
+            "turn": 31,
+            "hash": "20fd94ac185511a3f889c817e797f684b55b30536a44c9ff133e810e672284ad",
+            "cities": 3,
+            "rivalCities": 5
+          },
+          {
+            "seed": 824199,
+            "focus": "balanced",
+            "turn": 31,
+            "hash": "06bf340bd8e5851247cac4622fc4d280ac702c60def627b091e6f1ea90593249",
+            "cities": 5,
+            "rivalCities": 5
+          },
+          {
+            "seed": 825190,
+            "focus": "science",
+            "turn": 31,
+            "hash": "21a42cab6d56e8ff79faab6d2e4cb9710063b49b6e1889fe49e1436b0cbc7ba6",
+            "cities": 2,
+            "rivalCities": 5
+          },
+          {
+            "seed": 826181,
+            "focus": "expansion",
+            "turn": 31,
+            "hash": "4c9a23a0c4afdaaaacb9f353b31829510423786eb87a35b1308485109218c29a",
+            "cities": 4,
+            "rivalCities": 4
+          }
+        ],
+        "calls": 384905
+      }
+    ]
+  },
+  "after": {
+    "times": [
+      2973.377317,
+      2871.8531650000004,
+      3027.0992749999996,
+      2554.0581920000004
+    ],
+    "median": 2871.8531650000004,
+    "outcomes": [
+      {
+        "results": [
+          {
+            "seed": 824201,
+            "focus": "military",
+            "turn": 31,
+            "hash": "20fd94ac185511a3f889c817e797f684b55b30536a44c9ff133e810e672284ad",
+            "cities": 3,
+            "rivalCities": 5
+          },
+          {
+            "seed": 824199,
+            "focus": "balanced",
+            "turn": 31,
+            "hash": "06bf340bd8e5851247cac4622fc4d280ac702c60def627b091e6f1ea90593249",
+            "cities": 5,
+            "rivalCities": 5
+          },
+          {
+            "seed": 825190,
+            "focus": "science",
+            "turn": 31,
+            "hash": "21a42cab6d56e8ff79faab6d2e4cb9710063b49b6e1889fe49e1436b0cbc7ba6",
+            "cities": 2,
+            "rivalCities": 5
+          },
+          {
+            "seed": 826181,
+            "focus": "expansion",
+            "turn": 31,
+            "hash": "4c9a23a0c4afdaaaacb9f353b31829510423786eb87a35b1308485109218c29a",
+            "cities": 4,
+            "rivalCities": 4
+          }
+        ],
+        "calls": 384905
+      },
+      {
+        "results": [
+          {
+            "seed": 824201,
+            "focus": "military",
+            "turn": 31,
+            "hash": "20fd94ac185511a3f889c817e797f684b55b30536a44c9ff133e810e672284ad",
+            "cities": 3,
+            "rivalCities": 5
+          },
+          {
+            "seed": 824199,
+            "focus": "balanced",
+            "turn": 31,
+            "hash": "06bf340bd8e5851247cac4622fc4d280ac702c60def627b091e6f1ea90593249",
+            "cities": 5,
+            "rivalCities": 5
+          },
+          {
+            "seed": 825190,
+            "focus": "science",
+            "turn": 31,
+            "hash": "21a42cab6d56e8ff79faab6d2e4cb9710063b49b6e1889fe49e1436b0cbc7ba6",
+            "cities": 2,
+            "rivalCities": 5
+          },
+          {
+            "seed": 826181,
+            "focus": "expansion",
+            "turn": 31,
+            "hash": "4c9a23a0c4afdaaaacb9f353b31829510423786eb87a35b1308485109218c29a",
+            "cities": 4,
+            "rivalCities": 4
+          }
+        ],
+        "calls": 384905
+      },
+      {
+        "results": [
+          {
+            "seed": 824201,
+            "focus": "military",
+            "turn": 31,
+            "hash": "20fd94ac185511a3f889c817e797f684b55b30536a44c9ff133e810e672284ad",
+            "cities": 3,
+            "rivalCities": 5
+          },
+          {
+            "seed": 824199,
+            "focus": "balanced",
+            "turn": 31,
+            "hash": "06bf340bd8e5851247cac4622fc4d280ac702c60def627b091e6f1ea90593249",
+            "cities": 5,
+            "rivalCities": 5
+          },
+          {
+            "seed": 825190,
+            "focus": "science",
+            "turn": 31,
+            "hash": "21a42cab6d56e8ff79faab6d2e4cb9710063b49b6e1889fe49e1436b0cbc7ba6",
+            "cities": 2,
+            "rivalCities": 5
+          },
+          {
+            "seed": 826181,
+            "focus": "expansion",
+            "turn": 31,
+            "hash": "4c9a23a0c4afdaaaacb9f353b31829510423786eb87a35b1308485109218c29a",
+            "cities": 4,
+            "rivalCities": 4
+          }
+        ],
+        "calls": 384905
+      },
+      {
+        "results": [
+          {
+            "seed": 824201,
+            "focus": "military",
+            "turn": 31,
+            "hash": "20fd94ac185511a3f889c817e797f684b55b30536a44c9ff133e810e672284ad",
+            "cities": 3,
+            "rivalCities": 5
+          },
+          {
+            "seed": 824199,
+            "focus": "balanced",
+            "turn": 31,
+            "hash": "06bf340bd8e5851247cac4622fc4d280ac702c60def627b091e6f1ea90593249",
+            "cities": 5,
+            "rivalCities": 5
+          },
+          {
+            "seed": 825190,
+            "focus": "science",
+            "turn": 31,
+            "hash": "21a42cab6d56e8ff79faab6d2e4cb9710063b49b6e1889fe49e1436b0cbc7ba6",
+            "cities": 2,
+            "rivalCities": 5
+          },
+          {
+            "seed": 826181,
+            "focus": "expansion",
+            "turn": 31,
+            "hash": "4c9a23a0c4afdaaaacb9f353b31829510423786eb87a35b1308485109218c29a",
+            "cities": 4,
+            "rivalCities": 4
+          }
+        ],
+        "calls": 384905
+      }
+    ]
+  },
+  "speedRatio": 1.0528039949424088
+}

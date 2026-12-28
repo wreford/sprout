@@ -241,3 +241,9 @@ specialty-stats : [specialty |
 specialty-choice : [focus ranged wounded |
   if wounded [3, if ((focus = "military") or ranged) [1, 2]]
 ]
+
+-- A stronger negotiating side can demand tribute; lengthy wars weigh towards
+-- peace. Both empires then respect the same 15-turn armistice.
+armistice-cost : [edge duration |
+  ((edge * 8) - ((duration min 10) * 2)) max 0 min 60
+]

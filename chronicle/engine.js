@@ -111,7 +111,7 @@ async function ringTexts(){
 }
 export async function createEngine(source,options={}){
   const E=options.reference?S:C
-  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=49-veterans-expansion-20261227'):null])
+  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=50-armistice-20261227'):null])
   if(aot)C.registerAot(aot.default)
   const startAot={...C.aotStats}
   const rings=library(E,f=>texts[f])
@@ -158,7 +158,11 @@ export async function createEngine(source,options={}){
       const scope=E.scope(mod,rings.up)
       const pure=new Set(ast.pure||[])
       preparingMs+=now()-start
-      return {src,mod,scope,pure,plans:signatures(ast,src),version:++version,functions:new Map()}
+      const moduleVersion=++version,rulePlans=signatures(ast,src);
+      // The dependency plan is immutable for this module. Precompute the
+      // complete cache namespace once rather than rebuilding it on every send.
+      const prefixes=new Map([...pure].map(word=>[word,(rulePlans.get(word)||('v'+moduleVersion))+':'+word+':']));
+      return {src,mod,scope,pure,prefixes,version:moduleVersion,functions:new Map()}
     }finally{binding.mode=prior}
   }
   current=prepare(source);registry.set(source,current);const baseModule=current;let policyCalls=0;
@@ -175,10 +179,10 @@ export async function createEngine(source,options={}){
   }
   function run(word,args,module=current){
     if(typeof word!=='string')throw Error('Rule name required')
-    if(!module.pure.has(word))throw Error('Rule must be pure: effectful or unknown word '+word)
+    const prefix=module.prefixes.get(word)
+    if(prefix===undefined)throw Error('Rule must be pure: effectful or unknown word '+word)
     calls++
-    const canCache=options.cache!==false&&module.pure.has(word)
-    const prefix=(module.plans.get(word)||('v'+module.version))+':'+word+':'
+    const canCache=options.cache!==false
     const flat=canCache&&options.flat!==false?tupleKey(args):null
     let node,key
     if(flat!==null){

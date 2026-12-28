@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=49-veterans-expansion-20261227';
-import * as G from './game-model.js?v=49-veterans-expansion-20261227';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=49-veterans-expansion-20261227';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=50-armistice-20261227';
+import * as G from './game-model.js?v=50-armistice-20261227';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=50-armistice-20261227';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -40,6 +40,14 @@ export function watchStep(engine,initial,map,focus='balanced'){
  for(let n=0;n<3;n++){const order=heroOrder(engine,s,map,style);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
  const plan=planAutomation(engine,s,map,settings(style),new Set(),{},96);
  s=plan.state;motions.push(...plan.motions);battles.push(...plan.battles);
+ // The spectator also makes diplomatic choices instead of fighting forever.
+ // This is independent of the player's manual campaign and settings.
+ if(style!=='military')for(let j=0;j<s.rivals.length;j++){
+  const offer=G.armisticeOffer(engine,s,s.rivals[j]);
+  if(offer?.ready&&offer.duration>=8&&(offer.cost===0||offer.cost<=20&&s.gold>=offer.cost+30)){
+   const peace=G.transition(engine,s,map,{type:'peace',rival:j});if(!peace.error)s=peace.state;
+  }
+ }
  const result=G.transition(engine,s,map,{type:'turn'});if(result.error)throw Error(result.error);if(result.battles)battles.push(...result.battles);
  return {state:result.state,events:collectWatchEvents(initial,result.state,map,battles),motions,rivalMotions:result.rivalMotions||[],battles}
 }
@@ -62,6 +70,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(let j=0;j<after.rivals.length;j++){
   const r=after.rivals[j],old=before.rivals[j];if(!old)continue;
   if(r.treaty&&(!old.treaty||G.treatyKind(r)!==G.treatyKind(old)))add('trade',G.TREATY_TYPES[G.treatyKind(r)].name+' with '+r.name,G.TREATY_TYPES[G.treatyKind(r)].description,r.cities[0]?.tile??capital,81,{leader:r.leaderId})
+  if(!r.war&&old.war&&!r.defeated)add('peace','Armistice with '+r.name,'Both sides have agreed to 15 turns of peace.',r.cities[0]?.tile??capital,85,{leader:r.leaderId});
   if(r.war&&!old.war)add('rival',r.name+' declares war','The two civilizations are now at war.',r.cities[0]?.tile??capital,85,{leader:r.leaderId})
   if(r.cities.length>old.cities.length){const c=r.cities.find(c=>!old.cities.some(o=>o.id===c.id));if(c)add('rival',r.name+' expands',c.name+' · '+r.cities.length+' cities.',c.tile,68,{leader:r.leaderId})}
  }
@@ -71,7 +80,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
 }
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
- const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
+ const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=event.kind==='peace'||event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant,leader:event.leader||null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
