@@ -1,0 +1,269 @@
+{
+  "results": [
+    {
+      "seed": 824201,
+      "focus": "industry",
+      "turn": 32,
+      "worlds": 9,
+      "deepRoutes": [
+        {
+          "world": "eloi",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "builder",
+            "charge": 2
+          },
+          "turn": 3
+        },
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 10
+        },
+        {
+          "world": "circe",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 40,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 22
+        },
+        {
+          "world": "laputa",
+          "boon": {
+            "food": 0,
+            "production": 33,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 30
+        }
+      ],
+      "families": [
+        0,
+        4,
+        2,
+        3
+      ],
+      "cities": 5,
+      "victory": "",
+      "hash": "4e5653cbf517de0cc51508047a2a28aeec326e76955255b9ffc191e705ca4d19",
+      "events": 49,
+      "aotMs": 1901.53612,
+      "noAotMs": 1676.872636
+    },
+    {
+      "seed": 23151,
+      "focus": "growth",
+      "turn": 32,
+      "worlds": 10,
+      "deepRoutes": [
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 2
+        },
+        {
+          "world": "barsoom",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "builder",
+            "charge": 2
+          },
+          "turn": 4
+        },
+        {
+          "world": "emerald",
+          "boon": {
+            "food": 28,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 11
+        },
+        {
+          "world": "atlantis",
+          "boon": {
+            "food": 30,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 16
+        }
+      ],
+      "families": [
+        3,
+        2,
+        2,
+        3
+      ],
+      "cities": 5,
+      "victory": "",
+      "hash": "7308e1cd9819999bca2ae10c5010c382c3c14a6724e49330db3621136144d912",
+      "events": 53,
+      "aotMs": 2366.334858,
+      "noAotMs": 2293.7417349999996
+    },
+    {
+      "seed": 825190,
+      "focus": "expansion",
+      "turn": 32,
+      "worlds": 10,
+      "deepRoutes": [
+        {
+          "world": "erewhon",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 40,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 1
+        },
+        {
+          "world": "hollow",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 23,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 10
+        },
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 12
+        }
+      ],
+      "families": [
+        5,
+        3,
+        0,
+        2
+      ],
+      "cities": 2,
+      "victory": "",
+      "hash": "3cbcdb0dadc2753e96405a430b933acad86b281a6c91b4f09b178aafd7beb705",
+      "events": 42,
+      "aotMs": 780.096959999999,
+      "noAotMs": 799.1134320000001
+    },
+    {
+      "seed": 19681,
+      "focus": "military",
+      "turn": 32,
+      "worlds": 11,
+      "deepRoutes": [
+        {
+          "world": "roc",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "warrior",
+            "charge": 2
+          },
+          "turn": 11
+        }
+      ],
+      "families": [
+        3,
+        6,
+        2,
+        0
+      ],
+      "cities": 5,
+      "victory": "",
+      "hash": "52392868cd468f487d4e3c2e3815a1ac9bf47d5cdd6403cfabab3371355b5668",
+      "events": 51,
+      "aotMs": 2373.6903679999996,
+      "noAotMs": 2599.921017999999
+    }
+  ],
+  "victory": {
+    "turn": 20,
+    "worlds": 6,
+    "deepRoutes": [
+      {
+        "world": "eloi",
+        "boon": {
+          "food": 0,
+          "production": 0,
+          "heal": 0,
+          "revealed": 0,
+          "recruit": "builder",
+          "charge": 2
+        },
+        "turn": 3
+      },
+      {
+        "world": "wonderland",
+        "boon": {
+          "food": 0,
+          "production": 24,
+          "heal": 0,
+          "revealed": 0,
+          "recruit": null,
+          "charge": 2
+        },
+        "turn": 10
+      }
+    ],
+    "families": [
+      0,
+      3,
+      1,
+      2
+    ],
+    "cities": 3,
+    "victory": "Gateway victory",
+    "hash": "8227779501414083fedd351f31ebf09bcc3513ea600b7d75a5122abb4961e7d7"
+  },
+  "totalAotMs": 7421.658305999998,
+  "totalNoAotMs": 7369.648820999999
+}

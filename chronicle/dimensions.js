@@ -1,5 +1,5 @@
 // Original encounters inspired by public-domain literary works, not film adaptations.
-export const DIMENSIONS=Object.freeze([
+const BASE_DIMENSIONS=[
  {id:'eloi',name:'The Gardens of 802,701',source:'The Time Machine · H. G. Wells, 1895',url:'https://www.gutenberg.org/ebooks/35',text:'A white sphinx watches over gardens where the Eloi live. Beneath the marble, a machinery shaft hums. The last light is fading.',choices:[
   {name:'Study the underground machinery',detail:'Return with forgotten engineering',science:18,gold:0,hp:12,artifact:'Morlock mechanism'},
   {name:'Share a meal with the Eloi',detail:'Bring home resilient garden seeds',science:5,gold:12,hp:0,artifact:'Eloi seed packet'}]},
@@ -36,7 +36,24 @@ export const DIMENSIONS=Object.freeze([
  {id:'circe',name:'The Island of Circe',source:'The Odyssey · Homer',url:'https://www.gutenberg.org/ebooks/1727',text:'A courtyard of olive trees overlooks a turquoise sea. The gate hums beside a garden filled with unfamiliar herbs.',choices:[
   {name:'Learn the secrets of the garden',detail:'Return with medicinal and edible plants',science:8,gold:2,hp:0,artifact:'Circe’s herbarium',legacy:'food'},
   {name:'Study the island’s trade routes',detail:'Recover the knowledge of ancient sailors',science:6,gold:14,hp:0,artifact:'Aegean merchant seal',legacy:'gold'}]}
-]);
+];
+// The adventurous route costs a second charge. Unlike the first two choices,
+// it brings something material back to the campaign, not just points.
+const DEEP_ROUTES={
+ eloi:{name:'Lead a stranded craftsman to safety',detail:'A dangerous descent; a rescued artisan joins your capital.',science:4,gold:0,hp:18,artifact:'Eloi artisan’s token',recruit:'builder',family:'guardian'},
+ hollow:{name:'Trace the ocean beneath the ocean',detail:'Discover a hidden route that the gate can project onto your own map.',science:7,gold:2,hp:8,artifact:'Deep-water lodestone',boon:'survey',amount:5,family:'wayfinder'},
+ plateau:{name:'Rescue the expedition guide',detail:'Cross the valley and bring a seasoned explorer home.',science:4,gold:0,hp:18,artifact:'Lost expedition medal',recruit:'scout',family:'guardian'},
+ wonderland:{name:'Solve the crooked clock',detail:'Bring home a mechanism that makes building far quicker.',science:6,gold:0,hp:4,artifact:'Clockmaker’s escapement',boon:'production',amount:24,family:'artificer'},
+ barsoom:{name:'Escort a canal engineer through the gate',detail:'A willing engineer helps build your new civilization.',science:6,gold:0,hp:12,artifact:'Red canal engineer’s seal',recruit:'builder',family:'artificer'},
+ atlantis:{name:'Save the flooded storehouse',detail:'Recover rare grain and provisions for the capital.',science:4,gold:2,hp:12,artifact:'Atlantean grain amphora',boon:'food',amount:30,family:'guardian'},
+ laputa:{name:'Recover the fallen bridge plans',detail:'Study a design that accelerates construction at home.',science:6,gold:0,hp:10,artifact:'Floating bridge plans',boon:'production',amount:25,family:'artificer'},
+ selenite:{name:'Collect the healing salts',detail:'The lunar crystals mend Atlas’s wounds.',science:5,gold:3,hp:3,artifact:'Lunar restorative crystal',boon:'heal',amount:45,family:'guardian'},
+ roc:{name:'Aid a shipwrecked guardian',detail:'A rescued fighter pledges service at the capital.',science:2,gold:5,hp:16,artifact:'Guardian’s bronze clasp',recruit:'warrior',family:'guardian'},
+ emerald:{name:'Restore the abandoned orchard',detail:'Return with seeds and a rich harvest for your capital.',science:3,gold:2,hp:5,artifact:'Golden orchard seed',boon:'food',amount:28,family:'guardian'},
+ erewhon:{name:'Chart the forgotten mountain passes',detail:'The ancient charts resonate with your own world.',science:8,gold:0,hp:6,artifact:'Mountain-pass chart',boon:'survey',amount:5,family:'wayfinder'},
+ circe:{name:'Learn the restorative rites',detail:'Bring back a remedy for Atlas’s accumulated injuries.',science:4,gold:0,hp:0,artifact:'Bronze healing bowl',boon:'heal',amount:50,family:'guardian'}
+};
+export const DIMENSIONS=Object.freeze(BASE_DIMENSIONS.map(w=>Object.freeze({...w,choices:Object.freeze([...w.choices,Object.freeze({...DEEP_ROUTES[w.id],charge:2})])})));
 const ORIGINAL_COUNT=6;
 const mod=(n,d)=>((n%d)+d)%d;
 export const LEGACY_LABELS={food:'+1 food',production:'+1 production',gold:'+1 gold',science:'+1 science'};
@@ -84,7 +101,7 @@ const FAMILY_CHOICES=Object.freeze({
  laputa:['scholar','artificer'],selenite:['scholar','artificer'],roc:['wayfinder','guardian'],
  emerald:['scholar','guardian'],erewhon:['scholar','artificer'],circe:['guardian','wayfinder']
 });
-export function relicFamily(world,choice){return FAMILY_CHOICES[world]?.[choice]??null}
+export function relicFamily(world,choice){return choice===2?DEEP_ROUTES[world]?.family??null:FAMILY_CHOICES[world]?.[choice]??null}
 const collectionCache=new WeakMap();
 export function relicCollections(s){
  const source=s.expeditions;

@@ -1,9 +1,9 @@
-import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=62-relic-resonance-20261228';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=62-relic-resonance-20261228';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=62-relic-resonance-20261228';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=62-relic-resonance-20261228';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=62-relic-resonance-20261228';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork,adjacent } from './game-model.js?v=62-relic-resonance-20261228';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=63-deep-expeditions-20261228';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=63-deep-expeditions-20261228';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=63-deep-expeditions-20261228';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=63-deep-expeditions-20261228';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=63-deep-expeditions-20261228';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork,adjacent } from './game-model.js?v=63-deep-expeditions-20261228';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};

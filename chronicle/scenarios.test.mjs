@@ -10,7 +10,7 @@ test('all seven scenario starts are deterministic, real configurations, and use 
   const a=G.newLanding(824201,{id:p.id}),b=G.newLanding(824201,{id:p.id});
   assert.deepEqual(a,b);assert.equal(a.rivals.length,p.rivals);assert.equal(a.scenario.victory,p.victory);assert.equal(a.gold,G.DIFFICULTIES[p.difficulty].gold);
   assert(a.rivals.every(r=>r.gold===G.DIFFICULTIES[p.difficulty].rivalGold));assert(existsSync(new URL('art/'+p.art,import.meta.url)));
-  const map=G.makeMap(a.seed,a.arrival.region),settler=a.units.find(u=>u.type==='settler');
+  const map=G.campaignMap(a),settler=a.units.find(u=>u.type==='settler');
   const {state,error}=G.transition(E,a,map,{type:'settle',unit:settler.id});assert.equal(error,'');assert.equal(state.cities.length,1);assert.equal(a.cities.length,0);
   const watch=watchStart(E,a.seed,{scenario:{id:p.id}});assert.deepEqual(state,watch.state);assert.deepEqual(map,watch.map);
  }

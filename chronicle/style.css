@@ -479,3 +479,7 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 .relic-family small{display:block;font-size:.77rem;color:#bec9d4;line-height:1.25}
 .relic-choice{display:block;color:#e5c98a!important;margin-top:.35rem}
 @media(min-width:600px){.relic-families{grid-template-columns:1fr 1fr}}
+
+.expedition-risk{font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:#e6c78b;white-space:nowrap}
+.expedition-charge{display:block;color:#f1c98c!important;font-weight:600;margin-top:.3rem}
+.expedition-boon-art{display:block;width:44px;height:44px;background:url(art/expedition-boons-v63.webp) var(--bx) var(--by)/200% 200% no-repeat;flex-shrink:0}

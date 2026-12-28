@@ -362,3 +362,25 @@ relic-family-value : [count family focus |
  preference : (focus match ["science", "scholar", "commerce", "wayfinder", "industry", "artificer", "military", "guardian", any, "none"])
  if (count >= 2) [0, (if (count = 1) [12, 4]) + (if (family = preference) [6, 0])]
 ]
+
+-- Beyond the safe paths, expeditions offer material rewards for extra charge.
+expedition-boon : [kind amount health injury capital |
+ food : (if ((kind = "food") and capital) [amount, 0])
+ production : (if ((kind = "production") and capital) [amount, 0])
+ heal : (if (kind = "heal") [amount min (100 - health + injury), 0])
+ survey : (if (kind = "survey") [amount, 0])
+ [food, production, heal, survey]
+]
+expedition-boon-value : [food production heal revealed recruit count kind charge focus |
+  food-weight : (if (focus = "growth") [3, 1])
+  prod-weight : (if (focus = "industry") [3, 2])
+  scout-weight : (if (focus = "expansion") [3, 1])
+  desired : (focus match ["military", "warrior", "industry", "builder", "growth", "builder", "expansion", "scout", any, "none"])
+  shortage : (if (recruit > 0) [if (count = 0) [18, if (count = 1) [7, 0]], 0])
+  fit : (if ((recruit > 0) and (kind = desired)) [15, 0])
+  (food * food-weight) + (production * prod-weight) + heal + (revealed * scout-weight) + (recruit * 2) + shortage + fit - ((charge - 1) * 15)
+]
+-- The dedicated expedition campaign has a lighter settlement requirement.
+gateway-campaign-goal : [cities techs worlds target |
+ if ((cities >= 2) and (techs >= 5) and (worlds >= target) and (target > 0)) [1, 0]
+]

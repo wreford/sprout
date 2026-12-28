@@ -14,7 +14,7 @@ function fixture(id,records=[]){
  return {s,map,site,hero:s.units.find(u=>u.type==='traveler')}
 }
 const go=(e,s,map,action)=>{const r=G.transition(e,s,map,action);assert.equal(r.error,'');return r.state}
-test('all 24 original artifact choices have a collection; unique valid worlds only and immutable cached collections',()=>{
+test('all 36 artifact choices have a collection; unique valid worlds only and immutable cached collections',()=>{
  for(const w of G.DIMENSIONS)for(let i=0;i<w.choices.length;i++){
   const p=G.expeditionChoice(E,{cities:[],expeditions:[]},w,i);
   assert(p.family);assert.equal(p.science,w.choices[i].science);assert.equal(p.hp,w.choices[i].hp)
