@@ -395,3 +395,11 @@ companion-stats : [kind |
 companion-value : [sight food craft defense focus |
  (sight * (if (focus = "expansion") [12, 4])) + (food * (if (focus = "growth") [3, 1])) + (craft * (if (focus = "industry") [3, 1])) + (defense * (if (focus = "military") [2, 0.5]))
 ]
+
+-- Atlas commands are modest tactical effects, not another compulsory action.
+hero-command-strength : [mode guardian |
+ mode match ["rally", 5, "ward", if guardian [10, 0], any, 0]
+]
+hero-command-value : [mode attacks threatened wounded focus |
+ mode match ["rally", attacks * (if (focus = "military") [10, 8]), "ward", (threatened * 6) + (wounded * 5), any, 0]
+]

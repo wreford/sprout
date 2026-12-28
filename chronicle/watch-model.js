@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=64-companions-20261228';
-import * as G from './game-model.js?v=64-companions-20261228';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=64-companions-20261228';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=65-fractured-frontier-20261228';
+import * as G from './game-model.js?v=65-fractured-frontier-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=65-fractured-frontier-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -12,6 +12,7 @@ export function watchStart(engine,seed,{story=false,scenario=null}={}){
 }
 function heroOrder(engine,s,map,focus){
  const hero=s.units.find(u=>u.type==='traveler');if(!hero?.mp)return null;
+ const command=G.heroCommandOrder(engine,s,map,focus);if(command)return command;
  const routes=G.expeditionOptions(s,map);
  if(routes.length){
   let best=null,score=-Infinity;
@@ -61,6 +62,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(const [id,next] of newCities){const old=oldCities.get(id);
   if(old&&old.owner!==next.owner&&!captured.has(id))capture({id,city:next.c.name,from:old.name,to:next.name,tile:next.c.tile},next.leader||old.leader);
  }
+ for(const m of after.commandMoments||[])if(!(before.commandMoments||[]).some(q=>q.mode===m.mode))add('hero-command',m.title,m.detail+'.',m.tile,96,{turn:m.turn});
  if(after.victory&&!before.victory)add('legacy',after.victory,'The journey reaches a defining moment.',capital,100);
  const oldAge=G.goldenAgeStatus(before),nextAge=G.goldenAgeStatus(after);
  if(!oldAge.remaining&&nextAge.remaining){const milestone=nextAge.earned.filter(q=>q.turn!==null&&!oldAge.known.includes(q.id)).map(q=>G.GOLDEN_MILESTONES[q.id]).join(' · ');add('golden-age','A golden age begins',milestone+' · '+nextAge.remaining+' turns of enhanced production and science.',capital,92)}
@@ -92,13 +94,13 @@ export function collectWatchEvents(before,after,map,battles=[]){
   if(r.war&&!old.war)add('rival',r.name+' declares war','The two civilizations are now at war.',r.cities[0]?.tile??capital,85,{leader:r.leaderId})
   for(const c of r.cities)if(!oldCities.has(c.id)&&!captured.has(c.id))add('rival',r.name+' founds '+c.name,r.cities.length+' cities.',c.tile,68,{leader:r.leaderId})
  }
- if(battles.length&&!captured.size){const b=battles.at(-1);add('battle','Clash of civilizations',b.damage+' damage · '+b.counter+' counterattack.',b.to,79)}
+ if(battles.length&&!captured.size){const b=battles.at(-1);add('battle',b.attacker&&b.defender?b.attacker+' attacks '+b.defender:'Clash of civilizations',(b.attackerFaction&&b.defenderFaction?b.attackerFaction+' vs '+b.defenderFaction+' · ':'')+b.damage+' damage · '+b.counter+' counterattack.'+(b.command?.rally?' Rally +'+b.command.rally+'.':'')+(b.command?.ward?' Ward +'+b.command.ward+'.':'')+(b.command?.enemyWard?' Defender ward +'+b.command.enemyWard+'.':''),b.to,79)}
  if(!events.length&&after.turn%3===0)add('survey','The world at turn '+after.turn,after.cities.length+' cities · '+after.techs.length+' discoveries · '+after.score+' prestige.',capital,30)
  return events.sort((a,b)=>b.priority-a.priority||a.tile-b.tile||a.title.localeCompare(b.title)).slice(0,2)
 }
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
- const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
+ const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce','hero-command'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant:event.relicFamily||event.boonType||event.companion?3:variant,companion:G.COMPANIONS[event.companion]?.art??null,leader:event.leader||null,boon:event.boonType?['food','production','heal','survey'].indexOf(event.boonType):null,relic:event.relicFamily?G.RELIC_FAMILIES.findIndex(f=>f.id===event.relicFamily):null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}

@@ -1,0 +1,134 @@
+{
+  "results": [
+    {
+      "seed": 19681,
+      "ms": 1580.838089,
+      "hash": "6c51c517e852ee7288c02a90de45692649a60a99aef7badc19bc2ab6e73e1944",
+      "turn": 23,
+      "battles": 79,
+      "commandBattles": 4,
+      "wardBattles": 0,
+      "events": [
+        {
+          "turn": 3,
+          "title": "Rally allies",
+          "detail": "1 nearby ally · +5 attack this turn."
+        }
+      ],
+      "worlds": 3,
+      "cities": 1,
+      "score": 117,
+      "commandMoments": [
+        {
+          "mode": "rally",
+          "title": "Rally allies",
+          "detail": "1 nearby ally · +5 attack this turn",
+          "tile": 129,
+          "turn": 3
+        }
+      ],
+      "noAotMs": 1534.9507010000002
+    },
+    {
+      "seed": 825190,
+      "ms": 1839.3861859999997,
+      "hash": "e151094b56387d00cc508e23c3ed8a8440491140cc0ae8abfc6225be195137ff",
+      "turn": 27,
+      "battles": 91,
+      "commandBattles": 4,
+      "wardBattles": 0,
+      "events": [
+        {
+          "turn": 2,
+          "title": "Rally allies",
+          "detail": "2 nearby allies · +5 attack this turn."
+        }
+      ],
+      "worlds": 4,
+      "cities": 2,
+      "score": 169,
+      "commandMoments": [
+        {
+          "mode": "rally",
+          "title": "Rally allies",
+          "detail": "2 nearby allies · +5 attack this turn",
+          "tile": 111,
+          "turn": 2
+        }
+      ],
+      "noAotMs": 2010.7629180000004
+    },
+    {
+      "seed": 23151,
+      "ms": 1558.9579680000006,
+      "hash": "c621f24d23096e95121755fe3c42d264ab42a8a03346a162818d07e70db250a0",
+      "turn": 27,
+      "battles": 57,
+      "commandBattles": 4,
+      "wardBattles": 0,
+      "events": [
+        {
+          "turn": 12,
+          "title": "Rally allies",
+          "detail": "2 nearby allies · +5 attack this turn."
+        }
+      ],
+      "worlds": 2,
+      "cities": 3,
+      "score": 281,
+      "commandMoments": [
+        {
+          "mode": "rally",
+          "title": "Rally allies",
+          "detail": "2 nearby allies · +5 attack this turn",
+          "tile": 126,
+          "turn": 12
+        }
+      ],
+      "noAotMs": 1567.2488500000018
+    },
+    {
+      "seed": 824201,
+      "ms": 1824.9184159999986,
+      "hash": "fd85d445cce03d584ba634f1446b95bd1af98e751f196dc75fee21acdef6a1c8",
+      "turn": 27,
+      "battles": 81,
+      "commandBattles": 33,
+      "wardBattles": 24,
+      "events": [
+        {
+          "turn": 14,
+          "title": "Rally allies",
+          "detail": "1 nearby ally · +5 attack this turn."
+        },
+        {
+          "turn": 16,
+          "title": "Guardian ward",
+          "detail": "4 nearby allies · +10 protection through rival response."
+        }
+      ],
+      "worlds": 7,
+      "cities": 5,
+      "score": 419,
+      "commandMoments": [
+        {
+          "mode": "rally",
+          "title": "Rally allies",
+          "detail": "1 nearby ally · +5 attack this turn",
+          "tile": 156,
+          "turn": 14
+        },
+        {
+          "mode": "ward",
+          "title": "Guardian ward",
+          "detail": "4 nearby allies · +10 protection through rival response",
+          "tile": 80,
+          "turn": 16
+        }
+      ],
+      "noAotMs": 1812.2182229999999
+    }
+  ],
+  "totalAotMs": 6804.100658999999,
+  "totalNoAotMs": 6925.180692000002
+}

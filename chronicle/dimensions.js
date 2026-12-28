@@ -98,7 +98,7 @@ export function expeditionOptions(s,map,distance){
 export const RELIC_FAMILIES=Object.freeze([
  Object.freeze({id:'wayfinder',name:'Wayfinder',effect:'Survey farther · +1 gate charge'}),
  Object.freeze({id:'scholar',name:'Scholar',effect:'+6 tablet science · +4 expedition science'}),
- Object.freeze({id:'guardian',name:'Guardian',effect:'+20 healing · −6 expedition injury'}),
+ Object.freeze({id:'guardian',name:'Guardian',effect:'+20 healing · −6 expedition injury · Guardian ward'}),
  Object.freeze({id:'artificer',name:'Artificer',effect:'+8 capital production on expeditions'})
 ]);
 const FAMILY_CHOICES=Object.freeze({

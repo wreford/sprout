@@ -96,3 +96,49 @@ test('veteran specialties are permanent, optional and affect actual stats and re
  const cpu=unitOrder(E,s,map,u,'military',null,{trainMilitary:true});assert.deepEqual(cpu,{type:'specialize',unit:u.id,key:'survivor'});
  assert.notEqual(unitOrder(E,s,map,u,'military',null,{trainMilitary:false})?.type,'specialize');
 });
+
+test('Atlas rallies real nearby troops once, forecasts match actual, old rally saves remain valid',async()=>{
+ const s=fixture(),from=s.cities[0].tile,to=G.adjacent(from)[0],atlas={id:980,type:'traveler',tile:from,mp:3,hp:100},ally={id:981,type:'warrior',tile:from,mp:2,hp:100},enemy={id:982,type:'warrior',tile:to,mp:2,hp:100},far={id:983,type:'archer',tile:G.around(from,3).find(k=>G.distance(k,from)===3),mp:2,hp:100};
+ s.units=[atlas,ally,far];s.rivals[0].war=true;s.rivals[0].defeated=false;s.rivals[0].units=[enemy];
+ const action={type:'rally',unit:atlas.id},offer=G.heroCommandOffers(E,s,atlas)[0];assert(offer.ready);assert.equal(offer.targets.length,1);assert.equal(offer.strength,5);
+ const base=G.attackPreview(s,map,ally,G.combatTargets(s,ally)[0],E),out=G.transition(E,s,map,action);assert.equal(out.error,'');const n=out.state,boosted=n.units.find(q=>q.id===ally.id);
+ assert.equal(n.units.find(q=>q.id===atlas.id).mp,2);assert(!n.units.find(q=>q.id===far.id).rallied);assert.equal(n.commandMoments.length,1);
+ const boostedPreview=G.attackPreview(n,map,boosted,G.combatTargets(n,boosted)[0],E);assert.equal(boostedPreview.rally,5);assert.equal(boostedPreview.damage,base.damage+5);
+ const attacked=G.transition(E,n,map,{type:'attack',unit:ally.id,rival:0,kind:'unit',target:enemy.id});assert.equal(attacked.error,'');assert.equal(attacked.battle.damage,boostedPreview.damage);assert.equal(attacked.battle.command.rally,5);
+ assert(G.transition(E,n,map,action).error);assert(!s.units[1].rallied);assert.equal(G.attackPreview(n,map,n.units[0],G.combatTargets(n,n.units[0])[0],E).rally,0);
+ const legacy=await createEngine(src);legacy.replaceSource(src.split('-- Atlas commands')[0]);assert.equal(G.heroCommandOffers(legacy,s,atlas)[0].strength,5);
+ const old=G.clone(n);delete old.units[1].rallyStrength;assert.equal(G.attackPreview(old,map,old.units[1],G.combatTargets(old,old.units[1])[0],E).rally,5)
+})
+test('Guardian ward unlocks via two distinct actual Guardian-family records; protects through enemy response and expires',()=>{
+ const s=fixture(),from=s.cities[0].tile,to=G.around(from,2).find(k=>G.distance(k,from)===2),atlas={id:990,type:'traveler',tile:G.around(from,2).find(k=>G.distance(k,to)>3&&G.distance(k,from)<=2),mp:3,hp:100},ally={id:991,type:'warrior',tile:from,mp:2,hp:60},enemy={id:992,type:'cannon',tile:to,mp:2,hp:100};
+ s.units=[atlas,ally];s.rivals[0].war=true;s.rivals[0].defeated=false;s.rivals[0].units=[enemy];s.rivals[0].cities=[{id:993,tile:G.around(from,4).find(k=>G.distance(k,from)===4),name:'Rival',pop:1,food:0,production:0,buildings:[],project:null}];s.rivals[0].explored=map.map(t=>t.i).filter(k=>k!==atlas.tile);
+ const ward={type:'ward',unit:atlas.id};assert(G.transition(E,s,map,ward).error);
+ s.expeditions=[{world:'eloi',choice:1},{world:'plateau',choice:1}];assert.equal(G.relicResonance(E,s)[2],1);
+ const out=G.transition(E,s,map,ward);assert.equal(out.error,'');const n=out.state;assert.equal(n.units[1].warded,10);assert.equal(n.units[0].mp,2);assert.equal(G.travelerStatus(n).charge,G.travelerStatus(s).charge);assert(G.transition(E,n,map,{type:'rally',unit:atlas.id}).error);
+ const a=G.rivalPerspective(s,0),b=G.rivalPerspective(n,0),ta=G.combatTargets(a,a.units[0]).find(q=>q.id===ally.id),tb=G.combatTargets(b,b.units[0]).find(q=>q.id===ally.id);
+ const before=G.attackPreview(a,map,a.units[0],ta,E),after=G.attackPreview(b,map,b.units[0],tb,E);assert.equal(after.enemyWard,10);assert.equal(before.damage-after.damage,10);
+ const struck=G.transition(E,b,map,{type:'attack',unit:enemy.id,rival:0,kind:'unit',target:ally.id});assert.equal(struck.error,'');assert.equal(struck.battle.damage,after.damage);assert.equal(struck.battle.command.enemyWard,10);
+ const round=G.transition(E,n,map,{type:'turn'});assert.equal(round.error,'');assert(round.battles.some(b=>b.command?.enemyWard===10));assert(round.state.units.every(q=>!q.warded));assert(!round.state.units.find(q=>q.id===atlas.id).rallied);
+ assert.equal(n.units[1].warded,10);
+})
+test('hero command adviser chooses useful visible engagements, not invisible, peaceful or exhausted troops',()=>{
+ const s=fixture(),from=s.cities[0].tile,to=G.adjacent(from)[0],atlas={id:998,type:'traveler',tile:from,mp:3,hp:100},ally={id:999,type:'warrior',tile:from,mp:2,hp:100},enemy={id:1000,type:'warrior',tile:to,mp:2,hp:100};
+ s.units=[atlas,ally];s.rivals[0].war=true;s.rivals[0].defeated=false;s.rivals[0].units=[enemy];assert.deepEqual(G.heroCommandOrder(E,s,map,'military'),{type:'rally',unit:atlas.id});
+ s.explored=[from];assert.equal(G.heroCommandOrder(E,s,map,'military'),null);s.explored=map.map(t=>t.i);s.rivals[0].war=false;assert.equal(G.heroCommandOrder(E,s,map),null);
+ s.rivals[0].war=true;s.expeditions=[{world:'eloi',choice:1},{world:'plateau',choice:1}];ally.hp=50;ally.mp=0;assert.deepEqual(G.heroCommandOrder(E,s,map,'military'),{type:'ward',unit:atlas.id});
+ atlas.mp=0;assert.equal(G.heroCommandOrder(E,s,map),null)
+})
+
+test('command effects respect editable Sprout, preserve actual first-use story and do not duplicate milestones',async()=>{
+ const {watchStart,watchStep,collectWatchEvents,sceneRecipe}=await import('./watch-model.js');
+ const {atlasMoments}=await import('./atlas-scenes.js');
+ const start=watchStart(E,19681,{scenario:{id:'frontier',region:'aegean',rivals:2,victory:'sandbox',difficulty:'normal'}});
+ let s=start.state,events=[],commandBattles=0;
+ while(s.turn<12){const r=watchStep(E,s,start.map,'military');events.push(...r.events);commandBattles+=r.battles.filter(b=>b.command?.rally).length;s=r.state}
+ assert(commandBattles>0);const moment=s.commandMoments.find(q=>q.mode==='rally'),event=events.find(q=>q.kind==='hero-command');
+ assert(moment);assert.equal(events.filter(q=>q.kind==='hero-command'&&q.title==='Rally allies').length,1);assert.equal(event.title,moment.title);assert.equal(event.turn,moment.turn);assert.equal(event.tile,moment.tile);assert.equal(sceneRecipe(event,s).atlas,'hero-command');assert(atlasMoments(s).includes('hero-command'));assert.equal(s.commandMoments.length,new Set(s.commandMoments.map(q=>q.mode)).size);
+ const mod=await createEngine(src);mod.replaceSource(src.replace('["rally", 5, "ward"','["rally", 9, "ward"'));
+ const world=G.clone(start.state),hero=world.units.find(u=>u.type==='traveler'),offer=G.heroCommandOffers(mod,world,hero)[0];assert(offer.ready);assert.equal(offer.strength,9);
+ const next=G.transition(mod,world,start.map,{type:'rally',unit:hero.id});assert.equal(next.error,'');assert(next.state.units.some(u=>u.rallyStrength===9));assert(next.state.commandMoments[0].detail.includes('+9'));
+ const e=collectWatchEvents(world,next.state,start.map).find(q=>q.kind==='hero-command');assert(e.detail.includes('+9'))
+})

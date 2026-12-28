@@ -1,9 +1,9 @@
-import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=64-companions-20261228';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=64-companions-20261228';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=64-companions-20261228';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=64-companions-20261228';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=64-companions-20261228';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork,adjacent } from './game-model.js?v=64-companions-20261228';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=65-fractured-frontier-20261228';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=65-fractured-frontier-20261228';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=65-fractured-frontier-20261228';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=65-fractured-frontier-20261228';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=65-fractured-frontier-20261228';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork,adjacent } from './game-model.js?v=65-fractured-frontier-20261228';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
@@ -358,6 +358,7 @@ export function mountMap(canvas,callbacks,mini){
  // No miniature pedestal: feet and wheels rest directly on the map. Only the
  // selected piece gets a very thin ground ring, painted under the figure art.
  const foot=y+size*.17;
+ if(u.warded||(u.rallied&&u.type!=='traveler')){ctx.strokeStyle=u.warded?'#8af1dd':'#f9cf72';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,foot,rr*1.35,rr*.52,0,0,Math.PI*2);ctx.stroke()}
  if(active){ctx.strokeStyle='#392b17b0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,foot,rr*1.23,rr*.43,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffdf86';ctx.lineWidth=2;ctx.stroke()}
  if(tactical){const br=tacticalUnit(u,x,y,rr,active,ready);badgeBoxes.push({x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4})}else if(!(embarked?maritime((u.faction?world.state.rivals[u.faction-1].techs:world.state.techs)?.includes('navigation')?3:2,x,y,size*.9):drawUnitArt(n,x,y,size,flip,ready||active,gait)))label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y-rr*.4,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
  // A discreet, high-contrast type badge supports recognition at minimum zoom.

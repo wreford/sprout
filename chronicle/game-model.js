@@ -1,14 +1,14 @@
-import {cityHeritage} from './map-options.js?v=64-companions-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=64-companions-20261228';
+import {cityHeritage} from './map-options.js?v=65-fractured-frontier-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=65-fractured-frontier-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=64-companions-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=65-fractured-frontier-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=64-companions-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=64-companions-20261228';
+import {recordChapter} from './atlas-scenes.js?v=65-fractured-frontier-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=65-fractured-frontier-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=64-companions-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=65-fractured-frontier-20261228';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=64-companions-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=65-fractured-frontier-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -310,19 +310,43 @@ function strengthenBond(s,units,u){
  u.bond={id:partner.id,level,turn:s.turn};partner.bond={id:u.id,level,turn:s.turn};
  if(level===3&&before<3)log(s,unitTitle(u)+' and '+unitTitle(partner)+' become sworn companions.');
 }
+// Optional Atlas commands share a single use per turn. Ward stays through the
+// following rival response; it is removed before the next player order.
+export function heroCommandOffers(engine,s,u=s.units.find(q=>q.type==='traveler')){
+ if(!u||u.type!=='traveler'||s.victory)return [];
+ const guardian=!!relicResonance(engine,s)[2],near=s.units.filter(q=>q.id!==u.id&&isMilitary(q)&&health(q)>0&&distance(q.tile,u.tile)<=2);
+ return ['rally',...(guardian?['ward']:[])].map(mode=>{
+  const strength=Math.max(0,engine.runPolicy('hero-command-strength',[mode,guardian])),targets=near.filter(q=>mode==='rally'?!q.rallied:!q.warded);
+  return {mode,strength,targets,ready:!s.landing&&!!u.mp&&!u.rallied&&!standingFortified(u)&&strength>0&&targets.length>0}
+ })
+}
+export function heroCommandOrder(engine,s,map,focus='balanced'){
+ const hero=s.units.find(u=>u.type==='traveler');if(!hero?.mp||hero.rallied||!s.rivals.some(r=>r.war&&!r.defeated))return null;
+ const seen=new Set(s.explored),enemy=s.rivals.filter(r=>r.war&&!r.defeated).flatMap(r=>(r.units||[]).filter(v=>isMilitary(v)&&health(v)>0&&seen.has(v.tile)));
+ const choices=heroCommandOffers(engine,s,hero).filter(q=>q.ready).map(q=>{
+  const attackers=q.mode==='rally'?q.targets.filter(u=>u.mp&&!standingFortified(u)&&combatTargets(s,u).some(t=>{const v=attackPreview(s,map,u,t,engine);return v.remainingHP>0&&v.damage>=v.counter*.8})).length:0;
+  const threatened=q.mode==='ward'?q.targets.filter(u=>enemy.some(v=>distance(u.tile,v.tile)<=MILITARY[v.type].range+1)):[];
+  const wounded=threatened.filter(u=>health(u)<75).length;
+  const value=engine.runPolicy('hero-command-value',[q.mode,attackers,threatened.length,wounded,focus]);
+  return {...q,value}
+ }).filter(q=>q.value>0).sort((a,b)=>b.value-a.value||a.mode.localeCompare(b.mode));
+ return choices.length?{type:choices[0].mode,unit:hero.id}:null
+}
+const rallyStrength=u=>u.type!=='traveler'&&u.rallied?(u.rallyStrength??5):0;
+const wardStrength=u=>Math.max(0,Number(u?.warded)||0);
 export function attackPreview(s,map,u,target,engine=null){
  const a=combatStats(u,engine);if(!a||!target)return null;
  const d=combatStats(target,engine),dist=distance(u.tile,target.tile),terrain=map[target.tile].terrain;
  const terrainDefense=terrainCover(terrain,target,engine),allyFormation=formation(s.units,u,engine),enemyFormation=formation(s.rivals[target.rival]?.units||[],target,engine);
- const cover=terrainDefense+enemyFormation.strength;
+ const ward=wardStrength(u),enemyWard=wardStrength(target),rally=rallyStrength(u),cover=terrainDefense+enemyFormation.strength+enemyWard;
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
  const defense=cityTarget?18:d?d.defense*.35:0;
  const special=engine?engine.runPolicy('tactical-bonus',[u.type,target.type||'',cityTarget]):tacticalReference(u.type,target.type||'',cityTarget);
- const bonus=special+allyFormation.strength+(u.rallied?5:0)+(s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0);
+ const bonus=special+allyFormation.strength+rally+(s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0);
  const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
  const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
- const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35+allyFormation.strength]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength)))):0;
- return {damage,counter,hp,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
+ const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)-ward))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35+allyFormation.strength+ward]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength-ward)))):0;
+ return {damage,counter,hp,rally,ward,enemyWard,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
 function reveal(s,tile,r){const seen=new Set(s.explored);for(const x of around(tile,r))seen.add(x);s.explored=[...seen].sort((a,b)=>a-b)}
@@ -346,6 +370,15 @@ export function newLanding(seed=824199,options=null){
   s.techs=cutoff>0?TECHS.filter(t=>ERAS.findIndex(e=>e.id===t.era)<cutoff).map(t=>t.id):[];
   s.gold=level.gold;s.campaign={version:2,turnLimit:config.turnLimit,rivalGrace:level.grace,victory:config.victory};
   if(config.victory==='sandbox')s.campaign.freeplay=true;
+  if(config.id==='frontier'){
+   const world=makeMap(seed,s.arrival.region),r=s.rivals[0],dry=k=>!['water','mountain'].includes(world[k].terrain),
+    near=adjacent(start).filter(k=>dry(k)&&s.rivals.every(q=>q.cities.every(c=>distance(c.tile,k)>1)));
+   s.units.push(unit(s,'warrior',near[0]??start),unit(s,'archer',near[1]??start));
+   r.war=true;r.warSince=s.turn;r.focus='military';
+   const enemy=around(start,3).filter(k=>distance(start,k)>=2&&dry(k)&&s.rivals.every(q=>q.cities.every(c=>distance(c.tile,k)>1))).sort((a,b)=>distance(a,r.cities[0].tile)-distance(b,r.cities[0].tile)||distance(a,start)-distance(b,start)||a-b)[0];
+   if(enemy!==undefined){r.units.push(unit(s,'warrior',enemy,r.cities[0].id));reveal(r,enemy,2)}
+   else r.units.push(unit(s,'warrior',r.cities[0].tile,r.cities[0].id));
+  }
   if(config.id==='gateway')s.gateSites=gatewaySiteLayout(seed,makeMap(seed,s.arrival.region));
   if(config.id==='maritime'){
    const world=makeMap(seed,s.arrival.region),ports=world.filter(t=>!['water','mountain'].includes(t.terrain)&&s.rivals.every(r=>r.cities.every(c=>distance(c.tile,t.i)>=4))&&adjacent(t.i).some(k=>world[k].terrain==='water'));
@@ -749,7 +782,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  else q.production+=e.prod;
  }
  s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=engine.run('research-cost',t.tier);if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
- for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;}u.mp=movement(u)}
+ for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;delete u.rallyStrength;}u.mp=movement(u)}
  for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
  awardGoldenAge(engine,s,beforeGolden);
 }
@@ -864,7 +897,17 @@ case 'discard-claim':{s.society={...society(s),claim:null};break;}
 case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneLevel(s))return bad('Reach the next milestone first');s.society={...b,throne:b.throne+1,cohesion:Math.min(100,b.cohesion+3)};log(s,'The throne room becomes '+THRONES[b.throne+1][0]+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
 case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine);for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
-case 'rally':{if(!u||u.type!=='traveler'||!u.mp||u.rallied)return bad('Atlas can rally once per turn');const troops=s.units.filter(q=>q.id!==u.id&&isMilitary(q)&&distance(q.tile,u.tile)<=2&&!q.rallied);if(!troops.length)return bad('No nearby troops to rally');for(const q of troops)q.rallied=true;u.mp--;u.rallied=true;log(s,'Atlas rallies nearby troops (+5 attack this turn).');break;}
+case 'rally':case 'ward':{
+ if(!u||u.type!=='traveler')return bad('Select Atlas');
+ const offer=heroCommandOffers(engine,s,u).find(q=>q.mode===action.type&&q.ready);
+ if(!offer)return bad('Atlas needs a ready command and nearby allies; only one command per turn');
+ for(const q of offer.targets){if(offer.mode==='rally'){q.rallied=true;q.rallyStrength=offer.strength}else q.warded=offer.strength}
+ u.mp--;u.rallied=true;
+ const title=offer.mode==='rally'?'Rally allies':'Guardian ward',detail=offer.targets.length+' nearby '+(offer.targets.length===1?'ally':'allies')+' · +'+offer.strength+(offer.mode==='rally'?' attack this turn':' protection through rival response');
+ log(s,'Atlas: '+title+' · '+detail+'.');
+ if(!(s.commandMoments||[]).some(q=>q.mode===offer.mode))s.commandMoments=[...(s.commandMoments||[]),{mode:offer.mode,title,detail,tile:u.tile,turn:s.turn}];
+ break;
+}
 case 'attune-gate':{
  const hero=s.units.find(q=>q.type==='traveler');if(!hero||!hero.mp||!nearbyGates(s,map).includes(action.tile))return bad('Atlas must be next to an unawakened known ruin with movement remaining');
  const t=travelerStatus(s),world=nextGatewayWorld(s),effects=relicGadgetEffects(engine,s);if(world)s.gatewayLinks={...(s.gatewayLinks||{}),[action.tile]:world.id};s.attunedGates=[...(s.attunedGates||[]),action.tile];hero.mp--;s.traveler={anchor:hero.id,charge:Math.min(t.max,t.charge+effects.gateCharge),max:t.max,used:t.used};s.science+=4;reveal(s,action.tile,3);log(s,'Ancient gate awakened: +4 science and up to '+effects.gateCharge+' relic charges.');break;}
@@ -902,7 +945,7 @@ case 'peace':{const r=s.rivals[action.rival],offer=armisticeOffer(engine,s,r);if
 case 'specialize':{if(!canSpecialize(u)||!Object.hasOwn(SPECIALTIES,action.key))return bad('Choose an unassigned veteran specialty');u.specialty=action.key;log(s,unitTitle(u)+' becomes a '+SPECIALTIES[action.key].name+'.');break;}
 case 'upgrade-unit':{
  const offer=upgradeOffer(engine,s,u);if(!offer?.ready)return bad('Upgrading requires known technology, enough gold and a ready unit in a friendly city');
- const name=unitTitle(u);s.gold-=offer.cost;u.type=offer.type;delete u.variant;u.mp=0;u.fortified=false;delete u.standingFortify;u.rallied=false;log(s,name+' upgraded to '+offer.name+'.');break;
+ const name=unitTitle(u);s.gold-=offer.cost;u.type=offer.type;delete u.variant;u.mp=0;u.fortified=false;delete u.standingFortify;u.rallied=false;delete u.rallyStrength;log(s,name+' upgraded to '+offer.name+'.');break;
 }
 case 'fortify':{if(!isMilitary(u)||!u.mp)return bad('Select a ready military unit');u.fortified=true;if(action.standing===false)delete u.standingFortify;else u.standingFortify=true;u.mp=0;break;}
 case 'wake':{if(!standingFortified(u))return bad('Select a fortified unit');delete u.standingFortify;u.fortified=false;break;}
@@ -911,10 +954,10 @@ case 'attack':{
  const t=combatTargets(s,u).find(t=>t.id===action.target&&t.rival===action.rival&&t.kind===action.kind);
  if(!t)return bad('Target out of range, not visible or not at war');
  const r=s.rivals[t.rival],target=(t.kind==='city'?r.cities:r.units).find(v=>v.id===t.id),v=attackPreview(s,map,u,t,engine);
- battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
+ battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter,attacker:unitTitle(u),defender:t.kind==='city'?t.name:unitTitle(target),attackerFaction:s.factionName||'Northstar',defenderFaction:r.name,...(v.rally||v.ward||v.enemyWard?{command:{rally:v.rally,ward:v.ward,enemyWard:v.enemyWard}}:{})};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
  if(u.hp){strengthenBond(s,s.units,u);const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
  if(t.kind==='unit'&&isMilitary(target)&&target.hp){strengthenBond(s,r.units,target);const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
- log(s,(s.factionName||'Northstar')+' '+PROJECTS[u.type].name+' attacks '+(t.kind==='city'?t.name:r.name+' '+(PROJECTS[t.type]?.name||t.type))+' · '+v.damage+' damage, '+v.counter+' counter.');
+ log(s,battle.attackerFaction+' '+battle.attacker+' attacks '+(t.kind==='city'?t.name:battle.defenderFaction+' '+battle.defender)+' · '+v.damage+' damage, '+v.counter+' counter.');
  if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
  if(!target.hp){if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);
  else if(MILITARY[u.type].range===1&&u.hp){
@@ -951,6 +994,7 @@ case 'turn':{
  advanceEconomy(engine,s,map);
  const alreadyBuilt=new Set(WORLD_WONDERS.filter(k=>worldWonderHolder(s,k)));
  for(let j=0;j<s.rivals.length&&!s.victory;j++)advanceRival(engine,s,map,j,rivalMotions,battles);
+ for(const u of s.units)if(u.warded)delete u.warded;
  let newWonder=false;
  for(const key of WORLD_WONDERS){const holder=worldWonderHolder(s,key);if(holder&&!alreadyBuilt.has(key)){
   newWonder=true;if(holder.rival!==null)log(s,s.rivals[holder.rival].name+' completed '+PROJECTS[key].name+'.');
