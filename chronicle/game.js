@@ -1,4 +1,4 @@
-import {renderReleaseFolio} from './release-notes.js?v=78-folio';
+import {renderReleaseFolio} from './release-notes.js?v=79-folio-focus';
 import {mapEventEffects} from './map-events.js?v=77-huge-figures';
 import {setReportSnapshot} from './support-ui.js?v=77-huge-figures';
 import {atlasJourneyStatus,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,atlasJourneyAction} from './atlas-journey.js?v=77-huge-figures';
@@ -73,7 +73,7 @@ function chooseHomeArt(index){
   landscape.style.backgroundImage='url("art/'+scene.file+'")';screen.style.setProperty('--face-x',['underworld','barsoom','aegean'].includes(scene.id)?'79%':'21%');screen.style.setProperty('--portal-x',scene.portal[0]+'%');screen.style.setProperty('--portal-y',scene.portal[1]+'%');
   const tagline=HOME_TAGLINES[Math.floor(Math.random()*HOME_TAGLINES.length)];
   $('home-tagline').textContent=tagline;screen.querySelector('.home-story').replaceChildren(document.createTextNode(scene.story[0]),document.createElement('br'),document.createTextNode(scene.story[1]));
-  homeSceneIndex=index;button.disabled=false;button.setAttribute('aria-label','Change title artwork · '+scene.name+' ('+(index+1)+'/'+HOME_SCENES.length+')');button.title=scene.name+' · next artwork';
+  homeSceneIndex=index;button.disabled=false;button.setAttribute('aria-label','Change background artwork · '+scene.name+' ('+(index+1)+'/'+HOME_SCENES.length+')');button.title=scene.name+' · next background';
   try{sessionStorage.setItem('chrono-home-art',String(index))}catch{}
  };
  image.onerror=()=>{if(ticket===homeSceneLoad)button.disabled=false};image.src='art/'+scene.file;

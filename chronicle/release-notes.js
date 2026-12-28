@@ -1,29 +1,47 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.78',
+ version:'0.79',
  cards:Object.freeze([
-  {kind:'Unit artwork',title:'An army you can read',detail:'Sixteen new painted figures. Less clutter, clearer silhouettes.',art:'art/map-units-v77.webp',layout:'figures'},
+  {kind:'Unit artwork',title:'An army you can read',detail:'Sixteen new painted figures. Less clutter, clearer silhouettes.',art:'art/folio-units-v77.webp',layout:'figures'},
   {kind:'World expansion',title:'A much bigger world',detail:'6,996 hexes and up to 12 rival civilizations.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Terrain',title:'Lands worth exploring',detail:'New regional coastlines, forests and mountain textures.',art:'art/home-andes-v26.webp',layout:'landscape'},
  ])
 });
+export const folioIndex=(index,count)=>count>0?((index%count)+count)%count:0;
+export const folioSwipe=(dx,dy)=>Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.35?(dx<0?1:-1):0;
 export function renderReleaseFolio(host,folio=RELEASE_FOLIO){
  if(!host||!folio.cards.length)return;
  const d=host.ownerDocument,make=(tag,cls,content)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(content)n.textContent=content;return n};
- const heading=make('div','folio-heading'),title=make('span','','What’s new'),version=make('small','','v'+folio.version);
+ const heading=make('div','folio-heading'),title=make('strong','','What’s new'),version=make('small','','v'+folio.version);
  heading.append(title,version);
- const row=make('div','folio-scroll');row.setAttribute('role','list');row.setAttribute('aria-label','Latest game additions');row.tabIndex=0;
- for(const card of folio.cards){
-  const item=make('article','folio-card');item.setAttribute('role','listitem');
+ const stage=make('div','folio-stage');stage.setAttribute('aria-label','Latest game additions — swipe to browse');stage.tabIndex=0;
+ const cards=folio.cards.map(card=>{
+  const item=make('article','folio-card');
   const image=make('div','folio-art '+card.layout);image.setAttribute('aria-hidden','true');
-  const img=make('img');img.src=card.art;img.alt='';img.decoding='async';img.loading='lazy';image.append(img);
+  const img=make('img');img.src=card.art;img.alt='';img.decoding='async';img.draggable=false;image.append(img);
   const info=make('div','folio-copy');info.append(make('small','',card.kind),make('strong','',card.title),make('p','',card.detail));
-  item.append(image,info);row.append(item);
- }
- const prev=make('button','folio-arrow','‹'),next=make('button','folio-arrow','›');
+  item.append(image,info);stage.append(item);return item;
+ });
+ const prev=make('button','folio-arrow','‹'),next=make('button','folio-arrow','›'),counter=make('span','folio-count');
  prev.type=next.type='button';prev.setAttribute('aria-label','Previous addition');next.setAttribute('aria-label','Next addition');
- const controls=make('div','folio-controls');controls.append(prev,next);heading.append(controls);
- const scrollBy=direction=>{const card=row.firstElementChild;if(card)row.scrollBy({left:direction*(card.getBoundingClientRect().width+8),behavior:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};
- prev.onclick=()=>scrollBy(-1);next.onclick=()=>scrollBy(1);
- host.replaceChildren(heading,row);
+ counter.setAttribute('aria-live','polite');
+ const controls=make('div','folio-controls');controls.append(prev,counter,next);heading.append(controls);
+ let current=0,start=null;
+ // No scroll offsets or translated tracks to invalidate when Safari resizes or
+ // the independent background artwork changes. Only the active card is laid out.
+ const show=index=>{
+  current=folioIndex(index,cards.length);
+  cards.forEach((card,i)=>{card.hidden=i!==current});
+  counter.textContent=(current+1)+' / '+cards.length;
+ };
+ prev.onclick=()=>show(current-1);next.onclick=()=>show(current+1);
+ stage.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(current+(e.key==='ArrowRight'?1:-1))}
+ });
+ stage.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;start={x:e.clientX,y:e.clientY,id:e.pointerId};try{stage.setPointerCapture(e.pointerId)}catch{}});
+ stage.addEventListener('pointerup',e=>{if(start?.id!==e.pointerId)return;const delta=folioSwipe(e.clientX-start.x,e.clientY-start.y);start=null;if(delta)show(current+delta)});
+ stage.addEventListener('pointercancel',()=>{start=null});
+ stage.addEventListener('lostpointercapture',()=>{start=null});
+ host.replaceChildren(heading,stage);show(0);
+ return {current:()=>current,show};
 }
