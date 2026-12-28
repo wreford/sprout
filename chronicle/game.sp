@@ -438,3 +438,23 @@ campaign-paced-growth : [food stock pop factor |
   available : (growth-stock [food, stock, pop])
   if (available >= needed) [[pop + 1, available - needed], [pop, available]]
 ]
+
+-- Rivals on a wide world judge each other too. A mood drifts slowly toward
+-- this view: temperament, crowded borders, shared enemies and old wars.
+rival-temper : [focus |
+ focus match ["military", 0 - 22, "expansion", 0 - 12, "commerce", 12, "science", 8, "growth", 6, "wonders", 6, any, 0]
+]
+rival-mood : [focus other gap shared wars nature |
+ crowd : (if (gap < 9) [(9 - gap) * 4, 0])
+ (rival-temper focus) + (rival-temper other) + (shared * 24) + nature - crowd - (wars * 14)
+]
+-- What two rivals do next: 0 nothing, 1 war, 2 a pact, 3 an end to the war or pact.
+rival-stance : [standing mood strength seasons lost |
+ standing match [
+  "peace", if ((mood <= (0 - 30)) and (strength >= 1.2)) [1, if (mood >= 26) [2, 0]],
+  "war", if ((lost >= 2) or ((seasons >= 24) or ((seasons >= 9) and ((strength < 0.75) or (mood > (0 - 8)))))) [3, 0],
+  "pact", if (mood < 4) [3, 0],
+  any, 0]
+]
+-- Pact partners trade a little every turn.
+rival-pact-yield : [partners | [partners * 2, partners]]

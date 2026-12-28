@@ -100,3 +100,20 @@ On Large and Grand, Next turn is now played in a worker, so the map and panels s
 - The saved game after four such turns is the same with the worker, without one, and with one that breaks.
 
 Files: `turn-worker.js`, `turn-runner.js`, `turn-worker.test.mjs`, `game.js`, one line in `style.css` and one in `turn-flow.js`. 273 tests pass. Rivals' relations with each other are next.
+
+## Rivals deal with each other, v0.73
+On Large and Grand, rivals now fight, make peace and sign pacts among themselves. Compact is untouched and still matches v0.68.
+- **Mood:** each pair that has met has one, moving a point at a time toward a view set by their characters, how crowded their borders are, shared enemies and old wars. How two courts take to each other shifts every 24 turns (48 in Marathon), so late games don't freeze.
+- **War** needs a bad mood, a clearly stronger army and a neighbour within 14 hexes. It ends when two cities have changed hands, the attacker weakens or tempers cool, and a truce follows. No rival ever takes another's last city, so all twelve stay in the game for the player.
+- **Pacts** bring each side a little gold and science, and a partner resents whoever attacks the other.
+- **Pace:** at most one change a turn in the whole world, and at least 5 turns between new wars (10 in Marathon). In a 110-turn Marathon Grand game: two wars, the first on turn 64, and eleven pacts.
+- **For the player:** news of rivals you have met goes in the log and can show as the ordinary turn message. A rival's card has one line, such as "At war with Iceni · Pact with Persia". A closed "Between rivals" list sits at the top of the Rivals screen. No pop-ups.
+- A rival already in two wars does not declare one on the player.
+
+The judgement is Sprout: `rival-temper`, `rival-mood`, `rival-stance` and `rival-pact-yield`, editable like the other rules. `relations.js` keeps the record and calendar, `relations-view.js` the words, `game-model.js` the fighting. `game-aot.js` is rebuilt.
+
+Checked: 281 tests, 8 of them new in `relations.test.mjs`. Two runs of the same Large game end identically. Twelve rivals to turn 60 ran at 4.0 turns a second, against 4.2 without this, on the same seed. Tried in a headless phone-size browser, not on a real phone.
+
+I added one line to the rival card and one folded list to the Rivals screen. Both are yours to restyle or move in your compact version. `map-view.js` is not touched here. (The Auto and Wait piece did touch it in two places: a waiting unit is drawn as resting, and automatic moves don't move the view.)
+
+Left for your design pass: the player has no pull on any of this yet, such as paying a rival to make peace or joining a war. And the Iceni still take most Watch capitals early.

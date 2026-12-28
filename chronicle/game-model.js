@@ -1,3 +1,5 @@
+import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=72-worker-20261228';
+export {relation,rivalsAtWar,rivalTies} from './relations.js?v=72-worker-20261228';
 import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=72-worker-20261228';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
 import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=72-worker-20261228';
@@ -130,7 +132,7 @@ function cloneState(s){
 }
 function cloneRival(r){
  const out={};
- for(const k of Object.keys(r)){const x=r[k];if(x===undefined)continue;out[k]=(k==='explored'||r.unavailable&&(k==='cities'||k==='units'))&&shared(x)?x:copyJSON(x)}
+ for(const k of Object.keys(r)){const x=r[k];if(x===undefined)continue;out[k]=(k==='explored'||r.unavailable&&!r.war&&(k==='cities'||k==='units'))&&shared(x)?x:copyJSON(x)}
  return out
 }
 // Facts read many times from one finished snapshot, forgotten along with it.
@@ -1031,18 +1033,38 @@ function migrateRival(s,j){
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
  return {...r,seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
- factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true}))]};
+ factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
+}
+// Rivals at war with each other: what one turn's fighting did to the others.
+function settleRivalBattles(s,j,p,battles){
+ const others=s.rivals.map((_,k)=>k).filter(k=>k!==j);
+ others.forEach((k,i)=>{
+  if(!rivalsAtWar(s,j,k))return;const view=p.rivals[i+1],q=s.rivals[k];q.cities=view.cities;q.units=view.units;
+  const taken=battles.filter(b=>b.capture?.from===q.name),tie=relation(s,j,k);if(taken.length&&tie)tie.lost=(tie.lost||0)+taken.length;
+  for(const b of taken)if(known(s,j)||known(s,k))log(s,s.rivals[j].name+' captures '+b.capture.city+' from '+q.name+'.');
+  // Rivals never finish each other off. A last city that is overrun asks for peace.
+  if(tie&&q.cities.length===1&&(q.cities[0].hp??100)<=1)tie.lost=Math.max(tie.lost||0,2);
+ })
+}
+const known=(s,j)=>{const seen=knownTiles(s);return s.rivals[j].cities.some(c=>seen.has(c.tile))||!!s.rivals[j].treaty||!!s.rivals[j].war};
+function rivalAffairs(engine,s){
+ const {distance}=geometryOf(s);
+ moveRelations(engine,s,{distance,season:gamePace(s).chapterScale,seen:knownTiles,armed:r=>r.units.filter(isMilitary).length,
+  might:r=>20+r.cities.length*10+r.units.filter(isMilitary).reduce((n,u)=>n+(MILITARY[u.type].attack+MILITARY[u.type].defense)*health(u)/100,0),
+  // How two courts take to each other shifts with the generations, so an old map never settles for good.
+  nature:(a,b)=>Math.round(rnd(s.seed+a*977+b*3571+41+Math.floor(s.turn/(24*gamePace(s).chapterScale))*6661)*56-28),news:(a,b,text)=>{if(known(s,a)||known(s,b))log(s,text)}})
 }
 function advanceRival(engine,s,map,j,motions,battles){
  migrateRival(s,j);const r=s.rivals[j];if(!r.cities.length||r.defeated)return;
  const existingCityIds=new Set([s.cities,...s.rivals.map(q=>q.cities)].flatMap(cs=>cs.map(c=>c.id)));
  if(r.war&&r.warSince===undefined)r.warSince=s.turn-8; // migrate ongoing wars once
- if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18*gamePace(s).chapterScale&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
+ if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18*gamePace(s).chapterScale&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&rivalTies(s,j).wars.length<2&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
  let p=cloneState(rivalPerspective(s,j));if(p.leaderId)for(const c of p.cities)if(!c.workPolicy){c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',science:'science',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';c.workPolicyAuto=true}if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j%3],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j%3],claim:{key:['shade','soil','stars'][j%3],adopted:p.turn,tested:false}}}advanceEconomy(engine,p,map);if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
- const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:r.war?'military':r.focus};
+ const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:r.war||rivalTies(s,j).wars.length?'military':r.focus};
  const plan=planAutomation(engine,freeze(p),map,settings,new Set(),{},64);
  p=cloneState(plan.state);motions.push(...plan.motions);battles.push(...plan.battles);
  const treaty=p.rivals[0].treaty;
+ if(s.relations)settleRivalBattles(s,j,p,plan.battles);
  s.units=p.rivals[0].units;s.cities=p.rivals[0].cities;if(p.rivals[0].resourceAccord&&!s.resourceAccord)s.resourceAccord=p.rivals[0].resourceAccord;
  if(p.rivals[0].defeated){s.victory='Defeat · '+r.name+' captures the capital';log(s,s.victory)}
  for(const event of p.log.filter(x=>x.text.includes(' attacks ')||x.text.includes(' captures ')))log(s,event.text);
@@ -1179,16 +1201,16 @@ case 'attack':{
  battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter,attacker:unitTitle(u),defender:t.kind==='city'?t.name:unitTitle(target),attackerFaction:s.factionName||'Northstar',defenderFaction:r.name,...(v.rally||v.ward||v.enemyWard?{command:{rally:v.rally,ward:v.ward,enemyWard:v.enemyWard}}:{})};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
  if(u.hp){companionAdvance(engine,s,u,'attack',1);strengthenBond(s,s.units,u);const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
  if(t.kind==='unit'&&isMilitary(target)&&target.hp){strengthenBond(s,r.units,target);const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
- log(s,battle.attackerFaction+' '+battle.attacker+' attacks '+(t.kind==='city'?t.name:battle.defenderFaction+' '+battle.defender)+' · '+v.damage+' damage, '+v.counter+' counter.');
+ if(!s.factionName||t.rival===0)log(s,battle.attackerFaction+' '+battle.attacker+' attacks '+(t.kind==='city'?t.name:battle.defenderFaction+' '+battle.defender)+' · '+v.damage+' damage, '+v.counter+' counter.');
  if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
  if(!target.hp){if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);
- else if(MILITARY[u.type].range===1&&u.hp){
+ else if(MILITARY[u.type].range===1&&u.hp&&!(s.factionName&&t.rival!==0&&r.cities.length===1)){
    // Capture a city without changing object IDs; its saved ownership and infrastructure survive.
    r.units=r.units.filter(x=>x.tile!==t.tile);
    if(r.cities.length===1&&s.factionName&&t.rival===0){r.defeated=true;target.hp=1}
    else {r.cities=r.cities.filter(x=>x.id!==t.id);target.hp=50;target.project=null;delete target.queue;delete target.pinnedTiles;target.production=0;target.heritage??=cityHeritage(r.leaderId,r.arrival?.region);s.cities.push(target);const from=u.tile;u.tile=target.tile;if(from!==u.tile)motion={unit:u.id,tiles:[from,u.tile]};reveal(s,target.tile,3);if(!r.cities.length){r.defeated=true;r.war=false;r.units=[];r.treaty=false}}
    battle.capture={id:target.id,city:target.name,from:r.name,to:s.factionName||'Northstar',tile:t.tile};
-   log(s,(s.factionName||'Northstar')+' captures '+t.name+'.');
+   if(!s.factionName||t.rival===0)log(s,(s.factionName||'Northstar')+' captures '+t.name+'.');
  }else target.hp=1;
  }
  break;}
@@ -1216,6 +1238,7 @@ case 'turn':{
  advanceEconomy(engine,s,map);
  const alreadyBuilt=new Set(WORLD_WONDERS.filter(k=>worldWonderHolder(s,k)));
  for(let j=0;j<s.rivals.length&&!s.victory;j++)advanceRival(engine,s,map,j,rivalMotions,battles);
+ if(s.world&&!s.victory)rivalAffairs(engine,s);
  for(const u of s.units)if(u.warded)delete u.warded;
  let newWonder=false;
  for(const key of WORLD_WONDERS){const holder=worldWonderHolder(s,key);if(holder&&!alreadyBuilt.has(key)){

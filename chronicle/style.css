@@ -520,3 +520,6 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 
 /* The turn is being played beside the page: the button says so and rests until it is done. */
 #next[aria-busy=true]{opacity:.62;cursor:progress}
+
+/* How rivals stand with each other: one line on a card, the rest folded away. */
+.rival-ties{display:block;margin:6px 0 0;font-size:12px;line-height:1.35;color:#d8c7a0}.world-relations{margin:8px 0}.world-relations ul{list-style:none;margin:0;padding:0}.world-relations li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #323d48;font-size:13px;color:#e0e5e8}.world-relations li small{flex:none;color:#a1b3c0}

@@ -231,3 +231,6 @@ Auto is a standing order. `turn-flow.js` plays one Next turn whole: automatic or
 
 ### v0.72 — Turns beside the page
 Large and Grand turns run in `turn-worker.js` through the same `endTurn` and the same rules, so the state is identical to a turn played on the page. `turn-runner.js` cancels a turn that is no longer wanted and falls back to the page when a worker is missing, fails or stays silent.
+
+### v0.73 — Rivals deal with each other
+Large and Grand worlds keep `state.relations`: one record per pair of rivals that have met, with a mood and any war, truce or pact. Sprout decides the mood and the stance; `relations.js` allows one change a turn and long gaps between wars. Wars are fought with the ordinary attack rules, and rivals never take each other's last city. This replaces the v0.69 note that rivals deal only with the player. Compact campaigns have no such record and play as before.
