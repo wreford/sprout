@@ -14,7 +14,7 @@ test('armistice quote is real shared Sprout policy, paid tribute transfers exact
  assert.equal(G.truceRemaining(n,n.rivals[0]),15);assert.match(G.transition(E,n,map,{type:'war',rival:0}).error,/15 turns/);
  const expired=G.clone(n);expired.turn=35;assert(G.warReady(expired,expired.rivals[0]));assert.equal(G.transition(E,expired,map,{type:'war',rival:0}).error,'');
  assert.equal(started.gold,50);assert(started.rivals[0].war);
- const events=collectWatchEvents(started,n,map),event=events.find(e=>e.title==='Armistice with '+n.rivals[0].name);assert(event);assert.equal(event.kind,'peace');assert.equal(sceneRecipe(event,n).atlas,'peace');assert.equal(sceneRecipe(event,n).variant,2);
+ const events=collectWatchEvents(started,n,map),event=events.find(e=>e.title==='Armistice with '+n.rivals[0].name);assert(event);assert.equal(event.kind,'peace');assert.equal(sceneRecipe(event,n).atlas,'peace');assert.equal(sceneRecipe(event,n).variant,3);
 });
 test('weak or weary rival accepts cheaper peace, unaffordable quotes cannot mutate the campaign, legacy rule source works',async()=>{
  const {s,map}=fixture();s.rivals[0].war=true;s.rivals[0].warSince=20;s.gold=1;
