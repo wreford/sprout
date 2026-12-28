@@ -14,3 +14,42 @@
 .atlas-gate-card strong{color:#f4dda0}
 .atlas-gate-card small{color:#d6dce2}
 .atlas-gate-card .button-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+/* A flat one-line gate control replaces the clipped stacked card in the
+   map inspector. The full Orders dialog still has the detailed status. */
+.atlas-compact{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:4px;margin-top:4px}
+.atlas-compact .atlas-status{display:flex;align-items:center;gap:5px;min-width:0;padding:3px 7px;min-height:44px;background:#171f27;border:1px solid #776e50;border-radius:5px;color:#eddbad;text-align:left}
+.atlas-compact .atlas-status strong{font-size:11px;white-space:nowrap;flex:none}
+.atlas-compact .atlas-status small{font-size:10px;line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#d5dce2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1}
+.atlas-compact .atlas-status span{font-size:16px;margin-left:auto;flex:none;color:#e6c98b}
+.atlas-compact .atlas-step{min-height:44px;padding:4px 9px;font-size:11px;white-space:nowrap;border-radius:5px}
+.atlas-compact:has(.atlas-status:only-child){grid-template-columns:minmax(0,1fr)}
+#app[data-screen=orders] .inspector:not(.expanded):has(.hero-selection){max-height:min(184px,calc(100dvh - var(--chrome-bottom) - 24px))}
+#app[data-screen=orders] .inspector:not(.expanded) .hero-selection{min-height:42px;gap:6px}
+#app[data-screen=orders] .inspector:not(.expanded) .hero-selection .atlas-art{width:32px;height:42px}
+#app[data-screen=orders] .inspector:not(.expanded) .hero-selection .identity strong{font-size:16px;line-height:1.1}
+#app[data-screen=orders] .inspector:not(.expanded) .hero-selection .identity small{font-size:11px;line-height:1.15;margin-top:2px}
+#app[data-screen=orders] .hero-actions{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:3px}
+#app[data-screen=orders] .hero-actions .quick-action{font-size:11px;min-height:44px;padding:3px;gap:3px}
+#app[data-screen=orders] .hero-actions .quick-action svg{width:17px;height:17px}
+#app[data-screen=orders] .inspector:not(.expanded):has(.hero-selection) .sheet{padding:0 6px 6px}
+#app[data-screen=orders] .inspector:not(.expanded):has(.hero-selection) #sheet-toggle{height:21px;min-height:21px}
+@media(max-width:759px){
+ /* Keep real danger and the optional discovery; the Next action already lists
+    ordinary orders, and reachable hexes themselves show movement costs. */
+ #app[data-screen=orders][data-moving=true] #map-info #attention:not(.danger){display:none}
+ #app[data-screen=orders][data-moving=true] #map-info #map-label{display:none}
+ #app[data-screen=orders] #map-info{left:5px;right:49px;gap:3px}
+ #app[data-screen=orders] #finds{padding:2px 7px;min-height:26px;font-size:10px}
+}
+@media(max-width:359px){
+ #app[data-screen=orders] .hero-actions .quick-action{font-size:10px;flex-direction:row}
+ .atlas-compact .atlas-step{padding:4px 6px;font-size:10px}
+ .atlas-compact .atlas-status{padding:3px 4px;gap:3px}
+}
+/* Motion expresses entry/confirmation rather than constantly repainting the map. */
+@keyframes chrono-dialog-open{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]:not(.context-popup){animation:chrono-dialog-open 150ms ease-out}
+ .atlas-step,.hero-actions button{transition:background-color .12s ease,transform .12s ease}
+ .atlas-step:active,.hero-actions button:active:not(:disabled){transform:scale(.97)}
+}

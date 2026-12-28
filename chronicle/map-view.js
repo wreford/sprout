@@ -1,3 +1,4 @@
+import {EVENT_DURATION,mapEventFrame} from './map-events.js?v=76-compact';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture} from './terrain-style.js?v=75-landscape';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=74-journey-20261228';
 import {ARM_KEYS,ARM_MARKERS} from './military.js?v=74-journey-20261228';
@@ -157,7 +158,7 @@ export function mountMap(canvas,callbacks,mini){
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;ctx.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null,battleFX=[],friendMotion=new Map(),rivalMotion=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null,battleFX=[],eventFX=[],friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  function landProp(kind,tile,x,y,size,alpha=1){
@@ -206,6 +207,12 @@ export function mountMap(canvas,callbacks,mini){
   schedule()
  }
  function animateBattles(events){if(reduced.matches)return;const start=performance.now();for(const e of events)if(world.seen.has(e.from)&&world.seen.has(e.to)){battleFX.push({...e,start,duration:700})}if(battleFX.length)schedule()}
+ function animateEvents(events){
+  if(reduced.matches||!world||!events?.length)return
+  const start=performance.now()
+  const visible=events.filter(e=>world.seen.has(e.tile)&&EVENT_DURATION[e.kind]).map(e=>({...e,start,duration:EVENT_DURATION[e.kind]}))
+  eventFX=[...eventFX,...visible].slice(-3);if(eventFX.length)schedule()
+ }
  function animateWork(tile){if(!reduced.matches){work={tile,start:performance.now(),duration:850};schedule()}}
  function animateRivals(traces){
   if(reduced.matches)return;
@@ -213,14 +220,14 @@ export function mountMap(canvas,callbacks,mini){
   for(const [id,tiles] of routes)rivalMotion.set(id,{tiles,start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
   if(rivalMotion.size)schedule()
  }
- function clearMotion(){motion=null;work=null;battleFX=[];friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
+ function clearMotion(){motion=null;work=null;battleFX=[];eventFX=[];friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
  function friendlyPosition(m,t){
   const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
   const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
   return {x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025,tile:m.tiles[i+(v>=.5?1:0)]}
  }
  function frameMotion(){
-  const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();
+  const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();eventFX=eventFX.filter(e=>now-e.start<e.duration);if(eventFX.length)schedule();
   if(motion){const t=Math.min(1,(now-motion.start)/motion.duration),f=t*t*(3-2*t);
    if(motion.follow){view.x=motion.fromX+(motion.toX-motion.fromX)*f;view.y=motion.fromY+(motion.toY-motion.fromY)*f}
    if(t>=1)motion=null;else{friends.set(motion.id,friendlyPosition(motion,t));schedule()}
@@ -373,6 +380,19 @@ export function mountMap(canvas,callbacks,mini){
    if(!tactical&&imp&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═',timber:'L'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}
  }
+ // Short local effects stay below figures, labels and resource markers.
+ if(eventFX.length){const now=performance.now();for(const event of eventFX){
+  const q=mapEventFrame(event.kind,now-event.start);if(!q)continue
+  const [x,y]=pos(event.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue
+  const gate=event.kind==='awaken'||event.kind==='return',color=gate?'126,242,228':'248,214,136',a=q.fade
+  ctx.save();ctx.lineWidth=Math.max(1.2,r*.035)
+  for(let j=0;j<2;j++){const z=r*(.26+q.ease*.78-j*.10);ctx.beginPath();ctx.ellipse(x,y+r*.09,z,z*.55,0,0,2*Math.PI);ctx.strokeStyle='rgba('+color+','+(a*(j?.34:.88))+')';ctx.stroke()}
+  if(gate){
+   const glow=ctx.createRadialGradient(x,y-r*.2,0,x,y-r*.2,r*.80);glow.addColorStop(0,'rgba('+color+','+(a*.20)+')');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r)
+   for(let i=0;i<8;i++){const angle=i*Math.PI/4+q.ease*.7,dist=r*(.16+q.ease*.74),px=x+Math.cos(angle)*dist,py=y+Math.sin(angle)*dist*.55-r*(.02+q.ease*.28);ctx.fillStyle='rgba('+color+','+(a*.88)+')';ctx.beginPath();ctx.arc(px,py,Math.max(1,r*.032*(1-q.t*.5)),0,Math.PI*2);ctx.fill()}
+  }
+  ctx.restore()
+ }}
  // Borders use exact shared hex vertices, with one stroke per faction.
  // Painting all under-strokes before the colours removes capped seams and little
  // gaps at corners; a shared frontier is emitted once, for the lower owner id.
@@ -529,5 +549,5 @@ export function mountMap(canvas,callbacks,mini){
   if(selection>=0){const [x,y]=miniPoint(selection,r);c.beginPath();c.arc(x,y,compact?4:3,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill()}
  }
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),r=miniScale(),x=(e.clientX-box.left)*MINI_W/box.width,y=(e.clientY-box.top)*MINI_H/box.height;let nearest=-1,best=Infinity;for(const k of world.seen){const [px,py]=miniPoint(k,r),d=(x-px)**2+(y-py)**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest)});
- return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null){const moved=!!world&&world.geo!==geometryOf(s);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
+ return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null){const moved=!!world&&world.geo!==geometryOf(s);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
 }

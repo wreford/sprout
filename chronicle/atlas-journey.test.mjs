@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {createEngine} from './engine.js';import * as G from './game-model.js';
-import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasGatesMenu} from './atlas-journey.js';
+import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu} from './atlas-journey.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 function setup(){
  const s=G.clone(G.newLanding(824201,{id:'gateway',region:'aegean',victory:'sandbox',pace:'marathon'})),map=G.campaignMap(s),hero=s.units.find(u=>u.type==='traveler'),site=s.gateSites[0];s.explored=map.map(t=>t.i);return {s,map,hero,site}
@@ -28,3 +28,14 @@ test('an awakened gate with zero relic charge or a visited destination is not ac
  const next=G.clone(s);next.traveler.charge=6;next.expeditions=[{world:G.dimensionFor(next,site).id,turn:next.turn}];
  q=atlasJourneyStatus(E,next,map,site);assert(q.gate.visited);assert.equal(q.action,null);
 });
+
+test('compact phone inspector offers one permanently readable gate row and exact legal action',()=>{
+ const {s,map,hero,site}=setup();hero.tile=site
+ const html=atlasCompactJourney(E,s,map,site)
+ assert.match(html,/class="atlas-compact"/);assert.match(html,/data-do="atlas-gates"/)
+ assert.match(html,new RegExp('data-do="atlas-gate-step" data-id="'+site+'"'))
+ assert.match(html,/Awaken gate/)
+ const rest=G.clone(s);rest.units.find(u=>u.type==='traveler').held=true
+ const sleeping=atlasCompactJourney(E,rest,map,site)
+ assert.match(sleeping,/data-do="atlas-gates"/);assert.doesNotMatch(sleeping,/data-do="atlas-gate-step"/)
+})

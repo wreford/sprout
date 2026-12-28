@@ -69,3 +69,14 @@ export function atlasGatesMenu(engine,s,map,target=null){
  const q=atlasJourneyStatus(engine,s,map,target);
  return '<h2>Atlas · Gate journey</h2><p>'+esc(q.detail)+'</p><p class="small-note">'+q.charge+' relic charges · '+q.gates.filter(g=>g.visited).length+' worlds explored · '+q.gates.length+' known gates</p>'+q.gates.map(g=>'<div class="illustrated atlas-gate-card"><strong>'+esc(g.name)+' · '+g.x+', '+g.y+'</strong><small>'+esc(g.status)+'</small><div class="button-row"><button data-do="locate-gate" data-id="'+g.tile+'">Show on map</button>'+(g.action?'<button class="primary" data-do="atlas-gate-step" data-id="'+g.tile+'">'+(g.action.type==='attune-gate'?'Awaken':g.action.type==='expedition-open'?'Enter':'Travel')+'</button>':'')+'</div></div>').join('')+(q.gates.length?'':'<button class="choice" data-do="traveler-kit"><span>Open relic satchel</span><span>›</span></button>')
 }
+
+// The compact map inspector must fit without scrolling on an in-app phone
+// viewport. Full destination details remain one tap away in the gates menu.
+export function atlasCompactJourney(engine,s,map,target=null){
+ const q=atlasJourneyStatus(engine,s,map,target),g=q.gate,remaining=q.gates.filter(x=>!x.visited).length
+ const label=q.action?.type==='attune-gate'?'Awaken':q.action?.type==='expedition-open'?'Enter':q.action?.type==='move'?'Travel':''
+ const short=q.action?.type==='move'?g.cost+' move'+(g.cost===1?'':'s')+' to gate':q.action?.type==='attune-gate'?'Ready to awaken':q.action?.type==='expedition-open'?'Ready to enter':
+  !q.gates.length?'Explore for ruins':g?.visited?'World explored':q.detail.replace('Atlas is resting','Resting').replace('Wake her to resume the journey.','Resting · wake to travel').replace('Explore new land to discover another gate.','Explore for another gate')
+ const full=q.title+' · '+q.detail+(g?' · '+g.x+', '+g.y:'')
+ return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>Gates'+(remaining?' '+remaining:'')+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+label+' gate">'+label+'</button>':'')+'</div>'
+}
